@@ -6,7 +6,8 @@ A game engine written in C17 with Vulkan, built step by step as a learning proje
 **Status: pre-alpha.** v0.1.0 has the foundations (windows, input, memory, game loop, a Vulkan
 renderer drawing colored quads). v0.2.0 adds a 2D camera, textures and text, and Blink, the first
 of [our games](games/README.md); an agent can drive it through commands, injected input and screen
-captures. v0.3.0, in progress, brings Orbit, the second game. Not yet meant for games of your own.
+captures. v0.3.0, in progress, brings Orbit, the second game, playable without sound so far. Not
+yet meant for games of your own.
 See the [roadmap](TODO.md).
 
 - **No external libraries**, except where building them makes no sense (e.g. the Vulkan loader).
@@ -70,7 +71,8 @@ The same commands in PowerShell on Windows and in a shell on Linux:
 cmake --preset debug
 cmake --build --preset debug
 ./build/debug/bin/sandbox             # every engine feature on show
-./build/debug/bin/blink               # a game: see games/README.md
+./build/debug/bin/blink               # the games: see games/README.md
+./build/debug/bin/orbit
 ```
 
 Presets: `debug`, `release`, `debug-asan`. Details in [docs/features/build-system.md](docs/features/build-system.md).
@@ -78,7 +80,7 @@ Presets: `debug`, `release`, `debug-asan`. Details in [docs/features/build-syste
 ## Commands
 
 A running game takes commands: the engine's own (`help`, `status`, `pause`, `resume`, `step`,
-`quit`, `wait`, and the `input.*` and `screen.*` groups) and the game's (`blink.state`...). Each answers with one
+`quit`, `wait`, and the `input.*` and `screen.*` groups) and the game's (`blink.state`, `orbit.state`...). Each answers with one
 JSON line. Start the game
 listening on a local port, then send commands with `reborn-cmd`, one argument per command:
 
@@ -160,7 +162,7 @@ Each `ctest` run also writes a JUnit report to `build/<preset>/junit.xml`.
 
 To add a test, create it under `tests/` at the same path as the code in `engine/src/`
 (e.g. `tests/memory/test_arena.c`), list it in `reborn_add_test_executable(reborn_tests ...)` in
-`tests/CMakeLists.txt`, and rebuild. Each game has its own tests (`blink_tests`), run by the same
+`tests/CMakeLists.txt`, and rebuild. Each game has its own tests (`blink_tests`, `orbit_tests`), run by the same
 `ctest`. Macros and design: [docs/features/unit-testing.md](docs/features/unit-testing.md).
 
 ## Layout

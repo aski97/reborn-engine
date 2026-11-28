@@ -1,5 +1,5 @@
 /*
- * Vectors and matrices (ADR 0016), angles and bounces (ADR 0026).
+ * Vectors and matrices (ADR 0016), angles and bounces (ADR 0026), blending (ADR 0030).
  *
  *   rb_vec2 p = rb_vec2_add(position, rb_vec2_scale(velocity, dt));
  *
@@ -10,7 +10,8 @@
  * are small, and expressions nest like the math they write.
  *
  * Angles are in radians; with world y pointing down, a positive angle turns
- * clockwise on screen. Names follow GLSL (dot, length, normalize, reflect).
+ * clockwise on screen. Names follow GLSL (dot, length, normalize, reflect),
+ * except lerp, the name games use for GLSL's mix (ADR 0030).
  *
  * Only what the engine uses so far; more arrives with its first user.
  * Stateless: callable from any thread.
@@ -122,6 +123,53 @@ static inline rb_vec2 rb_vec2_rotate(rb_vec2 v, f32 radians) {
     f32 c = cosf(radians);
     f32 s = sinf(radians);
     return (rb_vec2){v.x * c - v.y * s, v.x * s + v.y * c};
+}
+
+/*
+ * The angle of `v` from +x, in [-RB_PI, RB_PI]: rb_vec2_from_angle's inverse
+ * (atan2). The zero vector has no direction and gives 0, decided here rather
+ * than left to the C library, which may report a domain error.
+ */
+static inline f32 rb_vec2_angle(rb_vec2 v) {
+    if (v.x == 0.0f && v.y == 0.0f) {
+        return 0.0f;
+    }
+    return atan2f(v.y, v.x);
+}
+
+/*
+ * The same direction as `radians`, in (-RB_PI, RB_PI]. The shorter turn from
+ * angle a to angle b is rb_angle_wrap(b - a): blending 3.10 toward -3.10 by
+ * their raw difference would sweep the long way round, through 0.
+ * An angle already in range comes back unchanged; NaN stays NaN.
+ */
+static inline f32 rb_angle_wrap(f32 radians) {
+    if (radians > -RB_PI && radians <= RB_PI) {
+        return radians;
+    }
+    /* fmodf is exact, so whole turns leave no rounding behind; its sign is the dividend's. */
+    f32 turn = 2.0f * RB_PI;
+    f32 r = fmodf(radians + RB_PI, turn);
+    if (r <= 0.0f) {
+        r += turn;
+    }
+    return r - RB_PI;
+}
+
+/* ============================================================================
+ * Blending
+ * ========================================================================== */
+
+/*
+ * `t` of the way from `a` to `b`: 0 gives a, 1 gives b, values beyond extend
+ * the line. What drawing between two steps needs (ADR 0011): t is `alpha`.
+ */
+static inline f32 rb_lerp(f32 a, f32 b, f32 t) {
+    return a + (b - a) * t;
+}
+
+static inline rb_vec2 rb_vec2_lerp(rb_vec2 a, rb_vec2 b, f32 t) {
+    return (rb_vec2){rb_lerp(a.x, b.x, t), rb_lerp(a.y, b.y, t)};
 }
 
 /* ============================================================================

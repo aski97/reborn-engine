@@ -2,7 +2,8 @@
  * Sandbox game: logs every event and the loop's rates, so window lifecycle,
  * input and timing can be checked by hand, and draws a few quads, upright and
  * turned, and circles: a world field through a 2D camera (with a ball
- * bouncing inside a ring, and a panel of discs, rings, arcs and a sector), a
+ * bouncing inside a ring and a needle there pointing at the mouse, and a panel
+ * of discs, rings, arcs and a sector), a
  * HUD in window pixels on top, textures made in code, the builtin font's atlas and
  * text drawn with it, numbers drawn from a seed, the commands' panel (pause,
  * steps, its own sandbox.clear), the
@@ -38,6 +39,14 @@
 #define SANDBOX_RING_RADIUS 1.2f /* where the ball's edge bounces: the ring's inner edge */
 #define SANDBOX_BALL_RADIUS 0.07f
 #define SANDBOX_BALL_SPEED  1.5f /* units per second */
+
+/*
+ * The needle in the ring (ADR 0030): it turns toward the mouse the shorter way, at most half a
+ * turn per second, so crossing the left side (where the angle jumps from +pi to -pi) shows.
+ */
+#define SANDBOX_NEEDLE_LENGTH 0.9f  /* world units, from the ring's center */
+#define SANDBOX_NEEDLE_SPEED  RB_PI /* radians per second */
+#define SANDBOX_NEEDLE_DEAD   0.05f /* the mouse this close to the center gives no direction */
 
 /* The ball's last positions, one every few steps: about five seconds of its path. */
 #define SANDBOX_TRAIL_DOTS  96u
@@ -76,6 +85,9 @@ typedef struct sandbox_state {
     rb_vec2 trail[SANDBOX_TRAIL_DOTS]; /* a ring: the oldest dot is overwritten */
     u32     trail_next;
     u32     trail_count;
+    /* Angles (ADR 0030): the needle's direction in (-pi, pi], and before the last step. */
+    f32 needle;
+    f32 needle_previous;
     /*
      * Textures (ADR 0017): a checkerboard, nearest or linear (T swaps it: a
      * destroy and a create), and a soft disc whose alpha fades to its edge.
@@ -467,11 +479,32 @@ static void sandbox_update_ball(sandbox_state *game, rb_app *app, f32 dt) {
     }
 }
 
+/*
+ * One step of the needle (ADR 0030): the mouse's angle about the ring's
+ * center, reached the shorter way. rb_angle_wrap turns the raw difference,
+ * which can be almost a whole turn, into the turn of at most half a turn that
+ * gets there; capped per step, the needle sweeps toward it.
+ */
+static void sandbox_update_needle(sandbox_state *game, rb_app *app, f32 dt) {
+    rb_mouse_position mouse = rb_mouse_get_position(rb_app_platform(app));
+    rb_vec2           offset = rb_vec2_sub(sandbox_to_world(game, app, mouse.x, mouse.y),
+                                           (rb_vec2){SANDBOX_RING_X, SANDBOX_RING_Y});
+    game->needle_previous = game->needle;
+    if (rb_vec2_length(offset) < SANDBOX_NEEDLE_DEAD) {
+        return;
+    }
+    f32 turn = rb_angle_wrap(rb_vec2_angle(offset) - game->needle);
+    f32 most = SANDBOX_NEEDLE_SPEED * dt;
+    turn = turn > most ? most : turn < -most ? -most : turn;
+    game->needle = rb_angle_wrap(game->needle + turn);
+}
+
 static void game_update(void *state, rb_app *app, f64 dt) {
     sandbox_state     *game = state;
     rb_platform_state *platform = rb_app_platform(app);
 
     sandbox_update_ball(game, app, (f32)dt);
+    sandbox_update_needle(game, app, (f32)dt);
 
     if (game->capture_booked) {
         game->capture_booked = false;
@@ -843,8 +876,10 @@ static void sandbox_draw_random(const sandbox_state *game, rb_app *app) {
  * (ADR 0027), placed by its angle, `turn` of a whole turn, and turned by the
  * same angle: it lies along x, so it points at the center all the way round.
  * The ball is drawn between its last two steps, `alpha` of the way (ADR 0011),
- * so it moves smoothly at any frame rate. Text under the ring: the speed (the
- * velocity's length, kept by every reflection) and the bounces so far.
+ * so it moves smoothly at any frame rate; the needle too, along the shorter
+ * turn between its two angles (ADR 0030). Text under the ring: the speed (the
+ * velocity's length, kept by every reflection), the bounces so far and the
+ * needle's angle in degrees.
  */
 static void sandbox_draw_bounces(const sandbox_state *game, rb_renderer *renderer, f32 turn,
                                  f32 alpha) {
@@ -867,8 +902,26 @@ static void sandbox_draw_bounces(const sandbox_state *game, rb_renderer *rendere
                                    .color = rb_color_srgb(1.0f, 0.85f, 0.3f, 0.6f * fade)});
     }
 
-    rb_vec2 ball = rb_vec2_add(game->ball_previous,
-                               rb_vec2_scale(rb_vec2_sub(game->ball, game->ball_previous), alpha));
+    /*
+     * Blended by the shorter turn: by the raw difference, a needle going from
+     * 3.1 to -3.1 would be drawn pointing right for a frame, through 0.
+     */
+    f32 needle =
+        rb_lerp(game->needle_previous,
+                game->needle_previous + rb_angle_wrap(game->needle - game->needle_previous), alpha);
+    rb_vec2 tip_half = rb_vec2_scale(rb_vec2_from_angle(needle), SANDBOX_NEEDLE_LENGTH * 0.5f);
+    rb_vec2 needle_mid = rb_vec2_add(center, tip_half);
+    rb_renderer_draw_sprite(
+        renderer, &(rb_sprite){.rect = {needle_mid.x - SANDBOX_NEEDLE_LENGTH * 0.5f,
+                                        needle_mid.y - 0.02f, SANDBOX_NEEDLE_LENGTH, 0.04f},
+                               .rotation = needle,
+                               .color = rb_color_srgb(0.55f, 0.95f, 0.6f, 0.8f)});
+    rb_renderer_draw_circle(renderer,
+                            &(rb_circle){.center = center,
+                                         .radius = 0.06f,
+                                         .color = rb_color_srgb(0.55f, 0.95f, 0.6f, 1.0f)});
+
+    rb_vec2 ball = rb_vec2_lerp(game->ball_previous, game->ball, alpha);
     rb_renderer_draw_circle(renderer,
                             &(rb_circle){.center = ball,
                                          .radius = SANDBOX_BALL_RADIUS,
@@ -891,11 +944,13 @@ static void sandbox_draw_bounces(const sandbox_state *game, rb_renderer *rendere
                                .size = 0.24f,
                                .color = rb_color_srgb(0.9f, 0.9f, 0.9f, 1.0f),
                                .align_x = RB_TEXT_CENTER,
-                               .align_y = RB_TEXT_TOP};
-        char          text[48];
-        snprintf(text, sizeof(text), "SPEED %.2f\nBOUNCES %u",
-                 (double)rb_vec2_length(game->ball_velocity), game->bounces);
-        rb_text_draw(renderer, center.x, center.y + SANDBOX_RING_RADIUS + 0.5f, &style, text);
+                               .align_y = RB_TEXT_BOTTOM};
+        char          text[64];
+        snprintf(text, sizeof(text), "SPEED %.2f\nBOUNCES %u\nNEEDLE %d",
+                 (double)rb_vec2_length(game->ball_velocity), game->bounces,
+                 (int)lroundf(game->needle * 180.0f / RB_PI));
+        /* From the field's bottom up: three lines fill the space under the ring. */
+        rb_text_draw(renderer, center.x, SANDBOX_FIELD_HEIGHT - 0.04f, &style, text);
     }
 }
 

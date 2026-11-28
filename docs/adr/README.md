@@ -45,5 +45,6 @@ its implementation.
 | 0027 | [Sprites and rotation](0027-sprites-and-rotation.md) | Accepted |
 | 0028 | [Blink: fair clicks and feedback](0028-blink-fair-clicks-and-feedback.md) | Proposed |
 | 0029 | [Circles and arcs](0029-circles-and-arcs.md) | Accepted |
+| 0030 | [Orbit: held controls, swept bounces, drawing between steps](0030-orbit.md) | Accepted |
 
 Template: [`template.md`](template.md).

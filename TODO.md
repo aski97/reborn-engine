@@ -27,19 +27,25 @@ over) stay in its rules.
 - [x] Circles (ADR 0029): discs, rings, arcs and sectors in one struct (`rb_circle`), computed per
       pixel from a signed distance in a pipeline of their own, edges fading over one pixel; flat
       arc ends
-- [ ] Orbit, playable without sound
-  - [ ] Layers (rules, input, view, glue), rules and input tested
-  - [ ] The ball bouncing off the arc, its new angle set by where it hits; the ring shrinking;
-        score, speed-up, game over, restart
-  - [ ] The arc turned by keys (the mouse too: to decide)
-  - [ ] Moves drawn between steps with `alpha` (ADR 0011): the first game whose objects move
-  - [ ] Pause: a key, and on focus loss
-  - [ ] Title screen, HUD and game over in text; the window icon drawn in code
-  - [ ] Seed, score and events logged; `orbit.state` and `orbit.restart <seed>`
-  - [ ] Played by an agent on Windows and under Xvfb
-  - [ ] Its README, listed in the games
-- [ ] HUD scale helper in the engine (ADR 0021, G1): the whole scale per N pixels of window height
-      that keeps bitmap text sharp, now that a second game computes it; Blink migrates to it
+- [x] Orbit, playable without sound (ADR 0030): held input as one snapshot per step, contacts at
+      their exact time within the step, motion drawn between two copies of the state
+  - [x] Layers (rules, input, view, glue), rules, input and view tested
+  - [x] The ball bouncing off the arc, its new angle set by where it hits; the ring shrinking;
+        score, speed-up, lives, game over, restart
+  - [x] The arc turned by keys and by the mouse, which aims it at the keys' speed
+  - [x] Moves drawn between steps with `alpha` (ADR 0011): the first game whose objects move
+  - [x] Pause: a key, and on focus loss
+  - [x] Title screen, HUD and game over in text; the window icon drawn in code
+  - [x] Seed, score and events logged; `orbit.state` and `orbit.restart <seed>`
+  - [x] Played by an agent on Windows and under Xvfb
+  - [x] Its README, listed in the games
+- [ ] What Blink and Orbit both compute, in the engine; the copies migrate to it
+  - [ ] HUD scale helper (ADR 0021, G1): the whole scale per N pixels of window height that keeps
+        bitmap text sharp
+  - [ ] `rb_clamp` in `reborn/math.h` (GLSL's `clamp`), for the copies in Orbit's rules, the
+        sandbox, the colors and the icons; the mixer's volumes and samples need it next. A NaN let
+        through or turned into a bound: to decide. `f32` only: the swapchain's `u32` one stays until
+        a second integer user
 - [ ] Files and the game's assets (ADR 0014, D1)
   - [ ] Where a game's assets live and how they reach the executable (e.g. `games/<name>/assets/`
         copied next to it)
@@ -311,7 +317,8 @@ In order; each gets a version when it starts.
   - [ ] Windows: embedded in the executable (`.rc` resource, shown by Explorer and pinned
         shortcuts)
   - [ ] Linux: a `.desktop` file
-  - [ ] Icons loaded from image files (needs image decoding)
+  - [ ] Icons loaded from image files (needs image decoding). Blink and Orbit draw theirs in code
+        (ADR 0020, D1), with the same 4x4 sampling copied: moving them to files, to propose then
 - [ ] Win32 modal loop: the game freezes while a window is dragged or resized (the loop clamps
       the frozen time, ADR 0011; running during the drag needs a timer or a window thread)
 - [ ] Linux parity
@@ -388,6 +395,9 @@ In order; each gets a version when it starts.
   - [ ] The whole frame (world, HUD, text) drawn into an offscreen image (e.g. 320x180), shared
         with rendering without a window
   - [ ] Enlarged by a whole factor onto the window
+  - [ ] The size drawn at, given to `render` by the engine: the sandbox and the games read the
+        window's today (`rb_window_get_size` as an `rb_vec2`, five times), which the offscreen
+        image would make wrong
 - [ ] Several cameras on the world at once (split-screen, minimap): a viewport rectangle in
       `rb_camera2d`, the part of the window its field goes into (today: the largest centered one);
       `rb_camera2d_make` gives it the whole window. When a game shows the world twice

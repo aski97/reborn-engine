@@ -4,33 +4,39 @@
 |---|---|
 | **Status** | In progress |
 | **Since** | v0.2.0 (2026-11-23) |
-| **Updated** | v0.3.0 (2026-11-27) |
+| **Updated** | v0.3.0 (2026-11-28) |
 | **Code** | `engine/include/reborn/math.h` |
-| **ADRs** | [0016](../adr/0016-math-and-2d-camera.md), [0026](../adr/0026-vectors-for-angles-and-bounces.md) |
+| **ADRs** | [0016](../adr/0016-math-and-2d-camera.md), [0026](../adr/0026-vectors-for-angles-and-bounces.md), [0030](../adr/0030-orbit.md) |
 
 ## Summary
-Vectors and matrices for games and the engine: positions and sizes, the camera's projection, and
-the geometry of moving things (distances, directions, bounces, angles).
+Vectors and matrices for games and the engine: positions and sizes, the camera's projection, the
+geometry of moving things (distances, directions, bounces, angles), and blending between two
+states to draw motion between steps.
 
 ## Spec
 - Header-only, `static inline`, structs by value (ADR 0016); stateless, callable from any thread.
 - `rb_vec2 {x, y}`: add, sub, scale, component-wise mul; dot, length, normalize, reflect;
-  from an angle, rotated by an angle.
+  from an angle, rotated by an angle, its angle (`rb_vec2_angle`, atan2, in [-pi, pi]); lerp.
+- `rb_lerp(a, b, t)`: `a + (b - a) t`, 0 gives a, 1 gives b, beyond extends the line.
+- `rb_angle_wrap`: the same direction in (-pi, pi]; an angle already there comes back unchanged.
+  The shorter turn from a to b is `rb_angle_wrap(b - a)`.
 - `rb_rect {x, y, width, height}`: top-left corner and size.
 - `rb_mat4` column-major (row r, column c at `m[c * 4 + r]`, as GLSL reads it);
   `rb_mat4_ortho(left, right, top, bottom)` maps that rectangle to Vulkan's -1..1, y down, z 0.
 - Angles in radians (`RB_PI`); with y down, a positive angle turns clockwise on screen.
-- `rb_vec2_normalize` of the zero vector is the zero vector, never NaN.
+- `rb_vec2_normalize` of the zero vector is the zero vector, never NaN; its `rb_vec2_angle` is 0.
 - `rb_vec2_reflect` needs a unit normal: `RB_ASSERT` in debug builds, within 1e-3 on the squared
   length.
-- Not yet: squared length, lerp, angle of a vector, matrix multiplication, 3D types.
 
 ## Design
 - Inline functions are compiled into the code that includes the header, with that code's flags:
   the reflect assert follows the includer's Debug or Release build.
 - They call `sqrtf`, `sinf`, `cosf` from the C library's `<math.h>`; on Linux those live in libm,
   which the engine links `PUBLIC` so every executable using the engine gets it.
-- Names follow GLSL (`dot`, `length`, `normalize`, `reflect`): C and shader code read alike.
+- Names follow GLSL (`dot`, `length`, `normalize`, `reflect`): C and shader code read alike;
+  `lerp` is the name games use for GLSL's `mix` (ADR 0030).
+- Blending angles by their raw difference sweeps the long way across +-pi (3.10 to -3.10 passes
+  through 0): blend by the wrapped difference instead.
 
 ## API
 ```c
@@ -44,17 +50,24 @@ if (rb_vec2_length(offset) >= radius && rb_vec2_dot(velocity, normal) > 0.0f) {
 /* A point on the ring at an angle; a direction turned by a quarter turn. */
 rb_vec2 at = rb_vec2_add(center, rb_vec2_scale(rb_vec2_from_angle(angle), radius));
 rb_vec2 turned = rb_vec2_rotate(direction, RB_PI * 0.5f);
+
+/* Drawing between two steps (ADR 0011): positions straight, angles the shorter way. */
+rb_vec2 ball = rb_vec2_lerp(previous.ball, current.ball, alpha);
+f32     arc = rb_angle_wrap(previous.arc + rb_angle_wrap(current.arc - previous.arc) * alpha);
+f32     toward_mouse = rb_vec2_angle(rb_vec2_sub(mouse, center));
 ```
 
 ## Decisions
 - `rb_vec2` + `rb_mat4`, by value, header-only, column-major (ADR 0016: A1, B1, C1, D1).
 - Radians; standard formulas, clockwise on screen; zero normalizes to zero; reflect asserts a unit
   normal; libm `PUBLIC` (ADR 0026).
+- Lerp, the angle of a vector and angle wrapping with Orbit, their first user; `lerp`, not `mix`
+  (ADR 0030).
 
 ## Future work
 - Matrix multiplication and rotation matrices, if camera rotation or 3D need them (sprites turn
   without them: ADR 0027).
-- Lerp, angle of a vector, squared length: with their first user.
+- 3D types with the first 3D game (Gallery); squared length and the rest with their first user.
 
 ## History
 | Version | Date | Change |
@@ -62,3 +75,4 @@ rb_vec2 turned = rb_vec2_rotate(direction, RB_PI * 0.5f);
 | v0.2.0 | 2026-11-23 | First version (on the 2D camera's page): `rb_vec2`, `rb_mat4`, ortho |
 | v0.2.0 | 2026-11-24 | `rb_rect`, for texture regions (ADR 0018) |
 | v0.3.0 | 2026-11-27 | Page of its own; dot, length, normalize, reflect, from-angle, rotate, `RB_PI` (ADR 0026) |
+| v0.3.0 | 2026-11-28 | `rb_lerp`, `rb_vec2_lerp`, `rb_vec2_angle`, `rb_angle_wrap` (ADR 0030) |

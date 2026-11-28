@@ -7,8 +7,9 @@ it adds to the engine's (`--listen` / `reborn-cmd`, see the [main README](../REA
 | Game | Folder | Since | Status | In short |
 |---|---|---|---|---|
 | Blink | [blink/](blink/README.md) | v0.2.0 | Playable | Click the square before it vanishes; it speeds up |
+| Orbit | [orbit/](orbit/README.md) | v0.3.0 | Playable, no sound yet | Turn an arc along a shrinking ring to keep a bouncing ball in |
 
-Planned, in order (see `TODO.md`): Orbit, Seedling, Hollow, Swarm, Gallery, Archipelago.
+Planned, in order (see `TODO.md`): Seedling, Hollow, Swarm, Gallery, Archipelago.
 
 ## Building all of them
 

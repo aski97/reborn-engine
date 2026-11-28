@@ -1,5 +1,5 @@
 /*
- * Vectors and matrices (ADR 0016), angles and bounces (ADR 0026).
+ * Vectors and matrices (ADR 0016), angles and bounces (ADR 0026), blending (ADR 0030).
  */
 #include "rb_test.h"
 
@@ -144,6 +144,88 @@ RB_TEST(math, rotate_agrees_with_from_angle) {
     rb_vec2 turned = rb_vec2_rotate(rb_vec2_from_angle(0.5f), 1.2f);
     rb_vec2 direct = rb_vec2_from_angle(1.7f);
     EXPECT_VEC2_NEAR(turned, direct.x, direct.y);
+}
+
+/* atan2 with y down: below the origin is a quarter turn clockwise. */
+RB_TEST(math, angle_measures_from_x_clockwise_on_screen) {
+    EXPECT_F32_NEAR(rb_vec2_angle((rb_vec2){2.0f, 0.0f}), 0.0f, 1e-6f);
+    EXPECT_F32_NEAR(rb_vec2_angle((rb_vec2){0.0f, 3.0f}), RB_PI * 0.5f, 1e-6f);
+    EXPECT_F32_NEAR(rb_vec2_angle((rb_vec2){0.0f, -3.0f}), -RB_PI * 0.5f, 1e-6f);
+    EXPECT_F32_NEAR(rb_vec2_angle((rb_vec2){-1.0f, 0.0f}), RB_PI, 1e-6f);
+    EXPECT_F32_NEAR(rb_vec2_angle((rb_vec2){1.0f, 1.0f}), RB_PI * 0.25f, 1e-6f);
+}
+
+/* The inverse of from_angle, for any angle already in (-π, π]. */
+RB_TEST(math, angle_inverts_from_angle) {
+    const f32 angles[] = {-3.0f, -1.2f, 0.0f, 0.4f, 2.9f};
+    for (u32 i = 0; i < RB_ARRAY_COUNT(angles); ++i) {
+        EXPECT_F32_NEAR(rb_vec2_angle(rb_vec2_from_angle(angles[i])), angles[i], 1e-6f);
+        /* The length does not matter. */
+        EXPECT_F32_NEAR(rb_vec2_angle(rb_vec2_scale(rb_vec2_from_angle(angles[i]), 7.0f)),
+                        angles[i], 1e-6f);
+    }
+}
+
+/* No direction, no NaN: a mouse exactly on a ring's center. */
+RB_TEST(math, angle_of_the_zero_vector_is_zero) {
+    EXPECT_F32_NEAR(rb_vec2_angle((rb_vec2){0.0f, 0.0f}), 0.0f, 0.0f);
+    EXPECT_F32_NEAR(rb_vec2_angle((rb_vec2){-0.0f, 0.0f}), 0.0f, 0.0f);
+}
+
+RB_TEST(math, angle_wrap_brings_angles_into_one_turn) {
+    EXPECT_F32_NEAR(rb_angle_wrap(RB_PI * 1.5f), -RB_PI * 0.5f, 1e-6f);
+    EXPECT_F32_NEAR(rb_angle_wrap(-RB_PI * 1.5f), RB_PI * 0.5f, 1e-6f);
+    EXPECT_F32_NEAR(rb_angle_wrap(14.0f * RB_PI + 0.5f), 0.5f, 1e-5f);
+    EXPECT_F32_NEAR(rb_angle_wrap(-14.0f * RB_PI - 0.5f), -0.5f, 1e-5f);
+    EXPECT_F32_NEAR(rb_angle_wrap(2.0f * RB_PI), 0.0f, 1e-6f);
+}
+
+/* Half a turn has two names: the range keeps +π, so a result never flips between them. */
+RB_TEST(math, angle_wrap_keeps_plus_pi_and_turns_minus_pi_into_it) {
+    EXPECT_F32_NEAR(rb_angle_wrap(RB_PI), RB_PI, 0.0f);
+    EXPECT_F32_NEAR(rb_angle_wrap(-RB_PI), RB_PI, 0.0f);
+    EXPECT_F32_NEAR(rb_angle_wrap(3.0f * RB_PI), RB_PI, 1e-6f);
+}
+
+/* Exactly, not after a round trip through + π - π that would round the last bits. */
+RB_TEST(math, angle_wrap_returns_an_angle_in_range_unchanged) {
+    const f32 angles[] = {-3.1f, -1e-8f, 0.0f, 1e-8f, 0.1f, 3.1f};
+    for (u32 i = 0; i < RB_ARRAY_COUNT(angles); ++i) {
+        RB_EXPECT(rb_angle_wrap(angles[i]) == angles[i]);
+    }
+}
+
+/* Orbit's arc crossing ±π between two steps: the shorter turn is small and positive. */
+RB_TEST(math, angle_wrap_of_a_difference_is_the_shorter_turn) {
+    f32 from = 3.10f;
+    f32 to = -3.10f;
+    f32 turn = rb_angle_wrap(to - from);
+    EXPECT_F32_NEAR(turn, 2.0f * RB_PI - 6.2f, 1e-5f);
+    /* Halfway, the arc is at ±π, not at 0 on the other side of the ring. */
+    EXPECT_F32_NEAR(fabsf(rb_angle_wrap(from + turn * 0.5f)), RB_PI, 1e-5f);
+}
+
+RB_TEST(math, angle_wrap_keeps_nan) {
+    RB_EXPECT(isnan(rb_angle_wrap(NAN)));
+}
+
+/* ============================================================================
+ * Blending
+ * ========================================================================== */
+
+RB_TEST(math, lerp_goes_from_a_to_b) {
+    EXPECT_F32_NEAR(rb_lerp(2.0f, 6.0f, 0.0f), 2.0f, 1e-6f);
+    EXPECT_F32_NEAR(rb_lerp(2.0f, 6.0f, 0.25f), 3.0f, 1e-6f);
+    EXPECT_F32_NEAR(rb_lerp(2.0f, 6.0f, 1.0f), 6.0f, 1e-6f);
+    /* Beyond the ends, the line goes on. */
+    EXPECT_F32_NEAR(rb_lerp(2.0f, 6.0f, 1.5f), 8.0f, 1e-6f);
+    EXPECT_F32_NEAR(rb_lerp(2.0f, 6.0f, -0.5f), 0.0f, 1e-6f);
+}
+
+/* A ball drawn 40% of the way between its last two steps. */
+RB_TEST(math, vec2_lerp_works_per_component) {
+    EXPECT_VEC2_NEAR(rb_vec2_lerp((rb_vec2){1.0f, 5.0f}, (rb_vec2){2.0f, 3.0f}, 0.4f), 1.4f, 4.2f);
+    EXPECT_VEC2_NEAR(rb_vec2_lerp((rb_vec2){1.0f, 5.0f}, (rb_vec2){2.0f, 3.0f}, 0.0f), 1.0f, 5.0f);
 }
 
 /* ============================================================================

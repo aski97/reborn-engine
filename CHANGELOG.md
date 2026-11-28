@@ -5,12 +5,16 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 ## [Unreleased]
 
 ### Added
-- Vectors for angles and bounces (ADR 0026), in `reborn/math.h`: `rb_vec2_dot`, `rb_vec2_length`,
-  `rb_vec2_normalize` (the zero vector stays zero), `rb_vec2_reflect` (asserts a unit normal),
-  `rb_vec2_from_angle`, `rb_vec2_rotate`, `RB_PI`. Angles in radians, clockwise on screen with
-  y down.
+- Vectors for angles and bounces (ADR 0026) and blending between two states (ADR 0030), in
+  `reborn/math.h`: `rb_vec2_dot`, `rb_vec2_length`, `rb_vec2_normalize` (the zero vector stays
+  zero), `rb_vec2_reflect` (asserts a unit normal), `rb_vec2_from_angle`, `rb_vec2_rotate`,
+  `rb_vec2_angle` (atan2; the zero vector gives 0), `rb_angle_wrap` (into (-pi, pi]; the shorter
+  turn from a to b is `rb_angle_wrap(b - a)`), `rb_lerp`, `rb_vec2_lerp`, `RB_PI`. Angles in
+  radians, clockwise on screen with y down.
 - Sandbox: a ball bouncing inside a ring in the world field, with its trail, its speed and its
-  bounces; the ball, the ring and the trail's dots are circles.
+  bounces; the ball, the ring and the trail's dots are circles. A needle in the ring points at the
+  mouse, turning the shorter way at half a turn per second, its angle under the ring; the ball and
+  the needle are drawn between steps.
 - Sprites (ADR 0027), in `reborn/renderer.h`: `rb_sprite` (rectangle, rotation, texture, source
   region, color) and `rb_renderer_draw_sprite`. A sprite turns about its center, in radians,
   clockwise on screen; its texture turns with it. Fields left out are their default (upright, no
@@ -25,6 +29,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 - Sandbox: a circles panel in the world field, bottom right: a disc, a ring, a sector filling
   like a timer, an arc turning along a faint ring, a ring shrinking and growing, thin concentric
   rings.
+- Orbit, the second game (ADR 0030), `games/orbit/`, playable without sound: a ball bounces inside
+  a shrinking ring; the arc, turned by the arrows, A/D or the mouse, keeps it in. Bounces as off a
+  paddle, contacts computed exactly at any speed, speed-up, 3 lives, READY, pause (P, Escape, the
+  focus lost), title, HUD and game over, a window icon drawn in code, motion drawn between steps.
+  `orbit.state` (with where the ball will reach the ring, in window pixels) and `orbit.restart
+  <seed>`; `orbit_tests` for the rules, the input and the view.
 
 ### Changed
 - The engine links libm `PUBLIC` on Linux: `reborn/math.h`'s inline functions call it from the
