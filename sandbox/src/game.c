@@ -9,7 +9,8 @@
  * steps, its own sandbox.clear), the
  * input panel (keys, buttons and mouse as the engine sees them, injected or not),
  * the capture panel (P: the frame saved as PNG and shown as a thumbnail), the
- * HUD scale a game would use for the window's height and the
+ * HUD scale a game would use for the window's height, the files panel (F: a
+ * text file read again from the asset folder) and the
  * stats overlay (L: the engine's frame, renderer and memory numbers over a
  * frame-time graph).
  */
@@ -20,6 +21,7 @@
 
 #include <reborn/camera2d.h>
 #include <reborn/clock.h>
+#include <reborn/file.h>
 #include <reborn/font.h>
 #include <reborn/image.h>
 #include <reborn/log.h>
@@ -121,6 +123,15 @@ typedef struct sandbox_state {
     rb_texture capture;
     u32        capture_count;
     char       capture_info[32];
+    /*
+     * Files (ADR 0032): a text file read from the asset folder at init and
+     * again with F. Its name is not ASCII: reading it shows that UTF-8 paths
+     * work. The folders are kept shortened for the panel.
+     */
+    rb_file_data file_text; /* zeroed when the last read failed */
+    u32          file_reads;
+    char         asset_folder[30]; /* 29 glyphs: what fits on the panel after the label */
+    char         current_folder[30];
 } sandbox_state;
 
 /* ============================================================================
@@ -371,6 +382,53 @@ static const rb_command_desc sandbox_commands[] = {
      3, cmd_clear},
 };
 
+/* ============================================================================
+ * Files
+ * ========================================================================== */
+
+/* In sandbox/assets/, copied next to the executable by reborn_add_assets (ADR 0032). */
+#define SANDBOX_FILE_NAME "città.txt"
+#define SANDBOX_FILE_MAX  RB_KIB(4) /* a text for a panel: more is a mistake */
+
+/*
+ * The end of `path` that fits in `size` - 1 bytes, cut after a '/' and marked
+ * with "...": ".../bin/assets/sandbox/". The whole path when it fits.
+ */
+static void sandbox_path_tail(const char *path, char *out, usize size) {
+    usize length = strlen(path);
+    if (length < size) {
+        memcpy(out, path, length + 1);
+        return;
+    }
+    const char *tail = path + length - (size - 1 - 3);
+    const char *slash = strchr(tail, '/');
+    snprintf(out, size, "...%s", slash != NULL ? slash : tail);
+}
+
+/* Again from the disk, the old text freed first: an edit of the copy in bin/ shows at once. */
+static void sandbox_read_file(sandbox_state *game, rb_app *app) {
+    rb_file_data_free(&game->file_text);
+    rb_file_read_desc desc = {.root = RB_FILE_ROOT_ASSETS,
+                              .allocator = rb_app_allocator(app),
+                              .max_size = SANDBOX_FILE_MAX};
+    ++game->file_reads;
+    if (rb_file_read(SANDBOX_FILE_NAME, &desc, &game->file_text)) {
+        RB_LOG_INFO("Files: \"%s\" read, %zu bytes (read %u)", SANDBOX_FILE_NAME,
+                    game->file_text.size, game->file_reads);
+    }
+}
+
+/* The roots once: they do not change while the sandbox runs. */
+static void sandbox_find_folders(sandbox_state *game) {
+    char path[RB_FILE_PATH_MAX];
+    if (rb_file_root_path(RB_FILE_ROOT_ASSETS, path, sizeof(path)) > 0) {
+        sandbox_path_tail(path, game->asset_folder, sizeof(game->asset_folder));
+    }
+    if (rb_file_root_path(RB_FILE_ROOT_CURRENT, path, sizeof(path)) > 0) {
+        sandbox_path_tail(path, game->current_folder, sizeof(game->current_folder));
+    }
+}
+
 static bool game_init(void *state, rb_app *app) {
     sandbox_state *game = state;
     game->start = rb_time_now();
@@ -396,6 +454,9 @@ static bool game_init(void *state, rb_app *app) {
     game->previous_seed = game->seed;
     RB_LOG_INFO("Random seed: %llu", (unsigned long long)game->seed);
     snprintf(game->last_command, sizeof(game->last_command), "none yet");
+    /* A failure is logged and shown on the panel: the sandbox goes on. */
+    sandbox_find_folders(game);
+    sandbox_read_file(game, app);
     for (u32 i = 0; i < RB_ARRAY_COUNT(sandbox_commands); ++i) {
         /* A failure is logged; the sandbox goes on without that command. */
         rb_app_register_command(app, &sandbox_commands[i]);
@@ -406,6 +467,8 @@ static bool game_init(void *state, rb_app *app) {
 /* The renderer's shutdown would free them anyway: done here as a game unloading its assets. */
 static void game_shutdown(void *state, rb_app *app) {
     sandbox_state *game = state;
+    /* Not the renderer's: left here, the end of the run would report it as a leak (ADR 0012). */
+    rb_file_data_free(&game->file_text);
     rb_renderer_destroy_texture(rb_app_renderer(app), game->checker);
     rb_renderer_destroy_texture(rb_app_renderer(app), game->glow);
     rb_renderer_destroy_texture(rb_app_renderer(app), game->capture);
@@ -547,6 +610,9 @@ static void game_update(void *state, rb_app *app, f64 dt) {
         game->previous_seed = game->seed;
         game->seed = rb_time_now();
         RB_LOG_INFO("Random seed: %llu (R)", (unsigned long long)game->seed);
+    }
+    if (rb_key_was_pressed(platform, RB_KEY_F)) {
+        sandbox_read_file(game, app);
     }
     if (rb_key_was_pressed(platform, RB_KEY_B)) {
         u64 seed = game->seed;
@@ -1354,6 +1420,84 @@ static void sandbox_draw_capture(const sandbox_state *game, rb_app *app) {
 }
 
 /* ============================================================================
+ * Files panel
+ * ========================================================================== */
+
+/* Right of the text demo, left of the random numbers: the free square there in 1600x900. */
+#define SANDBOX_FILES_LEFT   (SANDBOX_DEMO_RIGHT + 24.0f)
+#define SANDBOX_FILES_WIDTH  300.0f
+#define SANDBOX_FILES_HEIGHT 128.0f
+#define SANDBOX_FILES_LINES  3u  /* of the file's text, at most */
+#define SANDBOX_FILES_COLUMN 18u /* bytes per line at 16 pixels a glyph */
+
+/*
+ * The file's first lines, cut to the panel, '\r' dropped (a file saved on
+ * Windows), into `out`.
+ */
+static void sandbox_file_excerpt(const rb_file_data *file, char *out, usize size) {
+    usize at = 0;
+    u32   lines = 1;
+    u32   column = 0;
+    for (usize i = 0; i < file->size && at + 1 < size; ++i) {
+        char c = (char)file->bytes[i];
+        if (c == '\r') {
+            continue;
+        }
+        if (c == '\n') {
+            if (lines == SANDBOX_FILES_LINES) {
+                break;
+            }
+            ++lines;
+            column = 0;
+        } else if (column++ >= SANDBOX_FILES_COLUMN) {
+            continue;
+        }
+        out[at++] = c;
+    }
+    out[at] = '\0';
+}
+
+/*
+ * Right of the text demo (ADR 0032): where the asset folder and the current
+ * directory are, the file read from the first (its name, size and how many
+ * times F read it) and its first lines; red when it could not be read.
+ */
+static void sandbox_draw_files(const sandbox_state *game, rb_app *app) {
+    if (game->font == NULL) {
+        return;
+    }
+    rb_renderer *renderer = rb_app_renderer(app);
+    const f32    left = SANDBOX_FILES_LEFT;
+    const f32    top = SANDBOX_DEMO_TOP;
+    rb_renderer_draw_quad(renderer, left - 8.0f, top - 8.0f, SANDBOX_FILES_WIDTH + 16.0f,
+                          SANDBOX_FILES_HEIGHT + 16.0f, rb_color_srgb(0.0f, 0.0f, 0.0f, 0.6f));
+    rb_text_style title = sandbox_style(game->font, 16.0f, rb_color_srgb(1.0f, 1.0f, 1.0f, 1.0f));
+    rb_text_style folder = sandbox_style(game->font, 8.0f, rb_color_srgb(0.7f, 0.85f, 1.0f, 1.0f));
+    rb_text_draw(renderer, left, top, &title, "FILES (F reads)");
+
+    char line[96];
+    snprintf(line, sizeof(line), "assets  %s", game->asset_folder);
+    rb_text_draw(renderer, left, top + 24.0f, &folder, line);
+    snprintf(line, sizeof(line), "current %s", game->current_folder);
+    rb_text_draw(renderer, left, top + 36.0f, &folder, line);
+
+    if (game->file_text.bytes == NULL) {
+        rb_text_style failed =
+            sandbox_style(game->font, 8.0f, rb_color_srgb(1.0f, 0.35f, 0.3f, 1.0f));
+        snprintf(line, sizeof(line), "%s: cannot read it (log)", SANDBOX_FILE_NAME);
+        rb_text_draw(renderer, left, top + 52.0f, &failed, line);
+        return;
+    }
+    rb_text_style info = sandbox_style(game->font, 8.0f, rb_color_srgb(1.0f, 0.85f, 0.2f, 1.0f));
+    snprintf(line, sizeof(line), "%s  %zu B, read %u", SANDBOX_FILE_NAME, game->file_text.size,
+             game->file_reads);
+    rb_text_draw(renderer, left, top + 52.0f, &info, line);
+    char excerpt[SANDBOX_FILES_LINES * (SANDBOX_FILES_COLUMN + 1) + 1];
+    sandbox_file_excerpt(&game->file_text, excerpt, sizeof(excerpt));
+    rb_text_draw(renderer, left, top + 68.0f, &title, excerpt);
+}
+
+/* ============================================================================
  * HUD scale
  * ========================================================================== */
 
@@ -1645,6 +1789,7 @@ static void game_render(void *state, rb_app *app, f64 alpha) {
     sandbox_draw_input(game, app);
     sandbox_draw_capture(game, app);
     sandbox_draw_hud_scale(game, app);
+    sandbox_draw_files(game, app);
     if (game->graph_visible) {
         sandbox_draw_frame_graph(game, app);
         sandbox_draw_stats(game, app);

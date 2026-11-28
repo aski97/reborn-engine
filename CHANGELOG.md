@@ -41,6 +41,19 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   sharp, `floor(height / design_height)`, at least 1. Blink's and Orbit's own copies replaced.
 - Sandbox: a HUD scale panel at the top, right of the capture panel: "HUD x5" at the scale of the
   window's height, and the division it comes from; resized, it changes in whole steps only.
+- Files (ADR 0032), in `reborn/file.h`: `rb_file_read` reads a whole file into memory from an
+  allocator, followed by a `'\0'`, aligned to 16, counted under the new `RB_MEMORY_TAG_FILE`;
+  `rb_file_write` writes one to `<path>.tmp` and moves it over the file, so the file is the old
+  one or the new one, never half written. Paths are UTF-8 on both systems and relative to a root:
+  the current directory by default, or `RB_FILE_ROOT_ASSETS`, the executable's
+  `assets/<its name>/` folder, found wherever the game is started from; `rb_file_root_path`
+  gives either. The engine logs both folders at startup.
+- Assets (ADR 0032): `reborn_add_assets(<target> <folder>)` (`cmake/RebornAssets.cmake`) copies
+  a folder next to the executable, `build/<preset>/bin/assets/<target>/`, when a file changes. A
+  game's assets go in `games/<name>/assets/`.
+- Sandbox: a files panel right of the text demo: the asset folder and the current directory, the
+  text of `sandbox/assets/città.txt` read from the asset folder, its size and reads; F reads it
+  again, so an edit of the copy in `bin/` shows; a file that cannot be read shows in red.
 
 ### Changed
 - The engine links libm `PUBLIC` on Linux: `reborn/math.h`'s inline functions call it from the
@@ -59,6 +72,14 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   a hit (a flash, a growing outline), a click outside (a small outline where it landed) and a lost
   square (a red flash); clicks outside logged at debug level with their distance from the square.
   The rules' step fills a list of events with where they happened instead of returning bits.
+- The log file, `--script` and the PNG writer (`screen.capture`) go through the file layer
+  (ADR 0032): `--script` reads pipes and is freed when the commands stop, the PNG is written
+  through a temporary file.
+
+### Fixed
+- Paths with characters outside the ANSI code page on Windows (ADR 0032): the log file,
+  `--script` and `screen.capture` took them in that code page (`città` became `cittÃ `, `日本`
+  failed). The command line is read again in UTF-16 when `rb_app_run` gets main's own `argv`.
 
 ## [0.2.0] - 2026-11-27
 

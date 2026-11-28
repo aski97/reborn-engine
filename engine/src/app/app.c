@@ -3,6 +3,7 @@
 
 #include <reborn/assert.h>
 #include <reborn/clock.h>
+#include <reborn/file.h>
 #include <reborn/log.h>
 #include <reborn/version.h>
 
@@ -12,6 +13,7 @@
 #include "app/app_state.h"
 #include "app/frame_timing.h"
 #include "memory/memory_internal.h"
+#include "platform/platform_os.h"
 #include "renderer/renderer_internal.h"
 
 /*
@@ -373,24 +375,22 @@ static int app_run_logged(const rb_app_callbacks *callbacks, const rb_app_config
     return 0;
 }
 
-int rb_app_run_checked(const rb_app_callbacks *callbacks, int argc, char **argv,
-                       u32 header_version) {
-    RB_ASSERT(callbacks != NULL);
-    RB_ASSERT(argc >= 0 && (argc == 0 || argv != NULL));
-
-    /*
-     * First, before reading the callbacks: with other headers even the layout
-     * of rb_app_callbacks and rb_app_config may differ. The logger is not
-     * started yet, so this goes to stderr only.
-     */
-    if (header_version != RB_VERSION_NUMBER) {
-        RB_LOG_FATAL("Version mismatch: game built with headers %u.%u.%u, engine library %s",
-                     header_version >> 22, (header_version >> 12) & 0x3ffu, header_version & 0xfffu,
-                     rb_version_string());
-        return 1;
+/*
+ * Where relative paths go (ADR 0032): the user's from the current directory,
+ * the game's assets from the folder next to the executable. A failure logs
+ * itself and is no reason to stop: a game without assets never needs it.
+ */
+static void app_log_folders(void) {
+    char current[RB_FILE_PATH_MAX];
+    char assets[RB_FILE_PATH_MAX];
+    if (rb_file_root_path(RB_FILE_ROOT_CURRENT, current, sizeof(current)) > 0 &&
+        rb_file_root_path(RB_FILE_ROOT_ASSETS, assets, sizeof(assets)) > 0) {
+        RB_LOG_INFO("Folders: current %s, assets %s", current, assets);
     }
-    RB_ASSERT(callbacks->update != NULL);
+}
 
+/* From the command line on: everything rb_app_run does after the version check. */
+static int app_run_args(const rb_app_callbacks *callbacks, int argc, char **argv) {
     /* Before configure: a mistyped option stops the run before anything starts. */
     rb_app_options     options;
     rb_app_args_result args = rb_app_parse_args(argc, argv, &options);
@@ -410,11 +410,42 @@ int rb_app_run_checked(const rb_app_callbacks *callbacks, int argc, char **argv,
         RB_LOG_WARN("Logger startup failed: continuing with the console only");
     }
     RB_LOG_INFO("Reborn Engine v%s", rb_version_string());
+    app_log_folders();
 
     int code = app_run_logged(callbacks, &config, &options);
 
     RB_LOG_INFO("Exiting with code %d", code);
     rb_log_shutdown();
+    return code;
+}
+
+int rb_app_run_checked(const rb_app_callbacks *callbacks, int argc, char **argv,
+                       u32 header_version) {
+    RB_ASSERT(callbacks != NULL);
+    RB_ASSERT(argc >= 0 && (argc == 0 || argv != NULL));
+
+    /*
+     * First, before reading the callbacks: with other headers even the layout
+     * of rb_app_callbacks and rb_app_config may differ. The logger is not
+     * started yet, so this goes to stderr only.
+     */
+    if (header_version != RB_VERSION_NUMBER) {
+        RB_LOG_FATAL("Version mismatch: game built with headers %u.%u.%u, engine library %s",
+                     header_version >> 22, (header_version >> 12) & 0x3ffu, header_version & 0xfffu,
+                     rb_version_string());
+        return 1;
+    }
+    RB_ASSERT(callbacks->update != NULL);
+
+    /*
+     * On Windows main's argv is in the ANSI code page: a path in it would not be
+     * UTF-8 (ADR 0032, E1). The copy lives until the run ends: the options point
+     * into it.
+     */
+    int    utf8_argc = argc;
+    char **utf8_argv = rb_platform_args_utf8(argc, argv, &utf8_argc);
+    int    code = app_run_args(callbacks, utf8_argc, utf8_argv);
+    rb_platform_args_free(argv, utf8_argv);
     return code;
 }
 

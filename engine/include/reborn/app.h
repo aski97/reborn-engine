@@ -118,8 +118,10 @@ RB_API int rb_app_run_checked(const rb_app_callbacks *callbacks, int argc, char 
  * configure, startup or init failed (logged).
  * Do not start the logger before: messages logged earlier go to stderr only.
  *
- * `argc` and `argv` as main received them (0 and NULL for none). The engine's
- * options (ADR 0022):
+ * `argc` and `argv` as main received them (0 and NULL for none). On Windows
+ * main's own `argv` is in the ANSI code page: the engine splits the UTF-16
+ * command line again, so paths keep every character (ADR 0032). Any other
+ * `argv` is taken as UTF-8. The engine's options (ADR 0022):
  *   --script <file>   run the file's commands, one per line; replies on stdout
  *   --listen <port>   accept commands on 127.0.0.1:<port> (0: any free port, logged)
  *   --help            print the options and exit

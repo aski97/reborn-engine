@@ -3,6 +3,7 @@
  */
 #include "platform/platform_os.h"
 #include "platform/win32/win32_error.h"
+#include "platform/win32/win32_utf8.h"
 
 #include <reborn/assert.h>
 #include <reborn/log.h>
@@ -20,8 +21,7 @@
 rb_platform_library *rb_platform_library_open(const char *name) {
     RB_ASSERT(name != NULL);
     wchar_t wide[WIN32_LIBRARY_NAME_MAX];
-    if (MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, name, -1, wide,
-                            WIN32_LIBRARY_NAME_MAX) == 0) {
+    if (!win32_utf8_to_wide(name, wide, WIN32_LIBRARY_NAME_MAX)) {
         RB_LOG_ERROR("Library name \"%s\" is not valid UTF-8 or is too long", name);
         return NULL;
     }

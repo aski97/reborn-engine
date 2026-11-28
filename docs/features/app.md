@@ -146,3 +146,4 @@ RB_FREE_TYPE(rb_app_allocator(app), enemy, rb_enemy, RB_MEMORY_TAG_GAME);
 | v0.1.0 | 2026-11-17 | Render inside a renderer frame (begin / end); no frame cap by default, vsync paces |
 | v0.2.0 | 2026-11-24 | `rb_app_run` takes `argc`/`argv`; commands each frame, pause and step (ADR 0022) |
 | v0.2.0 | 2026-11-27 | Frame statistics: `rb_app_get_frame_stats` (ADR 0025) |
+| v0.3.0 | 2026-11-28 | `argv` in UTF-8 on Windows; the current and asset folders logged at startup (ADR 0032) |

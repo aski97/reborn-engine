@@ -1,0 +1,372 @@
+/* Files (ADR 0032): whole files read and written, relative to a root. */
+#include "rb_test.h"
+
+#include <reborn/file.h>
+
+#include <errno.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <string.h>
+
+#include "failing_allocator.h"
+#include "file/file_internal.h"
+#include "platform/platform_os.h"
+
+/*
+ * Each test its own file names: ctest runs tests in parallel, in one folder.
+ * Relative to the current directory, which is where ctest runs them.
+ */
+
+static bool test_exists(const char *path) {
+    FILE *file = rb_platform_file_open(path, "rb");
+    if (file != NULL) {
+        fclose(file);
+    }
+    return file != NULL;
+}
+
+static bool test_ends_with(const char *text, const char *suffix) {
+    usize length = strlen(text);
+    usize suffix_length = strlen(suffix);
+    return length >= suffix_length && strcmp(text + length - suffix_length, suffix) == 0;
+}
+
+/* A file of `size` bytes, byte i being i % 251: no run repeats at the chunk sizes. */
+static bool test_write_pattern(const char *path, usize size) {
+    FILE *file = rb_platform_file_open(path, "wb");
+    if (file == NULL) {
+        return false;
+    }
+    for (usize i = 0; i < size; ++i) {
+        fputc((int)(i % 251), file);
+    }
+    return fclose(file) == 0;
+}
+
+static bool test_is_pattern(const rb_file_data *data, usize size) {
+    if (data->size != size) {
+        return false;
+    }
+    for (usize i = 0; i < size; ++i) {
+        if (data->bytes[i] != (u8)(i % 251)) {
+            return false;
+        }
+    }
+    return data->bytes[size] == '\0';
+}
+
+static rb_file_read_desc test_heap_desc(usize max_size) {
+    return (rb_file_read_desc){.allocator = rb_heap_allocator(), .max_size = max_size};
+}
+
+/* ============================================================================
+ * Reading and writing
+ * ========================================================================== */
+
+RB_TEST(file, written_bytes_read_back_with_a_terminator) {
+    const char *path = "test_file_round_trip.bin";
+    /* "\r\n" and 0x1A: a text-mode read on Windows would change or stop at them. */
+    const u8 bytes[] = {0, 1, 2, 0xFF, '\r', '\n', 0x1A, 'x'};
+    RB_REQUIRE(rb_file_write(path, bytes, sizeof(bytes), NULL));
+    rb_file_data data;
+    RB_REQUIRE(rb_file_read(path, NULL, &data));
+    RB_EXPECT_EQ_UINT(data.size, sizeof(bytes));
+    RB_EXPECT(memcmp(data.bytes, bytes, sizeof(bytes)) == 0);
+    RB_EXPECT_EQ_UINT(data.bytes[data.size], 0);
+    RB_EXPECT_EQ_UINT((uintptr_t)data.bytes % RB_FILE_DATA_ALIGN, 0);
+    rb_file_data_free(&data);
+    RB_EXPECT(data.bytes == NULL && data.size == 0);
+    rb_platform_file_remove(path);
+}
+
+RB_TEST(file, the_bytes_count_under_the_file_tag_until_freed) {
+    const char *path = "test_file_tag.bin";
+    RB_REQUIRE(rb_file_write(path, "abc", 3, NULL));
+    rb_memory_stats before = rb_memory_get_stats(RB_MEMORY_TAG_FILE);
+    rb_file_data    data;
+    RB_REQUIRE(rb_file_read(path, NULL, &data));
+    rb_memory_stats during = rb_memory_get_stats(RB_MEMORY_TAG_FILE);
+    RB_EXPECT_EQ_UINT(during.live_blocks, before.live_blocks + 1);
+    /* The contents and the '\0': nothing more is kept. */
+    RB_EXPECT_EQ_UINT(during.live_bytes, before.live_bytes + 4);
+    rb_file_data_free(&data);
+    RB_EXPECT_EQ_UINT(rb_memory_get_stats(RB_MEMORY_TAG_FILE).live_blocks, before.live_blocks);
+    rb_platform_file_remove(path);
+}
+
+RB_TEST(file, freeing_zeroed_data_does_nothing) {
+    rb_file_data data = {0};
+    rb_file_data_free(&data);
+    RB_EXPECT(data.bytes == NULL);
+}
+
+RB_TEST(file, an_empty_file_reads_as_an_empty_string) {
+    const char *path = "test_file_empty.bin";
+    RB_REQUIRE(rb_file_write(path, NULL, 0, NULL));
+    rb_file_data data;
+    RB_REQUIRE(rb_file_read(path, NULL, &data));
+    RB_EXPECT_EQ_UINT(data.size, 0);
+    RB_EXPECT(data.bytes != NULL && data.bytes[0] == '\0');
+    rb_file_data_free(&data);
+    rb_platform_file_remove(path);
+}
+
+RB_TEST(file, a_write_replaces_the_file_and_leaves_no_temporary) {
+    const char *path = "test_file_replace.txt";
+    RB_REQUIRE(rb_file_write(path, "the old contents", 16, NULL));
+    RB_REQUIRE(rb_file_write(path, "new", 3, NULL));
+    rb_file_data data;
+    RB_REQUIRE(rb_file_read(path, NULL, &data));
+    RB_EXPECT_EQ_STR((const char *)data.bytes, "new");
+    rb_file_data_free(&data);
+    RB_EXPECT(!test_exists("test_file_replace.txt.tmp"));
+    rb_platform_file_remove(path);
+}
+
+RB_TEST(file, a_missing_file_fails_and_zeroes_the_data) {
+    rb_file_data data = {.bytes = (u8 *)"garbage", .size = 7};
+    RB_EXPECT(!rb_file_read("no_such_dir/test_file_missing.bin", NULL, &data));
+    RB_EXPECT(data.bytes == NULL && data.size == 0);
+}
+
+RB_TEST(file, writing_into_a_missing_folder_fails_and_creates_nothing) {
+    RB_EXPECT(!rb_file_write("no_such_dir/test_file_x.bin", "x", 1, NULL));
+    RB_EXPECT(!test_exists("no_such_dir/test_file_x.bin.tmp"));
+}
+
+RB_TEST(file, a_file_larger_than_max_size_fails) {
+    const char *path = "test_file_max.bin";
+    RB_REQUIRE(rb_file_write(path, "0123456789", 10, NULL));
+    rb_file_data      data;
+    rb_file_read_desc nine = test_heap_desc(9);
+    RB_EXPECT(!rb_file_read(path, &nine, &data));
+    rb_file_read_desc ten = test_heap_desc(10);
+    RB_EXPECT(rb_file_read(path, &ten, &data));
+    RB_EXPECT_EQ_UINT(data.size, 10);
+    rb_file_data_free(&data);
+    rb_platform_file_remove(path);
+}
+
+RB_TEST(file, reads_into_an_arena) {
+    const char *path = "test_file_arena.bin";
+    RB_REQUIRE(rb_file_write(path, "arena", 5, NULL));
+    rb_arena arena;
+    RB_REQUIRE(rb_arena_create(&arena, RB_MIB(1)));
+    rb_file_data      data;
+    rb_file_read_desc desc = {.allocator = rb_arena_allocator(&arena)};
+    RB_REQUIRE(rb_file_read(path, &desc, &data));
+    RB_EXPECT(data.bytes >= arena.base && data.bytes + data.size < arena.base + arena.pos);
+    RB_EXPECT_EQ_STR((const char *)data.bytes, "arena");
+    /* The arena's last block: freeing it moves the position back. */
+    rb_file_data_free(&data);
+    RB_EXPECT_EQ_UINT(arena.pos, 0);
+    rb_arena_destroy(&arena);
+    rb_platform_file_remove(path);
+}
+
+/* The source is UTF-8, and so are the literal's bytes in the executable. */
+RB_TEST(file, a_path_with_non_ascii_characters_works) {
+    const char *path = "test_file_città_日本.bin";
+    RB_REQUIRE(rb_file_write(path, "ok", 2, NULL));
+    rb_file_data data;
+    RB_REQUIRE(rb_file_read(path, NULL, &data));
+    RB_EXPECT_EQ_STR((const char *)data.bytes, "ok");
+    rb_file_data_free(&data);
+    RB_EXPECT(rb_platform_file_remove(path));
+    RB_EXPECT(!test_exists(path));
+}
+
+RB_TEST(file, a_path_longer_than_the_limit_fails) {
+    static char path[RB_FILE_PATH_MAX + 8];
+    memset(path, 'a', sizeof(path) - 1);
+    path[sizeof(path) - 1] = '\0';
+    rb_file_data data;
+    RB_EXPECT(!rb_file_read(path, NULL, &data));
+    RB_EXPECT(!rb_file_write(path, "x", 1, NULL));
+    /* The same limit on both systems, told by the platform layer as fopen would. */
+    errno = 0;
+    RB_EXPECT(rb_platform_file_open(path, "rb") == NULL);
+    RB_EXPECT_EQ_INT(errno, ENAMETOOLONG);
+}
+
+/* ============================================================================
+ * Files without a size (pipes): read in chunks
+ * ========================================================================== */
+
+RB_TEST(file, a_stream_without_a_size_grows_to_fit) {
+    const char *path = "test_file_stream.bin";
+    usize       size = 3 * RB_FILE_CHUNK_MIN + 5;
+    RB_REQUIRE(test_write_pattern(path, size));
+    FILE *file = rb_platform_file_open(path, "rb");
+    RB_REQUIRE(file != NULL);
+    rb_memory_stats   before = rb_memory_get_stats(RB_MEMORY_TAG_FILE);
+    rb_file_read_desc desc = test_heap_desc(0);
+    rb_file_data      data;
+    bool              ok = rb_file_read_stream(file, path, NULL, &desc, &data);
+    fclose(file);
+    RB_REQUIRE(ok);
+    RB_EXPECT(test_is_pattern(&data, size));
+    /* Shrunk to the contents and the '\0' once the end was found. */
+    RB_EXPECT_EQ_UINT(rb_memory_get_stats(RB_MEMORY_TAG_FILE).live_bytes,
+                      before.live_bytes + size + 1);
+    rb_file_data_free(&data);
+    rb_platform_file_remove(path);
+}
+
+RB_TEST(file, a_stream_without_a_size_stops_at_max_size) {
+    const char *path = "test_file_stream_max.bin";
+    RB_REQUIRE(test_write_pattern(path, 3 * RB_FILE_CHUNK_MIN));
+    FILE *file = rb_platform_file_open(path, "rb");
+    RB_REQUIRE(file != NULL);
+    rb_memory_stats   before = rb_memory_get_stats(RB_MEMORY_TAG_FILE);
+    rb_file_read_desc desc = test_heap_desc(RB_FILE_CHUNK_MIN + 1);
+    rb_file_data      data;
+    RB_EXPECT(!rb_file_read_stream(file, path, NULL, &desc, &data));
+    fclose(file);
+    RB_EXPECT(data.bytes == NULL);
+    RB_EXPECT_EQ_UINT(rb_memory_get_stats(RB_MEMORY_TAG_FILE).live_blocks, before.live_blocks);
+    rb_platform_file_remove(path);
+}
+
+/* Every allocation of the chunked read, failed in turn: nothing leaks, then it succeeds. */
+RB_TEST(file, a_failed_allocation_leaks_nothing) {
+    const char *path = "test_file_failing.bin";
+    usize       size = 2 * RB_FILE_CHUNK_MIN + 1;
+    RB_REQUIRE(test_write_pattern(path, size));
+    for (u32 n = 1; n < 16; ++n) {
+        rb_failing_allocator failing;
+        rb_failing_allocator_init(&failing, rb_heap_allocator(), n);
+        rb_file_read_desc desc = {.allocator = rb_failing_allocator_get(&failing)};
+        FILE             *file = rb_platform_file_open(path, "rb");
+        RB_REQUIRE(file != NULL);
+        rb_file_data data;
+        bool         ok = rb_file_read_stream(file, path, NULL, &desc, &data);
+        fclose(file);
+        if (!ok) {
+            RB_EXPECT_EQ_UINT(failing.live_bytes, 0);
+            continue;
+        }
+        RB_EXPECT(test_is_pattern(&data, size));
+        rb_file_data_free(&data);
+        RB_EXPECT_EQ_UINT(failing.live_bytes, 0);
+        /* The first chunk and two growths each failed once; it never fails a shrink. */
+        RB_EXPECT_EQ_UINT(n, 4);
+        break;
+    }
+    rb_platform_file_remove(path);
+}
+
+/* ============================================================================
+ * Roots
+ * ========================================================================== */
+
+RB_TEST(file, the_current_root_is_absolute_and_ends_with_a_slash) {
+    char  root[RB_FILE_PATH_MAX];
+    usize length = rb_file_root_path(RB_FILE_ROOT_CURRENT, root, sizeof(root));
+    RB_REQUIRE(length > 0);
+    RB_EXPECT_EQ_UINT(length, strlen(root));
+    RB_EXPECT(root[length - 1] == '/');
+    RB_EXPECT(strchr(root, '\\') == NULL);
+#if defined(RB_PLATFORM_WINDOWS)
+    RB_EXPECT(root[1] == ':' && root[2] == '/');
+#else
+    RB_EXPECT(root[0] == '/');
+#endif
+}
+
+RB_TEST(file, the_asset_root_is_named_after_the_executable) {
+    char  root[RB_FILE_PATH_MAX];
+    usize length = rb_file_root_path(RB_FILE_ROOT_ASSETS, root, sizeof(root));
+    RB_REQUIRE(length > 0);
+    RB_EXPECT(test_ends_with(root, "/bin/assets/reborn_tests/"));
+    RB_EXPECT(strchr(root, '\\') == NULL);
+}
+
+RB_TEST(file, a_root_that_does_not_fit_fails) {
+    char root[4] = "xyz";
+    RB_EXPECT_EQ_UINT(rb_file_root_path(RB_FILE_ROOT_ASSETS, root, sizeof(root)), 0);
+    RB_EXPECT_EQ_STR(root, "");
+}
+
+/* tests/assets/ is copied next to reborn_tests by reborn_add_assets, its non-ASCII name too. */
+RB_TEST(file, reads_an_asset_the_build_copied) {
+    rb_file_data      data;
+    rb_file_read_desc desc = {.root = RB_FILE_ROOT_ASSETS};
+    RB_REQUIRE(rb_file_read("città.txt", &desc, &data));
+    RB_EXPECT_EQ_STR((const char *)data.bytes, "An asset of the tests.\n");
+    rb_file_data_free(&data);
+    RB_EXPECT(rb_file_read("sub/nested.txt", &desc, &data));
+    rb_file_data_free(&data);
+}
+
+RB_TEST(file, an_asset_path_must_be_relative) {
+    rb_file_data      data;
+    rb_file_read_desc desc = {.root = RB_FILE_ROOT_ASSETS};
+    RB_EXPECT(!rb_file_read("/città.txt", &desc, &data));
+    RB_EXPECT(!rb_file_read("\\città.txt", &desc, &data));
+    RB_EXPECT(!rb_file_read("C:/città.txt", &desc, &data));
+    rb_file_write_desc write = {.root = RB_FILE_ROOT_ASSETS};
+    RB_EXPECT(!rb_file_write("/test_file_abs.bin", "x", 1, &write));
+}
+
+/* ============================================================================
+ * Platform layer
+ * ========================================================================== */
+
+RB_TEST(file, replace_works_with_or_without_a_target) {
+    const char *from = "test_file_replace_from.bin";
+    const char *to = "test_file_replace_to.bin";
+    rb_platform_file_remove(to);
+    RB_REQUIRE(rb_file_write(from, "1", 1, NULL));
+    RB_EXPECT(rb_platform_file_replace(from, to));
+    RB_REQUIRE(rb_file_write(from, "2", 1, NULL));
+    RB_EXPECT(rb_platform_file_replace(from, to));
+    RB_EXPECT(!test_exists(from));
+    rb_file_data data;
+    RB_REQUIRE(rb_file_read(to, NULL, &data));
+    RB_EXPECT_EQ_STR((const char *)data.bytes, "2");
+    rb_file_data_free(&data);
+    rb_platform_file_remove(to);
+}
+
+RB_TEST(file, replacing_a_missing_file_fails_with_enoent) {
+    errno = 0;
+    RB_EXPECT(!rb_platform_file_replace("test_file_no_source.bin", "test_file_no_target.bin"));
+    RB_EXPECT_EQ_INT(errno, ENOENT);
+    RB_EXPECT(!test_exists("test_file_no_target.bin"));
+}
+
+RB_TEST(file, a_regular_file_has_a_size) {
+    const char *path = "test_file_size.bin";
+    RB_REQUIRE(test_write_pattern(path, 1000));
+    FILE *file = rb_platform_file_open(path, "rb");
+    RB_REQUIRE(file != NULL);
+    u64 size = 0;
+    RB_EXPECT(rb_platform_file_size(file, &size));
+    RB_EXPECT_EQ_UINT(size, 1000);
+    fclose(file);
+    rb_platform_file_remove(path);
+}
+
+RB_TEST(file, the_executable_path_is_this_test) {
+    char  path[RB_FILE_PATH_MAX];
+    usize length = rb_platform_executable_path(path, sizeof(path));
+    RB_REQUIRE(length > 0);
+#if defined(RB_PLATFORM_WINDOWS)
+    RB_EXPECT(test_ends_with(path, "/bin/reborn_tests.exe"));
+#else
+    RB_EXPECT(test_ends_with(path, "/bin/reborn_tests"));
+#endif
+}
+
+RB_TEST(file, a_foreign_argv_passes_through) {
+    char   arg0[] = "game";
+    char   arg1[] = "--script";
+    char   arg2[] = "città.txt";
+    char  *argv[] = {arg0, arg1, arg2, NULL};
+    int    count = 0;
+    char **utf8 = rb_platform_args_utf8(3, argv, &count);
+    RB_EXPECT(utf8 == argv);
+    RB_EXPECT_EQ_INT(count, 3);
+    rb_platform_args_free(argv, utf8);
+}

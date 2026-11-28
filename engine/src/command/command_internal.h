@@ -7,6 +7,7 @@
 #define RB_COMMAND_INTERNAL_H
 
 #include <reborn/command.h>
+#include <reborn/file.h>
 #include <reborn/memory.h>
 
 #include "core/text_writer.h"
@@ -93,23 +94,31 @@ const char *rb_commands_reject_long_line(rb_commands *commands, const char *from
  * ========================================================================== */
 
 typedef struct rb_command_script {
-    char *text; /* modified in place: each '\n' becomes a NUL as lines are read */
-    usize size;
-    usize position;
-    u32   line_number; /* of the last line returned, from 1 */
+    char        *text; /* modified in place: each '\n' becomes a NUL as lines are read */
+    usize        size;
+    usize        position;
+    u32          line_number; /* of the last line returned, from 1 */
+    rb_file_data file;        /* the loaded file text points into; zeroed for a text of init's */
 } rb_command_script;
 
-/* Over the text in memory, which it owns until the end: `size` bytes, NUL at text[size]. */
+/*
+ * Over a text in memory the caller keeps alive and lets it change: `size`
+ * bytes, NUL at text[size].
+ */
 void rb_command_script_init(rb_command_script *script, char *text, usize size);
 
 /* Biggest script file accepted: more is surely not a script. */
 #define RB_COMMAND_SCRIPT_MAX RB_MIB(1)
 
 /*
- * Reads the whole file into `arena`, where it stays until the arena goes.
- * False, logged, when it cannot be read or is larger than RB_COMMAND_SCRIPT_MAX.
+ * Reads the whole file (ADR 0032), its path as the user gave it, into memory
+ * from `allocator`, kept until rb_command_script_unload. False, logged, when it
+ * cannot be read or is larger than RB_COMMAND_SCRIPT_MAX.
  */
-bool rb_command_script_load(rb_command_script *script, rb_arena *arena, const char *path);
+bool rb_command_script_load(rb_command_script *script, rb_allocator allocator, const char *path);
+
+/* Frees a loaded file and zeroes `script`; a script of init's is only zeroed. */
+void rb_command_script_unload(rb_command_script *script);
 
 /* The next line, '\r' before the '\n' dropped; false at the end. */
 bool rb_command_script_next(rb_command_script *script, const char **line);

@@ -43,28 +43,33 @@ RB_TEST(command_script, a_final_newline_adds_no_line) {
 
 #define TEST_SCRIPT_FILE "test_command_script.txt"
 
-RB_TEST(command_script, loads_a_file_into_the_arena) {
+RB_TEST(command_script, loads_a_file_and_frees_it) {
     FILE *file = fopen(TEST_SCRIPT_FILE, "wb");
     RB_REQUIRE(file != NULL);
     fputs("status\r\nquit\r\n", file);
     fclose(file);
 
-    rb_arena arena;
-    RB_REQUIRE(rb_arena_create(&arena, RB_MIB(4)));
+    rb_memory_stats   before = rb_memory_get_stats(RB_MEMORY_TAG_FILE);
     rb_command_script script;
-    RB_EXPECT(rb_command_script_load(&script, &arena, TEST_SCRIPT_FILE));
+    RB_EXPECT(rb_command_script_load(&script, rb_heap_allocator(), TEST_SCRIPT_FILE));
+    RB_EXPECT_EQ_UINT(rb_memory_get_stats(RB_MEMORY_TAG_FILE).live_blocks, before.live_blocks + 1);
     const char *line = NULL;
     RB_EXPECT(rb_command_script_next(&script, &line) && strcmp(line, "status") == 0);
     RB_EXPECT(rb_command_script_next(&script, &line) && strcmp(line, "quit") == 0);
     RB_EXPECT(!rb_command_script_next(&script, &line));
-    rb_arena_destroy(&arena);
+    rb_command_script_unload(&script);
+    RB_EXPECT_EQ_UINT(rb_memory_get_stats(RB_MEMORY_TAG_FILE).live_blocks, before.live_blocks);
+    RB_EXPECT(script.text == NULL && script.size == 0);
     remove(TEST_SCRIPT_FILE);
 }
 
 RB_TEST(command_script, a_missing_file_fails) {
-    rb_arena arena;
-    RB_REQUIRE(rb_arena_create(&arena, RB_MIB(4)));
     rb_command_script script;
-    RB_EXPECT(!rb_command_script_load(&script, &arena, "no/such/script.txt"));
-    rb_arena_destroy(&arena);
+    RB_EXPECT(!rb_command_script_load(&script, rb_heap_allocator(), "no/such/script.txt"));
+}
+
+RB_TEST(command_script, unloading_a_text_of_init_only_zeroes) {
+    rb_command_script script = script_of("status");
+    rb_command_script_unload(&script);
+    RB_EXPECT(script.text == NULL && script.position == 0);
 }

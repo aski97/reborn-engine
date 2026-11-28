@@ -233,7 +233,7 @@ bool rb_app_commands_start(rb_app *app, const rb_app_options *options) {
     rb_app_screen_commands_add(app);
     rb_app_stats_commands_add(app);
     if (options->script_path != NULL) {
-        if (!rb_command_script_load(&app->script, &app->persistent, options->script_path)) {
+        if (!rb_command_script_load(&app->script, rb_heap_allocator(), options->script_path)) {
             return false;
         }
         app->has_script = true;
@@ -253,6 +253,9 @@ void rb_app_commands_stop(rb_app *app) {
         rb_command_server_stop(&app->server);
         app->listening = false;
     }
+    /* Kept until here, not freed when its last line ran: one place that frees it. */
+    rb_command_script_unload(&app->script);
+    app->has_script = false;
 }
 
 bool rb_app_register_command(rb_app *app, const rb_command_desc *desc) {

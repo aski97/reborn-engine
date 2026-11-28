@@ -93,3 +93,4 @@ Console and JSON lines (the first line is the clock anchor written by startup):
 |---|---|---|
 | v0.1.0 | 2026-11-15 | First version: levels, sinks, console, JSON lines file, `RB_ASSERT` |
 | v0.1.0 | 2026-11-16 | `t` measured on the monotonic clock (ADR 0009) |
+| v0.3.0 | 2026-11-28 | The file opened through the platform layer: a UTF-8 path on Windows too (ADR 0032) |

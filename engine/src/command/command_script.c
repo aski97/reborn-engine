@@ -4,8 +4,6 @@
 #include <reborn/assert.h>
 #include <reborn/log.h>
 
-#include <errno.h>
-#include <stdio.h>
 #include <string.h>
 
 void rb_command_script_init(rb_command_script *script, char *text, usize size) {
@@ -15,41 +13,27 @@ void rb_command_script_init(rb_command_script *script, char *text, usize size) {
 }
 
 /*
- * C's stdio, not a file system layer (none exists yet): enough to read one
- * file whole. "rb" so Windows does not turn "\r\n" into "\n" behind our back;
- * the reader drops the '\r' itself, the same on every OS.
+ * The bytes as they are, '\r' included: the reader drops it itself, the same
+ * on every OS. The file layer reads pipes too, and adds the NUL after the text.
  */
-bool rb_command_script_load(rb_command_script *script, rb_arena *arena, const char *path) {
-    RB_ASSERT(script != NULL && arena != NULL && path != NULL);
-    FILE *file = fopen(path, "rb");
-    if (file == NULL) {
-        RB_LOG_ERROR("Script \"%s\": cannot open it (%s)", path, strerror(errno));
+bool rb_command_script_load(rb_command_script *script, rb_allocator allocator, const char *path) {
+    RB_ASSERT(script != NULL && path != NULL);
+    rb_file_data      file;
+    rb_file_read_desc desc = {.allocator = allocator, .max_size = RB_COMMAND_SCRIPT_MAX};
+    if (!rb_file_read(path, &desc, &file)) {
+        RB_LOG_ERROR("Script \"%s\": not loaded", path);
         return false;
     }
-    /*
-     * Read up to one byte past the limit instead of asking for the size first:
-     * fseek/ftell sizes are not portable for every kind of file (pipes).
-     */
-    char *text = rb_arena_push_uninit(arena, RB_COMMAND_SCRIPT_MAX + 2, 1);
-    if (text == NULL) {
-        fclose(file);
-        return false;
-    }
-    usize size = fread(text, 1, RB_COMMAND_SCRIPT_MAX + 1, file);
-    bool  failed = ferror(file) != 0;
-    fclose(file);
-    if (failed) {
-        RB_LOG_ERROR("Script \"%s\": read failed", path);
-        return false;
-    }
-    if (size > RB_COMMAND_SCRIPT_MAX) {
-        RB_LOG_ERROR("Script \"%s\": larger than %u bytes", path, (u32)RB_COMMAND_SCRIPT_MAX);
-        return false;
-    }
-    text[size] = '\0';
-    rb_command_script_init(script, text, size);
-    RB_LOG_INFO("Script \"%s\": %zu bytes", path, size);
+    rb_command_script_init(script, (char *)file.bytes, file.size);
+    script->file = file;
+    RB_LOG_INFO("Script \"%s\": %zu bytes", path, file.size);
     return true;
+}
+
+void rb_command_script_unload(rb_command_script *script) {
+    RB_ASSERT(script != NULL);
+    rb_file_data_free(&script->file);
+    *script = (rb_command_script){0};
 }
 
 bool rb_command_script_next(rb_command_script *script, const char **line) {

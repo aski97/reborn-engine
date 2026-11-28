@@ -33,6 +33,7 @@ set(REBORN_SOURCES
     src/core/log.c
     src/core/text_writer.c
     src/core/version.c
+    src/file/file.c
     src/image/png_write.c
     src/math/random.c
     src/memory/allocator.c
@@ -69,6 +70,7 @@ if(WIN32)
     list(APPEND REBORN_SOURCES
         src/platform/win32/win32_clock.c
         src/platform/win32/win32_error.c
+        src/platform/win32/win32_file.c
         src/platform/win32/win32_icon.c
         src/platform/win32/win32_input.c
         src/platform/win32/win32_library.c
@@ -76,10 +78,12 @@ if(WIN32)
         src/platform/win32/win32_os.c
         src/platform/win32/win32_platform.c
         src/platform/win32/win32_socket.c
+        src/platform/win32/win32_utf8.c
     )
 elseif(LINUX)
     list(APPEND REBORN_SOURCES
         src/platform/linux/linux_clock.c
+        src/platform/linux/linux_file.c
         src/platform/linux/linux_library.c
         src/platform/linux/linux_memory.c
         src/platform/linux/linux_os.c
@@ -159,6 +163,7 @@ if(WIN32)
     # CMake's default library list already contains these, but it is a toolchain
     # convenience: linking them explicitly keeps the dependency visible (ADR 0006).
     # ws2_32 is Winsock, for the command server (ADR 0022); not in the default list.
+    # shell32 (CommandLineToArgvW, ADR 0032) is opened at run time, only when it is needed.
     target_link_libraries(reborn PRIVATE user32 gdi32 ws2_32)
 elseif(LINUX)
     # Xlib is the only Linux system dependency (ADR 0006, `libx11-dev`). REQUIRED stops at

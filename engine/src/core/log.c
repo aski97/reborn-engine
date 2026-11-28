@@ -10,6 +10,7 @@
 
 #include <reborn/clock.h>
 
+#include <errno.h>
 #include <inttypes.h>
 #include <stdarg.h>
 #include <stdio.h>
@@ -322,10 +323,13 @@ static bool log_open_file(const rb_log_config *cfg) {
     if (cfg->file_path == NULL) {
         return true;
     }
-    /* "b": no "\n" -> "\r\n" translation on Windows; the file has the same bytes everywhere. */
-    FILE *file = fopen(cfg->file_path, "wb");
+    /*
+     * "b": no "\n" -> "\r\n" translation on Windows; the file has the same bytes
+     * everywhere. Through the platform layer: the path is UTF-8 (ADR 0032).
+     */
+    FILE *file = rb_platform_file_open(cfg->file_path, "wb");
     if (file == NULL) {
-        RB_LOG_ERROR("Cannot open log file '%s'", cfg->file_path);
+        RB_LOG_ERROR("Cannot open log file '%s' (%s)", cfg->file_path, strerror(errno));
         return false;
     }
     if (!rb_log_add_sink(log_file_sink, file, cfg->file_level)) {

@@ -4,7 +4,7 @@
 |---|---|
 | **Status** | In progress |
 | **Since** | v0.1.0 (2026-11-15) |
-| **Updated** | v0.2.0 (2026-11-24) |
+| **Updated** | v0.3.0 (2026-11-28) |
 | **Code** | `engine/include/reborn/platform.h`, `engine/src/platform/` |
 | **ADRs** | [0006](../adr/0006-platform-layer.md), [0007](../adr/0007-index-only-containers.md), [0013](../adr/0013-vulkan-renderer.md), [0020](../adr/0020-window-icon.md) |
 
@@ -187,3 +187,4 @@ rb_arena_destroy(&engine);
 | v0.1.0 | 2026-11-17 | Vulkan surface creation for the renderer (internal) |
 | v0.2.0 | 2026-11-24 | Window icon at creation (`rb_window_desc.icons`, `rb_image`) |
 | v0.2.0 | 2026-11-24 | Internal sockets for the command server ([commands.md](commands.md)) |
+| v0.3.0 | 2026-11-28 | Internal files and paths ([files.md](files.md)); one strict UTF-8 ↔ UTF-16 conversion for the Win32 backend (`win32_utf8.c`), shared by titles, library names and paths |

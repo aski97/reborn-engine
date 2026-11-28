@@ -170,7 +170,7 @@ To add a test, create it under `tests/` at the same path as the code in `engine/
 ```
 engine/include/reborn/   public API   → #include <reborn/...>
 engine/src/              implementation
-sandbox/                 test application using the engine
+sandbox/                 test application using the engine; its assets/ copied next to it
 games/                   our games, one folder each (games/README.md)
 tools/                   programs that work with the games (reborn-cmd)
 tests/                   unit tests (mirrors engine/src/) and the rb_test framework

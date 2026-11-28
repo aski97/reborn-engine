@@ -22,6 +22,7 @@ reborn_add_test_executable(reborn_tests
     core/test_color.c
     core/test_log.c
     core/test_version.c
+    file/test_file.c
     image/test_png_write.c
     math/test_math.c
     math/test_random.c
@@ -62,17 +63,23 @@ if(WIN32)
         renderer/test_renderer.c
         renderer/vulkan/test_vulkan_renderer.c
         text/test_font.c
+        platform/win32/test_win32_file.c
         platform/win32/test_win32_icon.c
         platform/win32/test_win32_input.c
         platform/win32/test_win32_platform.c
+        platform/win32/test_win32_utf8.c
     )
 elseif(LINUX)
     target_sources(reborn_tests PRIVATE
+        platform/linux/test_linux_file.c
         platform/linux/test_xlib_icon.c
         platform/linux/test_xlib_input.c
         platform/linux/test_xlib_platform.c
     )
 endif()
+
+# Files the tests read from their asset folder, bin/assets/reborn_tests/ (ADR 0032).
+reborn_add_assets(reborn_tests assets)
 
 target_include_directories(reborn_tests PRIVATE
     support

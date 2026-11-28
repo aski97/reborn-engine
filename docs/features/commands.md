@@ -4,7 +4,7 @@
 |---|---|
 | **Status** | In progress |
 | **Since** | v0.2.0 (2026-11-24) |
-| **Updated** | v0.2.0 (2026-11-27) |
+| **Updated** | v0.3.0 (2026-11-28) |
 | **Code** | `engine/include/reborn/command.h`, `engine/src/command/`, `engine/src/app/app_commands.c`, `engine/src/app/app_input.c`, `engine/src/app/app_screen.c`, `engine/src/app/app_stats.c`, `engine/src/platform/*/…_socket.c`, `tools/reborn-cmd/` |
 | **ADRs** | [0022](../adr/0022-command-system.md), [0023](../adr/0023-input-injection.md), [0024](../adr/0024-screen-capture-and-png.md), [0025](../adr/0025-frame-statistics.md) |
 
@@ -70,7 +70,8 @@ flowchart LR
 ```
 - `command.c`: splitting, the registry (a fixed table, linear search), replies written through the
   logger's `rb_text_writer`. No app, file or socket: tests feed it strings.
-- `command_script.c`: the file read whole into the persistent arena, then line by line.
+- `command_script.c`: the file read whole with `rb_file_read` (ADR 0032; any UTF-8 path, pipes
+  too), freed when the commands stop, then line by line.
 - `command_server.c`: non-blocking listener and client, a line buffer; never blocks the loop.
 - `platform_socket.h`: Winsock / POSIX sockets behind one interface, shared with `reborn-cmd`.
 
@@ -120,3 +121,4 @@ Arguments: `rb_command_arg_u32` / `_u64` / `_f32` (write the error and return fa
 | v0.2.0 | 2026-11-26 | `input.*` commands (ADR 0023); engine commands outside the run's control grouped by subsystem |
 | v0.2.0 | 2026-11-26 | `screen.capture` (ADR 0024) |
 | v0.2.0 | 2026-11-27 | `stats`, `memory.stats`, `renderer.info` (ADR 0025) |
+| v0.3.0 | 2026-11-28 | `--script` and `screen.capture` paths in UTF-8 on Windows, the command line's too (ADR 0032) |

@@ -9,6 +9,7 @@
 #include "platform/win32/win32_error.h"
 #include "platform/win32/win32_icon.h"
 #include "platform/win32/win32_input.h"
+#include "platform/win32/win32_utf8.h"
 
 #include <reborn/assert.h>
 #include <reborn/log.h>
@@ -58,21 +59,6 @@ static const wchar_t WIN32_CLASS_NAME[] = L"RebornWindow";
 /* ============================================================================
  * Helpers
  * ========================================================================== */
-
-/* Engine strings are UTF-8, the -W API wants UTF-16 (ADR 0006). */
-static bool win32_utf8_to_wide(const char *utf8, wchar_t *out, int out_count) {
-    if (utf8 == NULL) {
-        out[0] = L'\0';
-        return true;
-    }
-    /*
-     * -1 tells the API the input is NUL-terminated and makes it write the
-     * terminator too. MB_ERR_INVALID_CHARS fails on malformed UTF-8 instead of
-     * replacing it with U+FFFD. Returns 0 on any error, including a too small
-     * buffer.
-     */
-    return MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, utf8, -1, out, out_count) != 0;
-}
 
 static win32_window *win32_find_window(rb_platform_state *state, HWND hwnd) {
     for (u32 i = 0; i < RB_MAX_WINDOWS; ++i) {
@@ -549,8 +535,9 @@ rb_window rb_window_create(rb_platform_state *state, const rb_window_desc *desc)
         return invalid;
     }
 
+    /* Engine strings are UTF-8, the -W API wants UTF-16 (ADR 0006). No title: an empty one. */
     wchar_t title[WIN32_TITLE_MAX];
-    if (!win32_utf8_to_wide(desc->title, title, WIN32_TITLE_MAX)) {
+    if (!win32_utf8_to_wide(desc->title != NULL ? desc->title : "", title, WIN32_TITLE_MAX)) {
         RB_LOG_ERROR("Window title is not valid UTF-8 or longer than %d UTF-16 units",
                      WIN32_TITLE_MAX - 1);
         return invalid;

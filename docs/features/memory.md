@@ -31,8 +31,8 @@ and peaks show up per subsystem at the end of the run.
 
 **Tracking** (public, `reborn/memory.h`; ADR 0012)
 - Every helper takes an `rb_memory_tag` as its last argument (`GENERAL` for tools and tests,
-  `PLATFORM`, `GAME`, `RENDERER`, `TEXT`, `IMAGE`), the same in alloc, resize and free; out of
-  range is asserted.
+  `PLATFORM`, `GAME`, `RENDERER`, `TEXT`, `IMAGE`, `FILE`), the same in alloc, resize and free;
+  out of range is asserted.
 - Counted per tag by the helpers, whichever allocator serves the call: `live_bytes`, `peak_bytes`,
   `live_blocks`, `alloc_count` (a resize of `NULL` included), `free_count`
   (`rb_memory_get_stats`). Failed calls and frees of `NULL` count nothing. Always on.
@@ -228,3 +228,4 @@ for (u32 n = 1;; ++n) {
 | v0.2.0 | 2026-11-24 | `RB_MEMORY_TAG_TEXT` (fonts) |
 | v0.2.0 | 2026-11-26 | `RB_MEMORY_TAG_IMAGE` (image encoding, captured frames) |
 | v0.2.0 | 2026-11-27 | `rb_process_get_memory`: resident memory and its peak from the OS (ADR 0025) |
+| v0.3.0 | 2026-11-28 | `RB_MEMORY_TAG_FILE` (files read whole, ADR 0032) |

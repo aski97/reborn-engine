@@ -1,0 +1,289 @@
+/*
+ * Files and paths, Win32 (ADR 0032). The C runtime's narrow functions (fopen,
+ * remove) read a path in the ANSI code page, not UTF-8: every path goes to the
+ * -W functions as UTF-16 instead, as window titles do (ADR 0006).
+ */
+#include "platform/platform_os.h"
+#include "platform/win32/win32_error.h"
+#include "platform/win32/win32_file.h"
+#include "platform/win32/win32_utf8.h"
+
+#include <reborn/assert.h>
+#include <reborn/file.h>
+#include <reborn/log.h>
+
+#define WIN32_LEAN_AND_MEAN
+#define UNICODE
+#define _UNICODE
+#include <windows.h>
+
+#include <errno.h>
+#include <limits.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <sys/stat.h>
+#include <sys/types.h>
+
+/*
+ * UTF-16 units: a text never has more than its UTF-8 bytes. On the stack, 8 KiB
+ * each: paths are short-lived and a heap allocation per open would be worse.
+ */
+#define WIN32_PATH_WIDE_MAX ((int)RB_FILE_PATH_MAX)
+
+/* "rb", "wb", "ab+": a few ASCII letters. */
+#define WIN32_MODE_MAX 8
+
+/* ============================================================================
+ * Conversions
+ * ========================================================================== */
+
+/* False, errno set, for malformed UTF-8 (EILSEQ) or a path too long (ENAMETOOLONG). */
+static bool win32_path_to_wide(const char *path, wchar_t *out) {
+    if (!win32_utf8_to_wide(path, out, WIN32_PATH_WIDE_MAX)) {
+        errno = GetLastError() == ERROR_INSUFFICIENT_BUFFER ? ENAMETOOLONG : EILSEQ;
+        return false;
+    }
+    return true;
+}
+
+static bool win32_mode_to_wide(const char *mode, wchar_t *out) {
+    for (int i = 0; i < WIN32_MODE_MAX; ++i) {
+        out[i] = (wchar_t)(unsigned char)mode[i];
+        if (mode[i] == '\0') {
+            return true;
+        }
+    }
+    errno = EINVAL;
+    return false;
+}
+
+/*
+ * A path from the OS into UTF-8, its '\' turned into '/' like the engine's own
+ * paths. Not a "\\?\" one: that prefix turns off the parsing that accepts '/'.
+ * The length, or 0 (logged as `what`).
+ */
+static usize win32_path_from_wide(const wchar_t *wide, char *out, usize size, const char *what) {
+    int capacity = size > (usize)INT_MAX ? INT_MAX : (int)size;
+    int written = win32_wide_to_utf8(wide, out, capacity);
+    if (written == 0) {
+        RB_LOG_ERROR("%s: not valid UTF-16 or longer than %zu bytes", what, size - 1);
+        out[0] = '\0';
+        return 0;
+    }
+    if (wcsncmp(wide, L"\\\\?\\", 4) != 0) {
+        for (char *c = out; *c != '\0'; ++c) {
+            if (*c == '\\') {
+                *c = '/';
+            }
+        }
+    }
+    return (usize)written - 1;
+}
+
+/* What GetLastError said, as the errno that C's own rename would have set. */
+static int win32_errno_of(DWORD error) {
+    switch (error) {
+    case ERROR_FILE_NOT_FOUND:
+    case ERROR_PATH_NOT_FOUND:
+        return ENOENT;
+    case ERROR_ACCESS_DENIED:
+    case ERROR_SHARING_VIOLATION:
+    case ERROR_LOCK_VIOLATION:
+        return EACCES;
+    case ERROR_NOT_SAME_DEVICE:
+        return EXDEV;
+    case ERROR_FILENAME_EXCED_RANGE:
+        return ENAMETOOLONG;
+    case ERROR_DISK_FULL:
+    case ERROR_HANDLE_DISK_FULL:
+        return ENOSPC;
+    default:
+        return EIO;
+    }
+}
+
+/* ============================================================================
+ * Files
+ * ========================================================================== */
+
+FILE *rb_platform_file_open(const char *path, const char *mode) {
+    RB_ASSERT(path != NULL && mode != NULL);
+    wchar_t wide_path[WIN32_PATH_WIDE_MAX];
+    wchar_t wide_mode[WIN32_MODE_MAX];
+    if (!win32_path_to_wide(path, wide_path) || !win32_mode_to_wide(mode, wide_mode)) {
+        return NULL;
+    }
+    /* _wfopen shares the file for reading and writing, as fopen does: the log can be read live. */
+    return _wfopen(wide_path, wide_mode);
+}
+
+bool rb_platform_file_size(FILE *file, u64 *size) {
+    RB_ASSERT(file != NULL && size != NULL);
+    /* The underscore names: with -std=c17 the CRT hides fileno and fstat. */
+    struct _stat64 info;
+    if (_fstat64(_fileno(file), &info) != 0 || (info.st_mode & _S_IFMT) != _S_IFREG) {
+        return false;
+    }
+    *size = (u64)info.st_size;
+    return true;
+}
+
+bool rb_platform_file_replace(const char *from, const char *to) {
+    RB_ASSERT(from != NULL && to != NULL);
+    wchar_t wide_from[WIN32_PATH_WIDE_MAX];
+    wchar_t wide_to[WIN32_PATH_WIDE_MAX];
+    if (!win32_path_to_wide(from, wide_from) || !win32_path_to_wide(to, wide_to)) {
+        return false;
+    }
+    /*
+     * C's rename refuses a target that exists on Windows. MoveFileExW with
+     * REPLACE_EXISTING, within one volume, changes the directory entry in one
+     * step. It fails while another process holds `to` open without sharing
+     * deletion (some image viewers).
+     */
+    if (!MoveFileExW(wide_from, wide_to, MOVEFILE_REPLACE_EXISTING)) {
+        errno = win32_errno_of(GetLastError());
+        return false;
+    }
+    return true;
+}
+
+bool rb_platform_file_remove(const char *path) {
+    RB_ASSERT(path != NULL);
+    wchar_t wide[WIN32_PATH_WIDE_MAX];
+    return win32_path_to_wide(path, wide) && _wremove(wide) == 0;
+}
+
+/* ============================================================================
+ * Paths
+ * ========================================================================== */
+
+usize rb_platform_executable_path(char *out, usize size) {
+    RB_ASSERT(out != NULL && size > 0);
+    wchar_t wide[WIN32_PATH_WIDE_MAX];
+    DWORD   length = GetModuleFileNameW(NULL, wide, (DWORD)WIN32_PATH_WIDE_MAX);
+    if (length == 0) {
+        WIN32_LOG_LAST_ERROR("GetModuleFileNameW");
+        out[0] = '\0';
+        return 0;
+    }
+    /* A path cut to the buffer comes back as long as the buffer: no other way to tell. */
+    if (length >= (DWORD)WIN32_PATH_WIDE_MAX) {
+        RB_LOG_ERROR("Executable path: longer than %d UTF-16 units", WIN32_PATH_WIDE_MAX - 1);
+        out[0] = '\0';
+        return 0;
+    }
+    return win32_path_from_wide(wide, out, size, "Executable path");
+}
+
+usize rb_platform_current_dir(char *out, usize size) {
+    RB_ASSERT(out != NULL && size > 0);
+    wchar_t wide[WIN32_PATH_WIDE_MAX];
+    /* The length without the terminator, or, when the buffer is too small, the size it needs. */
+    DWORD length = GetCurrentDirectoryW((DWORD)WIN32_PATH_WIDE_MAX, wide);
+    if (length == 0) {
+        WIN32_LOG_LAST_ERROR("GetCurrentDirectoryW");
+        out[0] = '\0';
+        return 0;
+    }
+    if (length >= (DWORD)WIN32_PATH_WIDE_MAX) {
+        RB_LOG_ERROR("Current directory: longer than %d UTF-16 units", WIN32_PATH_WIDE_MAX - 1);
+        out[0] = '\0';
+        return 0;
+    }
+    return win32_path_from_wide(wide, out, size, "Current directory");
+}
+
+/* ============================================================================
+ * Command line
+ * ========================================================================== */
+
+/* CommandLineToArgvW's type (shellapi.h): the function is looked up, not linked. */
+typedef wchar_t **(WINAPI *win32_command_line_to_argv)(const wchar_t *command_line, int *count);
+
+/*
+ * The command line split by CommandLineToArgvW, LocalFree'd by the caller.
+ * shell32 is opened here and closed again instead of linked: a linked DLL is
+ * loaded into every process at startup with everything it imports, and
+ * shell32 brings many; only main's arguments need it, once.
+ */
+static wchar_t **win32_split_wide(const wchar_t *command_line, int *count) {
+    rb_platform_library *shell = rb_platform_library_open("shell32.dll");
+    if (shell == NULL) {
+        return NULL;
+    }
+    rb_platform_proc proc = rb_platform_library_symbol(shell, "CommandLineToArgvW");
+    wchar_t        **wide = NULL;
+    if (proc != NULL) {
+        /* Back to its real type before the call (platform_os.h). */
+        wide = ((win32_command_line_to_argv)proc)(command_line, count);
+    }
+    /* The result lives in a LocalAlloc block: it outlives the library. */
+    rb_platform_library_close(shell);
+    return wide;
+}
+
+char **win32_args_split(const wchar_t *command_line, int *argc) {
+    RB_ASSERT(command_line != NULL && argc != NULL);
+    int       count = 0;
+    wchar_t **wide = win32_split_wide(command_line, &count);
+    if (wide == NULL) {
+        return NULL;
+    }
+    /* Two passes: the sizes first, so the table and the text share one block. */
+    usize text_size = 0;
+    for (int i = 0; i < count; ++i) {
+        int bytes = win32_wide_to_utf8(wide[i], NULL, 0);
+        if (bytes == 0) {
+            LocalFree(wide);
+            return NULL;
+        }
+        text_size += (usize)bytes;
+    }
+    usize  table_size = ((usize)count + 1) * sizeof(char *);
+    char **argv = rb_platform_heap_alloc(table_size + text_size, _Alignof(char *));
+    if (argv == NULL) {
+        LocalFree(wide);
+        return NULL;
+    }
+    char *text = (char *)argv + table_size;
+    char *end = text + text_size;
+    for (int i = 0; i < count; ++i) {
+        argv[i] = text;
+        text += win32_wide_to_utf8(wide[i], text, (int)(end - text));
+    }
+    argv[count] = NULL;
+    /* CommandLineToArgvW's block, one LocalAlloc for the table and the strings. */
+    LocalFree(wide);
+    *argc = count;
+    return argv;
+}
+
+char **rb_platform_args_utf8(int argc, char **argv, int *utf8_argc) {
+    RB_ASSERT(utf8_argc != NULL);
+    *utf8_argc = argc;
+    /*
+     * Only main's own arguments are in the ANSI code page, and only they come
+     * from the command line: an argv a test builds is already UTF-8. __argv is
+     * the table the C runtime passed to main.
+     */
+    if (argv == NULL || argv != __argv) {
+        return argv;
+    }
+    int    count = 0;
+    char **utf8 = win32_args_split(GetCommandLineW(), &count);
+    if (utf8 == NULL) {
+        RB_LOG_WARN("Command line: cannot convert it to UTF-8, arguments stay in the ANSI code "
+                    "page");
+        return argv;
+    }
+    *utf8_argc = count;
+    return utf8;
+}
+
+void rb_platform_args_free(char **argv, char **utf8_argv) {
+    if (utf8_argv != NULL && utf8_argv != argv) {
+        rb_platform_heap_free(utf8_argv);
+    }
+}

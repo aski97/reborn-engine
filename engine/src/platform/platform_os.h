@@ -10,6 +10,8 @@
 
 #include <reborn/defines.h>
 
+#include <stdio.h>
+
 /*
  * Prepares stderr for log output and reports whether it is a terminal that
  * shows ANSI colors. False when redirected to a file or a pipe (ctest): escape
@@ -108,5 +110,54 @@ rb_platform_proc rb_platform_library_symbol(rb_platform_library *library, const 
 
 /* Every symbol taken from `library` becomes invalid. */
 void rb_platform_library_close(rb_platform_library *library);
+
+/* ============================================================================
+ * Files and paths (ADR 0032)
+ *
+ * Paths are UTF-8. On Windows they go to the -W functions as UTF-16, and the
+ * paths the OS returns come back with '/' instead of '\'; Linux takes and
+ * gives the bytes as they are. Implemented by win32/win32_file.c and
+ * linux/linux_file.c. Failures to open, replace or remove are not logged here
+ * (the caller knows what the file is for): errno says why, EILSEQ for a path
+ * that is not UTF-8, ENAMETOOLONG for one longer than RB_FILE_PATH_MAX.
+ * ========================================================================== */
+
+/* fopen with a UTF-8 path. NULL on failure, errno set. */
+FILE *rb_platform_file_open(const char *path, const char *mode);
+
+/* The size of an open regular file. False for anything else (a pipe, a terminal). */
+bool rb_platform_file_size(FILE *file, u64 *size);
+
+/*
+ * `to` replaced by `from` in one step: whoever opens `to` finds the old file
+ * or the new one, never neither. `to` need not exist. Both on the same
+ * volume. False on failure, errno set, both files as they were.
+ */
+bool rb_platform_file_replace(const char *from, const char *to);
+
+/* False on failure, errno set (ENOENT: there was no such file). */
+bool rb_platform_file_remove(const char *path);
+
+/*
+ * The running executable's absolute path, '/'-separated, into `out`. Its
+ * length, or 0 (logged) when the OS does not tell or it does not fit.
+ */
+usize rb_platform_executable_path(char *out, usize size);
+
+/* The current directory, absolute, '/'-separated, as above. */
+usize rb_platform_current_dir(char *out, usize size);
+
+/*
+ * The command line in UTF-8 (ADR 0032, E1). On Windows, when `argv` is the C
+ * runtime's own (what main received, in the ANSI code page), the arguments are
+ * split again from the UTF-16 command line into one block of the platform heap;
+ * *utf8_argc may then differ from `argc`. Any other `argv`, and every `argv`
+ * on Linux, comes back as it is; so does main's when the conversion fails
+ * (logged, to stderr only: the logger has not started).
+ */
+char **rb_platform_args_utf8(int argc, char **argv, int *utf8_argc);
+
+/* What rb_platform_args_utf8 returned, given its `argv`: freed if it was a new block. */
+void rb_platform_args_free(char **argv, char **utf8_argv);
 
 #endif /* RB_PLATFORM_OS_H */

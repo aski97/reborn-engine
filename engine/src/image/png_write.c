@@ -13,10 +13,9 @@
 #include "image/png_write.h"
 
 #include <reborn/assert.h>
+#include <reborn/file.h>
 #include <reborn/log.h>
 
-#include <errno.h>
-#include <stdio.h>
 #include <string.h>
 
 #include "compression/deflate.h"
@@ -251,20 +250,11 @@ bool rb_image_write_png(const rb_image *image, const char *path, rb_allocator sc
     if (!rb_png_encode(image, scratch, &data)) {
         return false;
     }
-    FILE *file = fopen(path, "wb");
-    bool  ok = file != NULL;
-    if (!ok) {
-        RB_LOG_ERROR("PNG \"%s\": cannot create it (%s)", path, strerror(errno));
-    } else {
-        ok = fwrite(data.bytes, 1, data.size, file) == data.size;
-        /* fclose flushes: a full disk may show up only here. */
-        ok = fclose(file) == 0 && ok;
-        if (!ok) {
-            RB_LOG_ERROR("PNG \"%s\": writing failed (%s)", path, strerror(errno));
-            /* A truncated image is worse than none: an agent would read it as the frame. */
-            remove(path);
-        }
-    }
+    /*
+     * Written whole or not at all (ADR 0032): a truncated image is worse than
+     * none, an agent would read it as the frame. The file layer logs why.
+     */
+    bool ok = rb_file_write(path, data.bytes, data.size, NULL);
     if (ok && bytes != NULL) {
         *bytes = data.size;
     }

@@ -4,7 +4,7 @@
 |---|---|
 | **Status** | In progress |
 | **Since** | v0.2.0 (2026-11-26) |
-| **Updated** | v0.2.0 (2026-11-26) |
+| **Updated** | v0.3.0 (2026-11-28) |
 | **Code** | `engine/include/reborn/image.h`, `engine/src/image/`, `engine/src/compression/`, `engine/src/core/checksum.c`, `engine/src/renderer/vulkan/vulkan_capture.c`, `engine/src/app/app_screen.c` |
 | **ADRs** | [0024](../adr/0024-screen-capture-and-png.md) |
 
@@ -31,8 +31,9 @@ PNG writer stands on reusable layers: checksums, DEFLATE and zlib, the PNG conta
 - **DEFLATE:** one block with the fixed Huffman codes; LZ77 over a 32 KiB window, 3-byte hash
   chains of at most 32 candidates. Any decoder reads it; zlib's dynamic codes would be smaller.
 - **Limits:** swapchain formats B8G8R8A8 and R8G8B8A8 (sRGB or UNORM); a GPU whose window images
-  cannot be copied (`TRANSFER_SRC`) has no captures (warned at startup). Paths go to `fopen` as
-  they are: non-ASCII paths are not portable on Windows yet. No PNG reading yet.
+  cannot be copied (`TRANSFER_SRC`) has no captures (warned at startup). No PNG reading yet.
+- **File:** written whole through `rb_file_write` ([files.md](files.md)): a UTF-8 path relative
+  to the current directory; the file is the old one or the new one, never half an image.
 - **Memory:** tag `RB_MEMORY_TAG_IMAGE`: the last capture's pixels (heap, reused while the size
   stays) and the encoder's scratch (about twice the pixels, freed before the return).
 
@@ -91,3 +92,4 @@ thumbnail in the panel at the top, right of the row of squares.
 | Version | Date | Change |
 |---|---|---|
 | v0.2.0 | 2026-11-26 | First version: frame capture, `screen.capture`, PNG writer on checksums, DEFLATE and zlib; the sandbox's capture panel |
+| v0.3.0 | 2026-11-28 | Written through the file layer (ADR 0032): UTF-8 paths on Windows, a temporary file moved over the old one |

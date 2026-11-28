@@ -46,15 +46,16 @@ over) stay in its rules.
         sandbox and the icons; the mixer's volumes and samples need it next. NaN passes; the colors
         keep their own NaN guard. `f32` only: the swapchain's `u32` one stays until a second
         integer user
-- [ ] Files and the game's assets (ADR 0014, D1)
-  - [ ] Where a game's assets live and how they reach the executable (e.g. `games/<name>/assets/`
-        copied next to it)
-  - [ ] Read and write whole files
-  - [ ] Paths resolved from the executable's folder (not the current directory, which depends on
-        how the game is launched)
-  - [ ] Paths in UTF-8 on Windows: `fopen` reads them in the ANSI code page, so a path with a
-        non-ASCII character fails. Converted to UTF-16 (`_wfopen`), as `win32_library.c` already
-        does; the log, `--script` and `screen.capture` move to it
+- [x] Files and the game's assets (ADR 0032)
+  - [x] A game's assets in `games/<name>/assets/`, copied by the build next to the executable
+        (`reborn_add_assets`, `bin/assets/<name>/`)
+  - [x] Read and write whole files (`reborn/file.h`): reads from an allocator, writes through a
+        temporary file moved over the old one
+  - [x] Asset paths resolved from the executable's folder (`RB_FILE_ROOT_ASSETS`); the user's paths
+        stay relative to the current directory
+  - [x] Paths in UTF-8 on Windows, converted to UTF-16 in the platform layer, `argv` included;
+        the log, `--script` and `screen.capture` moved to it
+  - [x] The sandbox's files panel: the folders, a text asset with a non-ASCII name, F reads it again
 - [ ] Threading, as much as the audio thread needs (C11 `<threads.h>` vs own Win32/pthreads
       wrappers: to decide)
   - [ ] Threads
@@ -184,11 +185,10 @@ In order; each gets a version when it starts.
 
 ### Core
 - [ ] Engine-provided entry point (ADR 0011, H3): `reborn/entry.h`; the game only defines a
-      function returning its callbacks. When a GUI-subsystem build is needed, or command-line
-      arguments in UTF-8 on Windows
+      function returning its callbacks. When a GUI-subsystem build is needed (`argv` is already
+      UTF-8 on Windows, ADR 0032)
   - [ ] `main` defined by the engine
   - [ ] `WinMain` for a Windows build without a console
-  - [ ] `wmain`: `argv` in UTF-8 (it arrives in the ANSI code page today, ADR 0022)
 - [ ] Application (ADR 0011)
   - [ ] Veto on the main window's close ("save before quitting?")
   - [ ] A variable `update` next to the fixed one, if camera or UI need it (C4)
@@ -201,8 +201,8 @@ In order; each gets a version when it starts.
   - [ ] Dynamic array: with the batched 2D renderer (sprites per frame) or the asset manager
   - [ ] String library, grown piece by piece. Starts by extracting what exists: unsigned integer
         parsing (`args_parse_port` in `app_commands.c` repeats `command.c`'s), case-insensitive
-        key names (`platform/input.c` and `app_input.c`), `rb_text_writer`, UTF-8 decoding, `f32`
-        parsing.
+        comparison (key names in `platform/input.c` and `app_input.c`, the `.exe` suffix in
+        `file/file.c`), `rb_text_writer`, UTF-8 decoding, `f32` parsing.
         To decide in its ADR: NUL-terminated strings vs pointer + length, folder, internal or
         public. The string benchmarks run on today's code first, as the baseline
     - [ ] String view (pointer + length, no copy): with the first text parser (level or config
@@ -421,10 +421,19 @@ In order; each gets a version when it starts.
 - [ ] 3D
 
 ### Assets
-Where a game's assets live, whole files, paths from the executable's folder and UTF-8 paths come
-with Orbit's sounds (v0.3.0).
-- [ ] File system layer beyond that
+Where a game's assets live, whole files, paths from the executable's folder and UTF-8 paths came
+with Orbit (v0.3.0, ADR 0032).
+- [ ] File system layer beyond that, each when its feature comes
   - [ ] Directory listing, when a game loads files it does not name in code (levels, mods)
+  - [ ] Creating a folder, when a save or a tool writes into one that may not exist
+  - [ ] Writes forced to the disk (`fsync`, `FlushFileBuffers`): a power cut may lose a file
+        written just before. With save games (Hollow)
+  - [ ] Roots for saves and settings (`%APPDATA%`, `~/.local/share` and `~/.config`), when a game
+        saves
+  - [ ] Reads on the OS's own calls (`CreateFileW`/`ReadFile`, `open`/`read`) instead of stdio,
+        for streamed music and asynchronous loading (below)
+  - [ ] Assets deleted from `assets/` removed from `bin/` too (a clean build does it today), if a
+        stale file ever misleads
 - [ ] Asset manager
   - [ ] Assets referenced by handle (generational pool, ADR 0007)
   - [ ] Loaded once and shared
@@ -435,7 +444,8 @@ with Orbit's sounds (v0.3.0).
   - [ ] The inflate moves into the engine, with dynamic Huffman codes (what other encoders write)
   - [ ] PNG chunks read and the writer's filters run backwards
 - [ ] Asynchronous loading on the job system (see Threading)
-- [ ] Hot reload: watch asset files and reload them while the game runs
+- [ ] Hot reload: watch asset files and reload them while the game runs (the sandbox's F reads its
+      text again by hand)
   - [ ] Shaders first: embedded in the engine today, they become `.spv` files next to the
         executable (ADR 0015, E2)
   - [ ] The other assets

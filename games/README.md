@@ -23,6 +23,14 @@ ctest --preset debug        # the engine's tests and every game's
 Executables land in `build/<preset>/bin/`. Run them from the repository root: each writes its
 `<game>.log.jsonl` in the current directory.
 
+## Assets
+
+A game's files (sounds, images, levels) go in `games/<name>/assets/`. One line in its
+`CMakeLists.txt`, `reborn_add_assets(<name> assets)`, copies them into
+`build/<preset>/bin/assets/<name>/` at every build that changes one; the game reads them from
+there with `rb_file_read(path, &(rb_file_read_desc){.root = RB_FILE_ROOT_ASSETS}, ...)`, wherever
+it is started from ([files.md](../docs/features/files.md), ADR 0032).
+
 ## Structure of a game
 
 Every game is built in the same layers (ADR 0014), each depending only on those before it:
