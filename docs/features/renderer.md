@@ -6,16 +6,17 @@
 | **Since** | v0.1.0 (2026-11-17) |
 | **Updated** | v0.3.0 (2026-11-28) |
 | **Code** | `engine/include/reborn/renderer.h`, `engine/include/reborn/color.h`, `engine/src/core/color.c`, `engine/src/renderer/`, `engine/src/platform/platform_vulkan.h`, `engine/src/platform/*/…_library.c` |
-| **ADRs** | [0013](../adr/0013-vulkan-renderer.md), [0015](../adr/0015-shaders-and-graphics-pipeline.md), [0016](../adr/0016-math-and-2d-camera.md), [0017](../adr/0017-gpu-memory-and-textures.md), [0018](../adr/0018-bitmap-font-and-glyph-atlas.md), [0024](../adr/0024-screen-capture-and-png.md), [0025](../adr/0025-frame-statistics.md), [0027](../adr/0027-sprites-and-rotation.md) |
+| **ADRs** | [0013](../adr/0013-vulkan-renderer.md), [0015](../adr/0015-shaders-and-graphics-pipeline.md), [0016](../adr/0016-math-and-2d-camera.md), [0017](../adr/0017-gpu-memory-and-textures.md), [0018](../adr/0018-bitmap-font-and-glyph-atlas.md), [0024](../adr/0024-screen-capture-and-png.md), [0025](../adr/0025-frame-statistics.md), [0027](../adr/0027-sprites-and-rotation.md), [0029](../adr/0029-circles-and-arcs.md) |
 
 ## Summary
 Draws through Vulkan 1.3 into a window, on Windows and Linux. Built step by step; so
 far it opens the Vulkan loader at run time, creates an instance with validation layers reporting
 to the engine's log, picks a GPU, opens a device, keeps a swapchain sized to the window and
 presents a frame cleared to a color the game sets, with two frames in flight. The game draws
-colored or textured quads, upright or turned (sprites), through one graphics pipeline, its shaders
-compiled at build time, in window pixels or in world units through a 2D camera
-([camera2d.md](camera2d.md)). Textures are created from RGBA pixels and live in GPU memory.
+colored or textured quads, upright or turned (sprites), and circles (discs, rings, arcs, sectors)
+with smooth edges, through two graphics pipelines, their shaders compiled at build time, in
+window pixels or in world units through a 2D camera ([camera2d.md](camera2d.md)). Textures are
+created from RGBA pixels and live in GPU memory.
 
 ## Spec
 - `rb_renderer_startup(allocator, config, platform, window)` returns an opaque `rb_renderer`, or
@@ -73,10 +74,19 @@ compiled at build time, in window pixels or in world units through a 2D camera
   default: upright, no texture (a plain quad), and a `source` with no size (width and height 0)
   is the whole texture; `rb_renderer_draw_texture_region` keeps its source as given. `color` has
   no default: zero is transparent, so it is always given (as `rb_text_style`'s).
-- **Pipeline:** one, built at startup for the swapchain's format (a failure fails the startup),
-  rebuilt only if a new swapchain comes with another format (a failure then stops drawing). No
-  vertex buffers, no culling, viewport and scissor set at each frame's begin and each change of
-  space.
+- **Circles** (ADR 0029): `rb_renderer_draw_circle(renderer, &(rb_circle){.center, .radius,
+  .thickness, .rotation, .sweep, .color})`. `radius` is the outer edge; not above 0 (or NaN), nothing
+  is drawn. `thickness` makes a ring inward from the radius; 0 or less, or the radius or more:
+  filled. `sweep` cuts an arc of that angle, half on each side of `rotation` (radians, clockwise on
+  screen, ADR 0026), its ends along the radius; 0, a whole turn or more (or NaN): the whole circle,
+  the sign ignored. Filled with a sweep: a sector. Fields left out are zero, their default (a
+  disc), except `color`. Edges fade over one pixel of the current space, at any size or zoom.
+  Drawn in call order with the quads.
+- **Pipelines:** two, quad and circle, sharing one layout, built at startup for the swapchain's
+  format (a failure fails the startup), rebuilt only if a new swapchain comes with another format
+  (a failure then stops drawing). No vertex buffers, no culling, viewport and scissor set at each
+  frame's begin and each change of space. A draw binds its pipeline only when the last draw used
+  the other one.
 - **Shaders:** GLSL in `engine/src/renderer/vulkan/shaders/`, compiled to SPIR-V by `glslc` at
   build time and embedded in the engine (see the build system page): nothing to load at run
   time, a shader error fails the build.
@@ -126,7 +136,8 @@ flowchart LR
     R --> DEV["vulkan_device.c<br/>GPU choice, vkCreateDevice,<br/>device table, queue"]
     R --> SC["vulkan_swapchain.c<br/>format, mode, extent,<br/>images, views, present semaphores"]
     R --> FR["vulkan_frame.c<br/>per frame in flight: command pool,<br/>command buffer, semaphore, fence"]
-    R --> PL["vulkan_pipeline.c<br/>shader modules, layout,<br/>quad pipeline"]
+    R --> PL["vulkan_pipeline.c<br/>shader modules, shared layout,<br/>quad and circle pipelines"]
+    R --> CI["circle.c<br/>defaults, cosines and sines,<br/>the square's extent"]
     R --> TX["vulkan_texture.c<br/>set layout, pool, samplers,<br/>white texture, textures by handle,<br/>staging upload"]
     TX --> MEM["vulkan_memory.c<br/>memory type choice,<br/>allocations, host buffers"]
     TX -. "set layout" .-> PL
@@ -138,7 +149,7 @@ flowchart LR
 ```
 
 Startup order (shutdown is the reverse): loader → instance (+ messenger) → surface → device →
-textures (shared objects and the white texture) → swapchain → pipeline → frames in flight.
+textures (shared objects and the white texture) → swapchain → pipelines → frames in flight.
 
 A quad through the pipeline (window 800x600, pixels, `draw_quad(100, 50, 200, 100, red)`):
 
@@ -152,6 +163,17 @@ flowchart LR
     B --> IMG["swapchain image"]
 ```
 
+A circle through the circle pipeline (window pixels, `draw_circle(&(rb_circle){.center = {100, 100},
+.radius = 30, .thickness = 6, .color = white})`):
+
+```mermaid
+flowchart LR
+    C0["draw_circle: rb_circle_shape_make<br/>outer 30, inner 24, whole turn (-1, 0),<br/>extent 30 + 1 pixel; bind the circle pipeline<br/>if a quad came last; push from offset 64<br/>+ vkCmdDraw(6)"] --> CV["circle.vert x6<br/>offset = corner × 31<br/>→ view × (center + offset)"]
+    CV --> CR["rasterizer<br/>the 62x62 square,<br/>offset interpolated"]
+    CR --> CF["circle.frag x3844<br/>d = max(|offset| − 30, 24 − |offset|)<br/>coverage = clamp(0.5 − d / pixel)<br/>out = color, alpha × coverage"]
+    CF --> CB["blend: src·a + dst·(1−a)"]
+```
+
 A frame, over time (two frames in flight, F0 and F1):
 
 ```mermaid
@@ -161,7 +183,7 @@ sequenceDiagram
     participant PE as Presentation
     CPU->>CPU: begin F0: wait fence F0 (free: created signaled)
     CPU->>PE: acquire image i (signals acquired F0)
-    CPU->>CPU: reset fence and pool F0, record: barrier, clear, bind pipeline, game render (quads), barrier
+    CPU->>CPU: reset fence and pool F0, record: barrier, clear, bind the quad pipeline, game render (quads, circles), barrier
     CPU->>GPU: submit F0 (waits acquired F0, signals rendered[i] + fence F0)
     CPU->>PE: present i (waits rendered[i])
     CPU->>CPU: begin F1 while the GPU works on F0
@@ -214,8 +236,21 @@ sequenceDiagram
   later frame on the queue.
 - Each frame begins with no set bound (`bound_set`); a draw binds its texture's set only when it
   differs from the last one.
-- Dynamic rendering bakes the image format into the pipeline: `rb_vk_pipeline.color_format`
+- Dynamic rendering bakes the image format into the pipelines: `rb_vk_pipelines.color_format`
   records it, so a swapchain with another format triggers a rebuild.
+- A circle is a square around its center, a pixel larger than the radius each way, so the edge's
+  fading half pixel fits; the renderer keeps the size of a pixel of the current space
+  (`pixel_size`: 1 in pixels, `rb_camera2d_pixel_size` through a camera). `renderer/circle.c`
+  (pure, like `sprite.c`) resolves the defaults and turns the angles into cosines and sines with
+  the C library; `(-1, 0)` for half the sweep means the whole circle. The fragment shader gets each
+  pixel's offset from the center, measures its signed distance from the edge (disc, then the inner
+  edge and the arc's end with `max`), and covers the pixel by `clamp(0.5 - d / pixel, 0, 1)`,
+  where `pixel` comes from the offset's derivatives (`dFdx`, `dFdy`).
+- The circle pipeline shares the quad's layout: same push constant range and texture set, so
+  switching keeps the pushed view and the bound set. `rb_vk_circle_push` (116 bytes) keeps `view`
+  at 0 and `color` at 64, then center, outer and inner radius, the middle's and the half sweep's
+  cosine and sine, the extent; each circle pushes 52 bytes. `_Static_assert`s check it against
+  `shaders/circle.glsl` and against the quad's offsets.
 
 ## API
 ```c
@@ -287,6 +322,8 @@ rb_renderer_shutdown(renderer); /* "Vulkan validation: no errors or warnings" */
 - One general draw taking a sprite struct, the earlier draws kept as shorthands (ADR 0027, A2);
   turned about the center (B1); the CPU builds the quad as a corner and two edges (C3); a source
   left out is the whole texture (D1).
+- Circles computed per pixel from a signed distance, in a pipeline of their own (ADR 0029, A2);
+  one struct for discs, rings, arcs and sectors (B2); flat arc ends (C1).
 - Frame capture from the swapchain image, `TRANSFER_SRC` where offered (ADR 0024, B1): see
   [screen-capture.md](screen-capture.md).
 
@@ -295,6 +332,9 @@ rb_renderer_shutdown(renderer); /* "Vulkan validation: no errors or warnings" */
   `rb_sprite`; bindless textures or atlases with it (ADR 0017, D2).
 - Sprite fields when a game needs them (ADR 0027): a pivot (zero: the center), flipping, scale;
   only `sprite.c` changes.
+- Circle fields when a game needs them (ADR 0029): round arc ends, a texture, an outline.
+- Antialiased edges for turned sprites (multisampling, or coverage at a quad's edges).
+- Polygons and lines as triangles in a vertex buffer, with the batched renderer.
 - GPU memory block allocator, uploads without a stall, deferred destruction (ADR 0017, B2, C2,
   G2); premultiplied alpha with image decoding.
 - Shaders as files next to the executable, with hot reload (ADR 0015, E2).
@@ -317,3 +357,4 @@ rb_renderer_shutdown(renderer); /* "Vulkan validation: no errors or warnings" */
 | v0.2.0 | 2026-11-26 | Frame capture: `rb_renderer_capture_frame`, `rb_renderer_captured_image`; swapchain images copyable where the GPU allows (ADR 0024) |
 | v0.2.0 | 2026-11-27 | `rb_renderer_get_info`: GPU, present mode, vsync, swapchain (ADR 0025) |
 | v0.3.0 | 2026-11-28 | Sprites: `rb_sprite`, `rb_renderer_draw_sprite`, turned about their center; the CPU builds each quad as a corner and two edges, push constants 120 bytes (ADR 0027) |
+| v0.3.0 | 2026-11-28 | Circles: `rb_circle`, `rb_renderer_draw_circle` (discs, rings, arcs, sectors), coverage from a signed distance; a second pipeline sharing the quad's layout (ADR 0029) |

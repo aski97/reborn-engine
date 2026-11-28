@@ -9,6 +9,7 @@
 
 #include "platform/platform_vulkan.h"
 #include "renderer/camera2d_internal.h"
+#include "renderer/circle_internal.h"
 #include "renderer/renderer_internal.h"
 #include "renderer/sprite_internal.h"
 
@@ -25,7 +26,7 @@ static void renderer_destroy_objects(rb_renderer *renderer) {
             rb_vk_frame_destroy(&renderer->frames[i], &renderer->device);
         }
         rb_vk_capture_destroy(&renderer->capture, &renderer->device);
-        rb_vk_pipeline_destroy(&renderer->pipeline, &renderer->device);
+        rb_vk_pipelines_destroy(&renderer->pipelines, &renderer->device);
         rb_vk_swapchain_destroy(&renderer->swapchain, &renderer->device);
         rb_vk_textures_destroy(&renderer->textures, &renderer->device);
     }
@@ -39,22 +40,23 @@ static void renderer_destroy_objects(rb_renderer *renderer) {
 }
 
 /*
- * The pipeline bakes in the format of the images it draws into: built with the
+ * The pipelines bake in the format of the images they draw into: built with the
  * first swapchain, rebuilt only if a later one comes with another format. True
  * while there is no swapchain (nothing to draw into, nothing to build for).
  */
-static bool renderer_fit_pipeline(rb_renderer *renderer) {
+static bool renderer_fit_pipelines(rb_renderer *renderer) {
     VkFormat format = renderer->swapchain.format.format;
-    if (renderer->swapchain.handle == VK_NULL_HANDLE || format == renderer->pipeline.color_format) {
+    if (renderer->swapchain.handle == VK_NULL_HANDLE ||
+        format == renderer->pipelines.color_format) {
         return true;
     }
-    if (renderer->pipeline.handle != VK_NULL_HANDLE) {
-        /* Frames still on the GPU may use it. Rare: a driver changing formats. */
+    if (renderer->pipelines.layout != VK_NULL_HANDLE) {
+        /* Frames still on the GPU may use them. Rare: a driver changing formats. */
         renderer->device.vk.vkDeviceWaitIdle(renderer->device.handle);
-        rb_vk_pipeline_destroy(&renderer->pipeline, &renderer->device);
+        rb_vk_pipelines_destroy(&renderer->pipelines, &renderer->device);
     }
-    return rb_vk_pipeline_create(&renderer->pipeline, &renderer->device, format,
-                                 renderer->textures.set_layout);
+    return rb_vk_pipelines_create(&renderer->pipelines, &renderer->device, format,
+                                  renderer->textures.set_layout);
 }
 
 rb_renderer *rb_renderer_startup(rb_allocator allocator, const rb_renderer_config *config,
@@ -92,7 +94,7 @@ rb_renderer *rb_renderer_startup(rb_allocator allocator, const rb_renderer_confi
     ok = ok && rb_vk_swapchain_create(&renderer->swapchain, &renderer->instance, &renderer->device,
                                       renderer->surface, allocator, size.pixel_width,
                                       size.pixel_height, renderer->vsync);
-    ok = ok && renderer_fit_pipeline(renderer);
+    ok = ok && renderer_fit_pipelines(renderer);
     for (u32 i = 0; ok && i < RB_VK_FRAMES_IN_FLIGHT; ++i) {
         ok = rb_vk_frame_create(&renderer->frames[i], &renderer->device);
     }
@@ -165,8 +167,8 @@ void rb_renderer_set_clear_color(rb_renderer *renderer, rb_color color) {
 
 /*
  * Points the draws that follow at a space (ADR 0016): viewport and scissor on
- * the area it covers, the view that maps it there. NULL: the whole image, in
- * pixels.
+ * the area it covers, the view that maps it there, the size of its pixels
+ * (ADR 0029). NULL: the whole image, in pixels.
  */
 static void renderer_set_space(rb_renderer *renderer, const rb_camera2d *camera) {
     const rb_vk_device_functions *vk = &renderer->device.vk;
@@ -174,9 +176,12 @@ static void renderer_set_space(rb_renderer *renderer, const rb_camera2d *camera)
     VkExtent2D                    extent = renderer->swapchain.extent;
     rb_camera2d_field             field = {0, 0, extent.width, extent.height};
     rb_mat4 view = rb_mat4_ortho(0.0f, (f32)extent.width, 0.0f, (f32)extent.height);
+    renderer->pixel_size = 1.0f;
     if (camera != NULL) {
         field = rb_camera2d_field_rect(camera, extent.width, extent.height);
         view = rb_camera2d_projection(camera);
+        /* 0 for a field with no pixels: the empty scissor draws nothing anyway. */
+        renderer->pixel_size = rb_camera2d_pixel_size(camera, field);
     }
     /*
      * A viewport must not be empty, a scissor may: a field squeezed to no
@@ -195,9 +200,25 @@ static void renderer_set_space(rb_renderer *renderer, const rb_camera2d *camera)
     };
     vk->vkCmdSetViewport(commands, 0, 1, &viewport);
     vk->vkCmdSetScissor(commands, 0, 1, &scissor);
-    /* Only the view: the quad's part is pushed with each draw. */
-    vk->vkCmdPushConstants(commands, renderer->pipeline.layout, RB_VK_QUAD_PUSH_STAGES,
+    /*
+     * Only the view: the rest is pushed with each draw. Both pipelines share
+     * the layout and the view's offset, so it serves quads and circles alike.
+     */
+    vk->vkCmdPushConstants(commands, renderer->pipelines.layout, RB_VK_PUSH_STAGES,
                            offsetof(rb_vk_quad_push, view), sizeof(view.m), view.m);
+}
+
+/*
+ * Binds `pipeline` unless the last draw used it already. The pushed view, the
+ * viewport, the scissor and the texture set stay: the pipelines share their
+ * layout, and viewport and scissor are dynamic in both.
+ */
+static void renderer_use_pipeline(rb_renderer *renderer, VkCommandBuffer commands,
+                                  VkPipeline pipeline) {
+    if (pipeline != renderer->bound_pipeline) {
+        renderer->device.vk.vkCmdBindPipeline(commands, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline);
+        renderer->bound_pipeline = pipeline;
+    }
 }
 
 void rb_renderer_set_camera(rb_renderer *renderer, const rb_camera2d *camera) {
@@ -219,10 +240,11 @@ static void renderer_draw(rb_renderer *renderer, rb_rect rect, f32 rotation,
     RB_ASSERT(renderer->in_frame);
     const rb_vk_device_functions *vk = &renderer->device.vk;
     VkCommandBuffer               commands = renderer->frames[renderer->frame_index].commands;
+    renderer_use_pipeline(renderer, commands, renderer->pipelines.quad);
     if (texture->set != renderer->bound_set) {
         /* Set 0 of the pipeline layout (ADR 0017, D1); it stays bound across draws. */
         vk->vkCmdBindDescriptorSets(commands, VK_PIPELINE_BIND_POINT_GRAPHICS,
-                                    renderer->pipeline.layout, 0, 1, &texture->set, 0, NULL);
+                                    renderer->pipelines.layout, 0, 1, &texture->set, 0, NULL);
         renderer->bound_set = texture->set;
     }
     /* The CPU turns the quad; the shader only places corners along its edges. */
@@ -239,7 +261,7 @@ static void renderer_draw(rb_renderer *renderer, rb_rect rect, f32 rotation,
         .uv_size = {source.width / texture_width, source.height / texture_height},
     };
     /* From `color` on: the view pushed by the last change of space stays (ADR 0016). */
-    vk->vkCmdPushConstants(commands, renderer->pipeline.layout, RB_VK_QUAD_PUSH_STAGES,
+    vk->vkCmdPushConstants(commands, renderer->pipelines.layout, RB_VK_PUSH_STAGES,
                            RB_VK_QUAD_PUSH_OFFSET, RB_VK_QUAD_PUSH_SIZE, quad.color);
     /* Six vertices, two triangles: the vertex shader builds them from the quad (F1). */
     vk->vkCmdDraw(commands, 6, 1, 0, 0);
@@ -282,6 +304,39 @@ void rb_renderer_draw_texture_region(rb_renderer *renderer, f32 x, f32 y, f32 wi
      */
     renderer_draw(renderer, (rb_rect){x, y, width, height}, 0.0f,
                   rb_vk_textures_get(&renderer->textures, texture.id), source, tint);
+}
+
+/* ============================================================================
+ * Circles (ADR 0029)
+ * ========================================================================== */
+
+void rb_renderer_draw_circle(rb_renderer *renderer, const rb_circle *circle) {
+    RB_ASSERT(renderer != NULL);
+    RB_ASSERT(circle != NULL);
+    /* Outside a frame there is no command buffer to record into: a bug in the caller. */
+    RB_ASSERT(renderer->in_frame);
+    rb_circle_shape shape;
+    if (!rb_circle_shape_make(circle, renderer->pixel_size, &shape)) {
+        return;
+    }
+    const rb_vk_device_functions *vk = &renderer->device.vk;
+    VkCommandBuffer               commands = renderer->frames[renderer->frame_index].commands;
+    renderer_use_pipeline(renderer, commands, renderer->pipelines.circle);
+    rb_color          color = circle->color;
+    rb_vk_circle_push push = {
+        .color = {color.r, color.g, color.b, color.a},
+        .center = {shape.center.x, shape.center.y},
+        .outer = shape.outer,
+        .inner = shape.inner,
+        .middle = {shape.middle.x, shape.middle.y},
+        .half_sweep = {shape.half_sweep.x, shape.half_sweep.y},
+        .extent = shape.extent,
+    };
+    /* From `color` on, like a quad: the view pushed by the last change of space stays. */
+    vk->vkCmdPushConstants(commands, renderer->pipelines.layout, RB_VK_PUSH_STAGES,
+                           RB_VK_CIRCLE_PUSH_OFFSET, RB_VK_CIRCLE_PUSH_SIZE, push.color);
+    /* The square around the center: two triangles, built by the vertex shader. */
+    vk->vkCmdDraw(commands, 6, 1, 0, 0);
 }
 
 /* ============================================================================
@@ -348,8 +403,8 @@ static bool renderer_fit_swapchain(rb_renderer *renderer) {
         (void)rb_vk_swapchain_create(&renderer->swapchain, &renderer->instance, &renderer->device,
                                      renderer->surface, renderer->allocator, size.pixel_width,
                                      size.pixel_height, renderer->vsync);
-        if (!renderer_fit_pipeline(renderer)) {
-            RB_LOG_ERROR("No pipeline for the new swapchain; the renderer stops drawing");
+        if (!renderer_fit_pipelines(renderer)) {
+            RB_LOG_ERROR("No pipelines for the new swapchain; the renderer stops drawing");
             renderer->failed = true;
             return false;
         }
@@ -438,10 +493,14 @@ static bool renderer_record_begin(rb_renderer *renderer, const rb_vk_frame *fram
     };
     vk->vkCmdBeginRendering(frame->commands, &rendering);
 
-    /* Every draw of the frame uses the one pipeline: bound once. */
+    /*
+     * A new command buffer has nothing bound. The quad pipeline first, as most
+     * draws are quads: its layout is the one the view is pushed through, and
+     * the circle pipeline shares it. The first draw binds its texture.
+     */
     vk->vkCmdBindPipeline(frame->commands, VK_PIPELINE_BIND_POINT_GRAPHICS,
-                          renderer->pipeline.handle);
-    /* A new command buffer has nothing bound: the first draw binds its texture. */
+                          renderer->pipelines.quad);
+    renderer->bound_pipeline = renderer->pipelines.quad;
     renderer->bound_set = VK_NULL_HANDLE;
     /* Window pixels until the game sets a camera: a forgotten reset lasts one frame at most. */
     renderer_set_space(renderer, NULL);

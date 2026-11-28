@@ -24,9 +24,9 @@ over) stay in its rules.
 - [x] Sprites (ADR 0027): one general draw (`rb_sprite`: rectangle, rotation, texture, region,
       color), turned about its center by the CPU as a corner and two edges, in ADR 0026's
       convention; the earlier draws are its shorthands
-- [ ] Round shapes for the ball, the ring and the arc: a disc texture drawn in code and turned
-      segments (sprites, in Orbit) vs circle and arc primitives in the engine (a shader of their
-      own), to decide
+- [x] Circles (ADR 0029): discs, rings, arcs and sectors in one struct (`rb_circle`), computed per
+      pixel from a signed distance in a pipeline of their own, edges fading over one pixel; flat
+      arc ends
 - [ ] Orbit, playable without sound
   - [ ] Layers (rules, input, view, glue), rules and input tested
   - [ ] The ball bouncing off the arc, its new angle set by where it hits; the ring shrinking;
@@ -342,6 +342,18 @@ In order; each gets a version when it starts.
         call, when a game keeps its sprites in arrays
   - [ ] A texture change breaks a batch: atlases vs bindless textures (one array of every texture
         bound once per frame, its index per vertex; ADR 0017, D2), to decide
+  - [ ] Circles in batches too (ADR 0029): a pipeline switch breaks a batch today; batches per
+        kind of draw vs the shape's data per vertex, to decide
+- [ ] Polygons and lines as triangles from the CPU (fans, strips) in a vertex buffer: any convex
+      polygon, thick lines, polylines (ADR 0029, A3). With the batched renderer's vertex buffer,
+      when a game draws shapes that are neither rectangles nor circles. Their edges come out in
+      steps until turned sprites get antialiasing (below)
+- [ ] Antialiased edges for turned sprites and polygons: one sample per pixel turns every edge off
+      the pixel grid into steps (ADR 0029). Multisampling (several samples per pixel, then a
+      resolve) vs coverage computed at a quad's edges in its shader, as circles do, to decide; when
+      a game shows turned quads large enough to see the steps
+- [ ] Circle fields, when a game needs them (ADR 0029): round arc ends (its collisions then need
+      them too), a texture, an outline
 - [ ] GPU memory block allocator (ADR 0017, B2). Why it will be needed: today every texture and
       buffer has its own allocation; Vulkan guarantees only 4096 alive at once (many Windows
       drivers allow exactly that), each allocation is a slow call into the OS kernel (a stutter if

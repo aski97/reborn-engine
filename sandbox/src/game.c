@@ -1,9 +1,9 @@
 /*
  * Sandbox game: logs every event and the loop's rates, so window lifecycle,
  * input and timing can be checked by hand, and draws a few quads, upright and
- * turned: a world field through a 2D camera (with a ball bouncing inside a
- * ring of segments), a HUD in
- * window pixels on top, textures made in code, the builtin font's atlas and
+ * turned, and circles: a world field through a 2D camera (with a ball
+ * bouncing inside a ring, and a panel of discs, rings, arcs and a sector), a
+ * HUD in window pixels on top, textures made in code, the builtin font's atlas and
  * text drawn with it, numbers drawn from a seed, the commands' panel (pause,
  * steps, its own sandbox.clear), the
  * input panel (keys, buttons and mouse as the engine sees them, injected or not),
@@ -35,8 +35,8 @@
 /* The bounce demo's ring, in world units: right of the stats panel in a 1600x900 window. */
 #define SANDBOX_RING_X      10.67f
 #define SANDBOX_RING_Y      6.4f
-#define SANDBOX_RING_RADIUS 1.2f
-#define SANDBOX_BALL_SIDE   0.14f
+#define SANDBOX_RING_RADIUS 1.2f /* where the ball's edge bounces: the ring's inner edge */
+#define SANDBOX_BALL_RADIUS 0.07f
 #define SANDBOX_BALL_SPEED  1.5f /* units per second */
 
 /* The ball's last positions, one every few steps: about five seconds of its path. */
@@ -452,7 +452,7 @@ static void sandbox_update_ball(sandbox_state *game, rb_app *app, f32 dt) {
      * Only while going outward: a step can leave the ball a little past the
      * wall, and bouncing there again would send it back out, stuck on the ring.
      */
-    if (rb_vec2_length(offset) >= SANDBOX_RING_RADIUS - SANDBOX_BALL_SIDE * 0.5f &&
+    if (rb_vec2_length(offset) >= SANDBOX_RING_RADIUS - SANDBOX_BALL_RADIUS &&
         rb_vec2_dot(game->ball_velocity, normal) > 0.0f) {
         game->ball_velocity = rb_vec2_reflect(game->ball_velocity, normal);
         ++game->bounces;
@@ -837,53 +837,42 @@ static void sandbox_draw_random(const sandbox_state *game, rb_app *app) {
 #define SANDBOX_FIELD_HEIGHT 9.0f
 #define SANDBOX_GRID_LINE    0.04f /* world units */
 
-#define SANDBOX_RING_SEGMENTS 32u
-
 /*
- * The bounce demo (ADR 0026), in world units. The ring is drawn with segments
- * turned along it (ADR 0027): each lies upright along x, centered on its
- * point of the ring, and turns by that point's angle plus a quarter, which
- * makes it tangent. The bar orbiting the ring is placed by its angle, `turn`
- * of a whole turn, and turned by the same angle: it lies along x, so it points
- * at the center all the way round. The ball is drawn between its last two
- * steps, `alpha` of the way (ADR 0011), so it moves smoothly at any frame
- * rate. Text under the ring: the speed (the velocity's length, kept by every
- * reflection) and the bounces so far.
+ * The bounce demo (ADR 0026), in world units. The ring, the ball and the
+ * trail's dots are circles (ADR 0029). The bar orbiting the ring is a sprite
+ * (ADR 0027), placed by its angle, `turn` of a whole turn, and turned by the
+ * same angle: it lies along x, so it points at the center all the way round.
+ * The ball is drawn between its last two steps, `alpha` of the way (ADR 0011),
+ * so it moves smoothly at any frame rate. Text under the ring: the speed (the
+ * velocity's length, kept by every reflection) and the bounces so far.
  */
 static void sandbox_draw_bounces(const sandbox_state *game, rb_renderer *renderer, f32 turn,
                                  f32 alpha) {
     rb_vec2 center = {SANDBOX_RING_X, SANDBOX_RING_Y};
 
-    /* Dashes with gaps between them, so each turned piece shows. */
-    const f32 length = 0.17f;
+    /* Its inner edge where the ball bounces: the ball touches the ring, never overlaps it. */
     const f32 thickness = 0.035f;
-    /* Outside the radius the ball bounces at, so the ball touches the segments, not overlaps. */
-    const f32 radius = SANDBOX_RING_RADIUS + thickness * 0.5f;
-    for (u32 i = 0; i < SANDBOX_RING_SEGMENTS; ++i) {
-        f32     angle = 2.0f * RB_PI * (f32)i / (f32)SANDBOX_RING_SEGMENTS;
-        rb_vec2 at = rb_vec2_add(center, rb_vec2_scale(rb_vec2_from_angle(angle), radius));
-        rb_renderer_draw_sprite(
-            renderer,
-            &(rb_sprite){.rect = {at.x - length * 0.5f, at.y - thickness * 0.5f, length, thickness},
-                         .rotation = angle + RB_PI * 0.5f,
-                         .color = rb_color_srgb(1.0f, 1.0f, 1.0f, 0.6f)});
-    }
+    rb_renderer_draw_circle(renderer, &(rb_circle){.center = center,
+                                                   .radius = SANDBOX_RING_RADIUS + thickness,
+                                                   .thickness = thickness,
+                                                   .color = rb_color_srgb(1.0f, 1.0f, 1.0f, 0.6f)});
 
     /* Oldest first, fading in toward the ball. */
-    const f32 trail = 0.05f;
     u32 oldest = (game->trail_next + SANDBOX_TRAIL_DOTS - game->trail_count) % SANDBOX_TRAIL_DOTS;
     for (u32 i = 0; i < game->trail_count; ++i) {
-        rb_vec2 at = game->trail[(oldest + i) % SANDBOX_TRAIL_DOTS];
-        f32     fade = (f32)(i + 1) / (f32)game->trail_count;
-        rb_renderer_draw_quad(renderer, at.x - trail * 0.5f, at.y - trail * 0.5f, trail, trail,
-                              rb_color_srgb(1.0f, 0.85f, 0.3f, 0.6f * fade));
+        f32 fade = (f32)(i + 1) / (f32)game->trail_count;
+        rb_renderer_draw_circle(
+            renderer, &(rb_circle){.center = game->trail[(oldest + i) % SANDBOX_TRAIL_DOTS],
+                                   .radius = 0.025f,
+                                   .color = rb_color_srgb(1.0f, 0.85f, 0.3f, 0.6f * fade)});
     }
 
     rb_vec2 ball = rb_vec2_add(game->ball_previous,
                                rb_vec2_scale(rb_vec2_sub(game->ball, game->ball_previous), alpha));
-    rb_renderer_draw_quad(renderer, ball.x - SANDBOX_BALL_SIDE * 0.5f,
-                          ball.y - SANDBOX_BALL_SIDE * 0.5f, SANDBOX_BALL_SIDE, SANDBOX_BALL_SIDE,
-                          rb_color_srgb(1.0f, 0.85f, 0.3f, 1.0f));
+    rb_renderer_draw_circle(renderer,
+                            &(rb_circle){.center = ball,
+                                         .radius = SANDBOX_BALL_RADIUS,
+                                         .color = rb_color_srgb(1.0f, 0.85f, 0.3f, 1.0f)});
 
     const f32 bar_length = 0.3f;
     const f32 bar_thickness = 0.08f;
@@ -910,9 +899,90 @@ static void sandbox_draw_bounces(const sandbox_state *game, rb_renderer *rendere
     }
 }
 
+/* The circles panel, in world units: under the random numbers in a 1600x900 window. */
+#define SANDBOX_CIRCLES_X      12.45f
+#define SANDBOX_CIRCLES_Y      6.6f
+#define SANDBOX_CIRCLES_RADIUS 0.4f
+#define SANDBOX_CIRCLES_STEP   1.1f /* between two centers */
+
+/*
+ * Circles (ADR 0029), every kind, two rows of three, animated by `turn` of a
+ * whole turn on game time. Top: a disc, a ring, a sector filling clockwise from
+ * the top like a timer. Bottom: an arc turning along a faint ring (Orbit's
+ * paddle), a ring shrinking and growing (Orbit's ring), thin concentric rings,
+ * two pixels each. Their edges stay smooth at any size: the wheel zooms.
+ */
+static void sandbox_draw_circles(const sandbox_state *game, rb_renderer *renderer, f32 turn) {
+    const f32 r = SANDBOX_CIRCLES_RADIUS;
+    rb_renderer_draw_quad(renderer, SANDBOX_CIRCLES_X, SANDBOX_CIRCLES_Y,
+                          3.0f * SANDBOX_CIRCLES_STEP + 0.15f, 2.3f,
+                          rb_color_srgb(0.0f, 0.0f, 0.0f, 0.5f));
+    if (game->font != NULL) {
+        /* 16 pixels in a 1600x900 window: 2 per font pixel, sharp. */
+        rb_text_draw(renderer, SANDBOX_CIRCLES_X + 0.1f, SANDBOX_CIRCLES_Y + 0.08f,
+                     &(rb_text_style){.font = game->font,
+                                      .size = 0.16f,
+                                      .color = rb_color_srgb(1.0f, 1.0f, 1.0f, 1.0f)},
+                     "CIRCLES");
+    }
+    f32      left = SANDBOX_CIRCLES_X + 0.6f;
+    f32      top = SANDBOX_CIRCLES_Y + 0.8f;
+    f32      bottom = top + SANDBOX_CIRCLES_STEP - 0.1f;
+    f32      angle = turn * 2.0f * RB_PI;
+    rb_color white = rb_color_srgb(1.0f, 1.0f, 1.0f, 1.0f);
+    rb_color faint = rb_color_srgb(1.0f, 1.0f, 1.0f, 0.15f);
+
+    rb_renderer_draw_circle(renderer,
+                            &(rb_circle){.center = {left, top},
+                                         .radius = r,
+                                         .color = rb_color_srgb(1.0f, 0.55f, 0.25f, 1.0f)});
+    rb_renderer_draw_circle(renderer, &(rb_circle){.center = {left + SANDBOX_CIRCLES_STEP, top},
+                                                   .radius = r,
+                                                   .thickness = 0.06f,
+                                                   .color = white});
+    /*
+     * The timer: up (-pi/2) is where it starts; its middle trails the start by
+     * half of what it has filled. A sweep of 0 is the whole circle, so the
+     * empty timer is not drawn.
+     */
+    rb_vec2 timer = {left + 2.0f * SANDBOX_CIRCLES_STEP, top};
+    rb_renderer_draw_circle(renderer, &(rb_circle){.center = timer, .radius = r, .color = faint});
+    if (angle > 0.0f) {
+        rb_renderer_draw_circle(renderer,
+                                &(rb_circle){.center = timer,
+                                             .radius = r,
+                                             .rotation = -RB_PI * 0.5f + angle * 0.5f,
+                                             .sweep = angle,
+                                             .color = rb_color_srgb(0.3f, 0.85f, 0.4f, 1.0f)});
+    }
+
+    rb_vec2 paddle = {left, bottom};
+    rb_renderer_draw_circle(
+        renderer, &(rb_circle){.center = paddle, .radius = r, .thickness = 0.1f, .color = faint});
+    rb_renderer_draw_circle(renderer, &(rb_circle){.center = paddle,
+                                                   .radius = r,
+                                                   .thickness = 0.1f,
+                                                   .rotation = angle,
+                                                   .sweep = RB_PI / 3.0f,
+                                                   .color = rb_color_srgb(0.3f, 0.7f, 1.0f, 1.0f)});
+    /* From an eighth of the radius to all of it and back, easing at both ends. */
+    f32 pulse = 0.5f - 0.5f * cosf(angle);
+    rb_renderer_draw_circle(renderer, &(rb_circle){.center = {left + SANDBOX_CIRCLES_STEP, bottom},
+                                                   .radius = r * (0.125f + 0.875f * pulse),
+                                                   .thickness = 0.04f,
+                                                   .color = white});
+    for (u32 i = 1; i <= 5; ++i) {
+        rb_renderer_draw_circle(renderer,
+                                &(rb_circle){.center = {left + 2.0f * SANDBOX_CIRCLES_STEP, bottom},
+                                             .radius = r * (f32)i / 5.0f,
+                                             .thickness = 0.02f,
+                                             .color = white});
+    }
+}
+
 /*
  * Through the camera (ADR 0016): a dark field with a grid at every unit, the
- * bounce demo and the last click's marker. Nothing reaches the bars, which
+ * bounce demo, the circles and the last click's marker. Nothing reaches the bars, which
  * keep the clear color: resizing the window shows them.
  */
 static void sandbox_draw_world(const sandbox_state *game, rb_app *app, f32 turn, f32 alpha) {
@@ -932,6 +1002,7 @@ static void sandbox_draw_world(const sandbox_state *game, rb_app *app, f32 turn,
     }
 
     sandbox_draw_bounces(game, renderer, turn, alpha);
+    sandbox_draw_circles(game, renderer, turn);
 
     if (game->has_marker) {
         rb_renderer_draw_quad(renderer, game->marker.x - 0.25f, game->marker.y - 0.25f, 0.5f, 0.5f,

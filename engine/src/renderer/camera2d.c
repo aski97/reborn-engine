@@ -12,6 +12,15 @@
 #define CAMERA_IS_VALID(camera)                                                                    \
     ((camera)->size.x > 0.0f && (camera)->size.y > 0.0f && (camera)->zoom > 0.0f)
 
+/*
+ * The area shown, in world units: the design size over the zoom. One
+ * expression for every user, so the projection, the pixel size and the mouse
+ * conversions round it the same way.
+ */
+static rb_vec2 camera_shown(const rb_camera2d *camera) {
+    return rb_vec2_scale(camera->size, 1.0f / camera->zoom);
+}
+
 rb_camera2d rb_camera2d_make(rb_vec2 center, rb_vec2 size) {
     return (rb_camera2d){.center = center, .size = size, .zoom = 1.0f};
 }
@@ -40,10 +49,22 @@ rb_camera2d_field rb_camera2d_field_rect(const rb_camera2d *camera, u32 width, u
 rb_mat4 rb_camera2d_projection(const rb_camera2d *camera) {
     RB_ASSERT(camera != NULL);
     RB_ASSERT(CAMERA_IS_VALID(camera));
-    rb_vec2 half = rb_vec2_scale(camera->size, 0.5f / camera->zoom);
+    rb_vec2 half = rb_vec2_scale(camera_shown(camera), 0.5f);
     rb_vec2 top_left = rb_vec2_sub(camera->center, half);
     rb_vec2 bottom_right = rb_vec2_add(camera->center, half);
     return rb_mat4_ortho(top_left.x, bottom_right.x, top_left.y, bottom_right.y);
+}
+
+f32 rb_camera2d_pixel_size(const rb_camera2d *camera, rb_camera2d_field field) {
+    RB_ASSERT(camera != NULL);
+    RB_ASSERT(CAMERA_IS_VALID(camera));
+    if (field.width == 0 || field.height == 0) {
+        return 0.0f;
+    }
+    rb_vec2 shown = camera_shown(camera);
+    f32     across = shown.x / (f32)field.width;
+    f32     down = shown.y / (f32)field.height;
+    return across > down ? across : down;
 }
 
 rb_vec2 rb_camera2d_screen_to_world(const rb_camera2d *camera, rb_vec2 target, rb_vec2 point) {
@@ -58,7 +79,7 @@ rb_vec2 rb_camera2d_screen_to_world(const rb_camera2d *camera, rb_vec2 target, r
     if (field.width == 0 || field.height == 0) {
         return camera->center;
     }
-    rb_vec2 shown = rb_vec2_scale(camera->size, 1.0f / camera->zoom);
+    rb_vec2 shown = camera_shown(camera);
     rb_vec2 top_left = rb_vec2_sub(camera->center, rb_vec2_scale(shown, 0.5f));
     /* Where the point is across the field, 0 at its top-left corner and 1 at the opposite one. */
     rb_vec2 across = {
@@ -76,7 +97,7 @@ rb_vec2 rb_camera2d_world_to_screen(const rb_camera2d *camera, rb_vec2 target, r
     }
     /* The same field as screen_to_world, run backwards: both must agree to the pixel. */
     rb_camera2d_field field = rb_camera2d_field_rect(camera, (u32)target.x, (u32)target.y);
-    rb_vec2           shown = rb_vec2_scale(camera->size, 1.0f / camera->zoom);
+    rb_vec2           shown = camera_shown(camera);
     rb_vec2           top_left = rb_vec2_sub(camera->center, rb_vec2_scale(shown, 0.5f));
     rb_vec2           across = {(point.x - top_left.x) / shown.x, (point.y - top_left.y) / shown.y};
     return (rb_vec2){(f32)field.x + across.x * (f32)field.width,

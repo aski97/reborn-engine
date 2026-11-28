@@ -1,5 +1,5 @@
 /*
- * Graphics pipeline (ADR 0015).
+ * Graphics pipelines (ADR 0015; circles, ADR 0029).
  */
 #include "renderer/vulkan/vulkan_pipeline.h"
 
@@ -13,11 +13,17 @@
  * a brace-enclosed list of 32-bit words, `{0x07230203, ...}`, generated into
  * the build folder from engine/src/renderer/vulkan/shaders/.
  */
-static const u32 vertex_spirv[] =
+static const u32 quad_vertex_spirv[] =
 #include "quad.vert.inc"
     ;
-static const u32 fragment_spirv[] =
+static const u32 quad_fragment_spirv[] =
 #include "quad.frag.inc"
+    ;
+static const u32 circle_vertex_spirv[] =
+#include "circle.vert.inc"
+    ;
+static const u32 circle_fragment_spirv[] =
+#include "circle.frag.inc"
     ;
 
 /* Needed only while the pipeline is created: the driver compiles the code into the pipeline. */
@@ -37,34 +43,44 @@ static VkShaderModule pipeline_create_module(const rb_vk_device *device, const u
     return module;
 }
 
-static bool pipeline_create_layout(rb_vk_pipeline *pipeline, const rb_vk_device *device,
+static bool pipeline_create_layout(rb_vk_pipelines *pipelines, const rb_vk_device *device,
                                    VkDescriptorSetLayout texture_layout) {
-    /* Both stages read the quad: the vertex shader its rectangle, the fragment shader its color. */
+    /*
+     * Both stages read the push constants: the vertex shader where the shape
+     * goes, the fragment shader its color. The quad's block is the larger one:
+     * its range covers the circle's too.
+     */
     VkPushConstantRange push = {
-        .stageFlags = RB_VK_QUAD_PUSH_STAGES,
+        .stageFlags = RB_VK_PUSH_STAGES,
         .offset = 0,
         .size = sizeof(rb_vk_quad_push),
     };
     VkPipelineLayoutCreateInfo info = {
         .sType = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO,
-        /* Set 0: the texture the fragment shader samples (ADR 0017). */
+        /* Set 0: the texture the quad's fragment shader samples (ADR 0017); circles sample none. */
         .setLayoutCount = 1,
         .pSetLayouts = &texture_layout,
         .pushConstantRangeCount = 1,
         .pPushConstantRanges = &push,
     };
     VkResult result =
-        device->vk.vkCreatePipelineLayout(device->handle, &info, NULL, &pipeline->layout);
+        device->vk.vkCreatePipelineLayout(device->handle, &info, NULL, &pipelines->layout);
     if (result != VK_SUCCESS) {
         RB_LOG_ERROR("vkCreatePipelineLayout failed: %s", rb_vk_result_name(result));
-        pipeline->layout = VK_NULL_HANDLE;
+        pipelines->layout = VK_NULL_HANDLE;
         return false;
     }
     return true;
 }
 
-static bool pipeline_create_handle(rb_vk_pipeline *pipeline, const rb_vk_device *device,
-                                   VkShaderModule vertex, VkShaderModule fragment) {
+/*
+ * One pipeline: the same fixed-function state for every kind of draw
+ * (triangles from gl_VertexIndex, straight alpha, dynamic viewport and
+ * scissor); only the shaders differ.
+ */
+static bool pipeline_create_handle(const rb_vk_pipelines *pipelines, const rb_vk_device *device,
+                                   VkShaderModule vertex, VkShaderModule fragment,
+                                   VkPipeline *handle) {
     VkPipelineShaderStageCreateInfo stages[2] = {
         {
             .sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO,
@@ -102,7 +118,7 @@ static bool pipeline_create_handle(rb_vk_pipeline *pipeline, const rb_vk_device 
         .frontFace = VK_FRONT_FACE_CLOCKWISE,
         .lineWidth = 1.0f,
     };
-    /* One sample per pixel: no antialiasing. */
+    /* One sample per pixel: no antialiasing; circles compute their own coverage (ADR 0029). */
     VkPipelineMultisampleStateCreateInfo multisample = {
         .sType = VK_STRUCTURE_TYPE_PIPELINE_MULTISAMPLE_STATE_CREATE_INFO,
         .rasterizationSamples = VK_SAMPLE_COUNT_1_BIT,
@@ -138,7 +154,7 @@ static bool pipeline_create_handle(rb_vk_pipeline *pipeline, const rb_vk_device 
     VkPipelineRenderingCreateInfo rendering = {
         .sType = VK_STRUCTURE_TYPE_PIPELINE_RENDERING_CREATE_INFO,
         .colorAttachmentCount = 1,
-        .pColorAttachmentFormats = &pipeline->color_format,
+        .pColorAttachmentFormats = &pipelines->color_format,
     };
     VkGraphicsPipelineCreateInfo info = {
         .sType = VK_STRUCTURE_TYPE_GRAPHICS_PIPELINE_CREATE_INFO,
@@ -152,52 +168,67 @@ static bool pipeline_create_handle(rb_vk_pipeline *pipeline, const rb_vk_device 
         .pMultisampleState = &multisample,
         .pColorBlendState = &blend,
         .pDynamicState = &dynamic,
-        .layout = pipeline->layout,
+        .layout = pipelines->layout,
     };
     /* No pipeline cache: drivers keep their own between runs. */
     VkResult result = device->vk.vkCreateGraphicsPipelines(device->handle, VK_NULL_HANDLE, 1, &info,
-                                                           NULL, &pipeline->handle);
+                                                           NULL, handle);
     if (result != VK_SUCCESS) {
         RB_LOG_ERROR("vkCreateGraphicsPipelines failed: %s", rb_vk_result_name(result));
-        pipeline->handle = VK_NULL_HANDLE;
+        *handle = VK_NULL_HANDLE;
         return false;
     }
     return true;
 }
 
-bool rb_vk_pipeline_create(rb_vk_pipeline *pipeline, const rb_vk_device *device,
-                           VkFormat color_format, VkDescriptorSetLayout texture_layout) {
-    RB_ASSERT(pipeline != NULL && device != NULL && device->handle != VK_NULL_HANDLE);
-    RB_ASSERT(texture_layout != VK_NULL_HANDLE);
-    memset(pipeline, 0, sizeof(*pipeline));
-    pipeline->color_format = color_format;
-
-    VkShaderModule vertex =
-        pipeline_create_module(device, vertex_spirv, sizeof(vertex_spirv), "vertex");
-    VkShaderModule fragment =
-        pipeline_create_module(device, fragment_spirv, sizeof(fragment_spirv), "fragment");
-    bool ok = vertex != VK_NULL_HANDLE && fragment != VK_NULL_HANDLE &&
-              pipeline_create_layout(pipeline, device, texture_layout) &&
-              pipeline_create_handle(pipeline, device, vertex, fragment);
+/* A pipeline from its two shaders, `name` for the log. */
+static bool pipeline_create_from(const rb_vk_pipelines *pipelines, const rb_vk_device *device,
+                                 const u32 *vertex_code, usize vertex_size,
+                                 const u32 *fragment_code, usize fragment_size, const char *name,
+                                 VkPipeline *handle) {
+    VkShaderModule vertex = pipeline_create_module(device, vertex_code, vertex_size, name);
+    VkShaderModule fragment = pipeline_create_module(device, fragment_code, fragment_size, name);
+    bool           ok = vertex != VK_NULL_HANDLE && fragment != VK_NULL_HANDLE &&
+                        pipeline_create_handle(pipelines, device, vertex, fragment, handle);
     if (fragment != VK_NULL_HANDLE) {
         device->vk.vkDestroyShaderModule(device->handle, fragment, NULL);
     }
     if (vertex != VK_NULL_HANDLE) {
         device->vk.vkDestroyShaderModule(device->handle, vertex, NULL);
     }
+    return ok;
+}
+
+bool rb_vk_pipelines_create(rb_vk_pipelines *pipelines, const rb_vk_device *device,
+                            VkFormat color_format, VkDescriptorSetLayout texture_layout) {
+    RB_ASSERT(pipelines != NULL && device != NULL && device->handle != VK_NULL_HANDLE);
+    RB_ASSERT(texture_layout != VK_NULL_HANDLE);
+    memset(pipelines, 0, sizeof(*pipelines));
+    pipelines->color_format = color_format;
+
+    bool ok = pipeline_create_layout(pipelines, device, texture_layout) &&
+              pipeline_create_from(pipelines, device, quad_vertex_spirv, sizeof(quad_vertex_spirv),
+                                   quad_fragment_spirv, sizeof(quad_fragment_spirv), "quad",
+                                   &pipelines->quad) &&
+              pipeline_create_from(pipelines, device, circle_vertex_spirv,
+                                   sizeof(circle_vertex_spirv), circle_fragment_spirv,
+                                   sizeof(circle_fragment_spirv), "circle", &pipelines->circle);
     if (!ok) {
-        rb_vk_pipeline_destroy(pipeline, device);
+        rb_vk_pipelines_destroy(pipelines, device);
     }
     return ok;
 }
 
-void rb_vk_pipeline_destroy(rb_vk_pipeline *pipeline, const rb_vk_device *device) {
-    RB_ASSERT(pipeline != NULL && device != NULL);
-    if (pipeline->handle != VK_NULL_HANDLE) {
-        device->vk.vkDestroyPipeline(device->handle, pipeline->handle, NULL);
+void rb_vk_pipelines_destroy(rb_vk_pipelines *pipelines, const rb_vk_device *device) {
+    RB_ASSERT(pipelines != NULL && device != NULL);
+    if (pipelines->circle != VK_NULL_HANDLE) {
+        device->vk.vkDestroyPipeline(device->handle, pipelines->circle, NULL);
     }
-    if (pipeline->layout != VK_NULL_HANDLE) {
-        device->vk.vkDestroyPipelineLayout(device->handle, pipeline->layout, NULL);
+    if (pipelines->quad != VK_NULL_HANDLE) {
+        device->vk.vkDestroyPipeline(device->handle, pipelines->quad, NULL);
     }
-    memset(pipeline, 0, sizeof(*pipeline));
+    if (pipelines->layout != VK_NULL_HANDLE) {
+        device->vk.vkDestroyPipelineLayout(device->handle, pipelines->layout, NULL);
+    }
+    memset(pipelines, 0, sizeof(*pipelines));
 }

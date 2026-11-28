@@ -1,11 +1,13 @@
 /*
- * Device, swapchain, frames and the quad pipeline on a real window (ADR 0013,
- * J–W; ADR 0015). Built on Windows only, like test_renderer.c: the Linux
- * container has no X server.
+ * Device, swapchain, frames and the quad and circle pipelines on a real window
+ * (ADR 0013, J–W; ADR 0015; ADR 0029). Built on Windows only, like
+ * test_renderer.c: the Linux container has no X server.
  */
 #include "rb_test.h"
 
 #include <reborn/platform.h>
+
+#include <math.h>
 
 #include "renderer/renderer_internal.h"
 #include "renderer/vulkan/vulkan_renderer.h"
@@ -206,27 +208,29 @@ RB_TEST(vulkan_renderer, clear_color_is_kept_linear) {
  * Pipeline and quads (ADR 0015)
  * ========================================================================== */
 
-RB_TEST(vulkan_renderer, pipeline_is_built_for_the_swapchain_format) {
+RB_TEST(vulkan_renderer, pipelines_are_built_for_the_swapchain_format) {
     rb_renderer *renderer = start(true);
     RB_REQUIRE(renderer != NULL);
-    RB_EXPECT(renderer->pipeline.layout != VK_NULL_HANDLE);
-    RB_EXPECT(renderer->pipeline.handle != VK_NULL_HANDLE);
-    RB_EXPECT_EQ_INT(renderer->pipeline.color_format, renderer->swapchain.format.format);
+    RB_EXPECT(renderer->pipelines.layout != VK_NULL_HANDLE);
+    RB_EXPECT(renderer->pipelines.quad != VK_NULL_HANDLE);
+    RB_EXPECT(renderer->pipelines.circle != VK_NULL_HANDLE);
+    RB_EXPECT_EQ_INT(renderer->pipelines.color_format, renderer->swapchain.format.format);
     expect_no_validation_messages(renderer);
     stop(renderer);
 }
 
-/* As if a rebuilt swapchain came with another format: the pipeline follows it. */
-RB_TEST(vulkan_renderer, a_new_swapchain_format_rebuilds_the_pipeline) {
+/* As if a rebuilt swapchain came with another format: the pipelines follow it. */
+RB_TEST(vulkan_renderer, a_new_swapchain_format_rebuilds_the_pipelines) {
     rb_renderer *renderer = start(true);
     RB_REQUIRE(renderer != NULL);
-    VkPipeline first = renderer->pipeline.handle;
-    renderer->pipeline.color_format = VK_FORMAT_R8G8B8A8_UNORM;
+    VkPipeline first = renderer->pipelines.quad;
+    renderer->pipelines.color_format = VK_FORMAT_R8G8B8A8_UNORM;
     renderer->swapchain_stale = true;
     RB_EXPECT(rb_renderer_begin_frame(renderer));
-    RB_EXPECT(renderer->pipeline.handle != VK_NULL_HANDLE);
-    RB_EXPECT(renderer->pipeline.handle != first);
-    RB_EXPECT_EQ_INT(renderer->pipeline.color_format, renderer->swapchain.format.format);
+    RB_EXPECT(renderer->pipelines.quad != VK_NULL_HANDLE);
+    RB_EXPECT(renderer->pipelines.circle != VK_NULL_HANDLE);
+    RB_EXPECT(renderer->pipelines.quad != first);
+    RB_EXPECT_EQ_INT(renderer->pipelines.color_format, renderer->swapchain.format.format);
     rb_renderer_end_frame(renderer);
     expect_no_validation_messages(renderer);
     stop(renderer);
@@ -558,6 +562,80 @@ RB_TEST(vulkan_renderer, destroying_the_textures_frees_those_alive) {
 }
 
 /* ============================================================================
+ * Circles (ADR 0029)
+ * ========================================================================== */
+
+/*
+ * Every kind of circle: disc, ring, arc, sector, tiny, larger than the window,
+ * out of it, with nothing to draw, with every default out of range; mixed with
+ * textured sprites, so the pipelines switch back and forth with a set bound;
+ * in pixels, through a camera, through a field with no pixels. Validation
+ * would report push constants outside the shared range, or a draw whose
+ * pipeline layout does not match what is bound.
+ */
+RB_TEST(vulkan_renderer, circles_are_drawn_without_validation_messages) {
+    rb_renderer *renderer = start(true);
+    RB_REQUIRE(renderer != NULL);
+    rb_texture  texture = create_test_texture(renderer, RB_TEXTURE_FILTER_LINEAR);
+    rb_camera2d camera = rb_camera2d_make((rb_vec2){8.0f, 4.5f}, (rb_vec2){16.0f, 9.0f});
+    rb_camera2d flat = rb_camera2d_make((rb_vec2){0.0f, 0.0f}, (rb_vec2){10000.0f, 1.0f});
+    rb_color    white = rb_color_srgb(1.0f, 1.0f, 1.0f, 1.0f);
+    rb_circle   circles[] = {
+        {.center = {40.0f, 40.0f}, .radius = 20.0f, .color = white},
+        {.center = {100.0f, 40.0f}, .radius = 20.0f, .thickness = 3.0f, .color = white},
+        {.center = {160.0f, 40.0f},
+         .radius = 20.0f,
+         .thickness = 6.0f,
+         .rotation = 1.0f,
+         .sweep = 2.0f,
+         .color = white},
+        {.center = {220.0f, 40.0f}, .radius = 20.0f, .sweep = -1.0f, .color = white},
+        {.center = {280.0f, 40.0f}, .radius = 0.3f, .color = white},
+        {.center = {160.0f, 120.0f}, .radius = 1000.0f, .thickness = 999.0f, .color = white},
+        {.center = {-50.0f, -50.0f}, .radius = 20.0f, .color = white}, /* outside */
+        {.center = {40.0f, 100.0f}, .radius = 0.0f, .color = white},   /* nothing */
+        {.center = {40.0f, 100.0f}, .radius = NAN, .color = white},    /* nothing */
+        {.center = {100.0f, 100.0f}, .radius = 20.0f},                 /* no color: invisible */
+        {.center = {160.0f, 100.0f},
+         .radius = 20.0f,
+         .thickness = 40.0f,
+         .rotation = -12345.0f,
+         .sweep = 7.0f,
+         .color = white},
+    };
+    for (u32 i = 0; i < 2 * RB_VK_FRAMES_IN_FLIGHT + 1; ++i) {
+        if (!rb_renderer_begin_frame(renderer)) {
+            RB_EXPECT(false);
+            break;
+        }
+        for (usize c = 0; c < sizeof(circles) / sizeof(circles[0]); ++c) {
+            rb_renderer_draw_circle(renderer, &circles[c]);
+            rb_renderer_draw_sprite(renderer,
+                                    &(rb_sprite){.rect = {(f32)c * 20.0f, 200.0f, 16.0f, 16.0f},
+                                                 .texture = texture,
+                                                 .color = white});
+        }
+        rb_renderer_set_camera(renderer, &camera);
+        rb_renderer_draw_circle(renderer, &(rb_circle){.center = {8.0f, 4.5f},
+                                                       .radius = 2.0f,
+                                                       .thickness = 0.05f,
+                                                       .color = white});
+        rb_renderer_draw_quad(renderer, 7.0f, 4.0f, 2.0f, 1.0f, white);
+        rb_renderer_draw_circle(renderer, &(rb_circle){.center = {8.0f, 4.5f},
+                                                       .radius = 1.0f,
+                                                       .rotation = RB_PI,
+                                                       .sweep = RB_PI / 3.0f,
+                                                       .color = white});
+        rb_renderer_set_camera(renderer, &flat);
+        rb_renderer_draw_circle(renderer, &(rb_circle){.radius = 1.0f, .color = white});
+        rb_renderer_end_frame(renderer);
+    }
+    RB_EXPECT(!renderer->failed);
+    expect_no_validation_messages(renderer);
+    stop(renderer);
+}
+
+/* ============================================================================
  * Frame capture (ADR 0024)
  * ========================================================================== */
 
@@ -659,6 +737,88 @@ RB_TEST(vulkan_renderer, a_captured_sprite_turns_about_its_center) {
     RB_EXPECT(pixel_near(image, 210, 110, blue, 0));
     RB_EXPECT(pixel_near(image, 230, 110, red, 0));
     RB_EXPECT(pixel_near(image, 230, 130, green, 0));
+    expect_no_validation_messages(renderer);
+    stop(renderer);
+}
+
+/*
+ * Circles as the window shows them (ADR 0029). Centers on (x.5, y.5), so the
+ * pixel centers of row y sit level with them. A red disc of radius 30 at
+ * (60.5, 60.5): in its row, pixel 89's center is a pixel inside the edge
+ * (covered), 90's on it (half covered), 91's a pixel outside (empty). Half of
+ * red over the clear color, mixed in linear light (ADR 0013, P1): red
+ * 0.5 * 1 + 0.5 * 0.033 = 0.517, green 0.5 * 0.133, blue 0.5 * 0.318, which
+ * the sRGB image stores as 191, 73, 111. A white ring of radius 30, 6 thick,
+ * at (160.5, 60.5): empty in the middle. A white arc of radius 30, 10 thick,
+ * a quarter turn, at (260.5, 60.5): its middle along +x, then one turned a
+ * quarter clockwise at (260.5, 170.5), its middle pointing down. A white
+ * sector, half a turn, at (60.5, 170.5): the right half of a disc.
+ */
+RB_TEST(vulkan_renderer, captured_circles_are_round_with_soft_edges) {
+    rb_renderer *renderer = start(true);
+    RB_REQUIRE(renderer != NULL);
+    rb_renderer_set_clear_color(renderer, rb_color_srgb(0.2f, 0.4f, 0.6f, 1.0f));
+    RB_REQUIRE(rb_renderer_begin_frame(renderer));
+    rb_renderer_capture_frame(renderer);
+    rb_color white = rb_color_srgb(1.0f, 1.0f, 1.0f, 1.0f);
+    rb_renderer_draw_circle(renderer, &(rb_circle){.center = {60.5f, 60.5f},
+                                                   .radius = 30.0f,
+                                                   .color = rb_color_srgb(1.0f, 0.0f, 0.0f, 1.0f)});
+    rb_renderer_draw_circle(renderer, &(rb_circle){.center = {160.5f, 60.5f},
+                                                   .radius = 30.0f,
+                                                   .thickness = 6.0f,
+                                                   .color = white});
+    rb_renderer_draw_circle(renderer, &(rb_circle){.center = {260.5f, 60.5f},
+                                                   .radius = 30.0f,
+                                                   .thickness = 10.0f,
+                                                   .sweep = RB_PI / 2.0f,
+                                                   .color = white});
+    rb_renderer_draw_circle(renderer, &(rb_circle){.center = {260.5f, 170.5f},
+                                                   .radius = 30.0f,
+                                                   .thickness = 10.0f,
+                                                   .rotation = RB_PI / 2.0f,
+                                                   .sweep = RB_PI / 2.0f,
+                                                   .color = white});
+    rb_renderer_draw_circle(
+        renderer,
+        &(rb_circle){.center = {60.5f, 170.5f}, .radius = 30.0f, .sweep = RB_PI, .color = white});
+    rb_renderer_end_frame(renderer);
+
+    const rb_image *image = rb_renderer_captured_image(renderer);
+    RB_REQUIRE(image != NULL);
+    static const u8 clear[4] = {51, 102, 153, 255};
+    static const u8 red[4] = {255, 0, 0, 255};
+    static const u8 opaque_white[4] = {255, 255, 255, 255};
+    static const u8 half_red[4] = {191, 73, 111, 255};
+    /* The disc and its edge, fading over one pixel. */
+    RB_EXPECT(pixel_near(image, 60, 60, red, 0));
+    RB_EXPECT(pixel_near(image, 60, 32, red, 0));
+    RB_EXPECT(pixel_near(image, 89, 60, red, 0));
+    RB_EXPECT(pixel_near(image, 90, 60, half_red, 2));
+    RB_EXPECT(pixel_near(image, 91, 60, clear, 1));
+    /* Round: on the diagonal, 20 * sqrt(2) (28.3) is in, 22 * sqrt(2) (31.1) out. */
+    RB_EXPECT(pixel_near(image, 60 + 20, 60 + 20, red, 0));
+    RB_EXPECT(pixel_near(image, 60 + 22, 60 + 22, clear, 1));
+    /* The ring: its band, and the clear color inside it. */
+    RB_EXPECT(pixel_near(image, 160 + 27, 60, opaque_white, 0));
+    RB_EXPECT(pixel_near(image, 160, 60 - 27, opaque_white, 0));
+    RB_EXPECT(pixel_near(image, 160 + 20, 60, clear, 1));
+    RB_EXPECT(pixel_near(image, 160, 60, clear, 1));
+    /* The arc: within 45 degrees of +x, on its band, and nowhere else. */
+    RB_EXPECT(pixel_near(image, 260 + 25, 60, opaque_white, 0));
+    RB_EXPECT(pixel_near(image, 260 + 21, 60 + 12, opaque_white, 0)); /* about 30 degrees */
+    RB_EXPECT(pixel_near(image, 260 + 12, 60 + 21, clear, 1));        /* about 60 degrees */
+    RB_EXPECT(pixel_near(image, 260, 60 + 25, clear, 1));
+    RB_EXPECT(pixel_near(image, 260 - 25, 60, clear, 1));
+    /* Turned a quarter clockwise: down the screen. */
+    RB_EXPECT(pixel_near(image, 260, 170 + 25, opaque_white, 0));
+    RB_EXPECT(pixel_near(image, 260 + 25, 170, clear, 1));
+    RB_EXPECT(pixel_near(image, 260, 170 - 25, clear, 1));
+    /* The sector: the right half, cut along the vertical through its center. */
+    RB_EXPECT(pixel_near(image, 60 + 15, 170, opaque_white, 0));
+    RB_EXPECT(pixel_near(image, 60 + 10, 170 - 10, opaque_white, 0));
+    RB_EXPECT(pixel_near(image, 60 - 15, 170, clear, 1));
+    RB_EXPECT(pixel_near(image, 60 - 10, 170 - 10, clear, 1));
     expect_no_validation_messages(renderer);
     stop(renderer);
 }

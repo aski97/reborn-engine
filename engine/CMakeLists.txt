@@ -43,6 +43,7 @@ set(REBORN_SOURCES
     src/platform/input.c
     src/platform/platform.c
     src/renderer/camera2d.c
+    src/renderer/circle.c
     src/renderer/sprite.c
     src/renderer/vulkan/vulkan_capture.c
     src/renderer/vulkan/vulkan_debug.c
@@ -100,11 +101,13 @@ find_package(Vulkan REQUIRED COMPONENTS glslc)
 set(REBORN_SHADERS
     src/renderer/vulkan/shaders/quad.vert
     src/renderer/vulkan/shaders/quad.frag
+    src/renderer/vulkan/shaders/circle.vert
+    src/renderer/vulkan/shaders/circle.frag
 )
 
 # Each shader becomes `<name>.inc`, the SPIR-V words as a C initializer list (-mfmt=c), included
 # by the renderer (E1): no file to find at run time. The depfile lists the files a shader
-# #includes (quad.glsl), so editing one recompiles every shader that includes it.
+# #includes (quad.glsl, circle.glsl), so editing one recompiles every shader that includes it.
 set(REBORN_SHADER_DIR ${CMAKE_CURRENT_BINARY_DIR}/generated/shaders)
 set(REBORN_SHADER_OUTPUTS)
 foreach(shader IN LISTS REBORN_SHADERS)

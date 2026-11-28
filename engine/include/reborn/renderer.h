@@ -14,9 +14,9 @@
  *
  * Each frame starts cleared to the clear color; the game's `render` draws
  * colored or textured quads on top, upright or turned (rb_renderer_draw_sprite),
- * in window pixels or, through a 2D camera, in world units
- * (rb_renderer_set_camera). Pointer parameters must not be NULL, unless stated
- * otherwise (RB_ASSERT in debug builds).
+ * and round shapes (rb_renderer_draw_circle), in window pixels or, through a
+ * 2D camera, in world units (rb_renderer_set_camera). Pointer parameters must not be NULL, unless
+ * stated otherwise (RB_ASSERT in debug builds).
  */
 #ifndef RB_RENDERER_H
 #define RB_RENDERER_H
@@ -231,6 +231,61 @@ typedef struct rb_sprite {
  * blending by alpha like the other draws. Only inside the game's `render`.
  */
 RB_API void rb_renderer_draw_sprite(rb_renderer *renderer, const rb_sprite *sprite);
+
+/* ============================================================================
+ * Circles (ADR 0029)
+ *
+ * Discs, rings, arcs and sectors, round and with smooth edges at any size:
+ * the GPU computes how much of each pixel the shape covers.
+ *
+ *   // A disc.
+ *   rb_renderer_draw_circle(renderer, &(rb_circle){.center = ball, .radius = 0.15f,
+ *                                                  .color = yellow});
+ *   // A ring 0.05 thick inside a radius of 2.
+ *   rb_renderer_draw_circle(renderer, &(rb_circle){.center = c, .radius = 2.0f,
+ *                                                  .thickness = 0.05f, .color = white});
+ *   // A sixth of that ring, its middle pointing down (a quarter turn clockwise from +x).
+ *   rb_renderer_draw_circle(renderer, &(rb_circle){.center = c, .radius = 2.0f,
+ *                                                  .thickness = 0.1f,
+ *                                                  .rotation = RB_PI / 2,
+ *                                                  .sweep = RB_PI / 3, .color = blue});
+ * ========================================================================== */
+
+/*
+ * One round shape. As in rb_sprite, the fields left out are zero, and zero is
+ * each field's default (filled, the whole turn), except `color`: zero is
+ * transparent, so it is always given. Fields added later keep the rule.
+ */
+typedef struct rb_circle {
+    /* In the current space (rb_renderer_set_camera). */
+    rb_vec2 center;
+    /* The outer edge: the shape never reaches beyond it. Not above 0: nothing is drawn. */
+    f32 radius;
+    /*
+     * 0: filled. Otherwise a ring this thick, inward from `radius`. 0 or less,
+     * or `radius` or more: filled.
+     */
+    f32 thickness;
+    /*
+     * Where the arc's middle points, in radians from +x, clockwise on screen for
+     * a positive angle (ADR 0026). Any finite value; no effect on a whole circle.
+     */
+    f32 rotation;
+    /*
+     * The arc's angle in radians, half on each side of `rotation`; the ends are
+     * cut along the radius. 0, a whole turn or more: the whole circle. Its sign
+     * does not matter. Filled with a sweep: a sector (a pie).
+     */
+    f32 sweep;
+    /* Linear (rb_color); alpha blends like the other draws. */
+    rb_color color;
+} rb_circle;
+
+/*
+ * Draws `circle` into the current frame, on top of what was drawn before it,
+ * its edges fading over one pixel. Only inside the game's `render`.
+ */
+RB_API void rb_renderer_draw_circle(rb_renderer *renderer, const rb_circle *circle);
 
 /* Counted since startup. Only messages from the validation layers count, not driver notes. */
 typedef struct rb_renderer_validation_stats {

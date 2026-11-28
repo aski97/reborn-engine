@@ -42,10 +42,10 @@ struct rb_renderer {
     /* Acquire or present said out of date or suboptimal: rebuild at the next begin. */
     bool swapchain_stale;
 
-    /* Textures and what they share (ADR 0017): the pipeline is built with their set layout. */
+    /* Textures and what they share (ADR 0017): the pipelines are built with their set layout. */
     rb_vk_textures textures;
-    /* Built for the swapchain's format once a swapchain exists (ADR 0015). */
-    rb_vk_pipeline pipeline;
+    /* Quads and circles, built for the swapchain's format once a swapchain exists (ADR 0015). */
+    rb_vk_pipelines pipelines;
 
     rb_vk_frame frames[RB_VK_FRAMES_IN_FLIGHT];
     u32         frame_index; /* the copy the current or next frame uses */
@@ -54,6 +54,14 @@ struct rb_renderer {
     bool in_frame;
     /* The texture set the current frame last bound: a draw rebinds only on a change. */
     VkDescriptorSet bound_set;
+    /* The pipeline the current frame last bound, quad or circle: rebound only on a change. */
+    VkPipeline bound_pipeline;
+    /*
+     * How much of the current space one pixel measures (ADR 0029): 1 in window
+     * pixels, the camera's otherwise. A circle's square reaches this far past
+     * its radius, so its fading edge fits.
+     */
+    f32 pixel_size;
     /*
      * A Vulkan call failed in a way a rebuild cannot fix (device lost, out of
      * memory): logged once, nothing is drawn any more.

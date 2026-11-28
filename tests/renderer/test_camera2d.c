@@ -1,6 +1,7 @@
 /*
- * 2D camera (ADR 0016): the field, the projection, the mouse conversion. Pure
- * math, no window: runs on every platform.
+ * 2D camera (ADR 0016): the field, the projection, the size of a pixel
+ * (ADR 0029), the mouse conversion. Pure math, no window: runs on every
+ * platform.
  */
 #include "rb_test.h"
 
@@ -82,6 +83,44 @@ RB_TEST(camera2d, field_of_an_empty_target_is_empty) {
     rb_camera2d camera = blink_camera();
     EXPECT_FIELD(rb_camera2d_field_rect(&camera, 0, 0), 0, 0, 0, 0);
     EXPECT_FIELD(rb_camera2d_field_rect(&camera, 0, 720), 0, 360, 0, 0);
+}
+
+/* ============================================================================
+ * Pixel size (ADR 0029)
+ * ========================================================================== */
+
+/* 16 units over 1600 pixels: a pixel is a hundredth of a unit. */
+RB_TEST(camera2d, pixel_size_is_the_world_one_pixel_covers) {
+    rb_camera2d       camera = blink_camera();
+    rb_camera2d_field field = rb_camera2d_field_rect(&camera, 1600, 900);
+    EXPECT_F32_NEAR(rb_camera2d_pixel_size(&camera, field), 0.01f, 1e-7f);
+}
+
+/* Twice the zoom, half the world in the same pixels. */
+RB_TEST(camera2d, pixel_size_follows_zoom) {
+    rb_camera2d camera = blink_camera();
+    camera.zoom = 2.0f;
+    rb_camera2d_field field = rb_camera2d_field_rect(&camera, 1600, 900);
+    EXPECT_F32_NEAR(rb_camera2d_pixel_size(&camera, field), 0.005f, 1e-7f);
+}
+
+/* The bars add no world: the pixel is the field's, not the window's. */
+RB_TEST(camera2d, pixel_size_ignores_the_bars) {
+    rb_camera2d       camera = blink_camera();
+    rb_camera2d_field field = rb_camera2d_field_rect(&camera, 1600, 1200);
+    EXPECT_F32_NEAR(rb_camera2d_pixel_size(&camera, field), 0.01f, 1e-7f);
+}
+
+/* Whole pixels round each side differently: the larger of the two. */
+RB_TEST(camera2d, pixel_size_takes_the_larger_side) {
+    rb_camera2d       camera = rb_camera2d_make((rb_vec2){0.0f, 0.0f}, (rb_vec2){3.0f, 1.0f});
+    rb_camera2d_field field = {0, 0, 300, 99};
+    EXPECT_F32_NEAR(rb_camera2d_pixel_size(&camera, field), 1.0f / 99.0f, 1e-7f);
+}
+
+RB_TEST(camera2d, pixel_size_of_an_empty_field_is_zero) {
+    rb_camera2d camera = blink_camera();
+    RB_EXPECT(rb_camera2d_pixel_size(&camera, rb_camera2d_field_rect(&camera, 0, 720)) == 0.0f);
 }
 
 /* ============================================================================

@@ -9,13 +9,22 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   `rb_vec2_normalize` (the zero vector stays zero), `rb_vec2_reflect` (asserts a unit normal),
   `rb_vec2_from_angle`, `rb_vec2_rotate`, `RB_PI`. Angles in radians, clockwise on screen with
   y down.
-- Sandbox: a ball bouncing inside a ring of segments, each turned tangent to it, in the world
-  field, with its trail, its speed and its bounces.
+- Sandbox: a ball bouncing inside a ring in the world field, with its trail, its speed and its
+  bounces; the ball, the ring and the trail's dots are circles.
 - Sprites (ADR 0027), in `reborn/renderer.h`: `rb_sprite` (rectangle, rotation, texture, source
   region, color) and `rb_renderer_draw_sprite`. A sprite turns about its center, in radians,
   clockwise on screen; its texture turns with it. Fields left out are their default (upright, no
   texture, the whole texture), except `color`. `rb_renderer_draw_quad`, `_draw_texture` and
   `_draw_texture_region` are upright sprites in short.
+- Circles (ADR 0029), in `reborn/renderer.h`: `rb_circle` (center, radius, thickness, rotation,
+  sweep, color) and `rb_renderer_draw_circle`. Discs; rings, their thickness inward from the
+  radius; arcs, their sweep centered on the rotation, with flat ends; sectors. Fields left out are
+  their default (a disc), except `color`. The GPU computes how much of each pixel the shape
+  covers: round, with edges fading over one pixel, at any size and zoom. A second pipeline,
+  sharing the quad's layout.
+- Sandbox: a circles panel in the world field, bottom right: a disc, a ring, a sector filling
+  like a timer, an arc turning along a faint ring, a ring shrinking and growing, thin concentric
+  rings.
 
 ### Changed
 - The engine links libm `PUBLIC` on Linux: `reborn/math.h`'s inline functions call it from the

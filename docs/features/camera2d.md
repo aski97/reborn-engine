@@ -4,9 +4,9 @@
 |---|---|
 | **Status** | In progress |
 | **Since** | v0.2.0 (2026-11-23) |
-| **Updated** | v0.3.0 (2026-11-27) |
+| **Updated** | v0.3.0 (2026-11-28) |
 | **Code** | `engine/include/reborn/camera2d.h`, `engine/src/renderer/camera2d.c`, `engine/src/renderer/camera2d_internal.h` |
-| **ADRs** | [0016](../adr/0016-math-and-2d-camera.md) |
+| **ADRs** | [0016](../adr/0016-math-and-2d-camera.md), [0029](../adr/0029-circles-and-arcs.md) |
 
 ## Summary
 Games lay out their world in units of their own choice, independent of the window's resolution.
@@ -38,7 +38,7 @@ where the aspect differs, and the game converts mouse positions back into world 
 flowchart LR
     G["game: rb_camera2d"] --> SC["rb_renderer_set_camera"]
     G --> STW["rb_camera2d_screen_to_world<br/>(mouse)"]
-    SC --> F["camera2d.c<br/>field rect, projection"]
+    SC --> F["camera2d.c<br/>field rect, projection,<br/>pixel size"]
     STW --> F
     F --> M["math.h<br/>rb_mat4_ortho"]
     SC --> VK["vulkan_renderer.c<br/>viewport + scissor = field,<br/>push the view matrix"]
@@ -51,6 +51,9 @@ flowchart LR
   is `rb_mat4_ortho(0, width, 0, height)`.
 - A field squeezed to no pixels (extreme aspect) keeps a 1-pixel viewport, since a viewport must
   not be empty, and an empty scissor: nothing is drawn.
+- `rb_camera2d_pixel_size` (internal) gives the world size of one pixel of the field, the larger
+  of its two sides: circles reach that far past their radius, so their fading edge fits
+  (ADR 0029). Set with each change of space; 1 in window pixels, 0 for a field with no pixels.
 
 ## API
 ```c
@@ -92,3 +95,4 @@ rb_vec2 world = rb_camera2d_screen_to_world(&camera,
 | v0.2.0 | 2026-11-24 | `rb_rect`, for texture regions (ADR 0018) |
 | v0.2.0 | 2026-11-24 | `rb_camera2d_world_to_screen`, for Blink's state command (ADR 0022) |
 | v0.3.0 | 2026-11-27 | The math moves to a page of its own, [math.md](math.md) |
+| v0.3.0 | 2026-11-28 | `rb_camera2d_pixel_size` (internal), for the edges of circles (ADR 0029) |
