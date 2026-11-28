@@ -1,6 +1,7 @@
 /*
  * Text layout and measuring (ADR 0021), without a GPU: a builtin font built
  * on the stack (no atlas texture), its glyphs collected instead of drawn.
+ * Then the HUD's pixel scale (ADR 0031).
  *
  * The builtin font: 8x8 cells, advance 8, ascent 7, descent 1, line gap 2.
  * At size 16 everything doubles: glyphs 16x16, advance 16, lines 20 apart.
@@ -191,4 +192,35 @@ RB_TEST(text, any_space_any_size) {
     EXPECT_F32_NEAR(out.dest[0].width, 0.5f);
     EXPECT_F32_NEAR(out.dest[1].x, 1.5f);
     EXPECT_F32_NEAR(rb_text_measure(&style, "AB").x, 1.0f);
+}
+
+/* ============================================================================
+ * HUD scale (ADR 0031)
+ * ========================================================================== */
+
+/* One step per 180 pixels of height: the common heights are multiples. */
+RB_TEST(text, pixel_scale_is_one_per_design_height) {
+    RB_EXPECT(rb_text_pixel_scale(720.0f, 180.0f) == 4.0f);
+    RB_EXPECT(rb_text_pixel_scale(900.0f, 180.0f) == 5.0f);
+    RB_EXPECT(rb_text_pixel_scale(1080.0f, 180.0f) == 6.0f);
+    RB_EXPECT(rb_text_pixel_scale(1440.0f, 180.0f) == 8.0f);
+    RB_EXPECT(rb_text_pixel_scale(2160.0f, 180.0f) == 12.0f);
+    /* A game that wants larger text picks a smaller design height. */
+    RB_EXPECT(rb_text_pixel_scale(1080.0f, 120.0f) == 9.0f);
+}
+
+/* In between, the step below: a font pixel never covers a fraction of a window pixel. */
+RB_TEST(text, pixel_scale_is_whole) {
+    RB_EXPECT(rb_text_pixel_scale(719.0f, 180.0f) == 3.0f);
+    RB_EXPECT(rb_text_pixel_scale(562.0f, 180.0f) == 3.0f);
+    RB_EXPECT(rb_text_pixel_scale(1079.9f, 180.0f) == 5.0f);
+}
+
+/* Small, minimized or nonsense heights still draw the font at its own size. */
+RB_TEST(text, pixel_scale_is_at_least_one) {
+    RB_EXPECT(rb_text_pixel_scale(359.0f, 180.0f) == 1.0f);
+    RB_EXPECT(rb_text_pixel_scale(100.0f, 180.0f) == 1.0f);
+    RB_EXPECT(rb_text_pixel_scale(0.0f, 180.0f) == 1.0f);
+    RB_EXPECT(rb_text_pixel_scale(-720.0f, 180.0f) == 1.0f);
+    RB_EXPECT(rb_text_pixel_scale(NAN, 180.0f) == 1.0f);
 }

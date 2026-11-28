@@ -4,13 +4,14 @@
 |---|---|
 | **Status** | In progress |
 | **Since** | v0.2.0 (2026-11-24) |
-| **Updated** | v0.2.0 (2026-11-24) |
+| **Updated** | v0.3.0 (2026-11-28) |
 | **Code** | `engine/include/reborn/text.h`, `engine/src/text/text.c`, `engine/src/text/utf8.c` |
-| **ADRs** | [0021](../adr/0021-text-rendering.md) |
+| **ADRs** | [0021](../adr/0021-text-rendering.md), [0031](../adr/0031-hud-scale-and-clamp.md) |
 
 ## Summary
 Strings drawn with a font (see [Fonts](font.md)): measured before drawing, aligned to a point, on
-several lines, at a size in the current space (window pixels or world units). UTF-8 input.
+several lines, at a size in the current space (window pixels or world units). UTF-8 input. A HUD
+in window pixels gets the whole-number scale that keeps bitmap text sharp.
 
 ## Spec
 - **Style:** `rb_text_style {font, size, color, align_x, align_y}`, reused across calls. `size` is
@@ -32,7 +33,11 @@ several lines, at a size in the current space (window pixels or world units). UT
   Nothing is allocated or kept.
 - **Sharpness:** bitmap text is sharp in pixels at a whole multiple of the font's height from a
   whole-pixel anchor; at other sizes (or through a camera at fractional pixel ratios) its pixels
-  turn uneven. The caller chooses the size (Blink: one scale step per 180 pixels of window height).
+  turn uneven. The caller chooses the size.
+- **HUD scale:** `rb_text_pixel_scale(pixel_height, design_height)` is that whole multiple for a
+  HUD in window pixels: `floor(pixel_height / design_height)`, at least 1 (also for 0, negative or
+  NaN heights). With 180 (Blink, Orbit): x4 at 720, x5 at 900, x6 at 1080, x12 at 2160; 1079 is
+  still x5. `design_height` must be above 0 (`RB_ASSERT`).
 - Not supported: word wrapping, kerning, per-character colors, right-to-left scripts, shaping.
 
 ## Design
@@ -69,6 +74,9 @@ rb_text_style hud = {.font = font, .size = 32, .color = white};
 rb_text_draw(renderer, 24, 24, &hud, score);                /* top left at (24, 24) */
 
 rb_vec2 size = rb_text_measure(&title, "GAME OVER");        /* 288 x 32: a panel behind it */
+
+f32 unit = rb_text_pixel_scale(target.y, 180.0f);           /* 5 in a window 900 pixels high */
+rb_text_style line = {.font = font, .size = 8.0f * unit, .color = white};
 ```
 
 ## Decisions
@@ -77,14 +85,18 @@ rb_vec2 size = rb_text_measure(&title, "GAME OVER");        /* 288 x 32: a panel
   one by one (D1); UTF-8 decoded now (E1); the caller formats numbers with `snprintf` (F1).
 - HUD in window pixels at an integer scale, chosen by the game (G1); a virtual resolution waits for
   smooth fonts or a low-resolution pixel-art game.
+- The HUD scale in the engine once Orbit computed it too, its design height the game's (ADR 0031:
+  A1); only the scale, the games keep their HUD helpers (B1).
 - Layout apart from drawing, tested without a GPU (H1).
 
 ## Future work
 - Word wrapping to a width, kerning (with TrueType), `rb_text_drawf` if formatting repeats.
-- The HUD's integer scale as an engine helper, when a second game computes it.
+- A HUD context (renderer, font, scale, anchors) when a game needs a UI layer (likely Hollow's
+  menus).
 - A UI scaled from a reference resolution with anchors, once TrueType text is smooth.
 
 ## History
 | Version | Date | Change |
 |---|---|---|
 | v0.2.0 | 2026-11-24 | First version: `rb_text_draw`, `rb_text_measure`, alignment, lines, UTF-8 |
+| v0.3.0 | 2026-11-28 | `rb_text_pixel_scale`, from Blink and Orbit (ADR 0031) |

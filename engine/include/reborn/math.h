@@ -1,5 +1,6 @@
 /*
- * Vectors and matrices (ADR 0016), angles and bounces (ADR 0026), blending (ADR 0030).
+ * Vectors and matrices (ADR 0016), angles and bounces (ADR 0026), blending (ADR 0030), clamping
+ * (ADR 0031).
  *
  *   rb_vec2 p = rb_vec2_add(position, rb_vec2_scale(velocity, dt));
  *
@@ -10,8 +11,8 @@
  * are small, and expressions nest like the math they write.
  *
  * Angles are in radians; with world y pointing down, a positive angle turns
- * clockwise on screen. Names follow GLSL (dot, length, normalize, reflect),
- * except lerp, the name games use for GLSL's mix (ADR 0030).
+ * clockwise on screen. Names follow GLSL (clamp, dot, length, normalize,
+ * reflect), except lerp, the name games use for GLSL's mix (ADR 0030).
  *
  * Only what the engine uses so far; more arrives with its first user.
  * Stateless: callable from any thread.
@@ -52,6 +53,21 @@ typedef struct rb_rect {
 typedef struct rb_mat4 {
     f32 m[16];
 } rb_mat4;
+
+/* ============================================================================
+ * Numbers
+ * ========================================================================== */
+
+/*
+ * `value` kept within [lo, hi]: lo below it, hi above it. NaN comes back NaN,
+ * as from C++'s and Java's clamp, so a bug that makes one still shows; code
+ * that must never pass one on (a color for the GPU) checks for it itself.
+ * `lo` above `hi` is a bug in the caller.
+ */
+static inline f32 rb_clamp(f32 value, f32 lo, f32 hi) {
+    RB_ASSERT_MSG(lo <= hi, "[%f, %f] is not a range", (double)lo, (double)hi);
+    return value < lo ? lo : value > hi ? hi : value;
+}
 
 /* ============================================================================
  * Vectors

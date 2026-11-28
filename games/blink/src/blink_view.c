@@ -213,7 +213,7 @@ static void blink_draw_field(const blink_view *view, const blink_state *state,
  * times a whole number, from whole-pixel anchors, so the text stays sharp.
  * ========================================================================== */
 
-#define BLINK_HUD_DESIGN_HEIGHT 180.0f /* window pixels per unit of scale */
+#define BLINK_HUD_DESIGN_HEIGHT 180.0f /* window pixels per step of scale (ADR 0031) */
 #define BLINK_HUD_MARGIN        6.0f   /* from the window's edges */
 #define BLINK_TEXT              8.0f   /* a line: the builtin font's own height */
 #define BLINK_TITLE_TEXT        16.0f
@@ -221,14 +221,6 @@ static void blink_draw_field(const blink_view *view, const blink_state *state,
 #define BLINK_PIP_STEP          10.0f
 #define BLINK_LOGO_CELL         4.0f /* a square of 3 and a gap of 1 */
 #define BLINK_PROMPT_PERIOD     1.0f /* seconds: "PRESS SPACE" shows for the first half */
-
-f32 blink_view_hud_scale(f32 pixel_height) {
-    if (pixel_height < 2.0f * BLINK_HUD_DESIGN_HEIGHT) {
-        return 1.0f;
-    }
-    /* The cast drops the fraction: a scale of 3.9 would make the font's pixels uneven. */
-    return (f32)(u32)(pixel_height / BLINK_HUD_DESIGN_HEIGHT);
-}
 
 typedef struct blink_hud {
     rb_renderer   *renderer;
@@ -350,7 +342,7 @@ void blink_view_draw(const blink_view *view, const blink_state *state, const rb_
     blink_hud hud = {
         .renderer = renderer,
         .font = font,
-        .unit = blink_view_hud_scale(target.y),
+        .unit = rb_text_pixel_scale(target.y, BLINK_HUD_DESIGN_HEIGHT),
         .size = target,
         .center = {(f32)(u32)(target.x * 0.5f), (f32)(u32)(target.y * 0.5f)},
     };
@@ -378,8 +370,8 @@ void blink_view_draw(const blink_view *view, const blink_state *state, const rb_
 /* Inside the square [lo, hi] x [lo, hi] with corners rounded by `radius`. */
 static bool in_rounded_square(f32 x, f32 y, f32 lo, f32 hi, f32 radius) {
     /* The nearest point of the square shrunk by the radius: within it, the distance is 0. */
-    f32 cx = x < lo + radius ? lo + radius : x > hi - radius ? hi - radius : x;
-    f32 cy = y < lo + radius ? lo + radius : y > hi - radius ? hi - radius : y;
+    f32 cx = rb_clamp(x, lo + radius, hi - radius);
+    f32 cy = rb_clamp(y, lo + radius, hi - radius);
     f32 dx = x - cx;
     f32 dy = y - cy;
     return dx * dx + dy * dy <= radius * radius;

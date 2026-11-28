@@ -58,13 +58,6 @@ void orbit_view_update(orbit_view *view, const orbit_state *state, const orbit_e
                        f32 dt);
 
 /*
- * The HUD's scale (ADR 0021, G1), as Blink computes it: how many window
- * pixels one pixel of the builtin font covers, a whole number so the text
- * stays sharp. One per 180 pixels of window height, at least 1.
- */
-f32 orbit_view_hud_scale(f32 pixel_height);
-
-/*
  * The field through `camera`: the ring's track, the arc, the effects and the
  * ball, blended between `previous` and `current` by `alpha`; the field dark
  * red once the game is over, veiled while paused. Then the HUD in window

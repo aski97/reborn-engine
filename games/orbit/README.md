@@ -106,7 +106,7 @@ pixels (ADR 0020).
 bounces off the middle and the ends, the arc's reach, speed-up, the shrinking ring, an aiming
 player who never misses, misses, lives, game over, restart, pause, the same seed playing the same
 game), the input (actions, held keys, the mouse's aim, the device used last) and the view (the
-blend across ±π, effects, the HUD's scale, the icon), without a window:
+blend across ±π, effects, the icon), without a window:
 
 ```sh
 ctest --preset debug -R orbit

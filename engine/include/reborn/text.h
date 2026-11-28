@@ -84,4 +84,23 @@ RB_API void rb_text_draw(rb_renderer *renderer, f32 x, f32 y, const rb_text_styl
  */
 RB_API rb_vec2 rb_text_measure(const rb_text_style *style, const char *text);
 
+/*
+ * The scale for text drawn in window pixels, such as a game's HUD (ADR 0021
+ * G1, ADR 0031). It grows with the window, so the text keeps its share of the
+ * screen, but only in whole steps: a bitmap font is sharp only when each of
+ * its pixels covers a whole number of window pixels, and uneven in between.
+ *
+ * The result is that number: the window's height divided by `design_height`,
+ * rounded down, at least 1. Sizes written in font pixels are multiplied by it.
+ * With 180 the common heights are exact multiples: x4 at 720, x5 at 900, x6 at
+ * 1080, x12 at 2160; in between, the step below (1079 is x5).
+ *
+ *   f32 unit = rb_text_pixel_scale(target.y, 180.0f);
+ *   rb_text_style hud = {.font = font, .size = 8.0f * unit, .color = white};
+ *
+ * `design_height` must be above 0. A height of 0 or less (a minimized
+ * window) gives 1. Callable at any time.
+ */
+RB_API f32 rb_text_pixel_scale(f32 pixel_height, f32 design_height);
+
 #endif /* RB_TEXT_H */

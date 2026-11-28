@@ -1,7 +1,6 @@
 /*
  * Orbit's view layer without a window: drawing between two states
- * (ADR 0030), the effects, the HUD's scale (ADR 0021) and the window icon
- * (ADR 0020).
+ * (ADR 0030), the effects and the window icon (ADR 0020).
  */
 #include "rb_test.h"
 
@@ -125,16 +124,8 @@ RB_TEST(orbit_view, a_full_view_gives_up_the_oldest_effect) {
 }
 
 /* ============================================================================
- * HUD and icon
+ * Icon
  * ========================================================================== */
-
-RB_TEST(orbit_view, hud_scale_is_one_per_180_pixels_at_least_one) {
-    EXPECT_F32_NEAR(orbit_view_hud_scale(720.0f), 4.0f, 0.0f);
-    EXPECT_F32_NEAR(orbit_view_hud_scale(1080.0f), 6.0f, 0.0f);
-    EXPECT_F32_NEAR(orbit_view_hud_scale(719.0f), 3.0f, 0.0f);
-    EXPECT_F32_NEAR(orbit_view_hud_scale(359.0f), 1.0f, 0.0f);
-    EXPECT_F32_NEAR(orbit_view_hud_scale(0.0f), 1.0f, 0.0f);
-}
 
 static const u8 *pixel(const u8 *pixels, u32 side, u32 x, u32 y) {
     return &pixels[(y * side + x) * 4];

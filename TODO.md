@@ -39,13 +39,13 @@ over) stay in its rules.
   - [x] Seed, score and events logged; `orbit.state` and `orbit.restart <seed>`
   - [x] Played by an agent on Windows and under Xvfb
   - [x] Its README, listed in the games
-- [ ] What Blink and Orbit both compute, in the engine; the copies migrate to it
-  - [ ] HUD scale helper (ADR 0021, G1): the whole scale per N pixels of window height that keeps
-        bitmap text sharp
-  - [ ] `rb_clamp` in `reborn/math.h` (GLSL's `clamp`), for the copies in Orbit's rules, the
-        sandbox, the colors and the icons; the mixer's volumes and samples need it next. A NaN let
-        through or turned into a bound: to decide. `f32` only: the swapchain's `u32` one stays until
-        a second integer user
+- [x] What Blink and Orbit both compute, in the engine; the copies migrate to it (ADR 0031)
+  - [x] HUD scale helper (ADR 0021, G1): the whole scale per N pixels of window height that keeps
+        bitmap text sharp, N the game's
+  - [x] `rb_clamp` in `reborn/math.h` (GLSL's `clamp`), for the copies in Orbit's rules, the
+        sandbox and the icons; the mixer's volumes and samples need it next. NaN passes; the colors
+        keep their own NaN guard. `f32` only: the swapchain's `u32` one stays until a second
+        integer user
 - [ ] Files and the game's assets (ADR 0014, D1)
   - [ ] Where a game's assets live and how they reach the executable (e.g. `games/<name>/assets/`
         copied next to it)

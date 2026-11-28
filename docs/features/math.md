@@ -6,7 +6,7 @@
 | **Since** | v0.2.0 (2026-11-23) |
 | **Updated** | v0.3.0 (2026-11-28) |
 | **Code** | `engine/include/reborn/math.h` |
-| **ADRs** | [0016](../adr/0016-math-and-2d-camera.md), [0026](../adr/0026-vectors-for-angles-and-bounces.md), [0030](../adr/0030-orbit.md) |
+| **ADRs** | [0016](../adr/0016-math-and-2d-camera.md), [0026](../adr/0026-vectors-for-angles-and-bounces.md), [0030](../adr/0030-orbit.md), [0031](../adr/0031-hud-scale-and-clamp.md) |
 
 ## Summary
 Vectors and matrices for games and the engine: positions and sizes, the camera's projection, the
@@ -15,6 +15,8 @@ states to draw motion between steps.
 
 ## Spec
 - Header-only, `static inline`, structs by value (ADR 0016); stateless, callable from any thread.
+- `rb_clamp(value, lo, hi)`: lo below the range, hi above it; NaN comes back NaN. `lo > hi` is a
+  bug in the caller (`RB_ASSERT`).
 - `rb_vec2 {x, y}`: add, sub, scale, component-wise mul; dot, length, normalize, reflect;
   from an angle, rotated by an angle, its angle (`rb_vec2_angle`, atan2, in [-pi, pi]); lerp.
 - `rb_lerp(a, b, t)`: `a + (b - a) t`, 0 gives a, 1 gives b, beyond extends the line.
@@ -33,8 +35,8 @@ states to draw motion between steps.
   the reflect assert follows the includer's Debug or Release build.
 - They call `sqrtf`, `sinf`, `cosf` from the C library's `<math.h>`; on Linux those live in libm,
   which the engine links `PUBLIC` so every executable using the engine gets it.
-- Names follow GLSL (`dot`, `length`, `normalize`, `reflect`): C and shader code read alike;
-  `lerp` is the name games use for GLSL's `mix` (ADR 0030).
+- Names follow GLSL (`clamp`, `dot`, `length`, `normalize`, `reflect`): C and shader code read
+  alike; `lerp` is the name games use for GLSL's `mix` (ADR 0030).
 - Blending angles by their raw difference sweeps the long way across +-pi (3.10 to -3.10 passes
   through 0): blend by the wrapped difference instead.
 
@@ -63,6 +65,8 @@ f32     toward_mouse = rb_vec2_angle(rb_vec2_sub(mouse, center));
   normal; libm `PUBLIC` (ADR 0026).
 - Lerp, the angle of a vector and angle wrapping with Orbit, their first user; `lerp`, not `mix`
   (ADR 0030).
+- Clamp once Orbit, the sandbox and both icons wrote their own; NaN passes, as in C++ and Java:
+  code that must never pass one on (colors for the GPU) checks for it itself (ADR 0031: C1).
 
 ## Future work
 - Matrix multiplication and rotation matrices, if camera rotation or 3D need them (sprites turn
@@ -76,3 +80,4 @@ f32     toward_mouse = rb_vec2_angle(rb_vec2_sub(mouse, center));
 | v0.2.0 | 2026-11-24 | `rb_rect`, for texture regions (ADR 0018) |
 | v0.3.0 | 2026-11-27 | Page of its own; dot, length, normalize, reflect, from-angle, rotate, `RB_PI` (ADR 0026) |
 | v0.3.0 | 2026-11-28 | `rb_lerp`, `rb_vec2_lerp`, `rb_vec2_angle`, `rb_angle_wrap` (ADR 0030) |
+| v0.3.0 | 2026-11-28 | `rb_clamp` (ADR 0031) |

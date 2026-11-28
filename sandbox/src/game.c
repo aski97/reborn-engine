@@ -8,7 +8,8 @@
  * text drawn with it, numbers drawn from a seed, the commands' panel (pause,
  * steps, its own sandbox.clear), the
  * input panel (keys, buttons and mouse as the engine sees them, injected or not),
- * the capture panel (P: the frame saved as PNG and shown as a thumbnail) and the
+ * the capture panel (P: the frame saved as PNG and shown as a thumbnail), the
+ * HUD scale a game would use for the window's height and the
  * stats overlay (L: the engine's frame, renderer and memory numbers over a
  * frame-time graph).
  */
@@ -216,7 +217,7 @@ static void game_on_event(void *state, rb_app *app, const rb_event *ev) {
     case RB_EVENT_MOUSE_WHEEL: {
         /* A tenth per notch, kept within a range where the field stays recognizable. */
         f32 zoom = game->camera.zoom * (1.0f + 0.1f * ev->wheel.y);
-        game->camera.zoom = zoom < 0.25f ? 0.25f : zoom > 8.0f ? 8.0f : zoom;
+        game->camera.zoom = rb_clamp(zoom, 0.25f, 8.0f);
         RB_LOG_DEBUG("Window 0x%08x: wheel %.2f,%.2f (zoom %.2f)", id, (double)ev->wheel.x,
                      (double)ev->wheel.y, (double)game->camera.zoom);
         break;
@@ -495,7 +496,7 @@ static void sandbox_update_needle(sandbox_state *game, rb_app *app, f32 dt) {
     }
     f32 turn = rb_angle_wrap(rb_vec2_angle(offset) - game->needle);
     f32 most = SANDBOX_NEEDLE_SPEED * dt;
-    turn = turn > most ? most : turn < -most ? -most : turn;
+    turn = rb_clamp(turn, -most, most);
     game->needle = rb_angle_wrap(game->needle + turn);
 }
 
@@ -1305,6 +1306,8 @@ static void sandbox_draw_input(const sandbox_state *game, rb_app *app) {
 #define SANDBOX_CAPTURE_THUMB_WIDTH  128.0f
 #define SANDBOX_CAPTURE_THUMB_HEIGHT 72.0f
 #define SANDBOX_CAPTURE_TEXT_WIDTH   176.0f /* 11 glyphs: "CAPTURE (P)" */
+#define SANDBOX_CAPTURE_WIDTH                                                                      \
+    (8.0f + SANDBOX_CAPTURE_THUMB_WIDTH + 8.0f + SANDBOX_CAPTURE_TEXT_WIDTH + 8.0f)
 
 /*
  * Top, right of the row of squares (ADR 0024): the last frame P captured,
@@ -1330,10 +1333,9 @@ static void sandbox_draw_capture(const sandbox_state *game, rb_app *app) {
     }
     const f32 left = SANDBOX_COMMANDS_LEFT;
     const f32 top = SANDBOX_GRAPH_MARGIN;
-    rb_renderer_draw_quad(
-        renderer, left, top,
-        8.0f + SANDBOX_CAPTURE_THUMB_WIDTH + 8.0f + SANDBOX_CAPTURE_TEXT_WIDTH + 8.0f,
-        8.0f + SANDBOX_CAPTURE_THUMB_HEIGHT + 8.0f, rb_color_srgb(0.0f, 0.0f, 0.0f, 0.6f));
+    rb_renderer_draw_quad(renderer, left, top, SANDBOX_CAPTURE_WIDTH,
+                          8.0f + SANDBOX_CAPTURE_THUMB_HEIGHT + 8.0f,
+                          rb_color_srgb(0.0f, 0.0f, 0.0f, 0.6f));
     if (rb_renderer_texture_is_valid(renderer, game->capture)) {
         rb_renderer_draw_texture(renderer, left + 8.0f, top + 8.0f, thumb_width, thumb_height,
                                  game->capture, rb_color_srgb(1, 1, 1, 1));
@@ -1349,6 +1351,48 @@ static void sandbox_draw_capture(const sandbox_state *game, rb_app *app) {
     info.color = rb_color_srgb(0.7f, 0.85f, 1.0f, 1.0f);
     rb_text_draw(renderer, text_left, top + 34.0f, &info,
                  game->capture_info[0] != '\0' ? game->capture_info : "none yet");
+}
+
+/* ============================================================================
+ * HUD scale
+ * ========================================================================== */
+
+#define SANDBOX_HUD_DESIGN_HEIGHT 180.0f /* Blink's and Orbit's: x5 in a 1600x900 window */
+
+/*
+ * Top, right of the capture panel (ADR 0031): "HUD x5" in the builtin font at
+ * the scale rb_text_pixel_scale gives the window's height, as a game's HUD
+ * draws its text, and under it the division the scale comes from. Resized, the
+ * window changes it in whole steps only: 1079 pixels high is still x5.
+ */
+static void sandbox_draw_hud_scale(const sandbox_state *game, rb_app *app) {
+    if (game->font == NULL) {
+        return;
+    }
+    rb_renderer   *renderer = rb_app_renderer(app);
+    rb_window_size size = rb_window_get_size(rb_app_platform(app), rb_app_window(app));
+    f32            height = (f32)size.pixel_height;
+    f32            scale = rb_text_pixel_scale(height, SANDBOX_HUD_DESIGN_HEIGHT);
+    char           title[16];
+    char           division[48];
+    snprintf(title, sizeof(title), "HUD x%.0f", (double)scale);
+    snprintf(division, sizeof(division), "%.0f / %.0f = %.2f", (double)height,
+             (double)SANDBOX_HUD_DESIGN_HEIGHT, (double)(height / SANDBOX_HUD_DESIGN_HEIGHT));
+
+    /* The font's own height times the scale: each font pixel a square of whole pixels. */
+    rb_text_style big =
+        sandbox_style(game->font, 8.0f * scale, rb_color_srgb(1.0f, 0.85f, 0.2f, 1.0f));
+    rb_text_style small = sandbox_style(game->font, 16.0f, rb_color_srgb(0.7f, 0.85f, 1.0f, 1.0f));
+    rb_vec2       title_size = rb_text_measure(&big, title);
+    rb_vec2       division_size = rb_text_measure(&small, division);
+    f32           width = title_size.x > division_size.x ? title_size.x : division_size.x;
+    const f32     left = SANDBOX_COMMANDS_LEFT + SANDBOX_CAPTURE_WIDTH + 16.0f;
+    const f32     top = SANDBOX_GRAPH_MARGIN;
+    rb_renderer_draw_quad(renderer, left, top, 8.0f + width + 8.0f,
+                          8.0f + title_size.y + 8.0f + division_size.y + 8.0f,
+                          rb_color_srgb(0.0f, 0.0f, 0.0f, 0.6f));
+    rb_text_draw(renderer, left + 8.0f, top + 8.0f, &big, title);
+    rb_text_draw(renderer, left + 8.0f, top + 8.0f + title_size.y + 8.0f, &small, division);
 }
 
 /* ============================================================================
@@ -1600,6 +1644,7 @@ static void game_render(void *state, rb_app *app, f64 alpha) {
     sandbox_draw_commands(game, app);
     sandbox_draw_input(game, app);
     sandbox_draw_capture(game, app);
+    sandbox_draw_hud_scale(game, app);
     if (game->graph_visible) {
         sandbox_draw_frame_graph(game, app);
         sandbox_draw_stats(game, app);

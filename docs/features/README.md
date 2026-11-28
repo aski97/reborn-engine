@@ -14,7 +14,7 @@
 | Math | [math.md](math.md) | In progress | v0.2.0 | 2026-11-28 |
 | 2D camera | [camera2d.md](camera2d.md) | In progress | v0.2.0 | 2026-11-28 |
 | Fonts | [font.md](font.md) | In progress | v0.2.0 | 2026-11-24 |
-| Text | [text.md](text.md) | In progress | v0.2.0 | 2026-11-24 |
+| Text | [text.md](text.md) | In progress | v0.2.0 | 2026-11-28 |
 | Random numbers | [random.md](random.md) | In progress | v0.2.0 | 2026-11-26 |
 | Commands | [commands.md](commands.md) | In progress | v0.2.0 | 2026-11-27 |
 | Screen capture & PNG | [screen-capture.md](screen-capture.md) | In progress | v0.2.0 | 2026-11-26 |

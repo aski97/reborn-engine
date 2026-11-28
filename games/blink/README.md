@@ -44,7 +44,8 @@ The log goes to the console and to `blink.log.jsonl` in the current directory.
   session in the middle, then "CLICK OR SPACE" once a click may restart.
 - **Sharp at any window size:** the HUD is in window pixels, the builtin 8x8 font enlarged by a
   whole factor, one per 180 pixels of window height (x4 at 720p, x6 at 1080p): text never gets
-  uneven pixels, and on common screens it keeps the same proportion (ADR 0021).
+  uneven pixels, and on common screens it keeps the same proportion (ADR 0021; the engine's
+  `rb_text_pixel_scale`, ADR 0031).
 - **Log:** score and lives are logged at every change too (`Hit: score 4, next square lasts
   1.22 s`, `Missed: 1 life left`, `Game over: score 4, best 4`), for agents and replays. At debug
   level, only in `blink.log.jsonl`: each click outside with its distance from the square
@@ -95,8 +96,8 @@ drawn in code at 16, 32 and 64 pixels and given to the window at creation (ADR 0
 ## Tests
 
 `tests/` checks the rules (title, READY, hits, the grace, speed-up, shrinking target, the events,
-lives, game over, restart, same seed same game), the effects, the input mapping, the HUD's scale
-and the icon, without a window:
+lives, game over, restart, same seed same game), the effects, the input mapping and the icon,
+without a window:
 
 ```sh
 ctest --preset debug -R blink

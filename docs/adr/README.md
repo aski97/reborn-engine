@@ -46,5 +46,6 @@ its implementation.
 | 0028 | [Blink: fair clicks and feedback](0028-blink-fair-clicks-and-feedback.md) | Proposed |
 | 0029 | [Circles and arcs](0029-circles-and-arcs.md) | Accepted |
 | 0030 | [Orbit: held controls, swept bounces, drawing between steps](0030-orbit.md) | Accepted |
+| 0031 | [The HUD scale and clamp in the engine](0031-hud-scale-and-clamp.md) | Accepted |
 
 Template: [`template.md`](template.md).

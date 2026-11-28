@@ -44,14 +44,6 @@ void blink_view_update(blink_view *view, const blink_state *state, const blink_e
                        f32 dt);
 
 /*
- * The HUD's scale (ADR 0021, G1): how many window pixels one pixel of the
- * builtin font covers, a whole number so the text stays sharp. One per 180
- * pixels of window height, at least 1: 4 at 720p, 6 at 1080p, 8 at 1440p, 12
- * at 2160p, so on common screens the HUD keeps its proportion exactly.
- */
-f32 blink_view_hud_scale(f32 pixel_height);
-
-/*
  * The field, the effects and the square through `camera`, the field dark red
  * once the game is over; then the HUD in window pixels for a window of
  * `target` pixels: the title (a logo of squares, "PRESS SPACE" blinking), the

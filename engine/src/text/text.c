@@ -4,6 +4,8 @@
  */
 #include "text/text_internal.h"
 
+#include <math.h>
+
 #include <reborn/assert.h>
 
 #include "text/utf8.h"
@@ -147,4 +149,19 @@ void rb_text_draw(rb_renderer *renderer, f32 x, f32 y, const rb_text_style *styl
     RB_ASSERT(style->font != NULL);
     text_draw_context context = {renderer, rb_font_get_atlas(style->font), style->color};
     rb_text_layout(style, x, y, text, text_draw_glyph, &context);
+}
+
+/* ============================================================================
+ * HUD scale (ADR 0031)
+ * ========================================================================== */
+
+f32 rb_text_pixel_scale(f32 pixel_height, f32 design_height) {
+    RB_ASSERT(design_height > 0.0f);
+    /*
+     * floorf, not a cast to an integer: the fraction goes (a scale of 3.9
+     * would make the font's pixels uneven), and no height, however large or
+     * NaN, makes the conversion undefined. NaN fails the test and gives 1.
+     */
+    f32 scale = floorf(pixel_height / design_height);
+    return scale >= 1.0f ? scale : 1.0f;
 }

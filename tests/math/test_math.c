@@ -1,5 +1,6 @@
 /*
- * Vectors and matrices (ADR 0016), angles and bounces (ADR 0026), blending (ADR 0030).
+ * Vectors and matrices (ADR 0016), angles and bounces (ADR 0026), blending (ADR 0030), clamping
+ * (ADR 0031).
  */
 #include "rb_test.h"
 
@@ -20,6 +21,32 @@ static rb_vec2 transform(rb_mat4 m, rb_vec2 p) {
         m.m[0] * p.x + m.m[4] * p.y + m.m[12],
         m.m[1] * p.x + m.m[5] * p.y + m.m[13],
     };
+}
+
+/* ============================================================================
+ * Numbers
+ * ========================================================================== */
+
+RB_TEST(math, clamp_keeps_a_value_within_its_range) {
+    EXPECT_F32_NEAR(rb_clamp(0.4f, 0.0f, 1.0f), 0.4f, 0.0f);
+    EXPECT_F32_NEAR(rb_clamp(-0.3f, 0.0f, 1.0f), 0.0f, 0.0f);
+    EXPECT_F32_NEAR(rb_clamp(7.0f, 0.0f, 1.0f), 1.0f, 0.0f);
+    /* The ends belong to the range. */
+    EXPECT_F32_NEAR(rb_clamp(0.0f, 0.0f, 1.0f), 0.0f, 0.0f);
+    EXPECT_F32_NEAR(rb_clamp(1.0f, 0.0f, 1.0f), 1.0f, 0.0f);
+    /* Orbit's arc: a turn of at most 0.131 rad a step, either way. */
+    EXPECT_F32_NEAR(rb_clamp(-2.5f, -0.131f, 0.131f), -0.131f, 0.0f);
+}
+
+/* A range of one value: a step of 0 seconds lets the arc turn by nothing. */
+RB_TEST(math, clamp_to_a_single_value) {
+    EXPECT_F32_NEAR(rb_clamp(-2.0f, 0.0f, 0.0f), 0.0f, 0.0f);
+    EXPECT_F32_NEAR(rb_clamp(2.0f, 0.0f, 0.0f), 0.0f, 0.0f);
+}
+
+/* Not turned into a bound: the bug that made it still shows downstream. */
+RB_TEST(math, clamp_keeps_nan) {
+    RB_EXPECT(isnan(rb_clamp(NAN, 0.0f, 1.0f)));
 }
 
 /* ============================================================================

@@ -32,10 +32,6 @@ const orbit_tuning orbit_default_tuning = {
     .restart_delay = 1.0f,
 };
 
-static f32 clamp_f32(f32 value, f32 lo, f32 hi) {
-    return value < lo ? lo : value > hi ? hi : value;
-}
-
 static f32 min_f32(f32 a, f32 b) {
     return a < b ? a : b;
 }
@@ -209,8 +205,8 @@ static void orbit_apply(orbit_state *state, const orbit_action *action, orbit_ev
 static void orbit_turn_arc(orbit_state *state, const orbit_controls *controls, f32 dt) {
     f32 most = state->tuning.turn_speed * dt;
     f32 turn = controls->aiming
-                   ? clamp_f32(rb_angle_wrap(controls->aim - state->arc_angle), -most, most)
-                   : clamp_f32(controls->turn, -1.0f, 1.0f) * most;
+                   ? rb_clamp(rb_angle_wrap(controls->aim - state->arc_angle), -most, most)
+                   : rb_clamp(controls->turn, -1.0f, 1.0f) * most;
     state->arc_angle = rb_angle_wrap(state->arc_angle + turn);
 }
 
@@ -242,7 +238,7 @@ static bool orbit_contact(orbit_state *state, orbit_events *events) {
      * turn tilts the path counterclockwise, so the clockwise end (+1) turns
      * it by a negative angle and sends it on clockwise, toward the side it hit.
      */
-    f32     along = clamp_f32(from_middle / half, -1.0f, 1.0f);
+    f32     along = rb_clamp(from_middle / half, -1.0f, 1.0f);
     rb_vec2 inward = rb_vec2_scale(rb_vec2_normalize(offset), -1.0f);
     rb_vec2 direction = rb_vec2_rotate(inward, -along * tuning->max_deflection);
     state->speed = min_f32(state->speed * tuning->speed_factor, tuning->max_speed);

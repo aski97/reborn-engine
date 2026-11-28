@@ -5,12 +5,13 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 ## [Unreleased]
 
 ### Added
-- Vectors for angles and bounces (ADR 0026) and blending between two states (ADR 0030), in
-  `reborn/math.h`: `rb_vec2_dot`, `rb_vec2_length`, `rb_vec2_normalize` (the zero vector stays
-  zero), `rb_vec2_reflect` (asserts a unit normal), `rb_vec2_from_angle`, `rb_vec2_rotate`,
-  `rb_vec2_angle` (atan2; the zero vector gives 0), `rb_angle_wrap` (into (-pi, pi]; the shorter
-  turn from a to b is `rb_angle_wrap(b - a)`), `rb_lerp`, `rb_vec2_lerp`, `RB_PI`. Angles in
-  radians, clockwise on screen with y down.
+- Vectors for angles and bounces (ADR 0026), blending between two states (ADR 0030) and clamping
+  (ADR 0031), in `reborn/math.h`: `rb_vec2_dot`, `rb_vec2_length`, `rb_vec2_normalize` (the zero
+  vector stays zero), `rb_vec2_reflect` (asserts a unit normal), `rb_vec2_from_angle`,
+  `rb_vec2_rotate`, `rb_vec2_angle` (atan2; the zero vector gives 0), `rb_angle_wrap` (into
+  (-pi, pi]; the shorter turn from a to b is `rb_angle_wrap(b - a)`), `rb_lerp`, `rb_vec2_lerp`,
+  `rb_clamp` (NaN passes; asserts `lo <= hi`), `RB_PI`. Angles in radians, clockwise on screen
+  with y down.
 - Sandbox: a ball bouncing inside a ring in the world field, with its trail, its speed and its
   bounces; the ball, the ring and the trail's dots are circles. A needle in the ring points at the
   mouse, turning the shorter way at half a turn per second, its angle under the ring; the ball and
@@ -35,6 +36,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   focus lost), title, HUD and game over, a window icon drawn in code, motion drawn between steps.
   `orbit.state` (with where the ball will reach the ring, in window pixels) and `orbit.restart
   <seed>`; `orbit_tests` for the rules, the input and the view.
+- The HUD scale (ADR 0031), in `reborn/text.h`: `rb_text_pixel_scale(pixel_height,
+  design_height)`, the whole number of window pixels a font pixel covers so bitmap text stays
+  sharp, `floor(height / design_height)`, at least 1. Blink's and Orbit's own copies replaced.
+- Sandbox: a HUD scale panel at the top, right of the capture panel: "HUD x5" at the scale of the
+  window's height, and the division it comes from; resized, it changes in whole steps only.
 
 ### Changed
 - The engine links libm `PUBLIC` on Linux: `reborn/math.h`'s inline functions call it from the
