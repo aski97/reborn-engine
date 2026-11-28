@@ -13,8 +13,12 @@ every architectural choice is approved by the owner.
   feature being implemented needs them, as part of that feature: built ahead of a concrete use,
   they fit guesses instead of our needs. Until then they stay in the `TODO.md` backlog, with the
   feature or condition that will call for them.
-- From v0.2.0 the roadmap is a ladder of our own games under `games/` (ADR 0014): engine tasks come
-  from what the current game needs.
+- When a feature does need an interface or a data path, recommend the general shape that later
+  additions extend without breaking anything (a struct whose new fields default to zero, one
+  function instead of a variant per case) over the smallest one for today's case: changing it later
+  touches every caller. The features that shape could carry still wait for a user.
+- From v0.2.0 the roadmap is a ladder of our own games under `games/`: engine tasks come from what
+  the current game needs.
 - The sandbox is the engine's showcase, not a game: every engine feature adds a visible
   demonstration there, even when a game brought it (fonts: the whole atlas and a sample line, not a
   game HUD).
@@ -24,8 +28,8 @@ every architectural choice is approved by the owner.
   sub-task in the same version: the game behaves as before, its tests stay green. Whether an
   existing game should also adopt a new feature (sounds in Blink once audio exists) is proposed to
   the owner case by case.
-- Every game is built in layers (ADR 0014): rules (pure, actions in, events out), input, view,
-  glue, `main.c`; rules and input tested in `games/<name>/tests/`. Each game has a `README.md`
+- Every game is built in layers: rules (pure, actions in, events out), input, view, glue,
+  `main.c`; rules and input tested in `games/<name>/tests/`. Each game has a `README.md`
   (how it plays, how to build and run it, its commands), listed in `games/README.md`. The engine's
   commands are listed in the main `README.md`: keep both lists in step with the code.
 - No external libraries without explicit approval.
@@ -46,8 +50,8 @@ ctest --preset debug      # unit tests, the games' too; JUnit in build/debug/jun
 Driving a running game (`docs/features/commands.md`): start it with `--listen <port>` (or
 `--script <file>`), then `./build/debug/bin/reborn-cmd <port> help "blink.state" "step 10"`:
 one JSON reply per line, exit code 0 when all succeeded. `screen.capture <file>.png` saves what the
-window shows, to open and look at. Play a game with the `input.*` commands (ADR 0023); a command
-that is missing gets added.
+window shows, to open and look at. Play a game with the `input.*` commands; a command that is
+missing gets added.
 New engine code gets tests in `tests/` (same path as in `engine/src/`), see `docs/features/unit-testing.md`.
 `build/<preset>/compile_commands.json` lists the exact flags for every file.
 Linux check from Windows (Docker): `./scripts/linux-build.ps1 debug release debug-asan`
