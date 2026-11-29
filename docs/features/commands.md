@@ -53,7 +53,8 @@ script can pause a game, advance it step by step and read its state, on Windows 
 - **Names:** the commands that drive the run, and `stats`, which reports on it, have none
   (`help`, `step`...); every other engine command lives in its subsystem's group (`input.*`,
   `screen.*`, `memory.*`, `renderer.*`); game commands carry the game's prefix.
-- **Game commands:** registered in `init` with `rb_app_register_command`; names lowercase with
+- **Game commands:** registered in `init`, a table at once with `rb_app_register_commands` (all
+  or none) or one with `rb_app_register_command`; names lowercase with
   the game's prefix (`blink.state`). At most 64 commands in all. Each game's README lists its
   own; the main README lists the engine's. The sandbox has `sandbox.clear [<r> <g> <b>]` and `sandbox.goto <hall|area|all>`
   ([sandbox.md](sandbox.md)).
@@ -128,3 +129,4 @@ Arguments: `rb_command_arg_u32` / `_u64` / `_f32` (write the error and return fa
 | v0.3.0 | 2026-11-28 | `--script` and `screen.capture` paths in UTF-8 on Windows, the command line's too (ADR 0032) |
 | v0.3.0 | 2026-11-29 | The sandbox's `sandbox.goto` (ADR 0034) |
 | v0.3.0 | 2026-11-29 | `audio.state`, `audio.tone`, `audio.stall` (ADR 0036) |
+| v0.3.0 | 2026-11-29 | `rb_app_register_commands`: a game's table at once, all or none; Blink and Orbit use it |

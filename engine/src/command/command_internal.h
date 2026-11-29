@@ -71,6 +71,14 @@ void rb_commands_init(rb_commands *commands);
  */
 bool rb_commands_add(rb_commands *commands, const rb_command_desc *desc, bool needs_prefix);
 
+/*
+ * Every command of `descs`, or none: at the first that rb_commands_add refuses
+ * (logged), the ones added before it are taken out again, so a failure leaves
+ * no half of a table behind.
+ */
+bool rb_commands_add_all(rb_commands *commands, const rb_command_desc *descs, u32 count,
+                         bool needs_prefix);
+
 /* NULL when no command has that name. */
 const rb_command_desc *rb_commands_find(const rb_commands *commands, const char *name);
 

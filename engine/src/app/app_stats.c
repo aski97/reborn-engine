@@ -105,9 +105,8 @@ static const rb_command_desc APP_STATS_COMMANDS[] = {
 };
 
 void rb_app_stats_commands_add(rb_app *app) {
-    for (u32 i = 0; i < RB_ARRAY_COUNT(APP_STATS_COMMANDS); ++i) {
-        bool added = rb_commands_add(app->commands, &APP_STATS_COMMANDS[i], false);
-        RB_ASSERT(added);
-        (void)added;
-    }
+    bool added = rb_commands_add_all(app->commands, APP_STATS_COMMANDS,
+                                     (u32)RB_ARRAY_COUNT(APP_STATS_COMMANDS), false);
+    RB_ASSERT(added);
+    (void)added;
 }

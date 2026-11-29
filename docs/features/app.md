@@ -116,7 +116,8 @@ int main(int argc, char **argv) {
 ```
 Accessors from a callback: `rb_app_platform`, `rb_app_window`, `rb_app_renderer`,
 `rb_app_persistent_arena`, `rb_app_frame_arena`, `rb_app_allocator`, `rb_app_quit`,
-`rb_app_is_paused`, `rb_app_step_index`, `rb_app_register_command`.
+`rb_app_is_paused`, `rb_app_step_index`, `rb_app_audio`, `rb_app_register_commands` (and
+`rb_app_register_command` for one).
 
 ```c
 /* Objects freed one at a time: freed by shutdown, or reported as a leak. */

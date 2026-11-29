@@ -224,11 +224,10 @@ bool rb_app_commands_start(rb_app *app, const rb_app_options *options) {
         return false;
     }
     rb_commands_init(app->commands);
-    for (u32 i = 0; i < RB_ARRAY_COUNT(APP_COMMANDS); ++i) {
-        bool added = rb_commands_add(app->commands, &APP_COMMANDS[i], false);
-        RB_ASSERT(added);
-        (void)added;
-    }
+    bool added =
+        rb_commands_add_all(app->commands, APP_COMMANDS, (u32)RB_ARRAY_COUNT(APP_COMMANDS), false);
+    RB_ASSERT(added);
+    (void)added;
     rb_app_audio_commands_add(app);
     rb_app_input_commands_add(app);
     rb_app_screen_commands_add(app);
@@ -259,9 +258,14 @@ void rb_app_commands_stop(rb_app *app) {
     app->has_script = false;
 }
 
+bool rb_app_register_commands(rb_app *app, const rb_command_desc *descs, u32 count) {
+    RB_ASSERT(app != NULL);
+    return rb_commands_add_all(app->commands, descs, count, true);
+}
+
 bool rb_app_register_command(rb_app *app, const rb_command_desc *desc) {
-    RB_ASSERT(app != NULL && desc != NULL);
-    return rb_commands_add(app->commands, desc, true);
+    RB_ASSERT(desc != NULL);
+    return rb_app_register_commands(app, desc, 1);
 }
 
 /* ============================================================================

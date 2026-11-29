@@ -129,6 +129,20 @@ bool rb_commands_add(rb_commands *commands, const rb_command_desc *desc, bool ne
     return true;
 }
 
+/* rb_commands_add appends: dropping the table's new tail undoes the partial table. */
+bool rb_commands_add_all(rb_commands *commands, const rb_command_desc *descs, u32 count,
+                         bool needs_prefix) {
+    RB_ASSERT(commands != NULL && (descs != NULL || count == 0));
+    u32 before = commands->count;
+    for (u32 i = 0; i < count; ++i) {
+        if (!rb_commands_add(commands, &descs[i], needs_prefix)) {
+            commands->count = before;
+            return false;
+        }
+    }
+    return true;
+}
+
 /* A linear scan: a few dozen names, one lookup per command typed (ADR 0022, F1). */
 const rb_command_desc *rb_commands_find(const rb_commands *commands, const char *name) {
     RB_ASSERT(commands != NULL && name != NULL);

@@ -226,6 +226,29 @@ RB_TEST(command_registry, names_are_checked) {
     RB_EXPECT(rb_commands_find(&commands, "game") == NULL);
 }
 
+RB_TEST(command_registry, a_table_is_added_whole) {
+    setup();
+    const rb_command_desc table[] = {{.name = "t.one", .fn = cmd_record},
+                                     {.name = "t.two", .fn = cmd_record}};
+    RB_EXPECT(rb_commands_add_all(&commands, table, RB_ARRAY_COUNT(table), true));
+    RB_EXPECT(rb_commands_find(&commands, "t.one") != NULL);
+    RB_EXPECT(rb_commands_find(&commands, "t.two") != NULL);
+    RB_EXPECT(rb_commands_add_all(&commands, NULL, 0, true));
+}
+
+RB_TEST(command_registry, a_table_with_a_bad_entry_adds_nothing) {
+    setup();
+    u32                   before = commands.count;
+    const rb_command_desc table[] = {{.name = "t.one", .fn = cmd_record},
+                                     {.name = "Bad", .fn = cmd_record},
+                                     {.name = "t.three", .fn = cmd_record}};
+    RB_EXPECT(!rb_commands_add_all(&commands, table, RB_ARRAY_COUNT(table), true));
+    RB_EXPECT_EQ_UINT(commands.count, before);
+    RB_EXPECT(rb_commands_find(&commands, "t.one") == NULL);
+    /* The names it held are free again. */
+    RB_EXPECT(rb_commands_add_all(&commands, table, 1, true));
+}
+
 RB_TEST(command_registry, argument_bounds_are_checked) {
     setup();
     RB_EXPECT(!rb_commands_add(

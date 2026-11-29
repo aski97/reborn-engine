@@ -351,6 +351,22 @@ static bool init_with_command(void *state, rb_app *app) {
         app, &(rb_command_desc){.name = "test.count", .summary = "counts", .fn = cmd_count});
 }
 
+static bool init_with_command_table(void *state, rb_app *app) {
+    (void)state;
+    game_command_calls = 0;
+    static const rb_command_desc table[] = {{.name = "test.one", .fn = cmd_count},
+                                            {.name = "test.two", .fn = cmd_count}};
+    return rb_app_register_commands(app, table, RB_ARRAY_COUNT(table));
+}
+
+RB_TEST(app_run, a_game_registers_a_table_of_commands) {
+    reset_recorder(true, 1000);
+    rb_app_callbacks callbacks = test_callbacks;
+    callbacks.init = init_with_command_table;
+    RB_EXPECT_EQ_INT(run_script(&callbacks, "table", "test.one\ntest.two\nquit\n"), 0);
+    RB_EXPECT_EQ_UINT(game_command_calls, 2);
+}
+
 RB_TEST(app_run, game_commands_run_from_the_script) {
     reset_recorder(true, 1000);
     rb_app_callbacks callbacks = test_callbacks;

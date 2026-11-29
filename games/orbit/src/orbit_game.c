@@ -176,11 +176,9 @@ static bool game_init(void *state, rb_app *app) {
     if (game->font == NULL) {
         return false;
     }
-    for (u32 i = 0; i < RB_ARRAY_COUNT(orbit_commands); ++i) {
-        if (!rb_app_register_command(app, &orbit_commands[i])) {
-            rb_font_destroy(game->font);
-            return false;
-        }
+    if (!rb_app_register_commands(app, orbit_commands, RB_ARRAY_COUNT(orbit_commands))) {
+        rb_font_destroy(game->font);
+        return false;
     }
     RB_LOG_INFO("Title: Space or click to play; arrows, A/D or the mouse turn the arc");
     return true;

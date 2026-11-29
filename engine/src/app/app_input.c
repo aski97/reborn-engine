@@ -306,11 +306,10 @@ static const rb_command_desc APP_INPUT_COMMANDS[] = {
  * ========================================================================== */
 
 void rb_app_input_commands_add(rb_app *app) {
-    for (u32 i = 0; i < RB_ARRAY_COUNT(APP_INPUT_COMMANDS); ++i) {
-        bool added = rb_commands_add(app->commands, &APP_INPUT_COMMANDS[i], false);
-        RB_ASSERT(added);
-        (void)added;
-    }
+    bool added = rb_commands_add_all(app->commands, APP_INPUT_COMMANDS,
+                                     (u32)RB_ARRAY_COUNT(APP_INPUT_COMMANDS), false);
+    RB_ASSERT(added);
+    (void)added;
 }
 
 void rb_app_input_apply(rb_app *app) {

@@ -113,6 +113,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 - Renderer: the quad shader receives each quad as a corner and two edges, turned by the CPU with
   the C library's sine and cosine: push constants grow from 112 to 120 bytes. Upright quads land
   on the same pixels as before.
+- Commands: command tables are registered whole: a table with a bad entry adds nothing. The
+  engine's own with `rb_commands_add_all` (internal), a game's with the new
+  `rb_app_register_commands(app, descs, count)`; `rb_app_register_command` is its shorthand for
+  one. Blink and Orbit register theirs with it instead of a loop.
 - Docs: the math has a feature page of its own, `docs/features/math.md`, apart from the 2D
   camera's.
 - Blink: plays fairer and answers every click (ADR 0028): a click is tested against the square as

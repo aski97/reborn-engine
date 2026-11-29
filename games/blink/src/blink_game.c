@@ -140,11 +140,9 @@ static bool game_init(void *state, rb_app *app) {
     if (game->font == NULL) {
         return false;
     }
-    for (u32 i = 0; i < RB_ARRAY_COUNT(blink_commands); ++i) {
-        if (!rb_app_register_command(app, &blink_commands[i])) {
-            rb_font_destroy(game->font);
-            return false;
-        }
+    if (!rb_app_register_commands(app, blink_commands, RB_ARRAY_COUNT(blink_commands))) {
+        rb_font_destroy(game->font);
+        return false;
     }
     RB_LOG_INFO("Title: click or Space to play");
     return true;

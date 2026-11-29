@@ -219,10 +219,17 @@ RB_API rb_app_frame_stats rb_app_get_frame_stats(const rb_app *app);
  * ========================================================================== */
 
 /*
- * Adds a game command, from init on. The name needs the game's prefix
- * ("blink.state"); the strings in `desc` must outlive the run (literals).
- * False, logged, for a bad or taken name or a full table.
+ * Adds a game's commands, from init on: all of `descs`, or none if one is
+ * refused. Names need the game's prefix ("blink.state"); the strings in the
+ * descriptions must outlive the run (literals). False, logged, for a bad or
+ * taken name or a full table.
+ *
+ *   static const rb_command_desc my_commands[] = {...};
+ *   if (!rb_app_register_commands(app, my_commands, RB_ARRAY_COUNT(my_commands))) return false;
  */
+RB_API bool rb_app_register_commands(rb_app *app, const rb_command_desc *descs, u32 count);
+
+/* rb_app_register_commands for a single command. */
 RB_API bool rb_app_register_command(rb_app *app, const rb_command_desc *desc);
 
 #endif /* RB_APP_H */
