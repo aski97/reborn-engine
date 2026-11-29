@@ -35,7 +35,12 @@ every architectural choice is approved by the owner.
 - No external libraries without explicit approval.
 - Keep `CHANGELOG.md` (`[Unreleased]`) and `TODO.md` up to date. `[Unreleased]` is the difference
   from the last release (*Added*, *Changed*, *Fixed*, *Removed*): a change to something added
-  since then edits its existing entry instead of adding a new one.
+  since then edits its existing entry instead of adding a new one. Within a section, entries on
+  the same subject sit together, each opening with its label (`Renderer:`, `Files:`, `Orbit:`):
+  the engine's subsystems first, from the lowest layer up (`Project`, `Build`, `Tests`, `Core`,
+  `Containers`, `Log`, `Platform`, `Clock`, `Memory`, `Threads`, `Files`, `App`, `Math`, `Color`,
+  `Renderer`, `Image`, `Camera`, `Text`, `Random`, `Commands`, `Tools`, `Docs`), then the games,
+  then `Sandbox:` last.
 - Every major feature has a page in `docs/features/` (from `_template.md`). Create it with the
   feature, update it (including the *History* table) when the feature changes, and update the index.
 - Everything in the repository is in English. Docs are concise.

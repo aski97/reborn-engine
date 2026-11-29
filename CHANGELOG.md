@@ -5,42 +5,19 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 ## [Unreleased]
 
 ### Added
-- Vectors for angles and bounces (ADR 0026), blending between two states (ADR 0030) and clamping
-  (ADR 0031), in `reborn/math.h`: `rb_vec2_dot`, `rb_vec2_length`, `rb_vec2_normalize` (the zero
-  vector stays zero), `rb_vec2_reflect` (asserts a unit normal), `rb_vec2_from_angle`,
-  `rb_vec2_rotate`, `rb_vec2_angle` (atan2; the zero vector gives 0), `rb_angle_wrap` (into
-  (-pi, pi]; the shorter turn from a to b is `rb_angle_wrap(b - a)`), `rb_lerp`, `rb_vec2_lerp`,
-  `rb_clamp` (NaN passes; asserts `lo <= hi`), `RB_PI`. Angles in radians, clockwise on screen
-  with y down.
-- Sandbox: a ball bouncing inside a ring, in a hall of its own, with its trail, its speed and its
-  bounces; the ball, the ring and the trail's dots are circles. A needle in the ring points at the
-  mouse, turning the shorter way at half a turn per second, its angle under the ring; the ball and
-  the needle are drawn between steps.
-- Sprites (ADR 0027), in `reborn/renderer.h`: `rb_sprite` (rectangle, rotation, texture, source
-  region, color) and `rb_renderer_draw_sprite`. A sprite turns about its center, in radians,
-  clockwise on screen; its texture turns with it. Fields left out are their default (upright, no
-  texture, the whole texture), except `color`. `rb_renderer_draw_quad`, `_draw_texture` and
-  `_draw_texture_region` are upright sprites in short.
-- Circles (ADR 0029), in `reborn/renderer.h`: `rb_circle` (center, radius, thickness, rotation,
-  sweep, color) and `rb_renderer_draw_circle`. Discs; rings, their thickness inward from the
-  radius; arcs, their sweep centered on the rotation, with flat ends; sectors. Fields left out are
-  their default (a disc), except `color`. The GPU computes how much of each pixel the shape
-  covers: round, with edges fading over one pixel, at any size and zoom. A second pipeline,
-  sharing the quad's layout.
-- Sandbox: a circles hall: a disc, a ring, a sector filling
-  like a timer, an arc turning along a faint ring, a ring shrinking and growing, thin concentric
-  rings.
-- Orbit, the second game (ADR 0030), `games/orbit/`, playable without sound: a ball bounces inside
-  a shrinking ring; the arc, turned by the arrows, A/D or the mouse, keeps it in. Bounces as off a
-  paddle, contacts computed exactly at any speed, speed-up, 3 lives, READY, pause (P, Escape, the
-  focus lost), title, HUD and game over, a window icon drawn in code, motion drawn between steps.
-  `orbit.state` (with where the ball will reach the ring, in window pixels) and `orbit.restart
-  <seed>`; `orbit_tests` for the rules, the input and the view.
-- The HUD scale (ADR 0031), in `reborn/text.h`: `rb_text_pixel_scale(pixel_height,
-  design_height)`, the whole number of window pixels a font pixel covers so bitmap text stays
-  sharp, `floor(height / design_height)`, at least 1. Blink's and Orbit's own copies replaced.
-- Sandbox: the HUD scale on the overlay, top right: "HUD x5" at the scale of the
-  window's height, and the division it comes from; resized, it changes in whole steps only.
+- Containers: a single-producer single-consumer ring (ADR 0033), `containers/spsc_ring.h`,
+  lock-free and index-only like `rb_ring`.
+- Log: logging from other threads (ADR 0033): on a thread of `rb_thread_start` the `RB_LOG_*`
+  macros queue the record, with the time it was logged, in a lock-free queue of the thread's own
+  (64 records by default); `rb_log_drain`, every frame in `rb_app_run` and in `rb_thread_join`,
+  hands them to the outputs with the thread's name (`rb_log_record.thread`: `[name]` on the
+  console, `"thread"` in the JSON line), and warns once about the records a full queue dropped.
+  FATAL records also go straight to stderr.
+- Threads (ADR 0033), `reborn/thread.h`: `rb_thread_start` runs a function on a named thread
+  (`_beginthreadex` on Windows, POSIX threads on Linux, no `VCRUNTIME140_THREADS.dll`),
+  `rb_thread_join` waits for it, `rb_thread_name`, `rb_thread_get_stats`. Shared data through C11
+  `<stdatomic.h>`. The engine is main-thread only unless documented otherwise; allocations by
+  threads count under the new `RB_MEMORY_TAG_THREAD`.
 - Files (ADR 0032), in `reborn/file.h`: `rb_file_read` reads a whole file into memory from an
   allocator, followed by a `'\0'`, aligned to 16, counted under the new `RB_MEMORY_TAG_FILE`;
   `rb_file_write` writes one to `<path>.tmp` and moves it over the file, so the file is the old
@@ -48,98 +25,136 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   the current directory by default, or `RB_FILE_ROOT_ASSETS`, the executable's
   `assets/<its name>/` folder, found wherever the game is started from; `rb_file_root_path`
   gives either. The engine logs both folders at startup.
-- Assets (ADR 0032): `reborn_add_assets(<target> <folder>)` (`cmake/RebornAssets.cmake`) copies
-  a folder next to the executable, `build/<preset>/bin/assets/<target>/`, when a file changes. A
-  game's assets go in `games/<name>/assets/`.
-- Sandbox: a files hall: the asset folder and the current directory, the
-  text of `sandbox/assets/città.txt` read from the asset folder, its size and reads; F reads it
-  again, so an edit of the copy in `bin/` shows; a file that cannot be read shows in red.
-- Threads (ADR 0033), `reborn/thread.h`: `rb_thread_start` runs a function on a named thread
-  (`_beginthreadex` on Windows, POSIX threads on Linux, no `VCRUNTIME140_THREADS.dll`),
-  `rb_thread_join` waits for it, `rb_thread_name`, `rb_thread_get_stats`. Shared data through C11
-  `<stdatomic.h>`. The engine is main-thread only unless documented otherwise; allocations by
-  threads count under the new `RB_MEMORY_TAG_THREAD`.
-- Logging from other threads (ADR 0033): on a thread of `rb_thread_start` the `RB_LOG_*` macros
-  queue the record, with the time it was logged, in a lock-free queue of the thread's own
-  (64 records by default); `rb_log_drain`, every frame in `rb_app_run` and in `rb_thread_join`,
-  hands them to the outputs with the thread's name (`rb_log_record.thread`: `[name]` on the
-  console, `"thread"` in the JSON line), and warns once about the records a full queue dropped.
-  FATAL records also go straight to stderr.
-- A single-producer single-consumer ring (ADR 0033), `containers/spsc_ring.h`, lock-free and
-  index-only like `rb_ring`.
+- Files: assets (ADR 0032): `reborn_add_assets(<target> <folder>)` (`cmake/RebornAssets.cmake`)
+  copies a folder next to the executable, `build/<preset>/bin/assets/<target>/`, when a file
+  changes. A game's assets go in `games/<name>/assets/`.
+- Math: vectors for angles and bounces (ADR 0026), blending between two states (ADR 0030),
+  clamping (ADR 0031) and easing (ADR 0035), in `reborn/math.h`: `rb_vec2_dot`, `rb_vec2_length`,
+  `rb_vec2_normalize` (the zero vector stays zero), `rb_vec2_reflect` (asserts a unit normal),
+  `rb_vec2_from_angle`, `rb_vec2_rotate`, `rb_vec2_angle` (atan2; the zero vector gives 0),
+  `rb_angle_wrap` (into (-pi, pi]; the shorter turn from a to b is `rb_angle_wrap(b - a)`),
+  `rb_lerp`, `rb_vec2_lerp`, `rb_clamp` (NaN passes; asserts `lo <= hi`),
+  `rb_smoothstep(edge0, edge1, x)` (GLSL's), `RB_PI`. Angles in radians, clockwise on screen with
+  y down.
+- Renderer: sprites (ADR 0027), in `reborn/renderer.h`: `rb_sprite` (rectangle, rotation,
+  texture, source region, color) and `rb_renderer_draw_sprite`. A sprite turns about its center,
+  in radians, clockwise on screen; its texture turns with it. Fields left out are their default
+  (upright, no texture, the whole texture), except `color`. `rb_renderer_draw_quad`,
+  `_draw_texture` and `_draw_texture_region` are upright sprites in short.
+- Renderer: circles (ADR 0029), in `reborn/renderer.h`: `rb_circle` (center, radius, thickness,
+  rotation, sweep, color) and `rb_renderer_draw_circle`. Discs; rings, their thickness inward from
+  the radius; arcs, their sweep centered on the rotation, with flat ends; sectors. Fields left out
+  are their default (a disc), except `color`. The GPU computes how much of each pixel the shape
+  covers: round, with edges fading over one pixel, at any size and zoom. A second pipeline,
+  sharing the quad's layout.
+- Camera: a camera in part of the window (ADR 0034): `rb_camera2d.viewport`, a rectangle in
+  window pixels, zero by default (the whole window). The design area fits inside it, bars around;
+  the mouse conversions follow it; it may reach past the window. The Vulkan viewport stays the
+  whole image: the projection places the field, the scissor is the field clipped to the image.
+- Camera: moving a 2D camera (ADR 0035), pure functions in `reborn/camera2d.h`:
+  `rb_camera2d_fit` shows a rectangle whole (a margin, whole pixels a unit for sharp bitmap text),
+  `rb_camera2d_zoom_at` zooms keeping a window pixel's world point in place, `rb_camera2d_blend`
+  goes from one camera to another with the zoom by a steady factor. The sandbox's gallery uses
+  them.
+- Text: the HUD scale (ADR 0031), in `reborn/text.h`: `rb_text_pixel_scale(pixel_height,
+  design_height)`, the whole number of window pixels a font pixel covers so bitmap text stays
+  sharp, `floor(height / design_height)`, at least 1. Blink's and Orbit's own copies replaced.
+- Orbit: the second game (ADR 0030), `games/orbit/`, playable without sound: a ball bounces
+  inside a shrinking ring; the arc, turned by the arrows, A/D or the mouse, keeps it in. Bounces
+  as off a paddle, contacts computed exactly at any speed, speed-up, 3 lives, READY, pause (P,
+  Escape, the focus lost), title, HUD and game over, a window icon drawn in code, motion drawn
+  between steps. `orbit.state` (with where the ball will reach the ring, in window pixels) and
+  `orbit.restart <seed>`; `orbit_tests` for the rules, the input and the view.
+- Sandbox: a ball bouncing inside a ring, in a hall of its own, with its trail, its speed and its
+  bounces; the ball, the ring and the trail's dots are circles. A needle in the ring points at the
+  mouse, turning the shorter way at half a turn per second, its angle under the ring; a bar orbits
+  the ring, turned by the angle that places it. The ball and the needle are drawn between steps.
+- Sandbox: a circles hall: a disc, a ring, a sector filling like a timer, an arc turning along a
+  faint ring, a ring shrinking and growing, thin concentric rings.
+- Sandbox: the HUD scale on the overlay, top right: "HUD x5" at the scale of the window's height,
+  and the division it comes from; resized, it changes in whole steps only.
+- Sandbox: a files hall: the asset folder and the current directory, the text of
+  `sandbox/assets/città.txt` read from the asset folder, its size and reads; F reads it again, so
+  an edit of the copy in `bin/` shows; a file that cannot be read shows in red.
 - Sandbox: a threads hall. A `ticker` thread wakes every millisecond, logs once a second and
   times its log calls (last, average, worst in microseconds); its queue and its dropped records, Q
   floods it with 200; the last record of another thread. A race (C): two threads add a million
   times each to an atomic counter (2 000 000) and to one read then written (additions lost). The
   overlay's memory table shows the `thread` tag, one row more.
-- A camera in part of the window (ADR 0034): `rb_camera2d.viewport`, a rectangle in window
-  pixels, zero by default (the whole window). The design area fits inside it, bars around; the
-  mouse conversions follow it; it may reach past the window. The Vulkan viewport stays the whole
-  image: the projection places the field, the scissor is the field clipped to the image.
-- Moving a 2D camera (ADR 0035), pure functions in `reborn/camera2d.h`: `rb_camera2d_fit` shows a
-  rectangle whole (a margin, whole pixels a unit for sharp bitmap text), `rb_camera2d_zoom_at`
-  zooms keeping a window pixel's world point in place, `rb_camera2d_blend` goes from one camera to
-  another with the zoom by a steady factor. `rb_smoothstep(edge0, edge1, x)` in `reborn/math.h`,
-  GLSL's. The sandbox's gallery uses them.
 
 ### Changed
-- Sandbox: a gallery (ADR 0034) instead of panels in window pixels. Every feature is in a hall of
-  a world, halls in rows by area (graphics, text, math, driving from outside, system); a camera
-  visits them: 1-9 fly to an area, the arrows between halls, 0 the overview (the start), a click
-  on a hall, WASD and the wheel (about the cursor) freely. A flight ends at a whole zoom, so the
-  bitmap text is sharp. `sandbox.goto <hall|area|all>` for agents. L turns the overlay (stats,
-  frame-time graph, HUD scale) on and off, off at start; Z is gone. A file per hall.
-- The engine links libm `PUBLIC` on Linux: `reborn/math.h`'s inline functions call it from the
-  code that includes them.
-- Sandbox: the world's bar orbits the bounce demo's ring instead of a square going around a
-  rectangle.
-- The quad shader receives each quad as a corner and two edges, turned by the CPU with the C
-  library's sine and cosine: push constants grow from 112 to 120 bytes. Upright quads land on the
-  same pixels as before.
-- Sandbox: the sliding square rolls like a wheel; the checkerboard turns on its center.
-- The math has a feature page of its own, `docs/features/math.md`, apart from the 2D camera's.
-- Blink plays fairer and answers every click (ADR 0028): a click is tested against the square as
+- Build: the engine links libm `PUBLIC` on Linux: `reborn/math.h`'s inline functions call it from
+  the code that includes them.
+- Files: the log file, `--script` and the PNG writer (`screen.capture`) go through the file layer
+  (ADR 0032): `--script` reads pipes and is freed when the commands stop, the PNG is written
+  through a temporary file.
+- Renderer: the quad shader receives each quad as a corner and two edges, turned by the CPU with
+  the C library's sine and cosine: push constants grow from 112 to 120 bytes. Upright quads land
+  on the same pixels as before.
+- Docs: the math has a feature page of its own, `docs/features/math.md`, apart from the 2D
+  camera's.
+- Blink: plays fairer and answers every click (ADR 0028): a click is tested against the square as
   it was on screen 50 ms earlier, and a square stays clickable that long after its time; the
   square shrinks to 40% of its side, not to nothing, and the shortest lifetime is 0.6 s instead
   of 0.4 s; 0.6 s of READY before a game's first square (`blink.state` phase `ready`); effects for
   a hit (a flash, a growing outline), a click outside (a small outline where it landed) and a lost
   square (a red flash); clicks outside logged at debug level with their distance from the square.
   The rules' step fills a list of events with where they happened instead of returning bits.
-- The log file, `--script` and the PNG writer (`screen.capture`) go through the file layer
-  (ADR 0032): `--script` reads pipes and is freed when the commands stop, the PNG is written
-  through a temporary file.
+- Sandbox: a gallery (ADR 0034) instead of panels in window pixels. Every feature is in a hall of
+  a world, halls in rows by area (graphics, text, math, driving from outside, system); a camera
+  visits them: 1-9 fly to an area, the arrows between halls, 0 the overview (the start), a click
+  on a hall, WASD and the wheel (about the cursor) freely. A flight ends at a whole zoom, so the
+  bitmap text is sharp. `sandbox.goto <hall|area|all>` for agents. L turns the overlay (stats,
+  frame-time graph, HUD scale) on and off, off at start; Z is gone. A file per hall.
+- Sandbox: the sliding square rolls like a wheel; the checkerboard turns on its center.
 
 ### Fixed
-- Paths with characters outside the ANSI code page on Windows (ADR 0032): the log file,
+- Files: paths with characters outside the ANSI code page on Windows (ADR 0032): the log file,
   `--script` and `screen.capture` took them in that code page (`città` became `cittÃ `, `日本`
   failed). The command line is read again in UTF-16 when `rb_app_run` gets main's own `argv`.
 
 ## [0.2.0] - 2026-11-27
 
 ### Added
-- Math library (ADR 0016), `reborn/math.h`, header-only: `rb_vec2` (add, sub, scale,
+- Build: `REBORN_BUILD_GAMES` CMake option (on): builds the games under `games/`.
+- Tests: `reborn_add_test_executable` (`cmake/RebornTesting.cmake`): a test executable on the
+  engine's framework with CTest discovery, used by the engine's tests and by each game's.
+- Platform: window icon (ADR 0020): `rb_window_desc.icons` / `icon_count`, one icon at several
+  sizes as `rb_image` (`reborn/image.h`: RGBA pixels the caller owns), set before the window
+  shows. Win32 picks the small and the big icon for the window's DPI (`WM_SETICON`); X11 sets
+  `_NET_WM_ICON` with every size.
+- Memory: `rb_process_get_memory` (ADR 0025), in `reborn/memory.h`: the process's resident memory
+  and its peak, from the OS (Win32 working set, Linux `VmRSS` / `VmHWM`).
+- App: frame statistics (ADR 0025): `rb_app_get_frame_stats` returns the loop's last window of
+  about a second: frames and steps per second; the frame time's average, 99th percentile (from a
+  0.1 ms histogram) and maximum; average and maximum of the work (the frame without its waits for
+  the GPU, the swapchain and the frame cap), the steps and the game's render. In every build.
+- Math: the math library (ADR 0016), `reborn/math.h`, header-only: `rb_vec2` (add, sub, scale,
   component-wise mul), `rb_rect`, `rb_mat4` column-major, `rb_mat4_ortho`.
-- 2D camera (ADR 0016), `reborn/camera2d.h`: `rb_camera2d` (center, design size, zoom) made with
-  `rb_camera2d_make`; the design area is always shown whole, with bars where the window's aspect
-  differs; `rb_camera2d_screen_to_world` converts mouse positions with the same field the
-  renderer draws into, `rb_camera2d_world_to_screen` the other way.
-- `rb_renderer_set_camera`: the draws that follow are in world units, clipped to the camera's
-  field; `NULL` returns to window pixels, where each frame begins.
-- Sandbox: a 16x9 world field drawn through a camera (grid, a moving square, a marker where the
-  left button clicks, logged in world units); the wheel zooms, Z resets; the HUD stays in pixels.
-- Textures (ADR 0017), in `reborn/renderer.h`: `rb_texture` generational handles (up to
+- Renderer: textures (ADR 0017), in `reborn/renderer.h`: `rb_texture` generational handles (up to
   `RB_RENDERER_MAX_TEXTURES`, 256, alive), `rb_renderer_create_texture` from RGBA sRGB pixels with
   a nearest or linear filter, `rb_renderer_destroy_texture`, `rb_renderer_texture_is_valid`,
   `rb_renderer_draw_texture` (the whole texture over a rectangle, multiplied by a tint; a zero or
   stale handle draws a plain quad). Pixels reach device-local memory through a staging buffer;
   one memory allocation and one descriptor set per texture. Textures left alive are freed at
   renderer shutdown.
-- The renderer logs the GPU's memory heaps and types at DEBUG.
-- `rb_renderer_draw_texture_region` (ADR 0018): only a rectangle of the texture, in its pixels,
-  stretched over the quad.
-- Fonts (ADR 0018), `reborn/font.h`: `rb_font_create_builtin` makes the engine's own 8x8 bitmap
-  font (ASCII 32-126 and an empty box for any other character) with its glyphs packed into one
-  atlas texture; `rb_font_get_glyph` (atlas rectangle, offset from the pen, advance),
+- Renderer: `rb_renderer_draw_texture_region` (ADR 0018): only a rectangle of the texture, in its
+  pixels, stretched over the quad.
+- Renderer: the renderer logs the GPU's memory heaps and types at DEBUG.
+- Renderer: `rb_renderer_get_info` (ADR 0025): GPU name and type, present mode in use, vsync as
+  requested, swapchain size and image count.
+- Image: PNG writing (ADR 0024): `rb_image_write_png` in `reborn/image.h`, RGB or RGBA, a filter
+  chosen per row; on internal layers any later format can reuse: CRC-32 and Adler-32, DEFLATE
+  (LZ77 with fixed Huffman codes) and zlib. Memory tag `RB_MEMORY_TAG_IMAGE`.
+- Camera: the 2D camera (ADR 0016), `reborn/camera2d.h`: `rb_camera2d` (center, design size,
+  zoom) made with `rb_camera2d_make`; the design area is always shown whole, with bars where the
+  window's aspect differs; `rb_camera2d_screen_to_world` converts mouse positions with the same
+  field the renderer draws into, `rb_camera2d_world_to_screen` the other way.
+- Camera: `rb_renderer_set_camera`: the draws that follow are in world units, clipped to the
+  camera's field; `NULL` returns to window pixels, where each frame begins.
+- Text: fonts (ADR 0018), `reborn/font.h`: `rb_font_create_builtin` makes the engine's own 8x8
+  bitmap font (ASCII 32-126 and an empty box for any other character) with its glyphs packed into
+  one atlas texture; `rb_font_get_glyph` (atlas rectangle, offset from the pen, advance),
   `rb_font_get_metrics` (ascent, descent, line gap), `rb_font_get_atlas`, `rb_font_destroy`.
   Memory tag `RB_MEMORY_TAG_TEXT`.
 - Text (ADR 0021), `reborn/text.h`: `rb_text_style` (font, size as the line height in the current
@@ -147,32 +162,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   pixels or world units, `rb_text_measure` (widest line, block height). `\n` starts a new line,
   each aligned on its own; strings are decoded as UTF-8, a missing or broken character shows the
   missing glyph once.
-- Sandbox: two lines of text three times larger (the second with characters the font lacks), the
-  font's atlas, a panel with the horizontal and vertical alignments around their anchors and
-  sharp (x2) next to uneven (x2.5) text, and two centered lines in world units on a measured panel
-  that zoom with the field.
-- Sandbox: an 8x8 checkerboard enlarged 16 times (T swaps nearest and linear filtering, destroying
-  and recreating it) and a soft yellow glow under the mouse instead of the translucent square.
-- Random number generator (ADR 0019), `reborn/random.h`: `rb_rng` (PCG32, 8 bytes) made with
-  `rb_rng_create(seed)`, the same sequence for a seed on every platform; `rb_rng_u32`,
+- Random: a random number generator (ADR 0019), `reborn/random.h`: `rb_rng` (PCG32, 8 bytes)
+  made with `rb_rng_create(seed)`, the same sequence for a seed on every platform; `rb_rng_u32`,
   `rb_rng_range_u32` in `[min, max)` without modulo bias, `rb_rng_f32` in `[0, 1)`,
   `rb_rng_range_f32` in `[min, max]`.
-- Sandbox: points and a histogram drawn each frame from a seed taken from the clock and logged; R
-  takes a new seed, B goes back to the previous one, which redraws the same picture.
-- Blink (ADR 0014), the first game, in `games/blink/`: click the square before it shrinks away,
-  each hit shortens the next one's time, three lives, game over and restart. A title screen (the
-  name made of squares, "PRESS SPACE"), the score and lives as a HUD, the final and best score at
-  game over, in window pixels at a whole scale per 180 pixels of height. Score and lives are
-  logged too. Built in layers (rules, input, view, glue); its rules, input and HUD scale are
-  tested by `blink_tests`. `games/README.md` lists the games; each has a `README.md`
-  with its rules and how to build and run it.
-- Window icon (ADR 0020): `rb_window_desc.icons` / `icon_count`, one icon at several sizes as
-  `rb_image` (`reborn/image.h`: RGBA pixels the caller owns), set before the window shows. Win32
-  picks the small and the big icon for the window's DPI (`WM_SETICON`); X11 sets `_NET_WM_ICON`
-  with every size.
-- Blink and the sandbox draw their window icons in code at 16, 32 and 64 pixels: Blink a dark
-  rounded tile with an orange square, the sandbox four colored squares.
-- `REBORN_BUILD_GAMES` CMake option (on): builds the games under `games/`.
 - Commands (ADR 0022), `reborn/command.h`: named commands with arguments, each answering with one
   JSON line (`id`, `ok`, `from`, `line`, then `result` or `error`). They run once per frame,
   before the steps, from a script (`--script <file>`, replies on stdout) and from a local
@@ -182,202 +175,219 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   (`rb_command_arg_u32` / `_u64` / `_f32`) and a typed reply writer (`rb_command_reply_*`, nested
   objects, floats in their shortest form). Paused, a game still pumps events and renders;
   `rb_app_is_paused` and `rb_app_step_index` show it.
-- `reborn-cmd` (`tools/`, `REBORN_BUILD_TOOLS` option, on): sends command lines to a game started
-  with `--listen` and prints the replies; the exit code tells whether they all succeeded.
+- Commands: input injection (ADR 0023): the `input.*` commands press and release keys
+  (`input.key`, `input.tap`) and mouse buttons (`input.button`, `input.click`), move the mouse
+  (`input.mouse`) and turn the wheel (`input.wheel`) in the next step, the same on every platform
+  and without a display; the reply names that step. Injected input reaches the game as real input
+  does (events and queries) and stays held when the window loses focus. `input.real off` ignores
+  keyboard and mouse, for an agent driving the game on someone's desktop; `input.state` shows what
+  the engine sees. `rb_app_real_input` lets a game show it.
+- Commands: screen capture (ADR 0024): `screen.capture [path]` renders a frame at once and saves
+  it as PNG (`screenshot-<frame>.png` by default), replying with its path, size, file size, frame
+  and step, so an agent sees what the player sees. `rb_renderer_capture_frame` books a capture of
+  the frame being drawn; `rb_renderer_captured_image` returns its pixels (RGBA, sRGB, opaque).
+  Swapchain images are created copyable (`TRANSFER_SRC`) where the GPU allows it.
+- Commands: `stats`, `memory.stats` (tags, arenas with used, peak, committed and reserved bytes,
+  the process) and `renderer.info` (GPU, present mode, swapchain, validation counts).
+- Tools: `reborn-cmd` (`tools/`, `REBORN_BUILD_TOOLS` option, on): sends command lines to a game
+  started with `--listen` and prints the replies; the exit code tells whether they all succeeded.
+- Blink: the first game (ADR 0014), in `games/blink/`: click the square before it shrinks away,
+  each hit shortens the next one's time, three lives, game over and restart. A title screen (the
+  name made of squares, "PRESS SPACE"), the score and lives as a HUD, the final and best score at
+  game over, in window pixels at a whole scale per 180 pixels of height. Score and lives are
+  logged too. Built in layers (rules, input, view, glue); its rules, input and HUD scale are
+  tested by `blink_tests`. `games/README.md` lists the games; each has a `README.md` with its
+  rules and how to build and run it.
+- Blink: its window icon drawn in code at 16, 32 and 64 pixels, a dark rounded tile with an
+  orange square.
 - Blink: `blink.state` (phase, score, lives, the square in world units and window pixels) and
   `blink.restart <seed>`.
+- Sandbox: a 16x9 world field drawn through a camera (grid, a moving square, a marker where the
+  left button clicks, logged in world units); the wheel zooms, Z resets; the HUD stays in pixels.
+- Sandbox: two lines of text three times larger (the second with characters the font lacks), the
+  font's atlas, a panel with the horizontal and vertical alignments around their anchors and
+  sharp (x2) next to uneven (x2.5) text, and two centered lines in world units on a measured panel
+  that zoom with the field.
+- Sandbox: an 8x8 checkerboard enlarged 16 times (T swaps nearest and linear filtering, destroying
+  and recreating it) and a soft yellow glow under the mouse instead of the translucent square.
+- Sandbox: points and a histogram drawn each frame from a seed taken from the clock and logged; R
+  takes a new seed, B goes back to the previous one, which redraws the same picture.
+- Sandbox: its window icon drawn in code at 16, 32 and 64 pixels, four colored squares.
 - Sandbox: `sandbox.clear [<r> <g> <b>]` fixes the clear color; a panel at the bottom shows the
   step, the pause (a ticker that moves one cell per step) and the last `sandbox.clear`. The row of
   squares, the sliding square and the world's square move on game time, so the pause freezes
   them; the clear color stays on the wall clock.
-- `reborn_add_test_executable` (`cmake/RebornTesting.cmake`): a test executable on the engine's
-  framework with CTest discovery, used by the engine's tests and by each game's.
-- Input injection (ADR 0023): the `input.*` commands press and release keys (`input.key`,
-  `input.tap`) and mouse buttons (`input.button`, `input.click`), move the mouse (`input.mouse`)
-  and turn the wheel (`input.wheel`) in the next step, the same on every platform and without a
-  display; the reply names that step. Injected input reaches the game as real input does (events
-  and queries) and stays held when the window loses focus. `input.real off` ignores keyboard and
-  mouse, for an agent driving the game on someone's desktop; `input.state` shows what the engine
-  sees. `rb_app_real_input` lets a game show it.
 - Sandbox: an input panel above the commands panel: keys and buttons down, the mouse position,
   real input on or off.
-- Screen capture (ADR 0024): `screen.capture [path]` renders a frame at once and saves it as PNG
-  (`screenshot-<frame>.png` by default), replying with its path, size, file size, frame and step,
-  so an agent sees what the player sees. `rb_renderer_capture_frame` books a capture of the frame
-  being drawn; `rb_renderer_captured_image` returns its pixels (RGBA, sRGB, opaque). Swapchain
-  images are created copyable (`TRANSFER_SRC`) where the GPU allows it.
-- PNG writing (ADR 0024): `rb_image_write_png` in `reborn/image.h`, RGB or RGBA, a filter chosen
-  per row; on internal layers any later format can reuse: CRC-32 and Adler-32, DEFLATE (LZ77 with
-  fixed Huffman codes) and zlib. Memory tag `RB_MEMORY_TAG_IMAGE`.
 - Sandbox: P captures the next frame, saves `sandbox-capture.png` and shows it as a thumbnail in a
   panel at the top, with its number and file size.
-- Frame statistics (ADR 0025): `rb_app_get_frame_stats` returns the loop's last window of about a
-  second: frames and steps per second; the frame time's average, 99th percentile (from a 0.1 ms
-  histogram) and maximum; average and maximum of the work (the frame without its waits for the
-  GPU, the swapchain and the frame cap), the steps and the game's render. In every build.
-- `rb_renderer_get_info` (ADR 0025): GPU name and type, present mode in use, vsync as requested,
-  swapchain size and image count.
-- `rb_process_get_memory` (ADR 0025), in `reborn/memory.h`: the process's resident memory and its
-  peak, from the OS (Win32 working set, Linux `VmRSS` / `VmHWM`).
-- Commands `stats`, `memory.stats` (tags, arenas with used, peak, committed and reserved bytes,
-  the process) and `renderer.info` (GPU, present mode, swapchain, validation counts).
 - Sandbox: a stats panel above the frame-time graph and the input panel, toggled with them (L):
   fps and steps per second, frame, work, update and render times, the GPU, present mode, vsync,
   swapchain and validation counts; memory used and peak per tag, the arenas (with committed
   pages) and the process.
 
 ### Changed
-- Sandbox: the per-second log line reports the engine's frame statistics; the world field's text
-  sits higher, clear of the stats panel.
-- Test presets run the tests in parallel on every core (`jobs: 0`): about 13 s instead of 31 s on
-  Windows; `-j1` runs them one at a time.
-- `rb_app_run(&callbacks, argc, argv)` takes the command line, for the engine's options
+- Tests: test presets run the tests in parallel on every core (`jobs: 0`): about 13 s instead of
+  31 s on Windows; `-j1` runs them one at a time.
+- App: `rb_app_run(&callbacks, argc, argv)` takes the command line, for the engine's options
   (`--script`, `--listen`, `--help`); an unknown option fails the run. Games' `main` passes
   `argc` and `argv` (or 0 and `NULL`).
-- The quad shader receives a view matrix instead of the target size, and the texture region to
-  sample: 112 bytes of push constants, the view pushed when the space changes, 48 bytes per quad.
-- The quad shader samples a texture and multiplies it by the quad's color; plain quads use an
-  internal 1x1 white texture, so `rb_renderer_draw_quad` draws as before.
+- Renderer: the quad shader receives a view matrix instead of the target size, and the texture
+  region to sample: 112 bytes of push constants, the view pushed when the space changes, 48 bytes
+  per quad.
+- Renderer: the quad shader samples a texture and multiplies it by the quad's color; plain quads
+  use an internal 1x1 white texture, so `rb_renderer_draw_quad` draws as before.
+- Sandbox: the per-second log line reports the engine's frame statistics; the world field's text
+  sits higher, clear of the stats panel.
 
 ## [0.1.0] - 2026-11-23
 
 ### Added
-- Project layout: `engine/` (`reborn` library), `sandbox/`, `cmake/`, `docs/`.
-- CMake build with `debug`, `release`, `debug-asan` presets (Clang + Ninja, C17).
-- Engine built as a static library; `REBORN_SHARED` option and `RB_API` macro ready for a DLL build.
-- `reborn/defines.h`: fixed-width types, platform/compiler detection, utilities.
-- Single-source version, exposed to C through a generated `reborn/version.h`.
-- Docs: feature pages, ADRs, roadmap, `CLAUDE.md` for LLM agents.
-- Linux build container (`docker/linux.Dockerfile`: Ubuntu 26.04, Clang 23 from apt.llvm.org) and
-  `scripts/linux-build.ps1`/`.sh` to build any preset on Linux from Windows and run `ctest` on it
-  (the container has no X server: the sandbox runs on a Linux desktop, e.g. WSL with WSLg).
-- MIT license.
-- Unit test framework `tests/framework/rb_test.h`: auto-registered `RB_TEST`, `RB_EXPECT_*` /
-  `RB_REQUIRE_*` checks, runner with `--list` / `--run`.
-- CTest integration: one CTest entry per test (discovered after each build), test presets with
-  JUnit output, `REBORN_BUILD_TESTS` option. First tests for `version`.
-- Internal containers (ADR 0007): generational handle pool and index-only ring buffer, with tests.
-- Platform layer (ADR 0006): `reborn/platform.h` with generational window handles and an event
-  queue; Win32 backend (UTF-8 titles, Per-Monitor V2 DPI, close as a request).
+- Project: layout, `engine/` (`reborn` library), `sandbox/`, `cmake/`, `docs/`.
+- Project: MIT license.
+- Build: CMake build with `debug`, `release`, `debug-asan` presets (Clang + Ninja, C17).
+- Build: the engine built as a static library; `REBORN_SHARED` option and `RB_API` macro ready
+  for a DLL build.
+- Build: Linux build container (`docker/linux.Dockerfile`: Ubuntu 26.04, Clang 23 from
+  apt.llvm.org) and `scripts/linux-build.ps1`/`.sh` to build any preset on Linux from Windows and
+  run `ctest` on it (the container has no X server: the sandbox runs on a Linux desktop, e.g. WSL
+  with WSLg).
+- Build: Linux build container: `libvulkan-dev`, `mesa-vulkan-drivers` (lavapipe, Vulkan on the
+  CPU) and `vulkan-validationlayers`, so renderer tests run without a GPU; `glslc` for the
+  shaders.
+- Tests: unit test framework `tests/framework/rb_test.h`: auto-registered `RB_TEST`,
+  `RB_EXPECT_*` / `RB_REQUIRE_*` checks, runner with `--list` / `--run`.
+- Tests: CTest integration: one CTest entry per test (discovered after each build), test presets
+  with JUnit output, `REBORN_BUILD_TESTS` option. First tests for `version`.
+- Core: `reborn/defines.h`: fixed-width types, platform/compiler detection, utilities.
+- Core: single-source version, exposed to C through a generated `reborn/version.h`.
+- Core: `RB_PRINTF_FORMAT` in `defines.h`; `-fmacro-prefix-map` makes `__FILE__` relative to the
+  repository; `_CRT_SECURE_NO_WARNINGS` on Windows.
+- Containers: internal containers (ADR 0007): generational handle pool and index-only ring
+  buffer, with tests.
+- Log: logging (ADR 0008): `reborn/log.h` with TRACE…FATAL levels, `RB_LOG_*` macros
+  (compile-time minimum level), up to 8 sinks, colored stderr console (UTF-8 on Windows via
+  `WriteConsoleW`) and a JSON lines file. Startup logs the local date and time of `t = 0`; JSON
+  lines carry `ts` (Unix milliseconds). `reborn/assert.h`: `RB_ASSERT` / `RB_ASSERT_MSG` (debug
+  builds).
+- Platform: the platform layer (ADR 0006): `reborn/platform.h` with generational window handles
+  and an event queue; Win32 backend (UTF-8 titles, Per-Monitor V2 DPI, close as a request).
   `rb_platform_startup(allocator)` takes its state from an `rb_allocator` (`NULL` on failure,
   nothing left allocated) and shutdown frees it through the same allocator (ADR 0010, K1).
-- Xlib platform backend for Linux (UTF-8 titles via `_NET_WM_NAME`, close as a request through
+- Platform: Xlib backend for Linux (UTF-8 titles via `_NET_WM_NAME`, close as a request through
   `WM_DELETE_WINDOW`); links `libX11`, added to the Linux build container (`libx11-dev`).
-- Logging (ADR 0008): `reborn/log.h` with TRACE…FATAL levels, `RB_LOG_*` macros (compile-time
-  minimum level), up to 8 sinks, colored stderr console (UTF-8 on Windows via `WriteConsoleW`) and
-  a JSON lines file. Startup logs the local date and time of `t = 0`; JSON lines carry `ts`
-  (Unix milliseconds). `reborn/assert.h`: `RB_ASSERT` / `RB_ASSERT_MSG` (debug builds).
-- Platform backends log failures (Win32 `GetLastError` text), window creation and destruction,
-  and event queue overflow (one warning per burst). The platform API asserts its pointer
-  parameters.
-- Window lifecycle (ADR 0006): `RB_EVENT_WINDOW_RESIZED` (logical and pixel size),
+- Platform: the backends log failures (Win32 `GetLastError` text), window creation and
+  destruction, and event queue overflow (one warning per burst). The platform API asserts its
+  pointer parameters.
+- Platform: window lifecycle (ADR 0006): `RB_EVENT_WINDOW_RESIZED` (logical and pixel size),
   `FOCUS_GAINED` / `FOCUS_LOST`, `MINIMIZED` / `RESTORED`, sent only on a real change; consecutive
   resizes merge in the queue. Queries `rb_window_get_size`, `rb_window_is_focused`,
   `rb_window_is_minimized`. Win32 and Xlib backends. `rb_ring_newest_index` in the ring buffer.
-- Keyboard and mouse input (ADR 0006, F1 and O–U): `reborn/input.h` with physical keys (`rb_key`,
-  USB HID values, US QWERTY names), mouse buttons and modifier flags; events `KEY_PRESSED` /
-  `KEY_RELEASED` (with repeat flag and modifiers), `MOUSE_BUTTON_PRESSED` / `RELEASED`,
-  `MOUSE_MOVED` and `MOUSE_WHEEL` (merged in the queue); per-pump state queries (`rb_key_is_down`,
-  `rb_key_was_pressed`, `rb_mouse_get_position`...). Held keys and buttons are released on focus
-  loss. Win32 (scancodes, mouse capture, AltGr / Shift / Print Screen quirks, no window menu mode
-  on Alt) and Xlib (evdev keycodes, detectable auto-repeat) backends.
-- Window position (ADR 0006, V–X): `RB_EVENT_WINDOW_MOVED` and `rb_window_get_position`, the
-  client area's top left in virtual screen pixels; consecutive moves merge, kept while minimized.
-  The Xlib backend translates it through the server (the window manager's frame offsets the
-  coordinates of `ConfigureNotify`).
-- Monotonic clock and sleep (ADR 0009): `reborn/clock.h` with `rb_time_now` (nanoseconds,
+- Platform: keyboard and mouse input (ADR 0006, F1 and O–U): `reborn/input.h` with physical keys
+  (`rb_key`, USB HID values, US QWERTY names), mouse buttons and modifier flags; events
+  `KEY_PRESSED` / `KEY_RELEASED` (with repeat flag and modifiers), `MOUSE_BUTTON_PRESSED` /
+  `RELEASED`, `MOUSE_MOVED` and `MOUSE_WHEEL` (merged in the queue); per-pump state queries
+  (`rb_key_is_down`, `rb_key_was_pressed`, `rb_mouse_get_position`...). Held keys and buttons are
+  released on focus loss. Win32 (scancodes, mouse capture, AltGr / Shift / Print Screen quirks, no
+  window menu mode on Alt) and Xlib (evdev keycodes, detectable auto-repeat) backends.
+- Platform: window position (ADR 0006, V–X): `RB_EVENT_WINDOW_MOVED` and
+  `rb_window_get_position`, the client area's top left in virtual screen pixels; consecutive moves
+  merge, kept while minimized. The Xlib backend translates it through the server (the window
+  manager's frame offsets the coordinates of `ConfigureNotify`).
+- Platform: Vulkan surfaces created by the platform backends (internal
+  `platform/platform_vulkan.h`: `VK_KHR_win32_surface`, `VK_KHR_xlib_surface`), so native window
+  handles stay in the platform.
+- Platform: internal dynamic library loading (`LoadLibraryExW` limited to the application folder
+  and System32, `dlopen`).
+- Clock: monotonic clock and sleep (ADR 0009): `reborn/clock.h` with `rb_time_now` (nanoseconds,
   `QueryPerformanceCounter` / `CLOCK_MONOTONIC`), `rb_time_sleep` (at least the time asked; a
   high-resolution waitable timer on Windows, so 1 ms lasts ~1.6 ms instead of ~15.6 ms) and
   `rb_time_to_seconds`. The logger's `t` uses it, so it does not jump with the system time.
-- Virtual memory (ADR 0010, A1), internal to the engine: reserve an address range, commit and
-  decommit pages of it, release it (`VirtualAlloc` / `mmap`). Reserving costs no RAM nor commit
-  charge; out-of-memory is reported at commit on both platforms. Win32 `GetLastError` logging is
-  shared by the backend files (`win32_error.c`).
-- Arena (ADR 0010): `reborn/memory.h` with `rb_arena` over a virtual memory reservation (64 KiB
-  commit steps, never moves) or a caller's buffer; zeroed `rb_arena_push`, `_push_uninit`,
-  overflow-checked `_push_array`, `RB_ARENA_PUSH_TYPE` / `_ARRAY`; `rb_arena_reset` and nested temp
-  scopes. ASan builds poison free memory and a 16-byte red zone before each allocation, so
+- Memory: virtual memory (ADR 0010, A1), internal to the engine: reserve an address range, commit
+  and decommit pages of it, release it (`VirtualAlloc` / `mmap`). Reserving costs no RAM nor
+  commit charge; out-of-memory is reported at commit on both platforms. Win32 `GetLastError`
+  logging is shared by the backend files (`win32_error.c`).
+- Memory: arena (ADR 0010): `reborn/memory.h` with `rb_arena` over a virtual memory reservation
+  (64 KiB commit steps, never moves) or a caller's buffer; zeroed `rb_arena_push`, `_push_uninit`,
+  overflow-checked `_push_array`, `RB_ARENA_PUSH_TYPE` / `_ARRAY`; `rb_arena_reset` and nested
+  temp scopes. ASan builds poison free memory and a 16-byte red zone before each allocation, so
   overflows between allocations and use after reset are reported.
-- Allocator interface (ADR 0010): `rb_allocator` (context + vtable, by value) with sized
+- Memory: allocator interface (ADR 0010): `rb_allocator` (context + vtable, by value) with sized
   `rb_alloc` (zeroed) / `_uninit` / `_array`, `rb_resize` / `_uninit`, `rb_free` and
   `RB_ALLOC_TYPE` / `_ARRAY`, `RB_FREE_TYPE` / `_ARRAY`; `rb_arena_allocator` (frees and grows the
-  last block in place, never below an open temp scope) and `rb_heap_allocator` (`_aligned_malloc` /
-  `posix_memalign`). Failing allocator for tests in `tests/support/`.
-- Allocation tracking (ADR 0012): every allocator call names an `rb_memory_tag` (`GENERAL`,
-  `PLATFORM`, `GAME`); the helpers count live bytes and blocks, peak, allocations and frees per tag,
-  whichever allocator serves the call (`rb_memory_get_stats`). Arenas keep a high-water mark
-  (`rb_arena.peak`). At the end of the run the app logs each tag's peak and totals, a
-  `Memory leak` error per tag still holding blocks, and each arena's peak of reserved.
-- `RB_PRINTF_FORMAT` in `defines.h`; `-fmacro-prefix-map` makes `__FILE__` relative to the
-  repository; `_CRT_SECURE_NO_WARNINGS` on Windows.
-- Application layer (ADR 0011): `reborn/app.h` with `rb_app_run(&callbacks)`. The engine owns the
-  loop and calls the game's `configure` (before any system), `init`, `on_event`, `update`,
-  `render` and `shutdown`. Fixed timestep (60 updates/s by default) with an integer nanosecond
-  accumulator, deltas clamped to 250 ms, `render(alpha)` for interpolation; one pump per step, so
-  input edges are exact per update. Optional frame cap (none by default: vsync paces frames) paced
-  on absolute deadlines;
-  render skipped while minimized. The engine allocates the game's state (`RB_APP_STATE`) from a
-  persistent arena and resets a frame arena every frame. `rb_app_run` also checks the game's header
-  version against the library and starts the logger with `config.log`: a game's `main` is one line.
-  `rb_app_allocator` gives the game a general-purpose allocator for objects freed one at a time.
-  Each phase is logged once, nothing per frame: the configuration as received and the quit reason
-  at INFO, game init, loop and game shutdown at DEBUG.
+  last block in place, never below an open temp scope) and `rb_heap_allocator` (`_aligned_malloc`
+  / `posix_memalign`). Failing allocator for tests in `tests/support/`.
+- Memory: allocation tracking (ADR 0012): every allocator call names an `rb_memory_tag`
+  (`GENERAL`, `PLATFORM`, `GAME`); the helpers count live bytes and blocks, peak, allocations and
+  frees per tag, whichever allocator serves the call (`rb_memory_get_stats`). Arenas keep a
+  high-water mark (`rb_arena.peak`). At the end of the run the app logs each tag's peak and
+  totals, a `Memory leak` error per tag still holding blocks, and each arena's peak of reserved.
+- App: the application layer (ADR 0011): `reborn/app.h` with `rb_app_run(&callbacks)`. The engine
+  owns the loop and calls the game's `configure` (before any system), `init`, `on_event`,
+  `update`, `render` and `shutdown`. Fixed timestep (60 updates/s by default) with an integer
+  nanosecond accumulator, deltas clamped to 250 ms, `render(alpha)` for interpolation; one pump
+  per step, so input edges are exact per update. Optional frame cap (none by default: vsync paces
+  frames) paced on absolute deadlines; render skipped while minimized. The engine allocates the
+  game's state (`RB_APP_STATE`) from a persistent arena and resets a frame arena every frame.
+  `rb_app_run` also checks the game's header version against the library and starts the logger
+  with `config.log`: a game's `main` is one line. `rb_app_allocator` gives the game a
+  general-purpose allocator for objects freed one at a time. Each phase is logged once, nothing
+  per frame: the configuration as received and the quit reason at INFO, game init, loop and game
+  shutdown at DEBUG.
+- App: the application layer starts the renderer on the main window (`rb_app_config.renderer`,
+  vsync on by default, `rb_app_renderer`); each frame begins a renderer frame, calls `render`
+  inside it and ends it; render is skipped when no frame can be shown (minimized, no pixels).
+- Color: colors (ADR 0013, Y3 and Z2), `reborn/color.h`: `rb_color` holds linear RGB with
+  straight alpha; `rb_color_srgb` converts from sRGB (the exact curve, clamped, alpha untouched),
+  `rb_color_linear` takes values as they are, `rb_color_srgb_to_linear` converts one channel. The
+  engine links libm on Linux.
+- Renderer: Vulkan (ADR 0013), `reborn/renderer.h`: `rb_renderer_startup(allocator, config,
+  platform, window)` / `rb_renderer_shutdown` create and destroy a Vulkan 1.3 instance, the
+  window's surface, a device and a swapchain, and present a frame each loop iteration; state
+  tagged `RB_MEMORY_TAG_RENDERER`. The engine opens `vulkan-1.dll` / `libvulkan.so.1` at run time
+  instead of linking it, so a machine without Vulkan (or below 1.3) gets a logged error; functions
+  are loaded into per-object tables (X-macro lists, `VK_NO_PROTOTYPES`). Headers come from the
+  Vulkan SDK on Windows and `libvulkan-dev` on Linux.
+- Renderer: Vulkan validation, `rb_renderer_config.validation` (on by default in debug builds of
+  the engine), enables `VK_LAYER_KHRONOS_validation` with a `VK_EXT_debug_utils` messenger, also
+  covering instance creation and destruction; without the layer, a warning and the run goes on.
+  Messages go to the log at the matching level; validation errors and warnings are counted
+  (`rb_renderer_get_validation_stats`) and their totals logged at shutdown; the first error of
+  each kind stops in an attached debugger (`RB_DEBUG_BREAK`, shared with `RB_ASSERT`).
+- Renderer: GPU choice: every GPU is logged with its verdict; suitable ones (Vulkan 1.3,
+  `VK_KHR_swapchain`, one queue family that draws and presents) are ranked discrete > integrated >
+  virtual > CPU, with a warning when only a CPU implementation such as lavapipe fits. The device
+  enables dynamic rendering and synchronization2.
+- Renderer: the swapchain, sRGB format (`B8G8R8A8_SRGB` / `R8G8B8A8_SRGB`), minimum images + 1,
+  one image view each; `rb_renderer_config.vsync` picks FIFO, or MAILBOX / IMMEDIATE when off.
+  Rebuilt when the window's pixel size changes, checked at the start of each frame; none while
+  the window has no pixels.
+- Renderer: frames (ADR 0013, R–X): two frames in flight, each with a command pool reset whole
+  every frame, its command buffer, an acquire semaphore and a fence; one presentation semaphore
+  per swapchain image. Each frame waits for its fence, acquires an image, clears it with dynamic
+  rendering, submits with synchronization2 barriers and presents. Out-of-date or suboptimal
+  swapchains are rebuilt at the next frame; an unrecoverable error (device lost) is logged once
+  and stops drawing.
+- Renderer: `rb_renderer_set_clear_color`: the color every frame starts from (dark gray by
+  default).
+- Renderer: quads (ADR 0015): `rb_renderer_draw_quad(renderer, x, y, width, height, color)` draws
+  a filled rectangle from the game's `render`, in window pixels (origin top left, like the mouse),
+  in call order, with straight alpha blending. One graphics pipeline, built at startup for the
+  swapchain's format; the vertex shader makes the corners from the vertex index and the quad's
+  push constants, so no GPU memory is allocated.
+- Renderer: shaders in GLSL in `engine/src/renderer/vulkan/shaders/`, compiled to SPIR-V by
+  `glslc` at build time (`find_package(Vulkan COMPONENTS glslc)`, a depfile tracks `#include`s)
+  and embedded in the engine as C arrays: a shader error fails the build, nothing is loaded at
+  run time.
+- Docs: feature pages, ADRs, roadmap, `CLAUDE.md` for LLM agents.
 - Sandbox: a game under the application layer (`main.c` is the one-line entry point, `game.c`
   holds the callbacks). It logs every window and input event (modifiers by name:
   `key S pressed [Ctrl]`) and the steps and frames of each second, to the console and to
-  `reborn.log.jsonl`. The clear color turns slowly around the hue wheel, showing that frames reach the
-  screen; on top, a row of colored squares, one sliding across the window and a translucent one
-  under the mouse. A frame-time graph (bottom left, toggled with L) draws the interval between
-  the last 120 frames as bars, green within a 60 Hz frame, yellow up to two, red beyond, with
-  lines at 60 and 30 fps.
-- Vulkan renderer (ADR 0013), `reborn/renderer.h`: `rb_renderer_startup(allocator, config,
-  platform, window)` / `rb_renderer_shutdown` create and destroy a Vulkan 1.3 instance, the
-  window's surface, a device and a swapchain, and present a frame each loop iteration; state
-  tagged `RB_MEMORY_TAG_RENDERER`. The engine opens `vulkan-1.dll` / `libvulkan.so.1` at run time instead
-  of linking it, so a machine without Vulkan (or below 1.3) gets a logged error; functions are
-  loaded into per-object tables (X-macro lists, `VK_NO_PROTOTYPES`). Headers come from the Vulkan
-  SDK on Windows and `libvulkan-dev` on Linux.
-- Vulkan validation: `rb_renderer_config.validation` (on by default in debug builds of the engine)
-  enables `VK_LAYER_KHRONOS_validation` with a `VK_EXT_debug_utils` messenger, also covering
-  instance creation and destruction; without the layer, a warning and the run goes on. Messages go
-  to the log at the matching level; validation errors and warnings are counted
-  (`rb_renderer_get_validation_stats`) and their totals logged at shutdown; the first error of each
-  kind stops in an attached debugger (`RB_DEBUG_BREAK`, shared with `RB_ASSERT`).
-- GPU choice: every GPU is logged with its verdict; suitable ones (Vulkan 1.3, `VK_KHR_swapchain`,
-  one queue family that draws and presents) are ranked discrete > integrated > virtual > CPU, with
-  a warning when only a CPU implementation such as lavapipe fits. The device enables dynamic
-  rendering and synchronization2.
-- Swapchain: sRGB format (`B8G8R8A8_SRGB` / `R8G8B8A8_SRGB`), minimum images + 1, one image view
-  each; `rb_renderer_config.vsync` picks FIFO, or MAILBOX / IMMEDIATE when off. Rebuilt when the
-  window's pixel size changes, checked at the start of each frame; none while the window has no
-  pixels.
-- Frames (ADR 0013, R–X): two frames in flight, each with a command pool reset whole every frame,
-  its command buffer, an acquire semaphore and a fence; one presentation semaphore per swapchain
-  image. Each frame waits for its fence, acquires an image, clears it with dynamic rendering,
-  submits with synchronization2 barriers and presents. Out-of-date or suboptimal swapchains are
-  rebuilt at the next frame; an unrecoverable error (device lost) is logged once and stops drawing.
-- `rb_renderer_set_clear_color`: the color every frame starts from (dark gray by default).
-- Quads (ADR 0015): `rb_renderer_draw_quad(renderer, x, y, width, height, color)` draws a filled
-  rectangle from the game's `render`, in window pixels (origin top left, like the mouse), in call
-  order, with straight alpha blending. One graphics pipeline, built at startup for the swapchain's
-  format; the vertex shader makes the corners from the vertex index and the quad's push constants,
-  so no GPU memory is allocated.
-- Shaders: GLSL in `engine/src/renderer/vulkan/shaders/`, compiled to SPIR-V by `glslc` at build
-  time (`find_package(Vulkan COMPONENTS glslc)`, a depfile tracks `#include`s) and embedded in the
-  engine as C arrays: a shader error fails the build, nothing is loaded at run time.
-- Colors (ADR 0013, Y3 and Z2), `reborn/color.h`: `rb_color` holds linear RGB with straight alpha;
-  `rb_color_srgb` converts from sRGB (the exact curve, clamped, alpha untouched), `rb_color_linear`
-  takes values as they are, `rb_color_srgb_to_linear` converts one channel. The engine links libm
-  on Linux.
-- Vulkan surfaces created by the platform backends (internal `platform/platform_vulkan.h`:
-  `VK_KHR_win32_surface`, `VK_KHR_xlib_surface`), so native window handles stay in the platform.
-- Application layer starts the renderer on the main window (`rb_app_config.renderer`, vsync on by
-  default, `rb_app_renderer`); each frame begins a renderer frame, calls `render` inside it and
-  ends it; render is skipped when no frame can be shown (minimized, no pixels).
-- Linux build container: `libvulkan-dev`, `mesa-vulkan-drivers` (lavapipe, Vulkan on the CPU) and
-  `vulkan-validationlayers`, so renderer tests run without a GPU; `glslc` for the shaders.
-- Internal dynamic library loading in the platform layer (`LoadLibraryExW` limited to the
-  application folder and System32, `dlopen`).
+  `reborn.log.jsonl`. The clear color turns slowly around the hue wheel, showing that frames
+  reach the screen; on top, a row of colored squares, one sliding across the window and a
+  translucent one under the mouse. A frame-time graph (bottom left, toggled with L) draws the
+  interval between the last 120 frames as bars, green within a 60 Hz frame, yellow up to two, red
+  beyond, with lines at 60 and 30 fps.
 
 [Unreleased]: https://github.com/aski97/reborn-engine/compare/v0.2.0...HEAD
 [0.2.0]: https://github.com/aski97/reborn-engine/compare/v0.1.0...v0.2.0
