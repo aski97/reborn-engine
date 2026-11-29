@@ -34,6 +34,7 @@
 #ifndef RB_APP_H
 #define RB_APP_H
 
+#include <reborn/audio.h>
 #include <reborn/command.h>
 #include <reborn/defines.h>
 #include <reborn/log.h>
@@ -57,6 +58,7 @@ typedef struct rb_app_config {
     rb_log_config      log;         /* console INFO, no file */
     rb_window_desc     window;      /* main window; "Reborn", 1280x720 */
     rb_renderer_config renderer;    /* validation on in debug builds of the engine, vsync on */
+    rb_audio_config    audio;       /* the platform's backends, then the null one; 30 ms */
     u32                update_rate; /* fixed steps per second, 1..1000; 60 */
     u32                max_fps;     /* frame cap on top of vsync; uncapped */
     usize              state_size;  /* game state; 0 */
@@ -143,6 +145,9 @@ RB_API rb_platform_state *rb_app_platform(rb_app *app);
 RB_API rb_window rb_app_window(const rb_app *app);
 
 RB_API rb_renderer *rb_app_renderer(rb_app *app);
+
+/* Never NULL: without a device, the null backend plays (reborn/audio.h). */
+RB_API rb_audio *rb_app_audio(rb_app *app);
 
 /* Lives until the end of the run: memory the game keeps beyond init. */
 RB_API rb_arena *rb_app_persistent_arena(rb_app *app);

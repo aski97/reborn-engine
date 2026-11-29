@@ -12,6 +12,7 @@
 
 #include "app/app_state.h"
 #include "app/frame_timing.h"
+#include "audio/audio_internal.h"
 #include "memory/memory_internal.h"
 #include "platform/platform_os.h"
 #include "renderer/renderer_internal.h"
@@ -39,6 +40,7 @@ rb_app_config rb_app_default_config(void) {
 #else
         .renderer = {.validation = false, .vsync = true},
 #endif
+        .audio = {.backend = NULL, .latency_ms = RB_AUDIO_LATENCY_MS_DEFAULT},
         .update_rate = 60,
         /* The present paces frames with vsync (ADR 0013, X2). */
         .max_fps = RB_APP_FPS_UNCAPPED,
@@ -67,6 +69,9 @@ static void app_log_config(const rb_app_config *config) {
     RB_LOG_INFO("Config: %u updates/s, frame cap %s", config->update_rate, cap);
     RB_LOG_INFO("Config: renderer validation %s, vsync %s",
                 config->renderer.validation ? "on" : "off", config->renderer.vsync ? "on" : "off");
+    RB_LOG_INFO("Config: audio backend %s, latency %u ms",
+                config->audio.backend != NULL ? config->audio.backend : "auto",
+                config->audio.latency_ms);
     RB_LOG_INFO("Config: state %s aligned to %zu, arenas %s persistent + %s frame reserved",
                 rb_memory_format_size(state, sizeof(state), config->state_size),
                 config->state_align,
@@ -100,6 +105,9 @@ bool rb_app_config_validate(const rb_app_config *config) {
         RB_LOG_ERROR("App config: arena reservations must be above 0");
         ok = false;
     }
+    if (!rb_audio_config_validate(&config->audio)) {
+        ok = false;
+    }
     if (config->window.title == NULL || config->window.width == 0 || config->window.height == 0) {
         RB_LOG_ERROR("App config: the main window needs a title and a non-zero size");
         ok = false;
@@ -130,10 +138,15 @@ static bool app_startup(rb_app *app, const rb_app_config *config) {
             app->renderer = rb_renderer_startup(rb_arena_allocator(&app->persistent),
                                                 &config->renderer, app->platform, app->window);
             if (app->renderer != NULL) {
-                app->state =
-                    rb_arena_push(&app->persistent, config->state_size, config->state_align);
-                if (app->state != NULL) {
-                    return true;
+                app->audio =
+                    rb_audio_startup(rb_arena_allocator(&app->persistent), &config->audio, NULL);
+                if (app->audio != NULL) {
+                    app->state =
+                        rb_arena_push(&app->persistent, config->state_size, config->state_align);
+                    if (app->state != NULL) {
+                        return true;
+                    }
+                    rb_audio_shutdown(app->audio);
                 }
                 rb_renderer_shutdown(app->renderer);
             }
@@ -167,6 +180,7 @@ static void app_log_memory(const rb_app *app) {
 
 static void app_shutdown(rb_app *app) {
     rb_app_commands_stop(app);
+    rb_audio_shutdown(app->audio);
     rb_renderer_shutdown(app->renderer);
     rb_window_destroy(app->platform, app->window);
     rb_platform_shutdown(app->platform);
@@ -259,6 +273,8 @@ static void app_loop(rb_app *app, const rb_app_config *config) {
         rb_arena_reset(&app->frame);
         /* Other threads' log records (ADR 0033): at most a frame late. */
         rb_log_drain();
+        /* What the audio thread reported: the device that plays (ADR 0036). */
+        rb_audio_update(app->audio);
         /* Before the steps: a pause, a step or a quit takes effect in this very frame. */
         rb_app_commands_run(app);
         if (rb_app_quit_requested(app)) {
@@ -468,6 +484,11 @@ rb_window rb_app_window(const rb_app *app) {
 rb_renderer *rb_app_renderer(rb_app *app) {
     RB_ASSERT(app != NULL);
     return app->renderer;
+}
+
+rb_audio *rb_app_audio(rb_app *app) {
+    RB_ASSERT(app != NULL);
+    return app->audio;
 }
 
 rb_arena *rb_app_persistent_arena(rb_app *app) {

@@ -162,6 +162,21 @@ typedef struct sandbox_threads {
     char           record[64]; /* the last record another thread logged, from our sink */
 } sandbox_threads;
 
+/*
+ * Audio (ADR 0036): the test tone the hall asks for, the meter (the last
+ * block's peak, falling slowly), and the audio thread's rate once a second.
+ */
+typedef struct sandbox_audio {
+    bool tone_on;
+    u32  pitch; /* index in hall_audio.c's pitches */
+    f32  meter;
+    u64  last_second;
+    u64  writes_at_last_second;
+    u64  frames_at_last_second;
+    u64  writes_per_second;
+    u64  frames_per_second;
+} sandbox_audio;
+
 /* ============================================================================
  * Gallery and HUD
  * ========================================================================== */
@@ -222,6 +237,7 @@ typedef struct sandbox_state {
     sandbox_capture  capture;
     sandbox_files    files;
     sandbox_threads  threads;
+    sandbox_audio    audio;
 } sandbox_state;
 
 /* ============================================================================
@@ -269,6 +285,7 @@ extern const sandbox_hall sandbox_hall_commands;
 extern const sandbox_hall sandbox_hall_capture;
 extern const sandbox_hall sandbox_hall_files;
 extern const sandbox_hall sandbox_hall_threads;
+extern const sandbox_hall sandbox_hall_audio;
 
 /* ============================================================================
  * Gallery (gallery.c)

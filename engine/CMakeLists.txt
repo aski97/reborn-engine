@@ -13,6 +13,7 @@ configure_file(
 
 set(REBORN_SOURCES
     src/app/app.c
+    src/app/app_audio.c
     src/app/app_commands.c
     src/app/app_input.c
     src/app/app_screen.c
@@ -20,6 +21,9 @@ set(REBORN_SOURCES
     src/app/frame_stats.c
     src/app/frame_timing.c
     src/app/input_queue.c
+    src/audio/audio.c
+    src/audio/audio_null.c
+    src/audio/audio_tone.c
     src/command/command.c
     src/command/command_script.c
     src/command/command_server.c
@@ -70,6 +74,8 @@ set(REBORN_SOURCES
 # One backend per OS, chosen here rather than with #ifdef in the sources (ADR 0006).
 if(WIN32)
     list(APPEND REBORN_SOURCES
+        src/platform/win32/wasapi_audio.c
+        src/platform/win32/win32_audio.c
         src/platform/win32/win32_clock.c
         src/platform/win32/win32_error.c
         src/platform/win32/win32_file.c
@@ -85,6 +91,7 @@ if(WIN32)
     )
 elseif(LINUX)
     list(APPEND REBORN_SOURCES
+        src/platform/linux/linux_audio.c
         src/platform/linux/linux_clock.c
         src/platform/linux/linux_file.c
         src/platform/linux/linux_library.c
@@ -92,6 +99,7 @@ elseif(LINUX)
         src/platform/linux/linux_os.c
         src/platform/linux/linux_socket.c
         src/platform/linux/linux_thread.c
+        src/platform/linux/pulse_audio.c
         src/platform/linux/xlib_icon.c
         src/platform/linux/xlib_input.c
         src/platform/linux/xlib_platform.c
@@ -168,7 +176,8 @@ if(WIN32)
     # convenience: linking them explicitly keeps the dependency visible (ADR 0006).
     # ws2_32 is Winsock, for the command server (ADR 0022); not in the default list.
     # shell32 (CommandLineToArgvW, ADR 0032) is opened at run time, only when it is needed.
-    target_link_libraries(reborn PRIVATE user32 gdi32 ws2_32)
+    # ole32 is COM, through which WASAPI is reached (ADR 0036).
+    target_link_libraries(reborn PRIVATE user32 gdi32 ws2_32 ole32)
 elseif(LINUX)
     # Xlib is the only Linux system dependency (ADR 0006, `libx11-dev`). REQUIRED stops at
     # configure time with a clear message when it is missing, instead of a compile error later.
@@ -183,6 +192,10 @@ elseif(LINUX)
     set(THREADS_PREFER_PTHREAD_FLAG ON)
     find_package(Threads REQUIRED)
     target_link_libraries(reborn PRIVATE Threads::Threads)
+    # PulseAudio's headers only (ADR 0036, C2, `libpulse-dev`): libpulse-simple is opened at
+    # run time, so a machine without it runs silent instead of refusing to start.
+    find_path(REBORN_PULSE_INCLUDE_DIR pulse/simple.h REQUIRED)
+    target_include_directories(reborn PRIVATE ${REBORN_PULSE_INCLUDE_DIR})
 endif()
 
 # Headers only (ADR 0013, A1): from the Vulkan SDK on Windows (VULKAN_SDK), from

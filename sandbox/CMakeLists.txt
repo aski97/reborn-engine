@@ -2,6 +2,7 @@ add_executable(sandbox
     src/common.c
     src/gallery.c
     src/game.c
+    src/hall_audio.c
     src/hall_camera.c
     src/hall_capture.c
     src/hall_circles.c

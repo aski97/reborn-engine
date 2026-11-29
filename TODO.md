@@ -75,18 +75,21 @@ over) stay in its rules.
 - [x] Moving a 2D camera, out of the gallery (ADR 0035): `rb_camera2d_fit` (whole pixels a unit,
       a margin), `rb_camera2d_zoom_at`, `rb_camera2d_blend` (the zoom by a steady factor),
       `rb_smoothstep`; the gallery uses them. Following a target waits for Seedling
-- [ ] Audio (backends, mixer and sounds: to decide in their ADRs; a system audio library needs
-      approval, as X11 did)
-  - [ ] A backend per platform on its own thread feeding the device: WASAPI on Windows;
-        PulseAudio, ALSA or PipeWire on Linux, loaded at run time (to decide)
-  - [ ] No device (Docker, CI): logged, the game runs silent
-  - [ ] Mixer: several sounds at once, volume per sound and a master volume
-  - [ ] WAV decoding, own; sample format and rate converted to the device's
+- [ ] Audio (ADR 0036: the device first, then a group per step)
+  - [x] A backend per platform on the audio thread, chosen from a table of functions: WASAPI on
+        Windows, PulseAudio's simple API on Linux, opened at run time (approved)
+  - [x] No device (Docker, CI): logged, the null backend plays at the device's pace; a device lost
+        while playing hands over to it, the real ones retried every 2 s
+  - [x] `audio.state` (device, buffer, writes, underruns, devices lost, peak); the test tone and a
+        stall (`audio.tone`, `audio.stall`) until sounds exist; the sandbox's audio hall
+  - [ ] Mixer: several sounds at once, volume per sound and a master volume; its commands to the
+        audio thread over the SPSC ring
+  - [ ] WAV decoding, own; sample format and rate converted to the engine's (float, 48 kHz)
   - [ ] Sound effects, loaded whole
   - [ ] Where the WAV files come from: made by a tool of ours vs a CC0 pack (external content:
         needs approval)
-  - [ ] Commands: `audio.state` (device, voices, underruns) and `audio.capture <file.wav>`, the
-        mixer's output saved like `screen.capture`, so agents and tests check what plays
+  - [ ] `audio.capture <file.wav>`: the mixer's output saved like `screen.capture`, so agents and
+        tests check what plays; `audio.state` gains the voices
 - [ ] Orbit's sounds: bounce, miss, game over. Sounds in Blink too: to propose
 
 **Blink, more playable** (from playing it: a click on the square's edge misses, the square is tiny
@@ -160,8 +163,9 @@ the games behave as before.
 - [ ] Architecture: what to merge or split, and how, is chosen when we get there. Candidates so far
   - [ ] Logic repeated across backends in common code (platform startup/shutdown and window slots
         are identical in Win32 and Xlib)
-  - [ ] Swappable backends (renderer, audio...): compile time vs function table vs dynamic plugins
-  - [ ] A null backend next to each real one (audio runs silent without a device from v0.3.0)
+  - [ ] Swappable backends (renderer...): compile time vs function table vs dynamic plugins.
+        Audio already swaps tables of functions at run time (ADR 0036)
+  - [ ] A null backend next to each real one, as audio has (ADR 0036)
   - [ ] The platform hands out native window handles instead of creating Vulkan surfaces
         (`platform_vulkan.h` makes the platform depend on the renderer)
   - [ ] Subsystem startup in the app
@@ -483,7 +487,12 @@ with Orbit (v0.3.0, ADR 0032).
   - [ ] Packed into one archive for release builds (format to decide)
 
 ### Audio
-Backends, the mixer, WAV decoding and sound effects come with Orbit (v0.3.0).
+The device, the mixer, WAV decoding and sound effects come with Orbit (v0.3.0, ADR 0036).
+- [ ] Follow the default device on Windows (WASAPI's device notifications): today a stream stays
+      on the device it opened until that one is lost (headphones plugged in are not followed).
+      When a player reports it, or with device selection
+- [ ] Choosing the output device (a list, a name in the config), with a game's settings menu
+- [ ] ALSA backend, for Linux systems without a sound server, if a user needs one
 - [ ] Volume per group (music, effects), with the first game that has music
 - [ ] Music, streamed from disk (likely Hollow)
 - [ ] Compressed formats, later

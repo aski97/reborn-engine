@@ -23,12 +23,15 @@ ARG LLVM_VERSION=23
 # brings lavapipe, a Vulkan 1.3+ driver running on the CPU, so renderer tests can
 # create instances; vulkan-validationlayers lets them run with validation.
 # glslc compiles the engine's shaders to SPIR-V at build time (ADR 0015).
+# libpulse-dev provides PulseAudio's headers; the engine opens libpulse-simple at
+# run time (ADR 0036). There is no sound server here: audio runs on the null backend.
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
         ca-certificates curl gnupg \
         cmake ninja-build libc6-dev binutils \
         libx11-dev \
         libvulkan-dev mesa-vulkan-drivers vulkan-validationlayers glslc \
+        libpulse-dev \
     && . /etc/os-release \
     && curl -fsSL https://apt.llvm.org/llvm-snapshot.gpg.key \
         | gpg --dearmor -o /usr/share/keyrings/llvm.gpg \

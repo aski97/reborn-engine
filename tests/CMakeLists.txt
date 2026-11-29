@@ -9,6 +9,8 @@ reborn_add_test_executable(reborn_tests
     app/test_frame_stats.c
     app/test_frame_timing.c
     app/test_input_queue.c
+    audio/test_audio.c
+    audio/test_audio_tone.c
     command/test_command.c
     command/test_command_script.c
     command/test_command_server.c

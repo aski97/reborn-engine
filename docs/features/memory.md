@@ -230,3 +230,4 @@ for (u32 n = 1;; ++n) {
 | v0.2.0 | 2026-11-27 | `rb_process_get_memory`: resident memory and its peak from the OS (ADR 0025) |
 | v0.3.0 | 2026-11-28 | `RB_MEMORY_TAG_FILE` (files read whole, ADR 0032) |
 | v0.3.0 | 2026-11-29 | `RB_MEMORY_TAG_THREAD` (threads and their log queues, ADR 0033) |
+| v0.3.0 | 2026-11-29 | `RB_MEMORY_TAG_AUDIO` (the audio system and its device state, ADR 0036) |

@@ -42,6 +42,7 @@ typedef enum rb_memory_tag {
     RB_MEMORY_TAG_IMAGE,    /* image encoding scratch, captured frames */
     RB_MEMORY_TAG_FILE,     /* files read whole (ADR 0032), until their user frees them */
     RB_MEMORY_TAG_THREAD,   /* threads and their log queues (ADR 0033) */
+    RB_MEMORY_TAG_AUDIO,    /* the audio system and its device state (ADR 0036) */
     RB_MEMORY_TAG_COUNT
 } rb_memory_tag;
 

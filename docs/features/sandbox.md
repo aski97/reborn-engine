@@ -26,6 +26,7 @@ a hall too.
   | 3 | Math | 3.1 Vectors and bounces (`vectors`) · 3.2 Random numbers (`random`) |
   | 4 | Driving from outside | 4.1 Commands and input (`commands`) · 4.2 Screen capture (`capture`) |
   | 5 | System | 5.1 Files (`files`) · 5.2 Threads (`threads`) |
+  | 6 | Sound | 6.1 Audio (`audio`) |
 
 - **Moving:** 1–9 fly to an area's first hall, ← → along the row, ↑ ↓ to the row above or below
   (same column, or its last hall), 0 to the overview (the start), a left click on another hall
@@ -109,3 +110,4 @@ static const sandbox_hall *const system_halls[] = {&sandbox_hall_files, &sandbox
 | v0.1.0 | 2026-11-15 | First version: a window, every event logged |
 | v0.3.0 | 2026-11-29 | A gallery of halls visited by a camera, a file per hall; `sandbox.goto` (ADR 0034) |
 | v0.3.0 | 2026-11-29 | The gallery moves its camera with the engine's fit, zoom at a point and blend (ADR 0035) |
+| v0.3.0 | 2026-11-29 | A sound area with the audio hall (ADR 0036) |

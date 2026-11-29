@@ -229,6 +229,7 @@ bool rb_app_commands_start(rb_app *app, const rb_app_options *options) {
         RB_ASSERT(added);
         (void)added;
     }
+    rb_app_audio_commands_add(app);
     rb_app_input_commands_add(app);
     rb_app_screen_commands_add(app);
     rb_app_stats_commands_add(app);

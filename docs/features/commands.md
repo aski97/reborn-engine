@@ -47,6 +47,9 @@ script can pause a game, advance it step by step and read its state, on Windows 
   and render times of the last second), `memory.stats` (tags, arenas, the process),
   `renderer.info` (GPU, present mode, swapchain, validation counts). Details in
   [statistics.md](statistics.md).
+- **Audio commands** (ADR 0036): `audio.state` (backend, device, buffer, frames and writes,
+  underruns, devices lost, peak), `audio.tone <hz|off>` (the test tone), `audio.stall <ms>` (an
+  underrun on purpose). Details in [audio.md](audio.md).
 - **Names:** the commands that drive the run, and `stats`, which reports on it, have none
   (`help`, `step`...); every other engine command lives in its subsystem's group (`input.*`,
   `screen.*`, `memory.*`, `renderer.*`); game commands carry the game's prefix.
@@ -124,3 +127,4 @@ Arguments: `rb_command_arg_u32` / `_u64` / `_f32` (write the error and return fa
 | v0.2.0 | 2026-11-27 | `stats`, `memory.stats`, `renderer.info` (ADR 0025) |
 | v0.3.0 | 2026-11-28 | `--script` and `screen.capture` paths in UTF-8 on Windows, the command line's too (ADR 0032) |
 | v0.3.0 | 2026-11-29 | The sandbox's `sandbox.goto` (ADR 0034) |
+| v0.3.0 | 2026-11-29 | `audio.state`, `audio.tone`, `audio.stall` (ADR 0036) |

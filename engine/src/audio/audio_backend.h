@@ -1,0 +1,58 @@
+/*
+ * What an audio backend is (ADR 0036, H2): a table of functions the audio
+ * thread calls, the same for every OS API. The thread does not know which
+ * backend runs: a new one is a file with its table and a line in the list
+ * (audio_platform_backends).
+ *
+ * Every function runs on the audio thread. A backend may not allocate from the
+ * engine's allocators (main thread only, ADR 0033): its state lives in
+ * `state_size` bytes the main thread set aside at startup, zeroed before each
+ * open. The OS libraries allocate for themselves.
+ */
+#ifndef RB_AUDIO_BACKEND_H
+#define RB_AUDIO_BACKEND_H
+
+#include <reborn/audio.h>
+
+typedef struct audio_open_desc {
+    u32  sample_rate; /* the engine's: RB_AUDIO_SAMPLE_RATE */
+    u32  channels;
+    u32  buffer_frames; /* to ask for: the latency */
+    u32  period_frames; /* how much a write takes, where the API lets us choose */
+    bool quiet;         /* a retry after a lost device: failures are expected, not logged */
+} audio_open_desc;
+
+/* What open reports back. */
+typedef struct audio_device_info {
+    u32  buffer_frames; /* granted; every write fills it (the underrun check counts on it) */
+    char name[RB_AUDIO_DEVICE_NAME_MAX];
+} audio_device_info;
+
+typedef struct audio_backend {
+    const char *name; /* in the config, the stats and the log */
+    usize       state_size;
+    /*
+     * Opens the default device into `state` (zeroed, state_size bytes) and
+     * starts it, primed with silence. False when there is no device or it
+     * refused the format: logged unless `desc->quiet`; `state` is then unused.
+     */
+    bool (*open)(void *state, const audio_open_desc *desc, audio_device_info *info);
+    /*
+     * Blocks until frames can be written, at most about 100 ms (the thread must
+     * notice a quit), and stores how many in *frames (0 after a timeout).
+     * False: the device is lost (logged); close follows.
+     */
+    bool (*wait)(void *state, u32 *frames);
+    /* `count` interleaved frames, at most what wait offered. False: the device is lost. */
+    bool (*write)(void *state, const f32 *samples, u32 count);
+    /* Stops and releases the device, after a successful open only. */
+    void (*close)(void *state);
+} audio_backend;
+
+/* Always there, on every platform: the device simulated on the clock (audio_null.c). */
+extern const audio_backend audio_null_backend;
+
+/* The OS's backends, best first, without the null one: platform/<os>/<api>_audio.c. */
+u32 audio_platform_backends(const audio_backend *const **out);
+
+#endif /* RB_AUDIO_BACKEND_H */

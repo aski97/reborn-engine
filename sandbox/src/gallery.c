@@ -31,6 +31,7 @@ static const sandbox_hall *const text_halls[] = {&sandbox_hall_text};
 static const sandbox_hall *const math_halls[] = {&sandbox_hall_vectors, &sandbox_hall_random};
 static const sandbox_hall *const outside_halls[] = {&sandbox_hall_commands, &sandbox_hall_capture};
 static const sandbox_hall *const system_halls[] = {&sandbox_hall_files, &sandbox_hall_threads};
+static const sandbox_hall *const sound_halls[] = {&sandbox_hall_audio};
 
 /* A new hall: its file and a row here. A new area: a line below (keys 1-9). */
 static const gallery_area gallery_areas[] = {
@@ -39,6 +40,7 @@ static const gallery_area gallery_areas[] = {
     {"math", "MATH", math_halls, RB_ARRAY_COUNT(math_halls)},
     {"outside", "DRIVING\nFROM OUTSIDE", outside_halls, RB_ARRAY_COUNT(outside_halls)},
     {"system", "SYSTEM", system_halls, RB_ARRAY_COUNT(system_halls)},
+    {"sound", "SOUND", sound_halls, RB_ARRAY_COUNT(sound_halls)},
 };
 
 #define GALLERY_AREAS RB_ARRAY_COUNT(gallery_areas)

@@ -5,6 +5,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 ## [Unreleased]
 
 ### Added
+- Build: audio libraries (ADR 0036). Windows links `ole32` (COM, through which WASAPI is reached).
+  Linux needs PulseAudio's headers (`libpulse-dev`, in the build container too) and opens
+  `libpulse-simple.so.0` at run time: without it, or without a sound server, games run silent.
 - Containers: a single-producer single-consumer ring (ADR 0033), `containers/spsc_ring.h`,
   lock-free and index-only like `rb_ring`.
 - Log: logging from other threads (ADR 0033): on a thread of `rb_thread_start` the `RB_LOG_*`
@@ -28,6 +31,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 - Files: assets (ADR 0032): `reborn_add_assets(<target> <folder>)` (`cmake/RebornAssets.cmake`)
   copies a folder next to the executable, `build/<preset>/bin/assets/<target>/`, when a file
   changes. A game's assets go in `games/<name>/assets/`.
+- App: audio (ADR 0036): `rb_app_config.audio` (`backend`, `latency_ms`), logged with the rest of
+  the config and validated; the app starts audio after the renderer, hands what the audio thread
+  reported to it once a frame and stops it after the game's shutdown. `rb_app_audio` reaches it.
 - Math: vectors for angles and bounces (ADR 0026), blending between two states (ADR 0030),
   clamping (ADR 0031) and easing (ADR 0035), in `reborn/math.h`: `rb_vec2_dot`, `rb_vec2_length`,
   `rb_vec2_normalize` (the zero vector stays zero), `rb_vec2_reflect` (asserts a unit normal),
@@ -59,6 +65,18 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 - Text: the HUD scale (ADR 0031), in `reborn/text.h`: `rb_text_pixel_scale(pixel_height,
   design_height)`, the whole number of window pixels a font pixel covers so bitmap text stays
   sharp, `floor(height / design_height)`, at least 1. Blink's and Orbit's own copies replaced.
+- Audio (ADR 0036), `reborn/audio.h`: a thread of its own, `audio`, keeps the default output device
+  fed: it waits until the device has room, computes the block and writes it, 32-bit float stereo
+  at 48 kHz with the OS converting to the device. Backends are tables of functions tried in order:
+  WASAPI (shared mode, event-driven) on Windows, PulseAudio's simple API on Linux (PipeWire and
+  WSLg included), then a null backend that takes blocks at a device's pace and drops them. A
+  device lost while playing hands over to the null backend; the real ones are retried every 2 s.
+  A 30 ms buffer by default (10..500). `rb_audio_get_stats`: backend, device, buffer, frames and
+  writes, underruns (a write later than the buffer lasts), the longest time unfed, devices lost,
+  the last block's peak. `rb_audio_set_test_tone` (a sine faded in and out over 5 ms) is what
+  plays until the mixer exists; `rb_audio_stall` provokes an underrun. Allocations count under
+  the new `RB_MEMORY_TAG_AUDIO`.
+- Commands: `audio.state`, `audio.tone <hz|off>` and `audio.stall <ms>` (ADR 0036).
 - Orbit: the second game (ADR 0030), `games/orbit/`, playable without sound: a ball bounces
   inside a shrinking ring; the arc, turned by the arrows, A/D or the mouse, keeps it in. Bounces
   as off a paddle, contacts computed exactly at any speed, speed-up, 3 lives, READY, pause (P,
@@ -81,6 +99,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   floods it with 200; the last record of another thread. A race (C): two threads add a million
   times each to an atomic counter (2 000 000) and to one read then written (additions lost). The
   overlay's memory table shows the `thread` tag, one row more.
+- Sandbox: a sound area (key 6) with an audio hall: the device (backend, name, format, buffer,
+  writes and frames a second, underruns, the longest time unfed, devices lost), the test tone (N
+  on and off, M through 220, 440 and 880 Hz) with a level meter and one 10 ms block drawn as the
+  audio thread computes it; U stalls the audio thread 100 ms, a click and an underrun.
 
 ### Changed
 - Build: the engine links libm `PUBLIC` on Linux: `reborn/math.h`'s inline functions call it from

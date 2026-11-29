@@ -22,6 +22,8 @@ RB_TEST(app, default_config_is_valid) {
     RB_EXPECT_EQ_INT(config.log.console_level, RB_LOG_LEVEL_INFO);
     RB_EXPECT(config.log.file_path == NULL);
     RB_EXPECT(config.renderer.vsync);
+    RB_EXPECT(config.audio.backend == NULL);
+    RB_EXPECT_EQ_UINT(config.audio.latency_ms, RB_AUDIO_LATENCY_MS_DEFAULT);
 #if defined(RB_DEBUG)
     RB_EXPECT(config.renderer.validation);
 #else
@@ -48,6 +50,26 @@ RB_TEST(app, update_rate_must_be_in_range) {
     RB_EXPECT(!rb_app_config_validate(&config));
     config.update_rate = 1000;
     RB_EXPECT(rb_app_config_validate(&config));
+}
+
+RB_TEST(app, audio_latency_is_zero_or_in_range) {
+    rb_app_config config = rb_app_default_config();
+    config.audio.latency_ms = 0;
+    RB_EXPECT(rb_app_config_validate(&config));
+    config.audio.latency_ms = RB_AUDIO_LATENCY_MS_MIN - 1;
+    RB_EXPECT(!rb_app_config_validate(&config));
+    config.audio.latency_ms = RB_AUDIO_LATENCY_MS_MAX + 1;
+    RB_EXPECT(!rb_app_config_validate(&config));
+    config.audio.latency_ms = RB_AUDIO_LATENCY_MS_MAX;
+    RB_EXPECT(rb_app_config_validate(&config));
+}
+
+RB_TEST(app, audio_backend_must_exist_on_the_platform) {
+    rb_app_config config = rb_app_default_config();
+    config.audio.backend = "null";
+    RB_EXPECT(rb_app_config_validate(&config));
+    config.audio.backend = "no-such-backend";
+    RB_EXPECT(!rb_app_config_validate(&config));
 }
 
 RB_TEST(app, state_alignment_must_be_a_power_of_two) {
