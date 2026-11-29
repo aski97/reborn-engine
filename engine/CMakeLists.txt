@@ -27,11 +27,13 @@ set(REBORN_SOURCES
     src/compression/zlib.c
     src/containers/handle_pool.c
     src/containers/ring.c
+    src/containers/spsc_ring.c
     src/core/assert.c
     src/core/checksum.c
     src/core/color.c
     src/core/log.c
     src/core/text_writer.c
+    src/core/thread.c
     src/core/version.c
     src/file/file.c
     src/image/png_write.c
@@ -78,6 +80,7 @@ if(WIN32)
         src/platform/win32/win32_os.c
         src/platform/win32/win32_platform.c
         src/platform/win32/win32_socket.c
+        src/platform/win32/win32_thread.c
         src/platform/win32/win32_utf8.c
     )
 elseif(LINUX)
@@ -88,6 +91,7 @@ elseif(LINUX)
         src/platform/linux/linux_memory.c
         src/platform/linux/linux_os.c
         src/platform/linux/linux_socket.c
+        src/platform/linux/linux_thread.c
         src/platform/linux/xlib_icon.c
         src/platform/linux/xlib_input.c
         src/platform/linux/xlib_platform.c
@@ -174,6 +178,11 @@ elseif(LINUX)
     # glibc keeps the C math functions in a separate libm. PUBLIC: reborn/math.h's inline
     # functions call sqrtf, sinf and cosf from the code that includes it (ADR 0026).
     target_link_libraries(reborn PUBLIC m)
+    # POSIX threads (ADR 0033). In libc since glibc 2.34; Threads::Threads adds -pthread,
+    # which older ones need, and works either way.
+    set(THREADS_PREFER_PTHREAD_FLAG ON)
+    find_package(Threads REQUIRED)
+    target_link_libraries(reborn PRIVATE Threads::Threads)
 endif()
 
 # Headers only (ADR 0013, A1): from the Vulkan SDK on Windows (VULKAN_SDK), from

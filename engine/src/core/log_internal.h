@@ -1,11 +1,13 @@
 /*
- * Formatting of the built-in log outputs (ADR 0008). Exposed for the tests:
- * the exact text is a contract (LLMs and scripts parse the JSON lines).
+ * The logger's internals: the formats of the built-in outputs (ADR 0008),
+ * exposed for the tests because the exact text is a contract (LLMs and scripts
+ * parse the JSON lines), and the queues of other threads (ADR 0033).
  */
 #ifndef RB_LOG_INTERNAL_H
 #define RB_LOG_INTERNAL_H
 
 #include <reborn/log.h>
+#include <reborn/memory.h>
 
 #include <time.h>
 
@@ -36,5 +38,37 @@ usize rb_log_format_json(const rb_log_record *record, char *out, usize capacity)
  * Uses localtime(), which is not thread-safe: call it from one thread only.
  */
 bool rb_log_format_timestamp(const struct timespec *instant, char *out, usize capacity);
+
+/* ============================================================================
+ * Queues of other threads (ADR 0033), for the threads module
+ *
+ * A thread's records wait in a single-producer single-consumer ring: the
+ * thread fills it, the main thread empties it in rb_log_drain.
+ * ========================================================================== */
+
+typedef struct rb_log_queue rb_log_queue;
+
+/* Threads with a queue at the same time. */
+#define RB_LOG_MAX_QUEUES 16u
+
+/*
+ * Main thread, before the thread starts: a queue of `capacity` records from
+ * `allocator`, which rb_log_drain empties from now on. `thread_name` must
+ * outlive the queue. NULL on failure (logged): out of memory, or
+ * RB_LOG_MAX_QUEUES queues already exist.
+ */
+rb_log_queue *rb_log_queue_create(rb_allocator allocator, u32 capacity, const char *thread_name);
+
+/*
+ * Main thread, once the thread has ended, never from inside a sink: delivers
+ * what is left, then frees the queue.
+ */
+void rb_log_queue_destroy(rb_log_queue *queue);
+
+/* On the thread itself: its log calls go to `queue` until the thread ends. */
+void rb_log_queue_attach(rb_log_queue *queue);
+
+/* From any thread: the counters of rb_thread_stats. */
+void rb_log_queue_stats(rb_log_queue *queue, u32 *queued, u32 *capacity, u64 *dropped);
 
 #endif /* RB_LOG_INTERNAL_H */

@@ -72,6 +72,9 @@ touch windows, events or input are also checked on a Linux desktop, not only wit
   `docs/features/logging.md`.
 - Files go through `<reborn/file.h>` (UTF-8 paths, a game's assets in `games/<name>/assets/`),
   never `fopen` outside the platform layer, see `docs/features/files.md`.
+- Threads (`docs/features/threads.md`): engine code belongs to the main thread unless its doc
+  comment says otherwise; shared data through `<stdatomic.h>`, other threads reach a main-thread
+  system by messages (the log's queues), never by locks taken on the audio thread.
 - `RB_ASSERT` only for bugs in the calling code: required pointers at public entry points, and
   invariants whose violation would silently corrupt state. Failures caused by input or the
   environment (missing file, no X server, bad title) are logged and returned, never asserted.

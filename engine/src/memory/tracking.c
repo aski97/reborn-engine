@@ -11,8 +11,8 @@
 
 /*
  * Global, like the logger: every allocator value, whatever its source, counts
- * into the same table. Not thread-safe: needs atomics or per-thread tables
- * once threads exist.
+ * into the same table. Main thread only (ADR 0033): a thread that allocates
+ * will need atomics or per-thread tables.
  */
 static rb_memory_stats g_memory_stats[RB_MEMORY_TAG_COUNT];
 
@@ -20,7 +20,7 @@ static const char *const g_memory_tag_names[RB_MEMORY_TAG_COUNT] = {
     [RB_MEMORY_TAG_GENERAL] = "general", [RB_MEMORY_TAG_PLATFORM] = "platform",
     [RB_MEMORY_TAG_GAME] = "game",       [RB_MEMORY_TAG_RENDERER] = "renderer",
     [RB_MEMORY_TAG_TEXT] = "text",       [RB_MEMORY_TAG_IMAGE] = "image",
-    [RB_MEMORY_TAG_FILE] = "file",
+    [RB_MEMORY_TAG_FILE] = "file",       [RB_MEMORY_TAG_THREAD] = "thread",
 };
 
 /*

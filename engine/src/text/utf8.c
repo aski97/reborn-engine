@@ -55,3 +55,19 @@ u32 rb_utf8_next(const char **cursor) {
     *cursor += count + 1;
     return codepoint;
 }
+
+usize rb_utf8_prefix_length(const char *text, usize max) {
+    usize length = 0;
+    while (length < max && text[length] != '\0') {
+        ++length;
+    }
+    if (length < max || text[max] == '\0') {
+        return length;
+    }
+    /* text[max] is the first byte left out: a continuation means its character started earlier. */
+    usize cut = max;
+    while (cut > 0 && ((u8)text[cut] & 0xC0u) == 0x80u) {
+        --cut;
+    }
+    return cut;
+}

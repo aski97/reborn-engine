@@ -4,23 +4,29 @@
  * The state is one file-local global, zero-initialized before main(): a log
  * call works at any time, with no setup. Every record is formatted once into
  * a static buffer and handed to each registered sink; with no sink, it goes
- * straight to the console. Single-threaded: the buffers are shared.
+ * straight to the console. The state and buffers belong to the main thread:
+ * other threads format into their own queue (ADR 0033), which only rb_log_drain
+ * reads, on the main thread.
  */
 #include <reborn/log.h>
 
+#include <reborn/assert.h>
 #include <reborn/clock.h>
 
 #include <errno.h>
 #include <inttypes.h>
 #include <stdarg.h>
+#include <stdatomic.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
 
+#include "containers/spsc_ring.h"
 #include "core/log_internal.h"
 #include "core/text_writer.h"
 #include "platform/platform_os.h"
+#include "text/utf8.h"
 
 /* ============================================================================
  * State
@@ -31,6 +37,29 @@ typedef struct log_sink {
     void          *user;
     rb_log_level   min_level;
 } log_sink;
+
+/*
+ * A record waiting in a thread's queue, ready to deliver: `record.message`
+ * points at the copy of the text next to it; file and func are literals, which
+ * live as long as the program.
+ */
+typedef struct log_queued_record {
+    rb_log_record record;
+    char          message[RB_LOG_MESSAGE_MAX];
+} log_queued_record;
+
+/*
+ * The thread writes `records` and `dropped`, the main thread reads them; the
+ * ring orders the two (containers/spsc_ring.c). The rest is the main thread's.
+ */
+struct rb_log_queue {
+    rb_spsc_ring       ring;
+    _Atomic(u64)       dropped;
+    u64                dropped_reported;
+    const char        *thread_name;
+    log_queued_record *records; /* ring.capacity of them */
+    rb_allocator       allocator;
+};
 
 typedef struct log_state {
     log_sink sinks[RB_LOG_MAX_SINKS];
@@ -61,9 +90,22 @@ typedef struct log_state {
 
     char message[RB_LOG_MESSAGE_MAX];
     char line[RB_LOG_LINE_MAX];
+
+    rb_log_queue *queues[RB_LOG_MAX_QUEUES];
+    u32           queue_count;
 } log_state;
 
 static log_state g_log;
+
+/*
+ * _Thread_local (C11): every thread has its own copy of this variable, NULL
+ * until rb_log_queue_attach. NULL also means "the main thread" for the
+ * asserts below: a thread of rb_thread_start calling a main-thread function is
+ * a bug in that thread's code.
+ */
+static _Thread_local rb_log_queue *t_log_queue;
+
+#define LOG_ASSERT_MAIN_THREAD() RB_ASSERT_MSG(t_log_queue == NULL, "main thread only (ADR 0033)")
 
 /* ============================================================================
  * Levels
@@ -125,6 +167,9 @@ usize rb_log_format_console(const rb_log_record *record, bool color, char *out, 
     } else {
         rb_text_writer_fmt(&w, "%9.3f %-5s ", record->time, name);
     }
+    if (record->thread != NULL) {
+        rb_text_writer_fmt(&w, "[%s] ", record->thread);
+    }
     rb_text_writer_str(&w, record->message);
 
     /* Below WARN the location is noise on a console; the JSON file always has it. */
@@ -148,8 +193,15 @@ usize rb_log_format_console(const rb_log_record *record, bool color, char *out, 
 }
 
 static void json_record(rb_text_writer *w, const rb_log_record *record, const char *message) {
-    rb_text_writer_fmt(w, "{\"t\":%.6f,\"ts\":%" PRId64 ",\"level\":\"%s\",\"file\":", record->time,
+    rb_text_writer_fmt(w, "{\"t\":%.6f,\"ts\":%" PRId64 ",\"level\":\"%s\",", record->time,
                        record->unix_ms, rb_log_level_name(record->level));
+    /* Only on other threads: the main thread's lines stay as they were before threads. */
+    if (record->thread != NULL) {
+        rb_text_writer_str(w, "\"thread\":");
+        rb_text_writer_json_string(w, record->thread, false);
+        rb_text_writer_str(w, ",");
+    }
+    rb_text_writer_str(w, "\"file\":");
     rb_text_writer_json_string(w, record->file, true);
     rb_text_writer_fmt(w, ",\"line\":%" PRIu32 ",\"func\":", record->line);
     rb_text_writer_json_string(w, record->func, false);
@@ -257,6 +309,7 @@ static void log_file_sink(const rb_log_record *record, void *user) {
  * ========================================================================== */
 
 bool rb_log_add_sink(rb_log_sink_fn fn, void *user, rb_log_level min_level) {
+    LOG_ASSERT_MAIN_THREAD();
     if (fn == NULL || g_log.sink_count == RB_LOG_MAX_SINKS) {
         return false;
     }
@@ -265,6 +318,7 @@ bool rb_log_add_sink(rb_log_sink_fn fn, void *user, rb_log_level min_level) {
 }
 
 void rb_log_remove_sink(rb_log_sink_fn fn, void *user) {
+    LOG_ASSERT_MAIN_THREAD();
     for (u32 i = 0; i < g_log.sink_count; ++i) {
         if (g_log.sinks[i].fn == fn && g_log.sinks[i].user == user) {
             /* Shift the rest down: sinks keep their registration order. */
@@ -342,6 +396,7 @@ static bool log_open_file(const rb_log_config *cfg) {
 }
 
 bool rb_log_startup(const rb_log_config *config) {
+    LOG_ASSERT_MAIN_THREAD();
     if (g_log.started) {
         return false;
     }
@@ -357,6 +412,7 @@ bool rb_log_startup(const rb_log_config *config) {
 }
 
 void rb_log_shutdown(void) {
+    LOG_ASSERT_MAIN_THREAD();
     if (!g_log.started) {
         return;
     }
@@ -373,9 +429,9 @@ void rb_log_shutdown(void) {
  * Logging
  * ========================================================================== */
 
-static RB_PRINTF_FORMAT(1, 0) void log_format_message(const char *fmt, va_list args) {
-    char *msg = g_log.message;
-    int   needed = vsnprintf(msg, RB_LOG_MESSAGE_MAX, fmt, args);
+/* Into `msg`, RB_LOG_MESSAGE_MAX bytes: the main thread's buffer or a queue's slot. */
+static RB_PRINTF_FORMAT(2, 0) void log_format_message(char *msg, const char *fmt, va_list args) {
+    int needed = vsnprintf(msg, RB_LOG_MESSAGE_MAX, fmt, args);
     if (needed < 0) {
         snprintf(msg, RB_LOG_MESSAGE_MAX, "(invalid log format: \"%s\")", fmt);
         return;
@@ -384,21 +440,88 @@ static RB_PRINTF_FORMAT(1, 0) void log_format_message(const char *fmt, va_list a
         return;
     }
 
-    /*
-     * Cut: make room for "..." and the NUL. A UTF-8 character is one lead byte
-     * followed by continuation bytes (10xxxxxx): if the cut lands on a
-     * continuation byte, back up to the lead byte so the whole character goes,
-     * never half of it.
-     */
-    usize end = RB_LOG_MESSAGE_MAX - 4;
-    while (end > 0 && ((unsigned char)msg[end] & 0xC0u) == 0x80u) {
-        --end;
-    }
+    /* Cut: make room for "..." and the NUL, never in the middle of a character. */
+    usize end = rb_utf8_prefix_length(msg, RB_LOG_MESSAGE_MAX - 4);
     memcpy(msg + end, "...", 4);
+}
+
+/*
+ * What every record takes from the call, and both clocks read now, on the
+ * calling thread: a queued record keeps the time it was logged, not the time
+ * it was drained. The start of the log clock is written once on the main
+ * thread, before any other thread exists (rb_log_queue_create), so other
+ * threads only read it.
+ */
+static rb_log_record log_record_begin(rb_log_level level, const char *file, u32 line,
+                                      const char *func) {
+    log_clock_start();
+    rb_log_record record = {
+        .level = level,
+        .time = rb_time_to_seconds(rb_time_now() - g_log.clock_start),
+        .file = file != NULL ? file : "",
+        .line = line,
+        .func = func != NULL ? func : "",
+    };
+    struct timespec wall;
+    if (log_wall_clock_read(&wall)) {
+        record.unix_ms = (i64)wall.tv_sec * 1000 + wall.tv_nsec / 1000000;
+    }
+    return record;
+}
+
+/* Main thread, with `writing` set by the caller. */
+static void log_deliver(const rb_log_record *record) {
+    if (g_log.sink_count == 0) {
+        log_console_sink(record, NULL);
+        return;
+    }
+    for (u32 i = 0; i < g_log.sink_count; ++i) {
+        const log_sink *sink = &g_log.sinks[i];
+        if (record->level >= sink->min_level) {
+            sink->fn(record, sink->user);
+        }
+    }
+}
+
+/*
+ * On a thread with a queue. Only this thread writes the slot, so it can still
+ * read it after the commit. A FATAL record goes straight to stderr too, without
+ * colors: the console state belongs to the main thread.
+ */
+static RB_PRINTF_FORMAT(6, 0) void log_enqueue(rb_log_queue *queue, rb_log_level level,
+                                               const char *file, u32 line, const char *func,
+                                               const char *fmt, va_list args) {
+    u32 index;
+    if (!rb_spsc_ring_reserve(&queue->ring, &index)) {
+        /* Relaxed: a counter, nothing else is published with it. */
+        atomic_fetch_add_explicit(&queue->dropped, 1u, memory_order_relaxed);
+        return;
+    }
+    log_queued_record *slot = &queue->records[index];
+    log_format_message(slot->message, fmt, args);
+    slot->record = log_record_begin(level, file, line, func);
+    slot->record.message = slot->message;
+    slot->record.thread = queue->thread_name;
+    rb_spsc_ring_commit(&queue->ring);
+
+    if (level == RB_LOG_LEVEL_FATAL) {
+        char  text[RB_LOG_LINE_MAX];
+        usize length = rb_log_format_console(&slot->record, false, text, sizeof(text));
+        rb_platform_console_write(text, length);
+    }
 }
 
 void rb_log_write(rb_log_level level, const char *file, u32 line, const char *func, const char *fmt,
                   ...) {
+    rb_log_queue *queue = t_log_queue;
+    if (queue != NULL) {
+        va_list args;
+        va_start(args, fmt);
+        log_enqueue(queue, level, file, line, func, fmt, args);
+        va_end(args);
+        return;
+    }
+
     if (g_log.writing) {
         return;
     }
@@ -406,37 +529,106 @@ void rb_log_write(rb_log_level level, const char *file, u32 line, const char *fu
 
     va_list args;
     va_start(args, fmt);
-    log_format_message(fmt, args);
+    log_format_message(g_log.message, fmt, args);
     va_end(args);
 
-    log_clock_start();
-    f64             elapsed = rb_time_to_seconds(rb_time_now() - g_log.clock_start);
-    struct timespec wall;
-    i64             unix_ms = 0;
-    if (log_wall_clock_read(&wall)) {
-        unix_ms = (i64)wall.tv_sec * 1000 + wall.tv_nsec / 1000000;
-    }
-
-    rb_log_record record = {
-        .level = level,
-        .time = elapsed,
-        .unix_ms = unix_ms,
-        .file = file != NULL ? file : "",
-        .line = line,
-        .func = func != NULL ? func : "",
-        .message = g_log.message,
-    };
-
-    if (g_log.sink_count == 0) {
-        log_console_sink(&record, NULL);
-    } else {
-        for (u32 i = 0; i < g_log.sink_count; ++i) {
-            const log_sink *sink = &g_log.sinks[i];
-            if (level >= sink->min_level) {
-                sink->fn(&record, sink->user);
-            }
-        }
-    }
+    rb_log_record record = log_record_begin(level, file, line, func);
+    record.message = g_log.message;
+    log_deliver(&record);
 
     g_log.writing = false;
+}
+
+/* ============================================================================
+ * Queues of other threads (ADR 0033)
+ * ========================================================================== */
+
+/* Counted as the thread's memory: the queue lives and dies with it. */
+#define LOG_QUEUE_TAG RB_MEMORY_TAG_THREAD
+
+rb_log_queue *rb_log_queue_create(rb_allocator allocator, u32 capacity, const char *thread_name) {
+    LOG_ASSERT_MAIN_THREAD();
+    RB_ASSERT(thread_name != NULL);
+    if (g_log.queue_count == RB_LOG_MAX_QUEUES) {
+        RB_LOG_ERROR("Thread '%s': no free log queue (%u threads already log)", thread_name,
+                     RB_LOG_MAX_QUEUES);
+        return NULL;
+    }
+    rb_log_queue *queue = RB_ALLOC_TYPE(allocator, rb_log_queue, LOG_QUEUE_TAG);
+    if (queue == NULL) {
+        return NULL;
+    }
+    queue->records = RB_ALLOC_ARRAY(allocator, log_queued_record, capacity, LOG_QUEUE_TAG);
+    if (queue->records == NULL) {
+        RB_FREE_TYPE(allocator, queue, rb_log_queue, LOG_QUEUE_TAG);
+        return NULL;
+    }
+    queue->allocator = allocator;
+    queue->thread_name = thread_name;
+    rb_spsc_ring_init(&queue->ring, capacity);
+    atomic_init(&queue->dropped, 0u);
+    /* Before the thread exists: from then on it only reads the clock's start. */
+    log_clock_start();
+    g_log.queues[g_log.queue_count++] = queue;
+    return queue;
+}
+
+/* Main thread: everything the queue holds now, then the count of what it dropped. */
+static void log_drain_queue(rb_log_queue *queue) {
+    g_log.writing = true;
+    u32 index;
+    while (rb_spsc_ring_peek(&queue->ring, &index)) {
+        log_deliver(&queue->records[index].record);
+        rb_spsc_ring_pop(&queue->ring);
+    }
+    g_log.writing = false;
+
+    u64 dropped = atomic_load_explicit(&queue->dropped, memory_order_relaxed);
+    if (dropped != queue->dropped_reported) {
+        RB_LOG_WARN("Thread '%s': %" PRIu64 " log messages dropped, its queue holds %u",
+                    queue->thread_name, dropped - queue->dropped_reported, queue->ring.capacity);
+        queue->dropped_reported = dropped;
+    }
+}
+
+void rb_log_drain(void) {
+    LOG_ASSERT_MAIN_THREAD();
+    /* From inside a sink: the records would arrive in the middle of another one. */
+    if (g_log.writing) {
+        return;
+    }
+    for (u32 i = 0; i < g_log.queue_count; ++i) {
+        log_drain_queue(g_log.queues[i]);
+    }
+}
+
+void rb_log_queue_destroy(rb_log_queue *queue) {
+    LOG_ASSERT_MAIN_THREAD();
+    RB_ASSERT(queue != NULL);
+    /* Inside a sink the drain must be skipped: the queue's last records would be lost. */
+    RB_ASSERT_MSG(!g_log.writing, "not from inside a log sink");
+    log_drain_queue(queue);
+    for (u32 i = 0; i < g_log.queue_count; ++i) {
+        if (g_log.queues[i] == queue) {
+            memmove(&g_log.queues[i], &g_log.queues[i + 1],
+                    (g_log.queue_count - i - 1) * sizeof(g_log.queues[0]));
+            --g_log.queue_count;
+            break;
+        }
+    }
+    rb_allocator allocator = queue->allocator;
+    RB_FREE_ARRAY(allocator, queue->records, log_queued_record, queue->ring.capacity,
+                  LOG_QUEUE_TAG);
+    RB_FREE_TYPE(allocator, queue, rb_log_queue, LOG_QUEUE_TAG);
+}
+
+void rb_log_queue_attach(rb_log_queue *queue) {
+    t_log_queue = queue;
+}
+
+void rb_log_queue_stats(rb_log_queue *queue, u32 *queued, u32 *capacity, u64 *dropped) {
+    RB_ASSERT(queue != NULL && queued != NULL && capacity != NULL && dropped != NULL);
+    *queued = rb_spsc_ring_count(&queue->ring);
+    *capacity = queue->ring.capacity;
+    *dropped = atomic_load_explicit(&queue->dropped, memory_order_relaxed);
 }

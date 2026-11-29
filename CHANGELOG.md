@@ -54,6 +54,25 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 - Sandbox: a files panel right of the text demo: the asset folder and the current directory, the
   text of `sandbox/assets/città.txt` read from the asset folder, its size and reads; F reads it
   again, so an edit of the copy in `bin/` shows; a file that cannot be read shows in red.
+- Threads (ADR 0033), `reborn/thread.h`: `rb_thread_start` runs a function on a named thread
+  (`_beginthreadex` on Windows, POSIX threads on Linux, no `VCRUNTIME140_THREADS.dll`),
+  `rb_thread_join` waits for it, `rb_thread_name`, `rb_thread_get_stats`. Shared data through C11
+  `<stdatomic.h>`. The engine is main-thread only unless documented otherwise; allocations by
+  threads count under the new `RB_MEMORY_TAG_THREAD`.
+- Logging from other threads (ADR 0033): on a thread of `rb_thread_start` the `RB_LOG_*` macros
+  queue the record, with the time it was logged, in a lock-free queue of the thread's own
+  (64 records by default); `rb_log_drain`, every frame in `rb_app_run` and in `rb_thread_join`,
+  hands them to the outputs with the thread's name (`rb_log_record.thread`: `[name]` on the
+  console, `"thread"` in the JSON line), and warns once about the records a full queue dropped.
+  FATAL records also go straight to stderr.
+- A single-producer single-consumer ring (ADR 0033), `containers/spsc_ring.h`, lock-free and
+  index-only like `rb_ring`.
+- Sandbox: a threads panel on the overlay, which L now turns from stats to threads to off. A
+  `ticker` thread wakes every millisecond, logs once a second and times its log calls (last,
+  average, worst in microseconds); its queue and its dropped records, Q floods it with 200; the
+  last record of another thread. A race (C): two threads add a million times each to an atomic
+  counter (2 000 000) and to one read then written (additions lost). The memory panel shows the
+  `thread` tag, one row more.
 
 ### Changed
 - The engine links libm `PUBLIC` on Linux: `reborn/math.h`'s inline functions call it from the

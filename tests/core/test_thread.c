@@ -1,0 +1,190 @@
+#include "rb_test.h"
+
+#include <reborn/clock.h>
+#include <reborn/log.h>
+#include <reborn/memory.h>
+#include <reborn/thread.h>
+
+#include <stdatomic.h>
+#include <stdio.h>
+#include <string.h>
+
+/* ============================================================================
+ * Helpers
+ * ========================================================================== */
+
+/* What a sink saw of the records other threads logged; main-thread records only counted. */
+typedef struct thread_capture {
+    u32          from_threads;
+    u32          from_main;
+    rb_log_level level;
+    f64          time;      /* of the last thread record */
+    f64          main_time; /* of the last main-thread record */
+    char         thread[RB_THREAD_NAME_MAX];
+    char         message[RB_LOG_MESSAGE_MAX];
+} thread_capture;
+
+static void thread_capture_sink(const rb_log_record *record, void *user) {
+    thread_capture *c = user;
+    if (record->thread == NULL) {
+        ++c->from_main;
+        c->main_time = record->time;
+        snprintf(c->message, sizeof(c->message), "%s", record->message);
+        return;
+    }
+    ++c->from_threads;
+    c->level = record->level;
+    c->time = record->time;
+    snprintf(c->thread, sizeof(c->thread), "%s", record->thread);
+    snprintf(c->message, sizeof(c->message), "%s", record->message);
+}
+
+/* The thread's side of a test: what to do, and a flag it raises when done. */
+typedef struct thread_job {
+    u32         logs;  /* records to log */
+    atomic_bool done;  /* raised after logging, so the test can look before it joins */
+    atomic_bool leave; /* the test lets the thread end */
+    u32         ran;   /* written by the thread, read after join: join orders the two */
+    void       *seen_user;
+} thread_job;
+
+static void thread_job_run(void *user) {
+    thread_job *job = user;
+    job->seen_user = user;
+    ++job->ran;
+    for (u32 i = 0; i < job->logs; ++i) {
+        RB_LOG_INFO("record %u from the thread", i);
+    }
+    atomic_store(&job->done, true);
+    while (!atomic_load(&job->leave)) {
+        rb_time_sleep(RB_NS_PER_MS / 10);
+    }
+}
+
+static void thread_job_wait(thread_job *job) {
+    while (!atomic_load(&job->done)) {
+        rb_time_sleep(RB_NS_PER_MS / 10);
+    }
+}
+
+/* ============================================================================
+ * Start and join
+ * ========================================================================== */
+
+RB_TEST(thread, runs_its_function_with_the_user_pointer_and_join_waits_for_it) {
+    thread_job job = {.leave = true};
+    rb_thread *thread =
+        rb_thread_start(&(rb_thread_desc){.name = "worker", .fn = thread_job_run, .user = &job});
+    RB_REQUIRE(thread != NULL);
+    RB_EXPECT_EQ_STR(rb_thread_name(thread), "worker");
+    rb_thread_join(thread);
+    RB_EXPECT_EQ_UINT(job.ran, 1);
+    RB_EXPECT(job.seen_user == &job);
+}
+
+RB_TEST(thread, long_name_is_cut_to_the_maximum) {
+    const char *name = "abcdefghijklmnopqrstuvwxyz0123456789"; /* 36 bytes */
+    thread_job  job = {.leave = true};
+    rb_thread  *thread =
+        rb_thread_start(&(rb_thread_desc){.name = name, .fn = thread_job_run, .user = &job});
+    RB_REQUIRE(thread != NULL);
+    RB_EXPECT_EQ_STR(rb_thread_name(thread), "abcdefghijklmnopqrstuvwxyz01234");
+    rb_thread_join(thread);
+}
+
+RB_TEST(thread, gives_its_memory_back_on_join) {
+    rb_memory_stats before = rb_memory_get_stats(RB_MEMORY_TAG_THREAD);
+    thread_job      job = {.leave = true};
+    rb_thread      *thread =
+        rb_thread_start(&(rb_thread_desc){.name = "worker", .fn = thread_job_run, .user = &job});
+    RB_REQUIRE(thread != NULL);
+    RB_EXPECT(rb_memory_get_stats(RB_MEMORY_TAG_THREAD).live_bytes > before.live_bytes);
+    rb_thread_join(thread);
+    RB_EXPECT_EQ_UINT(rb_memory_get_stats(RB_MEMORY_TAG_THREAD).live_bytes, before.live_bytes);
+}
+
+RB_TEST(thread, join_of_null_does_nothing) {
+    rb_thread_join(NULL);
+}
+
+/* ============================================================================
+ * Logging from the thread
+ * ========================================================================== */
+
+RB_TEST(thread, log_waits_in_the_queue_until_the_main_thread_drains_it) {
+    thread_capture c = {0};
+    RB_REQUIRE(rb_log_add_sink(thread_capture_sink, &c, RB_LOG_LEVEL_INFO));
+    thread_job job = {.logs = 1};
+    rb_thread *thread =
+        rb_thread_start(&(rb_thread_desc){.name = "worker", .fn = thread_job_run, .user = &job});
+    RB_REQUIRE(thread != NULL);
+    thread_job_wait(&job);
+
+    RB_EXPECT_EQ_UINT(c.from_threads, 0);
+    RB_EXPECT_EQ_UINT(rb_thread_get_stats(thread).log_queued, 1);
+    /* Logged after the thread's record, delivered before it. */
+    RB_LOG_INFO("after the thread, before the drain");
+    rb_log_drain();
+    RB_EXPECT_EQ_UINT(c.from_threads, 1);
+    RB_EXPECT_EQ_STR(c.thread, "worker");
+    RB_EXPECT_EQ_STR(c.message, "record 0 from the thread");
+    RB_EXPECT_EQ_INT(c.level, RB_LOG_LEVEL_INFO);
+    /* The time it was logged, not the time it was delivered. */
+    RB_EXPECT(c.time <= c.main_time);
+    RB_EXPECT_EQ_UINT(rb_thread_get_stats(thread).log_queued, 0);
+
+    atomic_store(&job.leave, true);
+    rb_thread_join(thread);
+    rb_log_remove_sink(thread_capture_sink, &c);
+}
+
+RB_TEST(thread, join_delivers_what_is_still_queued) {
+    thread_capture c = {0};
+    RB_REQUIRE(rb_log_add_sink(thread_capture_sink, &c, RB_LOG_LEVEL_INFO));
+    thread_job job = {.logs = 3, .leave = true};
+    rb_thread *thread =
+        rb_thread_start(&(rb_thread_desc){.name = "worker", .fn = thread_job_run, .user = &job});
+    RB_REQUIRE(thread != NULL);
+    rb_thread_join(thread);
+    RB_EXPECT_EQ_UINT(c.from_threads, 3);
+    RB_EXPECT_EQ_STR(c.message, "record 2 from the thread");
+    rb_log_remove_sink(thread_capture_sink, &c);
+}
+
+RB_TEST(thread, full_queue_drops_counts_and_the_drain_warns) {
+    thread_capture c = {0};
+    RB_REQUIRE(rb_log_add_sink(thread_capture_sink, &c, RB_LOG_LEVEL_INFO));
+    thread_job job = {.logs = 10};
+    rb_thread *thread = rb_thread_start(
+        &(rb_thread_desc){.name = "chatty", .fn = thread_job_run, .user = &job, .log_capacity = 4});
+    RB_REQUIRE(thread != NULL);
+    thread_job_wait(&job);
+
+    rb_thread_stats stats = rb_thread_get_stats(thread);
+    RB_EXPECT_EQ_UINT(stats.log_capacity, 4);
+    RB_EXPECT_EQ_UINT(stats.log_queued, 4);
+    RB_EXPECT_EQ_UINT(stats.log_dropped, 6);
+
+    u32 main_before = c.from_main;
+    rb_log_drain();
+    RB_EXPECT_EQ_UINT(c.from_threads, 4);
+    RB_EXPECT_EQ_UINT(c.from_main, main_before + 1);
+    RB_EXPECT_EQ_STR(c.message, "Thread 'chatty': 6 log messages dropped, its queue holds 4");
+
+    /* Reported once: the next drain has nothing new to say. */
+    rb_log_drain();
+    RB_EXPECT_EQ_UINT(c.from_main, main_before + 1);
+
+    atomic_store(&job.leave, true);
+    rb_thread_join(thread);
+    rb_log_remove_sink(thread_capture_sink, &c);
+}
+
+RB_TEST(thread, default_log_capacity_applies_when_zero) {
+    thread_job job = {.leave = true};
+    rb_thread *thread =
+        rb_thread_start(&(rb_thread_desc){.name = "worker", .fn = thread_job_run, .user = &job});
+    RB_REQUIRE(thread != NULL);
+    RB_EXPECT_EQ_UINT(rb_thread_get_stats(thread).log_capacity, RB_THREAD_LOG_CAPACITY_DEFAULT);
+    rb_thread_join(thread);
+}

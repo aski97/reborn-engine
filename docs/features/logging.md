@@ -4,9 +4,9 @@
 |---|---|
 | **Status** | Stable |
 | **Since** | v0.1.0 (2026-11-15) |
-| **Updated** | v0.1.0 (2026-11-16) |
+| **Updated** | v0.3.0 (2026-11-29) |
 | **Code** | `engine/include/reborn/log.h`, `engine/include/reborn/assert.h`, `engine/src/core/log.c`, `engine/src/core/assert.c`, `engine/src/platform/*/…_os.c` |
-| **ADRs** | [0008](../adr/0008-logging-and-asserts.md), [0009](../adr/0009-monotonic-clock-and-sleep.md) |
+| **ADRs** | [0008](../adr/0008-logging-and-asserts.md), [0009](../adr/0009-monotonic-clock-and-sleep.md), [0033](../adr/0033-threads-and-atomics.md) |
 
 ## Summary
 One global logger with six levels, a colored console for people and a JSON lines file for LLMs
@@ -32,8 +32,12 @@ and scripts. `RB_ASSERT` stops on broken invariants in debug builds.
   if a debugger is attached, else `abort()`. Disabled conditions are not evaluated. Only for bugs
   in the calling code (required pointers at public entry points, invariants), never for input or
   environment failures. Used today by the platform API on its pointer parameters.
-- Not thread-safe. A sink that logs is ignored. Sinks must not be added or removed from inside a
-  sink.
+- Main thread only (ADR 0033), except the `RB_LOG_*` macros on threads of `rb_thread_start`:
+  there the record is formatted into the thread's queue, and `rb_log_drain` (every frame in
+  `rb_app_run`) delivers it with the thread's name, `[name]` on the console and `"thread"` in the
+  JSON line; a full queue drops records and the drain warns with the count. See
+  [threads.md](threads.md). A sink that logs is ignored. Sinks must not be added or removed from
+  inside a sink.
 
 ## Design
 ```mermaid
@@ -85,7 +89,6 @@ Console and JSON lines (the first line is the clock anchor written by startup):
 
 ## Future work
 - Replaceable assert handler, to test failing asserts.
-- Thread safety (with threading).
 - Categories with their own level; in-memory history for an in-game console / LLM debug API.
 
 ## History
@@ -94,3 +97,4 @@ Console and JSON lines (the first line is the clock anchor written by startup):
 | v0.1.0 | 2026-11-15 | First version: levels, sinks, console, JSON lines file, `RB_ASSERT` |
 | v0.1.0 | 2026-11-16 | `t` measured on the monotonic clock (ADR 0009) |
 | v0.3.0 | 2026-11-28 | The file opened through the platform layer: a UTF-8 path on Windows too (ADR 0032) |
+| v0.3.0 | 2026-11-29 | Records from other threads through a queue per thread, `rb_log_drain`, `rb_log_record.thread` (ADR 0033) |

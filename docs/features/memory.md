@@ -4,7 +4,7 @@
 |---|---|
 | **Status** | Stable |
 | **Since** | v0.1.0 (2026-11-16) |
-| **Updated** | v0.2.0 (2026-11-27) |
+| **Updated** | v0.3.0 (2026-11-29) |
 | **Code** | `engine/include/reborn/memory.h`, `engine/src/memory/`, `engine/src/platform/platform_os.h`, `engine/src/platform/*/…_memory.c`, `tests/support/failing_allocator.*` |
 | **ADRs** | [0010](../adr/0010-memory-allocation.md), [0012](../adr/0012-allocation-tracking.md), [0025](../adr/0025-frame-statistics.md) |
 
@@ -48,7 +48,7 @@ and peaks show up per subsystem at the end of the run.
   allocated (`Memory game: peak 1.50 KiB, 3 allocations, 3 frees`), one ERROR line per tag with
   live blocks (`Memory leak (game): 1 block, 512 bytes never freed`). Sizes print exactly when
   round (`64 MiB`), with two decimals otherwise.
-- The stats table is global and not thread-safe.
+- The stats table is global and main-thread only (ADR 0033): so is every allocation.
 
 **Arena** (public, `reborn/memory.h`)
 - Hands out memory by moving a position forward; frees only everything (`reset`) or back to a saved
@@ -213,7 +213,7 @@ for (u32 n = 1;; ++n) {
 - Decommit above a high-water mark if an arena's peak holds memory for too long.
 - Call sites in the leak report (per-block records in debug builds, ADR 0012, B2) if a tag's
   name is not enough to find a leak.
-- Atomic or per-thread stats once threads exist.
+- Atomic or per-thread stats, when a thread other than the main one must allocate.
 - Chained arena blocks when a trigger in `TODO.md` shows up (ADR 0010, B3).
 
 ## History
@@ -229,3 +229,4 @@ for (u32 n = 1;; ++n) {
 | v0.2.0 | 2026-11-26 | `RB_MEMORY_TAG_IMAGE` (image encoding, captured frames) |
 | v0.2.0 | 2026-11-27 | `rb_process_get_memory`: resident memory and its peak from the OS (ADR 0025) |
 | v0.3.0 | 2026-11-28 | `RB_MEMORY_TAG_FILE` (files read whole, ADR 0032) |
+| v0.3.0 | 2026-11-29 | `RB_MEMORY_TAG_THREAD` (threads and their log queues, ADR 0033) |

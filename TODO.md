@@ -56,12 +56,16 @@ over) stay in its rules.
   - [x] Paths in UTF-8 on Windows, converted to UTF-16 in the platform layer, `argv` included;
         the log, `--script` and `screen.capture` moved to it
   - [x] The sandbox's files panel: the folders, a text asset with a non-ASCII name, F reads it again
-- [ ] Threading, as much as the audio thread needs (C11 `<threads.h>` vs own Win32/pthreads
-      wrappers: to decide)
-  - [ ] Threads
-  - [ ] Atomics: the game and the audio thread exchange data without locks
-  - [ ] Logging from the audio thread: a thread-safe logger vs counters logged by the main thread,
-        to decide
+- [x] Threading, as much as the audio thread needs (ADR 0033)
+  - [x] Named threads, our own wrapper over the OS
+  - [x] Atomics (C11), and a lock-free single-producer single-consumer ring
+  - [x] Logging from other threads: a queue per thread, drained by the main thread
+  - [x] The sandbox's threads overlay: a ticker timing its log calls, a race between threads
+- [ ] The sandbox as a gallery: every feature a hall in the world, framed and titled, instead of
+      HUD panels that overlap; the camera moves (WASD, wheel), 1-9 fly to a hall at a whole zoom
+      (sharp bitmap text), 0 shows them all, `sandbox.goto <hall>` for agents; the HUD keeps only
+      what belongs to the screen (stats overlay, HUD scale). `sandbox/src/game.c` split into a
+      file per hall
 - [ ] Audio (backends, mixer and sounds: to decide in their ADRs; a system audio library needs
       approval, as X11 did)
   - [ ] A backend per platform on its own thread feeding the device: WASAPI on Windows;
@@ -107,6 +111,16 @@ by the time the mouse gets there, nothing answers a click)
   - [ ] `renderer.vsync [on|off]` command
   - [ ] V in the sandbox; the stats panel shows the present mode change
   - [ ] A console variable once they exist
+- [ ] Threads readable by agents (ADR 0033): whether the audio thread lives, fills or drops its
+      log queue, and what its log calls cost, without a screenshot
+  - [ ] A registry of the live threads in `core/thread.c` (a fixed table, filled by start, emptied
+        by join), not the logger's list of queues: the logger is not the threads' registry
+  - [ ] The cost of log calls measured by the engine on every thread (average and worst in
+        `rb_thread_stats`), not by the sandbox around its own calls: the audio thread's too, and
+        the trigger of our own formatter becomes checkable
+  - [ ] `threads` command: name, log queue (queued, capacity, dropped), log call cost
+  - [ ] The sandbox's threads panel reads the engine's numbers; a `sandbox.state` waits for the
+        gallery
 
 ## v0.4.0
 
@@ -208,13 +222,18 @@ In order; each gets a version when it starts.
     - [ ] String view (pointer + length, no copy): with the first text parser (level or config
           files)
     - [ ] Growable owned string, allocator-aware, if text of unknown length must live long
-- [ ] Threading beyond the audio thread's needs (threads and atomics come with Orbit, v0.3.0)
+- [ ] Threading beyond the audio thread's needs (threads, atomics and logging: v0.3.0, ADR 0033)
   - [ ] Mutexes and condition variables, when threads must wait for each other (e.g.
         asynchronous asset loading)
-  - [ ] Job system
-- [ ] Thread safety, with threading (the logger is decided with the audio thread, v0.3.0)
+  - [ ] Job system (a pool of worker threads), when a game has parallel work (Swarm)
+  - [ ] Thread priority and stack size in `rb_thread_desc`, when the audio thread needs them
+  - [ ] Our own `printf` subset for log calls on other threads (no lock, no allocation, no
+        locale), if the sandbox's measurement or the audio thread's timing shows `vsnprintf`
+        costing it; deferred formatting (the arguments copied, formatted by the main thread) on
+        top of it if formatting itself costs too much
+- [ ] Thread safety, beyond confinement (ADR 0033: main thread only unless documented)
   - [ ] Decide which public functions must be callable from any thread (event queue,
-        allocators...)
+        allocators...), when a thread needs one
   - [ ] State the guarantee in each function's doc comment
   - [ ] Protection per case (mutex, lock-free, per-thread data: to decide)
 - [ ] Configuration separate from code: values hard-coded today (window size and title, log level

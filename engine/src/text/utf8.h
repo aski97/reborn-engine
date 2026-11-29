@@ -32,4 +32,12 @@
  */
 u32 rb_utf8_next(const char **cursor);
 
+/*
+ * How many bytes of `text` to keep when it must fit in `max` (the terminator
+ * not counted): all of them when it fits, else the longest prefix that does
+ * not end inside a character, so a cut never leaves half of one. Reads at most
+ * `max` + 1 bytes.
+ */
+usize rb_utf8_prefix_length(const char *text, usize max);
+
 #endif /* RB_UTF8_H */

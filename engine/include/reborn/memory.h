@@ -18,7 +18,7 @@
  * together (reset) or back to a saved position (temp scopes). It never moves:
  * pointers stay valid until reset, temp end or destroy. Two allocations are not
  * guaranteed to be adjacent. Code that must not care where its memory comes
- * from takes an rb_allocator. Not thread-safe: one thread at a time.
+ * from takes an rb_allocator. Main thread only (ADR 0033), tracking included.
  */
 #ifndef RB_MEMORY_H
 #define RB_MEMORY_H
@@ -41,6 +41,7 @@ typedef enum rb_memory_tag {
     RB_MEMORY_TAG_TEXT,     /* fonts and their atlas pixels before upload */
     RB_MEMORY_TAG_IMAGE,    /* image encoding scratch, captured frames */
     RB_MEMORY_TAG_FILE,     /* files read whole (ADR 0032), until their user frees them */
+    RB_MEMORY_TAG_THREAD,   /* threads and their log queues (ADR 0033) */
     RB_MEMORY_TAG_COUNT
 } rb_memory_tag;
 

@@ -11,11 +11,14 @@
  * the capture panel (P: the frame saved as PNG and shown as a thumbnail), the
  * HUD scale a game would use for the window's height, the files panel (F: a
  * text file read again from the asset folder) and the
- * stats overlay (L: the engine's frame, renderer and memory numbers over a
- * frame-time graph).
+ * overlay over a frame-time graph, which L turns from the engine's frame,
+ * renderer and memory numbers to the threads (a ticker logging from its own
+ * thread, Q floods its log queue; a race between two threads, C runs it again)
+ * and off.
  */
 #include "game.h"
 
+#include <stdatomic.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -29,6 +32,7 @@
 #include <reborn/random.h>
 #include <reborn/renderer.h>
 #include <reborn/text.h>
+#include <reborn/thread.h>
 
 /* Steps per second, set in configure: the animations on game time count in steps. */
 #define SANDBOX_UPDATE_RATE 60u
@@ -55,19 +59,62 @@
 #define SANDBOX_TRAIL_DOTS  96u
 #define SANDBOX_TRAIL_EVERY 3u /* steps between two dots */
 
+/*
+ * Threads (ADR 0033). The ticker wakes every millisecond, as an audio thread
+ * refills its buffer, logs once a second and times each log call. Its fields
+ * are atomics: the ticker writes them, the main thread reads them.
+ */
+#define SANDBOX_TICK_NS        RB_NS_PER_MS
+#define SANDBOX_TICK_LOG_EVERY 1000u /* ticks between two records: a second */
+#define SANDBOX_FLOOD_RECORDS  200u  /* Q: three times what the queue holds */
+
+typedef struct sandbox_ticker {
+    atomic_bool  quit;
+    atomic_bool  flood; /* Q pressed: the ticker logs SANDBOX_FLOOD_RECORDS at its next tick */
+    _Atomic(u64) ticks;
+    _Atomic(u64) log_calls;
+    _Atomic(u64) log_ns_total;
+    _Atomic(u64) log_ns_max;
+    _Atomic(u64) log_ns_last;
+} sandbox_ticker;
+
+/*
+ * The race: two threads add 1 to two counters, a million times each. One
+ * counter takes atomic_fetch_add, a single indivisible step; the other an
+ * atomic load and then an atomic store, two steps another thread can come
+ * between, so increments get lost. Each step atomic: lossy, but no data race
+ * (which would be undefined behavior).
+ */
+#define SANDBOX_RACE_THREADS 2u
+#define SANDBOX_RACE_ADDS    1000000u /* per thread */
+
+typedef struct sandbox_race {
+    _Atomic(u32) atomic_total;     /* atomic_fetch_add */
+    _Atomic(u32) load_store_total; /* atomic_load, then atomic_store */
+    _Atomic(u32) finished;         /* threads done: the main thread joins them when all are */
+} sandbox_race;
+
+/* Which panel L shows above the frame-time graph. */
+typedef enum sandbox_overlay {
+    SANDBOX_OVERLAY_STATS,
+    SANDBOX_OVERLAY_THREADS,
+    SANDBOX_OVERLAY_OFF,
+    SANDBOX_OVERLAY_COUNT
+} sandbox_overlay;
+
 typedef struct sandbox_state {
     u64 start;          /* the clear color's animation runs from here */
     u64 last_stats_log; /* the engine's frame statistics are logged once per second */
     /*
-     * Stats overlay, toggled with L (ADR 0025): the engine's numbers on a
-     * panel, and a frame-time graph under it: the time between the starts of
+     * Overlay, turned by L (ADR 0025, 0033): the engine's numbers or the
+     * threads on a panel, and a frame-time graph under it: the time between the starts of
      * the last frames, in milliseconds, in a ring (the oldest is overwritten;
      * 0: not measured yet).
      */
-    bool graph_visible;
-    u64  last_render; /* 0 before the first frame */
-    f32  frame_ms[SANDBOX_GRAPH_FRAMES];
-    u32  frame_next; /* where the next interval goes */
+    sandbox_overlay overlay;
+    u64             last_render; /* 0 before the first frame */
+    f32             frame_ms[SANDBOX_GRAPH_FRAMES];
+    u32             frame_next; /* where the next interval goes */
     /*
      * World field (ADR 0016): the wheel zooms, Z resets, a left click drops a
      * marker where it lands in world units.
@@ -132,7 +179,139 @@ typedef struct sandbox_state {
     u32          file_reads;
     char         asset_folder[30]; /* 29 glyphs: what fits on the panel after the label */
     char         current_folder[30];
+    /*
+     * Threads (ADR 0033): the ticker and its rate, measured once a second; the
+     * race and its last result; the last record another thread logged, as a
+     * sink of ours received it on the main thread.
+     */
+    sandbox_ticker ticker;
+    rb_thread     *ticker_thread;
+    u64            ticks_at_last_second;
+    u64            ticks_per_second;
+    sandbox_race   race;
+    rb_thread     *race_threads[SANDBOX_RACE_THREADS];
+    bool           race_running;
+    u32            race_runs;
+    u32            race_atomic; /* the totals of the last finished run */
+    u32            race_load_store;
+    char           thread_record[64];
 } sandbox_state;
+
+/* ============================================================================
+ * Threads
+ * ========================================================================== */
+
+static void sandbox_ticker_measure(sandbox_ticker *ticker, u64 ns) {
+    /* Relaxed: counters for the panel; nothing else is published with them. */
+    atomic_fetch_add_explicit(&ticker->log_calls, 1u, memory_order_relaxed);
+    atomic_fetch_add_explicit(&ticker->log_ns_total, ns, memory_order_relaxed);
+    atomic_store_explicit(&ticker->log_ns_last, ns, memory_order_relaxed);
+    /* Only this thread writes the maximum: a load and a store are enough. */
+    if (ns > atomic_load_explicit(&ticker->log_ns_max, memory_order_relaxed)) {
+        atomic_store_explicit(&ticker->log_ns_max, ns, memory_order_relaxed);
+    }
+}
+
+/*
+ * On its own thread. Paced by deadlines, not by sleeping a millisecond each
+ * time: the sleep's overshoot would add up and the rate would drift below
+ * 1000/s. Behind by more than a tick (a slow machine), it starts again from now
+ * instead of catching up in a burst.
+ */
+static void sandbox_ticker_run(void *user) {
+    sandbox_ticker *ticker = user;
+    u64             next = rb_time_now();
+    /* Relaxed: a flag that publishes nothing else; the join orders the rest. */
+    while (!atomic_load_explicit(&ticker->quit, memory_order_relaxed)) {
+        next += SANDBOX_TICK_NS;
+        u64 now = rb_time_now();
+        if (next > now) {
+            rb_time_sleep(next - now);
+        } else {
+            next = now;
+        }
+        u64 ticks = atomic_fetch_add_explicit(&ticker->ticks, 1u, memory_order_relaxed) + 1u;
+        if (ticks % SANDBOX_TICK_LOG_EVERY == 0) {
+            u64 start = rb_time_now();
+            RB_LOG_INFO("Tick %llu", (unsigned long long)ticks);
+            sandbox_ticker_measure(ticker, rb_time_now() - start);
+        }
+        if (atomic_exchange(&ticker->flood, false)) {
+            for (u32 i = 1; i <= SANDBOX_FLOOD_RECORDS; ++i) {
+                u64 start = rb_time_now();
+                RB_LOG_INFO("Flood %u of %u", i, SANDBOX_FLOOD_RECORDS);
+                sandbox_ticker_measure(ticker, rb_time_now() - start);
+            }
+        }
+    }
+}
+
+static void sandbox_race_run(void *user) {
+    sandbox_race *race = user;
+    for (u32 i = 0; i < SANDBOX_RACE_ADDS; ++i) {
+        atomic_fetch_add_explicit(&race->atomic_total, 1u, memory_order_relaxed);
+        u32 seen = atomic_load_explicit(&race->load_store_total, memory_order_relaxed);
+        atomic_store_explicit(&race->load_store_total, seen + 1u, memory_order_relaxed);
+    }
+    /* Release: the main thread's acquire load of `finished` then sees both totals complete. */
+    atomic_fetch_add_explicit(&race->finished, 1u, memory_order_release);
+}
+
+/* C, and once at init. A run still going is left to finish. */
+static void sandbox_race_start(sandbox_state *game) {
+    static const char *const names[SANDBOX_RACE_THREADS] = {"race-a", "race-b"};
+    if (game->race_running) {
+        return;
+    }
+    atomic_store(&game->race.atomic_total, 0u);
+    atomic_store(&game->race.load_store_total, 0u);
+    atomic_store(&game->race.finished, 0u);
+    u32 started = 0;
+    for (; started < SANDBOX_RACE_THREADS; ++started) {
+        game->race_threads[started] = rb_thread_start(
+            &(rb_thread_desc){.name = names[started], .fn = sandbox_race_run, .user = &game->race});
+        if (game->race_threads[started] == NULL) {
+            break;
+        }
+    }
+    if (started < SANDBOX_RACE_THREADS) {
+        /* Logged by rb_thread_start: wait for the ones that did start and give up. */
+        for (u32 i = 0; i < started; ++i) {
+            rb_thread_join(game->race_threads[i]);
+            game->race_threads[i] = NULL;
+        }
+        return;
+    }
+    game->race_running = true;
+    RB_LOG_INFO("Race: %u threads, %u additions each (C)", SANDBOX_RACE_THREADS, SANDBOX_RACE_ADDS);
+}
+
+/* Every step: once both threads are done, join them (no wait left) and keep the totals. */
+static void sandbox_race_collect(sandbox_state *game) {
+    if (!game->race_running ||
+        atomic_load_explicit(&game->race.finished, memory_order_acquire) < SANDBOX_RACE_THREADS) {
+        return;
+    }
+    for (u32 i = 0; i < SANDBOX_RACE_THREADS; ++i) {
+        rb_thread_join(game->race_threads[i]);
+        game->race_threads[i] = NULL;
+    }
+    game->race_running = false;
+    ++game->race_runs;
+    game->race_atomic = atomic_load(&game->race.atomic_total);
+    game->race_load_store = atomic_load(&game->race.load_store_total);
+    RB_LOG_INFO("Race: atomic add %u, load then store %u (%u lost)", game->race_atomic,
+                game->race_load_store, game->race_atomic - game->race_load_store);
+}
+
+/* Called on the main thread by rb_log_drain: what another thread logged, for the panel. */
+static void sandbox_thread_sink(const rb_log_record *record, void *user) {
+    sandbox_state *game = user;
+    if (record->thread != NULL) {
+        snprintf(game->thread_record, sizeof(game->thread_record), "[%s] %s", record->thread,
+                 record->message);
+    }
+}
 
 /* ============================================================================
  * Event logging
@@ -433,7 +612,7 @@ static bool game_init(void *state, rb_app *app) {
     sandbox_state *game = state;
     game->start = rb_time_now();
     game->last_stats_log = game->start;
-    game->graph_visible = true;
+    game->overlay = SANDBOX_OVERLAY_STATS;
     game->camera = rb_camera2d_make((rb_vec2){8.0f, 4.5f}, (rb_vec2){16.0f, 9.0f});
     /*
      * Above the ring's center, launched 20 degrees below the horizontal (a
@@ -461,12 +640,38 @@ static bool game_init(void *state, rb_app *app) {
         /* A failure is logged; the sandbox goes on without that command. */
         rb_app_register_command(app, &sandbox_commands[i]);
     }
+
+    /* The state is zeroed, but atomics get their first value through atomic_init. */
+    atomic_init(&game->ticker.quit, false);
+    atomic_init(&game->ticker.flood, false);
+    atomic_init(&game->ticker.ticks, 0u);
+    atomic_init(&game->ticker.log_calls, 0u);
+    atomic_init(&game->ticker.log_ns_total, 0u);
+    atomic_init(&game->ticker.log_ns_max, 0u);
+    atomic_init(&game->ticker.log_ns_last, 0u);
+    atomic_init(&game->race.atomic_total, 0u);
+    atomic_init(&game->race.load_store_total, 0u);
+    atomic_init(&game->race.finished, 0u);
+    snprintf(game->thread_record, sizeof(game->thread_record), "none yet");
+    /* A failure is logged: the panel then shows no record. */
+    rb_log_add_sink(sandbox_thread_sink, game, RB_LOG_LEVEL_TRACE);
+    /* NULL on failure (logged): the panel says so, the sandbox goes on. */
+    game->ticker_thread = rb_thread_start(
+        &(rb_thread_desc){.name = "ticker", .fn = sandbox_ticker_run, .user = &game->ticker});
+    sandbox_race_start(game);
     return true;
 }
 
 /* The renderer's shutdown would free them anyway: done here as a game unloading its assets. */
 static void game_shutdown(void *state, rb_app *app) {
     sandbox_state *game = state;
+    /* First: the threads point into the state, and their last records still reach the sink. */
+    atomic_store(&game->ticker.quit, true);
+    rb_thread_join(game->ticker_thread);
+    for (u32 i = 0; i < SANDBOX_RACE_THREADS; ++i) {
+        rb_thread_join(game->race_threads[i]);
+    }
+    rb_log_remove_sink(sandbox_thread_sink, game);
     /* Not the renderer's: left here, the end of the run would report it as a leak (ADR 0012). */
     rb_file_data_free(&game->file_text);
     rb_renderer_destroy_texture(rb_app_renderer(app), game->checker);
@@ -592,9 +797,19 @@ static void game_update(void *state, rb_app *app, f64 dt) {
         RB_LOG_INFO("Zoom reset (Z)");
     }
     if (rb_key_was_pressed(platform, RB_KEY_L)) {
-        game->graph_visible = !game->graph_visible;
-        RB_LOG_INFO("Frame-time graph %s (L)", game->graph_visible ? "shown" : "hidden");
+        static const char *const names[SANDBOX_OVERLAY_COUNT] = {"stats", "threads", "off"};
+        game->overlay = (sandbox_overlay)((game->overlay + 1) % SANDBOX_OVERLAY_COUNT);
+        RB_LOG_INFO("Overlay: %s (L)", names[game->overlay]);
     }
+    if (rb_key_was_pressed(platform, RB_KEY_Q) && game->ticker_thread != NULL) {
+        atomic_store(&game->ticker.flood, true);
+        RB_LOG_INFO("Ticker: %u records at once, its queue holds %u (Q)", SANDBOX_FLOOD_RECORDS,
+                    rb_thread_get_stats(game->ticker_thread).log_capacity);
+    }
+    if (rb_key_was_pressed(platform, RB_KEY_C)) {
+        sandbox_race_start(game);
+    }
+    sandbox_race_collect(game);
     /* In update, not render: a texture cannot be destroyed while a frame is being recorded. */
     if (rb_key_was_pressed(platform, RB_KEY_T)) {
         rb_renderer *renderer = rb_app_renderer(app);
@@ -625,6 +840,11 @@ static void game_update(void *state, rb_app *app, f64 dt) {
     /* The engine's last window, which closes about once a second too (ADR 0025). */
     u64 now = rb_time_now();
     if (now - game->last_stats_log >= RB_NS_PER_S) {
+        /* The ticker's rate over the same second: its ticks, scaled to the time that passed. */
+        u64 ticks = atomic_load_explicit(&game->ticker.ticks, memory_order_relaxed);
+        game->ticks_per_second = (u64)((f64)(ticks - game->ticks_at_last_second) /
+                                       rb_time_to_seconds(now - game->last_stats_log));
+        game->ticks_at_last_second = ticks;
         game->last_stats_log = now;
         rb_app_frame_stats stats = rb_app_get_frame_stats(app);
         RB_LOG_DEBUG("Last %.2f s: %u frames (%.1f ms avg, %.1f 1%%, %.1f max; work %.2f ms), "
@@ -1544,7 +1764,7 @@ static void sandbox_draw_hud_scale(const sandbox_state *game, rb_app *app) {
  * ========================================================================== */
 
 #define SANDBOX_STATS_LINE   18.0f /* 16-pixel glyphs, 2 pixels apart */
-#define SANDBOX_STATS_ROWS   11u
+#define SANDBOX_STATS_ROWS   12u
 #define SANDBOX_STATS_COLUMN 416.0f /* 26 glyphs */
 #define SANDBOX_STATS_GAP    32.0f
 #define SANDBOX_STATS_VALUE  80.0f /* a value column: 4 glyphs and a space */
@@ -1720,10 +1940,116 @@ static void sandbox_draw_stats_memory(rb_app *app, sandbox_table table) {
     }
 }
 
+/* Microseconds in 4 characters at most: "0.6", "12.3", "850", "1200". */
+static void sandbox_format_us(char *buf, usize size, u64 ns) {
+    f64 us = (f64)ns / 1000.0;
+    snprintf(buf, size, us < 100.0 ? "%.1f" : "%.0f", us);
+}
+
 /*
- * Above the frame-time graph and the input panel, toggled with them (L): the
- * engine's numbers, refreshed once a second. Titles white, labels gray, values
- * light blue.
+ * Left half of the threads overlay (ADR 0033): the ticker's rate, what its log
+ * calls cost it (its own clock around each RB_LOG_INFO), its queue, and the
+ * last record another thread logged, as it reached the main thread.
+ */
+static void sandbox_draw_threads_ticker(const sandbox_state *game, sandbox_table table) {
+    rb_text_style right = table.value;
+    rb_text_style left = table.value;
+    left.align_x = RB_TEXT_LEFT;
+    char a[16];
+    char b[16];
+    char c[64];
+
+    rb_text_draw(table.renderer, table.left, table.top, &table.title, "THREADS");
+    if (game->ticker_thread == NULL) {
+        rb_text_draw(table.renderer, table.left + SANDBOX_STATS_COLUMN, table.top, &right,
+                     "no ticker");
+        return;
+    }
+    snprintf(c, sizeof(c), "%llu/s", (unsigned long long)game->ticks_per_second);
+    sandbox_table_row(&table, 1, rb_thread_name(game->ticker_thread), NULL, NULL, c);
+
+    const sandbox_ticker *ticker = &game->ticker;
+    /* The ticker writes these while we read: each load is whole, together they may not match. */
+    u64 calls = atomic_load_explicit(&ticker->log_calls, memory_order_relaxed);
+    u64 total = atomic_load_explicit(&ticker->log_ns_total, memory_order_relaxed);
+    sandbox_table_row(&table, 2, "log call us", "last", "avg", "max");
+    if (calls > 0) {
+        sandbox_format_us(a, sizeof(a),
+                          atomic_load_explicit(&ticker->log_ns_last, memory_order_relaxed));
+        sandbox_format_us(b, sizeof(b), total / calls);
+        sandbox_format_us(c, sizeof(c),
+                          atomic_load_explicit(&ticker->log_ns_max, memory_order_relaxed));
+        sandbox_table_row(&table, 3, "", a, b, c);
+    } else {
+        sandbox_table_row(&table, 3, "", "-", "-", "-");
+    }
+
+    rb_thread_stats stats = rb_thread_get_stats(game->ticker_thread);
+    snprintf(c, sizeof(c), "%u/%u", stats.log_queued, stats.log_capacity);
+    sandbox_table_row(&table, 4, "log queue", NULL, NULL, c);
+    snprintf(c, sizeof(c), "%llu", (unsigned long long)stats.log_dropped);
+    rb_text_draw(table.renderer, table.left, table.top + 5.0f * SANDBOX_STATS_LINE, &table.label,
+                 "dropped");
+    rb_text_style dropped = right;
+    if (stats.log_dropped > 0) {
+        dropped.color = rb_color_srgb(1.0f, 0.85f, 0.2f, 1.0f);
+    }
+    rb_text_draw(table.renderer, table.left + SANDBOX_STATS_COLUMN,
+                 table.top + 5.0f * SANDBOX_STATS_LINE, &dropped, c);
+    snprintf(c, sizeof(c), "Q: %u records at once", SANDBOX_FLOOD_RECORDS);
+    rb_text_draw(table.renderer, table.left, table.top + 6.0f * SANDBOX_STATS_LINE, &table.label,
+                 c);
+
+    rb_text_draw(table.renderer, table.left, table.top + 8.0f * SANDBOX_STATS_LINE, &table.title,
+                 "LAST RECORD");
+    /* Cut to the column: 26 glyphs. */
+    snprintf(c, sizeof(c), "%.26s", game->thread_record);
+    rb_text_draw(table.renderer, table.left, table.top + 9.0f * SANDBOX_STATS_LINE, &left, c);
+}
+
+/*
+ * Right half: the race. Every addition of the atomic counter counts; the
+ * other one loses those that fell between another thread's load and store.
+ */
+static void sandbox_draw_threads_race(const sandbox_state *game, sandbox_table table) {
+    rb_text_style right = table.value;
+    char          line[32];
+
+    rb_text_draw(table.renderer, table.left, table.top, &table.title, "RACE (C)");
+    snprintf(line, sizeof(line), "%u x %u adds", SANDBOX_RACE_THREADS, SANDBOX_RACE_ADDS);
+    rb_text_draw(table.renderer, table.left + SANDBOX_STATS_COLUMN, table.top, &right, line);
+    if (game->race_runs == 0) {
+        sandbox_table_row(&table, 1, game->race_running ? "running" : "not run", NULL, NULL, "-");
+        return;
+    }
+
+    rb_text_style good = right;
+    rb_text_style bad = right;
+    good.color = rb_color_srgb(0.3f, 0.85f, 0.4f, 1.0f);
+    bad.color = rb_color_srgb(0.95f, 0.3f, 0.25f, 1.0f);
+    const u32 expected = SANDBOX_RACE_THREADS * SANDBOX_RACE_ADDS;
+    f32       x = table.left + SANDBOX_STATS_COLUMN;
+
+    rb_text_draw(table.renderer, table.left, table.top + SANDBOX_STATS_LINE, &table.label,
+                 "atomic add");
+    snprintf(line, sizeof(line), "%u", game->race_atomic);
+    rb_text_draw(table.renderer, x, table.top + SANDBOX_STATS_LINE,
+                 game->race_atomic == expected ? &good : &bad, line);
+    rb_text_draw(table.renderer, table.left, table.top + 2.0f * SANDBOX_STATS_LINE, &table.label,
+                 "load, then store");
+    snprintf(line, sizeof(line), "%u", game->race_load_store);
+    rb_text_draw(table.renderer, x, table.top + 2.0f * SANDBOX_STATS_LINE,
+                 game->race_load_store == expected ? &good : &bad, line);
+    snprintf(line, sizeof(line), "%u", game->race_atomic - game->race_load_store);
+    sandbox_table_row(&table, 3, "lost", NULL, NULL, line);
+    snprintf(line, sizeof(line), "%u", game->race_runs);
+    sandbox_table_row(&table, 4, game->race_running ? "runs (running)" : "runs", NULL, NULL, line);
+}
+
+/*
+ * Above the frame-time graph and the input panel, turned by L (stats, threads,
+ * off): the engine's numbers, refreshed once a second, or the threads. Titles
+ * white, labels gray, values light blue.
  */
 static void sandbox_draw_stats(const sandbox_state *game, rb_app *app) {
     if (game->font == NULL) {
@@ -1754,6 +2080,12 @@ static void sandbox_draw_stats(const sandbox_state *game, rb_app *app) {
                            .value = value,
                            .left = SANDBOX_GRAPH_MARGIN + 8.0f,
                            .top = top + 8.0f};
+    if (game->overlay == SANDBOX_OVERLAY_THREADS) {
+        sandbox_draw_threads_ticker(game, table);
+        table.left += SANDBOX_STATS_COLUMN + SANDBOX_STATS_GAP;
+        sandbox_draw_threads_race(game, table);
+        return;
+    }
     sandbox_draw_stats_frame(app, table);
     table.left += SANDBOX_STATS_COLUMN + SANDBOX_STATS_GAP;
     sandbox_draw_stats_memory(app, table);
@@ -1790,7 +2122,7 @@ static void game_render(void *state, rb_app *app, f64 alpha) {
     sandbox_draw_capture(game, app);
     sandbox_draw_hud_scale(game, app);
     sandbox_draw_files(game, app);
-    if (game->graph_visible) {
+    if (game->overlay != SANDBOX_OVERLAY_OFF) {
         sandbox_draw_frame_graph(game, app);
         sandbox_draw_stats(game, app);
     }

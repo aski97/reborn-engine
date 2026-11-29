@@ -131,3 +131,28 @@ RB_TEST(utf8, beyond_the_last_codepoint) {
     RB_REQUIRE_EQ_UINT(decode("\xFF", cps, 8), 1);
     RB_EXPECT_EQ_UINT(cps[0], RB_UTF8_REPLACEMENT);
 }
+
+/* ============================================================================
+ * Prefixes that fit
+ * ========================================================================== */
+
+RB_TEST(utf8, prefix_of_a_text_that_fits_is_all_of_it) {
+    RB_EXPECT_EQ_UINT(rb_utf8_prefix_length("abc", 5), 3);
+    RB_EXPECT_EQ_UINT(rb_utf8_prefix_length("abc", 3), 3);
+    RB_EXPECT_EQ_UINT(rb_utf8_prefix_length("", 0), 0);
+}
+
+RB_TEST(utf8, prefix_cut_at_a_character_boundary_is_exact) {
+    /* "ab" then "è" (C3 A8): 2 bytes fit where the character starts. */
+    RB_EXPECT_EQ_UINT(rb_utf8_prefix_length("ab\xC3\xA8", 2), 2);
+    RB_EXPECT_EQ_UINT(rb_utf8_prefix_length("abcd", 2), 2);
+}
+
+RB_TEST(utf8, prefix_never_ends_inside_a_character) {
+    /* 3 bytes would keep the lead C3 without its A8, 4 or 5 half of the 3-byte "€" (E2 82 AC). */
+    RB_EXPECT_EQ_UINT(rb_utf8_prefix_length("ab\xC3\xA8", 3), 2);
+    RB_EXPECT_EQ_UINT(rb_utf8_prefix_length("ab\xE2\x82\xACx", 3), 2);
+    RB_EXPECT_EQ_UINT(rb_utf8_prefix_length("ab\xE2\x82\xACx", 4), 2);
+    RB_EXPECT_EQ_UINT(rb_utf8_prefix_length("ab\xE2\x82\xACx", 5), 5);
+    RB_EXPECT_EQ_UINT(rb_utf8_prefix_length("abc", 0), 0);
+}

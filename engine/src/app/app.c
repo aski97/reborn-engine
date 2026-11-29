@@ -257,6 +257,8 @@ static void app_loop(rb_app *app, const rb_app_config *config) {
         rb_frame_sample sample = {0};
         u64             steps_before = app->step_count;
         rb_arena_reset(&app->frame);
+        /* Other threads' log records (ADR 0033): at most a frame late. */
+        rb_log_drain();
         /* Before the steps: a pause, a step or a quit takes effect in this very frame. */
         rb_app_commands_run(app);
         if (rb_app_quit_requested(app)) {

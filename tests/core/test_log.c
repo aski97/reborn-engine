@@ -262,6 +262,24 @@ RB_TEST(log, json_line_has_every_field) {
     RB_EXPECT_EQ_UINT(length, strlen(out));
 }
 
+RB_TEST(log, json_line_of_another_thread_names_it_after_the_level) {
+    char          out[512];
+    rb_log_record r = make_record(RB_LOG_LEVEL_INFO, "hello");
+    r.thread = "audio";
+    rb_log_format_json(&r, out, sizeof(out));
+    RB_EXPECT_EQ_STR(out, "{\"t\":1.500000,\"ts\":1763231530123,\"level\":\"INFO\","
+                          "\"thread\":\"audio\",\"file\":\"engine/src/core/x.c\",\"line\":42,"
+                          "\"func\":\"f\",\"msg\":\"hello\"}\n");
+}
+
+RB_TEST(log, console_line_of_another_thread_names_it_before_the_message) {
+    char          out[256];
+    rb_log_record r = make_record(RB_LOG_LEVEL_INFO, "hello");
+    r.thread = "audio";
+    rb_log_format_console(&r, false, out, sizeof(out));
+    RB_EXPECT_EQ_STR(out, "    1.500 INFO  [audio] hello\n");
+}
+
 RB_TEST(log, json_escapes_quotes_backslashes_and_control_characters) {
     char          out[512];
     rb_log_record r = make_record(RB_LOG_LEVEL_INFO, "say \"hi\" \\ \n\t\x01 città");

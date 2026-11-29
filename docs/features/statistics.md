@@ -68,8 +68,8 @@ if (rb_process_get_memory(&process)) { /* process.resident_bytes */ }
 ```
 
 ## Sandbox
-L shows or hides the overlay: the frame-time graph (bottom left) and, above it and the input
-panel, the stats panel. Left: fps and steps per second, frame / work / update / render times
+L turns the overlay from stats to threads ([threads.md](threads.md)) to off: the frame-time graph
+(bottom left) and, above it and the input panel, the stats panel. Left: fps and steps per second, frame / work / update / render times
 (average, 1% for frames, maximum), the GPU and its type, present mode and vsync, swapchain size and
 images, validation errors (red from the first) and warnings. Right: memory used and peak per tag,
 the two arenas with their committed pages (`comm`), the process's resident memory and its peak. In
@@ -91,3 +91,4 @@ a window under about 1600x900 pixels the panel covers part of the text demo.
 | Version | Date | Change |
 |---|---|---|
 | v0.2.0 | 2026-11-27 | First version: frame statistics, renderer info, process memory, commands, the sandbox's stats panel |
+| v0.3.0 | 2026-11-29 | The sandbox's L also shows the threads panel |
