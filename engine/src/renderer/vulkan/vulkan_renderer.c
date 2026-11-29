@@ -166,9 +166,21 @@ void rb_renderer_set_clear_color(rb_renderer *renderer, rb_color color) {
 }
 
 /*
- * Points the draws that follow at a space (ADR 0016): viewport and scissor on
- * the area it covers, the view that maps it there, the size of its pixels
- * (ADR 0029). NULL: the whole image, in pixels.
+ * One axis of the field clipped to the image, as a scissor needs it: the
+ * offset may not be negative. An axis wholly outside gives a size of 0.
+ */
+static void renderer_clip_axis(i32 start, u32 size, u32 limit, i32 *out_start, u32 *out_size) {
+    i64 from = start > 0 ? start : 0;
+    i64 to = (i64)start + (i64)size;
+    to = to < (i64)limit ? to : (i64)limit;
+    *out_start = (i32)(from < (i64)limit ? from : (i64)limit);
+    *out_size = to > from ? (u32)(to - from) : 0;
+}
+
+/*
+ * Points the draws that follow at a space (ADR 0016): the scissor on the area
+ * it covers, the view that maps it there, the size of its pixels (ADR 0029).
+ * NULL: the whole image, in pixels.
  */
 static void renderer_set_space(rb_renderer *renderer, const rb_camera2d *camera) {
     const rb_vk_device_functions *vk = &renderer->device.vk;
@@ -179,25 +191,26 @@ static void renderer_set_space(rb_renderer *renderer, const rb_camera2d *camera)
     renderer->pixel_size = 1.0f;
     if (camera != NULL) {
         field = rb_camera2d_field_rect(camera, extent.width, extent.height);
-        view = rb_camera2d_projection(camera);
+        view = rb_camera2d_projection(camera, field, extent.width, extent.height);
         /* 0 for a field with no pixels: the empty scissor draws nothing anyway. */
         renderer->pixel_size = rb_camera2d_pixel_size(camera, field);
     }
     /*
-     * A viewport must not be empty, a scissor may: a field squeezed to no
-     * pixels by an extreme aspect keeps a 1-pixel viewport and draws nothing.
+     * The viewport is always the whole image (ADR 0034): the projection puts
+     * the field where it belongs, so a field partly off the image, larger than
+     * maxViewportDimensions or with no pixels needs no viewport of its own. The
+     * scissor, which may be empty, keeps the draws inside the field.
      */
     VkViewport viewport = {
-        .x = (f32)field.x,
-        .y = (f32)field.y,
-        .width = (f32)(field.width > 0 ? field.width : 1),
-        .height = (f32)(field.height > 0 ? field.height : 1),
+        .width = (f32)extent.width,
+        .height = (f32)extent.height,
         .maxDepth = 1.0f,
     };
-    VkRect2D scissor = {
-        .offset = {(i32)field.x, (i32)field.y},
-        .extent = {field.width, field.height},
-    };
+    VkRect2D scissor;
+    renderer_clip_axis(field.x, field.width, extent.width, &scissor.offset.x,
+                       &scissor.extent.width);
+    renderer_clip_axis(field.y, field.height, extent.height, &scissor.offset.y,
+                       &scissor.extent.height);
     vk->vkCmdSetViewport(commands, 0, 1, &viewport);
     vk->vkCmdSetScissor(commands, 0, 1, &scissor);
     /*

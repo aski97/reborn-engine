@@ -1,0 +1,170 @@
+/*
+ * Hall 1.1, quads and sprites (ADR 0015, 0017, 0027): a row of squares around
+ * the hue wheel; a checkerboard texture turning on its center, sharp or
+ * blurred by its filter (T); a square rolling across the hall by fractions of
+ * a unit; a soft glow under the mouse, blending with what it covers.
+ */
+#include "sandbox.h"
+
+#include <reborn/log.h>
+
+#define QUADS_SIDE         32.0f
+#define QUADS_CHECKER_SIDE 8u    /* texels */
+#define QUADS_CHECKER_SIZE 96.0f /* 12 units a texel */
+#define QUADS_GLOW_SIDE    32u
+#define QUADS_GLOW_SIZE    64.0f
+
+/* One turn of the row around the hue wheel, in seconds of game time. */
+#define QUADS_ROW_PERIOD_S 12u
+/* One trip across the hall and back for the rolling square. */
+#define QUADS_ROLL_PERIOD_S 4u
+/* One turn of the checkerboard on its center. */
+#define QUADS_SPIN_PERIOD_S 10u
+
+/* 8x8 squares in two tones, a red one in the top-left corner to show which way is up. */
+static rb_texture quads_create_checker(rb_renderer *renderer, rb_texture_filter filter) {
+    u8 pixels[QUADS_CHECKER_SIDE * QUADS_CHECKER_SIDE * 4];
+    for (u32 y = 0; y < QUADS_CHECKER_SIDE; ++y) {
+        for (u32 x = 0; x < QUADS_CHECKER_SIDE; ++x) {
+            u8  *p = &pixels[(y * QUADS_CHECKER_SIDE + x) * 4];
+            u8   tone = (x + y) % 2 == 0 ? 230 : 60;
+            bool corner = x == 0 && y == 0;
+            p[0] = corner ? 230 : tone;
+            p[1] = corner ? 40 : tone;
+            p[2] = corner ? 40 : tone;
+            p[3] = 255;
+        }
+    }
+    return rb_renderer_create_texture(renderer, &(rb_texture_desc){.width = QUADS_CHECKER_SIDE,
+                                                                   .height = QUADS_CHECKER_SIDE,
+                                                                   .pixels = pixels,
+                                                                   .filter = filter});
+}
+
+/*
+ * White, opaque at the center and transparent at the edge: alpha (1 - d^2)^2,
+ * d the distance from the center as a fraction of the radius. No square root.
+ */
+static rb_texture quads_create_glow(rb_renderer *renderer) {
+    u8        pixels[QUADS_GLOW_SIDE * QUADS_GLOW_SIDE * 4];
+    const f32 radius = (f32)QUADS_GLOW_SIDE * 0.5f;
+    for (u32 y = 0; y < QUADS_GLOW_SIDE; ++y) {
+        for (u32 x = 0; x < QUADS_GLOW_SIDE; ++x) {
+            /* From the pixel's center: +0.5. */
+            f32 dx = ((f32)x + 0.5f - radius) / radius;
+            f32 dy = ((f32)y + 0.5f - radius) / radius;
+            f32 d2 = dx * dx + dy * dy;
+            f32 a = d2 < 1.0f ? (1.0f - d2) * (1.0f - d2) : 0.0f;
+            u8 *p = &pixels[(y * QUADS_GLOW_SIDE + x) * 4];
+            p[0] = p[1] = p[2] = 255;
+            p[3] = (u8)(a * 255.0f + 0.5f);
+        }
+    }
+    return rb_renderer_create_texture(renderer,
+                                      &(rb_texture_desc){.width = QUADS_GLOW_SIDE,
+                                                         .height = QUADS_GLOW_SIDE,
+                                                         .pixels = pixels,
+                                                         .filter = RB_TEXTURE_FILTER_LINEAR});
+}
+
+/* A failure is logged; a zero handle draws a plain quad, so the sandbox goes on. */
+static void quads_init(sandbox_state *game, rb_app *app) {
+    game->quads.checker_filter = RB_TEXTURE_FILTER_NEAREST;
+    game->quads.checker = quads_create_checker(rb_app_renderer(app), game->quads.checker_filter);
+    game->quads.glow = quads_create_glow(rb_app_renderer(app));
+}
+
+static void quads_shutdown(sandbox_state *game, rb_app *app) {
+    rb_renderer_destroy_texture(rb_app_renderer(app), game->quads.checker);
+    rb_renderer_destroy_texture(rb_app_renderer(app), game->quads.glow);
+}
+
+/* In update, not render: a texture cannot be destroyed while a frame is being recorded. */
+static void quads_update(sandbox_state *game, rb_app *app, f32 dt) {
+    (void)dt;
+    if (!rb_key_was_pressed(rb_app_platform(app), RB_KEY_T)) {
+        return;
+    }
+    rb_renderer   *renderer = rb_app_renderer(app);
+    sandbox_quads *quads = &game->quads;
+    quads->checker_filter = quads->checker_filter == RB_TEXTURE_FILTER_NEAREST
+                                ? RB_TEXTURE_FILTER_LINEAR
+                                : RB_TEXTURE_FILTER_NEAREST;
+    rb_renderer_destroy_texture(renderer, quads->checker);
+    quads->checker = quads_create_checker(renderer, quads->checker_filter);
+    RB_LOG_INFO("Checkerboard filter: %s (T)",
+                quads->checker_filter == RB_TEXTURE_FILTER_NEAREST ? "nearest" : "linear");
+}
+
+static void quads_caption(const sandbox_view *view, f32 x, f32 y, rb_text_align_x align,
+                          const char *text) {
+    if (view->font == NULL) {
+        return;
+    }
+    rb_text_style style = sandbox_style(view->font, SANDBOX_FONT_SIZE, SANDBOX_GRAY);
+    style.align_x = align;
+    rb_text_draw(view->renderer, x, y, &style, text);
+}
+
+static void quads_draw(const sandbox_state *game, const sandbox_view *view) {
+    rb_renderer *renderer = view->renderer;
+    const f32    left = SANDBOX_HALL_MARGIN;
+
+    f32 row_hue = sandbox_game_phase(view->app, view->alpha, QUADS_ROW_PERIOD_S);
+    for (u32 i = 0; i < 6; ++i) {
+        f32 h = row_hue + (f32)i / 6.0f;
+        h = h >= 1.0f ? h - 1.0f : h;
+        rb_renderer_draw_quad(renderer, left + (f32)i * (QUADS_SIDE + 8.0f), 52.0f, QUADS_SIDE,
+                              QUADS_SIDE, sandbox_hsv(h, 0.7f, 0.9f));
+    }
+    quads_caption(view, left, 94.0f, RB_TEXT_LEFT, "QUADS: around the hue wheel, in sRGB");
+
+    /*
+     * 8 texels across 96 units, turning clockwise. The red texel in its
+     * top-left corner shows which way; turned, the nearest filter leaves jagged
+     * texel edges, the linear one smooths them (T).
+     */
+    f32       spin = sandbox_game_phase(view->app, view->alpha, QUADS_SPIN_PERIOD_S);
+    rb_vec2   checker = {SANDBOX_HALL_WIDTH - 100.0f, 118.0f};
+    const f32 half = QUADS_CHECKER_SIZE * 0.5f;
+    rb_renderer_draw_sprite(renderer, &(rb_sprite){.rect = {checker.x - half, checker.y - half,
+                                                            QUADS_CHECKER_SIZE, QUADS_CHECKER_SIZE},
+                                                   .rotation = spin * 2.0f * RB_PI,
+                                                   .texture = game->quads.checker,
+                                                   .color = SANDBOX_WHITE});
+    quads_caption(view, checker.x, 196.0f, RB_TEXT_CENTER,
+                  game->quads.checker_filter == RB_TEXTURE_FILTER_NEAREST ? "TEXTURE: nearest (T)"
+                                                                          : "TEXTURE: linear (T)");
+
+    /*
+     * Rolling like a wheel on the floor: there and back across the hall, the
+     * angle the distance over the radius, so it turns clockwise going right.
+     */
+    f32 roll = sandbox_game_phase(view->app, view->alpha, QUADS_ROLL_PERIOD_S);
+    f32 there_and_back = roll < 0.5f ? roll * 2.0f : 2.0f - roll * 2.0f;
+    f32 x = left + there_and_back * (SANDBOX_HALL_WIDTH - 2.0f * left - QUADS_SIDE);
+    rb_renderer_draw_sprite(renderer,
+                            &(rb_sprite){.rect = {x, 236.0f, QUADS_SIDE, QUADS_SIDE},
+                                         .rotation = (x - left) / (QUADS_SIDE * 0.5f),
+                                         .color = rb_color_srgb(0.95f, 0.95f, 0.95f, 1.0f)});
+    quads_caption(view, left, 282.0f, RB_TEXT_LEFT, "SPRITE: a rectangle turned about its center");
+    quads_caption(view, left, 300.0f, RB_TEXT_LEFT,
+                  "GLOW: a texture's alpha blending with what is under the mouse");
+
+    /* Drawn last: on top of the others, which show through where the glow fades. */
+    if (view->mouse_inside) {
+        rb_renderer_draw_texture(renderer, view->mouse.x - QUADS_GLOW_SIZE * 0.5f,
+                                 view->mouse.y - QUADS_GLOW_SIZE * 0.5f, QUADS_GLOW_SIZE,
+                                 QUADS_GLOW_SIZE, game->quads.glow, SANDBOX_YELLOW);
+    }
+}
+
+const sandbox_hall sandbox_hall_quads = {
+    .name = "quads",
+    .title = "QUADS AND SPRITES",
+    .keys = "T checker filter",
+    .init = quads_init,
+    .shutdown = quads_shutdown,
+    .update = quads_update,
+    .draw = quads_draw,
+};

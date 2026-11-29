@@ -1,0 +1,82 @@
+/*
+ * Helpers the halls, the gallery and the HUD share: colors, clocks, text
+ * styles, panels and tables.
+ */
+#include "sandbox.h"
+
+#include <reborn/clock.h>
+
+rb_color sandbox_hsv(f32 h, f32 s, f32 v) {
+    /* The hue wheel is six sectors, each fading one channel between the other two. */
+    f32 h6 = h * 6.0f;
+    u32 sector = (u32)h6;
+    f32 f = h6 - (f32)sector; /* how far into the sector */
+    f32 p = v * (1.0f - s);
+    f32 q = v * (1.0f - s * f);
+    f32 t = v * (1.0f - s * (1.0f - f));
+    switch (sector % 6) {
+    case 0:
+        return rb_color_srgb(v, t, p, 1.0f);
+    case 1:
+        return rb_color_srgb(q, v, p, 1.0f);
+    case 2:
+        return rb_color_srgb(p, v, t, 1.0f);
+    case 3:
+        return rb_color_srgb(p, q, v, 1.0f);
+    case 4:
+        return rb_color_srgb(t, p, v, 1.0f);
+    default:
+        return rb_color_srgb(v, p, q, 1.0f);
+    }
+}
+
+f32 sandbox_phase(u64 start, u64 period) {
+    /* Integer modulo first: the elapsed nanoseconds would lose precision as a float. */
+    u64 phase = (rb_time_now() - start) % period;
+    return (f32)((f64)phase / (f64)period);
+}
+
+/*
+ * The steps run so far, plus `alpha`, render's fraction of the next one
+ * (ADR 0011, C2), so the motion stays smooth between steps on any monitor.
+ * Paused, neither the steps nor alpha change (ADR 0022): what moves on game
+ * time stands still.
+ */
+f32 sandbox_game_phase(rb_app *app, f64 alpha, u32 seconds) {
+    u64 period = (u64)seconds * SANDBOX_UPDATE_RATE;
+    u64 step = rb_app_step_index(app) % period;
+    return (f32)(((f64)step + alpha) / (f64)period);
+}
+
+rb_text_style sandbox_style(const rb_font *font, f32 size, rb_color color) {
+    return (rb_text_style){.font = font, .size = size, .color = color};
+}
+
+void sandbox_draw_panel(rb_renderer *renderer, f32 x, f32 y, f32 width, f32 height) {
+    rb_renderer_draw_quad(renderer, x, y, width, height, rb_color_srgb(0.0f, 0.0f, 0.0f, 0.5f));
+}
+
+rb_vec2 sandbox_view_to_screen(const sandbox_view *view, rb_vec2 point) {
+    return rb_camera2d_world_to_screen(&view->camera, view->target, point);
+}
+
+void sandbox_table_row(const sandbox_table *table, u32 row, const char *label, const char *a,
+                       const char *b, const char *c) {
+    f32         y = table->top + (f32)row * table->line;
+    const char *values[3] = {a, b, c};
+    rb_text_draw(table->renderer, table->left, y, &table->label, label);
+    for (u32 i = 0; i < 3; ++i) {
+        if (values[i] != NULL) {
+            f32 right = table->left + table->column - (f32)(2 - i) * table->cell;
+            rb_text_draw(table->renderer, right, y, &table->value, values[i]);
+        }
+    }
+}
+
+void sandbox_table_text(const sandbox_table *table, u32 row, const rb_text_style *style, bool right,
+                        const char *text) {
+    rb_text_style aligned = *style;
+    aligned.align_x = right ? RB_TEXT_RIGHT : RB_TEXT_LEFT;
+    f32 x = right ? table->left + table->column : table->left;
+    rb_text_draw(table->renderer, x, table->top + (f32)row * table->line, &aligned, text);
+}

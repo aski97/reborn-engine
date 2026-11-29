@@ -1,0 +1,631 @@
+/*
+ * The gallery (ADR 0034): halls in rows by area, a camera that visits them.
+ * 1-9 fly to an area's first hall, the arrows along a row or between rows, 0
+ * to the overview, a click to the hall clicked; WASD and the wheel move
+ * freely. The camera's size is the window's in pixels, so its zoom is screen
+ * pixels per world unit, and a whole zoom keeps the bitmap text sharp.
+ */
+#include "sandbox.h"
+
+#include <math.h>
+#include <stdio.h>
+#include <string.h>
+
+#include <reborn/clock.h>
+#include <reborn/log.h>
+
+/* ============================================================================
+ * The halls, area by area
+ * ========================================================================== */
+
+typedef struct gallery_area {
+    const char                *name;  /* for sandbox.goto */
+    const char                *title; /* left of its row */
+    const sandbox_hall *const *halls;
+    u32                        count;
+} gallery_area;
+
+static const sandbox_hall *const graphics_halls[] = {&sandbox_hall_quads, &sandbox_hall_circles,
+                                                     &sandbox_hall_camera};
+static const sandbox_hall *const text_halls[] = {&sandbox_hall_text};
+static const sandbox_hall *const math_halls[] = {&sandbox_hall_vectors, &sandbox_hall_random};
+static const sandbox_hall *const outside_halls[] = {&sandbox_hall_commands, &sandbox_hall_capture};
+static const sandbox_hall *const system_halls[] = {&sandbox_hall_files, &sandbox_hall_threads};
+
+/* A new hall: its file and a row here. A new area: a line below (keys 1-9). */
+static const gallery_area gallery_areas[] = {
+    {"graphics", "GRAPHICS", graphics_halls, RB_ARRAY_COUNT(graphics_halls)},
+    {"text", "TEXT", text_halls, RB_ARRAY_COUNT(text_halls)},
+    {"math", "MATH", math_halls, RB_ARRAY_COUNT(math_halls)},
+    {"outside", "DRIVING\nFROM OUTSIDE", outside_halls, RB_ARRAY_COUNT(outside_halls)},
+    {"system", "SYSTEM", system_halls, RB_ARRAY_COUNT(system_halls)},
+};
+
+#define GALLERY_AREAS RB_ARRAY_COUNT(gallery_areas)
+
+/* Between two halls, in world units: a neighbor peeks in at the edge of a wide window. */
+#define GALLERY_GAP 64.0f
+/* The rows' labels end here, left of the first column: out of view at a hall's zoom. */
+#define GALLERY_LABEL_RIGHT -96.0f
+#define GALLERY_LABEL_WIDTH                                                                        \
+    384.0f /* at least the widest line of an area's title, for the overview */
+/* The title and the keys above the first row, for the overview. */
+#define GALLERY_HEADER_TOP -200.0f
+
+#define GALLERY_FLIGHT_NS (400u * RB_NS_PER_MS)
+#define GALLERY_PAN_SPEED 900.0f /* window pixels per second, at any zoom */
+#define GALLERY_ZOOM_MIN  0.1f
+#define GALLERY_ZOOM_MAX  16.0f
+/* Below this zoom the halls' own text is a blur: each shows its name in large letters. */
+#define GALLERY_PLATE_ZOOM 0.5f
+
+/* An area and a column: where a hall is. */
+typedef struct gallery_place {
+    u32 area;
+    u32 column;
+} gallery_place;
+
+static u32 gallery_hall_count(void) {
+    u32 count = 0;
+    for (u32 a = 0; a < GALLERY_AREAS; ++a) {
+        count += gallery_areas[a].count;
+    }
+    return count;
+}
+
+/* Halls are numbered area by area: an index names one. */
+static gallery_place gallery_locate(u32 index) {
+    for (u32 a = 0; a < GALLERY_AREAS; ++a) {
+        if (index < gallery_areas[a].count) {
+            return (gallery_place){a, index};
+        }
+        index -= gallery_areas[a].count;
+    }
+    return (gallery_place){0, 0};
+}
+
+static u32 gallery_index(gallery_place place) {
+    u32 index = place.column;
+    for (u32 a = 0; a < place.area; ++a) {
+        index += gallery_areas[a].count;
+    }
+    return index;
+}
+
+static const sandbox_hall *gallery_hall(u32 index) {
+    gallery_place place = gallery_locate(index);
+    return gallery_areas[place.area].halls[place.column];
+}
+
+/* The hall's top-left corner in the world. */
+static rb_vec2 gallery_origin(u32 index) {
+    gallery_place place = gallery_locate(index);
+    return (rb_vec2){(f32)place.column * (SANDBOX_HALL_WIDTH + GALLERY_GAP),
+                     (f32)place.area * (SANDBOX_HALL_HEIGHT + GALLERY_GAP)};
+}
+
+/* The hall containing a world point; false between halls. */
+static bool gallery_hall_at(rb_vec2 point, u32 *index) {
+    u32 count = gallery_hall_count();
+    for (u32 i = 0; i < count; ++i) {
+        rb_vec2 origin = gallery_origin(i);
+        if (point.x >= origin.x && point.x < origin.x + SANDBOX_HALL_WIDTH && point.y >= origin.y &&
+            point.y < origin.y + SANDBOX_HALL_HEIGHT) {
+            *index = i;
+            return true;
+        }
+    }
+    return false;
+}
+
+/* Everything the overview shows: the labels, the header and the longest row. */
+static rb_rect gallery_bounds(void) {
+    u32 longest = 0;
+    for (u32 a = 0; a < GALLERY_AREAS; ++a) {
+        longest = gallery_areas[a].count > longest ? gallery_areas[a].count : longest;
+    }
+    f32 left = GALLERY_LABEL_RIGHT - GALLERY_LABEL_WIDTH;
+    f32 right = (f32)longest * (SANDBOX_HALL_WIDTH + GALLERY_GAP) - GALLERY_GAP;
+    f32 bottom = (f32)GALLERY_AREAS * (SANDBOX_HALL_HEIGHT + GALLERY_GAP) - GALLERY_GAP;
+    return (rb_rect){left, GALLERY_HEADER_TOP, right - left, bottom - GALLERY_HEADER_TOP};
+}
+
+/* ============================================================================
+ * The camera
+ * ========================================================================== */
+
+/* The window in pixels, never empty: the camera asserts a positive size. */
+static rb_vec2 gallery_window(rb_app *app) {
+    rb_window_size size = rb_window_get_size(rb_app_platform(app), rb_app_window(app));
+    return (rb_vec2){size.pixel_width > 0 ? (f32)size.pixel_width : 1.0f,
+                     size.pixel_height > 0 ? (f32)size.pixel_height : 1.0f};
+}
+
+/* As large as the window is in pixels: no bars, and the zoom is pixels per unit. */
+static rb_camera2d gallery_camera(const sandbox_gallery *gallery, rb_vec2 window) {
+    rb_camera2d camera = rb_camera2d_make(gallery->center, window);
+    camera.zoom = gallery->zoom;
+    return camera;
+}
+
+/* Window pixels kept free around everything in the overview. */
+#define GALLERY_OVERVIEW_MARGIN 24.0f
+
+/*
+ * Where the dock puts the camera for this window (ADR 0035, B1). A hall at
+ * whole pixels a unit (sharp text), or a fraction when even one is too many;
+ * the overview at whatever fits, with a margin.
+ */
+static rb_camera2d gallery_target(const sandbox_gallery *gallery, rb_vec2 window) {
+    rb_camera2d camera = gallery_camera(gallery, window);
+    if (gallery->dock == SANDBOX_DOCK_ALL) {
+        return rb_camera2d_fit(
+            &camera, window,
+            &(rb_camera2d_fit_desc){.rect = gallery_bounds(), .margin = GALLERY_OVERVIEW_MARGIN});
+    }
+    rb_vec2 origin = gallery_origin(gallery->hall);
+    return rb_camera2d_fit(&camera, window,
+                           &(rb_camera2d_fit_desc){.rect = {origin.x, origin.y, SANDBOX_HALL_WIDTH,
+                                                            SANDBOX_HALL_HEIGHT},
+                                                   .whole_pixels = true});
+}
+
+static void gallery_fly(sandbox_gallery *gallery, sandbox_dock dock, u32 hall) {
+    gallery->from_center = gallery->center;
+    gallery->from_zoom = gallery->zoom;
+    gallery->dock = dock;
+    if (dock == SANDBOX_DOCK_HALL) {
+        gallery->hall = hall;
+        RB_LOG_INFO("Gallery: to %s", gallery_hall(hall)->name);
+    } else {
+        RB_LOG_INFO("Gallery: overview");
+    }
+    gallery->flying = true;
+    gallery->flight_start = rb_time_now();
+}
+
+/*
+ * The flight (ADR 0034, D1): from the camera it started at to the target,
+ * which a resized window may move, eased by smoothstep; the blend moves the
+ * zoom by a steady factor (ADR 0035).
+ */
+static void gallery_follow_flight(sandbox_gallery *gallery, const rb_camera2d *target,
+                                  rb_vec2 window, u64 now) {
+    f32 t = (f32)((f64)(now - gallery->flight_start) / (f64)GALLERY_FLIGHT_NS);
+    if (t >= 1.0f) {
+        gallery->flying = false;
+    }
+    rb_camera2d from = rb_camera2d_make(gallery->from_center, window);
+    from.zoom = gallery->from_zoom;
+    rb_camera2d now_at = rb_camera2d_blend(&from, target, rb_smoothstep(0.0f, 1.0f, t));
+    gallery->center = now_at.center;
+    gallery->zoom = now_at.zoom;
+}
+
+/* WASD: a steady speed on screen, so the world moves faster when zoomed out. */
+static void gallery_pan(sandbox_gallery *gallery, rb_platform_state *platform, f32 dt) {
+    rb_vec2 direction = {0.0f, 0.0f};
+    direction.x -= rb_key_is_down(platform, RB_KEY_A) ? 1.0f : 0.0f;
+    direction.x += rb_key_is_down(platform, RB_KEY_D) ? 1.0f : 0.0f;
+    direction.y -= rb_key_is_down(platform, RB_KEY_W) ? 1.0f : 0.0f;
+    direction.y += rb_key_is_down(platform, RB_KEY_S) ? 1.0f : 0.0f;
+    if (direction.x == 0.0f && direction.y == 0.0f) {
+        return;
+    }
+    gallery->dock = SANDBOX_DOCK_FREE;
+    gallery->flying = false;
+    f32 step = GALLERY_PAN_SPEED * dt / gallery->zoom;
+    gallery->center = rb_vec2_add(gallery->center, rb_vec2_scale(direction, step));
+}
+
+/* The wheel zooms about the cursor (ADR 0035), a tenth per notch, by factors. */
+static void gallery_zoom_at(sandbox_gallery *gallery, rb_vec2 window, rb_vec2 cursor, f32 notches) {
+    rb_camera2d camera = gallery_camera(gallery, window);
+    f32 zoom = rb_clamp(gallery->zoom * powf(1.1f, notches), GALLERY_ZOOM_MIN, GALLERY_ZOOM_MAX);
+    rb_camera2d zoomed = rb_camera2d_zoom_at(&camera, window, cursor, zoom);
+    gallery->center = zoomed.center;
+    gallery->zoom = zoomed.zoom;
+    gallery->dock = SANDBOX_DOCK_FREE;
+    gallery->flying = false;
+}
+
+/* ============================================================================
+ * Views
+ * ========================================================================== */
+
+static sandbox_view gallery_view(const sandbox_state *game, rb_app *app, const rb_camera2d *camera,
+                                 rb_vec2 window, u32 index, f64 alpha) {
+    rb_vec2           origin = gallery_origin(index);
+    rb_mouse_position mouse = rb_mouse_get_position(rb_app_platform(app));
+    rb_vec2           world =
+        rb_camera2d_screen_to_world(camera, window, (rb_vec2){(f32)mouse.x, (f32)mouse.y});
+    sandbox_view view = {.app = app,
+                         .renderer = rb_app_renderer(app),
+                         .font = game->font,
+                         .alpha = alpha,
+                         .zoom = camera->zoom,
+                         .camera = *camera,
+                         .target = window,
+                         .mouse = rb_vec2_sub(world, origin)};
+    /* The same view through a camera shifted by the hall's corner: the hall draws from (0, 0). */
+    view.camera.center = rb_vec2_sub(camera->center, origin);
+    view.mouse_inside = view.mouse.x >= 0.0f && view.mouse.x < SANDBOX_HALL_WIDTH &&
+                        view.mouse.y >= 0.0f && view.mouse.y < SANDBOX_HALL_HEIGHT;
+    return view;
+}
+
+rb_vec2 sandbox_gallery_mouse(const sandbox_state *game, rb_app *app, const sandbox_hall *hall) {
+    rb_vec2     window = gallery_window(app);
+    rb_camera2d camera = gallery_camera(&game->gallery, window);
+    u32         count = gallery_hall_count();
+    for (u32 i = 0; i < count; ++i) {
+        if (gallery_hall(i) == hall) {
+            return gallery_view(game, app, &camera, window, i, 0.0).mouse;
+        }
+    }
+    return (rb_vec2){0.0f, 0.0f};
+}
+
+rb_vec2 sandbox_gallery_to_world(const sandbox_state *game, rb_app *app, i32 x, i32 y) {
+    rb_vec2     window = gallery_window(app);
+    rb_camera2d camera = gallery_camera(&game->gallery, window);
+    return rb_camera2d_screen_to_world(&camera, window, (rb_vec2){(f32)x, (f32)y});
+}
+
+/* ============================================================================
+ * Drawing
+ * ========================================================================== */
+
+#define GALLERY_NAVIGATION "1-9 areas  arrows halls  0 all  click a hall  WASD wheel  L overlay"
+
+/* Rows' numbers and names left of them, the title and the keys above: read in the overview. */
+static void gallery_draw_labels(const sandbox_state *game, rb_renderer *renderer) {
+    if (game->font == NULL) {
+        return;
+    }
+    rb_text_style number = sandbox_style(game->font, 12.0f * SANDBOX_FONT_SIZE, SANDBOX_YELLOW);
+    rb_text_style name = sandbox_style(game->font, 4.0f * SANDBOX_FONT_SIZE, SANDBOX_WHITE);
+    number.align_x = RB_TEXT_RIGHT;
+    name.align_x = RB_TEXT_RIGHT;
+    for (u32 a = 0; a < GALLERY_AREAS; ++a) {
+        f32  top = (f32)a * (SANDBOX_HALL_HEIGHT + GALLERY_GAP) + 96.0f;
+        char digit[4];
+        snprintf(digit, sizeof(digit), "%u", a + 1);
+        rb_text_draw(renderer, GALLERY_LABEL_RIGHT, top, &number, digit);
+        rb_text_draw(renderer, GALLERY_LABEL_RIGHT, top + 120.0f, &name, gallery_areas[a].title);
+    }
+    rb_text_style title = sandbox_style(game->font, 8.0f * SANDBOX_FONT_SIZE, SANDBOX_WHITE);
+    rb_text_style keys = sandbox_style(game->font, 4.0f * SANDBOX_FONT_SIZE, SANDBOX_BLUE);
+    rb_text_draw(renderer, 0.0f, GALLERY_HEADER_TOP, &title, "REBORN SANDBOX");
+    rb_text_draw(renderer, 0.0f, GALLERY_HEADER_TOP + 96.0f, &keys, GALLERY_NAVIGATION);
+}
+
+/*
+ * The hall's frame, in its own units: a dark ground, a border (yellow on the
+ * current hall), then, unless only its plate is drawn, its number and title,
+ * its keys, and the gallery's keys at the bottom.
+ */
+static void gallery_draw_frame(const sandbox_state *game, const sandbox_view *view, u32 index,
+                               bool current, bool plate) {
+    rb_renderer  *renderer = view->renderer;
+    const f32     w = SANDBOX_HALL_WIDTH;
+    const f32     h = SANDBOX_HALL_HEIGHT;
+    rb_color      border = current ? SANDBOX_YELLOW : rb_color_srgb(1.0f, 1.0f, 1.0f, 0.2f);
+    rb_color      rule = rb_color_srgb(1.0f, 1.0f, 1.0f, 0.12f);
+    gallery_place place = gallery_locate(index);
+
+    rb_renderer_draw_quad(renderer, 0.0f, 0.0f, w, h, rb_color_srgb(0.05f, 0.06f, 0.08f, 0.94f));
+    rb_renderer_draw_quad(renderer, 0.0f, 0.0f, w, 2.0f, border);
+    rb_renderer_draw_quad(renderer, 0.0f, h - 2.0f, w, 2.0f, border);
+    rb_renderer_draw_quad(renderer, 0.0f, 0.0f, 2.0f, h, border);
+    rb_renderer_draw_quad(renderer, w - 2.0f, 0.0f, 2.0f, h, border);
+    if (plate) {
+        return;
+    }
+    rb_renderer_draw_quad(renderer, 2.0f, 30.0f, w - 4.0f, 1.0f, rule);
+    rb_renderer_draw_quad(renderer, 2.0f, h - 18.0f, w - 4.0f, 1.0f, rule);
+    if (game->font == NULL) {
+        return;
+    }
+    const sandbox_hall *hall = gallery_hall(index);
+    char                title[64];
+    snprintf(title, sizeof(title), "%u.%u %s", place.area + 1, place.column + 1, hall->title);
+    rb_text_style big = sandbox_style(game->font, 2.0f * SANDBOX_FONT_SIZE, SANDBOX_WHITE);
+    rb_text_draw(renderer, SANDBOX_HALL_MARGIN, 8.0f, &big, title);
+    if (hall->keys != NULL) {
+        rb_text_style keys = sandbox_style(game->font, SANDBOX_FONT_SIZE, SANDBOX_BLUE);
+        keys.align_x = RB_TEXT_RIGHT;
+        rb_text_draw(renderer, w - SANDBOX_HALL_MARGIN, 12.0f, &keys, hall->keys);
+    }
+    rb_text_style footer =
+        sandbox_style(game->font, SANDBOX_FONT_SIZE, rb_color_srgb(1.0f, 1.0f, 1.0f, 0.45f));
+    rb_text_draw(renderer, SANDBOX_HALL_MARGIN, h - 12.0f, &footer, GALLERY_NAVIGATION);
+}
+
+/*
+ * Zoomed far out, the hall's own text is a blur: its number and title in the
+ * largest whole multiple of the font that fits the frame, instead of its
+ * contents. Their thousands of draws (a glyph is one) would cost more than
+ * the frame has (ADR 0034).
+ */
+static void gallery_draw_plate(const sandbox_state *game, const sandbox_view *view, u32 index) {
+    if (game->font == NULL) {
+        return;
+    }
+    rb_renderer        *renderer = view->renderer;
+    const sandbox_hall *hall = gallery_hall(index);
+    gallery_place       place = gallery_locate(index);
+    rb_text_style       style = sandbox_style(game->font, SANDBOX_FONT_SIZE, SANDBOX_WHITE);
+    style.align_x = RB_TEXT_CENTER;
+    style.align_y = RB_TEXT_MIDDLE;
+    f32 width = rb_text_measure(&style, hall->title).x;
+    f32 times = floorf((SANDBOX_HALL_WIDTH - 2.0f * SANDBOX_HALL_MARGIN) / width);
+    style.size = SANDBOX_FONT_SIZE * rb_clamp(times, 1.0f, 8.0f);
+    rb_text_draw(renderer, SANDBOX_HALL_WIDTH * 0.5f, SANDBOX_HALL_HEIGHT * 0.6f, &style,
+                 hall->title);
+    char number[16];
+    snprintf(number, sizeof(number), "%u.%u", place.area + 1, place.column + 1);
+    style.size = 8.0f * SANDBOX_FONT_SIZE;
+    style.color = SANDBOX_YELLOW;
+    rb_text_draw(renderer, SANDBOX_HALL_WIDTH * 0.5f, SANDBOX_HALL_HEIGHT * 0.25f, &style, number);
+}
+
+/* Whether any of the hall is in the area the camera shows. */
+static bool gallery_in_view(rb_vec2 origin, rb_vec2 center, rb_vec2 half) {
+    return origin.x < center.x + half.x && origin.x + SANDBOX_HALL_WIDTH > center.x - half.x &&
+           origin.y < center.y + half.y && origin.y + SANDBOX_HALL_HEIGHT > center.y - half.y;
+}
+
+void sandbox_gallery_render(sandbox_state *game, rb_app *app, f64 alpha) {
+    sandbox_gallery *gallery = &game->gallery;
+    rb_vec2          window = gallery_window(app);
+    u64              now = rb_time_now();
+    /* The wall clock since the last frame, capped: a stall (a dragged window) must not jump. */
+    f32 dt = gallery->last_frame != 0 ? (f32)rb_time_to_seconds(now - gallery->last_frame) : 0.0f;
+    dt = dt < 0.1f ? dt : 0.1f;
+    gallery->last_frame = now;
+
+    gallery_pan(gallery, rb_app_platform(app), dt);
+    if (gallery->dock != SANDBOX_DOCK_FREE) {
+        rb_camera2d target = gallery_target(gallery, window);
+        if (gallery->flying) {
+            gallery_follow_flight(gallery, &target, window, now);
+        } else {
+            /* Docked: a resized window refits the hall at once. */
+            gallery->center = target.center;
+            gallery->zoom = target.zoom;
+        }
+    } else {
+        /* Free: the hall under the middle of the screen is the current one, for the arrows. */
+        gallery_hall_at(gallery->center, &gallery->hall);
+    }
+
+    rb_renderer *renderer = rb_app_renderer(app);
+    rb_camera2d  camera = gallery_camera(gallery, window);
+    rb_renderer_set_camera(renderer, &camera);
+    gallery_draw_labels(game, renderer);
+
+    rb_vec2 half = rb_vec2_scale(window, 0.5f / gallery->zoom);
+    u32     count = gallery_hall_count();
+    for (u32 i = 0; i < count; ++i) {
+        if (!gallery_in_view(gallery_origin(i), gallery->center, half)) {
+            continue;
+        }
+        sandbox_view view = gallery_view(game, app, &camera, window, i, alpha);
+        rb_renderer_set_camera(renderer, &view.camera);
+        bool current = gallery->dock != SANDBOX_DOCK_ALL && i == gallery->hall;
+        bool plate = gallery->zoom < GALLERY_PLATE_ZOOM;
+        gallery_draw_frame(game, &view, i, current, plate);
+        const sandbox_hall *hall = gallery_hall(i);
+        if (plate) {
+            gallery_draw_plate(game, &view, i);
+        } else if (hall->draw != NULL) {
+            hall->draw(game, &view);
+            /* A hall may set a camera of its own (the camera hall): back to the hall's. */
+            rb_renderer_set_camera(renderer, &view.camera);
+        }
+    }
+}
+
+/* ============================================================================
+ * Input
+ * ========================================================================== */
+
+/* The arrows: along the row, or to the row above or below at the same column (or its last). */
+static void gallery_move(sandbox_gallery *gallery, rb_key key) {
+    gallery_place place = gallery_locate(gallery->hall);
+    if (gallery->dock == SANDBOX_DOCK_ALL) {
+        /* From the overview, an arrow goes back to the hall last seen. */
+        gallery_fly(gallery, SANDBOX_DOCK_HALL, gallery->hall);
+        return;
+    }
+    switch (key) {
+    case RB_KEY_LEFT:
+        if (place.column == 0) {
+            return;
+        }
+        --place.column;
+        break;
+    case RB_KEY_RIGHT:
+        if (place.column + 1 >= gallery_areas[place.area].count) {
+            return;
+        }
+        ++place.column;
+        break;
+    case RB_KEY_UP:
+    case RB_KEY_DOWN:
+        if ((key == RB_KEY_UP && place.area == 0) ||
+            (key == RB_KEY_DOWN && place.area + 1 >= GALLERY_AREAS)) {
+            return;
+        }
+        place.area = key == RB_KEY_UP ? place.area - 1 : place.area + 1;
+        if (place.column >= gallery_areas[place.area].count) {
+            place.column = gallery_areas[place.area].count - 1;
+        }
+        break;
+    default:
+        return;
+    }
+    gallery_fly(gallery, SANDBOX_DOCK_HALL, gallery_index(place));
+}
+
+/* A left click: on another hall (or in the overview) it flies there; on the current hall, the
+ * hall's. */
+static void gallery_click(sandbox_state *game, rb_app *app, i32 x, i32 y) {
+    sandbox_gallery *gallery = &game->gallery;
+    rb_vec2          window = gallery_window(app);
+    rb_camera2d      camera = gallery_camera(gallery, window);
+    rb_vec2 world = rb_camera2d_screen_to_world(&camera, window, (rb_vec2){(f32)x, (f32)y});
+    u32     index;
+    if (!gallery_hall_at(world, &index)) {
+        return;
+    }
+    if (gallery->dock == SANDBOX_DOCK_ALL || index != gallery->hall) {
+        gallery_fly(gallery, SANDBOX_DOCK_HALL, index);
+        return;
+    }
+    const sandbox_hall *hall = gallery_hall(index);
+    if (hall->click != NULL) {
+        sandbox_view view = gallery_view(game, app, &camera, window, index, 0.0);
+        hall->click(game, &view);
+    }
+}
+
+void sandbox_gallery_on_event(sandbox_state *game, rb_app *app, const rb_event *ev) {
+    sandbox_gallery *gallery = &game->gallery;
+    switch (ev->type) {
+    case RB_EVENT_KEY_PRESSED:
+        if (ev->key.repeat) {
+            return;
+        }
+        if (ev->key.key >= RB_KEY_1 && ev->key.key <= RB_KEY_9) {
+            u32 area = (u32)(ev->key.key - RB_KEY_1);
+            if (area < GALLERY_AREAS) {
+                gallery_fly(gallery, SANDBOX_DOCK_HALL, gallery_index((gallery_place){area, 0}));
+            }
+        } else if (ev->key.key == RB_KEY_0) {
+            gallery_fly(gallery, SANDBOX_DOCK_ALL, gallery->hall);
+        } else {
+            gallery_move(gallery, ev->key.key);
+        }
+        break;
+    case RB_EVENT_MOUSE_BUTTON_PRESSED:
+        if (ev->button.button == RB_MOUSE_BUTTON_LEFT) {
+            gallery_click(game, app, ev->button.x, ev->button.y);
+        }
+        break;
+    case RB_EVENT_MOUSE_WHEEL: {
+        rb_mouse_position mouse = rb_mouse_get_position(rb_app_platform(app));
+        gallery_zoom_at(gallery, gallery_window(app), (rb_vec2){(f32)mouse.x, (f32)mouse.y},
+                        ev->wheel.y);
+        break;
+    }
+    default:
+        break;
+    }
+}
+
+/* ============================================================================
+ * sandbox.goto
+ * ========================================================================== */
+
+/*
+ * Without a flight (ADR 0034): an agent's next capture shows the hall. The
+ * reply says where the hall is in window pixels, for clicks.
+ */
+static void cmd_goto(void *state, rb_app *app, const rb_command_args *args,
+                     rb_command_reply *reply) {
+    sandbox_state   *game = state;
+    sandbox_gallery *gallery = &game->gallery;
+    const char      *name = args->values[0];
+    u32              count = gallery_hall_count();
+    u32              index = count;
+    for (u32 i = 0; i < count; ++i) {
+        if (strcmp(gallery_hall(i)->name, name) == 0) {
+            index = i;
+        }
+    }
+    for (u32 a = 0; a < GALLERY_AREAS && index == count; ++a) {
+        char digit[4];
+        snprintf(digit, sizeof(digit), "%u", a + 1);
+        if (strcmp(gallery_areas[a].name, name) == 0 || strcmp(digit, name) == 0) {
+            index = gallery_index((gallery_place){a, 0});
+        }
+    }
+    bool all = strcmp(name, "all") == 0 || strcmp(name, "0") == 0;
+    if (index == count && !all) {
+        rb_command_reply_error(reply, "no hall or area '%s' (help: halls, areas, 1-%u, all)", name,
+                               (u32)GALLERY_AREAS);
+        return;
+    }
+
+    gallery->dock = all ? SANDBOX_DOCK_ALL : SANDBOX_DOCK_HALL;
+    gallery->hall = all ? gallery->hall : index;
+    gallery->flying = false;
+    rb_vec2     window = gallery_window(app);
+    rb_camera2d target = gallery_target(gallery, window);
+    gallery->center = target.center;
+    gallery->zoom = target.zoom;
+    RB_LOG_INFO("Gallery: %s (sandbox.goto)", all ? "overview" : gallery_hall(index)->name);
+    rb_command_reply_str(reply, "hall", all ? "all" : gallery_hall(index)->name);
+    rb_command_reply_f32(reply, "zoom", gallery->zoom);
+    if (!all) {
+        rb_camera2d camera = gallery_camera(gallery, window);
+        rb_vec2     origin = gallery_origin(index);
+        rb_vec2     corner = rb_camera2d_world_to_screen(&camera, window, origin);
+        rb_command_reply_begin_object(reply, "rect");
+        rb_command_reply_f32(reply, "x", corner.x);
+        rb_command_reply_f32(reply, "y", corner.y);
+        rb_command_reply_f32(reply, "width", SANDBOX_HALL_WIDTH * gallery->zoom);
+        rb_command_reply_f32(reply, "height", SANDBOX_HALL_HEIGHT * gallery->zoom);
+        rb_command_reply_end_object(reply);
+    }
+}
+
+static const rb_command_desc gallery_goto = {
+    "sandbox.goto",
+    "<hall|area|all>",
+    "show a hall (quads, circles, camera, text, vectors, random, commands, capture, files, "
+    "threads), an area's first (graphics, text, math, outside, system or 1-5) or all of them",
+    1,
+    1,
+    cmd_goto};
+
+/* ============================================================================
+ * Lifecycle
+ * ========================================================================== */
+
+void sandbox_gallery_init(sandbox_state *game, rb_app *app) {
+    /* The overview first: the map of what there is. */
+    game->gallery.dock = SANDBOX_DOCK_ALL;
+    game->gallery.zoom = 1.0f;
+    /* A failure is logged; the sandbox goes on without the command. */
+    rb_app_register_command(app, &gallery_goto);
+    u32 count = gallery_hall_count();
+    for (u32 i = 0; i < count; ++i) {
+        const sandbox_hall *hall = gallery_hall(i);
+        if (hall->init != NULL) {
+            hall->init(game, app);
+        }
+    }
+}
+
+/* In reverse: the threads, last in the table, stop first; they point into the state. */
+void sandbox_gallery_shutdown(sandbox_state *game, rb_app *app) {
+    for (u32 i = gallery_hall_count(); i-- > 0;) {
+        const sandbox_hall *hall = gallery_hall(i);
+        if (hall->shutdown != NULL) {
+            hall->shutdown(game, app);
+        }
+    }
+}
+
+void sandbox_gallery_update(sandbox_state *game, rb_app *app, f32 dt) {
+    u32 count = gallery_hall_count();
+    for (u32 i = 0; i < count; ++i) {
+        const sandbox_hall *hall = gallery_hall(i);
+        if (hall->update != NULL) {
+            hall->update(game, app, dt);
+        }
+    }
+}

@@ -5,7 +5,7 @@
 | **Status** | In progress |
 | **Since** | v0.3.0 (2026-11-29) |
 | **Updated** | v0.3.0 (2026-11-29) |
-| **Code** | `engine/include/reborn/thread.h`, `engine/src/core/thread.c`, `engine/src/platform/platform_thread.h`, `engine/src/platform/*/…_thread.c`, `engine/src/containers/spsc_ring.c`, `engine/src/core/log.c` (queues), `sandbox/src/game.c` (threads overlay) |
+| **Code** | `engine/include/reborn/thread.h`, `engine/src/core/thread.c`, `engine/src/platform/platform_thread.h`, `engine/src/platform/*/…_thread.c`, `engine/src/containers/spsc_ring.c`, `engine/src/core/log.c` (queues), `sandbox/src/hall_threads.c` (threads hall) |
 | **ADRs** | [0033](../adr/0033-threads-and-atomics.md) |
 
 ## Summary
@@ -74,11 +74,11 @@ atomic_store(&quit, true);
 rb_thread_join(ticker);
 ```
 ```json
-{"t":1.279702,"ts":1795950909548,"level":"INFO","thread":"ticker","file":"sandbox/src/game.c","line":236,"func":"sandbox_ticker_run","msg":"Tick 1000"}
+{"t":1.279702,"ts":1795950909548,"level":"INFO","thread":"ticker","file":"sandbox/src/hall_threads.c","line":64,"func":"threads_ticker_run","msg":"Tick 1000"}
 ```
 
 ## Sandbox
-L turns the overlay above the frame-time graph from the stats to the threads, then off:
+The threads hall (5.2, [sandbox.md](sandbox.md)):
 - **THREADS:** the `ticker` thread wakes every millisecond (as an audio thread will), logs
   `Tick N` once a second, and times each of its log calls: last, average and worst in
   microseconds. Its queue (queued / capacity) and the records it dropped. Q makes it log 200
@@ -108,4 +108,4 @@ L turns the overlay above the frame-time graph from the stats to the threads, th
 ## History
 | Version | Date | Change |
 |---|---|---|
-| v0.3.0 | 2026-11-29 | First version: threads, atomics, the SPSC ring, logging from other threads, the sandbox's threads overlay |
+| v0.3.0 | 2026-11-29 | First version: threads, atomics, the SPSC ring, logging from other threads, the sandbox's threads hall |

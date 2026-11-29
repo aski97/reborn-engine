@@ -4,9 +4,9 @@
 # Machine-local CMake presets
 CMakeUserPresets.json
 
-# Personal, not shared: local agent instructions and study notes
+# Personal, not shared: local agent instructions and study notes (a local repo of their own)
 CLAUDE.local.md
-/learning/
+/personal/
 
 # Editors / tools
 .vs/

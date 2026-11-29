@@ -4,7 +4,7 @@
 |---|---|
 | **Status** | In progress |
 | **Since** | v0.2.0 (2026-11-26) |
-| **Updated** | v0.3.0 (2026-11-28) |
+| **Updated** | v0.3.0 (2026-11-29) |
 | **Code** | `engine/include/reborn/image.h`, `engine/src/image/`, `engine/src/compression/`, `engine/src/core/checksum.c`, `engine/src/renderer/vulkan/vulkan_capture.c`, `engine/src/app/app_screen.c` |
 | **ADRs** | [0024](../adr/0024-screen-capture-and-png.md) |
 
@@ -73,8 +73,8 @@ if (shot != NULL && rb_image_write_png(shot, "shot.png", rb_app_allocator(app), 
 ```sh
 ./build/debug/bin/reborn-cmd 7777 "step 30" "screen.capture after.png"
 ```
-The sandbox's P key captures the next frame, saves `sandbox-capture.png` and shows it as a
-thumbnail in the panel at the top, right of the row of squares.
+The sandbox's P key captures the next frame, saves `sandbox-capture.png` and shows it, shrunk,
+in the screen capture hall (4.2).
 
 ## Decisions
 - The command renders its own frame and replies at once (ADR 0024, A1).
@@ -93,3 +93,4 @@ thumbnail in the panel at the top, right of the row of squares.
 |---|---|---|
 | v0.2.0 | 2026-11-26 | First version: frame capture, `screen.capture`, PNG writer on checksums, DEFLATE and zlib; the sandbox's capture panel |
 | v0.3.0 | 2026-11-28 | Written through the file layer (ADR 0032): UTF-8 paths on Windows, a temporary file moved over the old one |
+| v0.3.0 | 2026-11-29 | The sandbox's capture panel becomes a hall of the gallery (ADR 0034) |

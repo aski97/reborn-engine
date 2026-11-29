@@ -1,5 +1,18 @@
 add_executable(sandbox
+    src/common.c
+    src/gallery.c
     src/game.c
+    src/hall_camera.c
+    src/hall_capture.c
+    src/hall_circles.c
+    src/hall_commands.c
+    src/hall_files.c
+    src/hall_quads.c
+    src/hall_random.c
+    src/hall_text.c
+    src/hall_threads.c
+    src/hall_vectors.c
+    src/hud.c
     src/main.c
 )
 

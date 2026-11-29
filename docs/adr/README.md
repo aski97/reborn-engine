@@ -49,5 +49,7 @@ its implementation.
 | 0031 | [The HUD scale and clamp in the engine](0031-hud-scale-and-clamp.md) | Accepted |
 | 0032 | [Files and the games' assets](0032-files-and-assets.md) | Accepted |
 | 0033 | [Threads, atomics and logging from other threads](0033-threads-and-atomics.md) | Accepted |
+| 0034 | [The sandbox as a gallery](0034-sandbox-gallery.md) | Accepted |
+| 0035 | [Moving a 2D camera: fit, zoom at a point, blend](0035-camera-motion.md) | Accepted |
 
 Template: [`template.md`](template.md).

@@ -1,0 +1,111 @@
+# Sandbox
+
+| | |
+|---|---|
+| **Status** | In progress |
+| **Since** | v0.1.0 (2026-11-15) |
+| **Updated** | v0.3.0 (2026-11-29) |
+| **Code** | `sandbox/src/` |
+| **ADRs** | [0014](../adr/0014-games-and-sandbox.md), [0034](../adr/0034-sandbox-gallery.md), [0035](../adr/0035-camera-motion.md) |
+
+## Summary
+The engine's showcase (ADR 0014, B1): every engine feature on show, each in a hall of a gallery
+that a camera visits. Not a game: what it shows is the engine, and a feature a game brought gets
+a hall too.
+
+## Spec
+- **Halls:** 640x360 world units, a world unit a pixel at zoom 1, so a 1280x720 window shows a
+  hall at zoom 2 and 1920x1080 at zoom 3, bitmap text sharp. Each has its number and title, its
+  own keys (top right) and the gallery's (bottom).
+- **Areas:** halls in rows by area, the number of the row to the left:
+
+  | Key | Area | Halls (`sandbox.goto` name) |
+  |---|---|---|
+  | 1 | Graphics | 1.1 Quads and sprites (`quads`) · 1.2 Circles (`circles`) · 1.3 Camera (`camera`) |
+  | 2 | Text | 2.1 Font and text (`text`) |
+  | 3 | Math | 3.1 Vectors and bounces (`vectors`) · 3.2 Random numbers (`random`) |
+  | 4 | Driving from outside | 4.1 Commands and input (`commands`) · 4.2 Screen capture (`capture`) |
+  | 5 | System | 5.1 Files (`files`) · 5.2 Threads (`threads`) |
+
+- **Moving:** 1–9 fly to an area's first hall, ← → along the row, ↑ ↓ to the row above or below
+  (same column, or its last hall), 0 to the overview (the start), a left click on another hall
+  flies there. A flight lasts 0.4 s on the wall clock and ends at the largest whole zoom the hall
+  fits at (a fraction in a window smaller than the hall); docked, a resized window refits it.
+  WASD pans at 900 window pixels a second, the wheel zooms about the cursor (0.1 to 16): both stop
+  a flight and undock. Below zoom 0.5 each hall shows only its number and title.
+- **Keys of the halls:** T (checkerboard filter), R and B (seed), P (capture), F (read the file
+  again), Q (flood the ticker's log queue), C (the race again); a click on the current hall goes
+  to it (the camera hall drops a marker). Global, in `update`: they wait while paused.
+- **Overlay:** L on and off (off at start): the frame-time graph and the engine's numbers bottom
+  left, the HUD scale top right ([statistics.md](statistics.md)), in window pixels.
+- **The rest:** the clear color turns around the hue wheel on the wall clock, the wall between the
+  halls; the window icon is drawn in code; every event is logged (TRACE to the console and to
+  `reborn.log.jsonl`).
+- **Commands:** `sandbox.goto <hall|area|all>` (a hall's name, an area's name or number, `all`
+  or `0`) jumps without a flight, so the next capture shows the hall, and replies with the zoom
+  and the hall's rectangle in window pixels; `sandbox.clear [<r> <g> <b>]` fixes the clear color.
+- **Not yet:** a `sandbox.state`; the halls' contents at the overview's zoom (one draw call a
+  glyph is too many until the batched renderer).
+
+## Design
+```mermaid
+flowchart LR
+    M["main.c"] --> G["game.c<br/>callbacks, event log,<br/>clear color, capture booking"]
+    G --> GA["gallery.c<br/>table of areas and halls,<br/>camera, flight, input, sandbox.goto"]
+    G --> H["hud.c<br/>overlay (L)"]
+    GA --> HALLS["hall_*.c<br/>init, shutdown, update,<br/>draw, click"]
+    HALLS --> C["common.c<br/>colors, clocks, styles, tables"]
+    H --> C
+```
+
+- **A hall** is a `sandbox_hall` (`sandbox.h`): a name, a title, its keys, and optional `init`,
+  `shutdown`, `update` (every step, seen or not), `draw` (in view only) and `click`. Its state is
+  a struct in `sandbox_state`. `init` runs in the table's order, `shutdown` in reverse: the
+  threads hall, last, stops its threads first.
+- **The gallery's camera** has the window's pixel size, so its zoom is screen pixels per world
+  unit. Each hall draws through a copy shifted by its corner: its own coordinates start at (0, 0).
+  A hall may set a camera of its own (the camera hall, with a viewport); the gallery sets the
+  hall's back after it.
+- **The camera's moves** are the engine's (ADR 0035, [camera2d.md](camera2d.md)): a dock's
+  target is `rb_camera2d_fit` (whole pixels for a hall, a margin for the overview), the flight
+  `rb_camera2d_blend` with `rb_smoothstep`, toward the target recomputed each frame; the wheel
+  `rb_camera2d_zoom_at`. Navigation runs in `on_event` and the camera in `render`, so both work
+  while paused.
+
+## API
+Adding a hall: a file with its functions, a struct in `sandbox.h`, a row in `gallery.c`.
+```c
+/* hall_example.c */
+static void example_draw(const sandbox_state *game, const sandbox_view *view) {
+    rb_renderer_draw_quad(view->renderer, 16.0f, 48.0f, 64.0f, 64.0f, SANDBOX_YELLOW);
+}
+
+const sandbox_hall sandbox_hall_example = {
+    .name = "example", .title = "EXAMPLE", .keys = "X does it", .draw = example_draw};
+
+/* gallery.c */
+static const sandbox_hall *const system_halls[] = {&sandbox_hall_files, &sandbox_hall_threads,
+                                                   &sandbox_hall_example};
+```
+```sh
+./build/debug/bin/sandbox --listen 7777
+./build/debug/bin/reborn-cmd 7777 "sandbox.goto circles" "screen.capture circles.png"
+```
+
+## Decisions
+- A gallery of halls in a world, not panels in window pixels (ADR 0034).
+- World units are pixels at zoom 1; halls 640x360; rows by area, 1–9 per area (ADR 0034, A1, B2).
+- A camera in part of the window in the engine, for the camera hall (ADR 0034, C1).
+- A flight of fixed length, eased, zoom in logarithms; `sandbox.goto` without one (D1).
+- A file per hall, a table in `gallery.c` (F1).
+
+## Future work
+- The halls' contents in the overview, with the batched renderer.
+- `sandbox.state` for agents (the current hall, the camera), with the threads command.
+
+## History
+| Version | Date | Change |
+|---|---|---|
+| v0.1.0 | 2026-11-15 | First version: a window, every event logged |
+| v0.3.0 | 2026-11-29 | A gallery of halls visited by a camera, a file per hall; `sandbox.goto` (ADR 0034) |
+| v0.3.0 | 2026-11-29 | The gallery moves its camera with the engine's fit, zoom at a point and blend (ADR 0035) |

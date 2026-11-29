@@ -12,7 +12,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   (-pi, pi]; the shorter turn from a to b is `rb_angle_wrap(b - a)`), `rb_lerp`, `rb_vec2_lerp`,
   `rb_clamp` (NaN passes; asserts `lo <= hi`), `RB_PI`. Angles in radians, clockwise on screen
   with y down.
-- Sandbox: a ball bouncing inside a ring in the world field, with its trail, its speed and its
+- Sandbox: a ball bouncing inside a ring, in a hall of its own, with its trail, its speed and its
   bounces; the ball, the ring and the trail's dots are circles. A needle in the ring points at the
   mouse, turning the shorter way at half a turn per second, its angle under the ring; the ball and
   the needle are drawn between steps.
@@ -27,7 +27,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   their default (a disc), except `color`. The GPU computes how much of each pixel the shape
   covers: round, with edges fading over one pixel, at any size and zoom. A second pipeline,
   sharing the quad's layout.
-- Sandbox: a circles panel in the world field, bottom right: a disc, a ring, a sector filling
+- Sandbox: a circles hall: a disc, a ring, a sector filling
   like a timer, an arc turning along a faint ring, a ring shrinking and growing, thin concentric
   rings.
 - Orbit, the second game (ADR 0030), `games/orbit/`, playable without sound: a ball bounces inside
@@ -39,7 +39,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 - The HUD scale (ADR 0031), in `reborn/text.h`: `rb_text_pixel_scale(pixel_height,
   design_height)`, the whole number of window pixels a font pixel covers so bitmap text stays
   sharp, `floor(height / design_height)`, at least 1. Blink's and Orbit's own copies replaced.
-- Sandbox: a HUD scale panel at the top, right of the capture panel: "HUD x5" at the scale of the
+- Sandbox: the HUD scale on the overlay, top right: "HUD x5" at the scale of the
   window's height, and the division it comes from; resized, it changes in whole steps only.
 - Files (ADR 0032), in `reborn/file.h`: `rb_file_read` reads a whole file into memory from an
   allocator, followed by a `'\0'`, aligned to 16, counted under the new `RB_MEMORY_TAG_FILE`;
@@ -51,7 +51,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 - Assets (ADR 0032): `reborn_add_assets(<target> <folder>)` (`cmake/RebornAssets.cmake`) copies
   a folder next to the executable, `build/<preset>/bin/assets/<target>/`, when a file changes. A
   game's assets go in `games/<name>/assets/`.
-- Sandbox: a files panel right of the text demo: the asset folder and the current directory, the
+- Sandbox: a files hall: the asset folder and the current directory, the
   text of `sandbox/assets/città.txt` read from the asset folder, its size and reads; F reads it
   again, so an edit of the copy in `bin/` shows; a file that cannot be read shows in red.
 - Threads (ADR 0033), `reborn/thread.h`: `rb_thread_start` runs a function on a named thread
@@ -67,14 +67,28 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   FATAL records also go straight to stderr.
 - A single-producer single-consumer ring (ADR 0033), `containers/spsc_ring.h`, lock-free and
   index-only like `rb_ring`.
-- Sandbox: a threads panel on the overlay, which L now turns from stats to threads to off. A
-  `ticker` thread wakes every millisecond, logs once a second and times its log calls (last,
-  average, worst in microseconds); its queue and its dropped records, Q floods it with 200; the
-  last record of another thread. A race (C): two threads add a million times each to an atomic
-  counter (2 000 000) and to one read then written (additions lost). The memory panel shows the
-  `thread` tag, one row more.
+- Sandbox: a threads hall. A `ticker` thread wakes every millisecond, logs once a second and
+  times its log calls (last, average, worst in microseconds); its queue and its dropped records, Q
+  floods it with 200; the last record of another thread. A race (C): two threads add a million
+  times each to an atomic counter (2 000 000) and to one read then written (additions lost). The
+  overlay's memory table shows the `thread` tag, one row more.
+- A camera in part of the window (ADR 0034): `rb_camera2d.viewport`, a rectangle in window
+  pixels, zero by default (the whole window). The design area fits inside it, bars around; the
+  mouse conversions follow it; it may reach past the window. The Vulkan viewport stays the whole
+  image: the projection places the field, the scissor is the field clipped to the image.
+- Moving a 2D camera (ADR 0035), pure functions in `reborn/camera2d.h`: `rb_camera2d_fit` shows a
+  rectangle whole (a margin, whole pixels a unit for sharp bitmap text), `rb_camera2d_zoom_at`
+  zooms keeping a window pixel's world point in place, `rb_camera2d_blend` goes from one camera to
+  another with the zoom by a steady factor. `rb_smoothstep(edge0, edge1, x)` in `reborn/math.h`,
+  GLSL's. The sandbox's gallery uses them.
 
 ### Changed
+- Sandbox: a gallery (ADR 0034) instead of panels in window pixels. Every feature is in a hall of
+  a world, halls in rows by area (graphics, text, math, driving from outside, system); a camera
+  visits them: 1-9 fly to an area, the arrows between halls, 0 the overview (the start), a click
+  on a hall, WASD and the wheel (about the cursor) freely. A flight ends at a whole zoom, so the
+  bitmap text is sharp. `sandbox.goto <hall|area|all>` for agents. L turns the overlay (stats,
+  frame-time graph, HUD scale) on and off, off at start; Z is gone. A file per hall.
 - The engine links libm `PUBLIC` on Linux: `reborn/math.h`'s inline functions call it from the
   code that includes them.
 - Sandbox: the world's bar orbits the bounce demo's ring instead of a square going around a

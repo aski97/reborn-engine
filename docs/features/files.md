@@ -4,7 +4,7 @@
 |---|---|
 | **Status** | In progress |
 | **Since** | v0.3.0 (2026-11-28) |
-| **Updated** | v0.3.0 (2026-11-28) |
+| **Updated** | v0.3.0 (2026-11-29) |
 | **Code** | `engine/include/reborn/file.h`, `engine/src/file/`, `engine/src/platform/*/…_file.c`, `cmake/RebornAssets.cmake` |
 | **ADRs** | [0032](../adr/0032-files-and-assets.md) |
 
@@ -73,7 +73,7 @@ rb_file_root_path(RB_FILE_ROOT_ASSETS, folder, sizeof(folder));   /* ".../bin/as
 reborn_add_assets(orbit assets)   # games/orbit/assets/ -> bin/assets/orbit/
 ```
 At startup the engine logs both folders: `Folders: current C:/.../, assets C:/.../bin/assets/
-sandbox/`. The sandbox's files panel, right of the text demo, shows them, reads
+sandbox/`. The sandbox's files hall (5.1) shows them, reads
 `sandbox/assets/città.txt` from the asset folder and reads it again with F: edit the copy in
 `bin/assets/sandbox/` and press F.
 
@@ -95,3 +95,4 @@ sandbox/`. The sandbox's files panel, right of the text demo, shows them, reads
 | Version | Date | Change |
 |---|---|---|
 | v0.3.0 | 2026-11-28 | First version: read and write whole files, roots, UTF-8 paths and `argv` on Windows, `reborn_add_assets`; the log, `--script` and the PNG writer moved to it; the sandbox's files panel |
+| v0.3.0 | 2026-11-29 | The sandbox's files panel becomes a hall of the gallery (ADR 0034) |

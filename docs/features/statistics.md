@@ -5,7 +5,7 @@
 | **Status** | In progress |
 | **Since** | v0.2.0 (2026-11-27) |
 | **Updated** | v0.2.0 (2026-11-27) |
-| **Code** | `engine/src/app/frame_stats.c`, `engine/src/app/app.c` (loop), `engine/src/app/app_stats.c`, `engine/src/renderer/vulkan/vulkan_renderer.c` (`rb_renderer_get_info`), `engine/src/platform/*/…_memory.c` (`rb_process_get_memory`), `sandbox/src/game.c` (overlay) |
+| **Code** | `engine/src/app/frame_stats.c`, `engine/src/app/app.c` (loop), `engine/src/app/app_stats.c`, `engine/src/renderer/vulkan/vulkan_renderer.c` (`rb_renderer_get_info`), `engine/src/platform/*/…_memory.c` (`rb_process_get_memory`), `sandbox/src/hud.c` (overlay) |
 | **ADRs** | [0025](../adr/0025-frame-statistics.md), [0012](../adr/0012-allocation-tracking.md) |
 
 ## Summary
@@ -68,12 +68,12 @@ if (rb_process_get_memory(&process)) { /* process.resident_bytes */ }
 ```
 
 ## Sandbox
-L turns the overlay from stats to threads ([threads.md](threads.md)) to off: the frame-time graph
-(bottom left) and, above it and the input panel, the stats panel. Left: fps and steps per second, frame / work / update / render times
-(average, 1% for frames, maximum), the GPU and its type, present mode and vsync, swapchain size and
-images, validation errors (red from the first) and warnings. Right: memory used and peak per tag,
-the two arenas with their committed pages (`comm`), the process's resident memory and its peak. In
-a window under about 1600x900 pixels the panel covers part of the text demo.
+L turns the overlay on and off (off at start), over whatever hall the gallery shows
+([sandbox.md](sandbox.md)): the frame-time graph (bottom left) and, above it, the stats panel.
+Left: fps and steps per second, frame / work / update / render times (average, 1% for frames,
+maximum), the GPU and its type, present mode and vsync, swapchain size and images, validation
+errors (red from the first) and warnings. Right: memory used and peak per tag, the two arenas with
+their committed pages (`comm`), the process's resident memory and its peak.
 
 ## Decisions
 - The engine measures and publishes, the sandbox draws; an engine overlay later (ADR 0025, A3).
@@ -91,4 +91,4 @@ a window under about 1600x900 pixels the panel covers part of the text demo.
 | Version | Date | Change |
 |---|---|---|
 | v0.2.0 | 2026-11-27 | First version: frame statistics, renderer info, process memory, commands, the sandbox's stats panel |
-| v0.3.0 | 2026-11-29 | The sandbox's L also shows the threads panel |
+| v0.3.0 | 2026-11-29 | The sandbox's overlay over the gallery, L on and off; the threads in a hall of their own (ADR 0034) |

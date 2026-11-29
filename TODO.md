@@ -61,11 +61,20 @@ over) stay in its rules.
   - [x] Atomics (C11), and a lock-free single-producer single-consumer ring
   - [x] Logging from other threads: a queue per thread, drained by the main thread
   - [x] The sandbox's threads overlay: a ticker timing its log calls, a race between threads
-- [ ] The sandbox as a gallery: every feature a hall in the world, framed and titled, instead of
-      HUD panels that overlap; the camera moves (WASD, wheel), 1-9 fly to a hall at a whole zoom
-      (sharp bitmap text), 0 shows them all, `sandbox.goto <hall>` for agents; the HUD keeps only
-      what belongs to the screen (stats overlay, HUD scale). `sandbox/src/game.c` split into a
-      file per hall
+- [x] The sandbox as a gallery (ADR 0034): every feature a hall in the world, instead of HUD
+      panels that overlap
+  - [x] A camera in part of the window (engine): `rb_camera2d.viewport`, the Vulkan viewport the
+        whole image, the field placed by the projection, the scissor clipped to the image
+  - [x] Halls in rows by area: 1-9 fly to an area at a whole zoom (sharp bitmap text), the arrows
+        between halls, 0 the overview, a click on a hall; WASD and the wheel (about the cursor)
+  - [x] A flight of 0.4 s, eased, the zoom in logarithms, on the wall clock (works paused)
+  - [x] `sandbox.goto <hall|area|all>` for agents, without a flight
+  - [x] The overlay (L, off at start): stats, frame-time graph, HUD scale; the threads in a hall
+  - [x] `sandbox/src/game.c` split into a file per hall, a table in `gallery.c`
+  - [x] Checked on a Linux desktop (Xvfb, real keys and clicks)
+- [x] Moving a 2D camera, out of the gallery (ADR 0035): `rb_camera2d_fit` (whole pixels a unit,
+      a margin), `rb_camera2d_zoom_at`, `rb_camera2d_blend` (the zoom by a steady factor),
+      `rb_smoothstep`; the gallery uses them. Following a target waits for Seedling
 - [ ] Audio (backends, mixer and sounds: to decide in their ADRs; a system audio library needs
       approval, as X11 did)
   - [ ] A backend per platform on its own thread feeding the device: WASAPI on Windows;
@@ -119,8 +128,8 @@ by the time the mouse gets there, nothing answers a click)
         `rb_thread_stats`), not by the sandbox around its own calls: the audio thread's too, and
         the trigger of our own formatter becomes checkable
   - [ ] `threads` command: name, log queue (queued, capacity, dropped), log call cost
-  - [ ] The sandbox's threads panel reads the engine's numbers; a `sandbox.state` waits for the
-        gallery
+  - [ ] The sandbox's threads hall reads the engine's numbers; a `sandbox.state` (the current
+        hall, the camera) with it
 
 ## v0.4.0
 
@@ -178,7 +187,9 @@ the games behave as before.
 **Seedling** (2D, top-down): walk a character around a tiled garden, collect seeds, plant and water
 them before they wither.
 Likely needs: sprite sheets (PNG decoding, file system), batched renderer, sprite
-animation, tile map loaded from a file, a camera following the player, asset manager.
+animation, tile map loaded from a file, a camera following the player (a controller over
+ADR 0035's moves: damping that does not depend on the frame rate, `1 - exp(-k dt)`; dead zone,
+look-ahead, world bounds, shake, each off at zero), asset manager.
 
 ## Next games
 
@@ -361,7 +372,9 @@ In order; each gets a version when it starts.
 - [ ] Batched 2D renderer (sprites, textures): few draw calls instead of one per quad (ADR 0015:
       F2, a vertex buffer, instead of today's F1). Every draw keeps its signature; the batch
       collects the same corner and edges `rb_sprite_quad_make` computes today (ADR 0027). Also
-      when a per-quad datum no longer fits the push constants (120 of 128 bytes used)
+      when a per-quad datum no longer fits the push constants (120 of 128 bytes used). Measured
+      by the sandbox's overview (ADR 0034): every hall's contents, a glyph a draw call, took 43 ms
+      of rendering a frame in a debug build; it shows the halls' names instead until then
   - [ ] The frame's quads collected into a vertex buffer
   - [ ] `quad.vert` reads vertices instead of push constants
   - [ ] `rb_renderer_draw_sprites(renderer, sprites, count)`: an array of `rb_sprite` in one
@@ -415,11 +428,8 @@ In order; each gets a version when it starts.
         with rendering without a window
   - [ ] Enlarged by a whole factor onto the window
   - [ ] The size drawn at, given to `render` by the engine: the sandbox and the games read the
-        window's today (`rb_window_get_size` as an `rb_vec2`, five times), which the offscreen
+        window's today (`rb_window_get_size` as an `rb_vec2`, in the games and the gallery), which the offscreen
         image would make wrong
-- [ ] Several cameras on the world at once (split-screen, minimap): a viewport rectangle in
-      `rb_camera2d`, the part of the window its field goes into (today: the largest centered one);
-      `rb_camera2d_make` gives it the whole window. When a game shows the world twice
 - [ ] Sprite fields, when a game needs them (ADR 0027): each a new field of `rb_sprite` whose zero
       keeps a sprite as it was; only `renderer/sprite.c` changes, not the shader
   - [ ] A pivot to turn about (a needle about its end, a door about its hinge), measured from the

@@ -249,6 +249,24 @@ RB_TEST(math, lerp_goes_from_a_to_b) {
     EXPECT_F32_NEAR(rb_lerp(2.0f, 6.0f, -0.5f), 0.0f, 1e-6f);
 }
 
+/* 3t^2 - 2t^3: slow near the ends, half at half, flat beyond them. */
+RB_TEST(math, smoothstep_eases_between_its_edges) {
+    EXPECT_F32_NEAR(rb_smoothstep(0.0f, 1.0f, 0.0f), 0.0f, 1e-6f);
+    EXPECT_F32_NEAR(rb_smoothstep(0.0f, 1.0f, 0.1f), 0.028f, 1e-6f);
+    EXPECT_F32_NEAR(rb_smoothstep(0.0f, 1.0f, 0.5f), 0.5f, 1e-6f);
+    EXPECT_F32_NEAR(rb_smoothstep(0.0f, 1.0f, 0.9f), 0.972f, 1e-6f);
+    EXPECT_F32_NEAR(rb_smoothstep(0.0f, 1.0f, 1.0f), 1.0f, 1e-6f);
+    EXPECT_F32_NEAR(rb_smoothstep(0.0f, 1.0f, -3.0f), 0.0f, 1e-6f);
+    EXPECT_F32_NEAR(rb_smoothstep(0.0f, 1.0f, 7.0f), 1.0f, 1e-6f);
+}
+
+/* The edges are any range: halfway between 2 and 6 is 4. */
+RB_TEST(math, smoothstep_scales_to_its_edges) {
+    EXPECT_F32_NEAR(rb_smoothstep(2.0f, 6.0f, 4.0f), 0.5f, 1e-6f);
+    EXPECT_F32_NEAR(rb_smoothstep(2.0f, 6.0f, 2.4f), 0.028f, 1e-6f);
+    RB_EXPECT(isnan(rb_smoothstep(0.0f, 1.0f, NAN)));
+}
+
 /* A ball drawn 40% of the way between its last two steps. */
 RB_TEST(math, vec2_lerp_works_per_component) {
     EXPECT_VEC2_NEAR(rb_vec2_lerp((rb_vec2){1.0f, 5.0f}, (rb_vec2){2.0f, 3.0f}, 0.4f), 1.4f, 4.2f);

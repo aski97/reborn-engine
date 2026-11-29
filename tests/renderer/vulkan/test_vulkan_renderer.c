@@ -299,7 +299,7 @@ RB_TEST(vulkan_renderer, camera_switches_spaces_without_validation_messages) {
     stop(renderer);
 }
 
-/* A field so flat it rounds to no pixels: a 1-pixel viewport, an empty scissor, nothing drawn. */
+/* A field so flat it rounds to no pixels: an empty scissor, nothing drawn. */
 RB_TEST(vulkan_renderer, an_empty_field_draws_nothing_without_validation_messages) {
     rb_renderer *renderer = start(true);
     RB_REQUIRE(renderer != NULL);
@@ -308,6 +308,36 @@ RB_TEST(vulkan_renderer, an_empty_field_draws_nothing_without_validation_message
     rb_renderer_set_camera(renderer, &camera);
     rb_renderer_draw_quad(renderer, -10.0f, -1.0f, 20.0f, 2.0f,
                           rb_color_srgb(1.0f, 0.0f, 0.0f, 1.0f));
+    rb_renderer_end_frame(renderer);
+    RB_EXPECT(!renderer->failed);
+    expect_no_validation_messages(renderer);
+    stop(renderer);
+}
+
+/*
+ * Viewports (ADR 0034) partly off the window, larger than any device's
+ * viewport limit, wholly off it and empty: the viewport stays the whole image,
+ * the scissor is clipped to it. Validation would report a negative scissor
+ * offset or a viewport beyond maxViewportDimensions.
+ */
+RB_TEST(vulkan_renderer, camera_viewports_anywhere_without_validation_messages) {
+    rb_renderer *renderer = start(true);
+    RB_REQUIRE(renderer != NULL);
+    rb_camera2d   camera = rb_camera2d_make((rb_vec2){8.0f, 4.5f}, (rb_vec2){16.0f, 9.0f});
+    const rb_rect viewports[] = {
+        {-100.0f, -50.0f, 300.0f, 200.0f},  {-40000.0f, -30000.0f, 80000.0f, 60000.0f},
+        {5000.0f, 5000.0f, 100.0f, 100.0f}, {-500.0f, 10.0f, 100.0f, 100.0f},
+        {10.0f, 10.0f, 0.2f, 50.0f},
+    };
+    rb_color red = rb_color_srgb(1.0f, 0.0f, 0.0f, 1.0f);
+    RB_REQUIRE(rb_renderer_begin_frame(renderer));
+    for (u32 i = 0; i < RB_ARRAY_COUNT(viewports); ++i) {
+        camera.viewport = viewports[i];
+        rb_renderer_set_camera(renderer, &camera);
+        rb_renderer_draw_quad(renderer, 0.0f, 0.0f, 16.0f, 9.0f, red);
+        rb_renderer_draw_circle(renderer,
+                                &(rb_circle){.center = {8.0f, 4.5f}, .radius = 2.0f, .color = red});
+    }
     rb_renderer_end_frame(renderer);
     RB_EXPECT(!renderer->failed);
     expect_no_validation_messages(renderer);
@@ -693,6 +723,40 @@ RB_TEST(vulkan_renderer, a_captured_frame_holds_what_was_drawn) {
     RB_EXPECT(pixel_near(image, 16, 16, red, 0));
     RB_EXPECT(pixel_near(image, 4, 4, clear, 1));
     RB_EXPECT(pixel_near(image, image->width - 1, image->height - 1, clear, 1));
+    expect_no_validation_messages(renderer);
+    stop(renderer);
+}
+
+/*
+ * A camera with a viewport (ADR 0034): a 16x9 field in a 32x18 viewport at
+ * (40, 20), so 2 pixels per unit. The quad covering the field fills x 40..71,
+ * y 20..37; the one at (-2, -2), outside the area shown, is clipped away.
+ */
+RB_TEST(vulkan_renderer, a_captured_viewport_holds_its_field) {
+    rb_renderer *renderer = start(true);
+    RB_REQUIRE(renderer != NULL);
+    rb_renderer_set_clear_color(renderer, rb_color_srgb(0.2f, 0.4f, 0.6f, 1.0f));
+    RB_REQUIRE(rb_renderer_begin_frame(renderer));
+    rb_renderer_capture_frame(renderer);
+    rb_camera2d camera = rb_camera2d_make((rb_vec2){8.0f, 4.5f}, (rb_vec2){16.0f, 9.0f});
+    camera.viewport = (rb_rect){40.0f, 20.0f, 32.0f, 18.0f};
+    rb_renderer_set_camera(renderer, &camera);
+    rb_color red = rb_color_srgb(1.0f, 0.0f, 0.0f, 1.0f);
+    rb_renderer_draw_quad(renderer, 0.0f, 0.0f, 16.0f, 9.0f, red);
+    rb_renderer_draw_quad(renderer, -2.0f, -2.0f, 1.0f, 1.0f, red);
+    rb_renderer_end_frame(renderer);
+
+    const rb_image *image = rb_renderer_captured_image(renderer);
+    RB_REQUIRE(image != NULL);
+    static const u8 clear[4] = {51, 102, 153, 255};
+    static const u8 red_bytes[4] = {255, 0, 0, 255};
+    RB_EXPECT(pixel_near(image, 40, 20, red_bytes, 0));
+    RB_EXPECT(pixel_near(image, 71, 37, red_bytes, 0));
+    RB_EXPECT(pixel_near(image, 39, 20, clear, 1));
+    RB_EXPECT(pixel_near(image, 72, 37, clear, 1));
+    RB_EXPECT(pixel_near(image, 40, 19, clear, 1));
+    RB_EXPECT(pixel_near(image, 40, 38, clear, 1));
+    RB_EXPECT(pixel_near(image, 36, 16, clear, 1));
     expect_no_validation_messages(renderer);
     stop(renderer);
 }

@@ -188,6 +188,18 @@ static inline rb_vec2 rb_vec2_lerp(rb_vec2 a, rb_vec2 b, f32 t) {
     return (rb_vec2){rb_lerp(a.x, b.x, t), rb_lerp(a.y, b.y, t)};
 }
 
+/*
+ * GLSL's smoothstep (ADR 0035): 0 at or below `edge0`, 1 at or above `edge1`,
+ * and between them 3t^2 - 2t^3 of where x is, which leaves and reaches its
+ * ends with no speed. Passed through it, the t of a motion starts and stops
+ * gently instead of with a jolt. NaN passes, as in rb_clamp.
+ */
+static inline f32 rb_smoothstep(f32 edge0, f32 edge1, f32 x) {
+    RB_ASSERT_MSG(edge0 < edge1, "[%f, %f] is not a range", (double)edge0, (double)edge1);
+    f32 t = rb_clamp((x - edge0) / (edge1 - edge0), 0.0f, 1.0f);
+    return t * t * (3.0f - 2.0f * t);
+}
+
 /* ============================================================================
  * Matrices
  * ========================================================================== */

@@ -7,6 +7,8 @@
 
 #include <reborn/camera2d.h>
 
+#include <math.h>
+
 #include "renderer/camera2d_internal.h"
 
 /* RB_EXPECT_NEAR compares f64: the casts make the promotion of f32 explicit. */
@@ -29,6 +31,12 @@
 /* Blink's field: 16 x 9 units centered on (8, 4.5), so (0, 0) is its top-left corner. */
 static rb_camera2d blink_camera(void) {
     return rb_camera2d_make((rb_vec2){8.0f, 4.5f}, (rb_vec2){16.0f, 9.0f});
+}
+
+/* The projection over a whole target of that size, as the renderer computes it. */
+static rb_mat4 projection(const rb_camera2d *camera, u32 width, u32 height) {
+    return rb_camera2d_projection(camera, rb_camera2d_field_rect(camera, width, height), width,
+                                  height);
 }
 
 static rb_vec2 transform(rb_mat4 m, rb_vec2 p) {
@@ -129,7 +137,7 @@ RB_TEST(camera2d, pixel_size_of_an_empty_field_is_zero) {
 
 RB_TEST(camera2d, projection_maps_the_area_shown_onto_the_field) {
     rb_camera2d camera = blink_camera();
-    rb_mat4     m = rb_camera2d_projection(&camera);
+    rb_mat4     m = projection(&camera, 1600, 900);
     EXPECT_VEC2_NEAR(transform(m, (rb_vec2){0.0f, 0.0f}), -1.0f, -1.0f);
     EXPECT_VEC2_NEAR(transform(m, (rb_vec2){16.0f, 9.0f}), 1.0f, 1.0f);
     EXPECT_VEC2_NEAR(transform(m, (rb_vec2){8.0f, 4.5f}), 0.0f, 0.0f);
@@ -139,7 +147,7 @@ RB_TEST(camera2d, projection_maps_the_area_shown_onto_the_field) {
 RB_TEST(camera2d, projection_zooms_around_the_center) {
     rb_camera2d camera = blink_camera();
     camera.zoom = 2.0f;
-    rb_mat4 m = rb_camera2d_projection(&camera);
+    rb_mat4 m = projection(&camera, 1600, 900);
     EXPECT_VEC2_NEAR(transform(m, (rb_vec2){4.0f, 2.25f}), -1.0f, -1.0f);
     EXPECT_VEC2_NEAR(transform(m, (rb_vec2){12.0f, 6.75f}), 1.0f, 1.0f);
     EXPECT_VEC2_NEAR(transform(m, (rb_vec2){8.0f, 4.5f}), 0.0f, 0.0f);
@@ -148,7 +156,7 @@ RB_TEST(camera2d, projection_zooms_around_the_center) {
 RB_TEST(camera2d, projection_follows_the_center) {
     rb_camera2d camera = blink_camera();
     camera.center = (rb_vec2){100.0f, -50.0f};
-    rb_mat4 m = rb_camera2d_projection(&camera);
+    rb_mat4 m = projection(&camera, 1600, 900);
     EXPECT_VEC2_NEAR(transform(m, (rb_vec2){100.0f, -50.0f}), 0.0f, 0.0f);
     EXPECT_VEC2_NEAR(transform(m, (rb_vec2){92.0f, -54.5f}), -1.0f, -1.0f);
 }
@@ -235,4 +243,258 @@ RB_TEST(camera2d, world_to_screen_without_pixels_returns_the_origin) {
     EXPECT_VEC2_NEAR(
         rb_camera2d_world_to_screen(&camera, (rb_vec2){0.0f, 0.0f}, (rb_vec2){8.0f, 4.5f}), 0.0f,
         0.0f);
+}
+
+/* ============================================================================
+ * Viewport (ADR 0034)
+ * ========================================================================== */
+
+/* A 16:9 field inside a 640x360 viewport at (100, 50): it fills it, wherever the window is. */
+RB_TEST(camera2d, field_fills_its_viewport) {
+    rb_camera2d camera = blink_camera();
+    camera.viewport = (rb_rect){100.0f, 50.0f, 640.0f, 360.0f};
+    EXPECT_FIELD(rb_camera2d_field_rect(&camera, 1600, 900), 100, 50, 640, 360);
+}
+
+/* 400x360 is narrower than 16:9: 400x225, the 135 rows left split above and below. */
+RB_TEST(camera2d, field_gets_bars_inside_its_viewport) {
+    rb_camera2d camera = blink_camera();
+    camera.viewport = (rb_rect){100.0f, 50.0f, 400.0f, 360.0f};
+    EXPECT_FIELD(rb_camera2d_field_rect(&camera, 1600, 900), 100, 117, 400, 225);
+}
+
+/*
+ * Each edge rounds on its own: 10.4 to 10 and 110.6 to 111 across, 20.6 to 21
+ * and 120.8 to 121 down. A 101x100 viewport, a 100x100 field, the odd column
+ * in the right bar.
+ */
+RB_TEST(camera2d, viewport_edges_round_to_whole_pixels) {
+    rb_camera2d camera = rb_camera2d_make((rb_vec2){0.0f, 0.0f}, (rb_vec2){1.0f, 1.0f});
+    camera.viewport = (rb_rect){10.4f, 20.6f, 100.2f, 100.2f};
+    EXPECT_FIELD(rb_camera2d_field_rect(&camera, 1600, 900), 10, 21, 100, 100);
+}
+
+/* Partly off the window, larger than it: the field goes where the viewport says. */
+RB_TEST(camera2d, viewport_may_reach_past_the_window) {
+    rb_camera2d camera = blink_camera();
+    camera.viewport = (rb_rect){-320.0f, -180.0f, 3200.0f, 1800.0f};
+    EXPECT_FIELD(rb_camera2d_field_rect(&camera, 1600, 900), -320, -180, 3200, 1800);
+}
+
+RB_TEST(camera2d, viewport_without_area_is_the_whole_window) {
+    rb_camera2d camera = blink_camera();
+    camera.viewport = (rb_rect){100.0f, 50.0f, 0.0f, 360.0f};
+    EXPECT_FIELD(rb_camera2d_field_rect(&camera, 1280, 720), 0, 0, 1280, 720);
+    camera.viewport = (rb_rect){100.0f, 50.0f, -640.0f, 360.0f};
+    EXPECT_FIELD(rb_camera2d_field_rect(&camera, 1280, 720), 0, 0, 1280, 720);
+    camera.viewport = (rb_rect){NAN, 50.0f, 640.0f, 360.0f};
+    EXPECT_FIELD(rb_camera2d_field_rect(&camera, 1280, 720), 0, 0, 1280, 720);
+}
+
+/* So far off that a cast to i32 would overflow: clamped, the field is far away, not garbage. */
+RB_TEST(camera2d, viewport_far_away_stays_defined) {
+    rb_camera2d camera = blink_camera();
+    camera.viewport = (rb_rect){-1e30f, 0.0f, 640.0f, 360.0f};
+    rb_camera2d_field field = rb_camera2d_field_rect(&camera, 1600, 900);
+    RB_EXPECT(field.x <= -16777216);
+}
+
+/* A viewport too thin to keep a pixel: an empty field, a finite view. */
+RB_TEST(camera2d, viewport_rounded_to_nothing_gives_an_empty_field) {
+    rb_camera2d camera = blink_camera();
+    camera.viewport = (rb_rect){10.0f, 10.0f, 0.2f, 360.0f};
+    rb_camera2d_field field = rb_camera2d_field_rect(&camera, 1600, 900);
+    RB_EXPECT_EQ_UINT(field.width, 0u);
+    rb_mat4 m = rb_camera2d_projection(&camera, field, 1600, 900);
+    rb_vec2 p = transform(m, (rb_vec2){8.0f, 4.5f});
+    RB_EXPECT(isfinite(p.x) && isfinite(p.y));
+}
+
+/*
+ * The view covers the whole 1600x900 window, the field at (100, 50), 640x360:
+ * its corners land on those pixels in normalized coordinates (x 2/1600 per
+ * pixel, from -1).
+ */
+RB_TEST(camera2d, projection_puts_the_area_shown_on_the_viewport) {
+    rb_camera2d camera = blink_camera();
+    camera.viewport = (rb_rect){100.0f, 50.0f, 640.0f, 360.0f};
+    rb_mat4 m = projection(&camera, 1600, 900);
+    EXPECT_VEC2_NEAR(transform(m, (rb_vec2){0.0f, 0.0f}), -1.0f + 100.0f / 800.0f,
+                     -1.0f + 50.0f / 450.0f);
+    EXPECT_VEC2_NEAR(transform(m, (rb_vec2){16.0f, 9.0f}), -1.0f + 740.0f / 800.0f,
+                     -1.0f + 410.0f / 450.0f);
+}
+
+/* Bars on the whole window: the field's top row is 152 pixels down, not at -1. */
+RB_TEST(camera2d, projection_leaves_the_bars_outside_the_area) {
+    rb_camera2d camera = blink_camera();
+    rb_mat4     m = projection(&camera, 1280, 1024);
+    EXPECT_VEC2_NEAR(transform(m, (rb_vec2){0.0f, 0.0f}), -1.0f, -1.0f + 152.0f / 512.0f);
+    EXPECT_VEC2_NEAR(transform(m, (rb_vec2){16.0f, 9.0f}), 1.0f, -1.0f + 872.0f / 512.0f);
+}
+
+/* The mouse through a viewport: its top-left pixel is the area's corner, 40 pixels per unit. */
+RB_TEST(camera2d, screen_to_world_follows_the_viewport) {
+    rb_camera2d camera = blink_camera();
+    camera.viewport = (rb_rect){100.0f, 50.0f, 640.0f, 360.0f};
+    rb_vec2 target = {1600.0f, 900.0f};
+    EXPECT_VEC2_NEAR(rb_camera2d_screen_to_world(&camera, target, (rb_vec2){100.0f, 50.0f}), 0.0f,
+                     0.0f);
+    EXPECT_VEC2_NEAR(rb_camera2d_screen_to_world(&camera, target, (rb_vec2){420.0f, 230.0f}), 8.0f,
+                     4.5f);
+    /* Left of the viewport: outside the area shown. */
+    EXPECT_VEC2_NEAR(rb_camera2d_screen_to_world(&camera, target, (rb_vec2){60.0f, 50.0f}), -1.0f,
+                     0.0f);
+    rb_vec2 point = {3.25f, 7.75f};
+    rb_vec2 back = rb_camera2d_screen_to_world(&camera, target,
+                                               rb_camera2d_world_to_screen(&camera, target, point));
+    EXPECT_VEC2_NEAR(back, point.x, point.y);
+}
+
+/* ============================================================================
+ * Fit (ADR 0035)
+ * ========================================================================== */
+
+/* A camera as large as the window: its zoom is pixels per unit. */
+static rb_camera2d window_camera(f32 width, f32 height) {
+    return rb_camera2d_make((rb_vec2){0.0f, 0.0f}, (rb_vec2){width, height});
+}
+
+/* 640x360 in 1600x900: 2.5 pixels a unit fit, whole pixels round it to 2. */
+RB_TEST(camera2d, fit_centers_and_zooms_on_the_rectangle) {
+    rb_camera2d camera = window_camera(1600.0f, 900.0f);
+    rb_camera2d exact = rb_camera2d_fit(&camera, (rb_vec2){1600.0f, 900.0f},
+                                        &(rb_camera2d_fit_desc){.rect = {704, 0, 640, 360}});
+    EXPECT_VEC2_NEAR(exact.center, 1024.0f, 180.0f);
+    EXPECT_F32_NEAR(exact.zoom, 2.5f, 1e-5f);
+    rb_camera2d whole =
+        rb_camera2d_fit(&camera, (rb_vec2){1600.0f, 900.0f},
+                        &(rb_camera2d_fit_desc){.rect = {704, 0, 640, 360}, .whole_pixels = true});
+    EXPECT_F32_NEAR(whole.zoom, 2.0f, 1e-5f);
+    EXPECT_VEC2_NEAR(whole.size, 1600.0f, 900.0f);
+}
+
+/* An exact multiple stays: 1280 / 640 is 2, not 1 from a float a hair below it. */
+RB_TEST(camera2d, fit_keeps_an_exact_whole_zoom) {
+    rb_camera2d camera = window_camera(1280.0f, 720.0f);
+    rb_camera2d fit =
+        rb_camera2d_fit(&camera, (rb_vec2){1280.0f, 720.0f},
+                        &(rb_camera2d_fit_desc){.rect = {0, 0, 640, 360}, .whole_pixels = true});
+    EXPECT_F32_NEAR(fit.zoom, 2.0f, 1e-5f);
+}
+
+/*
+ * Blink's camera, 80 pixels a unit at zoom 1 in 1280x720. A 7x7 square fits
+ * at 720 / 7 = 102.86 pixels a unit; whole, 102: zoom 102 / 80.
+ */
+RB_TEST(camera2d, fit_rounds_pixels_per_unit_for_any_camera) {
+    rb_camera2d camera = blink_camera();
+    rb_camera2d fit =
+        rb_camera2d_fit(&camera, (rb_vec2){1280.0f, 720.0f},
+                        &(rb_camera2d_fit_desc){.rect = {1, 1, 7, 7}, .whole_pixels = true});
+    EXPECT_F32_NEAR(fit.zoom, 102.0f / 80.0f, 1e-5f);
+}
+
+/* Less than a pixel a unit: whole pixels cannot hold, the fraction stays. */
+RB_TEST(camera2d, fit_below_one_pixel_a_unit_keeps_the_fraction) {
+    rb_camera2d camera = window_camera(1280.0f, 720.0f);
+    rb_camera2d fit =
+        rb_camera2d_fit(&camera, (rb_vec2){1280.0f, 720.0f},
+                        &(rb_camera2d_fit_desc){.rect = {0, 0, 2560, 1440}, .whole_pixels = true});
+    EXPECT_F32_NEAR(fit.zoom, 0.5f, 1e-5f);
+}
+
+/* 20 pixels kept on each side: 1240 of 1280 across, 680 of 720 down for a 16:9 area. */
+RB_TEST(camera2d, fit_leaves_the_margin_free) {
+    rb_camera2d camera = window_camera(1280.0f, 720.0f);
+    rb_camera2d fit =
+        rb_camera2d_fit(&camera, (rb_vec2){1280.0f, 720.0f},
+                        &(rb_camera2d_fit_desc){.rect = {0, 0, 1600, 900}, .margin = 20.0f});
+    EXPECT_F32_NEAR(fit.zoom, 680.0f / 900.0f, 1e-5f);
+}
+
+/*
+ * Through a 320x180 viewport, a quarter of the window: 0.25 pixels a unit at
+ * zoom 1, so 160x90 units fill it at zoom 8, their corner on the viewport's.
+ */
+RB_TEST(camera2d, fit_follows_the_viewport) {
+    rb_camera2d camera = window_camera(1280.0f, 720.0f);
+    camera.viewport = (rb_rect){16.0f, 16.0f, 320.0f, 180.0f};
+    rb_camera2d fit = rb_camera2d_fit(&camera, (rb_vec2){1280.0f, 720.0f},
+                                      &(rb_camera2d_fit_desc){.rect = {0, 0, 160, 90}});
+    EXPECT_F32_NEAR(fit.zoom, 8.0f, 1e-5f);
+    rb_vec2 corner = rb_camera2d_world_to_screen(&fit, (rb_vec2){1280.0f, 720.0f}, (rb_vec2){0, 0});
+    EXPECT_VEC2_NEAR(corner, 16.0f, 16.0f);
+}
+
+/* Nothing to fit, or no window: only the center moves. */
+RB_TEST(camera2d, fit_without_area_only_moves_the_center) {
+    rb_camera2d camera = window_camera(1280.0f, 720.0f);
+    camera.zoom = 3.0f;
+    rb_camera2d fit = rb_camera2d_fit(&camera, (rb_vec2){1280.0f, 720.0f},
+                                      &(rb_camera2d_fit_desc){.rect = {10, 20, 0, 0}});
+    EXPECT_VEC2_NEAR(fit.center, 10.0f, 20.0f);
+    EXPECT_F32_NEAR(fit.zoom, 3.0f, 1e-7f);
+    fit = rb_camera2d_fit(&camera, (rb_vec2){0.0f, 0.0f},
+                          &(rb_camera2d_fit_desc){.rect = {0, 0, 640, 360}});
+    EXPECT_F32_NEAR(fit.zoom, 3.0f, 1e-7f);
+    fit = rb_camera2d_fit(&camera, (rb_vec2){1280.0f, 720.0f},
+                          &(rb_camera2d_fit_desc){.rect = {0, 0, 640, 360}, .margin = 400.0f});
+    EXPECT_F32_NEAR(fit.zoom, 3.0f, 1e-7f);
+}
+
+/* ============================================================================
+ * Zoom at a point (ADR 0035)
+ * ========================================================================== */
+
+/* Center 0, the cursor 100 pixels right of it at zoom 1: zoom 2 moves the center to 50. */
+RB_TEST(camera2d, zoom_at_keeps_the_point_under_the_cursor) {
+    rb_camera2d camera = window_camera(1280.0f, 720.0f);
+    rb_vec2     target = {1280.0f, 720.0f};
+    rb_vec2     cursor = {740.0f, 360.0f};
+    rb_camera2d zoomed = rb_camera2d_zoom_at(&camera, target, cursor, 2.0f);
+    EXPECT_VEC2_NEAR(zoomed.center, 50.0f, 0.0f);
+    EXPECT_F32_NEAR(zoomed.zoom, 2.0f, 1e-7f);
+    EXPECT_VEC2_NEAR(rb_camera2d_screen_to_world(&zoomed, target, cursor), 100.0f, 0.0f);
+}
+
+/* Any camera, viewport and point: what was under the cursor still is. */
+RB_TEST(camera2d, zoom_at_holds_through_a_viewport) {
+    rb_camera2d camera = blink_camera();
+    camera.viewport = (rb_rect){100.0f, 50.0f, 640.0f, 360.0f};
+    camera.zoom = 1.5f;
+    rb_vec2     target = {1600.0f, 900.0f};
+    rb_vec2     cursor = {213.0f, 377.0f};
+    rb_vec2     before = rb_camera2d_screen_to_world(&camera, target, cursor);
+    rb_camera2d zoomed = rb_camera2d_zoom_at(&camera, target, cursor, 0.4f);
+    EXPECT_VEC2_NEAR(rb_camera2d_screen_to_world(&zoomed, target, cursor), before.x, before.y);
+}
+
+/* ============================================================================
+ * Blend (ADR 0035)
+ * ========================================================================== */
+
+/* From zoom 0.5 to 2: 1 halfway (twice each half), the center halfway in a line. */
+RB_TEST(camera2d, blend_moves_the_zoom_by_a_steady_factor) {
+    rb_camera2d a = window_camera(1280.0f, 720.0f);
+    rb_camera2d b = a;
+    a.zoom = 0.5f;
+    b.zoom = 2.0f;
+    b.center = (rb_vec2){100.0f, -40.0f};
+    rb_camera2d half = rb_camera2d_blend(&a, &b, 0.5f);
+    EXPECT_F32_NEAR(half.zoom, 1.0f, 1e-5f);
+    EXPECT_VEC2_NEAR(half.center, 50.0f, -20.0f);
+    EXPECT_F32_NEAR(rb_camera2d_blend(&a, &b, 0.0f).zoom, 0.5f, 1e-6f);
+    EXPECT_F32_NEAR(rb_camera2d_blend(&a, &b, 1.0f).zoom, 2.0f, 1e-5f);
+}
+
+RB_TEST(camera2d, blend_moves_size_and_viewport_in_a_line) {
+    rb_camera2d a = blink_camera();
+    rb_camera2d b = blink_camera();
+    b.size = (rb_vec2){32.0f, 18.0f};
+    b.viewport = (rb_rect){100.0f, 0.0f, 640.0f, 360.0f};
+    rb_camera2d quarter = rb_camera2d_blend(&a, &b, 0.25f);
+    EXPECT_VEC2_NEAR(quarter.size, 20.0f, 11.25f);
+    EXPECT_F32_NEAR(quarter.viewport.x, 25.0f, 1e-5f);
+    EXPECT_F32_NEAR(quarter.viewport.width, 160.0f, 1e-5f);
 }

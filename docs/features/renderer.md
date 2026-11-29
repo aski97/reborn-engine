@@ -4,9 +4,9 @@
 |---|---|
 | **Status** | In progress |
 | **Since** | v0.1.0 (2026-11-17) |
-| **Updated** | v0.3.0 (2026-11-28) |
+| **Updated** | v0.3.0 (2026-11-29) |
 | **Code** | `engine/include/reborn/renderer.h`, `engine/include/reborn/color.h`, `engine/src/core/color.c`, `engine/src/renderer/`, `engine/src/platform/platform_vulkan.h`, `engine/src/platform/*/…_library.c` |
-| **ADRs** | [0013](../adr/0013-vulkan-renderer.md), [0015](../adr/0015-shaders-and-graphics-pipeline.md), [0016](../adr/0016-math-and-2d-camera.md), [0017](../adr/0017-gpu-memory-and-textures.md), [0018](../adr/0018-bitmap-font-and-glyph-atlas.md), [0024](../adr/0024-screen-capture-and-png.md), [0025](../adr/0025-frame-statistics.md), [0027](../adr/0027-sprites-and-rotation.md), [0029](../adr/0029-circles-and-arcs.md) |
+| **ADRs** | [0013](../adr/0013-vulkan-renderer.md), [0015](../adr/0015-shaders-and-graphics-pipeline.md), [0016](../adr/0016-math-and-2d-camera.md), [0017](../adr/0017-gpu-memory-and-textures.md), [0018](../adr/0018-bitmap-font-and-glyph-atlas.md), [0024](../adr/0024-screen-capture-and-png.md), [0025](../adr/0025-frame-statistics.md), [0027](../adr/0027-sprites-and-rotation.md), [0029](../adr/0029-circles-and-arcs.md), [0034](../adr/0034-sandbox-gallery.md) |
 
 ## Summary
 Draws through Vulkan 1.3 into a window, on Windows and Linux. Built step by step; so
@@ -46,8 +46,9 @@ created from RGBA pixels and live in GPU memory.
   call order, each on top of the previous ones; alpha blends with what is underneath (straight
   alpha). Outside a frame: `RB_ASSERT`. One draw call per quad.
 - **Space:** `rb_renderer_set_camera(renderer, &camera)` switches the following draws to world
-  units, clipped to the camera's field (bars elsewhere); `NULL` back to window pixels. Each frame
-  begins in pixels. Details in [camera2d.md](camera2d.md).
+  units, clipped to the camera's field (bars elsewhere), in the whole window or in the camera's
+  viewport; `NULL` back to window pixels. Each frame begins in pixels. Details in
+  [camera2d.md](camera2d.md).
 - **Textures:** `rb_renderer_create_texture(renderer, &(rb_texture_desc){width, height, pixels,
   filter})` copies `width * height * 4` bytes (RGBA, sRGB, straight alpha, rows from the top) to
   the GPU and waits for the copy; callable at any time, `render` included. Zero handle on failure
@@ -85,7 +86,8 @@ created from RGBA pixels and live in GPU memory.
 - **Pipelines:** two, quad and circle, sharing one layout, built at startup for the swapchain's
   format (a failure fails the startup), rebuilt only if a new swapchain comes with another format
   (a failure then stops drawing). No vertex buffers, no culling, viewport and scissor set at each
-  frame's begin and each change of space. A draw binds its pipeline only when the last draw used
+  frame's begin and each change of space: the viewport always the whole image, the scissor the
+  camera's field clipped to it (ADR 0034). A draw binds its pipeline only when the last draw used
   the other one.
 - **Shaders:** GLSL in `engine/src/renderer/vulkan/shaders/`, compiled to SPIR-V by `glslc` at
   build time and embedded in the engine (see the build system page): nothing to load at run
@@ -358,3 +360,4 @@ rb_renderer_shutdown(renderer); /* "Vulkan validation: no errors or warnings" */
 | v0.2.0 | 2026-11-27 | `rb_renderer_get_info`: GPU, present mode, vsync, swapchain (ADR 0025) |
 | v0.3.0 | 2026-11-28 | Sprites: `rb_sprite`, `rb_renderer_draw_sprite`, turned about their center; the CPU builds each quad as a corner and two edges, push constants 120 bytes (ADR 0027) |
 | v0.3.0 | 2026-11-28 | Circles: `rb_circle`, `rb_renderer_draw_circle` (discs, rings, arcs, sectors), coverage from a signed distance; a second pipeline sharing the quad's layout (ADR 0029) |
+| v0.3.0 | 2026-11-29 | A camera's viewport: the Vulkan viewport stays the whole image, the projection places the field, the scissor is clipped to the image (ADR 0034) |

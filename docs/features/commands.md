@@ -4,7 +4,7 @@
 |---|---|
 | **Status** | In progress |
 | **Since** | v0.2.0 (2026-11-24) |
-| **Updated** | v0.3.0 (2026-11-28) |
+| **Updated** | v0.3.0 (2026-11-29) |
 | **Code** | `engine/include/reborn/command.h`, `engine/src/command/`, `engine/src/app/app_commands.c`, `engine/src/app/app_input.c`, `engine/src/app/app_screen.c`, `engine/src/app/app_stats.c`, `engine/src/platform/*/…_socket.c`, `tools/reborn-cmd/` |
 | **ADRs** | [0022](../adr/0022-command-system.md), [0023](../adr/0023-input-injection.md), [0024](../adr/0024-screen-capture-and-png.md), [0025](../adr/0025-frame-statistics.md) |
 
@@ -52,7 +52,8 @@ script can pause a game, advance it step by step and read its state, on Windows 
   `screen.*`, `memory.*`, `renderer.*`); game commands carry the game's prefix.
 - **Game commands:** registered in `init` with `rb_app_register_command`; names lowercase with
   the game's prefix (`blink.state`). At most 64 commands in all. Each game's README lists its
-  own; the main README lists the engine's. The sandbox has `sandbox.clear [<r> <g> <b>]`.
+  own; the main README lists the engine's. The sandbox has `sandbox.clear [<r> <g> <b>]` and `sandbox.goto <hall|area|all>`
+  ([sandbox.md](sandbox.md)).
 - **Client:** `reborn-cmd <port> <line>...` prints each reply; exit code 0 all succeeded, 1 one
   failed, 2 no game or no reply within 60 s.
 - **Not yet:** the in-game console, console variables, several
@@ -122,3 +123,4 @@ Arguments: `rb_command_arg_u32` / `_u64` / `_f32` (write the error and return fa
 | v0.2.0 | 2026-11-26 | `screen.capture` (ADR 0024) |
 | v0.2.0 | 2026-11-27 | `stats`, `memory.stats`, `renderer.info` (ADR 0025) |
 | v0.3.0 | 2026-11-28 | `--script` and `screen.capture` paths in UTF-8 on Windows, the command line's too (ADR 0032) |
+| v0.3.0 | 2026-11-29 | The sandbox's `sandbox.goto` (ADR 0034) |
