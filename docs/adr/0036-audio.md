@@ -73,16 +73,64 @@ Linux needs approval, as X11 did (ADR 0006).
    Something for mods or third parties; it can be built on H2 later, a plugin handing over the
    same table.
 
+### The mixer
+The device plays one stream, a game several sounds at once (a bounce over the music, a miss half a
+second later). Sound waves add up in the air, and samples do the same: mixing is a sum, sample by
+sample, each sound times its volume, the sum times a master volume. A *sound* is samples in
+memory; a *voice* is a sound playing, with its own position and volume: one sound can have several
+voices. The game asks on the main thread, the voices live on the audio thread, which must never
+wait for it (the main thread may sit 16 ms in vsync): requests cross on the SPSC ring.
+
+**I. What a sound is, and who holds its samples**
+1. Samples in the engine's format (`float`, 48 kHz, mono or stereo), copied by the engine when
+   the sound is created and reached through a handle (ADR 0007); WAV files will become these. The
+   game may free its buffer at once.
+2. The game keeps the samples and passes a pointer — no copy; a buffer freed while it plays is read
+   by the audio thread after the free.
+
+**J. Destroying a sound that plays**
+1. Destroy sends a command: the audio thread fades out the voices that play it and answers; the
+   memory is freed when the answer arrives, a frame or two later.
+2. Sounds live until shutdown, no destroy — simplest, enough for Orbit; a game that changes levels
+   piles them up.
+3. A reference count, atomic, shared by both threads — more fragile.
+
+**K. Voices: how many, and when they run out**
+1. A fixed table of 32. Full: the new voice takes the place of one that is fading out, else of
+   the oldest that does not loop (old voices are mostly over, music is left alone); every voice
+   looping: the new one is dropped. Both counted.
+2. Full: the new voice is always dropped, counted — a bounce may go unheard right when it matters.
+3. A table that grows — allocations on the audio thread.
+
+**L. How a sound is played**
+`rb_audio_play_sound(audio, sound, desc)` returns a voice handle the game may keep (to stop it) or
+ignore; `desc` may be NULL and its fields default to zero (`volume_db`, `loop`; pan and pitch wait
+for a game that asks). The volume:
+1. In decibels: 0 is the sound as recorded, -6 about half the amplitude. The zero default works,
+   and the scale follows the ear, which hears ratios, not differences.
+2. Linear 0..1, 0 meaning 1 — a voice cannot start silent to be raised later.
+3. Explicit arguments, no desc — every new field (pan, pitch) changes every call.
+
+**M. A sum beyond 1.0** (two sounds at 0.5 and 0.7)
+1. Clamped to [-1, 1] at the end, the samples clamped counted — loud sums distort, and an agent
+   sees it without hearing.
+2. A limiter that lowers the gain smoothly before the clamp — better sound, a concept more.
+
+**N. The test tone**
+1. Kept, a diagnostic source summed with the voices under the master: `audio.tone` checks that
+   sound comes out in any game, without assets.
+2. Removed: the sandbox's generated sounds replace it, `audio.tone` goes.
+
 ## Decision
-**A1, B1 (approved), C2, D1, E1, F1, G2, H2.**
+**A1, B1 (approved), C2, D1, E1, F1, G2, H2; the mixer I1, J1, K1, L1, M1, N1.**
 - **API (`reborn/audio.h`):** the app starts audio from `rb_app_config.audio` (fields default to
   zero: `backend` NULL tries the platform's backends in order, then the null one, `"null"` forces
   silence; `latency_ms` 0 is 30, 10..500 allowed) and stops it after the game's shutdown; games
   reach it with `rb_app_audio`. `rb_audio_get_stats` says which backend and device play, the
   buffer the device granted, frames and writes so far, underruns, the longest gap between two
-  writes, devices lost, and the last block's peak. Until the mixer exists, a test tone
-  (`rb_audio_set_test_tone`, a sine at a given frequency, faded in and out over 5 ms so it does
-  not click) is what plays. `rb_audio_stall` makes the audio thread sleep once, to hear an
+  writes, devices lost, and the last block's peak. A test tone (`rb_audio_set_test_tone`, a
+  sine at a given frequency, faded in and out over 5 ms so it does not click) was what played
+  before the mixer, and stays beside it (N1). `rb_audio_stall` makes the audio thread sleep once, to hear an
   underrun and see it counted.
 - **Thread:** one engine thread, `"audio"`, owns the device: it opens it, waits for room, has the
   block computed, writes it, and closes it at shutdown. Every backend call happens there, so
@@ -120,6 +168,45 @@ Linux needs approval, as X11 did (ADR 0006).
   invalidate the old one (headphones plugged in) is not followed: that needs WASAPI's device
   notifications, in the backlog.
 - **Commands:** `audio.state` (the statistics), `audio.tone <hz|off>`, `audio.stall <ms>`.
+- **Mixer API (`reborn/audio.h`):** `rb_audio_create_sound` (an `rb_sound_desc`: samples, frames,
+  channels 1 or 2, a name for logs and agents) copies the samples and returns an `rb_sound`;
+  non-finite samples refuse the sound, logged. `rb_audio_destroy_sound`, `rb_audio_sound_is_valid`.
+  `rb_audio_play_sound` (an `rb_sound_play_desc`: `volume_db`, `loop`) returns an `rb_voice`;
+  `rb_audio_stop_voice` fades a voice out, ended and stale voices ignored. `rb_audio_set_volume`
+  sets the master. Volumes are in dB from `RB_AUDIO_VOLUME_DB_MIN` (-80: silence) to
+  `RB_AUDIO_VOLUME_DB_MAX` (+12), clamped, NaN silent; `rb_audio_db_to_gain` and
+  `rb_audio_gain_to_db` convert. Names follow the renderer's textures
+  (`rb_renderer_create_texture`). At most 256 sounds alive, as many textures.
+- **Files, by thread:** `audio/audio.c` is the audio thread (the device loop, taking requests,
+  answering releases); `audio/audio_sounds.c` is the main thread's side (sounds, voice numbers,
+  the master); `audio/audio_state.h` holds the state both share, each field marked with the
+  thread that writes it.
+- **Sounds (main thread):** a handle pool and a table of samples, frames and channels; the samples
+  come from the heap (sounds come and go, the app's persistent arena does not free), under
+  `RB_MEMORY_TAG_AUDIO`. A destroyed sound is invalid at once, its slot and samples freed when the
+  audio thread answers (J1); sounds still alive at shutdown are freed by it, after the thread
+  stopped.
+- **Voices (audio thread):** 32 (K1), each a pointer to the samples, its frames and channels, its
+  position, its gain, a fade and its age. Mono plays the same on both channels. A voice starts at
+  full volume (a fade-in would blunt the attack the sound was recorded with); a stop fades it out
+  over 5 ms (240 frames), as the tone does; a loop starts over at its first frame; a voice whose
+  sound ends is free. Taking the place of a voice cuts it: it is fading or the oldest.
+- **Voice handles:** the main thread numbers voices from a counter (never 0) and returns the
+  number at once; the audio thread finds it among its 32 when a stop arrives, and a number it
+  does not find has ended. No answer is needed, so `rb_audio_play_sound` never waits.
+- **Between threads:** commands (play, stop, release a sound) on an SPSC ring of 256: a full ring
+  drops play and stop, logged and counted, and keeps a release for the next frame (it must
+  arrive, or the memory stays). Answers to releases on a second ring, as large as the sounds
+  alive can be, so it is never full. The master volume and the tone are atomics, as before. The
+  audio thread reports in atomics: voices playing, taken, dropped, samples clamped, and each
+  voice's sound and position for `rb_audio_get_voices` (a snapshot: a value may be a block older
+  than another).
+- **The block:** the tone writes the chunk (or silence), the voices are added to it, then the
+  master, moved toward the asked volume by at most 1/240 a frame (no click on a change), then the
+  clamp (M1), counted. The mixer (`audio/audio_mixer.c`) is pure, frames in and frames out, and
+  tested without a thread.
+- **Commands:** `audio.state` gains sounds, voices, voices taken and dropped, commands dropped,
+  samples clamped and the master volume; `audio.volume <db>` sets it.
 - **Approval:** `libpulse-simple` (and the `libpulse` it loads) as a Linux system library,
   opened at run time; `libpulse-dev` in the build container for its headers.
 
@@ -130,5 +217,9 @@ Linux needs approval, as X11 did (ADR 0006).
 - Tests choose the null backend: the same results with or without a device.
 - The audio thread runs at normal priority. A higher one (MMCSS on Windows) waits until
   measured underruns call for it, with the priority field of `rb_thread_desc` in the backlog.
-- Not yet: the mixer and its commands over the SPSC ring, WAV decoding, sounds, `audio.capture`;
-  device lists and choosing a device; ALSA or PipeWire backends; recording.
+- A sound is in memory whole: fine for effects, too large for music (3 minutes of stereo are 69 MB),
+  which will be streamed.
+- Loud sums distort instead of being limited; a voice taken by a new one stops with a click.
+- Not yet: WAV decoding, the game's sounds, `audio.capture`; pan, pitch and resampling; changing
+  a voice's volume while it plays; device lists and choosing a device; ALSA or PipeWire backends;
+  recording.

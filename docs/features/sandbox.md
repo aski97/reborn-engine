@@ -4,7 +4,7 @@
 |---|---|
 | **Status** | In progress |
 | **Since** | v0.1.0 (2026-11-15) |
-| **Updated** | v0.3.0 (2026-11-29) |
+| **Updated** | v0.3.0 (2026-12-05) |
 | **Code** | `sandbox/src/` |
 | **ADRs** | [0014](../adr/0014-games-and-sandbox.md), [0034](../adr/0034-sandbox-gallery.md), [0035](../adr/0035-camera-motion.md) |
 
@@ -26,7 +26,7 @@ a hall too.
   | 3 | Math | 3.1 Vectors and bounces (`vectors`) · 3.2 Random numbers (`random`) |
   | 4 | Driving from outside | 4.1 Commands and input (`commands`) · 4.2 Screen capture (`capture`) |
   | 5 | System | 5.1 Files (`files`) · 5.2 Threads (`threads`) |
-  | 6 | Sound | 6.1 Audio (`audio`) |
+  | 6 | Sound | 6.1 Audio (`audio`) · 6.2 Mixer (`mixer`) |
 
 - **Moving:** 1–9 fly to an area's first hall, ← → along the row, ↑ ↓ to the row above or below
   (same column, or its last hall), 0 to the overview (the start), a left click on another hall
@@ -35,7 +35,8 @@ a hall too.
   WASD pans at 900 window pixels a second, the wheel zooms about the cursor (0.1 to 16): both stop
   a flight and undock. Below zoom 0.5 each hall shows only its number and title.
 - **Keys of the halls:** T (checkerboard filter), R and B (seed), P (capture), F (read the file
-  again), Q (flood the ticker's log queue), C (the race again); a click on the current hall goes
+  again), Q (flood the ticker's log queue), C (the race again), N M U (tone, pitch, stall), G H J
+  K X (the mixer's sounds, the loop, 40 at once), - = (master volume); a click on the current hall goes
   to it (the camera hall drops a marker). Global, in `update`: they wait while paused.
 - **Overlay:** L on and off (off at start): the frame-time graph and the engine's numbers bottom
   left, the HUD scale top right ([statistics.md](statistics.md)), in window pixels.
@@ -111,3 +112,4 @@ static const sandbox_hall *const system_halls[] = {&sandbox_hall_files, &sandbox
 | v0.3.0 | 2026-11-29 | A gallery of halls visited by a camera, a file per hall; `sandbox.goto` (ADR 0034) |
 | v0.3.0 | 2026-11-29 | The gallery moves its camera with the engine's fit, zoom at a point and blend (ADR 0035) |
 | v0.3.0 | 2026-11-29 | A sound area with the audio hall (ADR 0036) |
+| v0.3.0 | 2026-12-05 | The mixer hall: sounds made in code, the voices, the master volume (ADR 0036) |

@@ -1,10 +1,12 @@
 /*
  * Helpers the halls, the gallery and the HUD share: colors, clocks, text
- * styles, panels and tables.
+ * styles, panels, tables and level meters.
  */
 #include "sandbox.h"
 
 #include <reborn/clock.h>
+
+#include <math.h>
 
 rb_color sandbox_hsv(f32 h, f32 s, f32 v) {
     /* The hue wheel is six sectors, each fading one channel between the other two. */
@@ -79,4 +81,19 @@ void sandbox_table_text(const sandbox_table *table, u32 row, const rb_text_style
     aligned.align_x = right ? RB_TEXT_RIGHT : RB_TEXT_LEFT;
     f32 x = right ? table->left + table->column : table->left;
     rb_text_draw(table->renderer, x, table->top + (f32)row * table->line, &aligned, text);
+}
+
+/* Full scale a second: a peak stays in sight for a moment. */
+#define SANDBOX_METER_FALL   1.5f
+#define SANDBOX_METER_HEIGHT 6.0f
+
+f32 sandbox_meter_update(f32 meter, f32 peak, f32 dt) {
+    return fmaxf(peak, meter - SANDBOX_METER_FALL * dt);
+}
+
+void sandbox_draw_meter(rb_renderer *renderer, f32 x, f32 y, f32 width, f32 meter) {
+    rb_renderer_draw_quad(renderer, x, y, width, SANDBOX_METER_HEIGHT,
+                          rb_color_srgb(1.0f, 1.0f, 1.0f, 0.15f));
+    rb_renderer_draw_quad(renderer, x, y, width * fminf(meter, 1.0f), SANDBOX_METER_HEIGHT,
+                          meter >= 1.0f ? SANDBOX_RED : SANDBOX_GREEN);
 }

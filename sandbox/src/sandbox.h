@@ -11,6 +11,7 @@
 #include <stdatomic.h>
 
 #include <reborn/app.h>
+#include <reborn/audio.h>
 #include <reborn/camera2d.h>
 #include <reborn/color.h>
 #include <reborn/file.h>
@@ -177,6 +178,28 @@ typedef struct sandbox_audio {
     u64  frames_per_second;
 } sandbox_audio;
 
+/* The mixer's sounds, made in code: what each key plays. */
+typedef enum sandbox_sound {
+    SANDBOX_SOUND_BLIP,
+    SANDBOX_SOUND_NOISE,
+    SANDBOX_SOUND_NOTE_C,
+    SANDBOX_SOUND_NOTE_E,
+    SANDBOX_SOUND_NOTE_G,
+    SANDBOX_SOUND_HUM,
+    SANDBOX_SOUND_COUNT,
+} sandbox_sound;
+
+/*
+ * The mixer (ADR 0036): sounds made in code, played by keys, the master
+ * volume, and a level meter.
+ */
+typedef struct sandbox_mixer {
+    rb_sound sounds[SANDBOX_SOUND_COUNT];
+    rb_voice hum;    /* the loop playing; zero: off */
+    u32      volume; /* index in hall_mixer.c's volumes */
+    f32      meter;
+} sandbox_mixer;
+
 /* ============================================================================
  * Gallery and HUD
  * ========================================================================== */
@@ -238,6 +261,7 @@ typedef struct sandbox_state {
     sandbox_files    files;
     sandbox_threads  threads;
     sandbox_audio    audio;
+    sandbox_mixer    mixer;
 } sandbox_state;
 
 /* ============================================================================
@@ -286,6 +310,7 @@ extern const sandbox_hall sandbox_hall_capture;
 extern const sandbox_hall sandbox_hall_files;
 extern const sandbox_hall sandbox_hall_threads;
 extern const sandbox_hall sandbox_hall_audio;
+extern const sandbox_hall sandbox_hall_mixer;
 
 /* ============================================================================
  * Gallery (gallery.c)
@@ -323,6 +348,10 @@ f32 sandbox_phase(u64 start, u64 period);
 f32 sandbox_game_phase(rb_app *app, f64 alpha, u32 seconds);
 /* A style of the builtin font; the fields left out are left and top aligned. */
 rb_text_style sandbox_style(const rb_font *font, f32 size, rb_color color);
+/* A level meter, the audio halls': a new peak shows at once, then falls slowly to be seen. */
+f32 sandbox_meter_update(f32 meter, f32 peak, f32 dt);
+/* The meter as a bar: red at full scale, where the mix is clamped (ADR 0036). */
+void sandbox_draw_meter(rb_renderer *renderer, f32 x, f32 y, f32 width, f32 meter);
 /* A translucent dark panel behind a group of things. */
 void sandbox_draw_panel(rb_renderer *renderer, f32 x, f32 y, f32 width, f32 height);
 /* The world point under `point` (window pixels) and back, through the view's camera. */

@@ -1,6 +1,7 @@
 /*
  * The engine's audio commands (ADR 0036): what plays and how well, for agents
- * that cannot hear; the test tone and a stall to provoke an underrun.
+ * that cannot hear; the master volume; the test tone and a stall to provoke an
+ * underrun.
  */
 #include <reborn/assert.h>
 #include <reborn/audio.h>
@@ -30,6 +31,26 @@ static void cmd_audio_state(void *state, rb_app *app, const rb_command_args *arg
     rb_command_reply_bool(reply, "retrying", stats.retrying);
     rb_command_reply_f32(reply, "peak", stats.peak);
     rb_command_reply_f32(reply, "tone_hz", stats.tone_hz);
+    rb_command_reply_u64(reply, "sounds", stats.sounds);
+    rb_command_reply_u64(reply, "voices", stats.voices);
+    rb_command_reply_u64(reply, "voices_taken", stats.voices_taken);
+    rb_command_reply_u64(reply, "voices_dropped", stats.voices_dropped);
+    rb_command_reply_u64(reply, "commands_dropped", stats.commands_dropped);
+    rb_command_reply_u64(reply, "clipped", stats.clipped);
+    rb_command_reply_f32(reply, "volume_db", stats.volume_db);
+}
+
+static void cmd_audio_volume(void *state, rb_app *app, const rb_command_args *args,
+                             rb_command_reply *reply) {
+    (void)state;
+    f32 db = 0.0f;
+    if (!rb_command_arg_f32(args, 0, &db, reply)) {
+        return;
+    }
+    rb_audio_set_volume(app->audio, db);
+    f32 set = rb_audio_get_stats(app->audio).volume_db;
+    RB_LOG_INFO("Audio: master volume %.1f dB", (f64)set);
+    rb_command_reply_f32(reply, "volume_db", set);
 }
 
 static void cmd_audio_tone(void *state, rb_app *app, const rb_command_args *args,
@@ -62,8 +83,10 @@ static void cmd_audio_stall(void *state, rb_app *app, const rb_command_args *arg
 }
 
 static const rb_command_desc APP_AUDIO_COMMANDS[] = {
-    {"audio.state", NULL, "backend, device, buffer, frames written, underruns, peak", 0, 0,
-     cmd_audio_state},
+    {"audio.state", NULL, "backend, device, buffer, underruns, peak, sounds, voices, clipping", 0,
+     0, cmd_audio_state},
+    {"audio.volume", "<db>", "the master volume, -80 (silent) to +12 dB, 0 as recorded", 1, 1,
+     cmd_audio_volume},
     {"audio.tone", "<hz|off>", "play the test tone (a sine, 20..20000 Hz) or stop it", 1, 1,
      cmd_audio_tone},
     {"audio.stall", "<ms>", "the audio thread sleeps once (at most 1000 ms): an underrun", 1, 1,

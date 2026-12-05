@@ -18,8 +18,6 @@
 #include <reborn/log.h>
 
 #define AUDIO_STALL_MS 100u
-/* The meter falls by this much a second: a peak stays visible for a moment. */
-#define AUDIO_METER_FALL 1.5f
 
 #define AUDIO_LINE   12.0f
 #define AUDIO_COLUMN 272.0f
@@ -65,7 +63,7 @@ static void audio_update(sandbox_state *game, rb_app *app, f32 dt) {
     }
 
     rb_audio_stats stats = rb_audio_get_stats(rb_app_audio(app));
-    audio->meter = fmaxf(stats.peak, audio->meter - AUDIO_METER_FALL * dt);
+    audio->meter = sandbox_meter_update(audio->meter, stats.peak, dt);
 
     /* Writes and frames a second, once a second: the counts, scaled to the time that passed. */
     u64 now = rb_time_now();
@@ -153,10 +151,7 @@ static void audio_draw_tone(const sandbox_audio *audio, const sandbox_table *tab
     f32 left = table->left + 56.0f;
     f32 width = table->column - 56.0f;
     f32 top = table->top + AUDIO_LINE + 1.0f;
-    rb_renderer_draw_quad(view->renderer, left, top, width, 6.0f,
-                          rb_color_srgb(1.0f, 1.0f, 1.0f, 0.15f));
-    rb_renderer_draw_quad(view->renderer, left, top, width * fminf(audio->meter, 1.0f), 6.0f,
-                          audio->meter > 0.9f ? SANDBOX_RED : SANDBOX_GREEN);
+    sandbox_draw_meter(view->renderer, left, top, width, audio->meter);
 
     sandbox_table_text(table, 3, &table->label, false, "one block: 10 ms, 480 frames");
     audio_draw_block(audio, view, table->left, table->top + 4.0f * AUDIO_LINE, table->column,

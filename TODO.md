@@ -82,14 +82,16 @@ over) stay in its rules.
         while playing hands over to it, the real ones retried every 2 s
   - [x] `audio.state` (device, buffer, writes, underruns, devices lost, peak); the test tone and a
         stall (`audio.tone`, `audio.stall`) until sounds exist; the sandbox's audio hall
-  - [ ] Mixer: several sounds at once, volume per sound and a master volume; its commands to the
-        audio thread over the SPSC ring
+  - [x] Mixer: sounds copied in memory, 32 voices summed (volume in dB per voice, loop, a stop
+        that fades), a master that glides, the clamp counted; requests over the SPSC ring, a
+        sound freed once the audio thread lets go of it; `audio.volume`, the voices in
+        `audio.state`; the sandbox's mixer hall
   - [ ] WAV decoding, own; sample format and rate converted to the engine's (float, 48 kHz)
   - [ ] Sound effects, loaded whole
   - [ ] Where the WAV files come from: made by a tool of ours vs a CC0 pack (external content:
         needs approval)
   - [ ] `audio.capture <file.wav>`: the mixer's output saved like `screen.capture`, so agents and
-        tests check what plays; `audio.state` gains the voices
+        tests check what plays
 - [ ] Orbit's sounds: bounce, miss, game over. Sounds in Blink too: to propose
 
 **Blink, more playable** (from playing it: a click on the square's edge misses, the square is tiny
@@ -494,6 +496,13 @@ The device, the mixer, WAV decoding and sound effects come with Orbit (v0.3.0, A
 - [ ] Choosing the output device (a list, a name in the config), with a game's settings menu
 - [ ] ALSA backend, for Linux systems without a sound server, if a user needs one
 - [ ] Volume per group (music, effects), with the first game that has music
+- [ ] A playing voice's volume changed (fades, music lowered under speech), with music
+- [ ] Pan: where a mono voice sits between the speakers, when a game places its sounds
+- [ ] Pitch, resampling while playing: when a game varies a sound's pitch (the WAV step converts
+      rates once, at load)
+- [ ] A limiter instead of the hard clamp, if a game's mix is heard distorting (`clipped`)
+- [ ] Voice priorities, and a short fade for a voice whose place is taken (today a cut, a click),
+      when a game runs out of its 32 voices
 - [ ] Music, streamed from disk (likely Hollow)
 - [ ] Compressed formats, later
 

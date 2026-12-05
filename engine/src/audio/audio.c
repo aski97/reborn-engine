@@ -1,11 +1,12 @@
 /*
  * The audio system (ADR 0036): the audio thread and the backend it drives.
+ * The sounds, and the requests the game makes, are in audio_sounds.c.
  *
  * The thread's loop is the same for every backend: wait until the device has
- * room, compute that many frames, write them. Underruns are measured here, on
- * the clock, so every backend counts them the same way. A lost device hands
- * over to the null backend, and the real ones are tried again every few
- * seconds.
+ * room, take the game's requests, compute that many frames, write them.
+ * Underruns are measured here, on the clock, so every backend counts them the
+ * same way. A lost device hands over to the null backend, and the real ones
+ * are tried again every few seconds.
  */
 #include "audio/audio_internal.h"
 
@@ -17,65 +18,12 @@
 #include <math.h>
 #include <stdatomic.h>
 #include <stddef.h>
-#include <stdio.h>
 #include <string.h>
 
-#include "audio/audio_tone.h"
-#include "containers/spsc_ring.h"
-
-/* The platform's backends, the forced one, and the null one last. */
-#define AUDIO_MAX_BACKENDS 8u
-/* Frames computed at once: a write larger than this goes in pieces. 8 KiB in stereo float. */
-#define AUDIO_CHUNK_FRAMES 1024u
-/* Openings and losses waiting for the main thread: a few a minute at most. */
-#define AUDIO_EVENT_CAPACITY 8u
+#include "audio/audio_state.h"
 
 /* How often the backends are asked to take a block, where they let us choose: 10 ms. */
 #define AUDIO_PERIODS_PER_SECOND 100u
-
-/* What the audio thread tells the main thread: the device that plays now. */
-typedef struct audio_event {
-    u32  backend; /* index in rb_audio.backends */
-    u32  buffer_frames;
-    bool retrying;
-    char device[RB_AUDIO_DEVICE_NAME_MAX];
-} audio_event;
-
-struct rb_audio {
-    rb_allocator         allocator;
-    const audio_backend *backends[AUDIO_MAX_BACKENDS]; /* best first, the null one last */
-    u32                  backend_count;
-    u32                  latency_ms;
-    u64                  retry_ns;
-    void                *device_state; /* the largest backend's state_size */
-    usize                device_state_size;
-    rb_thread           *thread;
-
-    /* Main thread to audio thread. Relaxed: each is one value, nothing else rides on it. */
-    atomic_bool  quit;
-    _Atomic(f32) tone_hz;
-    _Atomic(u32) stall_ms;
-
-    /* Audio thread to main thread: counters (relaxed, for display) and events (the ring). */
-    _Atomic(u64) frames;
-    _Atomic(u64) writes;
-    _Atomic(u32) underruns;
-    _Atomic(u32) devices_lost;
-    _Atomic(u64) longest_gap_ns;
-    _Atomic(f32) peak;
-    rb_spsc_ring events;
-    audio_event  event_slots[AUDIO_EVENT_CAPACITY];
-
-    /* The main thread's view, from the last event. */
-    const char *backend_name;
-    char        device[RB_AUDIO_DEVICE_NAME_MAX];
-    u32         buffer_frames;
-    bool        retrying;
-
-    /* The audio thread's own. */
-    audio_tone tone;
-    f32        chunk[AUDIO_CHUNK_FRAMES * RB_AUDIO_CHANNELS];
-};
 
 /* ============================================================================
  * Configuration
@@ -187,15 +135,68 @@ static bool audio_is_silent(const rb_audio *audio, const audio_playing *playing)
     return playing->backend == audio->backend_count - 1;
 }
 
-/* The next `count` frames into the chunk: the test tone, until the mixer exists. */
+/* The game's requests since the last block, in the order they were made. */
+static void audio_take_commands(rb_audio *audio) {
+    u32 slot;
+    while (rb_spsc_ring_peek(&audio->commands, &slot)) {
+        const audio_command *command = &audio->command_slots[slot];
+        switch (command->kind) {
+        case AUDIO_COMMAND_PLAY:
+            audio_mixer_play(&audio->mixer, &command->play);
+            break;
+        case AUDIO_COMMAND_STOP:
+            audio_mixer_stop(&audio->mixer, command->voice);
+            break;
+        case AUDIO_COMMAND_RELEASE:
+            audio_mixer_release(&audio->mixer, command->sound);
+            /* A sound is released once, and its slot is not reused before the answer. */
+            RB_ASSERT(audio->pending_release_count < RB_AUDIO_MAX_SOUNDS);
+            audio->pending_releases[audio->pending_release_count++] = command->sound;
+            break;
+        }
+        rb_spsc_ring_pop(&audio->commands);
+    }
+}
+
+/* Answers the releases whose voices have faded out: the main thread may free the samples. */
+static void audio_answer_releases(rb_audio *audio) {
+    u32 i = 0;
+    while (i < audio->pending_release_count) {
+        u32 sound = audio->pending_releases[i];
+        u32 slot;
+        if (audio_mixer_uses(&audio->mixer, sound) ||
+            !rb_spsc_ring_reserve(&audio->release_answers, &slot)) {
+            ++i;
+            continue;
+        }
+        audio->release_answer_slots[slot] = sound;
+        rb_spsc_ring_commit(&audio->release_answers);
+        audio->pending_releases[i] = audio->pending_releases[--audio->pending_release_count];
+    }
+}
+
+/* What the mixer did, for the main thread's display. */
+static void audio_publish_mixer(rb_audio *audio) {
+    const audio_mixer *mixer = &audio->mixer;
+    for (u32 i = 0; i < RB_AUDIO_MAX_VOICES; ++i) {
+        const audio_voice *voice = &mixer->voices[i];
+        atomic_store_explicit(&audio->voice_sound[i], voice->id != 0 ? voice->sound : 0u,
+                              memory_order_relaxed);
+        atomic_store_explicit(&audio->voice_position[i], voice->position, memory_order_relaxed);
+        atomic_store_explicit(&audio->voice_loop[i], voice->loop, memory_order_relaxed);
+    }
+    atomic_store_explicit(&audio->voices, audio_mixer_voice_count(mixer), memory_order_relaxed);
+    atomic_store_explicit(&audio->voices_taken, mixer->taken, memory_order_relaxed);
+    atomic_store_explicit(&audio->voices_dropped, mixer->dropped, memory_order_relaxed);
+    atomic_store_explicit(&audio->clipped, mixer->clipped, memory_order_relaxed);
+}
+
+/* The next `count` frames into the chunk: the test tone, the voices added, the master. */
 static f32 audio_render(rb_audio *audio, u32 count) {
     f32 hz = atomic_load_explicit(&audio->tone_hz, memory_order_relaxed);
     audio_tone_fill(&audio->tone, hz, RB_AUDIO_SAMPLE_RATE, RB_AUDIO_CHANNELS, audio->chunk, count);
-    f32 peak = 0.0f;
-    for (u32 i = 0; i < count * RB_AUDIO_CHANNELS; ++i) {
-        peak = fmaxf(peak, fabsf(audio->chunk[i]));
-    }
-    return peak;
+    f32 master = atomic_load_explicit(&audio->master_gain, memory_order_relaxed);
+    return audio_mixer_mix(&audio->mixer, master, audio->chunk, count);
 }
 
 /* Only this thread writes the maximum: a load and a store are enough. */
@@ -226,6 +227,7 @@ static bool audio_feed(rb_audio *audio, audio_playing *playing) {
         return true;
     }
     audio_note_gap(audio, rb_time_now() - playing->last_write_end, playing->buffer_ns);
+    audio_take_commands(audio);
     f32 peak = 0.0f;
     while (frames > 0) {
         u32 count = frames < AUDIO_CHUNK_FRAMES ? frames : AUDIO_CHUNK_FRAMES;
@@ -239,6 +241,8 @@ static bool audio_feed(rb_audio *audio, audio_playing *playing) {
     playing->last_write_end = rb_time_now();
     atomic_fetch_add_explicit(&audio->writes, 1u, memory_order_relaxed);
     atomic_store_explicit(&audio->peak, peak, memory_order_relaxed);
+    audio_answer_releases(audio);
+    audio_publish_mixer(audio);
     return true;
 }
 
@@ -377,7 +381,21 @@ rb_audio *rb_audio_startup(rb_allocator allocator, const rb_audio_config *config
     atomic_init(&audio->devices_lost, 0u);
     atomic_init(&audio->longest_gap_ns, 0u);
     atomic_init(&audio->peak, 0.0f);
+    atomic_init(&audio->master_gain, 1.0f);
+    atomic_init(&audio->voices, 0u);
+    atomic_init(&audio->voices_taken, 0u);
+    atomic_init(&audio->voices_dropped, 0u);
+    atomic_init(&audio->clipped, 0u);
+    for (u32 i = 0; i < RB_AUDIO_MAX_VOICES; ++i) {
+        atomic_init(&audio->voice_sound[i], 0u);
+        atomic_init(&audio->voice_position[i], 0u);
+        atomic_init(&audio->voice_loop[i], false);
+    }
     rb_spsc_ring_init(&audio->events, AUDIO_EVENT_CAPACITY);
+    rb_spsc_ring_init(&audio->commands, AUDIO_COMMAND_CAPACITY);
+    rb_spsc_ring_init(&audio->release_answers, RB_AUDIO_MAX_SOUNDS);
+    audio_mixer_init(&audio->mixer);
+    audio_sounds_init(audio);
     audio->backend_name = "";
 
     audio->thread = rb_thread_start(&(rb_thread_desc){
@@ -404,6 +422,7 @@ void rb_audio_update(rb_audio *audio) {
         audio->retrying = event->retrying;
         rb_spsc_ring_pop(&audio->events);
     }
+    audio_sounds_update(audio);
 }
 
 void rb_audio_shutdown(rb_audio *audio) {
@@ -416,6 +435,7 @@ void rb_audio_shutdown(rb_audio *audio) {
                 (unsigned long long)atomic_load(&audio->frames),
                 (unsigned long long)atomic_load(&audio->writes), atomic_load(&audio->underruns),
                 atomic_load(&audio->devices_lost));
+    audio_sounds_free_all(audio); /* the thread has stopped: nothing reads them */
     rb_allocator allocator = audio->allocator;
     rb_free(allocator, audio->device_state, audio->device_state_size, _Alignof(max_align_t),
             RB_MEMORY_TAG_AUDIO);
@@ -442,6 +462,13 @@ rb_audio_stats rb_audio_get_stats(const rb_audio *audio) {
         .retrying = audio->retrying,
         .peak = atomic_load_explicit(&audio->peak, memory_order_relaxed),
         .tone_hz = atomic_load_explicit(&audio->tone_hz, memory_order_relaxed),
+        .sounds = audio->sounds_alive,
+        .voices = atomic_load_explicit(&audio->voices, memory_order_relaxed),
+        .voices_taken = atomic_load_explicit(&audio->voices_taken, memory_order_relaxed),
+        .voices_dropped = atomic_load_explicit(&audio->voices_dropped, memory_order_relaxed),
+        .commands_dropped = audio->commands_dropped,
+        .clipped = atomic_load_explicit(&audio->clipped, memory_order_relaxed),
+        .volume_db = audio->volume_db,
     };
     memcpy(stats.device, audio->device, sizeof(stats.device));
     return stats;

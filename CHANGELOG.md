@@ -73,10 +73,20 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   device lost while playing hands over to the null backend; the real ones are retried every 2 s.
   A 30 ms buffer by default (10..500). `rb_audio_get_stats`: backend, device, buffer, frames and
   writes, underruns (a write later than the buffer lasts), the longest time unfed, devices lost,
-  the last block's peak. `rb_audio_set_test_tone` (a sine faded in and out over 5 ms) is what
-  plays until the mixer exists; `rb_audio_stall` provokes an underrun. Allocations count under
-  the new `RB_MEMORY_TAG_AUDIO`.
-- Commands: `audio.state`, `audio.tone <hz|off>` and `audio.stall <ms>` (ADR 0036).
+  the last block's peak. `rb_audio_set_test_tone` (a sine faded in and out over 5 ms), a
+  diagnostic under the master volume; `rb_audio_stall` provokes an underrun. Allocations, sounds'
+  samples included, count under the new `RB_MEMORY_TAG_AUDIO`.
+- Audio: the mixer (ADR 0036). `rb_audio_create_sound` copies samples (float, 48 kHz, mono or
+  stereo; NaN refused) into a sound, `rb_audio_destroy_sound` frees it once the audio thread has
+  let go of it. `rb_audio_play_sound` starts a voice (`volume_db`, `loop`) and returns its handle
+  at once, `rb_audio_stop_voice` fades it out over 5 ms; `rb_audio_set_volume` sets the master,
+  gliding to it. 32 voices: a new one takes the place of one fading out or of the oldest that does
+  not loop. The sum is clamped to -1..1 and the clamped samples counted. Volumes in dB (-80..+12,
+  NaN silent), `rb_audio_db_to_gain` and `rb_audio_gain_to_db`. Requests cross to the audio thread
+  on an SPSC ring and never wait; `rb_audio_get_voices` lists what plays. 256 sounds alive at most.
+- Commands: `audio.state`, `audio.tone <hz|off>`, `audio.stall <ms>` and `audio.volume <db>` (ADR
+  0036); `audio.state` counts sounds, voices (playing, taken, dropped), commands dropped and
+  samples clamped.
 - Orbit: the second game (ADR 0030), `games/orbit/`, playable without sound: a ball bounces
   inside a shrinking ring; the arc, turned by the arrows, A/D or the mouse, keeps it in. Bounces
   as off a paddle, contacts computed exactly at any speed, speed-up, 3 lives, READY, pause (P,
@@ -102,7 +112,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 - Sandbox: a sound area (key 6) with an audio hall: the device (backend, name, format, buffer,
   writes and frames a second, underruns, the longest time unfed, devices lost), the test tone (N
   on and off, M through 220, 440 and 880 Hz) with a level meter and one 10 ms block drawn as the
-  audio thread computes it; U stalls the audio thread 100 ms, a click and an underrun.
+  audio thread computes it; U stalls the audio thread 100 ms, a click and an underrun. A mixer
+  hall: sounds made in code (G a blip, H noise, J a chord of three voices, K a stereo hum that
+  loops, X 40 blips at once, more than the voices), the master volume (- and =), what the mixer
+  counts, a level meter red when the mix is clamped, and the 32 voices as bars that fill as they
+  play.
 
 ### Changed
 - Build: the engine links libm `PUBLIC` on Linux: `reborn/math.h`'s inline functions call it from

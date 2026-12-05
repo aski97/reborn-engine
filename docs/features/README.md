@@ -21,8 +21,8 @@
 | Statistics | [statistics.md](statistics.md) | In progress | v0.2.0 | 2026-11-29 |
 | Files & assets | [files.md](files.md) | In progress | v0.3.0 | 2026-11-29 |
 | Threads | [threads.md](threads.md) | In progress | v0.3.0 | 2026-11-29 |
-| Audio | [audio.md](audio.md) | In progress | v0.3.0 | 2026-11-29 |
+| Audio | [audio.md](audio.md) | In progress | v0.3.0 | 2026-12-05 |
 | Unit testing | [unit-testing.md](unit-testing.md) | Stable | v0.1.0 | 2026-11-26 |
-| Sandbox | [sandbox.md](sandbox.md) | In progress | v0.1.0 | 2026-11-29 |
+| Sandbox | [sandbox.md](sandbox.md) | In progress | v0.1.0 | 2026-12-05 |
 
 Status: Planned → In progress → Stable → Deprecated. New pages start from [`_template.md`](_template.md).

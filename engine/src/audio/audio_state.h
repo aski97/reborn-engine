@@ -1,0 +1,139 @@
+/*
+ * The audio system's state (ADR 0036), shared by its two halves: audio.c, the
+ * audio thread and its device, and audio_sounds.c, the sounds and the requests
+ * the main thread makes. Each field says which thread writes it; what both
+ * threads touch is an atomic or a ring.
+ *
+ * The requests' protocol: the main thread queues plays, stops and releases on
+ * `commands`; the audio thread takes them before each block. A release is
+ * answered on `release_answers` once no voice reads the sound's samples any
+ * more, and only then does the main thread free them.
+ */
+#ifndef RB_AUDIO_STATE_H
+#define RB_AUDIO_STATE_H
+
+#include <reborn/audio.h>
+#include <reborn/memory.h>
+#include <reborn/thread.h>
+
+#include <stdatomic.h>
+
+#include "audio/audio_backend.h"
+#include "audio/audio_mixer.h"
+#include "audio/audio_tone.h"
+#include "containers/handle_pool.h"
+#include "containers/spsc_ring.h"
+
+/* The platform's backends, the forced one, and the null one last. */
+#define AUDIO_MAX_BACKENDS 8u
+/* Frames computed at once: a write larger than this goes in pieces. 8 KiB in stereo float. */
+#define AUDIO_CHUNK_FRAMES 1024u
+/* Openings and losses waiting for the main thread: a few a minute at most. */
+#define AUDIO_EVENT_CAPACITY 8u
+/* Plays, stops and releases waiting for the audio thread: it takes them every 10 ms. */
+#define AUDIO_COMMAND_CAPACITY 256u
+
+/* What the audio thread tells the main thread: the device that plays now. */
+typedef struct audio_event {
+    u32  backend; /* index in rb_audio.backends */
+    u32  buffer_frames;
+    bool retrying;
+    char device[RB_AUDIO_DEVICE_NAME_MAX];
+} audio_event;
+
+typedef enum audio_command_kind {
+    AUDIO_COMMAND_PLAY,
+    AUDIO_COMMAND_STOP,
+    AUDIO_COMMAND_RELEASE, /* answered once no voice reads the sound */
+} audio_command_kind;
+
+/* What the main thread asks the mixer for: the field of its kind. */
+typedef struct audio_command {
+    audio_command_kind kind;
+    union {
+        audio_mixer_play_desc play;
+        u32                   voice; /* STOP */
+        u32                   sound; /* RELEASE */
+    };
+} audio_command;
+
+/* A sound, on the main thread. */
+typedef struct audio_sound {
+    u32  id;      /* its handle */
+    f32 *samples; /* from the heap; NULL: the slot is free */
+    u32  frames;
+    u32  channels;
+    bool destroyed;      /* its handle is invalid; the audio thread may still read the samples */
+    bool release_queued; /* false after a destroy that met a full queue: rb_audio_update retries */
+    char name[RB_AUDIO_SOUND_NAME_MAX];
+} audio_sound;
+
+struct rb_audio {
+    rb_allocator         allocator;
+    const audio_backend *backends[AUDIO_MAX_BACKENDS]; /* best first, the null one last */
+    u32                  backend_count;
+    u32                  latency_ms;
+    u64                  retry_ns;
+    void                *device_state; /* the largest backend's state_size */
+    usize                device_state_size;
+    rb_thread           *thread;
+
+    /* Main thread to audio thread. Relaxed: each is one value, nothing else rides on it. */
+    atomic_bool  quit;
+    _Atomic(f32) tone_hz;
+    _Atomic(u32) stall_ms;
+    _Atomic(f32) master_gain;
+    /* The requests: the ring keeps their order and publishes each one whole. */
+    rb_spsc_ring  commands;
+    audio_command command_slots[AUDIO_COMMAND_CAPACITY];
+
+    /* Audio thread to main thread: counters (relaxed, for display) and rings. */
+    _Atomic(u64) frames;
+    _Atomic(u64) writes;
+    _Atomic(u32) underruns;
+    _Atomic(u32) devices_lost;
+    _Atomic(u64) longest_gap_ns;
+    _Atomic(f32) peak;
+    _Atomic(u32) voices;
+    _Atomic(u32) voices_taken;
+    _Atomic(u32) voices_dropped;
+    _Atomic(u64) clipped;
+    /* Each voice's sound (0: free), position and loop, for rb_audio_get_voices. */
+    _Atomic(u32) voice_sound[RB_AUDIO_MAX_VOICES];
+    _Atomic(u32) voice_position[RB_AUDIO_MAX_VOICES];
+    atomic_bool  voice_loop[RB_AUDIO_MAX_VOICES];
+    rb_spsc_ring events;
+    audio_event  event_slots[AUDIO_EVENT_CAPACITY];
+    /* Sounds whose samples may be freed. Never full: a sound is released once. */
+    rb_spsc_ring release_answers;
+    u32          release_answer_slots[RB_AUDIO_MAX_SOUNDS];
+
+    /* The main thread's own: the device it last heard of, the sounds, the requests. */
+    const char    *backend_name;
+    char           device[RB_AUDIO_DEVICE_NAME_MAX];
+    u32            buffer_frames;
+    bool           retrying;
+    rb_handle_pool sound_pool;
+    u16            sound_generations[RB_AUDIO_MAX_SOUNDS];
+    u32            sound_free[RB_AUDIO_MAX_SOUNDS];
+    audio_sound    sounds[RB_AUDIO_MAX_SOUNDS];
+    u32            sounds_alive;
+    u32            next_voice;
+    u32            commands_dropped;
+    bool           queue_full; /* logged once until the queue takes a command again */
+    f32            volume_db;
+
+    /* The audio thread's own. */
+    audio_tone  tone;
+    audio_mixer mixer;
+    u32         pending_releases[RB_AUDIO_MAX_SOUNDS]; /* sounds whose voices still fade */
+    u32         pending_release_count;
+    f32         chunk[AUDIO_CHUNK_FRAMES * RB_AUDIO_CHANNELS];
+};
+
+/* audio_sounds.c, on the main thread: at startup, once a frame, after the thread stopped. */
+void audio_sounds_init(rb_audio *audio);
+void audio_sounds_update(rb_audio *audio);
+void audio_sounds_free_all(rb_audio *audio);
+
+#endif /* RB_AUDIO_STATE_H */
