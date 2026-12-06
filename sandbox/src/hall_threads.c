@@ -1,10 +1,11 @@
 /*
- * Hall 5.2, threads (ADR 0033). Left, the ticker: a thread that wakes every
- * millisecond, as an audio thread refills its buffer, logs once a second and
- * times each log call; its log queue and the records it dropped (Q floods
- * it); the last record another thread logged, as it reached the main thread.
- * Right, the race (C): two threads adding to an atomic counter and to one
- * read then written, which loses additions.
+ * Hall 5.2, threads (ADR 0033, 0040). Left, the ticker: a thread that wakes
+ * every millisecond, as an audio thread refills its buffer, and logs once a
+ * second; what its log calls cost, its log queue and the records it dropped
+ * (Q floods it), all measured by the engine; the last record another thread
+ * logged, as it reached the main thread. Right, the race (C): two threads
+ * adding to an atomic counter and to one read then written, which loses
+ * additions; below it, every thread alive, from the engine's registry.
  */
 #include "sandbox.h"
 
@@ -19,26 +20,17 @@
 #define THREADS_RACE_ADDS      1000000u /* per thread */
 
 /* The tables: 26 glyphs of 8 units a column, 10 units a row. */
-#define THREADS_LINE   12.0f
-#define THREADS_COLUMN 208.0f
-#define THREADS_VALUE  40.0f
-#define THREADS_GAP    48.0f
-#define THREADS_TOP    48.0f
+#define THREADS_LINE      12.0f
+#define THREADS_COLUMN    208.0f
+#define THREADS_VALUE     40.0f
+#define THREADS_GAP       48.0f
+#define THREADS_TOP       48.0f
+#define THREADS_ROWS      12u /* in the panel */
+#define THREADS_ALIVE_ROW 6u  /* the registry, under the race: a title and five threads */
 
 /* ============================================================================
  * The ticker
  * ========================================================================== */
-
-static void threads_ticker_measure(sandbox_ticker *ticker, u64 ns) {
-    /* Relaxed: counters for the hall; nothing else is published with them. */
-    atomic_fetch_add_explicit(&ticker->log_calls, 1u, memory_order_relaxed);
-    atomic_fetch_add_explicit(&ticker->log_ns_total, ns, memory_order_relaxed);
-    atomic_store_explicit(&ticker->log_ns_last, ns, memory_order_relaxed);
-    /* Only this thread writes the maximum: a load and a store are enough. */
-    if (ns > atomic_load_explicit(&ticker->log_ns_max, memory_order_relaxed)) {
-        atomic_store_explicit(&ticker->log_ns_max, ns, memory_order_relaxed);
-    }
-}
 
 /*
  * On its own thread. Paced by deadlines, not by sleeping a millisecond each
@@ -60,15 +52,11 @@ static void threads_ticker_run(void *user) {
         }
         u64 ticks = atomic_fetch_add_explicit(&ticker->ticks, 1u, memory_order_relaxed) + 1u;
         if (ticks % THREADS_TICK_LOG_EVERY == 0) {
-            u64 start = rb_time_now();
             RB_LOG_INFO("Tick %llu", (unsigned long long)ticks);
-            threads_ticker_measure(ticker, rb_time_now() - start);
         }
         if (atomic_exchange(&ticker->flood, false)) {
             for (u32 i = 1; i <= THREADS_FLOOD_RECORDS; ++i) {
-                u64 start = rb_time_now();
                 RB_LOG_INFO("Flood %u of %u", i, THREADS_FLOOD_RECORDS);
-                threads_ticker_measure(ticker, rb_time_now() - start);
             }
         }
     }
@@ -157,10 +145,6 @@ static void threads_init(sandbox_state *game, rb_app *app) {
     atomic_init(&threads->ticker.quit, false);
     atomic_init(&threads->ticker.flood, false);
     atomic_init(&threads->ticker.ticks, 0u);
-    atomic_init(&threads->ticker.log_calls, 0u);
-    atomic_init(&threads->ticker.log_ns_total, 0u);
-    atomic_init(&threads->ticker.log_ns_max, 0u);
-    atomic_init(&threads->ticker.log_ns_last, 0u);
     atomic_init(&threads->race.atomic_total, 0u);
     atomic_init(&threads->race.load_store_total, 0u);
     atomic_init(&threads->race.finished, 0u);
@@ -233,23 +217,17 @@ static void threads_draw_ticker(const sandbox_threads *threads, const sandbox_ta
     snprintf(c, sizeof(c), "%llu/s", (unsigned long long)threads->ticks_per_second);
     sandbox_table_row(table, 1, rb_thread_name(threads->ticker_thread), NULL, NULL, c);
 
-    const sandbox_ticker *ticker = &threads->ticker;
-    /* The ticker writes these while we read: each load is whole, together they may not match. */
-    u64 calls = atomic_load_explicit(&ticker->log_calls, memory_order_relaxed);
-    u64 total = atomic_load_explicit(&ticker->log_ns_total, memory_order_relaxed);
+    rb_thread_stats stats = rb_thread_get_stats(threads->ticker_thread);
     sandbox_table_row(table, 2, "log call us", "last", "avg", "max");
-    if (calls > 0) {
-        threads_format_us(a, sizeof(a),
-                          atomic_load_explicit(&ticker->log_ns_last, memory_order_relaxed));
-        threads_format_us(b, sizeof(b), total / calls);
-        threads_format_us(c, sizeof(c),
-                          atomic_load_explicit(&ticker->log_ns_max, memory_order_relaxed));
+    if (stats.log_calls > 0) {
+        threads_format_us(a, sizeof(a), stats.log_ns_last);
+        threads_format_us(b, sizeof(b), stats.log_ns_avg);
+        threads_format_us(c, sizeof(c), stats.log_ns_max);
         sandbox_table_row(table, 3, "", a, b, c);
     } else {
         sandbox_table_row(table, 3, "", "-", "-", "-");
     }
 
-    rb_thread_stats stats = rb_thread_get_stats(threads->ticker_thread);
     snprintf(c, sizeof(c), "%u/%u", stats.log_queued, stats.log_capacity);
     sandbox_table_row(table, 4, "log queue", NULL, NULL, c);
     snprintf(c, sizeof(c), "%llu", (unsigned long long)stats.log_dropped);
@@ -298,6 +276,39 @@ static void threads_draw_race(const sandbox_threads *threads, const sandbox_tabl
                       line);
 }
 
+/*
+ * The engine's registry (ADR 0040), as thread.stats gives it: each thread's id
+ * and name, its log queue, its records dropped, its log call's average. An
+ * ended thread not yet joined shows in red.
+ */
+static void threads_draw_alive(const sandbox_table *table, u32 first_row, u32 rows) {
+    char label[RB_THREAD_NAME_MAX + 16];
+    char queue[16];
+    char dropped[16];
+    char average[16];
+    u32  count = rb_thread_count();
+    snprintf(label, sizeof(label), "ALIVE (%u)", count);
+    sandbox_table_text(table, first_row, &table->title, false, label);
+    sandbox_table_row(table, first_row, "", "queue", "drop", "us");
+    for (u32 i = 0; i < count && i + 1 < rows; ++i) {
+        const rb_thread *thread = rb_thread_at(i);
+        rb_thread_stats  stats = rb_thread_get_stats(thread);
+        sandbox_table    row = *table;
+        if (!stats.running) {
+            row.label.color = SANDBOX_RED;
+        }
+        snprintf(label, sizeof(label), "%u %s", rb_thread_id(thread), rb_thread_name(thread));
+        snprintf(queue, sizeof(queue), "%u/%u", stats.log_queued, stats.log_capacity);
+        snprintf(dropped, sizeof(dropped), "%llu", (unsigned long long)stats.log_dropped);
+        if (stats.log_calls > 0) {
+            threads_format_us(average, sizeof(average), stats.log_ns_avg);
+        } else {
+            snprintf(average, sizeof(average), "-");
+        }
+        sandbox_table_row(&row, first_row + 1 + i, label, queue, dropped, average);
+    }
+}
+
 static void threads_draw(const sandbox_state *game, const sandbox_view *view) {
     if (view->font == NULL) {
         return;
@@ -314,16 +325,20 @@ static void threads_draw(const sandbox_state *game, const sandbox_view *view) {
                            .column = THREADS_COLUMN,
                            .cell = THREADS_VALUE};
     sandbox_draw_panel(view->renderer, SANDBOX_HALL_MARGIN, THREADS_TOP,
-                       2.0f * THREADS_COLUMN + THREADS_GAP + 32.0f, 10.0f * THREADS_LINE + 16.0f);
+                       2.0f * THREADS_COLUMN + THREADS_GAP + 32.0f,
+                       (f32)THREADS_ROWS * THREADS_LINE + 16.0f);
     threads_draw_ticker(&game->threads, &table);
     table.left += THREADS_COLUMN + THREADS_GAP;
     threads_draw_race(&game->threads, &table);
+    threads_draw_alive(&table, THREADS_ALIVE_ROW, THREADS_ROWS - THREADS_ALIVE_ROW);
 
     rb_text_style caption = sandbox_style(view->font, SANDBOX_FONT_SIZE, SANDBOX_GRAY);
-    rb_text_draw(view->renderer, SANDBOX_HALL_MARGIN, 200.0f, &caption,
+    rb_text_draw(view->renderer, SANDBOX_HALL_MARGIN,
+                 THREADS_TOP + (f32)THREADS_ROWS * THREADS_LINE + 32.0f, &caption,
                  "The ticker logs from its own thread: each record waits in that thread's\n"
                  "queue until the main thread drains it, once a frame. Q sends more at once\n"
-                 "than the queue holds: the rest are dropped and counted.\n"
+                 "than the queue holds: the rest are dropped and counted. The engine times\n"
+                 "every thread's log calls (thread.stats); the audio thread is alive too.\n"
                  "\n"
                  "The race adds 1 a million times on each of two threads. atomic_fetch_add\n"
                  "is one indivisible step; a load then a store are two, and the other thread\n"

@@ -531,8 +531,21 @@ void sandbox_gallery_on_event(sandbox_state *game, rb_app *app, const rb_event *
 }
 
 /* ============================================================================
- * sandbox.goto
+ * sandbox.goto, sandbox.state
  * ========================================================================== */
+
+/* Where a hall is in window pixels: what an agent clicks in. */
+static void gallery_reply_rect(rb_command_reply *reply, const sandbox_gallery *gallery,
+                               rb_vec2 window, u32 index) {
+    rb_camera2d camera = gallery_camera(gallery, window);
+    rb_vec2     corner = rb_camera2d_world_to_screen(&camera, window, gallery_origin(index));
+    rb_command_reply_begin_object(reply, "rect");
+    rb_command_reply_f32(reply, "x", corner.x);
+    rb_command_reply_f32(reply, "y", corner.y);
+    rb_command_reply_f32(reply, "width", SANDBOX_HALL_WIDTH * gallery->zoom);
+    rb_command_reply_f32(reply, "height", SANDBOX_HALL_HEIGHT * gallery->zoom);
+    rb_command_reply_end_object(reply);
+}
 
 /*
  * Without a flight (ADR 0034): an agent's next capture shows the hall. The
@@ -575,27 +588,52 @@ static void cmd_goto(void *state, rb_app *app, const rb_command_args *args,
     rb_command_reply_str(reply, "hall", all ? "all" : gallery_hall(index)->name);
     rb_command_reply_f32(reply, "zoom", gallery->zoom);
     if (!all) {
-        rb_camera2d camera = gallery_camera(gallery, window);
-        rb_vec2     origin = gallery_origin(index);
-        rb_vec2     corner = rb_camera2d_world_to_screen(&camera, window, origin);
-        rb_command_reply_begin_object(reply, "rect");
-        rb_command_reply_f32(reply, "x", corner.x);
-        rb_command_reply_f32(reply, "y", corner.y);
-        rb_command_reply_f32(reply, "width", SANDBOX_HALL_WIDTH * gallery->zoom);
-        rb_command_reply_f32(reply, "height", SANDBOX_HALL_HEIGHT * gallery->zoom);
-        rb_command_reply_end_object(reply);
+        gallery_reply_rect(reply, gallery, window, index);
     }
 }
 
-static const rb_command_desc gallery_goto = {
-    "sandbox.goto",
-    "<hall|area|all>",
-    "show a hall (quads, circles, camera, text, vectors, random, commands, capture, files, "
-    "threads, audio, mixer, wav), an area's first (graphics, text, math, outside, system, sound "
-    "or 1-6) or all of them",
-    1,
-    1,
-    cmd_goto};
+static const char *const GALLERY_DOCK_NAMES[] = {
+    [SANDBOX_DOCK_FREE] = "free",
+    [SANDBOX_DOCK_HALL] = "hall",
+    [SANDBOX_DOCK_ALL] = "all",
+};
+
+/* Where the camera is, and every hall by name with its number: what sandbox.goto takes. */
+static void cmd_state(void *state, rb_app *app, const rb_command_args *args,
+                      rb_command_reply *reply) {
+    (void)args;
+    const sandbox_state   *game = state;
+    const sandbox_gallery *gallery = &game->gallery;
+    rb_vec2                window = gallery_window(app);
+    rb_command_reply_str(reply, "dock", GALLERY_DOCK_NAMES[gallery->dock]);
+    rb_command_reply_bool(reply, "flying", gallery->flying);
+    rb_command_reply_str(reply, "hall", gallery_hall(gallery->hall)->name);
+    gallery_reply_rect(reply, gallery, window, gallery->hall);
+    rb_command_reply_begin_object(reply, "camera");
+    rb_command_reply_f32(reply, "x", gallery->center.x);
+    rb_command_reply_f32(reply, "y", gallery->center.y);
+    rb_command_reply_f32(reply, "zoom", gallery->zoom);
+    rb_command_reply_end_object(reply);
+    rb_command_reply_begin_object(reply, "halls");
+    u32 count = gallery_hall_count();
+    for (u32 i = 0; i < count; ++i) {
+        gallery_place place = gallery_locate(i);
+        char          number[16];
+        snprintf(number, sizeof(number), "%u.%u", place.area + 1, place.column + 1);
+        rb_command_reply_str(reply, gallery_hall(i)->name, number);
+    }
+    rb_command_reply_end_object(reply);
+}
+
+static const rb_command_desc gallery_commands[] = {
+    {"sandbox.goto", "<hall|area|all>",
+     "show a hall (sandbox.state lists them), an area's first (graphics, text, math, outside, "
+     "system, sound or 1-6) or all of them",
+     1, 1, cmd_goto},
+    {"sandbox.state", NULL,
+     "the hall shown or under the view's center, its place on screen, the camera, every hall", 0, 0,
+     cmd_state},
+};
 
 /* ============================================================================
  * Lifecycle
@@ -605,8 +643,8 @@ void sandbox_gallery_init(sandbox_state *game, rb_app *app) {
     /* The overview first: the map of what there is. */
     game->gallery.dock = SANDBOX_DOCK_ALL;
     game->gallery.zoom = 1.0f;
-    /* A failure is logged; the sandbox goes on without the command. */
-    rb_app_register_command(app, &gallery_goto);
+    /* A failure is logged; the sandbox goes on without the commands. */
+    rb_app_register_commands(app, gallery_commands, RB_ARRAY_COUNT(gallery_commands));
     u32 count = gallery_hall_count();
     for (u32 i = 0; i < count; ++i) {
         const sandbox_hall *hall = gallery_hall(i);

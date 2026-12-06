@@ -33,6 +33,9 @@ typedef void (*rb_thread_fn)(void *user);
 /* Log messages a thread can queue between two drains when its descriptor says 0. */
 #define RB_THREAD_LOG_CAPACITY_DEFAULT 64u
 
+/* Threads alive at the same time (ADR 0040): rb_thread_start fails past it. */
+#define RB_THREAD_MAX 16u
+
 /* Fields added later default to zero. */
 typedef struct rb_thread_desc {
     const char  *name; /* required: in debuggers, profilers and the thread's log records */
@@ -54,13 +57,41 @@ RB_API void rb_thread_join(rb_thread *thread);
 /* The name as stored: cut to RB_THREAD_NAME_MAX - 1 bytes. */
 RB_API const char *rb_thread_name(const rb_thread *thread);
 
+/* 1 for the first thread started, then 2...: never reused, unlike the OS's ids. */
+RB_API u32 rb_thread_id(const rb_thread *thread);
+
+/*
+ * The counters move while they are read: each is whole, together they may not
+ * match (a call counted, its time not yet). Times are of the log calls that
+ * queued a record, formatting included; a dropped call formats nothing and is
+ * only counted (ADR 0040).
+ */
 typedef struct rb_thread_stats {
-    u32 log_queued;   /* waiting for the next drain: a snapshot, it moves while read */
-    u32 log_capacity; /* the most it can queue */
-    u64 log_dropped;  /* lost since the start because the queue was full */
+    bool running;      /* from the start until its function returns, joined or not */
+    u32  log_queued;   /* waiting for the next drain */
+    u32  log_capacity; /* the most it can queue */
+    u64  log_dropped;  /* lost since the start because the queue was full */
+    u64  log_calls;    /* that queued a record, since the start */
+    u64  log_ns_total; /* for differences between two reads */
+    u64  log_ns_avg;   /* log_ns_total / log_calls; 0 before the first */
+    u64  log_ns_last;
+    u64  log_ns_max; /* since the start, the first call's cold caches included */
 } rb_thread_stats;
 
 /* From any thread. */
 RB_API rb_thread_stats rb_thread_get_stats(const rb_thread *thread);
+
+/*
+ * The threads alive (ADR 0040): started and not yet joined, in the order they
+ * started; the main thread is not one of them. Main thread only. A thread is
+ * joined by whoever started it, so readers get it const.
+ *
+ *   for (u32 i = 0; i < rb_thread_count(); ++i) {
+ *       const rb_thread *thread = rb_thread_at(i);
+ *       rb_thread_stats  stats = rb_thread_get_stats(thread);
+ *   }
+ */
+RB_API u32              rb_thread_count(void);
+RB_API const rb_thread *rb_thread_at(u32 index); /* index below rb_thread_count() */
 
 #endif /* RB_THREAD_H */

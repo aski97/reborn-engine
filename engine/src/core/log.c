@@ -49,12 +49,17 @@ typedef struct log_queued_record {
 } log_queued_record;
 
 /*
- * The thread writes `records` and `dropped`, the main thread reads them; the
- * ring orders the two (containers/spsc_ring.c). The rest is the main thread's.
+ * The thread writes `records`, `dropped` and the call times, the main thread
+ * reads them; the ring orders the records (containers/spsc_ring.c), the
+ * counters stand alone. The rest is the main thread's.
  */
 struct rb_log_queue {
     rb_spsc_ring       ring;
     _Atomic(u64)       dropped;
+    _Atomic(u64)       calls; /* that queued a record (ADR 0040) */
+    _Atomic(u64)       ns_total;
+    _Atomic(u64)       ns_last;
+    _Atomic(u64)       ns_max;
     u64                dropped_reported;
     const char        *thread_name;
     log_queued_record *records; /* ring.capacity of them */
@@ -484,6 +489,20 @@ static void log_deliver(const rb_log_record *record) {
 }
 
 /*
+ * On the queue's thread (ADR 0040). Relaxed: counters, nothing else is
+ * published with them. Only this thread writes the maximum: a load and a store
+ * are enough.
+ */
+static void log_queue_time_call(rb_log_queue *queue, u64 ns) {
+    atomic_fetch_add_explicit(&queue->calls, 1u, memory_order_relaxed);
+    atomic_fetch_add_explicit(&queue->ns_total, ns, memory_order_relaxed);
+    atomic_store_explicit(&queue->ns_last, ns, memory_order_relaxed);
+    if (ns > atomic_load_explicit(&queue->ns_max, memory_order_relaxed)) {
+        atomic_store_explicit(&queue->ns_max, ns, memory_order_relaxed);
+    }
+}
+
+/*
  * On a thread with a queue. Only this thread writes the slot, so it can still
  * read it after the commit. A FATAL record goes straight to stderr too, without
  * colors: the console state belongs to the main thread.
@@ -491,6 +510,7 @@ static void log_deliver(const rb_log_record *record) {
 static RB_PRINTF_FORMAT(6, 0) void log_enqueue(rb_log_queue *queue, rb_log_level level,
                                                const char *file, u32 line, const char *func,
                                                const char *fmt, va_list args) {
+    u64 start = rb_time_now();
     u32 index;
     if (!rb_spsc_ring_reserve(&queue->ring, &index)) {
         /* Relaxed: a counter, nothing else is published with it. */
@@ -503,6 +523,7 @@ static RB_PRINTF_FORMAT(6, 0) void log_enqueue(rb_log_queue *queue, rb_log_level
     slot->record.message = slot->message;
     slot->record.thread = queue->thread_name;
     rb_spsc_ring_commit(&queue->ring);
+    log_queue_time_call(queue, rb_time_now() - start);
 
     if (level == RB_LOG_LEVEL_FATAL) {
         char  text[RB_LOG_LINE_MAX];
@@ -567,6 +588,10 @@ rb_log_queue *rb_log_queue_create(rb_allocator allocator, u32 capacity, const ch
     queue->thread_name = thread_name;
     rb_spsc_ring_init(&queue->ring, capacity);
     atomic_init(&queue->dropped, 0u);
+    atomic_init(&queue->calls, 0u);
+    atomic_init(&queue->ns_total, 0u);
+    atomic_init(&queue->ns_last, 0u);
+    atomic_init(&queue->ns_max, 0u);
     /* Before the thread exists: from then on it only reads the clock's start. */
     log_clock_start();
     g_log.queues[g_log.queue_count++] = queue;
@@ -626,9 +651,13 @@ void rb_log_queue_attach(rb_log_queue *queue) {
     t_log_queue = queue;
 }
 
-void rb_log_queue_stats(rb_log_queue *queue, u32 *queued, u32 *capacity, u64 *dropped) {
-    RB_ASSERT(queue != NULL && queued != NULL && capacity != NULL && dropped != NULL);
-    *queued = rb_spsc_ring_count(&queue->ring);
-    *capacity = queue->ring.capacity;
-    *dropped = atomic_load_explicit(&queue->dropped, memory_order_relaxed);
+void rb_log_queue_stats(rb_log_queue *queue, rb_thread_stats *stats) {
+    RB_ASSERT(queue != NULL && stats != NULL);
+    stats->log_queued = rb_spsc_ring_count(&queue->ring);
+    stats->log_capacity = queue->ring.capacity;
+    stats->log_dropped = atomic_load_explicit(&queue->dropped, memory_order_relaxed);
+    stats->log_calls = atomic_load_explicit(&queue->calls, memory_order_relaxed);
+    stats->log_ns_total = atomic_load_explicit(&queue->ns_total, memory_order_relaxed);
+    stats->log_ns_last = atomic_load_explicit(&queue->ns_last, memory_order_relaxed);
+    stats->log_ns_max = atomic_load_explicit(&queue->ns_max, memory_order_relaxed);
 }

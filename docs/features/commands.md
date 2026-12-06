@@ -46,7 +46,9 @@ script can pause a game, advance it step by step and read its state, on Windows 
   [screen-capture.md](screen-capture.md).
 - **Statistics commands** (ADR 0025): `stats` (frames and steps per second, frame, work, update
   and render times and the input's age of the last second), `memory.stats` (tags, arenas, the
-  process). Details in [statistics.md](statistics.md).
+  process). Details in [statistics.md](statistics.md). `thread.stats` (ADR 0040): every thread
+  alive by id, whether it runs, its log queue, what its log calls cost; details in
+  [threads.md](threads.md).
 - **Renderer commands:** `renderer.info` (GPU, present mode, vsync, swapchain, validation counts;
   ADR 0025), `renderer.vsync [on|off]` (ADR 0039: the vsync asked for and the present mode in
   use; with an argument it asks for that vsync, and the present mode follows at the next frame).
@@ -62,7 +64,7 @@ script can pause a game, advance it step by step and read its state, on Windows 
 - **Game commands:** registered in `init`, a table at once with `rb_app_register_commands` (all
   or none) or one with `rb_app_register_command`; names lowercase with
   the game's prefix (`blink.state`). At most 64 commands in all. Each game's README lists its
-  own; the main README lists the engine's. The sandbox has `sandbox.clear [<r> <g> <b>]` and `sandbox.goto <hall|area|all>`
+  own; the main README lists the engine's. The sandbox has `sandbox.clear [<r> <g> <b>]`, `sandbox.goto <hall|area|all>` and `sandbox.state`
   ([sandbox.md](sandbox.md)).
 - **Client:** `reborn-cmd <port> <line>...` prints each reply; exit code 0 all succeeded, 1 one
   failed, 2 no game or no reply within 60 s.
@@ -144,3 +146,5 @@ of words (its index); each writes the error and returns false. Reply:
 | v0.3.0 | 2026-12-06 | `input.sampling`; `stats` reports the input's age (ADR 0037) |
 | v0.3.0 | 2026-12-06 | `audio.capture` (ADR 0036) |
 | v0.3.0 | 2026-12-06 | `renderer.vsync`; `renderer.info` replies `vsync` as `on` or `off` (ADR 0039) |
+| v0.3.0 | 2026-12-06 | `rb_command_arg_choice`: a word from a list; the `input.*` commands use it |
+| v0.3.0 | 2026-12-06 | `thread.stats` (ADR 0040) |

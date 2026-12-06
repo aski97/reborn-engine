@@ -34,6 +34,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   `rb_thread_join` waits for it, `rb_thread_name`, `rb_thread_get_stats`. Shared data through C11
   `<stdatomic.h>`. The engine is main-thread only unless documented otherwise; allocations by
   threads count under the new `RB_MEMORY_TAG_THREAD`.
+- Threads: readable by agents (ADR 0040). A registry of the threads alive, at most
+  `RB_THREAD_MAX` (16): `rb_thread_count`, `rb_thread_at`, `rb_thread_id` (never reused).
+  `rb_thread_stats` adds `running` and the cost of the log calls that queued a record, measured by
+  the log on the thread itself in every build: `log_calls`, `log_ns_total`, `log_ns_avg`,
+  `log_ns_last`, `log_ns_max`.
 - Files (ADR 0032), in `reborn/file.h`: `rb_file_read` reads a whole file into memory from an
   allocator, followed by a `'\0'`, aligned to 16, counted under the new `RB_MEMORY_TAG_FILE`;
   `rb_file_write` writes one to `<path>.tmp` and moves it over the file, so the file is the old
@@ -120,6 +125,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   taken, dropped), commands dropped and samples clamped.
 - Commands: `input.sampling [late|early]` reads the input after the frame's waits or before them
   (ADR 0037); `stats` reports `input_age_ms` (`avg`, `max`).
+- Commands: `thread.stats` (ADR 0040): every thread alive, keyed by id, with its name, whether
+  it runs, its log queue and what its log calls cost.
 - Commands: `renderer.vsync [on|off]` (ADR 0039): the vsync asked for and the present mode in use;
   with an argument, it asks for that vsync. To read `stats` without the refresh's pace.
 - Commands: `rb_command_arg_choice(args, index, names, count, &out, reply)`: an argument that is
@@ -150,11 +157,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 - Sandbox: a files hall: the asset folder and the current directory, the text of
   `sandbox/assets/città.txt` read from the asset folder, its size and reads; F reads it again, so
   an edit of the copy in `bin/` shows; a file that cannot be read shows in red.
-- Sandbox: a threads hall. A `ticker` thread wakes every millisecond, logs once a second and
-  times its log calls (last, average, worst in microseconds); its queue and its dropped records, Q
-  floods it with 200; the last record of another thread. A race (C): two threads add a million
-  times each to an atomic counter (2 000 000) and to one read then written (additions lost). The
-  overlay's memory table shows the `thread` tag, one row more.
+- Sandbox: a threads hall. A `ticker` thread wakes every millisecond and logs once a second; the
+  cost of its log calls (last, average, worst in microseconds), its queue and its dropped records,
+  as the engine measures them; Q floods it with 200; the last record of another thread. A race
+  (C): two threads add a million times each to an atomic counter (2 000 000) and to one read then
+  written (additions lost). ALIVE lists every thread from the engine's registry, the audio thread
+  included. The overlay's memory table shows the `thread` tag, one row more.
 - Sandbox: a sound area (key 6) with an audio hall: the device (backend, name, format, buffer,
   writes and frames a second, underruns, the longest time unfed, devices lost), the test tone (N
   on and off, M through 220, 440 and 880 Hz) with a level meter and one 10 ms block drawn as the
@@ -222,7 +230,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   a world, halls in rows by area (graphics, text, math, driving from outside, system); a camera
   visits them: 1-9 fly to an area, the arrows between halls, 0 the overview (the start), a click
   on a hall, WASD and the wheel (about the cursor) freely. A flight ends at a whole zoom, so the
-  bitmap text is sharp. `sandbox.goto <hall|area|all>` for agents. L turns the overlay (stats,
+  bitmap text is sharp. `sandbox.goto <hall|area|all>` and `sandbox.state` (where the camera
+  is, every hall's name and number) for agents. L turns the overlay (stats,
   frame-time graph, HUD scale) on and off, off at start; Z is gone. A file per hall.
 - Sandbox: the sliding square rolls like a wheel; the checkerboard turns on its center.
 

@@ -6,7 +6,7 @@
 | **Since** | v0.1.0 (2026-11-15) |
 | **Updated** | v0.3.0 (2026-12-06) |
 | **Code** | `sandbox/src/` |
-| **ADRs** | [0014](../adr/0014-games-and-sandbox.md), [0034](../adr/0034-sandbox-gallery.md), [0035](../adr/0035-camera-motion.md), [0037](../adr/0037-input-latency.md), [0038](../adr/0038-hash-map-and-name-hashes.md), [0039](../adr/0039-vsync-at-run-time.md) |
+| **ADRs** | [0014](../adr/0014-games-and-sandbox.md), [0034](../adr/0034-sandbox-gallery.md), [0035](../adr/0035-camera-motion.md), [0037](../adr/0037-input-latency.md), [0038](../adr/0038-hash-map-and-name-hashes.md), [0039](../adr/0039-vsync-at-run-time.md), [0040](../adr/0040-threads-readable-by-agents.md) |
 
 ## Summary
 The engine's showcase (ADR 0014, B1): every engine feature on show, each in a hall of a gallery
@@ -47,9 +47,12 @@ a hall too.
   `reborn.log.jsonl`).
 - **Commands:** `sandbox.goto <hall|area|all>` (a hall's name, an area's name or number, `all`
   or `0`) jumps without a flight, so the next capture shows the hall, and replies with the zoom
-  and the hall's rectangle in window pixels; `sandbox.clear [<r> <g> <b>]` fixes the clear color.
-- **Not yet:** a `sandbox.state`; the halls' contents at the overview's zoom (one draw call a
-  glyph is too many until the batched renderer).
+  and the hall's rectangle in window pixels; `sandbox.state` replies where the camera is (`dock`:
+  `hall`, `all` or `free`; `flying`; the `hall` docked at or under the view's center and its
+  `rect`; `camera` center and zoom) and every hall's name with its number (`halls`);
+  `sandbox.clear [<r> <g> <b>]` fixes the clear color.
+- **Not yet:** the halls' contents at the overview's zoom (one draw call a glyph is too many until
+  the batched renderer).
 
 ## Design
 ```mermaid
@@ -104,7 +107,6 @@ static const sandbox_hall *const math_halls[] = {&sandbox_hall_vectors, &sandbox
 
 ## Future work
 - The halls' contents in the overview, with the batched renderer.
-- `sandbox.state` for agents (the current hall, the camera), with the threads command.
 
 ## History
 | Version | Date | Change |
@@ -118,3 +120,4 @@ static const sandbox_hall *const math_halls[] = {&sandbox_hall_vectors, &sandbox
 | v0.3.0 | 2026-12-06 | The input latency hall: a square on the mouse next to the system cursor, the input's age, I early or late (ADR 0037) |
 | v0.3.0 | 2026-12-06 | The hash map hall: a live map's slots colored by distance from home, keys added and removed by hand (ADR 0038) |
 | v0.3.0 | 2026-12-06 | The vsync hall: Y switches vsync, the present mode obtained, the frame rate, bars that tear (ADR 0039) |
+| v0.3.0 | 2026-12-06 | `sandbox.state`; the threads hall reads the engine's numbers and lists every thread alive (ADR 0040) |

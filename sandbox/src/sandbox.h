@@ -122,17 +122,14 @@ typedef struct sandbox_files {
 
 /*
  * Threads (ADR 0033). The ticker wakes every millisecond, as an audio thread
- * refills its buffer, logs once a second and times each log call. Its fields
- * are atomics: the ticker writes them, the main thread reads them.
+ * refills its buffer, and logs once a second; the engine times its log calls
+ * (ADR 0040). Its fields are atomics: the ticker writes them, the main thread
+ * reads them.
  */
 typedef struct sandbox_ticker {
     atomic_bool  quit;
     atomic_bool  flood; /* Q pressed: the ticker logs a burst at its next tick */
     _Atomic(u64) ticks;
-    _Atomic(u64) log_calls;
-    _Atomic(u64) log_ns_total;
-    _Atomic(u64) log_ns_max;
-    _Atomic(u64) log_ns_last;
 } sandbox_ticker;
 
 #define SANDBOX_RACE_THREADS 2u

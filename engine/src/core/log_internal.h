@@ -8,6 +8,7 @@
 
 #include <reborn/log.h>
 #include <reborn/memory.h>
+#include <reborn/thread.h>
 
 #include <time.h>
 
@@ -48,8 +49,8 @@ bool rb_log_format_timestamp(const struct timespec *instant, char *out, usize ca
 
 typedef struct rb_log_queue rb_log_queue;
 
-/* Threads with a queue at the same time. */
-#define RB_LOG_MAX_QUEUES 16u
+/* Threads with a queue at the same time: every thread has one (ADR 0040). */
+#define RB_LOG_MAX_QUEUES RB_THREAD_MAX
 
 /*
  * Main thread, before the thread starts: a queue of `capacity` records from
@@ -68,7 +69,7 @@ void rb_log_queue_destroy(rb_log_queue *queue);
 /* On the thread itself: its log calls go to `queue` until the thread ends. */
 void rb_log_queue_attach(rb_log_queue *queue);
 
-/* From any thread: the counters of rb_thread_stats. */
-void rb_log_queue_stats(rb_log_queue *queue, u32 *queued, u32 *capacity, u64 *dropped);
+/* From any thread: rb_thread_stats' log counters (all but `running`). */
+void rb_log_queue_stats(rb_log_queue *queue, rb_thread_stats *stats);
 
 #endif /* RB_LOG_INTERNAL_H */

@@ -1,9 +1,12 @@
 /*
  * The engine's statistics commands (ADR 0025): the numbers the sandbox's
- * overlay shows, as JSON for agents.
+ * overlay shows, as JSON for agents; the threads' (ADR 0040).
  */
 #include <reborn/assert.h>
 #include <reborn/memory.h>
+#include <reborn/thread.h>
+
+#include <stdio.h>
 
 #include "app/app_state.h"
 
@@ -72,10 +75,49 @@ static void cmd_memory_stats(void *state, rb_app *app, const rb_command_args *ar
     }
 }
 
+static f64 ns_to_us(u64 ns) {
+    return (f64)ns / 1000.0;
+}
+
+/* Keyed by id: names may repeat, ids never do. */
+static void cmd_thread_stats(void *state, rb_app *app, const rb_command_args *args,
+                             rb_command_reply *reply) {
+    (void)state;
+    (void)app;
+    (void)args;
+    u32 count = rb_thread_count();
+    rb_command_reply_u64(reply, "count", count);
+    rb_command_reply_begin_object(reply, "threads");
+    for (u32 i = 0; i < count; ++i) {
+        const rb_thread *thread = rb_thread_at(i);
+        rb_thread_stats  stats = rb_thread_get_stats(thread);
+        char             key[16];
+        snprintf(key, sizeof(key), "%u", rb_thread_id(thread));
+        rb_command_reply_begin_object(reply, key);
+        rb_command_reply_str(reply, "name", rb_thread_name(thread));
+        rb_command_reply_bool(reply, "running", stats.running);
+        rb_command_reply_begin_object(reply, "log");
+        rb_command_reply_u64(reply, "queued", stats.log_queued);
+        rb_command_reply_u64(reply, "capacity", stats.log_capacity);
+        rb_command_reply_u64(reply, "dropped", stats.log_dropped);
+        rb_command_reply_end_object(reply);
+        rb_command_reply_begin_object(reply, "log_call_us");
+        rb_command_reply_u64(reply, "calls", stats.log_calls);
+        rb_command_reply_f64(reply, "last", ns_to_us(stats.log_ns_last));
+        rb_command_reply_f64(reply, "avg", ns_to_us(stats.log_ns_avg));
+        rb_command_reply_f64(reply, "max", ns_to_us(stats.log_ns_max));
+        rb_command_reply_end_object(reply);
+        rb_command_reply_end_object(reply);
+    }
+    rb_command_reply_end_object(reply);
+}
+
 static const rb_command_desc APP_STATS_COMMANDS[] = {
     {"stats", NULL, "frame times, input age, frames and steps per second over the last second", 0,
      0, cmd_stats},
     {"memory.stats", NULL, "memory by tag, the arenas, the process", 0, 0, cmd_memory_stats},
+    {"thread.stats", NULL, "the threads alive: running, log queue, what their log calls cost", 0, 0,
+     cmd_thread_stats},
 };
 
 void rb_app_stats_commands_add(rb_app *app) {

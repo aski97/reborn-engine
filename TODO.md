@@ -143,16 +143,17 @@ by the time the mouse gets there, nothing answers a click)
   - [x] `rb_renderer_set_vsync`: the swapchain rebuilt with the new present mode at the next frame
   - [x] `renderer.vsync [on|off]` command
   - [x] The sandbox's vsync hall (Y); the overlay shows the present mode change
-- [ ] Threads readable by agents (ADR 0033): whether the audio thread lives, fills or drops its
-      log queue, and what its log calls cost, without a screenshot
-  - [ ] A registry of the live threads in `core/thread.c` (a fixed table, filled by start, emptied
+- [x] Threads readable by agents (ADR 0033, 0040): whether the audio thread lives, fills or drops
+      its log queue, and what its log calls cost, without a screenshot
+  - [x] A registry of the live threads in `core/thread.c` (a fixed table, filled by start, emptied
         by join), not the logger's list of queues: the logger is not the threads' registry
-  - [ ] The cost of log calls measured by the engine on every thread (average and worst in
+  - [x] The cost of log calls measured by the engine on every thread (last, average and worst in
         `rb_thread_stats`), not by the sandbox around its own calls: the audio thread's too, and
-        the trigger of our own formatter becomes checkable
-  - [ ] `threads` command: name, log queue (queued, capacity, dropped), log call cost
-  - [ ] The sandbox's threads hall reads the engine's numbers; a `sandbox.state` (the current
-        hall, the camera) with it
+        the trigger of our own formatter becomes checkable; `running` until the function returns
+  - [x] `thread.stats` command: id, name, running, log queue (queued, capacity, dropped), log call
+        cost
+  - [x] The sandbox's threads hall reads the engine's numbers and lists every thread alive; a
+        `sandbox.state` (the current hall, the camera, every hall) with it
 
 ## v0.4.0
 
@@ -275,8 +276,9 @@ In order; each gets a version when it starts.
   - [ ] Job system (a pool of worker threads), when a game has parallel work (Swarm)
   - [ ] Thread priority and stack size in `rb_thread_desc`, when the audio thread needs them
   - [ ] Our own `printf` subset for log calls on other threads (no lock, no allocation, no
-        locale), if the sandbox's measurement or the audio thread's timing shows `vsnprintf`
-        costing it; deferred formatting (the arguments copied, formatted by the main thread) on
+        locale), if `thread.stats` shows `vsnprintf` costing the audio thread (measured: about
+        8 µs a cold call in release, 1.2 µs in a burst, under 1% of a 10 ms buffer); deferred
+        formatting (the arguments copied, formatted by the main thread) on
         top of it if formatting itself costs too much
 - [ ] Thread safety, beyond confinement (ADR 0033: main thread only unless documented)
   - [ ] Decide which public functions must be callable from any thread (event queue,

@@ -164,6 +164,9 @@ RB_TEST(thread, full_queue_drops_counts_and_the_drain_warns) {
     RB_EXPECT_EQ_UINT(stats.log_capacity, 4);
     RB_EXPECT_EQ_UINT(stats.log_queued, 4);
     RB_EXPECT_EQ_UINT(stats.log_dropped, 6);
+    /* Timed only when a record was queued (ADR 0040). */
+    RB_EXPECT_EQ_UINT(stats.log_calls, 4);
+    RB_EXPECT(stats.log_ns_total >= stats.log_ns_max && stats.log_ns_max >= stats.log_ns_last);
 
     u32 main_before = c.from_main;
     rb_log_drain();
@@ -186,5 +189,84 @@ RB_TEST(thread, default_log_capacity_applies_when_zero) {
         rb_thread_start(&(rb_thread_desc){.name = "worker", .fn = thread_job_run, .user = &job});
     RB_REQUIRE(thread != NULL);
     RB_EXPECT_EQ_UINT(rb_thread_get_stats(thread).log_capacity, RB_THREAD_LOG_CAPACITY_DEFAULT);
+    rb_thread_join(thread);
+}
+
+/* ============================================================================
+ * The registry of live threads (ADR 0040)
+ * ========================================================================== */
+
+static rb_thread *start_worker(const char *name, thread_job *job) {
+    return rb_thread_start(&(rb_thread_desc){.name = name, .fn = thread_job_run, .user = job});
+}
+
+/* A join in the middle keeps the others' order; an id is never given twice. */
+RB_TEST(thread, live_threads_are_listed_in_start_order_until_joined) {
+    RB_REQUIRE(rb_thread_count() == 0);
+    thread_job jobs[3] = {0};
+    rb_thread *a = start_worker("a", &jobs[0]);
+    rb_thread *b = start_worker("b", &jobs[1]);
+    rb_thread *c = start_worker("c", &jobs[2]);
+    RB_REQUIRE(a != NULL && b != NULL && c != NULL);
+    RB_EXPECT_EQ_UINT(rb_thread_count(), 3);
+    RB_EXPECT(rb_thread_at(0) == a && rb_thread_at(1) == b && rb_thread_at(2) == c);
+    RB_EXPECT(rb_thread_id(a) < rb_thread_id(b) && rb_thread_id(b) < rb_thread_id(c));
+
+    atomic_store(&jobs[1].leave, true);
+    rb_thread_join(b);
+    RB_EXPECT_EQ_UINT(rb_thread_count(), 2);
+    RB_EXPECT(rb_thread_at(0) == a && rb_thread_at(1) == c);
+
+    u32        last = rb_thread_id(c);
+    thread_job job = {0};
+    rb_thread *d = start_worker("d", &job);
+    RB_REQUIRE(d != NULL);
+    RB_EXPECT(rb_thread_id(d) > last);
+    RB_EXPECT(rb_thread_at(2) == d);
+
+    atomic_store(&jobs[0].leave, true);
+    atomic_store(&jobs[2].leave, true);
+    atomic_store(&job.leave, true);
+    rb_thread_join(a);
+    rb_thread_join(c);
+    rb_thread_join(d);
+    RB_EXPECT_EQ_UINT(rb_thread_count(), 0);
+}
+
+RB_TEST(thread, no_thread_starts_past_the_maximum) {
+    RB_REQUIRE(rb_thread_count() == 0);
+    thread_job job = {.leave = true};
+    rb_thread *threads[RB_THREAD_MAX];
+    u32        started = 0;
+    while (started < RB_THREAD_MAX) {
+        threads[started] = start_worker("full", &job);
+        if (threads[started] == NULL) {
+            break;
+        }
+        ++started;
+    }
+    RB_EXPECT_EQ_UINT(started, RB_THREAD_MAX);
+    RB_EXPECT(start_worker("one more", &job) == NULL);
+    RB_EXPECT_EQ_UINT(rb_thread_count(), started);
+    for (u32 i = 0; i < started; ++i) {
+        rb_thread_join(threads[i]);
+    }
+}
+
+/* What tells a thread that died from one still at work, before anyone joins it. */
+RB_TEST(thread, running_until_its_function_returns) {
+    thread_job job = {0};
+    rb_thread *thread = start_worker("worker", &job);
+    RB_REQUIRE(thread != NULL);
+    thread_job_wait(&job);
+    RB_EXPECT(rb_thread_get_stats(thread).running);
+
+    atomic_store(&job.leave, true);
+    u64 deadline = rb_time_now() + RB_NS_PER_S;
+    while (rb_thread_get_stats(thread).running && rb_time_now() < deadline) {
+        rb_time_sleep(RB_NS_PER_MS / 10);
+    }
+    RB_EXPECT(!rb_thread_get_stats(thread).running);
+    RB_EXPECT_EQ_UINT(rb_thread_count(), 1); /* ended, still listed until joined */
     rb_thread_join(thread);
 }
