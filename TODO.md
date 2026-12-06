@@ -101,8 +101,8 @@ over) stay in its rules.
         the cues (pure, tested), each sound once a step; then loaded and played through the engine
   - [x] The files, credited in `games/orbit/assets/CREDITS.md`; their volumes evened out (by RMS)
   - [x] Checked by an agent with `audio.capture`; README and tests updated
-- [ ] Blink's sounds (approved): the same shape as Orbit's (a hit, a miss, a lost square, to
-      propose), candidates chosen by the owner by listening
+- [x] Blink's sounds (ADR 0036): a new game, a hit, a click beside the square, a lost square, the
+      game over (alone on the last square); `blink_sound.c` as Orbit's, five CC0 files
 
 **Blink, more playable** (from playing it: a click on the square's edge misses, the square is tiny
 by the time the mouse gets there, nothing answers a click)
@@ -482,6 +482,7 @@ with Orbit (v0.3.0, ADR 0032).
         stale file ever misleads
 - [ ] Asset manager
   - [ ] Assets referenced by handle (generational pool, ADR 0007)
+  - [ ] Orbit's and Blink's lists of sounds move to it (each game loads its WAV files by hand)
   - [ ] Loaded once and shared
   - [ ] Unloaded when no longer used (reference counting vs explicit lifetimes: to decide)
 - [ ] Byte readers and writers shared by the file formats (little-endian for WAV, read and

@@ -97,6 +97,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   `audio.sounds` (the sounds alive, the files' formats) and `audio.capture [path] [seconds]` (the
   last seconds played, as a WAV) (ADR 0036); `audio.state` counts sounds, voices (playing,
   taken, dropped), commands dropped and samples clamped.
+- Blink: sounds (ADR 0036) for a new game, a hit, a click beside the square, a lost square and the
+  game over: five CC0 WAV files from Freesound (`games/blink/assets/sounds/`, credited in
+  `games/blink/assets/CREDITS.md`), chosen by a sound layer (`blink_sound.c`) as Orbit's are; the
+  last square lost is silent, the game over speaks for it.
 - Orbit: the second game (ADR 0030), `games/orbit/`: a ball bounces inside a shrinking ring; the
   arc, turned by the arrows, A/D or the mouse, keeps it in. Bounces as off a paddle, contacts
   computed exactly at any speed, speed-up, 3 lives, READY, pause (P, Escape, the focus lost),

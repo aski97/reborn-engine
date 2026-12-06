@@ -46,6 +46,10 @@ The log goes to the console and to `blink.log.jsonl` in the current directory.
   whole factor, one per 180 pixels of window height (x4 at 720p, x6 at 1080p): text never gets
   uneven pixels, and on common screens it keeps the same proportion (ADR 0021; the engine's
   `rb_text_pixel_scale`, ADR 0031).
+- **Sounds:** a new game, a hit, a click beside the square (quieter: it costs nothing), a lost
+  square and the game over, which plays alone when the last square goes. CC0 files from
+  Freesound, in `assets/sounds/`, credited in [`assets/CREDITS.md`](assets/CREDITS.md). A file
+  that cannot be loaded is logged and stays silent.
 - **Log:** score and lives are logged at every change too (`Hit: score 4, next square lasts
   1.22 s`, `Missed: 1 life left`, `Game over: score 4, best 4`), for agents and replays. At debug
   level, only in `blink.log.jsonl`: each click outside with its distance from the square
@@ -85,8 +89,9 @@ An agent plays it with injected input (ADR 0023): paused, the square waits, and 
 |---|---|
 | `src/blink_rules.c` | Rules: state, tuning (`blink_default_tuning`), `blink_start`, `blink_step(actions, dt)` → the step's events, in order, with where they happened; `blink_square_rect` |
 | `src/blink_input.c` | Input: left press → click in world units, Space → start |
+| `src/blink_sound.c` | Sound: per step, the events choose the sounds to play (`blink_sound_cues`, each sound once a step at most); the WAV files loaded at init and played through the engine (ADR 0036) |
 | `src/blink_view.c` | View: field, effects and square in world units; title, READY, HUD and game over in window pixels; per step, the events start effects (`blink_view`) and log a line each; the window icon |
-| `src/blink_game.c` | Glue: the engine callbacks; actions gathered by `on_event`, used by the next `update`, whose events go to the view; the icon drawn in `configure`; the builtin font created in `init`, destroyed in `shutdown`; the `blink.*` commands |
+| `src/blink_game.c` | Glue: the engine callbacks; actions gathered by `on_event`, used by the next `update`, whose events go to the view and the sound layer; the icon drawn in `configure`; the builtin font created in `init`, destroyed in `shutdown`; the `blink.*` commands |
 | `src/main.c` | Entry point |
 
 The field is 16x9 world units through a 2D camera: the whole field is always visible, with bars
@@ -96,8 +101,9 @@ drawn in code at 16, 32 and 64 pixels and given to the window at creation (ADR 0
 ## Tests
 
 `tests/` checks the rules (title, READY, hits, the grace, speed-up, shrinking target, the events,
-lives, game over, restart, same seed same game), the effects, the input mapping and the icon,
-without a window:
+lives, game over, restart, same seed same game), the effects, the input mapping, the icon and the
+sounds (which event asks for which, once a step, the game over alone), without a window or an
+audio device:
 
 ```sh
 ctest --preset debug -R blink

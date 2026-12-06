@@ -6,6 +6,7 @@
 set(BLINK_LAYERS
     src/blink_input.c
     src/blink_rules.c
+    src/blink_sound.c
     src/blink_view.c
 )
 
@@ -16,17 +17,21 @@ add_executable(blink
 )
 target_link_libraries(blink PRIVATE Reborn::Engine)
 reborn_set_compiler_options(blink)
+# The sounds, next to the executable: bin/assets/blink/sounds/ (ADR 0032).
+reborn_add_assets(blink assets)
 
 # -----------------------------------------------------------------------------
 # Tests
 # -----------------------------------------------------------------------------
 
-# The rules, the input mapping and the icon, without a window: they run in the Linux container too.
+# The rules, the input mapping, the icon and the sounds' cues, without a window or a device: they
+# run in the Linux container too.
 if(REBORN_BUILD_TESTS)
     reborn_add_test_executable(blink_tests
         ${BLINK_LAYERS}
         tests/test_blink_input.c
         tests/test_blink_rules.c
+        tests/test_blink_sound.c
         tests/test_blink_view.c
     )
     target_include_directories(blink_tests PRIVATE src)

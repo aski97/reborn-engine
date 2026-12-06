@@ -102,7 +102,7 @@ typedef struct blink_action {
     rb_vec2           point;
 } blink_action;
 
-/* What happened in a step: the view reacts (a log line, an effect, a sound later). */
+/* What happened in a step: the view reacts (a log line, an effect), the sound layer plays. */
 typedef enum blink_event_type {
     BLINK_EVENT_STARTED,       /* a new game began: READY, then its first square */
     BLINK_EVENT_HIT,           /* the square was clicked: a point */

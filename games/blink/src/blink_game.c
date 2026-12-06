@@ -1,7 +1,8 @@
 /*
  * Blink's callbacks for the application layer (ADR 0011): the glue between
  * the engine and the game's layers (ADR 0014). Events become actions, each
- * fixed step runs the rules on them, each frame draws the state.
+ * fixed step runs the rules on them and plays what their events ask for
+ * (ADR 0036), each frame draws the state.
  */
 #include "blink_game.h"
 
@@ -11,11 +12,13 @@
 
 #include "blink_input.h"
 #include "blink_rules.h"
+#include "blink_sound.h"
 #include "blink_view.h"
 
 typedef struct blink_game {
     blink_state  rules;
     blink_view   view; /* the effects still playing */
+    blink_sounds sounds;
     rb_camera2d  camera;
     rb_font     *font;                       /* the builtin one, for the HUD */
     blink_action actions[BLINK_MAX_ACTIONS]; /* gathered by on_event, used by the next update */
@@ -144,13 +147,19 @@ static bool game_init(void *state, rb_app *app) {
         rb_font_destroy(game->font);
         return false;
     }
+    /* Without its sounds the game still plays: each failure is logged by the engine. */
+    u32 loaded = blink_sounds_load(&game->sounds, rb_app_audio(app));
+    if (loaded < BLINK_SOUND_COUNT) {
+        RB_LOG_WARN("Sounds: %u of %u loaded, the game plays without the others", loaded,
+                    (u32)BLINK_SOUND_COUNT);
+    }
     RB_LOG_INFO("Title: click or Space to play");
     return true;
 }
 
 static void game_shutdown(void *state, rb_app *app) {
-    (void)app;
     blink_game *game = state;
+    blink_sounds_destroy(&game->sounds, rb_app_audio(app));
     rb_font_destroy(game->font);
 }
 
@@ -170,12 +179,14 @@ static void game_on_event(void *state, rb_app *app, const rb_event *event) {
 }
 
 static void game_update(void *state, rb_app *app, f64 dt) {
-    (void)app;
     blink_game  *game = state;
     blink_events events;
     blink_step(&game->rules, game->actions, game->action_count, (f32)dt, &events);
     game->action_count = 0;
     blink_view_update(&game->view, &game->rules, &events, (f32)dt);
+    blink_cues cues;
+    blink_sound_cues(&events, &cues);
+    blink_sounds_play(&game->sounds, rb_app_audio(app), &cues);
 }
 
 static void game_render(void *state, rb_app *app, f64 alpha) {

@@ -51,6 +51,6 @@ its implementation.
 | 0033 | [Threads, atomics and logging from other threads](0033-threads-and-atomics.md) | Accepted |
 | 0034 | [The sandbox as a gallery](0034-sandbox-gallery.md) | Accepted |
 | 0035 | [Moving a 2D camera: fit, zoom at a point, blend](0035-camera-motion.md) | Accepted |
-| 0036 | [Audio](0036-audio.md) | Proposed |
+| 0036 | [Audio](0036-audio.md) | Accepted |
 
 Template: [`template.md`](template.md).

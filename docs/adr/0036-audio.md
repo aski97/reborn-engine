@@ -1,6 +1,6 @@
 # 0036 — Audio
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-11-29
 
 ## Context
@@ -354,6 +354,11 @@ Q1, R3 (approved); capture S1, T1, U1, V2 (approved); the game's sounds W3, X2 (
   without it. A volume per sound in one table evens out files recorded at different levels.
   The files are CC0 from Freesound, chosen by the owner by listening, in the game's
   `assets/CREDITS.md`.
+- **Blink's sounds (`games/blink/src/blink_sound.c`):** the same shape, five sounds (a new game, a
+  hit, a click beside the square, a lost square, the game over). The last square lost and the
+  game over come in the same step: the game over plays alone. Loading a list of files stays in
+  each game: the asset manager (backlog) will load, share and free assets for every game, and a
+  helper that loads a list would be replaced by it.
 - **Approval:** `libpulse-simple` (and the `libpulse` it loads) as a Linux system library,
   opened at run time; `libpulse-dev` in the build container for its headers. CC0 sounds from
   Freesound, OpenGameArt and Kenney.

@@ -121,7 +121,7 @@ typedef struct orbit_controls {
     f32  aim;    /* the angle to turn the arc's middle to, the shorter way, radians */
 } orbit_controls;
 
-/* What happened in a step: the view reacts (a log line, an effect, a sound later). */
+/* What happened in a step: the view reacts (a log line, an effect), the sound layer plays. */
 typedef enum orbit_event_type {
     ORBIT_EVENT_STARTED,  /* a new game: the lives back, the ring wide, the speed reset */
     ORBIT_EVENT_READY,    /* the ball placed at the center: it jumped there, not to be blended */
