@@ -205,7 +205,8 @@ them before they wither.
 Likely needs: sprite sheets (PNG decoding, file system), batched renderer, sprite
 animation, tile map loaded from a file, a camera following the player (a controller over
 ADR 0035's moves: damping that does not depend on the frame rate, `1 - exp(-k dt)`; dead zone,
-look-ahead, world bounds, shake, each off at zero), asset manager.
+look-ahead, world bounds, shake, each off at zero), asset manager, AABB collisions against
+tiles and pickups (in its rules: see Collision).
 
 ## Next games
 
@@ -577,7 +578,8 @@ second game needs it too.
         by the sprite's angle about its center, then point in rectangle. When a game clicks
         turned things
   - [ ] Circles and axis-aligned boxes (AABB), and the tests between them: Orbit's circle tests
-        live in its rules (v0.3.0) and move here with Hollow, whose world is boxes
+        live in its rules (v0.3.0), Seedling's box tests (the player against tiles and pickups)
+        in its own; both move here with Hollow, the second game whose world is boxes
   - [ ] Contact data for the response: normal and penetration depth
 - [ ] Raycasts: the first shape hit by a ray (origin, direction, maximum distance), with distance,
       point and normal. With Hollow (ground under the feet, enemies' line of sight) or Gallery
