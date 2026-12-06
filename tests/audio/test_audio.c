@@ -341,6 +341,32 @@ RB_TEST(audio, sounds_with_bad_samples_are_refused) {
     rb_audio_shutdown(audio);
 }
 
+RB_TEST(audio, sounds_are_described_and_listed_while_alive) {
+    rb_audio *audio = audio_test_start_null(0);
+    RB_REQUIRE(audio != NULL);
+    rb_sound sounds[3];
+    for (u32 i = 0; i < 3; ++i) {
+        sounds[i] = sound_test_create(audio, 4);
+    }
+    rb_sound_info info;
+    RB_REQUIRE(rb_audio_get_sound_info(audio, sounds[0], &info));
+    RB_EXPECT_EQ_STR(info.name, "test");
+    RB_EXPECT_EQ_UINT(info.frames, 4);
+    RB_EXPECT_EQ_UINT(info.channels, 1);
+    RB_EXPECT_EQ_UINT(info.source_rate, 0); /* made from samples: no file */
+    RB_EXPECT_EQ_UINT(info.source_bits, 0);
+
+    rb_audio_destroy_sound(audio, sounds[1]);
+    RB_EXPECT(!rb_audio_get_sound_info(audio, sounds[1], &info));
+    RB_EXPECT_EQ_STR(info.name, "");
+    rb_sound listed[RB_AUDIO_MAX_SOUNDS];
+    RB_REQUIRE_EQ_UINT(rb_audio_get_sounds(audio, listed, RB_AUDIO_MAX_SOUNDS), 2);
+    RB_EXPECT_EQ_UINT(listed[0].id, sounds[0].id);
+    RB_EXPECT_EQ_UINT(listed[1].id, sounds[2].id);
+    RB_EXPECT_EQ_UINT(rb_audio_get_sounds(audio, listed, 1), 1);
+    rb_audio_shutdown(audio);
+}
+
 RB_TEST(audio, a_sound_plays_to_its_end_and_the_voice_is_freed) {
     rb_audio *audio = audio_test_start_null(0);
     RB_REQUIRE(audio != NULL);

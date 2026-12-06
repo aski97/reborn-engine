@@ -26,7 +26,7 @@ a hall too.
   | 3 | Math | 3.1 Vectors and bounces (`vectors`) · 3.2 Random numbers (`random`) |
   | 4 | Driving from outside | 4.1 Commands and input (`commands`) · 4.2 Screen capture (`capture`) |
   | 5 | System | 5.1 Files (`files`) · 5.2 Threads (`threads`) |
-  | 6 | Sound | 6.1 Audio (`audio`) · 6.2 Mixer (`mixer`) |
+  | 6 | Sound | 6.1 Audio (`audio`) · 6.2 Mixer (`mixer`) · 6.3 WAV files (`wav`) |
 
 - **Moving:** 1–9 fly to an area's first hall, ← → along the row, ↑ ↓ to the row above or below
   (same column, or its last hall), 0 to the overview (the start), a left click on another hall
@@ -36,8 +36,9 @@ a hall too.
   a flight and undock. Below zoom 0.5 each hall shows only its number and title.
 - **Keys of the halls:** T (checkerboard filter), R and B (seed), P (capture), F (read the file
   again), Q (flood the ticker's log queue), C (the race again), N M U (tone, pitch, stall), G H J
-  K X (the mixer's sounds, the loop, 40 at once), - = (master volume); a click on the current hall goes
-  to it (the camera hall drops a marker). Global, in `update`: they wait while paused.
+  K X (the mixer's sounds, the loop, 40 at once), - = (master volume), V (load the WAV files
+  again); a click on the current hall goes to it (the camera hall drops a marker, the WAV hall plays
+  the file under it). Global, in `update`: they wait while paused.
 - **Overlay:** L on and off (off at start): the frame-time graph and the engine's numbers bottom
   left, the HUD scale top right ([statistics.md](statistics.md)), in window pixels.
 - **The rest:** the clear color turns around the hue wheel on the wall clock, the wall between the
@@ -113,3 +114,4 @@ static const sandbox_hall *const system_halls[] = {&sandbox_hall_files, &sandbox
 | v0.3.0 | 2026-11-29 | The gallery moves its camera with the engine's fit, zoom at a point and blend (ADR 0035) |
 | v0.3.0 | 2026-11-29 | A sound area with the audio hall (ADR 0036) |
 | v0.3.0 | 2026-12-05 | The mixer hall: sounds made in code, the voices, the master volume (ADR 0036) |
+| v0.3.0 | 2026-12-05 | The WAV hall: files in several formats, their load times, the resampler's kernel (ADR 0036) |

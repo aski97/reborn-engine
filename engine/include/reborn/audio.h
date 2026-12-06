@@ -21,6 +21,7 @@
 #define RB_AUDIO_H
 
 #include <reborn/defines.h>
+#include <reborn/file.h>
 
 typedef struct rb_audio rb_audio;
 
@@ -171,6 +172,40 @@ RB_API rb_sound rb_audio_create_sound(rb_audio *audio, const rb_sound_desc *desc
 RB_API void rb_audio_destroy_sound(rb_audio *audio, rb_sound sound);
 
 RB_API bool rb_audio_sound_is_valid(const rb_audio *audio, rb_sound sound);
+
+/* Every field defaults to zero. */
+typedef struct rb_sound_load_desc {
+    rb_file_root root; /* RB_FILE_ROOT_ASSETS for a game's own sounds */
+    const char  *name; /* for logs and agents; NULL: the path */
+} rb_sound_load_desc;
+
+/*
+ * A sound from a WAV file (ADR 0036): PCM at 8, 16, 24 or 32 bits or 32-bit
+ * float, mono or stereo, at any rate from 8 to 384 kHz, converted to the
+ * engine's format (float, RB_AUDIO_SAMPLE_RATE). Converting the rate takes
+ * about 10 ms a second of sound in a release build, more in debug: load at
+ * startup or between levels, not during a step. `desc` may be NULL: every default. Zero handle on
+ * failure (logged): the file cannot be read, is not a WAV file we read, or the sound cannot be
+ * created (rb_audio_create_sound).
+ */
+RB_API rb_sound rb_audio_load_sound(rb_audio *audio, const char *path,
+                                    const rb_sound_load_desc *desc);
+
+typedef struct rb_sound_info {
+    char name[RB_AUDIO_SOUND_NAME_MAX];
+    u32  frames; /* at RB_AUDIO_SAMPLE_RATE */
+    u32  channels;
+    /* The file it was loaded from; all zero for a sound made from samples. */
+    u32  source_rate;
+    u32  source_bits;
+    bool source_float;
+} rb_sound_info;
+
+/* The sound's description into *out; false, *out zeroed, for a stale or zero handle. */
+RB_API bool rb_audio_get_sound_info(const rb_audio *audio, rb_sound sound, rb_sound_info *out);
+
+/* The sounds alive, up to `capacity` of them, into `out`; returns how many. */
+RB_API u32 rb_audio_get_sounds(const rb_audio *audio, rb_sound *out, u32 capacity);
 
 /* Fields added later default to zero: NULL plays the sound once, as recorded. */
 typedef struct rb_sound_play_desc {

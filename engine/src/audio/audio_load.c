@@ -1,0 +1,87 @@
+/*
+ * Sounds from WAV files (ADR 0036), on the main thread: the file read whole,
+ * its samples decoded to floats, their rate converted to the engine's, the
+ * result adopted by a new sound without a copy.
+ */
+#include <reborn/assert.h>
+#include <reborn/audio.h>
+#include <reborn/log.h>
+
+#include "audio/audio_state.h"
+#include "audio/resample.h"
+#include "audio/wav.h"
+
+/* `decoded` brought to the engine's rate, in a new block; NULL (logged) on failure. */
+static f32 *audio_load_convert(const f32 *decoded, const rb_wav_info *wav, const char *name,
+                               u32 *frames) {
+    u64 converted_frames = rb_resample_frames(wav->frames, wav->sample_rate, RB_AUDIO_SAMPLE_RATE);
+    if (converted_frames > UINT32_MAX) {
+        RB_LOG_ERROR("Audio: sound \"%s\" is too long: %llu frames at %u Hz", name,
+                     (unsigned long long)converted_frames, RB_AUDIO_SAMPLE_RATE);
+        return NULL;
+    }
+    f32 *converted = audio_samples_alloc((u32)converted_frames, wav->channels);
+    if (converted == NULL) {
+        RB_LOG_ERROR("Audio: out of memory for sound \"%s\" at %u Hz", name, RB_AUDIO_SAMPLE_RATE);
+        return NULL;
+    }
+    rb_resample_desc desc = {.in = decoded,
+                             .frames = wav->frames,
+                             .channels = wav->channels,
+                             .in_rate = wav->sample_rate,
+                             .out_rate = RB_AUDIO_SAMPLE_RATE};
+    if (!rb_resample(&desc, converted, rb_heap_allocator())) {
+        audio_samples_free(converted, (u32)converted_frames, wav->channels);
+        return NULL;
+    }
+    *frames = (u32)converted_frames;
+    return converted;
+}
+
+/* The file's samples at the engine's rate, in a block a sound can adopt; NULL (logged) on failure.
+ */
+static f32 *audio_load_samples(const rb_wav_info *wav, const char *name, u32 *frames) {
+    f32 *decoded = audio_samples_alloc(wav->frames, wav->channels);
+    if (decoded == NULL) {
+        RB_LOG_ERROR("Audio: out of memory for sound \"%s\"", name);
+        return NULL;
+    }
+    if (!rb_wav_decode(wav, name, decoded)) {
+        audio_samples_free(decoded, wav->frames, wav->channels);
+        return NULL;
+    }
+    if (wav->sample_rate == RB_AUDIO_SAMPLE_RATE) {
+        *frames = wav->frames;
+        return decoded;
+    }
+    f32 *converted = audio_load_convert(decoded, wav, name, frames);
+    audio_samples_free(decoded, wav->frames, wav->channels);
+    return converted;
+}
+
+rb_sound rb_audio_load_sound(rb_audio *audio, const char *path, const rb_sound_load_desc *desc) {
+    RB_ASSERT(audio != NULL && path != NULL);
+    rb_sound_load_desc defaults = {0};
+    if (desc == NULL) {
+        desc = &defaults;
+    }
+    const char  *name = desc->name != NULL ? desc->name : path;
+    rb_file_data file;
+    if (!rb_file_read(path, &(rb_file_read_desc){.root = desc->root}, &file)) {
+        return (rb_sound){0};
+    }
+    rb_sound    sound = {0};
+    rb_wav_info wav;
+    u32         frames = 0;
+    f32        *samples = rb_wav_parse(file.bytes, file.size, name, &wav)
+                              ? audio_load_samples(&wav, name, &frames)
+                              : NULL;
+    if (samples != NULL) {
+        sound = audio_sound_adopt(audio, samples, frames, wav.channels, name,
+                                  (audio_sound_source){.rate = wav.sample_rate,
+                                                       .bits = wav.bits,
+                                                       .is_float = wav.is_float});
+    }
+    rb_file_data_free(&file);
+    return sound;
+}

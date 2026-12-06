@@ -1,0 +1,207 @@
+/*
+ * WAV decoding (ADR 0036, O1). A RIFF file is chunks, each a four-letter id,
+ * a little-endian u32 size and its bytes (plus one of padding when the size is
+ * odd). Tools add chunks of their own (LIST, fact, cue...) wherever they like,
+ * so the chunks are walked one by one, never read at fixed offsets.
+ */
+#include "audio/wav.h"
+
+#include <reborn/assert.h>
+#include <reborn/log.h>
+
+#include <math.h>
+#include <string.h>
+
+#define WAV_FORMAT_PCM        1u
+#define WAV_FORMAT_FLOAT      3u
+#define WAV_FORMAT_EXTENSIBLE 0xFFFEu
+
+/*
+ * WAVE_FORMAT_EXTENSIBLE names its format with a GUID: the classic code in the
+ * first two bytes, then always these fourteen.
+ */
+static const u8 wav_guid_tail[14] = {0x00, 0x00, 0x00, 0x00, 0x10, 0x00, 0x80,
+                                     0x00, 0x00, 0xAA, 0x00, 0x38, 0x9B, 0x71};
+
+/* Assembled byte by byte: the file is little-endian whatever the host is. */
+static u32 wav_u16(const u8 *p) {
+    return (u32)p[0] | (u32)p[1] << 8;
+}
+
+static u32 wav_u32(const u8 *p) {
+    return (u32)p[0] | (u32)p[1] << 8 | (u32)p[2] << 16 | (u32)p[3] << 24;
+}
+
+/* ============================================================================
+ * Chunks
+ * ========================================================================== */
+
+/* The `fmt ` chunk's `size` bytes at `chunk` into *info: false (logged) if we do not read it. */
+static bool wav_read_format(const u8 *chunk, u32 size, const char *name, rb_wav_info *info) {
+    if (size < 16) {
+        RB_LOG_ERROR("WAV \"%s\": its format chunk is %u bytes, at least 16 expected", name, size);
+        return false;
+    }
+    u32 format = wav_u16(chunk);
+    u32 channels = wav_u16(chunk + 2);
+    u32 rate = wav_u32(chunk + 4);
+    u32 block = wav_u16(chunk + 12);
+    u32 bits = wav_u16(chunk + 14);
+    if (format == WAV_FORMAT_EXTENSIBLE) {
+        /* 16 classic bytes, the extension's size (22), valid bits, channel mask, the GUID. */
+        if (size < 40 || wav_u16(chunk + 16) < 22) {
+            RB_LOG_ERROR("WAV \"%s\": its extensible format chunk is too short", name);
+            return false;
+        }
+        format = wav_u16(chunk + 24);
+        if (memcmp(chunk + 26, wav_guid_tail, sizeof(wav_guid_tail)) != 0) {
+            RB_LOG_ERROR("WAV \"%s\": an extensible format of unknown kind", name);
+            return false;
+        }
+    }
+    bool is_float = format == WAV_FORMAT_FLOAT;
+    if (format != WAV_FORMAT_PCM && !is_float) {
+        RB_LOG_ERROR("WAV \"%s\": format %u, only PCM (1) and float (3) are read: compressed "
+                     "files are not",
+                     name, format);
+        return false;
+    }
+    bool bits_read = is_float ? bits == 32 : bits == 8 || bits == 16 || bits == 24 || bits == 32;
+    if (!bits_read) {
+        RB_LOG_ERROR("WAV \"%s\": %u-bit %s samples, not read", name, bits,
+                     is_float ? "float" : "integer");
+        return false;
+    }
+    if (channels != 1 && channels != 2) {
+        RB_LOG_ERROR("WAV \"%s\": %u channels, 1 or 2 are read", name, channels);
+        return false;
+    }
+    if (rate < RB_WAV_RATE_MIN || rate > RB_WAV_RATE_MAX) {
+        RB_LOG_ERROR("WAV \"%s\": %u Hz, %u to %u are read", name, rate, RB_WAV_RATE_MIN,
+                     RB_WAV_RATE_MAX);
+        return false;
+    }
+    if (block != channels * bits / 8) {
+        RB_LOG_ERROR("WAV \"%s\": frames of %u bytes, %u expected", name, block,
+                     channels * bits / 8);
+        return false;
+    }
+    info->sample_rate = rate;
+    info->channels = channels;
+    info->bits = bits;
+    info->is_float = is_float;
+    return true;
+}
+
+bool rb_wav_parse(const u8 *bytes, usize size, const char *name, rb_wav_info *out) {
+    RB_ASSERT((bytes != NULL || size == 0) && name != NULL && out != NULL);
+    *out = (rb_wav_info){0};
+    if (size < 12 || memcmp(bytes, "RIFF", 4) != 0 || memcmp(bytes + 8, "WAVE", 4) != 0) {
+        RB_LOG_ERROR("WAV \"%s\": not a WAV file (no RIFF/WAVE header)", name);
+        return false;
+    }
+    rb_wav_info info = {0};
+    bool        have_format = false;
+    const u8   *data = NULL;
+    usize       data_size = 0;
+    /* The RIFF size is not trusted: writers that stream leave it 0 or 0xFFFFFFFF. */
+    usize at = 12;
+    while (size - at >= 8) {
+        const u8 *chunk = bytes + at;
+        u32       chunk_size = wav_u32(chunk + 4);
+        usize     left = size - at - 8;
+        if (memcmp(chunk, "fmt ", 4) == 0) {
+            if (chunk_size > left) {
+                RB_LOG_ERROR("WAV \"%s\": its format chunk is cut short", name);
+                return false;
+            }
+            if (!wav_read_format(chunk + 8, chunk_size, name, &info)) {
+                return false;
+            }
+            have_format = true;
+        } else if (memcmp(chunk, "data", 4) == 0 && data == NULL) {
+            data = chunk + 8;
+            data_size = chunk_size;
+            if (data_size > left) {
+                RB_LOG_WARN("WAV \"%s\": its data chunk says %u bytes, the file holds %zu: cut",
+                            name, chunk_size, left);
+                data_size = left;
+            }
+        }
+        usize padded = (usize)chunk_size + (chunk_size & 1u);
+        if (padded > left) {
+            break;
+        }
+        at += 8 + padded;
+    }
+    if (!have_format) {
+        RB_LOG_ERROR("WAV \"%s\": no format chunk", name);
+        return false;
+    }
+    if (data == NULL) {
+        RB_LOG_ERROR("WAV \"%s\": no data chunk", name);
+        return false;
+    }
+    /* A last frame cut short by a truncated file is dropped. */
+    usize frames = data_size / (info.channels * info.bits / 8);
+    if (frames == 0) {
+        RB_LOG_ERROR("WAV \"%s\": no samples", name);
+        return false;
+    }
+    info.frames = (u32)frames; /* data_size is a u32: the frames fit */
+    info.data = data;
+    *out = info;
+    return true;
+}
+
+/* ============================================================================
+ * Samples
+ * ========================================================================== */
+
+/*
+ * A two's complement integer of `bits` (16, 24 or 32) held in the low bits of
+ * `v`, as a signed value: its top bit is worth minus its weight. Done in i64
+ * arithmetic, without shifting a negative value (undefined in C).
+ */
+static i64 wav_signed(u32 v, u32 bits) {
+    u64 top = (u64)1 << (bits - 1);
+    return (i64)v - (i64)(((u64)v & top) << 1);
+}
+
+bool rb_wav_decode(const rb_wav_info *info, const char *name, f32 *out) {
+    RB_ASSERT(info != NULL && info->data != NULL && name != NULL && out != NULL);
+    usize     count = (usize)info->frames * info->channels;
+    const u8 *p = info->data;
+    if (info->is_float) {
+        for (usize i = 0; i < count; ++i) {
+            u32 v = wav_u32(p + 4 * i);
+            f32 sample;
+            memcpy(&sample, &v, sizeof(sample));
+            if (!isfinite(sample)) {
+                RB_LOG_ERROR("WAV \"%s\": sample %zu is not a number", name, i);
+                return false;
+            }
+            out[i] = sample;
+        }
+        return true;
+    }
+    if (info->bits == 8) {
+        /* 8-bit WAV is unsigned: 128 is silence. */
+        for (usize i = 0; i < count; ++i) {
+            out[i] = ((f32)p[i] - 128.0f) / 128.0f;
+        }
+        return true;
+    }
+    /* Scaled by the container's full scale, so a 20-bit sample in 24 bits reads right too. */
+    u32 bytes = info->bits / 8;
+    f64 scale = 1.0 / (f64)((u64)1 << (info->bits - 1));
+    for (usize i = 0; i < count; ++i) {
+        const u8 *s = p + bytes * i;
+        u32       v = 0;
+        for (u32 b = 0; b < bytes; ++b) {
+            v |= (u32)s[b] << (8 * b);
+        }
+        out[i] = (f32)((f64)wav_signed(v, info->bits) * scale);
+    }
+    return true;
+}

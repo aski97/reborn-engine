@@ -200,6 +200,15 @@ typedef struct sandbox_mixer {
     f32      meter;
 } sandbox_mixer;
 
+#define SANDBOX_WAV_FILES 4u
+
+/* WAV files (ADR 0036): the sounds loaded from them, how long each load took, the loads so far. */
+typedef struct sandbox_wav {
+    rb_sound sounds[SANDBOX_WAV_FILES];
+    f64      load_ms[SANDBOX_WAV_FILES];
+    u32      loads;
+} sandbox_wav;
+
 /* ============================================================================
  * Gallery and HUD
  * ========================================================================== */
@@ -262,6 +271,7 @@ typedef struct sandbox_state {
     sandbox_threads  threads;
     sandbox_audio    audio;
     sandbox_mixer    mixer;
+    sandbox_wav      wav;
 } sandbox_state;
 
 /* ============================================================================
@@ -311,6 +321,7 @@ extern const sandbox_hall sandbox_hall_files;
 extern const sandbox_hall sandbox_hall_threads;
 extern const sandbox_hall sandbox_hall_audio;
 extern const sandbox_hall sandbox_hall_mixer;
+extern const sandbox_hall sandbox_hall_wav;
 
 /* ============================================================================
  * Gallery (gallery.c)

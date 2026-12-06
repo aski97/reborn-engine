@@ -10,8 +10,11 @@ reborn_add_test_executable(reborn_tests
     app/test_frame_timing.c
     app/test_input_queue.c
     audio/test_audio.c
+    audio/test_audio_load.c
     audio/test_audio_mixer.c
     audio/test_audio_tone.c
+    audio/test_resample.c
+    audio/test_wav.c
     command/test_command.c
     command/test_command_script.c
     command/test_command_server.c
@@ -58,6 +61,7 @@ reborn_add_test_executable(reborn_tests
     support/failing_allocator.c
     support/inflate.c
     support/test_failing_allocator.c
+    support/wav_bytes.c
 )
 
 # Backend tests: only the backend of the target OS is in the engine (ADR 0006).

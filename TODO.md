@@ -86,10 +86,12 @@ over) stay in its rules.
         that fades), a master that glides, the clamp counted; requests over the SPSC ring, a
         sound freed once the audio thread lets go of it; `audio.volume`, the voices in
         `audio.state`; the sandbox's mixer hall
-  - [ ] WAV decoding, own; sample format and rate converted to the engine's (float, 48 kHz)
-  - [ ] Sound effects, loaded whole
-  - [ ] Where the WAV files come from: made by a tool of ours vs a CC0 pack (external content:
-        needs approval)
+  - [x] WAV files, our own decoder (PCM 8 to 32 bits, float, mono or stereo), loaded whole into a
+        sound (`rb_audio_load_sound`); rates converted to 48 kHz at load by a windowed sinc,
+        polyphase; `audio.sounds`; the sandbox's WAV hall
+  - [ ] Where the WAV files come from: CC0 downloads (approved), credited in `CREDITS.md`
+    - [x] The sandbox's: four from Freesound, one per sample format, in `sandbox/assets/sounds/`
+    - [ ] Orbit's, with its sounds
   - [ ] `audio.capture <file.wav>`: the mixer's output saved like `screen.capture`, so agents and
         tests check what plays
 - [ ] Orbit's sounds: bounce, miss, game over. Sounds in Blink too: to propose
@@ -473,6 +475,8 @@ with Orbit (v0.3.0, ADR 0032).
   - [ ] Assets referenced by handle (generational pool, ADR 0007)
   - [ ] Loaded once and shared
   - [ ] Unloaded when no longer used (reference counting vs explicit lifetimes: to decide)
+- [ ] Byte readers shared by the file formats (little-endian for WAV in `audio/wav.c` today,
+      big-endian for PNG): with the PNG decoder, the second format that reads them
 - [ ] Image decoding (PNG at least) for textures and the icon (ADR 0024)
   - [x] CRC-32 and Adler-32 (`core/checksum`), zlib framing (`compression/`), with the PNG writer
   - [x] An inflate for stored and fixed-Huffman blocks, in `tests/support/`
@@ -489,7 +493,7 @@ with Orbit (v0.3.0, ADR 0032).
   - [ ] Packed into one archive for release builds (format to decide)
 
 ### Audio
-The device, the mixer, WAV decoding and sound effects come with Orbit (v0.3.0, ADR 0036).
+The device, the mixer, WAV files and sound effects come with Orbit (v0.3.0, ADR 0036).
 - [ ] Follow the default device on Windows (WASAPI's device notifications): today a stream stays
       on the device it opened until that one is lost (headphones plugged in are not followed).
       When a player reports it, or with device selection
@@ -505,6 +509,10 @@ The device, the mixer, WAV decoding and sound effects come with Orbit (v0.3.0, A
       when a game runs out of its 32 voices
 - [ ] Music, streamed from disk (likely Hollow)
 - [ ] Compressed formats, later
+- [ ] A faster resampler, if loading shows up at a game's startup: four partial sums in the inner
+      loop (each addition waits for the one before), or SIMD; about 10 ms a second of sound from
+      44.1 kHz in release today
+- [ ] A public WAV decoder (`rb_wav_decode`), for sounds from memory, when a game has one
 
 ### Text and UI
 - [ ] Text layout beyond lines of glyphs (ADR 0021). When a game shows paragraphs (dialogue,

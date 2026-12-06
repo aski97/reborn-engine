@@ -84,8 +84,14 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   not loop. The sum is clamped to -1..1 and the clamped samples counted. Volumes in dB (-80..+12,
   NaN silent), `rb_audio_db_to_gain` and `rb_audio_gain_to_db`. Requests cross to the audio thread
   on an SPSC ring and never wait; `rb_audio_get_voices` lists what plays. 256 sounds alive at most.
-- Commands: `audio.state`, `audio.tone <hz|off>`, `audio.stall <ms>` and `audio.volume <db>` (ADR
-  0036); `audio.state` counts sounds, voices (playing, taken, dropped), commands dropped and
+- Audio: WAV files (ADR 0036). `rb_audio_load_sound` reads one (PCM at 8, 16, 24 or 32 bits or
+  32-bit float, mono or stereo, 8 to 384 kHz, classic or extensible header; compressed formats
+  refused, logged), decodes it with our own decoder and converts its rate to 48 kHz once, at load,
+  by a windowed sinc (32 zero crossings a side, Blackman window), polyphase: about 10 ms a second
+  of sound from 44.1 kHz in a release build. `rb_audio_get_sound_info` tells a sound's name,
+  length, channels and the file's format; `rb_audio_get_sounds` lists the sounds alive.
+- Commands: `audio.state`, `audio.tone <hz|off>`, `audio.stall <ms>`, `audio.volume <db>` and
+  `audio.sounds` (the sounds alive, the files' formats) (ADR 0036); `audio.state` counts sounds, voices (playing, taken, dropped), commands dropped and
   samples clamped.
 - Orbit: the second game (ADR 0030), `games/orbit/`, playable without sound: a ball bounces
   inside a shrinking ring; the arc, turned by the arrows, A/D or the mouse, keeps it in. Bounces
@@ -116,7 +122,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   hall: sounds made in code (G a blip, H noise, J a chord of three voices, K a stereo hum that
   loops, X 40 blips at once, more than the voices), the master volume (- and =), what the mixer
   counts, a level meter red when the mix is clamped, and the 32 voices as bars that fill as they
-  play.
+  play. A WAV hall: four CC0 sounds from Freesound (`sandbox/assets/sounds/`, credited in
+  `sandbox/assets/CREDITS.md`), 8, 16 and 24-bit and float, three at another rate than 48 kHz,
+  each with the format read, its length at 48 kHz and its load time, a bar while it plays (a
+  click on a row plays it, V loads them again), and the resampler's kernel drawn.
 
 ### Changed
 - Build: the engine links libm `PUBLIC` on Linux: `reborn/math.h`'s inline functions call it from

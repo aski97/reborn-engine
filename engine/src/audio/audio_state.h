@@ -66,6 +66,10 @@ typedef struct audio_sound {
     bool destroyed;      /* its handle is invalid; the audio thread may still read the samples */
     bool release_queued; /* false after a destroy that met a full queue: rb_audio_update retries */
     char name[RB_AUDIO_SOUND_NAME_MAX];
+    /* The file it was loaded from: rate, bits, float. Zero for samples the game made. */
+    u32  source_rate;
+    u32  source_bits;
+    bool source_float;
 } audio_sound;
 
 struct rb_audio {
@@ -135,5 +139,24 @@ struct rb_audio {
 void audio_sounds_init(rb_audio *audio);
 void audio_sounds_update(rb_audio *audio);
 void audio_sounds_free_all(rb_audio *audio);
+
+/* A sound's samples: frames * channels floats from the heap, the block a sound owns. */
+f32 *audio_samples_alloc(u32 frames, u32 channels);
+void audio_samples_free(f32 *samples, u32 frames, u32 channels);
+
+/* The format a loaded sound came from (rb_sound_info's source fields); zero: made from samples. */
+typedef struct audio_sound_source {
+    u32  rate;
+    u32  bits;
+    bool is_float;
+} audio_sound_source;
+
+/*
+ * A new sound that takes `samples` (from audio_samples_alloc, finite, at
+ * RB_AUDIO_SAMPLE_RATE) as its own, without a copy. On failure (logged) they
+ * are freed and the handle is zero.
+ */
+rb_sound audio_sound_adopt(rb_audio *audio, f32 *samples, u32 frames, u32 channels,
+                           const char *name, audio_sound_source source);
 
 #endif /* RB_AUDIO_STATE_H */

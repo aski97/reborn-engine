@@ -7,6 +7,7 @@
 #include <reborn/audio.h>
 #include <reborn/log.h>
 
+#include <stdio.h>
 #include <string.h>
 
 #include "app/app_state.h"
@@ -38,6 +39,37 @@ static void cmd_audio_state(void *state, rb_app *app, const rb_command_args *arg
     rb_command_reply_u64(reply, "commands_dropped", stats.commands_dropped);
     rb_command_reply_u64(reply, "clipped", stats.clipped);
     rb_command_reply_f32(reply, "volume_db", stats.volume_db);
+}
+
+/* Keyed by handle: names need not be unique. */
+static void cmd_audio_sounds(void *state, rb_app *app, const rb_command_args *args,
+                             rb_command_reply *reply) {
+    (void)state;
+    (void)args;
+    rb_sound sounds[RB_AUDIO_MAX_SOUNDS];
+    u32      count = rb_audio_get_sounds(app->audio, sounds, RB_AUDIO_MAX_SOUNDS);
+    rb_command_reply_u64(reply, "count", count);
+    rb_command_reply_begin_object(reply, "sounds");
+    for (u32 i = 0; i < count; ++i) {
+        rb_sound_info info;
+        if (!rb_audio_get_sound_info(app->audio, sounds[i], &info)) {
+            continue;
+        }
+        char key[16];
+        snprintf(key, sizeof(key), "%u", sounds[i].id);
+        rb_command_reply_begin_object(reply, key);
+        rb_command_reply_str(reply, "name", info.name);
+        rb_command_reply_u64(reply, "frames", info.frames);
+        rb_command_reply_f64(reply, "seconds", (f64)info.frames / RB_AUDIO_SAMPLE_RATE);
+        rb_command_reply_u64(reply, "channels", info.channels);
+        if (info.source_rate != 0) {
+            rb_command_reply_u64(reply, "source_rate", info.source_rate);
+            rb_command_reply_u64(reply, "source_bits", info.source_bits);
+            rb_command_reply_bool(reply, "source_float", info.source_float);
+        }
+        rb_command_reply_end_object(reply);
+    }
+    rb_command_reply_end_object(reply);
 }
 
 static void cmd_audio_volume(void *state, rb_app *app, const rb_command_args *args,
@@ -85,6 +117,8 @@ static void cmd_audio_stall(void *state, rb_app *app, const rb_command_args *arg
 static const rb_command_desc APP_AUDIO_COMMANDS[] = {
     {"audio.state", NULL, "backend, device, buffer, underruns, peak, sounds, voices, clipping", 0,
      0, cmd_audio_state},
+    {"audio.sounds", NULL, "the sounds alive: name, length, channels, the file's format", 0, 0,
+     cmd_audio_sounds},
     {"audio.volume", "<db>", "the master volume, -80 (silent) to +12 dB, 0 as recorded", 1, 1,
      cmd_audio_volume},
     {"audio.tone", "<hz|off>", "play the test tone (a sine, 20..20000 Hz) or stop it", 1, 1,

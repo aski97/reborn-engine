@@ -5,14 +5,15 @@
 | **Status** | In progress |
 | **Since** | v0.3.0 (2026-11-29) |
 | **Updated** | v0.3.0 (2026-12-05) |
-| **Code** | `engine/include/reborn/audio.h`, `engine/src/audio/`, `engine/src/platform/win32/wasapi_audio.c`, `engine/src/platform/linux/pulse_audio.c`, `engine/src/platform/*/…_audio.c` (backend lists), `engine/src/app/app_audio.c` (commands), `sandbox/src/hall_audio.c`, `sandbox/src/hall_mixer.c` (halls) |
+| **Code** | `engine/include/reborn/audio.h`, `engine/src/audio/`, `engine/src/platform/win32/wasapi_audio.c`, `engine/src/platform/linux/pulse_audio.c`, `engine/src/platform/*/…_audio.c` (backend lists), `engine/src/app/app_audio.c` (commands), `sandbox/src/hall_audio.c`, `sandbox/src/hall_mixer.c`, `sandbox/src/hall_wav.c` (halls) |
 | **ADRs** | [0036](../adr/0036-audio.md) |
 
 ## Summary
 Sound output. The sound card reads 48 000 frames a second and never waits, so a thread of the
 engine's own keeps its buffer full, whatever the game loop is doing. What it plays is a mix: every
-sound playing (a voice) times its volume, summed, times the master volume. Without a device the
-engine runs silent, and the game never has to check.
+sound playing (a voice) times its volume, summed, times the master volume. Sounds come from WAV
+files, brought to the engine's format at load, or from samples the game makes. Without a device
+the engine runs silent, and the game never has to check.
 
 ## Spec
 - **Format:** 32-bit float, stereo, 48 kHz inside the engine; the OS converts to the device
@@ -31,6 +32,13 @@ engine runs silent, and the game never has to check.
   run, without retries.
 - **Sounds:** samples in the engine's format (mono or stereo), copied when created; at most 256
   alive. A destroyed sound's samples are freed once the audio thread no longer reads them.
+- **WAV files** (`rb_audio_load_sound`): PCM at 8, 16, 24 or 32 bits or 32-bit float, mono or
+  stereo, 8 to 384 kHz, in the classic or the extensible header. Compressed formats, 64-bit float
+  and more than 2 channels are refused, logged. Chunks are walked whatever their order; a wrong
+  RIFF size is ignored, a data chunk longer than the file cut to whole frames (a warning).
+- **Rates** other than 48 kHz are converted at load by a windowed sinc (32 zero crossings a side,
+  Blackman window, cutoff at 0.95 of the lower Nyquist limit): about 10 ms a second of sound from
+  44.1 kHz in a release build, 30 ms from 96 kHz stereo, three to four times more in debug.
 - **Voices:** 32. A voice starts at full volume, a stop fades it over 5 ms, a loop starts over
   until stopped. With all 32 playing, a new voice takes the place of one fading out, else of the
   oldest that does not loop (cut: a click); if every voice loops, it is dropped. Both counted.
@@ -40,7 +48,7 @@ engine runs silent, and the game never has to check.
 - **Requests never wait:** plays, stops and releases are queued (256) and play from the audio
   thread's next block. A full queue (the audio thread stalled for seconds) drops plays and stops,
   counted and logged; releases are sent again the next frame.
-- **Not yet:** WAV files, `audio.capture`; pan, pitch, a playing voice's volume, a limiter;
+- **Not yet:** compressed files, `audio.capture`; pan, pitch, a playing voice's volume, a limiter;
   choosing a device, following a new default device (headphones plugged in), recording; ALSA or
   PipeWire backends.
 
@@ -83,6 +91,14 @@ flowchart LR
   `rb_audio_update` drains once a frame (the app does it).
 - **Null backend** (`audio_null.c`): a device simulated on the clock, playing 48 000 frames a
   second from a buffer of the latency asked for, skipping what it missed after a stall.
+- **Loading** (`audio_load.c`): the file read whole (`rb_file_read`), parsed and decoded to floats
+  (`wav.c`), converted to 48 kHz (`resample.c`) into the block the new sound adopts, without a
+  copy after the conversion. The decoder and the resampler are pure, tested on bytes built in
+  memory (`tests/support/wav_bytes.c`).
+- **Polyphase resampling:** an output frame's weights depend only on where it falls between two
+  input frames, its phase: one of `out_rate / gcd(in_rate, out_rate)` (160 from 44.1 kHz, one from
+  96), whose weights are computed once. Rates with more than 4 096 phases compute them frame by
+  frame, much slower.
 
 ## API
 ```c
@@ -96,13 +112,18 @@ rb_audio_stop_voice(audio, hum);                                        /* fades
 rb_audio_set_volume(audio, -6.0f);                                      /* the master */
 rb_audio_destroy_sound(audio, bounce);
 
+rb_sound click = rb_audio_load_sound(audio, "sounds/click.wav",
+                                     &(rb_sound_load_desc){.root = RB_FILE_ROOT_ASSETS});
+rb_sound_info info;
+rb_audio_get_sound_info(audio, click, &info);  /* info.source_rate 44100, info.frames at 48 kHz */
+
 rb_audio_set_test_tone(audio, 440.0f);     /* 0 turns it off */
 rb_audio_stats stats = rb_audio_get_stats(audio);
 /* stats.backend "wasapi", stats.buffer_frames 1440, stats.underruns 0, stats.voices 1 */
 ```
 In `configure`: `config->audio.backend = "null";` for a game without sound.
 
-Commands: `audio.state`, `audio.volume <db>`, `audio.tone <hz|off>`, `audio.stall <ms>` (README).
+Commands: `audio.state`, `audio.sounds`, `audio.volume <db>`, `audio.tone <hz|off>`, `audio.stall <ms>` (README).
 
 ## Decisions
 - WASAPI, PulseAudio's simple API opened at run time, float stereo 48 kHz, 30 ms: [ADR 0036](../adr/0036-audio.md).
@@ -110,9 +131,11 @@ Commands: `audio.state`, `audio.volume <db>`, `audio.tone <hz|off>`, `audio.stal
 - Underruns measured by the engine on the clock, the same way for every backend.
 - Sounds copied, freed when the audio thread answers; 32 voices, the oldest effect giving way;
   volumes in dB; the hard clamp, counted; the tone kept as a diagnostic.
+- Our own WAV decoder; rates converted once at load by a windowed sinc, not while playing.
+- Downloaded sounds CC0 only, credited in their assets folder's `CREDITS.md`.
 
 ## Future work
-- WAV files; Orbit's sounds. Pan, pitch, a playing voice's volume, a limiter, voice priorities:
+- Orbit's sounds. Pan, pitch, a playing voice's volume, a limiter, voice priorities:
   when a game asks (`TODO.md`).
 - `audio.capture <file.wav>`: the mixer's output, for agents and tests.
 - Following the default device on Windows (device notifications); ALSA for systems without a
@@ -123,3 +146,4 @@ Commands: `audio.state`, `audio.volume <db>`, `audio.tone <hz|off>`, `audio.stal
 |---|---|---|
 | v0.3.0 | 2026-11-29 | First version: the device, backends, the null backend, the test tone |
 | v0.3.0 | 2026-12-05 | The mixer: sounds, 32 voices, volumes in dB, the clamp; `audio.volume` |
+| v0.3.0 | 2026-12-05 | WAV files, rates converted at load by a windowed sinc; `audio.sounds` |
