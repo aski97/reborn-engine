@@ -35,9 +35,12 @@ cannot be reached) more than to skill
   - [x] The bomb's and the clear's waves, the level banner, the multiplier in the HUD
   - [x] Points rising from each hit; the new multiplier rising from the hit that raised it
   - [x] The screen shaking: a bomb, a clear, a life lost (the engine's camera, below)
-- [ ] Sounds: gold, heart, bomb, trap, a level, a multiplier (CC0)
-- [ ] The title screen: the name, a legend of every kind (its look and name), the credits (the
-      sounds' authors, the font, the engine)
+- [x] Sounds: gold, heart, bomb, clear, trap, a level, a multiplier (CC0), a bonus's in place of
+      the hit's
+- [x] The title screen: the name and buttons, PLAY, LEGEND (every kind, its look and what it
+      does), CREDITS (the sounds' authors, the font, the engine); Space, L, C (ADR 0044)
+- [x] A pause: a button in a corner kept free of targets, Esc, the window losing its focus;
+      the field hidden, READY on resume (ADR 0044)
 - [x] `blink.state`: every target, the level, the combo; README, tests
 - [x] `blink.restart <seed> [level]`: games that begin at a later level, to try its kinds
 
@@ -56,6 +59,9 @@ cannot be reached) more than to skill
 - [ ] Blink: coins earned with the points, spent between games (its ADR): more lives at most (5
       today), bonus kinds unlocked; variety more than power, so the best score still measures skill
 - [ ] Whether Orbit saves its best score too: proposed to the owner
+- [ ] Blink, ideas from playing for a later version (placed with the owner): the clear from a
+      higher level; more surprises (new kinds); themes, each with its own targets, colors and
+      sounds
 
 **A game to take home**: a player without development tools downloads Blink and plays it (its ADR).
 - [ ] A portable package per platform, built by CMake (`install()` rules, CPack): a zip on Windows,
@@ -244,6 +250,9 @@ In order; each gets a version when it starts.
 - [ ] Random numbers beyond integers, floats in a range and integer weights (ADR 0019, 0042), when
       a game needs them: other distributions (gaussian), weights with decimals, a shuffle bag
       (no unlucky streaks), shuffling, several streams
+- [ ] `rb_rect_contains(rect, point)` in `reborn/math.h`: Blink tests a point against a rectangle
+      twice (its rules' targets, its buttons, ADR 0044); together with the buttons' move to the
+      engine, when Orbit needs them
 - [ ] Error handling: public functions return `bool` and log today; decide whether callers need
       error codes to react (missing vs corrupt file, out of memory), and how they are named
 - [ ] Fatal errors shown to the player: a message box when startup fails (no Vulkan driver, no
@@ -507,7 +516,9 @@ The device, the mixer, WAV files and sound effects come with Orbit (v0.3.0, ADR 
 - [ ] Debug UI, immediate mode (rebuilt every frame): base for the in-game console and the
       profiler overlay
   - [ ] Panels
-  - [ ] Buttons and sliders
+  - [ ] Buttons and sliders (Blink has its own buttons, ADR 0044: they move to the engine when a
+        second game needs them, Orbit's pause). The engine owns the rules (layout, hit test,
+        hover and press, the action), each game its look (colors, textures, sprites)
   - [ ] Value inspection
   - [ ] In-game console: a command line with the replies next to it (ADR 0022), its input and
         history shared with the editor's

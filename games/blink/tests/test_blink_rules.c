@@ -153,6 +153,87 @@ static f32 expected_lifetime(f32 margin, f32 travel, u32 crowd) {
 }
 
 /* ============================================================================
+ * Pause (ADR 0044)
+ * ========================================================================== */
+
+static const blink_action pause_action = {.type = BLINK_ACTION_PAUSE};
+static const blink_action resume_action = {.type = BLINK_ACTION_RESUME};
+
+/* Paused, time stands still: the square keeps its time, clicks do nothing. */
+RB_TEST(blink_rules, a_pause_stops_the_time) {
+    blink_state state;
+    begin(&state, &blink_default_tuning, 1);
+    f32          remaining = chain(&state)->remaining;
+    blink_events events = step(&state, &pause_action, 1, 0.0f);
+    RB_EXPECT(only(&events, BLINK_EVENT_PAUSED));
+    RB_EXPECT(blink_resumable(&state) && !blink_pausable(&state));
+    RB_EXPECT_EQ_UINT(wait(&state, 30.0f).count, 0);
+    RB_EXPECT_EQ_UINT(click(&state, chain(&state)->center).count, 0);
+    EXPECT_F32_NEAR(chain(&state)->remaining, remaining);
+    RB_EXPECT(state.phase == BLINK_PHASE_PLAYING && state.lives == 3);
+}
+
+/* A resume shows READY for its time, then the square's time runs again from where it stopped. */
+RB_TEST(blink_rules, a_resume_waits_for_ready) {
+    blink_state state;
+    begin(&state, &blink_default_tuning, 1);
+    f32 remaining = chain(&state)->remaining;
+    step(&state, &pause_action, 1, 0.0f);
+    blink_events events = step(&state, &resume_action, 1, 0.0f);
+    RB_EXPECT(only(&events, BLINK_EVENT_RESUMED));
+    RB_EXPECT(state.paused);
+    wait(&state, blink_default_tuning.ready_time * 0.5f);
+    RB_EXPECT(state.paused);
+    EXPECT_F32_NEAR(chain(&state)->remaining, remaining);
+    /* A pause during the READY: paused again, waiting for a resume. */
+    step(&state, &pause_action, 1, 0.0f);
+    wait(&state, 10.0f);
+    RB_EXPECT(state.paused && state.resume_wait == 0.0f);
+    step(&state, &resume_action, 1, 0.0f);
+    wait(&state, blink_default_tuning.ready_time);
+    RB_EXPECT(!state.paused);
+    wait(&state, 0.1f);
+    EXPECT_F32_NEAR(chain(&state)->remaining, remaining - 0.1f);
+}
+
+/* Only a game under way pauses: not the title, not a game over; a resume needs a pause. */
+RB_TEST(blink_rules, only_a_game_under_way_pauses) {
+    blink_state state;
+    blink_start(&state, &blink_default_tuning, 1);
+    RB_EXPECT_EQ_UINT(step(&state, &pause_action, 1, 0.0f).count, 0);
+    RB_EXPECT(!state.paused);
+    RB_EXPECT_EQ_UINT(step(&state, &resume_action, 1, 0.0f).count, 0);
+    blink_action start = {.type = BLINK_ACTION_START};
+    step(&state, &start, 1, 0.0f);
+    RB_EXPECT(blink_pausable(&state));
+    blink_events events = step(&state, &pause_action, 1, 0.0f);
+    RB_EXPECT(only(&events, BLINK_EVENT_PAUSED));
+}
+
+/* The keep-out corner stays empty however the targets spawn. */
+RB_TEST(blink_rules, targets_keep_out_of_the_corner) {
+    blink_tuning tuning = blink_default_tuning;
+    rb_rect      k = tuning.keep_out;
+    for (u64 seed = 1; seed <= 40; ++seed) {
+        blink_state state;
+        begin(&state, &tuning, seed);
+        for (u32 n = 0; n < 60 && state.phase != BLINK_PHASE_GAME_OVER; ++n) {
+            /* Edges may touch: apart on one axis at least. */
+            for (u32 i = 0; i < state.target_count; ++i) {
+                const blink_target *t = &state.targets[i];
+                f32                 half = t->side * 0.5f;
+                const f32           e = 1e-4f;
+                bool                apart =
+                    t->center.x + half <= k.x + e || t->center.x - half >= k.x + k.width - e ||
+                    t->center.y + half <= k.y + e || t->center.y - half >= k.y + k.height - e;
+                RB_EXPECT(apart);
+            }
+            play(&state);
+        }
+    }
+}
+
+/* ============================================================================
  * Title and READY
  * ========================================================================== */
 
@@ -168,17 +249,31 @@ RB_TEST(blink_rules, a_session_starts_on_the_title) {
     EXPECT_F32_NEAR(state.phase_time, 10.0f);
 }
 
-/* No delay on the title: nothing was being clicked before it. */
-RB_TEST(blink_rules, a_click_or_start_leaves_the_title) {
-    blink_state state;
-    blink_start(&state, &blink_default_tuning, 1);
-    blink_events events = click(&state, (rb_vec2){1.0f, 1.0f});
-    RB_EXPECT(only(&events, BLINK_EVENT_STARTED));
-    RB_EXPECT(state.phase == BLINK_PHASE_READY);
-
+/* The title's pages: shown by their action, on the title only, and they start nothing. */
+RB_TEST(blink_rules, pages_show_on_the_title_only) {
+    blink_state  state;
+    blink_action legend = {.type = BLINK_ACTION_PAGE, .page = BLINK_PAGE_LEGEND};
+    blink_action menu = {.type = BLINK_ACTION_PAGE, .page = BLINK_PAGE_MENU};
     blink_action start = {.type = BLINK_ACTION_START};
     blink_start(&state, &blink_default_tuning, 1);
-    events = step(&state, &start, 1, 0.0f);
+    RB_EXPECT(state.page == BLINK_PAGE_MENU);
+    RB_EXPECT_EQ_UINT(step(&state, &legend, 1, 0.0f).count, 0);
+    RB_EXPECT(state.page == BLINK_PAGE_LEGEND && state.phase == BLINK_PHASE_TITLE);
+    step(&state, &menu, 1, 0.0f);
+    RB_EXPECT(state.page == BLINK_PAGE_MENU);
+    step(&state, &start, 1, 0.0f);
+    RB_EXPECT_EQ_UINT(step(&state, &legend, 1, 0.0f).count, 0);
+    RB_EXPECT(state.page == BLINK_PAGE_MENU && state.phase == BLINK_PHASE_READY);
+}
+
+/* Only PLAY or Space leaves the title: a click beside a button starts nothing. */
+RB_TEST(blink_rules, only_a_start_leaves_the_title) {
+    blink_state state;
+    blink_start(&state, &blink_default_tuning, 1);
+    RB_EXPECT_EQ_UINT(click(&state, (rb_vec2){1.0f, 1.0f}).count, 0);
+    RB_EXPECT(state.phase == BLINK_PHASE_TITLE);
+    blink_action start = {.type = BLINK_ACTION_START};
+    blink_events events = step(&state, &start, 1, 0.0f);
     RB_EXPECT(only(&events, BLINK_EVENT_STARTED));
     RB_EXPECT(state.phase == BLINK_PHASE_READY);
 }

@@ -8,7 +8,7 @@
  * different levels (their RMS, measured on the files): the game's events near
  * -24 dBFS, the click beside the square, which only confirms, about 5 dB under
  * them. The hit's peak reaches full scale as recorded: every peak stays below
- * -3 dBFS.
+ * -3 dBFS, which holds the combo's chime a dB short of the others.
  */
 typedef struct blink_sound_def {
     const char *path;
@@ -21,6 +21,13 @@ static const blink_sound_def blink_sound_defs[BLINK_SOUND_COUNT] = {
     [BLINK_SOUND_CLICK] = {"sounds/click.wav", -12.0f},
     [BLINK_SOUND_EXPIRED] = {"sounds/expired.wav", -22.0f},
     [BLINK_SOUND_GAME_OVER] = {"sounds/game_over.wav", -3.5f},
+    [BLINK_SOUND_GOLD] = {"sounds/gold.wav", -9.5f},
+    [BLINK_SOUND_HEART] = {"sounds/heart.wav", -14.0f},
+    [BLINK_SOUND_BOMB] = {"sounds/bomb.wav", -15.5f},
+    [BLINK_SOUND_CLEAR] = {"sounds/clear.wav", -5.5f},
+    [BLINK_SOUND_TRAP] = {"sounds/trap.wav", -22.0f},
+    [BLINK_SOUND_LEVEL] = {"sounds/level.wav", -5.5f},
+    [BLINK_SOUND_COMBO] = {"sounds/combo.wav", 2.0f},
 };
 
 const char *blink_sound_path(blink_sound_id sound) {
@@ -32,23 +39,46 @@ const char *blink_sound_path(blink_sound_id sound) {
  * Choosing: events in, cues out
  * ========================================================================== */
 
-static blink_sound_id blink_sound_for(blink_event_type type) {
-    switch (type) {
+/* A hit by what was hit: a trap caught by a blast is harmless, a plain pop. */
+static blink_sound_id blink_hit_sound(blink_kind kind) {
+    switch (kind) {
+    case BLINK_KIND_GOLD:
+        return BLINK_SOUND_GOLD;
+    case BLINK_KIND_HEART:
+        return BLINK_SOUND_HEART;
+    case BLINK_KIND_BOMB:
+        return BLINK_SOUND_BOMB;
+    case BLINK_KIND_CLEAR:
+        return BLINK_SOUND_CLEAR;
+    case BLINK_KIND_CHAIN:
+    case BLINK_KIND_SWARM:
+    case BLINK_KIND_TRAP:
+    case BLINK_KIND_COUNT:
+        break;
+    }
+    return BLINK_SOUND_HIT;
+}
+
+static blink_sound_id blink_sound_for(const blink_event *event) {
+    switch (event->type) {
     case BLINK_EVENT_STARTED:
         return BLINK_SOUND_START;
     case BLINK_EVENT_HIT:
-        return BLINK_SOUND_HIT;
+        return blink_hit_sound(event->kind);
     case BLINK_EVENT_CLICK_OUTSIDE:
         return BLINK_SOUND_CLICK;
     case BLINK_EVENT_TRAP:
+        return BLINK_SOUND_TRAP;
     case BLINK_EVENT_EXPIRED:
         return BLINK_SOUND_EXPIRED;
     case BLINK_EVENT_LEVEL:
-        return BLINK_SOUND_START;
+        return BLINK_SOUND_LEVEL;
     case BLINK_EVENT_GAME_OVER:
         return BLINK_SOUND_GAME_OVER;
     case BLINK_EVENT_VANISHED:
         /* A bonus missed costs nothing: silence says so. */
+    case BLINK_EVENT_PAUSED:
+    case BLINK_EVENT_RESUMED:
         break;
     }
     return BLINK_SOUND_COUNT;
@@ -59,20 +89,28 @@ void blink_sound_cues(const blink_events *events, blink_cues *cues) {
     RB_ASSERT(cues != NULL);
     cues->count = 0;
     bool asked[BLINK_SOUND_COUNT] = {0};
-    /* Marked as asked, the lost square stays silent: the game over speaks for it. */
+    /* Marked as asked, the last life lost stays silent: the game over speaks for it. */
     for (u32 i = 0; i < events->count; ++i) {
         if (events->items[i].type == BLINK_EVENT_GAME_OVER) {
             asked[BLINK_SOUND_EXPIRED] = true;
+            asked[BLINK_SOUND_TRAP] = true;
         }
     }
     for (u32 i = 0; i < events->count; ++i) {
-        blink_sound_id sound = blink_sound_for(events->items[i].type);
-        if (sound == BLINK_SOUND_COUNT || asked[sound]) {
-            continue;
+        const blink_event *event = &events->items[i];
+        blink_sound_id     sounds[2] = {blink_sound_for(event), BLINK_SOUND_COUNT};
+        if (event->type == BLINK_EVENT_HIT && event->multiplier_up) {
+            sounds[1] = BLINK_SOUND_COMBO;
         }
-        asked[sound] = true;
-        cues->items[cues->count++] =
-            (blink_cue){.sound = sound, .volume_db = blink_sound_defs[sound].volume_db};
+        for (u32 j = 0; j < RB_ARRAY_COUNT(sounds); ++j) {
+            blink_sound_id sound = sounds[j];
+            if (sound == BLINK_SOUND_COUNT || asked[sound]) {
+                continue;
+            }
+            asked[sound] = true;
+            cues->items[cues->count++] =
+                (blink_cue){.sound = sound, .volume_db = blink_sound_defs[sound].volume_db};
+        }
     }
 }
 

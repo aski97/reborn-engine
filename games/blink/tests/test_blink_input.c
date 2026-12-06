@@ -21,40 +21,142 @@ static rb_event key(rb_event_type type, rb_key k, bool repeat) {
     return (rb_event){.type = type, .key = {.key = k, .repeat = repeat}};
 }
 
+/* A game under way: its first square on the field, the pause button showing. */
+static blink_state playing(void) {
+    blink_state  state;
+    blink_action start = {.type = BLINK_ACTION_START};
+    blink_events events;
+    blink_start(&state, &blink_default_tuning, 1);
+    blink_step(&state, &start, 1, 0.0f, &events);
+    blink_step(&state, NULL, 0, blink_default_tuning.ready_time, &events);
+    return state;
+}
+
+static blink_state title(void) {
+    blink_state state;
+    blink_start(&state, &blink_default_tuning, 1);
+    return state;
+}
+
 RB_TEST(blink_input, left_press_is_a_click_in_world_units) {
+    blink_state  state = playing();
     rb_camera2d  cam = camera();
     rb_event     ev = press(RB_MOUSE_BUTTON_LEFT, 850, 250);
     blink_action action;
-    RB_EXPECT(blink_input_translate(&ev, &cam, target, &action));
+    RB_EXPECT(blink_input_translate(&ev, &state, &cam, target, &action));
     RB_EXPECT(action.type == BLINK_ACTION_CLICK);
     EXPECT_F32_NEAR(action.point.x, 8.5f);
     EXPECT_F32_NEAR(action.point.y, 2.5f);
 }
 
 RB_TEST(blink_input, other_buttons_are_ignored) {
+    blink_state  state = playing();
     rb_camera2d  cam = camera();
     rb_event     ev = press(RB_MOUSE_BUTTON_RIGHT, 850, 250);
     blink_action action;
-    RB_EXPECT(!blink_input_translate(&ev, &cam, target, &action));
+    RB_EXPECT(!blink_input_translate(&ev, &state, &cam, target, &action));
 }
 
 RB_TEST(blink_input, space_press_is_a_start) {
+    blink_state  state = playing();
     rb_camera2d  cam = camera();
     rb_event     ev = key(RB_EVENT_KEY_PRESSED, RB_KEY_SPACE, false);
     blink_action action;
-    RB_EXPECT(blink_input_translate(&ev, &cam, target, &action));
+    RB_EXPECT(blink_input_translate(&ev, &state, &cam, target, &action));
     RB_EXPECT(action.type == BLINK_ACTION_START);
 }
 
+/* L and C show their page on the title, and lead back to the menu from it. */
+RB_TEST(blink_input, l_and_c_show_their_page_and_back) {
+    blink_state  state = title();
+    rb_camera2d  cam = camera();
+    rb_event     l = key(RB_EVENT_KEY_PRESSED, RB_KEY_L, false);
+    rb_event     c = key(RB_EVENT_KEY_PRESSED, RB_KEY_C, false);
+    blink_action action;
+    RB_EXPECT(blink_input_translate(&l, &state, &cam, target, &action));
+    RB_EXPECT(action.type == BLINK_ACTION_PAGE && action.page == BLINK_PAGE_LEGEND);
+    RB_EXPECT(blink_input_translate(&c, &state, &cam, target, &action));
+    RB_EXPECT(action.type == BLINK_ACTION_PAGE && action.page == BLINK_PAGE_CREDITS);
+    state.page = BLINK_PAGE_CREDITS;
+    RB_EXPECT(blink_input_translate(&c, &state, &cam, target, &action));
+    RB_EXPECT(action.type == BLINK_ACTION_PAGE && action.page == BLINK_PAGE_MENU);
+}
+
+/* Esc pauses a game, and resumes a paused one; looking away pauses. */
+RB_TEST(blink_input, esc_and_looking_away_pause) {
+    blink_state  state = playing();
+    rb_camera2d  cam = camera();
+    rb_event     esc = key(RB_EVENT_KEY_PRESSED, RB_KEY_ESCAPE, false);
+    rb_event     away = {.type = RB_EVENT_WINDOW_FOCUS_LOST};
+    rb_event     minimized = {.type = RB_EVENT_WINDOW_MINIMIZED};
+    blink_action action;
+    RB_EXPECT(blink_input_translate(&esc, &state, &cam, target, &action));
+    RB_EXPECT(action.type == BLINK_ACTION_PAUSE);
+    RB_EXPECT(blink_input_translate(&away, &state, &cam, target, &action));
+    RB_EXPECT(action.type == BLINK_ACTION_PAUSE);
+    RB_EXPECT(blink_input_translate(&minimized, &state, &cam, target, &action));
+    RB_EXPECT(action.type == BLINK_ACTION_PAUSE);
+    state.paused = true;
+    RB_EXPECT(blink_input_translate(&esc, &state, &cam, target, &action));
+    RB_EXPECT(action.type == BLINK_ACTION_RESUME);
+}
+
+/* A press on a button is the button's action, not a click on the field under it. */
+RB_TEST(blink_input, a_press_on_a_button_is_its_action) {
+    rb_camera2d   cam = camera();
+    blink_action  action;
+    blink_state   state = title();
+    blink_buttons buttons;
+    blink_input_buttons(&state, target, &buttons);
+    RB_REQUIRE_EQ_UINT(buttons.count, 3u);
+    for (u32 i = 0; i < buttons.count; ++i) {
+        rb_rect  r = buttons.items[i].rect;
+        rb_event ev =
+            press(RB_MOUSE_BUTTON_LEFT, (i32)(r.x + r.width * 0.5f), (i32)(r.y + r.height * 0.5f));
+        RB_EXPECT(blink_input_translate(&ev, &state, &cam, target, &action));
+        RB_EXPECT(action.type == buttons.items[i].action.type &&
+                  action.page == buttons.items[i].action.page);
+    }
+    /* While playing: the pause button, in the top right corner. */
+    state = playing();
+    blink_input_buttons(&state, target, &buttons);
+    RB_REQUIRE_EQ_UINT(buttons.count, 1u);
+    rb_rect r = buttons.items[0].rect;
+    RB_EXPECT(r.x + r.width < target.x && r.y > 0.0f && r.y + r.height < 100.0f);
+    rb_event ev = press(RB_MOUSE_BUTTON_LEFT, (i32)(r.x + 1.0f), (i32)(r.y + 1.0f));
+    RB_EXPECT(blink_input_translate(&ev, &state, &cam, target, &action));
+    RB_EXPECT(action.type == BLINK_ACTION_PAUSE);
+}
+
+/* The pause button lies inside the rules' keep-out corner: no target ever sits under it. */
+RB_TEST(blink_input, the_pause_button_is_in_the_keep_out) {
+    blink_state state = playing();
+    rb_camera2d cam = camera();
+    rb_rect     k = state.tuning.keep_out;
+    /* Window sizes around 16:9, where the corner of the field is the window's. */
+    static const rb_vec2 windows[] = {{1280, 720},  {1600, 900},  {1919, 1079},
+                                      {1920, 1080}, {2559, 1439}, {3840, 2160}};
+    for (u32 i = 0; i < RB_ARRAY_COUNT(windows); ++i) {
+        blink_buttons buttons;
+        blink_input_buttons(&state, windows[i], &buttons);
+        rb_rect r = buttons.items[0].rect;
+        rb_vec2 a = rb_camera2d_screen_to_world(&cam, windows[i], (rb_vec2){r.x, r.y});
+        rb_vec2 b =
+            rb_camera2d_screen_to_world(&cam, windows[i], (rb_vec2){r.x + r.width, r.y + r.height});
+        RB_EXPECT(a.x >= k.x && a.y >= k.y && b.x <= k.x + k.width && b.y <= k.y + k.height);
+    }
+}
+
 RB_TEST(blink_input, repeats_releases_and_other_keys_are_ignored) {
+    blink_state  state = playing();
     rb_camera2d  cam = camera();
     blink_action action;
     rb_event     repeat = key(RB_EVENT_KEY_PRESSED, RB_KEY_SPACE, true);
     rb_event     release = key(RB_EVENT_KEY_RELEASED, RB_KEY_SPACE, false);
     rb_event     other = key(RB_EVENT_KEY_PRESSED, RB_KEY_R, false);
     rb_event     move = {.type = RB_EVENT_MOUSE_MOVED, .move = {10, 10}};
-    RB_EXPECT(!blink_input_translate(&repeat, &cam, target, &action));
-    RB_EXPECT(!blink_input_translate(&release, &cam, target, &action));
-    RB_EXPECT(!blink_input_translate(&other, &cam, target, &action));
-    RB_EXPECT(!blink_input_translate(&move, &cam, target, &action));
+    RB_EXPECT(!blink_input_translate(&repeat, &state, &cam, target, &action));
+    RB_EXPECT(!blink_input_translate(&release, &state, &cam, target, &action));
+    RB_EXPECT(!blink_input_translate(&other, &state, &cam, target, &action));
+    RB_EXPECT(!blink_input_translate(&move, &state, &cam, target, &action));
 }

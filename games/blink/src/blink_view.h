@@ -58,15 +58,17 @@ void blink_view_update(blink_view *view, const blink_state *state, const blink_e
 
 /*
  * The field, the effects and the targets through `camera`, the field dark red
- * once the game is over; then the HUD in window pixels for a window of
- * `target` pixels: the title (a logo of squares, "PRESS SPACE" blinking), the
- * score, the multiplier, the level and a pip per life while playing, the
- * points and the multiplier rising from the targets hit, READY
- * before a game's first square, LEVEL N between levels, the final score over
- * the field after the game. Only inside the game's `render`.
+ * once the game is over, empty while paused; then the HUD in window pixels
+ * for a window of `target` pixels: the title's page (the logo, the legend,
+ * the credits), the score, the multiplier, the level and a pip per life while
+ * playing, the points and the multiplier rising from the targets hit, READY
+ * before a game's first square and after a resume, LEVEL N between levels,
+ * PAUSED, the final score over the field after the game; last, the buttons
+ * (blink_input_buttons), the one under `mouse` brighter. Only inside the
+ * game's `render`.
  */
 void blink_view_draw(const blink_view *view, const blink_state *state, const rb_camera2d *camera,
-                     const rb_font *font, rb_vec2 target, rb_renderer *renderer);
+                     const rb_font *font, rb_vec2 target, rb_vec2 mouse, rb_renderer *renderer);
 
 /*
  * `camera` shaken by the view's trauma: what to draw through, and what turns

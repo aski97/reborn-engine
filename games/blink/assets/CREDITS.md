@@ -10,5 +10,12 @@ keeps where each file came from.
 | `sounds/click.wav` | [Glass Tap.wav](https://freesound.org/people/Unicornaphobist/sounds/262958/) | Unicornaphobist | CC0 | 16-bit, 44.1 kHz, mono |
 | `sounds/expired.wav` | [negativebeep.wav](https://freesound.org/people/Splashdust/sounds/67454/) | Splashdust | CC0 | 16-bit, 44.1 kHz, mono |
 | `sounds/game_over.wav` | [Life Lost Game Over](https://freesound.org/people/noirenex/sounds/159408/) | noirenex | CC0 | 16-bit, 44.1 kHz, stereo |
+| `sounds/gold.wav` | [Retro, Coin 02.wav](https://freesound.org/people/LilMati/sounds/402288/) | LilMati | CC0 | 16-bit, 44.1 kHz, stereo |
+| `sounds/heart.wav` | [Retro game heal sound](https://freesound.org/people/lulyc/sounds/346116/) | lulyc | CC0 | 16-bit, 44.1 kHz, mono |
+| `sounds/bomb.wav` | [8 Bit Explosion](https://freesound.org/people/thehorriblejoke/sounds/259962/) | thehorriblejoke | CC0 | 16-bit, 44.1 kHz, mono |
+| `sounds/clear.wav` | [Teleport](https://freesound.org/people/LilMati/sounds/441225/) | LilMati | CC0 | 16-bit, 44.1 kHz, stereo |
+| `sounds/trap.wav` | [Wrong Buzzer](https://freesound.org/people/KevinVG207/sounds/331912/) | KevinVG207 | CC0 | 16-bit, 44.1 kHz, mono |
+| `sounds/level.wav` | [New Skill 01.wav](https://freesound.org/people/LilMati/sounds/523753/) | LilMati | CC0 | 16-bit, 44.1 kHz, stereo |
+| `sounds/combo.wav` | [UI Toast Notification](https://freesound.org/people/Qvantor/sounds/878254/) | Qvantor | CC0 | 24-bit, 48 kHz, stereo (extensible) |
 
 The files are as downloaded, renamed.

@@ -22,10 +22,17 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   each starting with a swarm of 5, one time in three around a bomb. Each kind has its own shape,
   the bonuses a glow and a motion of their own (a bomb's fuse, a beating heart, a spinning star);
   each hit's points rise from it, and the new multiplier from the hit that raised it; a bomb, a
-  clear and a life lost shake the screen, clicks landing where the targets show; the HUD
-  shows the multiplier, the level and room for 5 lives. `blink.state` adds `level`,
-  `combo`, `multiplier` and every target under `targets`; `blink.restart <seed> [level]` begins
+  clear and a life lost shake the screen, clicks landing where the targets show; each bonus, a
+  trap, a level and a raised multiplier have a sound of their own; the HUD shows the multiplier,
+  the level and room for 5 lives. `blink.state` adds `level`, `combo`, `multiplier` and every
+  target under `targets`; `blink.restart <seed> [level]` begins
   every game of the session at that level, as quick as if the ones before had been played.
+- Blink: buttons on screen and a pause (ADR 0044). The title's PLAY, LEGEND (every kind drawn as
+  in play, with what it does) and CREDITS (the sounds' authors, the font, the engine), BACK on
+  each page; Space, L and C as shortcuts. In a game, a pause button in the top right corner (no
+  target spawns under it), Esc, or the window losing its focus pauses: time stops and the field
+  hides; RESUME, or Esc, shows READY, then the game goes on. `blink.state` adds `page`, `paused`,
+  `resume_wait` and the `buttons` with their pixels.
 - Sandbox: the random hall draws 15000 times by weights 1, 2, 4 and 8 under its flat histogram,
   each bar beside the share it should get.
 - Sandbox: the camera hall shakes its field at each click, the trauma's bar draining below it and
@@ -40,6 +47,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 - Blink: fairer clicks on a shrinking target (ADR 0041): a click up to 0.1 units outside it still
   takes it, a target fades out over its last quarter second instead of vanishing at 40% of its
   side, and takes a click at its last size for 0.1 s after it is gone.
+- Blink: a click on the title no longer starts a game, PLAY or Space does (ADR 0044): a click
+  beside a button must not start one.
 
 ## [0.3.0] - 2026-12-06
 

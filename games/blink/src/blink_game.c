@@ -100,6 +100,38 @@ static void reply_target(rb_command_reply *reply, const char *key, const rb_came
     rb_command_reply_end_object(reply);
 }
 
+static const char *blink_page_name(blink_page page) {
+    switch (page) {
+    case BLINK_PAGE_MENU:
+        return "menu";
+    case BLINK_PAGE_LEGEND:
+        return "legend";
+    case BLINK_PAGE_CREDITS:
+        return "credits";
+    }
+    return "unknown";
+}
+
+/* The buttons on screen by label ("pause" for the two bars), in window pixels: where to click. */
+static void reply_buttons(rb_command_reply *reply, const blink_state *rules, rb_vec2 window) {
+    blink_buttons buttons;
+    blink_input_buttons(rules, window, &buttons);
+    rb_command_reply_begin_object(reply, "buttons");
+    for (u32 i = 0; i < buttons.count; ++i) {
+        const blink_button *button = &buttons.items[i];
+        rb_rect             r = button->rect;
+        rb_command_reply_begin_object(reply, button->label != NULL ? button->label : "pause");
+        rb_command_reply_f32(reply, "x", r.x);
+        rb_command_reply_f32(reply, "y", r.y);
+        rb_command_reply_f32(reply, "width", r.width);
+        rb_command_reply_f32(reply, "height", r.height);
+        rb_command_reply_f32(reply, "center_x", r.x + r.width * 0.5f);
+        rb_command_reply_f32(reply, "center_y", r.y + r.height * 0.5f);
+        rb_command_reply_end_object(reply);
+    }
+    rb_command_reply_end_object(reply);
+}
+
 /* While playing, `square` is the chain's; `targets` lists them all by id, the topmost last. */
 static void cmd_state(void *state, rb_app *app, const rb_command_args *args,
                       rb_command_reply *reply) {
@@ -107,6 +139,9 @@ static void cmd_state(void *state, rb_app *app, const rb_command_args *args,
     const blink_game  *game = state;
     const blink_state *rules = &game->rules;
     rb_command_reply_str(reply, "phase", blink_phase_name(rules->phase));
+    rb_command_reply_str(reply, "page", blink_page_name(rules->page));
+    rb_command_reply_bool(reply, "paused", rules->paused);
+    rb_command_reply_f32(reply, "resume_wait", rules->resume_wait);
     rb_command_reply_u64(reply, "score", rules->score);
     rb_command_reply_u64(reply, "lives", rules->lives);
     rb_command_reply_u64(reply, "best", rules->best);
@@ -114,12 +149,13 @@ static void cmd_state(void *state, rb_app *app, const rb_command_args *args,
     rb_command_reply_u64(reply, "combo", rules->combo);
     rb_command_reply_u64(reply, "multiplier", blink_multiplier(rules));
     rb_command_reply_f32(reply, "phase_time", rules->phase_time);
+    rb_window_size size = rb_window_get_size(rb_app_platform(app), rb_app_window(app));
+    rb_vec2        window = {(f32)size.pixel_width, (f32)size.pixel_height};
+    reply_buttons(reply, rules, window);
     const blink_target *chain = blink_chain(rules);
     if (chain == NULL) {
         return;
     }
-    rb_window_size size = rb_window_get_size(rb_app_platform(app), rb_app_window(app));
-    rb_vec2        window = {(f32)size.pixel_width, (f32)size.pixel_height};
     /* Where the targets show now, shaken: where a click must land. */
     rb_camera2d camera = blink_view_camera(&game->view, &game->camera);
     reply_target(reply, "square", &camera, &game->rules, window, chain);
@@ -191,7 +227,7 @@ static bool game_init(void *state, rb_app *app) {
         RB_LOG_WARN("Sounds: %u of %u loaded, the game plays without the others", loaded,
                     (u32)BLINK_SOUND_COUNT);
     }
-    RB_LOG_INFO("Title: click or Space to play");
+    RB_LOG_INFO("Title: PLAY or Space to play");
     return true;
 }
 
@@ -208,7 +244,7 @@ static void game_on_event(void *state, rb_app *app, const rb_event *event) {
     blink_action   action;
     /* The camera as last drawn: a click hits what the player saw, shaking or not. */
     rb_camera2d camera = blink_view_camera(&game->view, &game->camera);
-    if (!blink_input_translate(event, &camera, target, &action)) {
+    if (!blink_input_translate(event, &game->rules, &camera, target, &action)) {
         return;
     }
     if (game->action_count == BLINK_MAX_ACTIONS) {
@@ -231,11 +267,13 @@ static void game_update(void *state, rb_app *app, f64 dt) {
 
 static void game_render(void *state, rb_app *app, f64 alpha) {
     (void)alpha;
-    blink_game    *game = state;
-    rb_window_size size = rb_window_get_size(rb_app_platform(app), rb_app_window(app));
-    rb_camera2d    camera = blink_view_camera(&game->view, &game->camera);
+    blink_game       *game = state;
+    rb_window_size    size = rb_window_get_size(rb_app_platform(app), rb_app_window(app));
+    rb_camera2d       camera = blink_view_camera(&game->view, &game->camera);
+    rb_mouse_position mouse = rb_mouse_get_position(rb_app_platform(app));
     blink_view_draw(&game->view, &game->rules, &camera, game->font,
-                    (rb_vec2){(f32)size.pixel_width, (f32)size.pixel_height}, rb_app_renderer(app));
+                    (rb_vec2){(f32)size.pixel_width, (f32)size.pixel_height},
+                    (rb_vec2){(f32)mouse.x, (f32)mouse.y}, rb_app_renderer(app));
 }
 
 const rb_app_callbacks blink_game_callbacks = {

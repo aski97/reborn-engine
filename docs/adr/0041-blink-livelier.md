@@ -1,6 +1,6 @@
 # 0041 — Blink: a fair curve, targets of several kinds, combos
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-06
 
 ## Context
@@ -131,5 +131,7 @@ comes with little else on the field, the swarm was spread over all of it)
   count. ADR 0028's latency compensation stays as it was.
 - The rules' state changes shape: the tests, `blink.state` and the view follow; old seeds play a
   different game.
-- New sounds: gold, heart, bomb, trap, a level, a multiplier.
+- New sounds (CC0, Freesound): gold, heart, bomb, clear, trap, a level, a multiplier. A bonus's
+  sound replaces the hit's (a blast: the boom, then one pop for what it caught); the multiplier's
+  chime plays over the hit that raised it.
 - Tuning by playing: the logged hit times say whether Fitts's constants fit.

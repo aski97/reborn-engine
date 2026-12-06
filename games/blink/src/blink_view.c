@@ -1,6 +1,8 @@
 /* Blink's presentation layer (ADR 0014). */
 #include "blink_view.h"
 
+#include "blink_input.h"
+
 #include <math.h>
 #include <stdio.h>
 
@@ -303,6 +305,12 @@ static void blink_view_event(blink_view *view, const blink_state *state, const b
         RB_LOG_INFO("Game over: score %u, best %u. Click or Space to play again", state->score,
                     state->best);
         break;
+    case BLINK_EVENT_PAUSED:
+        RB_LOG_INFO("Paused");
+        break;
+    case BLINK_EVENT_RESUMED:
+        RB_LOG_INFO("Resumed: READY, then the time runs");
+        break;
     }
 }
 
@@ -356,41 +364,54 @@ static void blink_draw_bar(rb_renderer *renderer, rb_vec2 center, f32 length, f3
 }
 
 /*
- * A target as it is now, each kind by its shape, not by color alone: the
+ * How a kind is drawn: in a square, at an age (its animations) out of a
+ * lifetime (a bomb's fuse speeds up over it), faded by alpha; a bomb's ring at
+ * blast_radius. A target in play is one, the title's legend another.
+ */
+typedef struct blink_look {
+    blink_kind kind;
+    u32        color; /* CHAIN, SWARM: the palette's index */
+    rb_rect    rect;
+    f32        age;
+    f32        lifetime;
+    f32        alpha;
+    f32        blast_radius;
+} blink_look;
+
+/*
+ * A kind as it looks now, each by its shape, not by color alone: the
  * chain's square, the one that costs a life, is the only solid square; a swarm
  * square a frame. The bonuses glow in their color, a halo breathing behind
  * them: gold a diamond inscribed in its square with a twinkling core; a heart
  * pink with a white cross, beating; a bomb dark, a faint ring at its blast's
  * reach and a core blinking faster as its time runs out, a fuse; a clear a
  * spinning white star. A trap black, a red X, its border throbbing. Animated
- * by the target's age, the rules' time: a replay shows them the same.
+ * by the age, the rules' time: a replay shows them the same.
  */
-static void blink_draw_target(const blink_state *state, const blink_target *target,
-                              rb_renderer *renderer) {
-    rb_rect r = blink_target_rect(state, target);
+static void blink_draw_look(rb_renderer *renderer, const blink_look *look) {
+    rb_rect r = look->rect;
     f32     s = r.width;
     if (s <= 0.0f) {
         return;
     }
-    /* Fading out over its last moments: the end is announced, not a surprise at 40%. */
-    f32      alpha = rb_clamp(target->remaining / BLINK_FADE_TIME, 0.0f, 1.0f);
-    rb_color color = blink_kind_color(target->kind, target->color, alpha);
+    f32      alpha = look->alpha;
+    rb_color color = blink_kind_color(look->kind, look->color, alpha);
     rb_color white = rb_color_srgb(1.0f, 1.0f, 1.0f, alpha);
-    rb_vec2  center = target->center;
-    f32      age = target->lifetime - target->remaining;
-    bool     bonus = target->kind == BLINK_KIND_GOLD || target->kind == BLINK_KIND_HEART ||
-                     target->kind == BLINK_KIND_BOMB || target->kind == BLINK_KIND_CLEAR;
+    rb_vec2  center = {r.x + s * 0.5f, r.y + s * 0.5f};
+    f32      age = look->age;
+    bool     bonus = look->kind == BLINK_KIND_GOLD || look->kind == BLINK_KIND_HEART ||
+                     look->kind == BLINK_KIND_BOMB || look->kind == BLINK_KIND_CLEAR;
     if (bonus) {
         /* Two discs, the outer one fainter: a glow that thins out, not a coin. */
         f32 glow = (0.06f + 0.12f * blink_pulse(age, 1.5f)) * alpha;
         for (u32 i = 0; i < 2; ++i) {
-            rb_renderer_draw_circle(renderer, &(rb_circle){.center = center,
-                                                           .radius = s * (i == 0 ? 0.95f : 0.75f),
-                                                           .color = blink_kind_color(
-                                                               target->kind, target->color, glow)});
+            rb_renderer_draw_circle(
+                renderer, &(rb_circle){.center = center,
+                                       .radius = s * (i == 0 ? 0.95f : 0.75f),
+                                       .color = blink_kind_color(look->kind, look->color, glow)});
         }
     }
-    switch (target->kind) {
+    switch (look->kind) {
     case BLINK_KIND_CHAIN:
     case BLINK_KIND_COUNT:
         rb_renderer_draw_quad(renderer, r.x, r.y, s, s, color);
@@ -427,20 +448,20 @@ static void blink_draw_target(const blink_state *state, const blink_target *targ
          * A fuse: 2 blinks a second at first, 10 at the end. The phase is the
          * integral of the rising frequency, so the blinking speeds up smoothly.
          */
-        f32 spent = target->lifetime > 0.0f ? age / target->lifetime : 1.0f;
+        f32 spent = look->lifetime > 0.0f ? age / look->lifetime : 1.0f;
         f32 phase = age * (2.0f + 4.0f * spent);
         f32 spark = sinf(phase * 2.0f * RB_PI) > 0.0f ? 1.0f : 0.35f;
         rb_renderer_draw_circle(
             renderer, &(rb_circle){.center = center,
-                                   .radius = state->tuning.blast_radius,
+                                   .radius = look->blast_radius,
                                    .thickness = 0.03f,
-                                   .color = blink_kind_color(target->kind, 0, 0.25f * alpha)});
+                                   .color = blink_kind_color(look->kind, 0, 0.25f * alpha)});
         rb_renderer_draw_quad(renderer, r.x, r.y, s, s, rb_color_srgb(0.16f, 0.16f, 0.20f, alpha));
         blink_draw_outline(renderer, r, BLINK_OUTLINE, color);
         rb_renderer_draw_circle(
             renderer, &(rb_circle){.center = center,
                                    .radius = s * 0.2f,
-                                   .color = blink_kind_color(target->kind, 0, alpha * spark)});
+                                   .color = blink_kind_color(look->kind, 0, alpha * spark)});
         break;
     }
     case BLINK_KIND_CLEAR: {
@@ -456,7 +477,7 @@ static void blink_draw_target(const blink_state *state, const blink_target *targ
     }
     case BLINK_KIND_TRAP: {
         rb_color danger =
-            blink_kind_color(target->kind, 0, alpha * (0.5f + 0.5f * blink_pulse(age, 2.0f)));
+            blink_kind_color(look->kind, 0, alpha * (0.5f + 0.5f * blink_pulse(age, 2.0f)));
         rb_renderer_draw_quad(renderer, r.x, r.y, s, s, rb_color_srgb(0.04f, 0.04f, 0.05f, alpha));
         blink_draw_outline(renderer, r, BLINK_OUTLINE * 1.5f, danger);
         blink_draw_bar(renderer, center, s * 0.75f, s * 0.12f, RB_PI / 4.0f, color);
@@ -464,6 +485,19 @@ static void blink_draw_target(const blink_state *state, const blink_target *targ
         break;
     }
     }
+}
+
+/* Fading out over its last moments: the end is announced, not a surprise at 40%. */
+static void blink_draw_target(const blink_state *state, const blink_target *target,
+                              rb_renderer *renderer) {
+    blink_draw_look(
+        renderer, &(blink_look){.kind = target->kind,
+                                .color = target->color,
+                                .rect = blink_target_rect(state, target),
+                                .age = target->lifetime - target->remaining,
+                                .lifetime = target->lifetime,
+                                .alpha = rb_clamp(target->remaining / BLINK_FADE_TIME, 0.0f, 1.0f),
+                                .blast_radius = state->tuning.blast_radius});
 }
 
 /* The world, through the camera: the field, the effects and, while playing, the targets. */
@@ -474,6 +508,11 @@ static void blink_draw_field(const blink_view *view, const blink_state *state,
     rb_renderer_draw_quad(renderer, 0.0f, 0.0f, state->tuning.field.x, state->tuning.field.y,
                           over ? rb_color_srgb(0.25f, 0.05f, 0.06f, 1.0f)
                                : rb_color_srgb(0.07f, 0.08f, 0.11f, 1.0f));
+    /* Paused, the field is empty: a player must not aim while time stands still (ADR 0044). */
+    if (state->paused) {
+        rb_renderer_set_camera(renderer, NULL);
+        return;
+    }
     /* Under the targets: the new ones, elsewhere, are what to click next. */
     for (u32 i = 0; i < BLINK_MAX_EFFECTS; ++i) {
         blink_draw_effect(renderer, &view->effects[i]);
@@ -497,14 +536,11 @@ static void blink_draw_field(const blink_view *view, const blink_state *state,
  * times a whole number, from whole-pixel anchors, so the text stays sharp.
  * ========================================================================== */
 
-#define BLINK_HUD_DESIGN_HEIGHT 180.0f /* window pixels per step of scale (ADR 0031) */
-#define BLINK_HUD_MARGIN        6.0f   /* from the window's edges */
-#define BLINK_TEXT              8.0f   /* a line: the builtin font's own height */
-#define BLINK_TITLE_TEXT        16.0f
-#define BLINK_PIP_SIDE          7.0f /* as tall as the capitals beside it */
-#define BLINK_PIP_STEP          10.0f
-#define BLINK_LOGO_CELL         4.0f /* a square of 3 and a gap of 1 */
-#define BLINK_PROMPT_PERIOD     1.0f /* seconds: "PRESS SPACE" shows for the first half */
+#define BLINK_TEXT       8.0f /* a line: the builtin font's own height */
+#define BLINK_TITLE_TEXT 16.0f
+#define BLINK_PIP_SIDE   7.0f /* as tall as the capitals beside it */
+#define BLINK_PIP_STEP   10.0f
+#define BLINK_LOGO_CELL  4.0f /* a square of 3 and a gap of 1 */
 
 typedef struct blink_hud {
     rb_renderer   *renderer;
@@ -562,18 +598,177 @@ static void blink_draw_logo(const blink_hud *hud, rb_vec2 center) {
     }
 }
 
+/*
+ * The legend: every kind as it looks in play, at its own size against the
+ * others, animated, beside its name and what it does. Kept short to fit a 4:3
+ * window: 16 letters at most.
+ */
+typedef struct blink_legend_entry {
+    blink_kind  kind;
+    const char *name;
+    const char *does;
+} blink_legend_entry;
+
+static const blink_legend_entry blink_legend[] = {
+    {BLINK_KIND_CHAIN, "SQUARE", "MISSED: -1 LIFE"},
+    {BLINK_KIND_SWARM, "SWARM", "1 POINT, NO RISK"},
+    {BLINK_KIND_GOLD, "GOLD", "3 POINTS"},
+    {BLINK_KIND_HEART, "HEART", "+1 LIFE"},
+    {BLINK_KIND_BOMB, "BOMB", "HITS ALL NEAR IT"},
+    {BLINK_KIND_CLEAR, "CLEAR", "HITS EVERYTHING"},
+    {BLINK_KIND_TRAP, "TRAP", "CLICKED: -1 LIFE"},
+};
+
+/*
+ * In HUD units from the window's center: a row per kind, the icon, the name,
+ * what it does. The icons through a camera of 7 HUD units per world unit,
+ * about a third of the field's 20: the largest square fits its row, the glows
+ * of two bonuses one above the other barely touch.
+ */
+#define BLINK_LEGEND_TOP   (-50.0f)
+#define BLINK_LEGEND_ROW   15.0f
+#define BLINK_LEGEND_ICON  (-100.0f)
+#define BLINK_LEGEND_NAME  (-88.0f)
+#define BLINK_LEGEND_DOES  (-24.0f)
+#define BLINK_LEGEND_SCALE 7.0f
+/* Seconds the icons' animations run before they start over: a bomb's fuse speeds up over them. */
+#define BLINK_LEGEND_LOOP 6.0f
+
+static void blink_draw_legend(const blink_state *state, const blink_hud *hud) {
+    const f32 u = hud->unit;
+    const f32 per_unit = BLINK_LEGEND_SCALE * u;
+    rb_vec2   size = {hud->size.x / per_unit, hud->size.y / per_unit};
+    /* The camera's world is the window, a unit every per_unit pixels from its top left corner. */
+    rb_camera2d icons = rb_camera2d_make(rb_vec2_scale(size, 0.5f), size);
+    f32         age = fmodf(state->phase_time, BLINK_LEGEND_LOOP);
+    rb_renderer_set_camera(hud->renderer, &icons);
+    for (u32 i = 0; i < RB_ARRAY_COUNT(blink_legend); ++i) {
+        const blink_legend_entry *entry = &blink_legend[i];
+        f32     y = hud->center.y + (BLINK_LEGEND_TOP + BLINK_LEGEND_ROW * (f32)i) * u;
+        rb_vec2 center = {(hud->center.x + BLINK_LEGEND_ICON * u) / per_unit, y / per_unit};
+        f32     side = state->tuning.kinds[entry->kind].side;
+        blink_draw_look(
+            hud->renderer,
+            &(blink_look){.kind = entry->kind,
+                          /* The palette's orange, as on the icon; a swarm in blue. */
+                          .color = entry->kind == BLINK_KIND_SWARM ? 4u : 1u,
+                          .rect = {center.x - side * 0.5f, center.y - side * 0.5f, side, side},
+                          .age = age,
+                          .lifetime = BLINK_LEGEND_LOOP,
+                          .alpha = 1.0f,
+                          .blast_radius = side * 0.8f});
+    }
+    rb_renderer_set_camera(hud->renderer, NULL);
+    for (u32 i = 0; i < RB_ARRAY_COUNT(blink_legend); ++i) {
+        f32 y = hud->center.y + (BLINK_LEGEND_TOP + BLINK_LEGEND_ROW * (f32)i) * u;
+        blink_hud_text(hud, (rb_vec2){hud->center.x + BLINK_LEGEND_NAME * u, y}, BLINK_TEXT,
+                       RB_TEXT_LEFT, RB_TEXT_MIDDLE, 1.0f, blink_legend[i].name);
+        blink_hud_text(hud, (rb_vec2){hud->center.x + BLINK_LEGEND_DOES * u, y}, BLINK_TEXT,
+                       RB_TEXT_LEFT, RB_TEXT_MIDDLE, 0.6f, blink_legend[i].does);
+    }
+}
+
+/*
+ * Who made what Blink plays with: the sounds' authors, as in
+ * assets/CREDITS.md (kept in step with it by hand), the font, the engine.
+ * Headings white, names softer; NULL leaves a line empty.
+ */
+typedef struct blink_credit {
+    const char *text;
+    bool        heading;
+} blink_credit;
+
+static const blink_credit blink_credits[] = {
+    {"SOUNDS: CC0, FROM FREESOUND", true},
+    {NULL, false},
+    {"kianda, LilMati, Splashdust,", false},
+    {"Unicornaphobist, noirenex,", false},
+    {"lulyc, thehorriblejoke,", false},
+    {"KevinVG207, Qvantor", false},
+    {NULL, false},
+    {"FONT: DRAWN FOR REBORN ENGINE", true},
+    {NULL, false},
+    {"MADE WITH REBORN ENGINE", true},
+};
+
+static void blink_draw_credits(const blink_hud *hud) {
+    const f32 u = hud->unit;
+    for (u32 i = 0; i < RB_ARRAY_COUNT(blink_credits); ++i) {
+        const blink_credit *line = &blink_credits[i];
+        if (line->text != NULL) {
+            blink_hud_text(hud,
+                           (rb_vec2){hud->center.x, hud->center.y + (-44.0f + 10.0f * (f32)i) * u},
+                           BLINK_TEXT, RB_TEXT_CENTER, RB_TEXT_MIDDLE, line->heading ? 1.0f : 0.6f,
+                           line->text);
+        }
+    }
+}
+
+/*
+ * The title's page (ADR 0044): the logo over the menu's buttons, or the
+ * legend or the credits under their heading, BACK under them. The buttons
+ * themselves are drawn with every phase's (blink_draw_buttons).
+ */
 static void blink_draw_title(const blink_state *state, const blink_hud *hud) {
     f32 u = hud->unit;
     f32 cx = hud->center.x;
     f32 cy = hud->center.y;
-    blink_draw_logo(hud, (rb_vec2){cx, cy - 16.0f * u});
-    blink_hud_text(hud, (rb_vec2){cx, cy + 14.0f * u}, BLINK_TEXT, RB_TEXT_CENTER, RB_TEXT_MIDDLE,
-                   0.6f, "CLICK THE SQUARES");
-    /* The rules' clock, not the wall clock: a replay blinks the same way. */
-    f32 cycle = state->phase_time / BLINK_PROMPT_PERIOD;
-    if (cycle - (f32)(u32)cycle < 0.5f) {
-        blink_hud_text(hud, (rb_vec2){cx, cy + 30.0f * u}, BLINK_TEXT, RB_TEXT_CENTER,
-                       RB_TEXT_MIDDLE, 1.0f, "PRESS SPACE");
+    switch (state->page) {
+    case BLINK_PAGE_MENU:
+        blink_draw_logo(hud, (rb_vec2){cx, cy - 46.0f * u});
+        blink_hud_text(hud, (rb_vec2){cx, cy - 20.0f * u}, BLINK_TEXT, RB_TEXT_CENTER,
+                       RB_TEXT_MIDDLE, 0.6f, "CLICK THE SQUARES");
+        break;
+    case BLINK_PAGE_LEGEND:
+        blink_hud_text(hud, (rb_vec2){cx, cy - 74.0f * u}, BLINK_TITLE_TEXT, RB_TEXT_CENTER,
+                       RB_TEXT_MIDDLE, 1.0f, "LEGEND");
+        blink_draw_legend(state, hud);
+        break;
+    case BLINK_PAGE_CREDITS:
+        blink_hud_text(hud, (rb_vec2){cx, cy - 70.0f * u}, BLINK_TITLE_TEXT, RB_TEXT_CENTER,
+                       RB_TEXT_MIDDLE, 1.0f, "CREDITS");
+        blink_draw_credits(hud);
+        break;
+    }
+}
+
+/* The pause button's two bars, in its middle: as tall as a capital, a gap of two between. */
+static void blink_draw_pause_icon(const blink_hud *hud, rb_rect r, rb_color color) {
+    f32 u = hud->unit;
+    f32 top = r.y + (r.height - 7.0f * u) * 0.5f;
+    f32 left = r.x + (r.width - 6.0f * u) * 0.5f;
+    rb_renderer_draw_quad(hud->renderer, left, top, 2.0f * u, 7.0f * u, color);
+    rb_renderer_draw_quad(hud->renderer, left + 4.0f * u, top, 2.0f * u, 7.0f * u, color);
+}
+
+/*
+ * The buttons the state shows, from the input layer's own list: drawn where
+ * a press is tested. A dark face and a frame, brighter under the mouse.
+ */
+static void blink_draw_buttons(const blink_state *state, const blink_hud *hud, rb_vec2 mouse) {
+    blink_buttons buttons;
+    blink_input_buttons(state, hud->size, &buttons);
+    const f32           u = hud->unit;
+    const blink_button *under = blink_button_at(&buttons, mouse);
+    for (u32 i = 0; i < buttons.count; ++i) {
+        const blink_button *button = &buttons.items[i];
+        rb_rect             r = button->rect;
+        bool                hover = button == under;
+        rb_renderer_draw_quad(hud->renderer, r.x, r.y, r.width, r.height,
+                              hover ? rb_color_srgb(0.22f, 0.24f, 0.32f, 0.95f)
+                                    : rb_color_srgb(0.10f, 0.11f, 0.15f, 0.90f));
+        rb_color frame = rb_color_srgb(1.0f, 1.0f, 1.0f, hover ? 1.0f : 0.45f);
+        rb_renderer_draw_quad(hud->renderer, r.x, r.y, r.width, u, frame);
+        rb_renderer_draw_quad(hud->renderer, r.x, r.y + r.height - u, r.width, u, frame);
+        rb_renderer_draw_quad(hud->renderer, r.x, r.y, u, r.height, frame);
+        rb_renderer_draw_quad(hud->renderer, r.x + r.width - u, r.y, u, r.height, frame);
+        rb_color ink = rb_color_srgb(1.0f, 1.0f, 1.0f, hover ? 1.0f : 0.85f);
+        if (button->label == NULL) {
+            blink_draw_pause_icon(hud, r, ink);
+        } else {
+            blink_hud_print(hud, (rb_vec2){r.x + r.width * 0.5f, r.y + r.height * 0.5f}, BLINK_TEXT,
+                            RB_TEXT_CENTER, RB_TEXT_MIDDLE, ink, button->label);
+        }
     }
 }
 
@@ -638,10 +833,10 @@ static void blink_draw_status(const blink_state *state, const blink_hud *hud) {
     blink_hud_text(hud, (rb_vec2){hud->center.x, margin}, BLINK_TEXT, RB_TEXT_CENTER, RB_TEXT_TOP,
                    0.6f, line);
 
-    /* n pips and the n - 1 gaps between them, ending at the right margin. */
+    /* n pips and the n - 1 gaps between them, ending a margin left of the pause button. */
     u32 lives = state->tuning.max_lives;
     f32 row = (f32)lives * BLINK_PIP_STEP - (BLINK_PIP_STEP - BLINK_PIP_SIDE);
-    f32 left = hud->size.x - margin - row * u;
+    f32 left = hud->size.x - margin - (BLINK_PAUSE_SIDE + BLINK_HUD_MARGIN + row) * u;
     for (u32 i = 0; i < lives; ++i) {
         rb_color color = i < state->lives ? rb_color_srgb(0.95f, 0.95f, 0.95f, 1.0f)
                                           : rb_color_srgb(1.0f, 1.0f, 1.0f, 0.15f);
@@ -680,8 +875,18 @@ static void blink_draw_level(const blink_state *state, const blink_hud *hud) {
     blink_hud_text(hud, hud->center, BLINK_TITLE_TEXT, RB_TEXT_CENTER, RB_TEXT_MIDDLE, 1.0f, line);
 }
 
+/* Paused: PAUSED over the empty field and RESUME under it; after a resume, READY. */
+static void blink_draw_paused(const blink_state *state, const blink_hud *hud) {
+    if (!blink_resumable(state)) {
+        blink_draw_ready(hud);
+        return;
+    }
+    blink_hud_text(hud, (rb_vec2){hud->center.x, hud->center.y - 16.0f * hud->unit},
+                   BLINK_TITLE_TEXT, RB_TEXT_CENTER, RB_TEXT_MIDDLE, 1.0f, "PAUSED");
+}
+
 void blink_view_draw(const blink_view *view, const blink_state *state, const rb_camera2d *camera,
-                     const rb_font *font, rb_vec2 target, rb_renderer *renderer) {
+                     const rb_font *font, rb_vec2 target, rb_vec2 mouse, rb_renderer *renderer) {
     RB_ASSERT(view != NULL);
     RB_ASSERT(state != NULL);
     RB_ASSERT(camera != NULL);
@@ -691,7 +896,7 @@ void blink_view_draw(const blink_view *view, const blink_state *state, const rb_
     blink_hud hud = {
         .renderer = renderer,
         .font = font,
-        .unit = rb_text_pixel_scale(target.y, BLINK_HUD_DESIGN_HEIGHT),
+        .unit = blink_hud_unit(target),
         .size = target,
         .center = {(f32)(u32)(target.x * 0.5f), (f32)(u32)(target.y * 0.5f)},
     };
@@ -700,21 +905,25 @@ void blink_view_draw(const blink_view *view, const blink_state *state, const rb_
         blink_draw_title(state, &hud);
         break;
     case BLINK_PHASE_READY:
-        blink_draw_status(state, &hud);
-        blink_draw_ready(&hud);
-        break;
     case BLINK_PHASE_PLAYING:
-        blink_draw_status(state, &hud);
-        break;
     case BLINK_PHASE_LEVEL:
         blink_draw_status(state, &hud);
-        blink_draw_level(state, &hud);
+        if (state->paused) {
+            blink_draw_paused(state, &hud);
+        } else if (state->phase == BLINK_PHASE_READY) {
+            blink_draw_ready(&hud);
+        } else if (state->phase == BLINK_PHASE_LEVEL) {
+            blink_draw_level(state, &hud);
+        }
         break;
     case BLINK_PHASE_GAME_OVER:
         blink_draw_game_over(state, &hud);
         break;
     }
-    blink_draw_popups(view, camera, &hud);
+    if (!state->paused) {
+        blink_draw_popups(view, camera, &hud);
+    }
+    blink_draw_buttons(state, &hud, mouse);
 }
 
 /* ============================================================================

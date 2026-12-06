@@ -22,8 +22,12 @@ The log goes to the console and to `blink.log.jsonl` in the current directory.
 
 | Input | Action |
 |---|---|
-| Space or left click, title screen | First game, after READY |
+| PLAY or Space, title screen | First game, after READY |
+| LEGEND or L, CREDITS or C, title screen | That page; BACK, or the same key again, to the menu |
 | Left click on a target | Its points, times the multiplier; on the solid square, the next one appears at once |
+| The pause button (top right) or Esc, in a game | Pause: time stops, the field hides |
+| RESUME or Esc, paused | READY for 0.6 s, then the game goes on |
+| The window losing its focus or minimized, in a game | Pause |
 | Space, game over | New game |
 | Left click, game over | New game, one second after the game over |
 | Closing the window | Quit |
@@ -68,17 +72,25 @@ The log goes to the console and to `blink.log.jsonl` in the current directory.
   red. A bomb, a clear and a life lost shake the screen (the engine's camera shake, ADR 0043), a
   clear the most; blows close together add up. Clicks land where the targets show, shaking or
   not.
-- **Title screen:** "BLINK" made of squares, "PRESS SPACE" blinking. Shown once, at launch.
+- **Title screen:** "BLINK" made of squares over three buttons: PLAY, LEGEND (every kind drawn
+  and animated as in play, at their sizes against each other, with what each does) and CREDITS
+  (the sounds' authors, the font, the engine); a button brightens under the mouse. A click beside
+  them does nothing. Shown once, at launch.
+- **Pause** (ADR 0044): the field empties (no aiming while time stands still), PAUSED and RESUME
+  show; resuming shows READY first. No target ever spawns in the top right corner, under the
+  pause button.
 - **HUD:** the score in the top left corner and the multiplier under it (from x2), the level in
-  the middle, the lives as white pips in the top right one (room for 5, the ones not held faded).
+  the middle, the lives as white pips left of the pause button (room for 5, the ones not held faded).
 - **Game over:** the field turns dark red; "GAME OVER", the score and the best score of the
   session in the middle, then "CLICK OR SPACE" once a click may restart.
 - **Sharp at any window size:** the HUD is in window pixels, the builtin 8x8 font enlarged by a
   whole factor, one per 180 pixels of window height (x4 at 720p, x6 at 1080p): text never gets
   uneven pixels, and on common screens it keeps the same proportion (ADR 0021; the engine's
   `rb_text_pixel_scale`, ADR 0031).
-- **Sounds:** a new game or level, a hit, a click on nothing (quieter: it costs only the combo),
-  a lost square or a trap, and the game over, which plays alone when the last life goes. CC0
+- **Sounds:** a new game, a hit, a click on nothing (quieter: it costs only the combo), a lost
+  square, the game over (alone when the last life goes); each bonus its own in place of the hit's
+  (a coin, a heal, a boom, a sweep for the clear), a buzzer for a trap, a level-up between levels,
+  a rising chime over the hit that raised the multiplier. CC0
   files from Freesound, in `assets/sounds/`, credited in [`assets/CREDITS.md`](assets/CREDITS.md).
   A file that cannot be loaded is logged and stays silent.
 - **Log:** every change of score and lives, for agents and replays (`Hit chain: +2 (x2), score 14`,
@@ -105,7 +117,7 @@ or from
 
 | Command | Reply |
 |---|---|
-| `blink.state` | `phase` (`title`, `ready`, `playing`, `level`, `game_over`), `score`, `lives`, `best`, `level`, `combo`, `multiplier`, `phase_time`; while playing, `square` (the one that costs a life) and `targets`, every target keyed by its spawn number, the topmost last: `id`, `kind` (`chain`, `swarm`, `gold`, `trap`, `bomb`, `heart`, `clear`), center `x`, `y` and `side` in world units, `remaining` seconds, and `pixels` (`x`, `y`, `width`, `height`, `center_x`, `center_y`) in window pixels |
+| `blink.state` | `phase` (`title`, `ready`, `playing`, `level`, `game_over`), `page` (the title's: `menu`, `legend`, `credits`), `paused`, `resume_wait` (seconds of READY left after a resume, 0 while waiting for one), `buttons` on screen by label (`pause` for the pause button) with their window pixels (`x`, `y`, `width`, `height`, `center_x`, `center_y`), `score`, `lives`, `best`, `level`, `combo`, `multiplier`, `phase_time`; while playing, `square` (the one that costs a life) and `targets`, every target keyed by its spawn number, the topmost last: `id`, `kind` (`chain`, `swarm`, `gold`, `trap`, `bomb`, `heart`, `clear`), center `x`, `y` and `side` in world units, `remaining` seconds, and `pixels` (`x`, `y`, `width`, `height`, `center_x`, `center_y`) in window pixels |
 | `blink.restart <seed> [level]` | Back to the title, a new session from that seed; its games begin at that level (default 1) |
 
 An agent plays it with injected input (ADR 0023): paused, the targets wait, and a click at a
@@ -123,7 +135,7 @@ target's `pixels.center_x`, `pixels.center_y` takes it in the next step.
 | File | Layer (ADR 0014) |
 |---|---|
 | `src/blink_rules.c` | Rules: state (the targets, in spawn order), tuning (`blink_default_tuning`, a block per kind), `blink_start`, `blink_step(actions, dt)` → the step's events, in order, with where they happened; `blink_chain`, `blink_target_rect`, `blink_multiplier` |
-| `src/blink_input.c` | Input: left press → click in world units, Space → start |
+| `src/blink_input.c` | Input: the buttons each state shows, laid out in window pixels (`blink_input_buttons`, the view draws the same list); left press → that button's action, or a click in world units; Space → start, Esc → pause or resume, L and C → the title's pages, focus lost or minimized → pause |
 | `src/blink_sound.c` | Sound: per step, the events choose the sounds to play (`blink_sound_cues`, each sound once a step at most); the WAV files loaded at init and played through the engine (ADR 0036) |
 | `src/blink_view.c` | View: field, effects and targets (each kind by its shape) in world units; title, READY, LEVEL, HUD and game over in window pixels; per step, the events start effects (`blink_view`) and log a line each; the window icon |
 | `src/blink_game.c` | Glue: the engine callbacks; actions gathered by `on_event`, used by the next `update`, whose events go to the view and the sound layer; the icon drawn in `configure`; the builtin font created in `init`, destroyed in `shutdown`; the `blink.*` commands |
@@ -135,7 +147,7 @@ drawn in code at 16, 32 and 64 pixels and given to the window at creation (ADR 0
 
 ## Tests
 
-`tests/` checks the rules (title, READY, the curve, hits, the grace, shrinking targets, the topmost
+`tests/` checks the rules (title and its pages, pause and resume, the keep-out corner, READY, the curve, hits, the grace, shrinking targets, the topmost
 target, each kind, blasts and their chains, a bomb's cargo, the clear and its pause, when bonuses
 come and from which level, the combo, levels and swarms, the events, lives, game over, restart,
 same seed same game), the effects, the input mapping, the icon and the sounds (which event asks

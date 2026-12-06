@@ -11,6 +11,7 @@
 
 const blink_tuning blink_default_tuning = {
     .field = {16.0f, 9.0f},
+    .keep_out = {14.9f, 0.0f, 1.1f, 1.1f},
     .kinds =
         {
             [BLINK_KIND_CHAIN] = {.side = 1.5f, .points = 1},
@@ -220,6 +221,39 @@ static f32 chain_lifetime(const blink_state *state, f32 distance, f32 side) {
 }
 
 /*
+ * `center` moved out of the keep-out rectangle the shortest way that keeps a
+ * square `half` wide in the field; edges may touch. Where none would, as it
+ * was: a keep-out that big is the tuning's mistake.
+ */
+static rb_vec2 keep_clear(const blink_state *state, rb_vec2 center, f32 half) {
+    rb_rect k = state->tuning.keep_out;
+    if (k.width <= 0.0f || k.height <= 0.0f || center.x + half <= k.x ||
+        center.x - half >= k.x + k.width || center.y + half <= k.y ||
+        center.y - half >= k.y + k.height) {
+        return center;
+    }
+    rb_vec2       field = state->tuning.field;
+    const rb_vec2 out[] = {
+        {k.x - half, center.y},
+        {k.x + k.width + half, center.y},
+        {center.x, k.y - half},
+        {center.x, k.y + k.height + half},
+    };
+    rb_vec2 best = center;
+    f32     nearest = INFINITY;
+    for (u32 i = 0; i < RB_ARRAY_COUNT(out); ++i) {
+        bool fits = out[i].x >= half && out[i].x <= field.x - half && out[i].y >= half &&
+                    out[i].y <= field.y - half;
+        f32  distance = rb_vec2_length(rb_vec2_sub(out[i], center));
+        if (fits && distance < nearest) {
+            best = out[i];
+            nearest = distance;
+        }
+    }
+    return best;
+}
+
+/*
  * Where a target `side` wide goes: anywhere it fits inside the field, or with
  * `around`, from `near` to `reach` from it. Away from the others when a few
  * tries find room, then the last try: a crowded field still gets it.
@@ -244,6 +278,7 @@ static rb_vec2 find_spot(blink_state *state, f32 side, const rb_vec2 *around, f3
             center.x = rb_clamp(center.x, half, t->field.x - half);
             center.y = rb_clamp(center.y, half, t->field.y - half);
         }
+        center = keep_clear(state, center, half);
         if (!overlaps_a_target(state, center, side)) {
             break;
         }
@@ -383,6 +418,8 @@ static void new_game(blink_state *state) {
     state->phase_time = 0.0f;
     state->target_count = 0;
     state->chain_wait = 0.0f;
+    state->paused = false;
+    state->resume_wait = 0.0f;
     state->aim = rb_vec2_scale(state->tuning.field, 0.5f);
     /* The chain hits of the levels skipped, each shrinking the margin as in hit_target. */
     const blink_tuning *t = &state->tuning;
@@ -574,8 +611,45 @@ static void click(blink_state *state, rb_vec2 point, blink_events *events) {
     emit(events, outside);
 }
 
+bool blink_resumable(const blink_state *state) {
+    RB_ASSERT(state != NULL);
+    return state->paused && state->resume_wait <= 0.0f;
+}
+
+bool blink_pausable(const blink_state *state) {
+    RB_ASSERT(state != NULL);
+    bool under_way = state->phase == BLINK_PHASE_READY || state->phase == BLINK_PHASE_PLAYING ||
+                     state->phase == BLINK_PHASE_LEVEL;
+    return under_way && !blink_resumable(state);
+}
+
 static void apply(blink_state *state, const blink_action *action, blink_events *events) {
-    if (state->phase == BLINK_PHASE_READY || state->phase == BLINK_PHASE_LEVEL) {
+    switch (action->type) {
+    case BLINK_ACTION_PAGE:
+        if (state->phase == BLINK_PHASE_TITLE) {
+            state->page = action->page;
+        }
+        return;
+    case BLINK_ACTION_PAUSE:
+        /* While resuming too: the READY stops, paused again. */
+        if (blink_pausable(state)) {
+            state->paused = true;
+            state->resume_wait = 0.0f;
+            emit(events, (blink_event){.type = BLINK_EVENT_PAUSED});
+        }
+        return;
+    case BLINK_ACTION_RESUME:
+        if (blink_resumable(state)) {
+            state->resume_wait = state->tuning.ready_time;
+            state->paused = state->resume_wait > 0.0f;
+            emit(events, (blink_event){.type = BLINK_EVENT_RESUMED});
+        }
+        return;
+    case BLINK_ACTION_CLICK:
+    case BLINK_ACTION_START:
+        break;
+    }
+    if (state->paused || state->phase == BLINK_PHASE_READY || state->phase == BLINK_PHASE_LEVEL) {
         return;
     }
     if (state->phase == BLINK_PHASE_PLAYING) {
@@ -587,10 +661,12 @@ static void apply(blink_state *state, const blink_action *action, blink_events *
     /*
      * After a game over, the delay keeps the clicks a player was still firing
      * at the last square from starting the next game unseen; Space is
-     * deliberate. On the title nothing was being clicked: any click starts.
+     * deliberate. On the title only PLAY or Space: a click beside a button
+     * must not start a game.
      */
-    bool start = action->type == BLINK_ACTION_START || state->phase == BLINK_PHASE_TITLE ||
-                 state->phase_time >= state->tuning.restart_delay;
+    bool start =
+        action->type == BLINK_ACTION_START ||
+        (state->phase == BLINK_PHASE_GAME_OVER && state->phase_time >= state->tuning.restart_delay);
     if (start) {
         new_game(state);
         emit(events, (blink_event){.type = BLINK_EVENT_STARTED});
@@ -627,6 +703,17 @@ static void expire(blink_state *state, blink_events *events) {
 }
 
 static void advance(blink_state *state, f32 dt, blink_events *events) {
+    /* Time stands still; after a resume, the READY counts down first. */
+    if (state->paused) {
+        if (state->resume_wait > 0.0f) {
+            state->resume_wait -= dt;
+            if (state->resume_wait <= 0.0f) {
+                state->resume_wait = 0.0f;
+                state->paused = false;
+            }
+        }
+        return;
+    }
     state->phase_time += dt;
     /* At full time even if the step ran past the wait: less than a step at 60 per second. */
     if (state->phase == BLINK_PHASE_READY && state->phase_time >= state->tuning.ready_time) {

@@ -71,7 +71,12 @@ typedef struct blink_kind_tuning {
 
 /* Balance numbers, kept out of the logic: tests use their own, a file may set them later. */
 typedef struct blink_tuning {
-    rb_vec2           field; /* the playing field in world units, origin top left */
+    rb_vec2 field; /* the playing field in world units, origin top left */
+    /*
+     * Where no target spawns (ADR 0044): the pause button's corner. World
+     * units; no area, none.
+     */
+    rb_rect           keep_out;
     blink_kind_tuning kinds[BLINK_KIND_COUNT];
     f32               end_scale; /* the side left as a target's time runs out, a share of it */
     /*
@@ -167,7 +172,7 @@ extern const blink_tuning blink_default_tuning;
  * ========================================================================== */
 
 typedef enum blink_phase {
-    BLINK_PHASE_TITLE, /* before the first game: a click or Space starts it */
+    BLINK_PHASE_TITLE, /* before the first game: a start action begins it */
     BLINK_PHASE_READY, /* a game has started, its first square not yet: clicks do nothing */
     BLINK_PHASE_PLAYING,
     BLINK_PHASE_LEVEL, /* between two levels: LEVEL N over an empty field, clicks do nothing */
@@ -184,6 +189,13 @@ typedef struct blink_target {
     u32 color;           /* below BLINK_COLOR_COUNT */
     f32 travel;          /* the chain's square: the distance from the last click it was timed for */
 } blink_target;
+
+/* The title's pages (ADR 0044): the menu's buttons lead to the others, BACK to the menu. */
+typedef enum blink_page {
+    BLINK_PAGE_MENU,
+    BLINK_PAGE_LEGEND,
+    BLINK_PAGE_CREDITS,
+} blink_page;
 
 /* Read it freely; change it only through blink_start and blink_step. */
 typedef struct blink_state {
@@ -208,6 +220,13 @@ typedef struct blink_state {
     u32          best;       /* best score of the session */
     f32          phase_time; /* seconds in the current phase: READY, LEVEL, the restart delay */
     f32          chain_wait; /* seconds before the next square while PLAYING, after a clear */
+    blink_page   page;       /* TITLE: what it shows */
+    /*
+     * Time stands still and the field hides (ADR 0044); resume_wait counts
+     * the READY down after a resume, 0 while waiting for one.
+     */
+    bool paused;
+    f32  resume_wait;
 } blink_state;
 
 /* ============================================================================
@@ -215,13 +234,17 @@ typedef struct blink_state {
  * ========================================================================== */
 
 typedef enum blink_action_type {
-    BLINK_ACTION_CLICK, /* `point`: where, in world units */
-    BLINK_ACTION_START, /* a new game: from the title, or once the current one is over */
+    BLINK_ACTION_CLICK,  /* `point`: where, in world units */
+    BLINK_ACTION_START,  /* a new game: from the title, or once the current one is over */
+    BLINK_ACTION_PAGE,   /* on the title: `page` shows */
+    BLINK_ACTION_PAUSE,  /* while READY, PLAYING or LEVEL; while resuming, paused again */
+    BLINK_ACTION_RESUME, /* while paused: READY, then the time runs again */
 } blink_action_type;
 
 typedef struct blink_action {
     blink_action_type type;
-    rb_vec2           point;
+    rb_vec2           point; /* CLICK */
+    blink_page        page;  /* PAGE */
 } blink_action;
 
 /* What happened in a step: the view reacts (a log line, an effect), the sound layer plays. */
@@ -234,6 +257,8 @@ typedef enum blink_event_type {
     BLINK_EVENT_VANISHED,      /* another target ran out: nothing lost */
     BLINK_EVENT_LEVEL,         /* a level done: LEVEL N over an empty field, then the next */
     BLINK_EVENT_GAME_OVER,     /* the last life went */
+    BLINK_EVENT_PAUSED,        /* time stopped */
+    BLINK_EVENT_RESUMED,       /* READY, then the time runs again */
 } blink_event_type;
 
 /* Each type fills the fields it names; the others stay zero. */
@@ -274,20 +299,30 @@ typedef struct blink_events {
  * Functions
  * ========================================================================== */
 
-/* A new session, on the title: the first game starts with a click or a start action. */
+/* A new session, on the title: the first game starts with a start action. */
 void blink_start(blink_state *state, const blink_tuning *tuning, u64 seed);
 
 /*
  * One fixed step: the actions in order (at most BLINK_MAX_ACTIONS), then `dt`
- * seconds pass; `events` receives what happened. On the title, a click or a
- * start action starts the first game, which waits ready_time before its first
- * square. While playing, a click takes the topmost target under it (as seen
+ * seconds pass; `events` receives what happened. On the title, a start
+ * action starts the first game, which waits ready_time before its first
+ * square, and a page action shows that page. READY, PLAYING and LEVEL pause;
+ * paused, time stands still and only a resume counts, which waits ready_time
+ * before the time runs again. While playing, a click takes the topmost target under it (as seen
  * hit_grace earlier): it scores, times the combo's multiplier; the chain's
  * square brings the next one (clear_pause later, after a clear), maybe a
  * bonus, and every level_hits of them a new level. A click on nothing resets
  * the combo. After the game over, a
  * start action, or a click once restart_delay has passed, starts a new game.
  */
+/*
+ * A game under way (READY, PLAYING, LEVEL) that a pause action stops: running,
+ * or counting the READY down after a resume. Resumable: paused, waiting for a
+ * resume. A game under way is always one or the other.
+ */
+bool blink_pausable(const blink_state *state);
+bool blink_resumable(const blink_state *state);
+
 void blink_step(blink_state *state, const blink_action *actions, u32 count, f32 dt,
                 blink_events *events);
 
