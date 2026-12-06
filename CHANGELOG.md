@@ -24,7 +24,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   each hit's points rise from it, and the new multiplier from the hit that raised it; a bomb, a
   clear and a life lost shake the screen, clicks landing where the targets show; the HUD
   shows the multiplier, the level and room for 5 lives. `blink.state` adds `level`,
-  `combo`, `multiplier` and every target under `targets`.
+  `combo`, `multiplier` and every target under `targets`; `blink.restart <seed> [level]` begins
+  every game of the session at that level, as quick as if the ones before had been played.
 - Sandbox: the random hall draws 15000 times by weights 1, 2, 4 and 8 under its flat histogram,
   each bar beside the share it should get.
 - Sandbox: the camera hall shakes its field at each click, the trauma's bar draining below it and

@@ -92,7 +92,9 @@ The log goes to the console and to `blink.log.jsonl` in the current directory.
 
 The startup log prints `Seed: <number>`. Positions, colors and bonuses come from one random number
 generator seeded with it (ADR 0019), restarts included: the same seed and the same clicks give the
-same session. `blink.restart <seed>` starts a session with a chosen one.
+same session. `blink.restart <seed>` starts a session with a chosen one; `blink.restart <seed> 8`
+begins its games at level 8, as quick as if levels 1 to 7 had been played (to try a late kind
+without playing up to it).
 
 ## Commands
 
@@ -104,7 +106,7 @@ or from
 | Command | Reply |
 |---|---|
 | `blink.state` | `phase` (`title`, `ready`, `playing`, `level`, `game_over`), `score`, `lives`, `best`, `level`, `combo`, `multiplier`, `phase_time`; while playing, `square` (the one that costs a life) and `targets`, every target keyed by its spawn number, the topmost last: `id`, `kind` (`chain`, `swarm`, `gold`, `trap`, `bomb`, `heart`, `clear`), center `x`, `y` and `side` in world units, `remaining` seconds, and `pixels` (`x`, `y`, `width`, `height`, `center_x`, `center_y`) in window pixels |
-| `blink.restart <seed>` | Back to the title, a new session from that seed |
+| `blink.restart <seed> [level]` | Back to the title, a new session from that seed; its games begin at that level (default 1) |
 
 An agent plays it with injected input (ADR 0023): paused, the targets wait, and a click at a
 target's `pixels.center_x`, `pixels.center_y` takes it in the next step.

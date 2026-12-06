@@ -39,6 +39,7 @@ cannot be reached) more than to skill
 - [ ] The title screen: the name, a legend of every kind (its look and name), the credits (the
       sounds' authors, the font, the engine)
 - [x] `blink.state`: every target, the level, the combo; README, tests
+- [x] `blink.restart <seed> [level]`: games that begin at a later level, to try its kinds
 
 **Engine** (from Blink's needs, each with its ADR and a sandbox hall)
 - [x] A draw by weight from the random generator (which bonus appears; ADR 0042)

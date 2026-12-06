@@ -112,7 +112,12 @@ typedef struct blink_tuning {
     u32 max_lives;     /* hearts stop here */
     f32 restart_delay; /* seconds after the game over before a click restarts */
     u32 level_hits;    /* chain hits that end a level */
-    f32 level_time;    /* seconds of LEVEL N over an empty field between levels */
+    /*
+     * Where a game begins, from 1: the margin as if every level before it had
+     * been played, so the squares are as quick as there.
+     */
+    u32 start_level;
+    f32 level_time; /* seconds of LEVEL N over an empty field between levels */
     /*
      * After each chain hit: no bonus with this weight, against the kinds'
      * weights. Hearts never at max_lives, heart_boost times likelier while the

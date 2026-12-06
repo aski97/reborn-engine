@@ -61,6 +61,7 @@ const blink_tuning blink_default_tuning = {
     .max_lives = 5,
     .restart_delay = 1.0f,
     .level_hits = 10,
+    .start_level = 1,
     .level_time = 1.2f,
     .no_bonus_weight = 900,
     .heart_boost = 3,
@@ -97,7 +98,7 @@ void blink_start(blink_state *state, const blink_tuning *tuning, u64 seed) {
     RB_ASSERT(tuning->hit_grace >= 0.0f && tuning->late_grace >= 0.0f);
     RB_ASSERT(tuning->hit_margin >= 0.0f && tuning->ready_time >= 0.0f);
     RB_ASSERT(tuning->lives > 0 && tuning->lives <= tuning->max_lives);
-    RB_ASSERT(tuning->level_hits > 0);
+    RB_ASSERT(tuning->level_hits > 0 && tuning->start_level > 0);
     /* The swarm, its bomb and the chain's square fit, with room for a bomb and its cargo. */
     RB_ASSERT(tuning->swarm_count + tuning->bomb_cargo + 3 <= BLINK_MAX_TARGETS);
     /* BLINK_MAX_EVENTS counts on it. */
@@ -383,8 +384,11 @@ static void new_game(blink_state *state) {
     state->target_count = 0;
     state->chain_wait = 0.0f;
     state->aim = rb_vec2_scale(state->tuning.field, 0.5f);
-    state->margin = state->tuning.first_margin;
-    state->level = 1;
+    /* The chain hits of the levels skipped, each shrinking the margin as in hit_target. */
+    const blink_tuning *t = &state->tuning;
+    f32                 skipped = (f32)((t->start_level - 1u) * t->level_hits);
+    state->margin = fmaxf(t->first_margin * powf(t->margin_factor, skipped), t->min_margin);
+    state->level = t->start_level;
     state->chain_hits = 0;
     state->combo = 0;
     state->score = 0;

@@ -132,27 +132,39 @@ static void cmd_state(void *state, rb_app *app, const rb_command_args *args,
     rb_command_reply_end_object(reply);
 }
 
-/* Back to the title with a chosen seed: the same squares, in the same places, every time. */
+/*
+ * Back to the title with a chosen seed: the same squares, in the same places,
+ * every time. A level after it: every game of the session begins there.
+ */
 static void cmd_restart(void *state, rb_app *app, const rb_command_args *args,
                         rb_command_reply *reply) {
     (void)app;
-    blink_game *game = state;
-    u64         seed;
-    if (!rb_command_arg_u64(args, 0, &seed, reply)) {
+    blink_game  *game = state;
+    u64          seed;
+    blink_tuning tuning = blink_default_tuning;
+    if (!rb_command_arg_u64(args, 0, &seed, reply) ||
+        (args->count > 1 && !rb_command_arg_u32(args, 1, &tuning.start_level, reply))) {
         return;
     }
-    blink_start(&game->rules, &blink_default_tuning, seed);
+    if (tuning.start_level == 0) {
+        rb_command_reply_error(reply, "levels start at 1");
+        return;
+    }
+    blink_start(&game->rules, &tuning, seed);
     game->view = (blink_view){0};
     game->action_count = 0;
-    RB_LOG_INFO("Seed: %llu (restart)", (unsigned long long)seed);
+    RB_LOG_INFO("Seed: %llu (restart at level %u)", (unsigned long long)seed, tuning.start_level);
     rb_command_reply_u64(reply, "seed", seed);
+    rb_command_reply_u64(reply, "level", tuning.start_level);
 }
 
 static const rb_command_desc blink_commands[] = {
     {"blink.state", NULL,
      "phase, score, lives, level, combo; the targets in world units and window pixels", 0, 0,
      cmd_state},
-    {"blink.restart", "<seed>", "a new session on the title, with this seed", 1, 1, cmd_restart},
+    {"blink.restart", "<seed> [level]",
+     "a new session on the title, with this seed; its games begin at this level (1)", 1, 2,
+     cmd_restart},
 };
 
 static bool game_init(void *state, rb_app *app) {

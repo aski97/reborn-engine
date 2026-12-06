@@ -183,6 +183,24 @@ RB_TEST(blink_rules, a_click_or_start_leaves_the_title) {
     RB_EXPECT(state.phase == BLINK_PHASE_READY);
 }
 
+/* A later start level: as quick as if the levels before it had been played. */
+RB_TEST(blink_rules, a_game_begins_at_the_start_level) {
+    blink_tuning tuning = blink_default_tuning;
+    tuning.start_level = 3;
+    blink_state  state;
+    blink_action start = {.type = BLINK_ACTION_START};
+    blink_start(&state, &tuning, 1);
+    step(&state, &start, 1, 0.0f);
+    RB_EXPECT_EQ_UINT(state.level, 3);
+    /* 20 chain hits skipped: 2 times 0.98 to the 20th. */
+    EXPECT_F32_NEAR(state.margin, 2.0f * powf(0.98f, 20.0f));
+    /* Far enough, the margin rests at its floor. */
+    tuning.start_level = 100;
+    blink_start(&state, &tuning, 1);
+    step(&state, &start, 1, 0.0f);
+    EXPECT_F32_NEAR(state.margin, tuning.min_margin);
+}
+
 RB_TEST(blink_rules, ready_comes_before_the_first_square) {
     blink_tuning tuning = blink_default_tuning;
     tuning.ready_time = 0.5f;
