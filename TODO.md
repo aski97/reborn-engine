@@ -495,8 +495,10 @@ with Orbit (v0.3.0, ADR 0032).
 ### Audio
 The device, the mixer, WAV files and sound effects come with Orbit (v0.3.0, ADR 0036).
 - [ ] Follow the default device on Windows (WASAPI's device notifications): today a stream stays
-      on the device it opened until that one is lost (headphones plugged in are not followed).
-      When a player reports it, or with device selection
+      on the device it opened until that one is lost (headphones plugged in, or another output
+      picked in Windows' volume menu, are not followed: the game stays silent until restarted).
+      Met on the owner's PC, whose default output was the monitor's: when it gets in the way again,
+      or with device selection
 - [ ] Choosing the output device (a list, a name in the config), with a game's settings menu
 - [ ] ALSA backend, for Linux systems without a sound server, if a user needs one
 - [ ] Volume per group (music, effects), with the first game that has music
