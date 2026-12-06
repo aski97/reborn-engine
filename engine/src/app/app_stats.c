@@ -34,6 +34,7 @@ static void cmd_stats(void *state, rb_app *app, const rb_command_args *args,
     reply_avg_max(reply, "work_ms", stats.work_avg_ms, stats.work_max_ms);
     reply_avg_max(reply, "update_ms", stats.update_avg_ms, stats.update_max_ms);
     reply_avg_max(reply, "render_ms", stats.render_avg_ms, stats.render_max_ms);
+    reply_avg_max(reply, "input_age_ms", stats.input_age_avg_ms, stats.input_age_max_ms);
 }
 
 static void reply_arena(rb_command_reply *reply, const char *key, const rb_arena *arena) {
@@ -97,8 +98,8 @@ static void cmd_renderer_info(void *state, rb_app *app, const rb_command_args *a
 }
 
 static const rb_command_desc APP_STATS_COMMANDS[] = {
-    {"stats", NULL, "frame times, frames and steps per second over the last second", 0, 0,
-     cmd_stats},
+    {"stats", NULL, "frame times, input age, frames and steps per second over the last second", 0,
+     0, cmd_stats},
     {"memory.stats", NULL, "memory by tag, the arenas, the process", 0, 0, cmd_memory_stats},
     {"renderer.info", NULL, "GPU, present mode, swapchain, validation counts", 0, 0,
      cmd_renderer_info},

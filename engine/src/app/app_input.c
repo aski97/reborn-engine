@@ -1,6 +1,7 @@
 /*
  * The engine's input commands (ADR 0023): keys and mouse injected into the
- * next step, real input turned on or off, and what the engine sees.
+ * next step, real input turned on or off, when the loop reads the input
+ * (ADR 0037), and what the engine sees.
  */
 #include <reborn/assert.h>
 #include <reborn/log.h>
@@ -241,6 +242,23 @@ static void cmd_real(void *state, rb_app *app, const rb_command_args *args,
     rb_command_reply_bool(reply, "real", !common->input.real_input_off);
 }
 
+/* Commands run before the frame begins: the change applies to this very frame (ADR 0037, D2). */
+static void cmd_sampling(void *state, rb_app *app, const rb_command_args *args,
+                         rb_command_reply *reply) {
+    (void)state;
+    if (args->count == 1) {
+        bool late;
+        if (!input_arg_choice(args, 0, "late", "early", &late, reply)) {
+            return;
+        }
+        rb_app_set_input_sampling(app,
+                                  late ? RB_APP_INPUT_SAMPLING_LATE : RB_APP_INPUT_SAMPLING_EARLY);
+    }
+    rb_command_reply_str(reply, "sampling",
+                         rb_app_get_input_sampling(app) == RB_APP_INPUT_SAMPLING_LATE ? "late"
+                                                                                      : "early");
+}
+
 /* "Left Ctrl" -> "left_ctrl": the spelling the commands take, a valid JSON key as is. */
 static void input_name_token(const char *name, char *out, usize size) {
     usize i = 0;
@@ -297,6 +315,9 @@ static const rb_command_desc APP_INPUT_COMMANDS[] = {
      cmd_wheel},
     {"input.real", "[on|off]", "turn keyboard and mouse on or off at once (no argument: as now)", 0,
      1, cmd_real},
+    {"input.sampling", "[late|early]",
+     "read the input after the frame's waits (late) or before them (no argument: as now)", 0, 1,
+     cmd_sampling},
     {"input.state", NULL, "keys and buttons down, mouse, real input, injections waiting", 0, 0,
      cmd_state},
 };

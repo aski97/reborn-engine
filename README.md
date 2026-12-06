@@ -115,9 +115,10 @@ The engine's commands, in every game (each game's README lists its own):
 | `input.mouse <x> <y>` | moves the mouse in the next step | `step` |
 | `input.wheel <dy> [dx]` | turns the wheel in the next step (notches, positive up and right) | `step` |
 | `input.real [on\|off]` | turns keyboard and mouse on or off at once; no argument: as now | `real` |
+| `input.sampling [late\|early]` | reads the input after the frame's waits (late, the default) or before them, to compare; no argument: as now | `sampling` |
 | `input.state` | what the engine sees | `keys` and `buttons` down (`real` or `injected`), `mouse` (`x`, `y`, `in_window`), `real`, `waiting`, `next_step` |
 | `screen.capture [path]` | renders a frame now and saves it as PNG (`screenshot-<frame>.png` by default) | `path`, `width`, `height`, `bytes`, `frame`, `step` |
-| `stats` | frame statistics of the last second | `seconds`, `frames`, `steps`, `fps`, `steps_per_second`, `frame_ms` (`avg`, `p99`, `max`), `work_ms`, `update_ms`, `render_ms` (`avg`, `max`) |
+| `stats` | frame statistics of the last second | `seconds`, `frames`, `steps`, `fps`, `steps_per_second`, `frame_ms` (`avg`, `p99`, `max`), `work_ms`, `update_ms`, `render_ms`, `input_age_ms` (`avg`, `max`) |
 | `memory.stats` | memory by tag, the arenas, the process | `tags` (name → `live`, `peak`, `blocks`), `arenas` (`persistent`, `frame` → `used`, `peak`, `committed`, `reserved`), `process` (`resident`, `peak_resident`) |
 | `audio.state` | what plays and how well | `backend`, `device`, `sample_rate`, `channels`, `buffer_frames`, `buffer_ms`, `frames`, `writes`, `underruns`, `longest_gap_ms`, `devices_lost`, `retrying`, `peak`, `tone_hz`, `sounds`, `voices`, `voices_taken`, `voices_dropped`, `commands_dropped`, `clipped`, `volume_db` |
 | `audio.sounds` | the sounds alive, keyed by handle | `count`, `sounds` (each: `name`, `frames`, `seconds`, `channels`; loaded from a file: `source_rate`, `source_bits`, `source_float`) |

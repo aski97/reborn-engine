@@ -34,6 +34,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 - App: audio (ADR 0036): `rb_app_config.audio` (`backend`, `latency_ms`), logged with the rest of
   the config and validated; the app starts audio after the renderer, hands what the audio thread
   reported to it once a frame and stops it after the game's shutdown. `rb_app_audio` reaches it.
+- App: input latency (ADR 0037): the frame statistics' `input_age_avg_ms` and `input_age_max_ms`,
+  over the rendered frames the time from the last pump to the end of render, the age of the
+  newest input a frame shows when it is handed to the screen. `rb_app_set_input_sampling` and
+  `rb_app_get_input_sampling`: late, the default, or early, the old order, only to compare.
 - Math: vectors for angles and bounces (ADR 0026), blending between two states (ADR 0030),
   clamping (ADR 0031) and easing (ADR 0035), in `reborn/math.h`: `rb_vec2_dot`, `rb_vec2_length`,
   `rb_vec2_normalize` (the zero vector stays zero), `rb_vec2_reflect` (asserts a unit normal),
@@ -97,6 +101,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   `audio.sounds` (the sounds alive, the files' formats) and `audio.capture [path] [seconds]` (the
   last seconds played, as a WAV) (ADR 0036); `audio.state` counts sounds, voices (playing,
   taken, dropped), commands dropped and samples clamped.
+- Commands: `input.sampling [late|early]` reads the input after the frame's waits or before them
+  (ADR 0037); `stats` reports `input_age_ms` (`avg`, `max`).
 - Blink: sounds (ADR 0036) for a new game, a hit, a click beside the square, a lost square and the
   game over: five CC0 WAV files from Freesound (`games/blink/assets/sounds/`, credited in
   `games/blink/assets/CREDITS.md`), chosen by a sound layer (`blink_sound.c`) as Orbit's are; the
@@ -138,6 +144,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   `sandbox/assets/CREDITS.md`), 8, 16 and 24-bit and float, three at another rate than 48 kHz,
   each with the format read, its length at 48 kHz and its load time, a bar while it plays (a
   click on a row plays it, V loads them again), and the resampler's kernel drawn.
+- Sandbox: an input latency hall (5.3, ADR 0037): a square drawn every frame on the mouse, its
+  corner on the system cursor's tip, which it trails when the mouse moves fast; the input read
+  (late or early, I switches) and the input's age. The overlay's frame table shows the input's
+  age, one row more.
 
 ### Changed
 - Build: the engine links libm `PUBLIC` on Linux: `reborn/math.h`'s inline functions call it from
@@ -145,6 +155,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 - Files: the log file, `--script` and the PNG writer (`screen.capture`) go through the file layer
   (ADR 0032): `--script` reads pipes and is freed when the commands stop, the PNG is written
   through a temporary file.
+- App: the loop begins the renderer's frame, which waits for the GPU and a free swapchain image,
+  before its steps (ADR 0037): the input is pumped after those waits, which no longer age it before
+  it is drawn. With vsync, a refresh period less of latency on any hardware: the input's age at
+  hand-over went from 16.5 to 0.3 ms in the sandbox (release, 60 Hz). After a resize, one frame
+  still has the old swapchain size; a step that quits after the frame began still renders it.
 - Renderer: the quad shader receives each quad as a corner and two edges, turned by the CPU with
   the C library's sine and cosine: push constants grow from 112 to 120 bytes. Upright quads land
   on the same pixels as before.
@@ -155,7 +170,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 - Docs: the math has a feature page of its own, `docs/features/math.md`, apart from the 2D
   camera's.
 - Blink: plays fairer and answers every click (ADR 0028): a click is tested against the square as
-  it was on screen 50 ms earlier, and a square stays clickable that long after its time; the
+  it was on screen 35 ms earlier, and a square stays clickable that long after its time; the
   square shrinks to 40% of its side, not to nothing, and the shortest lifetime is 0.6 s instead
   of 0.4 s; 0.6 s of READY before a game's first square (`blink.state` phase `ready`); effects for
   a hit (a flash, a growing outline), a click outside (a small outline where it landed) and a lost

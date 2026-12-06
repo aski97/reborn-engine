@@ -49,7 +49,7 @@ typedef struct blink_tuning {
 
 /*
  * 16x9 field, side 1.5 shrinking to 40%, 1.5 s down 5% per hit to 0.6 s, a
- * 50 ms grace, 0.6 s of READY, 3 lives, 1 s before a click restarts.
+ * 35 ms grace, 0.6 s of READY, 3 lives, 1 s before a click restarts.
  */
 extern const blink_tuning blink_default_tuning;
 

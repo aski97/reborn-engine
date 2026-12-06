@@ -25,6 +25,9 @@ typedef struct rb_frame_sample {
     u64 update_ns;   /* the steps: pump, events, update */
     u64 render_ns;   /* the game's render callback */
     u32 steps;       /* steps run in the frame */
+    /* Rendered frames only: from the last pump to the end of render (ADR 0037). */
+    bool rendered;
+    u64  input_age_ns;
 } rb_frame_sample;
 
 typedef struct rb_frame_stats {
@@ -37,6 +40,8 @@ typedef struct rb_frame_stats {
     u64 work_sum, work_max;
     u64 update_sum, update_max;
     u64 render_sum, render_max;
+    u32 rendered_frames;
+    u64 input_age_sum, input_age_max;
     u32 histogram[RB_FRAME_STATS_BUCKETS + 1]; /* the last: longer than the range */
     /* The last closed window; zero before the first closes. */
     rb_app_frame_stats published;

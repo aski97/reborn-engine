@@ -4,9 +4,9 @@
 |---|---|
 | **Status** | In progress |
 | **Since** | v0.1.0 (2026-11-16) |
-| **Updated** | v0.2.0 (2026-11-26) |
+| **Updated** | v0.3.0 (2026-12-06) |
 | **Code** | `engine/include/reborn/input.h`, `engine/include/reborn/platform.h`, `engine/src/platform/input.c`, `engine/src/platform/*/` `*_input.c`, `engine/src/app/input_queue.c`, `engine/src/app/app_input.c` |
-| **ADRs** | [0006](../adr/0006-platform-layer.md) (F1, O–U), [0023](../adr/0023-input-injection.md) |
+| **ADRs** | [0006](../adr/0006-platform-layer.md) (F1, O–U), [0023](../adr/0023-input-injection.md), [0037](../adr/0037-input-latency.md) |
 
 ## Summary
 Keys by physical position and the mouse, as events in the platform queue and as a per-pump state
@@ -51,6 +51,9 @@ for game code. Same behaviour on Win32 and Xlib.
 - **Real input off** (`input.real off`): the backends' keys, buttons, moves and wheel are dropped;
   window events and the OS's shortcuts (Alt+F4) still work. Turning it off first releases what
   the devices hold. `rb_app_real_input` tells a game.
+- **When it is read** (ADR 0037): under `rb_app_run` the pump comes after the frame's waits (the
+  GPU, a free swapchain image), so no wait ages the input before it is drawn; `input.sampling
+  early` brings back the old order to compare. See [app.md](app.md).
 - Not yet: text input, relative mouse motion and cursor lock, key labels of the current layout,
   mouse enter/leave, cursor shape, gamepads.
 
@@ -122,3 +125,4 @@ if (rb_mouse_button_was_pressed(platform, RB_MOUSE_BUTTON_LEFT)) {
 | v0.1.0 | 2026-11-16 | First version: keys, mouse buttons, moves, wheel; state queries; Win32 and Xlib |
 | v0.1.0 | 2026-11-16 | Under the application layer the pump, hence the edges, follow the update step |
 | v0.2.0 | 2026-11-26 | Injected input (`input.*` commands), marked while held; real input can be turned off |
+| v0.3.0 | 2026-12-06 | The input read after the frame's waits; `input.sampling` (ADR 0037) |

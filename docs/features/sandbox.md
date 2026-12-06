@@ -4,9 +4,9 @@
 |---|---|
 | **Status** | In progress |
 | **Since** | v0.1.0 (2026-11-15) |
-| **Updated** | v0.3.0 (2026-12-05) |
+| **Updated** | v0.3.0 (2026-12-06) |
 | **Code** | `sandbox/src/` |
-| **ADRs** | [0014](../adr/0014-games-and-sandbox.md), [0034](../adr/0034-sandbox-gallery.md), [0035](../adr/0035-camera-motion.md) |
+| **ADRs** | [0014](../adr/0014-games-and-sandbox.md), [0034](../adr/0034-sandbox-gallery.md), [0035](../adr/0035-camera-motion.md), [0037](../adr/0037-input-latency.md) |
 
 ## Summary
 The engine's showcase (ADR 0014, B1): every engine feature on show, each in a hall of a gallery
@@ -25,7 +25,7 @@ a hall too.
   | 2 | Text | 2.1 Font and text (`text`) |
   | 3 | Math | 3.1 Vectors and bounces (`vectors`) · 3.2 Random numbers (`random`) |
   | 4 | Driving from outside | 4.1 Commands and input (`commands`) · 4.2 Screen capture (`capture`) |
-  | 5 | System | 5.1 Files (`files`) · 5.2 Threads (`threads`) |
+  | 5 | System | 5.1 Files (`files`) · 5.2 Threads (`threads`) · 5.3 Input latency (`latency`) |
   | 6 | Sound | 6.1 Audio (`audio`) · 6.2 Mixer (`mixer`) · 6.3 WAV files (`wav`) |
 
 - **Moving:** 1–9 fly to an area's first hall, ← → along the row, ↑ ↓ to the row above or below
@@ -35,7 +35,8 @@ a hall too.
   WASD pans at 900 window pixels a second, the wheel zooms about the cursor (0.1 to 16): both stop
   a flight and undock. Below zoom 0.5 each hall shows only its number and title.
 - **Keys of the halls:** T (checkerboard filter), R and B (seed), P (capture), F (read the file
-  again), Q (flood the ticker's log queue), C (the race again), N M U (tone, pitch, stall), G H J
+  again), Q (flood the ticker's log queue), C (the race again), I (the input read early or late),
+  N M U (tone, pitch, stall), G H J
   K X (the mixer's sounds, the loop, 40 at once), - = (master volume), V (load the WAV files
   again); a click on the current hall goes to it (the camera hall drops a marker, the WAV hall plays
   the file under it). Global, in `update`: they wait while paused.
@@ -63,8 +64,7 @@ flowchart LR
 
 - **A hall** is a `sandbox_hall` (`sandbox.h`): a name, a title, its keys, and optional `init`,
   `shutdown`, `update` (every step, seen or not), `draw` (in view only) and `click`. Its state is
-  a struct in `sandbox_state`. `init` runs in the table's order, `shutdown` in reverse: the
-  threads hall, last, stops its threads first.
+  a struct in `sandbox_state`. `init` runs in the table's order, `shutdown` in reverse.
 - **The gallery's camera** has the window's pixel size, so its zoom is screen pixels per world
   unit. Each hall draws through a copy shifted by its corner: its own coordinates start at (0, 0).
   A hall may set a camera of its own (the camera hall, with a viewport); the gallery sets the
@@ -87,8 +87,8 @@ const sandbox_hall sandbox_hall_example = {
     .name = "example", .title = "EXAMPLE", .keys = "X does it", .draw = example_draw};
 
 /* gallery.c */
-static const sandbox_hall *const system_halls[] = {&sandbox_hall_files, &sandbox_hall_threads,
-                                                   &sandbox_hall_example};
+static const sandbox_hall *const math_halls[] = {&sandbox_hall_vectors, &sandbox_hall_random,
+                                                 &sandbox_hall_example};
 ```
 ```sh
 ./build/debug/bin/sandbox --listen 7777
@@ -115,3 +115,4 @@ static const sandbox_hall *const system_halls[] = {&sandbox_hall_files, &sandbox
 | v0.3.0 | 2026-11-29 | A sound area with the audio hall (ADR 0036) |
 | v0.3.0 | 2026-12-05 | The mixer hall: sounds made in code, the voices, the master volume (ADR 0036) |
 | v0.3.0 | 2026-12-05 | The WAV hall: files in several formats, their load times, the resampler's kernel (ADR 0036) |
+| v0.3.0 | 2026-12-06 | The input latency hall: a square on the mouse next to the system cursor, the input's age, I early or late (ADR 0037) |

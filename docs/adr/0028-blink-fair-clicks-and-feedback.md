@@ -1,6 +1,6 @@
 # 0028 — Blink: fair clicks and feedback
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-11-28
 
 ## Context
@@ -58,8 +58,9 @@ place an effect, the log cannot say how far a click missed.
   over, so a step's events always fit. Types: `STARTED`, `HIT` (the click, the square as seen, its
   color, `graced` when only the grace made it a hit), `CLICK_OUTSIDE` (the click, the square as
   seen, the distance from it), `EXPIRED` (the square at its last size, its color), `GAME_OVER`.
-- **Tuning:** `end_scale` 0.4, `min_lifetime` 0.6 s, `hit_grace` 0.05 s (the measured wait plus
-  the queue, rounded), `ready_time` 0.6 s.
+- **Tuning:** `end_scale` 0.4, `min_lifetime` 0.6 s, `hit_grace` 0.035 s (the queue and the
+  display after the engine reads the input after the frame's waits, ADR 0037; 0.05 s before it),
+  `ready_time` 0.6 s.
 - **Phases:** `READY` between the start and the first square: clicks and starts do nothing, the HUD
   shows the score, the lives and READY. `blink.state` reports it as `ready`.
 - **Effects:** the view keeps up to 32 (`blink_view`), started by the events and aged by each
@@ -75,8 +76,9 @@ place an effect, the log cannot say how far a click missed.
 ## Consequences
 - A click lands on what the player sees, and the target is never smaller than 40% of its side.
 - Every click and every lost square shows: a miss is told apart from a click not read.
-- The grace is a constant for today's latency. When the engine reduces it (its own ADR, planned
-  with these changes), the grace should shrink with it; a latency the engine reports could feed it.
+- The grace is a constant for the engine's latency: it went from 50 to 35 ms when the engine
+  started reading the input after the frame's waits (ADR 0037). A latency the engine reports could
+  feed it one day.
 - The same seed places the same squares as before (the random draws are unchanged), but the
   timing differs: a session from v0.2.0 does not replay the same.
 - The view now has state of its own; the glue owns it and clears it on `blink.restart`.

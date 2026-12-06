@@ -181,6 +181,25 @@ RB_API u64 rb_app_step_index(const rb_app *app);
  */
 RB_API bool rb_app_real_input(const rb_app *app);
 
+/*
+ * When a frame reads its input (ADR 0037). Late: after the frame's waits (the
+ * GPU, a free swapchain image), so no wait ages the input before it is drawn.
+ * Early: before them, the waits added to the input's age; for comparing.
+ */
+typedef enum rb_app_input_sampling {
+    RB_APP_INPUT_SAMPLING_LATE, /* the default */
+    RB_APP_INPUT_SAMPLING_EARLY,
+} rb_app_input_sampling;
+
+/*
+ * Applies when a frame next begins: a command's change, run before its frame
+ * begins, applies to that frame; an update's, to the next. Also
+ * `input.sampling [late|early]`.
+ */
+RB_API void rb_app_set_input_sampling(rb_app *app, rb_app_input_sampling sampling);
+
+RB_API rb_app_input_sampling rb_app_get_input_sampling(const rb_app *app);
+
 /* ============================================================================
  * Frame statistics (ADR 0025)
  * ========================================================================== */
@@ -210,6 +229,13 @@ typedef struct rb_app_frame_stats {
     f64 update_max_ms;
     f64 render_avg_ms; /* the game's render callback */
     f64 render_max_ms;
+    /*
+     * Over the rendered frames: from the last pump to the end of render, the
+     * age of the newest input a frame shows when it is handed to the screen
+     * (ADR 0037). What follows the present (the queue, the monitor) is not in it.
+     */
+    f64 input_age_avg_ms;
+    f64 input_age_max_ms;
 } rb_app_frame_stats;
 
 RB_API rb_app_frame_stats rb_app_get_frame_stats(const rb_app *app);

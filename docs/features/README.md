@@ -5,9 +5,9 @@
 | Build system | [build-system.md](build-system.md) | Stable | v0.1.0 | 2026-11-26 |
 | Containers | [containers.md](containers.md) | In progress | v0.1.0 | 2026-11-29 |
 | Platform & windows | [platform.md](platform.md) | In progress | v0.1.0 | 2026-11-28 |
-| Keyboard & mouse input | [input.md](input.md) | In progress | v0.1.0 | 2026-11-26 |
+| Keyboard & mouse input | [input.md](input.md) | In progress | v0.1.0 | 2026-12-06 |
 | Clock & sleep | [clock.md](clock.md) | Stable | v0.1.0 | 2026-11-16 |
-| Application lifecycle | [app.md](app.md) | In progress | v0.1.0 | 2026-11-28 |
+| Application lifecycle | [app.md](app.md) | In progress | v0.1.0 | 2026-12-06 |
 | Logging & asserts | [logging.md](logging.md) | Stable | v0.1.0 | 2026-11-29 |
 | Memory | [memory.md](memory.md) | Stable | v0.1.0 | 2026-11-29 |
 | Vulkan renderer | [renderer.md](renderer.md) | In progress | v0.1.0 | 2026-11-29 |
@@ -16,13 +16,13 @@
 | Fonts | [font.md](font.md) | In progress | v0.2.0 | 2026-11-24 |
 | Text | [text.md](text.md) | In progress | v0.2.0 | 2026-11-28 |
 | Random numbers | [random.md](random.md) | In progress | v0.2.0 | 2026-11-26 |
-| Commands | [commands.md](commands.md) | In progress | v0.2.0 | 2026-11-29 |
+| Commands | [commands.md](commands.md) | In progress | v0.2.0 | 2026-12-06 |
 | Screen capture & PNG | [screen-capture.md](screen-capture.md) | In progress | v0.2.0 | 2026-11-29 |
-| Statistics | [statistics.md](statistics.md) | In progress | v0.2.0 | 2026-11-29 |
+| Statistics | [statistics.md](statistics.md) | In progress | v0.2.0 | 2026-12-06 |
 | Files & assets | [files.md](files.md) | In progress | v0.3.0 | 2026-11-29 |
 | Threads | [threads.md](threads.md) | In progress | v0.3.0 | 2026-11-29 |
 | Audio | [audio.md](audio.md) | In progress | v0.3.0 | 2026-12-05 |
 | Unit testing | [unit-testing.md](unit-testing.md) | Stable | v0.1.0 | 2026-11-26 |
-| Sandbox | [sandbox.md](sandbox.md) | In progress | v0.1.0 | 2026-12-05 |
+| Sandbox | [sandbox.md](sandbox.md) | In progress | v0.1.0 | 2026-12-06 |
 
 Status: Planned → In progress → Stable → Deprecated. New pages start from [`_template.md`](_template.md).

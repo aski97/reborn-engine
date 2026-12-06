@@ -30,7 +30,8 @@ static const sandbox_hall *const graphics_halls[] = {&sandbox_hall_quads, &sandb
 static const sandbox_hall *const text_halls[] = {&sandbox_hall_text};
 static const sandbox_hall *const math_halls[] = {&sandbox_hall_vectors, &sandbox_hall_random};
 static const sandbox_hall *const outside_halls[] = {&sandbox_hall_commands, &sandbox_hall_capture};
-static const sandbox_hall *const system_halls[] = {&sandbox_hall_files, &sandbox_hall_threads};
+static const sandbox_hall *const system_halls[] = {&sandbox_hall_files, &sandbox_hall_threads,
+                                                   &sandbox_hall_latency};
 static const sandbox_hall *const sound_halls[] = {&sandbox_hall_audio, &sandbox_hall_mixer,
                                                   &sandbox_hall_wav};
 

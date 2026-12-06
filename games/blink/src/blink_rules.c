@@ -14,8 +14,11 @@ const blink_tuning blink_default_tuning = {
     .lifetime_factor = 0.95f,
     /* Reaction plus the mouse's travel across the field take about half a second. */
     .min_lifetime = 0.6f,
-    /* What the frame takes to reach the screen: the input read before vsync, the queued images. */
-    .hit_grace = 0.05f,
+    /*
+     * What the frame takes to reach the screen: the queued image, the compositor and the monitor,
+     * the input read after the frame's waits (ADR 0037).
+     */
+    .hit_grace = 0.035f,
     .ready_time = 0.6f,
     .lives = 3,
     .restart_delay = 1.0f,

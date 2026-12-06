@@ -4,9 +4,9 @@
 |---|---|
 | **Status** | In progress |
 | **Since** | v0.1.0 (2026-11-16) |
-| **Updated** | v0.3.0 (2026-11-29) |
+| **Updated** | v0.3.0 (2026-12-06) |
 | **Code** | `engine/include/reborn/app.h`, `engine/src/app/` |
-| **ADRs** | [0011](../adr/0011-application-layer-and-game-loop.md), [0012](../adr/0012-allocation-tracking.md), [0013](../adr/0013-vulkan-renderer.md), [0022](../adr/0022-command-system.md), [0025](../adr/0025-frame-statistics.md) |
+| **ADRs** | [0011](../adr/0011-application-layer-and-game-loop.md), [0012](../adr/0012-allocation-tracking.md), [0013](../adr/0013-vulkan-renderer.md), [0022](../adr/0022-command-system.md), [0025](../adr/0025-frame-statistics.md), [0037](../adr/0037-input-latency.md) |
 
 ## Summary
 The engine owns the game loop. A game is a set of callbacks: the engine starts its systems, opens
@@ -46,10 +46,16 @@ and shuts everything down. Timing, frame memory and event handling are written o
   `on_event`, then updates. `rb_key_was_pressed` covers exactly the time since the previous step.
   Events and input reach the game only at step boundaries.
 - **Render:** once per frame, with `alpha` in [0, 1) = leftover time / step, inside a renderer
-  frame: `rb_renderer_begin_frame` before (which also rebuilds the swapchain after a resize),
-  `rb_renderer_end_frame` after (submit and present). When begin says nothing can be shown
-  (main window minimized or without pixels), render is skipped and the loop sleeps until the next
-  step is due.
+  frame: `rb_renderer_begin_frame` (which waits for the GPU and a free swapchain image, and
+  rebuilds the swapchain after a resize), then render, then `rb_renderer_end_frame` (submit and
+  present). When begin says nothing can be shown (main window minimized or without pixels), render
+  is skipped and the loop sleeps until the next step is due.
+- **Input read late (ADR 0037):** the frame begins *before* its steps, so the input is pumped after
+  the frame's waits and no wait ages it before it is drawn: a refresh period less of latency with
+  vsync, on any hardware. The swapchain is sized from the previous pump: after a resize, one frame
+  still has the old size. A step that asks to quit after the frame began still gets the frame
+  rendered and ended. `rb_app_set_input_sampling(app, RB_APP_INPUT_SAMPLING_EARLY)` (or
+  `input.sampling early`) brings back the old order, only to compare the two.
 - **Quit:** a close request on the main window (after `on_event` saw it), `rb_app_quit` or the
   `quit` command. The loop ends after the current step's events, or after the current frame.
 - **Logging:** each phase once, never per frame. INFO: the configuration as received (`Config:`
@@ -77,11 +83,11 @@ and shuts everything down. Timing, frame memory and event handling are written o
 flowchart TD
     V[version check] --> C[configure] --> LG[logger] --> S[arenas, platform, main window, renderer, state] --> I[init]
     I --> F[frame: reset frame arena, run commands]
-    F --> PA{paused?}
+    F --> B["begin frame: wait for the GPU and an image (late sampling)"] --> PA{paused?}
     PA -- yes --> PE[hold clock, pump, on_event] --> R
     PA -- no --> AC[advance clock] --> Q{full step in accumulator?}
     Q -- yes --> P[pump] --> E[on_event for each event] --> U["update(dt)"] --> Q
-    Q -- no --> R["begin frame, render(alpha), end frame; skipped when nothing can be shown"] --> W[sleep to the frame deadline] --> F
+    Q -- no --> R["render(alpha), end frame; skipped when nothing can be shown"] --> W[sleep to the frame deadline] --> F
     E -. close / quit .-> D[shutdown] --> T[tear down systems, logger last]
 ```
 `frame_timing.c` holds the accumulator (`rb_step_clock`) and the pacer (`rb_frame_pacer`). Both are
@@ -117,7 +123,7 @@ int main(int argc, char **argv) {
 Accessors from a callback: `rb_app_platform`, `rb_app_window`, `rb_app_renderer`,
 `rb_app_persistent_arena`, `rb_app_frame_arena`, `rb_app_allocator`, `rb_app_quit`,
 `rb_app_is_paused`, `rb_app_step_index`, `rb_app_audio`, `rb_app_register_commands` (and
-`rb_app_register_command` for one).
+`rb_app_register_command` for one), `rb_app_set_input_sampling` / `rb_app_get_input_sampling`.
 
 ```c
 /* Objects freed one at a time: freed by shutdown, or reported as a leak. */
@@ -133,6 +139,8 @@ RB_FREE_TYPE(rb_app_allocator(app), enemy, rb_enemy, RB_MEMORY_TAG_GAME);
 - `rb_app_run` owns version check and logger, `main` is one line (H2).
 - The engine chooses the game's general-purpose allocator and reports leaks and arena peaks at the
   end of the run (ADR 0012, D1).
+- The input read after the frame's waits, always; the early order kept as a switch for comparing
+  (ADR 0037, A1, B1, D2). Shortening the present queue waits for a game that needs it (A4).
 
 ## Future work
 - Veto on close; variable `update` for camera/UI if needed (ADR 0011, C4).
@@ -140,6 +148,7 @@ RB_FREE_TYPE(rb_app_allocator(app), enemy, rb_enemy, RB_MEMORY_TAG_GAME);
 - Engine-provided entry point `reborn/entry.h` (`main` / `WinMain`), the game only returns its
   callbacks (ADR 0011, H3).
 - Win32 modal loop: run during window drags.
+- A shorter present queue, `max_queued_frames`, by waiting for the present (ADR 0037, A4).
 
 ## History
 | Version | Date | Change |
@@ -153,3 +162,4 @@ RB_FREE_TYPE(rb_app_allocator(app), enemy, rb_enemy, RB_MEMORY_TAG_GAME);
 | v0.2.0 | 2026-11-27 | Frame statistics: `rb_app_get_frame_stats` (ADR 0025) |
 | v0.3.0 | 2026-11-28 | `argv` in UTF-8 on Windows; the current and asset folders logged at startup (ADR 0032) |
 | v0.3.0 | 2026-11-29 | Starts audio (`config.audio`, `rb_app_audio`, ADR 0036) |
+| v0.3.0 | 2026-12-06 | The input read after the frame's waits; `rb_app_set_input_sampling` (ADR 0037) |

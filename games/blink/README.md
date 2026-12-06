@@ -32,7 +32,7 @@ The log goes to the console and to `blink.log.jsonl` in the current directory.
 - **Speed-up:** the first square lasts 1.5 s; each hit takes 5% off, down to 0.6 s. A miss does not
   change it.
 - **READY:** every game begins with 0.6 s of READY over an empty field, then the first square.
-- **Fair clicks:** what the screen shows left the game about 50 ms earlier, so a click is tested
+- **Fair clicks:** what the screen shows left the game about 35 ms earlier, so a click is tested
   against the square as it was then, and a square stays clickable that long after its time is up
   (ADR 0028).
 - **Feedback:** a hit flashes the square, whose outline grows and fades; a click outside leaves a

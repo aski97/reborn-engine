@@ -116,10 +116,16 @@ by the time the mouse gets there, nothing answers a click)
 - [x] The timer apart from the target: the square stops shrinking at 40% of its side; the shortest
       lifetime 0.6 s (0.4 s was less than reaction plus the mouse's travel)
 - [x] READY for 0.6 s before a game's first square
-- [ ] Input-to-screen latency (engine): the input is read before the wait for vsync (about 16 ms)
-      and the frame then queues behind others. Late input sampling vs fewer swapchain images vs
-      MAILBOX vs waiting for the present, to decide in an ADR; shown in the sandbox (a square on the
-      mouse next to the system cursor)
+- [x] Input-to-screen latency (engine, ADR 0037): the input was read before the frame's waits and
+      aged during them; now read after, on any hardware. Shortening the queue waits in the backlog
+  - [x] The loop's order: commands, begin (the waits), steps, render, end
+  - [x] The input's age when the frame is handed over, average and worst, in the frame statistics,
+        `stats` and the overlay
+  - [x] `rb_app_set_input_sampling` (late, early for comparison) and `input.sampling [late|early]`
+  - [x] The sandbox's latency hall: a square on the mouse next to the system cursor, the input's
+        age; I switches late and early
+  - [x] Measured on a real display: 16.5 ms early, 0.3 ms late (release, 60 Hz)
+- [x] Blink's latency grace (ADR 0028) after the engine's shorter latency: 50 ms to 35 ms
 - [x] Tests, README and an agent's game updated
 
 **Engine**
@@ -462,6 +468,11 @@ In order; each gets a version when it starts.
       config
 - [ ] Vulkan host allocations through `rb_allocator` (`pAllocator`), if tracking needs them
       (ADR 0013)
+- [ ] A shorter present queue (ADR 0037, A4): `max_queued_frames` in `rb_renderer_config`, by
+      waiting for the previous frame to be on screen (`VK_KHR_present_wait`) where the driver has
+      it, never by removing images; today's queue elsewhere. With a game where the feel of direct
+      control matters (Hollow, the Gallery's mouse look), or when the input's age shows a queue
+      that weighs. Then, perhaps, reading the input just before the vertical blank (A5)
 - [ ] Device lost: today the renderer logs it and stops drawing (ADR 0013); recreate the device
       and every GPU resource if a real driver reset shows up
 - [ ] 3D

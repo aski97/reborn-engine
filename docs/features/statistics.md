@@ -4,9 +4,9 @@
 |---|---|
 | **Status** | In progress |
 | **Since** | v0.2.0 (2026-11-27) |
-| **Updated** | v0.2.0 (2026-11-27) |
+| **Updated** | v0.3.0 (2026-12-06) |
 | **Code** | `engine/src/app/frame_stats.c`, `engine/src/app/app.c` (loop), `engine/src/app/app_stats.c`, `engine/src/renderer/vulkan/vulkan_renderer.c` (`rb_renderer_get_info`), `engine/src/platform/*/…_memory.c` (`rb_process_get_memory`), `sandbox/src/hud.c` (overlay) |
-| **ADRs** | [0025](../adr/0025-frame-statistics.md), [0012](../adr/0012-allocation-tracking.md) |
+| **ADRs** | [0025](../adr/0025-frame-statistics.md), [0012](../adr/0012-allocation-tracking.md), [0037](../adr/0037-input-latency.md) |
 
 ## Summary
 How the running game is doing: frame times, where the time goes, what the renderer runs on and
@@ -24,6 +24,11 @@ overlay.
     frame cap's sleep). Commands, steps, render, submit and present. Average and maximum.
   - Update (every step of the frame: pump, events, update) and render (the game's callback):
     average and maximum per frame.
+  - Input age (`input_age_avg_ms`, `input_age_max_ms`, ADR 0037): over the rendered frames, from
+    the last pump to the end of render, the age of the newest input a frame shows when it is
+    handed to the screen. Exact on any machine; what follows the present (the queue, the
+    compositor, the monitor) is not in it. Read late, it is about the render's time; read early,
+    the frame's waits add to it (a refresh period with vsync).
   - The percentile comes from a histogram of 0.1 ms buckets up to 100 ms, capped by the exact
     maximum; below 100 frames it is the maximum; above 100 ms, the maximum.
 - **Renderer info** (`rb_renderer_get_info`): GPU name and type, present mode in use (`FIFO`,
@@ -70,8 +75,8 @@ if (rb_process_get_memory(&process)) { /* process.resident_bytes */ }
 ## Sandbox
 L turns the overlay on and off (off at start), over whatever hall the gallery shows
 ([sandbox.md](sandbox.md)): the frame-time graph (bottom left) and, above it, the stats panel.
-Left: fps and steps per second, frame / work / update / render times (average, 1% for frames,
-maximum), the GPU and its type, present mode and vsync, swapchain size and images, validation
+Left: fps and steps per second, frame / work / update / render times and the input's age
+(average, 1% for frames, maximum), the GPU and its type, present mode and vsync, swapchain size and images, validation
 errors (red from the first) and warnings. Right: memory used and peak per tag, the two arenas with
 their committed pages (`comm`), the process's resident memory and its peak.
 
@@ -81,6 +86,7 @@ their committed pages (`comm`), the process's resident memory and its peak.
   (B4).
 - One `rb_renderer_info` struct (C1); commands for agents (D); process memory from the OS, GPU
   memory later (M2); every build (E).
+- The input's age at hand-over, not an estimate to the screen (ADR 0037, C2).
 
 ## Future work
 - GPU memory: our device allocations and the heap budget (`VK_EXT_memory_budget`).
@@ -92,3 +98,4 @@ their committed pages (`comm`), the process's resident memory and its peak.
 |---|---|---|
 | v0.2.0 | 2026-11-27 | First version: frame statistics, renderer info, process memory, commands, the sandbox's stats panel |
 | v0.3.0 | 2026-11-29 | The sandbox's overlay over the gallery, L on and off; the threads in a hall of their own (ADR 0034) |
+| v0.3.0 | 2026-12-06 | The input's age, average and maximum, in the statistics, `stats` and the overlay (ADR 0037) |

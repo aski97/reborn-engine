@@ -104,6 +104,30 @@ RB_TEST(frame_stats, a_wait_longer_than_its_frame_is_no_work) {
     RB_EXPECT_NEAR(stats.published.work_avg_ms, 0.0, 1e-12);
 }
 
+/* A frame not rendered (minimized) shows no input: it neither lowers the average nor counts. */
+RB_TEST(frame_stats, input_age_averages_the_rendered_frames_only) {
+    rb_frame_stats stats;
+    u64            now = 0;
+    rb_frame_stats_init(&stats, RB_NS_PER_S, now);
+    add_frames(&stats, &now, 40,
+               (rb_frame_sample){.interval_ns = 10 * MS, .rendered = true, .input_age_ns = 2 * MS});
+    add_frames(&stats, &now, 10,
+               (rb_frame_sample){.interval_ns = 10 * MS, .rendered = true, .input_age_ns = 7 * MS});
+    RB_EXPECT(add_frames(&stats, &now, 50, (rb_frame_sample){.interval_ns = 10 * MS}));
+    RB_EXPECT_EQ_UINT(stats.published.frames, 100);
+    RB_EXPECT_NEAR(stats.published.input_age_avg_ms, 3.0, 1e-9);
+    RB_EXPECT_NEAR(stats.published.input_age_max_ms, 7.0, 1e-9);
+}
+
+RB_TEST(frame_stats, no_rendered_frame_is_an_input_age_of_zero) {
+    rb_frame_stats stats;
+    u64            now = 0;
+    rb_frame_stats_init(&stats, RB_NS_PER_S, now);
+    RB_EXPECT(add_frames(&stats, &now, 10, (rb_frame_sample){.interval_ns = 100 * MS}));
+    RB_EXPECT_NEAR(stats.published.input_age_avg_ms, 0.0, 1e-12);
+    RB_EXPECT_NEAR(stats.published.input_age_max_ms, 0.0, 1e-12);
+}
+
 RB_TEST(frame_stats, each_window_starts_afresh) {
     rb_frame_stats stats;
     u64            now = 0;

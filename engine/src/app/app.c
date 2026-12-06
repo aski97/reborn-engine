@@ -228,9 +228,15 @@ static void app_deliver_events(rb_app *app) {
     }
 }
 
+/* The input as of now: the input's age in the frame statistics counts from here (ADR 0037). */
+static void app_pump(rb_app *app) {
+    rb_platform_pump(app->platform);
+    app->last_pump_ns = rb_time_now();
+}
+
 /* Without the injected input: that waits for a step (ADR 0023). */
 void rb_app_pump_events(rb_app *app) {
-    rb_platform_pump(app->platform);
+    app_pump(app);
     app_deliver_events(app);
 }
 
@@ -241,7 +247,7 @@ void rb_app_pump_events(rb_app *app) {
  * frame with none does not lose it.
  */
 void rb_app_step(rb_app *app) {
-    rb_platform_pump(app->platform);
+    app_pump(app);
     /* After the pump, which clears the edges, and before the events go out (ADR 0023, B1). */
     rb_app_input_apply(app);
     app_deliver_events(app);
@@ -251,6 +257,18 @@ void rb_app_step(rb_app *app) {
     }
     app->callbacks->update(app->state, app, app->step_dt);
     ++app->step_count;
+}
+
+/*
+ * Nothing to show while minimized or without a swapchain: false, and the
+ * simulation keeps going. Also rebuilds the swapchain after a resize. With
+ * vsync, begin waits for a free image: that paces the loop.
+ */
+static bool app_begin_frame(rb_app *app, rb_frame_sample *sample) {
+    u64  start = rb_time_now();
+    bool visible = rb_renderer_begin_frame(app->renderer);
+    sample->wait_ns += rb_time_now() - start;
+    return visible;
 }
 
 static void app_loop(rb_app *app, const rb_app_config *config) {
@@ -264,6 +282,8 @@ static void app_loop(rb_app *app, const rb_app_config *config) {
     rb_frame_pacer_init(&pacer, frame_ns, now);
     rb_frame_stats_init(&app->frame_stats, RB_NS_PER_S, now);
     u64 frame_start = now;
+    /* Before the first pump, the input is as old as the loop. */
+    app->last_pump_ns = now;
     RB_LOG_DEBUG("Loop started");
 
     while (!rb_app_quit_requested(app)) {
@@ -281,6 +301,15 @@ static void app_loop(rb_app *app, const rb_app_config *config) {
             break;
         }
 
+        /*
+         * Late sampling (ADR 0037): the frame's waits (the GPU, a free image)
+         * before the pump, so no wait ages the input the frame draws. The
+         * swapchain is then sized from the previous pump: a resize this pump
+         * sees is applied at the next begin.
+         */
+        bool late = app->input_sampling == RB_APP_INPUT_SAMPLING_LATE;
+        bool visible = late && app_begin_frame(app, &sample);
+
         u64 update_start = rb_time_now();
         if (app->paused) {
             /* The window stays responsive and can be closed; the game's time stands still. */
@@ -292,28 +321,30 @@ static void app_loop(rb_app *app, const rb_app_config *config) {
                 rb_app_step(app);
             }
         }
-        if (rb_app_quit_requested(app)) {
+        sample.update_ns = rb_time_now() - update_start;
+        if (!late && !rb_app_quit_requested(app)) {
+            visible = app_begin_frame(app, &sample);
+        }
+        /* A frame begun before a step asked to quit holds an image: it is still ended. */
+        if (rb_app_quit_requested(app) && !visible) {
             break;
         }
 
-        /*
-         * Nothing to show while minimized or without a swapchain: the
-         * simulation keeps going. Also rebuilds the swapchain after a resize.
-         * With vsync, begin waits for a free image: that paces the loop.
-         */
-        u64 begin_start = rb_time_now();
-        sample.update_ns = begin_start - update_start;
-        bool visible = rb_renderer_begin_frame(app->renderer);
-        u64  render_start = rb_time_now();
-        sample.wait_ns = render_start - begin_start;
         if (visible) {
+            u64 render_start = rb_time_now();
             if (app->callbacks->render != NULL) {
                 app->callbacks->render(app->state, app, rb_step_clock_alpha(&clock));
             }
-            sample.render_ns = rb_time_now() - render_start;
+            u64 render_end = rb_time_now();
+            sample.render_ns = render_end - render_start;
+            sample.rendered = true;
+            sample.input_age_ns = render_end - app->last_pump_ns;
             rb_renderer_end_frame(app->renderer);
         }
         ++app->frame_count;
+        if (rb_app_quit_requested(app)) {
+            break;
+        }
 
         now = rb_time_now();
         u64 wait = rb_frame_pacer_wait(&pacer, now);
@@ -525,6 +556,22 @@ bool rb_app_real_input(const rb_app *app) {
 u64 rb_app_step_index(const rb_app *app) {
     RB_ASSERT(app != NULL);
     return app->step_count;
+}
+
+void rb_app_set_input_sampling(rb_app *app, rb_app_input_sampling sampling) {
+    RB_ASSERT(app != NULL);
+    RB_ASSERT(sampling == RB_APP_INPUT_SAMPLING_LATE || sampling == RB_APP_INPUT_SAMPLING_EARLY);
+    if (sampling != app->input_sampling) {
+        app->input_sampling = sampling;
+        RB_LOG_INFO("Input sampling: %s", sampling == RB_APP_INPUT_SAMPLING_LATE
+                                              ? "late, after the frame's waits"
+                                              : "early, before the frame's waits");
+    }
+}
+
+rb_app_input_sampling rb_app_get_input_sampling(const rb_app *app) {
+    RB_ASSERT(app != NULL);
+    return app->input_sampling;
 }
 
 rb_app_frame_stats rb_app_get_frame_stats(const rb_app *app) {

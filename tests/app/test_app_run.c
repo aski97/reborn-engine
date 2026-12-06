@@ -420,3 +420,58 @@ RB_TEST(app_run, injected_key_stays_down_until_released) {
                      0);
     RB_EXPECT_EQ_STR(space_trace, "PDR");
 }
+
+/* ============================================================================
+ * Input sampling (ADR 0037)
+ * ========================================================================== */
+
+/* The sampling at init, and the renders seen with each. */
+static rb_app_input_sampling sampling_at_init;
+static u32                   late_renders;
+static u32                   early_renders;
+
+static bool init_sampling(void *state, rb_app *app) {
+    sampling_at_init = rb_app_get_input_sampling(app);
+    late_renders = 0;
+    early_renders = 0;
+    return test_init(state, app);
+}
+
+static void render_sampling(void *state, rb_app *app, f64 alpha) {
+    test_render(state, app, alpha);
+    if (rb_app_get_input_sampling(app) == RB_APP_INPUT_SAMPLING_LATE) {
+        ++late_renders;
+    } else {
+        ++early_renders;
+    }
+}
+
+static int run_sampling_script(const char *name, const char *text) {
+    sampling_at_init = RB_APP_INPUT_SAMPLING_EARLY;
+    rb_app_callbacks callbacks = test_callbacks;
+    callbacks.init = init_sampling;
+    callbacks.render = render_sampling;
+    return run_script(&callbacks, name, text);
+}
+
+/* Late by default; the command switches it, and the loop draws either way. */
+RB_TEST(app_run, input_sampling_starts_late_and_the_command_switches_it) {
+    reset_recorder(true, 1000000);
+    RB_EXPECT_EQ_INT(run_sampling_script("sampling", "wait 50\ninput.sampling early\nwait 50\n"
+                                                     "input.sampling late\nwait 50\nquit\n"),
+                     0);
+    RB_EXPECT_EQ_INT(sampling_at_init, RB_APP_INPUT_SAMPLING_LATE);
+    RB_EXPECT(late_renders > 0);
+    RB_EXPECT(early_renders > 0);
+}
+
+/* The script runs before the first frame begins: every render is early, a bad word changes nothing.
+ */
+RB_TEST(app_run, input_sampling_keeps_its_value_on_a_bad_word) {
+    reset_recorder(true, 1000000);
+    RB_EXPECT_EQ_INT(run_sampling_script("sampling_bad", "input.sampling early\n"
+                                                         "input.sampling soon\nwait 50\nquit\n"),
+                     0);
+    RB_EXPECT_EQ_UINT(late_renders, 0);
+    RB_EXPECT(early_renders > 0);
+}

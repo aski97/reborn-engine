@@ -4,7 +4,7 @@
 |---|---|
 | **Status** | In progress |
 | **Since** | v0.2.0 (2026-11-24) |
-| **Updated** | v0.3.0 (2026-11-29) |
+| **Updated** | v0.3.0 (2026-12-06) |
 | **Code** | `engine/include/reborn/command.h`, `engine/src/command/`, `engine/src/app/app_commands.c`, `engine/src/app/app_input.c`, `engine/src/app/app_screen.c`, `engine/src/app/app_stats.c`, `engine/src/platform/*/…_socket.c`, `tools/reborn-cmd/` |
 | **ADRs** | [0022](../adr/0022-command-system.md), [0023](../adr/0023-input-injection.md), [0024](../adr/0024-screen-capture-and-png.md), [0025](../adr/0025-frame-statistics.md) |
 
@@ -35,7 +35,8 @@ script can pause a game, advance it step by step and read its state, on Windows 
   `input.button <button> <down|up> [<x> <y>]`, `input.click <x> <y> [button]`,
   `input.mouse <x> <y>`, `input.wheel <dy> [dx]` queue input for the next step and reply with it
   (`step`, plus `release_step` for a tap or a click, the step after); at most 64 wait at once.
-  `input.real [on|off]` ignores keyboard and mouse at once; `input.state` shows the keys and
+  `input.real [on|off]` ignores keyboard and mouse at once; `input.sampling [late|early]` reads
+  the input after the frame's waits or before them (ADR 0037); `input.state` shows the keys and
   buttons down (real or injected), the mouse, real input and what waits. Details in
   [input.md](input.md).
 - **Screen commands** (ADR 0024): `screen.capture [path]` renders a frame at once (the game's
@@ -44,8 +45,8 @@ script can pause a game, advance it step by step and read its state, on Windows 
   `frame`, `step`. Fails while the window is minimized. Details in
   [screen-capture.md](screen-capture.md).
 - **Statistics commands** (ADR 0025): `stats` (frames and steps per second, frame, work, update
-  and render times of the last second), `memory.stats` (tags, arenas, the process),
-  `renderer.info` (GPU, present mode, swapchain, validation counts). Details in
+  and render times and the input's age of the last second), `memory.stats` (tags, arenas, the
+  process), `renderer.info` (GPU, present mode, swapchain, validation counts). Details in
   [statistics.md](statistics.md).
 - **Audio commands** (ADR 0036): `audio.state` (backend, device, buffer, frames and writes,
   underruns, devices lost, peak, the mixer's counts), `audio.sounds` (the sounds alive and the
@@ -133,4 +134,5 @@ Arguments: `rb_command_arg_u32` / `_u64` / `_f32` (write the error and return fa
 | v0.3.0 | 2026-11-29 | `audio.state`, `audio.tone`, `audio.stall` (ADR 0036) |
 | v0.3.0 | 2026-11-29 | `rb_app_register_commands`: a game's table at once, all or none; Blink and Orbit use it |
 | v0.3.0 | 2026-12-05 | `audio.volume`, `audio.sounds` (ADR 0036) |
+| v0.3.0 | 2026-12-06 | `input.sampling`; `stats` reports the input's age (ADR 0037) |
 | v0.3.0 | 2026-12-06 | `audio.capture` (ADR 0036) |

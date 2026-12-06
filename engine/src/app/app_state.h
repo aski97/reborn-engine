@@ -55,6 +55,10 @@ struct rb_app {
 
     /* Frame statistics (ADR 0025), fed by the loop. */
     rb_frame_stats frame_stats;
+
+    /* Input latency (ADR 0037): when the loop pumps, and when it last did. */
+    rb_app_input_sampling input_sampling;
+    u64                   last_pump_ns;
 };
 
 RB_INLINE bool rb_app_quit_requested(const rb_app *app) {

@@ -9,6 +9,7 @@ add_executable(sandbox
     src/hall_circles.c
     src/hall_commands.c
     src/hall_files.c
+    src/hall_latency.c
     src/hall_quads.c
     src/hall_random.c
     src/hall_text.c
