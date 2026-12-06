@@ -96,4 +96,34 @@ RB_API rb_camera2d rb_camera2d_zoom_at(const rb_camera2d *camera, rb_vec2 target
  */
 RB_API rb_camera2d rb_camera2d_blend(const rb_camera2d *a, const rb_camera2d *b, f32 t);
 
+/* ============================================================================
+ * Shaking a camera (ADR 0043): the game keeps a trauma from 0 to 1, adds to
+ * it on a blow (capped at 1) and drains it each step; the shake is its square,
+ * so small blows barely move and big ones jolt, and it fades out smoothly.
+ *
+ *   trauma = fminf(1.0f, trauma + 0.4f);                 // an explosion
+ *   trauma = fmaxf(0.0f, trauma - 1.2f * dt);            // every step
+ *   rb_camera2d shaken = rb_camera2d_shake(&camera, &(rb_camera2d_shake_desc){
+ *       .trauma = trauma, .time = seconds, .max_offset = 0.25f, .frequency = 15.0f});
+ *
+ * Draw through the shaken camera, and turn clicks into world points through
+ * it too: a click hits what the player saw.
+ * ========================================================================== */
+
+/* What rb_camera2d_shake does: fields added later default to zero. */
+typedef struct rb_camera2d_shake_desc {
+    f32 trauma;     /* 0 to 1, clamped: the shake is its square; 0 leaves the camera still */
+    f32 time;       /* seconds on the game's clock: the same time, the same offset */
+    f32 max_offset; /* world units the center moves at most, at full trauma */
+    f32 frequency;  /* noise values a second: about how many jolts; positive */
+    u32 seed;       /* another seed, another motion */
+} rb_camera2d_shake_desc;
+
+/*
+ * The same camera, its center moved by max_offset times trauma squared, on
+ * each axis by its own rb_noise_1d read at time times frequency. Size, zoom
+ * and viewport kept. Stateless: the same desc gives the same camera.
+ */
+RB_API rb_camera2d rb_camera2d_shake(const rb_camera2d *camera, const rb_camera2d_shake_desc *desc);
+
 #endif /* RB_CAMERA2D_H */

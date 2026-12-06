@@ -49,4 +49,19 @@ RB_API f32 rb_rng_range_f32(rb_rng *rng, f32 min, f32 max);
  */
 RB_API u32 rb_rng_pick_weighted(rb_rng *rng, const u32 *weights, u32 count);
 
+/* ============================================================================
+ * Noise (ADR 0043)
+ * ========================================================================== */
+
+/*
+ * Smooth noise along a line (value noise): a value in [-1, 1] at each whole
+ * `x`, hashed from `seed` and that integer, blended between neighbours with
+ * rb_smoothstep's curve. Continuous, with no state and no generator: read it
+ * at a time to wander smoothly, the same at any frame rate. The same seed and
+ * `x` give the same value on every platform; another seed, another line.
+ *
+ *   f32 wobble = rb_noise_1d(seed, seconds * 15.0f);   // about 15 turns a second
+ */
+RB_API f32 rb_noise_1d(u32 seed, f32 x);
+
 #endif /* RB_RANDOM_H */

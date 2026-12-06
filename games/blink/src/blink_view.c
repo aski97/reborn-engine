@@ -77,9 +77,24 @@ static rb_color blink_kind_color(blink_kind kind, u32 color, f32 alpha) {
 #define BLINK_MARK_TIME  0.25f
 #define BLINK_LOST_TIME  0.50f
 #define BLINK_BLAST_TIME 0.35f
+#define BLINK_SCORE_TIME 0.80f
+#define BLINK_COMBO_TIME 1.00f
+#define BLINK_RISE       1.00f /* world units a popup climbs over its time */
 #define BLINK_MARK_SIDE  0.30f /* world units, as it starts */
 #define BLINK_OUTLINE    0.07f /* world units: 6 to 8 pixels from 720p to 1080p */
 #define BLINK_FADE_TIME  0.25f /* seconds: a target fades out over its last ones */
+
+/*
+ * The shake (ADR 0043): what each blow adds to the trauma, how fast it
+ * drains, how far it reaches (world units: 25 pixels at 1600 wide), how many
+ * jolts a second.
+ */
+#define BLINK_BLOW_BOMB       0.35f
+#define BLINK_BLOW_LOST       0.60f
+#define BLINK_BLOW_CLEAR      0.80f
+#define BLINK_DRAIN           1.20f /* trauma a second */
+#define BLINK_SHAKE_OFFSET    0.25f
+#define BLINK_SHAKE_FREQUENCY 15.0f
 
 static f32 blink_effect_duration(blink_effect_type type) {
     switch (type) {
@@ -91,6 +106,10 @@ static f32 blink_effect_duration(blink_effect_type type) {
         return BLINK_LOST_TIME;
     case BLINK_EFFECT_BLAST:
         return BLINK_BLAST_TIME;
+    case BLINK_EFFECT_SCORE:
+        return BLINK_SCORE_TIME;
+    case BLINK_EFFECT_COMBO:
+        return BLINK_COMBO_TIME;
     case BLINK_EFFECT_NONE:
         break;
     }
@@ -188,12 +207,20 @@ static void blink_draw_effect(rb_renderer *renderer, const blink_effect *effect)
                            rb_color_srgb(0.95f, 0.20f, 0.20f, fade));
         break;
     }
+    case BLINK_EFFECT_SCORE:
+    case BLINK_EFFECT_COMBO:
+        /* Text, drawn with the HUD at whole pixels: blink_draw_popups. */
     case BLINK_EFFECT_NONE:
         break;
     }
 }
 
-/* A line in the log, an effect on the field. */
+/* Capped at 1: blows close together add up, never past the full shake. */
+static void blink_view_blow(blink_view *view, f32 trauma) {
+    view->trauma = fminf(1.0f, view->trauma + trauma);
+}
+
+/* A line in the log, an effect on the field, a blow to the camera. */
 static void blink_view_event(blink_view *view, const blink_state *state, const blink_event *event) {
     switch (event->type) {
     case BLINK_EVENT_STARTED:
@@ -221,6 +248,19 @@ static void blink_view_event(blink_view *view, const blink_state *state, const b
                                                 .area = event->square,
                                                 .kind = event->kind,
                                                 .color = event->color});
+        /* A trap cleared by a blast scores nothing: no "+0". */
+        if (event->points > 0) {
+            blink_effect_start(view, (blink_effect){.type = BLINK_EFFECT_SCORE,
+                                                    .area = event->square,
+                                                    .kind = event->kind,
+                                                    .color = event->color,
+                                                    .value = event->points});
+        }
+        if (event->multiplier_up) {
+            blink_effect_start(view, (blink_effect){.type = BLINK_EFFECT_COMBO,
+                                                    .area = event->square,
+                                                    .value = event->multiplier});
+        }
         if (event->kind == BLINK_KIND_BOMB || event->kind == BLINK_KIND_CLEAR) {
             /* A clear's wave reaches every corner of the field from wherever it was. */
             f32     radius = event->kind == BLINK_KIND_BOMB ? state->tuning.blast_radius
@@ -231,6 +271,8 @@ static void blink_view_event(blink_view *view, const blink_state *state, const b
                                (blink_effect){.type = BLINK_EFFECT_BLAST,
                                               .area = blink_rect_around(center, 2.0f * radius),
                                               .kind = event->kind});
+            blink_view_blow(view,
+                            event->kind == BLINK_KIND_BOMB ? BLINK_BLOW_BOMB : BLINK_BLOW_CLEAR);
         }
         break;
     case BLINK_EVENT_CLICK_OUTSIDE:
@@ -244,10 +286,12 @@ static void blink_view_event(blink_view *view, const blink_state *state, const b
     case BLINK_EVENT_TRAP:
         RB_LOG_INFO("Trap: %u %s left", state->lives, state->lives == 1 ? "life" : "lives");
         blink_effect_start(view, (blink_effect){.type = BLINK_EFFECT_LOST, .area = event->square});
+        blink_view_blow(view, BLINK_BLOW_LOST);
         break;
     case BLINK_EVENT_EXPIRED:
         RB_LOG_INFO("Missed: %u %s left", state->lives, state->lives == 1 ? "life" : "lives");
         blink_effect_start(view, (blink_effect){.type = BLINK_EFFECT_LOST, .area = event->square});
+        blink_view_blow(view, BLINK_BLOW_LOST);
         break;
     case BLINK_EVENT_VANISHED:
         RB_LOG_DEBUG("Gone: %s", blink_kind_name(event->kind));
@@ -262,11 +306,21 @@ static void blink_view_event(blink_view *view, const blink_state *state, const b
     }
 }
 
+rb_camera2d blink_view_camera(const blink_view *view, const rb_camera2d *camera) {
+    RB_ASSERT(view != NULL && camera != NULL);
+    return rb_camera2d_shake(camera, &(rb_camera2d_shake_desc){.trauma = view->trauma,
+                                                               .time = view->shake_time,
+                                                               .max_offset = BLINK_SHAKE_OFFSET,
+                                                               .frequency = BLINK_SHAKE_FREQUENCY});
+}
+
 void blink_view_update(blink_view *view, const blink_state *state, const blink_events *events,
                        f32 dt) {
     RB_ASSERT(view != NULL);
     RB_ASSERT(state != NULL);
     RB_ASSERT(events != NULL);
+    view->trauma = fmaxf(0.0f, view->trauma - BLINK_DRAIN * dt);
+    view->shake_time += dt;
     for (u32 i = 0; i < BLINK_MAX_EFFECTS; ++i) {
         blink_effect *effect = &view->effects[i];
         if (effect->type == BLINK_EFFECT_NONE) {
@@ -460,15 +514,21 @@ typedef struct blink_hud {
     rb_vec2        center; /* rounded down to a whole pixel */
 } blink_hud;
 
-/* White text at `size` font pixels, faded by `alpha`, anchored at `at` in window pixels. */
-static void blink_hud_text(const blink_hud *hud, rb_vec2 at, f32 size, rb_text_align_x align_x,
-                           rb_text_align_y align_y, f32 alpha, const char *text) {
+/* Text at `size` font pixels in `color`, anchored at `at` in window pixels. */
+static void blink_hud_print(const blink_hud *hud, rb_vec2 at, f32 size, rb_text_align_x align_x,
+                            rb_text_align_y align_y, rb_color color, const char *text) {
     rb_text_style style = {.font = hud->font,
                            .size = size * hud->unit,
-                           .color = rb_color_srgb(1.0f, 1.0f, 1.0f, alpha),
+                           .color = color,
                            .align_x = align_x,
                            .align_y = align_y};
     rb_text_draw(hud->renderer, at.x, at.y, &style, text);
+}
+
+/* White text, faded by `alpha`. */
+static void blink_hud_text(const blink_hud *hud, rb_vec2 at, f32 size, rb_text_align_x align_x,
+                           rb_text_align_y align_y, f32 alpha, const char *text) {
+    blink_hud_print(hud, at, size, align_x, align_y, rb_color_srgb(1.0f, 1.0f, 1.0f, alpha), text);
 }
 
 /* The logo's letters, 5x5 cells each: a square per '#'. */
@@ -517,6 +577,45 @@ static void blink_draw_title(const blink_state *state, const blink_hud *hud) {
     }
 }
 
+/* The multiplier's yellow: in the HUD and rising from the hit that raised it. */
+static rb_color blink_combo_color(f32 alpha) {
+    return rb_color_srgb(1.0f, 0.85f, 0.3f, alpha);
+}
+
+/*
+ * The points and the multipliers rising from the targets hit: world positions
+ * through the camera, then text at whole pixels like the rest of the HUD. Up
+ * fast, then slowing (ease-out), fading over the second half.
+ */
+static void blink_draw_popups(const blink_view *view, const rb_camera2d *camera,
+                              const blink_hud *hud) {
+    for (u32 i = 0; i < BLINK_MAX_EFFECTS; ++i) {
+        const blink_effect *effect = &view->effects[i];
+        bool                combo = effect->type == BLINK_EFFECT_COMBO;
+        if (effect->type != BLINK_EFFECT_SCORE && !combo) {
+            continue;
+        }
+        f32     t = effect->age / blink_effect_duration(effect->type);
+        f32     rise = BLINK_RISE * (1.0f - (1.0f - t) * (1.0f - t));
+        f32     alpha = t < 0.5f ? 1.0f : 2.0f * (1.0f - t);
+        rb_rect area = effect->area;
+        /* The multiplier starts above the target, clear of its points. */
+        rb_vec2 world = {area.x + area.width * 0.5f, area.y - rise - (combo ? 0.6f : 0.0f)};
+        char    text[16];
+        snprintf(text, sizeof(text), combo ? "x%u" : "+%u", effect->value);
+        f32 size = combo ? BLINK_TITLE_TEXT : BLINK_TEXT;
+        /* Inside the window, at whole pixels: a target on the edge keeps its text in sight. */
+        rb_vec2 extent =
+            rb_text_measure(&(rb_text_style){.font = hud->font, .size = size * hud->unit}, text);
+        rb_vec2 at = rb_camera2d_world_to_screen(camera, hud->size, world);
+        at.x = floorf(rb_clamp(at.x, extent.x * 0.5f, hud->size.x - extent.x * 0.5f));
+        at.y = floorf(rb_clamp(at.y, extent.y, hud->size.y));
+        rb_color color =
+            combo ? blink_combo_color(alpha) : blink_kind_color(effect->kind, effect->color, alpha);
+        blink_hud_print(hud, at, size, RB_TEXT_CENTER, RB_TEXT_BOTTOM, color, text);
+    }
+}
+
 /*
  * The score and the multiplier (from x2) in the top left corner, the level in
  * the middle, a pip per life in the top right one: room for max_lives, the
@@ -532,10 +631,8 @@ static void blink_draw_status(const blink_state *state, const blink_hud *hud) {
     u32 multiplier = blink_multiplier(state);
     if (multiplier > 1) {
         snprintf(line, sizeof(line), "x%u", multiplier);
-        rb_text_style style = {.font = hud->font,
-                               .size = BLINK_TEXT * u,
-                               .color = rb_color_srgb(1.0f, 0.85f, 0.3f, 1.0f)};
-        rb_text_draw(hud->renderer, margin, margin + 2.0f * BLINK_TEXT * u, &style, line);
+        blink_hud_print(hud, (rb_vec2){margin, margin + 2.0f * BLINK_TEXT * u}, BLINK_TEXT,
+                        RB_TEXT_LEFT, RB_TEXT_TOP, blink_combo_color(1.0f), line);
     }
     snprintf(line, sizeof(line), "LEVEL %u", state->level);
     blink_hud_text(hud, (rb_vec2){hud->center.x, margin}, BLINK_TEXT, RB_TEXT_CENTER, RB_TEXT_TOP,
@@ -617,6 +714,7 @@ void blink_view_draw(const blink_view *view, const blink_state *state, const rb_
         blink_draw_game_over(state, &hud);
         break;
     }
+    blink_draw_popups(view, camera, &hud);
 }
 
 /* ============================================================================

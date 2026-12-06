@@ -5,6 +5,7 @@
 #include "renderer/camera2d_internal.h"
 
 #include <reborn/assert.h>
+#include <reborn/random.h>
 
 #include <math.h>
 
@@ -219,5 +220,18 @@ rb_camera2d rb_camera2d_blend(const rb_camera2d *a, const rb_camera2d *b, f32 t)
                              rb_lerp(a->viewport.y, b->viewport.y, t),
                              rb_lerp(a->viewport.width, b->viewport.width, t),
                              rb_lerp(a->viewport.height, b->viewport.height, t)};
+    return out;
+}
+
+/* Two lines of noise from one seed: the axes wander apart, not along a diagonal. */
+rb_camera2d rb_camera2d_shake(const rb_camera2d *camera, const rb_camera2d_shake_desc *desc) {
+    RB_ASSERT(camera != NULL && desc != NULL);
+    RB_ASSERT_MSG(desc->frequency > 0.0f, "frequency %f is not positive", (double)desc->frequency);
+    f32         trauma = rb_clamp(desc->trauma, 0.0f, 1.0f);
+    f32         reach = desc->max_offset * trauma * trauma;
+    f32         x = desc->time * desc->frequency;
+    rb_camera2d out = *camera;
+    out.center.x += reach * rb_noise_1d(desc->seed * 2u, x);
+    out.center.y += reach * rb_noise_1d(desc->seed * 2u + 1u, x);
     return out;
 }

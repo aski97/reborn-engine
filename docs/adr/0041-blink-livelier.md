@@ -99,8 +99,9 @@ comes with little else on the field, the swarm was spread over all of it)
 - **Bonuses:** after a chain hit, a chance of one bonus, the kind drawn by weight. Each kind has its
   level, with its full weight from it and an early one before: a rare surprise (a bomb before
   level 3, a clear before 5) or none (a trap before 2). Hearts likelier after a lost life, never at
-  5 lives; a clear rarest. After a clear the field stays empty for its wave, 0.5 s, then the next
-  square comes with all its time: the eye is on the wave (a life lost to it in play). A bomb
+  5 lives; a clear rarest. After a clear the field stays empty for 1 s, then the next square comes
+  with all its time: the eye is on the wave (a life lost to it in play, with 0 s and again with
+  0.5 s, the shake still on), so the wave and the shake end and the field is still a moment. A bomb
   brings 3 small squares (1 point each, nothing lost when they vanish) within 2.4 of its center,
   its blast 3: its spot is chosen first, the cargo clear of it, then the bomb on top, so a click
   on it takes the bomb. From level 3 each level starts with a swarm of five: spread over the field

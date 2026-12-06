@@ -498,3 +498,56 @@ RB_TEST(camera2d, blend_moves_size_and_viewport_in_a_line) {
     EXPECT_F32_NEAR(quarter.viewport.x, 25.0f, 1e-5f);
     EXPECT_F32_NEAR(quarter.viewport.width, 160.0f, 1e-5f);
 }
+
+/* ============================================================================
+ * Shaking (ADR 0043)
+ * ========================================================================== */
+
+static rb_camera2d shake_at(f32 trauma, f32 time) {
+    rb_camera2d camera = rb_camera2d_make((rb_vec2){8, 4.5f}, (rb_vec2){16, 9});
+    return rb_camera2d_shake(
+        &camera,
+        &(rb_camera2d_shake_desc){
+            .trauma = trauma, .time = time, .max_offset = 0.5f, .frequency = 15.0f, .seed = 3});
+}
+
+RB_TEST(camera2d, shake_without_trauma_leaves_the_camera_still) {
+    for (u32 i = 0; i < 20; ++i) {
+        rb_camera2d shaken = shake_at(0.0f, (f32)i * 0.1f);
+        RB_EXPECT(shaken.center.x == 8.0f && shaken.center.y == 4.5f);
+    }
+}
+
+/* Only the center moves, never past max_offset times trauma squared. */
+RB_TEST(camera2d, shake_stays_within_trauma_squared) {
+    f32 farthest = 0.0f;
+    for (u32 i = 0; i < 600; ++i) {
+        rb_camera2d shaken = shake_at(0.5f, (f32)i / 60.0f);
+        f32         dx = fabsf(shaken.center.x - 8.0f);
+        f32         dy = fabsf(shaken.center.y - 4.5f);
+        RB_EXPECT(dx <= 0.125f && dy <= 0.125f);
+        farthest = fmaxf(farthest, fmaxf(dx, dy));
+        RB_EXPECT(shaken.size.x == 16.0f && shaken.zoom == 1.0f);
+    }
+    /* It does move: most of the reach is used over ten seconds. */
+    RB_EXPECT(farthest > 0.06f);
+}
+
+/* Trauma above 1 counts as 1: a pile of blows never throws the camera off the field. */
+RB_TEST(camera2d, shake_clamps_the_trauma) {
+    rb_camera2d over = shake_at(3.0f, 1.234f);
+    rb_camera2d full = shake_at(1.0f, 1.234f);
+    RB_EXPECT(over.center.x == full.center.x && over.center.y == full.center.y);
+}
+
+/* Each axis reads its own noise: the center wanders around, not back and forth on a diagonal. */
+RB_TEST(camera2d, shake_moves_the_axes_apart) {
+    u32 apart = 0;
+    for (u32 i = 0; i < 60; ++i) {
+        rb_camera2d shaken = shake_at(1.0f, (f32)i / 60.0f);
+        f32         dx = shaken.center.x - 8.0f;
+        f32         dy = shaken.center.y - 4.5f;
+        apart += fabsf(fabsf(dx) - fabsf(dy)) > 0.01f;
+    }
+    RB_EXPECT(apart > 40);
+}

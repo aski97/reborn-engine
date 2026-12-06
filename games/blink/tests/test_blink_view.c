@@ -84,6 +84,57 @@ RB_TEST(blink_view, a_bomb_blasts_out_to_its_radius) {
     RB_EXPECT_NEAR((f64)(ring.y + ring.height * 0.5f), 4.5, 1e-6);
 }
 
+/* A hit's points rise from it; the hit that raises the multiplier shows the new one too. */
+RB_TEST(blink_view, a_hit_shows_its_points_and_a_new_multiplier) {
+    blink_view   view = {0};
+    blink_state  state = any_state();
+    blink_events hit = one_event((blink_event){.type = BLINK_EVENT_HIT,
+                                               .square = {2.0f, 3.0f, 1.0f, 1.0f},
+                                               .points = 2,
+                                               .multiplier = 2,
+                                               .multiplier_up = true});
+    blink_view_update(&view, &state, &hit, 0.0f);
+    RB_REQUIRE_EQ_UINT(effects_of(&view, BLINK_EFFECT_SCORE), 1);
+    RB_EXPECT_EQ_UINT(view.effects[1].value, 2);
+    RB_REQUIRE_EQ_UINT(effects_of(&view, BLINK_EFFECT_COMBO), 1);
+    RB_EXPECT_EQ_UINT(view.effects[2].value, 2);
+    /* A hit worth nothing, a trap caught by a blast: no "+0". */
+    blink_events cleared =
+        one_event((blink_event){.type = BLINK_EVENT_HIT, .kind = BLINK_KIND_TRAP});
+    blink_view_update(&view, &state, &cleared, 0.0f);
+    RB_EXPECT_EQ_UINT(effects_of(&view, BLINK_EFFECT_SCORE), 1);
+}
+
+/* A bomb is a blow: the camera shakes, and stills as the trauma drains. */
+RB_TEST(blink_view, a_bomb_shakes_the_camera_until_it_drains) {
+    blink_view   view = {0};
+    blink_state  state = any_state();
+    rb_camera2d  camera = rb_camera2d_make((rb_vec2){8.0f, 4.5f}, (rb_vec2){16.0f, 9.0f});
+    blink_events bomb = one_event((blink_event){.type = BLINK_EVENT_HIT, .kind = BLINK_KIND_BOMB});
+    RB_EXPECT(blink_view_camera(&view, &camera).center.x == 8.0f);
+    blink_view_update(&view, &state, &bomb, 0.0f);
+    RB_EXPECT(view.trauma > 0.0f);
+    /* Two blows add up, never past 1. */
+    for (u32 i = 0; i < 5; ++i) {
+        blink_view_update(&view, &state, &bomb, 0.0f);
+    }
+    RB_EXPECT(view.trauma == 1.0f);
+    u32 moved = 0;
+    for (u32 i = 0; i < 10; ++i) {
+        blink_view_update(&view, &state, &no_events, 1.0f / 60.0f);
+        rb_camera2d shaken = blink_view_camera(&view, &camera);
+        moved += shaken.center.x != 8.0f || shaken.center.y != 4.5f;
+    }
+    RB_EXPECT(moved > 0);
+    /* A second later the trauma is gone: the camera is still. */
+    for (u32 i = 0; i < 60; ++i) {
+        blink_view_update(&view, &state, &no_events, 1.0f / 60.0f);
+    }
+    RB_EXPECT(view.trauma == 0.0f);
+    rb_camera2d still = blink_view_camera(&view, &camera);
+    RB_EXPECT(still.center.x == 8.0f && still.center.y == 4.5f);
+}
+
 /* A clear's wave reaches the far corner of the field, wherever the clear was. */
 RB_TEST(blink_view, a_clear_s_wave_covers_the_field) {
     blink_view   view = {0};

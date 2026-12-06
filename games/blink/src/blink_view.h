@@ -14,7 +14,7 @@
 #include "blink_rules.h"
 
 /* More than a step can start: when full, a new effect takes the oldest one's place. */
-#define BLINK_MAX_EFFECTS 32u
+#define BLINK_MAX_EFFECTS 64u
 
 typedef enum blink_effect_type {
     BLINK_EFFECT_NONE,  /* a free slot: a zeroed view has no effects */
@@ -22,25 +22,36 @@ typedef enum blink_effect_type {
     BLINK_EFFECT_MARK,  /* a click outside: a small outline where it landed */
     BLINK_EFFECT_LOST,  /* a square ran out or a trap was clicked: a red flash */
     BLINK_EFFECT_BLAST, /* a bomb or a clear: a ring growing to what it caught */
+    BLINK_EFFECT_SCORE, /* a hit's points: "+3" rising from the target and fading */
+    BLINK_EFFECT_COMBO, /* the multiplier raised: "x2" rising above the target, larger */
 } blink_effect_type;
 
 typedef struct blink_effect {
     blink_effect_type type;
     rb_rect           area;  /* world units: where it plays; BLAST: the square around its radius */
     blink_kind        kind;  /* POP, BLAST: the target's */
-    u32               color; /* POP: the target's */
+    u32               color; /* POP, SCORE: the target's */
+    u32               value; /* SCORE: the points; COMBO: the multiplier */
     f32               age;   /* seconds since it started; it ends at its type's duration */
 } blink_effect;
 
-/* Zeroed, it is ready: no effects. */
+/* Zeroed, it is ready: no effects, a still camera. */
 typedef struct blink_view {
     blink_effect effects[BLINK_MAX_EFFECTS];
+    /*
+     * The camera's shake (ADR 0043): blows add to the trauma, every step
+     * drains it; `shake_time` is the steps' seconds, where the shake is read,
+     * so a replay shakes the same.
+     */
+    f32 trauma;
+    f32 shake_time;
 } blink_view;
 
 /*
  * Once per step, after blink_step: the effects age by `dt` and end, the
- * step's events start new ones and log a line each, with the score and lives
- * after them: what an agent reads.
+ * trauma drains, the step's events start new effects and blows (a bomb, a
+ * clear, a life lost) and log a line each, with the score and lives after
+ * them: what an agent reads.
  */
 void blink_view_update(blink_view *view, const blink_state *state, const blink_events *events,
                        f32 dt);
@@ -49,12 +60,19 @@ void blink_view_update(blink_view *view, const blink_state *state, const blink_e
  * The field, the effects and the targets through `camera`, the field dark red
  * once the game is over; then the HUD in window pixels for a window of
  * `target` pixels: the title (a logo of squares, "PRESS SPACE" blinking), the
- * score, the multiplier, the level and a pip per life while playing, READY
+ * score, the multiplier, the level and a pip per life while playing, the
+ * points and the multiplier rising from the targets hit, READY
  * before a game's first square, LEVEL N between levels, the final score over
  * the field after the game. Only inside the game's `render`.
  */
 void blink_view_draw(const blink_view *view, const blink_state *state, const rb_camera2d *camera,
                      const rb_font *font, rb_vec2 target, rb_renderer *renderer);
+
+/*
+ * `camera` shaken by the view's trauma: what to draw through, and what turns
+ * a click into a world point, so a click hits what the player saw.
+ */
+rb_camera2d blink_view_camera(const blink_view *view, const rb_camera2d *camera);
 
 /* "chain", "gold"...: for the log and blink.state. */
 const char *blink_kind_name(blink_kind kind);

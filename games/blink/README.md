@@ -46,7 +46,7 @@ The log goes to the console and to `blink.log.jsonl` in the current directory.
   | Heart | pink, a white cross, beating | a life back, up to 5; likelier once one is lost |
   | Bomb | dark, a ring at its reach, a core blinking faster as its time runs out; 3 small square frames around it (from level 3, rarely before) | it explodes: everything within 3 units is hit too (its frames always), bombs explode in turn, traps are cleared harmlessly |
   | Trap | black, a red X, its border throbbing (from level 2) | a life lost; leave it alone |
-  | Clear | a spinning white star, rare (from level 5, very rarely before) | every target on the field is hit; traps cleared harmlessly; the next square comes after its wave, half a second |
+  | Clear | a spinning white star, rare (from level 5, very rarely before) | every target on the field is hit; traps cleared harmlessly; the next square comes a second later, once its wave and the shake are over |
 
 - **Combo:** every hit in a row counts; from the 5th the points are doubled (x2 under the score),
   from the 10th tripled. A click on nothing, a trap or a lost square resets it.
@@ -61,9 +61,13 @@ The log goes to the console and to `blink.log.jsonl` in the current directory.
   outside a target still takes it: its edge moves as it shrinks, faster than the eye and hand
   catch up. A target gone from the screen still takes a click for 0.1 s more, at its last size
   (ADR 0041).
-- **Feedback:** a hit flashes the target, whose outline grows and fades; a bomb's wave grows out
-  to its radius; a click on nothing leaves a small white outline where it landed; a lost square
-  or a clicked trap flashes red.
+- **Feedback:** a hit flashes the target, whose outline grows and fades, and its points rise from
+  it ("+2", in its color); the hit that raises the multiplier shows the new one above it, larger,
+  in yellow. A bomb's wave grows out to its radius, a clear's over the whole field; a click on
+  nothing leaves a small white outline where it landed; a lost square or a clicked trap flashes
+  red. A bomb, a clear and a life lost shake the screen (the engine's camera shake, ADR 0043), a
+  clear the most; blows close together add up. Clicks land where the targets show, shaking or
+  not.
 - **Title screen:** "BLINK" made of squares, "PRESS SPACE" blinking. Shown once, at launch.
 - **HUD:** the score in the top left corner and the multiplier under it (from x2), the level in
   the middle, the lives as white pips in the top right one (room for 5, the ones not held faded).

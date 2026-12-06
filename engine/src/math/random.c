@@ -1,9 +1,13 @@
 /*
  * PCG32 (ADR 0019), as `pcg32_random_r` and `pcg32_srandom_r` in O'Neill's
  * reference implementation (pcg-random.org): the tests check its sequences.
+ * Value noise (ADR 0043) beside it: random values without a generator.
  */
 #include <reborn/assert.h>
+#include <reborn/math.h>
 #include <reborn/random.h>
+
+#include <math.h>
 
 /* The LCG's multiplier, from the reference. */
 #define PCG_MULTIPLIER UINT64_C(6364136223846793005)
@@ -94,6 +98,33 @@ u32 rb_rng_pick_weighted(rb_rng *rng, const u32 *weights, u32 count) {
         ++index;
     }
     return index;
+}
+
+/*
+ * A whole x and the seed mixed into 32 bits that look random: two multiplies
+ * by odd constants and xorshifts (murmur3's finalizer), so neighbouring
+ * integers land far apart. Unsigned arithmetic: the same bits everywhere.
+ */
+static u32 noise_hash(u32 seed, i32 x) {
+    u32 h = (u32)x * 0x9E3779B1u ^ seed * 0x85EBCA77u;
+    h ^= h >> 16u;
+    h *= 0x85EBCA6Bu;
+    h ^= h >> 13u;
+    h *= 0xC2B2AE35u;
+    h ^= h >> 16u;
+    return h;
+}
+
+/* The top 24 bits, which an f32 holds exactly, onto [-1, 1]. */
+static f32 noise_value(u32 seed, i32 x) {
+    return (f32)(noise_hash(seed, x) >> 8u) * (2.0f / 16777215.0f) - 1.0f;
+}
+
+f32 rb_noise_1d(u32 seed, f32 x) {
+    f32 floor_x = floorf(x);
+    i32 i = (i32)floor_x;
+    f32 t = rb_smoothstep(0.0f, 1.0f, x - floor_x);
+    return rb_lerp(noise_value(seed, i), noise_value(seed, i + 1), t);
 }
 
 f32 rb_rng_range_f32(rb_rng *rng, f32 min, f32 max) {

@@ -29,9 +29,12 @@ cannot be reached) more than to skill
   - [x] Specials drawn better: a glow, a bomb's fuse, a beating heart, a throbbing trap, a
         spinning star whose wave covers the field
   - [x] Each kind common from its level, rare before it (a surprise); a trap never before
-  - [x] After a clear, half a second of empty field before the next square (its wave)
+  - [x] After a clear, a second of empty field before the next square (its wave, the shake)
 - [x] Combos: ×2 from 5 hits, ×3 from 10; a click outside, a lost square or a trap resets
-- [ ] Feedback: points rising, the bomb's wave, the multiplier, the level banner, the screen shaking
+- [x] Feedback
+  - [x] The bomb's and the clear's waves, the level banner, the multiplier in the HUD
+  - [x] Points rising from each hit; the new multiplier rising from the hit that raised it
+  - [x] The screen shaking: a bomb, a clear, a life lost (the engine's camera, below)
 - [ ] Sounds: gold, heart, bomb, trap, a level, a multiplier (CC0)
 - [ ] The title screen: the name, a legend of every kind (its look and name), the credits (the
       sounds' authors, the font, the engine)
@@ -39,7 +42,7 @@ cannot be reached) more than to skill
 
 **Engine** (from Blink's needs, each with its ADR and a sandbox hall)
 - [x] A draw by weight from the random generator (which bonus appears; ADR 0042)
-- [ ] The camera's shake (trauma that fades by itself), brought forward from Seedling's camera
+- [x] The camera's shake (ADR 0043): a trauma that drains, smooth noise, a pure function
 
 ## v0.3.2
 
@@ -131,8 +134,8 @@ them before they wither.
 Likely needs: sprite sheets (PNG decoding, file system), batched renderer, sprite
 animation, tile map loaded from a file, a camera following the player (a controller over
 ADR 0035's moves: damping that does not depend on the frame rate, `1 - exp(-k dt)`; dead zone,
-look-ahead, world bounds, shake, each off at zero), asset manager, AABB collisions against
-tiles and pickups (in its rules: see Collision).
+look-ahead, world bounds, each off at zero; the shake is in since v0.3.1), asset manager, AABB
+collisions against tiles and pickups (in its rules: see Collision).
 
 ## Next games
 

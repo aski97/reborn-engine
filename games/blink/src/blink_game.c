@@ -76,13 +76,12 @@ static const char *blink_phase_name(blink_phase phase) {
  * click must land without the agent knowing the camera. As drawn now, shrunk
  * by the time left.
  */
-static void reply_target(rb_command_reply *reply, const char *key, const blink_game *game,
-                         rb_vec2 window, const blink_target *target) {
-    rb_rect rect = blink_target_rect(&game->rules, target);
-    rb_vec2 top_left =
-        rb_camera2d_world_to_screen(&game->camera, window, (rb_vec2){rect.x, rect.y});
+static void reply_target(rb_command_reply *reply, const char *key, const rb_camera2d *camera,
+                         const blink_state *rules, rb_vec2 window, const blink_target *target) {
+    rb_rect rect = blink_target_rect(rules, target);
+    rb_vec2 top_left = rb_camera2d_world_to_screen(camera, window, (rb_vec2){rect.x, rect.y});
     rb_vec2 bottom_right = rb_camera2d_world_to_screen(
-        &game->camera, window, (rb_vec2){rect.x + rect.width, rect.y + rect.height});
+        camera, window, (rb_vec2){rect.x + rect.width, rect.y + rect.height});
     rb_command_reply_begin_object(reply, key);
     rb_command_reply_u64(reply, "id", target->id);
     rb_command_reply_str(reply, "kind", blink_kind_name(target->kind));
@@ -121,12 +120,14 @@ static void cmd_state(void *state, rb_app *app, const rb_command_args *args,
     }
     rb_window_size size = rb_window_get_size(rb_app_platform(app), rb_app_window(app));
     rb_vec2        window = {(f32)size.pixel_width, (f32)size.pixel_height};
-    reply_target(reply, "square", game, window, chain);
+    /* Where the targets show now, shaken: where a click must land. */
+    rb_camera2d camera = blink_view_camera(&game->view, &game->camera);
+    reply_target(reply, "square", &camera, &game->rules, window, chain);
     rb_command_reply_begin_object(reply, "targets");
     for (u32 i = 0; i < rules->target_count; ++i) {
         char key[16];
         snprintf(key, sizeof(key), "%u", rules->targets[i].id);
-        reply_target(reply, key, game, window, &rules->targets[i]);
+        reply_target(reply, key, &camera, rules, window, &rules->targets[i]);
     }
     rb_command_reply_end_object(reply);
 }
@@ -193,7 +194,9 @@ static void game_on_event(void *state, rb_app *app, const rb_event *event) {
     rb_window_size size = rb_window_get_size(rb_app_platform(app), rb_app_window(app));
     rb_vec2        target = {(f32)size.pixel_width, (f32)size.pixel_height};
     blink_action   action;
-    if (!blink_input_translate(event, &game->camera, target, &action)) {
+    /* The camera as last drawn: a click hits what the player saw, shaking or not. */
+    rb_camera2d camera = blink_view_camera(&game->view, &game->camera);
+    if (!blink_input_translate(event, &camera, target, &action)) {
         return;
     }
     if (game->action_count == BLINK_MAX_ACTIONS) {
@@ -218,7 +221,8 @@ static void game_render(void *state, rb_app *app, f64 alpha) {
     (void)alpha;
     blink_game    *game = state;
     rb_window_size size = rb_window_get_size(rb_app_platform(app), rb_app_window(app));
-    blink_view_draw(&game->view, &game->rules, &game->camera, game->font,
+    rb_camera2d    camera = blink_view_camera(&game->view, &game->camera);
+    blink_view_draw(&game->view, &game->rules, &camera, game->font,
                     (rb_vec2){(f32)size.pixel_width, (f32)size.pixel_height}, rb_app_renderer(app));
 }
 

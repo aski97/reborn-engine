@@ -5,21 +5,30 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 ## [Unreleased]
 
 ### Added
+- Camera: shaking (ADR 0043), `rb_camera2d_shake(camera, &desc)`: the center moved by up to
+  `max_offset` times a trauma squared, each axis by its own noise read at a time; the game keeps
+  the trauma, adding blows and draining it.
 - Random: a draw by weight (ADR 0042), `rb_rng_pick_weighted(rng, weights, count)`: an index,
   each with a chance of its integer weight over their sum; a weight of 0 is never drawn. One
   number from the generator per draw, the same index on every platform.
+- Random: smooth noise (ADR 0043), `rb_noise_1d(seed, x)`: values in [-1, 1] hashed at each whole
+  x and blended between them; continuous and stateless, the same at any frame rate.
 - Blink: livelier, and fair as it gets harder (ADR 0041). Several targets at once: the square that
   costs a life, plus bonuses drawn by weight after a hit (gold: 3 points; heart: a life back, up to
   5; bomb, with 3 small squares around it: what lies within its radius is hit too, bombs in a
-  chain; trap: a click costs a life; clear, rare: every target is hit, then half a second of
+  chain; trap: a click costs a life; clear, rare: every target is hit, then a second of
   empty field), each kind common from its level and rare before it; a combo multiplier, x2
   from 5 hits in a row, x3 from 10; levels of 10 squares with LEVEL N between them, from level 3
   each starting with a swarm of 5, one time in three around a bomb. Each kind has its own shape,
   the bonuses a glow and a motion of their own (a bomb's fuse, a beating heart, a spinning star);
-  the HUD shows the multiplier, the level and room for 5 lives. `blink.state` adds `level`,
+  each hit's points rise from it, and the new multiplier from the hit that raised it; a bomb, a
+  clear and a life lost shake the screen, clicks landing where the targets show; the HUD
+  shows the multiplier, the level and room for 5 lives. `blink.state` adds `level`,
   `combo`, `multiplier` and every target under `targets`.
 - Sandbox: the random hall draws 15000 times by weights 1, 2, 4 and 8 under its flat histogram,
   each bar beside the share it should get.
+- Sandbox: the camera hall shakes its field at each click, the trauma's bar draining below it and
+  the noise the shake reads plotted over the last two seconds.
 
 ### Changed
 - Blink: a square's time comes from what a hand needs to reach it from the last click (Fitts's

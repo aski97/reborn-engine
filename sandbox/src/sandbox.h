@@ -50,10 +50,15 @@ typedef struct sandbox_quads {
     rb_texture        glow; /* a soft disc whose alpha fades to its edge */
 } sandbox_quads;
 
-/* The camera hall's field (ADR 0016, 0034): the last click's marker, in the field's units. */
+/*
+ * The camera hall's field (ADR 0016, 0034, 0043): the last click's marker, in
+ * the field's units, and the shake its clicks start.
+ */
 typedef struct sandbox_field {
     rb_vec2 marker;
     bool    has_marker;
+    f32     trauma;     /* 0 to 1: each click adds a blow, every step drains it */
+    f32     shake_time; /* seconds of steps: the noise is read here */
 } sandbox_field;
 
 /* The ball's last positions, one every few steps: about five seconds of its path. */

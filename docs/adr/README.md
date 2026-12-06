@@ -58,5 +58,6 @@ its implementation.
 | 0040 | [Threads readable by agents](0040-threads-readable-by-agents.md) | Accepted |
 | 0041 | [Blink: a fair curve, targets of several kinds, combos](0041-blink-livelier.md) | Proposed |
 | 0042 | [A draw by weight](0042-weighted-draw.md) | Accepted |
+| 0043 | [Camera shake: trauma and smooth noise](0043-camera-shake.md) | Accepted |
 
 Template: [`template.md`](template.md).

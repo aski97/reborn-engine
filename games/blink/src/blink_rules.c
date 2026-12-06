@@ -64,7 +64,7 @@ const blink_tuning blink_default_tuning = {
     .level_time = 1.2f,
     .no_bonus_weight = 900,
     .heart_boost = 3,
-    .clear_pause = 0.5f,
+    .clear_pause = 1.0f,
     .swarm_level = 3,
     .swarm_count = 5,
     /* Mostly a test of speed; now and then a gift. */

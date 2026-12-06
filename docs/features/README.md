@@ -12,10 +12,10 @@
 | Memory | [memory.md](memory.md) | Stable | v0.1.0 | 2026-12-06 |
 | Vulkan renderer | [renderer.md](renderer.md) | In progress | v0.1.0 | 2026-11-29 |
 | Math | [math.md](math.md) | In progress | v0.2.0 | 2026-11-29 |
-| 2D camera | [camera2d.md](camera2d.md) | In progress | v0.2.0 | 2026-11-29 |
+| 2D camera | [camera2d.md](camera2d.md) | In progress | v0.2.0 | 2026-12-06 |
 | Fonts | [font.md](font.md) | In progress | v0.2.0 | 2026-11-24 |
 | Text | [text.md](text.md) | In progress | v0.2.0 | 2026-11-28 |
-| Random numbers | [random.md](random.md) | In progress | v0.2.0 | 2026-11-26 |
+| Random numbers | [random.md](random.md) | In progress | v0.2.0 | 2026-12-06 |
 | Commands | [commands.md](commands.md) | In progress | v0.2.0 | 2026-12-06 |
 | Screen capture & PNG | [screen-capture.md](screen-capture.md) | In progress | v0.2.0 | 2026-11-29 |
 | Statistics | [statistics.md](statistics.md) | In progress | v0.2.0 | 2026-12-06 |

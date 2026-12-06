@@ -6,6 +6,8 @@
  */
 #include "rb_test.h"
 
+#include <math.h>
+
 #include <reborn/random.h>
 
 /* ============================================================================
@@ -175,4 +177,48 @@ RB_TEST(random, pick_weighted_of_one_option_returns_it) {
     for (u32 i = 0; i < 20; ++i) {
         RB_EXPECT_EQ_UINT(rb_rng_pick_weighted(&rng, weights, 4), 2);
     }
+}
+
+/* ============================================================================
+ * Noise (ADR 0043)
+ * ========================================================================== */
+
+/* Within [-1, 1], and both signs show up: it wanders around 0. */
+RB_TEST(random, noise_stays_within_one) {
+    f32 low = 0.0f;
+    f32 high = 0.0f;
+    for (u32 i = 0; i < 4000; ++i) {
+        f32 v = rb_noise_1d(5, (f32)i * 0.37f - 700.0f);
+        RB_EXPECT(v >= -1.0f && v <= 1.0f);
+        low = v < low ? v : low;
+        high = v > high ? v : high;
+    }
+    RB_EXPECT(low < -0.5f && high > 0.5f);
+}
+
+/* Smooth: a small step in x is a small step in value, across the whole numbers too. */
+RB_TEST(random, noise_is_continuous) {
+    for (u32 i = 0; i < 2000; ++i) {
+        f32 x = (f32)i * 0.01f - 10.0f;
+        f32 step = rb_noise_1d(8, x + 0.001f) - rb_noise_1d(8, x);
+        RB_EXPECT(fabsf(step) < 0.01f);
+    }
+}
+
+/* At a whole x it is the hashed value itself, halfway it is the mean of the two around. */
+RB_TEST(random, noise_blends_between_whole_values) {
+    f32 a = rb_noise_1d(3, 4.0f);
+    f32 b = rb_noise_1d(3, 5.0f);
+    RB_EXPECT_NEAR((f64)rb_noise_1d(3, 4.5f), (f64)(a + b) * 0.5, 1e-6);
+}
+
+/* The same seed and x, the same value; another seed, another line. */
+RB_TEST(random, noise_depends_on_the_seed_alone) {
+    u32 differ = 0;
+    for (u32 i = 0; i < 50; ++i) {
+        f32 x = (f32)i * 0.7f;
+        RB_EXPECT(rb_noise_1d(1, x) == rb_noise_1d(1, x));
+        differ += rb_noise_1d(1, x) != rb_noise_1d(2, x);
+    }
+    RB_EXPECT(differ > 45);
 }

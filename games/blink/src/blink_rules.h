@@ -120,7 +120,10 @@ typedef struct blink_tuning {
      */
     u32 no_bonus_weight;
     u32 heart_boost;
-    /* Seconds of empty field after a clear before the next square: its wave's. */
+    /*
+     * Seconds of empty field after a clear before the next square: its wave
+     * and the shake end, then a still moment for the eye to come back.
+     */
     f32 clear_pause;
     /*
      * From swarm_level, each level starts with a swarm: spread over the field
