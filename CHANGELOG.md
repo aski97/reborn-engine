@@ -97,12 +97,16 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   `audio.sounds` (the sounds alive, the files' formats) and `audio.capture [path] [seconds]` (the
   last seconds played, as a WAV) (ADR 0036); `audio.state` counts sounds, voices (playing,
   taken, dropped), commands dropped and samples clamped.
-- Orbit: the second game (ADR 0030), `games/orbit/`, playable without sound: a ball bounces
-  inside a shrinking ring; the arc, turned by the arrows, A/D or the mouse, keeps it in. Bounces
-  as off a paddle, contacts computed exactly at any speed, speed-up, 3 lives, READY, pause (P,
-  Escape, the focus lost), title, HUD and game over, a window icon drawn in code, motion drawn
-  between steps. `orbit.state` (with where the ball will reach the ring, in window pixels) and
-  `orbit.restart <seed>`; `orbit_tests` for the rules, the input and the view.
+- Orbit: the second game (ADR 0030), `games/orbit/`: a ball bounces inside a shrinking ring; the
+  arc, turned by the arrows, A/D or the mouse, keeps it in. Bounces as off a paddle, contacts
+  computed exactly at any speed, speed-up, 3 lives, READY, pause (P, Escape, the focus lost),
+  title, HUD and game over, a window icon drawn in code, motion drawn between steps.
+  `orbit.state` (with where the ball will reach the ring, in window pixels) and
+  `orbit.restart <seed>`; `orbit_tests` for the rules, the input, the view and the sounds.
+- Orbit: sounds (ADR 0036) for a new game, the launch, a bounce, a miss, the game over, pause
+  and resume: six CC0 WAV files from Freesound (`games/orbit/assets/sounds/`, credited in
+  `games/orbit/assets/CREDITS.md`), chosen by a sound layer (`orbit_sound.c`) from the step's
+  events, each sound once a step at most; a file that fails to load stays silent.
 - Sandbox: a ball bouncing inside a ring, in a hall of its own, with its trail, its speed and its
   bounces; the ball, the ring and the trail's dots are circles. A needle in the ring points at the
   mouse, turning the shorter way at half a turn per second, its angle under the ring; a bar orbits

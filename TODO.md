@@ -75,7 +75,7 @@ over) stay in its rules.
 - [x] Moving a 2D camera, out of the gallery (ADR 0035): `rb_camera2d_fit` (whole pixels a unit,
       a margin), `rb_camera2d_zoom_at`, `rb_camera2d_blend` (the zoom by a steady factor),
       `rb_smoothstep`; the gallery uses them. Following a target waits for Seedling
-- [ ] Audio (ADR 0036: the device first, then a group per step)
+- [x] Audio (ADR 0036: the device first, then a group per step)
   - [x] A backend per platform on the audio thread, chosen from a table of functions: WASAPI on
         Windows, PulseAudio's simple API on Linux, opened at run time (approved)
   - [x] No device (Docker, CI): logged, the null backend plays at the device's pace; a device lost
@@ -89,12 +89,20 @@ over) stay in its rules.
   - [x] WAV files, our own decoder (PCM 8 to 32 bits, float, mono or stereo), loaded whole into a
         sound (`rb_audio_load_sound`); rates converted to 48 kHz at load by a windowed sinc,
         polyphase; `audio.sounds`; the sandbox's WAV hall
-  - [ ] Where the WAV files come from: CC0 downloads (approved), credited in `CREDITS.md`
+  - [x] Where the WAV files come from: CC0 downloads (approved), credited in `CREDITS.md`
     - [x] The sandbox's: four from Freesound, one per sample format, in `sandbox/assets/sounds/`
-    - [ ] Orbit's, with its sounds
+    - [x] Orbit's: six from Freesound, chosen by the owner by listening, in
+          `games/orbit/assets/sounds/`
   - [x] `audio.capture [path] [seconds]`: the last seconds played (a ring of 10 s the audio
         thread fills, copied on request), saved as a float WAV, so agents check what plays
-- [ ] Orbit's sounds: bounce, miss, game over. Sounds in Blink too: to propose
+- [x] Orbit's sounds (ADR 0036): a new game, the launch, a bounce, a miss, the game over, pause and
+      resume
+  - [x] A sound layer, `orbit_sound.c` (rules, input, view, sound, glue): the step's events choose
+        the cues (pure, tested), each sound once a step; then loaded and played through the engine
+  - [x] The files, credited in `games/orbit/assets/CREDITS.md`; their volumes evened out (by RMS)
+  - [x] Checked by an agent with `audio.capture`; README and tests updated
+- [ ] Blink's sounds (approved): the same shape as Orbit's (a hit, a miss, a lost square, to
+      propose), candidates chosen by the owner by listening
 
 **Blink, more playable** (from playing it: a click on the square's edge misses, the square is tiny
 by the time the mouse gets there, nothing answers a click)

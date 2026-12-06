@@ -194,9 +194,27 @@ in the same block: checking sound means letting the game run.
    day a game.
 2. The command only, the rest internal — capture is for agents.
 
+### The game's sounds
+Orbit's rules already say what happened in a step, as events (ADR 0030): the view answers them
+with effects and log lines. A sound is one more answer to the same events. Every layer of a game
+but the glue is tested without a window (ADR 0014); playing needs the engine's audio, which a
+game's tests do not have.
+
+**W. Who starts a game's sounds**
+1. The view chooses them into a list, as it starts effects, and the glue plays the list — no new
+   file; the view, a drawing layer, grows a second job.
+2. The view plays them itself, given `rb_audio` — the least code; the view's tests need audio.
+3. A layer of its own, `<game>_sound`, after the view: the events choose the sounds (pure,
+   tested), and the same file loads and plays them through the engine; the glue calls it once a
+   step — sound apart from drawing, a file more per game.
+
+**X. Which events sound**
+1. A bounce, a miss, the game over — what the player must hear.
+2. Also the launch, a new game, pause and resume — every change of phase answered.
+
 ## Decision
 **A1, B1 (approved), C2, D1, E1, F1, G2, H2; the mixer I1, J1, K1, L1, M1, N1; WAV files O1, P3,
-Q1, R3 (approved); capture S1, T1, U1, V2 (approved).**
+Q1, R3 (approved); capture S1, T1, U1, V2 (approved); the game's sounds W3, X2 (approved).**
 - **API (`reborn/audio.h`):** the app starts audio from `rb_app_config.audio` (fields default to
   zero: `backend` NULL tries the platform's backends in order, then the null one, `"null"` forces
   silence; `latency_ms` 0 is 30, 10..500 allowed) and stops it after the game's shutdown; games
@@ -324,6 +342,18 @@ Q1, R3 (approved); capture S1, T1, U1, V2 (approved).**
   `rb_file_write`. The reply names the path, frames, seconds, the peak and the bytes, with the
   frame and step. Capture is internal (`audio_internal.h`), for the command; it has no sandbox
   hall: it is for agents.
+- **Orbit's sounds (`games/orbit/src/orbit_sound.c`):** the layers become rules, input, view,
+  sound, glue (ADR 0014's, plus the sound layer for a game that has sounds). `orbit_sound_cues`
+  turns a step's events into cues (a sound and its volume in dB), pure and tested; READY makes no
+  sound (STARTED comes in the same step), pause and resume share a click. A step asks for each
+  sound once at most: voices started in one step start in the same block, so two of one sound
+  would play as one, louder (P pressed four times between two steps). `orbit_sounds_load`
+  loads the six WAV files from `assets/sounds/` at init, `orbit_sounds_play` plays a step's cues
+  after the view's update, `orbit_sounds_destroy` frees them at shutdown. A file that fails to
+  load is logged and stays silent (its handle is zero, which the engine ignores): the game plays
+  without it. A volume per sound in one table evens out files recorded at different levels.
+  The files are CC0 from Freesound, chosen by the owner by listening, in the game's
+  `assets/CREDITS.md`.
 - **Approval:** `libpulse-simple` (and the `libpulse` it loads) as a Linux system library,
   opened at run time; `libpulse-dev` in the build container for its headers. CC0 sounds from
   Freesound, OpenGameArt and Kenney.
@@ -344,6 +374,6 @@ Q1, R3 (approved); capture S1, T1, U1, V2 (approved).**
   load at startup, not during a step.
 - Every game keeps the last 10 s of its sound in memory (3.8 MB) and copies each block once more;
   the first capture adds a buffer as large.
-- Not yet: the game's sounds; compressed formats; pan and pitch; changing
+- Not yet: compressed formats; pan and pitch; changing
   a voice's volume while it plays; device lists and choosing a device; ALSA or PipeWire backends;
   recording.

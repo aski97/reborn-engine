@@ -28,8 +28,9 @@ every architectural choice is approved by the owner.
   sub-task in the same version: the game behaves as before, its tests stay green. Whether an
   existing game should also adopt a new feature (sounds in Blink once audio exists) is proposed to
   the owner case by case.
-- Every game is built in layers: rules (pure, actions in, events out), input, view, glue,
-  `main.c`; rules and input tested in `games/<name>/tests/`. Each game has a `README.md`
+- Every game is built in layers: rules (pure, actions in, events out), input, view, sound (when
+  it has any: events choose the sounds, then it plays them), glue, `main.c`; rules, input and the
+  sounds' choice tested in `games/<name>/tests/`. Each game has a `README.md`
   (how it plays, how to build and run it, its commands), listed in `games/README.md`. The engine's
   commands are listed in the main `README.md`: keep both lists in step with the code.
 - No external libraries without explicit approval.

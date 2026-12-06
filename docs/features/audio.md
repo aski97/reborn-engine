@@ -137,6 +137,10 @@ rb_audio_stats stats = rb_audio_get_stats(audio);
 ```
 In `configure`: `config->audio.backend = "null";` for a game without sound.
 
+A game plays its sounds from a layer of its own, `<game>_sound` (ADR 0036): the step's events
+choose the sounds, a pure function its tests check, then the layer plays them. Orbit's is the
+example (`games/orbit/src/orbit_sound.c`).
+
 Commands: `audio.state`, `audio.sounds`, `audio.capture [path] [seconds]`, `audio.volume <db>`, `audio.tone <hz|off>`, `audio.stall <ms>` (README).
 
 ## Decisions
@@ -151,7 +155,7 @@ Commands: `audio.state`, `audio.sounds`, `audio.capture [path] [seconds]`, `audi
   agents only.
 
 ## Future work
-- Orbit's sounds. Pan, pitch, a playing voice's volume, a limiter, voice priorities:
+- Pan, pitch, a playing voice's volume, a limiter, voice priorities:
   when a game asks (`TODO.md`).
 - Each step's sounds starting at that step's time (so `step N` sounds as if played), when an
   agent's check needs it.
@@ -165,3 +169,4 @@ Commands: `audio.state`, `audio.sounds`, `audio.capture [path] [seconds]`, `audi
 | v0.3.0 | 2026-12-05 | The mixer: sounds, 32 voices, volumes in dB, the clamp; `audio.volume` |
 | v0.3.0 | 2026-12-05 | WAV files, rates converted at load by a windowed sinc; `audio.sounds` |
 | v0.3.0 | 2026-12-06 | `audio.capture`: the last seconds played, as a float WAV |
+| v0.3.0 | 2026-12-06 | The first game's sounds: Orbit's sound layer |

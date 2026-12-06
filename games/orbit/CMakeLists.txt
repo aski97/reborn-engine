@@ -6,6 +6,7 @@
 set(ORBIT_LAYERS
     src/orbit_input.c
     src/orbit_rules.c
+    src/orbit_sound.c
     src/orbit_view.c
 )
 
@@ -16,17 +17,21 @@ add_executable(orbit
 )
 target_link_libraries(orbit PRIVATE Reborn::Engine)
 reborn_set_compiler_options(orbit)
+# The sounds, next to the executable: bin/assets/orbit/sounds/ (ADR 0032).
+reborn_add_assets(orbit assets)
 
 # -----------------------------------------------------------------------------
 # Tests
 # -----------------------------------------------------------------------------
 
-# Rules, input, the view's blending, effects and icon, without a window: Linux container too.
+# Rules, input, the view's blending, effects and icon, the sounds' cues, without a window or a
+# device: Linux container too.
 if(REBORN_BUILD_TESTS)
     reborn_add_test_executable(orbit_tests
         ${ORBIT_LAYERS}
         tests/test_orbit_input.c
         tests/test_orbit_rules.c
+        tests/test_orbit_sound.c
         tests/test_orbit_view.c
     )
     target_include_directories(orbit_tests PRIVATE src)

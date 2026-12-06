@@ -53,6 +53,9 @@ The log goes to the console and to `orbit.log.jsonl` in the current directory.
   "CLICK OR SPACE" once a click may restart.
 - **Smooth at any frame rate:** the ball, the arc and the ring are drawn between the last two
   steps (ADR 0011, ADR 0030).
+- **Sounds:** a new game, the ball's launch, every bounce, a miss, the game over, pause and
+  resume (one click for both). CC0 files from Freesound, in `assets/sounds/`, credited in
+  [`assets/CREDITS.md`](assets/CREDITS.md). A file that cannot be loaded is logged and stays silent.
 - **Log:** every bounce with the score, the speed, the ring and where on the arc it hit (`Bounce:
   score 4, speed 4.25, ring 3.71 (hit at +0.42 of the arc)`, -1 one end, +1 the clockwise one);
   every miss with how far beyond the arc's reach (`Missed by 12.5 degrees: 2 lives left`); new
@@ -92,8 +95,9 @@ An agent plays it with injected input (ADR 0023): the mouse at `pixels.contact_x
 |---|---|
 | `src/orbit_rules.c` | Rules: state, tuning (`orbit_default_tuning`), `orbit_start`, `orbit_step(actions, controls, dt)` → the step's events, in order; the exact time to the ring (`orbit_time_to_ring`) and the next contact (`orbit_next_contact`) |
 | `src/orbit_input.c` | Input: keys and mouse → actions (start, click, pause) and, per step, the controls (turn or aim) |
+| `src/orbit_sound.c` | Sound: per step, the events choose the sounds to play (`orbit_sound_cues`, each sound once a step at most); the WAV files loaded at init and played through the engine (ADR 0036) |
 | `src/orbit_view.c` | View: the blend of the last two states; field, track, arc, effects and ball in world units; title, READY, PAUSED, HUD and game over in window pixels; per step, the events start effects (`orbit_view`) and log a line each; the window icon |
-| `src/orbit_game.c` | Glue: the engine callbacks; actions gathered by `on_event`; each `update` copies the state, takes the controls and steps the rules; `render` draws between the copy and the state; the icon drawn in `configure`; the builtin font; the `orbit.*` commands |
+| `src/orbit_game.c` | Glue: the engine callbacks; actions gathered by `on_event`; each `update` copies the state, takes the controls, steps the rules and plays the step's sounds; `render` draws between the copy and the state; the icon drawn in `configure`; the builtin font; the `orbit.*` commands |
 | `src/main.c` | Entry point |
 
 The field is 16x9 world units through a 2D camera, the ring centered in it. The window icon (a ring,
@@ -105,8 +109,9 @@ pixels (ADR 0020).
 `tests/` checks the rules (title, READY and the launch, the exact contact and the time to the ring,
 bounces off the middle and the ends, the arc's reach, speed-up, the shrinking ring, an aiming
 player who never misses, misses, lives, game over, restart, pause, the same seed playing the same
-game), the input (actions, held keys, the mouse's aim, the device used last) and the view (the
-blend across ±π, effects, the icon), without a window:
+game), the input (actions, held keys, the mouse's aim, the device used last), the view (the
+blend across ±π, effects, the icon) and the sounds (which event asks for which, once a step),
+without a window or an audio device:
 
 ```sh
 ctest --preset debug -R orbit

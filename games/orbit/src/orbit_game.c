@@ -1,8 +1,9 @@
 /*
  * Orbit's callbacks for the application layer (ADR 0011): the glue between
  * the engine and the game's layers (ADR 0014). Events become actions and
- * held input, each fixed step runs the rules on them, each frame draws the
- * state between the last two steps (ADR 0030).
+ * held input, each fixed step runs the rules on them and plays what their
+ * events ask for (ADR 0036), each frame draws the state between the last two
+ * steps (ADR 0030).
  */
 #include "orbit_game.h"
 
@@ -12,6 +13,7 @@
 
 #include "orbit_input.h"
 #include "orbit_rules.h"
+#include "orbit_sound.h"
 #include "orbit_view.h"
 
 typedef struct orbit_game {
@@ -23,6 +25,7 @@ typedef struct orbit_game {
      */
     orbit_state  previous;
     orbit_view   view; /* the effects still playing */
+    orbit_sounds sounds;
     orbit_input  input;
     rb_camera2d  camera;
     rb_font     *font;                       /* the builtin one, for the HUD */
@@ -180,13 +183,19 @@ static bool game_init(void *state, rb_app *app) {
         rb_font_destroy(game->font);
         return false;
     }
+    /* Without its sounds the game still plays: each failure is logged by the engine. */
+    u32 loaded = orbit_sounds_load(&game->sounds, rb_app_audio(app));
+    if (loaded < ORBIT_SOUND_COUNT) {
+        RB_LOG_WARN("Sounds: %u of %u loaded, the game plays without the others", loaded,
+                    (u32)ORBIT_SOUND_COUNT);
+    }
     RB_LOG_INFO("Title: Space or click to play; arrows, A/D or the mouse turn the arc");
     return true;
 }
 
 static void game_shutdown(void *state, rb_app *app) {
-    (void)app;
     orbit_game *game = state;
+    orbit_sounds_destroy(&game->sounds, rb_app_audio(app));
     rb_font_destroy(game->font);
 }
 
@@ -213,7 +222,6 @@ static bool orbit_events_include(const orbit_events *events, orbit_event_type ty
 }
 
 static void game_update(void *state, rb_app *app, f64 dt) {
-    (void)app;
     orbit_game    *game = state;
     orbit_controls controls = orbit_input_controls(&game->input, game->rules.center);
     orbit_events   events;
@@ -225,6 +233,9 @@ static void game_update(void *state, rb_app *app, f64 dt) {
         game->previous = game->rules;
     }
     orbit_view_update(&game->view, &game->rules, &events, (f32)dt);
+    orbit_cues cues;
+    orbit_sound_cues(&events, &cues);
+    orbit_sounds_play(&game->sounds, rb_app_audio(app), &cues);
 }
 
 static void game_render(void *state, rb_app *app, f64 alpha) {

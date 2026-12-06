@@ -7,7 +7,7 @@ it adds to the engine's (`--listen` / `reborn-cmd`, see the [main README](../REA
 | Game | Folder | Since | Status | In short |
 |---|---|---|---|---|
 | Blink | [blink/](blink/README.md) | v0.2.0 | Playable | Click the square before it vanishes; it speeds up |
-| Orbit | [orbit/](orbit/README.md) | v0.3.0 | Playable, no sound yet | Turn an arc along a shrinking ring to keep a bouncing ball in |
+| Orbit | [orbit/](orbit/README.md) | v0.3.0 | Playable | Turn an arc along a shrinking ring to keep a bouncing ball in |
 
 Planned, in order (see `TODO.md`): Seedling, Hollow, Swarm, Gallery, Archipelago.
 
@@ -37,8 +37,10 @@ Every game is built in the same layers (ADR 0014), each depending only on those 
 
 ```
 input (events → actions) ──► rules (state, fixed step, events out) ──► view (draws, reports)
+                                                                   └──► sound (plays, ADR 0036)
                      <game>_game.c: the engine callbacks that connect them; main.c: the entry point
 ```
 
-The rules and the input have no window: their tests in `<game>/tests/` run in `ctest`, on Linux
-in Docker too.
+A game with sounds has a sound layer: the step's events choose the sounds (a pure function), then
+it plays them. The rules, the input and those choices have no window or device: their tests in
+`<game>/tests/` run in `ctest`, on Linux in Docker too.
