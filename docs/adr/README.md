@@ -54,5 +54,6 @@ its implementation.
 | 0036 | [Audio](0036-audio.md) | Accepted |
 | 0037 | [Input latency: input read after the frame's waits](0037-input-latency.md) | Accepted |
 | 0038 | [Hash map and name hashes](0038-hash-map-and-name-hashes.md) | Accepted |
+| 0039 | [Vsync at run time](0039-vsync-at-run-time.md) | Accepted |
 
 Template: [`template.md`](template.md).

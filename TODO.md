@@ -137,12 +137,12 @@ by the time the mouse gets there, nothing answers a click)
         will be stored in files); later shared by asset IDs, string interning, console variables
   - [x] The registry moves to it; the table keeps the order for `help`
   - [x] The sandbox's hash map hall: a live map's slots, keys added and removed by hand
-- [ ] Vsync at run time: with vsync on, frame times sit at the refresh period; off, fps, 1% and
-      worst show what the engine can do (ADR 0025)
-  - [ ] `rb_renderer_set_vsync`: the swapchain rebuilt with the new present mode at the next frame
-  - [ ] `renderer.vsync [on|off]` command
-  - [ ] V in the sandbox; the stats panel shows the present mode change
-  - [ ] A console variable once they exist
+- [x] Vsync at run time (ADR 0039): with vsync on, frame times sit at the refresh period; off,
+      fps, 1% and worst show what the engine can do (ADR 0025)
+  - [x] `rb_vsync`, an enum of intents (on, off; adaptive with its first user) instead of a `bool`
+  - [x] `rb_renderer_set_vsync`: the swapchain rebuilt with the new present mode at the next frame
+  - [x] `renderer.vsync [on|off]` command
+  - [x] The sandbox's vsync hall (Y); the overlay shows the present mode change
 - [ ] Threads readable by agents (ADR 0033): whether the audio thread lives, fills or drops its
       log queue, and what its log calls cost, without a screenshot
   - [ ] A registry of the live threads in `core/thread.c` (a fixed table, filled by start, emptied
@@ -668,6 +668,7 @@ capture are in v0.2.0 (driving Blink from an agent); these build on them.
   - [ ] Replies on stdout without the `\r` the Windows C runtime adds in text mode
 - [ ] Console variables: named, typed values (speeds, toggles, log levels)
   - [ ] Read and set by command
+  - [ ] Vsync among them, through `rb_renderer_set_vsync` (ADR 0039)
   - [ ] Listed with their current value
   - [ ] Loaded from the config file, later
 - [ ] State inspection: engine and game state as JSON

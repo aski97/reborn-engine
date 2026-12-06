@@ -10,6 +10,7 @@
 
 #include <reborn/defines.h>
 #include <reborn/memory.h>
+#include <reborn/renderer.h>
 
 #include "renderer/vulkan/vulkan_device.h"
 #include "renderer/vulkan/vulkan_instance.h"
@@ -46,7 +47,7 @@ typedef struct rb_vk_swapchain {
  */
 bool rb_vk_swapchain_create(rb_vk_swapchain *swapchain, const rb_vk_instance *instance,
                             const rb_vk_device *device, VkSurfaceKHR surface,
-                            rb_allocator allocator, u32 width, u32 height, bool vsync);
+                            rb_allocator allocator, u32 width, u32 height, rb_vsync vsync);
 
 /*
  * Waits for the device to go idle, then destroys semaphores, views and the
@@ -64,9 +65,12 @@ void rb_vk_swapchain_destroy(rb_vk_swapchain *swapchain, const rb_vk_device *dev
  */
 VkSurfaceFormatKHR rb_vk_swapchain_choose_format(const VkSurfaceFormatKHR *formats, u32 count);
 
-/* FIFO with vsync; otherwise MAILBOX, then IMMEDIATE, then FIFO, always available (O2). */
+/*
+ * On: FIFO. Off: MAILBOX, then IMMEDIATE, then FIFO, always available
+ * (ADR 0013, O2's order; ADR 0039).
+ */
 VkPresentModeKHR rb_vk_swapchain_choose_present_mode(const VkPresentModeKHR *modes, u32 count,
-                                                     bool vsync);
+                                                     rb_vsync vsync);
 
 /*
  * The surface's current extent when it states one, otherwise the window's

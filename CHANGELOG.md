@@ -70,6 +70,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   are their default (a disc), except `color`. The GPU computes how much of each pixel the shape
   covers: round, with edges fading over one pixel, at any size and zoom. A second pipeline,
   sharing the quad's layout.
+- Renderer: vsync at run time (ADR 0039): `rb_renderer_set_vsync(renderer, vsync)` asks for
+  another vsync while the game runs; the swapchain is rebuilt when the next frame begins, through
+  the resize's path. A rebuilt swapchain with another present mode is logged at INFO.
+  `rb_vsync_name` gives `on` or `off`.
 - Camera: a camera in part of the window (ADR 0034): `rb_camera2d.viewport`, a rectangle in
   window pixels, zero by default (the whole window). The design area fits inside it, bars around;
   the mouse conversions follow it; it may reach past the window. The Vulkan viewport stays the
@@ -116,6 +120,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   taken, dropped), commands dropped and samples clamped.
 - Commands: `input.sampling [late|early]` reads the input after the frame's waits or before them
   (ADR 0037); `stats` reports `input_age_ms` (`avg`, `max`).
+- Commands: `renderer.vsync [on|off]` (ADR 0039): the vsync asked for and the present mode in use;
+  with an argument, it asks for that vsync. To read `stats` without the refresh's pace.
+- Commands: `rb_command_arg_choice(args, index, names, count, &out, reply)`: an argument that is
+  one of a list of words, as its index (an array indexed by an enum maps it back); the error lists
+  the words.
 - Blink: sounds (ADR 0036) for a new game, a hit, a click beside the square, a lost square and the
   game over: five CC0 WAV files from Freesound (`games/blink/assets/sounds/`, credited in
   `games/blink/assets/CREDITS.md`), chosen by a sound layer (`blink_sound.c`) as Orbit's are; the
@@ -165,6 +174,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   each key sits past its home slot, keys the hashes of names (`item42`); E adds keys (held: ten a
   second), O removes one and shows how many keys the backward shift moved, Z starts over. Keys,
   slots, load, doublings, the longest and the average distance.
+- Sandbox: a vsync hall (5.5, ADR 0039): Y switches vsync; the vsync asked for, the present mode
+  obtained, frames per second, the frame's average and worst time, and white bars sweeping across
+  fast, which tear where nothing composes the window.
 
 ### Changed
 - Build: the engine links libm `PUBLIC` on Linux: `reborn/math.h`'s inline functions call it from
@@ -180,6 +192,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 - Renderer: the quad shader receives each quad as a corner and two edges, turned by the CPU with
   the C library's sine and cosine: push constants grow from 112 to 120 bytes. Upright quads land
   on the same pixels as before.
+- Renderer: `rb_renderer_config.vsync` and `rb_renderer_info.vsync` are an `rb_vsync`
+  (`RB_VSYNC_ON`, the zero, or `RB_VSYNC_OFF`) instead of a `bool` (ADR 0039, replacing ADR 0013's
+  O2): a zeroed config has vsync on, and adaptive vsync can come as a value. The app's config
+  refuses a value out of range.
 - Commands: command tables are registered whole: a table with a bad entry adds nothing. The
   engine's own with `rb_commands_add_all` (internal), a game's with the new
   `rb_app_register_commands(app, descs, count)`; `rb_app_register_command` is its shorthand for
@@ -188,6 +204,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   name's hash to its place in the table, instead of a scan; the table keeps the registration
   order for `help`. A name whose hash another name has is refused, logged. The map is sized for
   the 64 commands once, counted under the new `RB_MEMORY_TAG_COMMAND`.
+- Commands: `renderer.info` replies `vsync` as `"on"` or `"off"` instead of a boolean, and moves
+  with `renderer.vsync` to a file of its own (`app/app_renderer.c`).
+- Commands: the `input.*` commands read their words (`down`/`up`, `on`/`off`, `late`/`early`)
+  with `rb_command_arg_choice`: a wrong one is reported as `argument 2 of input.key: "sideways" is
+  not one of down, up`.
 - Docs: the math has a feature page of its own, `docs/features/math.md`, apart from the 2D
   camera's.
 - Blink: plays fairer and answers every click (ADR 0028): a click is tested against the square as

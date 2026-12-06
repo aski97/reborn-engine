@@ -87,6 +87,17 @@ RB_API bool rb_command_arg_u64(const rb_command_args *args, u32 index, u64 *out,
 /* A finite number: "nan" and "inf" are refused. */
 RB_API bool rb_command_arg_f32(const rb_command_args *args, u32 index, f32 *out,
                                rb_command_reply *reply);
+/*
+ * One of `count` words, spelled exactly: `*out` is its index in `names`, which
+ * an array indexed by an enum's values maps straight back to the value. The
+ * error lists the words.
+ *
+ *   static const char *const SPEEDS[] = {[SPEED_SLOW] = "slow", [SPEED_FAST] = "fast"};
+ *   u32 speed;
+ *   if (!rb_command_arg_choice(args, 0, SPEEDS, RB_ARRAY_COUNT(SPEEDS), &speed, reply)) return;
+ */
+RB_API bool rb_command_arg_choice(const rb_command_args *args, u32 index, const char *const *names,
+                                  u32 count, u32 *out, rb_command_reply *reply);
 
 /* ============================================================================
  * Reply

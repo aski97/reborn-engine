@@ -8,7 +8,6 @@
 
 #include <ctype.h>
 #include <math.h>
-#include <string.h>
 
 #include "app/app_state.h"
 
@@ -43,16 +42,24 @@ static bool input_arg_button(const rb_command_args *args, u32 index, rb_mouse_bu
     return true;
 }
 
-/* A word between two choices: `yes` for true, `no` for false ("down"/"up", "on"/"off"). */
-static bool input_arg_choice(const rb_command_args *args, u32 index, const char *yes,
-                             const char *no, bool *out, rb_command_reply *reply) {
-    const char *text = args->values[index];
-    if (strcmp(text, yes) == 0 || strcmp(text, no) == 0) {
-        *out = strcmp(text, yes) == 0;
-        return true;
+/* In the usage's order, which the error repeats; the first word sets the flag. */
+static const char *const DOWN_UP[] = {"down", "up"};
+static const char *const ON_OFF[] = {"on", "off"};
+
+static const char *const SAMPLING_NAMES[] = {
+    [RB_APP_INPUT_SAMPLING_LATE] = "late",
+    [RB_APP_INPUT_SAMPLING_EARLY] = "early",
+};
+
+/* "down" or "up", as a key's or a button's new state. */
+static bool input_arg_down(const rb_command_args *args, u32 index, bool *down,
+                           rb_command_reply *reply) {
+    u32 choice;
+    if (!rb_command_arg_choice(args, index, DOWN_UP, RB_ARRAY_COUNT(DOWN_UP), &choice, reply)) {
+        return false;
     }
-    rb_command_reply_error(reply, "\"%s\" is neither %s nor %s", text, yes, no);
-    return false;
+    *down = choice == 0;
+    return true;
 }
 
 /* Window pixels; decimals, as blink.state gives them, round to the nearest pixel. */
@@ -103,8 +110,7 @@ static void cmd_key(void *state, rb_app *app, const rb_command_args *args,
     (void)state;
     rb_key key;
     bool   down;
-    if (!input_arg_key(args, 0, &key, reply) ||
-        !input_arg_choice(args, 1, "down", "up", &down, reply) ||
+    if (!input_arg_key(args, 0, &key, reply) || !input_arg_down(args, 1, &down, reply) ||
         !input_check_room(app, 1, reply)) {
         return;
     }
@@ -142,8 +148,7 @@ static void cmd_button(void *state, rb_app *app, const rb_command_args *args,
     bool              down;
     rb_mouse_position position = {0};
     bool              has_position = args->count == 4;
-    if (!input_arg_button(args, 0, &button, reply) ||
-        !input_arg_choice(args, 1, "down", "up", &down, reply) ||
+    if (!input_arg_button(args, 0, &button, reply) || !input_arg_down(args, 1, &down, reply) ||
         (has_position && !input_arg_position(args, 2, &position, reply)) ||
         !input_check_room(app, has_position ? 2 : 1, reply)) {
         return;
@@ -225,10 +230,11 @@ static void cmd_real(void *state, rb_app *app, const rb_command_args *args,
     (void)state;
     rb_platform_common *common = rb_platform_common_of(app->platform);
     if (args->count == 1) {
-        bool on;
-        if (!input_arg_choice(args, 0, "on", "off", &on, reply)) {
+        u32 choice;
+        if (!rb_command_arg_choice(args, 0, ON_OFF, RB_ARRAY_COUNT(ON_OFF), &choice, reply)) {
             return;
         }
+        bool on = choice == 0;
         if (on == common->input.real_input_off) {
             rb_platform_common_set_real_input(common, app->window.id, on);
             if (on) {
@@ -247,16 +253,14 @@ static void cmd_sampling(void *state, rb_app *app, const rb_command_args *args,
                          rb_command_reply *reply) {
     (void)state;
     if (args->count == 1) {
-        bool late;
-        if (!input_arg_choice(args, 0, "late", "early", &late, reply)) {
+        u32 sampling;
+        if (!rb_command_arg_choice(args, 0, SAMPLING_NAMES, RB_ARRAY_COUNT(SAMPLING_NAMES),
+                                   &sampling, reply)) {
             return;
         }
-        rb_app_set_input_sampling(app,
-                                  late ? RB_APP_INPUT_SAMPLING_LATE : RB_APP_INPUT_SAMPLING_EARLY);
+        rb_app_set_input_sampling(app, (rb_app_input_sampling)sampling);
     }
-    rb_command_reply_str(reply, "sampling",
-                         rb_app_get_input_sampling(app) == RB_APP_INPUT_SAMPLING_LATE ? "late"
-                                                                                      : "early");
+    rb_command_reply_str(reply, "sampling", SAMPLING_NAMES[rb_app_get_input_sampling(app)]);
 }
 
 /* "Left Ctrl" -> "left_ctrl": the spelling the commands take, a valid JSON key as is. */

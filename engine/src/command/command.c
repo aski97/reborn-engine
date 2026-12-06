@@ -390,6 +390,31 @@ bool rb_command_arg_f32(const rb_command_args *args, u32 index, f32 *out, rb_com
     return true;
 }
 
+bool rb_command_arg_choice(const rb_command_args *args, u32 index, const char *const *names,
+                           u32 count, u32 *out, rb_command_reply *reply) {
+    RB_ASSERT(args != NULL && names != NULL && out != NULL && reply != NULL);
+    RB_ASSERT(index < args->count && count > 0);
+    const char *text = args->values[index];
+    for (u32 i = 0; i < count; ++i) {
+        RB_ASSERT(names[i] != NULL);
+        if (strcmp(text, names[i]) == 0) {
+            *out = i;
+            return true;
+        }
+    }
+    /* Cut short past the buffer: the reply stays one line, the first words are the useful ones. */
+    char  list[128] = "";
+    usize used = 0;
+    for (u32 i = 0; i < count && used < sizeof(list); ++i) {
+        int written =
+            snprintf(list + used, sizeof(list) - used, "%s%s", i > 0 ? ", " : "", names[i]);
+        used += written > 0 ? (usize)written : 0;
+    }
+    reply_fail(reply, "argument %u of %s: \"%s\" is not one of %s", index + 1, reply->command, text,
+               list);
+    return false;
+}
+
 /* ============================================================================
  * Running a line
  * ========================================================================== */

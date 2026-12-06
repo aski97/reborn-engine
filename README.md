@@ -126,7 +126,8 @@ The engine's commands, in every game (each game's README lists its own):
 | `audio.volume <db>` | sets the master volume: 0 as recorded, -80 silent, at most +12 | `volume_db` |
 | `audio.tone <hz\|off>` | plays the test tone, a sine (20..20000 Hz), or stops it | `tone_hz` |
 | `audio.stall <ms>` | the audio thread sleeps once (at most 1000 ms): an underrun when longer than the buffer | `stall_ms` |
-| `renderer.info` | what the renderer runs on | `gpu` (`name`, `type`), `present_mode`, `vsync`, `swapchain` (`width`, `height`, `images`), `validation` (`enabled`, `errors`, `warnings`) |
+| `renderer.info` | what the renderer runs on | `gpu` (`name`, `type`), `present_mode`, `vsync` (`on`, `off`), `swapchain` (`width`, `height`, `images`), `validation` (`enabled`, `errors`, `warnings`) |
+| `renderer.vsync [on\|off]` | asks for vsync on or off; the swapchain follows at the next frame; no argument: as now | `vsync`, `present_mode` (still the old one right after a change) |
 
 Keys are named as `rb_key_name` spells them, any case, `_` for a space (`space`, `a`, `f1`,
 `left_ctrl`, `keypad_1`); buttons `left`, `right`, `middle`, `x1`, `x2`; positions in window

@@ -63,6 +63,7 @@ rb_renderer *rb_renderer_startup(rb_allocator allocator, const rb_renderer_confi
                                  const rb_platform_state *platform, rb_window window) {
     RB_ASSERT(allocator.vtable != NULL);
     RB_ASSERT(config != NULL);
+    RB_ASSERT((u32)config->vsync < RB_VSYNC_COUNT);
     RB_ASSERT(platform != NULL);
     /* Zeroed (ADR 0010, H1): no stats, no seen errors, every handle VK_NULL_HANDLE. */
     rb_renderer *renderer = RB_ALLOC_TYPE(allocator, rb_renderer, RB_MEMORY_TAG_RENDERER);
@@ -137,6 +138,19 @@ void rb_renderer_shutdown(rb_renderer *renderer) {
 rb_renderer_validation_stats rb_renderer_get_validation_stats(const rb_renderer *renderer) {
     RB_ASSERT(renderer != NULL);
     return renderer->debug.stats;
+}
+
+/* Through the resize's path: a frame between begin and end keeps the images it uses. */
+void rb_renderer_set_vsync(rb_renderer *renderer, rb_vsync vsync) {
+    RB_ASSERT(renderer != NULL);
+    RB_ASSERT((u32)vsync < RB_VSYNC_COUNT);
+    if (vsync == renderer->vsync) {
+        return;
+    }
+    RB_LOG_INFO("Vsync %s asked for: the swapchain is built again at the next frame",
+                rb_vsync_name(vsync));
+    renderer->vsync = vsync;
+    renderer->swapchain_stale = true;
 }
 
 rb_renderer_info rb_renderer_get_info(const rb_renderer *renderer) {

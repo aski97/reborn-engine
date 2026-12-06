@@ -157,6 +157,18 @@ static void cmd_numbers(void *state, rb_app *app, const rb_command_args *args,
     rb_command_reply_f32(reply, "c", c);
 }
 
+static void cmd_pick(void *state, rb_app *app, const rb_command_args *args,
+                     rb_command_reply *reply) {
+    (void)state;
+    (void)app;
+    static const char *const SIZES[] = {"small", "medium", "large"};
+    u32                      size;
+    if (!rb_command_arg_choice(args, 0, SIZES, RB_ARRAY_COUNT(SIZES), &size, reply)) {
+        return;
+    }
+    rb_command_reply_u64(reply, "size", size);
+}
+
 static void cmd_huge(void *state, rb_app *app, const rb_command_args *args,
                      rb_command_reply *reply) {
     (void)state;
@@ -201,6 +213,11 @@ static void setup(void) {
                               false));
     RB_EXPECT(
         rb_commands_add(&commands, &(rb_command_desc){.name = "huge", .fn = cmd_huge}, false));
+    RB_EXPECT(rb_commands_add(
+        &commands,
+        &(rb_command_desc){
+            .name = "pick", .usage = "<size>", .min_args = 1, .max_args = 1, .fn = cmd_pick},
+        false));
 }
 
 static const char *run(const char *line) {
@@ -365,6 +382,16 @@ RB_TEST(command_run, number_arguments) {
                                              "number") != NULL);
     RB_EXPECT(strstr(run("numbers 1 2 1e99"), "argument 3 of numbers") != NULL);
     RB_EXPECT(strstr(run("numbers 1 2 3x"), "argument 3 of numbers") != NULL);
+}
+
+/* The index of the word; spelled exactly, or an error that lists the words. */
+RB_TEST(command_run, choice_arguments) {
+    setup();
+    RB_EXPECT(strstr(run("pick small"), "{\"size\":0}") != NULL);
+    RB_EXPECT(strstr(run("pick large"), "{\"size\":2}") != NULL);
+    RB_EXPECT(strstr(run("pick Large"), "argument 1 of pick: \\\"Large\\\" is not one of small, "
+                                        "medium, large") != NULL);
+    RB_EXPECT(strstr(run("pick sma"), "\"ok\":false") != NULL);
 }
 
 RB_TEST(command_run, a_reply_too_long_becomes_an_error) {

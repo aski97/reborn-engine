@@ -46,8 +46,11 @@ script can pause a game, advance it step by step and read its state, on Windows 
   [screen-capture.md](screen-capture.md).
 - **Statistics commands** (ADR 0025): `stats` (frames and steps per second, frame, work, update
   and render times and the input's age of the last second), `memory.stats` (tags, arenas, the
-  process), `renderer.info` (GPU, present mode, swapchain, validation counts). Details in
-  [statistics.md](statistics.md).
+  process). Details in [statistics.md](statistics.md).
+- **Renderer commands:** `renderer.info` (GPU, present mode, vsync, swapchain, validation counts;
+  ADR 0025), `renderer.vsync [on|off]` (ADR 0039: the vsync asked for and the present mode in
+  use; with an argument it asks for that vsync, and the present mode follows at the next frame).
+  Details in [renderer.md](renderer.md).
 - **Audio commands** (ADR 0036): `audio.state` (backend, device, buffer, frames and writes,
   underruns, devices lost, peak, the mixer's counts), `audio.sounds` (the sounds alive and the
   files' formats), `audio.capture [path] [seconds]` (the last seconds played as a WAV, by
@@ -107,7 +110,8 @@ int main(int argc, char **argv) {
 ./build/debug/bin/reborn-cmd 7777 pause "blink.state" "step 10" "blink.state"
 ./build/debug/bin/blink --script test.txt > replies.jsonl
 ```
-Arguments: `rb_command_arg_u32` / `_u64` / `_f32` (write the error and return false). Reply:
+Arguments: `rb_command_arg_u32` / `_u64` / `_f32`, and `rb_command_arg_choice` for one of a list
+of words (its index); each writes the error and returns false. Reply:
 `rb_command_reply_bool` / `_i64` / `_u64` / `_f32` / `_f64` / `_str`, `_begin_object` /
 `_end_object`, `_error`. Pause state: `rb_app_is_paused`, `rb_app_step_index`.
 
@@ -139,3 +143,4 @@ Arguments: `rb_command_arg_u32` / `_u64` / `_f32` (write the error and return fa
 | v0.3.0 | 2026-12-05 | `audio.volume`, `audio.sounds` (ADR 0036) |
 | v0.3.0 | 2026-12-06 | `input.sampling`; `stats` reports the input's age (ADR 0037) |
 | v0.3.0 | 2026-12-06 | `audio.capture` (ADR 0036) |
+| v0.3.0 | 2026-12-06 | `renderer.vsync`; `renderer.info` replies `vsync` as `on` or `off` (ADR 0039) |

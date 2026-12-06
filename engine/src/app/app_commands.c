@@ -234,6 +234,7 @@ bool rb_app_commands_start(rb_app *app, const rb_app_options *options) {
     rb_app_input_commands_add(app);
     rb_app_screen_commands_add(app);
     rb_app_stats_commands_add(app);
+    rb_app_renderer_commands_add(app);
     if (options->script_path != NULL) {
         if (!rb_command_script_load(&app->script, rb_heap_allocator(), options->script_path)) {
             return false;

@@ -475,3 +475,32 @@ RB_TEST(app_run, input_sampling_keeps_its_value_on_a_bad_word) {
     RB_EXPECT_EQ_UINT(late_renders, 0);
     RB_EXPECT(early_renders > 0);
 }
+
+/* ============================================================================
+ * Vsync at run time (ADR 0039)
+ * ========================================================================== */
+
+/* The vsync each render saw asked for. */
+static u32      vsync_off_renders;
+static rb_vsync last_vsync;
+
+static void render_vsync(void *state, rb_app *app, f64 alpha) {
+    test_render(state, app, alpha);
+    last_vsync = rb_renderer_get_info(rb_app_renderer(app)).vsync;
+    vsync_off_renders += last_vsync == RB_VSYNC_OFF ? 1u : 0u;
+}
+
+/* Off, then a bad word that changes nothing, then on again. */
+RB_TEST(app_run, renderer_vsync_switches_it_while_running) {
+    reset_recorder(true, 1000000);
+    vsync_off_renders = 0;
+    last_vsync = RB_VSYNC_COUNT;
+    rb_app_callbacks callbacks = test_callbacks;
+    callbacks.render = render_vsync;
+    RB_EXPECT_EQ_INT(run_script(&callbacks, "vsync",
+                                "renderer.vsync off\nwait 20\nrenderer.vsync maybe\nwait 20\n"
+                                "renderer.vsync on\nwait 20\nquit\n"),
+                     0);
+    RB_EXPECT(vsync_off_renders > 0);
+    RB_EXPECT_EQ_INT(last_vsync, RB_VSYNC_ON);
+}

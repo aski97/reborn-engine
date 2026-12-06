@@ -15,7 +15,7 @@
 static rb_platform_state *platform;
 static rb_window          window;
 
-static rb_renderer *start(bool vsync) {
+static rb_renderer *start(rb_vsync vsync) {
     platform = rb_platform_startup(rb_heap_allocator());
     if (platform == NULL) {
         return NULL;
@@ -52,7 +52,7 @@ static void expect_no_validation_messages(const rb_renderer *renderer) {
 }
 
 RB_TEST(vulkan_renderer, device_table_and_queue_are_loaded) {
-    rb_renderer *renderer = start(true);
+    rb_renderer *renderer = start(RB_VSYNC_ON);
     RB_REQUIRE(renderer != NULL);
     RB_EXPECT(renderer->surface != VK_NULL_HANDLE);
     RB_EXPECT(renderer->device.handle != VK_NULL_HANDLE);
@@ -66,7 +66,7 @@ RB_TEST(vulkan_renderer, device_table_and_queue_are_loaded) {
 }
 
 RB_TEST(vulkan_renderer, swapchain_matches_the_window) {
-    rb_renderer *renderer = start(true);
+    rb_renderer *renderer = start(RB_VSYNC_ON);
     RB_REQUIRE(renderer != NULL);
     rb_window_size         size = rb_window_get_size(platform, window);
     const rb_vk_swapchain *swapchain = &renderer->swapchain;
@@ -85,7 +85,7 @@ RB_TEST(vulkan_renderer, swapchain_matches_the_window) {
 }
 
 RB_TEST(vulkan_renderer, recreating_replaces_the_swapchain) {
-    rb_renderer *renderer = start(true);
+    rb_renderer *renderer = start(RB_VSYNC_ON);
     RB_REQUIRE(renderer != NULL);
     VkSwapchainKHR first = renderer->swapchain.handle;
     rb_window_size size = rb_window_get_size(platform, window);
@@ -99,7 +99,7 @@ RB_TEST(vulkan_renderer, recreating_replaces_the_swapchain) {
 }
 
 RB_TEST(vulkan_renderer, frames_in_flight_are_created) {
-    rb_renderer *renderer = start(true);
+    rb_renderer *renderer = start(RB_VSYNC_ON);
     RB_REQUIRE(renderer != NULL);
     for (u32 i = 0; i < RB_VK_FRAMES_IN_FLIGHT; ++i) {
         const rb_vk_frame *frame = &renderer->frames[i];
@@ -115,7 +115,7 @@ RB_TEST(vulkan_renderer, frames_in_flight_are_created) {
 }
 
 RB_TEST(vulkan_renderer, begin_frame_shows_a_visible_window) {
-    rb_renderer *renderer = start(true);
+    rb_renderer *renderer = start(RB_VSYNC_ON);
     RB_REQUIRE(renderer != NULL);
     VkSwapchainKHR first = renderer->swapchain.handle;
     RB_EXPECT(rb_renderer_begin_frame(renderer));
@@ -134,7 +134,7 @@ RB_TEST(vulkan_renderer, begin_frame_shows_a_visible_window) {
  * the validation layers.
  */
 RB_TEST(vulkan_renderer, frames_cycle_through_their_copies) {
-    rb_renderer *renderer = start(true);
+    rb_renderer *renderer = start(RB_VSYNC_ON);
     RB_REQUIRE(renderer != NULL);
     for (u32 i = 0; i < 3 * RB_VK_SWAPCHAIN_MAX_IMAGES; ++i) {
         RB_EXPECT_EQ_UINT(renderer->frame_index, i % RB_VK_FRAMES_IN_FLIGHT);
@@ -152,7 +152,7 @@ RB_TEST(vulkan_renderer, frames_cycle_through_their_copies) {
 
 /* Pretends the swapchain was built for another size, as after a resize. */
 RB_TEST(vulkan_renderer, begin_frame_rebuilds_when_the_size_changed) {
-    rb_renderer *renderer = start(true);
+    rb_renderer *renderer = start(RB_VSYNC_ON);
     RB_REQUIRE(renderer != NULL);
     /* A frame first: the rebuild must also wait for frames still on the GPU. */
     RB_REQUIRE(rb_renderer_begin_frame(renderer));
@@ -170,7 +170,7 @@ RB_TEST(vulkan_renderer, begin_frame_rebuilds_when_the_size_changed) {
 
 /* As after VK_ERROR_OUT_OF_DATE_KHR or VK_SUBOPTIMAL_KHR, at the same size. */
 RB_TEST(vulkan_renderer, begin_frame_rebuilds_a_stale_swapchain) {
-    rb_renderer *renderer = start(true);
+    rb_renderer *renderer = start(RB_VSYNC_ON);
     RB_REQUIRE(renderer != NULL);
     VkSwapchainKHR first = renderer->swapchain.handle;
     renderer->swapchain_stale = true;
@@ -182,8 +182,29 @@ RB_TEST(vulkan_renderer, begin_frame_rebuilds_a_stale_swapchain) {
     stop(renderer);
 }
 
+/* ADR 0039: the request waits for the next frame, whose begin builds the swapchain for it. */
+RB_TEST(vulkan_renderer, set_vsync_rebuilds_at_the_next_frame) {
+    rb_renderer *renderer = start(RB_VSYNC_ON);
+    RB_REQUIRE(renderer != NULL);
+    VkSwapchainKHR first = renderer->swapchain.handle;
+    rb_renderer_set_vsync(renderer, RB_VSYNC_ON); /* already asked for: nothing to rebuild */
+    RB_EXPECT(!renderer->swapchain_stale);
+    rb_renderer_set_vsync(renderer, RB_VSYNC_OFF);
+    RB_EXPECT(renderer->swapchain.handle == first);
+    RB_EXPECT_EQ_INT(rb_renderer_get_info(renderer).vsync, RB_VSYNC_OFF);
+    RB_EXPECT(rb_renderer_begin_frame(renderer));
+    RB_EXPECT(renderer->swapchain.handle != first);
+    rb_renderer_end_frame(renderer);
+    rb_renderer_set_vsync(renderer, RB_VSYNC_ON);
+    RB_EXPECT(rb_renderer_begin_frame(renderer));
+    RB_EXPECT_EQ_INT(renderer->swapchain.present_mode, VK_PRESENT_MODE_FIFO_KHR);
+    rb_renderer_end_frame(renderer);
+    expect_no_validation_messages(renderer);
+    stop(renderer);
+}
+
 RB_TEST(vulkan_renderer, a_failed_renderer_shows_nothing) {
-    rb_renderer *renderer = start(true);
+    rb_renderer *renderer = start(RB_VSYNC_ON);
     RB_REQUIRE(renderer != NULL);
     renderer->failed = true;
     RB_EXPECT(!rb_renderer_begin_frame(renderer));
@@ -192,7 +213,7 @@ RB_TEST(vulkan_renderer, a_failed_renderer_shows_nothing) {
 }
 
 RB_TEST(vulkan_renderer, clear_color_is_kept_linear) {
-    rb_renderer *renderer = start(true);
+    rb_renderer *renderer = start(RB_VSYNC_ON);
     RB_REQUIRE(renderer != NULL);
     rb_renderer_set_clear_color(renderer, rb_color_srgb(0.5f, 0.0f, 1.0f, 1.0f));
     EXPECT_F32_NEAR(renderer->clear_color.r, 0.214041f, 1e-5f);
@@ -209,7 +230,7 @@ RB_TEST(vulkan_renderer, clear_color_is_kept_linear) {
  * ========================================================================== */
 
 RB_TEST(vulkan_renderer, pipelines_are_built_for_the_swapchain_format) {
-    rb_renderer *renderer = start(true);
+    rb_renderer *renderer = start(RB_VSYNC_ON);
     RB_REQUIRE(renderer != NULL);
     RB_EXPECT(renderer->pipelines.layout != VK_NULL_HANDLE);
     RB_EXPECT(renderer->pipelines.quad != VK_NULL_HANDLE);
@@ -221,7 +242,7 @@ RB_TEST(vulkan_renderer, pipelines_are_built_for_the_swapchain_format) {
 
 /* As if a rebuilt swapchain came with another format: the pipelines follow it. */
 RB_TEST(vulkan_renderer, a_new_swapchain_format_rebuilds_the_pipelines) {
-    rb_renderer *renderer = start(true);
+    rb_renderer *renderer = start(RB_VSYNC_ON);
     RB_REQUIRE(renderer != NULL);
     VkPipeline first = renderer->pipelines.quad;
     renderer->pipelines.color_format = VK_FORMAT_R8G8B8A8_UNORM;
@@ -242,7 +263,7 @@ RB_TEST(vulkan_renderer, a_new_swapchain_format_rebuilds_the_pipelines) {
  * report a draw without a pipeline, viewport or push constants.
  */
 RB_TEST(vulkan_renderer, quads_are_drawn_without_validation_messages) {
-    rb_renderer *renderer = start(true);
+    rb_renderer *renderer = start(RB_VSYNC_ON);
     RB_REQUIRE(renderer != NULL);
     rb_color red = rb_color_srgb(1.0f, 0.0f, 0.0f, 1.0f);
     for (u32 i = 0; i < 2 * RB_VK_FRAMES_IN_FLIGHT + 1; ++i) {
@@ -273,7 +294,7 @@ RB_TEST(vulkan_renderer, quads_are_drawn_without_validation_messages) {
  * or a push outside the layout's range.
  */
 RB_TEST(vulkan_renderer, camera_switches_spaces_without_validation_messages) {
-    rb_renderer *renderer = start(true);
+    rb_renderer *renderer = start(RB_VSYNC_ON);
     RB_REQUIRE(renderer != NULL);
     /* 4:3 window, 16:9 field: bars above and below. */
     rb_camera2d camera = rb_camera2d_make((rb_vec2){8.0f, 4.5f}, (rb_vec2){16.0f, 9.0f});
@@ -301,7 +322,7 @@ RB_TEST(vulkan_renderer, camera_switches_spaces_without_validation_messages) {
 
 /* A field so flat it rounds to no pixels: an empty scissor, nothing drawn. */
 RB_TEST(vulkan_renderer, an_empty_field_draws_nothing_without_validation_messages) {
-    rb_renderer *renderer = start(true);
+    rb_renderer *renderer = start(RB_VSYNC_ON);
     RB_REQUIRE(renderer != NULL);
     rb_camera2d camera = rb_camera2d_make((rb_vec2){0.0f, 0.0f}, (rb_vec2){10000.0f, 1.0f});
     RB_REQUIRE(rb_renderer_begin_frame(renderer));
@@ -321,7 +342,7 @@ RB_TEST(vulkan_renderer, an_empty_field_draws_nothing_without_validation_message
  * offset or a viewport beyond maxViewportDimensions.
  */
 RB_TEST(vulkan_renderer, camera_viewports_anywhere_without_validation_messages) {
-    rb_renderer *renderer = start(true);
+    rb_renderer *renderer = start(RB_VSYNC_ON);
     RB_REQUIRE(renderer != NULL);
     rb_camera2d   camera = rb_camera2d_make((rb_vec2){8.0f, 4.5f}, (rb_vec2){16.0f, 9.0f});
     const rb_rect viewports[] = {
@@ -360,7 +381,7 @@ static rb_texture create_test_texture(rb_renderer *renderer, rb_texture_filter f
 }
 
 RB_TEST(vulkan_renderer, startup_creates_the_shared_texture_objects) {
-    rb_renderer *renderer = start(true);
+    rb_renderer *renderer = start(RB_VSYNC_ON);
     RB_REQUIRE(renderer != NULL);
     const rb_vk_textures *textures = &renderer->textures;
     RB_EXPECT(textures->set_layout != VK_NULL_HANDLE);
@@ -376,7 +397,7 @@ RB_TEST(vulkan_renderer, startup_creates_the_shared_texture_objects) {
 }
 
 RB_TEST(vulkan_renderer, a_texture_lives_until_destroyed) {
-    rb_renderer *renderer = start(true);
+    rb_renderer *renderer = start(RB_VSYNC_ON);
     RB_REQUIRE(renderer != NULL);
     rb_texture texture = create_test_texture(renderer, RB_TEXTURE_FILTER_NEAREST);
     RB_EXPECT(texture.id != 0);
@@ -400,7 +421,7 @@ RB_TEST(vulkan_renderer, a_texture_lives_until_destroyed) {
 }
 
 RB_TEST(vulkan_renderer, a_texture_size_outside_the_limits_fails) {
-    rb_renderer *renderer = start(true);
+    rb_renderer *renderer = start(RB_VSYNC_ON);
     RB_REQUIRE(renderer != NULL);
     u32 limit = renderer->device.properties.limits.maxImageDimension2D;
     u32 sizes[][2] = {{0, 2}, {2, 0}, {limit + 1, 1}, {1, limit + 1}};
@@ -418,7 +439,7 @@ RB_TEST(vulkan_renderer, a_texture_size_outside_the_limits_fails) {
 
 /* Every slot taken: the next one fails, a freed slot is handed out again. */
 RB_TEST(vulkan_renderer, textures_fill_every_slot) {
-    rb_renderer *renderer = start(true);
+    rb_renderer *renderer = start(RB_VSYNC_ON);
     RB_REQUIRE(renderer != NULL);
     static rb_texture textures[RB_RENDERER_MAX_TEXTURES];
     for (u32 i = 0; i < RB_RENDERER_MAX_TEXTURES; ++i) {
@@ -441,7 +462,7 @@ RB_TEST(vulkan_renderer, textures_fill_every_slot) {
  * yet uploaded.
  */
 RB_TEST(vulkan_renderer, textured_quads_are_drawn_without_validation_messages) {
-    rb_renderer *renderer = start(true);
+    rb_renderer *renderer = start(RB_VSYNC_ON);
     RB_REQUIRE(renderer != NULL);
     rb_texture nearest = create_test_texture(renderer, RB_TEXTURE_FILTER_NEAREST);
     rb_texture linear = create_test_texture(renderer, RB_TEXTURE_FILTER_LINEAR);
@@ -482,7 +503,7 @@ RB_TEST(vulkan_renderer, textured_quads_are_drawn_without_validation_messages) {
  * camera. Validation would report the push constants overflowing their range.
  */
 RB_TEST(vulkan_renderer, texture_regions_are_drawn_without_validation_messages) {
-    rb_renderer *renderer = start(true);
+    rb_renderer *renderer = start(RB_VSYNC_ON);
     RB_REQUIRE(renderer != NULL);
     rb_texture texture = create_test_texture(renderer, RB_TEXTURE_FILTER_NEAREST);
     rb_texture stale = create_test_texture(renderer, RB_TEXTURE_FILTER_NEAREST);
@@ -527,7 +548,7 @@ RB_TEST(vulkan_renderer, texture_regions_are_drawn_without_validation_messages) 
  * constants overflowing their range or a draw without a set.
  */
 RB_TEST(vulkan_renderer, sprites_are_drawn_without_validation_messages) {
-    rb_renderer *renderer = start(true);
+    rb_renderer *renderer = start(RB_VSYNC_ON);
     RB_REQUIRE(renderer != NULL);
     rb_texture texture = create_test_texture(renderer, RB_TEXTURE_FILTER_LINEAR);
     rb_texture stale = create_test_texture(renderer, RB_TEXTURE_FILTER_NEAREST);
@@ -577,7 +598,7 @@ RB_TEST(vulkan_renderer, sprites_are_drawn_without_validation_messages) {
 
 /* Destroying the shared objects with textures alive frees them too: validation sees no leak. */
 RB_TEST(vulkan_renderer, destroying_the_textures_frees_those_alive) {
-    rb_renderer *renderer = start(true);
+    rb_renderer *renderer = start(RB_VSYNC_ON);
     RB_REQUIRE(renderer != NULL);
     for (u32 i = 0; i < 3; ++i) {
         RB_EXPECT(create_test_texture(renderer, RB_TEXTURE_FILTER_NEAREST).id != 0);
@@ -604,7 +625,7 @@ RB_TEST(vulkan_renderer, destroying_the_textures_frees_those_alive) {
  * pipeline layout does not match what is bound.
  */
 RB_TEST(vulkan_renderer, circles_are_drawn_without_validation_messages) {
-    rb_renderer *renderer = start(true);
+    rb_renderer *renderer = start(RB_VSYNC_ON);
     RB_REQUIRE(renderer != NULL);
     rb_texture  texture = create_test_texture(renderer, RB_TEXTURE_FILTER_LINEAR);
     rb_camera2d camera = rb_camera2d_make((rb_vec2){8.0f, 4.5f}, (rb_vec2){16.0f, 9.0f});
@@ -682,7 +703,7 @@ static bool pixel_near(const rb_image *image, u32 x, u32 y, const u8 expected[4]
 }
 
 RB_TEST(vulkan_renderer, swapchain_images_can_be_captured) {
-    rb_renderer *renderer = start(true);
+    rb_renderer *renderer = start(RB_VSYNC_ON);
     RB_REQUIRE(renderer != NULL);
     /* Every desktop driver we run on offers it; without it the feature is gone. */
     RB_EXPECT(renderer->swapchain.capturable);
@@ -691,7 +712,7 @@ RB_TEST(vulkan_renderer, swapchain_images_can_be_captured) {
 }
 
 RB_TEST(vulkan_renderer, nothing_captured_until_asked) {
-    rb_renderer *renderer = start(true);
+    rb_renderer *renderer = start(RB_VSYNC_ON);
     RB_REQUIRE(renderer != NULL);
     RB_REQUIRE(rb_renderer_begin_frame(renderer));
     rb_renderer_end_frame(renderer);
@@ -704,7 +725,7 @@ RB_TEST(vulkan_renderer, nothing_captured_until_asked) {
  * RGBA order whatever the swapchain's, opaque, at the swapchain's size.
  */
 RB_TEST(vulkan_renderer, a_captured_frame_holds_what_was_drawn) {
-    rb_renderer *renderer = start(true);
+    rb_renderer *renderer = start(RB_VSYNC_ON);
     RB_REQUIRE(renderer != NULL);
     rb_renderer_set_clear_color(renderer, rb_color_srgb(0.2f, 0.4f, 0.6f, 1.0f));
     RB_REQUIRE(rb_renderer_begin_frame(renderer));
@@ -733,7 +754,7 @@ RB_TEST(vulkan_renderer, a_captured_frame_holds_what_was_drawn) {
  * y 20..37; the one at (-2, -2), outside the area shown, is clipped away.
  */
 RB_TEST(vulkan_renderer, a_captured_viewport_holds_its_field) {
-    rb_renderer *renderer = start(true);
+    rb_renderer *renderer = start(RB_VSYNC_ON);
     RB_REQUIRE(renderer != NULL);
     rb_renderer_set_clear_color(renderer, rb_color_srgb(0.2f, 0.4f, 0.6f, 1.0f));
     RB_REQUIRE(rb_renderer_begin_frame(renderer));
@@ -769,7 +790,7 @@ RB_TEST(vulkan_renderer, a_captured_viewport_holds_its_field) {
  * right, blue from the bottom left to the top left.
  */
 RB_TEST(vulkan_renderer, a_captured_sprite_turns_about_its_center) {
-    rb_renderer *renderer = start(true);
+    rb_renderer *renderer = start(RB_VSYNC_ON);
     RB_REQUIRE(renderer != NULL);
     rb_texture texture = create_test_texture(renderer, RB_TEXTURE_FILTER_NEAREST);
     rb_renderer_set_clear_color(renderer, rb_color_srgb(0.2f, 0.4f, 0.6f, 1.0f));
@@ -819,7 +840,7 @@ RB_TEST(vulkan_renderer, a_captured_sprite_turns_about_its_center) {
  * sector, half a turn, at (60.5, 170.5): the right half of a disc.
  */
 RB_TEST(vulkan_renderer, captured_circles_are_round_with_soft_edges) {
-    rb_renderer *renderer = start(true);
+    rb_renderer *renderer = start(RB_VSYNC_ON);
     RB_REQUIRE(renderer != NULL);
     rb_renderer_set_clear_color(renderer, rb_color_srgb(0.2f, 0.4f, 0.6f, 1.0f));
     RB_REQUIRE(rb_renderer_begin_frame(renderer));
@@ -889,7 +910,7 @@ RB_TEST(vulkan_renderer, captured_circles_are_round_with_soft_edges) {
 
 /* A booking is for one frame: the next frame is not captured, the last capture stays. */
 RB_TEST(vulkan_renderer, a_capture_is_for_one_frame) {
-    rb_renderer *renderer = start(true);
+    rb_renderer *renderer = start(RB_VSYNC_ON);
     RB_REQUIRE(renderer != NULL);
     RB_REQUIRE(rb_renderer_begin_frame(renderer));
     rb_renderer_capture_frame(renderer);

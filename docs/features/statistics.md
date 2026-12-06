@@ -6,7 +6,7 @@
 | **Since** | v0.2.0 (2026-11-27) |
 | **Updated** | v0.3.0 (2026-12-06) |
 | **Code** | `engine/src/app/frame_stats.c`, `engine/src/app/app.c` (loop), `engine/src/app/app_stats.c`, `engine/src/renderer/vulkan/vulkan_renderer.c` (`rb_renderer_get_info`), `engine/src/platform/*/…_memory.c` (`rb_process_get_memory`), `sandbox/src/hud.c` (overlay) |
-| **ADRs** | [0025](../adr/0025-frame-statistics.md), [0012](../adr/0012-allocation-tracking.md), [0037](../adr/0037-input-latency.md) |
+| **ADRs** | [0025](../adr/0025-frame-statistics.md), [0012](../adr/0012-allocation-tracking.md), [0037](../adr/0037-input-latency.md), [0039](../adr/0039-vsync-at-run-time.md) |
 
 ## Summary
 How the running game is doing: frame times, where the time goes, what the renderer runs on and
@@ -33,10 +33,13 @@ overlay.
     maximum; below 100 frames it is the maximum; above 100 ms, the maximum.
 - **Renderer info** (`rb_renderer_get_info`): GPU name and type, present mode in use (`FIFO`,
   `MAILBOX`, `IMMEDIATE`, `FIFO_RELAXED`, `other`, `none` without a swapchain), vsync as
-  requested, swapchain size and image count (0 without a swapchain). Read from the current state.
+  last asked for, swapchain size and image count (0 without a swapchain). Read from the current state.
 - **Process memory** (`rb_process_get_memory`): resident bytes and their peak, as the OS counts
   them (Win32 working set; Linux `VmRSS`, `VmHWM`). False when the OS does not tell.
 - **Commands:** `stats`, `memory.stats`, `renderer.info` ([commands.md](commands.md)).
+- **What a frame costs:** with vsync on, frames last a refresh period whatever they cost;
+  `renderer.vsync off` (ADR 0039) lets the loop run free without a restart, and `stats` then
+  shows the engine's own times.
 - **Every build:** a few clock reads and one counter per frame.
 - **Not yet:** GPU time (timestamp queries) and GPU memory; an overlay any game can turn on;
   timed scopes per subsystem (the profiler).
@@ -98,4 +101,5 @@ their committed pages (`comm`), the process's resident memory and its peak.
 |---|---|---|
 | v0.2.0 | 2026-11-27 | First version: frame statistics, renderer info, process memory, commands, the sandbox's stats panel |
 | v0.3.0 | 2026-11-29 | The sandbox's overlay over the gallery, L on and off; the threads in a hall of their own (ADR 0034) |
+| v0.3.0 | 2026-12-06 | Vsync switched while running, to measure without the refresh's pace; `renderer.info` names it `on` or `off` (ADR 0039) |
 | v0.3.0 | 2026-12-06 | The input's age, average and maximum, in the statistics, `stats` and the overlay (ADR 0037) |

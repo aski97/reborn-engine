@@ -87,8 +87,11 @@ void rb_app_commands_run(rb_app *app);
 /* The screen.* commands (app_screen.c, ADR 0024), into the registry. */
 void rb_app_screen_commands_add(rb_app *app);
 
-/* stats, memory.stats, renderer.info (app_stats.c, ADR 0025), into the registry. */
+/* stats, memory.stats (app_stats.c, ADR 0025), into the registry. */
 void rb_app_stats_commands_add(rb_app *app);
+
+/* renderer.info, renderer.vsync (app_renderer.c, ADR 0025, 0039), into the registry. */
+void rb_app_renderer_commands_add(rb_app *app);
 
 /* The audio.* commands (app_audio.c, ADR 0036), into the registry. */
 void rb_app_audio_commands_add(rb_app *app);

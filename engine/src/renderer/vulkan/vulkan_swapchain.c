@@ -69,9 +69,10 @@ VkSurfaceFormatKHR rb_vk_swapchain_choose_format(const VkSurfaceFormatKHR *forma
 }
 
 VkPresentModeKHR rb_vk_swapchain_choose_present_mode(const VkPresentModeKHR *modes, u32 count,
-                                                     bool vsync) {
+                                                     rb_vsync vsync) {
     RB_ASSERT(modes != NULL || count == 0);
-    if (vsync) {
+    RB_ASSERT((u32)vsync < RB_VSYNC_COUNT);
+    if (vsync == RB_VSYNC_ON) {
         return VK_PRESENT_MODE_FIFO_KHR;
     }
     /* MAILBOX: no wait and no tearing. IMMEDIATE: no wait, tearing. */
@@ -178,10 +179,10 @@ static bool swapchain_pick_format(const rb_vk_instance *instance, const rb_vk_de
 }
 
 static bool swapchain_pick_present_mode(const rb_vk_instance *instance, const rb_vk_device *device,
-                                        VkSurfaceKHR surface, rb_allocator allocator, bool vsync,
-                                        VkPresentModeKHR *mode) {
+                                        VkSurfaceKHR surface, rb_allocator allocator,
+                                        rb_vsync vsync, VkPresentModeKHR *mode) {
     /* FIFO needs no list: every surface supports it. */
-    if (vsync) {
+    if (vsync == RB_VSYNC_ON) {
         *mode = VK_PRESENT_MODE_FIFO_KHR;
         return true;
     }
@@ -210,7 +211,7 @@ static bool swapchain_pick_present_mode(const rb_vk_instance *instance, const rb
         RB_LOG_ERROR("vkGetPhysicalDeviceSurfacePresentModesKHR failed: %s",
                      rb_vk_result_name(result));
     } else {
-        *mode = rb_vk_swapchain_choose_present_mode(modes, listed, false);
+        *mode = rb_vk_swapchain_choose_present_mode(modes, listed, vsync);
     }
     RB_FREE_ARRAY(allocator, modes, VkPresentModeKHR, count, RB_MEMORY_TAG_RENDERER);
     return ok;
@@ -290,12 +291,14 @@ static bool swapchain_finish(rb_vk_swapchain *swapchain, const rb_vk_device *dev
 
 bool rb_vk_swapchain_create(rb_vk_swapchain *swapchain, const rb_vk_instance *instance,
                             const rb_vk_device *device, VkSurfaceKHR surface,
-                            rb_allocator allocator, u32 width, u32 height, bool vsync) {
+                            rb_allocator allocator, u32 width, u32 height, rb_vsync vsync) {
     RB_ASSERT(swapchain != NULL && instance != NULL && device != NULL);
     RB_ASSERT(device->handle != VK_NULL_HANDLE && surface != VK_NULL_HANDLE);
     /* Taken out first: whatever happens below, *swapchain ends up new or zeroed. */
     rb_vk_swapchain old = *swapchain;
     bool            replacing = old.handle != VK_NULL_HANDLE;
+    /* Kept apart: destroying the old swapchain below zeroes `old`. */
+    VkPresentModeKHR old_mode = old.present_mode;
     memset(swapchain, 0, sizeof(*swapchain));
 
     VkSurfaceCapabilitiesKHR capabilities;
@@ -387,6 +390,12 @@ bool rb_vk_swapchain_create(rb_vk_swapchain *swapchain, const rb_vk_instance *in
         if (!swapchain->capturable) {
             RB_LOG_WARN("The window's images cannot be copied: no frame captures on this GPU");
         }
+    } else if (swapchain->present_mode != old_mode) {
+        /* Asked for (vsync, ADR 0039) or not, a new present mode is worth seeing. */
+        const char *old_name = rb_vk_present_mode_name(old_mode);
+        RB_LOG_INFO("Swapchain recreated: %ux%u, present mode %s (was %s)", extent.width,
+                    extent.height, mode_name != NULL ? mode_name : "other",
+                    old_name != NULL ? old_name : "other");
     } else {
         RB_LOG_DEBUG("Swapchain recreated: %ux%u", extent.width, extent.height);
     }

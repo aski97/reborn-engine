@@ -16,6 +16,7 @@ set(REBORN_SOURCES
     src/app/app_audio.c
     src/app/app_commands.c
     src/app/app_input.c
+    src/app/app_renderer.c
     src/app/app_screen.c
     src/app/app_stats.c
     src/app/frame_stats.c
@@ -60,6 +61,7 @@ set(REBORN_SOURCES
     src/renderer/camera2d.c
     src/renderer/circle.c
     src/renderer/sprite.c
+    src/renderer/vsync.c
     src/renderer/vulkan/vulkan_capture.c
     src/renderer/vulkan/vulkan_debug.c
     src/renderer/vulkan/vulkan_device.c

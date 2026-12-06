@@ -4,7 +4,6 @@
  */
 #include <reborn/assert.h>
 #include <reborn/memory.h>
-#include <reborn/renderer.h>
 
 #include "app/app_state.h"
 
@@ -73,36 +72,10 @@ static void cmd_memory_stats(void *state, rb_app *app, const rb_command_args *ar
     }
 }
 
-static void cmd_renderer_info(void *state, rb_app *app, const rb_command_args *args,
-                              rb_command_reply *reply) {
-    (void)state;
-    (void)args;
-    rb_renderer_info info = rb_renderer_get_info(app->renderer);
-    rb_command_reply_begin_object(reply, "gpu");
-    rb_command_reply_str(reply, "name", info.gpu_name);
-    rb_command_reply_str(reply, "type", info.gpu_type);
-    rb_command_reply_end_object(reply);
-    rb_command_reply_str(reply, "present_mode", info.present_mode);
-    rb_command_reply_bool(reply, "vsync", info.vsync);
-    rb_command_reply_begin_object(reply, "swapchain");
-    rb_command_reply_u64(reply, "width", info.width);
-    rb_command_reply_u64(reply, "height", info.height);
-    rb_command_reply_u64(reply, "images", info.image_count);
-    rb_command_reply_end_object(reply);
-    rb_renderer_validation_stats validation = rb_renderer_get_validation_stats(app->renderer);
-    rb_command_reply_begin_object(reply, "validation");
-    rb_command_reply_bool(reply, "enabled", validation.enabled);
-    rb_command_reply_u64(reply, "errors", validation.errors);
-    rb_command_reply_u64(reply, "warnings", validation.warnings);
-    rb_command_reply_end_object(reply);
-}
-
 static const rb_command_desc APP_STATS_COMMANDS[] = {
     {"stats", NULL, "frame times, input age, frames and steps per second over the last second", 0,
      0, cmd_stats},
     {"memory.stats", NULL, "memory by tag, the arenas, the process", 0, 0, cmd_memory_stats},
-    {"renderer.info", NULL, "GPU, present mode, swapchain, validation counts", 0, 0,
-     cmd_renderer_info},
 };
 
 void rb_app_stats_commands_add(rb_app *app) {

@@ -344,6 +344,7 @@ extern const sandbox_hall sandbox_hall_files;
 extern const sandbox_hall sandbox_hall_threads;
 extern const sandbox_hall sandbox_hall_latency;
 extern const sandbox_hall sandbox_hall_hashmap;
+extern const sandbox_hall sandbox_hall_vsync;
 extern const sandbox_hall sandbox_hall_audio;
 extern const sandbox_hall sandbox_hall_mixer;
 extern const sandbox_hall sandbox_hall_wav;

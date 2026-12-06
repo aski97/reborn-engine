@@ -174,7 +174,8 @@ static void hud_draw_stats_frame(rb_app *app, const sandbox_table *table) {
     snprintf(line, sizeof(line), "%.26s", info.gpu_name);
     sandbox_table_text(table, 8, &table->value, false, line);
     sandbox_table_text(table, 9, &table->value, false, info.present_mode);
-    sandbox_table_text(table, 9, &table->value, true, info.vsync ? "vsync on" : "vsync off");
+    snprintf(line, sizeof(line), "vsync %s", rb_vsync_name(info.vsync));
+    sandbox_table_text(table, 9, &table->value, true, line);
     snprintf(line, sizeof(line), "%ux%u, %u images", info.width, info.height, info.image_count);
     sandbox_table_text(table, 10, &table->value, false, line);
 

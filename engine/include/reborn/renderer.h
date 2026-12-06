@@ -6,9 +6,8 @@
  * for tools and tests.
  *
  *   rb_renderer *renderer = rb_renderer_startup(rb_arena_allocator(&arena),
- *                                               &(rb_renderer_config){.validation = true,
- *                                                                     .vsync = true},
- *                                               platform, window);
+ *                                               &(rb_renderer_config){.validation = true},
+ *                                               platform, window);   // vsync on: the zero
  *   ...
  *   rb_renderer_shutdown(renderer);   // logs the validation totals, frees the state
  *
@@ -31,6 +30,26 @@
 /* Opaque: Vulkan types never reach game code. */
 typedef struct rb_renderer rb_renderer;
 
+/*
+ * Whether a frame waits for the monitor's refresh before it is shown (ADR
+ * 0039): what is asked for, not how the GPU does it. More values come with the
+ * games that need them (adaptive: wait when on time, tear when late).
+ */
+typedef enum rb_vsync {
+    /* Wait: no tearing, the frame rate never above the refresh rate. The default. */
+    RB_VSYNC_ON,
+    /*
+     * Show each frame as soon as it is ready, without tearing where the
+     * surface allows it: for measuring what a frame costs. Where the surface
+     * offers nothing else, frames still wait (rb_renderer_info.present_mode).
+     */
+    RB_VSYNC_OFF,
+    RB_VSYNC_COUNT
+} rb_vsync;
+
+/* "on", "off"; "unknown" for a value out of range. */
+RB_API const char *rb_vsync_name(rb_vsync vsync);
+
 typedef struct rb_renderer_config {
     /*
      * Vulkan validation layers: every call is checked and problems are logged
@@ -39,13 +58,8 @@ typedef struct rb_renderer_config {
      * without them a warning is logged and the renderer runs unchecked.
      */
     bool validation;
-    /*
-     * Wait for the monitor's refresh before showing a frame: no tearing, and
-     * the frame rate never exceeds the refresh rate. Off: frames are shown as
-     * soon as they are ready (without tearing where the driver can), for
-     * measuring performance.
-     */
-    bool vsync;
+    /* At startup; rb_renderer_set_vsync changes it while running. Zero: on. */
+    rb_vsync vsync;
 } rb_renderer_config;
 
 /*
@@ -302,13 +316,21 @@ typedef struct rb_renderer_info {
     const char *gpu_name;     /* as the driver names it */
     const char *gpu_type;     /* "discrete", "integrated", "virtual", "CPU" or "other" */
     const char *present_mode; /* in use: "FIFO" (vsync), "MAILBOX", "IMMEDIATE"...; "none" */
-    bool        vsync;        /* as requested in the config; the present mode says what we got */
+    rb_vsync    vsync;        /* as last asked for; the present mode says what we got */
     u32         width;        /* swapchain images, in pixels; 0 without a swapchain (minimized) */
     u32         height;
     u32         image_count;
 } rb_renderer_info;
 
 RB_API rb_renderer_info rb_renderer_get_info(const rb_renderer *renderer);
+
+/*
+ * Asks for another vsync while running (ADR 0039): the swapchain is built
+ * again when the next frame begins, so the present mode in
+ * rb_renderer_get_info changes after it. Asking for the vsync already asked
+ * for does nothing. Logged, with the present mode obtained.
+ */
+RB_API void rb_renderer_set_vsync(rb_renderer *renderer, rb_vsync vsync);
 
 /* ============================================================================
  * Frame capture (ADR 0024)

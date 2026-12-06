@@ -36,9 +36,9 @@ rb_app_config rb_app_default_config(void) {
         .log = {.console_level = RB_LOG_LEVEL_INFO, .file_level = RB_LOG_LEVEL_INFO},
         .window = {.title = "Reborn", .width = 1280, .height = 720},
 #if defined(RB_DEBUG)
-        .renderer = {.validation = true, .vsync = true},
+        .renderer = {.validation = true, .vsync = RB_VSYNC_ON},
 #else
-        .renderer = {.validation = false, .vsync = true},
+        .renderer = {.validation = false, .vsync = RB_VSYNC_ON},
 #endif
         .audio = {.backend = NULL, .latency_ms = RB_AUDIO_LATENCY_MS_DEFAULT},
         .update_rate = 60,
@@ -68,7 +68,7 @@ static void app_log_config(const rb_app_config *config) {
                 config->window.width, config->window.height);
     RB_LOG_INFO("Config: %u updates/s, frame cap %s", config->update_rate, cap);
     RB_LOG_INFO("Config: renderer validation %s, vsync %s",
-                config->renderer.validation ? "on" : "off", config->renderer.vsync ? "on" : "off");
+                config->renderer.validation ? "on" : "off", rb_vsync_name(config->renderer.vsync));
     RB_LOG_INFO("Config: audio backend %s, latency %u ms",
                 config->audio.backend != NULL ? config->audio.backend : "auto",
                 config->audio.latency_ms);
@@ -103,6 +103,11 @@ bool rb_app_config_validate(const rb_app_config *config) {
     }
     if (config->persistent_reserve == 0 || config->frame_reserve == 0) {
         RB_LOG_ERROR("App config: arena reservations must be above 0");
+        ok = false;
+    }
+    if ((u32)config->renderer.vsync >= RB_VSYNC_COUNT) {
+        RB_LOG_ERROR("App config: renderer vsync %d is not an rb_vsync",
+                     (int)config->renderer.vsync);
         ok = false;
     }
     if (!rb_audio_config_validate(&config->audio)) {

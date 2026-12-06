@@ -36,9 +36,9 @@ static void close_window(void) {
 }
 
 static rb_renderer *start(rb_allocator allocator, bool validation) {
-    return rb_renderer_startup(allocator,
-                               &(rb_renderer_config){.validation = validation, .vsync = true},
-                               platform, window);
+    return rb_renderer_startup(
+        allocator, &(rb_renderer_config){.validation = validation, .vsync = RB_VSYNC_ON}, platform,
+        window);
 }
 
 RB_TEST(renderer, starts_and_stops_without_validation) {
@@ -62,7 +62,7 @@ RB_TEST(renderer, info_describes_gpu_and_swapchain) {
         RB_REQUIRE(info.gpu_name != NULL && info.gpu_type != NULL && info.present_mode != NULL);
         RB_EXPECT(info.gpu_name[0] != '\0');
         RB_EXPECT_EQ_STR(info.present_mode, "FIFO");
-        RB_EXPECT(info.vsync);
+        RB_EXPECT_EQ_INT(info.vsync, RB_VSYNC_ON);
         rb_window_size size = rb_window_get_size(platform, window);
         RB_EXPECT_EQ_UINT(info.width, size.pixel_width);
         RB_EXPECT_EQ_UINT(info.height, size.pixel_height);

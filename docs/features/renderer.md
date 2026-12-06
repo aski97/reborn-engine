@@ -4,9 +4,9 @@
 |---|---|
 | **Status** | In progress |
 | **Since** | v0.1.0 (2026-11-17) |
-| **Updated** | v0.3.0 (2026-11-29) |
+| **Updated** | v0.3.0 (2026-12-06) |
 | **Code** | `engine/include/reborn/renderer.h`, `engine/include/reborn/color.h`, `engine/src/core/color.c`, `engine/src/renderer/`, `engine/src/platform/platform_vulkan.h`, `engine/src/platform/*/…_library.c` |
-| **ADRs** | [0013](../adr/0013-vulkan-renderer.md), [0015](../adr/0015-shaders-and-graphics-pipeline.md), [0016](../adr/0016-math-and-2d-camera.md), [0017](../adr/0017-gpu-memory-and-textures.md), [0018](../adr/0018-bitmap-font-and-glyph-atlas.md), [0024](../adr/0024-screen-capture-and-png.md), [0025](../adr/0025-frame-statistics.md), [0027](../adr/0027-sprites-and-rotation.md), [0029](../adr/0029-circles-and-arcs.md), [0034](../adr/0034-sandbox-gallery.md) |
+| **ADRs** | [0013](../adr/0013-vulkan-renderer.md), [0015](../adr/0015-shaders-and-graphics-pipeline.md), [0016](../adr/0016-math-and-2d-camera.md), [0017](../adr/0017-gpu-memory-and-textures.md), [0018](../adr/0018-bitmap-font-and-glyph-atlas.md), [0024](../adr/0024-screen-capture-and-png.md), [0025](../adr/0025-frame-statistics.md), [0027](../adr/0027-sprites-and-rotation.md), [0029](../adr/0029-circles-and-arcs.md), [0034](../adr/0034-sandbox-gallery.md), [0039](../adr/0039-vsync-at-run-time.md) |
 
 ## Summary
 Draws through Vulkan 1.3 into a window, on Windows and Linux. Built step by step; so
@@ -31,8 +31,13 @@ created from RGBA pixels and live in GPU memory.
   loader's order. Every GPU is logged at INFO with its verdict; a CPU implementation (lavapipe)
   is used as a last resort, with a warning. Dynamic rendering and synchronization2 are enabled.
 - **Swapchain:** `B8G8R8A8_SRGB` or `R8G8B8A8_SRGB` (sRGB nonlinear), else the first format with a
-  warning; the driver's minimum image count + 1; one image view per image. `config.vsync` (on in
-  the app's defaults): FIFO; off: MAILBOX, else IMMEDIATE, else FIFO.
+  warning; the driver's minimum image count + 1; one image view per image.
+- **Vsync** (ADR 0039): `config.vsync` is an `rb_vsync`, `RB_VSYNC_ON` (the zero) or
+  `RB_VSYNC_OFF`. On: FIFO; off: MAILBOX, else IMMEDIATE, else FIFO. `rb_renderer_set_vsync`
+  changes it while running: the swapchain is rebuilt when the next frame begins, through the
+  resize's path, so a frame never loses its images; asking again for the same vsync does nothing.
+  A rebuilt swapchain with another present mode is logged at INFO (`present mode IMMEDIATE (was
+  FIFO)`). `rb_vsync_name` gives `on` or `off`.
 - **Frame:** the app calls `rb_renderer_begin_frame`; when it returns true, the game's `render`,
   then `rb_renderer_end_frame`. Begin waits for the frame's fence, acquires a swapchain image and
   begins dynamic rendering, cleared to the clear color; end transitions the image for
@@ -112,7 +117,7 @@ created from RGBA pixels and live in GPU memory.
   (`rb_renderer_get_validation_stats`); shutdown logs the totals. The first error of each message
   ID (up to 64) stops in an attached debugger, inside the offending Vulkan call.
 - **Info** (`rb_renderer_get_info`, ADR 0025): GPU name and type, present mode in use, vsync as
-  requested, swapchain size and image count, read from the current state
+  last asked for, swapchain size and image count, read from the current state
   ([statistics.md](statistics.md)).
 - Every Vulkan function is called through a table loaded for the object it belongs to (loader,
   instance, device); calling one directly does not compile (`VK_NO_PROTOTYPES`).
@@ -288,8 +293,9 @@ static void game_shutdown(void *state, rb_app *app) {
 
 /* Tools and tests drive it directly. */
 rb_renderer *renderer = rb_renderer_startup(rb_heap_allocator(),
-                                            &(rb_renderer_config){.validation = true, .vsync = true},
+                                            &(rb_renderer_config){.validation = true}, /* vsync on */
                                             platform, window);
+rb_renderer_set_vsync(renderer, RB_VSYNC_OFF); /* the next frame's begin rebuilds the swapchain */
 rb_renderer_validation_stats stats = rb_renderer_get_validation_stats(renderer);
 rb_renderer_shutdown(renderer); /* "Vulkan validation: no errors or warnings" */
 ```
@@ -305,7 +311,8 @@ rb_renderer_shutdown(renderer); /* "Vulkan validation: no errors or warnings" */
 - Windows searches libraries only in the application folder and System32 (no DLL planting).
 - Surface created by the platform (J1); a window is required (K2).
 - GPU ranked by type, lavapipe as last resort (L2, M1); one queue for graphics and present (N1).
-- `vsync` in the config (O2); sRGB swapchain (P1); rebuilt when the window's pixel size changes,
+- `vsync` in the config (O2), an enum of intents changed at run time too (ADR 0039, A2, B1);
+  sRGB swapchain (P1); rebuilt when the window's pixel size changes,
   checked each frame (Q1).
 - Command buffers and synchronization before shaders (R2); two frames in flight (S2); presentation
   semaphore per swapchain image (T2); one command pool per frame, reset whole (U1).
@@ -361,3 +368,4 @@ rb_renderer_shutdown(renderer); /* "Vulkan validation: no errors or warnings" */
 | v0.3.0 | 2026-11-28 | Sprites: `rb_sprite`, `rb_renderer_draw_sprite`, turned about their center; the CPU builds each quad as a corner and two edges, push constants 120 bytes (ADR 0027) |
 | v0.3.0 | 2026-11-28 | Circles: `rb_circle`, `rb_renderer_draw_circle` (discs, rings, arcs, sectors), coverage from a signed distance; a second pipeline sharing the quad's layout (ADR 0029) |
 | v0.3.0 | 2026-11-29 | A camera's viewport: the Vulkan viewport stays the whole image, the projection places the field, the scissor is clipped to the image (ADR 0034) |
+| v0.3.0 | 2026-12-06 | Vsync at run time: `rb_vsync` instead of a `bool`, `rb_renderer_set_vsync`, a new present mode logged (ADR 0039) |

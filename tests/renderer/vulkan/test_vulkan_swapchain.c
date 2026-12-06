@@ -61,24 +61,24 @@ static const VkPresentModeKHR all_modes[] = {
 };
 
 RB_TEST(vulkan_swapchain, vsync_is_fifo_whatever_is_offered) {
-    RB_EXPECT_EQ_INT(rb_vk_swapchain_choose_present_mode(all_modes, 4, true),
+    RB_EXPECT_EQ_INT(rb_vk_swapchain_choose_present_mode(all_modes, 4, RB_VSYNC_ON),
                      VK_PRESENT_MODE_FIFO_KHR);
 }
 
 RB_TEST(vulkan_swapchain, no_vsync_prefers_mailbox) {
-    RB_EXPECT_EQ_INT(rb_vk_swapchain_choose_present_mode(all_modes, 4, false),
+    RB_EXPECT_EQ_INT(rb_vk_swapchain_choose_present_mode(all_modes, 4, RB_VSYNC_OFF),
                      VK_PRESENT_MODE_MAILBOX_KHR);
 }
 
 RB_TEST(vulkan_swapchain, no_vsync_without_mailbox_is_immediate) {
     VkPresentModeKHR modes[] = {VK_PRESENT_MODE_FIFO_KHR, VK_PRESENT_MODE_IMMEDIATE_KHR};
-    RB_EXPECT_EQ_INT(rb_vk_swapchain_choose_present_mode(modes, 2, false),
+    RB_EXPECT_EQ_INT(rb_vk_swapchain_choose_present_mode(modes, 2, RB_VSYNC_OFF),
                      VK_PRESENT_MODE_IMMEDIATE_KHR);
 }
 
 RB_TEST(vulkan_swapchain, no_vsync_with_fifo_only_is_fifo) {
     VkPresentModeKHR modes[] = {VK_PRESENT_MODE_FIFO_KHR, VK_PRESENT_MODE_FIFO_RELAXED_KHR};
-    RB_EXPECT_EQ_INT(rb_vk_swapchain_choose_present_mode(modes, 2, false),
+    RB_EXPECT_EQ_INT(rb_vk_swapchain_choose_present_mode(modes, 2, RB_VSYNC_OFF),
                      VK_PRESENT_MODE_FIFO_KHR);
 }
 

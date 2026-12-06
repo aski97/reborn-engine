@@ -25,7 +25,7 @@ struct rb_renderer {
     /* Where the swapchain's size comes from (ADR 0013, Q1). */
     const rb_platform_state *platform;
     rb_window                window;
-    bool                     vsync;
+    rb_vsync                 vsync; /* as last asked for (ADR 0039) */
 
     rb_vk_loader    loader;
     rb_vk_instance  instance;

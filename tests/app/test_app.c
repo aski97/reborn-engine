@@ -21,7 +21,7 @@ RB_TEST(app, default_config_is_valid) {
     RB_EXPECT_EQ_UINT(config.state_size, 0);
     RB_EXPECT_EQ_INT(config.log.console_level, RB_LOG_LEVEL_INFO);
     RB_EXPECT(config.log.file_path == NULL);
-    RB_EXPECT(config.renderer.vsync);
+    RB_EXPECT_EQ_INT(config.renderer.vsync, RB_VSYNC_ON);
     RB_EXPECT(config.audio.backend == NULL);
     RB_EXPECT_EQ_UINT(config.audio.latency_ms, RB_AUDIO_LATENCY_MS_DEFAULT);
 #if defined(RB_DEBUG)
@@ -69,6 +69,15 @@ RB_TEST(app, audio_backend_must_exist_on_the_platform) {
     config.audio.backend = "null";
     RB_EXPECT(rb_app_config_validate(&config));
     config.audio.backend = "no-such-backend";
+    RB_EXPECT(!rb_app_config_validate(&config));
+}
+
+/* A value from a game's config, not a bug: refused before the renderer would assert on it. */
+RB_TEST(app, vsync_must_be_an_rb_vsync) {
+    rb_app_config config = rb_app_default_config();
+    config.renderer.vsync = RB_VSYNC_OFF;
+    RB_EXPECT(rb_app_config_validate(&config));
+    config.renderer.vsync = RB_VSYNC_COUNT;
     RB_EXPECT(!rb_app_config_validate(&config));
 }
 
