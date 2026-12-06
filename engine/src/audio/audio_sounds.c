@@ -48,8 +48,7 @@ static void audio_free_sound(audio_sound *sound) {
  * The queue to the audio thread
  * ========================================================================== */
 
-/* False when full: the audio thread has not taken a block for seconds. */
-static bool audio_queue_push(rb_audio *audio, const audio_command *command) {
+bool audio_queue_push(rb_audio *audio, const audio_command *command) {
     u32 slot;
     if (!rb_spsc_ring_reserve(&audio->commands, &slot)) {
         return false;

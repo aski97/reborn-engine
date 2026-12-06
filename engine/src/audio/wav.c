@@ -1,5 +1,5 @@
 /*
- * WAV decoding (ADR 0036, O1). A RIFF file is chunks, each a four-letter id,
+ * WAV decoding (ADR 0036, O1) and writing (U1). A RIFF file is chunks, each a four-letter id,
  * a little-endian u32 size and its bytes (plus one of padding when the size is
  * odd). Tools add chunks of their own (LIST, fact, cue...) wherever they like,
  * so the chunks are walked one by one, never read at fixed offsets.
@@ -204,4 +204,69 @@ bool rb_wav_decode(const rb_wav_info *info, const char *name, f32 *out) {
         out[i] = (f32)((f64)wav_signed(v, info->bits) * scale);
     }
     return true;
+}
+
+/* ============================================================================
+ * Writing
+ * ========================================================================== */
+
+/*
+ * The header of a float file: RIFF, `fmt ` of 18 bytes (the 16 classic ones
+ * and an extension size of 0, which formats other than PCM must carry) and
+ * `fact`, the frame count, which the format asks of non-PCM files too.
+ */
+#define WAV_FLOAT_HEADER (12u + 8u + 18u + 8u + 4u + 8u)
+
+static u8 *wav_put_u16(u8 *p, u32 v) {
+    p[0] = (u8)v;
+    p[1] = (u8)(v >> 8);
+    return p + 2;
+}
+
+static u8 *wav_put_u32(u8 *p, u32 v) {
+    p[0] = (u8)v;
+    p[1] = (u8)(v >> 8);
+    p[2] = (u8)(v >> 16);
+    p[3] = (u8)(v >> 24);
+    return p + 4;
+}
+
+static u8 *wav_put_id(u8 *p, const char id[4]) {
+    memcpy(p, id, 4);
+    return p + 4;
+}
+
+usize rb_wav_float_size(u32 frames, u32 channels) {
+    return WAV_FLOAT_HEADER + (usize)frames * channels * sizeof(f32);
+}
+
+void rb_wav_write_float(const f32 *samples, u32 frames, u32 channels, u32 rate, u8 *out) {
+    RB_ASSERT((samples != NULL || frames == 0) && out != NULL && channels > 0);
+    usize data_size = (usize)frames * channels * sizeof(f32);
+    /* The RIFF size counts everything after its own field. */
+    RB_ASSERT(data_size <= UINT32_MAX - WAV_FLOAT_HEADER);
+    u32 block = channels * (u32)sizeof(f32);
+    u8 *p = wav_put_id(out, "RIFF");
+    p = wav_put_u32(p, (u32)(WAV_FLOAT_HEADER - 8u + data_size));
+    p = wav_put_id(p, "WAVE");
+    p = wav_put_id(p, "fmt ");
+    p = wav_put_u32(p, 18);
+    p = wav_put_u16(p, WAV_FORMAT_FLOAT);
+    p = wav_put_u16(p, channels);
+    p = wav_put_u32(p, rate);
+    p = wav_put_u32(p, rate * block); /* bytes per second */
+    p = wav_put_u16(p, block);
+    p = wav_put_u16(p, 32);
+    p = wav_put_u16(p, 0); /* no extension */
+    p = wav_put_id(p, "fact");
+    p = wav_put_u32(p, 4);
+    p = wav_put_u32(p, frames);
+    p = wav_put_id(p, "data");
+    p = wav_put_u32(p, (u32)data_size);
+    usize count = (usize)frames * channels;
+    for (usize i = 0; i < count; ++i) {
+        u32 v;
+        memcpy(&v, &samples[i], sizeof(v));
+        p = wav_put_u32(p, v);
+    }
 }

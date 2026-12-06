@@ -153,6 +153,9 @@ static void audio_take_commands(rb_audio *audio) {
             RB_ASSERT(audio->pending_release_count < RB_AUDIO_MAX_SOUNDS);
             audio->pending_releases[audio->pending_release_count++] = command->sound;
             break;
+        case AUDIO_COMMAND_CAPTURE:
+            audio_capture_answer(audio, &command->capture);
+            break;
         }
         rb_spsc_ring_pop(&audio->commands);
     }
@@ -235,6 +238,7 @@ static bool audio_feed(rb_audio *audio, audio_playing *playing) {
         if (!backend->write(audio->device_state, audio->chunk, count)) {
             return false;
         }
+        audio_capture_record(audio, audio->chunk, count);
         atomic_fetch_add_explicit(&audio->frames, count, memory_order_relaxed);
         frames -= count;
     }
@@ -335,6 +339,24 @@ static bool audio_choose_backends(rb_audio *audio, const rb_audio_config *config
     return true;
 }
 
+/* What startup allocated, and the capture buffer; the thread must not be running. */
+static void audio_free(rb_audio *audio) {
+    rb_allocator allocator = audio->allocator;
+    if (audio->capture_out != NULL) {
+        RB_FREE_ARRAY(rb_heap_allocator(), audio->capture_out, f32,
+                      (usize)AUDIO_CAPTURE_FRAMES * RB_AUDIO_CHANNELS, RB_MEMORY_TAG_AUDIO);
+    }
+    if (audio->capture_ring != NULL) {
+        RB_FREE_ARRAY(allocator, audio->capture_ring, f32,
+                      (usize)AUDIO_CAPTURE_FRAMES * RB_AUDIO_CHANNELS, RB_MEMORY_TAG_AUDIO);
+    }
+    if (audio->device_state != NULL) {
+        rb_free(allocator, audio->device_state, audio->device_state_size, _Alignof(max_align_t),
+                RB_MEMORY_TAG_AUDIO);
+    }
+    RB_FREE_TYPE(allocator, audio, rb_audio, RB_MEMORY_TAG_AUDIO);
+}
+
 rb_audio *rb_audio_startup(rb_allocator allocator, const rb_audio_config *config,
                            const audio_startup_desc *desc) {
     RB_ASSERT(config != NULL);
@@ -366,8 +388,10 @@ rb_audio *rb_audio_startup(rb_allocator allocator, const rb_audio_config *config
     }
     audio->device_state =
         rb_alloc(allocator, audio->device_state_size, _Alignof(max_align_t), RB_MEMORY_TAG_AUDIO);
-    if (audio->device_state == NULL) {
-        RB_FREE_TYPE(allocator, audio, rb_audio, RB_MEMORY_TAG_AUDIO);
+    audio->capture_ring = RB_ALLOC_ARRAY(
+        allocator, f32, (usize)AUDIO_CAPTURE_FRAMES * RB_AUDIO_CHANNELS, RB_MEMORY_TAG_AUDIO);
+    if (audio->device_state == NULL || audio->capture_ring == NULL) {
+        audio_free(audio);
         return NULL;
     }
 
@@ -386,6 +410,7 @@ rb_audio *rb_audio_startup(rb_allocator allocator, const rb_audio_config *config
     atomic_init(&audio->voices_taken, 0u);
     atomic_init(&audio->voices_dropped, 0u);
     atomic_init(&audio->clipped, 0u);
+    atomic_init(&audio->capture_answered, 0u);
     for (u32 i = 0; i < RB_AUDIO_MAX_VOICES; ++i) {
         atomic_init(&audio->voice_sound[i], 0u);
         atomic_init(&audio->voice_position[i], 0u);
@@ -401,9 +426,7 @@ rb_audio *rb_audio_startup(rb_allocator allocator, const rb_audio_config *config
     audio->thread = rb_thread_start(&(rb_thread_desc){
         .name = "audio", .fn = audio_thread_run, .user = audio, .allocator = allocator});
     if (audio->thread == NULL) {
-        rb_free(allocator, audio->device_state, audio->device_state_size, _Alignof(max_align_t),
-                RB_MEMORY_TAG_AUDIO);
-        RB_FREE_TYPE(allocator, audio, rb_audio, RB_MEMORY_TAG_AUDIO);
+        audio_free(audio);
         return NULL;
     }
     RB_LOG_DEBUG("Audio: started, %u backends to try, latency %u ms", audio->backend_count,
@@ -436,10 +459,7 @@ void rb_audio_shutdown(rb_audio *audio) {
                 (unsigned long long)atomic_load(&audio->writes), atomic_load(&audio->underruns),
                 atomic_load(&audio->devices_lost));
     audio_sounds_free_all(audio); /* the thread has stopped: nothing reads them */
-    rb_allocator allocator = audio->allocator;
-    rb_free(allocator, audio->device_state, audio->device_state_size, _Alignof(max_align_t),
-            RB_MEMORY_TAG_AUDIO);
-    RB_FREE_TYPE(allocator, audio, rb_audio, RB_MEMORY_TAG_AUDIO);
+    audio_free(audio);
 }
 
 /* ============================================================================

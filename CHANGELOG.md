@@ -90,9 +90,13 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   by a windowed sinc (32 zero crossings a side, Blackman window), polyphase: about 10 ms a second
   of sound from 44.1 kHz in a release build. `rb_audio_get_sound_info` tells a sound's name,
   length, channels and the file's format; `rb_audio_get_sounds` lists the sounds alive.
-- Commands: `audio.state`, `audio.tone <hz|off>`, `audio.stall <ms>`, `audio.volume <db>` and
-  `audio.sounds` (the sounds alive, the files' formats) (ADR 0036); `audio.state` counts sounds, voices (playing, taken, dropped), commands dropped and
-  samples clamped.
+- Audio: capture (ADR 0036). The audio thread keeps the last 10 s it played in a ring (3.8 MB);
+  on request it copies the last seconds for the main thread, which saves them as a WAV of 32-bit
+  float.
+- Commands: `audio.state`, `audio.tone <hz|off>`, `audio.stall <ms>`, `audio.volume <db>`,
+  `audio.sounds` (the sounds alive, the files' formats) and `audio.capture [path] [seconds]` (the
+  last seconds played, as a WAV) (ADR 0036); `audio.state` counts sounds, voices (playing,
+  taken, dropped), commands dropped and samples clamped.
 - Orbit: the second game (ADR 0030), `games/orbit/`, playable without sound: a ball bounces
   inside a shrinking ring; the arc, turned by the arrows, A/D or the mouse, keeps it in. Bounces
   as off a paddle, contacts computed exactly at any speed, speed-up, 3 lives, READY, pause (P,

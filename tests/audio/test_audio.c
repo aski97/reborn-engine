@@ -1,18 +1,22 @@
 /*
  * The audio system (ADR 0036) on the null backend and on fake ones, so the
  * results do not depend on the machine having a device: the thread's loop,
- * underruns, the test tone, and a lost device handed to the null backend and
- * back.
+ * underruns, the test tone, a lost device handed to the null backend and back,
+ * sounds and voices, and the capture of what was played.
  */
 #include "rb_test.h"
 
 #include <reborn/clock.h>
+#include <reborn/file.h>
 
 #include <math.h>
 #include <stdatomic.h>
 #include <string.h>
 
 #include "audio/audio_internal.h"
+#include "audio/audio_state.h"
+#include "audio/wav.h"
+#include "platform/platform_os.h"
 
 /* Long enough for a loaded machine; the conditions usually hold within milliseconds. */
 #define AUDIO_TEST_TIMEOUT_NS (5u * RB_NS_PER_S)
@@ -481,4 +485,104 @@ RB_TEST(audio, a_stalled_audio_thread_drops_plays_but_not_releases) {
     rb_audio_destroy_sound(audio, sound);
     RB_EXPECT(audio_test_wait(audio, audio_test_memory_is, &before));
     rb_audio_shutdown(audio);
+}
+
+/* ============================================================================
+ * Capture (the null backend)
+ * ========================================================================== */
+
+RB_TEST(audio, a_capture_holds_what_was_played_exactly) {
+    rb_audio *audio = audio_test_start_null(0);
+    RB_REQUIRE(audio != NULL);
+    const u32 frames = RB_AUDIO_SAMPLE_RATE / 20u; /* 50 ms at 0.5 */
+    rb_sound  sound = sound_test_create(audio, frames);
+    rb_audio_play_sound(audio, sound, NULL);
+    f32 half = 0.5f;
+    RB_REQUIRE(audio_test_wait(audio, audio_test_peak_near, &half));
+    u32 none = 0;
+    RB_REQUIRE(audio_test_wait(audio, audio_test_voices_are, &none));
+
+    u32        copied = 0;
+    const f32 *captured = rb_audio_capture(audio, RB_AUDIO_SAMPLE_RATE, &copied);
+    RB_REQUIRE(captured != NULL);
+    RB_EXPECT(copied > frames);
+    /* Every frame of the sound, on both channels, at its exact value; silence around it. */
+    u32 sounding = 0;
+    u32 other = 0;
+    for (u32 i = 0; i < copied * RB_AUDIO_CHANNELS; ++i) {
+        if (captured[i] == 0.5f) {
+            ++sounding;
+        } else if (captured[i] != 0.0f) {
+            ++other;
+        }
+    }
+    RB_EXPECT_EQ_UINT(sounding, frames * RB_AUDIO_CHANNELS);
+    RB_EXPECT_EQ_UINT(other, 0);
+    rb_audio_shutdown(audio);
+}
+
+RB_TEST(audio, a_capture_longer_than_what_played_returns_less) {
+    rb_audio *audio = audio_test_start_null(0);
+    RB_REQUIRE(audio != NULL);
+    u64 one = 1;
+    RB_REQUIRE(audio_test_wait(audio, audio_test_has_written, &one));
+    u32 copied = 0;
+    RB_REQUIRE(rb_audio_capture(audio, AUDIO_CAPTURE_FRAMES, &copied) != NULL);
+    RB_EXPECT(copied > 0);
+    RB_EXPECT(copied < AUDIO_CAPTURE_FRAMES);
+    rb_audio_shutdown(audio);
+}
+
+RB_TEST(audio, a_capture_is_saved_as_a_float_wav) {
+    rb_audio *audio = audio_test_start_null(0);
+    RB_REQUIRE(audio != NULL);
+    rb_sound sound = sound_test_create(audio, RB_AUDIO_SAMPLE_RATE / 20u);
+    rb_audio_play_sound(audio, sound, NULL);
+    f32 half = 0.5f;
+    RB_REQUIRE(audio_test_wait(audio, audio_test_peak_near, &half));
+    const char        *path = "test_audio_capture.wav";
+    audio_capture_file file;
+    RB_REQUIRE(rb_audio_capture_save(audio, path, RB_AUDIO_SAMPLE_RATE, &file));
+    RB_EXPECT_NEAR((f64)file.peak, 0.5, 0.0);
+
+    rb_file_data data;
+    RB_REQUIRE(rb_file_read(path, NULL, &data));
+    rb_platform_file_remove(path);
+    RB_EXPECT_EQ_UINT(data.size, file.bytes);
+    rb_wav_info info;
+    RB_EXPECT(rb_wav_parse(data.bytes, data.size, path, &info));
+    RB_EXPECT(info.is_float);
+    RB_EXPECT_EQ_UINT(info.channels, RB_AUDIO_CHANNELS);
+    RB_EXPECT_EQ_UINT(info.sample_rate, RB_AUDIO_SAMPLE_RATE);
+    RB_EXPECT_EQ_UINT(info.frames, file.frames);
+    rb_file_data_free(&data);
+    rb_audio_shutdown(audio);
+}
+
+/* The ring's arithmetic without the thread: a state of our own, written near the ring's end. */
+static rb_audio ring_test_audio;
+
+RB_TEST(audio, a_capture_reads_across_the_end_of_the_ring) {
+    rb_audio *audio = &ring_test_audio;
+    usize     floats = (usize)AUDIO_CAPTURE_FRAMES * RB_AUDIO_CHANNELS;
+    audio->capture_ring = RB_ALLOC_ARRAY(rb_heap_allocator(), f32, floats, RB_MEMORY_TAG_AUDIO);
+    audio->capture_out = RB_ALLOC_ARRAY(rb_heap_allocator(), f32, floats, RB_MEMORY_TAG_AUDIO);
+    RB_REQUIRE(audio->capture_ring != NULL && audio->capture_out != NULL);
+    /* A whole ring and 3 frames short of a second one: 6 frames written then cross its end. */
+    audio->capture_written = 2u * (u64)AUDIO_CAPTURE_FRAMES - 3u;
+    f32 block[6 * RB_AUDIO_CHANNELS];
+    for (u32 i = 0; i < 6 * RB_AUDIO_CHANNELS; ++i) {
+        block[i] = (f32)i;
+    }
+    audio_capture_record(audio, block, 6);
+    RB_EXPECT(audio->capture_ring[0] == 6.0f); /* the 4th frame went round to the start */
+
+    audio_capture_answer(audio, &(audio_capture_request){.frames = 5, .number = 7});
+    RB_EXPECT_EQ_UINT(atomic_load(&audio->capture_answered), 7);
+    RB_REQUIRE_EQ_UINT(audio->capture_copied, 5);
+    for (u32 i = 0; i < 5 * RB_AUDIO_CHANNELS; ++i) {
+        RB_EXPECT(audio->capture_out[i] == block[RB_AUDIO_CHANNELS + i]); /* the last 5, in order */
+    }
+    RB_FREE_ARRAY(rb_heap_allocator(), audio->capture_ring, f32, floats, RB_MEMORY_TAG_AUDIO);
+    RB_FREE_ARRAY(rb_heap_allocator(), audio->capture_out, f32, floats, RB_MEMORY_TAG_AUDIO);
 }

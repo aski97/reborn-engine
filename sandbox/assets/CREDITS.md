@@ -1,7 +1,7 @@
 # Credits
 
-Assets made by others, each under its license (ADR 0036: downloaded sounds are CC0 only). CC0 asks
-for no credit: the list keeps where each file came from.
+Assets made by others, with their source, author and license. CC0 asks for no credit: the list
+keeps where each file came from.
 
 | File | Source | Author | License | Format |
 |---|---|---|---|---|

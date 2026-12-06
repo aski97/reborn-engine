@@ -11,6 +11,10 @@
 
 #include "audio/audio_backend.h"
 
+/* What the device was given, kept for audio.capture (S1): the last 10 s, 3.8 MB. */
+#define AUDIO_CAPTURE_SECONDS 10u
+#define AUDIO_CAPTURE_FRAMES  (AUDIO_CAPTURE_SECONDS * RB_AUDIO_SAMPLE_RATE)
+
 /* How long a lost device waits between two attempts to open a real one again (G2). */
 #define AUDIO_RETRY_NS_DEFAULT (2u * RB_NS_PER_S)
 
@@ -39,6 +43,29 @@ rb_audio *rb_audio_startup(rb_allocator allocator, const rb_audio_config *config
 
 /* Once a frame: what the audio thread reported (a device opened, a device lost). */
 void rb_audio_update(rb_audio *audio);
+
+/*
+ * The last `frames` frames the device was given (at most
+ * AUDIO_CAPTURE_FRAMES, stereo), copied by the audio thread at its next block
+ * while this waits: a block or two. *copied is fewer when audio has not run
+ * that long. The samples stay valid until the next capture. NULL (logged) when
+ * out of memory, the queue is full or the audio thread does not answer.
+ */
+const f32 *rb_audio_capture(rb_audio *audio, u32 frames, u32 *copied);
+
+/* What rb_audio_capture_save wrote. */
+typedef struct audio_capture_file {
+    u32   frames;
+    f32   peak; /* the largest magnitude, either channel */
+    usize bytes;
+} audio_capture_file;
+
+/*
+ * rb_audio_capture's frames saved at `path` as a WAV of 32-bit float (U1),
+ * written whole or not at all. False (logged) when the capture fails, nothing
+ * has played yet or the file cannot be written.
+ */
+bool rb_audio_capture_save(rb_audio *audio, const char *path, u32 frames, audio_capture_file *out);
 
 /* Stops the thread, which closes its device, and frees everything. NULL does nothing. */
 void rb_audio_shutdown(rb_audio *audio);

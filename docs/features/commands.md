@@ -49,7 +49,8 @@ script can pause a game, advance it step by step and read its state, on Windows 
   [statistics.md](statistics.md).
 - **Audio commands** (ADR 0036): `audio.state` (backend, device, buffer, frames and writes,
   underruns, devices lost, peak, the mixer's counts), `audio.sounds` (the sounds alive and the
-  files' formats), `audio.volume <db>` (the master), `audio.tone <hz|off>` (the test tone),
+  files' formats), `audio.capture [path] [seconds]` (the last seconds played as a WAV, by
+  default 5 s to `capture-<frame>.wav`), `audio.volume <db>` (the master), `audio.tone <hz|off>` (the test tone),
   `audio.stall <ms>` (an underrun on purpose). Details in [audio.md](audio.md).
 - **Names:** the commands that drive the run, and `stats`, which reports on it, have none
   (`help`, `step`...); every other engine command lives in its subsystem's group (`input.*`,
@@ -132,3 +133,4 @@ Arguments: `rb_command_arg_u32` / `_u64` / `_f32` (write the error and return fa
 | v0.3.0 | 2026-11-29 | `audio.state`, `audio.tone`, `audio.stall` (ADR 0036) |
 | v0.3.0 | 2026-11-29 | `rb_app_register_commands`: a game's table at once, all or none; Blink and Orbit use it |
 | v0.3.0 | 2026-12-05 | `audio.volume`, `audio.sounds` (ADR 0036) |
+| v0.3.0 | 2026-12-06 | `audio.capture` (ADR 0036) |

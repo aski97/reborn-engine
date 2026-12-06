@@ -1,6 +1,7 @@
 /*
  * WAV decoding (ADR 0036, O1): every sample format scaled to -1..1, the chunk
  * shapes real files take, and the files refused, from bytes built in memory.
+ * Writing (U1): float files read back unchanged.
  */
 #include "rb_test.h"
 
@@ -293,4 +294,33 @@ RB_TEST(wav, files_missing_a_chunk_or_samples_are_refused) {
     desc = wav_test_plain();
     desc.data_size = 1; /* half a frame */
     RB_EXPECT(!wav_test_parse(&file, &desc, &info));
+}
+
+/* ============================================================================
+ * Writing
+ * ========================================================================== */
+
+RB_TEST(wav, float_files_written_are_read_back_unchanged) {
+    const f32 samples[6] = {0.0f, -1.0f, 0.25f, 1.5f, -0.125f, 1e-7f}; /* 3 stereo frames */
+    u8        bytes[128];
+    usize     size = rb_wav_float_size(3, 2);
+    RB_REQUIRE(size <= sizeof(bytes));
+    RB_EXPECT_EQ_UINT(size, 58 + sizeof(samples));
+    rb_wav_write_float(samples, 3, 2, 48000, bytes);
+    /* The RIFF size counts what follows its field; fmt of 18 bytes, as non-PCM formats carry. */
+    RB_EXPECT_EQ_UINT(
+        (u32)bytes[4] | (u32)bytes[5] << 8 | (u32)bytes[6] << 16 | (u32)bytes[7] << 24, size - 8);
+    RB_EXPECT_EQ_UINT(bytes[16], 18);
+    RB_EXPECT(memcmp(bytes + 38, "fact", 4) == 0);
+
+    rb_wav_info info;
+    RB_REQUIRE(rb_wav_parse(bytes, size, "test", &info));
+    RB_EXPECT(info.is_float);
+    RB_EXPECT_EQ_UINT(info.bits, 32);
+    RB_EXPECT_EQ_UINT(info.channels, 2);
+    RB_EXPECT_EQ_UINT(info.sample_rate, 48000);
+    RB_EXPECT_EQ_UINT(info.frames, 3);
+    f32 out[6];
+    RB_REQUIRE(rb_wav_decode(&info, "test", out));
+    RB_EXPECT(memcmp(out, samples, sizeof(samples)) == 0);
 }

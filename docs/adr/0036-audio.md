@@ -159,9 +159,44 @@ above the new Nyquist limit (half the rate) fold back into the audible range (*a
    needs approval. Royalty-free bundles that forbid redistributing the files (Sonniss), Pixabay's
    license and non-commercial ones (BBC) do not fit.
 
+### Capture
+An agent cannot hear. `screen.capture` gives it the image; for sound it has `audio.state`'s peak
+and counts, which say that something plays, not what. `audio.capture` saves what the mixer gave
+the device as a WAV file, to read, measure or listen to. Unlike a frame, sound is a span of time
+that the audio thread hands to the device and forgets: it can only be kept while it passes. And
+`step N` runs N steps at once while sound plays in real time, so the sounds of those steps start
+in the same block: checking sound means letting the game run.
+
+**S. Which span is saved**
+1. The last seconds: the audio thread copies every block into a ring of 10 s (3.8 MB), and
+   `audio.capture` saves the past, replying at once like `screen.capture` — the agent acts, then
+   asks what was heard. Memory and a 7.5 KB copy every 10 ms, always.
+2. The next seconds: the command starts a recording and the file is ready later — no fixed
+   memory, but the agent must foresee, and poll for the file; no command works so today.
+3. Start and stop commands — flexible, the same foresight, and a memory limit anyway.
+
+**T. How the samples reach the main thread** (with S1)
+1. A request on the command ring: the audio thread copies the last seconds into a buffer at its
+   next block and answers; the main thread waits (a block or two) — the protocol releases already
+   use, and the main thread waits, never the audio thread. The copy (1.9 MB for 5 s) takes the
+   audio thread under a millisecond.
+2. The main thread reads the ring itself, checking a counter before and after to detect an
+   overwrite — nothing for the audio thread to do, but reading memory another thread writes is
+   undefined behavior even when detected.
+
+**U. The file's format**
+1. 32-bit `float`, 48 kHz, stereo: the mixer's numbers exactly, read back unchanged by our
+   decoder, opened by Audacity, VLC and browsers. 1.9 MB for 5 s.
+2. 16-bit PCM: half the size, read everywhere, but rounded: no exact comparison.
+
+**V. The API**
+1. A public function (`rb_audio_save_capture`), which the command calls, for the sandbox and one
+   day a game.
+2. The command only, the rest internal — capture is for agents.
+
 ## Decision
 **A1, B1 (approved), C2, D1, E1, F1, G2, H2; the mixer I1, J1, K1, L1, M1, N1; WAV files O1, P3,
-Q1, R3 (approved).**
+Q1, R3 (approved); capture S1, T1, U1, V2 (approved).**
 - **API (`reborn/audio.h`):** the app starts audio from `rb_app_config.audio` (fields default to
   zero: `backend` NULL tries the platform's backends in order, then the null one, `"null"` forces
   silence; `latency_ms` 0 is 30, 10..500 allowed) and stops it after the game's shutdown; games
@@ -277,6 +312,18 @@ Q1, R3 (approved).**
 - **Content:** downloaded sounds are CC0 only, each listed in its assets folder's `CREDITS.md`
   (file, source, author, license) even though CC0 asks for nothing: where a file came from stays
   known.
+- **Capture:** after each successful write the audio thread copies the block into a ring of the
+  last 10 s (`AUDIO_CAPTURE_SECONDS`), allocated at startup. `audio.capture [path] [seconds]`
+  (default `capture-<frame>.wav`, 5 s, at most 10) queues a request with a buffer `rb_audio` owns
+  (allocated at the first capture, the ring's size); the audio thread copies the last frames into
+  it before its next block and publishes the request's number (release). The main thread waits
+  for that number, at most 2 s (beyond the longest stall); a request it gave up on is still
+  answered later, in order, into the same buffer, so the buffer is never freed under the audio
+  thread. Fewer frames come back when audio has not run that long. The file is a WAV of 32-bit
+  `float` (format 3: `fmt ` of 18 bytes, a `fact` chunk with the frames), written whole with
+  `rb_file_write`. The reply names the path, frames, seconds, the peak and the bytes, with the
+  frame and step. Capture is internal (`audio_internal.h`), for the command; it has no sandbox
+  hall: it is for agents.
 - **Approval:** `libpulse-simple` (and the `libpulse` it loads) as a Linux system library,
   opened at run time; `libpulse-dev` in the build container for its headers. CC0 sounds from
   Freesound, OpenGameArt and Kenney.
@@ -295,6 +342,8 @@ Q1, R3 (approved).**
   (a converted sine is off by less than 10⁻⁴). Loading costs about 10 ms a second of sound from
   44.1 kHz in a release build, 30 ms from 96 kHz stereo, three to four times more in debug: games
   load at startup, not during a step.
-- Not yet: the game's sounds, `audio.capture`; compressed formats; pan and pitch; changing
+- Every game keeps the last 10 s of its sound in memory (3.8 MB) and copies each block once more;
+  the first capture adds a buffer as large.
+- Not yet: the game's sounds; compressed formats; pan and pitch; changing
   a voice's volume while it plays; device lists and choosing a device; ALSA or PipeWire backends;
   recording.

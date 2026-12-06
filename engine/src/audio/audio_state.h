@@ -4,10 +4,11 @@
  * the main thread makes. Each field says which thread writes it; what both
  * threads touch is an atomic or a ring.
  *
- * The requests' protocol: the main thread queues plays, stops and releases on
- * `commands`; the audio thread takes them before each block. A release is
- * answered on `release_answers` once no voice reads the sound's samples any
- * more, and only then does the main thread free them.
+ * The requests' protocol: the main thread queues plays, stops, releases and
+ * captures on `commands`; the audio thread takes them before each block. A
+ * release is answered on `release_answers` once no voice reads the sound's
+ * samples any more, and only then does the main thread free them. A capture is
+ * answered by its number in `capture_answered` (audio_capture.c).
  */
 #ifndef RB_AUDIO_STATE_H
 #define RB_AUDIO_STATE_H
@@ -19,6 +20,7 @@
 #include <stdatomic.h>
 
 #include "audio/audio_backend.h"
+#include "audio/audio_internal.h"
 #include "audio/audio_mixer.h"
 #include "audio/audio_tone.h"
 #include "containers/handle_pool.h"
@@ -45,15 +47,23 @@ typedef enum audio_command_kind {
     AUDIO_COMMAND_PLAY,
     AUDIO_COMMAND_STOP,
     AUDIO_COMMAND_RELEASE, /* answered once no voice reads the sound */
+    AUDIO_COMMAND_CAPTURE, /* answered once the frames are copied */
 } audio_command_kind;
+
+/* The last `frames` frames into `capture_out`, answered with `number`. */
+typedef struct audio_capture_request {
+    u32 frames;
+    u32 number;
+} audio_capture_request;
 
 /* What the main thread asks the mixer for: the field of its kind. */
 typedef struct audio_command {
     audio_command_kind kind;
     union {
         audio_mixer_play_desc play;
-        u32                   voice; /* STOP */
-        u32                   sound; /* RELEASE */
+        u32                   voice;   /* STOP */
+        u32                   sound;   /* RELEASE */
+        audio_capture_request capture; /* CAPTURE */
     };
 } audio_command;
 
@@ -111,6 +121,11 @@ struct rb_audio {
     /* Sounds whose samples may be freed. Never full: a sound is released once. */
     rb_spsc_ring release_answers;
     u32          release_answer_slots[RB_AUDIO_MAX_SOUNDS];
+    /* The last capture done (release): `capture_copied` and `capture_out` are then complete. */
+    _Atomic(u32) capture_answered;
+    u32          capture_copied; /* written before capture_answered */
+    /* Written by the audio thread while a capture is asked for: allocated once, never moved. */
+    f32 *capture_out;
 
     /* The main thread's own: the device it last heard of, the sounds, the requests. */
     const char    *backend_name;
@@ -126,6 +141,7 @@ struct rb_audio {
     u32            commands_dropped;
     bool           queue_full; /* logged once until the queue takes a command again */
     f32            volume_db;
+    u32            capture_requests; /* the last capture's number */
 
     /* The audio thread's own. */
     audio_tone  tone;
@@ -133,12 +149,21 @@ struct rb_audio {
     u32         pending_releases[RB_AUDIO_MAX_SOUNDS]; /* sounds whose voices still fade */
     u32         pending_release_count;
     f32         chunk[AUDIO_CHUNK_FRAMES * RB_AUDIO_CHANNELS];
+    f32        *capture_ring;    /* AUDIO_CAPTURE_FRAMES frames, allocated at startup */
+    u64         capture_written; /* frames copied into it so far */
 };
 
 /* audio_sounds.c, on the main thread: at startup, once a frame, after the thread stopped. */
 void audio_sounds_init(rb_audio *audio);
 void audio_sounds_update(rb_audio *audio);
 void audio_sounds_free_all(rb_audio *audio);
+
+/* False when the queue is full: the audio thread has not taken a block for seconds. */
+bool audio_queue_push(rb_audio *audio, const audio_command *command);
+
+/* audio_capture.c, on the audio thread: each block written, and a capture asked for. */
+void audio_capture_record(rb_audio *audio, const f32 *samples, u32 count);
+void audio_capture_answer(rb_audio *audio, const audio_capture_request *request);
 
 /* A sound's samples: frames * channels floats from the heap, the block a sound owns. */
 f32 *audio_samples_alloc(u32 frames, u32 channels);

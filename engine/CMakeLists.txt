@@ -22,6 +22,7 @@ set(REBORN_SOURCES
     src/app/frame_timing.c
     src/app/input_queue.c
     src/audio/audio.c
+    src/audio/audio_capture.c
     src/audio/audio_load.c
     src/audio/audio_mixer.c
     src/audio/audio_null.c

@@ -1,16 +1,22 @@
 /*
- * The engine's audio commands (ADR 0036): what plays and how well, for agents
- * that cannot hear; the master volume; the test tone and a stall to provoke an
- * underrun.
+ * The engine's audio commands (ADR 0036): what plays and how well, and what
+ * was heard as a file, for agents that cannot hear; the master volume; the
+ * test tone and a stall to provoke an underrun.
  */
 #include <reborn/assert.h>
 #include <reborn/audio.h>
 #include <reborn/log.h>
 
+#include <inttypes.h>
+#include <math.h>
 #include <stdio.h>
 #include <string.h>
 
 #include "app/app_state.h"
+#include "audio/audio_internal.h"
+
+/* What audio.capture saves when no length is given. */
+#define APP_CAPTURE_SECONDS_DEFAULT 5.0f
 
 static void cmd_audio_state(void *state, rb_app *app, const rb_command_args *args,
                             rb_command_reply *reply) {
@@ -114,6 +120,44 @@ static void cmd_audio_stall(void *state, rb_app *app, const rb_command_args *arg
                          ms < RB_AUDIO_STALL_MS_MAX ? ms : RB_AUDIO_STALL_MS_MAX);
 }
 
+/* The past, not the future (S1): the agent acts, then asks what was heard. */
+static void cmd_audio_capture(void *state, rb_app *app, const rb_command_args *args,
+                              rb_command_reply *reply) {
+    (void)state;
+    char        default_path[48];
+    const char *path = default_path;
+    if (args->count >= 1) {
+        path = args->values[0];
+    } else {
+        snprintf(default_path, sizeof(default_path), "capture-%" PRIu64 ".wav", app->frame_count);
+    }
+    f32 seconds = APP_CAPTURE_SECONDS_DEFAULT;
+    if (args->count == 2 && !rb_command_arg_f32(args, 1, &seconds, reply)) {
+        return;
+    }
+    if (!(seconds > 0.0f) || seconds > (f32)AUDIO_CAPTURE_SECONDS) {
+        rb_command_reply_error(reply, "seconds: more than 0, at most %u", AUDIO_CAPTURE_SECONDS);
+        return;
+    }
+    u32 frames = (u32)lroundf(seconds * (f32)RB_AUDIO_SAMPLE_RATE);
+    frames = frames > 0 ? frames : 1u;
+    audio_capture_file file;
+    if (!rb_audio_capture_save(app->audio, path, frames, &file)) {
+        rb_command_reply_error(reply, "no capture saved to \"%s\" (see the log)", path);
+        return;
+    }
+    f64 captured = (f64)file.frames / RB_AUDIO_SAMPLE_RATE;
+    RB_LOG_INFO("Audio captured to %s (%.2f s, peak %.3f, %zu bytes) at step %" PRIu64, path,
+                captured, (f64)file.peak, file.bytes, app->step_count);
+    rb_command_reply_str(reply, "path", path);
+    rb_command_reply_u64(reply, "frames", file.frames);
+    rb_command_reply_f64(reply, "seconds", captured);
+    rb_command_reply_f32(reply, "peak", file.peak);
+    rb_command_reply_u64(reply, "bytes", file.bytes);
+    rb_command_reply_u64(reply, "frame", app->frame_count);
+    rb_command_reply_u64(reply, "step", app->step_count);
+}
+
 static const rb_command_desc APP_AUDIO_COMMANDS[] = {
     {"audio.state", NULL, "backend, device, buffer, underruns, peak, sounds, voices, clipping", 0,
      0, cmd_audio_state},
@@ -123,6 +167,9 @@ static const rb_command_desc APP_AUDIO_COMMANDS[] = {
      cmd_audio_volume},
     {"audio.tone", "<hz|off>", "play the test tone (a sine, 20..20000 Hz) or stop it", 1, 1,
      cmd_audio_tone},
+    {"audio.capture", "[path] [seconds]",
+     "save the last seconds played (5, at most 10) as WAV (capture-<frame>.wav)", 0, 2,
+     cmd_audio_capture},
     {"audio.stall", "<ms>", "the audio thread sleeps once (at most 1000 ms): an underrun", 1, 1,
      cmd_audio_stall},
 };

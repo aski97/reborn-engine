@@ -48,7 +48,12 @@ the engine runs silent, and the game never has to check.
 - **Requests never wait:** plays, stops and releases are queued (256) and play from the audio
   thread's next block. A full queue (the audio thread stalled for seconds) drops plays and stops,
   counted and logged; releases are sent again the next frame.
-- **Not yet:** compressed files, `audio.capture`; pan, pitch, a playing voice's volume, a limiter;
+- **Capture** (`audio.capture [path] [seconds]`, for agents): the last 5 s played (at most 10)
+  saved as a WAV of 32-bit float, 48 kHz, stereo: the mixer's numbers exactly. The command waits a
+  block or two for the audio thread's copy; fewer frames come back when audio has not run that
+  long. The steps of `step N` run at once while sound plays in real time, so their sounds start
+  together: to check sound, let the game run.
+- **Not yet:** compressed files; pan, pitch, a playing voice's volume, a limiter;
   choosing a device, following a new default device (headphones plugged in), recording; ALSA or
   PipeWire backends.
 
@@ -66,6 +71,7 @@ flowchart LR
     Backend --> Pulse[PulseAudio]
     Backend --> Null[null]
     Thread -- "counters (atomics), device events (SPSC ring)" --> Audio
+    Thread -- "every block written" --> Ring[capture ring, 10 s]
 ```
 - **The loop** (`audio.c`), the same for every backend: `wait` until the device has room, take the
   game's requests, compute that many frames in chunks of 1024, `write` them, note the time. A
@@ -95,6 +101,14 @@ flowchart LR
   (`wav.c`), converted to 48 kHz (`resample.c`) into the block the new sound adopts, without a
   copy after the conversion. The decoder and the resampler are pure, tested on bytes built in
   memory (`tests/support/wav_bytes.c`).
+- **Capture** (`audio_capture.c`): after each write the audio thread copies the block into a ring
+  of the last 10 s (3.8 MB, allocated at startup). A capture is a request on the command ring,
+  numbered: the audio thread copies the last frames into a buffer `rb_audio` owns (allocated at
+  the first capture, freed at shutdown) and publishes the number with release ordering; the main
+  thread waits for it, at most 2 s. A request given up on is still answered, in order, into the
+  same buffer, so it is never freed under the audio thread. The file is written by `wav.c`
+  (`fmt ` of 18 bytes and `fact`, as non-PCM formats ask) and `rb_file_write`. Internal
+  (`audio_internal.h`): the command is its only user, and it has no sandbox hall.
 - **Polyphase resampling:** an output frame's weights depend only on where it falls between two
   input frames, its phase: one of `out_rate / gcd(in_rate, out_rate)` (160 from 44.1 kHz, one from
   96), whose weights are computed once. Rates with more than 4 096 phases compute them frame by
@@ -123,7 +137,7 @@ rb_audio_stats stats = rb_audio_get_stats(audio);
 ```
 In `configure`: `config->audio.backend = "null";` for a game without sound.
 
-Commands: `audio.state`, `audio.sounds`, `audio.volume <db>`, `audio.tone <hz|off>`, `audio.stall <ms>` (README).
+Commands: `audio.state`, `audio.sounds`, `audio.capture [path] [seconds]`, `audio.volume <db>`, `audio.tone <hz|off>`, `audio.stall <ms>` (README).
 
 ## Decisions
 - WASAPI, PulseAudio's simple API opened at run time, float stereo 48 kHz, 30 ms: [ADR 0036](../adr/0036-audio.md).
@@ -133,11 +147,14 @@ Commands: `audio.state`, `audio.sounds`, `audio.volume <db>`, `audio.tone <hz|of
   volumes in dB; the hard clamp, counted; the tone kept as a diagnostic.
 - Our own WAV decoder; rates converted once at load by a windowed sinc, not while playing.
 - Downloaded sounds CC0 only, credited in their assets folder's `CREDITS.md`.
+- Capture of the last seconds, copied by the audio thread on request, saved as float WAV, for
+  agents only.
 
 ## Future work
 - Orbit's sounds. Pan, pitch, a playing voice's volume, a limiter, voice priorities:
   when a game asks (`TODO.md`).
-- `audio.capture <file.wav>`: the mixer's output, for agents and tests.
+- Each step's sounds starting at that step's time (so `step N` sounds as if played), when an
+  agent's check needs it.
 - Following the default device on Windows (device notifications); ALSA for systems without a
   server; a higher priority for the audio thread if measurements call for it.
 
@@ -147,3 +164,4 @@ Commands: `audio.state`, `audio.sounds`, `audio.volume <db>`, `audio.tone <hz|of
 | v0.3.0 | 2026-11-29 | First version: the device, backends, the null backend, the test tone |
 | v0.3.0 | 2026-12-05 | The mixer: sounds, 32 voices, volumes in dB, the clamp; `audio.volume` |
 | v0.3.0 | 2026-12-05 | WAV files, rates converted at load by a windowed sinc; `audio.sounds` |
+| v0.3.0 | 2026-12-06 | `audio.capture`: the last seconds played, as a float WAV |

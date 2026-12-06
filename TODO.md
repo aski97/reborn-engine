@@ -92,8 +92,8 @@ over) stay in its rules.
   - [ ] Where the WAV files come from: CC0 downloads (approved), credited in `CREDITS.md`
     - [x] The sandbox's: four from Freesound, one per sample format, in `sandbox/assets/sounds/`
     - [ ] Orbit's, with its sounds
-  - [ ] `audio.capture <file.wav>`: the mixer's output saved like `screen.capture`, so agents and
-        tests check what plays
+  - [x] `audio.capture [path] [seconds]`: the last seconds played (a ring of 10 s the audio
+        thread fills, copied on request), saved as a float WAV, so agents check what plays
 - [ ] Orbit's sounds: bounce, miss, game over. Sounds in Blink too: to propose
 
 **Blink, more playable** (from playing it: a click on the square's edge misses, the square is tiny
@@ -475,8 +475,9 @@ with Orbit (v0.3.0, ADR 0032).
   - [ ] Assets referenced by handle (generational pool, ADR 0007)
   - [ ] Loaded once and shared
   - [ ] Unloaded when no longer used (reference counting vs explicit lifetimes: to decide)
-- [ ] Byte readers shared by the file formats (little-endian for WAV in `audio/wav.c` today,
-      big-endian for PNG): with the PNG decoder, the second format that reads them
+- [ ] Byte readers and writers shared by the file formats (little-endian for WAV, read and
+      written in `audio/wav.c`; big-endian for PNG, written in `image/png_write.c`): with the PNG
+      decoder, the second format that reads them
 - [ ] Image decoding (PNG at least) for textures and the icon (ADR 0024)
   - [x] CRC-32 and Adler-32 (`core/checksum`), zlib framing (`compression/`), with the PNG writer
   - [x] An inflate for stored and fixed-Huffman blocks, in `tests/support/`
@@ -515,6 +516,11 @@ The device, the mixer, WAV files and sound effects come with Orbit (v0.3.0, ADR 
       loop (each addition waits for the one before), or SIMD; about 10 ms a second of sound from
       44.1 kHz in release today
 - [ ] A public WAV decoder (`rb_wav_decode`), for sounds from memory, when a game has one
+- [ ] Sounds started at their step's time: `step N` runs N steps at once, so their sounds start in
+      the same block and a capture does not sound like play. A play stamped with its step, delayed
+      by the audio thread accordingly, when an agent's check of sound needs it
+- [ ] The capture ring only when commands are on (`--listen`, `--script`): 3.8 MB and a copy a
+      block in every game today, when a game's memory or a profile asks
 
 ### Text and UI
 - [ ] Text layout beyond lines of glyphs (ADR 0021). When a game shows paragraphs (dialogue,
