@@ -8,8 +8,21 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 - Build: audio libraries (ADR 0036). Windows links `ole32` (COM, through which WASAPI is reached).
   Linux needs PulseAudio's headers (`libpulse-dev`, in the build container too) and opens
   `libpulse-simple.so.0` at run time: without it, or without a sound server, games run silent.
+- Core: name hashes (ADR 0038), `reborn/hash.h`: `rb_hash_bytes(data, size)` and
+  `rb_hash_cstr(text)`, FNV-1a 64 over the bytes, no seed: the same value on every platform, build
+  and run, so names can be stored and compared as 64-bit IDs. Frozen by the published test
+  vectors: hashes will be written in files.
 - Containers: a single-producer single-consumer ring (ADR 0033), `containers/spsc_ring.h`,
   lock-free and index-only like `rb_ring`.
+- Containers: a hash map (ADR 0038), `reborn/hash_map.h`: `u64` keys to `u64` values (the data
+  stays in the user's array, the map holds its index). `rb_hash_map_init` takes
+  `rb_hash_map_desc` (allocator, tag, capacity; zero for the defaults: the heap, nothing allocated
+  until the first key); `_set` inserts or replaces, `_get`, `_remove`, `_count`, `_destroy`;
+  `_get_slot` reads a slot (key, value, distance from its home) for tests and debug views.
+  Open addressing with linear probing, slots a power of two, doubled before passing three
+  quarters; every key mixed (MurmurHash3's `fmix64`) before its slot is chosen; removal by
+  backward shift, no tombstones; no key value reserved. Deterministic; a lookup never writes; a
+  failed growth leaves the map unchanged.
 - Log: logging from other threads (ADR 0033): on a thread of `rb_thread_start` the `RB_LOG_*`
   macros queue the record, with the time it was logged, in a lock-free queue of the thread's own
   (64 records by default); `rb_log_drain`, every frame in `rb_app_run` and in `rb_thread_join`,
@@ -148,6 +161,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   corner on the system cursor's tip, which it trails when the mouse moves fast; the input read
   (late or early, I switches) and the input's age. The overlay's frame table shows the input's
   age, one row more.
+- Sandbox: a hash map hall (5.4, ADR 0038): the slots of a live map as cells, colored by how far
+  each key sits past its home slot, keys the hashes of names (`item42`); E adds keys (held: ten a
+  second), O removes one and shows how many keys the backward shift moved, Z starts over. Keys,
+  slots, load, doublings, the longest and the average distance.
 
 ### Changed
 - Build: the engine links libm `PUBLIC` on Linux: `reborn/math.h`'s inline functions call it from
@@ -167,6 +184,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   engine's own with `rb_commands_add_all` (internal), a game's with the new
   `rb_app_register_commands(app, descs, count)`; `rb_app_register_command` is its shorthand for
   one. Blink and Orbit register theirs with it instead of a loop.
+- Commands: the registry finds a command through a hash map (ADR 0022, F2; ADR 0038) from its
+  name's hash to its place in the table, instead of a scan; the table keeps the registration
+  order for `help`. A name whose hash another name has is refused, logged. The map is sized for
+  the 64 commands once, counted under the new `RB_MEMORY_TAG_COMMAND`.
 - Docs: the math has a feature page of its own, `docs/features/math.md`, apart from the 2D
   camera's.
 - Blink: plays fairer and answers every click (ADR 0028): a click is tested against the square as

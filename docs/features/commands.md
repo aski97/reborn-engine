@@ -6,7 +6,7 @@
 | **Since** | v0.2.0 (2026-11-24) |
 | **Updated** | v0.3.0 (2026-12-06) |
 | **Code** | `engine/include/reborn/command.h`, `engine/src/command/`, `engine/src/app/app_commands.c`, `engine/src/app/app_input.c`, `engine/src/app/app_screen.c`, `engine/src/app/app_stats.c`, `engine/src/platform/*/…_socket.c`, `tools/reborn-cmd/` |
-| **ADRs** | [0022](../adr/0022-command-system.md), [0023](../adr/0023-input-injection.md), [0024](../adr/0024-screen-capture-and-png.md), [0025](../adr/0025-frame-statistics.md) |
+| **ADRs** | [0022](../adr/0022-command-system.md), [0023](../adr/0023-input-injection.md), [0024](../adr/0024-screen-capture-and-png.md), [0025](../adr/0025-frame-statistics.md), [0038](../adr/0038-hash-map-and-name-hashes.md) |
 
 ## Summary
 Named actions with arguments (`step 10`, `blink.state`), each answering with one JSON line. They
@@ -76,8 +76,10 @@ flowchart LR
     RUN --> G["game commands<br/>blink.state..."]
     RUN -- "JSON line" --> OUT["stdout / connection"]
 ```
-- `command.c`: splitting, the registry (a fixed table, linear search), replies written through the
-  logger's `rb_text_writer`. No app, file or socket: tests feed it strings.
+- `command.c`: splitting, the registry, replies written through the logger's `rb_text_writer`. The
+  registry is a fixed table in registration order (what `help` lists) and a hash map from the
+  name's hash to its index (ADR 0038), sized for the whole table once; a name whose hash another
+  name already has is refused. No app, file or socket: tests feed it strings.
 - `command_script.c`: the file read whole with `rb_file_read` (ADR 0032; any UTF-8 path, pipes
   too), freed when the commands stop, then line by line.
 - `command_server.c`: non-blocking listener and client, a line buffer; never blocks the loop.
@@ -120,7 +122,7 @@ Arguments: `rb_command_arg_u32` / `_u64` / `_f32` (write the error and return fa
 ## Future work
 - Golden images and unattended runs on top of scripts and captures.
 - The in-game console with the debug UI; console variables; state inspection commands.
-- A hash map for the registry (v0.3.0); several clients at once if agents need it.
+- Several clients at once, if agents need it; more than 64 commands with the dynamic array.
 
 ## History
 | Version | Date | Change |
@@ -133,6 +135,7 @@ Arguments: `rb_command_arg_u32` / `_u64` / `_f32` (write the error and return fa
 | v0.3.0 | 2026-11-29 | The sandbox's `sandbox.goto` (ADR 0034) |
 | v0.3.0 | 2026-11-29 | `audio.state`, `audio.tone`, `audio.stall` (ADR 0036) |
 | v0.3.0 | 2026-11-29 | `rb_app_register_commands`: a game's table at once, all or none; Blink and Orbit use it |
+| v0.3.0 | 2026-12-06 | The registry finds names through a hash map (ADR 0038) |
 | v0.3.0 | 2026-12-05 | `audio.volume`, `audio.sounds` (ADR 0036) |
 | v0.3.0 | 2026-12-06 | `input.sampling`; `stats` reports the input's age (ADR 0037) |
 | v0.3.0 | 2026-12-06 | `audio.capture` (ADR 0036) |

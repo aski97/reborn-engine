@@ -129,12 +129,14 @@ by the time the mouse gets there, nothing answers a click)
 - [x] Tests, README and an agent's game updated
 
 **Engine**
-- [ ] Command registry on a hash map (ADR 0022, F2) instead of the linear scan of a fixed table
-  - [ ] Hash map, allocator-aware (macros vs `void*` + size: to decide in its ADR, ADR 0007)
-  - [ ] A hash function for strings (algorithm to decide), later shared by asset IDs and string
-        interning. CRC-32 and Adler-32 exist (`core/checksum`), but are checksums for file
-        formats, not hash functions for tables
-  - [ ] The registry moves to it
+- [x] Command registry on a hash map (ADR 0022, F2; ADR 0038) instead of the linear scan of a
+      fixed table
+  - [x] Hash map, allocator-aware, public: `u64` keys to `u64` values, linear probing, removal by
+        backward shift, doubled before three quarters; deterministic, lookups never write
+  - [x] Name hashes: FNV-1a 64 over bytes and a length, no seed, frozen by its test vectors (they
+        will be stored in files); later shared by asset IDs, string interning, console variables
+  - [x] The registry moves to it; the table keeps the order for `help`
+  - [x] The sandbox's hash map hall: a live map's slots, keys added and removed by hand
 - [ ] Vsync at run time: with vsync on, frame times sit at the refresh period; off, fps, 1% and
       worst show what the engine can do (ADR 0025)
   - [ ] `rb_renderer_set_vsync`: the swapchain rebuilt with the new present mode at the next frame
@@ -243,10 +245,16 @@ In order; each gets a version when it starts.
   - [ ] Window events between steps, if a low update rate makes them lag
   - [ ] Tighter frame pacing, if the profiler shows sleeps overshooting (ADR 0009, D4): spin for
         the last fraction of a frame; the Windows timer reused across sleeps
-- [ ] Containers that own memory (allocator-aware, ADR 0010). The hash map comes first, with the
-      command registry (v0.3.0), and its ADR settles macros vs `void*` + size for the rest
+- [ ] Containers that own memory (allocator-aware, ADR 0010)
   - [x] Generational handle pool and index-only ring buffer (v0.1.0, ADR 0007: they own no memory)
-  - [ ] Dynamic array: with the batched 2D renderer (sprites per frame) or the asset manager
+  - [x] Hash map, `u64` to `u64` (v0.3.0, ADR 0038): the data in the user's array, the map holds
+        its index. The dynamic array settles macros vs `void*` + size in its own ADR
+  - [ ] Hash map: iteration, `clear` (keeping the slots), several values per key, each with its
+        first user (Swarm may prefer a sorted grid)
+  - [ ] Dynamic array: with the batched 2D renderer (sprites per frame) or the asset manager;
+        lifts the command registry's 64-command limit when a game needs more
+  - [ ] String IDs: a type for name hashes and a table back to the text, for logs and debugging,
+        with console variables or the asset manager (ADR 0038)
   - [ ] String library, grown piece by piece. Starts by extracting what exists: unsigned integer
         parsing (`args_parse_port` in `app_commands.c` repeats `command.c`'s), case-insensitive
         comparison (key names in `platform/input.c` and `app_input.c`, the `.exe` suffix in
@@ -567,7 +575,7 @@ The device, the mixer, WAV files and sound effects come with Orbit (v0.3.0, ADR 
 - [ ] Glyphs beyond ASCII
   - [x] Strings decoded as UTF-8, a missing or broken character shown as the missing glyph
         (ADR 0021)
-  - [ ] A codepoint to glyph map behind `rb_font_get_glyph` (needs the hash map or a sorted table)
+  - [ ] A codepoint to glyph map behind `rb_font_get_glyph` (the hash map, ADR 0038, or a sorted table)
   - [ ] Glyphs beyond ASCII in the builtin font or from TrueType
   - [ ] Right-to-left scripts and shaping, much later
 - [ ] Debug UI, immediate mode (rebuilt every frame): base for the in-game console and the

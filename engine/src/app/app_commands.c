@@ -223,7 +223,9 @@ bool rb_app_commands_start(rb_app *app, const rb_app_options *options) {
     if (app->commands == NULL) {
         return false;
     }
-    rb_commands_init(app->commands);
+    if (!rb_commands_init(app->commands, rb_arena_allocator(&app->persistent))) {
+        return false;
+    }
     bool added =
         rb_commands_add_all(app->commands, APP_COMMANDS, (u32)RB_ARRAY_COUNT(APP_COMMANDS), false);
     RB_ASSERT(added);
@@ -256,6 +258,9 @@ void rb_app_commands_stop(rb_app *app) {
     /* Kept until here, not freed when its last line ran: one place that frees it. */
     rb_command_script_unload(&app->script);
     app->has_script = false;
+    if (app->commands != NULL) {
+        rb_commands_destroy(app->commands);
+    }
 }
 
 bool rb_app_register_commands(rb_app *app, const rb_command_desc *descs, u32 count) {

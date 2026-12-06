@@ -8,6 +8,7 @@
 
 #include <reborn/command.h>
 #include <reborn/file.h>
+#include <reborn/hash_map.h>
 #include <reborn/memory.h>
 
 #include "core/text_writer.h"
@@ -53,20 +54,29 @@ struct rb_command_reply {
 
 /* Large (two reply buffers): from an arena, not on the stack. */
 typedef struct rb_commands {
-    rb_command_desc  table[RB_COMMAND_MAX_COMMANDS];
+    rb_command_desc  table[RB_COMMAND_MAX_COMMANDS]; /* in registration order, as help lists them */
     u32              count;
+    rb_hash_map      by_name; /* rb_hash_cstr(name) -> index in table (ADR 0038) */
     u64              last_id; /* of the last command run; 0 before the first */
     rb_command_reply reply;
     char             words_data[RB_COMMAND_LINE_MAX + 1]; /* the line being split */
     char             out[RB_COMMAND_REPLY_MAX];
 } rb_commands;
 
-void rb_commands_init(rb_commands *commands);
+/*
+ * The map of names takes its memory from `allocator`, for the whole table at
+ * once: false (logged) when it cannot. Destroy it with rb_commands_destroy.
+ */
+bool rb_commands_init(rb_commands *commands, rb_allocator allocator);
+
+/* Frees the map of names; the table is emptied. */
+void rb_commands_destroy(rb_commands *commands);
 
 /*
  * False, logged, for a bad name (lowercase letters, digits, '_', '.', at most
- * RB_COMMAND_NAME_MAX), a name already taken, min_args above max_args or above
- * RB_COMMAND_MAX_WORDS - 1, or a full table. With `needs_prefix` (games' commands)
+ * RB_COMMAND_NAME_MAX), a name already taken (or whose hash another name has,
+ * ADR 0038), min_args above max_args or above RB_COMMAND_MAX_WORDS - 1, or a
+ * full table. With `needs_prefix` (games' commands)
  * the name must contain a '.'. NULL desc, name or fn: RB_ASSERT.
  */
 bool rb_commands_add(rb_commands *commands, const rb_command_desc *desc, bool needs_prefix);

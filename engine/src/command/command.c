@@ -1,10 +1,11 @@
 /*
- * Command registry, line splitting and replies (ADR 0022). Single-threaded:
+ * Command registry, line splitting and replies (ADR 0022, 0038). Single-threaded:
  * commands run on the main thread, one at a time, sharing one reply buffer.
  */
 #include "command/command_internal.h"
 
 #include <reborn/assert.h>
+#include <reborn/hash.h>
 #include <reborn/log.h>
 
 #include <errno.h>
@@ -75,9 +76,22 @@ rb_command_split_result rb_command_split(char *line, char **words, u32 capacity,
  * Registry
  * ========================================================================== */
 
-void rb_commands_init(rb_commands *commands) {
+/* Sized for the whole table at init: adding a command never allocates, so it never fails there. */
+bool rb_commands_init(rb_commands *commands, rb_allocator allocator) {
     RB_ASSERT(commands != NULL);
     memset(commands, 0, sizeof(*commands));
+    rb_hash_map_desc desc = {
+        .allocator = allocator,
+        .tag = RB_MEMORY_TAG_COMMAND,
+        .capacity = RB_COMMAND_MAX_COMMANDS,
+    };
+    return rb_hash_map_init(&commands->by_name, &desc);
+}
+
+void rb_commands_destroy(rb_commands *commands) {
+    RB_ASSERT(commands != NULL);
+    rb_hash_map_destroy(&commands->by_name);
+    commands->count = 0;
 }
 
 static bool commands_name_is_valid(const char *name, bool needs_prefix) {
@@ -116,8 +130,16 @@ bool rb_commands_add(rb_commands *commands, const rb_command_desc *desc, bool ne
                      desc->max_args, RB_COMMAND_MAX_WORDS - 1);
         return false;
     }
-    if (rb_commands_find(commands, desc->name) != NULL) {
-        RB_LOG_ERROR("Command \"%s\" is already registered", desc->name);
+    u64 hash = rb_hash_cstr(desc->name);
+    u64 index = 0;
+    if (rb_hash_map_get(&commands->by_name, hash, &index)) {
+        const char *other = commands->table[index].name;
+        if (strcmp(other, desc->name) == 0) {
+            RB_LOG_ERROR("Command \"%s\" is already registered", desc->name);
+        } else {
+            /* Practically never (ADR 0038): one name per hash, so rename one of them. */
+            RB_LOG_ERROR("Command \"%s\" has the same hash as \"%s\"", desc->name, other);
+        }
         return false;
     }
     if (commands->count == RB_COMMAND_MAX_COMMANDS) {
@@ -125,33 +147,41 @@ bool rb_commands_add(rb_commands *commands, const rb_command_desc *desc, bool ne
                      RB_COMMAND_MAX_COMMANDS);
         return false;
     }
+    /* Cannot fail: the map was sized for the full table. */
+    bool added = rb_hash_map_set(&commands->by_name, hash, commands->count);
+    RB_ASSERT(added);
+    (void)added;
     commands->table[commands->count++] = *desc;
     return true;
 }
 
-/* rb_commands_add appends: dropping the table's new tail undoes the partial table. */
+/* rb_commands_add appends: dropping the new tail and its names undoes a partial table. */
 bool rb_commands_add_all(rb_commands *commands, const rb_command_desc *descs, u32 count,
                          bool needs_prefix) {
     RB_ASSERT(commands != NULL && (descs != NULL || count == 0));
     u32 before = commands->count;
     for (u32 i = 0; i < count; ++i) {
         if (!rb_commands_add(commands, &descs[i], needs_prefix)) {
-            commands->count = before;
+            while (commands->count > before) {
+                commands->count -= 1;
+                rb_hash_map_remove(&commands->by_name,
+                                   rb_hash_cstr(commands->table[commands->count].name));
+            }
             return false;
         }
     }
     return true;
 }
 
-/* A linear scan: a few dozen names, one lookup per command typed (ADR 0022, F1). */
+/* The map gives the only candidate; the name compared settles a shared hash (ADR 0038). */
 const rb_command_desc *rb_commands_find(const rb_commands *commands, const char *name) {
     RB_ASSERT(commands != NULL && name != NULL);
-    for (u32 i = 0; i < commands->count; ++i) {
-        if (strcmp(commands->table[i].name, name) == 0) {
-            return &commands->table[i];
-        }
+    u64 index = 0;
+    if (!rb_hash_map_get(&commands->by_name, rb_hash_cstr(name), &index)) {
+        return NULL;
     }
-    return NULL;
+    const rb_command_desc *desc = &commands->table[index];
+    return strcmp(desc->name, name) == 0 ? desc : NULL;
 }
 
 /* ============================================================================

@@ -1,4 +1,4 @@
-/* Commands (ADR 0022): line splitting, the registry, running lines into replies. */
+/* Commands (ADR 0022, 0038): line splitting, the registry, running lines into replies. */
 #include "rb_test.h"
 
 #include <math.h>
@@ -172,8 +172,17 @@ static void cmd_huge(void *state, rb_app *app, const rb_command_args *args,
 /* Large: static, like the arena the app takes it from. */
 static rb_commands commands;
 
+/* The map of names from a static buffer, as the app's from its arena: nothing to free per test. */
+static u8       registry_memory[4096];
+static rb_arena registry_arena;
+
+static void registry_reset(void) {
+    rb_arena_create_from_buffer(&registry_arena, registry_memory, sizeof(registry_memory));
+    RB_EXPECT(rb_commands_init(&commands, rb_arena_allocator(&registry_arena)));
+}
+
 static void setup(void) {
-    rb_commands_init(&commands);
+    registry_reset();
     seen.calls = 0;
     RB_EXPECT(rb_commands_add(
         &commands,
@@ -245,8 +254,21 @@ RB_TEST(command_registry, a_table_with_a_bad_entry_adds_nothing) {
     RB_EXPECT(!rb_commands_add_all(&commands, table, RB_ARRAY_COUNT(table), true));
     RB_EXPECT_EQ_UINT(commands.count, before);
     RB_EXPECT(rb_commands_find(&commands, "t.one") == NULL);
+    /* Taking its names out of the map lost none of the others. */
+    const char *kept[] = {"record", "fields", "fail", "numbers", "huge"};
+    for (u32 i = 0; i < RB_ARRAY_COUNT(kept); ++i) {
+        RB_EXPECT(rb_commands_find(&commands, kept[i]) == &commands.table[i]);
+    }
     /* The names it held are free again. */
     RB_EXPECT(rb_commands_add_all(&commands, table, 1, true));
+}
+
+RB_TEST(command_registry, init_fails_without_memory) {
+    u8       tiny[64];
+    rb_arena arena;
+    rb_arena_create_from_buffer(&arena, tiny, sizeof(tiny));
+    RB_EXPECT(!rb_commands_init(&commands, rb_arena_allocator(&arena)));
+    rb_commands_destroy(&commands); /* a failed init leaves nothing to free */
 }
 
 RB_TEST(command_registry, argument_bounds_are_checked) {
@@ -261,13 +283,17 @@ RB_TEST(command_registry, argument_bounds_are_checked) {
 }
 
 RB_TEST(command_registry, the_table_fills_up) {
-    rb_commands_init(&commands);
+    registry_reset();
     char names[RB_COMMAND_MAX_COMMANDS + 1][8];
     for (u32 i = 0; i <= RB_COMMAND_MAX_COMMANDS; ++i) {
         snprintf(names[i], sizeof(names[i]), "c%u", i);
         bool added = rb_commands_add(&commands,
                                      &(rb_command_desc){.name = names[i], .fn = cmd_record}, false);
         RB_EXPECT(added == (i < RB_COMMAND_MAX_COMMANDS));
+    }
+    /* Every one found through the map, which never had to grow. */
+    for (u32 i = 0; i < RB_COMMAND_MAX_COMMANDS; ++i) {
+        RB_EXPECT(rb_commands_find(&commands, names[i]) == &commands.table[i]);
     }
 }
 

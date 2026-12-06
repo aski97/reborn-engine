@@ -16,7 +16,9 @@
 #include <reborn/color.h>
 #include <reborn/file.h>
 #include <reborn/font.h>
+#include <reborn/hash_map.h>
 #include <reborn/math.h>
+#include <reborn/random.h>
 #include <reborn/renderer.h>
 #include <reborn/text.h>
 #include <reborn/thread.h>
@@ -209,6 +211,26 @@ typedef struct sandbox_wav {
     u32      loads;
 } sandbox_wav;
 
+/* The hash map hall's limit: 192 keys fill 256 slots to three quarters, 8 rows of 32 cells. */
+#define SANDBOX_HASHMAP_KEYS  192u
+#define SANDBOX_HASHMAP_SLOTS 256u
+
+/*
+ * The hash map (ADR 0038): keys are the hashes of names "item<id>"; `ids` is
+ * the packed array of the ids in, the map's value a name's index in it.
+ */
+typedef struct sandbox_hashmap {
+    rb_hash_map map;
+    u32         ids[SANDBOX_HASHMAP_KEYS];
+    u32         count;
+    u32         next_id;
+    u32         doublings;
+    u32         held_steps; /* since E went down: a key every few while held */
+    u32         last_slot;  /* outlined; UINT32_MAX: none */
+    rb_rng      rng;        /* which key O removes: fixed seed, the same run every time */
+    char        last[96];   /* the last operation, as the hall shows it */
+} sandbox_hashmap;
+
 /* ============================================================================
  * Gallery and HUD
  * ========================================================================== */
@@ -269,6 +291,7 @@ typedef struct sandbox_state {
     sandbox_capture  capture;
     sandbox_files    files;
     sandbox_threads  threads;
+    sandbox_hashmap  hashmap;
     sandbox_audio    audio;
     sandbox_mixer    mixer;
     sandbox_wav      wav;
@@ -320,6 +343,7 @@ extern const sandbox_hall sandbox_hall_capture;
 extern const sandbox_hall sandbox_hall_files;
 extern const sandbox_hall sandbox_hall_threads;
 extern const sandbox_hall sandbox_hall_latency;
+extern const sandbox_hall sandbox_hall_hashmap;
 extern const sandbox_hall sandbox_hall_audio;
 extern const sandbox_hall sandbox_hall_mixer;
 extern const sandbox_hall sandbox_hall_wav;

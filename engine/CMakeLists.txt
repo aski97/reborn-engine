@@ -36,11 +36,13 @@ set(REBORN_SOURCES
     src/compression/deflate.c
     src/compression/zlib.c
     src/containers/handle_pool.c
+    src/containers/hash_map.c
     src/containers/ring.c
     src/containers/spsc_ring.c
     src/core/assert.c
     src/core/checksum.c
     src/core/color.c
+    src/core/hash.c
     src/core/log.c
     src/core/text_writer.c
     src/core/thread.c

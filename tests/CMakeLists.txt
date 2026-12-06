@@ -21,12 +21,14 @@ reborn_add_test_executable(reborn_tests
     compression/test_deflate.c
     compression/test_zlib.c
     containers/test_handle_pool.c
+    containers/test_hash_map.c
     containers/test_ring.c
     containers/test_spsc_ring.c
     core/test_assert.c
     core/test_assert_disabled.c
     core/test_checksum.c
     core/test_color.c
+    core/test_hash.c
     core/test_log.c
     core/test_thread.c
     core/test_version.c

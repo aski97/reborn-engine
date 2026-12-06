@@ -6,7 +6,7 @@
 | **Since** | v0.1.0 (2026-11-15) |
 | **Updated** | v0.3.0 (2026-12-06) |
 | **Code** | `sandbox/src/` |
-| **ADRs** | [0014](../adr/0014-games-and-sandbox.md), [0034](../adr/0034-sandbox-gallery.md), [0035](../adr/0035-camera-motion.md), [0037](../adr/0037-input-latency.md) |
+| **ADRs** | [0014](../adr/0014-games-and-sandbox.md), [0034](../adr/0034-sandbox-gallery.md), [0035](../adr/0035-camera-motion.md), [0037](../adr/0037-input-latency.md), [0038](../adr/0038-hash-map-and-name-hashes.md) |
 
 ## Summary
 The engine's showcase (ADR 0014, B1): every engine feature on show, each in a hall of a gallery
@@ -25,7 +25,7 @@ a hall too.
   | 2 | Text | 2.1 Font and text (`text`) |
   | 3 | Math | 3.1 Vectors and bounces (`vectors`) · 3.2 Random numbers (`random`) |
   | 4 | Driving from outside | 4.1 Commands and input (`commands`) · 4.2 Screen capture (`capture`) |
-  | 5 | System | 5.1 Files (`files`) · 5.2 Threads (`threads`) · 5.3 Input latency (`latency`) |
+  | 5 | System | 5.1 Files (`files`) · 5.2 Threads (`threads`) · 5.3 Input latency (`latency`) · 5.4 Hash map (`hashmap`) |
   | 6 | Sound | 6.1 Audio (`audio`) · 6.2 Mixer (`mixer`) · 6.3 WAV files (`wav`) |
 
 - **Moving:** 1–9 fly to an area's first hall, ← → along the row, ↑ ↓ to the row above or below
@@ -36,8 +36,8 @@ a hall too.
   a flight and undock. Below zoom 0.5 each hall shows only its number and title.
 - **Keys of the halls:** T (checkerboard filter), R and B (seed), P (capture), F (read the file
   again), Q (flood the ticker's log queue), C (the race again), I (the input read early or late),
-  N M U (tone, pitch, stall), G H J
-  K X (the mixer's sounds, the loop, 40 at once), - = (master volume), V (load the WAV files
+  E O Z (the hash map: add, held ten a second, remove, start over), N M U (tone, pitch, stall),
+  G H J K X (the mixer's sounds, the loop, 40 at once), - = (master volume), V (load the WAV files
   again); a click on the current hall goes to it (the camera hall drops a marker, the WAV hall plays
   the file under it). Global, in `update`: they wait while paused.
 - **Overlay:** L on and off (off at start): the frame-time graph and the engine's numbers bottom
@@ -116,3 +116,4 @@ static const sandbox_hall *const math_halls[] = {&sandbox_hall_vectors, &sandbox
 | v0.3.0 | 2026-12-05 | The mixer hall: sounds made in code, the voices, the master volume (ADR 0036) |
 | v0.3.0 | 2026-12-05 | The WAV hall: files in several formats, their load times, the resampler's kernel (ADR 0036) |
 | v0.3.0 | 2026-12-06 | The input latency hall: a square on the mouse next to the system cursor, the input's age, I early or late (ADR 0037) |
+| v0.3.0 | 2026-12-06 | The hash map hall: a live map's slots colored by distance from home, keys added and removed by hand (ADR 0038) |

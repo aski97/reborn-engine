@@ -53,5 +53,6 @@ its implementation.
 | 0035 | [Moving a 2D camera: fit, zoom at a point, blend](0035-camera-motion.md) | Accepted |
 | 0036 | [Audio](0036-audio.md) | Accepted |
 | 0037 | [Input latency: input read after the frame's waits](0037-input-latency.md) | Accepted |
+| 0038 | [Hash map and name hashes](0038-hash-map-and-name-hashes.md) | Accepted |
 
 Template: [`template.md`](template.md).

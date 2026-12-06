@@ -4,7 +4,7 @@
 |---|---|
 | **Status** | Stable |
 | **Since** | v0.1.0 (2026-11-16) |
-| **Updated** | v0.3.0 (2026-11-29) |
+| **Updated** | v0.3.0 (2026-12-06) |
 | **Code** | `engine/include/reborn/memory.h`, `engine/src/memory/`, `engine/src/platform/platform_os.h`, `engine/src/platform/*/…_memory.c`, `tests/support/failing_allocator.*` |
 | **ADRs** | [0010](../adr/0010-memory-allocation.md), [0012](../adr/0012-allocation-tracking.md), [0025](../adr/0025-frame-statistics.md) |
 
@@ -231,3 +231,4 @@ for (u32 n = 1;; ++n) {
 | v0.3.0 | 2026-11-28 | `RB_MEMORY_TAG_FILE` (files read whole, ADR 0032) |
 | v0.3.0 | 2026-11-29 | `RB_MEMORY_TAG_THREAD` (threads and their log queues, ADR 0033) |
 | v0.3.0 | 2026-11-29 | `RB_MEMORY_TAG_AUDIO` (the audio system and its device state, ADR 0036) |
+| v0.3.0 | 2026-12-06 | `RB_MEMORY_TAG_COMMAND` (the command registry's map, ADR 0038) |
