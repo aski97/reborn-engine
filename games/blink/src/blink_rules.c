@@ -14,8 +14,11 @@ const blink_tuning blink_default_tuning = {
     .keep_out = {14.9f, 0.0f, 1.1f, 1.1f},
     .kinds =
         {
-            [BLINK_KIND_CHAIN] = {.side = 1.5f, .points = 1},
-            [BLINK_KIND_SWARM] = {.side = 0.8f, .lifetime = 4.0f, .points = 1},
+            [BLINK_KIND_CHAIN] = {.side = 1.5f, .points = 1, .costs_life = true},
+            [BLINK_KIND_SWARM] = {.side = 0.8f, .lifetime = 4.0f, .points = 1, .costs_combo = true},
+            /* A wave in about one chain hit in 16 from level 4: a test, not a habit. */
+            [BLINK_KIND_WAVE] =
+                {.side = 0.8f, .points = 1, .weight = 80, .from_level = 4, .costs_life = true},
             /*
              * Weights against no_bonus_weight's 900: gold about one hit in 9,
              * a clear one in 60. The bomb and the clear come at their level,
@@ -72,10 +75,12 @@ const blink_tuning blink_default_tuning = {
     /* Mostly a test of speed; now and then a gift. */
     .swarm_spread_weight = 2,
     .swarm_bomb_weight = 1,
+    .wave_count = 4,
+    .wave_spread_weight = 2,
+    .wave_bomb_weight = 1,
     .blast_radius = 3.0f,
-    .bomb_cargo = 3,
-    /* Inside the blast with room to spare: the cargo's edges stay well within it. */
-    .cargo_reach = 2.4f,
+    /* Inside the blast with room to spare: the group's edges stay well within it. */
+    .group_reach = 2.4f,
     .combo_steps = {5, 10},
 };
 
@@ -86,7 +91,7 @@ void blink_start(blink_state *state, const blink_tuning *tuning, u64 seed) {
         const blink_kind_tuning *k = &tuning->kinds[kind];
         /* A field too small for a target would make rb_rng_range_f32 assert on a reversed range. */
         RB_ASSERT(k->side > 0.0f && tuning->field.x >= k->side && tuning->field.y >= k->side);
-        RB_ASSERT(kind == BLINK_KIND_CHAIN || k->lifetime > 0.0f);
+        RB_ASSERT(kind == BLINK_KIND_CHAIN || kind == BLINK_KIND_WAVE || k->lifetime > 0.0f);
     }
     /* Only bonuses are drawn after a chain hit. */
     RB_ASSERT(tuning->kinds[BLINK_KIND_CHAIN].weight == 0 &&
@@ -100,12 +105,13 @@ void blink_start(blink_state *state, const blink_tuning *tuning, u64 seed) {
     RB_ASSERT(tuning->hit_margin >= 0.0f && tuning->ready_time >= 0.0f);
     RB_ASSERT(tuning->lives > 0 && tuning->lives <= tuning->max_lives);
     RB_ASSERT(tuning->level_hits > 0 && tuning->start_level > 0);
-    /* The swarm, its bomb and the chain's square fit, with room for a bomb and its cargo. */
-    RB_ASSERT(tuning->swarm_count + tuning->bomb_cargo + 3 <= BLINK_MAX_TARGETS);
+    /* The swarm, its bomb and the chain's square fit, with room for a bonus. */
+    RB_ASSERT(tuning->swarm_count + 3 <= BLINK_MAX_TARGETS);
     /* BLINK_MAX_EVENTS counts on it. */
-    RB_ASSERT(tuning->bomb_cargo <= BLINK_MAX_CARGO);
+    RB_ASSERT(tuning->wave_count > 0 && tuning->wave_count <= BLINK_MAX_WAVE);
     RB_ASSERT(tuning->swarm_spread_weight + tuning->swarm_bomb_weight > 0);
-    RB_ASSERT(tuning->cargo_reach >= 0.0f && tuning->cargo_reach <= tuning->blast_radius);
+    RB_ASSERT(tuning->wave_spread_weight + tuning->wave_bomb_weight > 0);
+    RB_ASSERT(tuning->group_reach >= 0.0f && tuning->group_reach <= tuning->blast_radius);
     RB_ASSERT(tuning->combo_steps[0] <= tuning->combo_steps[1]);
     *state =
         (blink_state){.tuning = *tuning, .rng = rb_rng_create(seed), .phase = BLINK_PHASE_TITLE};
@@ -179,14 +185,35 @@ static f32 rect_distance(rb_rect rect, rb_vec2 point) {
  * Targets
  * ========================================================================== */
 
-const blink_target *blink_chain(const blink_state *state) {
-    RB_ASSERT(state != NULL);
+/* The first target of `kind` in spawn order, NULL if none. */
+static const blink_target *first_of(const blink_state *state, blink_kind kind) {
     for (u32 i = 0; i < state->target_count; ++i) {
-        if (state->targets[i].kind == BLINK_KIND_CHAIN) {
+        if (state->targets[i].kind == kind) {
             return &state->targets[i];
         }
     }
     return NULL;
+}
+
+const blink_target *blink_chain(const blink_state *state) {
+    RB_ASSERT(state != NULL);
+    return first_of(state, BLINK_KIND_CHAIN);
+}
+
+const blink_target *blink_next_square(const blink_state *state) {
+    RB_ASSERT(state != NULL);
+    const blink_target *next = blink_chain(state);
+    for (u32 i = 0; next == NULL || next->kind == BLINK_KIND_WAVE; ++i) {
+        if (i == state->target_count) {
+            break;
+        }
+        const blink_target *target = &state->targets[i];
+        if (target->kind == BLINK_KIND_WAVE &&
+            (next == NULL || target->remaining < next->remaining)) {
+            next = target;
+        }
+    }
+    return next;
 }
 
 /* World units between two targets' edges: closer, they would read as one. */
@@ -210,14 +237,23 @@ static bool overlaps_a_target(const blink_state *state, rb_vec2 center, f32 side
  * libm call in the rules: libms may differ by an ulp, which no step at 60 per
  * second can see.
  */
+static f32 reach_time(const blink_tuning *t, f32 distance, f32 side) {
+    return t->reach_base + t->reach_per_bit * log2f(distance / side + 1.0f);
+}
+
+/* The detours: every target on the field worth a click, a wave's own squares aside. */
+static f32 crowd_time(const blink_state *state) {
+    u32 crowd = 0;
+    for (u32 i = 0; i < state->target_count; ++i) {
+        blink_kind kind = state->targets[i].kind;
+        crowd += kind != BLINK_KIND_TRAP && kind != BLINK_KIND_WAVE;
+    }
+    return state->tuning.crowd_time * (f32)crowd;
+}
+
 static f32 chain_lifetime(const blink_state *state, f32 distance, f32 side) {
     const blink_tuning *t = &state->tuning;
-    u32                 crowd = 0;
-    for (u32 i = 0; i < state->target_count; ++i) {
-        crowd += state->targets[i].kind != BLINK_KIND_TRAP;
-    }
-    f32 reach = t->reaction + t->reach_base + t->reach_per_bit * log2f(distance / side + 1.0f);
-    return state->margin * (reach + t->crowd_time * (f32)crowd);
+    return state->margin * (t->reaction + reach_time(t, distance, side) + crowd_time(state));
 }
 
 /*
@@ -288,7 +324,7 @@ static rb_vec2 find_spot(blink_state *state, f32 side, const rb_vec2 *around, f3
 
 /*
  * Room for one more of `kind`: the last place is the chain's square's, which
- * spawns after bonuses and cargo and must always find one.
+ * spawns after the bonuses and the swarm and must always find one.
  */
 static bool has_room(const blink_state *state, blink_kind kind) {
     u32 room = kind == BLINK_KIND_CHAIN ? BLINK_MAX_TARGETS : BLINK_MAX_TARGETS - 1;
@@ -324,24 +360,123 @@ static bool spawn(blink_state *state, blink_kind kind) {
 }
 
 /*
- * A bomb with `cargo` small squares around it, inside its blast. Its spot
- * first, the cargo clear of it, then the bomb on top: a click on it always
- * takes the bomb. Less cargo on a crowded field.
+ * `count` targets of `kind` (a swarm, a wave): spread over the field, or
+ * gathered within group_reach of a bomb, inside its blast. The bomb's spot
+ * first, the group clear of it, then the bomb on top: a click there always
+ * takes the bomb. Fewer on a crowded field: places kept for the bomb and the
+ * chain's square.
  */
-static void spawn_bomb(blink_state *state, u32 cargo) {
+static void spawn_group(blink_state *state, blink_kind kind, u32 count, bool with_bomb) {
     const blink_tuning *t = &state->tuning;
+    f32                 small = t->kinds[kind].side;
+    f32                 side = t->kinds[BLINK_KIND_BOMB].side;
+    rb_vec2             bomb = {0};
+    if (with_bomb) {
+        bomb = find_spot(state, side, NULL, 0.0f, 0.0f);
+    }
+    f32 near = fminf((side + small) * 0.5f + BLINK_TARGET_GAP, t->group_reach);
+    for (u32 i = 0; i < count && state->target_count + 2 < BLINK_MAX_TARGETS; ++i) {
+        rb_vec2 spot = with_bomb ? find_spot(state, small, &bomb, near, t->group_reach)
+                                 : find_spot(state, small, NULL, 0.0f, 0.0f);
+        add_target(state, kind, spot);
+    }
+    if (with_bomb) {
+        add_target(state, BLINK_KIND_BOMB, bomb);
+    }
+}
+
+/* Spots a bonus bomb tries: the one whose blast catches the most wins. */
+#define BLINK_BOMB_AIMS 12u
+
+/* Targets a blast from `at` would catch, traps aside: clearing one gains nothing. */
+static u32 caught_by_blast(const blink_state *state, rb_vec2 at) {
+    u32 caught = 0;
+    for (u32 i = 0; i < state->target_count; ++i) {
+        const blink_target *target = &state->targets[i];
+        if (target->kind != BLINK_KIND_TRAP &&
+            rect_distance(blink_target_rect(state, target), at) <= state->tuning.blast_radius) {
+            ++caught;
+        }
+    }
+    return caught;
+}
+
+/*
+ * A bonus bomb (ADR 0045): a help that brings nothing of its own, it lands
+ * where its blast catches the most of what is on the field; on an empty
+ * field, anywhere.
+ */
+static void spawn_aimed_bomb(blink_state *state) {
     if (!has_room(state, BLINK_KIND_BOMB)) {
         return;
     }
-    f32     side = t->kinds[BLINK_KIND_BOMB].side;
-    f32     small = t->kinds[BLINK_KIND_SWARM].side;
-    rb_vec2 bomb = find_spot(state, side, NULL, 0.0f, 0.0f);
-    f32     near = fminf((side + small) * 0.5f + BLINK_TARGET_GAP, t->cargo_reach);
-    /* Places kept for the bomb and the chain's square. */
-    for (u32 i = 0; i < cargo && state->target_count + 2 < BLINK_MAX_TARGETS; ++i) {
-        add_target(state, BLINK_KIND_SWARM, find_spot(state, small, &bomb, near, t->cargo_reach));
+    f32     side = state->tuning.kinds[BLINK_KIND_BOMB].side;
+    rb_vec2 best = find_spot(state, side, NULL, 0.0f, 0.0f);
+    u32     most = caught_by_blast(state, best);
+    for (u32 i = 1; i < BLINK_BOMB_AIMS; ++i) {
+        rb_vec2 spot = find_spot(state, side, NULL, 0.0f, 0.0f);
+        u32     caught = caught_by_blast(state, spot);
+        if (caught > most) {
+            best = spot;
+            most = caught;
+        }
     }
-    add_target(state, BLINK_KIND_BOMB, bomb);
+    add_target(state, BLINK_KIND_BOMB, best);
+}
+
+/*
+ * A wave's times: the hand's path from the last click, each move to the
+ * nearest square left (Fitts's law, one reaction for the whole path); each
+ * square lasts until the path reaches it, plus the detours for the targets
+ * around worth a click, times the margin. Left alone, the first on the path
+ * runs out first. One color: they read as one.
+ */
+static void time_wave(blink_state *state) {
+    const blink_tuning *t = &state->tuning;
+    u32                 color = rb_rng_range_u32(&state->rng, 0, BLINK_COLOR_COUNT);
+    f32                 detours = crowd_time(state);
+    bool                timed[BLINK_MAX_TARGETS] = {0};
+    rb_vec2             from = state->aim;
+    f32                 path = t->reaction;
+    for (;;) {
+        u32 next = BLINK_MAX_TARGETS;
+        f32 nearest = INFINITY;
+        for (u32 i = 0; i < state->target_count; ++i) {
+            f32 distance = rb_vec2_length(rb_vec2_sub(state->targets[i].center, from));
+            if (state->targets[i].kind == BLINK_KIND_WAVE && !timed[i] && distance < nearest) {
+                next = i;
+                nearest = distance;
+            }
+        }
+        if (next == BLINK_MAX_TARGETS) {
+            return;
+        }
+        blink_target *square = &state->targets[next];
+        path += reach_time(t, nearest, square->side);
+        square->lifetime = state->margin * (path + detours);
+        square->remaining = square->lifetime;
+        square->travel = nearest;
+        square->color = color;
+        timed[next] = true;
+        from = square->center;
+    }
+}
+
+/*
+ * A wave in place of the chain's next square (ADR 0045), spread or around a
+ * bomb (drawn by weight). False on a field without room for two of its
+ * squares, a bomb and the chain's place: the square comes instead.
+ */
+static bool spawn_wave(blink_state *state) {
+    const blink_tuning *t = &state->tuning;
+    if (state->target_count + 4 > BLINK_MAX_TARGETS) {
+        return false;
+    }
+    const u32 weights[] = {t->wave_spread_weight, t->wave_bomb_weight};
+    bool      with_bomb = rb_rng_pick_weighted(&state->rng, weights, RB_ARRAY_COUNT(weights)) == 1;
+    spawn_group(state, BLINK_KIND_WAVE, t->wave_count, with_bomb);
+    time_wave(state);
+    return true;
 }
 
 /* Keeps the order of the others: the topmost stays on top. */
@@ -362,19 +497,17 @@ static void begin_level(blink_state *state) {
     state->phase_time = 0.0f;
     if (state->level >= t->swarm_level) {
         const u32 weights[] = {t->swarm_spread_weight, t->swarm_bomb_weight};
-        if (rb_rng_pick_weighted(&state->rng, weights, RB_ARRAY_COUNT(weights)) == 1) {
-            spawn_bomb(state, t->swarm_count);
-        } else {
-            for (u32 i = 0; i < t->swarm_count; ++i) {
-                spawn(state, BLINK_KIND_SWARM);
-            }
-        }
+        bool with_bomb = rb_rng_pick_weighted(&state->rng, weights, RB_ARRAY_COUNT(weights)) == 1;
+        spawn_group(state, BLINK_KIND_SWARM, t->swarm_count, with_bomb);
     }
     spawn(state, BLINK_KIND_CHAIN);
 }
 
-/* After a chain hit: no bonus, or one kind, drawn by weight (ADR 0042). */
-static void maybe_spawn_bonus(blink_state *state) {
+/*
+ * After a chain hit: no bonus, or one kind, drawn by weight (ADR 0042). True
+ * when a wave came: it takes the next square's place.
+ */
+static bool spawn_bonus_or_wave(blink_state *state) {
     const blink_tuning *t = &state->tuning;
     /* Index 0 is no bonus, then one per kind, in the enum's order: a seed draws the same. */
     u32 weights[1 + BLINK_KIND_COUNT];
@@ -389,11 +522,15 @@ static void maybe_spawn_bonus(blink_state *state) {
         weights[1 + BLINK_KIND_HEART] *= t->heart_boost;
     }
     u32 pick = rb_rng_pick_weighted(&state->rng, weights, RB_ARRAY_COUNT(weights));
+    if (pick == 1 + BLINK_KIND_WAVE) {
+        return spawn_wave(state);
+    }
     if (pick == 1 + BLINK_KIND_BOMB) {
-        spawn_bomb(state, t->bomb_cargo);
+        spawn_aimed_bomb(state);
     } else if (pick > 0) {
         spawn(state, (blink_kind)(pick - 1));
     }
+    return false;
 }
 
 /* ============================================================================
@@ -470,14 +607,19 @@ static void score_target(blink_state *state, const blink_target *target, blink_e
     if (target->kind == BLINK_KIND_CHAIN) {
         hit->elapsed = target->lifetime - target->remaining;
         hit->travel = target->travel;
-        f32 next = state->margin * t->margin_factor;
-        state->margin = next > t->min_margin ? next : t->min_margin;
     }
+}
+
+/* A step of the chain done, a square or a whole wave: less margin for the next. */
+static void shrink_margin(blink_state *state) {
+    const blink_tuning *t = &state->tuning;
+    f32                 next = state->margin * t->margin_factor;
+    state->margin = next > t->min_margin ? next : t->min_margin;
 }
 
 /*
  * What a target's hit takes with it: a bomb what has a part inside its
- * radius, as seen (the wave starts from the bomb); a clear everything.
+ * radius, as seen (the blast starts from the bomb); a clear everything.
  */
 static bool catches(const blink_state *state, const blink_target *by, const blink_target *other) {
     switch (by->kind) {
@@ -491,6 +633,7 @@ static bool catches(const blink_state *state, const blink_target *by, const blin
     case BLINK_KIND_GOLD:
     case BLINK_KIND_TRAP:
     case BLINK_KIND_HEART:
+    case BLINK_KIND_WAVE:
     case BLINK_KIND_COUNT:
         break;
     }
@@ -509,6 +652,7 @@ static void hit_targets(blink_state *state, u32 clicked, rb_vec2 point, blink_ev
     rb_vec2 from[BLINK_MAX_TARGETS];
     u32     queued = 0;
     bool    chain_hit = false;
+    bool    wave_hit = false;
     bool    cleared = false;
     queue[queued] = clicked;
     from[queued++] = point;
@@ -531,6 +675,7 @@ static void hit_targets(blink_state *state, u32 clicked, rb_vec2 point, blink_ev
         score_target(state, target, &hit);
         emit(events, hit);
         chain_hit = chain_hit || target->kind == BLINK_KIND_CHAIN;
+        wave_hit = wave_hit || target->kind == BLINK_KIND_WAVE;
         cleared = cleared || target->kind == BLINK_KIND_CLEAR;
         for (u32 i = 0; i < state->target_count; ++i) {
             if (!taken[i] && catches(state, target, &state->targets[i])) {
@@ -545,9 +690,11 @@ static void hit_targets(blink_state *state, u32 clicked, rb_vec2 point, blink_ev
             remove_at(state, i);
         }
     }
-    if (!chain_hit) {
+    /* A wave stands for a square: taken whole, the chain moves on. */
+    if (!chain_hit && !(wave_hit && first_of(state, BLINK_KIND_WAVE) == NULL)) {
         return;
     }
+    shrink_margin(state);
     if (++state->chain_hits >= state->tuning.level_hits) {
         ++state->level;
         state->chain_hits = 0;
@@ -559,16 +706,17 @@ static void hit_targets(blink_state *state, u32 clicked, rb_vec2 point, blink_ev
         return;
     }
     /*
-     * After a clear, a breath: the field stays empty while its wave crosses
-     * it, the eye on the wave, not on a square already running out.
+     * After a clear, a breath: the field stays empty while its ring crosses
+     * it, the eye on the ring, not on a square already running out.
      */
     if (cleared) {
         state->chain_wait = state->tuning.clear_pause;
         return;
     }
     /* The bonus first: the square's time counts it. */
-    maybe_spawn_bonus(state);
-    spawn(state, BLINK_KIND_CHAIN);
+    if (!spawn_bonus_or_wave(state)) {
+        spawn(state, BLINK_KIND_CHAIN);
+    }
 }
 
 static void click(blink_state *state, rb_vec2 point, blink_events *events) {
@@ -673,9 +821,23 @@ static void apply(blink_state *state, const blink_action *action, blink_events *
     }
 }
 
-/* Targets whose graces are over leave, in order; the chain's square costs a life and comes back. */
+/* A target leaving the field unclicked, at `square`: the event that says so. */
+static blink_event gone(const blink_target *target, blink_event_type type, rb_rect square) {
+    return (blink_event){.type = type,
+                         .kind = target->kind,
+                         .id = target->id,
+                         .color = target->color,
+                         .square = square};
+}
+
+/*
+ * Targets whose graces are over leave, in order. One that costs a life takes
+ * one (a wave's, once for the whole wave), and the chain's square comes back;
+ * one that costs the combo resets it.
+ */
 static void expire(blink_state *state, blink_events *events) {
-    bool chain_lost = false;
+    bool life_lost = false;
+    bool wave_lost = false;
     for (u32 i = 0; i < state->target_count;) {
         const blink_target *target = &state->targets[i];
         /*
@@ -686,18 +848,32 @@ static void expire(blink_state *state, blink_events *events) {
             ++i;
             continue;
         }
-        bool chain = target->kind == BLINK_KIND_CHAIN;
+        const blink_kind_tuning *k = &state->tuning.kinds[target->kind];
+        bool                     combo_lost = !k->costs_life && k->costs_combo && state->combo > 0;
+        if (combo_lost) {
+            state->combo = 0;
+        }
         /* At the size it vanished at, its last on screen. */
-        emit(events, (blink_event){.type = chain ? BLINK_EVENT_EXPIRED : BLINK_EVENT_VANISHED,
-                                   .kind = target->kind,
-                                   .id = target->id,
-                                   .color = target->color,
-                                   .square = rect_around(target->center,
-                                                         target->side * state->tuning.end_scale)});
-        chain_lost = chain_lost || chain;
+        blink_event event =
+            gone(target, k->costs_life ? BLINK_EVENT_EXPIRED : BLINK_EVENT_VANISHED,
+                 rect_around(target->center, target->side * state->tuning.end_scale));
+        event.combo_lost = combo_lost;
+        emit(events, event);
+        life_lost = life_lost || k->costs_life;
+        wave_lost = wave_lost || target->kind == BLINK_KIND_WAVE;
         remove_at(state, i);
     }
-    if (chain_lost && lose_life(state, events)) {
+    /* One life for a whole wave: the rest of it goes with the first missed. */
+    for (u32 i = 0; wave_lost && i < state->target_count;) {
+        const blink_target *target = &state->targets[i];
+        if (target->kind != BLINK_KIND_WAVE) {
+            ++i;
+            continue;
+        }
+        emit(events, gone(target, BLINK_EVENT_VANISHED, blink_target_rect(state, target)));
+        remove_at(state, i);
+    }
+    if (life_lost && lose_life(state, events)) {
         spawn(state, BLINK_KIND_CHAIN);
     }
 }

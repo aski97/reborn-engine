@@ -21,20 +21,20 @@
 /* Actions in one step: far more than a player can click in 1/60 s. */
 #define BLINK_MAX_ACTIONS 16u
 
-/* Targets on the field at once: a swarm, a bomb and its cargo, the chain's square, a few bonuses.
+/* Targets on the field at once: a swarm and its bomb, the chain's square or a wave, a few bonuses.
  */
 #define BLINK_MAX_TARGETS 16u
 
-/* The most small squares a bonus bomb may bring (bomb_cargo). */
-#define BLINK_MAX_CARGO 4u
+/* The most squares a wave may have (wave_count). */
+#define BLINK_MAX_WAVE 6u
 
 /*
  * Every target ends at most once in a step (hit, trap clicked, lost or
  * vanished): the ones on the field, plus what each action can bring (the next
- * square, a bonus bomb and its cargo). An action that ends none is a click
- * outside. Then a start, a level and a game over.
+ * square and a bonus, or a wave and its bomb). An action that ends none is a
+ * click outside. Then a start, a level and a game over.
  */
-#define BLINK_MAX_EVENTS (BLINK_MAX_TARGETS + (3u + BLINK_MAX_CARGO) * BLINK_MAX_ACTIONS + 3u)
+#define BLINK_MAX_EVENTS (BLINK_MAX_TARGETS + (2u + BLINK_MAX_WAVE) * BLINK_MAX_ACTIONS + 3u)
 
 /* ============================================================================
  * Data
@@ -43,19 +43,20 @@
 /* What a target is; its look is the view's (ADR 0041). */
 typedef enum blink_kind {
     BLINK_KIND_CHAIN, /* the square that must not vanish: one while playing, but after a clear */
-    BLINK_KIND_SWARM, /* small squares around a bomb, its cargo: points, nothing lost */
+    BLINK_KIND_SWARM, /* small square frames, a level's swarm: missed, the combo */
     BLINK_KIND_GOLD,  /* small and quick, worth more */
     BLINK_KIND_TRAP,  /* clicked, a life goes; left alone, nothing */
     BLINK_KIND_BOMB,  /* clicked, what lies within its radius is hit too */
     BLINK_KIND_HEART, /* clicked, a life comes back */
     BLINK_KIND_CLEAR, /* clicked, every target on the field is hit: rare */
+    BLINK_KIND_WAVE,  /* small solid squares in place of the next square: one missed, a life */
     BLINK_KIND_COUNT,
 } blink_kind;
 
 /* One kind's numbers. */
 typedef struct blink_kind_tuning {
     f32 side;     /* world units, with all its time left */
-    f32 lifetime; /* seconds; the chain's square takes the curve's instead */
+    f32 lifetime; /* seconds; the chain's square and a wave's take the curve's instead */
     u32 points;   /* before the multiplier */
     /*
      * Its chance among the bonuses after a chain hit, from from_level on;
@@ -64,6 +65,9 @@ typedef struct blink_kind_tuning {
     u32 weight;
     u32 early_weight;
     u32 from_level;
+    /* Left to vanish (ADR 0045): a life, and the combo with it; or only the combo. */
+    bool costs_life;
+    bool costs_combo;
 } blink_kind_tuning;
 
 /* How many combo steps raise the multiplier: x2, then x3. */
@@ -131,7 +135,7 @@ typedef struct blink_tuning {
     u32 no_bonus_weight;
     u32 heart_boost;
     /*
-     * Seconds of empty field after a clear before the next square: its wave
+     * Seconds of empty field after a clear before the next square: its ring
      * and the shake end, then a still moment for the eye to come back.
      */
     f32 clear_pause;
@@ -144,14 +148,20 @@ typedef struct blink_tuning {
     u32 swarm_count;
     u32 swarm_spread_weight;
     u32 swarm_bomb_weight;
+    /*
+     * A wave (drawn as a bonus, its kind's weights) takes the place of the
+     * next square: wave_count squares (at most BLINK_MAX_WAVE), spread or
+     * gathered around a bomb, drawn by these weights.
+     */
+    u32 wave_count;
+    u32 wave_spread_weight;
+    u32 wave_bomb_weight;
     f32 blast_radius; /* a bomb's, world units from its center */
     /*
-     * A bomb comes with small squares around it, cargo_reach at most from its
-     * center, inside its blast: one click on it always takes several targets.
-     * At most BLINK_MAX_CARGO.
+     * A group gathered around a bomb lies within group_reach of its center,
+     * inside its blast: one click on the bomb takes the whole group.
      */
-    u32 bomb_cargo;
-    f32 cargo_reach;
+    f32 group_reach;
     u32 combo_steps[BLINK_COMBO_STEPS]; /* the combo at which the multiplier becomes 2, then 3 */
 } blink_tuning;
 
@@ -253,8 +263,8 @@ typedef enum blink_event_type {
     BLINK_EVENT_HIT,           /* a target clicked or caught by a blast: its points */
     BLINK_EVENT_CLICK_OUTSIDE, /* nothing under the click: the combo resets */
     BLINK_EVENT_TRAP,          /* a trap clicked: a life lost, the combo resets */
-    BLINK_EVENT_EXPIRED,       /* the chain's square ran out: a life lost, the combo resets */
-    BLINK_EVENT_VANISHED,      /* another target ran out: nothing lost */
+    BLINK_EVENT_EXPIRED,       /* the chain's square or a wave's ran out: a life, the combo */
+    BLINK_EVENT_VANISHED,      /* another target ran out: no life lost, maybe the combo */
     BLINK_EVENT_LEVEL,         /* a level done: LEVEL N over an empty field, then the next */
     BLINK_EVENT_GAME_OVER,     /* the last life went */
     BLINK_EVENT_PAUSED,        /* time stopped */
@@ -284,6 +294,7 @@ typedef struct blink_event {
     bool    blasted;       /* HIT: caught by a bomb's blast or a clear, not clicked */
     bool    graced;        /* HIT: taken only thanks to the graces: outside it as it is now */
     f32     distance;      /* CLICK_OUTSIDE: from the nearest target as seen, world units */
+    bool    combo_lost;    /* VANISHED: it reset a running combo (costs_combo) */
     f32     elapsed;       /* HIT of the chain's square: seconds from its spawn */
     f32     travel;        /* HIT of the chain's square: from the click before, world units */
     u32     level;         /* LEVEL: the one about to begin */
@@ -326,8 +337,18 @@ bool blink_resumable(const blink_state *state);
 void blink_step(blink_state *state, const blink_action *actions, u32 count, f32 dt,
                 blink_events *events);
 
-/* The chain's square while playing; NULL in the other phases and in the pause after a clear. */
+/*
+ * The chain's square while playing; NULL in the other phases, in the pause
+ * after a clear and while a wave stands in its place.
+ */
 const blink_target *blink_chain(const blink_state *state);
+
+/*
+ * The square to click next, the one whose loss costs a life: the chain's, or
+ * while a wave stands in its place the wave's square running out first. NULL
+ * when there is none.
+ */
+const blink_target *blink_next_square(const blink_state *state);
 
 /*
  * A target as it is now, shrunk around its center by the time left, down to

@@ -60,5 +60,6 @@ its implementation.
 | 0042 | [A draw by weight](0042-weighted-draw.md) | Accepted |
 | 0043 | [Camera shake: trauma and smooth noise](0043-camera-shake.md) | Accepted |
 | 0044 | [Blink: buttons on screen, title pages, a pause](0044-blink-buttons-and-pause.md) | Accepted |
+| 0045 | [Blink: waves to click, a swarm that costs the combo, a bomb that only helps](0045-blink-waves-swarm-and-bomb.md) | Accepted |
 
 Template: [`template.md`](template.md).

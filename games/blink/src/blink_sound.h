@@ -20,7 +20,7 @@
 /* One per file in assets/sounds/. */
 typedef enum blink_sound_id {
     BLINK_SOUND_START,     /* a new game */
-    BLINK_SOUND_HIT,       /* a square hit: the chain's, a swarm's, a bomb's cargo */
+    BLINK_SOUND_HIT,       /* a square hit: the chain's, a wave's, a swarm's */
     BLINK_SOUND_CLICK,     /* a click on nothing: it costs only the combo, so it stays discreet */
     BLINK_SOUND_EXPIRED,   /* a square lost */
     BLINK_SOUND_GAME_OVER, /* the last one */

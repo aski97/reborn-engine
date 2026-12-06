@@ -57,7 +57,7 @@ RB_TEST(blink_sound, a_hit_sounds_by_its_kind) {
         {BLINK_KIND_CHAIN, BLINK_SOUND_HIT},   {BLINK_KIND_SWARM, BLINK_SOUND_HIT},
         {BLINK_KIND_TRAP, BLINK_SOUND_HIT},    {BLINK_KIND_GOLD, BLINK_SOUND_GOLD},
         {BLINK_KIND_HEART, BLINK_SOUND_HEART}, {BLINK_KIND_BOMB, BLINK_SOUND_BOMB},
-        {BLINK_KIND_CLEAR, BLINK_SOUND_CLEAR},
+        {BLINK_KIND_CLEAR, BLINK_SOUND_CLEAR}, {BLINK_KIND_WAVE, BLINK_SOUND_HIT},
     };
     for (u32 i = 0; i < RB_ARRAY_COUNT(cases); ++i) {
         blink_event hit = {.type = BLINK_EVENT_HIT, .kind = cases[i].kind};

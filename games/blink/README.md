@@ -40,6 +40,11 @@ The log goes to the console and to `blink.log.jsonl` in the current directory.
   field worth a click (detours for the bonuses), times a margin: 2 at first, 2% less at each
   square hit, down to 1.15. A miss does not change it. Every square stays reachable; the speed is
   the player's.
+- **A wave** (ADR 0045), now and then from level 4, takes the next square's place: four small
+  solid squares of one color, spread over the field, or gathered around a bomb one time in three.
+  Their times follow the hand's path from the last click, each to the nearest one left: the first
+  on it runs out first. Taken whole, by clicks or a blast, it counts as a square; one missed costs
+  one life, the rest of the wave goes and the square comes back.
 - **Bonuses**, now and then after a square hit (about one time in six at first, one in four from
   level 5), each with its own timer and a glow of its color; letting one vanish costs nothing.
   Some wait for their level and before it come only rarely, a surprise:
@@ -48,16 +53,17 @@ The log goes to the console and to `blink.log.jsonl` in the current directory.
   |---|---|---|
   | Gold | a gold diamond, small and quick | 3 points |
   | Heart | pink, a white cross, beating | a life back, up to 5; likelier once one is lost |
-  | Bomb | dark, a ring at its reach, a core blinking faster as its time runs out; 3 small square frames around it (from level 3, rarely before) | it explodes: everything within 3 units is hit too (its frames always), bombs explode in turn, traps are cleared harmlessly |
+  | Bomb | dark, a ring at its reach, a core blinking faster as its time runs out (from level 3, rarely before); a help with nothing of its own, it lands where its blast catches the most | it explodes: everything within 3 units is hit too, bombs explode in turn, traps are cleared harmlessly |
   | Trap | black, a red X, its border throbbing (from level 2) | a life lost; leave it alone |
-  | Clear | a spinning white star, rare (from level 5, very rarely before) | every target on the field is hit; traps cleared harmlessly; the next square comes a second later, once its wave and the shake are over |
+  | Clear | a spinning white star, rare (from level 5, very rarely before) | every target on the field is hit; traps cleared harmlessly; the next square comes a second later, once its ring and the shake are over |
 
 - **Combo:** every hit in a row counts; from the 5th the points are doubled (x2 under the score),
-  from the 10th tripled. A click on nothing, a trap or a lost square resets it.
+  from the 10th tripled. A click on nothing, a trap, a lost square or wave, or a small frame left
+  to vanish resets it.
 - **Levels:** every 10 squares, LEVEL N over an empty field for 1.2 s; the bonuses still around go
   without cost. From level 3 each level starts with a swarm: five small square frames worth a
-  point each, free to lose; spread over the field two times in three, gathered around a bomb the
-  third (one click on it takes them all).
+  point each; one left to vanish costs no life, but the combo (ADR 0045). Spread over the field
+  two times in three, gathered around a bomb the third (one click on it takes them all).
 - **One target per click:** where targets overlap, the click takes the one on top (the newest).
 - **READY:** every game begins with 0.6 s of READY over an empty field, then the first square.
 - **Fair clicks:** what the screen shows left the game about 35 ms earlier, so a click is tested
@@ -67,7 +73,7 @@ The log goes to the console and to `blink.log.jsonl` in the current directory.
   (ADR 0041).
 - **Feedback:** a hit flashes the target, whose outline grows and fades, and its points rise from
   it ("+2", in its color); the hit that raises the multiplier shows the new one above it, larger,
-  in yellow. A bomb's wave grows out to its radius, a clear's over the whole field; a click on
+  in yellow. A bomb's ring grows out to its radius, a clear's over the whole field; a click on
   nothing leaves a small white outline where it landed; a lost square or a clicked trap flashes
   red. A bomb, a clear and a life lost shake the screen (the engine's camera shake, ADR 0043), a
   clear the most; blows close together add up. Clicks land where the targets show, shaking or
@@ -117,7 +123,7 @@ or from
 
 | Command | Reply |
 |---|---|
-| `blink.state` | `phase` (`title`, `ready`, `playing`, `level`, `game_over`), `page` (the title's: `menu`, `legend`, `credits`), `paused`, `resume_wait` (seconds of READY left after a resume, 0 while waiting for one), `buttons` on screen by label (`pause` for the pause button) with their window pixels (`x`, `y`, `width`, `height`, `center_x`, `center_y`), `score`, `lives`, `best`, `level`, `combo`, `multiplier`, `phase_time`; while playing, `square` (the one that costs a life) and `targets`, every target keyed by its spawn number, the topmost last: `id`, `kind` (`chain`, `swarm`, `gold`, `trap`, `bomb`, `heart`, `clear`), center `x`, `y` and `side` in world units, `remaining` seconds, and `pixels` (`x`, `y`, `width`, `height`, `center_x`, `center_y`) in window pixels |
+| `blink.state` | `phase` (`title`, `ready`, `playing`, `level`, `game_over`), `page` (the title's: `menu`, `legend`, `credits`), `paused`, `resume_wait` (seconds of READY left after a resume, 0 while waiting for one), `buttons` on screen by label (`pause` for the pause button) with their window pixels (`x`, `y`, `width`, `height`, `center_x`, `center_y`), `score`, `lives`, `best`, `level`, `combo`, `multiplier`, `phase_time`; `square` while playing (the next that costs a life: the chain's, or the wave's running out first) and `targets`, every target keyed by its spawn number, the topmost last: `id`, `kind` (`chain`, `wave`, `swarm`, `gold`, `trap`, `bomb`, `heart`, `clear`), center `x`, `y` and `side` in world units, `remaining` seconds, and `pixels` (`x`, `y`, `width`, `height`, `center_x`, `center_y`) in window pixels |
 | `blink.restart <seed> [level]` | Back to the title, a new session from that seed; its games begin at that level (default 1) |
 
 An agent plays it with injected input (ADR 0023): paused, the targets wait, and a click at a
@@ -148,7 +154,8 @@ drawn in code at 16, 32 and 64 pixels and given to the window at creation (ADR 0
 ## Tests
 
 `tests/` checks the rules (title and its pages, pause and resume, the keep-out corner, READY, the curve, hits, the grace, shrinking targets, the topmost
-target, each kind, blasts and their chains, a bomb's cargo, the clear and its pause, when bonuses
+target, each kind, blasts and their chains, where a bomb lands, waves (their path, one life,
+taken whole), the clear and its pause, when bonuses
 come and from which level, the combo, levels and swarms, the events, lives, game over, restart,
 same seed same game), the effects, the input mapping, the icon and the sounds (which event asks
 for which, once a step, the game over alone), without a window or an audio device:

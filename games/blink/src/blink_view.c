@@ -45,6 +45,8 @@ const char *blink_kind_name(blink_kind kind) {
         return "heart";
     case BLINK_KIND_CLEAR:
         return "clear";
+    case BLINK_KIND_WAVE:
+        return "wave";
     case BLINK_KIND_COUNT:
         break;
     }
@@ -65,6 +67,7 @@ static rb_color blink_kind_color(blink_kind kind, u32 color, f32 alpha) {
         return rb_color_srgb(0.55f, 0.95f, 1.0f, alpha);
     case BLINK_KIND_CHAIN:
     case BLINK_KIND_SWARM:
+    case BLINK_KIND_WAVE:
     case BLINK_KIND_COUNT:
         break;
     }
@@ -264,7 +267,7 @@ static void blink_view_event(blink_view *view, const blink_state *state, const b
                                                     .value = event->multiplier});
         }
         if (event->kind == BLINK_KIND_BOMB || event->kind == BLINK_KIND_CLEAR) {
-            /* A clear's wave reaches every corner of the field from wherever it was. */
+            /* A clear's ring reaches every corner of the field from wherever it was. */
             f32     radius = event->kind == BLINK_KIND_BOMB ? state->tuning.blast_radius
                                                             : rb_vec2_length(state->tuning.field);
             rb_rect square = event->square;
@@ -296,7 +299,11 @@ static void blink_view_event(blink_view *view, const blink_state *state, const b
         blink_view_blow(view, BLINK_BLOW_LOST);
         break;
     case BLINK_EVENT_VANISHED:
-        RB_LOG_DEBUG("Gone: %s", blink_kind_name(event->kind));
+        if (event->combo_lost) {
+            RB_LOG_INFO("Missed %s: combo lost", blink_kind_name(event->kind));
+        } else {
+            RB_LOG_DEBUG("Gone: %s", blink_kind_name(event->kind));
+        }
         break;
     case BLINK_EVENT_LEVEL:
         RB_LOG_INFO("Level %u: score %u", event->level, state->score);
@@ -412,7 +419,9 @@ static void blink_draw_look(rb_renderer *renderer, const blink_look *look) {
         }
     }
     switch (look->kind) {
+    /* Solid: to click, or a life goes. */
     case BLINK_KIND_CHAIN:
+    case BLINK_KIND_WAVE:
     case BLINK_KIND_COUNT:
         rb_renderer_draw_quad(renderer, r.x, r.y, s, s, color);
         break;
@@ -601,22 +610,26 @@ static void blink_draw_logo(const blink_hud *hud, rb_vec2 center) {
 /*
  * The legend: every kind as it looks in play, at its own size against the
  * others, animated, beside its name and what it does. Kept short to fit a 4:3
- * window: 16 letters at most.
+ * window: 16 letters at most. Solid squares first (to click), frames, the
+ * bonuses, the trap (not to click).
  */
 typedef struct blink_legend_entry {
     blink_kind  kind;
+    u32         color; /* the palette's, for the squares: the bonuses have their own */
     const char *name;
     const char *does;
 } blink_legend_entry;
 
 static const blink_legend_entry blink_legend[] = {
-    {BLINK_KIND_CHAIN, "SQUARE", "MISSED: -1 LIFE"},
-    {BLINK_KIND_SWARM, "SWARM", "1 POINT, NO RISK"},
-    {BLINK_KIND_GOLD, "GOLD", "3 POINTS"},
-    {BLINK_KIND_HEART, "HEART", "+1 LIFE"},
-    {BLINK_KIND_BOMB, "BOMB", "HITS ALL NEAR IT"},
-    {BLINK_KIND_CLEAR, "CLEAR", "HITS EVERYTHING"},
-    {BLINK_KIND_TRAP, "TRAP", "CLICKED: -1 LIFE"},
+    /* The square in the palette's orange, as on the icon. */
+    {BLINK_KIND_CHAIN, 1, "SQUARE", "MISSED: -1 LIFE"},
+    {BLINK_KIND_WAVE, 3, "WAVE", "ALL OR -1 LIFE"},
+    {BLINK_KIND_SWARM, 4, "SWARM", "MISSED: NO COMBO"},
+    {BLINK_KIND_GOLD, 0, "GOLD", "3 POINTS"},
+    {BLINK_KIND_HEART, 0, "HEART", "+1 LIFE"},
+    {BLINK_KIND_BOMB, 0, "BOMB", "HITS ALL NEAR IT"},
+    {BLINK_KIND_CLEAR, 0, "CLEAR", "HITS EVERYTHING"},
+    {BLINK_KIND_TRAP, 0, "TRAP", "CLICKED: -1 LIFE"},
 };
 
 /*
@@ -626,7 +639,7 @@ static const blink_legend_entry blink_legend[] = {
  * of two bonuses one above the other barely touch.
  */
 #define BLINK_LEGEND_TOP   (-50.0f)
-#define BLINK_LEGEND_ROW   15.0f
+#define BLINK_LEGEND_ROW   14.0f
 #define BLINK_LEGEND_ICON  (-100.0f)
 #define BLINK_LEGEND_NAME  (-88.0f)
 #define BLINK_LEGEND_DOES  (-24.0f)
@@ -647,16 +660,14 @@ static void blink_draw_legend(const blink_state *state, const blink_hud *hud) {
         f32     y = hud->center.y + (BLINK_LEGEND_TOP + BLINK_LEGEND_ROW * (f32)i) * u;
         rb_vec2 center = {(hud->center.x + BLINK_LEGEND_ICON * u) / per_unit, y / per_unit};
         f32     side = state->tuning.kinds[entry->kind].side;
-        blink_draw_look(
-            hud->renderer,
-            &(blink_look){.kind = entry->kind,
-                          /* The palette's orange, as on the icon; a swarm in blue. */
-                          .color = entry->kind == BLINK_KIND_SWARM ? 4u : 1u,
-                          .rect = {center.x - side * 0.5f, center.y - side * 0.5f, side, side},
-                          .age = age,
-                          .lifetime = BLINK_LEGEND_LOOP,
-                          .alpha = 1.0f,
-                          .blast_radius = side * 0.8f});
+        blink_draw_look(hud->renderer, &(blink_look){.kind = entry->kind,
+                                                     .color = entry->color,
+                                                     .rect = {center.x - side * 0.5f,
+                                                              center.y - side * 0.5f, side, side},
+                                                     .age = age,
+                                                     .lifetime = BLINK_LEGEND_LOOP,
+                                                     .alpha = 1.0f,
+                                                     .blast_radius = side * 0.8f});
     }
     rb_renderer_set_camera(hud->renderer, NULL);
     for (u32 i = 0; i < RB_ARRAY_COUNT(blink_legend); ++i) {

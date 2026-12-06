@@ -101,7 +101,7 @@ static void play(blink_state *state) {
     blink_action start = {.type = BLINK_ACTION_START};
     switch (state->phase) {
     case BLINK_PHASE_PLAYING:
-        hit(state);
+        click(state, blink_next_square(state)->center);
         wait(state, 0.3f);
         break;
     case BLINK_PHASE_READY:
@@ -596,6 +596,26 @@ RB_TEST(blink_rules, gold_is_worth_three_and_free_to_lose) {
     RB_EXPECT_EQ_UINT(state.combo, 1);
 }
 
+/* A small square left to vanish costs the combo, not a life; with no combo, nothing. */
+RB_TEST(blink_rules, a_swarm_square_missed_costs_the_combo) {
+    blink_state  state;
+    blink_tuning tuning = plain();
+    begin(&state, &tuning, 1);
+    hit(&state);
+    move_chain_away(&state);
+    place(&state, BLINK_KIND_SWARM, (rb_vec2){8.0f, 4.5f});
+    blink_events gone = wait(&state, 5.2f);
+    RB_EXPECT(only(&gone, BLINK_EVENT_VANISHED));
+    RB_EXPECT(gone.items[0].combo_lost);
+    RB_EXPECT_EQ_UINT(state.combo, 0);
+    RB_EXPECT_EQ_UINT(state.lives, 3);
+
+    place(&state, BLINK_KIND_SWARM, (rb_vec2){8.0f, 4.5f});
+    gone = wait(&state, 5.2f);
+    RB_EXPECT(only(&gone, BLINK_EVENT_VANISHED));
+    RB_EXPECT(!gone.items[0].combo_lost);
+}
+
 RB_TEST(blink_rules, a_trap_clicked_costs_a_life_and_the_combo) {
     blink_state  state;
     blink_tuning tuning = plain();
@@ -701,54 +721,56 @@ RB_TEST(blink_rules, bombs_explode_in_a_chain) {
  * Bonuses
  * ========================================================================== */
 
-/* Every swarm square within cargo_reach of the bomb: inside its blast. */
-static bool cargo_around_its_bomb(const blink_state *state) {
+static rb_vec2 bomb_center(const blink_state *state) {
     const blink_target *bomb = NULL;
     for (u32 i = 0; i < state->target_count; ++i) {
-        if (state->targets[i].kind == BLINK_KIND_BOMB) {
-            bomb = &state->targets[i];
-        }
+        bomb = state->targets[i].kind == BLINK_KIND_BOMB ? &state->targets[i] : bomb;
     }
-    bool around = bomb != NULL;
+    RB_ASSERT(bomb != NULL);
+    return bomb->center;
+}
+
+/* Every target of `kind` within group_reach of the bomb: inside its blast. */
+static bool group_around_its_bomb(const blink_state *state, blink_kind kind) {
+    rb_vec2 bomb = bomb_center(state);
+    bool    around = true;
     for (u32 i = 0; around && i < state->target_count; ++i) {
         const blink_target *t = &state->targets[i];
-        around =
-            t->kind != BLINK_KIND_SWARM || rb_vec2_length(rb_vec2_sub(t->center, bomb->center)) <=
-                                               state->tuning.cargo_reach + 1e-4f;
+        around = t->kind != kind ||
+                 rb_vec2_length(rb_vec2_sub(t->center, bomb)) <= state->tuning.group_reach + 1e-4f;
     }
     return around;
 }
-
-/* A bomb never comes alone: its cargo is around it, and one click takes them all. */
-RB_TEST(blink_rules, a_bomb_comes_with_its_cargo) {
+/*
+ * A bonus bomb brings nothing of its own (ADR 0045): it lands where its blast
+ * catches the most. Three frames close together: it almost always catches
+ * two of them at least (all three only from a few spots, off their squares).
+ */
+RB_TEST(blink_rules, a_bonus_bomb_comes_alone_where_it_catches_most) {
     blink_tuning tuning = plain();
     tuning.kinds[BLINK_KIND_BOMB].weight = 1000;
     tuning.no_bonus_weight = 1;
+    u32 found = 0;
     for (u64 seed = 1; seed <= 20; ++seed) {
         blink_state state;
         begin(&state, &tuning, seed);
-        hit(&state);
-        if (targets_of(&state, BLINK_KIND_BOMB) == 0) {
-            continue;
-        }
-        RB_EXPECT_EQ_UINT(targets_of(&state, BLINK_KIND_SWARM), tuning.bomb_cargo);
-        RB_EXPECT(cargo_around_its_bomb(&state));
-        rb_vec2 bomb = {0};
-        for (u32 i = 0; i < state.target_count; ++i) {
-            if (state.targets[i].kind == BLINK_KIND_BOMB) {
-                bomb = state.targets[i].center;
-            }
-        }
-        /* Its cargo hit; a square it caught too may bring the next bomb with its own. */
-        blink_events events = click(&state, bomb);
-        u32          cargo = 0;
+        move_chain_away(&state);
+        rb_vec2 square = chain(&state)->center;
+        place(&state, BLINK_KIND_SWARM, (rb_vec2){12.0f, 6.0f});
+        place(&state, BLINK_KIND_SWARM, (rb_vec2){13.5f, 6.0f});
+        place(&state, BLINK_KIND_SWARM, (rb_vec2){12.0f, 7.5f});
+        click(&state, square);
+        RB_REQUIRE_EQ_UINT(targets_of(&state, BLINK_KIND_BOMB), 1u);
+        RB_EXPECT_EQ_UINT(targets_of(&state, BLINK_KIND_SWARM), 3);
+        blink_events events = click(&state, bomb_center(&state));
+        u32          frames = 0;
         for (u32 i = 0; i < events.count; ++i) {
-            cargo +=
+            frames +=
                 events.items[i].type == BLINK_EVENT_HIT && events.items[i].kind == BLINK_KIND_SWARM;
         }
-        RB_EXPECT(events.items[0].kind == BLINK_KIND_BOMB);
-        RB_EXPECT_EQ_UINT(cargo, tuning.bomb_cargo);
+        found += frames >= 2;
     }
+    RB_EXPECT(found >= 18);
 }
 
 /* A clear takes every target on the field, the chain's square too; a trap goes without cost. */
@@ -846,13 +868,14 @@ RB_TEST(blink_rules, hearts_never_come_at_full_lives) {
 RB_TEST(blink_rules, bonuses_come_now_and_then) {
     blink_tuning tuning = blink_default_tuning;
     tuning.level_hits = 1000;
+    /* Waves have their own test: the chain's square stays the one to hit. */
+    tuning.kinds[BLINK_KIND_WAVE].weight = 0;
     blink_state state;
     begin(&state, &tuning, 9);
     u32 bonuses = 0;
     for (u32 i = 0; i < 400; ++i) {
         hit(&state);
-        /* A bomb's cargo is not a bonus of its own. */
-        bonuses += state.target_count - 1 - targets_of(&state, BLINK_KIND_SWARM);
+        bonuses += state.target_count - 1;
         /* The chain's square alone again: bonuses left on the field would crowd out the next. */
         state.targets[0] = *chain(&state);
         state.target_count = 1;
@@ -939,7 +962,78 @@ RB_TEST(blink_rules, swarms_start_the_levels_from_theirs) {
     /* Around a bomb, all of it: one click takes the whole swarm. */
     swarm_level(&state, 0, 1);
     RB_EXPECT_EQ_UINT(targets_of(&state, BLINK_KIND_BOMB), 1);
-    RB_EXPECT(cargo_around_its_bomb(&state));
+    RB_EXPECT(group_around_its_bomb(&state, BLINK_KIND_SWARM));
+}
+
+/* ============================================================================
+ * Waves (ADR 0045)
+ * ========================================================================== */
+
+/* After the first hit, a wave in place of the next square, spread or around a bomb. */
+static void wave_game(blink_state *state, u32 spread, u32 bomb) {
+    blink_tuning tuning = plain();
+    tuning.kinds[BLINK_KIND_WAVE].weight = 1000;
+    tuning.no_bonus_weight = 1;
+    tuning.wave_spread_weight = spread;
+    tuning.wave_bomb_weight = bomb;
+    begin(state, &tuning, 3);
+    hit(state);
+    /* One wave: the next chain hit brings a square again. */
+    state->tuning.kinds[BLINK_KIND_WAVE].weight = 0;
+}
+
+/* Its squares stand for the next one: one color, their times growing along the hand's path. */
+RB_TEST(blink_rules, a_wave_takes_the_next_squares_place) {
+    blink_state state;
+    wave_game(&state, 1, 0);
+    RB_EXPECT(blink_chain(&state) == NULL);
+    RB_REQUIRE_EQ_UINT(targets_of(&state, BLINK_KIND_WAVE), state.tuning.wave_count);
+    rb_vec2 from = state.aim;
+    f32     last = 0.0f;
+    for (u32 n = 0; n < state.tuning.wave_count; ++n) {
+        const blink_target *next = blink_next_square(&state);
+        RB_EXPECT_EQ_UINT(next->color, state.targets[0].color);
+        /* The one running out first is the nearest: the path goes from square to square. */
+        for (u32 i = 0; i < state.target_count; ++i) {
+            RB_EXPECT(rb_vec2_length(rb_vec2_sub(state.targets[i].center, from)) >=
+                      next->travel - 1e-4f);
+        }
+        RB_EXPECT(next->lifetime > last);
+        last = next->lifetime;
+        from = next->center;
+        blink_events events = click(&state, next->center);
+        RB_EXPECT(events.items[0].type == BLINK_EVENT_HIT);
+    }
+    /* Taken whole: a step of the chain, the next square comes. */
+    RB_EXPECT_EQ_UINT(state.chain_hits, 2);
+    RB_EXPECT(blink_chain(&state) != NULL);
+    RB_EXPECT_EQ_UINT(state.combo, 1 + state.tuning.wave_count);
+}
+
+/* One square missed: one life for the whole wave, the rest of it goes, the square comes back. */
+RB_TEST(blink_rules, a_wave_missed_costs_one_life) {
+    blink_state state;
+    wave_game(&state, 1, 0);
+    f32          first = blink_next_square(&state)->remaining;
+    blink_events gone = wait(&state, first + 0.2f);
+    RB_EXPECT_EQ_UINT(count_of(&gone, BLINK_EVENT_EXPIRED), 1);
+    RB_EXPECT_EQ_UINT(count_of(&gone, BLINK_EVENT_VANISHED), state.tuning.wave_count - 1);
+    RB_EXPECT_EQ_UINT(state.lives, 2);
+    RB_EXPECT_EQ_UINT(state.combo, 0);
+    RB_EXPECT_EQ_UINT(targets_of(&state, BLINK_KIND_WAVE), 0);
+    RB_EXPECT(blink_chain(&state) != NULL);
+    RB_EXPECT_EQ_UINT(state.chain_hits, 1);
+}
+
+/* Around a bomb, a click on it takes the whole wave: a step of the chain. */
+RB_TEST(blink_rules, a_bomb_takes_a_wave_whole) {
+    blink_state state;
+    wave_game(&state, 0, 1);
+    RB_EXPECT(group_around_its_bomb(&state, BLINK_KIND_WAVE));
+    blink_events events = click(&state, bomb_center(&state));
+    RB_EXPECT_EQ_UINT(count_of(&events, BLINK_EVENT_HIT), 1 + state.tuning.wave_count);
+    RB_EXPECT_EQ_UINT(state.chain_hits, 2);
+    RB_EXPECT(blink_chain(&state) != NULL);
 }
 
 /* ============================================================================

@@ -132,7 +132,8 @@ static void reply_buttons(rb_command_reply *reply, const blink_state *rules, rb_
     rb_command_reply_end_object(reply);
 }
 
-/* While playing, `square` is the chain's; `targets` lists them all by id, the topmost last. */
+/* `square`, the chain's while it is on the field; `targets` lists them all by id, the topmost last.
+ */
 static void cmd_state(void *state, rb_app *app, const rb_command_args *args,
                       rb_command_reply *reply) {
     (void)args;
@@ -152,13 +153,12 @@ static void cmd_state(void *state, rb_app *app, const rb_command_args *args,
     rb_window_size size = rb_window_get_size(rb_app_platform(app), rb_app_window(app));
     rb_vec2        window = {(f32)size.pixel_width, (f32)size.pixel_height};
     reply_buttons(reply, rules, window);
-    const blink_target *chain = blink_chain(rules);
-    if (chain == NULL) {
-        return;
-    }
     /* Where the targets show now, shaken: where a click must land. */
-    rb_camera2d camera = blink_view_camera(&game->view, &game->camera);
-    reply_target(reply, "square", &camera, &game->rules, window, chain);
+    rb_camera2d         camera = blink_view_camera(&game->view, &game->camera);
+    const blink_target *next = blink_next_square(rules);
+    if (next != NULL) {
+        reply_target(reply, "square", &camera, &game->rules, window, next);
+    }
     rb_command_reply_begin_object(reply, "targets");
     for (u32 i = 0; i < rules->target_count; ++i) {
         char key[16];

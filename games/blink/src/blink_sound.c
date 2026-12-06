@@ -51,6 +51,7 @@ static blink_sound_id blink_hit_sound(blink_kind kind) {
     case BLINK_KIND_CLEAR:
         return BLINK_SOUND_CLEAR;
     case BLINK_KIND_CHAIN:
+    case BLINK_KIND_WAVE:
     case BLINK_KIND_SWARM:
     case BLINK_KIND_TRAP:
     case BLINK_KIND_COUNT:
@@ -76,7 +77,7 @@ static blink_sound_id blink_sound_for(const blink_event *event) {
     case BLINK_EVENT_GAME_OVER:
         return BLINK_SOUND_GAME_OVER;
     case BLINK_EVENT_VANISHED:
-        /* A bonus missed costs nothing: silence says so. */
+        /* No life lost: silence says so (ADR 0045: a lost combo too, for now). */
     case BLINK_EVENT_PAUSED:
     case BLINK_EVENT_RESUMED:
         break;

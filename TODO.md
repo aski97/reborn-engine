@@ -41,6 +41,9 @@ cannot be reached) more than to skill
       does), CREDITS (the sounds' authors, the font, the engine); Space, L, C (ADR 0044)
 - [x] A pause: a button in a corner kept free of targets, Esc, the window losing its focus;
       the field hidden, READY on resume (ADR 0044)
+- [x] More to click (ADR 0045): a wave of solid squares in place of the next one, one life for
+      the whole wave; a swarm frame left to vanish resets the combo; a bomb with nothing of its
+      own, landing where it catches the most
 - [x] `blink.state`: every target, the level, the combo; README, tests
 - [x] `blink.restart <seed> [level]`: games that begin at a later level, to try its kinds
 
@@ -60,7 +63,8 @@ cannot be reached) more than to skill
       today), bonus kinds unlocked; variety more than power, so the best score still measures skill
 - [ ] Whether Orbit saves its best score too: proposed to the owner
 - [ ] Blink, ideas from playing for a later version (placed with the owner): the clear from a
-      higher level; more surprises (new kinds); themes, each with its own targets, colors and
+      higher level; more surprises (new kinds: the solid family's next members, ADR 0045,
+      armored, moving, one that splits); themes, each with its own targets, colors and
       sounds
 
 **A game to take home**: a player without development tools downloads Blink and plays it (its ADR).
