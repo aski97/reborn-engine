@@ -4,6 +4,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-06
+
 ### Added
 - Build: audio libraries (ADR 0036). Windows links `ole32` (COM, through which WASAPI is reached).
   Linux needs PulseAudio's headers (`libpulse-dev`, in the build container too) and opens
@@ -516,6 +518,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   interval between the last 120 frames as bars, green within a 60 Hz frame, yellow up to two, red
   beyond, with lines at 60 and 30 fps.
 
-[Unreleased]: https://github.com/aski97/reborn-engine/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/aski97/reborn-engine/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/aski97/reborn-engine/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/aski97/reborn-engine/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/aski97/reborn-engine/releases/tag/v0.1.0

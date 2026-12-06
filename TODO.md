@@ -11,151 +11,7 @@ A task with parts lists them as sub-tasks; the parts already done are checked, s
 shows at a glance. A trigger ("when...", "with...") says which feature will call for the task.
 Details live in the ADRs, the feature pages and the changelog: here, the concepts.
 
-## v0.3.0 (current)
-
-**Orbit** (2D): a ball bounces inside a ring; rotate an arc along the ring to keep it in, while the
-ring shrinks.
-In order, like Blink: the game starts as soon as it can run, without sound, so later steps answer
-its real needs; each new engine piece is shown in the sandbox too. Its collisions (the ball against
-the ring and the arc, the arc a shape of its own) and its phases (title, playing, paused, game
-over) stay in its rules.
-- [x] 2D math for angles and bounces (ADR 0026): dot product, length, normalization, reflection, a
-      vector from an angle and rotated by one
-- [x] Sprites (ADR 0027): one general draw (`rb_sprite`: rectangle, rotation, texture, region,
-      color), turned about its center by the CPU as a corner and two edges, in ADR 0026's
-      convention; the earlier draws are its shorthands
-- [x] Circles (ADR 0029): discs, rings, arcs and sectors in one struct (`rb_circle`), computed per
-      pixel from a signed distance in a pipeline of their own, edges fading over one pixel; flat
-      arc ends
-- [x] Orbit, playable without sound (ADR 0030): held input as one snapshot per step, contacts at
-      their exact time within the step, motion drawn between two copies of the state
-  - [x] Layers (rules, input, view, glue), rules, input and view tested
-  - [x] The ball bouncing off the arc, its new angle set by where it hits; the ring shrinking;
-        score, speed-up, lives, game over, restart
-  - [x] The arc turned by keys and by the mouse, which aims it at the keys' speed
-  - [x] Moves drawn between steps with `alpha` (ADR 0011): the first game whose objects move
-  - [x] Pause: a key, and on focus loss
-  - [x] Title screen, HUD and game over in text; the window icon drawn in code
-  - [x] Seed, score and events logged; `orbit.state` and `orbit.restart <seed>`
-  - [x] Played by an agent on Windows and under Xvfb
-  - [x] Its README, listed in the games
-- [x] What Blink and Orbit both compute, in the engine; the copies migrate to it (ADR 0031)
-  - [x] HUD scale helper (ADR 0021, G1): the whole scale per N pixels of window height that keeps
-        bitmap text sharp, N the game's
-  - [x] `rb_clamp` in `reborn/math.h` (GLSL's `clamp`), for the copies in Orbit's rules, the
-        sandbox and the icons; the mixer's volumes and samples need it next. NaN passes; the colors
-        keep their own NaN guard. `f32` only: the swapchain's `u32` one stays until a second
-        integer user
-- [x] Files and the game's assets (ADR 0032)
-  - [x] A game's assets in `games/<name>/assets/`, copied by the build next to the executable
-        (`reborn_add_assets`, `bin/assets/<name>/`)
-  - [x] Read and write whole files (`reborn/file.h`): reads from an allocator, writes through a
-        temporary file moved over the old one
-  - [x] Asset paths resolved from the executable's folder (`RB_FILE_ROOT_ASSETS`); the user's paths
-        stay relative to the current directory
-  - [x] Paths in UTF-8 on Windows, converted to UTF-16 in the platform layer, `argv` included;
-        the log, `--script` and `screen.capture` moved to it
-  - [x] The sandbox's files panel: the folders, a text asset with a non-ASCII name, F reads it again
-- [x] Threading, as much as the audio thread needs (ADR 0033)
-  - [x] Named threads, our own wrapper over the OS
-  - [x] Atomics (C11), and a lock-free single-producer single-consumer ring
-  - [x] Logging from other threads: a queue per thread, drained by the main thread
-  - [x] The sandbox's threads overlay: a ticker timing its log calls, a race between threads
-- [x] The sandbox as a gallery (ADR 0034): every feature a hall in the world, instead of HUD
-      panels that overlap
-  - [x] A camera in part of the window (engine): `rb_camera2d.viewport`, the Vulkan viewport the
-        whole image, the field placed by the projection, the scissor clipped to the image
-  - [x] Halls in rows by area: 1-9 fly to an area at a whole zoom (sharp bitmap text), the arrows
-        between halls, 0 the overview, a click on a hall; WASD and the wheel (about the cursor)
-  - [x] A flight of 0.4 s, eased, the zoom in logarithms, on the wall clock (works paused)
-  - [x] `sandbox.goto <hall|area|all>` for agents, without a flight
-  - [x] The overlay (L, off at start): stats, frame-time graph, HUD scale; the threads in a hall
-  - [x] `sandbox/src/game.c` split into a file per hall, a table in `gallery.c`
-  - [x] Checked on a Linux desktop (Xvfb, real keys and clicks)
-- [x] Moving a 2D camera, out of the gallery (ADR 0035): `rb_camera2d_fit` (whole pixels a unit,
-      a margin), `rb_camera2d_zoom_at`, `rb_camera2d_blend` (the zoom by a steady factor),
-      `rb_smoothstep`; the gallery uses them. Following a target waits for Seedling
-- [x] Audio (ADR 0036: the device first, then a group per step)
-  - [x] A backend per platform on the audio thread, chosen from a table of functions: WASAPI on
-        Windows, PulseAudio's simple API on Linux, opened at run time (approved)
-  - [x] No device (Docker, CI): logged, the null backend plays at the device's pace; a device lost
-        while playing hands over to it, the real ones retried every 2 s
-  - [x] `audio.state` (device, buffer, writes, underruns, devices lost, peak); the test tone and a
-        stall (`audio.tone`, `audio.stall`) until sounds exist; the sandbox's audio hall
-  - [x] Mixer: sounds copied in memory, 32 voices summed (volume in dB per voice, loop, a stop
-        that fades), a master that glides, the clamp counted; requests over the SPSC ring, a
-        sound freed once the audio thread lets go of it; `audio.volume`, the voices in
-        `audio.state`; the sandbox's mixer hall
-  - [x] WAV files, our own decoder (PCM 8 to 32 bits, float, mono or stereo), loaded whole into a
-        sound (`rb_audio_load_sound`); rates converted to 48 kHz at load by a windowed sinc,
-        polyphase; `audio.sounds`; the sandbox's WAV hall
-  - [x] Where the WAV files come from: CC0 downloads (approved), credited in `CREDITS.md`
-    - [x] The sandbox's: four from Freesound, one per sample format, in `sandbox/assets/sounds/`
-    - [x] Orbit's: six from Freesound, chosen by the owner by listening, in
-          `games/orbit/assets/sounds/`
-  - [x] `audio.capture [path] [seconds]`: the last seconds played (a ring of 10 s the audio
-        thread fills, copied on request), saved as a float WAV, so agents check what plays
-- [x] Orbit's sounds (ADR 0036): a new game, the launch, a bounce, a miss, the game over, pause and
-      resume
-  - [x] A sound layer, `orbit_sound.c` (rules, input, view, sound, glue): the step's events choose
-        the cues (pure, tested), each sound once a step; then loaded and played through the engine
-  - [x] The files, credited in `games/orbit/assets/CREDITS.md`; their volumes evened out (by RMS)
-  - [x] Checked by an agent with `audio.capture`; README and tests updated
-- [x] Blink's sounds (ADR 0036): a new game, a hit, a click beside the square, a lost square, the
-      game over (alone on the last square); `blink_sound.c` as Orbit's, five CC0 files
-
-**Blink, more playable** (from playing it: a click on the square's edge misses, the square is tiny
-by the time the mouse gets there, nothing answers a click)
-- [x] Events that carry what happened and where, in order (ADR 0028), instead of the step's bits
-- [x] Clicks outside the square logged at debug level with their distance from it: misses measured,
-      not guessed
-- [x] Feedback for every click and every lost square, drawn by the view and timed by the steps, so
-      a replay shows it the same
-- [x] A forgiving hit test: the click tested against the square as the player saw it, 50 ms earlier
-      (latency compensation)
-- [x] The timer apart from the target: the square stops shrinking at 40% of its side; the shortest
-      lifetime 0.6 s (0.4 s was less than reaction plus the mouse's travel)
-- [x] READY for 0.6 s before a game's first square
-- [x] Input-to-screen latency (engine, ADR 0037): the input was read before the frame's waits and
-      aged during them; now read after, on any hardware. Shortening the queue waits in the backlog
-  - [x] The loop's order: commands, begin (the waits), steps, render, end
-  - [x] The input's age when the frame is handed over, average and worst, in the frame statistics,
-        `stats` and the overlay
-  - [x] `rb_app_set_input_sampling` (late, early for comparison) and `input.sampling [late|early]`
-  - [x] The sandbox's latency hall: a square on the mouse next to the system cursor, the input's
-        age; I switches late and early
-  - [x] Measured on a real display: 16.5 ms early, 0.3 ms late (release, 60 Hz)
-- [x] Blink's latency grace (ADR 0028) after the engine's shorter latency: 50 ms to 35 ms
-- [x] Tests, README and an agent's game updated
-
-**Engine**
-- [x] Command registry on a hash map (ADR 0022, F2; ADR 0038) instead of the linear scan of a
-      fixed table
-  - [x] Hash map, allocator-aware, public: `u64` keys to `u64` values, linear probing, removal by
-        backward shift, doubled before three quarters; deterministic, lookups never write
-  - [x] Name hashes: FNV-1a 64 over bytes and a length, no seed, frozen by its test vectors (they
-        will be stored in files); later shared by asset IDs, string interning, console variables
-  - [x] The registry moves to it; the table keeps the order for `help`
-  - [x] The sandbox's hash map hall: a live map's slots, keys added and removed by hand
-- [x] Vsync at run time (ADR 0039): with vsync on, frame times sit at the refresh period; off,
-      fps, 1% and worst show what the engine can do (ADR 0025)
-  - [x] `rb_vsync`, an enum of intents (on, off; adaptive with its first user) instead of a `bool`
-  - [x] `rb_renderer_set_vsync`: the swapchain rebuilt with the new present mode at the next frame
-  - [x] `renderer.vsync [on|off]` command
-  - [x] The sandbox's vsync hall (Y); the overlay shows the present mode change
-- [x] Threads readable by agents (ADR 0033, 0040): whether the audio thread lives, fills or drops
-      its log queue, and what its log calls cost, without a screenshot
-  - [x] A registry of the live threads in `core/thread.c` (a fixed table, filled by start, emptied
-        by join), not the logger's list of queues: the logger is not the threads' registry
-  - [x] The cost of log calls measured by the engine on every thread (last, average and worst in
-        `rb_thread_stats`), not by the sandbox around its own calls: the audio thread's too, and
-        the trigger of our own formatter becomes checkable; `running` until the function returns
-  - [x] `thread.stats` command: id, name, running, log queue (queued, capacity, dropped), log call
-        cost
-  - [x] The sandbox's threads hall reads the engine's numbers and lists every thread alive; a
-        `sandbox.state` (the current hall, the camera, every hall) with it
-
-## v0.4.0
+## v0.4.0 (current)
 
 **Continuous integration** (needed before the refactoring)
 - [ ] GitHub Actions, tests on every push
@@ -775,6 +631,150 @@ capture are in v0.2.0 (driving Blink from an agent); these build on them.
 - [ ] Documentation website: feature pages, ADRs and an API reference generated from the doc
       comments (written in the refactoring, v0.4.0); generator and hosting, e.g. GitHub Pages
       published by CI: to decide
+
+## v0.3.0 — Second game (released 2026-12-06)
+
+**Orbit** (2D): a ball bounces inside a ring; rotate an arc along the ring to keep it in, while the
+ring shrinks.
+In order, like Blink: the game starts as soon as it can run, without sound, so later steps answer
+its real needs; each new engine piece is shown in the sandbox too. Its collisions (the ball against
+the ring and the arc, the arc a shape of its own) and its phases (title, playing, paused, game
+over) stay in its rules.
+- [x] 2D math for angles and bounces (ADR 0026): dot product, length, normalization, reflection, a
+      vector from an angle and rotated by one
+- [x] Sprites (ADR 0027): one general draw (`rb_sprite`: rectangle, rotation, texture, region,
+      color), turned about its center by the CPU as a corner and two edges, in ADR 0026's
+      convention; the earlier draws are its shorthands
+- [x] Circles (ADR 0029): discs, rings, arcs and sectors in one struct (`rb_circle`), computed per
+      pixel from a signed distance in a pipeline of their own, edges fading over one pixel; flat
+      arc ends
+- [x] Orbit, playable without sound (ADR 0030): held input as one snapshot per step, contacts at
+      their exact time within the step, motion drawn between two copies of the state
+  - [x] Layers (rules, input, view, glue), rules, input and view tested
+  - [x] The ball bouncing off the arc, its new angle set by where it hits; the ring shrinking;
+        score, speed-up, lives, game over, restart
+  - [x] The arc turned by keys and by the mouse, which aims it at the keys' speed
+  - [x] Moves drawn between steps with `alpha` (ADR 0011): the first game whose objects move
+  - [x] Pause: a key, and on focus loss
+  - [x] Title screen, HUD and game over in text; the window icon drawn in code
+  - [x] Seed, score and events logged; `orbit.state` and `orbit.restart <seed>`
+  - [x] Played by an agent on Windows and under Xvfb
+  - [x] Its README, listed in the games
+- [x] What Blink and Orbit both compute, in the engine; the copies migrate to it (ADR 0031)
+  - [x] HUD scale helper (ADR 0021, G1): the whole scale per N pixels of window height that keeps
+        bitmap text sharp, N the game's
+  - [x] `rb_clamp` in `reborn/math.h` (GLSL's `clamp`), for the copies in Orbit's rules, the
+        sandbox and the icons; the mixer's volumes and samples need it next. NaN passes; the colors
+        keep their own NaN guard. `f32` only: the swapchain's `u32` one stays until a second
+        integer user
+- [x] Files and the game's assets (ADR 0032)
+  - [x] A game's assets in `games/<name>/assets/`, copied by the build next to the executable
+        (`reborn_add_assets`, `bin/assets/<name>/`)
+  - [x] Read and write whole files (`reborn/file.h`): reads from an allocator, writes through a
+        temporary file moved over the old one
+  - [x] Asset paths resolved from the executable's folder (`RB_FILE_ROOT_ASSETS`); the user's paths
+        stay relative to the current directory
+  - [x] Paths in UTF-8 on Windows, converted to UTF-16 in the platform layer, `argv` included;
+        the log, `--script` and `screen.capture` moved to it
+  - [x] The sandbox's files panel: the folders, a text asset with a non-ASCII name, F reads it again
+- [x] Threading, as much as the audio thread needs (ADR 0033)
+  - [x] Named threads, our own wrapper over the OS
+  - [x] Atomics (C11), and a lock-free single-producer single-consumer ring
+  - [x] Logging from other threads: a queue per thread, drained by the main thread
+  - [x] The sandbox's threads overlay: a ticker timing its log calls, a race between threads
+- [x] The sandbox as a gallery (ADR 0034): every feature a hall in the world, instead of HUD
+      panels that overlap
+  - [x] A camera in part of the window (engine): `rb_camera2d.viewport`, the Vulkan viewport the
+        whole image, the field placed by the projection, the scissor clipped to the image
+  - [x] Halls in rows by area: 1-9 fly to an area at a whole zoom (sharp bitmap text), the arrows
+        between halls, 0 the overview, a click on a hall; WASD and the wheel (about the cursor)
+  - [x] A flight of 0.4 s, eased, the zoom in logarithms, on the wall clock (works paused)
+  - [x] `sandbox.goto <hall|area|all>` for agents, without a flight
+  - [x] The overlay (L, off at start): stats, frame-time graph, HUD scale; the threads in a hall
+  - [x] `sandbox/src/game.c` split into a file per hall, a table in `gallery.c`
+  - [x] Checked on a Linux desktop (Xvfb, real keys and clicks)
+- [x] Moving a 2D camera, out of the gallery (ADR 0035): `rb_camera2d_fit` (whole pixels a unit,
+      a margin), `rb_camera2d_zoom_at`, `rb_camera2d_blend` (the zoom by a steady factor),
+      `rb_smoothstep`; the gallery uses them. Following a target waits for Seedling
+- [x] Audio (ADR 0036: the device first, then a group per step)
+  - [x] A backend per platform on the audio thread, chosen from a table of functions: WASAPI on
+        Windows, PulseAudio's simple API on Linux, opened at run time (approved)
+  - [x] No device (Docker, CI): logged, the null backend plays at the device's pace; a device lost
+        while playing hands over to it, the real ones retried every 2 s
+  - [x] `audio.state` (device, buffer, writes, underruns, devices lost, peak); the test tone and a
+        stall (`audio.tone`, `audio.stall`) until sounds exist; the sandbox's audio hall
+  - [x] Mixer: sounds copied in memory, 32 voices summed (volume in dB per voice, loop, a stop
+        that fades), a master that glides, the clamp counted; requests over the SPSC ring, a
+        sound freed once the audio thread lets go of it; `audio.volume`, the voices in
+        `audio.state`; the sandbox's mixer hall
+  - [x] WAV files, our own decoder (PCM 8 to 32 bits, float, mono or stereo), loaded whole into a
+        sound (`rb_audio_load_sound`); rates converted to 48 kHz at load by a windowed sinc,
+        polyphase; `audio.sounds`; the sandbox's WAV hall
+  - [x] Where the WAV files come from: CC0 downloads (approved), credited in `CREDITS.md`
+    - [x] The sandbox's: four from Freesound, one per sample format, in `sandbox/assets/sounds/`
+    - [x] Orbit's: six from Freesound, chosen by the owner by listening, in
+          `games/orbit/assets/sounds/`
+  - [x] `audio.capture [path] [seconds]`: the last seconds played (a ring of 10 s the audio
+        thread fills, copied on request), saved as a float WAV, so agents check what plays
+- [x] Orbit's sounds (ADR 0036): a new game, the launch, a bounce, a miss, the game over, pause and
+      resume
+  - [x] A sound layer, `orbit_sound.c` (rules, input, view, sound, glue): the step's events choose
+        the cues (pure, tested), each sound once a step; then loaded and played through the engine
+  - [x] The files, credited in `games/orbit/assets/CREDITS.md`; their volumes evened out (by RMS)
+  - [x] Checked by an agent with `audio.capture`; README and tests updated
+- [x] Blink's sounds (ADR 0036): a new game, a hit, a click beside the square, a lost square, the
+      game over (alone on the last square); `blink_sound.c` as Orbit's, five CC0 files
+
+**Blink, more playable** (from playing it: a click on the square's edge misses, the square is tiny
+by the time the mouse gets there, nothing answers a click)
+- [x] Events that carry what happened and where, in order (ADR 0028), instead of the step's bits
+- [x] Clicks outside the square logged at debug level with their distance from it: misses measured,
+      not guessed
+- [x] Feedback for every click and every lost square, drawn by the view and timed by the steps, so
+      a replay shows it the same
+- [x] A forgiving hit test: the click tested against the square as the player saw it, 50 ms earlier
+      (latency compensation)
+- [x] The timer apart from the target: the square stops shrinking at 40% of its side; the shortest
+      lifetime 0.6 s (0.4 s was less than reaction plus the mouse's travel)
+- [x] READY for 0.6 s before a game's first square
+- [x] Input-to-screen latency (engine, ADR 0037): the input was read before the frame's waits and
+      aged during them; now read after, on any hardware. Shortening the queue waits in the backlog
+  - [x] The loop's order: commands, begin (the waits), steps, render, end
+  - [x] The input's age when the frame is handed over, average and worst, in the frame statistics,
+        `stats` and the overlay
+  - [x] `rb_app_set_input_sampling` (late, early for comparison) and `input.sampling [late|early]`
+  - [x] The sandbox's latency hall: a square on the mouse next to the system cursor, the input's
+        age; I switches late and early
+  - [x] Measured on a real display: 16.5 ms early, 0.3 ms late (release, 60 Hz)
+- [x] Blink's latency grace (ADR 0028) after the engine's shorter latency: 50 ms to 35 ms
+- [x] Tests, README and an agent's game updated
+
+**Engine**
+- [x] Command registry on a hash map (ADR 0022, F2; ADR 0038) instead of the linear scan of a
+      fixed table
+  - [x] Hash map, allocator-aware, public: `u64` keys to `u64` values, linear probing, removal by
+        backward shift, doubled before three quarters; deterministic, lookups never write
+  - [x] Name hashes: FNV-1a 64 over bytes and a length, no seed, frozen by its test vectors (they
+        will be stored in files); later shared by asset IDs, string interning, console variables
+  - [x] The registry moves to it; the table keeps the order for `help`
+  - [x] The sandbox's hash map hall: a live map's slots, keys added and removed by hand
+- [x] Vsync at run time (ADR 0039): with vsync on, frame times sit at the refresh period; off,
+      fps, 1% and worst show what the engine can do (ADR 0025)
+  - [x] `rb_vsync`, an enum of intents (on, off; adaptive with its first user) instead of a `bool`
+  - [x] `rb_renderer_set_vsync`: the swapchain rebuilt with the new present mode at the next frame
+  - [x] `renderer.vsync [on|off]` command
+  - [x] The sandbox's vsync hall (Y); the overlay shows the present mode change
+- [x] Threads readable by agents (ADR 0033, 0040): whether the audio thread lives, fills or drops
+      its log queue, and what its log calls cost, without a screenshot
+  - [x] A registry of the live threads in `core/thread.c` (a fixed table, filled by start, emptied
+        by join), not the logger's list of queues: the logger is not the threads' registry
+  - [x] The cost of log calls measured by the engine on every thread (last, average and worst in
+        `rb_thread_stats`), not by the sandbox around its own calls: the audio thread's too, and
+        the trigger of our own formatter becomes checkable; `running` until the function returns
+  - [x] `thread.stats` command: id, name, running, log queue (queued, capacity, dropped), log call
+        cost
+  - [x] The sandbox's threads hall reads the engine's numbers and lists every thread alive; a
+        `sandbox.state` (the current hall, the camera, every hall) with it
 
 ## v0.2.0 — First game (released 2026-11-27)
 
