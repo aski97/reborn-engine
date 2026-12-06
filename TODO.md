@@ -255,6 +255,11 @@ In order; each gets a version when it starts.
         lifts the command registry's 64-command limit when a game needs more
   - [ ] String IDs: a type for name hashes and a table back to the text, for logs and debugging,
         with console variables or the asset manager (ADR 0038)
+  - [ ] Dense map (a sparse set): a packed array's indices and the hash map kept in step, on top of
+        the map (ADR 0038): add, find, and remove that moves the last element into the hole and
+        says which one moved, so its user moves only its typed data. When a third user repeats
+        that glue, likely the asset manager (today: the command registry, the sandbox's hash map
+        hall)
   - [ ] String library, grown piece by piece. Starts by extracting what exists: unsigned integer
         parsing (`args_parse_port` in `app_commands.c` repeats `command.c`'s), case-insensitive
         comparison (key names in `platform/input.c` and `app_input.c`, the `.exe` suffix in
