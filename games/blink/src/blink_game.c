@@ -6,6 +6,8 @@
  */
 #include "blink_game.h"
 
+#include <stdio.h>
+
 #include <reborn/clock.h>
 #include <reborn/font.h>
 #include <reborn/log.h>
@@ -61,6 +63,8 @@ static const char *blink_phase_name(blink_phase phase) {
         return "ready";
     case BLINK_PHASE_PLAYING:
         return "playing";
+    case BLINK_PHASE_LEVEL:
+        return "level";
     case BLINK_PHASE_GAME_OVER:
         return "game_over";
     }
@@ -68,9 +72,36 @@ static const char *blink_phase_name(blink_phase phase) {
 }
 
 /*
- * The square in window pixels too: where a click must land, without the agent
- * knowing the camera. As drawn now, shrunk by the time left.
+ * A target under `key`: in world units, and in window pixels too, where a
+ * click must land without the agent knowing the camera. As drawn now, shrunk
+ * by the time left.
  */
+static void reply_target(rb_command_reply *reply, const char *key, const blink_game *game,
+                         rb_vec2 window, const blink_target *target) {
+    rb_rect rect = blink_target_rect(&game->rules, target);
+    rb_vec2 top_left =
+        rb_camera2d_world_to_screen(&game->camera, window, (rb_vec2){rect.x, rect.y});
+    rb_vec2 bottom_right = rb_camera2d_world_to_screen(
+        &game->camera, window, (rb_vec2){rect.x + rect.width, rect.y + rect.height});
+    rb_command_reply_begin_object(reply, key);
+    rb_command_reply_u64(reply, "id", target->id);
+    rb_command_reply_str(reply, "kind", blink_kind_name(target->kind));
+    rb_command_reply_f32(reply, "x", target->center.x);
+    rb_command_reply_f32(reply, "y", target->center.y);
+    rb_command_reply_f32(reply, "side", rect.width);
+    rb_command_reply_f32(reply, "remaining", target->remaining);
+    rb_command_reply_begin_object(reply, "pixels");
+    rb_command_reply_f32(reply, "x", top_left.x);
+    rb_command_reply_f32(reply, "y", top_left.y);
+    rb_command_reply_f32(reply, "width", bottom_right.x - top_left.x);
+    rb_command_reply_f32(reply, "height", bottom_right.y - top_left.y);
+    rb_command_reply_f32(reply, "center_x", (top_left.x + bottom_right.x) * 0.5f);
+    rb_command_reply_f32(reply, "center_y", (top_left.y + bottom_right.y) * 0.5f);
+    rb_command_reply_end_object(reply);
+    rb_command_reply_end_object(reply);
+}
+
+/* While playing, `square` is the chain's; `targets` lists them all by id, the topmost last. */
 static void cmd_state(void *state, rb_app *app, const rb_command_args *args,
                       rb_command_reply *reply) {
     (void)args;
@@ -80,30 +111,23 @@ static void cmd_state(void *state, rb_app *app, const rb_command_args *args,
     rb_command_reply_u64(reply, "score", rules->score);
     rb_command_reply_u64(reply, "lives", rules->lives);
     rb_command_reply_u64(reply, "best", rules->best);
+    rb_command_reply_u64(reply, "level", rules->level);
+    rb_command_reply_u64(reply, "combo", rules->combo);
+    rb_command_reply_u64(reply, "multiplier", blink_multiplier(rules));
     rb_command_reply_f32(reply, "phase_time", rules->phase_time);
-    if (rules->phase != BLINK_PHASE_PLAYING) {
+    const blink_target *chain = blink_chain(rules);
+    if (chain == NULL) {
         return;
     }
-    rb_rect        rect = blink_square_rect(rules);
     rb_window_size size = rb_window_get_size(rb_app_platform(app), rb_app_window(app));
-    rb_vec2        target = {(f32)size.pixel_width, (f32)size.pixel_height};
-    rb_vec2        top_left =
-        rb_camera2d_world_to_screen(&game->camera, target, (rb_vec2){rect.x, rect.y});
-    rb_vec2 bottom_right = rb_camera2d_world_to_screen(
-        &game->camera, target, (rb_vec2){rect.x + rect.width, rect.y + rect.height});
-    rb_command_reply_begin_object(reply, "square");
-    rb_command_reply_f32(reply, "x", rules->square.center.x);
-    rb_command_reply_f32(reply, "y", rules->square.center.y);
-    rb_command_reply_f32(reply, "side", rect.width);
-    rb_command_reply_f32(reply, "remaining", rules->square.remaining);
-    rb_command_reply_begin_object(reply, "pixels");
-    rb_command_reply_f32(reply, "x", top_left.x);
-    rb_command_reply_f32(reply, "y", top_left.y);
-    rb_command_reply_f32(reply, "width", bottom_right.x - top_left.x);
-    rb_command_reply_f32(reply, "height", bottom_right.y - top_left.y);
-    rb_command_reply_f32(reply, "center_x", (top_left.x + bottom_right.x) * 0.5f);
-    rb_command_reply_f32(reply, "center_y", (top_left.y + bottom_right.y) * 0.5f);
-    rb_command_reply_end_object(reply);
+    rb_vec2        window = {(f32)size.pixel_width, (f32)size.pixel_height};
+    reply_target(reply, "square", game, window, chain);
+    rb_command_reply_begin_object(reply, "targets");
+    for (u32 i = 0; i < rules->target_count; ++i) {
+        char key[16];
+        snprintf(key, sizeof(key), "%u", rules->targets[i].id);
+        reply_target(reply, key, game, window, &rules->targets[i]);
+    }
     rb_command_reply_end_object(reply);
 }
 
@@ -124,7 +148,8 @@ static void cmd_restart(void *state, rb_app *app, const rb_command_args *args,
 }
 
 static const rb_command_desc blink_commands[] = {
-    {"blink.state", NULL, "phase, score, lives; the square in world units and window pixels", 0, 0,
+    {"blink.state", NULL,
+     "phase, score, lives, level, combo; the targets in world units and window pixels", 0, 0,
      cmd_state},
     {"blink.restart", "<seed>", "a new session on the title, with this seed", 1, 1, cmd_restart},
 };

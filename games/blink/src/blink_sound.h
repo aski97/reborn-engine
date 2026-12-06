@@ -19,10 +19,10 @@
 
 /* One per file in assets/sounds/. */
 typedef enum blink_sound_id {
-    BLINK_SOUND_START,     /* a new game */
-    BLINK_SOUND_HIT,       /* the square clicked */
-    BLINK_SOUND_CLICK,     /* a click beside it: it costs nothing, so it stays discreet */
-    BLINK_SOUND_EXPIRED,   /* a square lost */
+    BLINK_SOUND_START,     /* a new game, a new level */
+    BLINK_SOUND_HIT,       /* a target hit */
+    BLINK_SOUND_CLICK,     /* a click on nothing: it costs only the combo, so it stays discreet */
+    BLINK_SOUND_EXPIRED,   /* a square lost, a trap clicked */
     BLINK_SOUND_GAME_OVER, /* the last one */
     BLINK_SOUND_COUNT,
 } blink_sound_id;
@@ -43,8 +43,8 @@ typedef struct blink_cues {
  * The sounds a step's events ask for, at most one per sound: voices started in
  * the same step start in the same audio block, so two of one sound would play
  * as one, twice as loud (two clicks beside the square between two steps). The
- * last square lost and the game over come in the same step: the game over
- * plays alone, it already says a life went.
+ * last life lost and the game over come in the same step: the game over plays
+ * alone, it already says a life went.
  */
 void blink_sound_cues(const blink_events *events, blink_cues *cues);
 

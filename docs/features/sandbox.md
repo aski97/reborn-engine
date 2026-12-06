@@ -6,7 +6,7 @@
 | **Since** | v0.1.0 (2026-11-15) |
 | **Updated** | v0.3.0 (2026-12-06) |
 | **Code** | `sandbox/src/` |
-| **ADRs** | [0014](../adr/0014-games-and-sandbox.md), [0034](../adr/0034-sandbox-gallery.md), [0035](../adr/0035-camera-motion.md), [0037](../adr/0037-input-latency.md), [0038](../adr/0038-hash-map-and-name-hashes.md), [0039](../adr/0039-vsync-at-run-time.md), [0040](../adr/0040-threads-readable-by-agents.md) |
+| **ADRs** | [0014](../adr/0014-games-and-sandbox.md), [0034](../adr/0034-sandbox-gallery.md), [0035](../adr/0035-camera-motion.md), [0037](../adr/0037-input-latency.md), [0038](../adr/0038-hash-map-and-name-hashes.md), [0039](../adr/0039-vsync-at-run-time.md), [0040](../adr/0040-threads-readable-by-agents.md), [0042](../adr/0042-weighted-draw.md) |
 
 ## Summary
 The engine's showcase (ADR 0014, B1): every engine feature on show, each in a hall of a gallery
@@ -121,3 +121,4 @@ static const sandbox_hall *const math_halls[] = {&sandbox_hall_vectors, &sandbox
 | v0.3.0 | 2026-12-06 | The hash map hall: a live map's slots colored by distance from home, keys added and removed by hand (ADR 0038) |
 | v0.3.0 | 2026-12-06 | The vsync hall: Y switches vsync, the present mode obtained, the frame rate, bars that tear (ADR 0039) |
 | v0.3.0 | 2026-12-06 | `sandbox.state`; the threads hall reads the engine's numbers and lists every thread alive (ADR 0040) |
+| v0.3.1 | 2026-12-06 | The random hall adds draws by weight (ADR 0042) |

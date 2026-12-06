@@ -29,6 +29,7 @@ RB_TEST(blink_sound, each_event_asks_for_its_sound) {
     } cases[] = {
         {BLINK_EVENT_STARTED, BLINK_SOUND_START},       {BLINK_EVENT_HIT, BLINK_SOUND_HIT},
         {BLINK_EVENT_CLICK_OUTSIDE, BLINK_SOUND_CLICK}, {BLINK_EVENT_EXPIRED, BLINK_SOUND_EXPIRED},
+        {BLINK_EVENT_TRAP, BLINK_SOUND_EXPIRED},        {BLINK_EVENT_LEVEL, BLINK_SOUND_START},
         {BLINK_EVENT_GAME_OVER, BLINK_SOUND_GAME_OVER},
     };
     for (u32 i = 0; i < RB_ARRAY_COUNT(cases); ++i) {
@@ -40,6 +41,12 @@ RB_TEST(blink_sound, each_event_asks_for_its_sound) {
 
 RB_TEST(blink_sound, a_step_without_events_is_silent) {
     RB_EXPECT_EQ_UINT(cues_of(NULL, 0).count, 0u);
+}
+
+/* A bonus that ran out cost nothing: no sound says otherwise. */
+RB_TEST(blink_sound, a_vanished_bonus_is_silent) {
+    static const blink_event_type types[] = {BLINK_EVENT_VANISHED};
+    RB_EXPECT_EQ_UINT(cues_of(types, 1).count, 0u);
 }
 
 /* ============================================================================
@@ -63,7 +70,7 @@ RB_TEST(blink_sound, a_sound_plays_once_per_step) {
     RB_EXPECT_EQ_UINT(cues.items[0].sound, BLINK_SOUND_CLICK);
 }
 
-/* The last square lost: its step ends the game, and the game over plays alone. */
+/* The last life lost: its step ends the game, and the game over plays alone. */
 RB_TEST(blink_sound, the_game_over_silences_the_last_square_lost) {
     static const blink_event_type types[] = {BLINK_EVENT_EXPIRED, BLINK_EVENT_GAME_OVER};
     blink_cues                    cues = cues_of(types, RB_ARRAY_COUNT(types));

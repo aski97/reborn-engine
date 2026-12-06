@@ -37,4 +37,16 @@ RB_API f32 rb_rng_f32(rb_rng *rng);
 /* In [min, max]: rounding can reach max. min <= max; equal returns min. */
 RB_API f32 rb_rng_range_f32(rb_rng *rng, f32 min, f32 max);
 
+/*
+ * An index below `count`, each with a chance of its weight over their sum
+ * (ADR 0042): a raffle where index i holds weights[i] tickets. A weight of 0
+ * is never drawn. At least one weight above 0, their sum within 32 bits.
+ * Takes one rb_rng_range_u32 from the generator, whatever the weights. The
+ * order leaves the chances alone but decides what a seed draws: keep it fixed.
+ *
+ *   u32 chances[] = {80, 9, 6, 3, 2};   // nothing, gold, trap, bomb, heart
+ *   u32 bonus = rb_rng_pick_weighted(&rng, chances, RB_ARRAY_COUNT(chances));
+ */
+RB_API u32 rb_rng_pick_weighted(rb_rng *rng, const u32 *weights, u32 count);
+
 #endif /* RB_RANDOM_H */

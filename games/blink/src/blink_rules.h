@@ -21,35 +21,136 @@
 /* Actions in one step: far more than a player can click in 1/60 s. */
 #define BLINK_MAX_ACTIONS 16u
 
-/* One per action at most, then a lost square and the game over: a step's events always fit. */
-#define BLINK_MAX_EVENTS (BLINK_MAX_ACTIONS + 2u)
+/* Targets on the field at once: a swarm, a bomb and its cargo, the chain's square, a few bonuses.
+ */
+#define BLINK_MAX_TARGETS 16u
+
+/* The most small squares a bonus bomb may bring (bomb_cargo). */
+#define BLINK_MAX_CARGO 4u
+
+/*
+ * Every target ends at most once in a step (hit, trap clicked, lost or
+ * vanished): the ones on the field, plus what each action can bring (the next
+ * square, a bonus bomb and its cargo). An action that ends none is a click
+ * outside. Then a start, a level and a game over.
+ */
+#define BLINK_MAX_EVENTS (BLINK_MAX_TARGETS + (3u + BLINK_MAX_CARGO) * BLINK_MAX_ACTIONS + 3u)
 
 /* ============================================================================
  * Data
  * ========================================================================== */
 
+/* What a target is; its look is the view's (ADR 0041). */
+typedef enum blink_kind {
+    BLINK_KIND_CHAIN, /* the square that must not vanish: one while playing, but after a clear */
+    BLINK_KIND_SWARM, /* small squares around a bomb, its cargo: points, nothing lost */
+    BLINK_KIND_GOLD,  /* small and quick, worth more */
+    BLINK_KIND_TRAP,  /* clicked, a life goes; left alone, nothing */
+    BLINK_KIND_BOMB,  /* clicked, what lies within its radius is hit too */
+    BLINK_KIND_HEART, /* clicked, a life comes back */
+    BLINK_KIND_CLEAR, /* clicked, every target on the field is hit: rare */
+    BLINK_KIND_COUNT,
+} blink_kind;
+
+/* One kind's numbers. */
+typedef struct blink_kind_tuning {
+    f32 side;     /* world units, with all its time left */
+    f32 lifetime; /* seconds; the chain's square takes the curve's instead */
+    u32 points;   /* before the multiplier */
+    /*
+     * Its chance among the bonuses after a chain hit, from from_level on;
+     * before it, early_weight: a rare surprise, or 0 for never. 0: never drawn.
+     */
+    u32 weight;
+    u32 early_weight;
+    u32 from_level;
+} blink_kind_tuning;
+
+/* How many combo steps raise the multiplier: x2, then x3. */
+#define BLINK_COMBO_STEPS 2u
+
 /* Balance numbers, kept out of the logic: tests use their own, a file may set them later. */
 typedef struct blink_tuning {
-    rb_vec2 field;           /* the playing field in world units, origin top left */
-    f32     square_side;     /* a new square's side, world units */
-    f32     end_scale;       /* the side left as its time runs out, a share of square_side */
-    f32     first_lifetime;  /* seconds the first square lasts */
-    f32     lifetime_factor; /* each hit multiplies the lifetime by this: the speed-up */
-    f32     min_lifetime;    /* the speed-up stops here */
+    rb_vec2           field; /* the playing field in world units, origin top left */
+    blink_kind_tuning kinds[BLINK_KIND_COUNT];
+    f32               end_scale; /* the side left as a target's time runs out, a share of it */
+    /*
+     * The chain square's time (ADR 0041, Fitts's law): margin times what a
+     * player needs to reach it from the last click, reaction + reach_base +
+     * reach_per_bit * log2(distance / side + 1), plus crowd_time for every
+     * other target on the field worth a click (a trap is not): the detours a
+     * player takes for them. The margin shrinks with every chain hit, toward
+     * min_margin: never below what a good hand can do.
+     */
+    f32 reaction;      /* seconds before the hand moves */
+    f32 reach_base;    /* seconds */
+    f32 reach_per_bit; /* seconds per doubling of distance over side */
+    f32 crowd_time;    /* seconds per other target worth a click */
+    f32 first_margin;
+    f32 margin_factor; /* each chain hit multiplies the margin by this */
+    f32 min_margin;
     /*
      * Seconds a click looks back. The frame a player sees left the rules this
-     * long ago, so a click is tested against the square as it was then, and a
-     * square stays clickable this long after it vanishes from the rules' now.
+     * long ago, so a click is tested against the targets as they were then,
+     * and a target stays clickable this long after it vanishes from the rules'
+     * now.
      */
     f32 hit_grace;
-    f32 ready_time; /* seconds of READY before a game's first square */
-    u32 lives;
+    /*
+     * Seconds a target, gone from the screen, still takes a click at its last
+     * size: the click a hand fired as it vanished. Then it is lost.
+     */
+    f32 late_grace;
+    /*
+     * World units around a target that still take a click: a shrinking edge
+     * moves while the eye and the hand catch up, so a click on the edge seen
+     * lands a few pixels outside it.
+     */
+    f32 hit_margin;
+    f32 ready_time;    /* seconds of READY before a game's first square */
+    u32 lives;         /* at the start of a game */
+    u32 max_lives;     /* hearts stop here */
     f32 restart_delay; /* seconds after the game over before a click restarts */
+    u32 level_hits;    /* chain hits that end a level */
+    f32 level_time;    /* seconds of LEVEL N over an empty field between levels */
+    /*
+     * After each chain hit: no bonus with this weight, against the kinds'
+     * weights. Hearts never at max_lives, heart_boost times likelier while the
+     * lives are below the start.
+     */
+    u32 no_bonus_weight;
+    u32 heart_boost;
+    /* Seconds of empty field after a clear before the next square: its wave's. */
+    f32 clear_pause;
+    /*
+     * From swarm_level, each level starts with a swarm: spread over the field
+     * (each square its own click) or gathered around a bomb (one click for
+     * all), drawn by these weights.
+     */
+    u32 swarm_level;
+    u32 swarm_count;
+    u32 swarm_spread_weight;
+    u32 swarm_bomb_weight;
+    f32 blast_radius; /* a bomb's, world units from its center */
+    /*
+     * A bomb comes with small squares around it, cargo_reach at most from its
+     * center, inside its blast: one click on it always takes several targets.
+     * At most BLINK_MAX_CARGO.
+     */
+    u32 bomb_cargo;
+    f32 cargo_reach;
+    u32 combo_steps[BLINK_COMBO_STEPS]; /* the combo at which the multiplier becomes 2, then 3 */
 } blink_tuning;
 
 /*
- * 16x9 field, side 1.5 shrinking to 40%, 1.5 s down 5% per hit to 0.6 s, a
- * 35 ms grace, 0.6 s of READY, 3 lives, 1 s before a click restarts.
+ * A 16x9 field; the chain's square 1.5 wide, its time from a margin of 2 down
+ * to 1.15, half a second more for each target around it; clicks taken 0.1
+ * around a target and 0.1 s after it vanished; bonuses after a chain hit
+ * one time in six at first, four from level 5 (a bomb from 3, a clear from
+ * 5, rarely before), a bomb with 3 squares around it; half a second of empty
+ * field after a clear; 3 lives up to 5; levels of 10 chain hits, from the
+ * third starting with a swarm of 5, one time in three around a bomb; x2 from
+ * a combo of 5, x3 from 10.
  */
 extern const blink_tuning blink_default_tuning;
 
@@ -61,31 +162,44 @@ typedef enum blink_phase {
     BLINK_PHASE_TITLE, /* before the first game: a click or Space starts it */
     BLINK_PHASE_READY, /* a game has started, its first square not yet: clicks do nothing */
     BLINK_PHASE_PLAYING,
+    BLINK_PHASE_LEVEL, /* between two levels: LEVEL N over an empty field, clicks do nothing */
     BLINK_PHASE_GAME_OVER,
 } blink_phase;
 
-typedef struct blink_square {
-    rb_vec2 center;
-    f32     lifetime;  /* seconds it lasts in all */
-    f32     remaining; /* seconds left: it shrinks with them; down to -hit_grace while playing */
-    u32     color;     /* below BLINK_COLOR_COUNT */
-} blink_square;
+typedef struct blink_target {
+    u32        id; /* its spawn number in the session, from 1: what an agent tracks it by */
+    blink_kind kind;
+    rb_vec2    center;
+    f32        side;     /* with all its time left */
+    f32        lifetime; /* seconds it lasts in all */
+    f32 remaining;       /* seconds left: it shrinks with them; down to -(hit_grace + late_grace) */
+    u32 color;           /* below BLINK_COLOR_COUNT */
+    f32 travel;          /* the chain's square: the distance from the last click it was timed for */
+} blink_target;
 
 /* Read it freely; change it only through blink_start and blink_step. */
 typedef struct blink_state {
     blink_tuning tuning;
     /*
-     * Positions and colors. One generator for the whole session, restarts
-     * included: the seed logged at startup repeats every game played.
+     * Positions, colors and bonuses. One generator for the whole session,
+     * restarts included: the seed logged at startup repeats every game played.
      */
-    rb_rng       rng;
-    blink_phase  phase;
-    blink_square square;   /* meaningful while playing */
-    f32          lifetime; /* what the next square gets */
+    rb_rng      rng;
+    blink_phase phase;
+    /* In spawn order, the last on top: a click takes the topmost under it. Only while playing. */
+    blink_target targets[BLINK_MAX_TARGETS];
+    u32          target_count;
+    u32          last_id;
+    rb_vec2      aim;        /* the last click while playing: where the hand starts from */
+    f32          margin;     /* the chain curve's, for the next square */
+    u32          level;      /* from 1 */
+    u32          chain_hits; /* in this level */
+    u32          combo;      /* hits in a row; a click outside, a trap, a lost square reset it */
     u32          score;
     u32          lives;
     u32          best;       /* best score of the session */
-    f32          phase_time; /* seconds in the current phase: READY, the restart delay, blinking */
+    f32          phase_time; /* seconds in the current phase: READY, LEVEL, the restart delay */
+    f32          chain_wait; /* seconds before the next square while PLAYING, after a clear */
 } blink_state;
 
 /* ============================================================================
@@ -105,20 +219,41 @@ typedef struct blink_action {
 /* What happened in a step: the view reacts (a log line, an effect), the sound layer plays. */
 typedef enum blink_event_type {
     BLINK_EVENT_STARTED,       /* a new game began: READY, then its first square */
-    BLINK_EVENT_HIT,           /* the square was clicked: a point */
-    BLINK_EVENT_CLICK_OUTSIDE, /* a click while playing that missed the square: it costs nothing */
-    BLINK_EVENT_EXPIRED,       /* the square's time ran out: a life lost */
+    BLINK_EVENT_HIT,           /* a target clicked or caught by a blast: its points */
+    BLINK_EVENT_CLICK_OUTSIDE, /* nothing under the click: the combo resets */
+    BLINK_EVENT_TRAP,          /* a trap clicked: a life lost, the combo resets */
+    BLINK_EVENT_EXPIRED,       /* the chain's square ran out: a life lost, the combo resets */
+    BLINK_EVENT_VANISHED,      /* another target ran out: nothing lost */
+    BLINK_EVENT_LEVEL,         /* a level done: LEVEL N over an empty field, then the next */
     BLINK_EVENT_GAME_OVER,     /* the last life went */
 } blink_event_type;
 
 /* Each type fills the fields it names; the others stay zero. */
 typedef struct blink_event {
     blink_event_type type;
-    rb_vec2          point;    /* HIT, CLICK_OUTSIDE: the click, world units */
-    rb_rect          square;   /* HIT, CLICK_OUTSIDE: as the player saw it; EXPIRED: its last */
-    u32              color;    /* HIT, EXPIRED: the square's */
-    f32              distance; /* CLICK_OUTSIDE: from the square the player saw, world units */
-    bool             graced;   /* HIT: outside the square as it is now, inside as it was seen */
+    /* HIT, TRAP, EXPIRED, VANISHED: the target's. */
+    blink_kind kind;
+    u32        id;
+    u32        color;
+    /*
+     * HIT, TRAP, CLICK_OUTSIDE: the click, world units; a hit by a blast: the
+     * center of the bomb or clear that caught it.
+     */
+    rb_vec2 point;
+    /*
+     * HIT, TRAP: the target as the player saw it; CLICK_OUTSIDE: the nearest
+     * one, as seen; EXPIRED, VANISHED: at its last size.
+     */
+    rb_rect square;
+    u32     points;        /* HIT: scored, the multiplier included */
+    u32     multiplier;    /* HIT: the one applied */
+    bool    multiplier_up; /* HIT: this hit raised the multiplier */
+    bool    blasted;       /* HIT: caught by a bomb's blast or a clear, not clicked */
+    bool    graced;        /* HIT: taken only thanks to the graces: outside it as it is now */
+    f32     distance;      /* CLICK_OUTSIDE: from the nearest target as seen, world units */
+    f32     elapsed;       /* HIT of the chain's square: seconds from its spawn */
+    f32     travel;        /* HIT of the chain's square: from the click before, world units */
+    u32     level;         /* LEVEL: the one about to begin */
 } blink_event;
 
 /* A step's events in the order they happened: the actions first, then the time. */
@@ -138,18 +273,30 @@ void blink_start(blink_state *state, const blink_tuning *tuning, u64 seed);
  * One fixed step: the actions in order (at most BLINK_MAX_ACTIONS), then `dt`
  * seconds pass; `events` receives what happened. On the title, a click or a
  * start action starts the first game, which waits ready_time before its first
- * square. While playing, a click on the square (as seen hit_grace earlier)
- * scores and brings the next one, faster; a click elsewhere costs nothing.
- * After the game over, a start action, or a click once restart_delay has
- * passed, starts a new game.
+ * square. While playing, a click takes the topmost target under it (as seen
+ * hit_grace earlier): it scores, times the combo's multiplier; the chain's
+ * square brings the next one (clear_pause later, after a clear), maybe a
+ * bonus, and every level_hits of them a new level. A click on nothing resets
+ * the combo. After the game over, a
+ * start action, or a click once restart_delay has passed, starts a new game.
  */
 void blink_step(blink_state *state, const blink_action *actions, u32 count, f32 dt,
                 blink_events *events);
 
+/* The chain's square while playing; NULL in the other phases and in the pause after a clear. */
+const blink_target *blink_chain(const blink_state *state);
+
 /*
- * The square as it is now, shrunk around its center by the time left, down to
- * end_scale; empty once its time is up. What the view draws.
+ * A target as it is now, shrunk around its center by the time left, down to
+ * end_scale; empty once its time is up. What the view draws (fading out over
+ * its last moments, the view's choice).
  */
-rb_rect blink_square_rect(const blink_state *state);
+rb_rect blink_target_rect(const blink_state *state, const blink_target *target);
+
+/*
+ * The combo's multiplier: 1, 2 or 3. A hit adds to the combo before it is
+ * multiplied, so the hit that reaches a step already counts double or triple.
+ */
+u32 blink_multiplier(const blink_state *state);
 
 #endif /* BLINK_RULES_H */

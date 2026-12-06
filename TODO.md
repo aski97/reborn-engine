@@ -11,7 +11,68 @@ A task with parts lists them as sub-tasks; the parts already done are checked, s
 shows at a glance. A trigger ("when...", "with...") says which feature will call for the task.
 Details live in the ADRs, the feature pages and the changelog: here, the concepts.
 
-## v0.4.0 (current)
+## v0.3.1 (current)
+
+**Livelier games**: Blink and Orbit, more dynamic, and fair as they get harder.
+
+**Blink** (ADR 0041): today players lose before 20 points, to luck (from the 18th hit a far square
+cannot be reached) more than to skill
+- [x] A fair curve: a square's time from Fitts's law (the distance from the last click over its
+      side), times a margin that shrinks with the score; each hit's time logged to check it
+- [x] Levels: every 10 hits, LEVEL N over an empty field
+- [x] Several targets at once: the chain's square plus bonuses with their own timers; one target per
+      click, the topmost
+  - [x] Gold (3 points), heart (a life, up to 5), bomb (what lies within its radius is hit, bombs
+        in a chain), trap (a click costs a life), clear (rare: every target is hit)
+  - [x] Bonuses drawn by weight after a hit; a bomb with 3 small squares around it; from level 3 a
+        swarm of 5, one time in three around a bomb
+  - [x] Specials drawn better: a glow, a bomb's fuse, a beating heart, a throbbing trap, a
+        spinning star whose wave covers the field
+  - [x] Each kind common from its level, rare before it (a surprise); a trap never before
+  - [x] After a clear, half a second of empty field before the next square (its wave)
+- [x] Combos: ×2 from 5 hits, ×3 from 10; a click outside, a lost square or a trap resets
+- [ ] Feedback: points rising, the bomb's wave, the multiplier, the level banner, the screen shaking
+- [ ] Sounds: gold, heart, bomb, trap, a level, a multiplier (CC0)
+- [ ] The title screen: the name, a legend of every kind (its look and name), the credits (the
+      sounds' authors, the font, the engine)
+- [x] `blink.state`: every target, the level, the combo; README, tests
+
+**Engine** (from Blink's needs, each with its ADR and a sandbox hall)
+- [x] A draw by weight from the random generator (which bonus appears; ADR 0042)
+- [ ] The camera's shake (trauma that fades by itself), brought forward from Seedling's camera
+
+## v0.3.2
+
+**Progress that stays**: Blink remembers between sessions, and the points buy something.
+- [ ] Engine: save data (its ADR and a sandbox hall): the per-user folder of each OS (`%APPDATA%`,
+      `~/.local/share`), creating it, a write that a power cut cannot leave half done (a temporary
+      file renamed over the old one), a version in the file so old saves still load; from the
+      backlog's file system items
+- [ ] Blink: the best score saved
+- [ ] Blink: coins earned with the points, spent between games (its ADR): more lives at most (5
+      today), bonus kinds unlocked; variety more than power, so the best score still measures skill
+- [ ] Whether Orbit saves its best score too: proposed to the owner
+
+**A game to take home**: a player without development tools downloads Blink and plays it (its ADR).
+- [ ] A portable package per platform, built by CMake (`install()` rules, CPack): a zip on Windows,
+      a `.tar.gz` on Linux, with the executable, its assets, a README and the credits
+  - [ ] Release builds carry Microsoft's C runtime (static runtime): no Visual C++ Redistributable
+        to install
+  - [ ] The application icon: in the executable on Windows (`.rc` resource), a `.desktop` file on
+        Linux
+- [ ] The log in the user's folder, next to the saves: an installed game cannot write beside its
+      executable
+- [ ] Setup scripts for who builds from source: CMake, the compiler, Ninja, the Vulkan SDK in one go
+      (`winget` on Windows, the package manager on Linux; distros to support: to decide)
+- Later: an installer (an external tool, to approve); releases built and published by CI (v0.4.0)
+
+## v0.3.3
+
+**Orbit**, livelier: ideas to choose from: stars inside the ring to hit with the ball; power-ups
+(a wider arc, a slower ball, several balls, a shield); a combo for bounces off the arc's middle;
+bumpers inside the ring on higher levels; a title screen with credits
+
+## v0.4.0
 
 **Continuous integration** (needed before the refactoring)
 - [ ] GitHub Actions, tests on every push
@@ -176,8 +237,9 @@ In order; each gets a version when it starts.
   - [ ] Decommit above a high-water mark, if an arena's peak holds memory too long
   - [ ] Guard pages, page protections (read-only, executable), large pages
   - [ ] An allocator of our own (free lists, TLSF), if profiling asks for it (ADR 0010)
-- [ ] Random numbers beyond integers and floats in a range (ADR 0019), when a game needs them:
-      other distributions (gaussian, weighted choice), shuffling, several streams
+- [ ] Random numbers beyond integers, floats in a range and integer weights (ADR 0019, 0042), when
+      a game needs them: other distributions (gaussian), weights with decimals, a shuffle bag
+      (no unlucky streaks), shuffling, several streams
 - [ ] Error handling: public functions return `bool` and log today; decide whether callers need
       error codes to react (missing vs corrupt file, out of memory), and how they are named
 - [ ] Fatal errors shown to the player: a message box when startup fails (no Vulkan driver, no
@@ -237,10 +299,7 @@ In order; each gets a version when it starts.
   - [x] Icon at creation, at several sizes (v0.2.0)
   - [ ] Changing it after creation (`rb_window_set_icon`, the same code as at creation)
   - [ ] New sizes when a window moves to a monitor with another scale
-- [ ] Application icon beyond the window's, with release packaging
-  - [ ] Windows: embedded in the executable (`.rc` resource, shown by Explorer and pinned
-        shortcuts)
-  - [ ] Linux: a `.desktop` file
+- [ ] Application icon beyond the window's: moved to v0.3.2 (a game to take home)
   - [ ] Icons loaded from image files (needs image decoding). Blink and Orbit draw theirs in code
         (ADR 0020, D1), with the same 4x4 sampling copied: moving them to files, to propose then
 - [ ] Win32 modal loop: the game freezes while a window is dragged or resized (the loop clamps
@@ -353,11 +412,11 @@ Where a game's assets live, whole files, paths from the executable's folder and 
 with Orbit (v0.3.0, ADR 0032).
 - [ ] File system layer beyond that, each when its feature comes
   - [ ] Directory listing, when a game loads files it does not name in code (levels, mods)
-  - [ ] Creating a folder, when a save or a tool writes into one that may not exist
+  - [ ] Creating a folder: moved to v0.3.2 (Blink's saves)
   - [ ] Writes forced to the disk (`fsync`, `FlushFileBuffers`): a power cut may lose a file
         written just before. With save games (Hollow)
-  - [ ] Roots for saves and settings (`%APPDATA%`, `~/.local/share` and `~/.config`), when a game
-        saves
+  - [ ] Roots for saves and settings (`%APPDATA%`, `~/.local/share` and `~/.config`): the saves'
+        moved to v0.3.2 (Blink's saves), the settings' when a game has settings
   - [ ] Reads on the OS's own calls (`CreateFileW`/`ReadFile`, `open`/`read`) instead of stdio,
         for streamed music and asynchronous loading (below)
   - [ ] Assets deleted from `assets/` removed from `bin/` too (a clean build does it today), if a
@@ -617,13 +676,9 @@ capture are in v0.2.0 (driving Blink from an agent); these build on them.
 
 ### Build, CI and tooling
 - [ ] Run `scripts/linux-build.sh` end-to-end on a Linux host (only syntax-checked so far)
-- [ ] Per-platform dependency setup scripts (Clang, CMake, Ninja, Vulkan SDK; distros to support:
-      to decide)
-  - [ ] `winget` on Windows
-  - [ ] The package manager on Linux
-- [ ] Release packaging, built by a script or CI
-  - [ ] One folder or archive per platform: the executable, packed assets, icon and (Linux)
-        `.desktop` file
+- [ ] Per-platform dependency setup scripts: moved to v0.3.2 (a game to take home)
+- [ ] Release packaging: the portable package moved to v0.3.2 (a game to take home)
+  - [ ] Packed assets (one file instead of a folder), when a game's assets grow
   - [ ] Installers, later
 - [ ] Game code hot-reload as a DLL
 

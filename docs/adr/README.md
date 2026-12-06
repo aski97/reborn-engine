@@ -56,5 +56,7 @@ its implementation.
 | 0038 | [Hash map and name hashes](0038-hash-map-and-name-hashes.md) | Accepted |
 | 0039 | [Vsync at run time](0039-vsync-at-run-time.md) | Accepted |
 | 0040 | [Threads readable by agents](0040-threads-readable-by-agents.md) | Accepted |
+| 0041 | [Blink: a fair curve, targets of several kinds, combos](0041-blink-livelier.md) | Proposed |
+| 0042 | [A draw by weight](0042-weighted-draw.md) | Accepted |
 
 Template: [`template.md`](template.md).

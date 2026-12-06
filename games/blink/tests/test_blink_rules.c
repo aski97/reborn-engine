@@ -1,7 +1,9 @@
 /*
- * Blink's rules (ADR 0014): actions in, state and events out, no window. Time
- * is fed in whole steps chosen by the test, so every case is exact.
+ * Blink's rules (ADR 0014, 0041): actions in, state and events out, no window.
+ * Time is fed in whole steps chosen by the test, so every case is exact.
  */
+#include <math.h>
+
 #include "rb_test.h"
 
 #include "blink_rules.h"
@@ -22,9 +24,30 @@ static blink_events wait(blink_state *state, f32 seconds) {
     return step(state, NULL, 0, seconds);
 }
 
+static blink_events click(blink_state *state, rb_vec2 point) {
+    blink_action action = click_at(point);
+    return step(state, &action, 1, 0.0f);
+}
+
 /* Exactly one event, of this type. */
 static bool only(const blink_events *events, blink_event_type type) {
     return events->count == 1 && events->items[0].type == type;
+}
+
+static u32 count_of(const blink_events *events, blink_event_type type) {
+    u32 count = 0;
+    for (u32 i = 0; i < events->count; ++i) {
+        count += events->items[i].type == type;
+    }
+    return count;
+}
+
+static u32 targets_of(const blink_state *state, blink_kind kind) {
+    u32 count = 0;
+    for (u32 i = 0; i < state->target_count; ++i) {
+        count += state->targets[i].kind == kind;
+    }
+    return count;
 }
 
 /* A session past its title and READY: the first square on the field. */
@@ -35,23 +58,98 @@ static void begin(blink_state *state, const blink_tuning *tuning, u64 seed) {
     wait(state, tuning->ready_time);
 }
 
-/* A click on the current square's center: always a hit while playing. */
+static const blink_target *chain(const blink_state *state) {
+    const blink_target *target = blink_chain(state);
+    RB_ASSERT(target != NULL);
+    return target;
+}
+
+/* A click on the chain's square: a hit while playing, when no other target covers it. */
 static blink_events hit(blink_state *state) {
-    blink_action action = click_at(state->square.center);
-    return step(state, &action, 1, 0.0f);
+    return click(state, chain(state)->center);
 }
 
-static bool square_inside_field(const blink_state *state) {
-    rb_rect r = blink_square_rect(state);
-    return r.x >= 0.0f && r.y >= 0.0f && r.x + r.width <= state->tuning.field.x &&
-           r.y + r.height <= state->tuning.field.y;
+/*
+ * A target put on the field by hand, on top of the others, with 5 s to live:
+ * the cases that need targets in chosen places. The chain's square goes to the
+ * top left corner first (move_chain_away), out of their way, with a minute to
+ * live.
+ */
+static void place(blink_state *state, blink_kind kind, rb_vec2 center) {
+    RB_ASSERT(state->target_count < BLINK_MAX_TARGETS);
+    state->targets[state->target_count++] = (blink_target){
+        .id = ++state->last_id,
+        .kind = kind,
+        .center = center,
+        .side = state->tuning.kinds[kind].side,
+        .lifetime = 5.0f,
+        .remaining = 5.0f,
+    };
 }
 
-/* The default numbers without the grace: what the screen shows is what counts. */
-static blink_tuning no_grace(void) {
+static void move_chain_away(blink_state *state) {
+    blink_target *target = (blink_target *)chain(state);
+    target->center = (rb_vec2){1.0f, 1.0f};
+    target->remaining = target->lifetime = 60.0f;
+}
+
+/*
+ * One move of a tireless player: the chain's square hit, a little time
+ * (bonuses come and go), past the pauses, a new game after the game over.
+ */
+static void play(blink_state *state) {
+    blink_action start = {.type = BLINK_ACTION_START};
+    switch (state->phase) {
+    case BLINK_PHASE_PLAYING:
+        hit(state);
+        wait(state, 0.3f);
+        break;
+    case BLINK_PHASE_READY:
+        wait(state, state->tuning.ready_time);
+        break;
+    case BLINK_PHASE_LEVEL:
+        wait(state, state->tuning.level_time);
+        break;
+    case BLINK_PHASE_TITLE:
+    case BLINK_PHASE_GAME_OVER:
+        step(state, &start, 1, 0.0f);
+        break;
+    }
+}
+
+/* Within a rounding: a target clamped against an edge can end a millionth past it. */
+static bool inside_field(const blink_state *state, const blink_target *target) {
+    const f32 e = 1e-4f;
+    rb_rect   r = blink_target_rect(state, target);
+    return r.x >= -e && r.y >= -e && r.x + r.width <= state->tuning.field.x + e &&
+           r.y + r.height <= state->tuning.field.y + e;
+}
+
+/* The default numbers without bonuses, swarms or levels: the chain's square alone. */
+static blink_tuning plain(void) {
     blink_tuning tuning = blink_default_tuning;
-    tuning.hit_grace = 0.0f;
+    for (u32 kind = 0; kind < BLINK_KIND_COUNT; ++kind) {
+        tuning.kinds[kind].weight = 0;
+        tuning.kinds[kind].early_weight = 0;
+        tuning.kinds[kind].from_level = 0;
+    }
+    tuning.level_hits = 1000;
+    tuning.swarm_level = 1000;
     return tuning;
+}
+
+/* The same, without graces or margin: what the screen shows is exactly what counts. */
+static blink_tuning exact(void) {
+    blink_tuning tuning = plain();
+    tuning.hit_grace = 0.0f;
+    tuning.late_grace = 0.0f;
+    tuning.hit_margin = 0.0f;
+    return tuning;
+}
+
+/* The curve as ADR 0041 writes it, for the default numbers, `crowd` targets around. */
+static f32 expected_lifetime(f32 margin, f32 travel, u32 crowd) {
+    return margin * (0.25f + 0.2f + 0.12f * log2f(travel / 1.5f + 1.0f) + 0.5f * (f32)crowd);
 }
 
 /* ============================================================================
@@ -63,6 +161,7 @@ RB_TEST(blink_rules, a_session_starts_on_the_title) {
     blink_start(&state, &blink_default_tuning, 1);
     RB_EXPECT(state.phase == BLINK_PHASE_TITLE);
     RB_EXPECT_EQ_UINT(state.best, 0);
+    RB_EXPECT(blink_chain(&state) == NULL);
     /* Time passes without a game starting: the view blinks with it. */
     RB_EXPECT_EQ_UINT(wait(&state, 10.0f).count, 0);
     RB_EXPECT(state.phase == BLINK_PHASE_TITLE);
@@ -71,10 +170,9 @@ RB_TEST(blink_rules, a_session_starts_on_the_title) {
 
 /* No delay on the title: nothing was being clicked before it. */
 RB_TEST(blink_rules, a_click_or_start_leaves_the_title) {
-    blink_state  state;
-    blink_action click = click_at((rb_vec2){1.0f, 1.0f});
+    blink_state state;
     blink_start(&state, &blink_default_tuning, 1);
-    blink_events events = step(&state, &click, 1, 0.0f);
+    blink_events events = click(&state, (rb_vec2){1.0f, 1.0f});
     RB_EXPECT(only(&events, BLINK_EVENT_STARTED));
     RB_EXPECT(state.phase == BLINK_PHASE_READY);
 
@@ -101,219 +199,673 @@ RB_TEST(blink_rules, ready_comes_before_the_first_square) {
     RB_EXPECT_EQ_UINT(wait(&state, 0.25f).count, 0);
     RB_EXPECT(state.phase == BLINK_PHASE_PLAYING);
     EXPECT_F32_NEAR(state.phase_time, 0.0f);
-    EXPECT_F32_NEAR(state.square.remaining, 1.5f);
+    EXPECT_F32_NEAR(chain(&state)->remaining, chain(&state)->lifetime);
 }
 
 /* ============================================================================
- * Start
+ * Start and the curve
  * ========================================================================== */
 
-RB_TEST(blink_rules, start_places_the_first_square) {
+/* Timed from the field's center: where a game's first square is measured from. */
+RB_TEST(blink_rules, start_places_the_chain_square_alone) {
     blink_state state;
     begin(&state, &blink_default_tuning, 1);
     RB_EXPECT(state.phase == BLINK_PHASE_PLAYING);
-    RB_EXPECT_EQ_UINT(state.score, 0);
-    RB_EXPECT_EQ_UINT(state.lives, 3);
-    EXPECT_F32_NEAR(state.square.lifetime, 1.5f);
-    EXPECT_F32_NEAR(state.square.remaining, 1.5f);
-    RB_EXPECT(state.square.color < BLINK_COLOR_COUNT);
-    RB_EXPECT(square_inside_field(&state));
+    RB_EXPECT_EQ_UINT(state.target_count, 1);
+    RB_EXPECT_EQ_UINT(state.level, 1);
+    RB_EXPECT_EQ_UINT(state.combo, 0);
+    const blink_target *square = chain(&state);
+    RB_EXPECT_EQ_UINT(square->id, 1);
+    RB_EXPECT(square->color < BLINK_COLOR_COUNT);
+    RB_EXPECT(inside_field(&state, square));
+    f32 travel = rb_vec2_length(rb_vec2_sub(square->center, (rb_vec2){8.0f, 4.5f}));
+    EXPECT_F32_NEAR(square->travel, travel);
+    EXPECT_F32_NEAR(square->lifetime, expected_lifetime(2.0f, travel, 0));
+}
+
+/* The time to reach it from the last click, times the margin: further away, more time. */
+RB_TEST(blink_rules, a_square_is_timed_from_the_last_click) {
+    blink_state  state;
+    blink_tuning tuning = plain();
+    begin(&state, &tuning, 5);
+    for (u32 i = 0; i < 20; ++i) {
+        rb_vec2 aim = chain(&state)->center;
+        f32     margin = state.margin * 0.98f;
+        hit(&state);
+        const blink_target *next = chain(&state);
+        f32                 travel = rb_vec2_length(rb_vec2_sub(next->center, aim));
+        EXPECT_F32_NEAR(state.margin, margin);
+        EXPECT_F32_NEAR(next->lifetime, expected_lifetime(margin, travel, 0));
+    }
+}
+
+/* Every target around worth a click adds its detour: traps do not, the player leaves them. */
+RB_TEST(blink_rules, a_crowded_field_gives_the_square_more_time) {
+    blink_tuning tuning = plain();
+    blink_state  state;
+    begin(&state, &tuning, 1);
+    move_chain_away(&state);
+    place(&state, BLINK_KIND_SWARM, (rb_vec2){8.0f, 2.0f});
+    place(&state, BLINK_KIND_GOLD, (rb_vec2){12.0f, 2.0f});
+    place(&state, BLINK_KIND_TRAP, (rb_vec2){4.0f, 7.0f});
+    f32 margin = state.margin * 0.98f;
+    hit(&state);
+    const blink_target *next = chain(&state);
+    EXPECT_F32_NEAR(
+        next->lifetime,
+        expected_lifetime(margin, rb_vec2_length(rb_vec2_sub(next->center, (rb_vec2){1.0f, 1.0f})),
+                          2));
+}
+
+RB_TEST(blink_rules, the_margin_stops_at_the_minimum) {
+    blink_tuning tuning = plain();
+    tuning.margin_factor = 0.5f;
+    blink_state state;
+    begin(&state, &tuning, 1);
+    hit(&state); /* 1.0 */
+    hit(&state); /* 0.5, raised to 1.15 */
+    EXPECT_F32_NEAR(state.margin, 1.15f);
+    hit(&state);
+    EXPECT_F32_NEAR(state.margin, 1.15f);
 }
 
 /* The same seed and the same actions give the same game: what makes a replay possible. */
-RB_TEST(blink_rules, same_seed_same_squares) {
+RB_TEST(blink_rules, same_seed_same_targets) {
     blink_state a;
     blink_state b;
     begin(&a, &blink_default_tuning, 77);
     begin(&b, &blink_default_tuning, 77);
-    for (u32 i = 0; i < 20; ++i) {
-        RB_EXPECT(a.square.center.x == b.square.center.x);
-        RB_EXPECT(a.square.center.y == b.square.center.y);
-        RB_EXPECT_EQ_UINT(a.square.color, b.square.color);
-        hit(&a);
-        hit(&b);
+    for (u32 i = 0; i < 200; ++i) {
+        RB_REQUIRE_EQ_UINT(a.target_count, b.target_count);
+        for (u32 t = 0; t < a.target_count; ++t) {
+            RB_EXPECT(a.targets[t].kind == b.targets[t].kind);
+            RB_EXPECT(a.targets[t].center.x == b.targets[t].center.x);
+            RB_EXPECT(a.targets[t].center.y == b.targets[t].center.y);
+            RB_EXPECT(a.targets[t].lifetime == b.targets[t].lifetime);
+        }
+        play(&a);
+        play(&b);
     }
 }
 
-RB_TEST(blink_rules, squares_always_fit_the_field) {
+/* Bonuses, swarms and levels included: every target fits, always. */
+RB_TEST(blink_rules, targets_always_fit_the_field) {
     blink_state state;
     begin(&state, &blink_default_tuning, 3);
     bool inside = true;
     for (u32 i = 0; i < 1000; ++i) {
-        inside = inside && square_inside_field(&state);
-        hit(&state);
+        for (u32 t = 0; t < state.target_count; ++t) {
+            inside = inside && inside_field(&state, &state.targets[t]);
+        }
+        play(&state);
     }
     RB_EXPECT(inside);
+    RB_EXPECT(state.level > 3);
 }
 
 /* ============================================================================
  * Clicks
  * ========================================================================== */
 
-RB_TEST(blink_rules, a_hit_scores_and_speeds_up) {
-    blink_state state;
-    begin(&state, &blink_default_tuning, 1);
-    rb_vec2      first = state.square.center;
-    u32          color = state.square.color;
-    rb_rect      square = blink_square_rect(&state);
+RB_TEST(blink_rules, a_hit_scores_and_brings_the_next_square) {
+    blink_state  state;
+    blink_tuning tuning = plain();
+    begin(&state, &tuning, 1);
+    blink_target first = *chain(&state);
+    rb_rect      square = blink_target_rect(&state, &first);
+    wait(&state, 0.25f);
     blink_events events = hit(&state);
     RB_EXPECT(only(&events, BLINK_EVENT_HIT));
-    /* Where it happened, for the view: the click and the square as it was. */
-    RB_EXPECT(events.items[0].point.x == first.x && events.items[0].point.y == first.y);
-    EXPECT_F32_NEAR(events.items[0].square.x, square.x);
-    EXPECT_F32_NEAR(events.items[0].square.width, square.width);
-    RB_EXPECT_EQ_UINT(events.items[0].color, color);
-    RB_EXPECT(!events.items[0].graced);
+    const blink_event *e = &events.items[0];
+    /* Where it happened, for the view; how long it took, for the curve's constants. */
+    RB_EXPECT(e->kind == BLINK_KIND_CHAIN);
+    RB_EXPECT_EQ_UINT(e->id, first.id);
+    RB_EXPECT(e->point.x == first.center.x && e->point.y == first.center.y);
+    RB_EXPECT(e->square.width < square.width);
+    RB_EXPECT_EQ_UINT(e->color, first.color);
+    RB_EXPECT_EQ_UINT(e->points, 1);
+    RB_EXPECT_EQ_UINT(e->multiplier, 1);
+    RB_EXPECT(!e->graced && !e->blasted && !e->multiplier_up);
+    EXPECT_F32_NEAR(e->elapsed, 0.25f);
+    EXPECT_F32_NEAR(e->travel, first.travel);
     RB_EXPECT_EQ_UINT(state.score, 1);
-    EXPECT_F32_NEAR(state.lifetime, 1.5f * 0.95f);
-    EXPECT_F32_NEAR(state.square.remaining, 1.5f * 0.95f);
-    RB_EXPECT(state.square.center.x != first.x || state.square.center.y != first.y);
+    RB_EXPECT_EQ_UINT(state.combo, 1);
+    RB_EXPECT_EQ_UINT(state.target_count, 1);
+    RB_EXPECT_EQ_UINT(chain(&state)->id, 2);
 }
 
-/* It costs nothing, but says how far it was: misses measured, not guessed. */
-RB_TEST(blink_rules, a_click_outside_reports_its_distance) {
-    blink_state state;
-    begin(&state, &blink_default_tuning, 1);
-    rb_rect square = blink_square_rect(&state);
+/* It costs the combo only, and says how far it was: misses measured, not guessed. */
+RB_TEST(blink_rules, a_click_outside_resets_the_combo) {
+    blink_state  state;
+    blink_tuning tuning = plain();
+    begin(&state, &tuning, 1);
+    hit(&state);
+    hit(&state);
+    rb_rect square = blink_target_rect(&state, chain(&state));
     /* 0.3 left of the left edge and 0.4 above the top one: 0.5 from the corner. */
-    blink_action action = click_at((rb_vec2){square.x - 0.3f, square.y - 0.4f});
-    blink_events events = step(&state, &action, 1, 0.0f);
+    blink_events events = click(&state, (rb_vec2){square.x - 0.3f, square.y - 0.4f});
     RB_EXPECT(only(&events, BLINK_EVENT_CLICK_OUTSIDE));
     RB_EXPECT_NEAR((f64)events.items[0].distance, 0.5, 1e-4);
     EXPECT_F32_NEAR(events.items[0].square.width, square.width);
-    RB_EXPECT_EQ_UINT(state.score, 0);
+    RB_EXPECT_EQ_UINT(state.combo, 0);
+    RB_EXPECT_EQ_UINT(state.score, 2);
     RB_EXPECT_EQ_UINT(state.lives, 3);
 }
 
 /* Half the time gone: halfway from the full side to end_scale of it, around the same center. */
-RB_TEST(blink_rules, the_square_shrinks_to_its_end_size) {
-    blink_tuning tuning = no_grace();
+RB_TEST(blink_rules, a_target_shrinks_to_its_end_size) {
     blink_state  state;
+    blink_tuning tuning = exact();
     begin(&state, &tuning, 1);
-    rb_rect full = blink_square_rect(&state);
-    wait(&state, 0.75f);
-    rb_rect half = blink_square_rect(&state);
+    const blink_target *square = chain(&state);
+    f32                 lifetime = square->lifetime;
+    rb_rect             full = blink_target_rect(&state, square);
+    wait(&state, lifetime * 0.5f);
+    rb_rect half = blink_target_rect(&state, square);
     EXPECT_F32_NEAR(half.width, 1.5f * 0.7f);
     EXPECT_F32_NEAR(half.x + half.width * 0.5f, full.x + full.width * 0.5f);
     /* The full square's corner is now outside. */
-    blink_action action = click_at((rb_vec2){full.x + 0.1f, full.y + 0.1f});
-    blink_events events = step(&state, &action, 1, 0.0f);
+    blink_events events = click(&state, (rb_vec2){full.x + 0.1f, full.y + 0.1f});
     RB_EXPECT(only(&events, BLINK_EVENT_CLICK_OUTSIDE));
     /* Just before the end it is still end_scale of the side: a target, not a dot. */
-    wait(&state, 0.74f);
-    EXPECT_F32_NEAR(blink_square_rect(&state).width, 1.5f * (0.4f + 0.6f * 0.01f / 1.5f));
+    wait(&state, lifetime * 0.5f - 0.01f);
+    EXPECT_F32_NEAR(blink_target_rect(&state, square).width,
+                    1.5f * (0.4f + 0.6f * 0.01f / lifetime));
 }
 
 /* The screen shows the rules as they were hit_grace ago: the click is tested against that. */
-RB_TEST(blink_rules, a_click_is_tested_against_the_square_as_seen) {
-    blink_tuning tuning = blink_default_tuning;
+RB_TEST(blink_rules, a_click_is_tested_against_the_target_as_seen) {
+    blink_tuning tuning = exact();
     tuning.hit_grace = 0.25f;
     blink_state state;
     begin(&state, &tuning, 1);
-    wait(&state, 0.75f);
-    /* Now 1.05 wide; 0.25 s ago, 1.2. A click 0.56 from the center is between the two. */
-    rb_vec2      center = state.square.center;
-    blink_action action = click_at((rb_vec2){center.x - 0.56f, center.y});
-    blink_events events = step(&state, &action, 1, 0.0f);
+    const blink_target *square = chain(&state);
+    f32                 lifetime = square->lifetime;
+    wait(&state, lifetime * 0.5f);
+    /* Now 1.05 wide; 0.25 s ago, a little wider: a click between the two is a hit. */
+    f32          seen = 1.5f * (0.4f + 0.6f * (0.5f + 0.25f / lifetime));
+    rb_vec2      center = square->center;
+    blink_events events = click(&state, (rb_vec2){center.x - (1.05f + seen) * 0.25f, center.y});
     RB_EXPECT(only(&events, BLINK_EVENT_HIT));
     RB_EXPECT(events.items[0].graced);
-    EXPECT_F32_NEAR(events.items[0].square.width, 1.2f);
+    EXPECT_F32_NEAR(events.items[0].square.width, seen);
 }
 
-/* Its time is up in the rules, not yet on screen: still a hit, and only then a life lost. */
-RB_TEST(blink_rules, a_square_stays_clickable_for_the_grace) {
-    blink_tuning tuning = blink_default_tuning;
-    tuning.hit_grace = 0.25f;
-    blink_state state;
+/*
+ * Its time is up in the rules, not yet on screen (hit_grace), then gone from
+ * the screen (late_grace): still a hit at its last size, and only then a life
+ * lost.
+ */
+RB_TEST(blink_rules, a_target_stays_clickable_for_the_graces) {
+    blink_tuning tuning = plain();
+    blink_state  state;
     begin(&state, &tuning, 1);
-    RB_EXPECT_EQ_UINT(wait(&state, 1.5f).count, 0);
+    RB_EXPECT_EQ_UINT(wait(&state, chain(&state)->lifetime + 0.13f).count, 0);
     RB_EXPECT_EQ_UINT(state.lives, 3);
-    EXPECT_F32_NEAR(blink_square_rect(&state).width, 0.0f);
-    blink_events events = hit(&state);
+    EXPECT_F32_NEAR(blink_target_rect(&state, chain(&state)).width, 0.0f);
+    /* On the edge of its last size: 0.3 from the center. */
+    rb_vec2      center = chain(&state)->center;
+    blink_events events = click(&state, (rb_vec2){center.x + 0.3f, center.y});
     RB_EXPECT(only(&events, BLINK_EVENT_HIT));
     RB_EXPECT(events.items[0].graced);
+    EXPECT_F32_NEAR(events.items[0].square.width, 1.5f * 0.4f);
 
     begin(&state, &tuning, 1);
-    wait(&state, 1.5f);
-    blink_events expired = wait(&state, 0.25f);
+    wait(&state, chain(&state)->lifetime + 0.13f);
+    blink_events expired = wait(&state, 0.01f);
     RB_EXPECT(only(&expired, BLINK_EVENT_EXPIRED));
     RB_EXPECT_EQ_UINT(state.lives, 2);
 }
 
-RB_TEST(blink_rules, lifetime_stops_at_the_minimum) {
-    blink_tuning tuning = blink_default_tuning;
-    tuning.lifetime_factor = 0.5f;
-    blink_state state;
+/* A shrinking edge moves while the hand catches up: a click just outside it still counts. */
+RB_TEST(blink_rules, a_click_just_outside_the_edge_counts) {
+    blink_tuning tuning = plain();
+    blink_state  state;
     begin(&state, &tuning, 1);
-    hit(&state); /* 0.75 */
-    hit(&state); /* 0.375, raised to 0.6 */
-    EXPECT_F32_NEAR(state.lifetime, 0.6f);
-    hit(&state);
-    EXPECT_F32_NEAR(state.lifetime, 0.6f);
+    rb_rect      seen = blink_target_rect(&state, chain(&state));
+    blink_events near = click(&state, (rb_vec2){seen.x - 0.09f, seen.y + 0.5f});
+    RB_EXPECT(only(&near, BLINK_EVENT_HIT));
+    seen = blink_target_rect(&state, chain(&state));
+    blink_events far = click(&state, (rb_vec2){seen.x - 0.11f, seen.y + 0.5f});
+    RB_EXPECT(only(&far, BLINK_EVENT_CLICK_OUTSIDE));
+}
+
+/* Two targets under the click: the last spawned is drawn on top, and only it is hit. */
+RB_TEST(blink_rules, the_topmost_target_takes_the_click) {
+    blink_state  state;
+    blink_tuning tuning = plain();
+    begin(&state, &tuning, 1);
+    move_chain_away(&state);
+    place(&state, BLINK_KIND_SWARM, (rb_vec2){8.0f, 4.5f});
+    place(&state, BLINK_KIND_GOLD, (rb_vec2){8.2f, 4.5f});
+    blink_events events = click(&state, (rb_vec2){8.1f, 4.5f});
+    RB_EXPECT(only(&events, BLINK_EVENT_HIT));
+    RB_EXPECT(events.items[0].kind == BLINK_KIND_GOLD);
+    RB_EXPECT_EQ_UINT(targets_of(&state, BLINK_KIND_SWARM), 1);
 }
 
 /* Each action gives its event, in order. */
 RB_TEST(blink_rules, events_keep_the_order_of_the_actions) {
-    blink_state state;
-    begin(&state, &blink_default_tuning, 1);
-    rb_rect      square = blink_square_rect(&state);
+    blink_state  state;
+    blink_tuning tuning = plain();
+    begin(&state, &tuning, 1);
+    rb_rect      square = blink_target_rect(&state, chain(&state));
     blink_action actions[] = {click_at((rb_vec2){square.x - 1.0f, square.y}),
-                              click_at(state.square.center)};
+                              click_at(chain(&state)->center)};
     blink_events events = step(&state, actions, 2, 0.0f);
     RB_EXPECT_EQ_UINT(events.count, 2);
     RB_EXPECT(events.items[0].type == BLINK_EVENT_CLICK_OUTSIDE);
     RB_EXPECT(events.items[1].type == BLINK_EVENT_HIT);
 }
 
-/* The most a step can give: every action missing, then the last life lost. */
-RB_TEST(blink_rules, a_full_step_fits_its_events) {
-    blink_tuning tuning = blink_default_tuning;
+/* ============================================================================
+ * Kinds
+ * ========================================================================== */
+
+RB_TEST(blink_rules, gold_is_worth_three_and_free_to_lose) {
+    blink_state  state;
+    blink_tuning tuning = plain();
+    begin(&state, &tuning, 1);
+    move_chain_away(&state);
+    place(&state, BLINK_KIND_GOLD, (rb_vec2){8.0f, 4.5f});
+    blink_events events = click(&state, (rb_vec2){8.0f, 4.5f});
+    RB_EXPECT(only(&events, BLINK_EVENT_HIT));
+    RB_EXPECT_EQ_UINT(events.items[0].points, 3);
+    RB_EXPECT_EQ_UINT(state.score, 3);
+    /* A bonus hit does not move the chain on. */
+    RB_EXPECT_EQ_UINT(state.chain_hits, 0);
+
+    place(&state, BLINK_KIND_GOLD, (rb_vec2){8.0f, 4.5f});
+    blink_events gone = wait(&state, 5.2f);
+    RB_EXPECT_EQ_UINT(count_of(&gone, BLINK_EVENT_VANISHED), 1);
+    RB_EXPECT_EQ_UINT(gone.items[0].kind, BLINK_KIND_GOLD);
+    RB_EXPECT_EQ_UINT(state.lives, 3);
+    RB_EXPECT_EQ_UINT(state.combo, 1);
+}
+
+RB_TEST(blink_rules, a_trap_clicked_costs_a_life_and_the_combo) {
+    blink_state  state;
+    blink_tuning tuning = plain();
+    begin(&state, &tuning, 1);
+    hit(&state);
+    move_chain_away(&state);
+    place(&state, BLINK_KIND_TRAP, (rb_vec2){8.0f, 4.5f});
+    blink_events events = click(&state, (rb_vec2){8.0f, 4.5f});
+    RB_EXPECT(only(&events, BLINK_EVENT_TRAP));
+    RB_EXPECT_EQ_UINT(state.lives, 2);
+    RB_EXPECT_EQ_UINT(state.combo, 0);
+    RB_EXPECT_EQ_UINT(state.score, 1);
+    RB_EXPECT_EQ_UINT(targets_of(&state, BLINK_KIND_TRAP), 0);
+
+    /* Left alone, it goes without cost. */
+    place(&state, BLINK_KIND_TRAP, (rb_vec2){8.0f, 4.5f});
+    blink_events gone = wait(&state, 5.2f);
+    RB_EXPECT(only(&gone, BLINK_EVENT_VANISHED));
+    RB_EXPECT_EQ_UINT(state.lives, 2);
+}
+
+RB_TEST(blink_rules, a_trap_on_the_last_life_ends_the_game) {
+    blink_tuning tuning = plain();
     tuning.lives = 1;
     blink_state state;
     begin(&state, &tuning, 1);
-    rb_rect      square = blink_square_rect(&state);
-    blink_action actions[BLINK_MAX_ACTIONS];
-    for (u32 i = 0; i < BLINK_MAX_ACTIONS; ++i) {
-        actions[i] = click_at((rb_vec2){square.x - 1.0f, square.y});
+    move_chain_away(&state);
+    place(&state, BLINK_KIND_TRAP, (rb_vec2){8.0f, 4.5f});
+    blink_events events = click(&state, (rb_vec2){8.0f, 4.5f});
+    RB_EXPECT_EQ_UINT(events.count, 2);
+    RB_EXPECT(events.items[0].type == BLINK_EVENT_TRAP);
+    RB_EXPECT(events.items[1].type == BLINK_EVENT_GAME_OVER);
+    RB_EXPECT(state.phase == BLINK_PHASE_GAME_OVER);
+    RB_EXPECT_EQ_UINT(state.target_count, 0);
+}
+
+RB_TEST(blink_rules, a_heart_gives_a_life_up_to_the_maximum) {
+    blink_state  state;
+    blink_tuning tuning = plain();
+    begin(&state, &tuning, 1);
+    move_chain_away(&state);
+    for (u32 i = 0; i < 3; ++i) {
+        place(&state, BLINK_KIND_HEART, (rb_vec2){8.0f, 4.5f});
+        blink_events events = click(&state, (rb_vec2){8.0f, 4.5f});
+        RB_EXPECT(only(&events, BLINK_EVENT_HIT));
+        RB_EXPECT_EQ_UINT(events.items[0].kind, BLINK_KIND_HEART);
     }
-    blink_events events = step(&state, actions, BLINK_MAX_ACTIONS, 2.0f);
-    RB_EXPECT_EQ_UINT(events.count, BLINK_MAX_EVENTS);
-    RB_EXPECT(events.items[BLINK_MAX_EVENTS - 2].type == BLINK_EVENT_EXPIRED);
-    RB_EXPECT(events.items[BLINK_MAX_EVENTS - 1].type == BLINK_EVENT_GAME_OVER);
+    RB_EXPECT_EQ_UINT(state.lives, 5);
+    RB_EXPECT_EQ_UINT(state.score, 3);
+}
+
+/*
+ * Within the radius, as seen: the swarm square beside it and the chain's
+ * square are hit, the far one is not; a trap is cleared without cost.
+ */
+RB_TEST(blink_rules, a_bomb_hits_what_lies_within_its_radius) {
+    blink_state  state;
+    blink_tuning tuning = plain();
+    begin(&state, &tuning, 1);
+    blink_target *square = (blink_target *)chain(&state);
+    u32           square_id = square->id;
+    square->center = (rb_vec2){5.5f, 4.5f};
+    place(&state, BLINK_KIND_SWARM, (rb_vec2){10.0f, 4.5f});
+    place(&state, BLINK_KIND_TRAP, (rb_vec2){8.0f, 7.0f});
+    place(&state, BLINK_KIND_SWARM, (rb_vec2){14.0f, 4.5f});
+    place(&state, BLINK_KIND_BOMB, (rb_vec2){8.0f, 4.5f});
+    blink_events events = click(&state, (rb_vec2){8.0f, 4.5f});
+    RB_EXPECT_EQ_UINT(count_of(&events, BLINK_EVENT_HIT), 4);
+    RB_EXPECT(events.items[0].kind == BLINK_KIND_BOMB && !events.items[0].blasted);
+    for (u32 i = 1; i < events.count; ++i) {
+        RB_EXPECT(events.items[i].blasted);
+        /* Where the wave came from. */
+        RB_EXPECT(events.items[i].point.x == 8.0f && events.items[i].point.y == 4.5f);
+    }
+    RB_EXPECT_EQ_UINT(state.lives, 3);
+    /* The bomb, the chain's square and the swarm square score; the trap does not. */
+    RB_EXPECT_EQ_UINT(state.combo, 3);
+    RB_EXPECT_EQ_UINT(state.score, 3);
+    /* The far square stays; the chain's square came back as a new one. */
+    RB_EXPECT_EQ_UINT(targets_of(&state, BLINK_KIND_SWARM), 1);
+    RB_EXPECT_EQ_UINT(targets_of(&state, BLINK_KIND_TRAP), 0);
+    RB_EXPECT_EQ_UINT(state.chain_hits, 1);
+    RB_EXPECT(chain(&state)->id != square_id);
+}
+
+/* A bomb caught by a blast explodes in turn: its blast reaches past the first one's. */
+RB_TEST(blink_rules, bombs_explode_in_a_chain) {
+    blink_state  state;
+    blink_tuning tuning = plain();
+    begin(&state, &tuning, 1);
+    move_chain_away(&state);
+    place(&state, BLINK_KIND_SWARM, (rb_vec2){14.3f, 7.0f});
+    place(&state, BLINK_KIND_BOMB, (rb_vec2){11.0f, 7.0f});
+    place(&state, BLINK_KIND_BOMB, (rb_vec2){8.0f, 7.0f});
+    blink_events events = click(&state, (rb_vec2){8.0f, 7.0f});
+    RB_EXPECT_EQ_UINT(count_of(&events, BLINK_EVENT_HIT), 3);
+    RB_EXPECT(events.items[2].kind == BLINK_KIND_SWARM);
+    RB_EXPECT(events.items[2].point.x == 11.0f);
+    RB_EXPECT_EQ_UINT(state.target_count, 1);
+}
+
+/* ============================================================================
+ * Bonuses
+ * ========================================================================== */
+
+/* Every swarm square within cargo_reach of the bomb: inside its blast. */
+static bool cargo_around_its_bomb(const blink_state *state) {
+    const blink_target *bomb = NULL;
+    for (u32 i = 0; i < state->target_count; ++i) {
+        if (state->targets[i].kind == BLINK_KIND_BOMB) {
+            bomb = &state->targets[i];
+        }
+    }
+    bool around = bomb != NULL;
+    for (u32 i = 0; around && i < state->target_count; ++i) {
+        const blink_target *t = &state->targets[i];
+        around =
+            t->kind != BLINK_KIND_SWARM || rb_vec2_length(rb_vec2_sub(t->center, bomb->center)) <=
+                                               state->tuning.cargo_reach + 1e-4f;
+    }
+    return around;
+}
+
+/* A bomb never comes alone: its cargo is around it, and one click takes them all. */
+RB_TEST(blink_rules, a_bomb_comes_with_its_cargo) {
+    blink_tuning tuning = plain();
+    tuning.kinds[BLINK_KIND_BOMB].weight = 1000;
+    tuning.no_bonus_weight = 1;
+    for (u64 seed = 1; seed <= 20; ++seed) {
+        blink_state state;
+        begin(&state, &tuning, seed);
+        hit(&state);
+        if (targets_of(&state, BLINK_KIND_BOMB) == 0) {
+            continue;
+        }
+        RB_EXPECT_EQ_UINT(targets_of(&state, BLINK_KIND_SWARM), tuning.bomb_cargo);
+        RB_EXPECT(cargo_around_its_bomb(&state));
+        rb_vec2 bomb = {0};
+        for (u32 i = 0; i < state.target_count; ++i) {
+            if (state.targets[i].kind == BLINK_KIND_BOMB) {
+                bomb = state.targets[i].center;
+            }
+        }
+        /* Its cargo hit; a square it caught too may bring the next bomb with its own. */
+        blink_events events = click(&state, bomb);
+        u32          cargo = 0;
+        for (u32 i = 0; i < events.count; ++i) {
+            cargo +=
+                events.items[i].type == BLINK_EVENT_HIT && events.items[i].kind == BLINK_KIND_SWARM;
+        }
+        RB_EXPECT(events.items[0].kind == BLINK_KIND_BOMB);
+        RB_EXPECT_EQ_UINT(cargo, tuning.bomb_cargo);
+    }
+}
+
+/* A clear takes every target on the field, the chain's square too; a trap goes without cost. */
+RB_TEST(blink_rules, a_clear_hits_every_target) {
+    blink_tuning tuning = plain();
+    blink_state  state;
+    begin(&state, &tuning, 1);
+    move_chain_away(&state);
+    place(&state, BLINK_KIND_SWARM, (rb_vec2){14.0f, 8.0f});
+    place(&state, BLINK_KIND_GOLD, (rb_vec2){2.0f, 8.0f});
+    place(&state, BLINK_KIND_TRAP, (rb_vec2){14.0f, 1.0f});
+    place(&state, BLINK_KIND_CLEAR, (rb_vec2){8.0f, 4.5f});
+    blink_events events = click(&state, (rb_vec2){8.0f, 4.5f});
+    RB_EXPECT_EQ_UINT(count_of(&events, BLINK_EVENT_HIT), 5);
+    RB_EXPECT(events.items[0].kind == BLINK_KIND_CLEAR && !events.items[0].blasted);
+    RB_EXPECT_EQ_UINT(state.lives, 3);
+    /* The clear, the chain's square, the swarm square, the gold (3): the trap scores nothing. */
+    RB_EXPECT_EQ_UINT(state.score, 6);
+    RB_EXPECT_EQ_UINT(state.chain_hits, 1);
+    /* An empty field while the wave crosses it: a click there misses nothing. */
+    RB_EXPECT_EQ_UINT(state.target_count, 0);
+    u32 combo = state.combo;
+    events = click(&state, (rb_vec2){8.0f, 4.5f});
+    RB_EXPECT_EQ_UINT(events.count, 0);
+    RB_EXPECT_EQ_UINT(state.combo, combo);
+    wait(&state, tuning.clear_pause * 0.5f);
+    RB_EXPECT_EQ_UINT(state.target_count, 0);
+    /* Then the next square, with all its time. */
+    wait(&state, tuning.clear_pause * 0.5f + 0.02f);
+    RB_EXPECT_EQ_UINT(state.target_count, 1);
+    RB_EXPECT(chain(&state)->remaining > chain(&state)->lifetime - 0.02f);
+}
+
+/* A kind before its level draws its early weight, from it its weight: here none, then some. */
+RB_TEST(blink_rules, bonuses_wait_for_their_level) {
+    blink_tuning tuning = plain();
+    tuning.kinds[BLINK_KIND_TRAP].weight = 1000;
+    tuning.kinds[BLINK_KIND_TRAP].from_level = 2;
+    tuning.no_bonus_weight = 1;
+    tuning.level_hits = 50;
+    blink_state state;
+    begin(&state, &tuning, 1);
+    u32 traps = 0;
+    for (u32 i = 0; i < 49; ++i) {
+        hit(&state);
+        traps += targets_of(&state, BLINK_KIND_TRAP);
+    }
+    RB_EXPECT_EQ_UINT(traps, 0);
+    hit(&state);
+    wait(&state, tuning.level_time);
+    hit(&state);
+    RB_EXPECT_EQ_UINT(state.level, 2);
+    RB_EXPECT_EQ_UINT(targets_of(&state, BLINK_KIND_TRAP), 1);
+}
+
+/* An early weight alone: the kind comes before its level, a surprise, and not from it. */
+RB_TEST(blink_rules, an_early_weight_comes_before_the_level) {
+    blink_tuning tuning = plain();
+    tuning.kinds[BLINK_KIND_GOLD].early_weight = 1000;
+    tuning.kinds[BLINK_KIND_GOLD].from_level = 2;
+    tuning.no_bonus_weight = 1;
+    tuning.level_hits = 2;
+    blink_state state;
+    begin(&state, &tuning, 1);
+    hit(&state);
+    RB_EXPECT_EQ_UINT(targets_of(&state, BLINK_KIND_GOLD), 1);
+    hit(&state);
+    wait(&state, tuning.level_time);
+    hit(&state);
+    RB_EXPECT_EQ_UINT(state.level, 2);
+    RB_EXPECT_EQ_UINT(targets_of(&state, BLINK_KIND_GOLD), 0);
+}
+
+/* Only hearts can be drawn: none while the lives are full, some once one is missing. */
+RB_TEST(blink_rules, hearts_never_come_at_full_lives) {
+    blink_tuning tuning = plain();
+    tuning.kinds[BLINK_KIND_HEART].weight = 1000;
+    tuning.no_bonus_weight = 1;
+    tuning.lives = 5;
+    blink_state state;
+    begin(&state, &tuning, 1);
+    u32 hearts = 0;
+    for (u32 i = 0; i < 30; ++i) {
+        hit(&state);
+        hearts += targets_of(&state, BLINK_KIND_HEART);
+    }
+    RB_EXPECT_EQ_UINT(hearts, 0);
+    wait(&state, chain(&state)->lifetime + 0.2f);
+    RB_EXPECT_EQ_UINT(state.lives, 4);
+    hit(&state);
+    RB_EXPECT_EQ_UINT(targets_of(&state, BLINK_KIND_HEART), 1);
+}
+
+/* With the default weights a bonus comes now and then: never so often it buries the square. */
+RB_TEST(blink_rules, bonuses_come_now_and_then) {
+    blink_tuning tuning = blink_default_tuning;
+    tuning.level_hits = 1000;
+    blink_state state;
+    begin(&state, &tuning, 9);
+    u32 bonuses = 0;
+    for (u32 i = 0; i < 400; ++i) {
+        hit(&state);
+        /* A bomb's cargo is not a bonus of its own. */
+        bonuses += state.target_count - 1 - targets_of(&state, BLINK_KIND_SWARM);
+        /* The chain's square alone again: bonuses left on the field would crowd out the next. */
+        state.targets[0] = *chain(&state);
+        state.target_count = 1;
+    }
+    RB_EXPECT(bonuses > 40 && bonuses < 160);
+}
+
+/* ============================================================================
+ * Combo and multiplier
+ * ========================================================================== */
+
+RB_TEST(blink_rules, the_multiplier_grows_with_the_combo) {
+    blink_state  state;
+    blink_tuning tuning = plain();
+    begin(&state, &tuning, 1);
+    u32 points[12];
+    u32 raised = 0;
+    for (u32 i = 0; i < 12; ++i) {
+        blink_events events = hit(&state);
+        points[i] = events.items[0].points;
+        raised += events.items[0].multiplier_up ? 1u << i : 0u;
+    }
+    /* The 5th hit in a row is the first doubled, the 10th the first tripled. */
+    RB_EXPECT_EQ_UINT(points[3], 1);
+    RB_EXPECT_EQ_UINT(points[4], 2);
+    RB_EXPECT_EQ_UINT(points[8], 2);
+    RB_EXPECT_EQ_UINT(points[9], 3);
+    RB_EXPECT_EQ_UINT(raised, (1u << 4) | (1u << 9));
+    RB_EXPECT_EQ_UINT(state.score, 4 + 5 * 2 + 3 * 3);
+    RB_EXPECT_EQ_UINT(blink_multiplier(&state), 3);
+}
+
+/* ============================================================================
+ * Levels
+ * ========================================================================== */
+
+RB_TEST(blink_rules, a_level_ends_after_its_chain_hits) {
+    blink_tuning tuning = plain();
+    tuning.level_hits = 3;
+    blink_state state;
+    begin(&state, &tuning, 1);
+    hit(&state);
+    hit(&state);
+    move_chain_away(&state);
+    rb_vec2 square = chain(&state)->center;
+    place(&state, BLINK_KIND_GOLD, (rb_vec2){8.0f, 4.5f});
+    blink_events events = click(&state, square);
+    RB_EXPECT_EQ_UINT(events.count, 2);
+    RB_EXPECT(events.items[1].type == BLINK_EVENT_LEVEL);
+    RB_EXPECT_EQ_UINT(events.items[1].level, 2);
+    /* An empty field: the gold left without cost, nothing to click. */
+    RB_EXPECT(state.phase == BLINK_PHASE_LEVEL);
+    RB_EXPECT_EQ_UINT(state.target_count, 0);
+    RB_EXPECT_EQ_UINT(click(&state, (rb_vec2){8.0f, 4.5f}).count, 0);
+    RB_EXPECT_EQ_UINT(state.combo, 3);
+    /* Then the next level, its first square at once. */
+    wait(&state, tuning.level_time);
+    RB_EXPECT(state.phase == BLINK_PHASE_PLAYING);
+    RB_EXPECT_EQ_UINT(state.level, 2);
+    RB_EXPECT_EQ_UINT(state.chain_hits, 0);
+    RB_EXPECT_EQ_UINT(state.target_count, 1);
+}
+
+/* A level past swarm_level, with only one shape of swarm possible. */
+static void swarm_level(blink_state *state, u32 spread, u32 bomb) {
+    blink_tuning tuning = plain();
+    tuning.level_hits = 1;
+    tuning.swarm_level = 2;
+    tuning.swarm_spread_weight = spread;
+    tuning.swarm_bomb_weight = bomb;
+    begin(state, &tuning, 1);
+    RB_EXPECT_EQ_UINT(state->target_count, 1);
+    hit(state);
+    wait(state, tuning.level_time);
+    RB_EXPECT_EQ_UINT(targets_of(state, BLINK_KIND_CHAIN), 1);
+    RB_EXPECT_EQ_UINT(targets_of(state, BLINK_KIND_SWARM), tuning.swarm_count);
+}
+
+RB_TEST(blink_rules, swarms_start_the_levels_from_theirs) {
+    blink_state state;
+    /* Spread: no bomb, each square its own click. */
+    swarm_level(&state, 1, 0);
+    RB_EXPECT_EQ_UINT(targets_of(&state, BLINK_KIND_BOMB), 0);
+    /* Around a bomb, all of it: one click takes the whole swarm. */
+    swarm_level(&state, 0, 1);
+    RB_EXPECT_EQ_UINT(targets_of(&state, BLINK_KIND_BOMB), 1);
+    RB_EXPECT(cargo_around_its_bomb(&state));
 }
 
 /* ============================================================================
  * Time and lives
  * ========================================================================== */
 
-RB_TEST(blink_rules, an_expired_square_costs_a_life) {
-    blink_state state;
-    begin(&state, &blink_default_tuning, 1);
-    rb_vec2 center = state.square.center;
-    u32     color = state.square.color;
-    RB_EXPECT_EQ_UINT(wait(&state, 1.0f).count, 0);
-    /* Time's up, but still on screen for the grace. */
-    RB_EXPECT_EQ_UINT(wait(&state, 0.5f).count, 0);
-    blink_events events = wait(&state, 0.05f);
+RB_TEST(blink_rules, a_lost_square_costs_a_life_and_the_combo) {
+    blink_state  state;
+    blink_tuning tuning = plain();
+    begin(&state, &tuning, 1);
+    hit(&state);
+    blink_target square = *chain(&state);
+    f32          margin = state.margin;
+    RB_EXPECT_EQ_UINT(wait(&state, square.lifetime).count, 0);
+    /* Time's up, but still clickable for the graces. */
+    RB_EXPECT_EQ_UINT(wait(&state, 0.13f).count, 0);
+    blink_events events = wait(&state, 0.01f);
     RB_EXPECT(only(&events, BLINK_EVENT_EXPIRED));
     /* Where it vanished, at its last size: for the view's effect. */
     EXPECT_F32_NEAR(events.items[0].square.width, 1.5f * 0.4f);
-    EXPECT_F32_NEAR(events.items[0].square.x, center.x - 0.3f);
-    RB_EXPECT_EQ_UINT(events.items[0].color, color);
+    EXPECT_F32_NEAR(events.items[0].square.x, square.center.x - 0.3f);
+    RB_EXPECT_EQ_UINT(events.items[0].color, square.color);
     RB_EXPECT_EQ_UINT(state.lives, 2);
+    RB_EXPECT_EQ_UINT(state.combo, 0);
     RB_EXPECT(state.phase == BLINK_PHASE_PLAYING);
-    /* The next square comes with the same lifetime: a miss does not speed up. */
-    EXPECT_F32_NEAR(state.square.remaining, 1.5f);
+    /* The next square comes at once, the margin as it was: a miss does not speed up. */
+    RB_EXPECT_EQ_UINT(chain(&state)->id, square.id + 1);
+    EXPECT_F32_NEAR(state.margin, margin);
 }
 
 RB_TEST(blink_rules, the_last_life_ends_the_game) {
-    blink_state state;
-    begin(&state, &blink_default_tuning, 1);
+    blink_state  state;
+    blink_tuning tuning = plain();
+    begin(&state, &tuning, 1);
     hit(&state);
     hit(&state);
-    wait(&state, 2.0f);
-    wait(&state, 2.0f);
-    blink_events events = wait(&state, 2.0f);
+    wait(&state, 3.0f);
+    wait(&state, 3.0f);
+    blink_events events = wait(&state, 3.0f);
     RB_EXPECT_EQ_UINT(events.count, 2);
     RB_EXPECT(events.items[0].type == BLINK_EVENT_EXPIRED);
     RB_EXPECT(events.items[1].type == BLINK_EVENT_GAME_OVER);
@@ -321,9 +873,33 @@ RB_TEST(blink_rules, the_last_life_ends_the_game) {
     RB_EXPECT_EQ_UINT(state.lives, 0);
     RB_EXPECT_EQ_UINT(state.score, 2);
     RB_EXPECT_EQ_UINT(state.best, 2);
+    RB_EXPECT(blink_chain(&state) == NULL);
     EXPECT_F32_NEAR(state.phase_time, 0.0f);
     /* Over: time passes without anything else happening. */
     RB_EXPECT_EQ_UINT(wait(&state, 10.0f).count, 0);
+}
+
+/*
+ * A crowded step: a blast over a full field, then every other action missing.
+ * Its events fit, as BLINK_MAX_EVENTS promises (the rules assert it).
+ */
+RB_TEST(blink_rules, a_crowded_step_fits_its_events) {
+    blink_tuning tuning = plain();
+    tuning.blast_radius = 100.0f;
+    blink_state state;
+    begin(&state, &tuning, 1);
+    while (state.target_count < BLINK_MAX_TARGETS - 1) {
+        place(&state, BLINK_KIND_SWARM, (rb_vec2){8.0f, 2.0f});
+    }
+    place(&state, BLINK_KIND_BOMB, (rb_vec2){8.0f, 6.0f});
+    blink_action actions[BLINK_MAX_ACTIONS];
+    actions[0] = click_at((rb_vec2){8.0f, 6.0f});
+    for (u32 i = 1; i < BLINK_MAX_ACTIONS; ++i) {
+        actions[i] = click_at((rb_vec2){0.01f, 8.99f});
+    }
+    blink_events events = step(&state, actions, BLINK_MAX_ACTIONS, 0.0f);
+    RB_EXPECT_EQ_UINT(count_of(&events, BLINK_EVENT_HIT), BLINK_MAX_TARGETS);
+    RB_EXPECT(events.count <= BLINK_MAX_EVENTS);
 }
 
 /* ============================================================================
@@ -331,14 +907,15 @@ RB_TEST(blink_rules, the_last_life_ends_the_game) {
  * ========================================================================== */
 
 static void play_until_over(blink_state *state) {
-    for (u32 i = 0; i < state->tuning.lives; ++i) {
-        wait(state, 2.0f);
+    while (state->phase == BLINK_PHASE_PLAYING) {
+        wait(state, 3.0f);
     }
 }
 
 RB_TEST(blink_rules, a_click_restarts_only_after_the_delay) {
-    blink_state state;
-    begin(&state, &blink_default_tuning, 1);
+    blink_state  state;
+    blink_tuning tuning = plain();
+    begin(&state, &tuning, 1);
     play_until_over(&state);
     blink_action action = click_at((rb_vec2){1.0f, 1.0f});
     RB_EXPECT_EQ_UINT(step(&state, &action, 1, 0.5f).count, 0);
@@ -350,10 +927,13 @@ RB_TEST(blink_rules, a_click_restarts_only_after_the_delay) {
 }
 
 RB_TEST(blink_rules, restart_starts_a_fresh_game_and_keeps_the_best) {
+    blink_tuning tuning = plain();
+    tuning.level_hits = 2;
     blink_state state;
-    begin(&state, &blink_default_tuning, 1);
+    begin(&state, &tuning, 1);
     hit(&state);
     hit(&state);
+    wait(&state, tuning.level_time);
     hit(&state);
     play_until_over(&state);
     blink_action restart = {.type = BLINK_ACTION_START};
@@ -361,16 +941,19 @@ RB_TEST(blink_rules, restart_starts_a_fresh_game_and_keeps_the_best) {
     RB_EXPECT(only(&events, BLINK_EVENT_STARTED));
     RB_EXPECT_EQ_UINT(state.score, 0);
     RB_EXPECT_EQ_UINT(state.lives, 3);
+    RB_EXPECT_EQ_UINT(state.level, 1);
+    RB_EXPECT_EQ_UINT(state.combo, 0);
     RB_EXPECT_EQ_UINT(state.best, 3);
-    EXPECT_F32_NEAR(state.lifetime, 1.5f);
-    wait(&state, blink_default_tuning.ready_time);
+    EXPECT_F32_NEAR(state.margin, 2.0f);
+    wait(&state, tuning.ready_time);
     RB_EXPECT(state.phase == BLINK_PHASE_PLAYING);
-    RB_EXPECT(square_inside_field(&state));
+    RB_EXPECT(inside_field(&state, chain(&state)));
 }
 
 RB_TEST(blink_rules, restart_is_ignored_while_playing) {
-    blink_state state;
-    begin(&state, &blink_default_tuning, 1);
+    blink_state  state;
+    blink_tuning tuning = plain();
+    begin(&state, &tuning, 1);
     hit(&state);
     blink_action restart = {.type = BLINK_ACTION_START};
     RB_EXPECT_EQ_UINT(step(&state, &restart, 1, 0.0f).count, 0);

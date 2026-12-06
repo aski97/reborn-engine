@@ -1,7 +1,8 @@
 # Blink
 
 A colored square appears at a random spot and shrinks as its time runs out: click it before it
-vanishes. Every hit makes the next square shorter-lived; every square that vanishes costs a life.
+vanishes, or lose a life. Around it come bonuses to grab and traps to leave alone; hits in a row
+multiply the points; every ten squares, a new level (ADR 0041).
 
 ## Build and play
 
@@ -22,44 +23,72 @@ The log goes to the console and to `blink.log.jsonl` in the current directory.
 | Input | Action |
 |---|---|
 | Space or left click, title screen | First game, after READY |
-| Left click on the square | One point; the next square appears at once |
+| Left click on a target | Its points, times the multiplier; on the solid square, the next one appears at once |
 | Space, game over | New game |
 | Left click, game over | New game, one second after the game over |
 | Closing the window | Quit |
 
-- The square's size is its timer: it shrinks to 40% of its side as its time runs out, then
-  vanishes. It never becomes too small to click.
-- **Speed-up:** the first square lasts 1.5 s; each hit takes 5% off, down to 0.6 s. A miss does not
-  change it.
+- A target's size is its timer: it shrinks to 40% of its side as its time runs out, fading out
+  over the last quarter second. It never becomes too small to click.
+- **The square** (solid, in one of six colors) is the one that matters: there is always one, and
+  losing it costs a life. Its time is what a hand needs to reach it from the last click (Fitts's
+  law: a far square gets more than a near one), plus half a second for every other target on the
+  field worth a click (detours for the bonuses), times a margin: 2 at first, 2% less at each
+  square hit, down to 1.15. A miss does not change it. Every square stays reachable; the speed is
+  the player's.
+- **Bonuses**, now and then after a square hit (about one time in six at first, one in four from
+  level 5), each with its own timer and a glow of its color; letting one vanish costs nothing.
+  Some wait for their level and before it come only rarely, a surprise:
+
+  | Target | Looks | Clicked |
+  |---|---|---|
+  | Gold | a gold diamond, small and quick | 3 points |
+  | Heart | pink, a white cross, beating | a life back, up to 5; likelier once one is lost |
+  | Bomb | dark, a ring at its reach, a core blinking faster as its time runs out; 3 small square frames around it (from level 3, rarely before) | it explodes: everything within 3 units is hit too (its frames always), bombs explode in turn, traps are cleared harmlessly |
+  | Trap | black, a red X, its border throbbing (from level 2) | a life lost; leave it alone |
+  | Clear | a spinning white star, rare (from level 5, very rarely before) | every target on the field is hit; traps cleared harmlessly; the next square comes after its wave, half a second |
+
+- **Combo:** every hit in a row counts; from the 5th the points are doubled (x2 under the score),
+  from the 10th tripled. A click on nothing, a trap or a lost square resets it.
+- **Levels:** every 10 squares, LEVEL N over an empty field for 1.2 s; the bonuses still around go
+  without cost. From level 3 each level starts with a swarm: five small square frames worth a
+  point each, free to lose; spread over the field two times in three, gathered around a bomb the
+  third (one click on it takes them all).
+- **One target per click:** where targets overlap, the click takes the one on top (the newest).
 - **READY:** every game begins with 0.6 s of READY over an empty field, then the first square.
 - **Fair clicks:** what the screen shows left the game about 35 ms earlier, so a click is tested
-  against the square as it was then, and a square stays clickable that long after its time is up
-  (ADR 0028).
-- **Feedback:** a hit flashes the square, whose outline grows and fades; a click outside leaves a
-  small white outline where it landed; a lost square flashes red where it vanished.
+  against the targets as they were then (ADR 0028). A click up to 0.1 units (about 10 pixels)
+  outside a target still takes it: its edge moves as it shrinks, faster than the eye and hand
+  catch up. A target gone from the screen still takes a click for 0.1 s more, at its last size
+  (ADR 0041).
+- **Feedback:** a hit flashes the target, whose outline grows and fades; a bomb's wave grows out
+  to its radius; a click on nothing leaves a small white outline where it landed; a lost square
+  or a clicked trap flashes red.
 - **Title screen:** "BLINK" made of squares, "PRESS SPACE" blinking. Shown once, at launch.
-- **HUD:** the score in the top left corner, the lives as white pips in the top right one (a lost
-  one fades). A click outside the square costs nothing.
+- **HUD:** the score in the top left corner and the multiplier under it (from x2), the level in
+  the middle, the lives as white pips in the top right one (room for 5, the ones not held faded).
 - **Game over:** the field turns dark red; "GAME OVER", the score and the best score of the
   session in the middle, then "CLICK OR SPACE" once a click may restart.
 - **Sharp at any window size:** the HUD is in window pixels, the builtin 8x8 font enlarged by a
   whole factor, one per 180 pixels of window height (x4 at 720p, x6 at 1080p): text never gets
   uneven pixels, and on common screens it keeps the same proportion (ADR 0021; the engine's
   `rb_text_pixel_scale`, ADR 0031).
-- **Sounds:** a new game, a hit, a click beside the square (quieter: it costs nothing), a lost
-  square and the game over, which plays alone when the last square goes. CC0 files from
-  Freesound, in `assets/sounds/`, credited in [`assets/CREDITS.md`](assets/CREDITS.md). A file
-  that cannot be loaded is logged and stays silent.
-- **Log:** score and lives are logged at every change too (`Hit: score 4, next square lasts
-  1.22 s`, `Missed: 1 life left`, `Game over: score 4, best 4`), for agents and replays. At debug
-  level, only in `blink.log.jsonl`: each click outside with its distance from the square
-  (`Click outside the square: 0.12 away, its side 0.90`), and each hit the grace allowed.
+- **Sounds:** a new game or level, a hit, a click on nothing (quieter: it costs only the combo),
+  a lost square or a trap, and the game over, which plays alone when the last life goes. CC0
+  files from Freesound, in `assets/sounds/`, credited in [`assets/CREDITS.md`](assets/CREDITS.md).
+  A file that cannot be loaded is logged and stays silent.
+- **Log:** every change of score and lives, for agents and replays (`Hit chain: +2 (x2), score 14`,
+  `Blast swarm: +3 (x3), score 182`, `Combo x2`, `A life back: 4`, `Trap: 2 lives left`,
+  `Missed: 1 life left`, `Level 3: score 52`, `Game over: score 4, best 4`). At debug level, only
+  in `blink.log.jsonl`: each square's time to reach it, against its distance (`Reached in 0.62 s,
+  5.30 away (2.13 bits)`), what checks the curve; each click on nothing with its distance from the
+  nearest target; each hit the grace allowed; each bonus that vanished.
 
 ## Replaying a session
 
-The startup log prints `Seed: <number>`. Positions and colors come from one random number generator
-seeded with it (ADR 0019), restarts included: the same seed and the same clicks give the same
-session. `blink.restart <seed>` starts a session with a chosen one.
+The startup log prints `Seed: <number>`. Positions, colors and bonuses come from one random number
+generator seeded with it (ADR 0019), restarts included: the same seed and the same clicks give the
+same session. `blink.restart <seed>` starts a session with a chosen one.
 
 ## Commands
 
@@ -70,11 +99,11 @@ or from
 
 | Command | Reply |
 |---|---|
-| `blink.state` | `phase` (`title`, `ready`, `playing`, `game_over`), `score`, `lives`, `best`, `phase_time`; while playing, `square`: center `x`, `y` and `side` in world units, `remaining` seconds, and `pixels` (`x`, `y`, `width`, `height`, `center_x`, `center_y`) in window pixels |
+| `blink.state` | `phase` (`title`, `ready`, `playing`, `level`, `game_over`), `score`, `lives`, `best`, `level`, `combo`, `multiplier`, `phase_time`; while playing, `square` (the one that costs a life) and `targets`, every target keyed by its spawn number, the topmost last: `id`, `kind` (`chain`, `swarm`, `gold`, `trap`, `bomb`, `heart`, `clear`), center `x`, `y` and `side` in world units, `remaining` seconds, and `pixels` (`x`, `y`, `width`, `height`, `center_x`, `center_y`) in window pixels |
 | `blink.restart <seed>` | Back to the title, a new session from that seed |
 
-An agent plays it with injected input (ADR 0023): paused, the square waits, and a click at
-`pixels.center_x`, `pixels.center_y` scores in the next step.
+An agent plays it with injected input (ADR 0023): paused, the targets wait, and a click at a
+target's `pixels.center_x`, `pixels.center_y` takes it in the next step.
 
 ```sh
 ./build/debug/bin/blink --listen 7777 &
@@ -87,10 +116,10 @@ An agent plays it with injected input (ADR 0023): paused, the square waits, and 
 
 | File | Layer (ADR 0014) |
 |---|---|
-| `src/blink_rules.c` | Rules: state, tuning (`blink_default_tuning`), `blink_start`, `blink_step(actions, dt)` → the step's events, in order, with where they happened; `blink_square_rect` |
+| `src/blink_rules.c` | Rules: state (the targets, in spawn order), tuning (`blink_default_tuning`, a block per kind), `blink_start`, `blink_step(actions, dt)` → the step's events, in order, with where they happened; `blink_chain`, `blink_target_rect`, `blink_multiplier` |
 | `src/blink_input.c` | Input: left press → click in world units, Space → start |
 | `src/blink_sound.c` | Sound: per step, the events choose the sounds to play (`blink_sound_cues`, each sound once a step at most); the WAV files loaded at init and played through the engine (ADR 0036) |
-| `src/blink_view.c` | View: field, effects and square in world units; title, READY, HUD and game over in window pixels; per step, the events start effects (`blink_view`) and log a line each; the window icon |
+| `src/blink_view.c` | View: field, effects and targets (each kind by its shape) in world units; title, READY, LEVEL, HUD and game over in window pixels; per step, the events start effects (`blink_view`) and log a line each; the window icon |
 | `src/blink_game.c` | Glue: the engine callbacks; actions gathered by `on_event`, used by the next `update`, whose events go to the view and the sound layer; the icon drawn in `configure`; the builtin font created in `init`, destroyed in `shutdown`; the `blink.*` commands |
 | `src/main.c` | Entry point |
 
@@ -100,10 +129,11 @@ drawn in code at 16, 32 and 64 pixels and given to the window at creation (ADR 0
 
 ## Tests
 
-`tests/` checks the rules (title, READY, hits, the grace, speed-up, shrinking target, the events,
-lives, game over, restart, same seed same game), the effects, the input mapping, the icon and the
-sounds (which event asks for which, once a step, the game over alone), without a window or an
-audio device:
+`tests/` checks the rules (title, READY, the curve, hits, the grace, shrinking targets, the topmost
+target, each kind, blasts and their chains, a bomb's cargo, the clear and its pause, when bonuses
+come and from which level, the combo, levels and swarms, the events, lives, game over, restart,
+same seed same game), the effects, the input mapping, the icon and the sounds (which event asks
+for which, once a step, the game over alone), without a window or an audio device:
 
 ```sh
 ctest --preset debug -R blink

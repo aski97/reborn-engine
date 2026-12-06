@@ -1,11 +1,14 @@
 /*
- * Hall 3.2, random numbers (ADR 0019): the seed, points at random spots in
- * random hues, and a histogram of integers in [0, 16), bars about level since
- * every value is equally likely. Drawn again each frame from the seed alone:
- * if the sequence changed between frames, the points would flicker.
+ * Hall 3.2, random numbers (ADR 0019, 0042): the seed, points at random spots
+ * in random hues; a histogram of integers in [0, 16), bars about level since
+ * every value is equally likely; below it, draws by weights 1, 2, 4 and 8,
+ * each bar beside a line at the share it should get. Drawn again each frame
+ * from the seed alone: if the sequence changed between frames, the points
+ * would flicker.
  */
 #include "sandbox.h"
 
+#include <math.h>
 #include <stdio.h>
 
 #include <reborn/clock.h>
@@ -18,7 +21,13 @@
 #define RANDOM_BINS    16u
 #define RANDOM_DRAWS   16384u /* 1024 per bin on average */
 #define RANDOM_BARS_X  304.0f
-#define RANDOM_BAR_MAX 200.0f /* units for 1.5 times the average */
+#define RANDOM_PANEL   120.0f /* each histogram's height: two in the scatter's */
+#define RANDOM_BAR_MAX 96.0f  /* units for the tallest bar expected, times 1.25 */
+#define RANDOM_LABEL   12.0f  /* a histogram's caption, inside its panel */
+
+/* The weighted histogram: 15000 draws, 1000 for each unit of weight. */
+static const u32 random_weights[] = {1, 2, 4, 8};
+#define RANDOM_WEIGHTED_DRAWS 15000u
 
 /* Different on every run, and logged: that number repeats the run. */
 static void random_init(sandbox_state *game, rb_app *app) {
@@ -46,6 +55,37 @@ static void random_update(sandbox_state *game, rb_app *app, f32 dt) {
     }
 }
 
+/*
+ * Bars of `counts` in a panel at `top`, scaled so the largest expected one
+ * fills four fifths of it; a yellow line across each bar at what it should
+ * reach. Bars too tall for the panel stop at its top.
+ */
+static void random_draw_histogram(const sandbox_view *view, f32 top, const u32 *counts,
+                                  const u32 *expected, u32 bins, const char *label) {
+    rb_renderer *renderer = view->renderer;
+    const f32    width = SANDBOX_HALL_WIDTH - SANDBOX_HALL_MARGIN - RANDOM_BARS_X;
+    const f32    bottom = top + RANDOM_PANEL;
+    const f32    bar_width = width / (f32)bins;
+    u32          largest = 0;
+    for (u32 i = 0; i < bins; ++i) {
+        largest = expected[i] > largest ? expected[i] : largest;
+    }
+    const f32 scale = RANDOM_BAR_MAX / ((f32)largest * 1.25f);
+    sandbox_draw_panel(renderer, RANDOM_BARS_X, top, width, RANDOM_PANEL);
+    for (u32 i = 0; i < bins; ++i) {
+        f32 x = RANDOM_BARS_X + (f32)i * bar_width;
+        f32 bar = fminf((f32)counts[i] * scale, RANDOM_PANEL - RANDOM_LABEL);
+        rb_renderer_draw_quad(renderer, x, bottom - bar, bar_width - 2.0f, bar,
+                              rb_color_srgb(0.4f, 0.75f, 1.0f, 1.0f));
+        rb_renderer_draw_quad(renderer, x, bottom - (f32)expected[i] * scale - 1.0f,
+                              bar_width - 2.0f, 2.0f, SANDBOX_YELLOW);
+    }
+    if (view->font != NULL) {
+        rb_text_style caption = sandbox_style(view->font, SANDBOX_FONT_SIZE, SANDBOX_GRAY);
+        rb_text_draw(renderer, RANDOM_BARS_X + 4.0f, top + 3.0f, &caption, label);
+    }
+}
+
 static void random_draw(const sandbox_state *game, const sandbox_view *view) {
     rb_renderer *renderer = view->renderer;
     const f32    left = SANDBOX_HALL_MARGIN;
@@ -60,7 +100,7 @@ static void random_draw(const sandbox_state *game, const sandbox_view *view) {
         rb_text_style caption = sandbox_style(view->font, SANDBOX_FONT_SIZE, SANDBOX_GRAY);
         rb_text_draw(renderer, left, bottom + 8.0f, &caption, "1024 points from the seed");
         rb_text_draw(renderer, RANDOM_BARS_X, bottom + 8.0f, &caption,
-                     "16384 integers in [0, 16): one bar each");
+                     "lines: what each bar should reach");
     }
 
     sandbox_draw_panel(renderer, left, RANDOM_TOP, RANDOM_SIDE, RANDOM_SIDE);
@@ -75,19 +115,27 @@ static void random_draw(const sandbox_state *game, const sandbox_view *view) {
     for (u32 i = 0; i < RANDOM_DRAWS; ++i) {
         ++counts[rb_rng_range_u32(&rng, 0, RANDOM_BINS)];
     }
-    const f32 width = SANDBOX_HALL_WIDTH - SANDBOX_HALL_MARGIN - RANDOM_BARS_X;
-    const f32 average = (f32)RANDOM_DRAWS / (f32)RANDOM_BINS;
-    const f32 bar_width = width / (f32)RANDOM_BINS;
-    sandbox_draw_panel(renderer, RANDOM_BARS_X, RANDOM_TOP, width, RANDOM_SIDE);
+    u32 expected[RANDOM_BINS];
     for (u32 i = 0; i < RANDOM_BINS; ++i) {
-        f32 bar = (f32)counts[i] / (average * 1.5f) * RANDOM_BAR_MAX;
-        bar = bar < RANDOM_BAR_MAX ? bar : RANDOM_BAR_MAX;
-        rb_renderer_draw_quad(renderer, RANDOM_BARS_X + (f32)i * bar_width, bottom - bar,
-                              bar_width - 2.0f, bar, rb_color_srgb(0.4f, 0.75f, 1.0f, 1.0f));
+        expected[i] = RANDOM_DRAWS / RANDOM_BINS;
     }
-    /* The average's level: the bars should hover around it. */
-    rb_renderer_draw_quad(renderer, RANDOM_BARS_X, bottom - RANDOM_BAR_MAX / 1.5f, width, 1.0f,
-                          rb_color_srgb(1.0f, 1.0f, 1.0f, 0.5f));
+    random_draw_histogram(view, RANDOM_TOP, counts, expected, RANDOM_BINS,
+                          "16384 integers in [0, 16)");
+
+    u32 weighted[RB_ARRAY_COUNT(random_weights)] = {0};
+    u32 shares[RB_ARRAY_COUNT(random_weights)];
+    u32 total = 0;
+    for (u32 i = 0; i < RB_ARRAY_COUNT(random_weights); ++i) {
+        total += random_weights[i];
+    }
+    for (u32 i = 0; i < RANDOM_WEIGHTED_DRAWS; ++i) {
+        ++weighted[rb_rng_pick_weighted(&rng, random_weights, RB_ARRAY_COUNT(random_weights))];
+    }
+    for (u32 i = 0; i < RB_ARRAY_COUNT(random_weights); ++i) {
+        shares[i] = RANDOM_WEIGHTED_DRAWS / total * random_weights[i];
+    }
+    random_draw_histogram(view, bottom - RANDOM_PANEL, weighted, shares,
+                          RB_ARRAY_COUNT(random_weights), "15000 draws by weights 1, 2, 4, 8");
 }
 
 const sandbox_hall sandbox_hall_random = {

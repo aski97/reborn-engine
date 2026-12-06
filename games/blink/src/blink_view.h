@@ -17,16 +17,18 @@
 #define BLINK_MAX_EFFECTS 32u
 
 typedef enum blink_effect_type {
-    BLINK_EFFECT_NONE, /* a free slot: a zeroed view has no effects */
-    BLINK_EFFECT_POP,  /* a hit: the square flashes and its outline grows and fades */
-    BLINK_EFFECT_MARK, /* a click outside: a small outline where it landed */
-    BLINK_EFFECT_LOST, /* a square ran out: a red flash where it vanished */
+    BLINK_EFFECT_NONE,  /* a free slot: a zeroed view has no effects */
+    BLINK_EFFECT_POP,   /* a hit: the target flashes and its outline grows and fades */
+    BLINK_EFFECT_MARK,  /* a click outside: a small outline where it landed */
+    BLINK_EFFECT_LOST,  /* a square ran out or a trap was clicked: a red flash */
+    BLINK_EFFECT_BLAST, /* a bomb or a clear: a ring growing to what it caught */
 } blink_effect_type;
 
 typedef struct blink_effect {
     blink_effect_type type;
-    rb_rect           area;  /* world units: where it plays */
-    u32               color; /* POP: the square's */
+    rb_rect           area;  /* world units: where it plays; BLAST: the square around its radius */
+    blink_kind        kind;  /* POP, BLAST: the target's */
+    u32               color; /* POP: the target's */
     f32               age;   /* seconds since it started; it ends at its type's duration */
 } blink_effect;
 
@@ -44,14 +46,18 @@ void blink_view_update(blink_view *view, const blink_state *state, const blink_e
                        f32 dt);
 
 /*
- * The field, the effects and the square through `camera`, the field dark red
+ * The field, the effects and the targets through `camera`, the field dark red
  * once the game is over; then the HUD in window pixels for a window of
  * `target` pixels: the title (a logo of squares, "PRESS SPACE" blinking), the
- * score and a pip per life while playing, READY before a game's first square,
- * the final score over the field after it. Only inside the game's `render`.
+ * score, the multiplier, the level and a pip per life while playing, READY
+ * before a game's first square, LEVEL N between levels, the final score over
+ * the field after the game. Only inside the game's `render`.
  */
 void blink_view_draw(const blink_view *view, const blink_state *state, const rb_camera2d *camera,
                      const rb_font *font, rb_vec2 target, rb_renderer *renderer);
+
+/* "chain", "gold"...: for the log and blink.state. */
+const char *blink_kind_name(blink_kind kind);
 
 /*
  * The window icon at `side` pixels (ADR 0020): a dark rounded tile with a light

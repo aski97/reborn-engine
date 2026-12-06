@@ -40,10 +40,16 @@ static blink_sound_id blink_sound_for(blink_event_type type) {
         return BLINK_SOUND_HIT;
     case BLINK_EVENT_CLICK_OUTSIDE:
         return BLINK_SOUND_CLICK;
+    case BLINK_EVENT_TRAP:
     case BLINK_EVENT_EXPIRED:
         return BLINK_SOUND_EXPIRED;
+    case BLINK_EVENT_LEVEL:
+        return BLINK_SOUND_START;
     case BLINK_EVENT_GAME_OVER:
         return BLINK_SOUND_GAME_OVER;
+    case BLINK_EVENT_VANISHED:
+        /* A bonus missed costs nothing: silence says so. */
+        break;
     }
     return BLINK_SOUND_COUNT;
 }

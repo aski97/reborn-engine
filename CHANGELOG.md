@@ -4,6 +4,33 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 
 ## [Unreleased]
 
+### Added
+- Random: a draw by weight (ADR 0042), `rb_rng_pick_weighted(rng, weights, count)`: an index,
+  each with a chance of its integer weight over their sum; a weight of 0 is never drawn. One
+  number from the generator per draw, the same index on every platform.
+- Blink: livelier, and fair as it gets harder (ADR 0041). Several targets at once: the square that
+  costs a life, plus bonuses drawn by weight after a hit (gold: 3 points; heart: a life back, up to
+  5; bomb, with 3 small squares around it: what lies within its radius is hit too, bombs in a
+  chain; trap: a click costs a life; clear, rare: every target is hit, then half a second of
+  empty field), each kind common from its level and rare before it; a combo multiplier, x2
+  from 5 hits in a row, x3 from 10; levels of 10 squares with LEVEL N between them, from level 3
+  each starting with a swarm of 5, one time in three around a bomb. Each kind has its own shape,
+  the bonuses a glow and a motion of their own (a bomb's fuse, a beating heart, a spinning star);
+  the HUD shows the multiplier, the level and room for 5 lives. `blink.state` adds `level`,
+  `combo`, `multiplier` and every target under `targets`.
+- Sandbox: the random hall draws 15000 times by weights 1, 2, 4 and 8 under its flat histogram,
+  each bar beside the share it should get.
+
+### Changed
+- Blink: a square's time comes from what a hand needs to reach it from the last click (Fitts's
+  law, constants fitted on a session's hit times) plus half a second for every target around it
+  worth a click, times a margin shrinking from 2 to 1.15, instead of 1.5 s shrinking to 0.6 s: far
+  squares stay reachable, and players no longer lose to luck before 20 points (ADR 0041). Each
+  square's time to reach it is logged at debug level, to check the curve's constants.
+- Blink: fairer clicks on a shrinking target (ADR 0041): a click up to 0.1 units outside it still
+  takes it, a target fades out over its last quarter second instead of vanishing at 40% of its
+  side, and takes a click at its last size for 0.1 s after it is gone.
+
 ## [0.3.0] - 2026-12-06
 
 ### Added

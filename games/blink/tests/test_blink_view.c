@@ -55,12 +55,45 @@ RB_TEST(blink_view, each_event_starts_its_effect_where_it_happened) {
 
     blink_events lost = one_event((blink_event){.type = BLINK_EVENT_EXPIRED, .square = square});
     blink_view_update(&view, &state, &lost, 0.0f);
-    RB_EXPECT_EQ_UINT(effects_of(&view, BLINK_EFFECT_LOST), 1);
+    blink_events trap = one_event((blink_event){.type = BLINK_EVENT_TRAP, .square = square});
+    blink_view_update(&view, &state, &trap, 0.0f);
+    RB_EXPECT_EQ_UINT(effects_of(&view, BLINK_EFFECT_LOST), 2);
 
     /* The others start none. */
-    blink_events started = one_event((blink_event){.type = BLINK_EVENT_STARTED});
-    blink_view_update(&view, &state, &started, 0.0f);
-    RB_EXPECT_EQ_UINT(effects_of(&view, BLINK_EFFECT_NONE), BLINK_MAX_EFFECTS - 3);
+    static const blink_event_type quiet[] = {BLINK_EVENT_STARTED, BLINK_EVENT_VANISHED,
+                                             BLINK_EVENT_LEVEL, BLINK_EVENT_GAME_OVER};
+    for (u32 i = 0; i < RB_ARRAY_COUNT(quiet); ++i) {
+        blink_events events = one_event((blink_event){.type = quiet[i]});
+        blink_view_update(&view, &state, &events, 0.0f);
+    }
+    RB_EXPECT_EQ_UINT(effects_of(&view, BLINK_EFFECT_NONE), BLINK_MAX_EFFECTS - 4);
+}
+
+/* A bomb's hit is its explosion: the pop, and a ring out to the blast's radius around it. */
+RB_TEST(blink_view, a_bomb_blasts_out_to_its_radius) {
+    blink_view   view = {0};
+    blink_state  state = any_state();
+    blink_events bomb = one_event((blink_event){
+        .type = BLINK_EVENT_HIT, .kind = BLINK_KIND_BOMB, .square = {7.5f, 4.0f, 1.0f, 1.0f}});
+    blink_view_update(&view, &state, &bomb, 0.0f);
+    RB_EXPECT_EQ_UINT(effects_of(&view, BLINK_EFFECT_POP), 1);
+    RB_REQUIRE_EQ_UINT(effects_of(&view, BLINK_EFFECT_BLAST), 1);
+    rb_rect ring = view.effects[1].area;
+    RB_EXPECT_NEAR((f64)ring.width, 2.0 * (f64)state.tuning.blast_radius, 1e-6);
+    RB_EXPECT_NEAR((f64)(ring.x + ring.width * 0.5f), 8.0, 1e-6);
+    RB_EXPECT_NEAR((f64)(ring.y + ring.height * 0.5f), 4.5, 1e-6);
+}
+
+/* A clear's wave reaches the far corner of the field, wherever the clear was. */
+RB_TEST(blink_view, a_clear_s_wave_covers_the_field) {
+    blink_view   view = {0};
+    blink_state  state = any_state();
+    blink_events clear = one_event((blink_event){
+        .type = BLINK_EVENT_HIT, .kind = BLINK_KIND_CLEAR, .square = {0.0f, 0.0f, 1.0f, 1.0f}});
+    blink_view_update(&view, &state, &clear, 0.0f);
+    RB_REQUIRE_EQ_UINT(effects_of(&view, BLINK_EFFECT_BLAST), 1);
+    f32 radius = view.effects[1].area.width * 0.5f;
+    RB_EXPECT(radius >= rb_vec2_length(state.tuning.field));
 }
 
 /* Timed by the steps, not the wall clock: a paused game holds them, a replay repeats them. */

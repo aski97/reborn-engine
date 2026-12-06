@@ -75,6 +75,27 @@ f32 rb_rng_f32(rb_rng *rng) {
     return (f32)(rb_rng_u32(rng) >> 8u) * (1.0f / 16777216.0f);
 }
 
+/*
+ * The ticket's owner: the first index whose weights, added in order, pass it.
+ * Integers only, so every platform and build picks the same index.
+ */
+u32 rb_rng_pick_weighted(rb_rng *rng, const u32 *weights, u32 count) {
+    RB_ASSERT(rng != NULL && weights != NULL && count > 0);
+    u64 total = 0;
+    for (u32 i = 0; i < count; ++i) {
+        total += weights[i];
+    }
+    RB_ASSERT(total > 0 && total <= UINT32_MAX);
+    u32 ticket = rb_rng_range_u32(rng, 0, (u32)total);
+    u32 index = 0;
+    /* Ends inside the list: the ticket is below the total. */
+    while (ticket >= weights[index]) {
+        ticket -= weights[index];
+        ++index;
+    }
+    return index;
+}
+
 f32 rb_rng_range_f32(rb_rng *rng, f32 min, f32 max) {
     /* NaN fails it too. */
     RB_ASSERT(min <= max);

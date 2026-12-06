@@ -59,6 +59,9 @@ one JSON reply per line, exit code 0 when all succeeded. `screen.capture <file>.
 window shows, to open and look at. Play a game with the `input.*` commands; a command that is
 missing gets added.
 New engine code gets tests in `tests/` (same path as in `engine/src/`), see `docs/features/unit-testing.md`.
+Run only the tests of what changed (`ctest --preset debug -R "^blink"`). The full suite and the
+Docker check run once at the end, and only when the engine changed: a change confined to a game
+runs that game's tests alone.
 `build/<preset>/compile_commands.json` lists the exact flags for every file.
 Linux check from Windows (Docker): `./scripts/linux-build.ps1 debug release debug-asan`
 (tests only: the container has no X server, the sandbox runs on a Linux desktop). Changes that

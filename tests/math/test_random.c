@@ -136,3 +136,43 @@ RB_TEST(random, range_f32_of_an_empty_range_returns_min) {
     rb_rng rng = rb_rng_create(9);
     RB_EXPECT(rb_rng_range_f32(&rng, 2.5f, 2.5f) == 2.5f);
 }
+
+/* ============================================================================
+ * Weighted (ADR 0042)
+ * ========================================================================== */
+
+/* The ticket rb_rng_range_u32 gives, walked through the weights: the same draw, the same state. */
+RB_TEST(random, pick_weighted_is_one_range_draw) {
+    static const u32 weights[] = {3, 0, 5, 2};
+    rb_rng           rng = rb_rng_create(11);
+    rb_rng           reference = rng;
+    for (u32 i = 0; i < 100; ++i) {
+        u32 ticket = rb_rng_range_u32(&reference, 0, 10);
+        u32 expected = ticket < 3 ? 0u : ticket < 8 ? 2u : 3u;
+        RB_EXPECT_EQ_UINT(rb_rng_pick_weighted(&rng, weights, 4), expected);
+    }
+    RB_EXPECT(rng.state == reference.state);
+}
+
+/* 15000 draws of weights 1, 2, 4, 8: about 1000 for each unit of weight, never a weight of 0. */
+RB_TEST(random, pick_weighted_follows_the_weights) {
+    static const u32 weights[] = {1, 0, 2, 4, 8};
+    u32              counts[5] = {0};
+    rb_rng           rng = rb_rng_create(3);
+    for (u32 i = 0; i < 15000; ++i) {
+        ++counts[rb_rng_pick_weighted(&rng, weights, 5)];
+    }
+    RB_EXPECT_EQ_UINT(counts[1], 0);
+    for (u32 i = 0; i < 5; ++i) {
+        f64 expected = 1000.0 * (f64)weights[i];
+        RB_EXPECT_NEAR((f64)counts[i], expected, expected * 0.1);
+    }
+}
+
+RB_TEST(random, pick_weighted_of_one_option_returns_it) {
+    static const u32 weights[] = {0, 0, 7, 0};
+    rb_rng           rng = rb_rng_create(9);
+    for (u32 i = 0; i < 20; ++i) {
+        RB_EXPECT_EQ_UINT(rb_rng_pick_weighted(&rng, weights, 4), 2);
+    }
+}
