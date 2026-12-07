@@ -7,8 +7,9 @@ A game engine written in C17 with Vulkan, built step by step as a learning proje
 renderer drawing colored quads). v0.2.0 adds a 2D camera, textures and text, and Blink, the first
 of [our games](games/README.md); an agent can drive it through commands, injected input and screen
 captures. v0.3.0 adds sprites, circles, files, threads, audio and Orbit, the second game; Blink
-gets sounds and a lower input latency. v0.4.0, in progress, brings continuous integration and
-a refactoring. Not yet meant for games of your own.
+gets sounds and a lower input latency. v0.3.1 makes Blink livelier and fair as it gets harder
+(levels, bonuses, combos, a title screen) and adds the camera's shake. v0.3.2, in progress,
+brings saves and a Blink to download. Not yet meant for games of your own.
 See the [roadmap](TODO.md).
 
 - **No external libraries**, except where building them makes no sense (e.g. the Vulkan loader).

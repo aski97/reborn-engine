@@ -4,6 +4,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-07
+
 ### Added
 - Camera: shaking (ADR 0043), `rb_camera2d_shake(camera, &desc)`: the center moved by up to
   `max_offset` times a trauma squared, each axis by its own noise read at a time; the game keeps
@@ -566,7 +568,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   interval between the last 120 frames as bars, green within a 60 Hz frame, yellow up to two, red
   beyond, with lines at 60 and 30 fps.
 
-[Unreleased]: https://github.com/aski97/reborn-engine/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/aski97/reborn-engine/compare/v0.3.1...HEAD
+[0.3.1]: https://github.com/aski97/reborn-engine/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/aski97/reborn-engine/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/aski97/reborn-engine/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/aski97/reborn-engine/releases/tag/v0.1.0

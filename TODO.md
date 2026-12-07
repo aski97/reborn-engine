@@ -11,47 +11,7 @@ A task with parts lists them as sub-tasks; the parts already done are checked, s
 shows at a glance. A trigger ("when...", "with...") says which feature will call for the task.
 Details live in the ADRs, the feature pages and the changelog: here, the concepts.
 
-## v0.3.1 (current)
-
-**Livelier games**: Blink and Orbit, more dynamic, and fair as they get harder.
-
-**Blink** (ADR 0041): today players lose before 20 points, to luck (from the 18th hit a far square
-cannot be reached) more than to skill
-- [x] A fair curve: a square's time from Fitts's law (the distance from the last click over its
-      side), times a margin that shrinks with the score; each hit's time logged to check it
-- [x] Levels: every 10 hits, LEVEL N over an empty field
-- [x] Several targets at once: the chain's square plus bonuses with their own timers; one target per
-      click, the topmost
-  - [x] Gold (3 points), heart (a life, up to 5), bomb (what lies within its radius is hit, bombs
-        in a chain), trap (a click costs a life), clear (rare: every target is hit)
-  - [x] Bonuses drawn by weight after a hit; a bomb with 3 small squares around it; from level 3 a
-        swarm of 5, one time in three around a bomb
-  - [x] Specials drawn better: a glow, a bomb's fuse, a beating heart, a throbbing trap, a
-        spinning star whose wave covers the field
-  - [x] Each kind common from its level, rare before it (a surprise); a trap never before
-  - [x] After a clear, a second of empty field before the next square (its wave, the shake)
-- [x] Combos: ×2 from 5 hits, ×3 from 10; a click outside, a lost square or a trap resets
-- [x] Feedback
-  - [x] The bomb's and the clear's waves, the level banner, the multiplier in the HUD
-  - [x] Points rising from each hit; the new multiplier rising from the hit that raised it
-  - [x] The screen shaking: a bomb, a clear, a life lost (the engine's camera, below)
-- [x] Sounds: gold, heart, bomb, clear, trap, a level, a multiplier (CC0), a bonus's in place of
-      the hit's
-- [x] The title screen: the name and buttons, PLAY, LEGEND (every kind, its look and what it
-      does), CREDITS (the sounds' authors, the font, the engine); Space, L, C (ADR 0044)
-- [x] A pause: a button in a corner kept free of targets, Esc, the window losing its focus;
-      the field hidden, READY on resume (ADR 0044)
-- [x] More to click (ADR 0045): a wave of solid squares in place of the next one, one life for
-      the whole wave; a swarm frame left to vanish resets the combo; a bomb with nothing of its
-      own, landing where it catches the most
-- [x] `blink.state`: every target, the level, the combo; README, tests
-- [x] `blink.restart <seed> [level]`: games that begin at a later level, to try its kinds
-
-**Engine** (from Blink's needs, each with its ADR and a sandbox hall)
-- [x] A draw by weight from the random generator (which bonus appears; ADR 0042)
-- [x] The camera's shake (ADR 0043): a trauma that drains, smooth noise, a pure function
-
-## v0.3.2
+## v0.3.2 (current)
 
 **Progress that stays**: Blink remembers between sessions, and the points buy something.
 - [ ] Engine: save data (its ADR and a sandbox hall): the per-user folder of each OS (`%APPDATA%`,
@@ -705,6 +665,46 @@ capture are in v0.2.0 (driving Blink from an agent); these build on them.
 - [ ] Documentation website: feature pages, ADRs and an API reference generated from the doc
       comments (written in the refactoring, v0.4.0); generator and hosting, e.g. GitHub Pages
       published by CI: to decide
+
+## v0.3.1 — Livelier games (released 2026-12-07)
+
+**Livelier games**: Blink and Orbit, more dynamic, and fair as they get harder.
+
+**Blink** (ADR 0041): today players lose before 20 points, to luck (from the 18th hit a far square
+cannot be reached) more than to skill
+- [x] A fair curve: a square's time from Fitts's law (the distance from the last click over its
+      side), times a margin that shrinks with the score; each hit's time logged to check it
+- [x] Levels: every 10 hits, LEVEL N over an empty field
+- [x] Several targets at once: the chain's square plus bonuses with their own timers; one target per
+      click, the topmost
+  - [x] Gold (3 points), heart (a life, up to 5), bomb (what lies within its radius is hit, bombs
+        in a chain), trap (a click costs a life), clear (rare: every target is hit)
+  - [x] Bonuses drawn by weight after a hit; a bomb with 3 small squares around it; from level 3 a
+        swarm of 5, one time in three around a bomb
+  - [x] Specials drawn better: a glow, a bomb's fuse, a beating heart, a throbbing trap, a
+        spinning star whose wave covers the field
+  - [x] Each kind common from its level, rare before it (a surprise); a trap never before
+  - [x] After a clear, a second of empty field before the next square (its wave, the shake)
+- [x] Combos: ×2 from 5 hits, ×3 from 10; a click outside, a lost square or a trap resets
+- [x] Feedback
+  - [x] The bomb's and the clear's waves, the level banner, the multiplier in the HUD
+  - [x] Points rising from each hit; the new multiplier rising from the hit that raised it
+  - [x] The screen shaking: a bomb, a clear, a life lost (the engine's camera, below)
+- [x] Sounds: gold, heart, bomb, clear, trap, a level, a multiplier (CC0), a bonus's in place of
+      the hit's
+- [x] The title screen: the name and buttons, PLAY, LEGEND (every kind, its look and what it
+      does), CREDITS (the sounds' authors, the font, the engine); Space, L, C (ADR 0044)
+- [x] A pause: a button in a corner kept free of targets, Esc, the window losing its focus;
+      the field hidden, READY on resume (ADR 0044)
+- [x] More to click (ADR 0045): a wave of solid squares in place of the next one, one life for
+      the whole wave; a swarm frame left to vanish resets the combo; a bomb with nothing of its
+      own, landing where it catches the most
+- [x] `blink.state`: every target, the level, the combo; README, tests
+- [x] `blink.restart <seed> [level]`: games that begin at a later level, to try its kinds
+
+**Engine** (from Blink's needs, each with its ADR and a sandbox hall)
+- [x] A draw by weight from the random generator (which bonus appears; ADR 0042)
+- [x] The camera's shake (ADR 0043): a trauma that drains, smooth noise, a pure function
 
 ## v0.3.0 — Second game (released 2026-12-06)
 
