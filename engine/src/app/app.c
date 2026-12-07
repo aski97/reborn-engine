@@ -9,10 +9,12 @@
 
 #include <stddef.h>
 #include <stdio.h>
+#include <string.h>
 
 #include "app/app_state.h"
 #include "app/frame_timing.h"
 #include "audio/audio_internal.h"
+#include "file/file_internal.h"
 #include "memory/memory_internal.h"
 #include "platform/platform_os.h"
 #include "renderer/renderer_internal.h"
@@ -430,17 +432,21 @@ static int app_run_logged(const rb_app_callbacks *callbacks, const rb_app_config
 }
 
 /*
- * Where relative paths go (ADR 0032): the user's from the current directory,
- * the game's assets from the folder next to the executable. A failure logs
- * itself and is no reason to stop: a game without assets never needs it.
+ * Where relative paths go (ADR 0032, 0046): the user's from the current
+ * directory, the game's assets from the folder next to the executable, the
+ * saves from the player's folder. A failure logs itself and is no reason to
+ * stop: a game without assets or saves never needs them; it shows as "?".
  */
 static void app_log_folders(void) {
-    char current[RB_FILE_PATH_MAX];
-    char assets[RB_FILE_PATH_MAX];
-    if (rb_file_root_path(RB_FILE_ROOT_CURRENT, current, sizeof(current)) > 0 &&
-        rb_file_root_path(RB_FILE_ROOT_ASSETS, assets, sizeof(assets)) > 0) {
-        RB_LOG_INFO("Folders: current %s, assets %s", current, assets);
+    static const rb_file_root roots[] = {RB_FILE_ROOT_CURRENT, RB_FILE_ROOT_ASSETS,
+                                         RB_FILE_ROOT_SAVES};
+    char                      folders[RB_ARRAY_COUNT(roots)][RB_FILE_PATH_MAX];
+    for (usize i = 0; i < RB_ARRAY_COUNT(roots); ++i) {
+        if (rb_file_root_path(roots[i], folders[i], sizeof(folders[i])) == 0) {
+            memcpy(folders[i], "?", 2);
+        }
     }
+    RB_LOG_INFO("Folders: current %s, assets %s, saves %s", folders[0], folders[1], folders[2]);
 }
 
 /* From the command line on: everything rb_app_run does after the version check. */
@@ -450,6 +456,10 @@ static int app_run_args(const rb_app_callbacks *callbacks, int argc, char **argv
     rb_app_args_result args = rb_app_parse_args(argc, argv, &options);
     if (args != RB_APP_ARGS_RUN) {
         return args == RB_APP_ARGS_HELP ? 0 : 1;
+    }
+    /* Before anything can read a save: made absolute against the folder the run starts in. */
+    if (options.save_dir != NULL && !rb_file_set_saves_dir(options.save_dir)) {
+        return 1;
     }
 
     /* Before the logger, so configure can choose its outputs; its own logs go to stderr. */

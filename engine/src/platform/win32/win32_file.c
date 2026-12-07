@@ -16,8 +16,11 @@
 #define UNICODE
 #define _UNICODE
 #include <windows.h>
+/* CoTaskMemFree, for the path SHGetKnownFolderPath returns (ole32, linked for WASAPI). */
+#include <objbase.h>
 
 #include <errno.h>
+#include <io.h>
 #include <limits.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -129,6 +132,24 @@ bool rb_platform_file_size(FILE *file, u64 *size) {
     return true;
 }
 
+bool rb_platform_file_sync(FILE *file) {
+    RB_ASSERT(file != NULL);
+    if (fflush(file) != 0) {
+        return false;
+    }
+    /* The OS's handle under the C runtime's descriptor: FlushFileBuffers wants it. */
+    HANDLE handle = (HANDLE)_get_osfhandle(_fileno(file));
+    if (handle == INVALID_HANDLE_VALUE) {
+        errno = EBADF;
+        return false;
+    }
+    if (!FlushFileBuffers(handle)) {
+        errno = win32_errno_of(GetLastError());
+        return false;
+    }
+    return true;
+}
+
 bool rb_platform_file_replace(const char *from, const char *to) {
     RB_ASSERT(from != NULL && to != NULL);
     wchar_t wide_from[WIN32_PATH_WIDE_MAX];
@@ -140,9 +161,10 @@ bool rb_platform_file_replace(const char *from, const char *to) {
      * C's rename refuses a target that exists on Windows. MoveFileExW with
      * REPLACE_EXISTING, within one volume, changes the directory entry in one
      * step. It fails while another process holds `to` open without sharing
-     * deletion (some image viewers).
+     * deletion (some image viewers). WRITE_THROUGH returns once the move is on
+     * the disk, not only in the cache (ADR 0046).
      */
-    if (!MoveFileExW(wide_from, wide_to, MOVEFILE_REPLACE_EXISTING)) {
+    if (!MoveFileExW(wide_from, wide_to, MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH)) {
         errno = win32_errno_of(GetLastError());
         return false;
     }
@@ -153,6 +175,29 @@ bool rb_platform_file_remove(const char *path) {
     RB_ASSERT(path != NULL);
     wchar_t wide[WIN32_PATH_WIDE_MAX];
     return win32_path_to_wide(path, wide) && _wremove(wide) == 0;
+}
+
+bool rb_platform_dir_create(const char *path) {
+    RB_ASSERT(path != NULL);
+    wchar_t wide[WIN32_PATH_WIDE_MAX];
+    if (!win32_path_to_wide(path, wide)) {
+        return false;
+    }
+    if (CreateDirectoryW(wide, NULL)) {
+        return true;
+    }
+    DWORD error = GetLastError();
+    if (error == ERROR_ALREADY_EXISTS) {
+        /* A file of that name exists too: only a folder will do. */
+        DWORD attributes = GetFileAttributesW(wide);
+        if (attributes != INVALID_FILE_ATTRIBUTES && (attributes & FILE_ATTRIBUTE_DIRECTORY) != 0) {
+            return true;
+        }
+        errno = EEXIST;
+        return false;
+    }
+    errno = win32_errno_of(error);
+    return false;
 }
 
 /* ============================================================================
@@ -193,6 +238,49 @@ usize rb_platform_current_dir(char *out, usize size) {
         return 0;
     }
     return win32_path_from_wide(wide, out, size, "Current directory");
+}
+
+/* SHGetKnownFolderPath's type (shlobj.h): looked up, not linked, as CommandLineToArgvW below. */
+typedef HRESULT(WINAPI *win32_get_known_folder_path)(const GUID *id, DWORD flags, HANDLE token,
+                                                     wchar_t **path);
+
+/*
+ * FOLDERID_RoamingAppData, from knownfolders.h: written here, as defining it
+ * there would need INITGUID or uuid.lib for one constant.
+ */
+static const GUID win32_folder_roaming_app_data = {
+    0x3EB685DB, 0x65F9, 0x4CF6, {0xA0, 0x3A, 0xE3, 0xEF, 0x65, 0x72, 0x9F, 0x3D}};
+
+/*
+ * The known folder, not %APPDATA%: a variable can be missing (a service) or
+ * changed by whoever starts the game; the shell's answer is the user's folder.
+ */
+usize rb_platform_user_data_dir(char *out, usize size) {
+    RB_ASSERT(out != NULL && size > 0);
+    out[0] = '\0';
+    rb_platform_library *shell = rb_platform_library_open("shell32.dll");
+    if (shell == NULL) {
+        return 0;
+    }
+    rb_platform_proc proc = rb_platform_library_symbol(shell, "SHGetKnownFolderPath");
+    usize            length = 0;
+    if (proc == NULL) {
+        RB_LOG_ERROR("User data folder: shell32 has no SHGetKnownFolderPath");
+    } else {
+        wchar_t *wide = NULL;
+        HRESULT  result =
+            ((win32_get_known_folder_path)proc)(&win32_folder_roaming_app_data, 0, NULL, &wide);
+        if (SUCCEEDED(result)) {
+            length = win32_path_from_wide(wide, out, size, "User data folder");
+        } else {
+            RB_LOG_ERROR("User data folder: SHGetKnownFolderPath failed (0x%08lX)",
+                         (unsigned long)result);
+        }
+        /* Freed whether it succeeded or not, as its documentation asks; NULL is fine. */
+        CoTaskMemFree(wide);
+    }
+    rb_platform_library_close(shell);
+    return length;
 }
 
 /* ============================================================================

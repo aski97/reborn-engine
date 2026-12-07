@@ -4,6 +4,21 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 
 ## [Unreleased]
 
+### Added
+- Files: the player's saves (ADR 0046), `RB_FILE_ROOT_SAVES`: `<user data>/reborn/<game>/`, user
+  data being the Roaming AppData folder on Windows, `$XDG_DATA_HOME` or `~/.local/share` on Linux.
+  A write there creates the folders it needs. `rb_file_read_desc.optional`: a missing file reads as
+  nothing, a save before the first one.
+- App: `--save-dir <folder>` keeps a run's saves out of the player's folder, for tests and agents
+  that play (ADR 0046); the startup line `Folders:` names the saves folder too.
+- Sandbox: the saves hall (5.6): the saves folder, a count the sandbox keeps there across runs, a
+  click on the hall saves one more, the time of the last write and of the slowest.
+
+### Changed
+- Files: every `rb_file_write` forces the new file to the disk before moving it over the old one,
+  and the move too (ADR 0046): a power cut leaves the old file or the new one, never an empty one.
+  A write of a few bytes takes about 10 ms on Windows, in some runs over 100.
+
 ## [0.3.1] - 2026-12-07
 
 ### Added

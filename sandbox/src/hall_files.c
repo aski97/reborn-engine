@@ -7,7 +7,6 @@
 #include "sandbox.h"
 
 #include <stdio.h>
-#include <string.h>
 
 #include <reborn/log.h>
 
@@ -16,21 +15,6 @@
 #define FILES_MAX    RB_KIB(4) /* a text for a hall: more is a mistake */
 #define FILES_LINES  10u       /* of the file's text, at most */
 #define FILES_COLUMN 36u       /* bytes per line at 16 units a glyph */
-
-/*
- * The end of `path` that fits in `size` - 1 bytes, cut after a '/' and marked
- * with "...": ".../bin/assets/sandbox/". The whole path when it fits.
- */
-static void files_path_tail(const char *path, char *out, usize size) {
-    usize length = strlen(path);
-    if (length < size) {
-        memcpy(out, path, length + 1);
-        return;
-    }
-    const char *tail = path + length - (size - 1 - 3);
-    const char *slash = strchr(tail, '/');
-    snprintf(out, size, "...%s", slash != NULL ? slash : tail);
-}
 
 /* Again from the disk, the old text freed first: an edit of the copy in bin/ shows at once. */
 static void files_read(sandbox_files *files, rb_app *app) {
@@ -49,10 +33,10 @@ static void files_init(sandbox_state *game, rb_app *app) {
     sandbox_files *files = &game->files;
     char           path[RB_FILE_PATH_MAX];
     if (rb_file_root_path(RB_FILE_ROOT_ASSETS, path, sizeof(path)) > 0) {
-        files_path_tail(path, files->asset_folder, sizeof(files->asset_folder));
+        sandbox_path_tail(path, files->asset_folder, sizeof(files->asset_folder));
     }
     if (rb_file_root_path(RB_FILE_ROOT_CURRENT, path, sizeof(path)) > 0) {
-        files_path_tail(path, files->current_folder, sizeof(files->current_folder));
+        sandbox_path_tail(path, files->current_folder, sizeof(files->current_folder));
     }
     files_read(files, app);
 }

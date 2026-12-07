@@ -16,7 +16,9 @@ script can pause a game, advance it step by step and read its state, on Windows 
 ## Spec
 - **Sources:** `--script <file>` runs the file's lines, replies on stdout (the log is on stderr);
   `--listen <port>` accepts lines on `127.0.0.1:<port>`, one client at a time, replies on the
-  connection. `--listen 0` takes any free port (logged). Both can be given together.
+  connection. `--listen 0` takes any free port (logged). Both can be given together. A script or
+  an agent that plays also passes `--save-dir <folder>`: the game's saves go there, and the
+  player's stay untouched ([files.md](files.md)).
 - **When:** once per frame, before its steps, on the main thread. A script runs its lines until a
   `wait`, its end or a quit; the server runs every complete line received. At the script's end the
   game keeps running.

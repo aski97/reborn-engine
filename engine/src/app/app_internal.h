@@ -19,6 +19,7 @@ typedef struct rb_app_options {
     const char *script_path; /* --script <file>; NULL if not given */
     bool        listen;      /* --listen <port> given */
     u16         port;        /* 0: the system chooses */
+    const char *save_dir;    /* --save-dir <folder>; NULL: the player's (ADR 0046) */
 } rb_app_options;
 
 typedef enum rb_app_args_result {

@@ -13,6 +13,7 @@ add_executable(sandbox
     src/hall_latency.c
     src/hall_quads.c
     src/hall_random.c
+    src/hall_saves.c
     src/hall_text.c
     src/hall_threads.c
     src/hall_vsync.c

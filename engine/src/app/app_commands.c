@@ -25,6 +25,7 @@ static const char APP_USAGE[] =
     "Options:\n"
     "  --script <file>   run the file's commands, one per line; replies on stdout\n"
     "  --listen <port>   accept commands on 127.0.0.1:<port> (0: any free port, logged)\n"
+    "  --save-dir <dir>  keep this run's saves there, not in the player's folder\n"
     "  --help            print this and exit\n";
 
 static bool args_parse_port(const char *text, u16 *port) {
@@ -69,6 +70,12 @@ rb_app_args_result rb_app_parse_args(int argc, char **argv, rb_app_options *opti
             }
             options->listen = true;
             ++i;
+        } else if (strcmp(arg, "--save-dir") == 0) {
+            if (!has_value || argv[i + 1][0] == '\0') {
+                RB_LOG_FATAL("--save-dir needs a folder");
+                return RB_APP_ARGS_INVALID;
+            }
+            options->save_dir = argv[++i];
         } else {
             RB_LOG_FATAL("Unknown option \"%s\" (--help lists them)", arg);
             return RB_APP_ARGS_INVALID;

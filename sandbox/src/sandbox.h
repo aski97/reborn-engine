@@ -126,6 +126,19 @@ typedef struct sandbox_files {
 } sandbox_files;
 
 /*
+ * Saves (ADR 0046): a count kept in the saves folder across runs, one more
+ * at each click on the hall, and how long its last write took.
+ */
+typedef struct sandbox_saves {
+    char folder[64]; /* shortened to what fits after the label */
+    u32  count;      /* saved so far, every run */
+    u32  writes;     /* in this run */
+    bool failed;     /* the last read or write failed: the log says why */
+    f64  write_ms;   /* the last write; below 0: none yet */
+    f64  slowest_ms; /* the slowest write of this run */
+} sandbox_saves;
+
+/*
  * Threads (ADR 0033). The ticker wakes every millisecond, as an audio thread
  * refills its buffer, and logs once a second; the engine times its log calls
  * (ADR 0040). Its fields are atomics: the ticker writes them, the main thread
@@ -292,6 +305,7 @@ typedef struct sandbox_state {
     sandbox_commands commands;
     sandbox_capture  capture;
     sandbox_files    files;
+    sandbox_saves    saves;
     sandbox_threads  threads;
     sandbox_hashmap  hashmap;
     sandbox_audio    audio;
@@ -347,6 +361,7 @@ extern const sandbox_hall sandbox_hall_threads;
 extern const sandbox_hall sandbox_hall_latency;
 extern const sandbox_hall sandbox_hall_hashmap;
 extern const sandbox_hall sandbox_hall_vsync;
+extern const sandbox_hall sandbox_hall_saves;
 extern const sandbox_hall sandbox_hall_audio;
 extern const sandbox_hall sandbox_hall_mixer;
 extern const sandbox_hall sandbox_hall_wav;
@@ -391,6 +406,11 @@ rb_text_style sandbox_style(const rb_font *font, f32 size, rb_color color);
 f32 sandbox_meter_update(f32 meter, f32 peak, f32 dt);
 /* The meter as a bar: red at full scale, where the mix is clamped (ADR 0036). */
 void sandbox_draw_meter(rb_renderer *renderer, f32 x, f32 y, f32 width, f32 meter);
+/*
+ * The end of `path` that fits in `size` - 1 bytes, cut after a '/' and marked
+ * with "...": ".../bin/assets/sandbox/". The whole path when it fits.
+ */
+void sandbox_path_tail(const char *path, char *out, usize size);
 /* A translucent dark panel behind a group of things. */
 void sandbox_draw_panel(rb_renderer *renderer, f32 x, f32 y, f32 width, f32 height);
 /* The world point under `point` (window pixels) and back, through the view's camera. */

@@ -4,6 +4,8 @@
  */
 #include "rb_test.h"
 
+#include <reborn/file.h>
+
 #include <stdio.h>
 #include <string.h>
 
@@ -232,10 +234,24 @@ RB_TEST(app_args, script_and_listen) {
     RB_EXPECT_EQ_UINT(options.port, 0);
 }
 
+RB_TEST(app_args, save_dir) {
+    rb_app_options options;
+    char          *argv[] = {"game", "--save-dir", "saves dir"};
+    RB_REQUIRE_EQ_INT(parse(3, argv, &options), RB_APP_ARGS_RUN);
+    RB_EXPECT_EQ_STR(options.save_dir, "saves dir");
+    char *none[] = {"game"};
+    RB_REQUIRE_EQ_INT(parse(1, none, &options), RB_APP_ARGS_RUN);
+    RB_EXPECT(options.save_dir == NULL);
+}
+
 RB_TEST(app_args, mistakes_are_refused) {
     rb_app_options options;
     char          *unknown[] = {"game", "--lsten", "7777"};
     RB_EXPECT_EQ_INT(parse(3, unknown, &options), RB_APP_ARGS_INVALID);
+    char *no_folder[] = {"game", "--save-dir"};
+    RB_EXPECT_EQ_INT(parse(2, no_folder, &options), RB_APP_ARGS_INVALID);
+    char *empty_folder[] = {"game", "--save-dir", ""};
+    RB_EXPECT_EQ_INT(parse(3, empty_folder, &options), RB_APP_ARGS_INVALID);
     char *no_file[] = {"game", "--script"};
     RB_EXPECT_EQ_INT(parse(2, no_file, &options), RB_APP_ARGS_INVALID);
     char *no_port[] = {"game", "--listen"};
@@ -251,6 +267,18 @@ RB_TEST(app_args, help) {
     rb_app_options options;
     char          *argv[] = {"game", "--script", "s.txt", "--help"};
     RB_EXPECT_EQ_INT(parse(4, argv, &options), RB_APP_ARGS_HELP);
+}
+
+/* --save-dir moves the saves root before configure: a game's code never sees the player's. */
+RB_TEST(app, save_dir_moves_the_saves_root_before_configure) {
+    char *argv[] = {"game", "--save-dir", "test_app_saves/"};
+    int   code = rb_app_run(&(rb_app_callbacks){.configure = refuse_configure, .update = no_update},
+                            3, argv);
+    RB_EXPECT_EQ_INT(code, 1);
+    char  root[RB_FILE_PATH_MAX];
+    usize length = rb_file_root_path(RB_FILE_ROOT_SAVES, root, sizeof(root));
+    RB_REQUIRE(length > 16);
+    RB_EXPECT_EQ_STR(root + length - 16, "/test_app_saves/");
 }
 
 /* A bad option stops the run before configure: nothing of the game runs, exit code 1. */

@@ -4,9 +4,9 @@
 |---|---|
 | **Status** | In progress |
 | **Since** | v0.1.0 (2026-11-15) |
-| **Updated** | v0.3.0 (2026-12-06) |
+| **Updated** | v0.3.2 (2026-12-07) |
 | **Code** | `sandbox/src/` |
-| **ADRs** | [0014](../adr/0014-games-and-sandbox.md), [0034](../adr/0034-sandbox-gallery.md), [0035](../adr/0035-camera-motion.md), [0037](../adr/0037-input-latency.md), [0038](../adr/0038-hash-map-and-name-hashes.md), [0039](../adr/0039-vsync-at-run-time.md), [0040](../adr/0040-threads-readable-by-agents.md), [0042](../adr/0042-weighted-draw.md), [0043](../adr/0043-camera-shake.md) |
+| **ADRs** | [0014](../adr/0014-games-and-sandbox.md), [0034](../adr/0034-sandbox-gallery.md), [0035](../adr/0035-camera-motion.md), [0037](../adr/0037-input-latency.md), [0038](../adr/0038-hash-map-and-name-hashes.md), [0039](../adr/0039-vsync-at-run-time.md), [0040](../adr/0040-threads-readable-by-agents.md), [0042](../adr/0042-weighted-draw.md), [0043](../adr/0043-camera-shake.md), [0046](../adr/0046-saves-folder-and-durable-writes.md) |
 
 ## Summary
 The engine's showcase (ADR 0014, B1): every engine feature on show, each in a hall of a gallery
@@ -25,7 +25,7 @@ a hall too.
   | 2 | Text | 2.1 Font and text (`text`) |
   | 3 | Math | 3.1 Vectors and bounces (`vectors`) · 3.2 Random numbers (`random`) |
   | 4 | Driving from outside | 4.1 Commands and input (`commands`) · 4.2 Screen capture (`capture`) |
-  | 5 | System | 5.1 Files (`files`) · 5.2 Threads (`threads`) · 5.3 Input latency (`latency`) · 5.4 Hash map (`hashmap`) · 5.5 Vsync (`vsync`) |
+  | 5 | System | 5.1 Files (`files`) · 5.2 Threads (`threads`) · 5.3 Input latency (`latency`) · 5.4 Hash map (`hashmap`) · 5.5 Vsync (`vsync`) · 5.6 Saves (`saves`) |
   | 6 | Sound | 6.1 Audio (`audio`) · 6.2 Mixer (`mixer`) · 6.3 WAV files (`wav`) |
 
 - **Moving:** 1–9 fly to an area's first hall, ← → along the row, ↑ ↓ to the row above or below
@@ -39,7 +39,7 @@ a hall too.
   E O Z (the hash map: add, held ten a second, remove, start over), N M U (tone, pitch, stall),
   G H J K X (the mixer's sounds, the loop, 40 at once), - = (master volume), V (load the WAV files
   again); a click on the current hall goes to it (the camera hall drops a marker and shakes, the
-  WAV hall plays the file under it). Global, in `update`: they wait while paused.
+  WAV hall plays the file under it, the saves hall saves one more). Global, in `update`: they wait while paused.
 - **Overlay:** L on and off (off at start): the frame-time graph and the engine's numbers bottom
   left, the HUD scale top right ([statistics.md](statistics.md)), in window pixels.
 - **The rest:** the clear color turns around the hue wheel on the wall clock, the wall between the
@@ -123,3 +123,4 @@ static const sandbox_hall *const math_halls[] = {&sandbox_hall_vectors, &sandbox
 | v0.3.0 | 2026-12-06 | `sandbox.state`; the threads hall reads the engine's numbers and lists every thread alive (ADR 0040) |
 | v0.3.1 | 2026-12-06 | The random hall adds draws by weight (ADR 0042) |
 | v0.3.1 | 2026-12-06 | The camera hall shakes: each click a blow, the trauma's bar, the noise it reads (ADR 0043) |
+| v0.3.2 | 2026-12-07 | The saves hall: the saves folder, a count kept there across runs, a click saves one more, the last and slowest write's time (ADR 0046) |

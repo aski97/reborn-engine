@@ -1,12 +1,14 @@
 /*
  * Helpers the halls, the gallery and the HUD share: colors, clocks, text
- * styles, panels, tables and level meters.
+ * styles, shortened paths, panels, tables and level meters.
  */
 #include "sandbox.h"
 
 #include <reborn/clock.h>
 
 #include <math.h>
+#include <stdio.h>
+#include <string.h>
 
 rb_color sandbox_hsv(f32 h, f32 s, f32 v) {
     /* The hue wheel is six sectors, each fading one channel between the other two. */
@@ -52,6 +54,17 @@ f32 sandbox_game_phase(rb_app *app, f64 alpha, u32 seconds) {
 
 rb_text_style sandbox_style(const rb_font *font, f32 size, rb_color color) {
     return (rb_text_style){.font = font, .size = size, .color = color};
+}
+
+void sandbox_path_tail(const char *path, char *out, usize size) {
+    usize length = strlen(path);
+    if (length < size) {
+        memcpy(out, path, length + 1);
+        return;
+    }
+    const char *tail = path + length - (size - 1 - 3);
+    const char *slash = strchr(tail, '/');
+    snprintf(out, size, "...%s", slash != NULL ? slash : tail);
 }
 
 void sandbox_draw_panel(rb_renderer *renderer, f32 x, f32 y, f32 width, f32 height) {

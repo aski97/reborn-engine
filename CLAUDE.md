@@ -57,7 +57,7 @@ Driving a running game (`docs/features/commands.md`): start it with `--listen <p
 `--script <file>`), then `./build/debug/bin/reborn-cmd <port> help "blink.state" "step 10"`:
 one JSON reply per line, exit code 0 when all succeeded. `screen.capture <file>.png` saves what the
 window shows, to open and look at. Play a game with the `input.*` commands; a command that is
-missing gets added.
+missing gets added. Always add `--save-dir <scratch folder>`: the player's saves stay untouched.
 New engine code gets tests in `tests/` (same path as in `engine/src/`), see `docs/features/unit-testing.md`.
 Run only the tests of what changed (`ctest --preset debug -R "^blink"`). The full suite and the
 Docker check run once at the end, and only when the engine changed: a change confined to a game

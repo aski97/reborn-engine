@@ -97,7 +97,8 @@ listening on a local port, then send commands with `reborn-cmd`, one argument pe
 ```
 
 `reborn-cmd` exits with 0 when every command succeeded, 1 when one failed (`"ok":false` and an
-`"error"`), 2 when no game answers. `help` lists every command with its arguments.
+`"error"`), 2 when no game answers. `help` lists every command with its arguments. A game driven
+this way should also get `--save-dir <folder>`: its saves go there instead of the player's.
 
 The engine's commands, in every game (each game's README lists its own):
 

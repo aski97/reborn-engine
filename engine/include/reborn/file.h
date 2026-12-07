@@ -11,9 +11,16 @@
  *
  * Paths are UTF-8, on every system; '/' separates folders on both. A path is
  * relative to a root: the current directory by default (the user's paths, as
- * given), or the game's asset folder, found from the executable's path
- * whatever folder the game was started from. Failures are logged and return
- * false.
+ * given), the game's asset folder, found from the executable's path
+ * whatever folder the game was started from, or the player's saves (ADR 0046):
+ *
+ *   rb_file_write("best.json", text, length,
+ *                 &(rb_file_write_desc){.root = RB_FILE_ROOT_SAVES});
+ *   rb_file_read("best.json",
+ *                &(rb_file_read_desc){.root = RB_FILE_ROOT_SAVES, .optional = true}, &save);
+ *   if (save.bytes == NULL) { ... no save yet ... }
+ *
+ * Failures are logged and return false.
  */
 #ifndef RB_FILE_H
 #define RB_FILE_H
@@ -32,6 +39,14 @@ typedef enum rb_file_root {
      * reborn_add_assets copies a game's assets. Paths must be relative.
      */
     RB_FILE_ROOT_ASSETS,
+    /*
+     * The game's saves for this user (ADR 0046): <user data>/reborn/<executable's
+     * name, without .exe>/, user data being %APPDATA% on Windows,
+     * $XDG_DATA_HOME or ~/.local/share on Linux. The engine's option
+     * --save-dir <folder> replaces it for a run (tests, agents). A write
+     * creates the folders it needs. Paths must be relative.
+     */
+    RB_FILE_ROOT_SAVES,
 } rb_file_root;
 
 /* ============================================================================
@@ -43,6 +58,12 @@ typedef struct rb_file_read_desc {
     rb_file_root root;
     rb_allocator allocator; /* where the bytes go; zero: the heap */
     usize        max_size;  /* a larger file fails; 0: no limit */
+    /*
+     * For a file that may not exist yet (a save before the first one): a
+     * missing file or folder is not an error, true with `*out` zeroed
+     * (`bytes` NULL).
+     */
+    bool optional;
 } rb_file_read_desc;
 
 /*
@@ -58,9 +79,9 @@ typedef struct rb_file_data {
 
 /*
  * The whole file at `path` into `*out`. `desc` may be NULL: every default.
- * False (logged), `*out` zeroed, when the file cannot be opened or read, is
- * larger than `max_size`, the path is too long or not UTF-8, or memory runs
- * out.
+ * False (logged), `*out` zeroed, when the file cannot be opened (unless it is
+ * missing and `optional`) or read, is larger than `max_size`, the path is too
+ * long or not UTF-8, or memory runs out.
  */
 RB_API bool rb_file_read(const char *path, const rb_file_read_desc *desc, rb_file_data *out);
 
@@ -78,11 +99,13 @@ typedef struct rb_file_write_desc {
 
 /*
  * Creates or replaces the file at `path` with `size` bytes: they go to
- * "<path>.tmp", which is then moved over the file in one step, so the file is
- * the old one whole or the new one whole, never half written. The folder must
- * exist. `desc` may be NULL: every default. False (logged) when the file
- * cannot be written; the old one is then untouched. Not forced to the disk: a
- * power cut may still lose the new contents.
+ * "<path>.tmp", forced to the disk, which is then moved over the file in one
+ * step, so the file is the old one whole or the new one whole, never half
+ * written, even after a power cut (ADR 0046). The flush makes a write slow,
+ * at times over 100 ms: not in the middle of play. The folder must exist,
+ * except under the saves root, which creates it. `desc` may be NULL: every
+ * default. False (logged) when the file cannot be written; the old one is
+ * then untouched.
  */
 RB_API bool rb_file_write(const char *path, const void *bytes, usize size,
                           const rb_file_write_desc *desc);

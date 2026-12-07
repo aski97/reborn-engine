@@ -4,9 +4,9 @@
 |---|---|
 | **Status** | In progress |
 | **Since** | v0.1.0 (2026-11-16) |
-| **Updated** | v0.3.0 (2026-12-06) |
+| **Updated** | v0.3.2 (2026-12-07) |
 | **Code** | `engine/include/reborn/app.h`, `engine/src/app/` |
-| **ADRs** | [0011](../adr/0011-application-layer-and-game-loop.md), [0012](../adr/0012-allocation-tracking.md), [0013](../adr/0013-vulkan-renderer.md), [0022](../adr/0022-command-system.md), [0025](../adr/0025-frame-statistics.md), [0037](../adr/0037-input-latency.md) |
+| **ADRs** | [0011](../adr/0011-application-layer-and-game-loop.md), [0012](../adr/0012-allocation-tracking.md), [0013](../adr/0013-vulkan-renderer.md), [0022](../adr/0022-command-system.md), [0025](../adr/0025-frame-statistics.md), [0037](../adr/0037-input-latency.md), [0046](../adr/0046-saves-folder-and-durable-writes.md) |
 
 ## Summary
 The engine owns the game loop. A game is a set of callbacks: the engine starts its systems, opens
@@ -19,9 +19,9 @@ and shuts everything down. Timing, frame memory and event handling are written o
 - **Process setup:** `rb_app_run(&callbacks, argc, argv)` first checks that the game was
   compiled against the linked engine's headers (an inline function in `app.h`, so the game's
   `RB_VERSION_NUMBER` reaches the library), then reads the engine's options (`--script`,
-  `--listen`, `--help`; anything else fails the run), then calls `configure`, then starts the
-  logger with `config.log` (default: console INFO, no file), and stops it last. `main` is one
-  line; do not start the logger yourself.
+  `--listen`, `--save-dir`, `--help`; anything else fails the run), then calls `configure`, then
+  starts the logger with `config.log` (default: console INFO, no file), and stops it last. `main`
+  is one line; do not start the logger yourself.
 - **Commands:** once per frame, before the steps, from the script and the local server; game
   commands registered in `init`. The pause stops `update`, not events or `render`. See
   [commands.md](commands.md).
@@ -163,3 +163,4 @@ RB_FREE_TYPE(rb_app_allocator(app), enemy, rb_enemy, RB_MEMORY_TAG_GAME);
 | v0.3.0 | 2026-11-28 | `argv` in UTF-8 on Windows; the current and asset folders logged at startup (ADR 0032) |
 | v0.3.0 | 2026-11-29 | Starts audio (`config.audio`, `rb_app_audio`, ADR 0036) |
 | v0.3.0 | 2026-12-06 | The input read after the frame's waits; `rb_app_set_input_sampling` (ADR 0037) |
+| v0.3.2 | 2026-12-07 | `--save-dir <folder>`: a run's saves out of the player's folder; the saves folder in the startup log (ADR 0046) |

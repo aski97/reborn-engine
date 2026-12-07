@@ -126,6 +126,8 @@ RB_API int rb_app_run_checked(const rb_app_callbacks *callbacks, int argc, char 
  * `argv` is taken as UTF-8. The engine's options (ADR 0022):
  *   --script <file>   run the file's commands, one per line; replies on stdout
  *   --listen <port>   accept commands on 127.0.0.1:<port> (0: any free port, logged)
+ *   --save-dir <dir>  keep this run's saves there, not in the player's folder
+ *                     (RB_FILE_ROOT_SAVES, ADR 0046): for tests and agents that play
  *   --help            print the options and exit
  *
  * Inline in the header, so it is compiled into the game: RB_VERSION_NUMBER is

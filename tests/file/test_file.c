@@ -299,7 +299,7 @@ RB_TEST(file, reads_an_asset_the_build_copied) {
     rb_file_data_free(&data);
 }
 
-RB_TEST(file, an_asset_path_must_be_relative) {
+RB_TEST(file, a_path_under_the_assets_or_the_saves_must_be_relative) {
     rb_file_data      data;
     rb_file_read_desc desc = {.root = RB_FILE_ROOT_ASSETS};
     RB_EXPECT(!rb_file_read("/città.txt", &desc, &data));
@@ -307,11 +307,118 @@ RB_TEST(file, an_asset_path_must_be_relative) {
     RB_EXPECT(!rb_file_read("C:/città.txt", &desc, &data));
     rb_file_write_desc write = {.root = RB_FILE_ROOT_ASSETS};
     RB_EXPECT(!rb_file_write("/test_file_abs.bin", "x", 1, &write));
+    /* Refused before anything is created, even under a root that makes its folders. */
+    RB_REQUIRE(rb_file_set_saves_dir("test_saves_absolute"));
+    write.root = RB_FILE_ROOT_SAVES;
+    RB_EXPECT(!rb_file_write("/test_file_abs.bin", "x", 1, &write));
+    rb_file_read_desc optional = {.root = RB_FILE_ROOT_SAVES, .optional = true};
+    RB_EXPECT(!rb_file_read("C:/x.bin", &optional, &data));
+}
+
+/* ============================================================================
+ * Saves (ADR 0046)
+ *
+ * Every test that writes a save first moves the root under the current
+ * directory, as --save-dir does: the user's own folder is never touched. Each
+ * test runs in its own process, so the root set here goes no further.
+ * ========================================================================== */
+
+static const rb_file_write_desc test_saves_write = {.root = RB_FILE_ROOT_SAVES};
+
+RB_TEST(file, the_saves_root_is_the_users_data_then_reborn_then_the_game) {
+    RB_REQUIRE(rb_file_set_saves_dir(NULL));
+    char  data[RB_FILE_PATH_MAX];
+    usize data_length = rb_platform_user_data_dir(data, sizeof(data));
+    RB_REQUIRE(data_length > 0);
+    char  root[RB_FILE_PATH_MAX];
+    usize length = rb_file_root_path(RB_FILE_ROOT_SAVES, root, sizeof(root));
+    RB_REQUIRE(length > 0);
+    RB_EXPECT(strncmp(root, data, data_length) == 0);
+    RB_EXPECT_EQ_STR(root + data_length, "/reborn/reborn_tests/");
+}
+
+RB_TEST(file, the_user_data_folder_is_absolute_without_a_final_slash) {
+    char  data[RB_FILE_PATH_MAX];
+    usize length = rb_platform_user_data_dir(data, sizeof(data));
+    RB_REQUIRE(length > 0);
+    RB_EXPECT_EQ_UINT(length, strlen(data));
+    RB_EXPECT(data[length - 1] != '/');
+    RB_EXPECT(strchr(data, '\\') == NULL);
+#if defined(RB_PLATFORM_WINDOWS)
+    RB_EXPECT(data[1] == ':' && data[2] == '/');
+#else
+    RB_EXPECT(data[0] == '/');
+#endif
+}
+
+RB_TEST(file, a_relative_save_dir_is_made_absolute_now) {
+    char  current[RB_FILE_PATH_MAX];
+    usize current_length = rb_file_root_path(RB_FILE_ROOT_CURRENT, current, sizeof(current));
+    RB_REQUIRE(current_length > 0);
+    RB_REQUIRE(rb_file_set_saves_dir("test_saves_relative//"));
+    char root[RB_FILE_PATH_MAX];
+    RB_REQUIRE(rb_file_root_path(RB_FILE_ROOT_SAVES, root, sizeof(root)) > 0);
+    RB_EXPECT(strncmp(root, current, current_length) == 0);
+    RB_EXPECT_EQ_STR(root + current_length, "test_saves_relative/");
+    /* Refused: the root stays as it was. */
+    RB_EXPECT(!rb_file_set_saves_dir(""));
+    RB_REQUIRE(rb_file_root_path(RB_FILE_ROOT_SAVES, root, sizeof(root)) > 0);
+    RB_EXPECT_EQ_STR(root + current_length, "test_saves_relative/");
+}
+
+RB_TEST(file, a_save_creates_the_folders_it_needs) {
+    RB_REQUIRE(rb_file_set_saves_dir("test_saves_create/game"));
+    RB_REQUIRE(rb_file_write("slot/one/save.txt", "42", 2, &test_saves_write));
+    RB_EXPECT(test_exists("test_saves_create/game/slot/one/save.txt"));
+    RB_EXPECT(!test_exists("test_saves_create/game/slot/one/save.txt.tmp"));
+    /* Again, the folders there now: replaced as any file. */
+    RB_REQUIRE(rb_file_write("slot/one/save.txt", "43", 2, &test_saves_write));
+    rb_file_data      data;
+    rb_file_read_desc read = {.root = RB_FILE_ROOT_SAVES};
+    RB_REQUIRE(rb_file_read("slot/one/save.txt", &read, &data));
+    RB_EXPECT_EQ_STR((const char *)data.bytes, "43");
+    rb_file_data_free(&data);
+    rb_platform_file_remove("test_saves_create/game/slot/one/save.txt");
+}
+
+RB_TEST(file, an_optional_file_that_is_missing_reads_as_nothing) {
+    RB_REQUIRE(rb_file_set_saves_dir("test_saves_optional"));
+    rb_file_data      data = {.bytes = (u8 *)"garbage", .size = 7};
+    rb_file_read_desc optional = {.root = RB_FILE_ROOT_SAVES, .optional = true};
+    /* Its folder missing too: the first run of a game. */
+    RB_EXPECT(rb_file_read("never/saved.txt", &optional, &data));
+    RB_EXPECT(data.bytes == NULL && data.size == 0);
+    rb_file_read_desc required = {.root = RB_FILE_ROOT_SAVES};
+    RB_EXPECT(!rb_file_read("never/saved.txt", &required, &data));
+    /* Present, it reads as usual. */
+    RB_REQUIRE(rb_file_write("saved.txt", "yes", 3, &test_saves_write));
+    RB_REQUIRE(rb_file_read("saved.txt", &optional, &data));
+    RB_EXPECT_EQ_STR((const char *)data.bytes, "yes");
+    rb_file_data_free(&data);
+    rb_platform_file_remove("test_saves_optional/saved.txt");
 }
 
 /* ============================================================================
  * Platform layer
  * ========================================================================== */
+
+RB_TEST(file, a_folder_is_created_once_and_found_after) {
+    RB_EXPECT(rb_platform_dir_create("test_file_dir"));
+    RB_EXPECT(rb_platform_dir_create("test_file_dir"));
+    /* Its parent missing: one level at a time. */
+    errno = 0;
+    RB_EXPECT(!rb_platform_dir_create("test_file_no_parent/child"));
+    RB_EXPECT_EQ_INT(errno, ENOENT);
+}
+
+RB_TEST(file, a_file_is_not_a_folder) {
+    const char *path = "test_file_not_a_dir.bin";
+    RB_REQUIRE(rb_file_write(path, "x", 1, NULL));
+    errno = 0;
+    RB_EXPECT(!rb_platform_dir_create(path));
+    RB_EXPECT_EQ_INT(errno, EEXIST);
+    rb_platform_file_remove(path);
+}
 
 RB_TEST(file, replace_works_with_or_without_a_target) {
     const char *from = "test_file_replace_from.bin";

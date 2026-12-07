@@ -14,10 +14,13 @@ Details live in the ADRs, the feature pages and the changelog: here, the concept
 ## v0.3.2 (current)
 
 **Progress that stays**: Blink remembers between sessions, and the points buy something.
-- [ ] Engine: save data (its ADR and a sandbox hall): the per-user folder of each OS (`%APPDATA%`,
-      `~/.local/share`), creating it, a write that a power cut cannot leave half done (a temporary
-      file renamed over the old one), a version in the file so old saves still load; from the
-      backlog's file system items
+- [ ] Engine: save data (from the backlog's file system items)
+  - [x] Where and how (ADR 0046): the player's folder (`%APPDATA%`, `~/.local/share`) under
+        `reborn/<game>/`, created by the first write; every write forced to the disk, so a power
+        cut leaves the old file or the new one; `--save-dir` for tests and agents; a missing save
+        read as nothing; the sandbox's saves hall
+  - [ ] The format (its ADR): JSON, a reader and a writer, a version in the file so old saves
+        still load; shown in the sandbox's saves hall
 - [ ] Blink: the best score saved
 - [ ] Blink: coins earned with the points, spent between games (its ADR): more lives at most (5
       today), bonus kinds unlocked; variety more than power, so the best score still measures skill
@@ -389,11 +392,14 @@ Where a game's assets live, whole files, paths from the executable's folder and 
 with Orbit (v0.3.0, ADR 0032).
 - [ ] File system layer beyond that, each when its feature comes
   - [ ] Directory listing, when a game loads files it does not name in code (levels, mods)
-  - [ ] Creating a folder: moved to v0.3.2 (Blink's saves)
-  - [ ] Writes forced to the disk (`fsync`, `FlushFileBuffers`): a power cut may lose a file
-        written just before. With save games (Hollow)
+  - [x] Creating a folder: under the saves root, by the write that needs it (v0.3.2, ADR 0046)
+  - [x] Writes forced to the disk (`fsync`, `FlushFileBuffers`) (v0.3.2, ADR 0046)
+  - [ ] Writes that skip the flush, when a tool writes many files: a descriptor field whose zero
+        keeps the flush (ADR 0046)
+  - [ ] Writes on another thread, when a game saves while it runs: a write may take over
+        100 ms (ADR 0046)
   - [ ] Roots for saves and settings (`%APPDATA%`, `~/.local/share` and `~/.config`): the saves'
-        moved to v0.3.2 (Blink's saves), the settings' when a game has settings
+        done in v0.3.2 (ADR 0046), the settings' when a game has settings
   - [ ] Reads on the OS's own calls (`CreateFileW`/`ReadFile`, `open`/`read`) instead of stdio,
         for streamed music and asynchronous loading (below)
   - [ ] Assets deleted from `assets/` removed from `bin/` too (a clean build does it today), if a
