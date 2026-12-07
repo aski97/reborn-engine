@@ -6,7 +6,7 @@
 | **Since** | v0.3.2 (2026-12-07) |
 | **Updated** | v0.3.2 (2026-12-07) |
 | **Code** | `engine/include/reborn/json.h`, `engine/src/json/` |
-| **ADRs** | [0047](../adr/0047-json.md) |
+| **ADRs** | [0047](../adr/0047-json.md), [0048](../adr/0048-blink-best-score-saved.md) |
 
 ## Summary
 Documents read into a tree and written by one writer: the format of the saves, and later of
@@ -35,6 +35,10 @@ command replies are written by the same writer.
   and infinities as `null`. Compact, or pretty: two spaces per level,
   one value per line, a newline at the end. The text is refused (logged) when it is not whole or
   passes the capacity (4 KiB by default).
+- **Files:** `rb_json_read_file` reads and parses a file in one call: true with no document for
+  an optional file not there yet, false (logged) when it cannot be read or is not JSON.
+  `rb_json_write_file` writes a whole writer's document with `rb_file_write`: durably, in the
+  saves folder or anywhere a root allows.
 
 ## Design
 - `json_read.c`: a recursive descent, one function per kind of value. It runs twice over the
@@ -45,13 +49,15 @@ command replies are written by the same writer.
   float is printed with `%g` at 1, 2, ... digits until it reads back the same; a whole one with
   `%.0f`, since `%g` turns to an exponent when the digits are fewer than the number's. It
   tracks, per level, whether the container is an array and has a value already (for the commas).
+- `json_file.c`: the read and the write of a file, over `rb_file_read` and `rb_file_write`.
 - `json_internal.h`: the writer's layout, so a command reply embeds one without an allocation
   (`rb_json_writer_init` over its own buffer). The replies keep their limits: 16 KiB, 8 levels.
 
 ## API
 ```c
-rb_json_doc *doc = rb_json_parse((const char *)save.bytes, save.size,
-                                 &(rb_json_parse_desc){.name = "best.json"});
+rb_json_doc *doc;   /* NULL: no file yet, or not JSON (logged) */
+rb_json_read_file("save.json",
+                  &(rb_file_read_desc){.root = RB_FILE_ROOT_SAVES, .optional = true}, NULL, &doc);
 const rb_json_value *root = rb_json_root(doc);           /* NULL for a NULL doc */
 u32 best = rb_json_u32(rb_json_get(root, "best"), 0);    /* 0: missing, or not a u32 */
 rb_json_free(doc);
@@ -61,16 +67,13 @@ rb_json_write_object_begin(w, NULL);
 rb_json_write_u64(w, "version", 1);
 rb_json_write_u64(w, "best", best);
 rb_json_write_object_end(w);
-usize length;
-const char *text = rb_json_writer_text(w, &length);    /* NULL (logged) if not whole */
-if (text != NULL) {
-    rb_file_write("best.json", text, length, &(rb_file_write_desc){.root = RB_FILE_ROOT_SAVES});
-}
+rb_json_write_file(w, "save.json", &(rb_file_write_desc){.root = RB_FILE_ROOT_SAVES});
 rb_json_writer_destroy(w);
 ```
 `rb_json_first` / `rb_json_next` / `rb_json_key` / `rb_json_count` walk containers;
-`rb_json_type_of` tells a value's type. `rb_json_parse_desc.error` receives the line, column and
-message of a refused text, for a game that shows it.
+`rb_json_type_of` tells a value's type; `rb_json_parse` and `rb_json_writer_text` work on text in
+memory, for documents that are not files (the command replies). `rb_json_parse_desc.error`
+receives the line, column and message of a refused text, for a game that shows it.
 
 ## Decisions
 - JSON over key = value lines, YAML and tagged binary: it nests, and agents read it (ADR 0047 A).
@@ -88,3 +91,4 @@ message of a refused text, for a game that shows it.
 | Version | Date | Change |
 |---|---|---|
 | v0.3.2 | 2026-12-07 | First version: reader, writer, the command replies on it, the sandbox's JSON hall (ADR 0047) |
+| v0.3.2 | 2026-12-07 | `rb_json_read_file`, `rb_json_write_file`; the sandbox's saves hall uses them (ADR 0048) |

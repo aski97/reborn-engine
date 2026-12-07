@@ -29,9 +29,11 @@ every architectural choice is approved by the owner.
   existing game should also adopt a new feature (sounds in Blink once audio exists) is proposed to
   the owner case by case.
 - Every game is built in layers: rules (pure, actions in, events out), input, view, sound (when
-  it has any: events choose the sounds, then it plays them), glue, `main.c`; rules, input and the
-  sounds' choice tested in `games/<name>/tests/`. Each game has a `README.md`
-  (how it plays, how to build and run it, its commands), listed in `games/README.md`. The engine's
+  it has any: events choose the sounds, then it plays them), save (when it has any: the state to a
+  document and back, events say when to write, then it reads and writes the file), glue, `main.c`;
+  rules, input, the sounds' choice and the save's document tested in `games/<name>/tests/`. Each
+  game has a `README.md` (how it plays, how to build and run it, its commands), listed in
+  `games/README.md`. The engine's
   commands are listed in the main `README.md`: keep both lists in step with the code.
 - No external libraries without explicit approval.
 - Keep `CHANGELOG.md` (`[Unreleased]`) and `TODO.md` up to date. `[Unreleased]` is the difference

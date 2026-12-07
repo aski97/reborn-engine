@@ -4,7 +4,7 @@
  * the state and the step's events come out, so the rules run the same in the
  * game, in tests and in a replay.
  *
- *   blink_start(&state, &blink_default_tuning, seed);
+ *   blink_start(&state, &blink_default_tuning, seed, &progress);   // NULL: a first run
  *   blink_events events;
  *   blink_step(&state, actions, count, dt, &events);   // once per fixed step
  */
@@ -207,6 +207,14 @@ typedef enum blink_page {
     BLINK_PAGE_CREDITS,
 } blink_page;
 
+/*
+ * What outlives a session, kept in the player's save between runs (ADR 0048).
+ * A new field defaults to zero: an older save, without it, reads as such.
+ */
+typedef struct blink_progress {
+    u32 best; /* the best score of every game begun at level 1 */
+} blink_progress;
+
 /* Read it freely; change it only through blink_start and blink_step. */
 typedef struct blink_state {
     blink_tuning tuning;
@@ -217,20 +225,21 @@ typedef struct blink_state {
     rb_rng      rng;
     blink_phase phase;
     /* In spawn order, the last on top: a click takes the topmost under it. Only while playing. */
-    blink_target targets[BLINK_MAX_TARGETS];
-    u32          target_count;
-    u32          last_id;
-    rb_vec2      aim;        /* the last click while playing: where the hand starts from */
-    f32          margin;     /* the chain curve's, for the next square */
-    u32          level;      /* from 1 */
-    u32          chain_hits; /* in this level */
-    u32          combo;      /* hits in a row; a click outside, a trap, a lost square reset it */
-    u32          score;
-    u32          lives;
-    u32          best;       /* best score of the session */
-    f32          phase_time; /* seconds in the current phase: READY, LEVEL, the restart delay */
-    f32          chain_wait; /* seconds before the next square while PLAYING, after a clear */
-    blink_page   page;       /* TITLE: what it shows */
+    blink_target   targets[BLINK_MAX_TARGETS];
+    u32            target_count;
+    u32            last_id;
+    rb_vec2        aim;        /* the last click while playing: where the hand starts from */
+    f32            margin;     /* the chain curve's, for the next square */
+    u32            level;      /* from 1 */
+    u32            chain_hits; /* in this level */
+    u32            combo;      /* hits in a row; a click outside, a trap, a lost square reset it */
+    u32            score;
+    u32            lives;
+    blink_progress progress;   /* from blink_start; the best score raised by a game over */
+    bool           new_best;   /* the game just over beat the best score; reset by the next game */
+    f32            phase_time; /* seconds in the current phase: READY, LEVEL, the restart delay */
+    f32            chain_wait; /* seconds before the next square while PLAYING, after a clear */
+    blink_page     page;       /* TITLE: what it shows */
     /*
      * Time stands still and the field hides (ADR 0044); resume_wait counts
      * the READY down after a resume, 0 while waiting for one.
@@ -298,6 +307,7 @@ typedef struct blink_event {
     f32     elapsed;       /* HIT of the chain's square: seconds from its spawn */
     f32     travel;        /* HIT of the chain's square: from the click before, world units */
     u32     level;         /* LEVEL: the one about to begin */
+    bool    new_best;      /* GAME_OVER: the score beat the best one, now the progress' */
 } blink_event;
 
 /* A step's events in the order they happened: the actions first, then the time. */
@@ -310,8 +320,12 @@ typedef struct blink_events {
  * Functions
  * ========================================================================== */
 
-/* A new session, on the title: the first game starts with a start action. */
-void blink_start(blink_state *state, const blink_tuning *tuning, u64 seed);
+/*
+ * A new session, on the title: the first game starts with a start action.
+ * `progress` is what earlier runs kept (copied; NULL: nothing yet).
+ */
+void blink_start(blink_state *state, const blink_tuning *tuning, u64 seed,
+                 const blink_progress *progress);
 
 /*
  * One fixed step: the actions in order (at most BLINK_MAX_ACTIONS), then `dt`

@@ -309,8 +309,8 @@ static void blink_view_event(blink_view *view, const blink_state *state, const b
         RB_LOG_INFO("Level %u: score %u", event->level, state->score);
         break;
     case BLINK_EVENT_GAME_OVER:
-        RB_LOG_INFO("Game over: score %u, best %u. Click or Space to play again", state->score,
-                    state->best);
+        RB_LOG_INFO("Game over: score %u, best %u%s. Click or Space to play again", state->score,
+                    state->progress.best, event->new_best ? " (new best)" : "");
         break;
     case BLINK_EVENT_PAUSED:
         RB_LOG_INFO("Paused");
@@ -729,6 +729,13 @@ static void blink_draw_title(const blink_state *state, const blink_hud *hud) {
         blink_draw_logo(hud, (rb_vec2){cx, cy - 46.0f * u});
         blink_hud_text(hud, (rb_vec2){cx, cy - 20.0f * u}, BLINK_TEXT, RB_TEXT_CENTER,
                        RB_TEXT_MIDDLE, 0.6f, "CLICK THE SQUARES");
+        /* Under the buttons, once there is one: what the next game plays against. */
+        if (state->progress.best > 0) {
+            char best[32];
+            snprintf(best, sizeof(best), "BEST %u", state->progress.best);
+            blink_hud_text(hud, (rb_vec2){cx, cy + 76.0f * u}, BLINK_TEXT, RB_TEXT_CENTER,
+                           RB_TEXT_MIDDLE, 0.6f, best);
+        }
         break;
     case BLINK_PAGE_LEGEND:
         blink_hud_text(hud, (rb_vec2){cx, cy - 74.0f * u}, BLINK_TITLE_TEXT, RB_TEXT_CENTER,
@@ -856,19 +863,26 @@ static void blink_draw_status(const blink_state *state, const blink_hud *hud) {
     }
 }
 
-/* Over the dark red field: the final score and, once a click may restart, how to. */
+/*
+ * Over the dark red field: the final score, NEW BEST in the multiplier's
+ * yellow when it beat the best one, and, once a click may restart, how to.
+ */
 static void blink_draw_game_over(const blink_state *state, const blink_hud *hud) {
     f32  u = hud->unit;
     f32  cx = hud->center.x;
     f32  cy = hud->center.y;
     char summary[64];
-    snprintf(summary, sizeof(summary), "SCORE %u  BEST %u", state->score, state->best);
+    snprintf(summary, sizeof(summary), "SCORE %u  BEST %u", state->score, state->progress.best);
     blink_hud_text(hud, (rb_vec2){cx, cy - 14.0f * u}, BLINK_TITLE_TEXT, RB_TEXT_CENTER,
                    RB_TEXT_MIDDLE, 1.0f, "GAME OVER");
     blink_hud_text(hud, (rb_vec2){cx, cy + 6.0f * u}, BLINK_TEXT, RB_TEXT_CENTER, RB_TEXT_MIDDLE,
                    1.0f, summary);
+    if (state->new_best) {
+        blink_hud_print(hud, (rb_vec2){cx, cy + 18.0f * u}, BLINK_TEXT, RB_TEXT_CENTER,
+                        RB_TEXT_MIDDLE, blink_combo_color(1.0f), "NEW BEST");
+    }
     if (state->phase_time >= state->tuning.restart_delay) {
-        blink_hud_text(hud, (rb_vec2){cx, cy + 22.0f * u}, BLINK_TEXT, RB_TEXT_CENTER,
+        blink_hud_text(hud, (rb_vec2){cx, cy + 34.0f * u}, BLINK_TEXT, RB_TEXT_CENTER,
                        RB_TEXT_MIDDLE, 0.6f, "CLICK OR SPACE");
     }
 }

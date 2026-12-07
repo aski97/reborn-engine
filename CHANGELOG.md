@@ -12,9 +12,14 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 - JSON (ADR 0047): `reborn/json.h`, documents read into a tree (one allocation, values walked by
   key or in order, getters with a default for a missing key, whole numbers exact to 64 bits) and
   written by one writer, compact or pretty. Strict RFC 8259: a refused text is logged with its
-  line and column. `RB_MEMORY_TAG_JSON`.
+  line and column. `rb_json_read_file` and `rb_json_write_file` read and write a file in one call
+  (ADR 0048). `RB_MEMORY_TAG_JSON`.
 - App: `--save-dir <folder>` keeps a run's saves out of the player's folder, for tests and agents
   that play (ADR 0046); the startup line `Folders:` names the saves folder too.
+- Blink: the best score kept between runs (ADR 0048), in `save.json` in the player's saves
+  folder, written at game over when beaten; NEW BEST at game over, BEST under the title's buttons.
+  Games begun at a later level are practice and never set it. `blink.state` replies `new_best`. A
+  save layer, `blink_save.c`, built like the sound layer.
 - Sandbox: the saves hall (5.6): the saves folder, a count the sandbox keeps there across runs, a
   click on the hall saves one more, the time of the last write and of the slowest. The count is a
   JSON file, shown on the hall.

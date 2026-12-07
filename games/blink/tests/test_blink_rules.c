@@ -52,7 +52,7 @@ static u32 targets_of(const blink_state *state, blink_kind kind) {
 
 /* A session past its title and READY: the first square on the field. */
 static void begin(blink_state *state, const blink_tuning *tuning, u64 seed) {
-    blink_start(state, tuning, seed);
+    blink_start(state, tuning, seed, NULL);
     blink_action start = {.type = BLINK_ACTION_START};
     step(state, &start, 1, 0.0f);
     wait(state, tuning->ready_time);
@@ -199,7 +199,7 @@ RB_TEST(blink_rules, a_resume_waits_for_ready) {
 /* Only a game under way pauses: not the title, not a game over; a resume needs a pause. */
 RB_TEST(blink_rules, only_a_game_under_way_pauses) {
     blink_state state;
-    blink_start(&state, &blink_default_tuning, 1);
+    blink_start(&state, &blink_default_tuning, 1, NULL);
     RB_EXPECT_EQ_UINT(step(&state, &pause_action, 1, 0.0f).count, 0);
     RB_EXPECT(!state.paused);
     RB_EXPECT_EQ_UINT(step(&state, &resume_action, 1, 0.0f).count, 0);
@@ -239,9 +239,9 @@ RB_TEST(blink_rules, targets_keep_out_of_the_corner) {
 
 RB_TEST(blink_rules, a_session_starts_on_the_title) {
     blink_state state;
-    blink_start(&state, &blink_default_tuning, 1);
+    blink_start(&state, &blink_default_tuning, 1, NULL);
     RB_EXPECT(state.phase == BLINK_PHASE_TITLE);
-    RB_EXPECT_EQ_UINT(state.best, 0);
+    RB_EXPECT_EQ_UINT(state.progress.best, 0);
     RB_EXPECT(blink_chain(&state) == NULL);
     /* Time passes without a game starting: the view blinks with it. */
     RB_EXPECT_EQ_UINT(wait(&state, 10.0f).count, 0);
@@ -255,7 +255,7 @@ RB_TEST(blink_rules, pages_show_on_the_title_only) {
     blink_action legend = {.type = BLINK_ACTION_PAGE, .page = BLINK_PAGE_LEGEND};
     blink_action menu = {.type = BLINK_ACTION_PAGE, .page = BLINK_PAGE_MENU};
     blink_action start = {.type = BLINK_ACTION_START};
-    blink_start(&state, &blink_default_tuning, 1);
+    blink_start(&state, &blink_default_tuning, 1, NULL);
     RB_EXPECT(state.page == BLINK_PAGE_MENU);
     RB_EXPECT_EQ_UINT(step(&state, &legend, 1, 0.0f).count, 0);
     RB_EXPECT(state.page == BLINK_PAGE_LEGEND && state.phase == BLINK_PHASE_TITLE);
@@ -269,7 +269,7 @@ RB_TEST(blink_rules, pages_show_on_the_title_only) {
 /* Only PLAY or Space leaves the title: a click beside a button starts nothing. */
 RB_TEST(blink_rules, only_a_start_leaves_the_title) {
     blink_state state;
-    blink_start(&state, &blink_default_tuning, 1);
+    blink_start(&state, &blink_default_tuning, 1, NULL);
     RB_EXPECT_EQ_UINT(click(&state, (rb_vec2){1.0f, 1.0f}).count, 0);
     RB_EXPECT(state.phase == BLINK_PHASE_TITLE);
     blink_action start = {.type = BLINK_ACTION_START};
@@ -284,14 +284,14 @@ RB_TEST(blink_rules, a_game_begins_at_the_start_level) {
     tuning.start_level = 3;
     blink_state  state;
     blink_action start = {.type = BLINK_ACTION_START};
-    blink_start(&state, &tuning, 1);
+    blink_start(&state, &tuning, 1, NULL);
     step(&state, &start, 1, 0.0f);
     RB_EXPECT_EQ_UINT(state.level, 3);
     /* 20 chain hits skipped: 2 times 0.98 to the 20th. */
     EXPECT_F32_NEAR(state.margin, 2.0f * powf(0.98f, 20.0f));
     /* Far enough, the margin rests at its floor. */
     tuning.start_level = 100;
-    blink_start(&state, &tuning, 1);
+    blink_start(&state, &tuning, 1, NULL);
     step(&state, &start, 1, 0.0f);
     EXPECT_F32_NEAR(state.margin, tuning.min_margin);
 }
@@ -301,7 +301,7 @@ RB_TEST(blink_rules, ready_comes_before_the_first_square) {
     tuning.ready_time = 0.5f;
     blink_state  state;
     blink_action start = {.type = BLINK_ACTION_START};
-    blink_start(&state, &tuning, 1);
+    blink_start(&state, &tuning, 1, NULL);
     step(&state, &start, 1, 0.0f);
     /* Nothing to click yet: clicks and starts do nothing. */
     blink_action actions[] = {click_at((rb_vec2){8.0f, 4.5f}), start};
@@ -1079,7 +1079,10 @@ RB_TEST(blink_rules, the_last_life_ends_the_game) {
     RB_EXPECT(state.phase == BLINK_PHASE_GAME_OVER);
     RB_EXPECT_EQ_UINT(state.lives, 0);
     RB_EXPECT_EQ_UINT(state.score, 2);
-    RB_EXPECT_EQ_UINT(state.best, 2);
+    /* The first score of all: the best one, to save. */
+    RB_EXPECT(events.items[1].new_best);
+    RB_EXPECT(state.new_best);
+    RB_EXPECT_EQ_UINT(state.progress.best, 2);
     RB_EXPECT(blink_chain(&state) == NULL);
     EXPECT_F32_NEAR(state.phase_time, 0.0f);
     /* Over: time passes without anything else happening. */
@@ -1113,10 +1116,13 @@ RB_TEST(blink_rules, a_crowded_step_fits_its_events) {
  * Restart
  * ========================================================================== */
 
-static void play_until_over(blink_state *state) {
+/* Lets the squares run out until the game is over: the events of the last step, its GAME_OVER. */
+static blink_events play_until_over(blink_state *state) {
+    blink_events events = {0};
     while (state->phase == BLINK_PHASE_PLAYING) {
-        wait(state, 3.0f);
+        events = wait(state, 3.0f);
     }
+    return events;
 }
 
 RB_TEST(blink_rules, a_click_restarts_only_after_the_delay) {
@@ -1150,11 +1156,71 @@ RB_TEST(blink_rules, restart_starts_a_fresh_game_and_keeps_the_best) {
     RB_EXPECT_EQ_UINT(state.lives, 3);
     RB_EXPECT_EQ_UINT(state.level, 1);
     RB_EXPECT_EQ_UINT(state.combo, 0);
-    RB_EXPECT_EQ_UINT(state.best, 3);
+    RB_EXPECT_EQ_UINT(state.progress.best, 3);
+    RB_EXPECT(!state.new_best);
     EXPECT_F32_NEAR(state.margin, 2.0f);
     wait(&state, tuning.ready_time);
     RB_EXPECT(state.phase == BLINK_PHASE_PLAYING);
     RB_EXPECT(inside_field(&state, chain(&state)));
+}
+
+/* ============================================================================
+ * The best score across runs (ADR 0048)
+ * ========================================================================== */
+
+/* Ends the game begun by `begin` after `hits` squares: the score is `hits`. */
+static blink_events score_and_end(blink_state *state, u32 hits) {
+    for (u32 i = 0; i < hits; ++i) {
+        hit(state);
+    }
+    return play_until_over(state);
+}
+
+/* The GAME_OVER among `events` says the best score was beaten. */
+static bool new_best_of(const blink_events *events) {
+    for (u32 i = 0; i < events->count; ++i) {
+        if (events->items[i].type == BLINK_EVENT_GAME_OVER) {
+            return events->items[i].new_best;
+        }
+    }
+    return false;
+}
+
+RB_TEST(blink_rules, the_best_score_of_earlier_runs_is_the_one_to_beat) {
+    blink_tuning   tuning = plain();
+    blink_progress kept = {.best = 2};
+    blink_state    state;
+    blink_start(&state, &tuning, 1, &kept);
+    RB_EXPECT_EQ_UINT(state.progress.best, 2);
+    blink_action start = {.type = BLINK_ACTION_START};
+    step(&state, &start, 1, 0.0f);
+    wait(&state, tuning.ready_time);
+    /* Equal is not beaten. */
+    blink_events events = score_and_end(&state, 2);
+    RB_EXPECT(!new_best_of(&events));
+    RB_EXPECT(!state.new_best);
+    RB_EXPECT_EQ_UINT(state.progress.best, 2);
+
+    wait(&state, tuning.restart_delay);
+    step(&state, &start, 1, 0.0f);
+    wait(&state, tuning.ready_time);
+    events = score_and_end(&state, 3);
+    RB_EXPECT(new_best_of(&events));
+    RB_EXPECT(state.new_best);
+    RB_EXPECT_EQ_UINT(state.progress.best, 3);
+}
+
+/* Begun at a later level, a game skipped the ones that count: practice, never a record. */
+RB_TEST(blink_rules, a_game_begun_at_a_later_level_sets_no_record) {
+    blink_tuning tuning = plain();
+    tuning.start_level = 3;
+    blink_state state;
+    begin(&state, &tuning, 1);
+    blink_events events = score_and_end(&state, 2);
+    RB_EXPECT_EQ_UINT(state.score, 2);
+    RB_EXPECT(!new_best_of(&events));
+    RB_EXPECT(!state.new_best);
+    RB_EXPECT_EQ_UINT(state.progress.best, 0);
 }
 
 RB_TEST(blink_rules, restart_is_ignored_while_playing) {

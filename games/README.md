@@ -37,10 +37,15 @@ Every game is built in the same layers (ADR 0014), each depending only on those 
 
 ```
 input (events → actions) ──► rules (state, fixed step, events out) ──► view (draws, reports)
-                                                                   └──► sound (plays, ADR 0036)
+                                                                   ├──► sound (plays, ADR 0036)
+                                                                   └──► save (writes, ADR 0048)
                      <game>_game.c: the engine callbacks that connect them; main.c: the entry point
 ```
 
 A game with sounds has a sound layer: the step's events choose the sounds (a pure function), then
-it plays them. The rules, the input and those choices have no window or device: their tests in
-`<game>/tests/` run in `ctest`, on Linux in Docker too.
+it plays them. A game that keeps something between runs has a save layer, built the same way: what
+outlives a session becomes a JSON document and back (pure), the step's events say when to write,
+then it reads and writes the file in the player's saves folder (ADR 0046, 0048). The rules, the
+input, those choices and documents have no window, device or file: their tests in `<game>/tests/`
+run in `ctest`, on Linux in Docker too. Agents that play a game add `--save-dir <scratch folder>`:
+the player's saves stay untouched.

@@ -84,7 +84,8 @@ const blink_tuning blink_default_tuning = {
     .combo_steps = {5, 10},
 };
 
-void blink_start(blink_state *state, const blink_tuning *tuning, u64 seed) {
+void blink_start(blink_state *state, const blink_tuning *tuning, u64 seed,
+                 const blink_progress *progress) {
     RB_ASSERT(state != NULL);
     RB_ASSERT(tuning != NULL);
     for (u32 kind = 0; kind < BLINK_KIND_COUNT; ++kind) {
@@ -113,8 +114,10 @@ void blink_start(blink_state *state, const blink_tuning *tuning, u64 seed) {
     RB_ASSERT(tuning->wave_spread_weight + tuning->wave_bomb_weight > 0);
     RB_ASSERT(tuning->group_reach >= 0.0f && tuning->group_reach <= tuning->blast_radius);
     RB_ASSERT(tuning->combo_steps[0] <= tuning->combo_steps[1]);
-    *state =
-        (blink_state){.tuning = *tuning, .rng = rb_rng_create(seed), .phase = BLINK_PHASE_TITLE};
+    *state = (blink_state){.tuning = *tuning,
+                           .rng = rb_rng_create(seed),
+                           .phase = BLINK_PHASE_TITLE,
+                           .progress = progress != NULL ? *progress : (blink_progress){0}};
 }
 
 /* ============================================================================
@@ -567,6 +570,7 @@ static void new_game(blink_state *state) {
     state->combo = 0;
     state->score = 0;
     state->lives = state->tuning.lives;
+    state->new_best = false;
 }
 
 /* A trap or a lost square: false when it was the last life. */
@@ -579,8 +583,12 @@ static bool lose_life(blink_state *state, blink_events *events) {
     state->phase = BLINK_PHASE_GAME_OVER;
     state->phase_time = 0.0f;
     state->target_count = 0;
-    state->best = state->score > state->best ? state->score : state->best;
-    emit(events, (blink_event){.type = BLINK_EVENT_GAME_OVER});
+    /* A game begun at a later level is practice: it skipped the levels that count. */
+    state->new_best = state->tuning.start_level == 1 && state->score > state->progress.best;
+    if (state->new_best) {
+        state->progress.best = state->score;
+    }
+    emit(events, (blink_event){.type = BLINK_EVENT_GAME_OVER, .new_best = state->new_best});
     return false;
 }
 

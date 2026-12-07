@@ -6,6 +6,7 @@
 set(BLINK_LAYERS
     src/blink_input.c
     src/blink_rules.c
+    src/blink_save.c
     src/blink_sound.c
     src/blink_view.c
 )
@@ -24,13 +25,14 @@ reborn_add_assets(blink assets)
 # Tests
 # -----------------------------------------------------------------------------
 
-# The rules, the input mapping, the icon and the sounds' cues, without a window or a device: they
-# run in the Linux container too.
+# The rules, the input mapping, the icon, the sounds' cues and the save's document, without a
+# window, a device or a file: they run in the Linux container too.
 if(REBORN_BUILD_TESTS)
     reborn_add_test_executable(blink_tests
         ${BLINK_LAYERS}
         tests/test_blink_input.c
         tests/test_blink_rules.c
+        tests/test_blink_save.c
         tests/test_blink_sound.c
         tests/test_blink_view.c
     )

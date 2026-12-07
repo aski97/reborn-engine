@@ -21,10 +21,10 @@ Details live in the ADRs, the feature pages and the changelog: here, the concept
         read as nothing; the sandbox's saves hall
   - [x] The format (ADR 0047): JSON, a reader into a tree and one writer, the command replies'
         too; a version in each saved document; the sandbox's JSON hall, the saves hall in JSON
-- [ ] Blink: the best score saved
+- [x] Blink: the best score saved (ADR 0048): `save.json`, a save layer, NEW BEST; the engine's
+      `rb_json_read_file` and `rb_json_write_file`
 - [ ] Blink: coins earned with the points, spent between games (its ADR): more lives at most (5
       today), bonus kinds unlocked; variety more than power, so the best score still measures skill
-- [ ] Whether Orbit saves its best score too: proposed to the owner
 - [ ] Blink, ideas from playing for a later version (placed with the owner): the clear from a
       higher level; more surprises (new kinds: the solid family's next members, ADR 0045,
       armored, moving, one that splits); themes, each with its own targets, colors and
@@ -48,6 +48,8 @@ Details live in the ADRs, the feature pages and the changelog: here, the concept
 **Orbit**, livelier: ideas to choose from: stars inside the ring to hit with the ball; power-ups
 (a wider arc, a slower ball, several balls, a shield); a combo for bounces off the arc's middle;
 bumpers inside the ring on higher levels; a title screen with credits
+- [ ] Orbit: its best score saved, with a save layer like Blink's (ADR 0048); the second game
+      that saves, when to weigh what the two share
 
 ## v0.4.0
 

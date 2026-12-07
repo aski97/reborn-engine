@@ -1,8 +1,8 @@
 /*
  * Blink's callbacks for the application layer (ADR 0011): the glue between
  * the engine and the game's layers (ADR 0014). Events become actions, each
- * fixed step runs the rules on them and plays what their events ask for
- * (ADR 0036), each frame draws the state.
+ * fixed step runs the rules on them, plays what their events ask for
+ * (ADR 0036) and saves when they ask (ADR 0048), each frame draws the state.
  */
 #include "blink_game.h"
 
@@ -14,6 +14,7 @@
 
 #include "blink_input.h"
 #include "blink_rules.h"
+#include "blink_save.h"
 #include "blink_sound.h"
 #include "blink_view.h"
 
@@ -145,7 +146,8 @@ static void cmd_state(void *state, rb_app *app, const rb_command_args *args,
     rb_command_reply_f32(reply, "resume_wait", rules->resume_wait);
     rb_command_reply_u64(reply, "score", rules->score);
     rb_command_reply_u64(reply, "lives", rules->lives);
-    rb_command_reply_u64(reply, "best", rules->best);
+    rb_command_reply_u64(reply, "best", rules->progress.best);
+    rb_command_reply_bool(reply, "new_best", rules->new_best);
     rb_command_reply_u64(reply, "level", rules->level);
     rb_command_reply_u64(reply, "combo", rules->combo);
     rb_command_reply_u64(reply, "multiplier", blink_multiplier(rules));
@@ -170,7 +172,8 @@ static void cmd_state(void *state, rb_app *app, const rb_command_args *args,
 
 /*
  * Back to the title with a chosen seed: the same squares, in the same places,
- * every time. A level after it: every game of the session begins there.
+ * every time. A level after it: every game of the session begins there. The
+ * progress stays: a restart is a new session, not a new player.
  */
 static void cmd_restart(void *state, rb_app *app, const rb_command_args *args,
                         rb_command_reply *reply) {
@@ -186,7 +189,8 @@ static void cmd_restart(void *state, rb_app *app, const rb_command_args *args,
         rb_command_reply_error(reply, "levels start at 1");
         return;
     }
-    blink_start(&game->rules, &tuning, seed);
+    blink_progress progress = game->rules.progress;
+    blink_start(&game->rules, &tuning, seed, &progress);
     game->view = (blink_view){0};
     game->action_count = 0;
     RB_LOG_INFO("Seed: %llu (restart at level %u)", (unsigned long long)seed, tuning.start_level);
@@ -211,7 +215,8 @@ static bool game_init(void *state, rb_app *app) {
     /* Different every run; logged, it plays the whole session again. */
     u64 seed = rb_time_now();
     RB_LOG_INFO("Seed: %llu", (unsigned long long)seed);
-    blink_start(&game->rules, tuning, seed);
+    blink_progress progress = blink_save_load();
+    blink_start(&game->rules, tuning, seed, &progress);
     /* Without text there is no score to show: not worth running (the failure is logged). */
     game->font = rb_font_create_builtin(rb_app_allocator(app), rb_app_renderer(app));
     if (game->font == NULL) {
@@ -263,6 +268,10 @@ static void game_update(void *state, rb_app *app, f64 dt) {
     blink_cues cues;
     blink_sound_cues(&events, &cues);
     blink_sounds_play(&game->sounds, rb_app_audio(app), &cues);
+    /* At game over: the screen stands still, the write's milliseconds go unseen (ADR 0046). */
+    if (blink_save_wanted(&events)) {
+        blink_save_store(&game->rules.progress);
+    }
 }
 
 static void game_render(void *state, rb_app *app, f64 alpha) {

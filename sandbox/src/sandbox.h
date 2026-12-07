@@ -133,7 +133,7 @@ typedef struct sandbox_files {
  */
 typedef struct sandbox_saves {
     char folder[64]; /* shortened to what fits after the label */
-    char text[96];   /* the file as last read or written */
+    char text[96];   /* the file's document for the count read or written */
     u32  count;      /* saved so far, every run */
     u32  writes;     /* in this run */
     bool failed;     /* the last read or write failed: the log says why */

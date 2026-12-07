@@ -87,8 +87,12 @@ The log goes to the console and to `blink.log.jsonl` in the current directory.
   pause button.
 - **HUD:** the score in the top left corner and the multiplier under it (from x2), the level in
   the middle, the lives as white pips left of the pause button (room for 5, the ones not held faded).
-- **Game over:** the field turns dark red; "GAME OVER", the score and the best score of the
-  session in the middle, then "CLICK OR SPACE" once a click may restart.
+- **Game over:** the field turns dark red; "GAME OVER", the score and the best score in the
+  middle, NEW BEST in yellow when this game beat it, then "CLICK OR SPACE" once a click may
+  restart.
+- **Best score** (ADR 0048): kept between runs in the player's saves folder (below); shown under
+  the title's buttons once there is one. Games begun at a later level (`blink.restart <seed>
+  <level>`) are practice: they never set it.
 - **Sharp at any window size:** the HUD is in window pixels, the builtin 8x8 font enlarged by a
   whole factor, one per 180 pixels of window height (x4 at 720p, x6 at 1080p): text never gets
   uneven pixels, and on common screens it keeps the same proportion (ADR 0021; the engine's
@@ -101,10 +105,30 @@ The log goes to the console and to `blink.log.jsonl` in the current directory.
   A file that cannot be loaded is logged and stays silent.
 - **Log:** every change of score and lives, for agents and replays (`Hit chain: +2 (x2), score 14`,
   `Blast swarm: +3 (x3), score 182`, `Combo x2`, `A life back: 4`, `Trap: 2 lives left`,
-  `Missed: 1 life left`, `Level 3: score 52`, `Game over: score 4, best 4`). At debug level, only
+  `Missed: 1 life left`, `Level 3: score 52`, `Game over: score 4, best 4 (new best)`); the best
+  score read at launch (`Save: best 87, from "save.json"`, or `Save: no "save.json" yet, a first
+  run`) and each write (`Save: best 92, in "save.json"`). At debug level, only
   in `blink.log.jsonl`: each square's time to reach it, against its distance (`Reached in 0.62 s,
   5.30 away (2.13 bits)`), what checks the curve; each click on nothing with its distance from the
   nearest target; each hit the grace allowed; each bonus that vanished.
+
+## Saves
+
+What Blink keeps between runs is in `save.json`, in the player's saves folder:
+`%APPDATA%\reborn\blink\` on Windows, `~/.local/share/reborn/blink/` on Linux (ADR 0046):
+
+```json
+{
+  "version": 1,
+  "best": 87
+}
+```
+
+It is written at game over, only when the best score was beaten: the screen stands still then,
+and a crash after it loses nothing. A missing file is a first run; one that cannot be read is
+logged, the game starts from 0 and replaces it at the next best score.
+`--save-dir <folder>` keeps a run's save elsewhere: agents and tests always add it, so the
+player's best score stays the player's.
 
 ## Replaying a session
 
@@ -123,8 +147,8 @@ or from
 
 | Command | Reply |
 |---|---|
-| `blink.state` | `phase` (`title`, `ready`, `playing`, `level`, `game_over`), `page` (the title's: `menu`, `legend`, `credits`), `paused`, `resume_wait` (seconds of READY left after a resume, 0 while waiting for one), `buttons` on screen by label (`pause` for the pause button) with their window pixels (`x`, `y`, `width`, `height`, `center_x`, `center_y`), `score`, `lives`, `best`, `level`, `combo`, `multiplier`, `phase_time`; `square` while playing (the next that costs a life: the chain's, or the wave's running out first) and `targets`, every target keyed by its spawn number, the topmost last: `id`, `kind` (`chain`, `wave`, `swarm`, `gold`, `trap`, `bomb`, `heart`, `clear`), center `x`, `y` and `side` in world units, `remaining` seconds, and `pixels` (`x`, `y`, `width`, `height`, `center_x`, `center_y`) in window pixels |
-| `blink.restart <seed> [level]` | Back to the title, a new session from that seed; its games begin at that level (default 1) |
+| `blink.state` | `phase` (`title`, `ready`, `playing`, `level`, `game_over`), `page` (the title's: `menu`, `legend`, `credits`), `paused`, `resume_wait` (seconds of READY left after a resume, 0 while waiting for one), `buttons` on screen by label (`pause` for the pause button) with their window pixels (`x`, `y`, `width`, `height`, `center_x`, `center_y`), `score`, `lives`, `best` (of every run, from the save), `new_best` (the game just over beat it), `level`, `combo`, `multiplier`, `phase_time`; `square` while playing (the next that costs a life: the chain's, or the wave's running out first) and `targets`, every target keyed by its spawn number, the topmost last: `id`, `kind` (`chain`, `wave`, `swarm`, `gold`, `trap`, `bomb`, `heart`, `clear`), center `x`, `y` and `side` in world units, `remaining` seconds, and `pixels` (`x`, `y`, `width`, `height`, `center_x`, `center_y`) in window pixels |
+| `blink.restart <seed> [level]` | Back to the title, a new session from that seed; its games begin at that level (default 1). The best score stays |
 
 An agent plays it with injected input (ADR 0023): paused, the targets wait, and a click at a
 target's `pixels.center_x`, `pixels.center_y` takes it in the next step.
@@ -143,8 +167,9 @@ target's `pixels.center_x`, `pixels.center_y` takes it in the next step.
 | `src/blink_rules.c` | Rules: state (the targets, in spawn order), tuning (`blink_default_tuning`, a block per kind), `blink_start`, `blink_step(actions, dt)` → the step's events, in order, with where they happened; `blink_chain`, `blink_target_rect`, `blink_multiplier` |
 | `src/blink_input.c` | Input: the buttons each state shows, laid out in window pixels (`blink_input_buttons`, the view draws the same list); left press → that button's action, or a click in world units; Space → start, Esc → pause or resume, L and C → the title's pages, focus lost or minimized → pause |
 | `src/blink_sound.c` | Sound: per step, the events choose the sounds to play (`blink_sound_cues`, each sound once a step at most); the WAV files loaded at init and played through the engine (ADR 0036) |
+| `src/blink_save.c` | Save: the progress (`blink_progress`, what outlives a session: the best score) to a JSON document and back (`blink_save_write`, `blink_save_read`), the events that ask for a write (`blink_save_wanted`); `save.json` read at launch and written when asked (`blink_save_load`, `blink_save_store`) |
 | `src/blink_view.c` | View: field, effects and targets (each kind by its shape) in world units; title, READY, LEVEL, HUD and game over in window pixels; per step, the events start effects (`blink_view`) and log a line each; the window icon |
-| `src/blink_game.c` | Glue: the engine callbacks; actions gathered by `on_event`, used by the next `update`, whose events go to the view and the sound layer; the icon drawn in `configure`; the builtin font created in `init`, destroyed in `shutdown`; the `blink.*` commands |
+| `src/blink_game.c` | Glue: the engine callbacks; the save loaded in `init`, before the rules start; actions gathered by `on_event`, used by the next `update`, whose events go to the view, the sound and the save layers; the icon drawn in `configure`; the builtin font created in `init`, destroyed in `shutdown`; the `blink.*` commands |
 | `src/main.c` | Entry point |
 
 The field is 16x9 world units through a 2D camera: the whole field is always visible, with bars
@@ -156,9 +181,11 @@ drawn in code at 16, 32 and 64 pixels and given to the window at creation (ADR 0
 `tests/` checks the rules (title and its pages, pause and resume, the keep-out corner, READY, the curve, hits, the grace, shrinking targets, the topmost
 target, each kind, blasts and their chains, where a bomb lands, waves (their path, one life,
 taken whole), the clear and its pause, when bonuses
-come and from which level, the combo, levels and swarms, the events, lives, game over, restart,
-same seed same game), the effects, the input mapping, the icon and the sounds (which event asks
-for which, once a step, the game over alone), without a window or an audio device:
+come and from which level, the combo, levels and swarms, the events, lives, game over, the best
+score across runs and practice games, restart, same seed same game), the effects, the input
+mapping, the icon, the sounds (which event asks for which, once a step, the game over alone) and
+the save (its document, keys missing or unknown, when to write), without a window, an audio
+device or a file:
 
 ```sh
 ctest --preset debug -R blink

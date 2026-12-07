@@ -26,7 +26,7 @@ static blink_state playing(void) {
     blink_state  state;
     blink_action start = {.type = BLINK_ACTION_START};
     blink_events events;
-    blink_start(&state, &blink_default_tuning, 1);
+    blink_start(&state, &blink_default_tuning, 1, NULL);
     blink_step(&state, &start, 1, 0.0f, &events);
     blink_step(&state, NULL, 0, blink_default_tuning.ready_time, &events);
     return state;
@@ -34,7 +34,7 @@ static blink_state playing(void) {
 
 static blink_state title(void) {
     blink_state state;
-    blink_start(&state, &blink_default_tuning, 1);
+    blink_start(&state, &blink_default_tuning, 1, NULL);
     return state;
 }
 

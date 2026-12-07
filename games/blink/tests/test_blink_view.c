@@ -31,7 +31,7 @@ static u32 effects_of(const blink_view *view, blink_effect_type type) {
 /* A state for the log lines: the view only reads it. */
 static blink_state any_state(void) {
     blink_state state;
-    blink_start(&state, &blink_default_tuning, 1);
+    blink_start(&state, &blink_default_tuning, 1, NULL);
     return state;
 }
 

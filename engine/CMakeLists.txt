@@ -49,6 +49,7 @@ set(REBORN_SOURCES
     src/core/thread.c
     src/core/version.c
     src/file/file.c
+    src/json/json_file.c
     src/json/json_read.c
     src/json/json_write.c
     src/image/png_write.c

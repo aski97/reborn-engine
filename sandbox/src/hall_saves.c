@@ -1,10 +1,10 @@
 /*
- * Hall 5.6, saves (ADR 0046, 0047): the saves folder and a count the sandbox
- * keeps there across runs, in a JSON file, as a game keeps its best score. A
- * click adds one and writes it: the file goes to a temporary one, forced to
- * the disk, which then replaces the old one; the hall shows how long the last
- * write and the slowest took, the flush being most of it. Started with
- * --save-dir <folder>, the sandbox saves there instead.
+ * Hall 5.6, saves (ADR 0046, 0047, 0048): the saves folder and a count the
+ * sandbox keeps there across runs, in a JSON file, as a game keeps its best
+ * score. A click adds one and writes it: the file goes to a temporary one,
+ * forced to the disk, which then replaces the old one; the hall shows how long
+ * the last write and the slowest took, the flush being most of it. Started
+ * with --save-dir <folder>, the sandbox saves there instead.
  */
 #include "sandbox.h"
 
@@ -17,13 +17,28 @@
 #define SAVES_MAX     RB_KIB(4) /* a count and its version: more is not ours */
 #define SAVES_VERSION 1u        /* written first: a later sandbox knows what it reads */
 
-static const rb_file_write_desc saves_write_desc = {.root = RB_FILE_ROOT_SAVES};
-
-static void saves_keep_text(sandbox_saves *saves, const char *text, usize length) {
-    snprintf(saves->text, sizeof(saves->text), "%.*s", (int)length, text);
+/* The document for `count`: what a click writes and the hall shows. NULL when memory runs out. */
+static rb_json_writer *saves_document(u32 count) {
+    rb_json_writer *writer = rb_json_writer_create(&(rb_json_writer_desc){.pretty = true});
+    if (writer != NULL) {
+        rb_json_write_object_begin(writer, NULL);
+        rb_json_write_u64(writer, "version", SAVES_VERSION);
+        rb_json_write_u64(writer, "count", count);
+        rb_json_write_object_end(writer);
+    }
+    return writer;
 }
 
-/* The count from the last run, if any: a missing file is a sandbox never saved. */
+static void saves_show(sandbox_saves *saves, rb_json_writer *writer) {
+    const char *text = writer != NULL ? rb_json_writer_text(writer, NULL) : NULL;
+    snprintf(saves->text, sizeof(saves->text), "%s", text != NULL ? text : "");
+}
+
+/*
+ * The count from the last run, if any: a missing file is a sandbox never
+ * saved; one that is not JSON is logged with where, shown in red, and the
+ * next click writes a new one from 0.
+ */
 static void saves_init(sandbox_state *game, rb_app *app) {
     (void)app;
     sandbox_saves *saves = &game->saves;
@@ -32,48 +47,33 @@ static void saves_init(sandbox_state *game, rb_app *app) {
     if (rb_file_root_path(RB_FILE_ROOT_SAVES, path, sizeof(path)) > 0) {
         sandbox_path_tail(path, saves->folder, sizeof(saves->folder));
     }
-    rb_file_data      data;
     rb_file_read_desc desc = {.root = RB_FILE_ROOT_SAVES, .max_size = SAVES_MAX, .optional = true};
-    if (!rb_file_read(SAVES_NAME, &desc, &data)) {
-        saves->failed = true;
-        return;
-    }
-    if (data.bytes == NULL) {
-        return;
-    }
-    saves_keep_text(saves, (const char *)data.bytes, data.size);
-    /* Not JSON: logged with where, shown in red; the next click writes a new one from 0. */
-    rb_json_doc *doc = rb_json_parse((const char *)data.bytes, data.size,
-                                     &(rb_json_parse_desc){.name = SAVES_NAME});
-    saves->failed = doc == NULL;
+    rb_json_doc      *doc = NULL;
+    saves->failed = !rb_json_read_file(SAVES_NAME, &desc, NULL, &doc);
     saves->count = rb_json_u32(rb_json_get(rb_json_root(doc), "count"), 0);
+    if (doc != NULL) {
+        rb_json_writer *writer = saves_document(saves->count);
+        saves_show(saves, writer);
+        rb_json_writer_destroy(writer);
+    }
     rb_json_free(doc);
-    rb_file_data_free(&data);
 }
 
 static void saves_click(sandbox_state *game, const sandbox_view *view) {
     (void)view;
     sandbox_saves  *saves = &game->saves;
-    rb_json_writer *writer = rb_json_writer_create(&(rb_json_writer_desc){.pretty = true});
-    if (writer == NULL) {
-        saves->failed = true;
-        return;
-    }
-    rb_json_write_object_begin(writer, NULL);
-    rb_json_write_u64(writer, "version", SAVES_VERSION);
-    rb_json_write_u64(writer, "count", saves->count + 1);
-    rb_json_write_object_end(writer);
-    usize       length = 0;
-    const char *text = rb_json_writer_text(writer, &length);
-    u64         start = rb_time_now();
-    bool        ok = text != NULL && rb_file_write(SAVES_NAME, text, length, &saves_write_desc);
+    rb_json_writer *writer = saves_document(saves->count + 1);
+    u64             start = rb_time_now();
+    bool            ok =
+        writer != NULL &&
+        rb_json_write_file(writer, SAVES_NAME, &(rb_file_write_desc){.root = RB_FILE_ROOT_SAVES});
     saves->write_ms = rb_time_to_seconds(rb_time_now() - start) * 1000.0;
     saves->slowest_ms = saves->write_ms > saves->slowest_ms ? saves->write_ms : saves->slowest_ms;
     saves->failed = !ok;
     if (ok) {
         ++saves->count;
         ++saves->writes;
-        saves_keep_text(saves, text, length);
+        saves_show(saves, writer);
         RB_LOG_INFO("Saves: \"%s\" written, count %u, %.2f ms", SAVES_NAME, saves->count,
                     saves->write_ms);
     }

@@ -2,7 +2,9 @@
  * JSON (ADR 0047): documents read into a tree and written by one writer, for
  * saves today, levels and settings later. Strict RFC 8259, UTF-8.
  *
- *   rb_json_doc *doc = rb_json_parse(save.bytes, save.size, NULL);   // NULL: logged
+ *   rb_json_doc *doc;   // NULL: no file yet, or not JSON (logged)
+ *   rb_json_read_file("save.json", &(rb_file_read_desc){.root = RB_FILE_ROOT_SAVES,
+ *                     .optional = true}, NULL, &doc);
  *   const rb_json_value *root = rb_json_root(doc);   // NULL for a NULL doc
  *   u32 coins = rb_json_u32(rb_json_get(root, "coins"), 0);   // 0: missing, not a u32
  *   rb_json_free(doc);
@@ -12,9 +14,7 @@
  *   rb_json_write_u64(w, "version", 1);
  *   rb_json_write_u64(w, "coins", coins);
  *   rb_json_write_object_end(w);
- *   usize length;
- *   const char *text = rb_json_writer_text(w, &length);   // NULL (logged) if not whole
- *   ...
+ *   rb_json_write_file(w, "save.json", &(rb_file_write_desc){.root = RB_FILE_ROOT_SAVES});
  *   rb_json_writer_destroy(w);
  *
  * Every getter takes a NULL value and gives its default: a missing key needs
@@ -24,6 +24,7 @@
 #define RB_JSON_H
 
 #include <reborn/defines.h>
+#include <reborn/file.h>
 #include <reborn/memory.h>
 
 /* Deeper documents are refused, so a hostile file cannot exhaust the stack. */
@@ -158,5 +159,28 @@ RB_API void rb_json_write_array_end(rb_json_writer *writer);
  * call misused. Valid until the next write or the writer's end.
  */
 RB_API const char *rb_json_writer_text(rb_json_writer *writer, usize *length);
+
+/* ============================================================================
+ * Files
+ * ========================================================================== */
+
+/*
+ * The JSON file at `path`, read with `file` (its root, an optional file...)
+ * and parsed with `json` (named by `path` in the log unless it names it;
+ * either may be NULL). True with `*out` a document to free, or NULL when an
+ * optional file is not there yet; false (logged) when it cannot be read or is
+ * not JSON, `*out` NULL. A game's save reads its values from `*out` either
+ * way: the getters give their defaults for a NULL document.
+ */
+RB_API bool rb_json_read_file(const char *path, const rb_file_read_desc *file,
+                              const rb_json_parse_desc *json, rb_json_doc **out);
+
+/*
+ * The writer's document into the file at `path`, with rb_file_write (to a
+ * temporary file forced to the disk, then moved over the old one). False
+ * (logged) when the document is not whole or the write fails.
+ */
+RB_API bool rb_json_write_file(rb_json_writer *writer, const char *path,
+                               const rb_file_write_desc *file);
 
 #endif /* RB_JSON_H */
