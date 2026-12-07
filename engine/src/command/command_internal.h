@@ -12,6 +12,7 @@
 #include <reborn/memory.h>
 
 #include "core/text_writer.h"
+#include "json/json_internal.h"
 
 /* Nesting of begin_object, the result object itself excluded. */
 #define RB_COMMAND_REPLY_MAX_DEPTH 8u
@@ -43,13 +44,10 @@ rb_command_split_result rb_command_split(char *line, char **words, u32 capacity,
 
 struct rb_command_reply {
     const char    *command; /* name, for the argument helpers' messages */
-    rb_text_writer body;    /* the fields of "result", without its braces */
-    char           body_data[RB_COMMAND_REPLY_MAX];
-    u32            depth;
-    /* Per level: a field was written, the next one needs a comma. */
-    bool needs_comma[RB_COMMAND_REPLY_MAX_DEPTH + 1];
-    bool failed;
-    char error[RB_COMMAND_ERROR_MAX];
+    rb_json_writer result;  /* the "result" object, opened by the engine (ADR 0047) */
+    char           result_data[RB_COMMAND_REPLY_MAX];
+    bool           failed;
+    char           error[RB_COMMAND_ERROR_MAX];
 };
 
 /* Large (two reply buffers): from an arena, not on the stack. */

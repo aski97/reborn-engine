@@ -44,6 +44,7 @@ typedef enum rb_memory_tag {
     RB_MEMORY_TAG_THREAD,   /* threads and their log queues (ADR 0033) */
     RB_MEMORY_TAG_AUDIO,    /* the audio system, its device state, the sounds' samples (ADR 0036) */
     RB_MEMORY_TAG_COMMAND,  /* the command registry's map (ADR 0038) */
+    RB_MEMORY_TAG_JSON,     /* JSON documents and writers (ADR 0047), until freed */
     RB_MEMORY_TAG_COUNT
 } rb_memory_tag;
 

@@ -62,5 +62,6 @@ its implementation.
 | 0044 | [Blink: buttons on screen, title pages, a pause](0044-blink-buttons-and-pause.md) | Accepted |
 | 0045 | [Blink: waves to click, a swarm that costs the combo, a bomb that only helps](0045-blink-waves-swarm-and-bomb.md) | Accepted |
 | 0046 | [The saves folder and writes that survive a power cut](0046-saves-folder-and-durable-writes.md) | Accepted |
+| 0047 | [JSON: one format for saves, read into a tree, written by one writer](0047-json.md) | Accepted |
 
 Template: [`template.md`](template.md).

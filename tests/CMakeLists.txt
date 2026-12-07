@@ -33,6 +33,8 @@ reborn_add_test_executable(reborn_tests
     core/test_thread.c
     core/test_version.c
     file/test_file.c
+    json/test_json_read.c
+    json/test_json_write.c
     image/test_png_write.c
     math/test_math.c
     math/test_random.c

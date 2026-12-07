@@ -16,10 +16,11 @@
 | Fonts | [font.md](font.md) | In progress | v0.2.0 | 2026-11-24 |
 | Text | [text.md](text.md) | In progress | v0.2.0 | 2026-11-28 |
 | Random numbers | [random.md](random.md) | In progress | v0.2.0 | 2026-12-06 |
-| Commands | [commands.md](commands.md) | In progress | v0.2.0 | 2026-12-06 |
+| Commands | [commands.md](commands.md) | In progress | v0.2.0 | 2026-12-07 |
 | Screen capture & PNG | [screen-capture.md](screen-capture.md) | In progress | v0.2.0 | 2026-11-29 |
 | Statistics | [statistics.md](statistics.md) | In progress | v0.2.0 | 2026-12-06 |
 | Files & assets | [files.md](files.md) | In progress | v0.3.0 | 2026-12-07 |
+| JSON | [json.md](json.md) | In progress | v0.3.2 | 2026-12-07 |
 | Threads | [threads.md](threads.md) | In progress | v0.3.0 | 2026-11-29 |
 | Audio | [audio.md](audio.md) | In progress | v0.3.0 | 2026-12-05 |
 | Unit testing | [unit-testing.md](unit-testing.md) | Stable | v0.1.0 | 2026-11-26 |

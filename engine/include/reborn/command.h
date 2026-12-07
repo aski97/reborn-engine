@@ -111,8 +111,9 @@ RB_API void rb_command_reply_i64(rb_command_reply *reply, const char *key, i64 v
 RB_API void rb_command_reply_u64(rb_command_reply *reply, const char *key, u64 value);
 /*
  * The fewest digits that read back as the same number: 0.1f is "0.1", not
- * the "0.10000000149011612" of the float widened to a double. JSON has no NaN
- * or infinity: they are written as null.
+ * the "0.10000000149011612" of the float widened to a double; a whole one
+ * below 2^53 without an exponent: "160", not "1.6e+02". JSON has no NaN or
+ * infinity: they are written as null.
  */
 RB_API void rb_command_reply_f32(rb_command_reply *reply, const char *key, f32 value);
 RB_API void rb_command_reply_f64(rb_command_reply *reply, const char *key, f64 value);

@@ -17,6 +17,7 @@
 #include <reborn/file.h>
 #include <reborn/font.h>
 #include <reborn/hash_map.h>
+#include <reborn/json.h>
 #include <reborn/math.h>
 #include <reborn/random.h>
 #include <reborn/renderer.h>
@@ -126,17 +127,31 @@ typedef struct sandbox_files {
 } sandbox_files;
 
 /*
- * Saves (ADR 0046): a count kept in the saves folder across runs, one more
- * at each click on the hall, and how long its last write took.
+ * Saves (ADR 0046, 0047): a count kept in the saves folder across runs, in a
+ * JSON file, one more at each click on the hall, and how long its last write
+ * took.
  */
 typedef struct sandbox_saves {
     char folder[64]; /* shortened to what fits after the label */
+    char text[96];   /* the file as last read or written */
     u32  count;      /* saved so far, every run */
     u32  writes;     /* in this run */
     bool failed;     /* the last read or write failed: the log says why */
     f64  write_ms;   /* the last write; below 0: none yet */
     f64  slowest_ms; /* the slowest write of this run */
 } sandbox_saves;
+
+/*
+ * JSON (ADR 0047): a level walked value by value, and a document with a
+ * mistake, refused with where it is. Both read again at each click.
+ */
+typedef struct sandbox_json {
+    char          tree[1024]; /* the level, one value per line */
+    bool          level_failed;
+    char          broken[256]; /* the broken document's text */
+    rb_json_error error;       /* where the reader refused it */
+    u32           reads;
+} sandbox_json;
 
 /*
  * Threads (ADR 0033). The ticker wakes every millisecond, as an audio thread
@@ -306,6 +321,7 @@ typedef struct sandbox_state {
     sandbox_capture  capture;
     sandbox_files    files;
     sandbox_saves    saves;
+    sandbox_json     json;
     sandbox_threads  threads;
     sandbox_hashmap  hashmap;
     sandbox_audio    audio;
@@ -362,6 +378,7 @@ extern const sandbox_hall sandbox_hall_latency;
 extern const sandbox_hall sandbox_hall_hashmap;
 extern const sandbox_hall sandbox_hall_vsync;
 extern const sandbox_hall sandbox_hall_saves;
+extern const sandbox_hall sandbox_hall_json;
 extern const sandbox_hall sandbox_hall_audio;
 extern const sandbox_hall sandbox_hall_mixer;
 extern const sandbox_hall sandbox_hall_wav;

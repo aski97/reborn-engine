@@ -232,3 +232,4 @@ for (u32 n = 1;; ++n) {
 | v0.3.0 | 2026-11-29 | `RB_MEMORY_TAG_THREAD` (threads and their log queues, ADR 0033) |
 | v0.3.0 | 2026-11-29 | `RB_MEMORY_TAG_AUDIO` (the audio system and its device state, ADR 0036) |
 | v0.3.0 | 2026-12-06 | `RB_MEMORY_TAG_COMMAND` (the command registry's map, ADR 0038) |
+| v0.3.2 | 2026-12-07 | `RB_MEMORY_TAG_JSON` (JSON documents and writers, ADR 0047) |

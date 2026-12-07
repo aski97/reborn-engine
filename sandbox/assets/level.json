@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "name": "Old town",
+  "size": { "width": 12, "height": 8 },
+  "gravity": -9.81,
+  "lit": true,
+  "door": null,
+  "enemies": [
+    { "kind": "bat", "x": 4, "y": 1 },
+    { "kind": "slime", "x": 9, "y": 6 }
+  ]
+}

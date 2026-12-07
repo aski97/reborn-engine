@@ -1,23 +1,27 @@
 /*
- * Hall 5.6, saves (ADR 0046): the saves folder and a count the sandbox keeps
- * there across runs. A click adds one and writes it: the file goes to a
- * temporary one, forced to the disk, which then replaces the old one; the hall
- * shows how long the last write and the slowest took, the flush being most of
- * it. Started with --save-dir <folder>, the sandbox saves there instead.
+ * Hall 5.6, saves (ADR 0046, 0047): the saves folder and a count the sandbox
+ * keeps there across runs, in a JSON file, as a game keeps its best score. A
+ * click adds one and writes it: the file goes to a temporary one, forced to
+ * the disk, which then replaces the old one; the hall shows how long the last
+ * write and the slowest took, the flush being most of it. Started with
+ * --save-dir <folder>, the sandbox saves there instead.
  */
 #include "sandbox.h"
 
-#include <stdint.h>
 #include <stdio.h>
-#include <stdlib.h>
 
 #include <reborn/clock.h>
 #include <reborn/log.h>
 
-#define SAVES_NAME "sandbox.txt"
-#define SAVES_MAX  64u /* a number and a newline: more is not ours */
+#define SAVES_NAME    "sandbox.json"
+#define SAVES_MAX     RB_KIB(4) /* a count and its version: more is not ours */
+#define SAVES_VERSION 1u        /* written first: a later sandbox knows what it reads */
 
 static const rb_file_write_desc saves_write_desc = {.root = RB_FILE_ROOT_SAVES};
+
+static void saves_keep_text(sandbox_saves *saves, const char *text, usize length) {
+    snprintf(saves->text, sizeof(saves->text), "%.*s", (int)length, text);
+}
 
 /* The count from the last run, if any: a missing file is a sandbox never saved. */
 static void saves_init(sandbox_state *game, rb_app *app) {
@@ -37,32 +41,43 @@ static void saves_init(sandbox_state *game, rb_app *app) {
     if (data.bytes == NULL) {
         return;
     }
-    char         *end = NULL;
-    unsigned long count = strtoul((const char *)data.bytes, &end, 10);
-    if (end == (char *)data.bytes || count > UINT32_MAX) {
-        RB_LOG_WARN("Saves: \"%s\" holds no count, starting from 0", SAVES_NAME);
-    } else {
-        saves->count = (u32)count;
-    }
+    saves_keep_text(saves, (const char *)data.bytes, data.size);
+    /* Not JSON: logged with where, shown in red; the next click writes a new one from 0. */
+    rb_json_doc *doc = rb_json_parse((const char *)data.bytes, data.size,
+                                     &(rb_json_parse_desc){.name = SAVES_NAME});
+    saves->failed = doc == NULL;
+    saves->count = rb_json_u32(rb_json_get(rb_json_root(doc), "count"), 0);
+    rb_json_free(doc);
     rb_file_data_free(&data);
 }
 
 static void saves_click(sandbox_state *game, const sandbox_view *view) {
     (void)view;
-    sandbox_saves *saves = &game->saves;
-    char           text[16];
-    int            length = snprintf(text, sizeof(text), "%u\n", saves->count + 1);
-    u64            start = rb_time_now();
-    bool           ok = rb_file_write(SAVES_NAME, text, (usize)length, &saves_write_desc);
+    sandbox_saves  *saves = &game->saves;
+    rb_json_writer *writer = rb_json_writer_create(&(rb_json_writer_desc){.pretty = true});
+    if (writer == NULL) {
+        saves->failed = true;
+        return;
+    }
+    rb_json_write_object_begin(writer, NULL);
+    rb_json_write_u64(writer, "version", SAVES_VERSION);
+    rb_json_write_u64(writer, "count", saves->count + 1);
+    rb_json_write_object_end(writer);
+    usize       length = 0;
+    const char *text = rb_json_writer_text(writer, &length);
+    u64         start = rb_time_now();
+    bool        ok = text != NULL && rb_file_write(SAVES_NAME, text, length, &saves_write_desc);
     saves->write_ms = rb_time_to_seconds(rb_time_now() - start) * 1000.0;
     saves->slowest_ms = saves->write_ms > saves->slowest_ms ? saves->write_ms : saves->slowest_ms;
     saves->failed = !ok;
     if (ok) {
         ++saves->count;
         ++saves->writes;
+        saves_keep_text(saves, text, length);
         RB_LOG_INFO("Saves: \"%s\" written, count %u, %.2f ms", SAVES_NAME, saves->count,
                     saves->write_ms);
     }
+    rb_json_writer_destroy(writer);
 }
 
 static void saves_draw(const sandbox_state *game, const sandbox_view *view) {
@@ -104,13 +119,23 @@ static void saves_draw(const sandbox_state *game, const sandbox_view *view) {
     rb_text_draw(renderer, left + 8.0f, 132.0f, &label,
                  "most of it the flush to the disk; it varies: not in the middle of play");
 
-    rb_text_draw(renderer, left, 176.0f, &label,
+    sandbox_draw_panel(renderer, left, 164.0f, 192.0f, 52.0f);
+    rb_text_style file = sandbox_style(view->font, SANDBOX_FONT_SIZE, SANDBOX_WHITE);
+    rb_text_draw(renderer, left + 8.0f, 172.0f, &file,
+                 saves->text[0] != '\0' ? saves->text : "(no file yet)");
+    rb_text_draw(renderer, left + 208.0f, 172.0f, &label,
+                 "The file, in JSON: a version, so a\n"
+                 "later sandbox knows what it reads,\n"
+                 "and keys, so new ones can be added.");
+
+    rb_text_draw(renderer, left, 232.0f, &label,
                  "Click: one more, saved. Close the sandbox and start it again: the count\n"
                  "is still there.\n"
                  "\n"
-                 "The count goes to " SAVES_NAME ".tmp, flushed to the disk, which then\n"
-                 "replaces " SAVES_NAME " in one step: a crash or a power cut leaves the\n"
-                 "old count or the new one, never a broken file.\n"
+                 "It goes to " SAVES_NAME
+                 ".tmp, flushed to the disk, which then replaces\n" SAVES_NAME
+                 " in one step: a crash or a power cut leaves the old count\n"
+                 "or the new one, never a broken file.\n"
                  "\n"
                  "--save-dir <folder> saves somewhere else for one run (tests, agents).");
 }

@@ -9,15 +9,24 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   data being the Roaming AppData folder on Windows, `$XDG_DATA_HOME` or `~/.local/share` on Linux.
   A write there creates the folders it needs. `rb_file_read_desc.optional`: a missing file reads as
   nothing, a save before the first one.
+- JSON (ADR 0047): `reborn/json.h`, documents read into a tree (one allocation, values walked by
+  key or in order, getters with a default for a missing key, whole numbers exact to 64 bits) and
+  written by one writer, compact or pretty. Strict RFC 8259: a refused text is logged with its
+  line and column. `RB_MEMORY_TAG_JSON`.
 - App: `--save-dir <folder>` keeps a run's saves out of the player's folder, for tests and agents
   that play (ADR 0046); the startup line `Folders:` names the saves folder too.
 - Sandbox: the saves hall (5.6): the saves folder, a count the sandbox keeps there across runs, a
-  click on the hall saves one more, the time of the last write and of the slowest.
+  click on the hall saves one more, the time of the last write and of the slowest. The count is a
+  JSON file, shown on the hall.
+- Sandbox: the JSON hall (5.7): a level from the sandbox's assets walked value by value, and a
+  broken document with its error marked on its text; a click reads both again.
 
 ### Changed
 - Files: every `rb_file_write` forces the new file to the disk before moving it over the old one,
   and the move too (ADR 0046): a power cut leaves the old file or the new one, never an empty one.
   A write of a few bytes takes about 10 ms on Windows, in some runs over 100.
+- Commands: the replies are written by the JSON writer (ADR 0047); a whole float has no exponent
+  (`"x":160`, was `"x":1.6e+02`).
 
 ## [0.3.1] - 2026-12-07
 

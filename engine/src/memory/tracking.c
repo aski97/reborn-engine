@@ -22,6 +22,7 @@ static const char *const g_memory_tag_names[RB_MEMORY_TAG_COUNT] = {
     [RB_MEMORY_TAG_TEXT] = "text",       [RB_MEMORY_TAG_IMAGE] = "image",
     [RB_MEMORY_TAG_FILE] = "file",       [RB_MEMORY_TAG_THREAD] = "thread",
     [RB_MEMORY_TAG_AUDIO] = "audio",     [RB_MEMORY_TAG_COMMAND] = "command",
+    [RB_MEMORY_TAG_JSON] = "json",
 };
 
 /*

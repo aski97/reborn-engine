@@ -19,8 +19,8 @@ Details live in the ADRs, the feature pages and the changelog: here, the concept
         `reborn/<game>/`, created by the first write; every write forced to the disk, so a power
         cut leaves the old file or the new one; `--save-dir` for tests and agents; a missing save
         read as nothing; the sandbox's saves hall
-  - [ ] The format (its ADR): JSON, a reader and a writer, a version in the file so old saves
-        still load; shown in the sandbox's saves hall
+  - [x] The format (ADR 0047): JSON, a reader into a tree and one writer, the command replies'
+        too; a version in each saved document; the sandbox's JSON hall, the saves hall in JSON
 - [ ] Blink: the best score saved
 - [ ] Blink: coins earned with the points, spent between games (its ADR): more lives at most (5
       today), bonus kinds unlocked; variety more than power, so the best score still measures skill
@@ -90,7 +90,8 @@ the games behave as before.
       git follows each file's history)
   - [ ] Public headers into their subsystems' folders
   - [ ] Each file where it belongs on both sides (clock and input under `platform/`, color under
-        `core/`, camera under `renderer/`)
+        `core/`, camera under `renderer/`, the UTF-8 decoder under `core/`: the log, threads and
+        JSON use it from `text/`)
   - [ ] The top-level folders (`docker/`, `scripts/`, `cmake/`, `games/`, `tools/`)
 - [ ] Names, by their rules: a public rename reaches every caller, so one global pass
 - [ ] Comments, by their rules, last: they describe the final names and shapes
@@ -185,7 +186,7 @@ In order; each gets a version when it starts.
         ADR 0022)
   - [ ] Command-line options of the game's own (e.g. `--seed`): an option the engine does not know
         fails the run today. When a game needs one
-  - [ ] A config file (format and parser to decide)
+  - [ ] A config file, in JSON (ADR 0047)
 - [ ] Logging (ADR 0008)
   - [ ] Categories with their own level
   - [ ] In-memory history, for the in-game console and the agents (see State inspection)
@@ -409,6 +410,10 @@ with Orbit (v0.3.0, ADR 0032).
   - [ ] Orbit's and Blink's lists of sounds move to it (each game loads its WAV files by hand)
   - [ ] Loaded once and shared
   - [ ] Unloaded when no longer used (reference counting vs explicit lifetimes: to decide)
+- [ ] JSON beyond saves (ADR 0047), each when its feature comes
+  - [ ] Comments and trailing commas (JSONC), with the first file written by hand (settings)
+  - [ ] A writer that grows, when a document passes a fixed capacity (a level editor's)
+  - [ ] Members found through a hash map, if objects with hundreds of keys appear
 - [ ] Byte readers and writers shared by the file formats (little-endian for WAV, read and
       written in `audio/wav.c`; big-endian for PNG, written in `image/png_write.c`): with the PNG
       decoder, the second format that reads them
@@ -523,8 +528,9 @@ second game needs it too.
 - [ ] Game object model: ECS vs object hierarchy vs plain arrays per type (to decide in its ADR)
 - [ ] Transforms with parent-child relations, if the model needs them
 - [ ] Scenes saved and loaded from files (needs serialization)
-- [ ] Serialization: one mechanism for scenes, save games and config (text vs binary, format to
-      decide)
+- [ ] Serialization: one mechanism for scenes, save games and config (saves are JSON, ADR 0047;
+      the scenes' format to decide): a struct's fields described once, instead of a getter and a
+      write per field
 
 ### Editor
 Needs the debug UI, the game object model and scene serialization; likely with Hollow, whose

@@ -27,7 +27,8 @@ script can pause a game, advance it step by step and read its state, on Windows 
   and 16 words; a line ends at `\n` (a `\r` before it is dropped).
 - **Reply:** `{"id":N,"ok":true,"from":"socket","line":"...","result":{...}}` or `"ok":false` with
   `"error":"..."`. `id` and `ok` always come first. `from` is `socket` or `script:<line>`. At most
-  16 KiB. Floats in the fewest digits that read back the same; NaN and infinities as `null`.
+  16 KiB. Floats in the fewest digits that read back the same, whole ones below 2^53 without an
+  exponent (`160`); NaN and infinities as `null`.
 - **Pause:** owned by the engine. Paused, each frame pumps the window and delivers events to
   `on_event`, runs no `update`, and still renders. The step clock drops the paused time.
 - **Engine commands:** `help [name]`, `status`, `pause`, `resume`, `step [count]` (pauses, runs
@@ -83,7 +84,7 @@ flowchart LR
     RUN --> G["game commands<br/>blink.state..."]
     RUN -- "JSON line" --> OUT["stdout / connection"]
 ```
-- `command.c`: splitting, the registry, replies written through the logger's `rb_text_writer`. The
+- `command.c`: splitting, the registry, replies written by an embedded JSON writer (ADR 0047). The
   registry is a fixed table in registration order (what `help` lists) and a hash map from the
   name's hash to its index (ADR 0038), sized for the whole table once; a name whose hash another
   name already has is refused. No app, file or socket: tests feed it strings.
@@ -150,3 +151,4 @@ of words (its index); each writes the error and returns false. Reply:
 | v0.3.0 | 2026-12-06 | `renderer.vsync`; `renderer.info` replies `vsync` as `on` or `off` (ADR 0039) |
 | v0.3.0 | 2026-12-06 | `rb_command_arg_choice`: a word from a list; the `input.*` commands use it |
 | v0.3.0 | 2026-12-06 | `thread.stats` (ADR 0040) |
+| v0.3.2 | 2026-12-07 | Replies written by the engine's JSON writer; whole floats without an exponent (`160`, not `1.6e+02`) (ADR 0047) |
