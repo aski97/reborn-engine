@@ -50,8 +50,28 @@ typedef enum blink_kind {
     BLINK_KIND_HEART, /* clicked, a life comes back */
     BLINK_KIND_CLEAR, /* clicked, every target on the field is hit: rare */
     BLINK_KIND_WAVE,  /* small solid squares in place of the next square: one missed, a life */
+    BLINK_KIND_HOURGLASS, /* clicked, the targets' time runs slower for a while: bought */
     BLINK_KIND_COUNT,
 } blink_kind;
+
+/*
+ * What the shop sells (ADR 0049), in the shop's order. NONE is 0, so a kind's
+ * `needs` and an item's `prerequisite` default to nothing.
+ */
+typedef enum blink_item {
+    BLINK_ITEM_NONE,
+    BLINK_ITEM_LIFE,      /* room for one more life */
+    BLINK_ITEM_HOURGLASS, /* the hourglass among the bonuses */
+    BLINK_ITEM_LIFE_2,    /* room for one more again: after the first */
+    BLINK_ITEM_COUNT,
+} blink_item;
+
+/* One item's numbers. */
+typedef struct blink_item_tuning {
+    u32        price;        /* coins */
+    blink_item prerequisite; /* owned before this one is for sale; NONE: nothing */
+    u32        lives;        /* room for more lives while it is on */
+} blink_item_tuning;
 
 /* One kind's numbers. */
 typedef struct blink_kind_tuning {
@@ -68,6 +88,8 @@ typedef struct blink_kind_tuning {
     /* Left to vanish (ADR 0045): a life, and the combo with it; or only the combo. */
     bool costs_life;
     bool costs_combo;
+    /* Drawn only while this item is owned and on (ADR 0049); NONE: always. */
+    blink_item needs;
 } blink_kind_tuning;
 
 /* How many combo steps raise the multiplier: x2, then x3. */
@@ -118,7 +140,7 @@ typedef struct blink_tuning {
     f32 hit_margin;
     f32 ready_time;    /* seconds of READY before a game's first square */
     u32 lives;         /* at the start of a game */
-    u32 max_lives;     /* hearts stop here */
+    u32 max_lives;     /* hearts stop here, before the shop's lives (blink_max_lives) */
     f32 restart_delay; /* seconds after the game over before a click restarts */
     u32 level_hits;    /* chain hits that end a level */
     /*
@@ -163,6 +185,15 @@ typedef struct blink_tuning {
      */
     f32 group_reach;
     u32 combo_steps[BLINK_COMBO_STEPS]; /* the combo at which the multiplier becomes 2, then 3 */
+    /* At game over, a coin for every coin_points of the score (ADR 0049). */
+    u32 coin_points;
+    /*
+     * An hourglass hit: the targets' time runs at slow_factor of the real one
+     * for slow_time seconds; another one starts them over.
+     */
+    f32               slow_factor;
+    f32               slow_time;
+    blink_item_tuning items[BLINK_ITEM_COUNT];
 } blink_tuning;
 
 /*
@@ -171,9 +202,12 @@ typedef struct blink_tuning {
  * around a target and 0.1 s after it vanished; bonuses after a chain hit
  * one time in six at first, four from level 5 (a bomb from 3, a clear from
  * 5, rarely before), a bomb with 3 squares around it; half a second of empty
- * field after a clear; 3 lives up to 5; levels of 10 chain hits, from the
+ * field after a clear; 3 lives, up to 3 and one more for each extra life
+ * bought; levels of 10 chain hits, from the
  * third starting with a swarm of 5, one time in three around a bomb; x2 from
- * a combo of 5, x3 from 10.
+ * a combo of 5, x3 from 10; a coin every 10 points; an hourglass, once
+ * bought, halves the targets' time for 4 s; extra lives for 20 and 60 coins,
+ * the hourglass for 40.
  */
 extern const blink_tuning blink_default_tuning;
 
@@ -205,6 +239,7 @@ typedef enum blink_page {
     BLINK_PAGE_MENU,
     BLINK_PAGE_LEGEND,
     BLINK_PAGE_CREDITS,
+    BLINK_PAGE_SHOP, /* the items for sale, and those owned to switch on or off (ADR 0049) */
 } blink_page;
 
 /*
@@ -212,7 +247,11 @@ typedef enum blink_page {
  * A new field defaults to zero: an older save, without it, reads as such.
  */
 typedef struct blink_progress {
-    u32 best; /* the best score of every game begun at level 1 */
+    u32 best;  /* the best score of every game begun at level 1 */
+    u32 coins; /* earned at game over, spent in the shop (ADR 0049) */
+    /* Per item: bought; and switched off in the shop since (zero: on once bought). */
+    bool owned[BLINK_ITEM_COUNT];
+    bool off[BLINK_ITEM_COUNT];
 } blink_progress;
 
 /* Read it freely; change it only through blink_start and blink_step. */
@@ -237,6 +276,8 @@ typedef struct blink_state {
     u32            lives;
     blink_progress progress;   /* from blink_start; the best score raised by a game over */
     bool           new_best;   /* the game just over beat the best score; reset by the next game */
+    u32            earned;     /* the coins the game just over earned; reset by the next game */
+    f32            slow_left;  /* seconds the targets' time still runs slower: an hourglass */
     f32            phase_time; /* seconds in the current phase: READY, LEVEL, the restart delay */
     f32            chain_wait; /* seconds before the next square while PLAYING, after a clear */
     blink_page     page;       /* TITLE: what it shows */
@@ -255,15 +296,17 @@ typedef struct blink_state {
 typedef enum blink_action_type {
     BLINK_ACTION_CLICK,  /* `point`: where, in world units */
     BLINK_ACTION_START,  /* a new game: from the title, or once the current one is over */
-    BLINK_ACTION_PAGE,   /* on the title: `page` shows */
+    BLINK_ACTION_PAGE,   /* on the title: `page` shows; at game over, the title on it */
     BLINK_ACTION_PAUSE,  /* while READY, PLAYING or LEVEL; while resuming, paused again */
     BLINK_ACTION_RESUME, /* while paused: READY, then the time runs again */
+    BLINK_ACTION_SHOP,   /* on the shop page: `item` bought, or switched once owned */
 } blink_action_type;
 
 typedef struct blink_action {
     blink_action_type type;
     rb_vec2           point; /* CLICK */
     blink_page        page;  /* PAGE */
+    blink_item        item;  /* SHOP */
 } blink_action;
 
 /* What happened in a step: the view reacts (a log line, an effect), the sound layer plays. */
@@ -278,6 +321,8 @@ typedef enum blink_event_type {
     BLINK_EVENT_GAME_OVER,     /* the last life went */
     BLINK_EVENT_PAUSED,        /* time stopped */
     BLINK_EVENT_RESUMED,       /* READY, then the time runs again */
+    BLINK_EVENT_BOUGHT,        /* an item bought in the shop: its price paid */
+    BLINK_EVENT_SWITCHED,      /* an item owned switched on or off */
 } blink_event_type;
 
 /* Each type fills the fields it names; the others stay zero. */
@@ -296,18 +341,21 @@ typedef struct blink_event {
      * HIT, TRAP: the target as the player saw it; CLICK_OUTSIDE: the nearest
      * one, as seen; EXPIRED, VANISHED: at its last size.
      */
-    rb_rect square;
-    u32     points;        /* HIT: scored, the multiplier included */
-    u32     multiplier;    /* HIT: the one applied */
-    bool    multiplier_up; /* HIT: this hit raised the multiplier */
-    bool    blasted;       /* HIT: caught by a bomb's blast or a clear, not clicked */
-    bool    graced;        /* HIT: taken only thanks to the graces: outside it as it is now */
-    f32     distance;      /* CLICK_OUTSIDE: from the nearest target as seen, world units */
-    bool    combo_lost;    /* VANISHED: it reset a running combo (costs_combo) */
-    f32     elapsed;       /* HIT of the chain's square: seconds from its spawn */
-    f32     travel;        /* HIT of the chain's square: from the click before, world units */
-    u32     level;         /* LEVEL: the one about to begin */
-    bool    new_best;      /* GAME_OVER: the score beat the best one, now the progress' */
+    rb_rect    square;
+    u32        points;        /* HIT: scored, the multiplier included */
+    u32        multiplier;    /* HIT: the one applied */
+    bool       multiplier_up; /* HIT: this hit raised the multiplier */
+    bool       blasted;       /* HIT: caught by a bomb's blast or a clear, not clicked */
+    bool       graced;        /* HIT: taken only thanks to the graces: outside it as it is now */
+    f32        distance;      /* CLICK_OUTSIDE: from the nearest target as seen, world units */
+    bool       combo_lost;    /* VANISHED: it reset a running combo (costs_combo) */
+    f32        elapsed;       /* HIT of the chain's square: seconds from its spawn */
+    f32        travel;        /* HIT of the chain's square: from the click before, world units */
+    u32        level;         /* LEVEL: the one about to begin */
+    bool       new_best;      /* GAME_OVER: the score beat the best one, now the progress' */
+    u32        coins;         /* GAME_OVER: earned; BOUGHT: paid */
+    blink_item item;          /* BOUGHT, SWITCHED */
+    bool       on;            /* SWITCHED: on now */
 } blink_event;
 
 /* A step's events in the order they happened: the actions first, then the time. */
@@ -338,7 +386,10 @@ void blink_start(blink_state *state, const blink_tuning *tuning, u64 seed,
  * square brings the next one (clear_pause later, after a clear), maybe a
  * bonus, and every level_hits of them a new level. A click on nothing resets
  * the combo. After the game over, a
- * start action, or a click once restart_delay has passed, starts a new game.
+ * start action, or a click once restart_delay has passed, starts a new game,
+ * and a page action goes back to the title. At game over a game begun at
+ * level 1 earns a coin every coin_points; on the shop page a shop action buys
+ * an item, or switches one owned on or off.
  */
 /*
  * A game under way (READY, PLAYING, LEVEL) that a pause action stops: running,
@@ -376,5 +427,22 @@ rb_rect blink_target_rect(const blink_state *state, const blink_target *target);
  * multiplied, so the hit that reaches a step already counts double or triple.
  */
 u32 blink_multiplier(const blink_state *state);
+
+/* The most lives a game holds: the tuning's, and the room of the items owned and on. */
+u32 blink_max_lives(const blink_state *state);
+
+/* Where an item stands in the shop: what a press on its button does, if anything. */
+typedef enum blink_item_status {
+    BLINK_ITEM_LOCKED,   /* its prerequisite is not owned yet */
+    BLINK_ITEM_TOO_DEAR, /* for sale, but the coins are short of its price */
+    BLINK_ITEM_FOR_SALE, /* a press buys it */
+    BLINK_ITEM_ON,
+    BLINK_ITEM_OFF,
+} blink_item_status;
+
+blink_item_status blink_item_status_of(const blink_state *state, blink_item item);
+
+/* "extra_life", "hourglass"...: its key in the save, in the log and in blink.state. */
+const char *blink_item_name(blink_item item);
 
 #endif /* BLINK_RULES_H */

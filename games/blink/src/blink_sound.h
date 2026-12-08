@@ -31,6 +31,7 @@ typedef enum blink_sound_id {
     BLINK_SOUND_TRAP,  /* a trap clicked: a life, like a square lost, but a mistake not a delay */
     BLINK_SOUND_LEVEL, /* a level done */
     BLINK_SOUND_COMBO, /* a hit that raised the multiplier, over the hit's own sound */
+    BLINK_SOUND_HOURGLASS, /* a bonus too: the time slows down */
     BLINK_SOUND_COUNT,
 } blink_sound_id;
 
@@ -52,7 +53,8 @@ typedef struct blink_cues {
  * as one, twice as loud (two clicks beside the square between two steps). A
  * hit sounds by its kind, a bonus by its own sound instead of the square's (a
  * bomb's blast: the boom, then one pop for what it caught); a raised
- * multiplier adds its chime. The last life lost and the game over come in the
+ * multiplier adds its chime. In the shop, an item bought rings the gold's
+ * coin, one switched the click's. The last life lost and the game over come in the
  * same step: the game over plays alone, it already says a life went.
  */
 void blink_sound_cues(const blink_events *events, blink_cues *cues);

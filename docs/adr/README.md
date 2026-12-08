@@ -64,5 +64,6 @@ its implementation.
 | 0046 | [The saves folder and writes that survive a power cut](0046-saves-folder-and-durable-writes.md) | Accepted |
 | 0047 | [JSON: one format for saves, read into a tree, written by one writer](0047-json.md) | Accepted |
 | 0048 | [Blink: the best score saved, a save layer for the games](0048-blink-best-score-saved.md) | Accepted |
+| 0049 | [Blink: coins and a shop, variety more than power](0049-blink-coins-and-shop.md) | Accepted |
 
 Template: [`template.md`](template.md).

@@ -23,8 +23,8 @@ Details live in the ADRs, the feature pages and the changelog: here, the concept
         too; a version in each saved document; the sandbox's JSON hall, the saves hall in JSON
 - [x] Blink: the best score saved (ADR 0048): `save.json`, a save layer, NEW BEST; the engine's
       `rb_json_read_file` and `rb_json_write_file`
-- [ ] Blink: coins earned with the points, spent between games (its ADR): more lives at most (5
-      today), bonus kinds unlocked; variety more than power, so the best score still measures skill
+- [x] Blink: coins and a shop (ADR 0049): a coin every 10 points; room for a 4th and a 5th life
+      (3 at most without it), the hourglass; items switched on or off; the best score still one
 - [ ] Blink, ideas from playing for a later version (placed with the owner): the clear from a
       higher level; more surprises (new kinds: the solid family's next members, ADR 0045,
       armored, moving, one that splits); themes, each with its own targets, colors and

@@ -1,4 +1,6 @@
 /* Blink's input layer (ADR 0014): platform events to the game's actions. */
+#include <string.h>
+
 #include "rb_test.h"
 
 #include "blink_input.h"
@@ -108,7 +110,7 @@ RB_TEST(blink_input, a_press_on_a_button_is_its_action) {
     blink_state   state = title();
     blink_buttons buttons;
     blink_input_buttons(&state, target, &buttons);
-    RB_REQUIRE_EQ_UINT(buttons.count, 3u);
+    RB_REQUIRE_EQ_UINT(buttons.count, 4u);
     for (u32 i = 0; i < buttons.count; ++i) {
         rb_rect  r = buttons.items[i].rect;
         rb_event ev =
@@ -159,4 +161,85 @@ RB_TEST(blink_input, repeats_releases_and_other_keys_are_ignored) {
     RB_EXPECT(!blink_input_translate(&release, &state, &cam, target, &action));
     RB_EXPECT(!blink_input_translate(&other, &state, &cam, target, &action));
     RB_EXPECT(!blink_input_translate(&move, &state, &cam, target, &action));
+}
+
+/* S shows the shop as L and C their pages; Esc leads back to the menu from a page. */
+RB_TEST(blink_input, s_shows_the_shop_and_esc_goes_back) {
+    blink_state  state = title();
+    rb_camera2d  cam = camera();
+    rb_event     s = key(RB_EVENT_KEY_PRESSED, RB_KEY_S, false);
+    rb_event     esc = key(RB_EVENT_KEY_PRESSED, RB_KEY_ESCAPE, false);
+    blink_action action;
+    RB_EXPECT(blink_input_translate(&s, &state, &cam, target, &action));
+    RB_EXPECT(action.type == BLINK_ACTION_PAGE && action.page == BLINK_PAGE_SHOP);
+    state.page = BLINK_PAGE_SHOP;
+    RB_EXPECT(blink_input_translate(&esc, &state, &cam, target, &action));
+    RB_EXPECT(action.type == BLINK_ACTION_PAGE && action.page == BLINK_PAGE_MENU);
+    state.phase = BLINK_PHASE_GAME_OVER;
+    RB_EXPECT(blink_input_translate(&esc, &state, &cam, target, &action));
+    RB_EXPECT(action.type == BLINK_ACTION_PAGE && action.page == BLINK_PAGE_MENU);
+}
+
+/* The button named `key`, NULL if none shows. */
+static const blink_button *button_named(const blink_buttons *buttons, const char *key) {
+    for (u32 i = 0; i < buttons->count; ++i) {
+        if (strcmp(buttons->items[i].key, key) == 0) {
+            return &buttons->items[i];
+        }
+    }
+    return NULL;
+}
+
+/*
+ * The shop: a button per item, named by it, then BACK. BUY and the price,
+ * dim when too dear or locked; ON or OFF once owned. A press is the item's
+ * shop action.
+ */
+RB_TEST(blink_input, the_shop_shows_a_button_per_item) {
+    blink_progress kept = {.coins = 30};
+    kept.owned[BLINK_ITEM_HOURGLASS] = true;
+    kept.off[BLINK_ITEM_HOURGLASS] = true;
+    blink_state state;
+    blink_start(&state, &blink_default_tuning, 1, &kept);
+    state.page = BLINK_PAGE_SHOP;
+    blink_buttons buttons;
+    blink_input_buttons(&state, target, &buttons);
+    RB_REQUIRE_EQ_UINT(buttons.count, BLINK_ITEM_COUNT);
+    const blink_button *life = button_named(&buttons, "extra_life");
+    const blink_button *hourglass = button_named(&buttons, "hourglass");
+    const blink_button *life_2 = button_named(&buttons, "extra_life_2");
+    RB_REQUIRE(life != NULL && hourglass != NULL && life_2 != NULL);
+    RB_EXPECT(button_named(&buttons, "BACK") != NULL);
+    RB_EXPECT_EQ_STR(life->label, "BUY 20");
+    RB_EXPECT(!life->dim);
+    RB_EXPECT_EQ_STR(hourglass->label, "OFF");
+    RB_EXPECT(!hourglass->dim);
+    RB_EXPECT_EQ_STR(life_2->label, "BUY 60");
+    RB_EXPECT(life_2->dim);
+    state.progress.coins = 10;
+    blink_input_buttons(&state, target, &buttons);
+    RB_EXPECT(button_named(&buttons, "extra_life")->dim);
+    /* The rows go down in the items' order. */
+    RB_EXPECT(life->rect.y < hourglass->rect.y && hourglass->rect.y < life_2->rect.y);
+    rb_camera2d cam = camera();
+    rb_event    ev =
+        press(RB_MOUSE_BUTTON_LEFT, (i32)(life->rect.x + 2.0f), (i32)(life->rect.y + 2.0f));
+    blink_action action;
+    RB_EXPECT(blink_input_translate(&ev, &state, &cam, target, &action));
+    RB_EXPECT(action.type == BLINK_ACTION_SHOP && action.item == BLINK_ITEM_LIFE);
+}
+
+/* MENU at game over, with CLICK OR SPACE: not before a click may restart. */
+RB_TEST(blink_input, menu_shows_at_game_over_once_a_click_restarts) {
+    blink_state state = title();
+    state.phase = BLINK_PHASE_GAME_OVER;
+    blink_buttons buttons;
+    blink_input_buttons(&state, target, &buttons);
+    RB_EXPECT_EQ_UINT(buttons.count, 0);
+    state.phase_time = state.tuning.restart_delay;
+    blink_input_buttons(&state, target, &buttons);
+    RB_REQUIRE_EQ_UINT(buttons.count, 1u);
+    RB_EXPECT_EQ_STR(buttons.items[0].key, "MENU");
+    RB_EXPECT(buttons.items[0].action.type == BLINK_ACTION_PAGE &&
+              buttons.items[0].action.page == BLINK_PAGE_MENU);
 }

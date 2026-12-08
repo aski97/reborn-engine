@@ -22,16 +22,28 @@
 f32 blink_hud_unit(rb_vec2 window);
 
 /*
- * A button on screen (ADR 0044): where, in window pixels; its label, NULL for
- * the pause button's two bars; the action a press stands for.
+ * The middle of an item's row in the shop (ADR 0049), in HUD units below the
+ * window's center. The view draws the item's look, name and use there, the
+ * input lays its button there.
+ */
+f32 blink_shop_row(blink_item item);
+
+/*
+ * A button on screen (ADR 0044): where, in window pixels; its label, empty for
+ * the pause button's two bars; the name blink.state gives it (the label, an
+ * item's name, "pause"); dim when a press does nothing now (an item locked or
+ * too dear); the action a press stands for.
  */
 typedef struct blink_button {
     rb_rect      rect;
-    const char  *label;
+    char         label[16];
+    const char  *key;
+    bool         dim;
     blink_action action;
 } blink_button;
 
-#define BLINK_MAX_BUTTONS 4u
+/* The title's menu has four, the shop one per item and BACK. */
+#define BLINK_MAX_BUTTONS 8u
 
 typedef struct blink_buttons {
     blink_button items[BLINK_MAX_BUTTONS];
@@ -40,11 +52,12 @@ typedef struct blink_buttons {
 
 /*
  * The buttons `state` shows in a window of `window` pixels, laid out in whole
- * pixels from its center: on the title's menu PLAY, LEGEND and CREDITS, on
- * its other pages BACK; the pause button in the top right corner while a game
- * can be paused (the rules keep targets out of it); RESUME while it can be
- * resumed. The
- * view draws this list, a press is tested against it: they always agree.
+ * pixels from its center: on the title's menu PLAY, SHOP, LEGEND and CREDITS,
+ * on the shop an item's on its row (BUY and its price, or ON or OFF once
+ * owned), on every other page BACK; the pause button in the top right corner
+ * while a game can be paused (the rules keep targets out of it); RESUME while
+ * it can be resumed; MENU at game over, once a click may restart. The view
+ * draws this list, a press is tested against it: they always agree.
  */
 void blink_input_buttons(const blink_state *state, rb_vec2 window, blink_buttons *out);
 
@@ -54,8 +67,9 @@ const blink_button *blink_button_at(const blink_buttons *buttons, rb_vec2 point)
 /*
  * The action `event` stands for, if any. A left button press on a button is
  * its action, elsewhere a click at its world point (through `camera`, for a
- * window of `target` pixels). Space starts a game, Esc pauses and resumes, L
- * and C show the legend and the credits on the title (again: the menu). The
+ * window of `target` pixels). Space starts a game, Esc pauses and resumes (on
+ * a title's page and at game over: the menu), S, L and C show the shop, the
+ * legend and the credits on the title (again: the menu). The
  * window losing its focus or minimized pauses. False for every other event.
  */
 bool blink_input_translate(const rb_event *event, const blink_state *state,

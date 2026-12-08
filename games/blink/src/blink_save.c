@@ -1,6 +1,8 @@
 /* Blink's save layer (ADR 0048): the progress to a JSON file and back. */
 #include "blink_save.h"
 
+#include <string.h>
+
 #include <reborn/assert.h>
 #include <reborn/log.h>
 
@@ -21,17 +23,42 @@ void blink_save_write(const blink_progress *progress, rb_json_writer *writer) {
     rb_json_write_object_begin(writer, NULL);
     rb_json_write_u64(writer, "version", BLINK_SAVE_VERSION);
     rb_json_write_u64(writer, "best", progress->best);
+    rb_json_write_u64(writer, "coins", progress->coins);
+    /* By name, not by index: the items may be reordered, a save keeps what it bought. */
+    rb_json_write_object_begin(writer, "items");
+    for (u32 item = BLINK_ITEM_NONE + 1; item < BLINK_ITEM_COUNT; ++item) {
+        if (progress->owned[item]) {
+            rb_json_write_str(writer, blink_item_name((blink_item)item),
+                              progress->off[item] ? "off" : "on");
+        }
+    }
+    rb_json_write_object_end(writer);
     rb_json_write_object_end(writer);
 }
 
 blink_progress blink_save_read(const rb_json_value *root) {
-    return (blink_progress){.best = rb_json_u32(rb_json_get(root, "best"), 0)};
+    blink_progress progress = {
+        .best = rb_json_u32(rb_json_get(root, "best"), 0),
+        .coins = rb_json_u32(rb_json_get(root, "coins"), 0),
+    };
+    /* An item owned is "on" or "off"; any other value, or a name unknown, is not owned. */
+    const rb_json_value *items = rb_json_get(root, "items");
+    for (u32 item = BLINK_ITEM_NONE + 1; item < BLINK_ITEM_COUNT; ++item) {
+        const char *value =
+            rb_json_string(rb_json_get(items, blink_item_name((blink_item)item)), "");
+        progress.owned[item] = strcmp(value, "on") == 0 || strcmp(value, "off") == 0;
+        progress.off[item] = strcmp(value, "off") == 0;
+    }
+    return progress;
 }
 
 bool blink_save_wanted(const blink_events *events) {
     RB_ASSERT(events != NULL);
     for (u32 i = 0; i < events->count; ++i) {
-        if (events->items[i].type == BLINK_EVENT_GAME_OVER && events->items[i].new_best) {
+        const blink_event *event = &events->items[i];
+        bool               progress =
+            event->type == BLINK_EVENT_GAME_OVER && (event->new_best || event->coins > 0);
+        if (progress || event->type == BLINK_EVENT_BOUGHT || event->type == BLINK_EVENT_SWITCHED) {
             return true;
         }
     }
@@ -43,7 +70,7 @@ blink_progress blink_save_load(void) {
         .root = RB_FILE_ROOT_SAVES, .max_size = BLINK_SAVE_MAX, .optional = true};
     rb_json_doc *doc = NULL;
     if (!rb_json_read_file(BLINK_SAVE_FILE, &file, NULL, &doc)) {
-        RB_LOG_WARN("Save: \"%s\" cannot be read, starting from nothing; the next best score "
+        RB_LOG_WARN("Save: \"%s\" cannot be read, starting from nothing; the next save "
                     "replaces it",
                     BLINK_SAVE_FILE);
     } else if (doc == NULL) {
@@ -51,7 +78,8 @@ blink_progress blink_save_load(void) {
     }
     blink_progress progress = blink_save_read(rb_json_root(doc));
     if (doc != NULL) {
-        RB_LOG_INFO("Save: best %u, from \"%s\"", progress.best, BLINK_SAVE_FILE);
+        RB_LOG_INFO("Save: best %u, %u coins, from \"%s\"", progress.best, progress.coins,
+                    BLINK_SAVE_FILE);
     }
     rb_json_free(doc);
     return progress;
@@ -68,7 +96,8 @@ bool blink_save_store(const blink_progress *progress) {
                                  &(rb_file_write_desc){.root = RB_FILE_ROOT_SAVES});
     rb_json_writer_destroy(writer);
     if (ok) {
-        RB_LOG_INFO("Save: best %u, in \"%s\"", progress->best, BLINK_SAVE_FILE);
+        RB_LOG_INFO("Save: best %u, %u coins, in \"%s\"", progress->best, progress->coins,
+                    BLINK_SAVE_FILE);
     }
     return ok;
 }

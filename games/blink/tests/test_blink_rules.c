@@ -655,6 +655,7 @@ RB_TEST(blink_rules, a_trap_on_the_last_life_ends_the_game) {
 RB_TEST(blink_rules, a_heart_gives_a_life_up_to_the_maximum) {
     blink_state  state;
     blink_tuning tuning = plain();
+    tuning.max_lives = 5;
     begin(&state, &tuning, 1);
     move_chain_away(&state);
     for (u32 i = 0; i < 3; ++i) {
@@ -850,6 +851,7 @@ RB_TEST(blink_rules, hearts_never_come_at_full_lives) {
     tuning.kinds[BLINK_KIND_HEART].weight = 1000;
     tuning.no_bonus_weight = 1;
     tuning.lives = 5;
+    tuning.max_lives = 5;
     blink_state state;
     begin(&state, &tuning, 1);
     u32 hearts = 0;
@@ -1231,4 +1233,237 @@ RB_TEST(blink_rules, restart_is_ignored_while_playing) {
     blink_action restart = {.type = BLINK_ACTION_START};
     RB_EXPECT_EQ_UINT(step(&state, &restart, 1, 0.0f).count, 0);
     RB_EXPECT_EQ_UINT(state.score, 1);
+}
+
+/* ============================================================================
+ * Coins and the shop (ADR 0049)
+ * ========================================================================== */
+
+/* The coins a game's GAME_OVER says it earned. */
+static u32 coins_of(const blink_events *events) {
+    for (u32 i = 0; i < events->count; ++i) {
+        if (events->items[i].type == BLINK_EVENT_GAME_OVER) {
+            return events->items[i].coins;
+        }
+    }
+    return 0;
+}
+
+RB_TEST(blink_rules, a_game_earns_a_coin_every_ten_points) {
+    blink_tuning   tuning = plain();
+    blink_progress kept = {.coins = 5};
+    blink_state    state;
+    blink_start(&state, &tuning, 1, &kept);
+    blink_action start = {.type = BLINK_ACTION_START};
+    step(&state, &start, 1, 0.0f);
+    wait(&state, tuning.ready_time);
+    /* 4 hits, 5 doubled, 20 tripled: 74 points, 7 coins; the 4 left over are lost. */
+    blink_events events = score_and_end(&state, 29);
+    RB_EXPECT_EQ_UINT(state.score, 74);
+    RB_EXPECT_EQ_UINT(coins_of(&events), 7);
+    RB_EXPECT_EQ_UINT(state.earned, 7);
+    RB_EXPECT_EQ_UINT(state.progress.coins, 12);
+    /* The next game starts with nothing earned yet; the coins stay. */
+    step(&state, &start, 1, 0.0f);
+    RB_EXPECT_EQ_UINT(state.earned, 0);
+    RB_EXPECT_EQ_UINT(state.progress.coins, 12);
+}
+
+/* Practice earns nothing, as it sets no record: a late level would be a cheaper mine. */
+RB_TEST(blink_rules, a_game_begun_at_a_later_level_earns_no_coins) {
+    blink_tuning tuning = plain();
+    tuning.start_level = 3;
+    blink_state state;
+    begin(&state, &tuning, 1);
+    blink_events events = score_and_end(&state, 25);
+    RB_EXPECT_EQ_UINT(coins_of(&events), 0);
+    RB_EXPECT_EQ_UINT(state.progress.coins, 0);
+}
+
+/* A page action at game over leads back to the title, on that page: where the shop is. */
+RB_TEST(blink_rules, a_page_at_game_over_goes_back_to_the_title) {
+    blink_tuning tuning = plain();
+    blink_state  state;
+    begin(&state, &tuning, 1);
+    play_until_over(&state);
+    blink_action shop_page = {.type = BLINK_ACTION_PAGE, .page = BLINK_PAGE_SHOP};
+    step(&state, &shop_page, 1, 0.0f);
+    RB_EXPECT(state.phase == BLINK_PHASE_TITLE);
+    RB_EXPECT(state.page == BLINK_PAGE_SHOP);
+    /* While playing, a page does nothing. */
+    blink_action start = {.type = BLINK_ACTION_START};
+    step(&state, &start, 1, 0.0f);
+    wait(&state, tuning.ready_time);
+    step(&state, &shop_page, 1, 0.0f);
+    RB_EXPECT(state.phase == BLINK_PHASE_PLAYING);
+}
+
+/* A session on the shop's page with `coins`. */
+static void in_shop(blink_state *state, const blink_tuning *tuning, u32 coins) {
+    blink_progress kept = {.coins = coins};
+    blink_start(state, tuning, 1, &kept);
+    blink_action page = {.type = BLINK_ACTION_PAGE, .page = BLINK_PAGE_SHOP};
+    step(state, &page, 1, 0.0f);
+}
+
+static blink_events press_item(blink_state *state, blink_item item) {
+    blink_action action = {.type = BLINK_ACTION_SHOP, .item = item};
+    return step(state, &action, 1, 0.0f);
+}
+
+RB_TEST(blink_rules, an_item_is_bought_with_enough_coins) {
+    blink_tuning tuning = plain();
+    blink_state  state;
+    in_shop(&state, &tuning, 30);
+    RB_EXPECT(blink_item_status_of(&state, BLINK_ITEM_HOURGLASS) == BLINK_ITEM_TOO_DEAR);
+    /* 40 for the hourglass: too dear, nothing happens. */
+    RB_EXPECT_EQ_UINT(press_item(&state, BLINK_ITEM_HOURGLASS).count, 0);
+    RB_EXPECT_EQ_UINT(state.progress.coins, 30);
+    blink_events events = press_item(&state, BLINK_ITEM_LIFE);
+    RB_REQUIRE(only(&events, BLINK_EVENT_BOUGHT));
+    RB_EXPECT_EQ_UINT(events.items[0].item, BLINK_ITEM_LIFE);
+    RB_EXPECT_EQ_UINT(events.items[0].coins, 20);
+    RB_EXPECT_EQ_UINT(state.progress.coins, 10);
+    RB_EXPECT(state.progress.owned[BLINK_ITEM_LIFE]);
+    RB_EXPECT(blink_item_status_of(&state, BLINK_ITEM_LIFE) == BLINK_ITEM_ON);
+}
+
+/* The second life waits for the first: locked, it is not sold whatever the coins. */
+RB_TEST(blink_rules, an_item_waits_for_its_prerequisite) {
+    blink_tuning tuning = plain();
+    blink_state  state;
+    in_shop(&state, &tuning, 1000);
+    RB_EXPECT(blink_item_status_of(&state, BLINK_ITEM_LIFE_2) == BLINK_ITEM_LOCKED);
+    RB_EXPECT_EQ_UINT(press_item(&state, BLINK_ITEM_LIFE_2).count, 0);
+    press_item(&state, BLINK_ITEM_LIFE);
+    RB_EXPECT(blink_item_status_of(&state, BLINK_ITEM_LIFE_2) == BLINK_ITEM_FOR_SALE);
+    blink_events events = press_item(&state, BLINK_ITEM_LIFE_2);
+    RB_EXPECT(only(&events, BLINK_EVENT_BOUGHT));
+    RB_EXPECT_EQ_UINT(state.progress.coins, 1000 - 20 - 60);
+}
+
+/* Owned, a press switches it off and on again: nothing paid. */
+RB_TEST(blink_rules, an_item_owned_switches_on_and_off) {
+    blink_tuning tuning = plain();
+    blink_state  state;
+    in_shop(&state, &tuning, 40);
+    press_item(&state, BLINK_ITEM_HOURGLASS);
+    blink_events events = press_item(&state, BLINK_ITEM_HOURGLASS);
+    RB_REQUIRE(only(&events, BLINK_EVENT_SWITCHED));
+    RB_EXPECT(!events.items[0].on);
+    RB_EXPECT(blink_item_status_of(&state, BLINK_ITEM_HOURGLASS) == BLINK_ITEM_OFF);
+    events = press_item(&state, BLINK_ITEM_HOURGLASS);
+    RB_EXPECT(events.items[0].on);
+    RB_EXPECT(blink_item_status_of(&state, BLINK_ITEM_HOURGLASS) == BLINK_ITEM_ON);
+    RB_EXPECT_EQ_UINT(state.progress.coins, 0);
+}
+
+/* Only on the shop's page: on the menu, or in a game, a shop action does nothing. */
+RB_TEST(blink_rules, the_shop_sells_only_on_its_page) {
+    blink_tuning   tuning = plain();
+    blink_progress kept = {.coins = 100};
+    blink_state    state;
+    blink_start(&state, &tuning, 1, &kept);
+    RB_EXPECT_EQ_UINT(press_item(&state, BLINK_ITEM_LIFE).count, 0);
+    blink_action start = {.type = BLINK_ACTION_START};
+    step(&state, &start, 1, 0.0f);
+    wait(&state, tuning.ready_time);
+    RB_EXPECT_EQ_UINT(press_item(&state, BLINK_ITEM_LIFE).count, 0);
+    RB_EXPECT_EQ_UINT(state.progress.coins, 100);
+    RB_EXPECT(!state.progress.owned[BLINK_ITEM_LIFE]);
+}
+
+/* Three lives at most, one more for each extra life owned and on. */
+RB_TEST(blink_rules, extra_lives_make_room_for_hearts) {
+    blink_tuning   tuning = plain();
+    blink_progress kept = {0};
+    blink_state    state;
+    blink_start(&state, &tuning, 1, &kept);
+    RB_EXPECT_EQ_UINT(blink_max_lives(&state), 3);
+    kept.owned[BLINK_ITEM_LIFE] = true;
+    kept.owned[BLINK_ITEM_LIFE_2] = true;
+    blink_start(&state, &tuning, 1, &kept);
+    RB_EXPECT_EQ_UINT(blink_max_lives(&state), 5);
+    kept.off[BLINK_ITEM_LIFE] = true;
+    blink_start(&state, &tuning, 1, &kept);
+    RB_EXPECT_EQ_UINT(blink_max_lives(&state), 4);
+    /* A game still starts with three; a heart fills the room. */
+    blink_action start = {.type = BLINK_ACTION_START};
+    step(&state, &start, 1, 0.0f);
+    wait(&state, tuning.ready_time);
+    RB_EXPECT_EQ_UINT(state.lives, 3);
+    move_chain_away(&state);
+    for (u32 i = 0; i < 2; ++i) {
+        place(&state, BLINK_KIND_HEART, (rb_vec2){8.0f, 4.5f});
+        click(&state, (rb_vec2){8.0f, 4.5f});
+    }
+    RB_EXPECT_EQ_UINT(state.lives, 4);
+}
+
+/* Hourglasses on the field after `hits` chain hits, when only they can be drawn. */
+static u32 hourglasses_drawn(const blink_progress *kept, u32 hits) {
+    blink_tuning tuning = plain();
+    tuning.kinds[BLINK_KIND_HOURGLASS].weight = 1000;
+    tuning.no_bonus_weight = 1;
+    blink_state state;
+    blink_start(&state, &tuning, 1, kept);
+    blink_action start = {.type = BLINK_ACTION_START};
+    step(&state, &start, 1, 0.0f);
+    wait(&state, tuning.ready_time);
+    u32 drawn = 0;
+    for (u32 i = 0; i < hits; ++i) {
+        hit(&state);
+        drawn += targets_of(&state, BLINK_KIND_HOURGLASS);
+    }
+    return drawn;
+}
+
+RB_TEST(blink_rules, the_hourglass_comes_only_once_bought_and_on) {
+    blink_progress kept = {0};
+    RB_EXPECT_EQ_UINT(hourglasses_drawn(&kept, 10), 0);
+    kept.owned[BLINK_ITEM_HOURGLASS] = true;
+    RB_EXPECT(hourglasses_drawn(&kept, 10) > 0);
+    kept.off[BLINK_ITEM_HOURGLASS] = true;
+    RB_EXPECT_EQ_UINT(hourglasses_drawn(&kept, 10), 0);
+}
+
+/* Hit, the targets' time runs at half speed for 4 s of the player's; then at full speed. */
+RB_TEST(blink_rules, an_hourglass_slows_the_targets_time) {
+    blink_tuning tuning = plain();
+    blink_state  state;
+    begin(&state, &tuning, 1);
+    move_chain_away(&state);
+    place(&state, BLINK_KIND_HOURGLASS, (rb_vec2){8.0f, 4.5f});
+    blink_events events = click(&state, (rb_vec2){8.0f, 4.5f});
+    RB_REQUIRE(only(&events, BLINK_EVENT_HIT));
+    RB_EXPECT_EQ_UINT(events.items[0].kind, BLINK_KIND_HOURGLASS);
+    EXPECT_F32_NEAR(state.slow_left, 4.0f);
+    f32 before = chain(&state)->remaining;
+    wait(&state, 2.0f);
+    EXPECT_F32_NEAR(chain(&state)->remaining, before - 1.0f);
+    EXPECT_F32_NEAR(state.slow_left, 2.0f);
+    wait(&state, 2.0f);
+    EXPECT_F32_NEAR(state.slow_left, 0.0f);
+    before = chain(&state)->remaining;
+    wait(&state, 1.0f);
+    EXPECT_F32_NEAR(chain(&state)->remaining, before - 1.0f);
+}
+
+/* Another hourglass starts the slow time over; a level ends it, as a new game does. */
+RB_TEST(blink_rules, the_slow_time_restarts_and_ends_with_the_level) {
+    blink_tuning tuning = plain();
+    tuning.level_hits = 2;
+    blink_state state;
+    begin(&state, &tuning, 1);
+    move_chain_away(&state);
+    place(&state, BLINK_KIND_HOURGLASS, (rb_vec2){8.0f, 4.5f});
+    click(&state, (rb_vec2){8.0f, 4.5f});
+    wait(&state, 3.0f);
+    place(&state, BLINK_KIND_HOURGLASS, (rb_vec2){8.0f, 4.5f});
+    click(&state, (rb_vec2){8.0f, 4.5f});
+    EXPECT_F32_NEAR(state.slow_left, 4.0f);
+    hit(&state);
+    hit(&state);
+    RB_EXPECT(state.phase == BLINK_PHASE_LEVEL);
+    EXPECT_F32_NEAR(state.slow_left, 0.0f);
 }

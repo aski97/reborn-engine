@@ -20,6 +20,13 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   folder, written at game over when beaten; NEW BEST at game over, BEST under the title's buttons.
   Games begun at a later level are practice and never set it. `blink.state` replies `new_best`. A
   save layer, `blink_save.c`, built like the sound layer.
+- Blink: coins and a shop (ADR 0049). A game over earns a coin every 10 points (practice games
+  none), shown in gold; the title's SHOP page sells room for a 4th and a 5th life (20 and 60
+  coins) and the hourglass (40), a bonus that halves the targets' time for 4 s, the field tinted;
+  an item owned is switched ON or OFF there. The coins and the items in `save.json`, written also
+  at each purchase or switch. The game over's MENU button and Esc lead back to the title; S opens
+  the shop. The hourglass in the legend, its sound in the credits. `blink.state` replies `coins`,
+  `earned`, `max_lives`, `slow_left`, `items`, and each button's `label` and `dim`.
 - Sandbox: the saves hall (5.6): the saves folder, a count the sandbox keeps there across runs, a
   click on the hall saves one more, the time of the last write and of the slowest. The count is a
   JSON file, shown on the hall.
@@ -32,6 +39,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   A write of a few bytes takes about 10 ms on Windows, in some runs over 100.
 - Commands: the replies are written by the JSON writer (ADR 0047); a whole float has no exponent
   (`"x":160`, was `"x":1.6e+02`).
+- Blink: a game holds 3 lives at most, was 5: the shop sells the room for the other two
+  (ADR 0049).
 
 ## [0.3.1] - 2026-12-07
 

@@ -1,30 +1,89 @@
 /* Blink's input layer (ADR 0014, 0044). */
 #include "blink_input.h"
 
+#include <stdio.h>
+
 #include <reborn/assert.h>
 #include <reborn/text.h>
 
 #define BLINK_HUD_DESIGN_HEIGHT 180.0f /* window pixels per step of scale (ADR 0031) */
 
 /* The labelled buttons, in HUD units: their size, and from one top to the next. */
-#define BLINK_BUTTON_WIDTH  80.0f
-#define BLINK_BUTTON_HEIGHT 14.0f
-#define BLINK_BUTTON_STEP   20.0f
+#define BLINK_BUTTON_WIDTH       80.0f
+#define BLINK_BUTTON_HEIGHT      14.0f
+#define BLINK_BUTTON_STEP        20.0f
+#define BLINK_MENU_TOP           (-24.0f) /* the title's first button */
+#define BLINK_GAME_OVER_MENU_TOP 52.0f
+
+/* The shop's rows, HUD units from the center: the first item's middle, then one to the next. */
+#define BLINK_SHOP_TOP (-34.0f)
+#define BLINK_SHOP_ROW 24.0f
+
+f32 blink_shop_row(blink_item item) {
+    RB_ASSERT(item > BLINK_ITEM_NONE && item < BLINK_ITEM_COUNT);
+    return BLINK_SHOP_TOP + BLINK_SHOP_ROW * (f32)(item - 1);
+}
 
 f32 blink_hud_unit(rb_vec2 window) {
     return rb_text_pixel_scale(window.y, BLINK_HUD_DESIGN_HEIGHT);
 }
 
+/* The shop's buttons, narrower, right of the items' names; HUD units from the center. */
+#define BLINK_SHOP_BUTTON_WIDTH 56.0f
+#define BLINK_SHOP_BUTTON_X     76.0f
+
+/*
+ * A labelled button, its middle `x` and its top `top` HUD units from the
+ * window's center, `width` wide; blink.state names it by its label. Returns
+ * it, for the fields a caller changes.
+ */
+static blink_button *add_button_at(blink_buttons *out, rb_vec2 center, f32 u, f32 x, f32 top,
+                                   f32 width, const char *label, blink_action action) {
+    RB_ASSERT(out->count < BLINK_MAX_BUTTONS);
+    blink_button *button = &out->items[out->count++];
+    *button = (blink_button){
+        .rect = {center.x + (x - width * 0.5f) * u, center.y + top * u, width * u,
+                 BLINK_BUTTON_HEIGHT * u},
+        .key = label,
+        .action = action,
+    };
+    snprintf(button->label, sizeof(button->label), "%s", label);
+    return button;
+}
+
 /* A labelled button centered on x, its top `top` HUD units below the window's center. */
 static void add_button(blink_buttons *out, rb_vec2 center, f32 u, f32 top, const char *label,
                        blink_action action) {
-    RB_ASSERT(out->count < BLINK_MAX_BUTTONS);
-    out->items[out->count++] = (blink_button){
-        .rect = {center.x - BLINK_BUTTON_WIDTH * 0.5f * u, center.y + top * u,
-                 BLINK_BUTTON_WIDTH * u, BLINK_BUTTON_HEIGHT * u},
-        .label = label,
-        .action = action,
-    };
+    add_button_at(out, center, u, 0.0f, top, BLINK_BUTTON_WIDTH, label, action);
+}
+
+/*
+ * An item's button on its row: BUY and the price while for sale (dim when
+ * locked or too dear: the rules would refuse it), ON or OFF once owned.
+ * blink.state names it by the item.
+ */
+static void add_item_button(blink_buttons *out, const blink_state *state, rb_vec2 center, f32 u,
+                            blink_item item) {
+    f32               row = blink_shop_row(item);
+    blink_item_status status = blink_item_status_of(state, item);
+    u32               price = state->tuning.items[item].price;
+    blink_button     *button = add_button_at(
+        out, center, u, BLINK_SHOP_BUTTON_X, row - BLINK_BUTTON_HEIGHT * 0.5f,
+        BLINK_SHOP_BUTTON_WIDTH, "", (blink_action){.type = BLINK_ACTION_SHOP, .item = item});
+    button->key = blink_item_name(item);
+    switch (status) {
+    case BLINK_ITEM_ON:
+    case BLINK_ITEM_OFF:
+        snprintf(button->label, sizeof(button->label), "%s",
+                 status == BLINK_ITEM_ON ? "ON" : "OFF");
+        break;
+    case BLINK_ITEM_FOR_SALE:
+    case BLINK_ITEM_TOO_DEAR:
+    case BLINK_ITEM_LOCKED:
+        snprintf(button->label, sizeof(button->label), "BUY %u", price);
+        button->dim = status != BLINK_ITEM_FOR_SALE;
+        break;
+    }
 }
 
 void blink_input_buttons(const blink_state *state, rb_vec2 window, blink_buttons *out) {
@@ -35,12 +94,20 @@ void blink_input_buttons(const blink_state *state, rb_vec2 window, blink_buttons
     const rb_vec2 center = {(f32)(u32)(window.x * 0.5f), (f32)(u32)(window.y * 0.5f)};
     if (state->phase == BLINK_PHASE_TITLE) {
         if (state->page == BLINK_PAGE_MENU) {
-            add_button(out, center, u, 6.0f, "PLAY", (blink_action){.type = BLINK_ACTION_START});
-            add_button(out, center, u, 6.0f + BLINK_BUTTON_STEP, "LEGEND",
+            add_button(out, center, u, BLINK_MENU_TOP, "PLAY",
+                       (blink_action){.type = BLINK_ACTION_START});
+            add_button(out, center, u, BLINK_MENU_TOP + BLINK_BUTTON_STEP, "SHOP",
+                       (blink_action){.type = BLINK_ACTION_PAGE, .page = BLINK_PAGE_SHOP});
+            add_button(out, center, u, BLINK_MENU_TOP + 2.0f * BLINK_BUTTON_STEP, "LEGEND",
                        (blink_action){.type = BLINK_ACTION_PAGE, .page = BLINK_PAGE_LEGEND});
-            add_button(out, center, u, 6.0f + 2.0f * BLINK_BUTTON_STEP, "CREDITS",
+            add_button(out, center, u, BLINK_MENU_TOP + 3.0f * BLINK_BUTTON_STEP, "CREDITS",
                        (blink_action){.type = BLINK_ACTION_PAGE, .page = BLINK_PAGE_CREDITS});
         } else {
+            if (state->page == BLINK_PAGE_SHOP) {
+                for (u32 item = BLINK_ITEM_NONE + 1; item < BLINK_ITEM_COUNT; ++item) {
+                    add_item_button(out, state, center, u, (blink_item)item);
+                }
+            }
             add_button(out, center, u, 64.0f, "BACK",
                        (blink_action){.type = BLINK_ACTION_PAGE, .page = BLINK_PAGE_MENU});
         }
@@ -51,11 +118,17 @@ void blink_input_buttons(const blink_state *state, rb_vec2 window, blink_buttons
         f32 side = BLINK_PAUSE_SIDE * u;
         out->items[out->count++] = (blink_button){
             .rect = {window.x - margin - side, margin, side, side},
-            .label = NULL,
+            .key = "pause",
             .action = {.type = BLINK_ACTION_PAUSE},
         };
     } else if (blink_resumable(state)) {
         add_button(out, center, u, 4.0f, "RESUME", (blink_action){.type = BLINK_ACTION_RESUME});
+    } else if (state->phase == BLINK_PHASE_GAME_OVER &&
+               state->phase_time >= state->tuning.restart_delay) {
+        /* With CLICK OR SPACE: before it, a click still meant for the last square stays harmless.
+         */
+        add_button(out, center, u, BLINK_GAME_OVER_MENU_TOP, "MENU",
+                   (blink_action){.type = BLINK_ACTION_PAGE, .page = BLINK_PAGE_MENU});
     }
 }
 
@@ -71,19 +144,28 @@ const blink_button *blink_button_at(const blink_buttons *buttons, rb_vec2 point)
     return NULL;
 }
 
-/* A key's action: Space, Esc, L, C. */
+/* A key's action: Space, Esc, S, L, C. */
 static bool translate_key(rb_key key, const blink_state *state, blink_action *out) {
     switch (key) {
     case RB_KEY_SPACE:
         *out = (blink_action){.type = BLINK_ACTION_START};
         return true;
     case RB_KEY_ESCAPE:
+        /* Back: from a title's page or the game over to the menu, else the pause's. */
+        if ((state->phase == BLINK_PHASE_TITLE && state->page != BLINK_PAGE_MENU) ||
+            state->phase == BLINK_PHASE_GAME_OVER) {
+            *out = (blink_action){.type = BLINK_ACTION_PAGE, .page = BLINK_PAGE_MENU};
+            return true;
+        }
         *out = (blink_action){.type = blink_resumable(state) ? BLINK_ACTION_RESUME
                                                              : BLINK_ACTION_PAUSE};
         return true;
+    case RB_KEY_S:
     case RB_KEY_L:
     case RB_KEY_C: {
-        blink_page page = key == RB_KEY_L ? BLINK_PAGE_LEGEND : BLINK_PAGE_CREDITS;
+        blink_page page = key == RB_KEY_S   ? BLINK_PAGE_SHOP
+                          : key == RB_KEY_L ? BLINK_PAGE_LEGEND
+                                            : BLINK_PAGE_CREDITS;
         *out = (blink_action){.type = BLINK_ACTION_PAGE,
                               .page = state->page == page ? BLINK_PAGE_MENU : page};
         return true;

@@ -29,11 +29,48 @@ static blink_progress read_text(const char *text) {
  * The document
  * ========================================================================== */
 
-RB_TEST(blink_save, the_file_holds_its_version_then_the_best_score) {
-    char text[128];
-    saved_text(&(blink_progress){.best = 87}, text, sizeof(text));
-    RB_EXPECT_EQ_STR(text, "{\n  \"version\": 1,\n  \"best\": 87\n}\n");
-    RB_EXPECT_EQ_UINT(read_text(text).best, 87);
+RB_TEST(blink_save, the_file_holds_its_version_then_the_progress) {
+    char           text[256];
+    blink_progress progress = {.best = 87, .coins = 12};
+    progress.owned[BLINK_ITEM_LIFE] = true;
+    progress.owned[BLINK_ITEM_HOURGLASS] = true;
+    progress.off[BLINK_ITEM_HOURGLASS] = true;
+    saved_text(&progress, text, sizeof(text));
+    RB_EXPECT_EQ_STR(text, "{\n"
+                           "  \"version\": 1,\n"
+                           "  \"best\": 87,\n"
+                           "  \"coins\": 12,\n"
+                           "  \"items\": {\n"
+                           "    \"extra_life\": \"on\",\n"
+                           "    \"hourglass\": \"off\"\n"
+                           "  }\n"
+                           "}\n");
+    blink_progress read = read_text(text);
+    RB_EXPECT_EQ_UINT(read.best, 87);
+    RB_EXPECT_EQ_UINT(read.coins, 12);
+    RB_EXPECT(read.owned[BLINK_ITEM_LIFE] && !read.off[BLINK_ITEM_LIFE]);
+    RB_EXPECT(read.owned[BLINK_ITEM_HOURGLASS] && read.off[BLINK_ITEM_HOURGLASS]);
+    RB_EXPECT(!read.owned[BLINK_ITEM_LIFE_2]);
+}
+
+/* A save from before the shop (ADR 0048's): no coins, nothing owned. */
+RB_TEST(blink_save, a_save_before_the_shop_owns_nothing) {
+    blink_progress read = read_text("{\"version\": 1, \"best\": 40}");
+    RB_EXPECT_EQ_UINT(read.best, 40);
+    RB_EXPECT_EQ_UINT(read.coins, 0);
+    for (u32 item = 0; item < BLINK_ITEM_COUNT; ++item) {
+        RB_EXPECT(!read.owned[item] && !read.off[item]);
+    }
+}
+
+/* An item is owned when "on" or "off": another value, or a name unknown, is not. */
+RB_TEST(blink_save, items_unknown_or_wrong_are_not_owned) {
+    blink_progress read = read_text("{\"items\": {\"hourglass\": true, \"extra_life\": \"yes\", "
+                                    "\"golden_mouse\": \"on\", \"extra_life_2\": \"off\"}}");
+    RB_EXPECT(!read.owned[BLINK_ITEM_HOURGLASS]);
+    RB_EXPECT(!read.owned[BLINK_ITEM_LIFE]);
+    RB_EXPECT(read.owned[BLINK_ITEM_LIFE_2] && read.off[BLINK_ITEM_LIFE_2]);
+    RB_EXPECT(!read_text("{\"items\": [\"hourglass\"]}").owned[BLINK_ITEM_HOURGLASS]);
 }
 
 /* No file yet, or one that is not JSON: a first run's progress. */
@@ -46,7 +83,7 @@ RB_TEST(blink_save, nothing_to_read_is_a_first_run) {
  * skipped; a value of the wrong type keeps its default.
  */
 RB_TEST(blink_save, keys_unknown_or_wrong_are_left_aside) {
-    RB_EXPECT_EQ_UINT(read_text("{\"version\": 2, \"coins\": 40, \"best\": 12}").best, 12);
+    RB_EXPECT_EQ_UINT(read_text("{\"version\": 2, \"gems\": 40, \"best\": 12}").best, 12);
     RB_EXPECT_EQ_UINT(read_text("{\"version\": 1}").best, 0);
     RB_EXPECT_EQ_UINT(read_text("{\"best\": \"many\"}").best, 0);
     RB_EXPECT_EQ_UINT(read_text("{\"best\": -5}").best, 0);
@@ -57,12 +94,19 @@ RB_TEST(blink_save, keys_unknown_or_wrong_are_left_aside) {
  * When to write
  * ========================================================================== */
 
-RB_TEST(blink_save, only_a_beaten_best_score_asks_for_a_write) {
+/* At game over, only a beaten best or coins earned; in the shop, every purchase and switch. */
+RB_TEST(blink_save, progress_made_asks_for_a_write) {
     blink_events events = {.count = 2};
     events.items[0] = (blink_event){.type = BLINK_EVENT_EXPIRED};
     events.items[1] = (blink_event){.type = BLINK_EVENT_GAME_OVER};
     RB_EXPECT(!blink_save_wanted(&events));
     events.items[1].new_best = true;
+    RB_EXPECT(blink_save_wanted(&events));
+    events.items[1] = (blink_event){.type = BLINK_EVENT_GAME_OVER, .coins = 1};
+    RB_EXPECT(blink_save_wanted(&events));
+    events.items[1] = (blink_event){.type = BLINK_EVENT_BOUGHT, .item = BLINK_ITEM_LIFE};
+    RB_EXPECT(blink_save_wanted(&events));
+    events.items[1] = (blink_event){.type = BLINK_EVENT_SWITCHED, .item = BLINK_ITEM_LIFE};
     RB_EXPECT(blink_save_wanted(&events));
     events.count = 0;
     RB_EXPECT(!blink_save_wanted(&events));

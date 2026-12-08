@@ -39,7 +39,8 @@ RB_TEST(blink_sound, each_event_asks_for_its_sound) {
         {BLINK_EVENT_STARTED, BLINK_SOUND_START},       {BLINK_EVENT_HIT, BLINK_SOUND_HIT},
         {BLINK_EVENT_CLICK_OUTSIDE, BLINK_SOUND_CLICK}, {BLINK_EVENT_EXPIRED, BLINK_SOUND_EXPIRED},
         {BLINK_EVENT_TRAP, BLINK_SOUND_TRAP},           {BLINK_EVENT_LEVEL, BLINK_SOUND_LEVEL},
-        {BLINK_EVENT_GAME_OVER, BLINK_SOUND_GAME_OVER},
+        {BLINK_EVENT_GAME_OVER, BLINK_SOUND_GAME_OVER}, {BLINK_EVENT_BOUGHT, BLINK_SOUND_GOLD},
+        {BLINK_EVENT_SWITCHED, BLINK_SOUND_CLICK},
     };
     for (u32 i = 0; i < RB_ARRAY_COUNT(cases); ++i) {
         blink_cues cues = cues_of(&cases[i].event, 1);
@@ -54,10 +55,15 @@ RB_TEST(blink_sound, a_hit_sounds_by_its_kind) {
         blink_kind     kind;
         blink_sound_id sound;
     } cases[] = {
-        {BLINK_KIND_CHAIN, BLINK_SOUND_HIT},   {BLINK_KIND_SWARM, BLINK_SOUND_HIT},
-        {BLINK_KIND_TRAP, BLINK_SOUND_HIT},    {BLINK_KIND_GOLD, BLINK_SOUND_GOLD},
-        {BLINK_KIND_HEART, BLINK_SOUND_HEART}, {BLINK_KIND_BOMB, BLINK_SOUND_BOMB},
-        {BLINK_KIND_CLEAR, BLINK_SOUND_CLEAR}, {BLINK_KIND_WAVE, BLINK_SOUND_HIT},
+        {BLINK_KIND_CHAIN, BLINK_SOUND_HIT},
+        {BLINK_KIND_SWARM, BLINK_SOUND_HIT},
+        {BLINK_KIND_TRAP, BLINK_SOUND_HIT},
+        {BLINK_KIND_GOLD, BLINK_SOUND_GOLD},
+        {BLINK_KIND_HEART, BLINK_SOUND_HEART},
+        {BLINK_KIND_BOMB, BLINK_SOUND_BOMB},
+        {BLINK_KIND_CLEAR, BLINK_SOUND_CLEAR},
+        {BLINK_KIND_WAVE, BLINK_SOUND_HIT},
+        {BLINK_KIND_HOURGLASS, BLINK_SOUND_HOURGLASS},
     };
     for (u32 i = 0; i < RB_ARRAY_COUNT(cases); ++i) {
         blink_event hit = {.type = BLINK_EVENT_HIT, .kind = cases[i].kind};

@@ -39,6 +39,16 @@ const blink_tuning blink_default_tuning = {
                                   .weight = 20,
                                   .early_weight = 3,
                                   .from_level = 5},
+            /*
+             * Bought (ADR 0049): about one chain hit in 25 at level 1, a little
+             * rarer as the bomb and the trap join, so a level or two between
+             * them; from the first level, since it was paid for.
+             */
+            [BLINK_KIND_HOURGLASS] = {.side = 1.1f,
+                                      .lifetime = 2.5f,
+                                      .points = 1,
+                                      .weight = 45,
+                                      .needs = BLINK_ITEM_HOURGLASS},
         },
     .end_scale = 0.4f,
     /*
@@ -62,7 +72,8 @@ const blink_tuning blink_default_tuning = {
     .hit_margin = 0.1f,
     .ready_time = 0.6f,
     .lives = 3,
-    .max_lives = 5,
+    /* The shop sells room for two more (ADR 0049): today's 5 is the most it sells. */
+    .max_lives = 3,
     .restart_delay = 1.0f,
     .level_hits = 10,
     .start_level = 1,
@@ -82,6 +93,19 @@ const blink_tuning blink_default_tuning = {
     /* Inside the blast with room to spare: the group's edges stay well within it. */
     .group_reach = 2.4f,
     .combo_steps = {5, 10},
+    /*
+     * About 150 coins for everything: twenty games of 75 points. The first
+     * life after two or three, the hourglass, then the second life.
+     */
+    .coin_points = 10,
+    .slow_factor = 0.5f,
+    .slow_time = 4.0f,
+    .items =
+        {
+            [BLINK_ITEM_LIFE] = {.price = 20, .lives = 1},
+            [BLINK_ITEM_HOURGLASS] = {.price = 40},
+            [BLINK_ITEM_LIFE_2] = {.price = 60, .prerequisite = BLINK_ITEM_LIFE, .lives = 1},
+        },
 };
 
 void blink_start(blink_state *state, const blink_tuning *tuning, u64 seed,
@@ -114,10 +138,31 @@ void blink_start(blink_state *state, const blink_tuning *tuning, u64 seed,
     RB_ASSERT(tuning->wave_spread_weight + tuning->wave_bomb_weight > 0);
     RB_ASSERT(tuning->group_reach >= 0.0f && tuning->group_reach <= tuning->blast_radius);
     RB_ASSERT(tuning->combo_steps[0] <= tuning->combo_steps[1]);
+    RB_ASSERT(tuning->coin_points > 0);
+    RB_ASSERT(tuning->slow_factor > 0.0f && tuning->slow_factor <= 1.0f);
+    for (u32 item = 0; item < BLINK_ITEM_COUNT; ++item) {
+        RB_ASSERT(tuning->items[item].prerequisite < BLINK_ITEM_COUNT);
+    }
     *state = (blink_state){.tuning = *tuning,
                            .rng = rb_rng_create(seed),
                            .phase = BLINK_PHASE_TITLE,
                            .progress = progress != NULL ? *progress : (blink_progress){0}};
+}
+
+/* Owned and not switched off: it counts in the games to come. */
+static bool item_on(const blink_progress *progress, blink_item item) {
+    return progress->owned[item] && !progress->off[item];
+}
+
+u32 blink_max_lives(const blink_state *state) {
+    RB_ASSERT(state != NULL);
+    u32 lives = state->tuning.max_lives;
+    for (u32 item = 1; item < BLINK_ITEM_COUNT; ++item) {
+        if (item_on(&state->progress, (blink_item)item)) {
+            lives += state->tuning.items[item].lives;
+        }
+    }
+    return lives;
 }
 
 /* ============================================================================
@@ -518,8 +563,11 @@ static bool spawn_bonus_or_wave(blink_state *state) {
     for (u32 kind = 0; kind < BLINK_KIND_COUNT; ++kind) {
         const blink_kind_tuning *k = &t->kinds[kind];
         weights[1 + kind] = state->level >= k->from_level ? k->weight : k->early_weight;
+        if (k->needs != BLINK_ITEM_NONE && !item_on(&state->progress, k->needs)) {
+            weights[1 + kind] = 0;
+        }
     }
-    if (state->lives >= t->max_lives) {
+    if (state->lives >= blink_max_lives(state)) {
         weights[1 + BLINK_KIND_HEART] = 0;
     } else if (state->lives < t->lives) {
         weights[1 + BLINK_KIND_HEART] *= t->heart_boost;
@@ -571,6 +619,8 @@ static void new_game(blink_state *state) {
     state->score = 0;
     state->lives = state->tuning.lives;
     state->new_best = false;
+    state->earned = 0;
+    state->slow_left = 0.0f;
 }
 
 /* A trap or a lost square: false when it was the last life. */
@@ -588,7 +638,12 @@ static bool lose_life(blink_state *state, blink_events *events) {
     if (state->new_best) {
         state->progress.best = state->score;
     }
-    emit(events, (blink_event){.type = BLINK_EVENT_GAME_OVER, .new_best = state->new_best});
+    /* Practice earns nothing either (ADR 0049): coins would come cheaper from a late level. */
+    state->earned = state->tuning.start_level == 1 ? state->score / state->tuning.coin_points : 0;
+    state->progress.coins += state->earned;
+    emit(events, (blink_event){.type = BLINK_EVENT_GAME_OVER,
+                               .new_best = state->new_best,
+                               .coins = state->earned});
     return false;
 }
 
@@ -609,8 +664,12 @@ static void score_target(blink_state *state, const blink_target *target, blink_e
     hit->multiplier_up = hit->multiplier > before;
     hit->points = t->kinds[target->kind].points * hit->multiplier;
     state->score += hit->points;
-    if (target->kind == BLINK_KIND_HEART && state->lives < t->max_lives) {
+    if (target->kind == BLINK_KIND_HEART && state->lives < blink_max_lives(state)) {
         ++state->lives;
+    }
+    /* Another one while the time is slow starts it over: no stacking past slow_time. */
+    if (target->kind == BLINK_KIND_HOURGLASS) {
+        state->slow_left = t->slow_time;
     }
     if (target->kind == BLINK_KIND_CHAIN) {
         hit->elapsed = target->lifetime - target->remaining;
@@ -642,6 +701,7 @@ static bool catches(const blink_state *state, const blink_target *by, const blin
     case BLINK_KIND_TRAP:
     case BLINK_KIND_HEART:
     case BLINK_KIND_WAVE:
+    case BLINK_KIND_HOURGLASS:
     case BLINK_KIND_COUNT:
         break;
     }
@@ -706,8 +766,9 @@ static void hit_targets(blink_state *state, u32 clicked, rb_vec2 point, blink_ev
     if (++state->chain_hits >= state->tuning.level_hits) {
         ++state->level;
         state->chain_hits = 0;
-        /* The bonuses still alive go without cost: the next level starts clean. */
+        /* The bonuses still alive go without cost: the next level starts clean, at full speed. */
         state->target_count = 0;
+        state->slow_left = 0.0f;
         state->phase = BLINK_PHASE_LEVEL;
         state->phase_time = 0.0f;
         emit(events, (blink_event){.type = BLINK_EVENT_LEVEL, .level = state->level});
@@ -767,6 +828,67 @@ static void click(blink_state *state, rb_vec2 point, blink_events *events) {
     emit(events, outside);
 }
 
+/* ============================================================================
+ * Shop (ADR 0049)
+ * ========================================================================== */
+
+const char *blink_item_name(blink_item item) {
+    switch (item) {
+    case BLINK_ITEM_LIFE:
+        return "extra_life";
+    case BLINK_ITEM_HOURGLASS:
+        return "hourglass";
+    case BLINK_ITEM_LIFE_2:
+        return "extra_life_2";
+    case BLINK_ITEM_NONE:
+    case BLINK_ITEM_COUNT:
+        break;
+    }
+    return "none";
+}
+
+blink_item_status blink_item_status_of(const blink_state *state, blink_item item) {
+    RB_ASSERT(state != NULL);
+    RB_ASSERT(item > BLINK_ITEM_NONE && item < BLINK_ITEM_COUNT);
+    const blink_progress *progress = &state->progress;
+    if (progress->owned[item]) {
+        return progress->off[item] ? BLINK_ITEM_OFF : BLINK_ITEM_ON;
+    }
+    const blink_item_tuning *tuning = &state->tuning.items[item];
+    if (tuning->prerequisite != BLINK_ITEM_NONE && !progress->owned[tuning->prerequisite]) {
+        return BLINK_ITEM_LOCKED;
+    }
+    return progress->coins < tuning->price ? BLINK_ITEM_TOO_DEAR : BLINK_ITEM_FOR_SALE;
+}
+
+/*
+ * An item for sale bought, one owned switched. A press that can do neither
+ * (locked, too dear) does nothing: the shop shows why.
+ */
+static void shop(blink_state *state, blink_item item, blink_events *events) {
+    RB_ASSERT(item > BLINK_ITEM_NONE && item < BLINK_ITEM_COUNT);
+    blink_progress *progress = &state->progress;
+    switch (blink_item_status_of(state, item)) {
+    case BLINK_ITEM_ON:
+    case BLINK_ITEM_OFF:
+        progress->off[item] = !progress->off[item];
+        emit(events,
+             (blink_event){.type = BLINK_EVENT_SWITCHED, .item = item, .on = !progress->off[item]});
+        return;
+    case BLINK_ITEM_FOR_SALE: {
+        u32 price = state->tuning.items[item].price;
+        progress->coins -= price;
+        progress->owned[item] = true;
+        progress->off[item] = false;
+        emit(events, (blink_event){.type = BLINK_EVENT_BOUGHT, .item = item, .coins = price});
+        return;
+    }
+    case BLINK_ITEM_LOCKED:
+    case BLINK_ITEM_TOO_DEAR:
+        return;
+    }
+}
+
 bool blink_resumable(const blink_state *state) {
     RB_ASSERT(state != NULL);
     return state->paused && state->resume_wait <= 0.0f;
@@ -782,8 +904,18 @@ bool blink_pausable(const blink_state *state) {
 static void apply(blink_state *state, const blink_action *action, blink_events *events) {
     switch (action->type) {
     case BLINK_ACTION_PAGE:
+        /* At game over: back to the title, where the shop is (ADR 0049). */
+        if (state->phase == BLINK_PHASE_GAME_OVER) {
+            state->phase = BLINK_PHASE_TITLE;
+            state->phase_time = 0.0f;
+        }
         if (state->phase == BLINK_PHASE_TITLE) {
             state->page = action->page;
+        }
+        return;
+    case BLINK_ACTION_SHOP:
+        if (state->phase == BLINK_PHASE_TITLE && state->page == BLINK_PAGE_SHOP) {
+            shop(state, action->item, events);
         }
         return;
     case BLINK_ACTION_PAUSE:
@@ -911,8 +1043,14 @@ static void advance(blink_state *state, f32 dt, blink_events *events) {
     if (state->phase != BLINK_PHASE_PLAYING) {
         return;
     }
+    /* An hourglass's time is the player's: it runs out at the real speed. */
+    f32 tick = dt;
+    if (state->slow_left > 0.0f) {
+        tick = dt * state->tuning.slow_factor;
+        state->slow_left = fmaxf(0.0f, state->slow_left - dt);
+    }
     for (u32 i = 0; i < state->target_count; ++i) {
-        state->targets[i].remaining -= dt;
+        state->targets[i].remaining -= tick;
     }
     expire(state, events);
     if (state->chain_wait > 0.0f) {

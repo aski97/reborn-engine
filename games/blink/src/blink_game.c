@@ -109,11 +109,16 @@ static const char *blink_page_name(blink_page page) {
         return "legend";
     case BLINK_PAGE_CREDITS:
         return "credits";
+    case BLINK_PAGE_SHOP:
+        return "shop";
     }
     return "unknown";
 }
 
-/* The buttons on screen by label ("pause" for the two bars), in window pixels: where to click. */
+/*
+ * The buttons on screen by key (the label; "pause" for the two bars, an item's
+ * name in the shop), in window pixels: where to click.
+ */
 static void reply_buttons(rb_command_reply *reply, const blink_state *rules, rb_vec2 window) {
     blink_buttons buttons;
     blink_input_buttons(rules, window, &buttons);
@@ -121,13 +126,44 @@ static void reply_buttons(rb_command_reply *reply, const blink_state *rules, rb_
     for (u32 i = 0; i < buttons.count; ++i) {
         const blink_button *button = &buttons.items[i];
         rb_rect             r = button->rect;
-        rb_command_reply_begin_object(reply, button->label != NULL ? button->label : "pause");
+        rb_command_reply_begin_object(reply, button->key);
+        rb_command_reply_str(reply, "label", button->label);
+        rb_command_reply_bool(reply, "dim", button->dim);
         rb_command_reply_f32(reply, "x", r.x);
         rb_command_reply_f32(reply, "y", r.y);
         rb_command_reply_f32(reply, "width", r.width);
         rb_command_reply_f32(reply, "height", r.height);
         rb_command_reply_f32(reply, "center_x", r.x + r.width * 0.5f);
         rb_command_reply_f32(reply, "center_y", r.y + r.height * 0.5f);
+        rb_command_reply_end_object(reply);
+    }
+    rb_command_reply_end_object(reply);
+}
+
+static const char *blink_item_status_name(blink_item_status status) {
+    switch (status) {
+    case BLINK_ITEM_LOCKED:
+        return "locked";
+    case BLINK_ITEM_TOO_DEAR:
+        return "too_dear";
+    case BLINK_ITEM_FOR_SALE:
+        return "for_sale";
+    case BLINK_ITEM_ON:
+        return "on";
+    case BLINK_ITEM_OFF:
+        return "off";
+    }
+    return "unknown";
+}
+
+/* The shop's items by name (ADR 0049): where each stands, and its price. */
+static void reply_items(rb_command_reply *reply, const blink_state *rules) {
+    rb_command_reply_begin_object(reply, "items");
+    for (u32 item = BLINK_ITEM_NONE + 1; item < BLINK_ITEM_COUNT; ++item) {
+        rb_command_reply_begin_object(reply, blink_item_name((blink_item)item));
+        rb_command_reply_str(reply, "status",
+                             blink_item_status_name(blink_item_status_of(rules, (blink_item)item)));
+        rb_command_reply_u64(reply, "price", rules->tuning.items[item].price);
         rb_command_reply_end_object(reply);
     }
     rb_command_reply_end_object(reply);
@@ -146,12 +182,17 @@ static void cmd_state(void *state, rb_app *app, const rb_command_args *args,
     rb_command_reply_f32(reply, "resume_wait", rules->resume_wait);
     rb_command_reply_u64(reply, "score", rules->score);
     rb_command_reply_u64(reply, "lives", rules->lives);
+    rb_command_reply_u64(reply, "max_lives", blink_max_lives(rules));
     rb_command_reply_u64(reply, "best", rules->progress.best);
     rb_command_reply_bool(reply, "new_best", rules->new_best);
+    rb_command_reply_u64(reply, "coins", rules->progress.coins);
+    rb_command_reply_u64(reply, "earned", rules->earned);
+    reply_items(reply, rules);
     rb_command_reply_u64(reply, "level", rules->level);
     rb_command_reply_u64(reply, "combo", rules->combo);
     rb_command_reply_u64(reply, "multiplier", blink_multiplier(rules));
     rb_command_reply_f32(reply, "phase_time", rules->phase_time);
+    rb_command_reply_f32(reply, "slow_left", rules->slow_left);
     rb_window_size size = rb_window_get_size(rb_app_platform(app), rb_app_window(app));
     rb_vec2        window = {(f32)size.pixel_width, (f32)size.pixel_height};
     reply_buttons(reply, rules, window);
@@ -200,8 +241,9 @@ static void cmd_restart(void *state, rb_app *app, const rb_command_args *args,
 
 static const rb_command_desc blink_commands[] = {
     {"blink.state", NULL,
-     "phase, score, lives, level, combo; the targets in world units and window pixels", 0, 0,
-     cmd_state},
+     "phase, score, lives, level, combo, coins, the shop's items; the targets in world units and "
+     "window pixels",
+     0, 0, cmd_state},
     {"blink.restart", "<seed> [level]",
      "a new session on the title, with this seed; its games begin at this level (1)", 1, 2,
      cmd_restart},

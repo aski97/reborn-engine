@@ -6,7 +6,7 @@ it adds to the engine's (`--listen` / `reborn-cmd`, see the [main README](../REA
 
 | Game | Folder | Since | Status | In short |
 |---|---|---|---|---|
-| Blink | [blink/](blink/README.md) | v0.2.0 | Playable | Click the square before it vanishes; bonuses, traps, combos and levels |
+| Blink | [blink/](blink/README.md) | v0.2.0 | Playable | Click the square before it vanishes; bonuses, traps, combos and levels; coins for a shop |
 | Orbit | [orbit/](orbit/README.md) | v0.3.0 | Playable | Turn an arc along a shrinking ring to keep a bouncing ball in |
 
 Planned, in order (see `TODO.md`): Seedling, Hollow, Swarm, Gallery, Archipelago.

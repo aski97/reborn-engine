@@ -28,6 +28,7 @@ static const blink_sound_def blink_sound_defs[BLINK_SOUND_COUNT] = {
     [BLINK_SOUND_TRAP] = {"sounds/trap.wav", -22.0f},
     [BLINK_SOUND_LEVEL] = {"sounds/level.wav", -5.5f},
     [BLINK_SOUND_COMBO] = {"sounds/combo.wav", 2.0f},
+    [BLINK_SOUND_HOURGLASS] = {"sounds/hourglass.wav", 7.5f},
 };
 
 const char *blink_sound_path(blink_sound_id sound) {
@@ -50,6 +51,8 @@ static blink_sound_id blink_hit_sound(blink_kind kind) {
         return BLINK_SOUND_BOMB;
     case BLINK_KIND_CLEAR:
         return BLINK_SOUND_CLEAR;
+    case BLINK_KIND_HOURGLASS:
+        return BLINK_SOUND_HOURGLASS;
     case BLINK_KIND_CHAIN:
     case BLINK_KIND_WAVE:
     case BLINK_KIND_SWARM:
@@ -76,6 +79,11 @@ static blink_sound_id blink_sound_for(const blink_event *event) {
         return BLINK_SOUND_LEVEL;
     case BLINK_EVENT_GAME_OVER:
         return BLINK_SOUND_GAME_OVER;
+    /* The shop's: a purchase is a coin spent, a switch a plain click. */
+    case BLINK_EVENT_BOUGHT:
+        return BLINK_SOUND_GOLD;
+    case BLINK_EVENT_SWITCHED:
+        return BLINK_SOUND_CLICK;
     case BLINK_EVENT_VANISHED:
         /* No life lost: silence says so (ADR 0045: a lost combo too, for now). */
     case BLINK_EVENT_PAUSED:

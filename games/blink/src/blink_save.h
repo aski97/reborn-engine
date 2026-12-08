@@ -18,7 +18,11 @@
 
 #include "blink_rules.h"
 
-/* The progress as an object, its version first, into a writer that has nothing yet. */
+/*
+ * The progress as an object, its version first, into a writer that has
+ * nothing yet: the best score, the coins, and the items owned by name, "on"
+ * or "off" (ADR 0049).
+ */
 void blink_save_write(const blink_progress *progress, rb_json_writer *writer);
 
 /*
@@ -28,7 +32,10 @@ void blink_save_write(const blink_progress *progress, rb_json_writer *writer);
  */
 blink_progress blink_save_read(const rb_json_value *root);
 
-/* A step's events ask for a write: the best score beaten at game over. */
+/*
+ * A step's events ask for a write: at game over, the best score beaten or
+ * coins earned; in the shop, an item bought or switched.
+ */
 bool blink_save_wanted(const blink_events *events);
 
 /*
