@@ -33,8 +33,11 @@ Details live in the ADRs, the feature pages and the changelog: here, the concept
 **A game to take home**: a player without development tools downloads Blink and plays it (its ADR).
 - [ ] A portable package per platform, built by CMake (`install()` rules, CPack): a zip on Windows,
       a `.tar.gz` on Linux, with the executable, its assets, a README and the credits
-  - [ ] Release builds carry Microsoft's C runtime (static runtime): no Visual C++ Redistributable
+  - [x] One archive per game (ADR 0050): `reborn_add_game_package`, `cpack --preset release`; a
+        `README.txt` for the player; Blink and Orbit
+  - [x] Release builds carry Microsoft's C runtime (static runtime): no Visual C++ Redistributable
         to install
+  - [x] Linux packages built on Ubuntu 22.04 (glibc 2.35), in a container of their own
   - [ ] The application icon: in the executable on Windows (`.rc` resource), a `.desktop` file on
         Linux
 - [ ] The log in the user's folder, next to the saves: an installed game cannot write beside its

@@ -19,6 +19,8 @@ target_link_libraries(orbit PRIVATE Reborn::Engine)
 reborn_set_compiler_options(orbit)
 # The sounds, next to the executable: bin/assets/orbit/sounds/ (ADR 0032).
 reborn_add_assets(orbit assets)
+# The archive a player downloads (ADR 0050): cpack --preset release.
+reborn_add_game_package(orbit README package/README.txt FILES assets/CREDITS.md)
 
 # -----------------------------------------------------------------------------
 # Tests

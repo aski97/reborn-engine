@@ -79,6 +79,15 @@ cmake --build --preset debug
 
 Presets: `debug`, `release`, `debug-asan`. Details in [docs/features/build-system.md](docs/features/build-system.md).
 
+A game's package for players, one archive to extract and run anywhere
+([docs/features/packaging.md](docs/features/packaging.md)):
+
+```sh
+cmake --preset release && cmake --build --preset release
+cpack --preset release                # build/release/packages/blink-<version>-windows-x64.zip...
+./scripts/linux-package.ps1           # from Windows, built on Ubuntu 22.04: build/linux-packages/
+```
+
 ## Commands
 
 A running game takes commands: the engine's own (`help`, `status`, `pause`, `resume`, `step`,

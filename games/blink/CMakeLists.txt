@@ -20,6 +20,8 @@ target_link_libraries(blink PRIVATE Reborn::Engine)
 reborn_set_compiler_options(blink)
 # The sounds, next to the executable: bin/assets/blink/sounds/ (ADR 0032).
 reborn_add_assets(blink assets)
+# The archive a player downloads (ADR 0050): cpack --preset release.
+reborn_add_game_package(blink README package/README.txt FILES assets/CREDITS.md)
 
 # -----------------------------------------------------------------------------
 # Tests

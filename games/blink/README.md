@@ -17,6 +17,9 @@ cmake --preset debug && cmake --build --preset debug
 Use `release` instead of `debug` for a build without validation layers and asserts. Only Blink:
 `cmake --build --preset debug --target blink`.
 
+The archive for players: see [Packages](../README.md#packages); its README is
+[`package/README.txt`](package/README.txt).
+
 The log goes to the console and to `blink.log.jsonl` in the current directory.
 
 ## How to play

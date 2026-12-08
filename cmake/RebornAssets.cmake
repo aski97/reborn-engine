@@ -42,6 +42,12 @@ function(reborn_add_assets target folder)
         list(APPEND copies ${copy})
     endforeach()
 
+    # Where the assets come from and the folder under assets/ they go to, for whoever copies them
+    # elsewhere too (reborn_add_game_package).
+    set_target_properties(${target} PROPERTIES
+        REBORN_ASSET_SOURCE_DIR "${source_dir}"
+        REBORN_ASSET_FOLDER ${output_name})
+
     add_custom_target(${target}_assets DEPENDS ${copies})
     add_dependencies(${target} ${target}_assets)
 endfunction()

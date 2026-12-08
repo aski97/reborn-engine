@@ -16,6 +16,9 @@ cmake --preset debug && cmake --build --preset debug
 Use `release` instead of `debug` for a build without validation layers and asserts. Only Orbit:
 `cmake --build --preset debug --target orbit`.
 
+The archive for players: see [Packages](../README.md#packages); its README is
+[`package/README.txt`](package/README.txt).
+
 The log goes to the console and to `orbit.log.jsonl` in the current directory.
 
 ## How to play

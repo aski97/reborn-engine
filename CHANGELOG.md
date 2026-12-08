@@ -5,6 +5,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 ## [Unreleased]
 
 ### Added
+- Build: packages for players (ADR 0050), one archive per game, `cpack --preset release`:
+  `<game>-<version>-windows-x64.zip` (`.tar.gz` on Linux) with the executable, its assets, a
+  `README.txt` for the player, the credits and the license, extracted and run from any folder.
+  `reborn_add_game_package` in a game's `CMakeLists.txt`; Blink and Orbit have theirs. Linux
+  packages are built on Ubuntu 22.04 (`scripts/linux-package.ps1`,
+  `docker/linux-package.Dockerfile`), so they run on glibc 2.35 and later.
 - Files: the player's saves (ADR 0046), `RB_FILE_ROOT_SAVES`: `<user data>/reborn/<game>/`, user
   data being the Roaming AppData folder on Windows, `$XDG_DATA_HOME` or `~/.local/share` on Linux.
   A write there creates the folders it needs. `rb_file_read_desc.optional`: a missing file reads as
@@ -34,6 +40,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   broken document with its error marked on its text; a click reads both again.
 
 ### Changed
+- Build: Windows release builds carry Microsoft's C runtime inside each executable (ADR 0050):
+  no Visual C++ Redistributable to install. Blink's grew from 225 to 499 KB. Debug builds and
+  `REBORN_SHARED` still link the runtime's DLL.
 - Files: every `rb_file_write` forces the new file to the disk before moving it over the old one,
   and the move too (ADR 0046): a power cut leaves the old file or the new one, never an empty one.
   A write of a few bytes takes about 10 ms on Windows, in some runs over 100.

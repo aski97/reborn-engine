@@ -4,7 +4,7 @@
 |---|---|
 | **Status** | Stable |
 | **Since** | v0.1.0 (2026-11-15) |
-| **Updated** | v0.2.0 (2026-11-24) |
+| **Updated** | v0.3.2 (2026-12-08) |
 | **Code** | `CMakeLists.txt`, `CMakePresets.json`, `cmake/`, `engine/CMakeLists.txt`, `engine/include/reborn/defines.h`, `docker/`, `scripts/linux-build.*` |
 | **ADRs** | [0001](../adr/0001-build-system-compiler-standard.md), [0002](../adr/0002-static-engine-library.md), [0003](../adr/0003-versioning-and-repo-layout.md), [0005](../adr/0005-linux-build-container.md), [0015](../adr/0015-shaders-and-graphics-pipeline.md) |
 
@@ -23,7 +23,10 @@ executable. Provides the shared foundations (`defines.h`) and a single-source ve
   `engine/src/renderer/vulkan/shaders/` to SPIR-V at build time, written as a C initializer list
   (`generated/shaders/<name>.inc`) and embedded in the engine. A shader error fails the build;
   editing an included file recompiles the shaders that include it (depfile).
-- Not yet: packaging, CI.
+- Release builds on Windows carry Microsoft's C runtime inside each executable (`/MT`, ADR 0050);
+  debug builds and `REBORN_SHARED` link its DLL.
+- Packages for players (`cpack --preset release`): [packaging.md](packaging.md).
+- Not yet: CI.
 
 ## Design
 
@@ -117,3 +120,4 @@ configure preset has a matching test preset, which runs the tests in parallel on
 | v0.2.0 | 2026-11-24 | `REBORN_BUILD_GAMES`: the games under `games/` |
 | v0.2.0 | 2026-11-24 | `REBORN_BUILD_TOOLS`: `reborn-cmd` under `tools/` |
 | v0.2.0 | 2026-11-26 | Test presets run in parallel on every core |
+| v0.3.2 | 2026-12-08 | Static C runtime in Windows release builds; package preset and packaging ([packaging.md](packaging.md)) |

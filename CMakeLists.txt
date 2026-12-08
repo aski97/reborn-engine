@@ -45,12 +45,26 @@ set(CMAKE_LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)
 set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/lib)
 
 # -----------------------------------------------------------------------------
+# C runtime (Windows)
+# -----------------------------------------------------------------------------
+
+# Release builds carry Microsoft's C runtime inside the executable (ADR 0050): a player's PC
+# needs no Visual C++ Redistributable. Debug builds keep the DLL: they never reach a player,
+# and the debug runtime may not be given away anyway. A shared engine keeps it too: an engine
+# DLL and an executable with a runtime each would free each other's memory in the wrong heap.
+# Only compilers targeting Microsoft's ABI read this; Linux builds ignore it.
+if(NOT REBORN_SHARED)
+    set(CMAKE_MSVC_RUNTIME_LIBRARY "$<IF:$<CONFIG:Debug>,MultiThreadedDebugDLL,MultiThreaded>")
+endif()
+
+# -----------------------------------------------------------------------------
 # Targets
 # -----------------------------------------------------------------------------
 
 list(APPEND CMAKE_MODULE_PATH ${CMAKE_SOURCE_DIR}/cmake)
 include(RebornAssets)
 include(RebornCompilerOptions)
+include(RebornPackage)
 include(RebornTesting)
 
 if(REBORN_BUILD_TESTS)
@@ -80,3 +94,10 @@ endif()
 if(REBORN_BUILD_TESTS)
     add_subdirectory(tests)
 endif()
+
+# -----------------------------------------------------------------------------
+# Packages
+# -----------------------------------------------------------------------------
+
+# One archive per game, for players (ADR 0050): `cpack --preset release`, after a release build.
+reborn_configure_packages()
