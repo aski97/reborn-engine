@@ -4,9 +4,9 @@
 |---|---|
 | **Status** | In progress |
 | **Since** | v0.1.0 (2026-11-16) |
-| **Updated** | v0.3.2 (2026-12-07) |
+| **Updated** | v0.3.2 (2026-12-12) |
 | **Code** | `engine/include/reborn/app.h`, `engine/src/app/` |
-| **ADRs** | [0011](../adr/0011-application-layer-and-game-loop.md), [0012](../adr/0012-allocation-tracking.md), [0013](../adr/0013-vulkan-renderer.md), [0022](../adr/0022-command-system.md), [0025](../adr/0025-frame-statistics.md), [0037](../adr/0037-input-latency.md), [0046](../adr/0046-saves-folder-and-durable-writes.md) |
+| **ADRs** | [0011](../adr/0011-application-layer-and-game-loop.md), [0012](../adr/0012-allocation-tracking.md), [0013](../adr/0013-vulkan-renderer.md), [0022](../adr/0022-command-system.md), [0025](../adr/0025-frame-statistics.md), [0037](../adr/0037-input-latency.md), [0046](../adr/0046-saves-folder-and-durable-writes.md), [0050](../adr/0050-game-packages.md) |
 
 ## Summary
 The engine owns the game loop. A game is a set of callbacks: the engine starts its systems, opens
@@ -20,8 +20,10 @@ and shuts everything down. Timing, frame memory and event handling are written o
   compiled against the linked engine's headers (an inline function in `app.h`, so the game's
   `RB_VERSION_NUMBER` reaches the library), then reads the engine's options (`--script`,
   `--listen`, `--save-dir`, `--help`; anything else fails the run), then calls `configure`, then
-  starts the logger with `config.log` (default: console INFO, no file), and stops it last. `main`
-  is one line; do not start the logger yourself.
+  starts the logger with `config.log` (default: console INFO, no file), and stops it last.
+  `log.file_path` is relative to `config.log_root`, the saves root by default (ADR 0050):
+  `logs/<game>.log.jsonl`, the folder created, the full path in the `Config:` lines. `main` is one
+  line; do not start the logger yourself.
 - **Commands:** once per frame, before the steps, from the script and the local server; game
   commands registered in `init`. The pause stops `update`, not events or `render`. See
   [commands.md](commands.md).
@@ -38,7 +40,9 @@ and shuts everything down. Timing, frame memory and event handling are written o
 - **Failure:** a version mismatch, an unknown option, `configure` or `init` returning `false`, an
   invalid config, or a failed startup (Vulkan missing, script missing, port in use included) make
   `rb_app_run` return 1 (logged). `shutdown` is not called when `init`
-  failed. A log file that cannot be opened is only a warning.
+  failed. A log file that cannot be opened is only a warning. When nobody can read the console (a
+  Windows release build started with a double click) an error box shows the reason and the log's
+  path.
 - **Fixed step:** `update(dt)` runs `update_rate` times per second (1..1000, default 60), with
   `dt = 1 / update_rate`. The first frame runs one step at once. Frame deltas are clamped to
   250 ms, which bounds the steps per frame (15 at 60 Hz).
@@ -164,3 +168,4 @@ RB_FREE_TYPE(rb_app_allocator(app), enemy, rb_enemy, RB_MEMORY_TAG_GAME);
 | v0.3.0 | 2026-11-29 | Starts audio (`config.audio`, `rb_app_audio`, ADR 0036) |
 | v0.3.0 | 2026-12-06 | The input read after the frame's waits; `rb_app_set_input_sampling` (ADR 0037) |
 | v0.3.2 | 2026-12-07 | `--save-dir <folder>`: a run's saves out of the player's folder; the saves folder in the startup log (ADR 0046) |
+| v0.3.2 | 2026-12-12 | `config.log_root`: the log beside the saves; an error box when a start fails without a console (ADR 0050) |

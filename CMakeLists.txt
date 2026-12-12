@@ -66,6 +66,7 @@ include(RebornAssets)
 include(RebornCompilerOptions)
 include(RebornPackage)
 include(RebornTesting)
+include(RebornWindowsConsole)
 include(RebornWindowsResources)
 
 if(REBORN_BUILD_TESTS)

@@ -27,6 +27,9 @@
 /* Steps per second, set in configure: the animations on game time count in steps. */
 #define SANDBOX_UPDATE_RATE 60u
 
+/* In the player's folder, beside the saves (ADR 0050); the saves hall shows it. */
+#define SANDBOX_LOG_FILE "logs/sandbox.log.jsonl"
+
 /*
  * A hall, in world units, which are pixels at zoom 1 (ADR 0034, A1): the
  * default 1280x720 window shows one at zoom 2, sharp. The gallery draws its

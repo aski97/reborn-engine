@@ -4,7 +4,7 @@
 |---|---|
 | **Status** | Stable |
 | **Since** | v0.1.0 (2026-11-15) |
-| **Updated** | v0.3.0 (2026-11-29) |
+| **Updated** | v0.3.2 (2026-12-12) |
 | **Code** | `engine/include/reborn/log.h`, `engine/include/reborn/assert.h`, `engine/src/core/log.c`, `engine/src/core/assert.c`, `engine/src/platform/*/…_os.c` |
 | **ADRs** | [0008](../adr/0008-logging-and-asserts.md), [0009](../adr/0009-monotonic-clock-and-sleep.md), [0033](../adr/0033-threads-and-atomics.md) |
 
@@ -20,8 +20,11 @@ and scripts. `RB_ASSERT` stops on broken invariants in debug builds.
   evaluate their arguments.
 - Up to 8 sinks, each with its own minimum level, called in registration order.
 - Messages up to 2047 bytes; longer ones are cut at a UTF-8 boundary and end with `...`.
+- The file's path is as given; run by `rb_app_run` it is under `config.log_root`, the player's
+  folder by default ([app.md](app.md)).
 - Console: stderr, `time LEVEL message`, plus `(file:line)` from WARN up. ANSI colors only on a
   terminal, never with `NO_COLOR` or `TERM=dumb`. UTF-8 shows correctly on the Windows console.
+  A Windows release game, which has no console, writes to the terminal it was started from, if any.
 - File: JSON lines, overwritten at startup, flushed after every line. Always valid JSON.
 - Time: `t` = seconds since the logger's first use (console and JSON), on the monotonic clock
   (`rb_time_now`): it never jumps. Startup logs the local date and time of `t = 0` (ISO 8601 with
@@ -98,3 +101,4 @@ Console and JSON lines (the first line is the clock anchor written by startup):
 | v0.1.0 | 2026-11-16 | `t` measured on the monotonic clock (ADR 0009) |
 | v0.3.0 | 2026-11-28 | The file opened through the platform layer: a UTF-8 path on Windows too (ADR 0032) |
 | v0.3.0 | 2026-11-29 | Records from other threads through a queue per thread, `rb_log_drain`, `rb_log_record.thread` (ADR 0033) |
+| v0.3.2 | 2026-12-12 | The log in the player's folder when run by the app; the console of the starting terminal joined (ADR 0050) |

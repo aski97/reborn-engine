@@ -44,7 +44,8 @@ typedef enum rb_file_root {
      * name, without .exe>/, user data being %APPDATA% on Windows,
      * $XDG_DATA_HOME or ~/.local/share on Linux. The engine's option
      * --save-dir <folder> replaces it for a run (tests, agents). A write
-     * creates the folders it needs. Paths must be relative.
+     * creates the folders it needs. Paths must be relative. The log goes here
+     * too, in logs/ (rb_app_config.log_root).
      */
     RB_FILE_ROOT_SAVES,
 } rb_file_root;

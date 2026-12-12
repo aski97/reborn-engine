@@ -18,6 +18,8 @@ add_executable(blink
 )
 target_link_libraries(blink PRIVATE Reborn::Engine)
 reborn_set_compiler_options(blink)
+# A release build started with a double click opens no console window (ADR 0050).
+reborn_hide_console(blink)
 # The icon and the version Explorer shows (ADR 0050).
 reborn_add_windows_resources(blink NAME "Blink" ICON icon/blink.ico)
 # The sounds, next to the executable: bin/assets/blink/sounds/ (ADR 0032).

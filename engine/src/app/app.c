@@ -11,6 +11,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "app/app_failure.h"
 #include "app/app_state.h"
 #include "app/frame_timing.h"
 #include "audio/audio_internal.h"
@@ -36,6 +37,7 @@
 rb_app_config rb_app_default_config(void) {
     return (rb_app_config){
         .log = {.console_level = RB_LOG_LEVEL_INFO, .file_level = RB_LOG_LEVEL_INFO},
+        .log_root = RB_FILE_ROOT_SAVES,
         .window = {.title = "Reborn", .width = 1280, .height = 720},
 #if defined(RB_DEBUG)
         .renderer = {.validation = true, .vsync = RB_VSYNC_ON},
@@ -449,8 +451,11 @@ static void app_log_folders(void) {
     RB_LOG_INFO("Folders: current %s, assets %s, saves %s", folders[0], folders[1], folders[2]);
 }
 
-/* From the command line on: everything rb_app_run does after the version check. */
-static int app_run_args(const rb_app_callbacks *callbacks, int argc, char **argv) {
+/*
+ * From the command line on: everything rb_app_run does after the version
+ * check. `console`: someone can read stdout and stderr.
+ */
+static int app_run_args(const rb_app_callbacks *callbacks, int argc, char **argv, bool console) {
     /* Before configure: a mistyped option stops the run before anything starts. */
     rb_app_options     options;
     rb_app_args_result args = rb_app_parse_args(argc, argv, &options);
@@ -469,17 +474,39 @@ static int app_run_args(const rb_app_callbacks *callbacks, int argc, char **argv
         return 1;
     }
 
+    /* The full path from here on: what the log says of itself is where to find it. */
+    char log_path[RB_FILE_PATH_MAX];
+    if (config.log.file_path != NULL) {
+        bool prepared = rb_file_prepare_path(config.log_root, config.log.file_path, log_path);
+        config.log.file_path = prepared ? log_path : NULL;
+    }
     /* A file that cannot be opened is no reason to stop: the console is added anyway. */
     if (!rb_log_startup(&config.log)) {
         RB_LOG_WARN("Logger startup failed: continuing with the console only");
+        /* Nobody is sent to read a file that is not there. */
+        config.log.file_path = NULL;
     }
+    rb_app_failure failure = {0};
+    rb_log_add_sink(rb_app_failure_sink, &failure, RB_LOG_LEVEL_ERROR);
     RB_LOG_INFO("Reborn Engine v%s", rb_version_string());
     app_log_folders();
 
     int code = app_run_logged(callbacks, &config, &options);
 
     RB_LOG_INFO("Exiting with code %d", code);
+    rb_log_remove_sink(rb_app_failure_sink, &failure);
     rb_log_shutdown();
+    /*
+     * Without a console a failed start would look like a double click that did
+     * nothing. With one, a script or an agent may be waiting for the exit code:
+     * a box would hold it until someone clicked.
+     */
+    if (code != 0 && !console) {
+        char text[RB_APP_FAILURE_TEXT_MAX];
+        rb_app_failure_text(&failure, config.window.title, config.log.file_path, text,
+                            sizeof(text));
+        rb_platform_show_error(config.window.title != NULL ? config.window.title : "Reborn", text);
+    }
     return code;
 }
 
@@ -487,6 +514,8 @@ int rb_app_run_checked(const rb_app_callbacks *callbacks, int argc, char **argv,
                        u32 header_version) {
     RB_ASSERT(callbacks != NULL);
     RB_ASSERT(argc >= 0 && (argc == 0 || argv != NULL));
+    /* Before the first line anything may write. */
+    bool console = rb_platform_console_attach();
 
     /*
      * First, before reading the callbacks: with other headers even the layout
@@ -508,7 +537,7 @@ int rb_app_run_checked(const rb_app_callbacks *callbacks, int argc, char **argv,
      */
     int    utf8_argc = argc;
     char **utf8_argv = rb_platform_args_utf8(argc, argv, &utf8_argc);
-    int    code = app_run_args(callbacks, utf8_argc, utf8_argv);
+    int    code = app_run_args(callbacks, utf8_argc, utf8_argv, console);
     rb_platform_args_free(argv, utf8_argv);
     return code;
 }

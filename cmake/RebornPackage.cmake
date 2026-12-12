@@ -83,6 +83,11 @@ function(reborn_add_game_package target)
         install(PROGRAMS ${script} DESTINATION ${package} COMPONENT ${target})
         get_filename_component(icon "${arg_ICON}" ABSOLUTE)
         install(FILES "${icon}" DESTINATION ${package} RENAME ${target}.png COMPONENT ${target})
+        if(REBORN_BUILD_TESTS)
+            add_test(NAME ${target}_package.add_to_menu
+                COMMAND sh ${PROJECT_SOURCE_DIR}/tests/package/test_add_to_menu.sh
+                    ${script} ${target})
+        endif()
     endif()
 
     get_target_property(asset_source ${target} REBORN_ASSET_SOURCE_DIR)

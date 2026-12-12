@@ -50,8 +50,8 @@ static bool game_configure(rb_app_config *config) {
     orbit_view_draw_icon(64, icon_64);
     config->window.icons = icons;
     config->window.icon_count = RB_ARRAY_COUNT(icons);
-    /* The working directory: the repository root when run as in the README. */
-    config->log.file_path = "orbit.log.jsonl";
+    /* In the player's folder, beside the saves: config->log_root. */
+    config->log.file_path = "logs/orbit.log.jsonl";
     config->log.file_level = RB_LOG_LEVEL_DEBUG;
     RB_APP_STATE(config, orbit_game);
     return true;

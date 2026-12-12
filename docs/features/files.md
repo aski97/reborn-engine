@@ -4,7 +4,7 @@
 |---|---|
 | **Status** | In progress |
 | **Since** | v0.3.0 (2026-11-28) |
-| **Updated** | v0.3.2 (2026-12-07) |
+| **Updated** | v0.3.2 (2026-12-12) |
 | **Code** | `engine/include/reborn/file.h`, `engine/src/file/`, `engine/src/platform/*/…_file.c`, `cmake/RebornAssets.cmake` |
 | **ADRs** | [0032](../adr/0032-files-and-assets.md), [0046](../adr/0046-saves-folder-and-durable-writes.md) |
 
@@ -62,6 +62,8 @@ flowchart LR
 - `file/file.c`: roots, path joining, the read loop (`rb_file_read_stream`, internal, tested with
   and without a size), the write through a temporary file, the saves folder and its override
   (`rb_file_set_saves_dir`, internal, called by the app for `--save-dir`).
+- `rb_file_prepare_path` (internal): the full path of a file kept open and appended to, its folders
+  created; the log's, in `logs/` under the saves root (ADR 0050).
 - The saves are the player's: tests move the root under the build folder, and scripts or agents
   that play start the game with `--save-dir`.
 - `platform/<os>/<os>_file.c`: C's stdio, opened with a UTF-8 path; the rest of the reading and
@@ -130,3 +132,4 @@ shows how long the write took.
 | v0.3.0 | 2026-11-28 | First version: read and write whole files, roots, UTF-8 paths and `argv` on Windows, `reborn_add_assets`; the log, `--script` and the PNG writer moved to it; the sandbox's files panel |
 | v0.3.0 | 2026-11-29 | The sandbox's files panel becomes a hall of the gallery (ADR 0034) |
 | v0.3.2 | 2026-12-07 | The saves root and `--save-dir`, every write forced to the disk, a save's folders created, `optional` reads; the sandbox's saves hall (ADR 0046) |
+| v0.3.2 | 2026-12-12 | The log in `logs/` under the saves root (ADR 0050) |

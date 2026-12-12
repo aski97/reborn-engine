@@ -16,6 +16,10 @@
 #include <string.h>
 #include <unistd.h>
 
+bool rb_platform_console_attach(void) {
+    return true;
+}
+
 bool rb_platform_console_init(void) {
     /* Terminals that cannot show colors announce themselves with TERM=dumb. */
     const char *term = getenv("TERM");
@@ -50,4 +54,9 @@ bool rb_platform_debugger_attached(void) {
     }
     fclose(status);
     return attached;
+}
+
+void rb_platform_show_error(const char *title, const char *text) {
+    RB_UNUSED(title);
+    RB_UNUSED(text);
 }

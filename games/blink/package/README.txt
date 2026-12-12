@@ -43,8 +43,10 @@ Linux:   x86-64 with glibc 2.35 or newer (Ubuntu 22.04, Debian 12,
          Fedora 36 or later); X11, or Wayland with XWayland; PulseAudio
          or PipeWire for the sounds (without them the game is silent).
 
-If the game does not start, its log says why: blink.log.jsonl, in the
-folder it was started from.
+If the game does not start, its log says why, blink.log.jsonl:
+
+Windows: %APPDATA%\reborn\blink\logs\
+Linux:   ~/.local/share/reborn/blink/logs/
 
 
 SAVES

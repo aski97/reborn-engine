@@ -143,12 +143,9 @@ static void game_draw_icon(u32 side, u8 *pixels) {
 }
 
 static bool game_configure(rb_app_config *config) {
-    /*
-     * Everything, to check events by hand. The file lands in the working
-     * directory: the repository root when run as in CLAUDE.md.
-     */
+    /* Everything, to check events by hand. The file is beside the saves: config->log_root. */
     config->log.console_level = RB_LOG_LEVEL_TRACE;
-    config->log.file_path = "reborn.log.jsonl";
+    config->log.file_path = SANDBOX_LOG_FILE;
     config->log.file_level = RB_LOG_LEVEL_TRACE;
     config->window.title = "Reborn Sandbox — città";
     game_draw_icon(16, icon_16);

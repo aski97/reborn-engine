@@ -1,6 +1,7 @@
 /*
- * Files (ADR 0032): the part of the reader the tests drive directly, and the
- * saves folder the app sets from --save-dir (ADR 0046).
+ * Files (ADR 0032): the part of the reader the tests drive directly, the saves
+ * folder the app sets from --save-dir (ADR 0046), and the full path of a file
+ * written as it goes (the log's).
  */
 #ifndef RB_FILE_INTERNAL_H
 #define RB_FILE_INTERNAL_H
@@ -31,5 +32,13 @@ bool rb_file_read_stream(FILE *file, const char *name, const u64 *size,
  * the root is then unchanged. Main thread, before any read or write under it.
  */
 bool rb_file_set_saves_dir(const char *folder);
+
+/*
+ * `path` under `root` into `out` (RB_FILE_PATH_MAX bytes), for a file its
+ * owner keeps open and appends to, which rb_file_write cannot do. Under the
+ * saves root the folders it needs are created, as by a write. False (logged)
+ * when the path cannot be built.
+ */
+bool rb_file_prepare_path(rb_file_root root, const char *path, char *out);
 
 #endif /* RB_FILE_INTERNAL_H */

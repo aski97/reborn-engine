@@ -15,6 +15,7 @@ set(REBORN_SOURCES
     src/app/app.c
     src/app/app_audio.c
     src/app/app_commands.c
+    src/app/app_failure.c
     src/app/app_input.c
     src/app/app_renderer.c
     src/app/app_screen.c

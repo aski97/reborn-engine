@@ -20,7 +20,8 @@ Use `release` instead of `debug` for a build without validation layers and asser
 The archive for players: see [Packages](../README.md#packages); its README is
 [`package/README.txt`](package/README.txt).
 
-The log goes to the console and to `blink.log.jsonl` in the current directory.
+The log goes to the console and to `logs/blink.log.jsonl` in the player's folder
+([where](../README.md#building-all-of-them)).
 
 ## How to play
 

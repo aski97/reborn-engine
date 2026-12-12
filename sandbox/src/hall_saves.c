@@ -4,7 +4,8 @@
  * score. A click adds one and writes it: the file goes to a temporary one,
  * forced to the disk, which then replaces the old one; the hall shows how long
  * the last write and the slowest took, the flush being most of it. Started
- * with --save-dir <folder>, the sandbox saves there instead.
+ * with --save-dir <folder>, the sandbox saves there instead. The log is in the
+ * same folder (ADR 0050).
  */
 #include "sandbox.h"
 
@@ -91,8 +92,10 @@ static void saves_draw(const sandbox_state *game, const sandbox_view *view) {
     rb_text_style        folder = sandbox_style(view->font, SANDBOX_FONT_SIZE, SANDBOX_BLUE);
     char                 line[96];
 
-    rb_text_draw(renderer, left, 44.0f, &label, "saves");
-    rb_text_draw(renderer, left + 64.0f, 44.0f, &folder, saves->folder);
+    rb_text_draw(renderer, left, 36.0f, &label, "saves");
+    rb_text_draw(renderer, left + 64.0f, 36.0f, &folder, saves->folder);
+    rb_text_draw(renderer, left, 46.0f, &label, "log");
+    rb_text_draw(renderer, left + 64.0f, 46.0f, &folder, SANDBOX_LOG_FILE " in it");
 
     rb_text_style big = sandbox_style(view->font, 2.0f * SANDBOX_FONT_SIZE,
                                       saves->failed ? SANDBOX_RED : SANDBOX_YELLOW);
@@ -137,7 +140,7 @@ static void saves_draw(const sandbox_state *game, const sandbox_view *view) {
                  " in one step: a crash or a power cut leaves the old count\n"
                  "or the new one, never a broken file.\n"
                  "\n"
-                 "--save-dir <folder> saves somewhere else for one run (tests, agents).");
+                 "--save-dir <folder> moves both elsewhere for one run (tests, agents).");
 }
 
 const sandbox_hall sandbox_hall_saves = {

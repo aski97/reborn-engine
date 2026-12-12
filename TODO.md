@@ -31,7 +31,7 @@ Details live in the ADRs, the feature pages and the changelog: here, the concept
       sounds
 
 **A game to take home**: a player without development tools downloads Blink and plays it (its ADR).
-- [ ] A portable package per platform, built by CMake (`install()` rules, CPack): a zip on Windows,
+- [x] A portable package per platform, built by CMake (`install()` rules, CPack): a zip on Windows,
       a `.tar.gz` on Linux, with the executable, its assets, a README and the credits
   - [x] One archive per game (ADR 0050): `reborn_add_game_package`, `cpack --preset release`; a
         `README.txt` for the player; Blink and Orbit
@@ -40,12 +40,8 @@ Details live in the ADRs, the feature pages and the changelog: here, the concept
   - [x] Linux packages built on Ubuntu 22.04 (glibc 2.35), in a container of their own
   - [x] The application icon (ADR 0050): icon and version in the executable on Windows, the sandbox
         too; on Linux `add-to-menu.sh` in the archive, `WM_CLASS` on every window
-- [ ] A game started with a double click
-  - [ ] The log in the user's folder, next to the saves: an installed game cannot write beside its
-        executable
-  - [ ] No console window behind the game on Windows (a GUI-subsystem build; see the engine-provided
-        entry point in the backlog): with the log in a known place, since it becomes the only one to
-        read an error in
+- [x] A game started with a double click (ADR 0050): the log in the player's folder, beside the
+      saves; no console window on Windows (release builds); an error box when it cannot start
 - [ ] Setup scripts for who builds from source: CMake, the compiler, Ninja, the Vulkan SDK in one go
       (`winget` on Windows, the package manager on Linux; distros to support: to decide)
 - Later: an installer (an external tool, to approve); releases built and published by CI (v0.4.0)
@@ -145,10 +141,8 @@ In order; each gets a version when it starts.
 
 ### Core
 - [ ] Engine-provided entry point (ADR 0011, H3): `reborn/entry.h`; the game only defines a
-      function returning its callbacks. When a GUI-subsystem build is needed (`argv` is already
-      UTF-8 on Windows, ADR 0032)
-  - [ ] `main` defined by the engine
-  - [ ] `WinMain` for a Windows build without a console (wanted by v0.3.2)
+      function returning its callbacks. When a platform does not start programs from `main`: Windows
+      without a console keeps it (ADR 0050, J1)
 - [ ] Application (ADR 0011)
   - [ ] Veto on the main window's close ("save before quitting?")
   - [ ] A variable `update` next to the fixed one, if camera or UI need it (C4)
@@ -212,7 +206,8 @@ In order; each gets a version when it starts.
         (`reborn.log.jsonl`, `reborn.log.1.jsonl`...)
   - [ ] At most N files kept, the oldest deleted
   - [ ] Each file starts with the clock anchor line, so it can be read alone
-  - [ ] Earlier runs kept the same way instead of overwritten (to decide)
+  - [ ] Earlier runs kept the same way instead of overwritten (to decide): a player who starts the
+        game again after a crash loses the log of the crash; two copies at once share one file
   - [ ] A repeated message collapsed into one line ("repeated N times")
   - [ ] Sizes and count from the config
 - [ ] Chained arena blocks (ADR 0010, B3), inside `rb_arena` without an API change. Only when one
@@ -237,8 +232,9 @@ In order; each gets a version when it starts.
       engine, when Orbit needs them
 - [ ] Error handling: public functions return `bool` and log today; decide whether callers need
       error codes to react (missing vs corrupt file, out of memory), and how they are named
-- [ ] Fatal errors shown to the player: a message box when startup fails (no Vulkan driver, no
-      window), not only a log line nobody reads
+- [ ] Fatal errors shown to the player beyond Windows' box at startup (ADR 0050, K1)
+  - [ ] On Linux: X11 has no box; a window of ours needs the renderer, often what failed
+  - [ ] While playing (the GPU lost): the game stops drawing and only the log knows
 - [ ] Crash handling
   - [ ] Catch crashes: unhandled exceptions on Windows, signals on Linux
   - [ ] Write the stack trace to the log and flush it
@@ -648,9 +644,6 @@ capture are in v0.2.0 (driving Blink from an agent); these build on them.
         under Xvfb with lavapipe in the container, then in CI
   - [ ] Offscreen render (see Rendering)
   - [ ] Golden images (see LLM and automation tooling)
-- [ ] A test of the Linux packages' `add-to-menu.sh` (ADR 0050): the entry written for a folder with
-      spaces, quotes, `$` and `\` in its name, the refusal of `%`, `--remove`. Checked by hand until
-      then; a shell test run by CTest would be the first that is not in C (ADR 0004): to decide
 - [ ] Fuzzing with libFuzzer (`-fsanitize=fuzzer`) for parsers and containers
 - [ ] Code coverage with Clang source-based coverage (`-fprofile-instr-generate`, `llvm-cov`)
 - [ ] Tests that open a window show it on screen (`ShowWindow` is unconditional): a hidden-window

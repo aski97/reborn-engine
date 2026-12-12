@@ -18,7 +18,7 @@ CLAUDE.local.md
 .DS_Store
 Thumbs.db
 
-# Runtime output (the sandbox writes its log to the working directory)
+# Logs whose path is relative to the working directory (by default they are beside the saves)
 *.log.jsonl
 
 # Screen captures (the screen.capture command, the sandbox's P key)

@@ -46,7 +46,7 @@ a hall too.
 - **The rest:** the clear color turns around the hue wheel on the wall clock, the wall between the
   halls; the window icon is drawn in code, the same picture as the executable's
   (`icon/sandbox.ico`, ADR 0050); every event is logged (TRACE to the console and to
-  `reborn.log.jsonl`).
+  `logs/sandbox.log.jsonl`, beside the saves).
 - **Commands:** `sandbox.goto <hall|area|all>` (a hall's name, an area's name or number, `all`
   or `0`) jumps without a flight, so the next capture shows the hall, and replies with the zoom
   and the hall's rectangle in window pixels; `sandbox.state` replies where the camera is (`dock`:
@@ -128,3 +128,4 @@ static const sandbox_hall *const math_halls[] = {&sandbox_hall_vectors, &sandbox
 | v0.3.2 | 2026-12-07 | The saves hall: the saves folder, a count kept there across runs, a click saves one more, the last and slowest write's time (ADR 0046) |
 | v0.3.2 | 2026-12-07 | The JSON hall: a level walked value by value, a broken document with its error marked; the saves hall keeps its count in JSON and shows the file (ADR 0047) |
 | v0.3.2 | 2026-12-12 | Icon and version in `sandbox.exe` (ADR 0050) |
+| v0.3.2 | 2026-12-12 | The log beside the saves, shown in the saves hall (ADR 0050) |

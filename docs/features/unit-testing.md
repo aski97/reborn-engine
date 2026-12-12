@@ -17,6 +17,8 @@ CTest runs each one in its own process, so a crash fails only that test.
 - Failures print `file:line: error: ...` plus the values of both operands.
 - Each test is a separate CTest entry named `suite.name`; JUnit written to `build/<preset>/junit.xml`.
 - Duplicate `suite.name` across files fails the build.
+- One test is not in C: `tests/package/test_add_to_menu.sh` runs a package's shell script on Linux
+  (ADR 0050, L1), added to CTest by `reborn_add_game_package`.
 - Clang and GCC only. Unit tests only: platform and renderer need integration tests (backlog).
 - Not yet: fixtures, testing that `RB_ASSERT` fires, fuzzing, coverage.
 

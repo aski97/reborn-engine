@@ -5,7 +5,7 @@
 | **Status** | In progress |
 | **Since** | v0.3.2 (2026-12-08) |
 | **Updated** | v0.3.2 (2026-12-12) |
-| **Code** | `cmake/RebornPackage.cmake`, `cmake/RebornWindowsResources.cmake`, `cmake/app.rc.in`, `cmake/add-to-menu.sh.in`, `CMakeLists.txt` (C runtime, packages), `CMakePresets.json`, `games/<name>/package/`, `games/<name>/icon/`, `docker/linux-package.Dockerfile`, `scripts/linux-package.ps1` |
+| **Code** | `cmake/RebornPackage.cmake`, `cmake/RebornWindowsResources.cmake`, `cmake/RebornWindowsConsole.cmake`, `cmake/app.rc.in`, `cmake/add-to-menu.sh.in`, `CMakeLists.txt` (C runtime, packages), `CMakePresets.json`, `games/<name>/package/`, `games/<name>/icon/`, `docker/linux-package.Dockerfile`, `scripts/linux-package.ps1` |
 | **ADRs** | [0050](../adr/0050-game-packages.md) |
 
 ## Summary
@@ -38,8 +38,12 @@ license. Built by CMake's install rules and CPack.
 - **Applications menu on Linux:** `./add-to-menu.sh` adds the game for this user, with its name and
   icon; `--remove` takes it away. The entry holds the folder's path: to run again after moving the
   folder. A folder with `%` in its path is refused (GNOME would not find the game).
-- Not yet: an installer, the log written outside the game's folder, a Windows build without the
-  console window, packages built by the CI.
+- **Started with a double click**, a game opens no console window on Windows (release builds). When
+  it cannot start, an error box says why and where the log is. From a terminal it writes there as
+  before, but the terminal does not wait for it.
+- **The log** is in the player's folder, `logs/<game>.log.jsonl` beside the saves
+  ([app.md](app.md)).
+- Not yet: an installer, packages built by the CI.
 
 ## Design
 
@@ -64,8 +68,14 @@ flowchart LR
   target's sources: CMake compiles it with `llvm-rc`. The `.rc` depends on the `.ico` explicitly
   (`OBJECT_DEPENDS`): the resource compiler's scan does not follow it.
 - `package/<name>.desktop` has what people read: name, comment, categories. `add-to-menu.sh` adds
-  `Exec`, `Icon` and `Path`, absolute and escaped as the standard asks, and `StartupWMClass`, the
+  `Exec` and `Icon`, absolute and escaped as the standard asks, and `StartupWMClass`, the
   `WM_CLASS` the engine gives the game's windows ([platform.md](platform.md)).
+- `tests/package/test_add_to_menu.sh`, a CTest test per package on Linux
+  (`<game>_package.add_to_menu`), runs the configured script from a folder with a difficult name.
+- `reborn_hide_console(<game>)` marks release builds as window programs (`WIN32_EXECUTABLE`) that
+  still start from `main` (`/ENTRY:mainCRTStartup`). `rb_platform_console_attach` joins the
+  terminal's console; when there is none and the start fails, `app_failure.c` picks the reason from
+  the log and `rb_platform_show_error` shows it.
 - The icon exists twice until the engine decodes images: in `icon/` and in the view's drawing
   function for the window. `rb_test_icon_files_check` (`tests/support/icon_files.h`,
   `reborn_add_icon_test` in CMake) fails when one changes alone.
@@ -85,6 +95,7 @@ cpack --preset release              # build/release/packages/<game>-<version>-<p
 A game's `CMakeLists.txt`:
 
 ```cmake
+reborn_hide_console(blink)
 reborn_add_windows_resources(blink NAME "Blink" ICON icon/blink.ico)
 reborn_add_assets(blink assets)
 reborn_add_game_package(blink          # after its assets
@@ -102,11 +113,11 @@ reborn_add_icon_test(blink_tests icon) # then rb_test_icon_files_check in a test
 - Linux packages built on Ubuntu 22.04, in a container of their own → ADR 0050 (D1).
 - The icon as files in the repository, a menu script on Linux, a version block on Windows →
   ADR 0050 (E2, F1, G1).
+- The log beside the saves, no console window, an error box when the start fails → ADR 0050
+  (H–K); the menu script tested in shell (L1).
 - The player's README is plain text, 72 columns: Notepad and any terminal read it.
 
 ## Future work
-- The log in the player's folder, next to the saves: an installed game cannot write beside its
-  executable. With it, a Windows build that opens no console window.
 - The window icon read from the icon's file, once the engine decodes images: one copy.
 - An installer (an external tool, to approve); packages built and published by the CI (v0.4.0).
 
@@ -115,3 +126,4 @@ reborn_add_icon_test(blink_tests icon) # then rb_test_icon_files_check in a test
 |---|---|---|
 | v0.3.2 | 2026-12-08 | First version: archives for Blink and Orbit, static C runtime, Linux on Ubuntu 22.04 |
 | v0.3.2 | 2026-12-12 | Icon and version in the Windows executables; `add-to-menu.sh` and the icon in the Linux packages |
+| v0.3.2 | 2026-12-12 | No console window in Windows release builds, an error box when the start fails; the menu script tested |

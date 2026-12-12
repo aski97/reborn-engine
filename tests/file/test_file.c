@@ -381,6 +381,20 @@ RB_TEST(file, a_save_creates_the_folders_it_needs) {
     rb_platform_file_remove("test_saves_create/game/slot/one/save.txt");
 }
 
+/* The log's path: a file its owner opens itself, so only its folders are made. */
+RB_TEST(file, a_prepared_path_under_the_saves_has_its_folders) {
+    RB_REQUIRE(rb_file_set_saves_dir("test_saves_prepare"));
+    char path[RB_FILE_PATH_MAX];
+    RB_REQUIRE(rb_file_prepare_path(RB_FILE_ROOT_SAVES, "logs/game.log", path));
+    RB_EXPECT(!test_exists("test_saves_prepare/logs/game.log"));
+    FILE *file = rb_platform_file_open(path, "wb");
+    RB_REQUIRE(file != NULL);
+    fclose(file);
+    RB_EXPECT(test_exists("test_saves_prepare/logs/game.log"));
+    rb_platform_file_remove(path);
+    RB_EXPECT(!rb_file_prepare_path(RB_FILE_ROOT_SAVES, "/game.log", path));
+}
+
 RB_TEST(file, an_optional_file_that_is_missing_reads_as_nothing) {
     RB_REQUIRE(rb_file_set_saves_dir("test_saves_optional"));
     rb_file_data      data = {.bytes = (u8 *)"garbage", .size = 7};

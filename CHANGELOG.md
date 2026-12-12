@@ -28,8 +28,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   written by one writer, compact or pretty. Strict RFC 8259: a refused text is logged with its
   line and column. `rb_json_read_file` and `rb_json_write_file` read and write a file in one call
   (ADR 0048). `RB_MEMORY_TAG_JSON`.
-- App: `--save-dir <folder>` keeps a run's saves out of the player's folder, for tests and agents
-  that play (ADR 0046); the startup line `Folders:` names the saves folder too.
+- App: a game that cannot start says so to a player without a console (ADR 0050): on Windows an
+  error box with the reason and the log's path.
+- App: `--save-dir <folder>` keeps a run's saves and log out of the player's folder, for tests and
+  agents that play (ADR 0046); the startup line `Folders:` names the saves folder too.
 - Blink: the best score kept between runs (ADR 0048), in `save.json` in the player's saves
   folder, written at game over when beaten; NEW BEST at game over, BEST under the title's buttons.
   Games begun at a later level are practice and never set it. `blink.state` replies `new_best`. A
@@ -42,12 +44,17 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   the shop. The hourglass in the legend, its sound in the credits. `blink.state` replies `coins`,
   `earned`, `max_lives`, `slow_left`, `items`, and each button's `label` and `dim`.
 - Sandbox: the saves hall (5.6): the saves folder, a count the sandbox keeps there across runs, a
-  click on the hall saves one more, the time of the last write and of the slowest. The count is a
-  JSON file, shown on the hall.
+  click on the hall saves one more, the time of the last write and of the slowest, where the log
+  is. The count is a JSON file, shown on the hall.
 - Sandbox: the JSON hall (5.7): a level from the sandbox's assets walked value by value, and a
   broken document with its error marked on its text; a click reads both again.
 
 ### Changed
+- Build: the games' Windows release builds open no console window (ADR 0050,
+  `reborn_hide_console`); started from a terminal they still write to it.
+- App: the log goes to the player's folder, `logs/<name>.log.jsonl` beside the saves, no longer to
+  the current directory (ADR 0050). `rb_app_config.log_root` is the folder its path is relative
+  to: `RB_FILE_ROOT_CURRENT` brings the old place back.
 - Build: Windows release builds carry Microsoft's C runtime inside each executable (ADR 0050):
   no Visual C++ Redistributable to install. Blink's grew from 225 to 499 KB. Debug builds and
   `REBORN_SHARED` still link the runtime's DLL.

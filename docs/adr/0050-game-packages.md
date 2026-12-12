@@ -1,6 +1,6 @@
 # 0050 — A game to take home: packages for players
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-08
 
 ## Context
@@ -19,8 +19,7 @@ Vulkan SDK and Visual Studio's build tools. Copied alone to another PC, it fails
   Our build container is Ubuntu 26.04: its programs would not start on Ubuntu 24.04 LTS.
 
 A player needs one archive to download, extract anywhere and run, with nothing to install.
-Installers and releases built by the CI come later; where an installed game writes its log, and the
-console window Windows opens behind it, are the next decisions of this ADR.
+Installers and releases built by the CI come later.
 
 The extracted game also has no face: the window icon (ADR 0020) is drawn by the running program, so
 Explorer shows `blink.exe` with the system's generic icon. Each system looks for a program's icon
@@ -31,6 +30,14 @@ without running it, in its own place:
 - **Linux** executables carry no icon. The applications menu reads `.desktop` files (a
   freedesktop.org standard: name, command, icon) from the system's folder and the user's,
   `~/.local/share/applications/`. Their paths are absolute, and our archive is extracted anywhere.
+
+Started with a double click, the game has two more problems, tied together:
+- **A console window behind it.** An `.exe` is marked as a *console* or a *window* program (its
+  subsystem), read by Windows before starting it. Ours are console programs, the linker's default
+  for a `main`: started from Explorer, Windows opens a console for them, and closing it closes the
+  game. Linux has no such mark.
+- **The log has no safe place.** It goes to the current directory, which an installed game cannot
+  write to (`Program Files`). Without the console it is the only place to read an error in.
 
 ## Options
 **A. How the package is made**
@@ -83,8 +90,35 @@ without running it, in its own place:
    shows. The same `.rc`.
 2. The icon alone.
 
+**H. Where the log goes**
+1. Beside the saves, in `logs/` (`%APPDATA%\reborn\<game>\logs\`,
+   `~/.local/share/reborn/<game>/logs/`) — one folder to tell the player about, and `--save-dir`
+   moves both; Godot and Unreal keep them together too.
+2. Each system's place for logs (`%LOCALAPPDATA%`, `~/.local/state`) — what the conventions ask;
+   two folders to explain, another option for tests and agents.
+
+**I. The log of a developer's build**
+1. The same place — what we try is what the player has; the log's path is in its first lines.
+2. The current directory in debug builds — at hand in the repository, but two behaviours.
+
+**J. The console window**
+1. Games marked as window programs in release builds, their `main` kept
+   (`/ENTRY:mainCRTStartup`) — two linker options. Started from a terminal they join its console,
+   which does not wait for them to end.
+2. An entry point given by the engine (`WinMain`, ADR 0011's H3) — every game changes, nothing
+   gained today.
+
+**K. A game that cannot start, without a console**
+1. An error box on Windows: the reason and where the log is. X11 has none to offer: the log only.
+2. The log only — a double click that does nothing.
+
+**L. A test for `add-to-menu.sh`**
+1. In shell, run by CTest on Linux — the script run as a player does; the first test that is not
+   in C (ADR 0004).
+2. In C, running the script and reading the entry — one kind of test, more code for less.
+
 ## Decision
-**A1, B1, C1, D1, E2, F1, G1.**
+**A1, B1, C1, D1, E2, F1, G1, H1, I1, J1, K1, L1.**
 - **The archive:** `<game>-<version>-<platform>.zip` on Windows, `.tar.gz` on Linux (the
   executable bit kept), `<platform>` being `windows-x64`, `linux-x64`; the version is the
   repository's until a game has its own. Inside, one folder of the same name, laid out as `bin/`:
@@ -119,7 +153,18 @@ without running it, in its own place:
   `~/.local/share/applications/reborn-<game>.desktop`, for that user only; `--remove` deletes it.
   The icon is used from the game's folder, not copied into the icon theme: one file to write and to
   remove. A folder with `%` in its path is refused: GNOME does not find a program through the
-  standard's `%%`.
+  standard's `%%`. `tests/package/test_add_to_menu.sh` runs each package's script from a folder
+  with a difficult name.
+- **The log:** `rb_app_config.log_root`, the folder `log.file_path` is relative to, the saves root
+  by default; games and the sandbox log to `logs/<name>.log.jsonl`. The engine creates the folder
+  and logs the full path. `RB_FILE_ROOT_CURRENT` brings back the current directory.
+- **The console:** `reborn_hide_console(<game>)` marks release builds; the sandbox and the tools
+  keep theirs. `rb_app_run` joins the console of the terminal it was started from; a
+  redirected stream (scripts, agents) is left alone, the other one still reaches the terminal.
+- **The error box:** shown when the run fails after the logger started and nobody can read the
+  console: a script or an agent must never wait for a click. The reason is the last ERROR before
+  the first FATAL, where the engine says what went wrong. A mistyped option stops the run earlier
+  and shows nothing: it takes a terminal, or a shortcut written by hand, to pass one.
 - **The window's class:** the engine sets `WM_CLASS` on every X11 window to the executable's name.
   Desktops match it with the entry's `StartupWMClass` to show the entry's name and icon for the
   running window. No new field in `rb_window_desc`: one can follow, its zero meaning today's name.
@@ -140,6 +185,10 @@ without running it, in its own place:
   by hand.
 - The engine's Vulkan headers on Linux packages are 1.3.204's: an extension newer than that needs
   the SDK's headers too.
+- The current directory no longer matters to a game: the menu entry on Linux does not set one.
+- A game's log is no longer in the repository when run from it: its path is in the first lines, on
+  the console too. Deleting the player's folder deletes the saves and the log together.
+- A release build started from a terminal gives the prompt back at once and writes over it.
 - A new game gets its package with one call, a `README.txt` for players, its credits, its icon's two
   files and its `.desktop` entry.
 - A change to an icon touches the drawing and its files together, until the engine reads images:

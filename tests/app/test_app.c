@@ -170,7 +170,7 @@ RB_TEST(app, version_mismatch_stops_before_configure) {
     RB_EXPECT_EQ_UINT(configure_calls, 0);
 }
 
-#define TEST_LOG_FILE "test_app_run_log.jsonl"
+#define TEST_LOG_FILE "logs/game.log.jsonl"
 
 static bool log_to_file_then_break(rb_app_config *config) {
     config->log.file_path = TEST_LOG_FILE;
@@ -180,20 +180,23 @@ static bool log_to_file_then_break(rb_app_config *config) {
 
 /*
  * The logger starts after configure, with its outputs; the configuration as
- * received is logged before validation, then the failure: all in the file.
+ * received is logged before validation, then the failure: all in the file,
+ * which is beside the saves unless configure says otherwise (ADR 0050).
  */
-RB_TEST(app, run_logs_to_the_file_chosen_by_configure) {
-    remove(TEST_LOG_FILE);
-    int code = rb_app_run(
-        &(rb_app_callbacks){.configure = log_to_file_then_break, .update = no_update}, 0, NULL);
+RB_TEST(app, run_logs_beside_the_saves) {
+    static const char path[] = "test_app_log/" TEST_LOG_FILE;
+    remove(path);
+    char *argv[] = {"game", "--save-dir", "test_app_log"};
+    int   code = rb_app_run(
+        &(rb_app_callbacks){.configure = log_to_file_then_break, .update = no_update}, 3, argv);
     RB_EXPECT_EQ_INT(code, 1);
 
-    FILE *file = fopen(TEST_LOG_FILE, "rb");
+    FILE *file = fopen(path, "rb");
     RB_REQUIRE(file != NULL);
     static char text[8192];
     usize       size = fread(text, 1, sizeof(text) - 1, file);
     fclose(file);
-    remove(TEST_LOG_FILE);
+    remove(path);
     text[size] = '\0';
     const char *received = strstr(text, "Config: 0 updates/s");
     const char *refused = strstr(text, "App config is invalid");
@@ -201,6 +204,47 @@ RB_TEST(app, run_logs_to_the_file_chosen_by_configure) {
     RB_EXPECT(refused != NULL);
     RB_EXPECT(received < refused);
     RB_EXPECT(strstr(text, "Exiting with code 1") != NULL);
+}
+
+static bool log_to_current_then_break(rb_app_config *config) {
+    config->log.file_path = "test_app_current.jsonl";
+    config->log_root = RB_FILE_ROOT_CURRENT;
+    config->update_rate = 0;
+    return true;
+}
+
+static bool g_config_says_no_file;
+
+static void look_for_no_file(const rb_log_record *record, void *user) {
+    RB_UNUSED(user);
+    if (strstr(record->message, "Config: log") != NULL) {
+        g_config_says_no_file = strstr(record->message, "no file") != NULL;
+    }
+}
+
+static bool log_to_a_folder_then_break(rb_app_config *config) {
+    config->log.file_path = ".";
+    config->log_root = RB_FILE_ROOT_CURRENT;
+    config->update_rate = 0;
+    return true;
+}
+
+/* The path is also what the error box sends the player to. */
+RB_TEST(app, a_log_that_cannot_be_opened_is_not_announced) {
+    g_config_says_no_file = false;
+    RB_REQUIRE(rb_log_add_sink(look_for_no_file, NULL, RB_LOG_LEVEL_INFO));
+    rb_app_run(&(rb_app_callbacks){.configure = log_to_a_folder_then_break, .update = no_update}, 0,
+               NULL);
+    rb_log_remove_sink(look_for_no_file, NULL);
+    RB_EXPECT(g_config_says_no_file);
+}
+
+RB_TEST(app, log_root_moves_the_log) {
+    remove("test_app_current.jsonl");
+    rb_app_run(&(rb_app_callbacks){.configure = log_to_current_then_break, .update = no_update}, 0,
+               NULL);
+    /* remove fails on a file that is not there. */
+    RB_EXPECT_EQ_INT(remove("test_app_current.jsonl"), 0);
 }
 
 /* ============================================================================

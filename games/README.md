@@ -20,8 +20,9 @@ cmake --preset debug && cmake --build --preset debug
 ctest --preset debug        # the engine's tests and every game's
 ```
 
-Executables land in `build/<preset>/bin/`. Run them from the repository root: each writes its
-`<game>.log.jsonl` in the current directory.
+Executables land in `build/<preset>/bin/`. Each writes its log to `logs/<game>.log.jsonl` in the
+player's folder, beside the saves (`%APPDATA%\reborn\<game>\`, `~/.local/share/reborn/<game>/`, or
+`--save-dir`): the full path is in its first lines, on the console too.
 
 ## Assets
 

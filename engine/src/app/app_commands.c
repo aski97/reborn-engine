@@ -25,7 +25,7 @@ static const char APP_USAGE[] =
     "Options:\n"
     "  --script <file>   run the file's commands, one per line; replies on stdout\n"
     "  --listen <port>   accept commands on 127.0.0.1:<port> (0: any free port, logged)\n"
-    "  --save-dir <dir>  keep this run's saves there, not in the player's folder\n"
+    "  --save-dir <dir>  keep this run's saves and log there, not in the player's folder\n"
     "  --help            print this and exit\n";
 
 static bool args_parse_port(const char *text, u16 *port) {

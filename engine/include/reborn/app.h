@@ -37,6 +37,7 @@
 #include <reborn/audio.h>
 #include <reborn/command.h>
 #include <reborn/defines.h>
+#include <reborn/file.h>
 #include <reborn/log.h>
 #include <reborn/memory.h>
 #include <reborn/platform.h>
@@ -55,7 +56,13 @@ typedef struct rb_app rb_app;
 
 /* Every field holds its default when configure is called. */
 typedef struct rb_app_config {
-    rb_log_config      log;         /* console INFO, no file */
+    rb_log_config log; /* console INFO, no file */
+    /*
+     * The folder log.file_path is relative to; RB_FILE_ROOT_SAVES, the player's:
+     * an installed game cannot write beside its executable (ADR 0050). Games
+     * name it "logs/<game>.log.jsonl"; missing folders are created.
+     */
+    rb_file_root       log_root;
     rb_window_desc     window;      /* main window; "Reborn", 1280x720 */
     rb_renderer_config renderer;    /* validation on in debug builds of the engine, vsync on */
     rb_audio_config    audio;       /* the platform's backends, then the null one; 30 ms */
@@ -126,7 +133,7 @@ RB_API int rb_app_run_checked(const rb_app_callbacks *callbacks, int argc, char 
  * `argv` is taken as UTF-8. The engine's options (ADR 0022):
  *   --script <file>   run the file's commands, one per line; replies on stdout
  *   --listen <port>   accept commands on 127.0.0.1:<port> (0: any free port, logged)
- *   --save-dir <dir>  keep this run's saves there, not in the player's folder
+ *   --save-dir <dir>  keep this run's saves and log there, not in the player's folder
  *                     (RB_FILE_ROOT_SAVES, ADR 0046): for tests and agents that play
  *   --help            print the options and exit
  *

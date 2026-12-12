@@ -353,6 +353,17 @@ static void file_create_folders(const char *path) {
     }
 }
 
+bool rb_file_prepare_path(rb_file_root root, const char *path, char *out) {
+    RB_ASSERT(path != NULL && out != NULL);
+    if (!file_full_path(root, path, out)) {
+        return false;
+    }
+    if (root == RB_FILE_ROOT_SAVES) {
+        file_create_folders(out);
+    }
+    return true;
+}
+
 bool rb_file_write(const char *path, const void *bytes, usize size,
                    const rb_file_write_desc *desc) {
     RB_ASSERT(path != NULL && (bytes != NULL || size == 0));

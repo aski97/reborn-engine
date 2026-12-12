@@ -40,8 +40,10 @@ Linux:   x86-64 with glibc 2.35 or newer (Ubuntu 22.04, Debian 12,
          Fedora 36 or later); X11, or Wayland with XWayland; PulseAudio
          or PipeWire for the sounds (without them the game is silent).
 
-If the game does not start, its log says why: orbit.log.jsonl, in the
-folder it was started from.
+If the game does not start, its log says why, orbit.log.jsonl:
+
+Windows: %APPDATA%\reborn\orbit\logs\
+Linux:   ~/.local/share/reborn/orbit/logs/
 
 
 CREDITS AND LICENSE
