@@ -28,5 +28,8 @@ target_link_libraries(sandbox PRIVATE Reborn::Engine)
 
 reborn_set_compiler_options(sandbox)
 
+# The icon and the version Explorer shows (ADR 0050).
+reborn_add_windows_resources(sandbox NAME "Reborn Sandbox" ICON icon/sandbox.ico)
+
 # sandbox/assets/ next to the executable, in bin/assets/sandbox/ (ADR 0032).
 reborn_add_assets(sandbox assets)

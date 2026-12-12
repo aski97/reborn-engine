@@ -18,10 +18,17 @@ add_executable(blink
 )
 target_link_libraries(blink PRIVATE Reborn::Engine)
 reborn_set_compiler_options(blink)
+# The icon and the version Explorer shows (ADR 0050).
+reborn_add_windows_resources(blink NAME "Blink" ICON icon/blink.ico)
 # The sounds, next to the executable: bin/assets/blink/sounds/ (ADR 0032).
 reborn_add_assets(blink assets)
 # The archive a player downloads (ADR 0050): cpack --preset release.
-reborn_add_game_package(blink README package/README.txt FILES assets/CREDITS.md)
+reborn_add_game_package(blink
+    README package/README.txt
+    DESKTOP package/blink.desktop
+    ICON icon/blink.png
+    FILES assets/CREDITS.md
+)
 
 # -----------------------------------------------------------------------------
 # Tests
@@ -39,4 +46,6 @@ if(REBORN_BUILD_TESTS)
         tests/test_blink_view.c
     )
     target_include_directories(blink_tests PRIVATE src)
+    # The icon's files must show what the view draws for the window.
+    reborn_add_icon_test(blink_tests icon)
 endif()

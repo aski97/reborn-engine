@@ -14,8 +14,10 @@
 #include "platform/platform_internal.h"
 #include "platform/linux/xlib_icon.h"
 #include "platform/linux/xlib_input.h"
+#include "platform/platform_os.h"
 
 #include <reborn/assert.h>
+#include <reborn/file.h>
 #include <reborn/log.h>
 
 #include <string.h>
@@ -23,7 +25,7 @@
 #include <X11/Xlib.h>
 #include <X11/XKBlib.h> /* XkbSetDetectableAutoRepeat: XKB ships inside libX11 */
 #include <X11/Xatom.h>
-#include <X11/Xutil.h> /* IconicState */
+#include <X11/Xutil.h> /* IconicState, XSetClassHint */
 
 /* After Xlib: the Xlib surface types use Display, Window and VisualID. */
 #include "platform/platform_vulkan.h"
@@ -113,6 +115,24 @@ static void xlib_set_title(rb_platform_state *state, Window xid, const char *tit
                     bytes, length);
     XChangeProperty(state->display, xid, XA_WM_NAME, state->utf8_string, 8, PropModeReplace, bytes,
                     length);
+}
+
+/*
+ * WM_CLASS (ICCCM): the application a window belongs to. Desktops match it with
+ * a menu entry's StartupWMClass to show that entry's name and icon for the
+ * running window (ADR 0050). The executable's name, as toolkits do: "blink".
+ * Both its parts, the instance and the class, are the same: desktops differ
+ * on which one they compare.
+ */
+static void xlib_set_class(rb_platform_state *state, Window xid) {
+    char path[RB_FILE_PATH_MAX];
+    if (rb_platform_executable_path(path, sizeof(path)) == 0) {
+        return; /* logged: the window only goes without a class */
+    }
+    char      *slash = strrchr(path, '/');
+    char      *name = slash != NULL ? slash + 1 : path;
+    XClassHint hint = {.res_name = name, .res_class = name};
+    XSetClassHint(state->display, xid, &hint);
 }
 
 static rb_window_size xlib_window_size(u32 width, u32 height) {
@@ -467,6 +487,7 @@ rb_window rb_window_create(rb_platform_state *state, const rb_window_desc *desc)
         return invalid;
     }
     xlib_set_title(state, xid, desc->title != NULL ? desc->title : "");
+    xlib_set_class(state, xid);
     if (rb_platform_common_icon_usable(desc)) {
         xlib_set_icon(state, xid, desc);
     }

@@ -1,0 +1,60 @@
+#!/bin/sh
+# Adds @name@ to the applications menu, for this user only, or takes it away:
+#
+#   ./add-to-menu.sh
+#   ./add-to-menu.sh --remove
+#
+# The menu entry holds this folder's path: run the script again after moving the folder.
+set -eu
+
+# Where the folder really is, wherever the script is called from. An empty CDPATH: with one set,
+# cd could go elsewhere and print where.
+folder=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+
+# The user's data folder (XDG Base Directory); a relative one is invalid and ignored.
+case "${XDG_DATA_HOME:-}" in
+    /*) data=$XDG_DATA_HOME ;;
+    *) data=$HOME/.local/share ;;
+esac
+entry=$data/applications/reborn-@target@.desktop
+
+case "${1:-}" in
+    '') ;;
+    --remove)
+        rm -f -- "$entry"
+        echo "@name@ is no longer in the applications menu."
+        exit 0
+        ;;
+    *)
+        printf '%s\n' "Usage: $0 [--remove]" >&2
+        exit 2
+        ;;
+esac
+
+# A standard entry writes % as %%, but GNOME looks for the program before turning it back and
+# hides the entry: better to say so than to add one that never shows.
+case "$folder" in
+    *%*)
+        printf '%s\n' "The menu cannot start a game from a folder with % in its path: $folder" >&2
+        exit 1
+        ;;
+esac
+
+# In a desktop entry a backslash starts an escape. Exec's path, between double quotes, escapes
+# " ` $ and \ once more.
+plain=$(printf '%s' "$folder" | sed -e 's/\\/\\\\/g')
+quoted=$(printf '%s' "$folder" | sed -e 's/\\/\\\\\\\\/g' -e 's/["`$]/\\\\&/g')
+
+mkdir -p -- "$data/applications"
+{
+    cat <<'ENTRY'
+@entry@
+ENTRY
+    printf 'Exec="%s/@target@"\n' "$quoted"
+    printf 'Icon=%s/@target@.png\n' "$plain"
+    printf 'Path=%s\n' "$plain"
+    # The class the engine gives the game's windows: the executable's name.
+    printf 'StartupWMClass=%s\n' '@target@'
+} >"$entry"
+# printf, not echo: some shells' echo reads the backslashes of a path as escapes.
+printf '%s\n' "@name@ is in the applications menu. To take it away: $0 --remove"

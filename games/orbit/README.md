@@ -105,7 +105,8 @@ An agent plays it with injected input (ADR 0023): the mouse at `pixels.contact_x
 
 The field is 16x9 world units through a 2D camera, the ring centered in it. The window icon (a ring,
 a blue arc along its top and a yellow ball, on Blink's dark tile) is drawn in code at 16, 32 and 64
-pixels (ADR 0020).
+pixels (ADR 0020). The same picture is in `icon/`, for the executable and the Linux menu
+(ADR 0050).
 
 ## Tests
 

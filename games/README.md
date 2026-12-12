@@ -36,11 +36,16 @@ it is started from ([files.md](../docs/features/files.md), ADR 0032).
 Each game becomes one archive a player downloads, extracts anywhere and runs (ADR 0050,
 [packaging.md](../docs/features/packaging.md)): `cpack --preset release` after a release build
 writes `build/release/packages/<name>-<version>-windows-x64.zip` (`.tar.gz` on Linux, built on
-Ubuntu 22.04 by `scripts/linux-package.ps1`). One line in the game's `CMakeLists.txt`, after its
-assets, says what goes in besides the executable and the assets:
-`reborn_add_game_package(<name> README package/README.txt FILES assets/CREDITS.md)`.
+Ubuntu 22.04 by `scripts/linux-package.ps1`). One call in the game's `CMakeLists.txt`, after its
+assets, says what goes in besides the executable and the assets: `reborn_add_game_package`, as in
+Blink's.
 `package/README.txt` is for the player: how to start and play, the requirements, where the saves
 are; plain text, 72 columns.
+
+The icon is in `icon/`: `<name>.ico` for the Windows executable (`reborn_add_windows_resources`),
+`<name>.png` for Linux, where `package/<name>.desktop` describes the game to the applications menu
+and the archive's `add-to-menu.sh` puts it there. It is the picture the view draws for the window:
+`reborn_add_icon_test` and a test keep them equal.
 
 ## Structure of a game
 

@@ -207,6 +207,7 @@ target's `pixels.center_x`, `pixels.center_y` takes it in the next step.
 The field is 16x9 world units through a 2D camera: the whole field is always visible, with bars
 when the window's aspect differs. The window icon (a dark rounded tile with an orange square) is
 drawn in code at 16, 32 and 64 pixels and given to the window at creation (ADR 0020).
+The same picture is in `icon/`, for the executable and the Linux menu (ADR 0050).
 
 ## Tests
 

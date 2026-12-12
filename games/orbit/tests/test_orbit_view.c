@@ -5,6 +5,7 @@
 #include "rb_test.h"
 
 #include "orbit_view.h"
+#include "icon_files.h"
 
 #define EXPECT_F32_NEAR(a, b, eps) RB_EXPECT_NEAR((f64)(a), (f64)(b), (f64)(eps))
 
@@ -164,4 +165,9 @@ RB_TEST(orbit_view, icon_scales_with_its_side) {
     RB_EXPECT_EQ_UINT(pixel(large, 64, 0, 0)[3], 0);
     /* At 16 pixels the ball still shows: its middle pixel is mostly yellow. */
     RB_EXPECT(pixel(small, 16, 9, 9)[0] > 200);
+}
+
+/* The picture lives in two places (ADR 0050): changing one of them fails here. */
+RB_TEST(orbit_view, icon_files_show_the_drawn_icon) {
+    rb_test_icon_files_check("orbit", orbit_view_draw_icon);
 }

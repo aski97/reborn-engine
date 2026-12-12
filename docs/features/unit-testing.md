@@ -4,7 +4,7 @@
 |---|---|
 | **Status** | Stable |
 | **Since** | v0.1.0 (2026-11-15) |
-| **Updated** | v0.2.0 (2026-11-24) |
+| **Updated** | v0.3.2 (2026-12-12) |
 | **Code** | `tests/`, `cmake/RebornTesting.cmake`, `cmake/RebornDiscoverTests.cmake`, `CMakePresets.json` (`testPresets`) |
 | **ADRs** | [0004](../adr/0004-unit-testing.md) |
 
@@ -47,7 +47,9 @@ flowchart LR
   something happens. A test counts the events it checks (renders, steps) and uses real time only
   as a generous deadline (`tests/app/test_app_run.c`, `tests/platform/test_clock.c`).
 - Test helpers live in `tests/support/` (on the include path) with their own tests: the failing
-  allocator walks error paths by failing the N-th allocation (see [memory.md](memory.md)).
+  allocator walks error paths by failing the N-th allocation (see [memory.md](memory.md)); the PNG
+  reader decodes what the engine writes; the icon check compares a game's icon files with the icon
+  it draws ([packaging.md](packaging.md)).
 
 ## API
 
@@ -101,3 +103,4 @@ comparisons, fuzzing (libFuzzer), coverage (`llvm-cov`).
 | v0.1.0 | 2026-11-16 | `tests/support/`: failing allocator |
 | v0.2.0 | 2026-11-24 | `reborn_add_test_executable`, shared with the games' tests |
 | v0.2.0 | 2026-11-26 | Test presets run the tests in parallel on every core |
+| v0.3.2 | 2026-12-12 | Test helpers for icons: a PNG reader, the icon files check |

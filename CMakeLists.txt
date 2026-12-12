@@ -66,6 +66,7 @@ include(RebornAssets)
 include(RebornCompilerOptions)
 include(RebornPackage)
 include(RebornTesting)
+include(RebornWindowsResources)
 
 if(REBORN_BUILD_TESTS)
     # enable_testing() rather than include(CTest): the latter also adds CDash

@@ -12,6 +12,8 @@ START
 
 Windows: double-click orbit.exe.
 Linux:   from a terminal, in this folder: ./orbit
+         To have it in the applications menu: ./add-to-menu.sh
+         (again if you move the folder; --remove takes it away)
 
 Nothing to install: the game runs from this folder, wherever it is.
 

@@ -66,6 +66,7 @@ reborn_add_test_executable(reborn_tests
     # Test helpers (ADR 0004) and their own tests.
     support/failing_allocator.c
     support/inflate.c
+    support/png_read.c
     support/test_failing_allocator.c
     support/wav_bytes.c
 )

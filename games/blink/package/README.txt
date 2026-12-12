@@ -15,6 +15,8 @@ START
 
 Windows: double-click blink.exe.
 Linux:   from a terminal, in this folder: ./blink
+         To have it in the applications menu: ./add-to-menu.sh
+         (again if you move the folder; --remove takes it away)
 
 Nothing to install: the game runs from this folder, wherever it is.
 

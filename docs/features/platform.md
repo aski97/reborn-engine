@@ -4,9 +4,9 @@
 |---|---|
 | **Status** | In progress |
 | **Since** | v0.1.0 (2026-11-15) |
-| **Updated** | v0.3.0 (2026-11-28) |
+| **Updated** | v0.3.2 (2026-12-12) |
 | **Code** | `engine/include/reborn/platform.h`, `engine/src/platform/` |
-| **ADRs** | [0006](../adr/0006-platform-layer.md), [0007](../adr/0007-index-only-containers.md), [0013](../adr/0013-vulkan-renderer.md), [0020](../adr/0020-window-icon.md) |
+| **ADRs** | [0006](../adr/0006-platform-layer.md), [0007](../adr/0007-index-only-containers.md), [0013](../adr/0013-vulkan-renderer.md), [0020](../adr/0020-window-icon.md), [0050](../adr/0050-game-packages.md) |
 
 ## Summary
 Windows and OS events behind one OS-independent API. Game and engine code never include an OS
@@ -42,8 +42,10 @@ header; each OS has its own backend, chosen by CMake.
   icon (Alt+Tab, taskbar) at the window's DPI, the smallest image at least that large, else the
   largest; X11 passes every image in `_NET_WM_ICON` and the window manager picks. At most 8
   images of 1..256 pixels per side: beyond, logged, and the window opens with the system's icon.
-  The pixels are read by `rb_window_create` only. Not yet: changing the icon later, the
-  executable's icon, icons from image files.
+  The pixels are read by `rb_window_create` only. Not yet: changing the icon later, icons from
+  image files. The executable's icon: [packaging.md](packaging.md).
+- **Class** (X11, ADR 0050): every window's `WM_CLASS` is the executable's name, so a desktop shows
+  the matching menu entry's name and icon for it.
 - A minimized window keeps its size (Win32's 0×0 is not reported). Windows can report 0 pixels for
   a window shrunk to its title bar.
 - Backends: **Win32** (Windows), **Xlib** (Linux; X11 or XWayland). Startup fails without an X
@@ -188,3 +190,4 @@ rb_arena_destroy(&engine);
 | v0.2.0 | 2026-11-24 | Window icon at creation (`rb_window_desc.icons`, `rb_image`) |
 | v0.2.0 | 2026-11-24 | Internal sockets for the command server ([commands.md](commands.md)) |
 | v0.3.0 | 2026-11-28 | Internal files and paths ([files.md](files.md)); one strict UTF-8 ↔ UTF-16 conversion for the Win32 backend (`win32_utf8.c`), shared by titles, library names and paths |
+| v0.3.2 | 2026-12-12 | X11: `WM_CLASS`, the executable's name |

@@ -38,10 +38,14 @@ Details live in the ADRs, the feature pages and the changelog: here, the concept
   - [x] Release builds carry Microsoft's C runtime (static runtime): no Visual C++ Redistributable
         to install
   - [x] Linux packages built on Ubuntu 22.04 (glibc 2.35), in a container of their own
-  - [ ] The application icon: in the executable on Windows (`.rc` resource), a `.desktop` file on
-        Linux
-- [ ] The log in the user's folder, next to the saves: an installed game cannot write beside its
-      executable
+  - [x] The application icon (ADR 0050): icon and version in the executable on Windows, the sandbox
+        too; on Linux `add-to-menu.sh` in the archive, `WM_CLASS` on every window
+- [ ] A game started with a double click
+  - [ ] The log in the user's folder, next to the saves: an installed game cannot write beside its
+        executable
+  - [ ] No console window behind the game on Windows (a GUI-subsystem build; see the engine-provided
+        entry point in the backlog): with the log in a known place, since it becomes the only one to
+        read an error in
 - [ ] Setup scripts for who builds from source: CMake, the compiler, Ninja, the Vulkan SDK in one go
       (`winget` on Windows, the package manager on Linux; distros to support: to decide)
 - Later: an installer (an external tool, to approve); releases built and published by CI (v0.4.0)
@@ -83,6 +87,11 @@ the games behave as before.
 - [ ] Architecture: what to merge or split, and how, is chosen when we get there. Candidates so far
   - [ ] Logic repeated across backends in common code (platform startup/shutdown and window slots
         are identical in Win32 and Xlib)
+  - [ ] The executable's name, taken from its path in two places: without `.exe` in `file/file.c`,
+        for the window's class in `xlib_platform.c`
+  - [ ] A game declared once in CMake: Blink and Orbit repeat the same calls (options, icon, assets,
+        package, icon test), and the name people read is in three places (CMake, the `.desktop`
+        file, the window's title). Before Seedling, the third game
   - [ ] Swappable backends (renderer...): compile time vs function table vs dynamic plugins.
         Audio already swaps tables of functions at run time (ADR 0036)
   - [ ] A null backend next to each real one, as audio has (ADR 0036)
@@ -139,7 +148,7 @@ In order; each gets a version when it starts.
       function returning its callbacks. When a GUI-subsystem build is needed (`argv` is already
       UTF-8 on Windows, ADR 0032)
   - [ ] `main` defined by the engine
-  - [ ] `WinMain` for a Windows build without a console
+  - [ ] `WinMain` for a Windows build without a console (wanted by v0.3.2)
 - [ ] Application (ADR 0011)
   - [ ] Veto on the main window's close ("save before quitting?")
   - [ ] A variable `update` next to the fixed one, if camera or UI need it (C4)
@@ -285,9 +294,9 @@ In order; each gets a version when it starts.
   - [x] Icon at creation, at several sizes (v0.2.0)
   - [ ] Changing it after creation (`rb_window_set_icon`, the same code as at creation)
   - [ ] New sizes when a window moves to a monitor with another scale
-- [ ] Application icon beyond the window's: moved to v0.3.2 (a game to take home)
-  - [ ] Icons loaded from image files (needs image decoding). Blink and Orbit draw theirs in code
-        (ADR 0020, D1), with the same 4x4 sampling copied: moving them to files, to propose then
+- [ ] Window icons loaded from image files (needs image decoding). Blink and Orbit draw theirs in
+      code (ADR 0020, D1), with the same 4x4 sampling copied, and have the same picture in `icon/`
+      (ADR 0050): the files as the only copy, to propose then
 - [ ] Win32 modal loop: the game freezes while a window is dragged or resized (the loop clamps
       the frozen time, ADR 0011; running during the drag needs a timer or a window thread)
 - [ ] Linux parity
@@ -639,6 +648,9 @@ capture are in v0.2.0 (driving Blink from an agent); these build on them.
         under Xvfb with lavapipe in the container, then in CI
   - [ ] Offscreen render (see Rendering)
   - [ ] Golden images (see LLM and automation tooling)
+- [ ] A test of the Linux packages' `add-to-menu.sh` (ADR 0050): the entry written for a folder with
+      spaces, quotes, `$` and `\` in its name, the refusal of `%`, `--remove`. Checked by hand until
+      then; a shell test run by CTest would be the first that is not in C (ADR 0004): to decide
 - [ ] Fuzzing with libFuzzer (`-fsanitize=fuzzer`) for parsers and containers
 - [ ] Code coverage with Clang source-based coverage (`-fprofile-instr-generate`, `llvm-cov`)
 - [ ] Tests that open a window show it on screen (`ShowWindow` is unconditional): a hidden-window

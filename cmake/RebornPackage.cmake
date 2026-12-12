@@ -21,7 +21,8 @@ function(reborn_package_platform out_var)
 endfunction()
 
 # =============================================================================
-# reborn_add_game_package(<target> README <file> [FILES <file>...])
+# reborn_add_game_package(<target> README <file> [DESKTOP <file> ICON <file.png>]
+#                         [FILES <file>...])
 #
 # Puts a game into a package a player downloads (ADR 0050): one CPack
 # component named after <target>, which becomes one archive,
@@ -32,17 +33,27 @@ endfunction()
 #       assets/<target>/...   the folder given to reborn_add_assets, as in bin/
 #       README.txt            <file> after README: for the player, not the developer
 #       LICENSE               the repository's
+#       add-to-menu.sh        Linux, with DESKTOP: puts the game in the applications menu
+#       <target>.png          Linux, with DESKTOP: <file.png>, the icon shown there
 #       ...                   every file after FILES (credits, release notes...)
 #
 # The layout is the build's (bin/): the executable finds its assets the same way
 # in both (ADR 0032). A file after FILES that lies in the assets folder goes to
 # the top only, not twice. Paths are relative to the calling CMakeLists.txt, or
 # absolute. Call it after reborn_add_assets.
+#
+# DESKTOP is the game's menu entry (.desktop, a freedesktop.org standard) with
+# what people read: name, comment, categories. add-to-menu.sh adds the rest
+# (ADR 0050): the paths, known only where the archive is extracted, and the class
+# of the game's windows.
 # =============================================================================
 function(reborn_add_game_package target)
-    cmake_parse_arguments(PARSE_ARGV 1 arg "" "README" "FILES")
+    cmake_parse_arguments(PARSE_ARGV 1 arg "" "README;DESKTOP;ICON" "FILES")
     if(NOT arg_README)
         message(FATAL_ERROR "reborn_add_game_package(${target}): README <file> is required")
+    endif()
+    if((arg_DESKTOP AND NOT arg_ICON) OR (arg_ICON AND NOT arg_DESKTOP))
+        message(FATAL_ERROR "reborn_add_game_package(${target}): DESKTOP and ICON go together")
     endif()
 
     # The folder at the top of the archive, named as the archive: extracting it never scatters
@@ -55,6 +66,24 @@ function(reborn_add_game_package target)
     get_filename_component(readme "${arg_README}" ABSOLUTE)
     install(FILES "${readme}" DESTINATION ${package} RENAME README.txt COMPONENT ${target})
     install(FILES "${PROJECT_SOURCE_DIR}/LICENSE" DESTINATION ${package} COMPONENT ${target})
+
+    # Windows finds the icon in the executable (reborn_add_windows_resources).
+    if(arg_DESKTOP AND LINUX)
+        get_filename_component(desktop "${arg_DESKTOP}" ABSOLUTE)
+        # Read while configuring: a change must configure again.
+        set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${desktop}")
+        file(READ "${desktop}" entry)
+        string(STRIP "${entry}" entry)
+        if(NOT entry MATCHES "\nName=([^\n]+)")
+            message(FATAL_ERROR "reborn_add_game_package(${target}): no Name= in ${desktop}")
+        endif()
+        set(name "${CMAKE_MATCH_1}")
+        set(script ${CMAKE_CURRENT_BINARY_DIR}/add-to-menu.sh)
+        configure_file(${PROJECT_SOURCE_DIR}/cmake/add-to-menu.sh.in ${script} @ONLY)
+        install(PROGRAMS ${script} DESTINATION ${package} COMPONENT ${target})
+        get_filename_component(icon "${arg_ICON}" ABSOLUTE)
+        install(FILES "${icon}" DESTINATION ${package} RENAME ${target}.png COMPONENT ${target})
+    endif()
 
     get_target_property(asset_source ${target} REBORN_ASSET_SOURCE_DIR)
     set(exclusions)

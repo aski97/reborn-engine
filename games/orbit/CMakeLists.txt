@@ -17,10 +17,17 @@ add_executable(orbit
 )
 target_link_libraries(orbit PRIVATE Reborn::Engine)
 reborn_set_compiler_options(orbit)
+# The icon and the version Explorer shows (ADR 0050).
+reborn_add_windows_resources(orbit NAME "Orbit" ICON icon/orbit.ico)
 # The sounds, next to the executable: bin/assets/orbit/sounds/ (ADR 0032).
 reborn_add_assets(orbit assets)
 # The archive a player downloads (ADR 0050): cpack --preset release.
-reborn_add_game_package(orbit README package/README.txt FILES assets/CREDITS.md)
+reborn_add_game_package(orbit
+    README package/README.txt
+    DESKTOP package/orbit.desktop
+    ICON icon/orbit.png
+    FILES assets/CREDITS.md
+)
 
 # -----------------------------------------------------------------------------
 # Tests
@@ -37,4 +44,6 @@ if(REBORN_BUILD_TESTS)
         tests/test_orbit_view.c
     )
     target_include_directories(orbit_tests PRIVATE src)
+    # The icon's files must show what the view draws for the window.
+    reborn_add_icon_test(orbit_tests icon)
 endif()

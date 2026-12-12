@@ -5,6 +5,7 @@
 #include "rb_test.h"
 
 #include "blink_view.h"
+#include "icon_files.h"
 
 #define EXPECT_F32_EQ(a, b) RB_EXPECT_NEAR((f64)(a), (f64)(b), 0.0)
 
@@ -214,4 +215,9 @@ RB_TEST(blink_view, icon_scales_with_its_side) {
     RB_EXPECT_EQ_UINT(pixel(large, 64, 32, 32)[0], 250);
     RB_EXPECT_EQ_UINT(pixel(small, 16, 0, 0)[3], 0);
     RB_EXPECT_EQ_UINT(pixel(large, 64, 0, 0)[3], 0);
+}
+
+/* The picture lives in two places (ADR 0050): changing one of them fails here. */
+RB_TEST(blink_view, icon_files_show_the_drawn_icon) {
+    rb_test_icon_files_check("blink", blink_view_draw_icon);
 }

@@ -55,8 +55,8 @@ flowchart LR
   format adds its own writer next to it.
 - `renderer/vulkan/vulkan_capture.c`: the copy's barriers and buffer, the read back, the
   conversion.
-- `tests/support/inflate.c`: a decoder for stored and fixed-Huffman blocks; tests check every
-  layer by a round trip.
+- `tests/support/inflate.c`, `png_read.c`: a decoder for stored and fixed-Huffman blocks, and a
+  reader for the PNGs we write; tests check every layer by a round trip.
 
 ## API
 ```c

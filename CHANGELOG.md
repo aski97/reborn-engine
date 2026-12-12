@@ -11,6 +11,14 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   `reborn_add_game_package` in a game's `CMakeLists.txt`; Blink and Orbit have theirs. Linux
   packages are built on Ubuntu 22.04 (`scripts/linux-package.ps1`,
   `docker/linux-package.Dockerfile`), so they run on glibc 2.35 and later.
+- Build: the application icon (ADR 0050). On Windows, icon, name and version inside the games' and
+  the sandbox's executables (`reborn_add_windows_resources`): Explorer, the taskbar, Properties,
+  Task Manager. On Linux, the games' packages carry their icon and `add-to-menu.sh`, which puts the
+  game in the user's applications menu (`--remove` takes it away).
+- Tests: `rb_test_icon_files_check` and `reborn_add_icon_test` compare a game's icon files with the
+  icon it draws for its window.
+- Platform: X11 windows have a class (`WM_CLASS`), the executable's name: desktops show the matching
+  menu entry's name and icon for them.
 - Files: the player's saves (ADR 0046), `RB_FILE_ROOT_SAVES`: `<user data>/reborn/<game>/`, user
   data being the Roaming AppData folder on Windows, `$XDG_DATA_HOME` or `~/.local/share` on Linux.
   A write there creates the folders it needs. `rb_file_read_desc.optional`: a missing file reads as
