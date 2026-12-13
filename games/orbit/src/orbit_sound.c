@@ -18,7 +18,15 @@ static const orbit_sound_def orbit_sound_defs[ORBIT_SOUND_COUNT] = {
     [ORBIT_SOUND_START] = {"sounds/start.wav", 2.0f},
     [ORBIT_SOUND_LAUNCH] = {"sounds/launch.wav", 4.0f},
     [ORBIT_SOUND_BOUNCE] = {"sounds/bounce.wav", 0.0f},
+    [ORBIT_SOUND_BUMP] = {"sounds/bump.wav", 0.0f},
+    [ORBIT_SOUND_SHIELD] = {"sounds/shield.wav", 0.0f},
     [ORBIT_SOUND_MISS] = {"sounds/miss.wav", 2.0f},
+    [ORBIT_SOUND_BALL_LOST] = {"sounds/ball_lost.wav", 0.0f},
+    [ORBIT_SOUND_STAR] = {"sounds/star.wav", 0.0f},
+    [ORBIT_SOUND_POWER] = {"sounds/power.wav", 0.0f},
+    [ORBIT_SOUND_POWER_END] = {"sounds/power_end.wav", 0.0f},
+    [ORBIT_SOUND_COMBO] = {"sounds/combo.wav", 0.0f},
+    [ORBIT_SOUND_LEVEL] = {"sounds/level.wav", 0.0f},
     [ORBIT_SOUND_GAME_OVER] = {"sounds/game_over.wav", 6.0f},
     [ORBIT_SOUND_PAUSE] = {"sounds/pause.wav", 8.0f},
 };
@@ -32,32 +40,44 @@ const char *orbit_sound_path(orbit_sound_id sound) {
  * Choosing: events in, cues out
  * ========================================================================== */
 
-/* False for the events that make no sound (READY: STARTED already answered it). */
-static bool orbit_sound_for(orbit_event_type type, orbit_sound_id *sound) {
-    switch (type) {
+/* ORBIT_SOUND_COUNT: the event makes no sound. */
+static orbit_sound_id orbit_sound_for(const orbit_event *event) {
+    switch (event->type) {
     case ORBIT_EVENT_STARTED:
-        *sound = ORBIT_SOUND_START;
-        return true;
-    case ORBIT_EVENT_READY:
-        return false;
+        return ORBIT_SOUND_START;
     case ORBIT_EVENT_LAUNCHED:
-        *sound = ORBIT_SOUND_LAUNCH;
-        return true;
+        return ORBIT_SOUND_LAUNCH;
     case ORBIT_EVENT_BOUNCED:
-        *sound = ORBIT_SOUND_BOUNCE;
-        return true;
+        return ORBIT_SOUND_BOUNCE;
+    case ORBIT_EVENT_BUMPED:
+        return ORBIT_SOUND_BUMP;
+    case ORBIT_EVENT_SHIELDED:
+        return ORBIT_SOUND_SHIELD;
     case ORBIT_EVENT_MISSED:
-        *sound = ORBIT_SOUND_MISS;
-        return true;
+        return ORBIT_SOUND_MISS;
+    case ORBIT_EVENT_BALL_LOST:
+        return ORBIT_SOUND_BALL_LOST;
+    case ORBIT_EVENT_TAKEN:
+        return event->kind == ORBIT_PICKUP_STAR ? ORBIT_SOUND_STAR : ORBIT_SOUND_POWER;
+    case ORBIT_EVENT_POWER_ENDED:
+        return ORBIT_SOUND_POWER_END;
+    case ORBIT_EVENT_COMBO:
+        return ORBIT_SOUND_COMBO;
+    case ORBIT_EVENT_LEVEL:
+        return ORBIT_SOUND_LEVEL;
     case ORBIT_EVENT_GAME_OVER:
-        *sound = ORBIT_SOUND_GAME_OVER;
-        return true;
+        return ORBIT_SOUND_GAME_OVER;
     case ORBIT_EVENT_PAUSED:
     case ORBIT_EVENT_RESUMED:
-        *sound = ORBIT_SOUND_PAUSE;
-        return true;
+        return ORBIT_SOUND_PAUSE;
+    case ORBIT_EVENT_READY:      /* STARTED, or what came before, answered already */
+    case ORBIT_EVENT_APPEARED:   /* the eye finds it; taking it is what counts */
+    case ORBIT_EVENT_EXPIRED:    /* nothing to do about it */
+    case ORBIT_EVENT_COMBO_LOST: /* the miss or the bounce beside it is heard */
+    case ORBIT_EVENT_COUNT:
+        break;
     }
-    return false;
+    return ORBIT_SOUND_COUNT;
 }
 
 void orbit_sound_cues(const orbit_events *events, orbit_cues *cues) {
@@ -66,8 +86,8 @@ void orbit_sound_cues(const orbit_events *events, orbit_cues *cues) {
     cues->count = 0;
     bool asked[ORBIT_SOUND_COUNT] = {0};
     for (u32 i = 0; i < events->count; ++i) {
-        orbit_sound_id sound;
-        if (!orbit_sound_for(events->items[i].type, &sound) || asked[sound]) {
+        orbit_sound_id sound = orbit_sound_for(&events->items[i]);
+        if (sound == ORBIT_SOUND_COUNT || asked[sound]) {
             continue;
         }
         asked[sound] = true;

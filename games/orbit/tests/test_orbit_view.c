@@ -11,7 +11,7 @@
 
 static orbit_state any_state(void) {
     orbit_state state;
-    orbit_start(&state, &orbit_default_tuning, 1);
+    orbit_start(&state, &orbit_default_tuning, 1, NULL);
     return state;
 }
 
@@ -22,21 +22,36 @@ static orbit_state any_state(void) {
 RB_TEST(orbit_view, blend_draws_alpha_of_the_way_between_two_states) {
     orbit_state previous = any_state();
     orbit_state current = previous;
-    previous.ball = (rb_vec2){8.0f, 4.0f};
-    current.ball = (rb_vec2){8.2f, 3.9f};
+    previous.ball_count = current.ball_count = 1;
+    previous.balls[0] = (orbit_ball){.id = 4, .position = {8.0f, 4.0f}};
+    current.balls[0] = (orbit_ball){.id = 4, .position = {8.2f, 3.9f}};
     previous.ring_radius = 3.0f;
     current.ring_radius = 2.9f;
     previous.arc_angle = 0.5f;
     current.arc_angle = 0.7f;
     orbit_pose pose = orbit_view_blend(&previous, &current, 0.25f);
-    EXPECT_F32_NEAR(pose.ball.x, 8.05f, 1e-5f);
-    EXPECT_F32_NEAR(pose.ball.y, 3.975f, 1e-5f);
+    EXPECT_F32_NEAR(pose.balls[0].x, 8.05f, 1e-5f);
+    EXPECT_F32_NEAR(pose.balls[0].y, 3.975f, 1e-5f);
     EXPECT_F32_NEAR(pose.ring_radius, 2.975f, 1e-5f);
     EXPECT_F32_NEAR(pose.arc_angle, 0.55f, 1e-5f);
-    /* 0 is the previous state, exactly: what a jump sets both to. */
+    /* 0 is the previous state, exactly. */
     pose = orbit_view_blend(&previous, &current, 0.0f);
-    EXPECT_F32_NEAR(pose.ball.x, 8.0f, 0.0f);
+    EXPECT_F32_NEAR(pose.balls[0].x, 8.0f, 0.0f);
     EXPECT_F32_NEAR(pose.arc_angle, 0.5f, 0.0f);
+}
+
+/* By id, not by place: the second ball is the first now, and a new one does not slide in. */
+RB_TEST(orbit_view, blend_follows_each_ball) {
+    orbit_state previous = any_state();
+    orbit_state current = previous;
+    previous.ball_count = current.ball_count = 2;
+    previous.balls[0] = (orbit_ball){.id = 1, .position = {1.0f, 1.0f}};
+    previous.balls[1] = (orbit_ball){.id = 2, .position = {4.0f, 4.0f}};
+    current.balls[0] = (orbit_ball){.id = 2, .position = {5.0f, 4.0f}};
+    current.balls[1] = (orbit_ball){.id = 3, .position = {8.0f, 4.5f}};
+    orbit_pose pose = orbit_view_blend(&previous, &current, 0.5f);
+    EXPECT_F32_NEAR(pose.balls[0].x, 4.5f, 1e-5f);
+    EXPECT_F32_NEAR(pose.balls[1].x, 8.0f, 0.0f);
 }
 
 /* Across +-pi the arc goes the shorter way: halfway from 3.10 to -3.10 is pi, not 0. */
@@ -107,6 +122,54 @@ RB_TEST(orbit_view, paused_the_effects_hold) {
     orbit_view_update(&view, &state, &no_events, 10.0f);
     RB_EXPECT_EQ_UINT(effects_of(&view, ORBIT_EFFECT_SPARK), 1);
     RB_EXPECT(view.arc_flash > 0.0f);
+}
+
+/* A star: its ring and its points; a power-up gives none. */
+RB_TEST(orbit_view, a_pickup_taken_rings_and_a_star_shows_its_points) {
+    orbit_view   view = {0};
+    orbit_state  state = any_state();
+    orbit_events events = one_event(
+        (orbit_event){.type = ORBIT_EVENT_TAKEN, .kind = ORBIT_PICKUP_STAR, .points = 20});
+    orbit_view_update(&view, &state, &events, 0.0f);
+    RB_EXPECT_EQ_UINT(effects_of(&view, ORBIT_EFFECT_TAKE), 1);
+    RB_EXPECT_EQ_UINT(effects_of(&view, ORBIT_EFFECT_POINTS), 1);
+    events = one_event((orbit_event){.type = ORBIT_EVENT_TAKEN, .kind = ORBIT_PICKUP_WIDE});
+    orbit_view_update(&view, &state, &events, 0.0f);
+    RB_EXPECT_EQ_UINT(effects_of(&view, ORBIT_EFFECT_TAKE), 2);
+    RB_EXPECT_EQ_UINT(effects_of(&view, ORBIT_EFFECT_POINTS), 1);
+}
+
+RB_TEST(orbit_view, a_miss_shakes_the_camera_until_it_calms) {
+    orbit_view   view = {0};
+    orbit_state  state = any_state();
+    rb_camera2d  camera = rb_camera2d_make((rb_vec2){8.0f, 4.5f}, (rb_vec2){16.0f, 9.0f});
+    orbit_events events = one_event((orbit_event){.type = ORBIT_EVENT_MISSED});
+    orbit_view_update(&view, &state, &events, 0.0f);
+    RB_EXPECT(view.trauma > 0.0f);
+    orbit_view_update(&view, &state, &no_events, 0.1f);
+    rb_camera2d shaken = orbit_view_camera(&view, &camera);
+    RB_EXPECT(shaken.center.x != camera.center.x || shaken.center.y != camera.center.y);
+    orbit_view_update(&view, &state, &no_events, 1.0f);
+    shaken = orbit_view_camera(&view, &camera);
+    EXPECT_F32_NEAR(shaken.center.x, camera.center.x, 0.0f);
+}
+
+/* The last positions of each ball by its id; a new ball starts with none behind it. */
+RB_TEST(orbit_view, trails_follow_the_balls) {
+    orbit_view  view = {0};
+    orbit_state state = any_state();
+    state.ball_count = 1;
+    for (u32 i = 0; i < ORBIT_TRAIL_POINTS + 3; ++i) {
+        state.balls[0] = (orbit_ball){.id = 5, .position = {(f32)i, 0.0f}};
+        orbit_view_update(&view, &state, &no_events, 0.01f);
+    }
+    RB_REQUIRE_EQ_UINT(view.trails[0].count, ORBIT_TRAIL_POINTS);
+    EXPECT_F32_NEAR(view.trails[0].points[0].x, 3.0f, 0.0f);
+    EXPECT_F32_NEAR(view.trails[0].points[ORBIT_TRAIL_POINTS - 1].x, (f32)(ORBIT_TRAIL_POINTS + 2),
+                    0.0f);
+    state.balls[0] = (orbit_ball){.id = 6, .position = {1.0f, 1.0f}};
+    orbit_view_update(&view, &state, &no_events, 0.01f);
+    RB_EXPECT_EQ_UINT(view.trails[0].count, 1);
 }
 
 /* Full: the newest takes the place of the one nearest its end. */

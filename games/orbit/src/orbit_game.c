@@ -2,10 +2,12 @@
  * Orbit's callbacks for the application layer (ADR 0011): the glue between
  * the engine and the game's layers (ADR 0014). Events become actions and
  * held input, each fixed step runs the rules on them and plays what their
- * events ask for (ADR 0036), each frame draws the state between the last two
- * steps (ADR 0030).
+ * events ask for (ADR 0036), saves when they say so (ADR 0048), and each frame
+ * draws the state between the last two steps (ADR 0030).
  */
 #include "orbit_game.h"
+
+#include <stdio.h>
 
 #include <reborn/clock.h>
 #include <reborn/font.h>
@@ -13,6 +15,7 @@
 
 #include "orbit_input.h"
 #include "orbit_rules.h"
+#include "orbit_save.h"
 #include "orbit_sound.h"
 #include "orbit_view.h"
 
@@ -20,8 +23,7 @@ typedef struct orbit_game {
     orbit_state rules;
     /*
      * The rules before the last step: render draws `alpha` of the way from it
-     * to `rules`. Equal to `rules` after a jump (READY, a restart), so a jump
-     * is drawn at once instead of sliding for a frame.
+     * to `rules`.
      */
     orbit_state  previous;
     orbit_view   view; /* the effects still playing */
@@ -76,92 +78,162 @@ static const char *orbit_phase_name(orbit_phase phase) {
         return "playing";
     case ORBIT_PHASE_MISSED:
         return "missed";
+    case ORBIT_PHASE_LEVEL:
+        return "level";
     case ORBIT_PHASE_GAME_OVER:
         return "game_over";
     }
     return "unknown";
 }
 
+static const char *orbit_page_name(orbit_page page) {
+    switch (page) {
+    case ORBIT_PAGE_MENU:
+        return "menu";
+    case ORBIT_PAGE_LEGEND:
+        return "legend";
+    case ORBIT_PAGE_CREDITS:
+        return "credits";
+    }
+    return "unknown";
+}
+
+/* A point of the field in world units and in window pixels, where a click or the mouse goes. */
+static void reply_point(rb_command_reply *reply, const orbit_game *game, rb_vec2 target,
+                        rb_vec2 point) {
+    rb_vec2 pixel = rb_camera2d_world_to_screen(&game->camera, target, point);
+    rb_command_reply_f32(reply, "x", point.x);
+    rb_command_reply_f32(reply, "y", point.y);
+    rb_command_reply_f32(reply, "pixel_x", pixel.x);
+    rb_command_reply_f32(reply, "pixel_y", pixel.y);
+}
+
+/* The balls and the pickups by id, the bumpers by number. */
+static void reply_field(rb_command_reply *reply, const orbit_game *game, rb_vec2 target) {
+    const orbit_state *rules = &game->rules;
+    char               key[16];
+    rb_command_reply_begin_object(reply, "balls");
+    for (u32 i = 0; i < rules->ball_count; ++i) {
+        const orbit_ball *ball = &rules->balls[i];
+        snprintf(key, sizeof(key), "%u", ball->id);
+        rb_command_reply_begin_object(reply, key);
+        reply_point(reply, game, target, ball->position);
+        rb_command_reply_f32(reply, "vx", ball->velocity.x);
+        rb_command_reply_f32(reply, "vy", ball->velocity.y);
+        rb_command_reply_bool(reply, "out", ball->out);
+        rb_command_reply_end_object(reply);
+    }
+    rb_command_reply_end_object(reply);
+    rb_command_reply_begin_object(reply, "pickups");
+    for (u32 i = 0; i < rules->pickup_count; ++i) {
+        const orbit_pickup *pickup = &rules->pickups[i];
+        snprintf(key, sizeof(key), "%u", pickup->id);
+        rb_command_reply_begin_object(reply, key);
+        rb_command_reply_str(reply, "kind", orbit_pickup_name(pickup->kind));
+        reply_point(reply, game, target, pickup->position);
+        rb_command_reply_f32(reply, "remaining", pickup->remaining);
+        rb_command_reply_end_object(reply);
+    }
+    rb_command_reply_end_object(reply);
+    rb_command_reply_begin_object(reply, "bumpers");
+    for (u32 i = 0; i < rules->bumper_count; ++i) {
+        snprintf(key, sizeof(key), "%u", i);
+        rb_command_reply_begin_object(reply, key);
+        reply_point(reply, game, target, rules->bumpers[i]);
+        rb_command_reply_end_object(reply);
+    }
+    rb_command_reply_end_object(reply);
+}
+
 /*
  * World units for the rules' numbers, window pixels for what an agent does
- * with the mouse: the ring's center and radius, the ball, and while playing
- * the point of the ring the ball will reach next, where to aim.
+ * with the mouse; while playing, `contact` is the point of the ring a ball
+ * will reach next: where to aim.
  */
 static void cmd_state(void *state, rb_app *app, const rb_command_args *args,
                       rb_command_reply *reply) {
     (void)args;
     const orbit_game  *game = state;
     const orbit_state *rules = &game->rules;
+    rb_vec2            target = orbit_window_target(app);
     rb_command_reply_str(reply, "phase", orbit_phase_name(rules->phase));
+    rb_command_reply_str(reply, "page", orbit_page_name(rules->page));
     rb_command_reply_bool(reply, "paused", rules->paused);
+    rb_command_reply_f32(reply, "resume_wait", rules->resume_wait);
+    rb_command_reply_f32(reply, "phase_time", rules->phase_time);
     rb_command_reply_u64(reply, "score", rules->score);
     rb_command_reply_u64(reply, "lives", rules->lives);
-    rb_command_reply_u64(reply, "best", rules->best);
-    rb_command_reply_f32(reply, "phase_time", rules->phase_time);
-    rb_command_reply_f32(reply, "speed", rules->speed);
-    rb_command_reply_f32(reply, "ring_radius", rules->ring_radius);
-    rb_command_reply_f32(reply, "arc_angle", rules->arc_angle);
-    rb_command_reply_begin_object(reply, "ball");
-    rb_command_reply_f32(reply, "x", rules->ball.x);
-    rb_command_reply_f32(reply, "y", rules->ball.y);
-    rb_command_reply_f32(reply, "vx", rules->velocity.x);
-    rb_command_reply_f32(reply, "vy", rules->velocity.y);
-    rb_command_reply_end_object(reply);
+    rb_command_reply_u64(reply, "best", rules->progress.best);
+    rb_command_reply_bool(reply, "new_best", rules->new_best);
+    rb_command_reply_u64(reply, "level", rules->level);
+    rb_command_reply_u64(reply, "stars", rules->stars);
+    rb_command_reply_u64(reply, "combo", rules->combo);
+    rb_command_reply_u64(reply, "multiplier", orbit_multiplier(rules));
+    rb_command_reply_f32(reply, "wide_left", rules->wide_left);
+    rb_command_reply_f32(reply, "slow_left", rules->slow_left);
+    rb_command_reply_bool(reply, "shield", rules->shield);
 
-    f32  contact_angle = 0.0f;
-    f32  contact_seconds = 0.0f;
-    bool contact = orbit_next_contact(rules, &contact_angle, &contact_seconds);
-    if (contact) {
+    rb_command_reply_begin_object(reply, "ring");
+    reply_point(reply, game, target, rules->center);
+    rb_command_reply_f32(reply, "radius", rules->ring_radius);
+    rb_command_reply_f32(reply, "arc_angle", rules->arc_angle);
+    rb_command_reply_f32(reply, "arc_sweep", rules->arc_sweep);
+    rb_command_reply_end_object(reply);
+    reply_field(reply, game, target);
+
+    f32 angle = 0.0f;
+    f32 seconds = 0.0f;
+    if (orbit_next_contact(rules, &angle, &seconds)) {
         rb_command_reply_begin_object(reply, "contact");
-        rb_command_reply_f32(reply, "angle", contact_angle);
-        rb_command_reply_f32(reply, "seconds", contact_seconds);
+        rb_command_reply_f32(reply, "angle", angle);
+        rb_command_reply_f32(reply, "seconds", seconds);
+        reply_point(reply, game, target,
+                    rb_vec2_add(rules->center,
+                                rb_vec2_scale(rb_vec2_from_angle(angle), rules->ring_radius)));
         rb_command_reply_end_object(reply);
     }
-
-    rb_vec2 target = orbit_window_target(app);
-    rb_vec2 center = rb_camera2d_world_to_screen(&game->camera, target, rules->center);
-    rb_vec2 edge = rb_camera2d_world_to_screen(
-        &game->camera, target, rb_vec2_add(rules->center, (rb_vec2){rules->ring_radius, 0.0f}));
-    rb_vec2 ball = rb_camera2d_world_to_screen(&game->camera, target, rules->ball);
-    rb_command_reply_begin_object(reply, "pixels");
-    rb_command_reply_f32(reply, "center_x", center.x);
-    rb_command_reply_f32(reply, "center_y", center.y);
-    rb_command_reply_f32(reply, "ring_radius", edge.x - center.x);
-    rb_command_reply_f32(reply, "ball_x", ball.x);
-    rb_command_reply_f32(reply, "ball_y", ball.y);
-    if (contact) {
-        rb_vec2 aim = rb_camera2d_world_to_screen(
-            &game->camera, target,
-            rb_vec2_add(rules->center,
-                        rb_vec2_scale(rb_vec2_from_angle(contact_angle), rules->ring_radius)));
-        rb_command_reply_f32(reply, "contact_x", aim.x);
-        rb_command_reply_f32(reply, "contact_y", aim.y);
-    }
-    rb_command_reply_end_object(reply);
+    orbit_buttons buttons;
+    orbit_input_buttons(rules, target, &buttons);
+    rb_ui_reply(&buttons.list, reply);
 }
 
-/* Back to the title with a chosen seed: the same launches, every time. */
+/*
+ * Back to the title with a chosen seed: the same launches, the same stars,
+ * every time. A level after it: every game of the session begins there. The
+ * progress stays: a restart is a new session, not a new player.
+ */
 static void cmd_restart(void *state, rb_app *app, const rb_command_args *args,
                         rb_command_reply *reply) {
     (void)app;
-    orbit_game *game = state;
-    u64         seed;
-    if (!rb_command_arg_u64(args, 0, &seed, reply)) {
+    orbit_game  *game = state;
+    u64          seed;
+    orbit_tuning tuning = orbit_default_tuning;
+    if (!rb_command_arg_u64(args, 0, &seed, reply) ||
+        (args->count > 1 && !rb_command_arg_u32(args, 1, &tuning.start_level, reply))) {
         return;
     }
-    orbit_start(&game->rules, &orbit_default_tuning, seed);
+    if (tuning.start_level == 0) {
+        rb_command_reply_error(reply, "levels start at 1");
+        return;
+    }
+    orbit_progress progress = game->rules.progress;
+    orbit_start(&game->rules, &tuning, seed, &progress);
     game->previous = game->rules;
     game->view = (orbit_view){0};
     game->action_count = 0;
-    RB_LOG_INFO("Seed: %llu (restart)", (unsigned long long)seed);
+    RB_LOG_INFO("Seed: %llu (restart at level %u)", (unsigned long long)seed, tuning.start_level);
     rb_command_reply_u64(reply, "seed", seed);
+    rb_command_reply_u64(reply, "level", tuning.start_level);
 }
 
 static const rb_command_desc orbit_commands[] = {
     {"orbit.state", NULL,
-     "phase, score, lives, ring, arc, ball; the next contact; the ring, ball and contact in pixels",
+     "phase, score, lives, level, combo, powers; the ring, balls, pickups, bumpers, the next "
+     "contact and the buttons, with their window pixels",
      0, 0, cmd_state},
-    {"orbit.restart", "<seed>", "a new session on the title, with this seed", 1, 1, cmd_restart},
+    {"orbit.restart", "<seed> [level]",
+     "a new session on the title, with this seed; its games begin at this level (1)", 1, 2,
+     cmd_restart},
 };
 
 static bool game_init(void *state, rb_app *app) {
@@ -172,7 +244,8 @@ static bool game_init(void *state, rb_app *app) {
     /* Different every run; logged, it plays the whole session again. */
     u64 seed = rb_time_now();
     RB_LOG_INFO("Seed: %llu", (unsigned long long)seed);
-    orbit_start(&game->rules, tuning, seed);
+    orbit_progress progress = orbit_save_load();
+    orbit_start(&game->rules, tuning, seed, &progress);
     game->previous = game->rules;
     /* Without text there is no score to show: not worth running (the failure is logged). */
     game->font = rb_font_create_builtin(rb_app_allocator(app), rb_app_renderer(app));
@@ -189,7 +262,7 @@ static bool game_init(void *state, rb_app *app) {
         RB_LOG_WARN("Sounds: %u of %u loaded, the game plays without the others", loaded,
                     (u32)ORBIT_SOUND_COUNT);
     }
-    RB_LOG_INFO("Title: Space or click to play; arrows, A/D or the mouse turn the arc");
+    RB_LOG_INFO("Title: PLAY or Space to play; arrows, A/D or the mouse turn the arc");
     return true;
 }
 
@@ -202,7 +275,8 @@ static void game_shutdown(void *state, rb_app *app) {
 static void game_on_event(void *state, rb_app *app, const rb_event *event) {
     orbit_game  *game = state;
     orbit_action action;
-    if (!orbit_input_event(&game->input, event, &game->camera, orbit_window_target(app), &action)) {
+    if (!orbit_input_event(&game->input, event, &game->rules, &game->camera,
+                           orbit_window_target(app), &action)) {
         return;
     }
     if (game->action_count == ORBIT_MAX_ACTIONS) {
@@ -212,15 +286,6 @@ static void game_on_event(void *state, rb_app *app, const rb_event *event) {
     game->actions[game->action_count++] = action;
 }
 
-static bool orbit_events_include(const orbit_events *events, orbit_event_type type) {
-    for (u32 i = 0; i < events->count; ++i) {
-        if (events->items[i].type == type) {
-            return true;
-        }
-    }
-    return false;
-}
-
 static void game_update(void *state, rb_app *app, f64 dt) {
     orbit_game    *game = state;
     orbit_controls controls = orbit_input_controls(&game->input, game->rules.center);
@@ -228,20 +293,21 @@ static void game_update(void *state, rb_app *app, f64 dt) {
     game->previous = game->rules;
     orbit_step(&game->rules, game->actions, game->action_count, &controls, (f32)dt, &events);
     game->action_count = 0;
-    /* The ball placed at the center: drawn there at once, not on its way from where it was. */
-    if (orbit_events_include(&events, ORBIT_EVENT_READY)) {
-        game->previous = game->rules;
-    }
     orbit_view_update(&game->view, &game->rules, &events, (f32)dt);
     orbit_cues cues;
     orbit_sound_cues(&events, &cues);
     orbit_sounds_play(&game->sounds, rb_app_audio(app), &cues);
+    /* At game over: the screen stands still, the write's milliseconds go unseen (ADR 0046). */
+    if (orbit_save_wanted(&events)) {
+        orbit_save_store(&game->rules.progress);
+    }
 }
 
 static void game_render(void *state, rb_app *app, f64 alpha) {
     orbit_game *game = state;
-    orbit_view_draw(&game->view, &game->previous, &game->rules, (f32)alpha, &game->camera,
-                    game->font, orbit_window_target(app), rb_app_renderer(app));
+    rb_camera2d camera = orbit_view_camera(&game->view, &game->camera);
+    orbit_view_draw(&game->view, &game->previous, &game->rules, (f32)alpha, &camera, game->font,
+                    orbit_window_target(app), &game->input.ui, rb_app_renderer(app));
 }
 
 const rb_app_callbacks orbit_game_callbacks = {

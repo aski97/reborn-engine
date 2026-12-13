@@ -32,10 +32,19 @@ RB_TEST(orbit_sound, each_event_asks_for_its_sound) {
         orbit_event_type event;
         orbit_sound_id   sound;
     } cases[] = {
-        {ORBIT_EVENT_STARTED, ORBIT_SOUND_START},       {ORBIT_EVENT_LAUNCHED, ORBIT_SOUND_LAUNCH},
-        {ORBIT_EVENT_BOUNCED, ORBIT_SOUND_BOUNCE},      {ORBIT_EVENT_MISSED, ORBIT_SOUND_MISS},
-        {ORBIT_EVENT_GAME_OVER, ORBIT_SOUND_GAME_OVER}, {ORBIT_EVENT_PAUSED, ORBIT_SOUND_PAUSE},
+        {ORBIT_EVENT_STARTED, ORBIT_SOUND_START},
+        {ORBIT_EVENT_LAUNCHED, ORBIT_SOUND_LAUNCH},
+        {ORBIT_EVENT_BOUNCED, ORBIT_SOUND_BOUNCE},
+        {ORBIT_EVENT_MISSED, ORBIT_SOUND_MISS},
+        {ORBIT_EVENT_GAME_OVER, ORBIT_SOUND_GAME_OVER},
+        {ORBIT_EVENT_PAUSED, ORBIT_SOUND_PAUSE},
         {ORBIT_EVENT_RESUMED, ORBIT_SOUND_PAUSE},
+        {ORBIT_EVENT_BUMPED, ORBIT_SOUND_BUMP},
+        {ORBIT_EVENT_SHIELDED, ORBIT_SOUND_SHIELD},
+        {ORBIT_EVENT_BALL_LOST, ORBIT_SOUND_BALL_LOST},
+        {ORBIT_EVENT_POWER_ENDED, ORBIT_SOUND_POWER_END},
+        {ORBIT_EVENT_COMBO, ORBIT_SOUND_COMBO},
+        {ORBIT_EVENT_LEVEL, ORBIT_SOUND_LEVEL},
     };
     for (u32 i = 0; i < RB_ARRAY_COUNT(cases); ++i) {
         orbit_cues cues = cues_of(&cases[i].event, 1);
@@ -44,10 +53,23 @@ RB_TEST(orbit_sound, each_event_asks_for_its_sound) {
     }
 }
 
+/* The same event, told apart by what was taken. */
+RB_TEST(orbit_sound, a_star_and_a_power_up_sound_different) {
+    orbit_events events = {.count = 2};
+    events.items[0] = (orbit_event){.type = ORBIT_EVENT_TAKEN, .kind = ORBIT_PICKUP_STAR};
+    events.items[1] = (orbit_event){.type = ORBIT_EVENT_TAKEN, .kind = ORBIT_PICKUP_SLOW};
+    orbit_cues cues;
+    orbit_sound_cues(&events, &cues);
+    RB_REQUIRE_EQ_UINT(cues.count, 2u);
+    RB_EXPECT_EQ_UINT(cues.items[0].sound, ORBIT_SOUND_STAR);
+    RB_EXPECT_EQ_UINT(cues.items[1].sound, ORBIT_SOUND_POWER);
+}
+
 /* READY comes with STARTED in the same step: the start sound answers both. */
-RB_TEST(orbit_sound, ready_is_silent) {
-    orbit_event_type ready = ORBIT_EVENT_READY;
-    RB_EXPECT_EQ_UINT(cues_of(&ready, 1).count, 0u);
+RB_TEST(orbit_sound, what_needs_no_answer_is_silent) {
+    static const orbit_event_type types[] = {ORBIT_EVENT_READY, ORBIT_EVENT_APPEARED,
+                                             ORBIT_EVENT_EXPIRED, ORBIT_EVENT_COMBO_LOST};
+    RB_EXPECT_EQ_UINT(cues_of(types, RB_ARRAY_COUNT(types)).count, 0u);
 }
 
 RB_TEST(orbit_sound, a_step_without_events_is_silent) {
@@ -81,7 +103,10 @@ RB_TEST(orbit_sound, a_sound_plays_once_per_step) {
 RB_TEST(orbit_sound, a_full_step_fits) {
     orbit_events events = {.count = ORBIT_MAX_EVENTS};
     for (u32 i = 0; i < ORBIT_MAX_EVENTS; ++i) {
-        events.items[i] = (orbit_event){.type = (orbit_event_type)(i % (ORBIT_EVENT_RESUMED + 1))};
+        /* Every type in turn, as a star's and as a power-up's. */
+        events.items[i] =
+            (orbit_event){.type = (orbit_event_type)(i % ORBIT_EVENT_COUNT),
+                          .kind = i < ORBIT_EVENT_COUNT ? ORBIT_PICKUP_STAR : ORBIT_PICKUP_WIDE};
     }
     orbit_cues cues;
     orbit_sound_cues(&events, &cues);

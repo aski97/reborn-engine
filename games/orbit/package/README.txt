@@ -2,9 +2,10 @@ ORBIT
 =====
 
 A ball bounces inside a ring. Turn the arc along the ring to keep it
-in: where the ball hits the arc decides where it goes next. Every
-bounce is a point and makes the ball faster; the ring keeps shrinking.
-A ball that gets past the arc costs a life.
+in: where the ball hits the arc decides where it goes next. Send it
+through the stars: five of them, and the next level begins, faster and,
+from the third, with bumpers in the way. Power-ups help; a ball that
+gets past the arc costs a life. The legend in the game shows them all.
 
 
 START
@@ -23,8 +24,10 @@ CONTROLS
 
 Left/Right arrows, A/D   turn the arc
 Mouse                    the arc turns toward it
-Space, Enter, click      play; a new game after the game over
-P, Esc                   pause and resume
+Space, Enter             play; a new game after the game over
+P, Esc, the pause button pause and resume
+L, C                     the legend and the credits, on the title
+Esc                      back to the menu, from them and at game over
 
 The game pauses by itself when its window loses the focus.
 
@@ -40,15 +43,17 @@ Linux:   x86-64 with glibc 2.35 or newer (Ubuntu 22.04, Debian 12,
          Fedora 36 or later); X11, or Wayland with XWayland; PulseAudio
          or PipeWire for the sounds (without them the game is silent).
 
-If the game does not start, its log says why, orbit.log.jsonl:
+Your best score (save.json) and the game's log are kept here:
 
-Windows: %APPDATA%\reborn\orbit\logs\
-Linux:   ~/.local/share/reborn/orbit/logs/
+Windows: %APPDATA%\reborn\orbit\
+Linux:   ~/.local/share/reborn/orbit/
+
+If the game does not start, the log says why: logs/orbit.log.jsonl.
 
 
 CREDITS AND LICENSE
 -------------------
 
-Made with Reborn Engine. The sounds are CC0, from Freesound: their
+Made with Reborn Engine. Some sounds are CC0, from Freesound: their
 authors are listed in CREDITS.md. The game is under the MIT license:
 LICENSE.

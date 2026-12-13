@@ -1,7 +1,7 @@
 # Credits
 
-Assets made by others, with their source, author and license. CC0 asks for no credit: the list
-keeps where each file came from.
+Where each file came from. Those made by others have their source, author and license; CC0 asks
+for no credit.
 
 | File | Source | Author | License | Format |
 |---|---|---|---|---|
@@ -13,3 +13,7 @@ keeps where each file came from.
 | `sounds/pause.wav` | [SFX UI Button Click](https://freesound.org/people/suntemple/sounds/253168/) | suntemple | CC0 | 16-bit, 44.1 kHz, mono |
 
 The files are as downloaded, renamed.
+
+Made for Reborn Engine, under its license, synthesized from plain waves (16-bit, 44.1 kHz, mono):
+`sounds/star.wav`, `sounds/power.wav`, `sounds/power_end.wav`, `sounds/combo.wav`,
+`sounds/level.wav`, `sounds/bump.wav`, `sounds/shield.wav`, `sounds/ball_lost.wav`.

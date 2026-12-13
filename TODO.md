@@ -13,11 +13,14 @@ Details live in the ADRs, the feature pages and the changelog: here, the concept
 
 ## v0.3.3 (current)
 
-**Orbit**, livelier: ideas to choose from: stars inside the ring to hit with the ball; power-ups
-(a wider arc, a slower ball, several balls, a shield); a combo for bounces off the arc's middle;
-bumpers inside the ring on higher levels; a title screen with credits
-- [ ] Orbit: its best score saved, with a save layer like Blink's (ADR 0048); the second game
-      that saves, when to weigh what the two share
+**Orbit**, livelier (ADR 0053)
+- [x] Stars inside the ring to hit with the ball; five complete a level
+- [x] Levels: a faster ball, a ring that shrinks faster, a narrower arc, bumpers from the third
+- [x] A combo: stars and bounces on the arc's middle; x2 from 4, x3 from 8
+- [x] Power-ups: a wider arc, slower balls, a shield, three balls
+- [x] The title's menu, the legend, the credits, a pause on screen, MENU at game over
+- [x] Its best score saved, with a save layer of its own, shaped like Blink's
+- [x] Trails, rising points, the camera's shake, eight sounds
 
 **Engine** (from Orbit's needs)
 - [x] The buttons' behavior (ADR 0052): layout, hover, press, disabled; each game its look; Blink
@@ -59,6 +62,9 @@ the games behave as before.
   - [ ] A game declared once in CMake: Blink and Orbit repeat the same calls (options, icon, assets,
         package, icon test), and the name people read is in three places (CMake, the `.desktop`
         file, the window's title). Before Seedling, the third game
+  - [ ] What Blink's and Orbit's layers repeat, to weigh before Seedling copies it a third time:
+        loading and storing `save.json` around each one's document (ADR 0053), listing the buttons
+        with the action each stands for (ADR 0052), printing the HUD's text
   - [ ] Swappable backends (renderer...): compile time vs function table vs dynamic plugins.
         Audio already swaps tables of functions at run time (ADR 0036)
   - [ ] A null backend next to each real one, as audio has (ADR 0036)

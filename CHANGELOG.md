@@ -9,11 +9,28 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 - UI (ADR 0052): `reborn/ui.h`, buttons for menus and HUDs. The engine owns the behavior (layout in
   units of whole pixels, the widget under the mouse, the press and the action it stands for,
   disabled ones, the list in a command's reply); each game draws them its own way.
+- Orbit, livelier (ADR 0053): stars inside the ring to hit with the ball, worth more the sooner;
+  levels of five stars, each with a faster ball, a ring that shrinks faster and a narrower arc,
+  bumpers from the third; a combo (x2, x3 on the stars) fed by stars and by bounces on the arc's
+  middle; power-ups: a wider arc, slower balls, a shield, three balls.
+- Orbit: the title's menu with a legend and the credits; a pause button, RESUME, MENU at game over;
+  L and C show the legend and the credits, Esc goes back to the menu.
+- Orbit: the best score kept between runs, in `save.json` in the player's saves folder; NEW BEST
+  at game over.
+- Orbit: a trail behind the ball, the points and the multiplier rising, the screen shaking when a
+  ball is lost; eight sounds.
+- Orbit: `orbit.restart <seed> [level]`: games that begin at a later level, for practice.
 - Sandbox: the user interface hall, the same widgets drawn in two looks.
 
 ### Changed
 - Blink: its buttons are the engine's, looking the same; `blink.state` lists them as `widgets`, with
   `disabled` in place of `dim`.
+- Orbit: a gentler start: on the first level the ball gains 4% a bounce up to 6.5 units per second
+  (5% up to 9 before); the later levels bring the rest.
+- Orbit: resuming shows READY for a moment, everything still; after a miss the ball starts again
+  from the level's first speed; a click starts a game from the title only on PLAY.
+- Orbit: `orbit.state` lists `balls`, `pickups`, `bumpers` and `widgets`, every point with its
+  window pixels (`pixel_x`, `pixel_y`), in place of `ball` and `pixels`.
 
 ## [0.3.2] - 2026-12-13
 

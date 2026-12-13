@@ -22,8 +22,16 @@ typedef enum orbit_sound_id {
     ORBIT_SOUND_START,     /* a new game */
     ORBIT_SOUND_LAUNCH,    /* the ball leaves the center */
     ORBIT_SOUND_BOUNCE,    /* the arc caught it */
+    ORBIT_SOUND_BUMP,      /* a bumper turned it */
+    ORBIT_SOUND_SHIELD,    /* the shield sent it back */
     ORBIT_SOUND_MISS,      /* a life lost */
-    ORBIT_SOUND_GAME_OVER, /* the last one */
+    ORBIT_SOUND_BALL_LOST, /* one of several balls lost */
+    ORBIT_SOUND_STAR,      /* a star taken */
+    ORBIT_SOUND_POWER,     /* a power-up taken */
+    ORBIT_SOUND_POWER_END, /* its time is over */
+    ORBIT_SOUND_COMBO,     /* the multiplier went up */
+    ORBIT_SOUND_LEVEL,     /* a level done */
+    ORBIT_SOUND_GAME_OVER, /* the last life */
     ORBIT_SOUND_PAUSE,     /* paused or resumed */
     ORBIT_SOUND_COUNT,
 } orbit_sound_id;

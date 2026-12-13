@@ -8,9 +8,10 @@ renderer drawing colored quads). v0.2.0 adds a 2D camera, textures and text, and
 of [our games](games/README.md); an agent can drive it through commands, injected input and screen
 captures. v0.3.0 adds sprites, circles, files, threads, audio and Orbit, the second game; Blink
 gets sounds and a lower input latency. v0.3.1 makes Blink livelier and fair as it gets harder
-(levels, bonuses, combos, a title screen) and adds the camera's shake. v0.3.2 adds
-saves (Blink's best score, coins and a shop) and packages that run on a PC without development
-tools. v0.3.3, in progress, makes Orbit livelier. Not yet meant for games of your own.
+(levels, bonuses, combos, a title screen) and adds the camera's shake. v0.3.2 adds saves (Blink's
+best score, coins and a shop) and packages that run on a PC without development tools. v0.3.3, in
+progress, makes Orbit livelier (stars, levels, power-ups) and adds the behavior of buttons, each
+game drawing its own. Not yet meant for games of your own.
 See the [roadmap](TODO.md).
 
 - **No external libraries**, except where building them makes no sense (e.g. the Vulkan loader).

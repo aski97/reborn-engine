@@ -20,10 +20,24 @@ static rb_event key(rb_event_type type, rb_key k, bool repeat) {
     return (rb_event){.type = type, .key = {.key = k, .repeat = repeat}};
 }
 
-/* Feeds one event; true when it was an action, which lands in `out`. */
-static bool feed(orbit_input *input, rb_event event, orbit_action *out) {
+static orbit_state title(void) {
+    orbit_state state;
+    orbit_start(&state, &orbit_default_tuning, 1, NULL);
+    return state;
+}
+
+/* Feeds one event in `state`; true when it was an action, which lands in `out`. */
+static bool feed_in(const orbit_state *state, orbit_input *input, rb_event event,
+                    orbit_action *out) {
     rb_camera2d cam = camera();
-    return orbit_input_event(input, &event, &cam, target, out);
+    return orbit_input_event(input, &event, state, &cam, target, out);
+}
+
+/* The same while playing: the pause button is the only one. */
+static bool feed(orbit_input *input, rb_event event, orbit_action *out) {
+    orbit_state state = title();
+    state.phase = ORBIT_PHASE_PLAYING;
+    return feed_in(&state, input, event, out);
 }
 
 static void press(orbit_input *input, rb_key k) {
@@ -87,6 +101,103 @@ RB_TEST(orbit_input, the_left_button_is_a_click_and_any_button_moves_the_mouse) 
     RB_EXPECT(!feed(&input, right, &action));
     EXPECT_F32_NEAR(input.mouse.x, 8.0f);
     EXPECT_F32_NEAR(input.mouse.y, 8.5f);
+}
+
+/* ============================================================================
+ * Buttons and the title's keys
+ * ========================================================================== */
+
+/* A left press on the middle of the button called `name`; false when it is not there. */
+static bool press_button(const orbit_state *state, const char *name, orbit_action *out) {
+    orbit_buttons buttons;
+    orbit_input_buttons(state, target, &buttons);
+    const rb_ui_widget *button = rb_ui_find(&buttons.list, name);
+    if (button == NULL) {
+        return false;
+    }
+    orbit_input input = {0};
+    rb_event    event = {.type = RB_EVENT_MOUSE_BUTTON_PRESSED,
+                         .button = {.button = RB_MOUSE_BUTTON_LEFT,
+                                    .x = (i32)(button->rect.x + button->rect.width * 0.5f),
+                                    .y = (i32)(button->rect.y + button->rect.height * 0.5f)}};
+    bool        pressed = feed_in(state, &input, event, out);
+    /* For the button, not for the arc. */
+    RB_EXPECT(!input.aiming);
+    return pressed;
+}
+
+static u32 button_count(const orbit_state *state) {
+    orbit_buttons buttons;
+    orbit_input_buttons(state, target, &buttons);
+    return buttons.list.count;
+}
+
+RB_TEST(orbit_input, the_menu_has_play_legend_and_credits) {
+    orbit_state  state = title();
+    orbit_action action;
+    RB_EXPECT_EQ_UINT(button_count(&state), 3);
+    RB_REQUIRE(press_button(&state, "PLAY", &action));
+    RB_EXPECT(action.type == ORBIT_ACTION_START);
+    RB_REQUIRE(press_button(&state, "LEGEND", &action));
+    RB_EXPECT(action.type == ORBIT_ACTION_PAGE && action.page == ORBIT_PAGE_LEGEND);
+    RB_REQUIRE(press_button(&state, "CREDITS", &action));
+    RB_EXPECT(action.type == ORBIT_ACTION_PAGE && action.page == ORBIT_PAGE_CREDITS);
+    state.page = ORBIT_PAGE_LEGEND;
+    RB_EXPECT_EQ_UINT(button_count(&state), 1);
+    RB_REQUIRE(press_button(&state, "BACK", &action));
+    RB_EXPECT(action.type == ORBIT_ACTION_PAGE && action.page == ORBIT_PAGE_MENU);
+}
+
+RB_TEST(orbit_input, a_game_has_its_pause_button_then_resume_then_menu) {
+    orbit_state  state = title();
+    orbit_action action;
+    state.phase = ORBIT_PHASE_PLAYING;
+    RB_REQUIRE(press_button(&state, "pause", &action));
+    RB_EXPECT(action.type == ORBIT_ACTION_PAUSE);
+    state.paused = true;
+    RB_EXPECT(!press_button(&state, "pause", &action));
+    RB_REQUIRE(press_button(&state, "RESUME", &action));
+    RB_EXPECT(action.type == ORBIT_ACTION_RESUME);
+    /* Resuming: it can be paused again. */
+    state.resume_wait = 0.5f;
+    RB_EXPECT(press_button(&state, "pause", &action));
+    /* MENU with CLICK OR SPACE: not before a click may restart. */
+    state = title();
+    state.phase = ORBIT_PHASE_GAME_OVER;
+    RB_EXPECT_EQ_UINT(button_count(&state), 0);
+    state.phase_time = state.tuning.restart_delay;
+    RB_REQUIRE(press_button(&state, "MENU", &action));
+    RB_EXPECT(action.type == ORBIT_ACTION_PAGE && action.page == ORBIT_PAGE_MENU);
+}
+
+RB_TEST(orbit_input, l_and_c_turn_the_titles_pages_there_and_back) {
+    orbit_state  state = title();
+    orbit_input  input = {0};
+    orbit_action action;
+    rb_event     l = key(RB_EVENT_KEY_PRESSED, RB_KEY_L, false);
+    rb_event     c = key(RB_EVENT_KEY_PRESSED, RB_KEY_C, false);
+    RB_REQUIRE(feed_in(&state, &input, l, &action));
+    RB_EXPECT(action.type == ORBIT_ACTION_PAGE && action.page == ORBIT_PAGE_LEGEND);
+    state.page = ORBIT_PAGE_LEGEND;
+    RB_REQUIRE(feed_in(&state, &input, l, &action));
+    RB_EXPECT(action.page == ORBIT_PAGE_MENU);
+    RB_REQUIRE(feed_in(&state, &input, c, &action));
+    RB_EXPECT(action.page == ORBIT_PAGE_CREDITS);
+    /* Only there. */
+    RB_EXPECT(!feed(&input, l, &action) && !feed(&input, c, &action));
+}
+
+RB_TEST(orbit_input, escape_goes_back_to_the_menu_outside_a_game) {
+    orbit_phase phases[] = {ORBIT_PHASE_TITLE, ORBIT_PHASE_GAME_OVER};
+    for (u32 i = 0; i < RB_ARRAY_COUNT(phases); ++i) {
+        orbit_state  state = title();
+        orbit_input  input = {0};
+        orbit_action action;
+        state.phase = phases[i];
+        RB_REQUIRE(
+            feed_in(&state, &input, key(RB_EVENT_KEY_PRESSED, RB_KEY_ESCAPE, false), &action));
+        RB_EXPECT(action.type == ORBIT_ACTION_PAGE && action.page == ORBIT_PAGE_MENU);
+    }
 }
 
 /* The window lost the focus: a pause that does not toggle. */

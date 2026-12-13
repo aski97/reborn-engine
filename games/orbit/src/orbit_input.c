@@ -1,7 +1,84 @@
 /* Orbit's input layer (ADR 0014, ADR 0030). */
 #include "orbit_input.h"
 
+#include <stdio.h>
+
 #include <reborn/assert.h>
+
+/* ============================================================================
+ * Buttons
+ * ========================================================================== */
+
+#define ORBIT_HUD_DESIGN_HEIGHT 180.0f /* window pixels per step of scale (ADR 0031) */
+
+/* The labelled buttons, in HUD units: their size, and their tops from the window's center. */
+#define ORBIT_BUTTON_WIDTH  72.0f
+#define ORBIT_BUTTON_HEIGHT 14.0f
+#define ORBIT_BUTTON_STEP   19.0f
+#define ORBIT_MENU_TOP      (-4.0f) /* the title's first */
+#define ORBIT_BACK_TOP      64.0f
+#define ORBIT_RESUME_TOP    8.0f /* clear of a ball waiting at the center */
+#define ORBIT_OVER_TOP      44.0f
+
+rb_ui_layout orbit_hud_layout(rb_vec2 window) {
+    return rb_ui_layout_make(window, ORBIT_HUD_DESIGN_HEIGHT);
+}
+
+/* A button in `rect`, standing for `action`; orbit.state names it by `name`. */
+static rb_ui_widget *add_button_in(orbit_buttons *out, rb_rect rect, const char *name,
+                                   orbit_action action) {
+    u32 index = out->list.count;
+    out->actions[index] = action;
+    return rb_ui_add(&out->list, &(rb_ui_widget){.rect = rect, .name = name, .action = index});
+}
+
+/* A labelled button, its top `top` HUD units below the window's center. */
+static void add_button(orbit_buttons *out, const rb_ui_layout *layout, f32 top, const char *label,
+                       orbit_action action) {
+    rb_rect       rect = rb_ui_rect(layout, RB_UI_CENTER, 0.0f, top + ORBIT_BUTTON_HEIGHT * 0.5f,
+                                    ORBIT_BUTTON_WIDTH, ORBIT_BUTTON_HEIGHT);
+    rb_ui_widget *button = add_button_in(out, rect, label, action);
+    snprintf(button->label, sizeof(button->label), "%s", label);
+}
+
+static orbit_action page_action(orbit_page page) {
+    return (orbit_action){.type = ORBIT_ACTION_PAGE, .page = page};
+}
+
+/*
+ * The pause and RESUME each do one thing, unlike the keys: two presses within a
+ * step are both read against this state, and a toggle would undo itself.
+ */
+void orbit_input_buttons(const orbit_state *state, rb_vec2 window, orbit_buttons *out) {
+    RB_ASSERT(state != NULL && out != NULL);
+    out->list.count = 0;
+    const rb_ui_layout layout = orbit_hud_layout(window);
+    if (state->phase == ORBIT_PHASE_TITLE && state->page == ORBIT_PAGE_MENU) {
+        add_button(out, &layout, ORBIT_MENU_TOP, "PLAY",
+                   (orbit_action){.type = ORBIT_ACTION_START});
+        add_button(out, &layout, ORBIT_MENU_TOP + ORBIT_BUTTON_STEP, "LEGEND",
+                   page_action(ORBIT_PAGE_LEGEND));
+        add_button(out, &layout, ORBIT_MENU_TOP + 2.0f * ORBIT_BUTTON_STEP, "CREDITS",
+                   page_action(ORBIT_PAGE_CREDITS));
+    } else if (state->phase == ORBIT_PHASE_TITLE) {
+        add_button(out, &layout, ORBIT_BACK_TOP, "BACK", page_action(ORBIT_PAGE_MENU));
+    } else if (orbit_resumable(state)) {
+        add_button(out, &layout, ORBIT_RESUME_TOP, "RESUME",
+                   (orbit_action){.type = ORBIT_ACTION_RESUME});
+    } else if (orbit_in_game(state)) {
+        add_button_in(out,
+                      rb_ui_rect(&layout, RB_UI_TOP_RIGHT, ORBIT_HUD_MARGIN, ORBIT_HUD_MARGIN,
+                                 ORBIT_PAUSE_SIDE, ORBIT_PAUSE_SIDE),
+                      "pause", (orbit_action){.type = ORBIT_ACTION_PAUSE});
+    } else if (state->phase_time >= state->tuning.restart_delay) {
+        /* With CLICK OR SPACE: before it, a click meant for the game does nothing. */
+        add_button(out, &layout, ORBIT_OVER_TOP, "MENU", page_action(ORBIT_PAGE_MENU));
+    }
+}
+
+/* ============================================================================
+ * Events
+ * ========================================================================== */
 
 /* A turn key's bit in `left` or `right`, 0 for any other key. */
 static u32 orbit_left_bit(rb_key key) {
@@ -39,14 +116,27 @@ static void orbit_key(orbit_input *input, rb_key key, bool down) {
     }
 }
 
-static bool orbit_key_action(rb_key key, orbit_action *out) {
+static bool orbit_key_action(rb_key key, const orbit_state *state, orbit_action *out) {
     switch (key) {
     case RB_KEY_SPACE:
     case RB_KEY_ENTER:
         *out = (orbit_action){.type = ORBIT_ACTION_START};
         return true;
-    case RB_KEY_P:
+    case RB_KEY_L:
+    case RB_KEY_C: {
+        orbit_page page = key == RB_KEY_L ? ORBIT_PAGE_LEGEND : ORBIT_PAGE_CREDITS;
+        *out = page_action(state->page == page ? ORBIT_PAGE_MENU : page);
+        return state->phase == ORBIT_PHASE_TITLE;
+    }
     case RB_KEY_ESCAPE:
+        /* Back: from a title's page or the game over to the menu, else the pause's. */
+        if (!orbit_in_game(state)) {
+            *out = page_action(ORBIT_PAGE_MENU);
+            return true;
+        }
+        *out = (orbit_action){.type = ORBIT_ACTION_TOGGLE_PAUSE};
+        return true;
+    case RB_KEY_P:
         *out = (orbit_action){.type = ORBIT_ACTION_TOGGLE_PAUSE};
         return true;
     default:
@@ -54,12 +144,23 @@ static bool orbit_key_action(rb_key key, orbit_action *out) {
     }
 }
 
-bool orbit_input_event(orbit_input *input, const rb_event *event, const rb_camera2d *camera,
-                       rb_vec2 target, orbit_action *out) {
+bool orbit_input_event(orbit_input *input, const rb_event *event, const orbit_state *state,
+                       const rb_camera2d *camera, rb_vec2 target, orbit_action *out) {
     RB_ASSERT(input != NULL);
     RB_ASSERT(event != NULL);
+    RB_ASSERT(state != NULL);
     RB_ASSERT(camera != NULL);
     RB_ASSERT(out != NULL);
+    orbit_buttons buttons;
+    orbit_input_buttons(state, target, &buttons);
+    rb_ui_response response = rb_ui_event(&input->ui, &buttons.list, event);
+    if (response.taken) {
+        /* Not a direction for the arc: the press was for the button. */
+        if (response.pressed != NULL) {
+            *out = buttons.actions[response.pressed->action];
+        }
+        return response.pressed != NULL;
+    }
     switch (event->type) {
     case RB_EVENT_KEY_PRESSED:
         /* A held key repeats: it is held already, and only the first press is an action. */
@@ -67,7 +168,7 @@ bool orbit_input_event(orbit_input *input, const rb_event *event, const rb_camer
             return false;
         }
         orbit_key(input, event->key.key, true);
-        return orbit_key_action(event->key.key, out);
+        return orbit_key_action(event->key.key, state, out);
     case RB_EVENT_KEY_RELEASED:
         orbit_key(input, event->key.key, false);
         return false;

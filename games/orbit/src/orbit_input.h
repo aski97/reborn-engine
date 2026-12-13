@@ -3,22 +3,31 @@
  * actions (instants: start, pause) and, once per step, its controls (what is
  * held: a turn key, the mouse's direction). The rules never see a key or a
  * mouse, and a test or a replay feeds them the same actions and controls.
- * Pure: the camera and the window's size come in, the input remembers only
- * what the events told it.
+ * Pure: the state, the camera and the window's size come in, the input
+ * remembers only what the events told it.
  */
 #ifndef ORBIT_INPUT_H
 #define ORBIT_INPUT_H
 
 #include <reborn/camera2d.h>
 #include <reborn/platform.h>
+#include <reborn/ui.h>
 
 #include "orbit_rules.h"
+
+/*
+ * The HUD's measures, shared with the view: the distance from the window's
+ * edges, and the pause button's side, in HUD units (orbit_hud_layout).
+ */
+#define ORBIT_HUD_MARGIN 6.0f
+#define ORBIT_PAUSE_SIDE 13.0f
 
 /* The mouse this close to the ring's center gives no direction to aim at, world units. */
 #define ORBIT_AIM_DEAD_ZONE 0.4f
 
 /* Zeroed, nothing is held and the mouse has not been seen. */
 typedef struct orbit_input {
+    rb_ui   ui;        /* the mouse in window pixels, for the buttons */
     u32     left;      /* a bit per counterclockwise key held: the left arrow, A */
     u32     right;     /* a bit per clockwise key held: the right arrow, D */
     bool    aiming;    /* the mouse moved after the last turn key: it leads */
@@ -27,15 +36,38 @@ typedef struct orbit_input {
 } orbit_input;
 
 /*
+ * The buttons on screen, widgets of the engine's (ADR 0052): the pause button
+ * has no label, the view draws its two bars. Each one's `action` is an index
+ * into `actions`, what a press stands for.
+ */
+typedef struct orbit_buttons {
+    rb_ui_list   list;
+    orbit_action actions[RB_UI_MAX_WIDGETS];
+} orbit_buttons;
+
+/* The HUD's units for a window of `window` pixels, the buttons' and the view's. */
+rb_ui_layout orbit_hud_layout(rb_vec2 window);
+
+/*
+ * The buttons `state` shows in a window of `window` pixels: PLAY, LEGEND and
+ * CREDITS on the title's menu, BACK on its pages; the pause button in a game,
+ * RESUME while paused; MENU at game over, once a click may restart. The view
+ * draws this list, the engine tests the presses against it.
+ */
+void orbit_input_buttons(const orbit_state *state, rb_vec2 window, orbit_buttons *out);
+
+/*
  * Takes in `event`: a turn key or the mouse updates what is held (a turn key
  * gives the lead to the keys, a mouse move or press to the mouse, mapped
  * through `camera` for a window of `target` pixels). True with `out` set when
- * the event is also an action: Space or Enter a start, the left button a
- * click, P or Escape a pause toggle, the window losing the focus a pause.
+ * the event is also an action: the left button on a button, its action,
+ * elsewhere a click; Space or Enter a start; L and C the legend and the credits
+ * on the title (again: the menu); P a pause toggle, Escape too, back to the
+ * menu on a title's page and at game over; the window losing the focus a pause.
  * Repeats of a held key are not actions.
  */
-bool orbit_input_event(orbit_input *input, const rb_event *event, const rb_camera2d *camera,
-                       rb_vec2 target, orbit_action *out);
+bool orbit_input_event(orbit_input *input, const rb_event *event, const orbit_state *state,
+                       const rb_camera2d *camera, rb_vec2 target, orbit_action *out);
 
 /*
  * The controls for the next step: aiming at the mouse's angle about `center`
