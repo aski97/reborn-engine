@@ -88,7 +88,7 @@ A game's package for players, one archive to extract and run anywhere
 ```sh
 cmake --preset release && cmake --build --preset release
 cpack --preset release                # build/release/packages/blink-<version>-windows-x64.zip...
-./scripts/linux-package.ps1           # from Windows, built on Ubuntu 22.04: build/linux-packages/
+./scripts/linux-package.ps1           # in Docker, on Ubuntu 22.04 (.sh on Linux): build/linux-packages/
 ```
 
 ## Commands

@@ -95,6 +95,8 @@ flowchart LR
     P --> WT["Windows tools<br/>(in the cache)"]
     LI --> L["Linux: debug, release, debug-asan<br/>scripts/linux-build.sh, every test"]
     WT --> W["Windows: debug, release, debug-asan<br/>every test but those that need Vulkan"]
+    P --> LP["Linux packages<br/>scripts/linux-package.sh"]
+    L & W & LP -- a tag v* --> R["Draft release"]
 ```
 
 The first jobs build the container's image, and download Clang and the Vulkan SDK's few files, only
@@ -102,6 +104,9 @@ when what defines them changes (the Dockerfile and `setup.sh`; the versions and 
 workflow) or GitHub drops them, after a week unused. A failed run is reproduced locally with
 `linux-build` and the same preset, or with the preset's three commands on Windows. When a Linux job
 fails, what the games' replays gave is kept as an artifact of the run (`replay-<preset>`).
+
+The games' packages are artifacts too (`packages-windows`, `packages-linux`), and a tag `v*` drafts
+a release with them: [packaging.md](packaging.md#releasing).
 
 ## API
 
@@ -131,7 +136,8 @@ at a time, `-j16` sixteen).
 - Setup scripts, the Linux one shared with the container → [ADR 0051](../adr/0051-setup-scripts.md).
 
 ## Future work
-- Releases built by the CI (ADR 0054, E1).
+- The tests that need Vulkan in Windows' CI too, when an error escapes that only they would show
+  (ADR 0054, B1).
 
 ## History
 | Version | Date | Change |
@@ -150,3 +156,4 @@ at a time, `-j16` sixteen).
 | v0.4.0 | 2026-12-13 | Xvfb in the Linux container: the window tests run there; eight tests at a time instead of no limit |
 | v0.4.0 | 2026-12-13 | CI on GitHub Actions; `linux-build` takes warnings as errors and stops at a preset that does not build |
 | v0.4.0 | 2026-12-13 | `docker/build-and-test.sh` holds the container's steps; the games' replays (`REBORN_REPLAY_TESTS`, `build/linux-replay/`) |
+| v0.4.0 | 2026-12-13 | The CI builds the games' packages, and drafts a release for a tag |

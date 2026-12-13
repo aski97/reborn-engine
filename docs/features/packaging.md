@@ -4,9 +4,9 @@
 |---|---|
 | **Status** | In progress |
 | **Since** | v0.3.2 (2026-12-08) |
-| **Updated** | v0.3.2 (2026-12-12) |
-| **Code** | `cmake/RebornPackage.cmake`, `cmake/RebornWindowsResources.cmake`, `cmake/RebornWindowsConsole.cmake`, `cmake/app.rc.in`, `cmake/add-to-menu.sh.in`, `CMakeLists.txt` (C runtime, packages), `CMakePresets.json`, `games/<name>/package/`, `games/<name>/icon/`, `docker/linux-package.Dockerfile`, `scripts/linux-package.ps1` |
-| **ADRs** | [0050](../adr/0050-game-packages.md) |
+| **Updated** | v0.4.0 (2026-12-13) |
+| **Code** | `cmake/RebornPackage.cmake`, `cmake/RebornWindowsResources.cmake`, `cmake/RebornWindowsConsole.cmake`, `cmake/app.rc.in`, `cmake/add-to-menu.sh.in`, `CMakeLists.txt` (C runtime, packages), `CMakePresets.json`, `games/<name>/package/`, `games/<name>/icon/`, `docker/linux-package.Dockerfile`, `docker/build-packages.sh`, `scripts/linux-package.*`, `scripts/release-notes.sh`, `.github/workflows/ci.yml` |
+| **ADRs** | [0050](../adr/0050-game-packages.md), [0054](../adr/0054-continuous-integration.md) (releases) |
 
 ## Summary
 Each game becomes one archive a player downloads, extracts anywhere and runs, with nothing to
@@ -43,7 +43,9 @@ license. Built by CMake's install rules and CPack.
   before, but the terminal does not wait for it.
 - **The log** is in the player's folder, `logs/<game>.log.jsonl` beside the saves
   ([app.md](app.md)).
-- Not yet: an installer, packages built by the CI.
+- **Releases:** every push builds the packages on both systems; a tag drafts the release on GitHub
+  ([Releasing](#releasing)).
+- Not yet: an installer.
 
 ## Design
 
@@ -51,7 +53,7 @@ license. Built by CMake's install rules and CPack.
 flowchart LR
     G["games/&lt;name&gt;/CMakeLists.txt<br/>reborn_add_assets + reborn_add_game_package"] -- install rules, component &lt;name&gt; --> C["CPack<br/>one archive per component"]
     C --> W["build/release/packages/<br/>&lt;name&gt;-&lt;version&gt;-windows-x64.zip"]
-    S["scripts/linux-package.ps1"] -- docker run --> D["reborn-linux-package image<br/>Ubuntu 22.04, Clang 23"]
+    S["scripts/linux-package.*"] -- docker run --> D["reborn-linux-package image<br/>Ubuntu 22.04, Clang 23"]
     D --> L["build/linux-packages/<br/>&lt;name&gt;-&lt;version&gt;-linux-x64.tar.gz"]
 ```
 
@@ -90,6 +92,7 @@ flowchart LR
 cmake --preset release && cmake --build --preset release
 cpack --preset release              # build/release/packages/<game>-<version>-<platform>.zip
 ./scripts/linux-package.ps1         # build/linux-packages/<game>-<version>-linux-x64.tar.gz
+                                    # (linux-package.sh on Linux)
 ```
 
 A game's `CMakeLists.txt`:
@@ -107,6 +110,23 @@ reborn_add_game_package(blink          # after its assets
 reborn_add_icon_test(blink_tests icon) # then rb_test_icon_files_check in a test
 ```
 
+## Releasing
+
+1. In one commit: the changelog's `[Unreleased]` becomes `[X.Y.Z] - date` (with its link at the
+   bottom), `project(VERSION)` in `CMakeLists.txt` is raised, the README's status and the roadmap
+   follow. `sh scripts/release-notes.sh vX.Y.Z` (in Git Bash on Windows) prints what the release
+   will say, or what is missing.
+2. Once the CI has passed on that commit, the tag: its message is the release's title.
+   ```sh
+   git tag -a vX.Y.Z -m "vX.Y.Z — Title"
+   git push origin vX.Y.Z
+   ```
+3. The CI runs again on the tag and leaves a draft in the repository's *Releases*, seen only by who
+   can write there: read it, try a package, *Publish*.
+
+When the run fails there is no draft: delete the tag (`git push --delete origin vX.Y.Z`,
+`git tag -d vX.Y.Z`), fix, tag again.
+
 ## Decisions
 - `install()` and CPack, one archive per game → [ADR 0050](../adr/0050-game-packages.md) (A1, B1).
 - Microsoft's C runtime linked statically in release builds → ADR 0050 (C1).
@@ -119,7 +139,7 @@ reborn_add_icon_test(blink_tests icon) # then rb_test_icon_files_check in a test
 
 ## Future work
 - The window icon read from the icon's file, once the engine decodes images: one copy.
-- An installer (an external tool, to approve); packages built and published by the CI (v0.4.0).
+- An installer (an external tool, to approve).
 
 ## History
 | Version | Date | Change |
@@ -127,3 +147,4 @@ reborn_add_icon_test(blink_tests icon) # then rb_test_icon_files_check in a test
 | v0.3.2 | 2026-12-08 | First version: archives for Blink and Orbit, static C runtime, Linux on Ubuntu 22.04 |
 | v0.3.2 | 2026-12-12 | Icon and version in the Windows executables; `add-to-menu.sh` and the icon in the Linux packages |
 | v0.3.2 | 2026-12-12 | No console window in Windows release builds, an error box when the start fails; the menu script tested |
+| v0.4.0 | 2026-12-13 | Built by the CI on every push; a tag drafts a release; `linux-package.sh` |

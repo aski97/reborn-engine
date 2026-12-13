@@ -12,7 +12,8 @@ Details are in the [ADRs](docs/adr/README.md), the [feature pages](docs/features
   - [x] The window and renderer tests in the Linux container
   - [x] Linux jobs on the container, its image kept in GitHub's cache
   - [x] Windows jobs, without the tests that need Vulkan
-  - [ ] Releases: a tag prepares a draft with the games' packages (ADR 0050)
+  - [x] The games' packages on every push; a tag drafts a release with them (ADR 0050)
+  - [ ] The first draft, with v0.4.0: read, published, linked from the README
 - [x] A recorded session per game, its states, save and captures compared with a reference at each
       refactoring step: the same seed and input play the same game, so any difference is a
       regression (ADR 0055)
@@ -650,6 +651,8 @@ capture are in v0.2.0 (driving Blink from an agent); these build on them.
   - [ ] A Vulkan SDK older than 1.3 refused with a clear message: neither the scripts nor CMake look
         at its version (`find_package(Vulkan 1.3 ...)`)
 - [ ] Release packaging, beyond the portable packages (ADR 0050)
+  - [ ] The Linux packages played by the CI before a release (the replay tests' sessions): they are
+        another build than the tested one; by hand until then
   - [ ] Packed assets (one file instead of a folder), when a game's assets grow
   - [ ] Installers, later (an external tool, to approve)
 - [ ] Game code hot-reload as a DLL

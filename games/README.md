@@ -37,9 +37,9 @@ it is started from ([files.md](../docs/features/files.md), ADR 0032).
 Each game becomes one archive a player downloads, extracts anywhere and runs (ADR 0050,
 [packaging.md](../docs/features/packaging.md)): `cpack --preset release` after a release build
 writes `build/release/packages/<name>-<version>-windows-x64.zip` (`.tar.gz` on Linux, built on
-Ubuntu 22.04 by `scripts/linux-package.ps1`). One call in the game's `CMakeLists.txt`, after its
-assets, says what goes in besides the executable and the assets: `reborn_add_game_package`, as in
-Blink's.
+Ubuntu 22.04 by `scripts/linux-package.ps1` or `.sh`). One call in the game's `CMakeLists.txt`,
+after its assets, says what goes in besides the executable and the assets:
+`reborn_add_game_package`, as in Blink's.
 `package/README.txt` is for the player: how to start and play, the requirements, where the saves
 are; plain text, 72 columns.
 

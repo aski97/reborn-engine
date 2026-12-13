@@ -76,7 +76,8 @@ Linux check from Windows (Docker): `./scripts/linux-build.ps1 debug release debu
 (tests only, the windows on a display in memory; the sandbox runs on a Linux desktop). Changes that
 touch windows, events or input are also checked on a Linux desktop, not only with `ctest`.
 Packages for players (`docs/features/packaging.md`): `cpack --preset release` after a release
-build; the Linux ones with `./scripts/linux-package.ps1` (built on Ubuntu 22.04).
+build; the Linux ones with `./scripts/linux-package.ps1` (built on Ubuntu 22.04). The CI builds
+them too, and drafts a release when a tag `v*` is pushed (*Releasing*, same page).
 
 ## Code conventions
 - C17, no extensions. Use `<reborn/defines.h>` types (`u32`, `f32`, `usize`...) when size matters.

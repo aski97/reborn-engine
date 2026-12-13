@@ -78,9 +78,17 @@ GPU and a black screen on another.
 - **Eight tests at a time** (`jobs: 8` in the test presets; `-j` on the command line wins). `0`
   meant *no limit*, not *one per core*: 949 processes at once, and ASan tests past the 60 s timeout.
   One per core can be written in a preset only from CMake 4.3; we ask for 3.25.
+- **Packages on every run**, not only for a release: `docker/linux-package.Dockerfile` is cached
+  like the test image, `scripts/linux-package.sh` is the twin of the PowerShell script; on Windows
+  they come from the `release` build just tested. A run keeps them for 7 days.
+- **A release:** the same workflow, started by a tag `v*`. Only when every test and package
+  succeeded, one more job, the only one that may write to the repository, drafts it with GitHub's
+  `gh`: the tag's message as title, the four archives, and the changelog's section printed by
+  `scripts/release-notes.sh`, which refuses a tag that is not the project's version.
 
 ## Consequences
 - A run checks the last commit of a push: commits pushed together are not tested one by one.
+- A tag whose run fails leaves no draft: the tag is deleted, and pushed again once fixed.
 - `LLVM_VERSION` in the workflow is raised with `setup.sh`'s and `linux-package.Dockerfile`'s.
 - The renderer, the app's loop and the captures are checked on Linux by every
   `scripts/linux-build` run: 944 tests (951 with ASan), in 4 to 25 seconds.

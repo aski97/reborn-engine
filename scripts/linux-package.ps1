@@ -13,7 +13,7 @@ param([switch]$Shell)
 # No $ErrorActionPreference = 'Stop': in Windows PowerShell 5.1 it can turn a
 # native tool's stderr into a terminating error. Exit codes are checked instead.
 $root   = Split-Path -Parent $PSScriptRoot
-$image  = 'reborn-linux-package'
+$image  = if ($env:REBORN_PACKAGE_IMAGE) { $env:REBORN_PACKAGE_IMAGE } else { 'reborn-linux-package' }
 $volume = 'reborn-linux-package-build'
 $out    = "$root/build/linux-packages"
 
@@ -23,8 +23,11 @@ if (-not (Get-Command docker -ErrorAction SilentlyContinue)) {
 }
 
 # Cheap when nothing changed. The first build downloads the Vulkan SDK (about 350 MB).
-docker build --quiet -f "$root/docker/linux-package.Dockerfile" -t $image "$root/docker" | Out-Null
-if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+# REBORN_PACKAGE_IMAGE names an image that is there already, used as it is: the CI's, from its cache.
+if (-not $env:REBORN_PACKAGE_IMAGE) {
+    docker build --quiet -f "$root/docker/linux-package.Dockerfile" -t $image "$root/docker" | Out-Null
+    if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+}
 
 # Sources read-only, build/ in a named volume of its own (not linux-build.ps1's: another
 # toolchain), the archives copied out to build/linux-packages/.
@@ -37,12 +40,5 @@ if ($Shell) {
     exit $LASTEXITCODE
 }
 
-# Only what goes into a package: the tests run in linux-build.ps1's container.
-$steps = 'set -e; ' +
-    'cmake --preset release -DREBORN_BUILD_TESTS=OFF -DREBORN_BUILD_SANDBOX=OFF -DREBORN_BUILD_TOOLS=OFF; ' +
-    'cmake --build --preset release; ' +
-    'rm -rf build/release/packages; ' +
-    'cpack --preset release; ' +
-    'cp build/release/packages/*.tar.gz /out/'
-docker run --rm @mounts $image sh -c $steps
+docker run --rm @mounts $image sh docker/build-packages.sh
 exit $LASTEXITCODE

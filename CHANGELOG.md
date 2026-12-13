@@ -6,7 +6,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 
 ### Added
 - Build: continuous integration on GitHub Actions (ADR 0054): each push to `main` and each pull
-  request builds and tests `debug`, `release` and `debug-asan` on Windows and Linux.
+  request builds and tests `debug`, `release` and `debug-asan` on Windows and Linux, and builds the
+  games' packages; a tag `v*` drafts a GitHub release with them and the changelog's section
+  (`scripts/release-notes.sh`).
+- Build: `scripts/linux-package.sh`, the Linux packages from a Linux or macOS host.
 - Tests: the tests that open a window (the app's runs, the renderer, the fonts: 64) run on Linux too,
   in the build container, under Xvfb with lavapipe (ADR 0054).
 - Tests: Blink and Orbit play a recorded session again in the Linux container, and every state, the
