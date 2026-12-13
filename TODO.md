@@ -8,11 +8,11 @@ Details are in the [ADRs](docs/adr/README.md), the [feature pages](docs/features
 ## v0.4.0 (current)
 
 **Continuous integration** (needed before the refactoring)
-- [ ] GitHub Actions, tests on every push
-  - [ ] Windows job
-  - [ ] Linux job on the build container: publish the image (GHCR) or build it per run, to decide
-  - [ ] The window and renderer tests in the Linux job (see Testing)
-  - [ ] Releases: the games' packages (ADR 0050) built and published by CI
+- [ ] GitHub Actions, tests on every push (ADR 0054)
+  - [x] The window and renderer tests in the Linux container
+  - [ ] Linux jobs on the container, its image kept in GitHub's cache
+  - [ ] Windows jobs, without the tests that need Vulkan
+  - [ ] Releases: a tag prepares a draft with the games' packages (ADR 0050)
 - [ ] A script per game (fixed seed, injected input, its state command and a capture), its replies
       compared before and after each refactoring step: the same seed plays the same game, so any
       difference is a regression
@@ -604,8 +604,9 @@ capture are in v0.2.0 (driving Blink from an agent); these build on them.
   - [x] Tests that open a window, start the renderer and run the app (`tests/app/`, renderer
         tests)
   - [x] Captured pixels checked by GPU tests (ADR 0024)
-  - [ ] On Linux too: Windows only today (`tests/CMakeLists.txt`, the container has no X server);
-        under Xvfb with lavapipe in the container, then in CI
+  - [x] On Linux too, under Xvfb with lavapipe in the container (ADR 0054)
+  - [ ] With Vulkan in Windows' CI (lavapipe from mesa-dist-win), when an error escapes that only
+        Windows with Vulkan shows, or someone works without a Windows PC (ADR 0054, B1)
   - [ ] Offscreen render (see Rendering)
   - [ ] Golden images (see LLM and automation tooling)
 - [ ] Fuzzing with libFuzzer (`-fsanitize=fuzzer`) for parsers and containers
@@ -622,8 +623,9 @@ capture are in v0.2.0 (driving Blink from an agent); these build on them.
       Vulkan test ~1.2 s); on 2026-11-26, on Windows, 0.9 s serial but 7.4 s with `-j8`; on
       2026-11-27, 10 to 15 s in a full run, and once past the 60 s timeout in
       `ctest -R "app_run|renderer" --repeat until-fail:20`: under load its 257 uploads (a submit
-      and a fence wait per texture) took up to 1.8 s each. Measure on Linux (lavapipe) too before
-      digging
+      and a fence wait per texture) took up to 1.8 s each. On 2026-12-13, eight tests at a time:
+      8 to 11 s on Windows, about 1.5 s on Linux (lavapipe), so the time is in the Windows driver
+      or system, not in our code alone
 - [ ] One Vulkan device per suite (one process per suite) if the window tests stay slow after the
       above: about 50 tests start instance, device and swapchain from scratch (21 s of the 32 s
       serial run on Windows, 2026-11-26); trades away per-test isolation
@@ -635,7 +637,8 @@ capture are in v0.2.0 (driving Blink from an agent); these build on them.
   - [ ] `--shuffle <seed>` (PCG32) to expose tests that depend on global state left by others
         (e.g. the log); when tests share a process (suite-level device, filter)
 - [ ] `RB_SKIP(reason)` mapped to CTest's `SKIP_RETURN_CODE`: a test without a GPU or display is
-      reported skipped, not passed or failed. When CI arrives
+      reported skipped, not passed or failed. When a machine without them runs the tests often; the
+      CI leaves the window tests out by name, as a skip would hide a broken driver (ADR 0054)
 - [ ] Fail a test that leaks, through the tracking allocator (ADR 0012); when more tests start
       checking leaks by hand
 

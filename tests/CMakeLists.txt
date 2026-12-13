@@ -7,6 +7,7 @@
 reborn_add_test_executable(reborn_tests
     app/test_app.c
     app/test_app_failure.c
+    app/test_app_run.c
     app/test_frame_stats.c
     app/test_frame_timing.c
     app/test_input_queue.c
@@ -51,6 +52,7 @@ reborn_add_test_executable(reborn_tests
     platform/test_platform.c
     renderer/test_camera2d.c
     renderer/test_circle.c
+    renderer/test_renderer.c
     renderer/test_sprite.c
     renderer/test_vsync.c
     renderer/vulkan/test_vulkan_capture.c
@@ -59,7 +61,9 @@ reborn_add_test_executable(reborn_tests
     renderer/vulkan/test_vulkan_instance.c
     renderer/vulkan/test_vulkan_loader.c
     renderer/vulkan/test_vulkan_memory.c
+    renderer/vulkan/test_vulkan_renderer.c
     renderer/vulkan/test_vulkan_swapchain.c
+    text/test_font.c
     text/test_font_atlas.c
     text/test_font_builtin.c
     text/test_text.c
@@ -76,11 +80,6 @@ reborn_add_test_executable(reborn_tests
 # Backend tests: only the backend of the target OS is in the engine (ADR 0006).
 if(WIN32)
     target_sources(reborn_tests PRIVATE
-        # Open a real window: Windows only, the Linux test container has no X server.
-        app/test_app_run.c
-        renderer/test_renderer.c
-        renderer/vulkan/test_vulkan_renderer.c
-        text/test_font.c
         platform/win32/test_win32_file.c
         platform/win32/test_win32_icon.c
         platform/win32/test_win32_input.c

@@ -4,9 +4,9 @@
 |---|---|
 | **Status** | Stable |
 | **Since** | v0.1.0 (2026-11-15) |
-| **Updated** | v0.3.2 (2026-12-12) |
+| **Updated** | v0.4.0 (2026-12-13) |
 | **Code** | `tests/`, `cmake/RebornTesting.cmake`, `cmake/RebornDiscoverTests.cmake`, `CMakePresets.json` (`testPresets`) |
-| **ADRs** | [0004](../adr/0004-unit-testing.md) |
+| **ADRs** | [0004](../adr/0004-unit-testing.md), [0054](../adr/0054-continuous-integration.md) |
 
 ## Summary
 A single-header test framework with no dependencies. Tests register themselves before `main`;
@@ -19,7 +19,11 @@ CTest runs each one in its own process, so a crash fails only that test.
 - Duplicate `suite.name` across files fails the build.
 - One test is not in C: `tests/package/test_add_to_menu.sh` runs a package's shell script on Linux
   (ADR 0050, L1), added to CTest by `reborn_add_game_package`.
-- Clang and GCC only. Unit tests only: platform and renderer need integration tests (backlog).
+- Clang and GCC only.
+- The tests that start the renderer or the whole app (suites `app_run`, `renderer`,
+  `vulkan_renderer`, `font`) open a window: they need a display and a Vulkan 1.3 driver, and fail
+  without them. On a Linux machine without a display: `xvfb-run -a ctest ...`, with lavapipe as the
+  driver.
 - Not yet: fixtures, testing that `RB_ASSERT` fires, fuzzing, coverage.
 
 ## Design
@@ -44,7 +48,7 @@ flowchart LR
   constructor order across files is unspecified.
 - `stdout` is unbuffered so the output of a crashing test is not lost.
 - `tests/` mirrors `engine/src/`; tests may include internal headers from `engine/src/`.
-- Tests run in parallel, one per core, so each stays independent of the others and of the
+- Tests run in parallel, eight at a time, so each stays independent of the others and of the
   machine: no shared file or port (names from the test, port 0), and no check on how fast
   something happens. A test counts the events it checks (renders, steps) and uses real time only
   as a generous deadline (`tests/app/test_app_run.c`, `tests/platform/test_clock.c`).
@@ -106,3 +110,4 @@ comparisons, fuzzing (libFuzzer), coverage (`llvm-cov`).
 | v0.2.0 | 2026-11-24 | `reborn_add_test_executable`, shared with the games' tests |
 | v0.2.0 | 2026-11-26 | Test presets run the tests in parallel on every core |
 | v0.3.2 | 2026-12-12 | Test helpers for icons: a PNG reader, the icon files check |
+| v0.4.0 | 2026-12-13 | The window tests run on Linux too, under Xvfb; eight tests at a time |

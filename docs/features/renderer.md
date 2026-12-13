@@ -126,9 +126,8 @@ created from RGBA pixels and live in GPU memory.
   type that fits: device-local for images, host-visible and coherent for staging. The heaps and
   types are logged at DEBUG at startup.
 - Needs the Vulkan headers to build (Vulkan SDK on Windows, `libvulkan-dev` on Linux); tests need a
-  Vulkan 1.3 driver and the validation layers (lavapipe and `vulkan-validationlayers` in the Linux
-  container). Tests that start the renderer open a window: Windows only; the Linux container runs
-  the instance tests and the pure ones (GPU ranking, swapchain choices).
+  Vulkan 1.3 driver and the validation layers, and a display for those that start the renderer
+  (lavapipe, `vulkan-validationlayers` and Xvfb in the Linux container, ADR 0054).
 - Mesa's CPU driver (lavapipe) on X11 does not wait for the refresh with FIFO: the frame rate is
   unbounded there (Xvfb and WSLg included) unless `max_fps` is set.
 

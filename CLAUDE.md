@@ -70,7 +70,7 @@ Docker check run once at the end, and only when the engine changed: a change con
 runs that game's tests alone.
 `build/<preset>/compile_commands.json` lists the exact flags for every file.
 Linux check from Windows (Docker): `./scripts/linux-build.ps1 debug release debug-asan`
-(tests only: the container has no X server, the sandbox runs on a Linux desktop). Changes that
+(tests only, the windows on a display in memory; the sandbox runs on a Linux desktop). Changes that
 touch windows, events or input are also checked on a Linux desktop, not only with `ctest`.
 Packages for players (`docs/features/packaging.md`): `cpack --preset release` after a release
 build; the Linux ones with `./scripts/linux-package.ps1` (built on Ubuntu 22.04).

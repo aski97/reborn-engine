@@ -45,13 +45,19 @@
       },
       "execution": {
         "noTestsAction": "error",
-        "jobs": 0,
+        "jobs": 8,
         "timeout": 60
       }
     },
     { "name": "debug",      "inherits": "base", "configurePreset": "debug" },
     { "name": "release",    "inherits": "base", "configurePreset": "release" },
-    { "name": "debug-asan", "inherits": "base", "configurePreset": "debug-asan" }
+    {
+      "name": "debug-asan",
+      "description": "The Vulkan loader keeps the drivers loaded: what a driver holds in its globals would look leaked once it is unloaded (lavapipe, 112 bytes)",
+      "inherits": "base",
+      "configurePreset": "debug-asan",
+      "environment": { "VK_LOADER_DISABLE_DYNAMIC_LIBRARY_UNLOADING": "1" }
+    }
   ],
   "packagePresets": [
     { "name": "release", "configurePreset": "release" }

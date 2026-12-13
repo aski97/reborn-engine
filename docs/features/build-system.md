@@ -4,9 +4,9 @@
 |---|---|
 | **Status** | Stable |
 | **Since** | v0.1.0 (2026-11-15) |
-| **Updated** | v0.3.2 (2026-12-13) |
+| **Updated** | v0.4.0 (2026-12-13) |
 | **Code** | `CMakeLists.txt`, `CMakePresets.json`, `cmake/`, `engine/CMakeLists.txt`, `engine/include/reborn/defines.h`, `docker/`, `scripts/linux-build.*`, `scripts/setup.*` |
-| **ADRs** | [0001](../adr/0001-build-system-compiler-standard.md), [0002](../adr/0002-static-engine-library.md), [0003](../adr/0003-versioning-and-repo-layout.md), [0005](../adr/0005-linux-build-container.md), [0015](../adr/0015-shaders-and-graphics-pipeline.md), [0051](../adr/0051-setup-scripts.md) |
+| **ADRs** | [0001](../adr/0001-build-system-compiler-standard.md), [0002](../adr/0002-static-engine-library.md), [0003](../adr/0003-versioning-and-repo-layout.md), [0005](../adr/0005-linux-build-container.md), [0015](../adr/0015-shaders-and-graphics-pipeline.md), [0051](../adr/0051-setup-scripts.md), [0054](../adr/0054-continuous-integration.md) |
 
 ## Summary
 CMake + Ninja + Clang, C17. The engine is the static library `reborn`, used by the `sandbox`
@@ -29,7 +29,7 @@ executable. Provides the shared foundations (`defines.h`) and a single-source ve
 - What a build needs is installed by `scripts/setup.ps1` (winget) and `scripts/setup.sh` (Ubuntu
   24.04+, Debian 12+; `--llvm`: Clang from apt.llvm.org). They skip what is there and check the
   result; a new Linux library goes into `setup.sh`, which the container below runs too.
-- Not yet: CI.
+- Not yet: CI (designed, ADR 0054).
 
 ## Design
 
@@ -64,7 +64,7 @@ Linux build from Windows:
 
 ```mermaid
 flowchart LR
-    S["scripts/linux-build.ps1"] -- docker build --> I["reborn-linux image<br/>Ubuntu 26.04 + setup.sh --llvm"]
+    S["scripts/linux-build.ps1"] -- docker build --> I["reborn-linux image<br/>Ubuntu 26.04 + setup.sh --llvm + Xvfb"]
     S -- docker run --> C["container"]
     R["repo (host)"] -- "/src (read-only)" --> C
     V[("volume<br/>reborn-linux-build")] -- /src/build --> C
@@ -79,9 +79,10 @@ docker volume rm reborn-linux-build                # wipe Linux build output
 
 On a Linux/macOS host use `scripts/linux-build.sh` (`--shell`).
 
-The image includes `libx11-dev` for the Xlib backend but no X server, so the scripts do not run
-the sandbox: `ctest` is the pass/fail gate. The sandbox runs on a Linux desktop (a WSL distro with
-WSLg, or a Linux machine), outside these scripts.
+The scripts run `ctest` under `xvfb-run`: the tests that open a window find a display in memory
+(Xvfb) and a Vulkan driver on the CPU (lavapipe), ADR 0054. In `-Shell`, write
+`xvfb-run -a ctest ...` too. The sandbox runs on a Linux desktop (a WSL distro with WSLg, or a Linux
+machine), outside these scripts.
 
 ## API
 
@@ -98,8 +99,8 @@ WSLg, or a Linux machine), outside these scripts.
 CMake options: `REBORN_SHARED`, `REBORN_WARNINGS_AS_ERRORS`, `REBORN_ENABLE_SANITIZERS`, `REBORN_BUILD_SANDBOX`,
 `REBORN_BUILD_GAMES` (the games under `games/`, ADR 0014), `REBORN_BUILD_TOOLS` (`tools/`:
 `reborn-cmd`, ADR 0022), `REBORN_BUILD_TESTS` (see [unit-testing.md](unit-testing.md)). Each
-configure preset has a matching test preset, which runs the tests in parallel on every core
-(`jobs: 0`; `-j1` runs them one at a time).
+configure preset has a matching test preset, which runs eight tests at a time (`-j1` runs them one
+at a time, `-j16` sixteen).
 
 ## Decisions
 - CMake + Ninja + Clang + C17 → [ADR 0001](../adr/0001-build-system-compiler-standard.md).
@@ -110,7 +111,7 @@ configure preset has a matching test preset, which runs the tests in parallel on
 - Setup scripts, the Linux one shared with the container → [ADR 0051](../adr/0051-setup-scripts.md).
 
 ## Future work
-- CI (reusing `docker/linux.Dockerfile`).
+- The CI's workflow, then releases built by it (ADR 0054).
 
 ## History
 | Version | Date | Change |
@@ -126,3 +127,4 @@ configure preset has a matching test preset, which runs the tests in parallel on
 | v0.2.0 | 2026-11-26 | Test presets run in parallel on every core |
 | v0.3.2 | 2026-12-08 | Static C runtime in Windows release builds; package preset and packaging ([packaging.md](packaging.md)) |
 | v0.3.2 | 2026-12-13 | Setup scripts for Windows and Linux; the Linux container runs `setup.sh` |
+| v0.4.0 | 2026-12-13 | Xvfb in the Linux container: the window tests run there; eight tests at a time instead of no limit |

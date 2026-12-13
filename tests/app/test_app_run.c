@@ -1,7 +1,6 @@
 /*
  * Full application runs (ADR 0011): each opens the main window for a few
- * milliseconds. Built on Windows only: the Linux test container has no X
- * server (the loop is checked there with the sandbox under Xvfb).
+ * milliseconds, so they need a display and a Vulkan 1.3 driver.
  */
 #include "rb_test.h"
 

@@ -29,9 +29,8 @@ fi
 
 [ $# -eq 0 ] && set -- debug
 
-# The container has no X server, so the sandbox cannot open a window there:
-# the unit tests are the pass/fail gate. The sandbox runs on a Linux desktop.
+# The tests open their windows on Xvfb, a display in memory. The sandbox runs on a Linux desktop.
 # One container for all presets; `set -e` stops at the first failure.
 exec docker run --rm -v "$root:/src:ro" -v "$volume:/src/build" "$image" sh -c \
-    'set -e; for p in "$@"; do cmake --preset "$p" && cmake --build --preset "$p" && ctest --preset "$p"; done' \
+    'set -e; for p in "$@"; do cmake --preset "$p" && cmake --build --preset "$p" && xvfb-run -a ctest --preset "$p"; done' \
     sh "$@"

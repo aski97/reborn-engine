@@ -45,9 +45,8 @@ if ($Shell) {
 
 if (-not $Presets) { $Presets = @('debug') }
 
-# The container has no X server, so the sandbox cannot open a window there:
-# the unit tests are the pass/fail gate. The sandbox runs on a Linux desktop.
+# The tests open their windows on Xvfb, a display in memory. The sandbox runs on a Linux desktop.
 # One container for all presets; `set -e` stops at the first failure.
-$steps = 'set -e; for p in "$@"; do cmake --preset "$p" && cmake --build --preset "$p" && ctest --preset "$p"; done'
+$steps = 'set -e; for p in "$@"; do cmake --preset "$p" && cmake --build --preset "$p" && xvfb-run -a ctest --preset "$p"; done'
 docker run --rm @mounts $image sh -c $steps sh @Presets
 exit $LASTEXITCODE

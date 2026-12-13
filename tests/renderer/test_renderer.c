@@ -1,10 +1,8 @@
 /*
  * Renderer startup and shutdown through the public API (ADR 0013).
  *
- * Each test opens a window for the surface: built on Windows only, like the
- * application runs (the Linux container has no X server; Linux is checked with
- * the sandbox under Xvfb). Needs a Vulkan 1.3 driver, and the Vulkan SDK's
- * validation layers for the validation tests.
+ * Each test opens a window for the surface: they need a display and a Vulkan 1.3
+ * driver, and the validation layers for the validation tests.
  */
 #include "rb_test.h"
 

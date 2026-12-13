@@ -1,7 +1,6 @@
 /*
  * Fonts through the public API (ADR 0018): the builtin font's atlas, glyphs
- * and metrics, and its memory. Needs a renderer, so a window: built on Windows
- * only, like test_renderer.c.
+ * and metrics, and its memory. Needs a renderer, so what test_renderer.c needs.
  */
 #include "rb_test.h"
 

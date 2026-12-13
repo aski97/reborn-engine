@@ -1,7 +1,6 @@
 /*
  * Device, swapchain, frames and the quad and circle pipelines on a real window
- * (ADR 0013, J–W; ADR 0015; ADR 0029). Built on Windows only, like
- * test_renderer.c: the Linux container has no X server.
+ * (ADR 0013, J–W; ADR 0015; ADR 0029). Same needs as test_renderer.c.
  */
 #include "rb_test.h"
 
