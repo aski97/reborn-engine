@@ -1,6 +1,6 @@
 # 0054 — Continuous integration
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-13
 
 ## Context
@@ -84,7 +84,9 @@ GPU and a black screen on another.
 - **A release:** the same workflow, started by a tag `v*`. Only when every test and package
   succeeded, one more job, the only one that may write to the repository, drafts it with GitHub's
   `gh`: the tag's message as title, the four archives, and the changelog's section printed by
-  `scripts/release-notes.sh`, which refuses a tag that is not the project's version.
+  `scripts/release-notes.sh`, which refuses a tag that is not the project's version. Tried with a
+  trial tag, deleted afterwards: the draft's packages played the replay tests' sessions (ADR 0055)
+  on both systems.
 
 ## Consequences
 - A run checks the last commit of a push: commits pushed together are not tested one by one.

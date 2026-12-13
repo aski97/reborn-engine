@@ -69,7 +69,7 @@ its implementation.
 | 0051 | [Setup scripts for who builds from source](0051-setup-scripts.md) | Accepted |
 | 0052 | [User interface: the engine's behavior, each game's look](0052-user-interface.md) | Accepted |
 | 0053 | [Orbit: stars, combos, levels, power-ups](0053-orbit-livelier.md) | Accepted |
-| 0054 | [Continuous integration](0054-continuous-integration.md) | Proposed |
+| 0054 | [Continuous integration](0054-continuous-integration.md) | Accepted |
 | 0055 | [Replay tests: a recorded session of each game, compared with its reference](0055-replay-tests.md) | Accepted |
 
 Template: [`template.md`](template.md).
