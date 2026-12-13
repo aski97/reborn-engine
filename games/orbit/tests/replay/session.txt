@@ -1,0 +1,1782 @@
+# A session of Orbit, recorded by playing: the orbit_replay.session test plays it again and compares
+# what comes out with the files beside this one (ADR 0055). Window 1280x720.
+# The title's pages
+input.real off
+pause
+orbit.restart 42
+step 30
+orbit.state
+screen.capture title.png
+input.tap l
+step 30
+orbit.state
+screen.capture legend.png
+input.tap escape
+step 2
+input.tap c
+step 30
+orbit.state
+screen.capture credits.png
+input.tap escape
+step 2
+# A long game
+input.click 640.0 372.0
+step 2
+step 20
+step 12
+step 10
+step 13
+input.mouse 706.6 214.5
+step 13
+input.mouse 706.6 214.5
+step 14
+input.mouse 706.6 214.5
+step 13
+input.mouse 706.6 214.5
+step 13
+orbit.state
+screen.capture star.png
+input.mouse 706.6 214.5
+step 12
+input.mouse 701.7 507.6
+step 11
+input.mouse 701.7 507.6
+step 14
+input.mouse 701.8 507.6
+step 9
+input.mouse 701.9 507.5
+step 13
+input.mouse 702.0 507.5
+step 8
+input.mouse 702.0 507.5
+step 9
+input.mouse 702.1 507.5
+step 8
+input.mouse 702.1 507.4
+step 10
+input.mouse 631.6 519.8
+step 9
+input.mouse 631.7 519.8
+step 11
+input.mouse 631.8 519.8
+step 12
+input.mouse 572.0 215.2
+step 9
+input.mouse 572.0 215.2
+step 8
+input.mouse 572.0 215.2
+step 13
+input.mouse 572.0 215.2
+step 9
+input.mouse 572.0 215.2
+step 11
+input.mouse 572.0 215.2
+step 10
+input.mouse 571.9 215.2
+step 9
+input.mouse 571.9 215.2
+step 14
+input.mouse 571.9 215.2
+step 14
+input.mouse 571.9 215.2
+step 11
+input.mouse 796.6 327.1
+step 14
+input.mouse 796.5 326.8
+step 8
+input.mouse 796.5 326.6
+step 9
+input.mouse 796.4 326.3
+step 12
+input.mouse 796.4 326.0
+step 12
+input.mouse 799.5 372.3
+step 9
+input.mouse 799.5 372.0
+step 8
+input.mouse 799.6 371.8
+step 14
+input.mouse 505.1 446.0
+step 14
+input.mouse 505.1 446.0
+step 9
+input.mouse 505.1 446.0
+step 9
+orbit.state
+input.mouse 505.1 446.1
+step 14
+input.mouse 505.1 446.1
+step 9
+input.mouse 505.2 446.1
+step 10
+input.mouse 505.2 446.1
+step 10
+input.mouse 505.2 446.2
+step 9
+input.mouse 505.2 446.2
+step 12
+input.mouse 665.3 202.0
+step 13
+input.mouse 664.9 201.9
+step 9
+input.mouse 664.5 201.9
+step 9
+input.mouse 674.6 203.8
+step 13
+input.mouse 674.2 203.7
+step 9
+input.mouse 484.1 324.2
+step 11
+input.mouse 484.1 323.9
+step 10
+input.mouse 484.2 323.6
+step 8
+input.mouse 484.3 323.3
+step 10
+input.mouse 488.8 412.3
+step 9
+input.mouse 488.7 412.0
+step 10
+input.mouse 488.6 411.7
+step 8
+input.mouse 759.7 253.8
+step 14
+input.mouse 759.6 253.8
+step 12
+input.mouse 759.6 253.7
+step 12
+input.mouse 759.6 253.7
+step 8
+input.mouse 759.5 253.6
+step 12
+input.mouse 789.0 301.8
+step 10
+input.mouse 789.0 301.7
+step 8
+input.mouse 789.0 301.7
+step 10
+input.mouse 480.4 371.3
+step 10
+input.mouse 480.4 371.2
+step 11
+input.mouse 480.4 371.1
+step 13
+input.mouse 480.4 371.0
+step 10
+input.mouse 480.4 370.9
+step 9
+input.mouse 480.4 370.8
+step 11
+input.mouse 480.4 370.6
+step 11
+input.mouse 795.9 324.2
+step 8
+input.mouse 795.9 324.2
+step 10
+input.mouse 795.9 324.1
+step 8
+input.mouse 795.9 324.0
+step 13
+input.mouse 795.9 323.9
+step 10
+input.mouse 795.8 323.8
+step 14
+input.mouse 795.8 323.7
+step 11
+orbit.state
+input.mouse 483.3 392.5
+step 14
+input.mouse 483.3 392.3
+step 11
+input.mouse 483.3 392.2
+step 10
+input.mouse 483.2 392.0
+step 11
+input.mouse 483.2 391.9
+step 12
+input.mouse 483.2 391.7
+step 14
+input.mouse 586.4 209.3
+step 8
+input.mouse 586.1 209.4
+step 13
+input.mouse 585.6 209.5
+step 9
+input.mouse 684.4 206.3
+step 9
+input.mouse 609.6 517.1
+step 9
+input.mouse 609.5 517.1
+step 14
+input.mouse 609.4 517.1
+step 11
+input.mouse 609.3 517.0
+step 10
+input.mouse 550.0 492.3
+step 12
+input.mouse 550.0 492.3
+step 10
+input.mouse 766.7 262.3
+step 8
+input.mouse 766.7 262.3
+step 12
+input.mouse 766.7 262.3
+step 13
+input.mouse 766.7 262.3
+step 14
+input.mouse 766.7 262.3
+step 14
+input.mouse 480.9 377.1
+step 10
+input.mouse 480.9 376.9
+step 8
+input.mouse 480.9 376.7
+step 11
+input.mouse 480.9 376.5
+step 8
+input.mouse 480.8 376.4
+step 9
+input.mouse 772.8 270.8
+step 12
+input.mouse 772.8 270.7
+step 10
+input.mouse 772.7 270.6
+step 9
+input.mouse 772.7 270.6
+step 10
+input.mouse 772.6 270.5
+step 10
+input.mouse 772.6 270.4
+step 13
+input.mouse 546.6 489.9
+step 10
+input.mouse 546.7 490.0
+step 13
+input.mouse 546.8 490.0
+step 10
+input.mouse 546.9 490.1
+step 10
+input.mouse 702.8 212.8
+step 8
+input.mouse 702.8 212.8
+step 13
+input.mouse 702.8 212.9
+step 9
+input.mouse 702.9 212.9
+step 13
+orbit.state
+input.mouse 702.9 212.9
+step 13
+input.mouse 729.5 492.6
+step 11
+input.mouse 729.7 492.5
+step 9
+input.mouse 729.9 492.4
+step 13
+input.mouse 730.1 492.2
+step 8
+input.mouse 480.4 349.0
+step 12
+input.mouse 480.4 349.2
+step 12
+input.mouse 480.4 349.3
+step 11
+input.mouse 480.0 357.5
+step 13
+input.mouse 717.8 220.2
+step 14
+input.mouse 717.2 219.9
+step 10
+input.mouse 696.3 210.2
+step 11
+input.mouse 658.6 518.9
+step 13
+input.mouse 658.6 518.9
+step 8
+input.mouse 658.7 518.9
+step 14
+input.mouse 658.7 518.9
+step 11
+input.mouse 658.7 518.9
+step 10
+input.mouse 541.9 233.6
+step 9
+input.mouse 541.7 233.8
+step 13
+input.mouse 541.4 234.0
+step 12
+input.mouse 544.6 488.4
+step 13
+input.mouse 544.3 488.2
+step 14
+input.mouse 544.0 488.0
+step 11
+input.mouse 543.7 487.8
+step 8
+input.mouse 798.2 336.1
+step 10
+input.mouse 798.3 336.5
+step 9
+input.mouse 798.3 336.9
+step 8
+input.mouse 509.7 452.9
+step 10
+input.mouse 509.9 453.1
+step 9
+input.mouse 556.9 496.7
+step 12
+input.mouse 557.2 496.9
+step 14
+input.mouse 655.0 200.7
+step 12
+input.mouse 654.9 200.7
+step 11
+input.mouse 654.9 200.7
+step 11
+input.mouse 654.9 200.7
+step 13
+input.mouse 715.7 501.0
+step 11
+input.mouse 715.9 500.8
+step 10
+input.mouse 716.2 500.7
+step 10
+input.mouse 716.4 500.6
+step 11
+input.mouse 638.4 200.0
+step 9
+orbit.state
+input.mouse 638.6 200.0
+step 8
+input.mouse 638.7 200.0
+step 11
+input.mouse 638.9 200.0
+step 14
+input.mouse 599.8 514.9
+step 9
+input.mouse 599.8 514.9
+step 13
+input.mouse 599.9 514.9
+step 11
+input.mouse 600.0 514.9
+step 14
+input.mouse 600.1 514.9
+step 10
+input.mouse 785.7 293.9
+step 11
+input.mouse 791.5 308.5
+step 14
+input.mouse 791.7 309.2
+step 12
+input.mouse 791.9 309.8
+step 14
+input.mouse 538.6 483.8
+step 8
+input.mouse 538.8 483.9
+step 14
+input.mouse 539.0 484.1
+step 14
+input.mouse 539.2 484.2
+step 14
+input.mouse 539.4 484.4
+step 10
+input.mouse 539.5 484.5
+step 13
+input.mouse 750.4 244.2
+step 8
+input.mouse 750.4 244.2
+step 14
+input.mouse 750.4 244.2
+step 10
+input.mouse 750.4 244.2
+step 10
+input.mouse 750.4 244.2
+step 12
+input.mouse 750.4 244.2
+step 13
+input.mouse 494.4 426.3
+step 14
+input.mouse 494.4 426.3
+step 11
+input.mouse 494.3 426.2
+step 10
+input.mouse 494.3 426.1
+step 14
+input.mouse 494.3 426.0
+step 13
+input.mouse 494.2 425.9
+step 13
+input.mouse 796.3 325.8
+step 10
+input.mouse 796.3 325.9
+step 13
+input.mouse 796.4 326.1
+step 9
+input.mouse 796.4 326.2
+step 12
+input.mouse 796.4 326.3
+step 14
+input.mouse 587.3 511.1
+step 12
+input.mouse 587.3 511.1
+step 14
+input.mouse 587.3 511.1
+step 10
+input.mouse 587.3 511.1
+step 10
+input.mouse 587.3 511.1
+step 13
+orbit.state
+input.mouse 587.3 511.1
+step 10
+input.mouse 513.4 262.1
+step 14
+input.mouse 513.4 262.1
+step 12
+input.mouse 513.4 262.1
+step 13
+input.mouse 513.4 262.1
+step 13
+input.mouse 743.5 482.0
+step 10
+input.mouse 743.5 482.0
+step 10
+input.mouse 743.5 482.0
+step 13
+input.mouse 743.5 482.0
+step 10
+input.mouse 683.2 205.9
+step 14
+input.mouse 683.2 205.9
+step 11
+input.mouse 683.2 205.9
+step 10
+input.mouse 486.0 403.5
+step 9
+input.mouse 486.0 403.5
+step 14
+input.mouse 486.0 403.5
+step 14
+input.mouse 731.8 491.0
+step 10
+input.mouse 731.8 491.0
+step 10
+input.mouse 731.8 491.0
+step 12
+input.mouse 561.4 220.6
+step 9
+input.mouse 561.4 220.6
+step 9
+input.mouse 561.4 220.6
+step 14
+input.mouse 561.4 220.6
+step 10
+input.mouse 771.9 450.6
+step 11
+input.mouse 771.9 450.6
+step 10
+input.mouse 771.9 450.6
+step 13
+input.mouse 592.0 207.4
+step 13
+input.mouse 592.0 207.4
+step 13
+input.mouse 798.6 381.2
+step 12
+input.mouse 798.6 381.2
+step 14
+input.mouse 798.6 381.2
+step 12
+input.mouse 480.3 370.2
+step 11
+input.mouse 480.3 370.2
+step 10
+input.mouse 480.3 370.2
+step 12
+input.mouse 799.9 365.8
+step 14
+input.mouse 799.9 365.8
+step 13
+input.mouse 799.9 365.8
+step 10
+input.mouse 799.9 365.8
+step 13
+input.mouse 515.8 259.1
+step 9
+input.mouse 515.8 259.1
+step 9
+input.mouse 515.8 259.1
+step 12
+orbit.state
+input.mouse 515.8 259.1
+step 11
+input.mouse 566.2 502.0
+step 9
+input.mouse 566.2 502.0
+step 9
+input.mouse 566.2 502.0
+step 14
+input.mouse 773.2 271.3
+step 13
+input.mouse 773.2 271.3
+step 13
+input.mouse 773.2 271.3
+step 8
+input.mouse 773.2 271.3
+step 11
+input.mouse 773.2 271.3
+step 9
+input.mouse 773.2 271.3
+step 9
+input.mouse 773.2 271.3
+step 8
+input.mouse 485.8 317.3
+step 8
+input.mouse 485.8 317.3
+step 10
+input.mouse 485.8 317.3
+step 9
+input.mouse 485.8 317.3
+step 11
+input.mouse 485.8 317.3
+step 9
+input.mouse 485.8 317.3
+step 12
+input.mouse 485.8 317.3
+step 8
+input.mouse 702.8 507.2
+step 10
+input.mouse 702.8 507.2
+step 11
+input.mouse 702.8 507.2
+step 13
+input.mouse 702.8 507.2
+step 12
+input.mouse 702.8 507.2
+step 8
+input.mouse 559.5 221.7
+step 9
+input.mouse 559.5 221.7
+step 13
+input.mouse 559.5 221.7
+step 10
+input.mouse 559.5 221.7
+step 8
+input.mouse 559.5 221.7
+step 10
+input.mouse 559.5 221.7
+step 11
+input.mouse 559.5 221.7
+step 10
+input.mouse 629.0 519.6
+step 14
+input.mouse 629.0 519.6
+step 8
+input.mouse 629.0 519.6
+step 13
+input.mouse 629.0 519.6
+step 14
+input.mouse 629.0 519.6
+step 12
+input.mouse 757.5 251.4
+step 8
+input.mouse 757.5 251.4
+step 12
+input.mouse 757.5 251.4
+step 12
+input.mouse 757.5 251.4
+step 10
+input.mouse 757.5 251.4
+step 8
+orbit.state
+input.mouse 757.5 251.4
+step 10
+input.mouse 555.4 495.8
+step 10
+input.mouse 555.4 495.8
+step 12
+input.mouse 555.4 495.8
+step 10
+input.mouse 555.4 495.8
+step 10
+input.mouse 555.4 495.8
+step 14
+input.mouse 555.4 495.8
+step 9
+input.mouse 729.2 227.2
+step 14
+input.mouse 729.2 227.2
+step 12
+input.mouse 729.2 227.2
+step 13
+orbit.state
+screen.capture level.png
+step 12
+step 10
+step 11
+step 9
+step 9
+step 12
+step 11
+step 12
+step 11
+step 9
+step 9
+step 12
+step 8
+input.mouse 786.4 295.4
+step 13
+input.mouse 786.4 295.4
+step 8
+input.mouse 786.4 295.4
+step 11
+input.mouse 786.4 295.4
+step 8
+input.mouse 786.4 295.4
+step 10
+input.mouse 521.6 467.6
+step 12
+input.mouse 521.6 467.7
+step 12
+input.mouse 521.7 467.8
+step 9
+input.mouse 521.8 467.8
+step 10
+input.mouse 521.9 467.9
+step 13
+input.mouse 522.0 468.0
+step 12
+input.mouse 544.5 488.4
+step 11
+input.mouse 544.6 488.4
+step 9
+input.mouse 544.7 488.5
+step 11
+input.mouse 544.8 488.6
+step 10
+input.mouse 686.3 206.9
+step 13
+input.mouse 686.2 206.8
+step 11
+orbit.state
+input.mouse 686.1 206.8
+step 11
+input.mouse 686.0 206.8
+step 14
+input.mouse 685.9 206.7
+step 9
+input.mouse 685.8 206.7
+step 12
+input.mouse 685.7 206.7
+step 12
+input.mouse 685.6 206.6
+step 10
+input.mouse 564.9 501.3
+step 10
+input.mouse 564.9 501.3
+step 11
+input.mouse 565.0 501.3
+step 10
+input.mouse 565.0 501.3
+step 11
+input.mouse 565.0 501.3
+step 8
+input.mouse 565.0 501.3
+step 10
+input.mouse 565.0 501.3
+step 10
+input.mouse 565.0 501.3
+step 11
+input.mouse 565.0 501.3
+step 10
+input.mouse 748.4 242.3
+step 8
+input.mouse 748.5 242.4
+step 8
+input.mouse 748.6 242.5
+step 13
+input.mouse 748.8 242.7
+step 12
+input.mouse 749.0 242.8
+step 11
+input.mouse 760.5 254.7
+step 8
+input.mouse 760.6 254.8
+step 14
+input.mouse 663.1 518.3
+step 11
+input.mouse 663.3 518.3
+step 8
+input.mouse 663.5 518.3
+step 11
+input.mouse 601.0 515.2
+step 10
+input.mouse 601.2 515.2
+step 9
+input.mouse 601.3 515.3
+step 11
+input.mouse 601.6 515.3
+step 14
+input.mouse 617.5 201.6
+step 11
+input.mouse 617.5 201.6
+step 10
+input.mouse 617.5 201.6
+step 14
+input.mouse 617.6 201.6
+step 9
+input.mouse 617.6 201.6
+step 13
+input.mouse 617.6 201.6
+step 10
+input.mouse 617.7 201.6
+step 10
+input.mouse 794.6 401.2
+step 11
+input.mouse 793.6 404.7
+step 14
+input.mouse 793.8 404.1
+step 12
+input.mouse 794.0 403.6
+step 13
+orbit.state
+input.mouse 520.9 253.1
+step 8
+input.mouse 521.0 253.1
+step 14
+input.mouse 521.0 253.1
+step 9
+input.mouse 521.0 253.1
+step 10
+input.mouse 521.0 253.0
+step 10
+input.mouse 521.0 253.0
+step 12
+input.mouse 521.0 253.0
+step 13
+input.mouse 640.6 520.0
+step 10
+input.mouse 640.2 520.0
+step 13
+input.mouse 609.0 517.0
+step 11
+input.mouse 608.6 516.9
+step 10
+input.mouse 659.5 201.2
+step 13
+input.mouse 659.6 201.2
+step 14
+input.mouse 659.6 201.2
+step 12
+input.mouse 659.6 201.2
+step 9
+input.mouse 659.6 201.2
+step 8
+input.mouse 659.6 201.2
+step 8
+input.mouse 712.1 502.8
+step 11
+input.mouse 712.2 502.8
+step 13
+input.mouse 712.3 502.7
+step 8
+input.mouse 712.4 502.7
+step 13
+input.mouse 712.5 502.6
+step 12
+input.mouse 482.1 334.1
+step 11
+input.mouse 482.1 334.3
+step 14
+input.mouse 482.0 334.6
+step 14
+input.mouse 492.2 298.7
+step 12
+input.mouse 787.9 421.1
+step 13
+input.mouse 787.9 421.0
+step 13
+input.mouse 787.9 421.0
+step 11
+input.mouse 788.0 420.9
+step 14
+input.mouse 594.2 206.7
+step 11
+input.mouse 594.4 206.6
+step 11
+input.mouse 594.6 206.6
+step 11
+input.mouse 594.7 206.5
+step 13
+input.mouse 497.0 431.8
+step 9
+input.mouse 496.9 431.5
+step 10
+input.mouse 496.7 431.1
+step 11
+input.mouse 757.2 468.9
+step 8
+input.mouse 757.0 469.1
+step 10
+input.mouse 756.8 469.3
+step 14
+orbit.state
+input.mouse 799.6 349.0
+step 14
+input.mouse 593.5 513.1
+step 10
+input.mouse 594.0 513.2
+step 13
+input.mouse 594.7 513.4
+step 14
+input.mouse 653.9 200.6
+step 10
+input.mouse 653.9 200.6
+step 9
+input.mouse 653.8 200.6
+step 9
+input.mouse 653.8 200.6
+step 11
+input.mouse 605.5 516.2
+step 11
+input.mouse 605.5 516.2
+step 10
+input.mouse 605.5 516.2
+step 12
+input.mouse 605.5 516.2
+step 9
+input.mouse 733.8 230.4
+step 12
+input.mouse 734.0 230.5
+step 14
+input.mouse 734.2 230.7
+step 8
+input.mouse 734.3 230.7
+step 8
+input.mouse 540.6 485.4
+step 10
+input.mouse 540.7 485.4
+step 14
+input.mouse 540.8 485.5
+step 8
+input.mouse 540.8 485.5
+step 14
+input.mouse 756.0 249.8
+step 8
+input.mouse 756.2 250.0
+step 10
+input.mouse 756.3 250.1
+step 13
+input.mouse 756.5 250.3
+step 11
+input.mouse 610.0 517.2
+step 11
+input.mouse 610.5 517.3
+step 13
+input.mouse 688.7 512.4
+step 8
+input.mouse 638.9 200.0
+step 9
+input.mouse 638.9 200.0
+step 12
+input.mouse 638.9 200.0
+step 13
+input.mouse 638.9 200.0
+step 14
+input.mouse 485.4 401.0
+step 13
+input.mouse 485.2 400.6
+step 9
+input.mouse 483.6 393.8
+step 13
+input.mouse 660.4 518.7
+step 9
+input.mouse 659.8 518.8
+step 9
+input.mouse 659.2 518.8
+step 12
+input.mouse 733.8 230.4
+step 14
+input.mouse 734.4 230.8
+step 9
+input.mouse 730.9 491.6
+step 9
+orbit.state
+input.mouse 731.2 491.5
+step 8
+input.mouse 659.4 518.8
+step 13
+input.mouse 659.8 518.8
+step 11
+input.mouse 681.1 205.4
+step 10
+input.mouse 681.1 205.4
+step 8
+input.mouse 681.1 205.4
+step 12
+input.mouse 681.2 205.4
+step 12
+input.mouse 564.2 500.9
+step 11
+input.mouse 563.9 500.7
+step 12
+input.mouse 563.6 500.6
+step 9
+input.mouse 508.2 269.3
+step 8
+input.mouse 508.0 269.6
+step 10
+input.mouse 592.8 207.1
+step 11
+input.mouse 613.0 517.7
+step 13
+input.mouse 612.8 517.7
+step 10
+input.mouse 612.6 517.6
+step 8
+input.mouse 612.4 517.6
+step 9
+input.mouse 694.9 209.7
+step 9
+input.mouse 694.9 209.7
+step 12
+input.mouse 694.9 209.7
+step 13
+input.mouse 502.9 442.4
+step 10
+input.mouse 502.9 442.4
+step 12
+input.mouse 502.9 442.4
+step 12
+input.mouse 502.9 442.4
+step 12
+input.mouse 789.5 303.0
+step 8
+input.mouse 789.5 303.0
+step 12
+input.mouse 789.5 303.0
+step 9
+input.mouse 598.7 514.6
+step 14
+input.mouse 598.7 514.6
+step 10
+input.mouse 598.7 514.6
+step 12
+input.mouse 657.0 200.9
+step 14
+input.mouse 657.0 200.9
+step 9
+input.mouse 657.0 200.9
+step 14
+input.mouse 492.3 421.4
+step 13
+input.mouse 492.3 421.4
+step 11
+input.mouse 722.7 223.0
+step 13
+input.mouse 722.7 223.0
+step 8
+input.mouse 722.7 223.0
+step 13
+input.mouse 722.7 223.0
+step 10
+input.mouse 739.8 485.0
+step 13
+orbit.state
+input.mouse 739.8 485.0
+step 8
+input.mouse 739.8 485.0
+step 8
+input.mouse 483.5 326.7
+step 12
+input.mouse 483.5 326.7
+step 12
+input.mouse 483.5 326.7
+step 11
+input.mouse 744.3 481.3
+step 11
+input.mouse 744.3 481.3
+step 11
+input.mouse 744.3 481.3
+step 10
+input.mouse 744.3 481.3
+step 8
+input.mouse 744.3 481.3
+step 14
+input.mouse 484.3 323.2
+step 12
+input.mouse 484.3 323.2
+step 13
+input.mouse 484.3 323.2
+step 11
+input.mouse 484.3 323.2
+step 8
+input.mouse 484.3 323.2
+step 14
+input.mouse 799.9 354.3
+step 11
+# Pause and resume
+step 13
+step 14
+step 9
+step 13
+step 8
+step 8
+step 13
+step 11
+step 14
+step 9
+step 9
+step 13
+input.tap escape
+step 10
+orbit.state
+screen.capture paused.png
+input.click 640.0 420.0
+step 2
+step 60
+orbit.state
+input.mouse 777.2 442.3
+step 10
+input.mouse 777.2 442.3
+step 14
+input.mouse 777.2 442.3
+step 9
+input.mouse 777.2 442.3
+step 10
+input.mouse 777.2 442.3
+step 10
+input.mouse 777.2 442.3
+step 12
+input.mouse 777.2 442.3
+step 13
+input.mouse 518.7 255.7
+step 11
+input.mouse 518.8 255.6
+step 11
+input.mouse 518.8 255.5
+step 9
+input.mouse 518.9 255.4
+step 13
+input.mouse 519.0 255.3
+step 14
+input.mouse 519.1 255.2
+step 10
+input.mouse 519.1 255.2
+step 13
+input.mouse 519.2 255.0
+step 10
+input.mouse 519.3 255.0
+step 14
+input.mouse 519.4 254.9
+step 13
+input.mouse 519.5 254.8
+step 11
+input.mouse 519.6 254.7
+step 14
+input.mouse 796.9 391.5
+step 8
+input.mouse 796.9 391.4
+step 12
+input.mouse 796.9 391.3
+step 12
+input.mouse 796.9 391.1
+step 9
+input.mouse 797.0 391.0
+step 13
+input.mouse 797.0 390.9
+step 9
+input.mouse 797.0 390.7
+step 11
+input.mouse 797.0 390.6
+step 8
+input.mouse 797.1 390.5
+step 8
+input.mouse 798.8 340.3
+step 9
+input.mouse 798.8 340.2
+step 9
+input.mouse 798.8 340.1
+step 9
+input.mouse 668.8 517.4
+step 11
+input.mouse 575.1 506.3
+step 10
+input.mouse 575.6 506.5
+step 8
+input.mouse 576.0 506.6
+step 11
+input.mouse 604.6 516.0
+step 12
+input.mouse 724.4 224.0
+step 10
+input.mouse 724.3 224.0
+step 11
+input.mouse 724.3 224.0
+step 11
+input.mouse 724.3 224.0
+step 8
+orbit.state
+input.mouse 724.3 224.0
+step 9
+input.mouse 724.3 224.0
+step 9
+input.mouse 724.2 224.0
+step 13
+input.mouse 724.2 224.0
+step 9
+input.mouse 490.1 415.9
+step 14
+input.mouse 489.9 415.3
+step 11
+input.mouse 489.7 414.8
+step 14
+input.mouse 495.1 292.2
+step 9
+input.mouse 565.4 218.4
+step 8
+input.mouse 565.4 218.4
+step 10
+input.mouse 565.4 218.4
+step 14
+input.mouse 565.5 218.4
+step 9
+input.mouse 565.5 218.4
+step 14
+input.mouse 565.5 218.4
+step 10
+input.mouse 565.5 218.4
+step 13
+input.mouse 729.5 492.7
+step 11
+input.mouse 729.4 492.7
+step 8
+input.mouse 729.4 492.7
+step 10
+input.mouse 729.3 492.7
+step 14
+input.mouse 711.4 503.2
+step 8
+step 13
+step 8
+step 13
+step 11
+step 11
+step 14
+step 9
+step 8
+step 14
+step 13
+step 10
+step 10
+input.mouse 759.9 465.9
+step 9
+input.mouse 759.9 465.9
+step 13
+input.mouse 759.9 465.9
+step 9
+input.mouse 759.9 465.9
+step 8
+input.mouse 532.1 478.2
+step 8
+input.mouse 532.1 478.1
+step 12
+input.mouse 531.9 478.0
+step 9
+input.mouse 531.8 477.9
+step 13
+orbit.state
+input.mouse 531.7 477.8
+step 8
+input.mouse 494.9 427.5
+step 13
+input.mouse 494.9 427.3
+step 10
+input.mouse 494.8 427.2
+step 13
+input.mouse 494.7 427.0
+step 10
+input.mouse 785.6 293.7
+step 10
+input.mouse 785.7 293.8
+step 10
+input.mouse 785.7 293.9
+step 8
+input.mouse 785.8 294.0
+step 13
+input.mouse 785.8 294.1
+step 13
+input.mouse 785.9 294.3
+step 11
+input.mouse 785.9 294.4
+step 9
+input.mouse 551.8 493.5
+step 9
+input.mouse 565.5 501.6
+step 8
+input.mouse 565.7 501.7
+step 13
+input.mouse 566.2 501.9
+step 12
+input.mouse 566.5 502.1
+step 11
+input.mouse 559.7 498.4
+step 10
+input.mouse 736.5 232.4
+step 8
+input.mouse 736.7 232.5
+step 11
+input.mouse 736.9 232.7
+step 14
+input.mouse 793.6 315.1
+step 9
+input.mouse 793.6 315.3
+step 8
+input.mouse 793.7 315.5
+step 8
+input.mouse 736.0 232.0
+step 14
+input.mouse 735.7 231.8
+step 12
+input.mouse 737.5 233.2
+step 8
+input.mouse 737.4 233.1
+step 13
+input.mouse 737.2 232.9
+step 8
+input.mouse 737.0 232.8
+step 9
+input.mouse 490.9 418.2
+step 11
+input.mouse 490.9 418.1
+step 8
+input.mouse 490.9 418.0
+step 11
+input.mouse 490.9 418.0
+step 8
+input.mouse 490.9 417.9
+step 13
+input.mouse 490.8 417.8
+step 9
+input.mouse 752.6 473.7
+step 11
+input.mouse 775.4 445.2
+step 8
+input.mouse 775.2 445.6
+step 8
+input.mouse 775.0 445.9
+step 10
+orbit.state
+input.mouse 729.2 492.8
+step 11
+input.mouse 642.1 200.0
+step 8
+input.mouse 723.5 223.5
+step 9
+input.mouse 723.8 223.7
+step 9
+input.mouse 724.1 223.9
+step 13
+input.mouse 480.2 367.9
+step 11
+input.mouse 489.5 414.4
+step 9
+input.mouse 489.4 414.0
+step 8
+input.mouse 489.3 413.7
+step 10
+input.mouse 484.1 324.0
+step 8
+input.mouse 539.1 484.2
+step 9
+input.mouse 532.5 478.5
+step 14
+input.mouse 532.1 478.2
+step 13
+input.mouse 746.3 240.4
+step 8
+input.mouse 746.4 240.5
+step 11
+input.mouse 777.4 278.1
+step 11
+input.mouse 777.5 278.2
+step 11
+input.mouse 490.7 417.4
+step 11
+input.mouse 490.6 417.4
+step 12
+step 13
+step 9
+step 13
+step 8
+step 14
+step 10
+step 13
+step 11
+step 14
+step 9
+step 12
+step 40
+step 40
+step 40
+step 40
+step 40
+step 40
+step 40
+step 40
+step 40
+step 40
+step 90
+orbit.state
+screen.capture game_over.png
+input.click 640.0 564.0
+step 2
+step 2
+orbit.state
+# A practice game from level 7: bumpers, three of them
+orbit.restart 6 7
+input.tap space
+step 20
+orbit.state
+step 8
+step 9
+step 10
+step 11
+orbit.state
+screen.capture bumpers.png
+input.mouse 732.9 490.3
+step 14
+input.mouse 732.9 490.3
+step 10
+input.mouse 732.9 490.3
+step 14
+input.mouse 484.6 398.2
+step 9
+input.mouse 484.8 398.8
+step 9
+input.mouse 484.9 399.4
+step 12
+input.mouse 501.7 440.4
+step 9
+input.mouse 502.0 440.9
+step 13
+input.mouse 574.8 213.9
+step 11
+input.mouse 574.1 214.2
+step 12
+input.mouse 650.4 200.3
+step 10
+input.mouse 649.7 200.3
+step 8
+input.mouse 625.5 200.7
+step 9
+input.mouse 713.0 502.4
+step 9
+input.mouse 713.0 502.4
+step 14
+input.mouse 713.0 502.4
+step 10
+input.mouse 713.0 502.4
+step 10
+input.mouse 713.0 502.4
+step 8
+input.mouse 713.0 502.4
+step 8
+input.mouse 713.0 502.4
+step 11
+input.mouse 481.0 342.2
+step 11
+input.mouse 480.9 343.1
+step 14
+input.mouse 480.8 344.3
+step 8
+input.mouse 480.7 345.0
+step 10
+input.mouse 513.7 458.2
+step 14
+input.mouse 513.8 458.3
+step 9
+input.mouse 513.9 458.4
+step 12
+input.mouse 591.4 512.5
+step 9
+input.mouse 591.6 512.5
+step 14
+input.mouse 525.2 248.6
+step 14
+input.mouse 552.1 226.3
+step 13
+input.mouse 483.5 326.7
+step 11
+input.mouse 699.8 211.6
+step 14
+input.mouse 758.3 252.3
+step 12
+input.mouse 679.8 205.0
+step 8
+input.mouse 764.0 461.1
+step 9
+orbit.state
+input.mouse 768.1 455.9
+step 13
+input.mouse 768.6 455.2
+step 10
+input.mouse 767.1 457.1
+step 8
+input.mouse 798.5 337.8
+step 13
+input.mouse 798.8 340.2
+step 8
+input.mouse 798.8 340.5
+step 8
+input.mouse 798.8 340.8
+step 8
+input.mouse 799.5 346.9
+step 14
+input.mouse 799.5 347.3
+step 10
+input.mouse 569.8 216.2
+step 10
+input.mouse 638.2 200.0
+step 12
+input.mouse 530.0 476.2
+step 12
+input.mouse 496.3 430.3
+step 10
+input.mouse 738.6 234.0
+step 10
+input.mouse 738.5 233.9
+step 8
+input.mouse 738.4 233.9
+step 9
+input.mouse 738.3 233.8
+step 12
+input.mouse 799.9 365.1
+step 9
+input.mouse 799.9 364.8
+step 13
+input.mouse 799.9 365.9
+step 10
+input.mouse 605.8 203.7
+step 9
+input.mouse 606.8 203.5
+step 13
+input.mouse 634.9 519.9
+step 11
+input.mouse 627.3 519.5
+step 11
+input.mouse 627.3 519.5
+step 14
+input.mouse 689.7 512.1
+step 10
+input.mouse 704.4 506.4
+step 9
+input.mouse 704.9 506.2
+step 11
+input.mouse 791.9 410.4
+step 9
+input.mouse 791.7 410.9
+step 11
+input.mouse 798.5 338.0
+step 13
+input.mouse 517.3 462.6
+step 12
+input.mouse 517.9 463.4
+step 11
+input.mouse 708.6 215.4
+step 12
+input.mouse 708.3 215.3
+step 8
+orbit.state
+screen.capture balls.png
+input.mouse 708.1 215.2
+step 8
+input.mouse 483.0 391.1
+step 14
+input.mouse 480.3 349.7
+step 8
+input.mouse 555.3 495.7
+step 8
+input.mouse 513.0 262.7
+step 12
+orbit.state
+input.mouse 513.3 262.3
+step 9
+input.mouse 559.2 221.9
+step 10
+input.mouse 648.0 200.2
+step 9
+input.mouse 715.4 501.1
+step 14
+input.mouse 715.4 501.1
+step 9
+input.mouse 715.4 501.1
+step 10
+input.mouse 679.5 515.0
+step 10
+input.mouse 660.7 201.3
+step 14
+input.mouse 660.7 201.3
+step 9
+input.mouse 660.7 201.3
+step 10
+input.mouse 659.8 201.2
+step 9
+input.mouse 659.8 201.2
+step 14
+input.mouse 617.2 518.4
+step 14
+input.mouse 617.2 518.4
+step 14
+input.mouse 544.5 231.6
+step 11
+input.mouse 544.5 231.6
+step 11
+input.mouse 789.6 303.4
+step 9
+input.mouse 789.6 303.4
+step 14
+input.mouse 796.4 326.1
+step 11
+input.mouse 795.8 396.4
+step 9
+input.mouse 795.8 396.4
+step 11
+input.mouse 795.8 396.4
+step 8
+input.mouse 528.5 474.8
+step 10
+input.mouse 528.5 474.8
+step 9
+input.mouse 554.3 495.1
+step 14
+input.mouse 790.0 304.3
+step 13
+input.mouse 790.0 304.3
+step 11
+input.mouse 779.5 438.3
+step 12
+input.mouse 795.7 323.3
+step 9
+input.mouse 502.1 441.2
+step 8
+input.mouse 502.1 441.2
+step 8
+input.mouse 502.1 441.2
+step 12
+input.mouse 755.3 249.1
+step 12
+input.mouse 755.3 249.1
+step 9
+input.mouse 755.8 249.6
+step 14
+input.mouse 510.0 453.3
+step 10
+input.mouse 511.5 455.3
+step 13
+input.mouse 761.5 464.1
+step 10
+input.mouse 761.5 464.1
+step 12
+input.mouse 761.5 464.1
+step 11
+orbit.state
+input.mouse 524.1 470.3
+step 12
+input.mouse 524.1 470.3
+step 13
+input.mouse 780.8 284.0
+step 11
+input.mouse 780.8 284.0
+step 14
+input.mouse 799.2 375.7
+step 13
+step 12
+step 13
+step 8
+step 12
+step 9
+step 14
+step 11
+step 10
+step 12
+step 8
+step 13
+step 14
+input.mouse 773.4 448.3
+step 10
+input.mouse 773.4 448.3
+step 10
+input.mouse 773.4 448.3
+step 8
+input.mouse 773.4 448.3
+step 8
+input.mouse 791.1 307.3
+step 10
+input.mouse 791.0 307.2
+step 12
+input.mouse 791.0 307.1
+step 12
+input.mouse 764.3 460.8
+step 13
+input.mouse 764.4 460.7
+step 11
+input.mouse 764.4 460.6
+step 10
+input.mouse 764.5 460.5
+step 8
+input.mouse 764.5 460.5
+step 10
+input.mouse 713.2 217.7
+step 9
+input.mouse 713.7 218.0
+step 8
+input.mouse 538.3 236.5
+step 8
+input.mouse 538.7 236.1
+step 13
+input.mouse 721.4 222.3
+step 10
+input.mouse 722.0 222.6
+step 10
+input.mouse 484.4 322.9
+step 14
+input.mouse 504.7 274.6
+step 12
+input.mouse 481.8 336.3
+step 9
+input.mouse 480.0 362.2
+step 8
+input.mouse 697.4 509.3
+step 9
+orbit.state
+input.mouse 697.6 509.3
+step 10
+input.mouse 697.9 509.2
+step 14
+input.mouse 698.2 509.0
+step 12
+input.mouse 698.5 508.9
+step 11
+input.mouse 777.7 441.4
+step 8
+input.mouse 742.9 482.6
+step 11
+input.mouse 742.9 482.6
+step 9
+input.mouse 742.9 482.6
+step 14
+input.mouse 742.9 482.6
+step 13
+input.mouse 742.9 482.6
+step 12
+input.mouse 742.9 482.6
+step 9
+input.mouse 500.0 282.5
+step 12
+input.mouse 500.1 282.4
+step 10
+input.mouse 500.1 282.4
+step 11
+input.mouse 500.1 282.4
+step 10
+input.mouse 500.1 282.4
+step 8
+input.mouse 500.1 282.4
+step 14
+input.mouse 624.1 519.2
+step 12
+input.mouse 623.1 519.1
+step 10
+input.mouse 711.8 503.0
+step 8
+input.mouse 605.8 203.7
+step 10
+input.mouse 606.0 203.7
+step 14
+input.mouse 613.8 202.2
+step 10
+input.mouse 620.3 201.2
+step 14
+input.mouse 738.6 234.0
+step 9
+input.mouse 674.7 203.8
+step 11
+input.mouse 743.5 482.0
+step 9
+input.mouse 754.8 471.5
+step 12
+input.mouse 763.5 461.7
+step 14
+input.mouse 551.7 226.6
+step 12
+input.mouse 551.8 226.5
+step 13
+input.mouse 552.0 226.4
+step 11
+input.mouse 518.7 255.6
+step 11
+input.mouse 691.0 208.4
+step 12
+input.mouse 738.6 234.0
+step 10
+input.mouse 525.7 472.0
+step 8
+input.mouse 525.6 471.8
+step 12
+input.mouse 491.7 420.0
+step 10
+input.mouse 491.6 419.7
+step 9
+input.mouse 607.7 516.7
+step 9
+orbit.state
+input.mouse 607.6 516.7
+step 8
+input.mouse 496.9 431.5
+step 12
+input.mouse 483.8 394.7
+step 9
+input.mouse 490.5 417.0
+step 10
+input.mouse 650.8 200.4
+step 13
+input.mouse 651.6 200.4
+step 14
+input.mouse 664.9 202.0
+step 13
+input.mouse 665.7 202.1
+step 8
+input.mouse 584.7 209.9
+step 11
+input.mouse 756.7 250.6
+step 12
+input.mouse 756.7 250.6
+step 8
+input.mouse 756.7 250.6
+step 10
+input.mouse 702.6 507.3
+step 11
+input.mouse 702.6 507.3
+step 13
+input.mouse 702.6 507.3
+step 11
+input.mouse 702.6 507.3
+step 9
+input.mouse 562.1 499.7
+step 12
+input.mouse 793.9 403.8
+step 11
+input.mouse 793.9 403.8
+step 14
+input.mouse 793.9 403.8
+step 8
+# The keys
+input.key left down
+step 20
+input.key left up
+input.key right down
+step 35
+input.key right up
+orbit.state
+quit

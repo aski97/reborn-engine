@@ -28,13 +28,14 @@ every architectural choice is approved by the owner.
   sub-task in the same version: the game behaves as before, its tests stay green. Whether an
   existing game should also adopt a new feature (sounds in Blink once audio exists) is proposed to
   the owner case by case.
-- Every game is built in layers: rules (pure, actions in, events out), input, view, sound (when
-  it has any: events choose the sounds, then it plays them), save (when it has any: the state to a
+- Every game is built in layers: rules (pure, actions in, events out), input, view, sound (when it
+  has any: events choose the sounds, then it plays them), save (when it has any: the state to a
   document and back, events say when to write, then it reads and writes the file), glue, `main.c`;
-  rules, input, the sounds' choice and the save's document tested in `games/<name>/tests/`. Each
-  game has a `README.md` (how it plays, how to build and run it, its commands), listed in
-  `games/README.md`. The engine's
-  commands are listed in the main `README.md`: keep both lists in step with the code.
+  rules, input, the sounds' choice and the save's document tested in `games/<name>/tests/`, the
+  whole game by a recorded session in `tests/replay/` (`docs/features/replay-tests.md`). Each game
+  has a `README.md` (how it plays, how to build and run it, its commands), listed in
+  `games/README.md`. The engine's commands are listed in the main `README.md`: keep both lists in
+  step with the code.
 - No external libraries without explicit approval.
 - Keep `CHANGELOG.md` (`[Unreleased]`) and `TODO.md` up to date. `[Unreleased]` is the difference
   from the last release (*Added*, *Changed*, *Fixed*, *Removed*): a change to something added
@@ -67,7 +68,9 @@ and the log is there too (`logs/<name>.log.jsonl`).
 New engine code gets tests in `tests/` (same path as in `engine/src/`), see `docs/features/unit-testing.md`.
 Run only the tests of what changed (`ctest --preset debug -R "^blink"`). The full suite and the
 Docker check run once at the end, and only when the engine changed: a change confined to a game
-runs that game's tests alone.
+runs that game's tests alone, and its replay: in the Linux container (`linux-build.ps1 release`). A
+change on purpose to what a game does or shows needs new references: look at the images in
+`build/linux-replay/<game>/`, then copy its files over `games/<game>/tests/replay/`.
 `build/<preset>/compile_commands.json` lists the exact flags for every file.
 Linux check from Windows (Docker): `./scripts/linux-build.ps1 debug release debug-asan`
 (tests only, the windows on a display in memory; the sandbox runs on a Linux desktop). Changes that

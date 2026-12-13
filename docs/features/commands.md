@@ -129,7 +129,6 @@ of words (its index); each writes the error and returns false. Reply:
 - `screen.capture` renders its own frame and replies at once (ADR 0024, A1).
 
 ## Future work
-- Golden images and unattended runs on top of scripts and captures.
 - The in-game console with the debug UI; console variables; state inspection commands.
 - Several clients at once, if agents need it; more than 64 commands with the dynamic array.
 

@@ -228,5 +228,7 @@ ctest --preset debug -R blink
 ./build/debug/bin/blink_tests          # all of them in one process
 ```
 
-On Linux the tests run in Docker with the engine's (`./scripts/linux-build.ps1 debug`); the game
-itself needs a desktop (or Xvfb).
+On Linux the tests run in Docker with the engine's (`./scripts/linux-build.ps1 debug`), and there
+Blink also plays the session recorded in `tests/replay/`, which must give the same states, save and
+images as its reference ([replay tests](../../docs/features/replay-tests.md)). The game itself needs
+a desktop (or Xvfb).

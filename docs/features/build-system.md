@@ -69,6 +69,7 @@ flowchart LR
     S -- docker run --> C["container"]
     R["repo (host)"] -- "/src (read-only)" --> C
     V[("volume<br/>reborn-linux-build")] -- /src/build --> C
+    C -- /out --> O["build/linux-replay/ (host)"]
 ```
 
 ```powershell
@@ -81,9 +82,10 @@ docker volume rm reborn-linux-build                # wipe Linux build output
 On a Linux/macOS host use `scripts/linux-build.sh` (`--shell`).
 
 The scripts run `ctest` under `xvfb-run`: the tests that open a window find a display in memory
-(Xvfb) and a Vulkan driver on the CPU (lavapipe), ADR 0054. In `-Shell`, write
-`xvfb-run -a ctest ...` too. The sandbox runs on a Linux desktop (a WSL distro with WSLg, or a Linux
-machine), outside these scripts.
+(Xvfb) and a Vulkan driver on the CPU (lavapipe), ADR 0054. In `-Shell`, write `xvfb-run -a ctest
+...` too. The steps run in the container are in `docker/build-and-test.sh`; the games'
+[replays](replay-tests.md) leave what they gave in `build/linux-replay/`. The sandbox runs on a
+Linux desktop (a WSL distro with WSLg, or a Linux machine), outside these scripts.
 
 Continuous integration (`.github/workflows/ci.yml`):
 
@@ -98,7 +100,8 @@ flowchart LR
 The first jobs build the container's image, and download Clang and the Vulkan SDK's few files, only
 when what defines them changes (the Dockerfile and `setup.sh`; the versions and checksums in the
 workflow) or GitHub drops them, after a week unused. A failed run is reproduced locally with
-`linux-build` and the same preset, or with the preset's three commands on Windows.
+`linux-build` and the same preset, or with the preset's three commands on Windows. When a Linux job
+fails, what the games' replays gave is kept as an artifact of the run (`replay-<preset>`).
 
 ## API
 
@@ -114,7 +117,8 @@ workflow) or GitHub drops them, after a week unused. A failed run is reproduced 
 
 CMake options: `REBORN_SHARED`, `REBORN_WARNINGS_AS_ERRORS`, `REBORN_ENABLE_SANITIZERS`, `REBORN_BUILD_SANDBOX`,
 `REBORN_BUILD_GAMES` (the games under `games/`, ADR 0014), `REBORN_BUILD_TOOLS` (`tools/`:
-`reborn-cmd`, ADR 0022), `REBORN_BUILD_TESTS` (see [unit-testing.md](unit-testing.md)). Each
+`reborn-cmd`, ADR 0022), `REBORN_BUILD_TESTS` (see [unit-testing.md](unit-testing.md)),
+`REBORN_REPLAY_TESTS` (off, on in the Linux container: [replay-tests.md](replay-tests.md)). Each
 configure preset has a matching test preset, which runs eight tests at a time (`-j1` runs them one
 at a time, `-j16` sixteen).
 
@@ -145,3 +149,4 @@ at a time, `-j16` sixteen).
 | v0.3.2 | 2026-12-13 | Setup scripts for Windows and Linux; the Linux container runs `setup.sh` |
 | v0.4.0 | 2026-12-13 | Xvfb in the Linux container: the window tests run there; eight tests at a time instead of no limit |
 | v0.4.0 | 2026-12-13 | CI on GitHub Actions; `linux-build` takes warnings as errors and stops at a preset that does not build |
+| v0.4.0 | 2026-12-13 | `docker/build-and-test.sh` holds the container's steps; the games' replays (`REBORN_REPLAY_TESTS`, `build/linux-replay/`) |

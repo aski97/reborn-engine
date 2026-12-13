@@ -33,6 +33,7 @@ option(REBORN_BUILD_SANDBOX       "Build the sandbox application"               
 option(REBORN_BUILD_GAMES         "Build the games under games/"                   ON)
 option(REBORN_BUILD_TOOLS         "Build the tools under tools/ (reborn-cmd)"      ON)
 option(REBORN_BUILD_TESTS         "Build the unit tests, registered in CTest"       ON)
+option(REBORN_REPLAY_TESTS        "Replay the games' sessions: the Linux container only" OFF)
 
 # -----------------------------------------------------------------------------
 # Output layout

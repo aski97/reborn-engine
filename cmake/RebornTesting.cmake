@@ -47,19 +47,17 @@ endif()
 endfunction()
 
 # =============================================================================
-# reborn_add_icon_test(<target> <folder>)
+# reborn_add_png_reader(<target>)
 #
-# What a test executable needs to check an application's icon files against the
-# icon its code draws (tests/support/icon_files.h, ADR 0050): the helper's
-# sources, and the files of <folder>, copied where the test reads them.
+# Compiles the tests' PNG reader (tests/support/png_read.h) into <target>. It
+# needs the engine's checksums, which are internal: an engine DLL does not
+# export them, so they are compiled in, and only these files see the internal
+# headers.
 # =============================================================================
-function(reborn_add_icon_test target folder)
+function(reborn_add_png_reader target)
     set(support ${PROJECT_SOURCE_DIR}/tests/support)
     set(engine_src ${PROJECT_SOURCE_DIR}/engine/src)
-    # The PNG reader needs the engine's checksums, which are internal: an engine DLL does not export
-    # them, so they are compiled in, and only these files see the internal headers.
     set(sources
-        ${support}/icon_files.c
         ${support}/inflate.c
         ${support}/png_read.c
         ${engine_src}/core/checksum.c
@@ -67,5 +65,41 @@ function(reborn_add_icon_test target folder)
     set_source_files_properties(${sources} PROPERTIES INCLUDE_DIRECTORIES ${engine_src})
     target_sources(${target} PRIVATE ${sources})
     target_include_directories(${target} PRIVATE ${support})
+endfunction()
+
+# =============================================================================
+# reborn_add_icon_test(<target> <folder>)
+#
+# What a test executable needs to check an application's icon files against the
+# icon its code draws (tests/support/icon_files.h, ADR 0050): the helper's
+# sources, and the files of <folder>, copied where the test reads them.
+# =============================================================================
+function(reborn_add_icon_test target folder)
+    target_sources(${target} PRIVATE ${PROJECT_SOURCE_DIR}/tests/support/icon_files.c)
+    reborn_add_png_reader(${target})
     reborn_add_assets(${target} ${folder})
+endfunction()
+
+# =============================================================================
+# reborn_add_replay_test(<game>)
+#
+# The test <game>_replay.session: the game plays the session recorded in
+# tests/replay/ of its folder and must give the replies, the captures and the
+# save kept there (ADR 0055). Only with REBORN_REPLAY_TESTS: the reference is
+# what the Linux container gives, its math library and its software Vulkan
+# driver included, and another machine rounds differently.
+# =============================================================================
+function(reborn_add_replay_test game)
+    if(NOT REBORN_REPLAY_TESTS)
+        return()
+    endif()
+    add_test(NAME ${game}_replay.session
+        COMMAND ${CMAKE_COMMAND}
+            -D GAME=$<TARGET_FILE:${game}>
+            -D CHECK=$<TARGET_FILE:reborn_replay_check>
+            -D REFERENCE=${CMAKE_CURRENT_SOURCE_DIR}/tests/replay
+            -D RESULTS=${CMAKE_BINARY_DIR}/replay/${game}
+            -D WORK=${CMAKE_CURRENT_BINARY_DIR}/replay
+            -P ${PROJECT_SOURCE_DIR}/cmake/RebornReplay.cmake
+    )
 endfunction()

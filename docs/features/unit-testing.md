@@ -24,6 +24,7 @@ CTest runs each one in its own process, so a crash fails only that test.
   `vulkan_renderer`, `font`) open a window: they need a display and a Vulkan 1.3 driver, and fail
   without them. On a Linux machine without a display: `xvfb-run -a ctest ...`, with lavapipe as the
   driver.
+- Whole games played again and compared with a reference: [replay-tests.md](replay-tests.md).
 - Not yet: fixtures, testing that `RB_ASSERT` fires, fuzzing, coverage.
 
 ## Design

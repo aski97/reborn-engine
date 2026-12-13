@@ -1,0 +1,1775 @@
+{"id":1,"ok":true,"from":"script:4","line":"input.real off","result":{"real":false}}
+{"id":2,"ok":true,"from":"script:5","line":"pause","result":{"step":0}}
+{"id":3,"ok":true,"from":"script:6","line":"orbit.restart 42","result":{"seed":42,"level":1}}
+{"id":4,"ok":true,"from":"script:7","line":"step 30","result":{"ran":30,"step":30}}
+{"id":5,"ok":true,"from":"script:8","line":"orbit.state","result":{"phase":"title","page":"menu","paused":false,"resume_wait":0,"phase_time":0.49999976,"score":0,"lives":0,"best":0,"new_best":false,"level":1,"stars":0,"combo":0,"multiplier":1,"wide_left":0,"slow_left":0,"shield":false,"ring":{"x":8,"y":4.5,"pixel_x":640,"pixel_y":360,"radius":3.8,"arc_angle":-1.5707964,"arc_sweep":1.2217306},"balls":{},"pickups":{},"bumpers":{},"widgets":{"PLAY":{"label":"PLAY","disabled":false,"x":496,"y":344,"width":288,"height":56,"center_x":640,"center_y":372},"LEGEND":{"label":"LEGEND","disabled":false,"x":496,"y":420,"width":288,"height":56,"center_x":640,"center_y":448},"CREDITS":{"label":"CREDITS","disabled":false,"x":496,"y":496,"width":288,"height":56,"center_x":640,"center_y":524}}}}
+{"id":6,"ok":true,"from":"script:9","line":"screen.capture title.png","result":{"path":"title.png","width":1280,"height":720,"bytes":60126,"frame":0,"step":30}}
+{"id":7,"ok":true,"from":"script:10","line":"input.tap l","result":{"step":31,"release_step":32}}
+{"id":8,"ok":true,"from":"script:11","line":"step 30","result":{"ran":30,"step":60}}
+{"id":9,"ok":true,"from":"script:12","line":"orbit.state","result":{"phase":"title","page":"legend","paused":false,"resume_wait":0,"phase_time":0.9999993,"score":0,"lives":0,"best":0,"new_best":false,"level":1,"stars":0,"combo":0,"multiplier":1,"wide_left":0,"slow_left":0,"shield":false,"ring":{"x":8,"y":4.5,"pixel_x":640,"pixel_y":360,"radius":3.8,"arc_angle":-1.5707964,"arc_sweep":1.2217306},"balls":{},"pickups":{},"bumpers":{},"widgets":{"BACK":{"label":"BACK","disabled":false,"x":496,"y":616,"width":288,"height":56,"center_x":640,"center_y":644}}}}
+{"id":10,"ok":true,"from":"script:13","line":"screen.capture legend.png","result":{"path":"legend.png","width":1280,"height":720,"bytes":58034,"frame":0,"step":60}}
+{"id":11,"ok":true,"from":"script:14","line":"input.tap escape","result":{"step":61,"release_step":62}}
+{"id":12,"ok":true,"from":"script:15","line":"step 2","result":{"ran":2,"step":62}}
+{"id":13,"ok":true,"from":"script:16","line":"input.tap c","result":{"step":63,"release_step":64}}
+{"id":14,"ok":true,"from":"script:17","line":"step 30","result":{"ran":30,"step":92}}
+{"id":15,"ok":true,"from":"script:18","line":"orbit.state","result":{"phase":"title","page":"credits","paused":false,"resume_wait":0,"phase_time":1.5333321,"score":0,"lives":0,"best":0,"new_best":false,"level":1,"stars":0,"combo":0,"multiplier":1,"wide_left":0,"slow_left":0,"shield":false,"ring":{"x":8,"y":4.5,"pixel_x":640,"pixel_y":360,"radius":3.8,"arc_angle":-1.5707964,"arc_sweep":1.2217306},"balls":{},"pickups":{},"bumpers":{},"widgets":{"BACK":{"label":"BACK","disabled":false,"x":496,"y":616,"width":288,"height":56,"center_x":640,"center_y":644}}}}
+{"id":16,"ok":true,"from":"script:19","line":"screen.capture credits.png","result":{"path":"credits.png","width":1280,"height":720,"bytes":44518,"frame":0,"step":92}}
+{"id":17,"ok":true,"from":"script:20","line":"input.tap escape","result":{"step":93,"release_step":94}}
+{"id":18,"ok":true,"from":"script:21","line":"step 2","result":{"ran":2,"step":94}}
+{"id":19,"ok":true,"from":"script:23","line":"input.click 640.0 372.0","result":{"step":95,"release_step":96}}
+{"id":20,"ok":true,"from":"script:24","line":"step 2","result":{"ran":2,"step":96}}
+{"id":21,"ok":true,"from":"script:25","line":"step 20","result":{"ran":20,"step":116}}
+{"id":22,"ok":true,"from":"script:26","line":"step 12","result":{"ran":12,"step":128}}
+{"id":23,"ok":true,"from":"script:27","line":"step 10","result":{"ran":10,"step":138}}
+{"id":24,"ok":true,"from":"script:28","line":"step 13","result":{"ran":13,"step":151}}
+{"id":25,"ok":true,"from":"script:29","line":"input.mouse 706.6 214.5","result":{"step":152}}
+{"id":26,"ok":true,"from":"script:30","line":"step 13","result":{"ran":13,"step":164}}
+{"id":27,"ok":true,"from":"script:31","line":"input.mouse 706.6 214.5","result":{"step":165}}
+{"id":28,"ok":true,"from":"script:32","line":"step 14","result":{"ran":14,"step":178}}
+{"id":29,"ok":true,"from":"script:33","line":"input.mouse 706.6 214.5","result":{"step":179}}
+{"id":30,"ok":true,"from":"script:34","line":"step 13","result":{"ran":13,"step":191}}
+{"id":31,"ok":true,"from":"script:35","line":"input.mouse 706.6 214.5","result":{"step":192}}
+{"id":32,"ok":true,"from":"script:36","line":"step 13","result":{"ran":13,"step":204}}
+{"id":33,"ok":true,"from":"script:37","line":"orbit.state","result":{"phase":"playing","page":"menu","paused":false,"resume_wait":0,"phase_time":1.0166659,"score":0,"lives":3,"best":0,"new_best":false,"level":1,"stars":0,"combo":0,"multiplier":1,"wide_left":0,"slow_left":0,"shield":false,"ring":{"x":8,"y":4.5,"pixel_x":640,"pixel_y":360,"radius":3.7593362,"arc_angle":-1.1379515,"arc_sweep":1.2217306},"balls":{"1":{"x":9.934348,"y":1.51334,"pixel_x":794.74786,"pixel_y":121.0672,"vx":1.9026155,"vy":-2.9376953,"out":false}},"pickups":{"2":{"kind":"star","x":7.211432,"y":2.2584321,"pixel_x":576.91455,"pixel_y":180.67456,"remaining":9.800003}},"bumpers":{},"contact":{"angle":-0.99606615,"seconds":0.023139533,"x":10.043607,"y":1.3446424,"pixel_x":803.4885,"pixel_y":107.57139},"widgets":{"pause":{"label":"","disabled":false,"x":1204,"y":24,"width":52,"height":52,"center_x":1230,"center_y":50}}}}
+{"id":34,"ok":true,"from":"script:38","line":"screen.capture star.png","result":{"path":"star.png","width":1280,"height":720,"bytes":59321,"frame":0,"step":204}}
+{"id":35,"ok":true,"from":"script:39","line":"input.mouse 706.6 214.5","result":{"step":205}}
+{"id":36,"ok":true,"from":"script:40","line":"step 12","result":{"ran":12,"step":216}}
+{"id":37,"ok":true,"from":"script:41","line":"input.mouse 701.7 507.6","result":{"step":217}}
+{"id":38,"ok":true,"from":"script:42","line":"step 11","result":{"ran":11,"step":227}}
+{"id":39,"ok":true,"from":"script:43","line":"input.mouse 701.7 507.6","result":{"step":228}}
+{"id":40,"ok":true,"from":"script:44","line":"step 14","result":{"ran":14,"step":241}}
+{"id":41,"ok":true,"from":"script:45","line":"input.mouse 701.8 507.6","result":{"step":242}}
+{"id":42,"ok":true,"from":"script:46","line":"step 9","result":{"ran":9,"step":250}}
+{"id":43,"ok":true,"from":"script:47","line":"input.mouse 701.9 507.5","result":{"step":251}}
+{"id":44,"ok":true,"from":"script:48","line":"step 13","result":{"ran":13,"step":263}}
+{"id":45,"ok":true,"from":"script:49","line":"input.mouse 702.0 507.5","result":{"step":264}}
+{"id":46,"ok":true,"from":"script:50","line":"step 8","result":{"ran":8,"step":271}}
+{"id":47,"ok":true,"from":"script:51","line":"input.mouse 702.0 507.5","result":{"step":272}}
+{"id":48,"ok":true,"from":"script:52","line":"step 9","result":{"ran":9,"step":280}}
+{"id":49,"ok":true,"from":"script:53","line":"input.mouse 702.1 507.5","result":{"step":281}}
+{"id":50,"ok":true,"from":"script:54","line":"step 8","result":{"ran":8,"step":288}}
+{"id":51,"ok":true,"from":"script:55","line":"input.mouse 702.1 507.4","result":{"step":289}}
+{"id":52,"ok":true,"from":"script:56","line":"step 10","result":{"ran":10,"step":298}}
+{"id":53,"ok":true,"from":"script:57","line":"input.mouse 631.6 519.8","result":{"step":299}}
+{"id":54,"ok":true,"from":"script:58","line":"step 9","result":{"ran":9,"step":307}}
+{"id":55,"ok":true,"from":"script:59","line":"input.mouse 631.7 519.8","result":{"step":308}}
+{"id":56,"ok":true,"from":"script:60","line":"step 11","result":{"ran":11,"step":318}}
+{"id":57,"ok":true,"from":"script:61","line":"input.mouse 631.8 519.8","result":{"step":319}}
+{"id":58,"ok":true,"from":"script:62","line":"step 12","result":{"ran":12,"step":330}}
+{"id":59,"ok":true,"from":"script:63","line":"input.mouse 572.0 215.2","result":{"step":331}}
+{"id":60,"ok":true,"from":"script:64","line":"step 9","result":{"ran":9,"step":339}}
+{"id":61,"ok":true,"from":"script:65","line":"input.mouse 572.0 215.2","result":{"step":340}}
+{"id":62,"ok":true,"from":"script:66","line":"step 8","result":{"ran":8,"step":347}}
+{"id":63,"ok":true,"from":"script:67","line":"input.mouse 572.0 215.2","result":{"step":348}}
+{"id":64,"ok":true,"from":"script:68","line":"step 13","result":{"ran":13,"step":360}}
+{"id":65,"ok":true,"from":"script:69","line":"input.mouse 572.0 215.2","result":{"step":361}}
+{"id":66,"ok":true,"from":"script:70","line":"step 9","result":{"ran":9,"step":369}}
+{"id":67,"ok":true,"from":"script:71","line":"input.mouse 572.0 215.2","result":{"step":370}}
+{"id":68,"ok":true,"from":"script:72","line":"step 11","result":{"ran":11,"step":380}}
+{"id":69,"ok":true,"from":"script:73","line":"input.mouse 572.0 215.2","result":{"step":381}}
+{"id":70,"ok":true,"from":"script:74","line":"step 10","result":{"ran":10,"step":390}}
+{"id":71,"ok":true,"from":"script:75","line":"input.mouse 571.9 215.2","result":{"step":391}}
+{"id":72,"ok":true,"from":"script:76","line":"step 9","result":{"ran":9,"step":399}}
+{"id":73,"ok":true,"from":"script:77","line":"input.mouse 571.9 215.2","result":{"step":400}}
+{"id":74,"ok":true,"from":"script:78","line":"step 14","result":{"ran":14,"step":413}}
+{"id":75,"ok":true,"from":"script:79","line":"input.mouse 571.9 215.2","result":{"step":414}}
+{"id":76,"ok":true,"from":"script:80","line":"step 14","result":{"ran":14,"step":427}}
+{"id":77,"ok":true,"from":"script:81","line":"input.mouse 571.9 215.2","result":{"step":428}}
+{"id":78,"ok":true,"from":"script:82","line":"step 11","result":{"ran":11,"step":438}}
+{"id":79,"ok":true,"from":"script:83","line":"input.mouse 796.6 327.1","result":{"step":439}}
+{"id":80,"ok":true,"from":"script:84","line":"step 14","result":{"ran":14,"step":452}}
+{"id":81,"ok":true,"from":"script:85","line":"input.mouse 796.5 326.8","result":{"step":453}}
+{"id":82,"ok":true,"from":"script:86","line":"step 8","result":{"ran":8,"step":460}}
+{"id":83,"ok":true,"from":"script:87","line":"input.mouse 796.5 326.6","result":{"step":461}}
+{"id":84,"ok":true,"from":"script:88","line":"step 9","result":{"ran":9,"step":469}}
+{"id":85,"ok":true,"from":"script:89","line":"input.mouse 796.4 326.3","result":{"step":470}}
+{"id":86,"ok":true,"from":"script:90","line":"step 12","result":{"ran":12,"step":481}}
+{"id":87,"ok":true,"from":"script:91","line":"input.mouse 796.4 326.0","result":{"step":482}}
+{"id":88,"ok":true,"from":"script:92","line":"step 12","result":{"ran":12,"step":493}}
+{"id":89,"ok":true,"from":"script:93","line":"input.mouse 799.5 372.3","result":{"step":494}}
+{"id":90,"ok":true,"from":"script:94","line":"step 9","result":{"ran":9,"step":502}}
+{"id":91,"ok":true,"from":"script:95","line":"input.mouse 799.5 372.0","result":{"step":503}}
+{"id":92,"ok":true,"from":"script:96","line":"step 8","result":{"ran":8,"step":510}}
+{"id":93,"ok":true,"from":"script:97","line":"input.mouse 799.6 371.8","result":{"step":511}}
+{"id":94,"ok":true,"from":"script:98","line":"step 14","result":{"ran":14,"step":524}}
+{"id":95,"ok":true,"from":"script:99","line":"input.mouse 505.1 446.0","result":{"step":525}}
+{"id":96,"ok":true,"from":"script:100","line":"step 14","result":{"ran":14,"step":538}}
+{"id":97,"ok":true,"from":"script:101","line":"input.mouse 505.1 446.0","result":{"step":539}}
+{"id":98,"ok":true,"from":"script:102","line":"step 9","result":{"ran":9,"step":547}}
+{"id":99,"ok":true,"from":"script:103","line":"input.mouse 505.1 446.0","result":{"step":548}}
+{"id":100,"ok":true,"from":"script:104","line":"step 9","result":{"ran":9,"step":556}}
+{"id":101,"ok":true,"from":"script:105","line":"orbit.state","result":{"phase":"playing","page":"menu","paused":false,"resume_wait":0,"phase_time":6.883368,"score":4,"lives":3,"best":0,"new_best":false,"level":1,"stars":0,"combo":1,"multiplier":1,"wide_left":0,"slow_left":0,"shield":false,"ring":{"x":8,"y":4.5,"pixel_x":640,"pixel_y":360,"radius":3.5246866,"arc_angle":2.5743845,"arc_sweep":1.2217306},"balls":{"1":{"x":8.427466,"y":4.8402934,"pixel_x":674.1973,"pixel_y":387.22348,"vx":-4.091945,"vy":-0.14476141,"out":false}},"pickups":{"2":{"kind":"star","x":7.211432,"y":2.2584321,"pixel_x":576.91455,"pixel_y":180.67456,"remaining":3.9333107}},"bumpers":{},"contact":{"angle":3.0813625,"seconds":0.9350026,"x":4.4817047,"y":4.712164,"pixel_x":358.53638,"pixel_y":376.9731},"widgets":{"pause":{"label":"","disabled":false,"x":1204,"y":24,"width":52,"height":52,"center_x":1230,"center_y":50}}}}
+{"id":102,"ok":true,"from":"script:106","line":"input.mouse 505.1 446.1","result":{"step":557}}
+{"id":103,"ok":true,"from":"script:107","line":"step 14","result":{"ran":14,"step":570}}
+{"id":104,"ok":true,"from":"script:108","line":"input.mouse 505.1 446.1","result":{"step":571}}
+{"id":105,"ok":true,"from":"script:109","line":"step 9","result":{"ran":9,"step":579}}
+{"id":106,"ok":true,"from":"script:110","line":"input.mouse 505.2 446.1","result":{"step":580}}
+{"id":107,"ok":true,"from":"script:111","line":"step 10","result":{"ran":10,"step":589}}
+{"id":108,"ok":true,"from":"script:112","line":"input.mouse 505.2 446.1","result":{"step":590}}
+{"id":109,"ok":true,"from":"script:113","line":"step 10","result":{"ran":10,"step":599}}
+{"id":110,"ok":true,"from":"script:114","line":"input.mouse 505.2 446.2","result":{"step":600}}
+{"id":111,"ok":true,"from":"script:115","line":"step 9","result":{"ran":9,"step":608}}
+{"id":112,"ok":true,"from":"script:116","line":"input.mouse 505.2 446.2","result":{"step":609}}
+{"id":113,"ok":true,"from":"script:117","line":"step 12","result":{"ran":12,"step":620}}
+{"id":114,"ok":true,"from":"script:118","line":"input.mouse 665.3 202.0","result":{"step":621}}
+{"id":115,"ok":true,"from":"script:119","line":"step 13","result":{"ran":13,"step":633}}
+{"id":116,"ok":true,"from":"script:120","line":"input.mouse 664.9 201.9","result":{"step":634}}
+{"id":117,"ok":true,"from":"script:121","line":"step 9","result":{"ran":9,"step":642}}
+{"id":118,"ok":true,"from":"script:122","line":"input.mouse 664.5 201.9","result":{"step":643}}
+{"id":119,"ok":true,"from":"script:123","line":"step 9","result":{"ran":9,"step":651}}
+{"id":120,"ok":true,"from":"script:124","line":"input.mouse 674.6 203.8","result":{"step":652}}
+{"id":121,"ok":true,"from":"script:125","line":"step 13","result":{"ran":13,"step":664}}
+{"id":122,"ok":true,"from":"script:126","line":"input.mouse 674.2 203.7","result":{"step":665}}
+{"id":123,"ok":true,"from":"script:127","line":"step 9","result":{"ran":9,"step":673}}
+{"id":124,"ok":true,"from":"script:128","line":"input.mouse 484.1 324.2","result":{"step":674}}
+{"id":125,"ok":true,"from":"script:129","line":"step 11","result":{"ran":11,"step":684}}
+{"id":126,"ok":true,"from":"script:130","line":"input.mouse 484.1 323.9","result":{"step":685}}
+{"id":127,"ok":true,"from":"script:131","line":"step 10","result":{"ran":10,"step":694}}
+{"id":128,"ok":true,"from":"script:132","line":"input.mouse 484.2 323.6","result":{"step":695}}
+{"id":129,"ok":true,"from":"script:133","line":"step 8","result":{"ran":8,"step":702}}
+{"id":130,"ok":true,"from":"script:134","line":"input.mouse 484.3 323.3","result":{"step":703}}
+{"id":131,"ok":true,"from":"script:135","line":"step 10","result":{"ran":10,"step":712}}
+{"id":132,"ok":true,"from":"script:136","line":"input.mouse 488.8 412.3","result":{"step":713}}
+{"id":133,"ok":true,"from":"script:137","line":"step 9","result":{"ran":9,"step":721}}
+{"id":134,"ok":true,"from":"script:138","line":"input.mouse 488.7 412.0","result":{"step":722}}
+{"id":135,"ok":true,"from":"script:139","line":"step 10","result":{"ran":10,"step":731}}
+{"id":136,"ok":true,"from":"script:140","line":"input.mouse 488.6 411.7","result":{"step":732}}
+{"id":137,"ok":true,"from":"script:141","line":"step 8","result":{"ran":8,"step":739}}
+{"id":138,"ok":true,"from":"script:142","line":"input.mouse 759.7 253.8","result":{"step":740}}
+{"id":139,"ok":true,"from":"script:143","line":"step 14","result":{"ran":14,"step":753}}
+{"id":140,"ok":true,"from":"script:144","line":"input.mouse 759.6 253.8","result":{"step":754}}
+{"id":141,"ok":true,"from":"script:145","line":"step 12","result":{"ran":12,"step":765}}
+{"id":142,"ok":true,"from":"script:146","line":"input.mouse 759.6 253.7","result":{"step":766}}
+{"id":143,"ok":true,"from":"script:147","line":"step 12","result":{"ran":12,"step":777}}
+{"id":144,"ok":true,"from":"script:148","line":"input.mouse 759.6 253.7","result":{"step":778}}
+{"id":145,"ok":true,"from":"script:149","line":"step 8","result":{"ran":8,"step":785}}
+{"id":146,"ok":true,"from":"script:150","line":"input.mouse 759.5 253.6","result":{"step":786}}
+{"id":147,"ok":true,"from":"script:151","line":"step 12","result":{"ran":12,"step":797}}
+{"id":148,"ok":true,"from":"script:152","line":"input.mouse 789.0 301.8","result":{"step":798}}
+{"id":149,"ok":true,"from":"script:153","line":"step 10","result":{"ran":10,"step":807}}
+{"id":150,"ok":true,"from":"script:154","line":"input.mouse 789.0 301.7","result":{"step":808}}
+{"id":151,"ok":true,"from":"script:155","line":"step 8","result":{"ran":8,"step":815}}
+{"id":152,"ok":true,"from":"script:156","line":"input.mouse 789.0 301.7","result":{"step":816}}
+{"id":153,"ok":true,"from":"script:157","line":"step 10","result":{"ran":10,"step":825}}
+{"id":154,"ok":true,"from":"script:158","line":"input.mouse 480.4 371.3","result":{"step":826}}
+{"id":155,"ok":true,"from":"script:159","line":"step 10","result":{"ran":10,"step":835}}
+{"id":156,"ok":true,"from":"script:160","line":"input.mouse 480.4 371.2","result":{"step":836}}
+{"id":157,"ok":true,"from":"script:161","line":"step 11","result":{"ran":11,"step":846}}
+{"id":158,"ok":true,"from":"script:162","line":"input.mouse 480.4 371.1","result":{"step":847}}
+{"id":159,"ok":true,"from":"script:163","line":"step 13","result":{"ran":13,"step":859}}
+{"id":160,"ok":true,"from":"script:164","line":"input.mouse 480.4 371.0","result":{"step":860}}
+{"id":161,"ok":true,"from":"script:165","line":"step 10","result":{"ran":10,"step":869}}
+{"id":162,"ok":true,"from":"script:166","line":"input.mouse 480.4 370.9","result":{"step":870}}
+{"id":163,"ok":true,"from":"script:167","line":"step 9","result":{"ran":9,"step":878}}
+{"id":164,"ok":true,"from":"script:168","line":"input.mouse 480.4 370.8","result":{"step":879}}
+{"id":165,"ok":true,"from":"script:169","line":"step 11","result":{"ran":11,"step":889}}
+{"id":166,"ok":true,"from":"script:170","line":"input.mouse 480.4 370.6","result":{"step":890}}
+{"id":167,"ok":true,"from":"script:171","line":"step 11","result":{"ran":11,"step":900}}
+{"id":168,"ok":true,"from":"script:172","line":"input.mouse 795.9 324.2","result":{"step":901}}
+{"id":169,"ok":true,"from":"script:173","line":"step 8","result":{"ran":8,"step":908}}
+{"id":170,"ok":true,"from":"script:174","line":"input.mouse 795.9 324.2","result":{"step":909}}
+{"id":171,"ok":true,"from":"script:175","line":"step 10","result":{"ran":10,"step":918}}
+{"id":172,"ok":true,"from":"script:176","line":"input.mouse 795.9 324.1","result":{"step":919}}
+{"id":173,"ok":true,"from":"script:177","line":"step 8","result":{"ran":8,"step":926}}
+{"id":174,"ok":true,"from":"script:178","line":"input.mouse 795.9 324.0","result":{"step":927}}
+{"id":175,"ok":true,"from":"script:179","line":"step 13","result":{"ran":13,"step":939}}
+{"id":176,"ok":true,"from":"script:180","line":"input.mouse 795.9 323.9","result":{"step":940}}
+{"id":177,"ok":true,"from":"script:181","line":"step 10","result":{"ran":10,"step":949}}
+{"id":178,"ok":true,"from":"script:182","line":"input.mouse 795.8 323.8","result":{"step":950}}
+{"id":179,"ok":true,"from":"script:183","line":"step 14","result":{"ran":14,"step":963}}
+{"id":180,"ok":true,"from":"script:184","line":"input.mouse 795.8 323.7","result":{"step":964}}
+{"id":181,"ok":true,"from":"script:185","line":"step 11","result":{"ran":11,"step":974}}
+{"id":182,"ok":true,"from":"script:186","line":"orbit.state","result":{"phase":"playing","page":"menu","paused":false,"resume_wait":0,"phase_time":13.84996,"score":10,"lives":3,"best":0,"new_best":false,"level":1,"stars":0,"combo":0,"multiplier":1,"wide_left":0,"slow_left":0,"shield":false,"ring":{"x":8,"y":4.5,"pixel_x":640,"pixel_y":360,"radius":3.24604,"arc_angle":-0.22679901,"arc_sweep":1.2217306},"balls":{"1":{"x":10.384924,"y":3.2021658,"pixel_x":830.79395,"pixel_y":256.17328,"vx":-5.1663275,"vy":0.3876868,"out":false}},"pickups":{"3":{"kind":"star","x":7.93479,"y":6.2963343,"pixel_x":634.7832,"pixel_y":503.70676,"remaining":7.766694}},"bumpers":{},"contact":{"angle":-2.8515303,"seconds":1.0414317,"x":4.8895597,"y":3.5715938,"pixel_x":391.1648,"pixel_y":285.7275},"widgets":{"pause":{"label":"","disabled":false,"x":1204,"y":24,"width":52,"height":52,"center_x":1230,"center_y":50}}}}
+{"id":183,"ok":true,"from":"script:187","line":"input.mouse 483.3 392.5","result":{"step":975}}
+{"id":184,"ok":true,"from":"script:188","line":"step 14","result":{"ran":14,"step":988}}
+{"id":185,"ok":true,"from":"script:189","line":"input.mouse 483.3 392.3","result":{"step":989}}
+{"id":186,"ok":true,"from":"script:190","line":"step 11","result":{"ran":11,"step":999}}
+{"id":187,"ok":true,"from":"script:191","line":"input.mouse 483.3 392.2","result":{"step":1000}}
+{"id":188,"ok":true,"from":"script:192","line":"step 10","result":{"ran":10,"step":1009}}
+{"id":189,"ok":true,"from":"script:193","line":"input.mouse 483.2 392.0","result":{"step":1010}}
+{"id":190,"ok":true,"from":"script:194","line":"step 11","result":{"ran":11,"step":1020}}
+{"id":191,"ok":true,"from":"script:195","line":"input.mouse 483.2 391.9","result":{"step":1021}}
+{"id":192,"ok":true,"from":"script:196","line":"step 12","result":{"ran":12,"step":1032}}
+{"id":193,"ok":true,"from":"script:197","line":"input.mouse 483.2 391.7","result":{"step":1033}}
+{"id":194,"ok":true,"from":"script:198","line":"step 14","result":{"ran":14,"step":1046}}
+{"id":195,"ok":true,"from":"script:199","line":"input.mouse 586.4 209.3","result":{"step":1047}}
+{"id":196,"ok":true,"from":"script:200","line":"step 8","result":{"ran":8,"step":1054}}
+{"id":197,"ok":true,"from":"script:201","line":"input.mouse 586.1 209.4","result":{"step":1055}}
+{"id":198,"ok":true,"from":"script:202","line":"step 13","result":{"ran":13,"step":1067}}
+{"id":199,"ok":true,"from":"script:203","line":"input.mouse 585.6 209.5","result":{"step":1068}}
+{"id":200,"ok":true,"from":"script:204","line":"step 9","result":{"ran":9,"step":1076}}
+{"id":201,"ok":true,"from":"script:205","line":"input.mouse 684.4 206.3","result":{"step":1077}}
+{"id":202,"ok":true,"from":"script:206","line":"step 9","result":{"ran":9,"step":1085}}
+{"id":203,"ok":true,"from":"script:207","line":"input.mouse 609.6 517.1","result":{"step":1086}}
+{"id":204,"ok":true,"from":"script:208","line":"step 9","result":{"ran":9,"step":1094}}
+{"id":205,"ok":true,"from":"script:209","line":"input.mouse 609.5 517.1","result":{"step":1095}}
+{"id":206,"ok":true,"from":"script:210","line":"step 14","result":{"ran":14,"step":1108}}
+{"id":207,"ok":true,"from":"script:211","line":"input.mouse 609.4 517.1","result":{"step":1109}}
+{"id":208,"ok":true,"from":"script:212","line":"step 11","result":{"ran":11,"step":1119}}
+{"id":209,"ok":true,"from":"script:213","line":"input.mouse 609.3 517.0","result":{"step":1120}}
+{"id":210,"ok":true,"from":"script:214","line":"step 10","result":{"ran":10,"step":1129}}
+{"id":211,"ok":true,"from":"script:215","line":"input.mouse 550.0 492.3","result":{"step":1130}}
+{"id":212,"ok":true,"from":"script:216","line":"step 12","result":{"ran":12,"step":1141}}
+{"id":213,"ok":true,"from":"script:217","line":"input.mouse 550.0 492.3","result":{"step":1142}}
+{"id":214,"ok":true,"from":"script:218","line":"step 10","result":{"ran":10,"step":1151}}
+{"id":215,"ok":true,"from":"script:219","line":"input.mouse 766.7 262.3","result":{"step":1152}}
+{"id":216,"ok":true,"from":"script:220","line":"step 8","result":{"ran":8,"step":1159}}
+{"id":217,"ok":true,"from":"script:221","line":"input.mouse 766.7 262.3","result":{"step":1160}}
+{"id":218,"ok":true,"from":"script:222","line":"step 12","result":{"ran":12,"step":1171}}
+{"id":219,"ok":true,"from":"script:223","line":"input.mouse 766.7 262.3","result":{"step":1172}}
+{"id":220,"ok":true,"from":"script:224","line":"step 13","result":{"ran":13,"step":1184}}
+{"id":221,"ok":true,"from":"script:225","line":"input.mouse 766.7 262.3","result":{"step":1185}}
+{"id":222,"ok":true,"from":"script:226","line":"step 14","result":{"ran":14,"step":1198}}
+{"id":223,"ok":true,"from":"script:227","line":"input.mouse 766.7 262.3","result":{"step":1199}}
+{"id":224,"ok":true,"from":"script:228","line":"step 14","result":{"ran":14,"step":1212}}
+{"id":225,"ok":true,"from":"script:229","line":"input.mouse 480.9 377.1","result":{"step":1213}}
+{"id":226,"ok":true,"from":"script:230","line":"step 10","result":{"ran":10,"step":1222}}
+{"id":227,"ok":true,"from":"script:231","line":"input.mouse 480.9 376.9","result":{"step":1223}}
+{"id":228,"ok":true,"from":"script:232","line":"step 8","result":{"ran":8,"step":1230}}
+{"id":229,"ok":true,"from":"script:233","line":"input.mouse 480.9 376.7","result":{"step":1231}}
+{"id":230,"ok":true,"from":"script:234","line":"step 11","result":{"ran":11,"step":1241}}
+{"id":231,"ok":true,"from":"script:235","line":"input.mouse 480.9 376.5","result":{"step":1242}}
+{"id":232,"ok":true,"from":"script:236","line":"step 8","result":{"ran":8,"step":1249}}
+{"id":233,"ok":true,"from":"script:237","line":"input.mouse 480.8 376.4","result":{"step":1250}}
+{"id":234,"ok":true,"from":"script:238","line":"step 9","result":{"ran":9,"step":1258}}
+{"id":235,"ok":true,"from":"script:239","line":"input.mouse 772.8 270.8","result":{"step":1259}}
+{"id":236,"ok":true,"from":"script:240","line":"step 12","result":{"ran":12,"step":1270}}
+{"id":237,"ok":true,"from":"script:241","line":"input.mouse 772.8 270.7","result":{"step":1271}}
+{"id":238,"ok":true,"from":"script:242","line":"step 10","result":{"ran":10,"step":1280}}
+{"id":239,"ok":true,"from":"script:243","line":"input.mouse 772.7 270.6","result":{"step":1281}}
+{"id":240,"ok":true,"from":"script:244","line":"step 9","result":{"ran":9,"step":1289}}
+{"id":241,"ok":true,"from":"script:245","line":"input.mouse 772.7 270.6","result":{"step":1290}}
+{"id":242,"ok":true,"from":"script:246","line":"step 10","result":{"ran":10,"step":1299}}
+{"id":243,"ok":true,"from":"script:247","line":"input.mouse 772.6 270.5","result":{"step":1300}}
+{"id":244,"ok":true,"from":"script:248","line":"step 10","result":{"ran":10,"step":1309}}
+{"id":245,"ok":true,"from":"script:249","line":"input.mouse 772.6 270.4","result":{"step":1310}}
+{"id":246,"ok":true,"from":"script:250","line":"step 13","result":{"ran":13,"step":1322}}
+{"id":247,"ok":true,"from":"script:251","line":"input.mouse 546.6 489.9","result":{"step":1323}}
+{"id":248,"ok":true,"from":"script:252","line":"step 10","result":{"ran":10,"step":1332}}
+{"id":249,"ok":true,"from":"script:253","line":"input.mouse 546.7 490.0","result":{"step":1333}}
+{"id":250,"ok":true,"from":"script:254","line":"step 13","result":{"ran":13,"step":1345}}
+{"id":251,"ok":true,"from":"script:255","line":"input.mouse 546.8 490.0","result":{"step":1346}}
+{"id":252,"ok":true,"from":"script:256","line":"step 10","result":{"ran":10,"step":1355}}
+{"id":253,"ok":true,"from":"script:257","line":"input.mouse 546.9 490.1","result":{"step":1356}}
+{"id":254,"ok":true,"from":"script:258","line":"step 10","result":{"ran":10,"step":1365}}
+{"id":255,"ok":true,"from":"script:259","line":"input.mouse 702.8 212.8","result":{"step":1366}}
+{"id":256,"ok":true,"from":"script:260","line":"step 8","result":{"ran":8,"step":1373}}
+{"id":257,"ok":true,"from":"script:261","line":"input.mouse 702.8 212.8","result":{"step":1374}}
+{"id":258,"ok":true,"from":"script:262","line":"step 13","result":{"ran":13,"step":1386}}
+{"id":259,"ok":true,"from":"script:263","line":"input.mouse 702.8 212.9","result":{"step":1387}}
+{"id":260,"ok":true,"from":"script:264","line":"step 9","result":{"ran":9,"step":1395}}
+{"id":261,"ok":true,"from":"script:265","line":"input.mouse 702.9 212.9","result":{"step":1396}}
+{"id":262,"ok":true,"from":"script:266","line":"step 13","result":{"ran":13,"step":1408}}
+{"id":263,"ok":true,"from":"script:267","line":"orbit.state","result":{"phase":"playing","page":"menu","paused":false,"resume_wait":0,"phase_time":21.083183,"score":17,"lives":3,"best":0,"new_best":false,"level":1,"stars":0,"combo":1,"multiplier":1,"wide_left":0,"slow_left":0,"shield":false,"ring":{"x":8,"y":4.5,"pixel_x":640,"pixel_y":360,"radius":2.9567277,"arc_angle":-1.1659044,"arc_sweep":1.2217306},"balls":{"1":{"x":9.430178,"y":3.010899,"pixel_x":754.4142,"pixel_y":240.87192,"vx":3.9556367,"vy":-5.157804,"out":false}},"pickups":{"3":{"kind":"star","x":7.93479,"y":6.2963343,"pixel_x":634.7832,"pixel_y":503.70676,"remaining":0.533314}},"bumpers":{},"contact":{"angle":-0.835861,"seconds":0.119313166,"x":9.982601,"y":2.3064802,"pixel_x":798.6081,"pixel_y":184.5184},"widgets":{"pause":{"label":"","disabled":false,"x":1204,"y":24,"width":52,"height":52,"center_x":1230,"center_y":50}}}}
+{"id":264,"ok":true,"from":"script:268","line":"input.mouse 702.9 212.9","result":{"step":1409}}
+{"id":265,"ok":true,"from":"script:269","line":"step 13","result":{"ran":13,"step":1421}}
+{"id":266,"ok":true,"from":"script:270","line":"input.mouse 729.5 492.6","result":{"step":1422}}
+{"id":267,"ok":true,"from":"script:271","line":"step 11","result":{"ran":11,"step":1432}}
+{"id":268,"ok":true,"from":"script:272","line":"input.mouse 729.7 492.5","result":{"step":1433}}
+{"id":269,"ok":true,"from":"script:273","line":"step 9","result":{"ran":9,"step":1441}}
+{"id":270,"ok":true,"from":"script:274","line":"input.mouse 729.9 492.4","result":{"step":1442}}
+{"id":271,"ok":true,"from":"script:275","line":"step 13","result":{"ran":13,"step":1454}}
+{"id":272,"ok":true,"from":"script:276","line":"input.mouse 730.1 492.2","result":{"step":1455}}
+{"id":273,"ok":true,"from":"script:277","line":"step 8","result":{"ran":8,"step":1462}}
+{"id":274,"ok":true,"from":"script:278","line":"input.mouse 480.4 349.0","result":{"step":1463}}
+{"id":275,"ok":true,"from":"script:279","line":"step 12","result":{"ran":12,"step":1474}}
+{"id":276,"ok":true,"from":"script:280","line":"input.mouse 480.4 349.2","result":{"step":1475}}
+{"id":277,"ok":true,"from":"script:281","line":"step 12","result":{"ran":12,"step":1486}}
+{"id":278,"ok":true,"from":"script:282","line":"input.mouse 480.4 349.3","result":{"step":1487}}
+{"id":279,"ok":true,"from":"script:283","line":"step 11","result":{"ran":11,"step":1497}}
+{"id":280,"ok":true,"from":"script:284","line":"input.mouse 480.0 357.5","result":{"step":1498}}
+{"id":281,"ok":true,"from":"script:285","line":"step 13","result":{"ran":13,"step":1510}}
+{"id":282,"ok":true,"from":"script:286","line":"input.mouse 717.8 220.2","result":{"step":1511}}
+{"id":283,"ok":true,"from":"script:287","line":"step 14","result":{"ran":14,"step":1524}}
+{"id":284,"ok":true,"from":"script:288","line":"input.mouse 717.2 219.9","result":{"step":1525}}
+{"id":285,"ok":true,"from":"script:289","line":"step 10","result":{"ran":10,"step":1534}}
+{"id":286,"ok":true,"from":"script:290","line":"input.mouse 696.3 210.2","result":{"step":1535}}
+{"id":287,"ok":true,"from":"script:291","line":"step 11","result":{"ran":11,"step":1545}}
+{"id":288,"ok":true,"from":"script:292","line":"input.mouse 658.6 518.9","result":{"step":1546}}
+{"id":289,"ok":true,"from":"script:293","line":"step 13","result":{"ran":13,"step":1558}}
+{"id":290,"ok":true,"from":"script:294","line":"input.mouse 658.6 518.9","result":{"step":1559}}
+{"id":291,"ok":true,"from":"script:295","line":"step 8","result":{"ran":8,"step":1566}}
+{"id":292,"ok":true,"from":"script:296","line":"input.mouse 658.7 518.9","result":{"step":1567}}
+{"id":293,"ok":true,"from":"script:297","line":"step 14","result":{"ran":14,"step":1580}}
+{"id":294,"ok":true,"from":"script:298","line":"input.mouse 658.7 518.9","result":{"step":1581}}
+{"id":295,"ok":true,"from":"script:299","line":"step 11","result":{"ran":11,"step":1591}}
+{"id":296,"ok":true,"from":"script:300","line":"input.mouse 658.7 518.9","result":{"step":1592}}
+{"id":297,"ok":true,"from":"script:301","line":"step 10","result":{"ran":10,"step":1601}}
+{"id":298,"ok":true,"from":"script:302","line":"input.mouse 541.9 233.6","result":{"step":1602}}
+{"id":299,"ok":true,"from":"script:303","line":"step 9","result":{"ran":9,"step":1610}}
+{"id":300,"ok":true,"from":"script:304","line":"input.mouse 541.7 233.8","result":{"step":1611}}
+{"id":301,"ok":true,"from":"script:305","line":"step 13","result":{"ran":13,"step":1623}}
+{"id":302,"ok":true,"from":"script:306","line":"input.mouse 541.4 234.0","result":{"step":1624}}
+{"id":303,"ok":true,"from":"script:307","line":"step 12","result":{"ran":12,"step":1635}}
+{"id":304,"ok":true,"from":"script:308","line":"input.mouse 544.6 488.4","result":{"step":1636}}
+{"id":305,"ok":true,"from":"script:309","line":"step 13","result":{"ran":13,"step":1648}}
+{"id":306,"ok":true,"from":"script:310","line":"input.mouse 544.3 488.2","result":{"step":1649}}
+{"id":307,"ok":true,"from":"script:311","line":"step 14","result":{"ran":14,"step":1662}}
+{"id":308,"ok":true,"from":"script:312","line":"input.mouse 544.0 488.0","result":{"step":1663}}
+{"id":309,"ok":true,"from":"script:313","line":"step 11","result":{"ran":11,"step":1673}}
+{"id":310,"ok":true,"from":"script:314","line":"input.mouse 543.7 487.8","result":{"step":1674}}
+{"id":311,"ok":true,"from":"script:315","line":"step 8","result":{"ran":8,"step":1681}}
+{"id":312,"ok":true,"from":"script:316","line":"input.mouse 798.2 336.1","result":{"step":1682}}
+{"id":313,"ok":true,"from":"script:317","line":"step 10","result":{"ran":10,"step":1691}}
+{"id":314,"ok":true,"from":"script:318","line":"input.mouse 798.3 336.5","result":{"step":1692}}
+{"id":315,"ok":true,"from":"script:319","line":"step 9","result":{"ran":9,"step":1700}}
+{"id":316,"ok":true,"from":"script:320","line":"input.mouse 798.3 336.9","result":{"step":1701}}
+{"id":317,"ok":true,"from":"script:321","line":"step 8","result":{"ran":8,"step":1708}}
+{"id":318,"ok":true,"from":"script:322","line":"input.mouse 509.7 452.9","result":{"step":1709}}
+{"id":319,"ok":true,"from":"script:323","line":"step 10","result":{"ran":10,"step":1718}}
+{"id":320,"ok":true,"from":"script:324","line":"input.mouse 509.9 453.1","result":{"step":1719}}
+{"id":321,"ok":true,"from":"script:325","line":"step 9","result":{"ran":9,"step":1727}}
+{"id":322,"ok":true,"from":"script:326","line":"input.mouse 556.9 496.7","result":{"step":1728}}
+{"id":323,"ok":true,"from":"script:327","line":"step 12","result":{"ran":12,"step":1739}}
+{"id":324,"ok":true,"from":"script:328","line":"input.mouse 557.2 496.9","result":{"step":1740}}
+{"id":325,"ok":true,"from":"script:329","line":"step 14","result":{"ran":14,"step":1753}}
+{"id":326,"ok":true,"from":"script:330","line":"input.mouse 655.0 200.7","result":{"step":1754}}
+{"id":327,"ok":true,"from":"script:331","line":"step 12","result":{"ran":12,"step":1765}}
+{"id":328,"ok":true,"from":"script:332","line":"input.mouse 654.9 200.7","result":{"step":1766}}
+{"id":329,"ok":true,"from":"script:333","line":"step 11","result":{"ran":11,"step":1776}}
+{"id":330,"ok":true,"from":"script:334","line":"input.mouse 654.9 200.7","result":{"step":1777}}
+{"id":331,"ok":true,"from":"script:335","line":"step 11","result":{"ran":11,"step":1787}}
+{"id":332,"ok":true,"from":"script:336","line":"input.mouse 654.9 200.7","result":{"step":1788}}
+{"id":333,"ok":true,"from":"script:337","line":"step 13","result":{"ran":13,"step":1800}}
+{"id":334,"ok":true,"from":"script:338","line":"input.mouse 715.7 501.0","result":{"step":1801}}
+{"id":335,"ok":true,"from":"script:339","line":"step 11","result":{"ran":11,"step":1811}}
+{"id":336,"ok":true,"from":"script:340","line":"input.mouse 715.9 500.8","result":{"step":1812}}
+{"id":337,"ok":true,"from":"script:341","line":"step 10","result":{"ran":10,"step":1821}}
+{"id":338,"ok":true,"from":"script:342","line":"input.mouse 716.2 500.7","result":{"step":1822}}
+{"id":339,"ok":true,"from":"script:343","line":"step 10","result":{"ran":10,"step":1831}}
+{"id":340,"ok":true,"from":"script:344","line":"input.mouse 716.4 500.6","result":{"step":1832}}
+{"id":341,"ok":true,"from":"script:345","line":"step 11","result":{"ran":11,"step":1842}}
+{"id":342,"ok":true,"from":"script:346","line":"input.mouse 638.4 200.0","result":{"step":1843}}
+{"id":343,"ok":true,"from":"script:347","line":"step 9","result":{"ran":9,"step":1851}}
+{"id":344,"ok":true,"from":"script:348","line":"orbit.state","result":{"phase":"playing","page":"menu","paused":false,"resume_wait":0,"phase_time":28.466404,"score":61,"lives":3,"best":0,"new_best":false,"level":1,"stars":2,"combo":2,"multiplier":1,"wide_left":0,"slow_left":0,"shield":false,"ring":{"x":8,"y":4.5,"pixel_x":640,"pixel_y":360,"radius":2.6614158,"arc_angle":-0.10166505,"arc_sweep":1.2217306},"balls":{"1":{"x":9.159274,"y":4.7510815,"pixel_x":732.74194,"pixel_y":380.08652,"vx":-2.0639424,"vy":-6.1636143,"out":false}},"pickups":{"6":{"kind":"slow","x":8.603139,"y":5.478865,"pixel_x":688.2511,"pixel_y":438.3092,"remaining":7.433326}},"bumpers":{},"contact":{"angle":-1.4811198,"seconds":0.45140487,"x":8.238347,"y":1.8492785,"pixel_x":659.06775,"pixel_y":147.94228},"widgets":{"pause":{"label":"","disabled":false,"x":1204,"y":24,"width":52,"height":52,"center_x":1230,"center_y":50}}}}
+{"id":345,"ok":true,"from":"script:349","line":"input.mouse 638.6 200.0","result":{"step":1852}}
+{"id":346,"ok":true,"from":"script:350","line":"step 8","result":{"ran":8,"step":1859}}
+{"id":347,"ok":true,"from":"script:351","line":"input.mouse 638.7 200.0","result":{"step":1860}}
+{"id":348,"ok":true,"from":"script:352","line":"step 11","result":{"ran":11,"step":1870}}
+{"id":349,"ok":true,"from":"script:353","line":"input.mouse 638.9 200.0","result":{"step":1871}}
+{"id":350,"ok":true,"from":"script:354","line":"step 14","result":{"ran":14,"step":1884}}
+{"id":351,"ok":true,"from":"script:355","line":"input.mouse 599.8 514.9","result":{"step":1885}}
+{"id":352,"ok":true,"from":"script:356","line":"step 9","result":{"ran":9,"step":1893}}
+{"id":353,"ok":true,"from":"script:357","line":"input.mouse 599.8 514.9","result":{"step":1894}}
+{"id":354,"ok":true,"from":"script:358","line":"step 13","result":{"ran":13,"step":1906}}
+{"id":355,"ok":true,"from":"script:359","line":"input.mouse 599.9 514.9","result":{"step":1907}}
+{"id":356,"ok":true,"from":"script:360","line":"step 11","result":{"ran":11,"step":1917}}
+{"id":357,"ok":true,"from":"script:361","line":"input.mouse 600.0 514.9","result":{"step":1918}}
+{"id":358,"ok":true,"from":"script:362","line":"step 14","result":{"ran":14,"step":1931}}
+{"id":359,"ok":true,"from":"script:363","line":"input.mouse 600.1 514.9","result":{"step":1932}}
+{"id":360,"ok":true,"from":"script:364","line":"step 10","result":{"ran":10,"step":1941}}
+{"id":361,"ok":true,"from":"script:365","line":"input.mouse 785.7 293.9","result":{"step":1942}}
+{"id":362,"ok":true,"from":"script:366","line":"step 11","result":{"ran":11,"step":1952}}
+{"id":363,"ok":true,"from":"script:367","line":"input.mouse 791.5 308.5","result":{"step":1953}}
+{"id":364,"ok":true,"from":"script:368","line":"step 14","result":{"ran":14,"step":1966}}
+{"id":365,"ok":true,"from":"script:369","line":"input.mouse 791.7 309.2","result":{"step":1967}}
+{"id":366,"ok":true,"from":"script:370","line":"step 12","result":{"ran":12,"step":1978}}
+{"id":367,"ok":true,"from":"script:371","line":"input.mouse 791.9 309.8","result":{"step":1979}}
+{"id":368,"ok":true,"from":"script:372","line":"step 14","result":{"ran":14,"step":1992}}
+{"id":369,"ok":true,"from":"script:373","line":"input.mouse 538.6 483.8","result":{"step":1993}}
+{"id":370,"ok":true,"from":"script:374","line":"step 8","result":{"ran":8,"step":2000}}
+{"id":371,"ok":true,"from":"script:375","line":"input.mouse 538.8 483.9","result":{"step":2001}}
+{"id":372,"ok":true,"from":"script:376","line":"step 14","result":{"ran":14,"step":2014}}
+{"id":373,"ok":true,"from":"script:377","line":"input.mouse 539.0 484.1","result":{"step":2015}}
+{"id":374,"ok":true,"from":"script:378","line":"step 14","result":{"ran":14,"step":2028}}
+{"id":375,"ok":true,"from":"script:379","line":"input.mouse 539.2 484.2","result":{"step":2029}}
+{"id":376,"ok":true,"from":"script:380","line":"step 14","result":{"ran":14,"step":2042}}
+{"id":377,"ok":true,"from":"script:381","line":"input.mouse 539.4 484.4","result":{"step":2043}}
+{"id":378,"ok":true,"from":"script:382","line":"step 10","result":{"ran":10,"step":2052}}
+{"id":379,"ok":true,"from":"script:383","line":"input.mouse 539.5 484.5","result":{"step":2053}}
+{"id":380,"ok":true,"from":"script:384","line":"step 13","result":{"ran":13,"step":2065}}
+{"id":381,"ok":true,"from":"script:385","line":"input.mouse 750.4 244.2","result":{"step":2066}}
+{"id":382,"ok":true,"from":"script:386","line":"step 8","result":{"ran":8,"step":2073}}
+{"id":383,"ok":true,"from":"script:387","line":"input.mouse 750.4 244.2","result":{"step":2074}}
+{"id":384,"ok":true,"from":"script:388","line":"step 14","result":{"ran":14,"step":2087}}
+{"id":385,"ok":true,"from":"script:389","line":"input.mouse 750.4 244.2","result":{"step":2088}}
+{"id":386,"ok":true,"from":"script:390","line":"step 10","result":{"ran":10,"step":2097}}
+{"id":387,"ok":true,"from":"script:391","line":"input.mouse 750.4 244.2","result":{"step":2098}}
+{"id":388,"ok":true,"from":"script:392","line":"step 10","result":{"ran":10,"step":2107}}
+{"id":389,"ok":true,"from":"script:393","line":"input.mouse 750.4 244.2","result":{"step":2108}}
+{"id":390,"ok":true,"from":"script:394","line":"step 12","result":{"ran":12,"step":2119}}
+{"id":391,"ok":true,"from":"script:395","line":"input.mouse 750.4 244.2","result":{"step":2120}}
+{"id":392,"ok":true,"from":"script:396","line":"step 13","result":{"ran":13,"step":2132}}
+{"id":393,"ok":true,"from":"script:397","line":"input.mouse 494.4 426.3","result":{"step":2133}}
+{"id":394,"ok":true,"from":"script:398","line":"step 14","result":{"ran":14,"step":2146}}
+{"id":395,"ok":true,"from":"script:399","line":"input.mouse 494.4 426.3","result":{"step":2147}}
+{"id":396,"ok":true,"from":"script:400","line":"step 11","result":{"ran":11,"step":2157}}
+{"id":397,"ok":true,"from":"script:401","line":"input.mouse 494.3 426.2","result":{"step":2158}}
+{"id":398,"ok":true,"from":"script:402","line":"step 10","result":{"ran":10,"step":2167}}
+{"id":399,"ok":true,"from":"script:403","line":"input.mouse 494.3 426.1","result":{"step":2168}}
+{"id":400,"ok":true,"from":"script:404","line":"step 14","result":{"ran":14,"step":2181}}
+{"id":401,"ok":true,"from":"script:405","line":"input.mouse 494.3 426.0","result":{"step":2182}}
+{"id":402,"ok":true,"from":"script:406","line":"step 13","result":{"ran":13,"step":2194}}
+{"id":403,"ok":true,"from":"script:407","line":"input.mouse 494.2 425.9","result":{"step":2195}}
+{"id":404,"ok":true,"from":"script:408","line":"step 13","result":{"ran":13,"step":2207}}
+{"id":405,"ok":true,"from":"script:409","line":"input.mouse 796.3 325.8","result":{"step":2208}}
+{"id":406,"ok":true,"from":"script:410","line":"step 10","result":{"ran":10,"step":2217}}
+{"id":407,"ok":true,"from":"script:411","line":"input.mouse 796.3 325.9","result":{"step":2218}}
+{"id":408,"ok":true,"from":"script:412","line":"step 13","result":{"ran":13,"step":2230}}
+{"id":409,"ok":true,"from":"script:413","line":"input.mouse 796.4 326.1","result":{"step":2231}}
+{"id":410,"ok":true,"from":"script:414","line":"step 9","result":{"ran":9,"step":2239}}
+{"id":411,"ok":true,"from":"script:415","line":"input.mouse 796.4 326.2","result":{"step":2240}}
+{"id":412,"ok":true,"from":"script:416","line":"step 12","result":{"ran":12,"step":2251}}
+{"id":413,"ok":true,"from":"script:417","line":"input.mouse 796.4 326.3","result":{"step":2252}}
+{"id":414,"ok":true,"from":"script:418","line":"step 14","result":{"ran":14,"step":2265}}
+{"id":415,"ok":true,"from":"script:419","line":"input.mouse 587.3 511.1","result":{"step":2266}}
+{"id":416,"ok":true,"from":"script:420","line":"step 12","result":{"ran":12,"step":2277}}
+{"id":417,"ok":true,"from":"script:421","line":"input.mouse 587.3 511.1","result":{"step":2278}}
+{"id":418,"ok":true,"from":"script:422","line":"step 14","result":{"ran":14,"step":2291}}
+{"id":419,"ok":true,"from":"script:423","line":"input.mouse 587.3 511.1","result":{"step":2292}}
+{"id":420,"ok":true,"from":"script:424","line":"step 10","result":{"ran":10,"step":2301}}
+{"id":421,"ok":true,"from":"script:425","line":"input.mouse 587.3 511.1","result":{"step":2302}}
+{"id":422,"ok":true,"from":"script:426","line":"step 10","result":{"ran":10,"step":2311}}
+{"id":423,"ok":true,"from":"script:427","line":"input.mouse 587.3 511.1","result":{"step":2312}}
+{"id":424,"ok":true,"from":"script:428","line":"step 13","result":{"ran":13,"step":2324}}
+{"id":425,"ok":true,"from":"script:429","line":"orbit.state","result":{"phase":"playing","page":"menu","paused":false,"resume_wait":0,"phase_time":36.349617,"score":68,"lives":3,"best":0,"new_best":false,"level":1,"stars":2,"combo":0,"multiplier":1,"wide_left":0,"slow_left":1.0499496,"shield":false,"ring":{"x":8,"y":4.5,"pixel_x":640,"pixel_y":360,"radius":2.4,"arc_angle":1.9083558,"arc_sweep":1.2217306},"balls":{"1":{"x":6.6429973,"y":5.898379,"pixel_x":531.43976,"pixel_y":471.8703,"vx":-6.06619,"vy":2.3348098,"out":false}},"pickups":{"7":{"kind":"star","x":9.388019,"y":4.18597,"pixel_x":751.0415,"pixel_y":334.8776,"remaining":2.3666456}},"bumpers":{},"contact":{"angle":2.4074101,"seconds":0.092210785,"x":6.2182913,"y":6.107953,"pixel_x":497.46332,"pixel_y":488.63626},"widgets":{"pause":{"label":"","disabled":false,"x":1204,"y":24,"width":52,"height":52,"center_x":1230,"center_y":50}}}}
+{"id":426,"ok":true,"from":"script:430","line":"input.mouse 587.3 511.1","result":{"step":2325}}
+{"id":427,"ok":true,"from":"script:431","line":"step 10","result":{"ran":10,"step":2334}}
+{"id":428,"ok":true,"from":"script:432","line":"input.mouse 513.4 262.1","result":{"step":2335}}
+{"id":429,"ok":true,"from":"script:433","line":"step 14","result":{"ran":14,"step":2348}}
+{"id":430,"ok":true,"from":"script:434","line":"input.mouse 513.4 262.1","result":{"step":2349}}
+{"id":431,"ok":true,"from":"script:435","line":"step 12","result":{"ran":12,"step":2360}}
+{"id":432,"ok":true,"from":"script:436","line":"input.mouse 513.4 262.1","result":{"step":2361}}
+{"id":433,"ok":true,"from":"script:437","line":"step 13","result":{"ran":13,"step":2373}}
+{"id":434,"ok":true,"from":"script:438","line":"input.mouse 513.4 262.1","result":{"step":2374}}
+{"id":435,"ok":true,"from":"script:439","line":"step 13","result":{"ran":13,"step":2386}}
+{"id":436,"ok":true,"from":"script:440","line":"input.mouse 743.5 482.0","result":{"step":2387}}
+{"id":437,"ok":true,"from":"script:441","line":"step 10","result":{"ran":10,"step":2396}}
+{"id":438,"ok":true,"from":"script:442","line":"input.mouse 743.5 482.0","result":{"step":2397}}
+{"id":439,"ok":true,"from":"script:443","line":"step 10","result":{"ran":10,"step":2406}}
+{"id":440,"ok":true,"from":"script:444","line":"input.mouse 743.5 482.0","result":{"step":2407}}
+{"id":441,"ok":true,"from":"script:445","line":"step 13","result":{"ran":13,"step":2419}}
+{"id":442,"ok":true,"from":"script:446","line":"input.mouse 743.5 482.0","result":{"step":2420}}
+{"id":443,"ok":true,"from":"script:447","line":"step 10","result":{"ran":10,"step":2429}}
+{"id":444,"ok":true,"from":"script:448","line":"input.mouse 683.2 205.9","result":{"step":2430}}
+{"id":445,"ok":true,"from":"script:449","line":"step 14","result":{"ran":14,"step":2443}}
+{"id":446,"ok":true,"from":"script:450","line":"input.mouse 683.2 205.9","result":{"step":2444}}
+{"id":447,"ok":true,"from":"script:451","line":"step 11","result":{"ran":11,"step":2454}}
+{"id":448,"ok":true,"from":"script:452","line":"input.mouse 683.2 205.9","result":{"step":2455}}
+{"id":449,"ok":true,"from":"script:453","line":"step 10","result":{"ran":10,"step":2464}}
+{"id":450,"ok":true,"from":"script:454","line":"input.mouse 486.0 403.5","result":{"step":2465}}
+{"id":451,"ok":true,"from":"script:455","line":"step 9","result":{"ran":9,"step":2473}}
+{"id":452,"ok":true,"from":"script:456","line":"input.mouse 486.0 403.5","result":{"step":2474}}
+{"id":453,"ok":true,"from":"script:457","line":"step 14","result":{"ran":14,"step":2487}}
+{"id":454,"ok":true,"from":"script:458","line":"input.mouse 486.0 403.5","result":{"step":2488}}
+{"id":455,"ok":true,"from":"script:459","line":"step 14","result":{"ran":14,"step":2501}}
+{"id":456,"ok":true,"from":"script:460","line":"input.mouse 731.8 491.0","result":{"step":2502}}
+{"id":457,"ok":true,"from":"script:461","line":"step 10","result":{"ran":10,"step":2511}}
+{"id":458,"ok":true,"from":"script:462","line":"input.mouse 731.8 491.0","result":{"step":2512}}
+{"id":459,"ok":true,"from":"script:463","line":"step 10","result":{"ran":10,"step":2521}}
+{"id":460,"ok":true,"from":"script:464","line":"input.mouse 731.8 491.0","result":{"step":2522}}
+{"id":461,"ok":true,"from":"script:465","line":"step 12","result":{"ran":12,"step":2533}}
+{"id":462,"ok":true,"from":"script:466","line":"input.mouse 561.4 220.6","result":{"step":2534}}
+{"id":463,"ok":true,"from":"script:467","line":"step 9","result":{"ran":9,"step":2542}}
+{"id":464,"ok":true,"from":"script:468","line":"input.mouse 561.4 220.6","result":{"step":2543}}
+{"id":465,"ok":true,"from":"script:469","line":"step 9","result":{"ran":9,"step":2551}}
+{"id":466,"ok":true,"from":"script:470","line":"input.mouse 561.4 220.6","result":{"step":2552}}
+{"id":467,"ok":true,"from":"script:471","line":"step 14","result":{"ran":14,"step":2565}}
+{"id":468,"ok":true,"from":"script:472","line":"input.mouse 561.4 220.6","result":{"step":2566}}
+{"id":469,"ok":true,"from":"script:473","line":"step 10","result":{"ran":10,"step":2575}}
+{"id":470,"ok":true,"from":"script:474","line":"input.mouse 771.9 450.6","result":{"step":2576}}
+{"id":471,"ok":true,"from":"script:475","line":"step 11","result":{"ran":11,"step":2586}}
+{"id":472,"ok":true,"from":"script:476","line":"input.mouse 771.9 450.6","result":{"step":2587}}
+{"id":473,"ok":true,"from":"script:477","line":"step 10","result":{"ran":10,"step":2596}}
+{"id":474,"ok":true,"from":"script:478","line":"input.mouse 771.9 450.6","result":{"step":2597}}
+{"id":475,"ok":true,"from":"script:479","line":"step 13","result":{"ran":13,"step":2609}}
+{"id":476,"ok":true,"from":"script:480","line":"input.mouse 592.0 207.4","result":{"step":2610}}
+{"id":477,"ok":true,"from":"script:481","line":"step 13","result":{"ran":13,"step":2622}}
+{"id":478,"ok":true,"from":"script:482","line":"input.mouse 592.0 207.4","result":{"step":2623}}
+{"id":479,"ok":true,"from":"script:483","line":"step 13","result":{"ran":13,"step":2635}}
+{"id":480,"ok":true,"from":"script:484","line":"input.mouse 798.6 381.2","result":{"step":2636}}
+{"id":481,"ok":true,"from":"script:485","line":"step 12","result":{"ran":12,"step":2647}}
+{"id":482,"ok":true,"from":"script:486","line":"input.mouse 798.6 381.2","result":{"step":2648}}
+{"id":483,"ok":true,"from":"script:487","line":"step 14","result":{"ran":14,"step":2661}}
+{"id":484,"ok":true,"from":"script:488","line":"input.mouse 798.6 381.2","result":{"step":2662}}
+{"id":485,"ok":true,"from":"script:489","line":"step 12","result":{"ran":12,"step":2673}}
+{"id":486,"ok":true,"from":"script:490","line":"input.mouse 480.3 370.2","result":{"step":2674}}
+{"id":487,"ok":true,"from":"script:491","line":"step 11","result":{"ran":11,"step":2684}}
+{"id":488,"ok":true,"from":"script:492","line":"input.mouse 480.3 370.2","result":{"step":2685}}
+{"id":489,"ok":true,"from":"script:493","line":"step 10","result":{"ran":10,"step":2694}}
+{"id":490,"ok":true,"from":"script:494","line":"input.mouse 480.3 370.2","result":{"step":2695}}
+{"id":491,"ok":true,"from":"script:495","line":"step 12","result":{"ran":12,"step":2706}}
+{"id":492,"ok":true,"from":"script:496","line":"input.mouse 799.9 365.8","result":{"step":2707}}
+{"id":493,"ok":true,"from":"script:497","line":"step 14","result":{"ran":14,"step":2720}}
+{"id":494,"ok":true,"from":"script:498","line":"input.mouse 799.9 365.8","result":{"step":2721}}
+{"id":495,"ok":true,"from":"script:499","line":"step 13","result":{"ran":13,"step":2733}}
+{"id":496,"ok":true,"from":"script:500","line":"input.mouse 799.9 365.8","result":{"step":2734}}
+{"id":497,"ok":true,"from":"script:501","line":"step 10","result":{"ran":10,"step":2743}}
+{"id":498,"ok":true,"from":"script:502","line":"input.mouse 799.9 365.8","result":{"step":2744}}
+{"id":499,"ok":true,"from":"script:503","line":"step 13","result":{"ran":13,"step":2756}}
+{"id":500,"ok":true,"from":"script:504","line":"input.mouse 515.8 259.1","result":{"step":2757}}
+{"id":501,"ok":true,"from":"script:505","line":"step 9","result":{"ran":9,"step":2765}}
+{"id":502,"ok":true,"from":"script:506","line":"input.mouse 515.8 259.1","result":{"step":2766}}
+{"id":503,"ok":true,"from":"script:507","line":"step 9","result":{"ran":9,"step":2774}}
+{"id":504,"ok":true,"from":"script:508","line":"input.mouse 515.8 259.1","result":{"step":2775}}
+{"id":505,"ok":true,"from":"script:509","line":"step 12","result":{"ran":12,"step":2786}}
+{"id":506,"ok":true,"from":"script:510","line":"orbit.state","result":{"phase":"playing","page":"menu","paused":false,"resume_wait":0,"phase_time":44.0495,"score":103,"lives":3,"best":0,"new_best":false,"level":1,"stars":4,"combo":3,"multiplier":1,"wide_left":0,"slow_left":0,"shield":false,"ring":{"x":8,"y":4.5,"pixel_x":640,"pixel_y":360,"radius":2.4,"arc_angle":-2.458063,"arc_sweep":1.2217306},"balls":{"1":{"x":6.0160317,"y":4.12715,"pixel_x":481.28253,"pixel_y":330.172,"vx":-6.480524,"vy":-0.50280386,"out":false}},"pickups":{"9":{"kind":"slow","x":6.8433337,"y":5.432512,"pixel_x":547.4667,"pixel_y":434.60095,"remaining":4.7832904},"10":{"kind":"star","x":8.16593,"y":2.812684,"pixel_x":653.2744,"pixel_y":225.01472,"remaining":7.600025}},"bumpers":{},"contact":{"angle":-2.9682844,"seconds":0.04040981,"x":5.635953,"y":4.086139,"pixel_x":450.87622,"pixel_y":326.89114},"widgets":{"pause":{"label":"","disabled":false,"x":1204,"y":24,"width":52,"height":52,"center_x":1230,"center_y":50}}}}
+{"id":507,"ok":true,"from":"script:511","line":"input.mouse 515.8 259.1","result":{"step":2787}}
+{"id":508,"ok":true,"from":"script:512","line":"step 11","result":{"ran":11,"step":2797}}
+{"id":509,"ok":true,"from":"script:513","line":"input.mouse 566.2 502.0","result":{"step":2798}}
+{"id":510,"ok":true,"from":"script:514","line":"step 9","result":{"ran":9,"step":2806}}
+{"id":511,"ok":true,"from":"script:515","line":"input.mouse 566.2 502.0","result":{"step":2807}}
+{"id":512,"ok":true,"from":"script:516","line":"step 9","result":{"ran":9,"step":2815}}
+{"id":513,"ok":true,"from":"script:517","line":"input.mouse 566.2 502.0","result":{"step":2816}}
+{"id":514,"ok":true,"from":"script:518","line":"step 14","result":{"ran":14,"step":2829}}
+{"id":515,"ok":true,"from":"script:519","line":"input.mouse 773.2 271.3","result":{"step":2830}}
+{"id":516,"ok":true,"from":"script:520","line":"step 13","result":{"ran":13,"step":2842}}
+{"id":517,"ok":true,"from":"script:521","line":"input.mouse 773.2 271.3","result":{"step":2843}}
+{"id":518,"ok":true,"from":"script:522","line":"step 13","result":{"ran":13,"step":2855}}
+{"id":519,"ok":true,"from":"script:523","line":"input.mouse 773.2 271.3","result":{"step":2856}}
+{"id":520,"ok":true,"from":"script:524","line":"step 8","result":{"ran":8,"step":2863}}
+{"id":521,"ok":true,"from":"script:525","line":"input.mouse 773.2 271.3","result":{"step":2864}}
+{"id":522,"ok":true,"from":"script:526","line":"step 11","result":{"ran":11,"step":2874}}
+{"id":523,"ok":true,"from":"script:527","line":"input.mouse 773.2 271.3","result":{"step":2875}}
+{"id":524,"ok":true,"from":"script:528","line":"step 9","result":{"ran":9,"step":2883}}
+{"id":525,"ok":true,"from":"script:529","line":"input.mouse 773.2 271.3","result":{"step":2884}}
+{"id":526,"ok":true,"from":"script:530","line":"step 9","result":{"ran":9,"step":2892}}
+{"id":527,"ok":true,"from":"script:531","line":"input.mouse 773.2 271.3","result":{"step":2893}}
+{"id":528,"ok":true,"from":"script:532","line":"step 8","result":{"ran":8,"step":2900}}
+{"id":529,"ok":true,"from":"script:533","line":"input.mouse 485.8 317.3","result":{"step":2901}}
+{"id":530,"ok":true,"from":"script:534","line":"step 8","result":{"ran":8,"step":2908}}
+{"id":531,"ok":true,"from":"script:535","line":"input.mouse 485.8 317.3","result":{"step":2909}}
+{"id":532,"ok":true,"from":"script:536","line":"step 10","result":{"ran":10,"step":2918}}
+{"id":533,"ok":true,"from":"script:537","line":"input.mouse 485.8 317.3","result":{"step":2919}}
+{"id":534,"ok":true,"from":"script:538","line":"step 9","result":{"ran":9,"step":2927}}
+{"id":535,"ok":true,"from":"script:539","line":"input.mouse 485.8 317.3","result":{"step":2928}}
+{"id":536,"ok":true,"from":"script:540","line":"step 11","result":{"ran":11,"step":2938}}
+{"id":537,"ok":true,"from":"script:541","line":"input.mouse 485.8 317.3","result":{"step":2939}}
+{"id":538,"ok":true,"from":"script:542","line":"step 9","result":{"ran":9,"step":2947}}
+{"id":539,"ok":true,"from":"script:543","line":"input.mouse 485.8 317.3","result":{"step":2948}}
+{"id":540,"ok":true,"from":"script:544","line":"step 12","result":{"ran":12,"step":2959}}
+{"id":541,"ok":true,"from":"script:545","line":"input.mouse 485.8 317.3","result":{"step":2960}}
+{"id":542,"ok":true,"from":"script:546","line":"step 8","result":{"ran":8,"step":2967}}
+{"id":543,"ok":true,"from":"script:547","line":"input.mouse 702.8 507.2","result":{"step":2968}}
+{"id":544,"ok":true,"from":"script:548","line":"step 10","result":{"ran":10,"step":2977}}
+{"id":545,"ok":true,"from":"script:549","line":"input.mouse 702.8 507.2","result":{"step":2978}}
+{"id":546,"ok":true,"from":"script:550","line":"step 11","result":{"ran":11,"step":2988}}
+{"id":547,"ok":true,"from":"script:551","line":"input.mouse 702.8 507.2","result":{"step":2989}}
+{"id":548,"ok":true,"from":"script:552","line":"step 13","result":{"ran":13,"step":3001}}
+{"id":549,"ok":true,"from":"script:553","line":"input.mouse 702.8 507.2","result":{"step":3002}}
+{"id":550,"ok":true,"from":"script:554","line":"step 12","result":{"ran":12,"step":3013}}
+{"id":551,"ok":true,"from":"script:555","line":"input.mouse 702.8 507.2","result":{"step":3014}}
+{"id":552,"ok":true,"from":"script:556","line":"step 8","result":{"ran":8,"step":3021}}
+{"id":553,"ok":true,"from":"script:557","line":"input.mouse 559.5 221.7","result":{"step":3022}}
+{"id":554,"ok":true,"from":"script:558","line":"step 9","result":{"ran":9,"step":3030}}
+{"id":555,"ok":true,"from":"script:559","line":"input.mouse 559.5 221.7","result":{"step":3031}}
+{"id":556,"ok":true,"from":"script:560","line":"step 13","result":{"ran":13,"step":3043}}
+{"id":557,"ok":true,"from":"script:561","line":"input.mouse 559.5 221.7","result":{"step":3044}}
+{"id":558,"ok":true,"from":"script:562","line":"step 10","result":{"ran":10,"step":3053}}
+{"id":559,"ok":true,"from":"script:563","line":"input.mouse 559.5 221.7","result":{"step":3054}}
+{"id":560,"ok":true,"from":"script:564","line":"step 8","result":{"ran":8,"step":3061}}
+{"id":561,"ok":true,"from":"script:565","line":"input.mouse 559.5 221.7","result":{"step":3062}}
+{"id":562,"ok":true,"from":"script:566","line":"step 10","result":{"ran":10,"step":3071}}
+{"id":563,"ok":true,"from":"script:567","line":"input.mouse 559.5 221.7","result":{"step":3072}}
+{"id":564,"ok":true,"from":"script:568","line":"step 11","result":{"ran":11,"step":3082}}
+{"id":565,"ok":true,"from":"script:569","line":"input.mouse 559.5 221.7","result":{"step":3083}}
+{"id":566,"ok":true,"from":"script:570","line":"step 10","result":{"ran":10,"step":3092}}
+{"id":567,"ok":true,"from":"script:571","line":"input.mouse 629.0 519.6","result":{"step":3093}}
+{"id":568,"ok":true,"from":"script:572","line":"step 14","result":{"ran":14,"step":3106}}
+{"id":569,"ok":true,"from":"script:573","line":"input.mouse 629.0 519.6","result":{"step":3107}}
+{"id":570,"ok":true,"from":"script:574","line":"step 8","result":{"ran":8,"step":3114}}
+{"id":571,"ok":true,"from":"script:575","line":"input.mouse 629.0 519.6","result":{"step":3115}}
+{"id":572,"ok":true,"from":"script:576","line":"step 13","result":{"ran":13,"step":3127}}
+{"id":573,"ok":true,"from":"script:577","line":"input.mouse 629.0 519.6","result":{"step":3128}}
+{"id":574,"ok":true,"from":"script:578","line":"step 14","result":{"ran":14,"step":3141}}
+{"id":575,"ok":true,"from":"script:579","line":"input.mouse 629.0 519.6","result":{"step":3142}}
+{"id":576,"ok":true,"from":"script:580","line":"step 12","result":{"ran":12,"step":3153}}
+{"id":577,"ok":true,"from":"script:581","line":"input.mouse 757.5 251.4","result":{"step":3154}}
+{"id":578,"ok":true,"from":"script:582","line":"step 8","result":{"ran":8,"step":3161}}
+{"id":579,"ok":true,"from":"script:583","line":"input.mouse 757.5 251.4","result":{"step":3162}}
+{"id":580,"ok":true,"from":"script:584","line":"step 12","result":{"ran":12,"step":3173}}
+{"id":581,"ok":true,"from":"script:585","line":"input.mouse 757.5 251.4","result":{"step":3174}}
+{"id":582,"ok":true,"from":"script:586","line":"step 12","result":{"ran":12,"step":3185}}
+{"id":583,"ok":true,"from":"script:587","line":"input.mouse 757.5 251.4","result":{"step":3186}}
+{"id":584,"ok":true,"from":"script:588","line":"step 10","result":{"ran":10,"step":3195}}
+{"id":585,"ok":true,"from":"script:589","line":"input.mouse 757.5 251.4","result":{"step":3196}}
+{"id":586,"ok":true,"from":"script:590","line":"step 8","result":{"ran":8,"step":3203}}
+{"id":587,"ok":true,"from":"script:591","line":"orbit.state","result":{"phase":"playing","page":"menu","paused":false,"resume_wait":0,"phase_time":50.999393,"score":110,"lives":3,"best":0,"new_best":false,"level":1,"stars":4,"combo":2,"multiplier":1,"wide_left":0,"slow_left":1.316616,"shield":false,"ring":{"x":8,"y":4.5,"pixel_x":640,"pixel_y":360,"radius":2.4,"arc_angle":-0.74577117,"arc_sweep":1.2217306},"balls":{"1":{"x":9.739182,"y":3.5369444,"pixel_x":779.1346,"pixel_y":282.95554,"vx":2.101159,"vy":-6.1510267,"out":false}},"pickups":{"10":{"kind":"star","x":8.16593,"y":2.812684,"pixel_x":653.2744,"pixel_y":225.01472,"remaining":0.64998055}},"bumpers":{},"contact":{"angle":-0.61637247,"seconds":0.09618027,"x":9.958354,"y":3.1126103,"pixel_x":796.66833,"pixel_y":249.00882},"widgets":{"pause":{"label":"","disabled":false,"x":1204,"y":24,"width":52,"height":52,"center_x":1230,"center_y":50}}}}
+{"id":588,"ok":true,"from":"script:592","line":"input.mouse 757.5 251.4","result":{"step":3204}}
+{"id":589,"ok":true,"from":"script:593","line":"step 10","result":{"ran":10,"step":3213}}
+{"id":590,"ok":true,"from":"script:594","line":"input.mouse 555.4 495.8","result":{"step":3214}}
+{"id":591,"ok":true,"from":"script:595","line":"step 10","result":{"ran":10,"step":3223}}
+{"id":592,"ok":true,"from":"script:596","line":"input.mouse 555.4 495.8","result":{"step":3224}}
+{"id":593,"ok":true,"from":"script:597","line":"step 12","result":{"ran":12,"step":3235}}
+{"id":594,"ok":true,"from":"script:598","line":"input.mouse 555.4 495.8","result":{"step":3236}}
+{"id":595,"ok":true,"from":"script:599","line":"step 10","result":{"ran":10,"step":3245}}
+{"id":596,"ok":true,"from":"script:600","line":"input.mouse 555.4 495.8","result":{"step":3246}}
+{"id":597,"ok":true,"from":"script:601","line":"step 10","result":{"ran":10,"step":3255}}
+{"id":598,"ok":true,"from":"script:602","line":"input.mouse 555.4 495.8","result":{"step":3256}}
+{"id":599,"ok":true,"from":"script:603","line":"step 14","result":{"ran":14,"step":3269}}
+{"id":600,"ok":true,"from":"script:604","line":"input.mouse 555.4 495.8","result":{"step":3270}}
+{"id":601,"ok":true,"from":"script:605","line":"step 9","result":{"ran":9,"step":3278}}
+{"id":602,"ok":true,"from":"script:606","line":"input.mouse 729.2 227.2","result":{"step":3279}}
+{"id":603,"ok":true,"from":"script:607","line":"step 14","result":{"ran":14,"step":3292}}
+{"id":604,"ok":true,"from":"script:608","line":"input.mouse 729.2 227.2","result":{"step":3293}}
+{"id":605,"ok":true,"from":"script:609","line":"step 12","result":{"ran":12,"step":3304}}
+{"id":606,"ok":true,"from":"script:610","line":"input.mouse 729.2 227.2","result":{"step":3305}}
+{"id":607,"ok":true,"from":"script:611","line":"step 13","result":{"ran":13,"step":3317}}
+{"id":608,"ok":true,"from":"script:612","line":"orbit.state","result":{"phase":"level","page":"menu","paused":false,"resume_wait":0,"phase_time":0.06666666,"score":131,"lives":3,"best":0,"new_best":false,"level":2,"stars":0,"combo":2,"multiplier":1,"wide_left":0,"slow_left":0,"shield":false,"ring":{"x":8,"y":4.5,"pixel_x":640,"pixel_y":360,"radius":2.4666667,"arc_angle":-0.9810605,"arc_sweep":1.186824},"balls":{},"pickups":{},"bumpers":{},"widgets":{"pause":{"label":"","disabled":false,"x":1204,"y":24,"width":52,"height":52,"center_x":1230,"center_y":50}}}}
+{"id":609,"ok":true,"from":"script:613","line":"screen.capture level.png","result":{"path":"level.png","width":1280,"height":720,"bytes":46252,"frame":0,"step":3317}}
+{"id":610,"ok":true,"from":"script:614","line":"step 12","result":{"ran":12,"step":3329}}
+{"id":611,"ok":true,"from":"script:615","line":"step 10","result":{"ran":10,"step":3339}}
+{"id":612,"ok":true,"from":"script:616","line":"step 11","result":{"ran":11,"step":3350}}
+{"id":613,"ok":true,"from":"script:617","line":"step 9","result":{"ran":9,"step":3359}}
+{"id":614,"ok":true,"from":"script:618","line":"step 9","result":{"ran":9,"step":3368}}
+{"id":615,"ok":true,"from":"script:619","line":"step 12","result":{"ran":12,"step":3380}}
+{"id":616,"ok":true,"from":"script:620","line":"step 11","result":{"ran":11,"step":3391}}
+{"id":617,"ok":true,"from":"script:621","line":"step 12","result":{"ran":12,"step":3403}}
+{"id":618,"ok":true,"from":"script:622","line":"step 11","result":{"ran":11,"step":3414}}
+{"id":619,"ok":true,"from":"script:623","line":"step 9","result":{"ran":9,"step":3423}}
+{"id":620,"ok":true,"from":"script:624","line":"step 9","result":{"ran":9,"step":3432}}
+{"id":621,"ok":true,"from":"script:625","line":"step 12","result":{"ran":12,"step":3444}}
+{"id":622,"ok":true,"from":"script:626","line":"step 8","result":{"ran":8,"step":3452}}
+{"id":623,"ok":true,"from":"script:627","line":"input.mouse 786.4 295.4","result":{"step":3453}}
+{"id":624,"ok":true,"from":"script:628","line":"step 13","result":{"ran":13,"step":3465}}
+{"id":625,"ok":true,"from":"script:629","line":"input.mouse 786.4 295.4","result":{"step":3466}}
+{"id":626,"ok":true,"from":"script:630","line":"step 8","result":{"ran":8,"step":3473}}
+{"id":627,"ok":true,"from":"script:631","line":"input.mouse 786.4 295.4","result":{"step":3474}}
+{"id":628,"ok":true,"from":"script:632","line":"step 11","result":{"ran":11,"step":3484}}
+{"id":629,"ok":true,"from":"script:633","line":"input.mouse 786.4 295.4","result":{"step":3485}}
+{"id":630,"ok":true,"from":"script:634","line":"step 8","result":{"ran":8,"step":3492}}
+{"id":631,"ok":true,"from":"script:635","line":"input.mouse 786.4 295.4","result":{"step":3493}}
+{"id":632,"ok":true,"from":"script:636","line":"step 10","result":{"ran":10,"step":3502}}
+{"id":633,"ok":true,"from":"script:637","line":"input.mouse 521.6 467.6","result":{"step":3503}}
+{"id":634,"ok":true,"from":"script:638","line":"step 12","result":{"ran":12,"step":3514}}
+{"id":635,"ok":true,"from":"script:639","line":"input.mouse 521.6 467.7","result":{"step":3515}}
+{"id":636,"ok":true,"from":"script:640","line":"step 12","result":{"ran":12,"step":3526}}
+{"id":637,"ok":true,"from":"script:641","line":"input.mouse 521.7 467.8","result":{"step":3527}}
+{"id":638,"ok":true,"from":"script:642","line":"step 9","result":{"ran":9,"step":3535}}
+{"id":639,"ok":true,"from":"script:643","line":"input.mouse 521.8 467.8","result":{"step":3536}}
+{"id":640,"ok":true,"from":"script:644","line":"step 10","result":{"ran":10,"step":3545}}
+{"id":641,"ok":true,"from":"script:645","line":"input.mouse 521.9 467.9","result":{"step":3546}}
+{"id":642,"ok":true,"from":"script:646","line":"step 13","result":{"ran":13,"step":3558}}
+{"id":643,"ok":true,"from":"script:647","line":"input.mouse 522.0 468.0","result":{"step":3559}}
+{"id":644,"ok":true,"from":"script:648","line":"step 12","result":{"ran":12,"step":3570}}
+{"id":645,"ok":true,"from":"script:649","line":"input.mouse 544.5 488.4","result":{"step":3571}}
+{"id":646,"ok":true,"from":"script:650","line":"step 11","result":{"ran":11,"step":3581}}
+{"id":647,"ok":true,"from":"script:651","line":"input.mouse 544.6 488.4","result":{"step":3582}}
+{"id":648,"ok":true,"from":"script:652","line":"step 9","result":{"ran":9,"step":3590}}
+{"id":649,"ok":true,"from":"script:653","line":"input.mouse 544.7 488.5","result":{"step":3591}}
+{"id":650,"ok":true,"from":"script:654","line":"step 11","result":{"ran":11,"step":3601}}
+{"id":651,"ok":true,"from":"script:655","line":"input.mouse 544.8 488.6","result":{"step":3602}}
+{"id":652,"ok":true,"from":"script:656","line":"step 10","result":{"ran":10,"step":3611}}
+{"id":653,"ok":true,"from":"script:657","line":"input.mouse 686.3 206.9","result":{"step":3612}}
+{"id":654,"ok":true,"from":"script:658","line":"step 13","result":{"ran":13,"step":3624}}
+{"id":655,"ok":true,"from":"script:659","line":"input.mouse 686.2 206.8","result":{"step":3625}}
+{"id":656,"ok":true,"from":"script:660","line":"step 11","result":{"ran":11,"step":3635}}
+{"id":657,"ok":true,"from":"script:661","line":"orbit.state","result":{"phase":"playing","page":"menu","paused":false,"resume_wait":0,"phase_time":3.1333306,"score":133,"lives":3,"best":0,"new_best":false,"level":2,"stars":0,"combo":0,"multiplier":1,"wide_left":0,"slow_left":0,"shield":false,"ring":{"x":8,"y":4.5,"pixel_x":640,"pixel_y":360,"radius":3.6433446,"arc_angle":-1.2787402,"arc_sweep":1.186824},"balls":{"12":{"x":6.7934237,"y":4.9871283,"pixel_x":543.4739,"pixel_y":398.97028,"vx":2.2168252,"vy":-3.7152956,"out":false}},"pickups":{"13":{"kind":"star","x":6.4202924,"y":4.194247,"pixel_x":513.6234,"pixel_y":335.53973,"remaining":7.6833596}},"bumpers":{},"contact":{"angle":-1.2579601,"seconds":1.0334215,"x":9.12127,"y":1.0334868,"pixel_x":729.7016,"pixel_y":82.67895},"widgets":{"pause":{"label":"","disabled":false,"x":1204,"y":24,"width":52,"height":52,"center_x":1230,"center_y":50}}}}
+{"id":658,"ok":true,"from":"script:662","line":"input.mouse 686.1 206.8","result":{"step":3636}}
+{"id":659,"ok":true,"from":"script:663","line":"step 11","result":{"ran":11,"step":3646}}
+{"id":660,"ok":true,"from":"script:664","line":"input.mouse 686.0 206.8","result":{"step":3647}}
+{"id":661,"ok":true,"from":"script:665","line":"step 14","result":{"ran":14,"step":3660}}
+{"id":662,"ok":true,"from":"script:666","line":"input.mouse 685.9 206.7","result":{"step":3661}}
+{"id":663,"ok":true,"from":"script:667","line":"step 9","result":{"ran":9,"step":3669}}
+{"id":664,"ok":true,"from":"script:668","line":"input.mouse 685.8 206.7","result":{"step":3670}}
+{"id":665,"ok":true,"from":"script:669","line":"step 12","result":{"ran":12,"step":3681}}
+{"id":666,"ok":true,"from":"script:670","line":"input.mouse 685.7 206.7","result":{"step":3682}}
+{"id":667,"ok":true,"from":"script:671","line":"step 12","result":{"ran":12,"step":3693}}
+{"id":668,"ok":true,"from":"script:672","line":"input.mouse 685.6 206.6","result":{"step":3694}}
+{"id":669,"ok":true,"from":"script:673","line":"step 10","result":{"ran":10,"step":3703}}
+{"id":670,"ok":true,"from":"script:674","line":"input.mouse 564.9 501.3","result":{"step":3704}}
+{"id":671,"ok":true,"from":"script:675","line":"step 10","result":{"ran":10,"step":3713}}
+{"id":672,"ok":true,"from":"script:676","line":"input.mouse 564.9 501.3","result":{"step":3714}}
+{"id":673,"ok":true,"from":"script:677","line":"step 11","result":{"ran":11,"step":3724}}
+{"id":674,"ok":true,"from":"script:678","line":"input.mouse 565.0 501.3","result":{"step":3725}}
+{"id":675,"ok":true,"from":"script:679","line":"step 10","result":{"ran":10,"step":3734}}
+{"id":676,"ok":true,"from":"script:680","line":"input.mouse 565.0 501.3","result":{"step":3735}}
+{"id":677,"ok":true,"from":"script:681","line":"step 11","result":{"ran":11,"step":3745}}
+{"id":678,"ok":true,"from":"script:682","line":"input.mouse 565.0 501.3","result":{"step":3746}}
+{"id":679,"ok":true,"from":"script:683","line":"step 8","result":{"ran":8,"step":3753}}
+{"id":680,"ok":true,"from":"script:684","line":"input.mouse 565.0 501.3","result":{"step":3754}}
+{"id":681,"ok":true,"from":"script:685","line":"step 10","result":{"ran":10,"step":3763}}
+{"id":682,"ok":true,"from":"script:686","line":"input.mouse 565.0 501.3","result":{"step":3764}}
+{"id":683,"ok":true,"from":"script:687","line":"step 10","result":{"ran":10,"step":3773}}
+{"id":684,"ok":true,"from":"script:688","line":"input.mouse 565.0 501.3","result":{"step":3774}}
+{"id":685,"ok":true,"from":"script:689","line":"step 11","result":{"ran":11,"step":3784}}
+{"id":686,"ok":true,"from":"script:690","line":"input.mouse 565.0 501.3","result":{"step":3785}}
+{"id":687,"ok":true,"from":"script:691","line":"step 10","result":{"ran":10,"step":3794}}
+{"id":688,"ok":true,"from":"script:692","line":"input.mouse 748.4 242.3","result":{"step":3795}}
+{"id":689,"ok":true,"from":"script:693","line":"step 8","result":{"ran":8,"step":3802}}
+{"id":690,"ok":true,"from":"script:694","line":"input.mouse 748.5 242.4","result":{"step":3803}}
+{"id":691,"ok":true,"from":"script:695","line":"step 8","result":{"ran":8,"step":3810}}
+{"id":692,"ok":true,"from":"script:696","line":"input.mouse 748.6 242.5","result":{"step":3811}}
+{"id":693,"ok":true,"from":"script:697","line":"step 13","result":{"ran":13,"step":3823}}
+{"id":694,"ok":true,"from":"script:698","line":"input.mouse 748.8 242.7","result":{"step":3824}}
+{"id":695,"ok":true,"from":"script:699","line":"step 12","result":{"ran":12,"step":3835}}
+{"id":696,"ok":true,"from":"script:700","line":"input.mouse 749.0 242.8","result":{"step":3836}}
+{"id":697,"ok":true,"from":"script:701","line":"step 11","result":{"ran":11,"step":3846}}
+{"id":698,"ok":true,"from":"script:702","line":"input.mouse 760.5 254.7","result":{"step":3847}}
+{"id":699,"ok":true,"from":"script:703","line":"step 8","result":{"ran":8,"step":3854}}
+{"id":700,"ok":true,"from":"script:704","line":"input.mouse 760.6 254.8","result":{"step":3855}}
+{"id":701,"ok":true,"from":"script:705","line":"step 14","result":{"ran":14,"step":3868}}
+{"id":702,"ok":true,"from":"script:706","line":"input.mouse 663.1 518.3","result":{"step":3869}}
+{"id":703,"ok":true,"from":"script:707","line":"step 11","result":{"ran":11,"step":3879}}
+{"id":704,"ok":true,"from":"script:708","line":"input.mouse 663.3 518.3","result":{"step":3880}}
+{"id":705,"ok":true,"from":"script:709","line":"step 8","result":{"ran":8,"step":3887}}
+{"id":706,"ok":true,"from":"script:710","line":"input.mouse 663.5 518.3","result":{"step":3888}}
+{"id":707,"ok":true,"from":"script:711","line":"step 11","result":{"ran":11,"step":3898}}
+{"id":708,"ok":true,"from":"script:712","line":"input.mouse 601.0 515.2","result":{"step":3899}}
+{"id":709,"ok":true,"from":"script:713","line":"step 10","result":{"ran":10,"step":3908}}
+{"id":710,"ok":true,"from":"script:714","line":"input.mouse 601.2 515.2","result":{"step":3909}}
+{"id":711,"ok":true,"from":"script:715","line":"step 9","result":{"ran":9,"step":3917}}
+{"id":712,"ok":true,"from":"script:716","line":"input.mouse 601.3 515.3","result":{"step":3918}}
+{"id":713,"ok":true,"from":"script:717","line":"step 11","result":{"ran":11,"step":3928}}
+{"id":714,"ok":true,"from":"script:718","line":"input.mouse 601.6 515.3","result":{"step":3929}}
+{"id":715,"ok":true,"from":"script:719","line":"step 14","result":{"ran":14,"step":3942}}
+{"id":716,"ok":true,"from":"script:720","line":"input.mouse 617.5 201.6","result":{"step":3943}}
+{"id":717,"ok":true,"from":"script:721","line":"step 11","result":{"ran":11,"step":3953}}
+{"id":718,"ok":true,"from":"script:722","line":"input.mouse 617.5 201.6","result":{"step":3954}}
+{"id":719,"ok":true,"from":"script:723","line":"step 10","result":{"ran":10,"step":3963}}
+{"id":720,"ok":true,"from":"script:724","line":"input.mouse 617.5 201.6","result":{"step":3964}}
+{"id":721,"ok":true,"from":"script:725","line":"step 14","result":{"ran":14,"step":3977}}
+{"id":722,"ok":true,"from":"script:726","line":"input.mouse 617.6 201.6","result":{"step":3978}}
+{"id":723,"ok":true,"from":"script:727","line":"step 9","result":{"ran":9,"step":3986}}
+{"id":724,"ok":true,"from":"script:728","line":"input.mouse 617.6 201.6","result":{"step":3987}}
+{"id":725,"ok":true,"from":"script:729","line":"step 13","result":{"ran":13,"step":3999}}
+{"id":726,"ok":true,"from":"script:730","line":"input.mouse 617.6 201.6","result":{"step":4000}}
+{"id":727,"ok":true,"from":"script:731","line":"step 10","result":{"ran":10,"step":4009}}
+{"id":728,"ok":true,"from":"script:732","line":"input.mouse 617.7 201.6","result":{"step":4010}}
+{"id":729,"ok":true,"from":"script:733","line":"step 10","result":{"ran":10,"step":4019}}
+{"id":730,"ok":true,"from":"script:734","line":"input.mouse 794.6 401.2","result":{"step":4020}}
+{"id":731,"ok":true,"from":"script:735","line":"step 11","result":{"ran":11,"step":4030}}
+{"id":732,"ok":true,"from":"script:736","line":"input.mouse 793.6 404.7","result":{"step":4031}}
+{"id":733,"ok":true,"from":"script:737","line":"step 14","result":{"ran":14,"step":4044}}
+{"id":734,"ok":true,"from":"script:738","line":"input.mouse 793.8 404.1","result":{"step":4045}}
+{"id":735,"ok":true,"from":"script:739","line":"step 12","result":{"ran":12,"step":4056}}
+{"id":736,"ok":true,"from":"script:740","line":"input.mouse 794.0 403.6","result":{"step":4057}}
+{"id":737,"ok":true,"from":"script:741","line":"step 13","result":{"ran":13,"step":4069}}
+{"id":738,"ok":true,"from":"script:742","line":"orbit.state","result":{"phase":"playing","page":"menu","paused":false,"resume_wait":0,"phase_time":10.36668,"score":139,"lives":3,"best":0,"new_best":false,"level":2,"stars":0,"combo":1,"multiplier":1,"wide_left":0,"slow_left":0,"shield":false,"ring":{"x":8,"y":4.5,"pixel_x":640,"pixel_y":360,"radius":3.2817042,"arc_angle":0.27829948,"arc_sweep":1.186824},"balls":{"12":{"x":10.770208,"y":5.2083297,"pixel_x":861.6167,"pixel_y":416.66635,"vx":-5.2357273,"vy":-1.5983852,"out":false}},"pickups":{"13":{"kind":"star","x":6.4202924,"y":4.194247,"pixel_x":513.6234,"pixel_y":335.53973,"remaining":0.44998074}},"bumpers":{},"contact":{"angle":-2.8037279,"seconds":1.0988282,"x":4.9038286,"y":3.4122024,"pixel_x":392.30627,"pixel_y":272.97617},"widgets":{"pause":{"label":"","disabled":false,"x":1204,"y":24,"width":52,"height":52,"center_x":1230,"center_y":50}}}}
+{"id":739,"ok":true,"from":"script:743","line":"input.mouse 520.9 253.1","result":{"step":4070}}
+{"id":740,"ok":true,"from":"script:744","line":"step 8","result":{"ran":8,"step":4077}}
+{"id":741,"ok":true,"from":"script:745","line":"input.mouse 521.0 253.1","result":{"step":4078}}
+{"id":742,"ok":true,"from":"script:746","line":"step 14","result":{"ran":14,"step":4091}}
+{"id":743,"ok":true,"from":"script:747","line":"input.mouse 521.0 253.1","result":{"step":4092}}
+{"id":744,"ok":true,"from":"script:748","line":"step 9","result":{"ran":9,"step":4100}}
+{"id":745,"ok":true,"from":"script:749","line":"input.mouse 521.0 253.1","result":{"step":4101}}
+{"id":746,"ok":true,"from":"script:750","line":"step 10","result":{"ran":10,"step":4110}}
+{"id":747,"ok":true,"from":"script:751","line":"input.mouse 521.0 253.0","result":{"step":4111}}
+{"id":748,"ok":true,"from":"script:752","line":"step 10","result":{"ran":10,"step":4120}}
+{"id":749,"ok":true,"from":"script:753","line":"input.mouse 521.0 253.0","result":{"step":4121}}
+{"id":750,"ok":true,"from":"script:754","line":"step 12","result":{"ran":12,"step":4132}}
+{"id":751,"ok":true,"from":"script:755","line":"input.mouse 521.0 253.0","result":{"step":4133}}
+{"id":752,"ok":true,"from":"script:756","line":"step 13","result":{"ran":13,"step":4145}}
+{"id":753,"ok":true,"from":"script:757","line":"input.mouse 640.6 520.0","result":{"step":4146}}
+{"id":754,"ok":true,"from":"script:758","line":"step 10","result":{"ran":10,"step":4155}}
+{"id":755,"ok":true,"from":"script:759","line":"input.mouse 640.2 520.0","result":{"step":4156}}
+{"id":756,"ok":true,"from":"script:760","line":"step 13","result":{"ran":13,"step":4168}}
+{"id":757,"ok":true,"from":"script:761","line":"input.mouse 609.0 517.0","result":{"step":4169}}
+{"id":758,"ok":true,"from":"script:762","line":"step 11","result":{"ran":11,"step":4179}}
+{"id":759,"ok":true,"from":"script:763","line":"input.mouse 608.6 516.9","result":{"step":4180}}
+{"id":760,"ok":true,"from":"script:764","line":"step 10","result":{"ran":10,"step":4189}}
+{"id":761,"ok":true,"from":"script:765","line":"input.mouse 659.5 201.2","result":{"step":4190}}
+{"id":762,"ok":true,"from":"script:766","line":"step 13","result":{"ran":13,"step":4202}}
+{"id":763,"ok":true,"from":"script:767","line":"input.mouse 659.6 201.2","result":{"step":4203}}
+{"id":764,"ok":true,"from":"script:768","line":"step 14","result":{"ran":14,"step":4216}}
+{"id":765,"ok":true,"from":"script:769","line":"input.mouse 659.6 201.2","result":{"step":4217}}
+{"id":766,"ok":true,"from":"script:770","line":"step 12","result":{"ran":12,"step":4228}}
+{"id":767,"ok":true,"from":"script:771","line":"input.mouse 659.6 201.2","result":{"step":4229}}
+{"id":768,"ok":true,"from":"script:772","line":"step 9","result":{"ran":9,"step":4237}}
+{"id":769,"ok":true,"from":"script:773","line":"input.mouse 659.6 201.2","result":{"step":4238}}
+{"id":770,"ok":true,"from":"script:774","line":"step 8","result":{"ran":8,"step":4245}}
+{"id":771,"ok":true,"from":"script:775","line":"input.mouse 659.6 201.2","result":{"step":4246}}
+{"id":772,"ok":true,"from":"script:776","line":"step 8","result":{"ran":8,"step":4253}}
+{"id":773,"ok":true,"from":"script:777","line":"input.mouse 712.1 502.8","result":{"step":4254}}
+{"id":774,"ok":true,"from":"script:778","line":"step 11","result":{"ran":11,"step":4264}}
+{"id":775,"ok":true,"from":"script:779","line":"input.mouse 712.2 502.8","result":{"step":4265}}
+{"id":776,"ok":true,"from":"script:780","line":"step 13","result":{"ran":13,"step":4277}}
+{"id":777,"ok":true,"from":"script:781","line":"input.mouse 712.3 502.7","result":{"step":4278}}
+{"id":778,"ok":true,"from":"script:782","line":"step 8","result":{"ran":8,"step":4285}}
+{"id":779,"ok":true,"from":"script:783","line":"input.mouse 712.4 502.7","result":{"step":4286}}
+{"id":780,"ok":true,"from":"script:784","line":"step 13","result":{"ran":13,"step":4298}}
+{"id":781,"ok":true,"from":"script:785","line":"input.mouse 712.5 502.6","result":{"step":4299}}
+{"id":782,"ok":true,"from":"script:786","line":"step 12","result":{"ran":12,"step":4310}}
+{"id":783,"ok":true,"from":"script:787","line":"input.mouse 482.1 334.1","result":{"step":4311}}
+{"id":784,"ok":true,"from":"script:788","line":"step 11","result":{"ran":11,"step":4321}}
+{"id":785,"ok":true,"from":"script:789","line":"input.mouse 482.1 334.3","result":{"step":4322}}
+{"id":786,"ok":true,"from":"script:790","line":"step 14","result":{"ran":14,"step":4335}}
+{"id":787,"ok":true,"from":"script:791","line":"input.mouse 482.0 334.6","result":{"step":4336}}
+{"id":788,"ok":true,"from":"script:792","line":"step 14","result":{"ran":14,"step":4349}}
+{"id":789,"ok":true,"from":"script:793","line":"input.mouse 492.2 298.7","result":{"step":4350}}
+{"id":790,"ok":true,"from":"script:794","line":"step 12","result":{"ran":12,"step":4361}}
+{"id":791,"ok":true,"from":"script:795","line":"input.mouse 787.9 421.1","result":{"step":4362}}
+{"id":792,"ok":true,"from":"script:796","line":"step 13","result":{"ran":13,"step":4374}}
+{"id":793,"ok":true,"from":"script:797","line":"input.mouse 787.9 421.0","result":{"step":4375}}
+{"id":794,"ok":true,"from":"script:798","line":"step 13","result":{"ran":13,"step":4387}}
+{"id":795,"ok":true,"from":"script:799","line":"input.mouse 787.9 421.0","result":{"step":4388}}
+{"id":796,"ok":true,"from":"script:800","line":"step 11","result":{"ran":11,"step":4398}}
+{"id":797,"ok":true,"from":"script:801","line":"input.mouse 788.0 420.9","result":{"step":4399}}
+{"id":798,"ok":true,"from":"script:802","line":"step 14","result":{"ran":14,"step":4412}}
+{"id":799,"ok":true,"from":"script:803","line":"input.mouse 594.2 206.7","result":{"step":4413}}
+{"id":800,"ok":true,"from":"script:804","line":"step 11","result":{"ran":11,"step":4423}}
+{"id":801,"ok":true,"from":"script:805","line":"input.mouse 594.4 206.6","result":{"step":4424}}
+{"id":802,"ok":true,"from":"script:806","line":"step 11","result":{"ran":11,"step":4434}}
+{"id":803,"ok":true,"from":"script:807","line":"input.mouse 594.6 206.6","result":{"step":4435}}
+{"id":804,"ok":true,"from":"script:808","line":"step 11","result":{"ran":11,"step":4445}}
+{"id":805,"ok":true,"from":"script:809","line":"input.mouse 594.7 206.5","result":{"step":4446}}
+{"id":806,"ok":true,"from":"script:810","line":"step 13","result":{"ran":13,"step":4458}}
+{"id":807,"ok":true,"from":"script:811","line":"input.mouse 497.0 431.8","result":{"step":4459}}
+{"id":808,"ok":true,"from":"script:812","line":"step 9","result":{"ran":9,"step":4467}}
+{"id":809,"ok":true,"from":"script:813","line":"input.mouse 496.9 431.5","result":{"step":4468}}
+{"id":810,"ok":true,"from":"script:814","line":"step 10","result":{"ran":10,"step":4477}}
+{"id":811,"ok":true,"from":"script:815","line":"input.mouse 496.7 431.1","result":{"step":4478}}
+{"id":812,"ok":true,"from":"script:816","line":"step 11","result":{"ran":11,"step":4488}}
+{"id":813,"ok":true,"from":"script:817","line":"input.mouse 757.2 468.9","result":{"step":4489}}
+{"id":814,"ok":true,"from":"script:818","line":"step 8","result":{"ran":8,"step":4496}}
+{"id":815,"ok":true,"from":"script:819","line":"input.mouse 757.0 469.1","result":{"step":4497}}
+{"id":816,"ok":true,"from":"script:820","line":"step 10","result":{"ran":10,"step":4506}}
+{"id":817,"ok":true,"from":"script:821","line":"input.mouse 756.8 469.3","result":{"step":4507}}
+{"id":818,"ok":true,"from":"script:822","line":"step 14","result":{"ran":14,"step":4520}}
+{"id":819,"ok":true,"from":"script:823","line":"orbit.state","result":{"phase":"playing","page":"menu","paused":false,"resume_wait":0,"phase_time":17.883232,"score":182,"lives":3,"best":0,"new_best":false,"level":2,"stars":2,"combo":0,"multiplier":1,"wide_left":0,"slow_left":0,"shield":false,"ring":{"x":8,"y":4.5,"pixel_x":640,"pixel_y":360,"radius":2.905898,"arc_angle":0.7500149,"arc_sweep":1.186824},"balls":{"12":{"x":9.84403,"y":5.7886114,"pixel_x":787.52246,"pixel_y":463.08893,"vx":6.86768,"vy":-1.3546107,"out":false}},"pickups":{"16":{"kind":"star","x":7.103605,"y":4.960645,"pixel_x":568.2884,"pixel_y":396.85162,"remaining":9.166679}},"bumpers":{},"contact":{"angle":0.4263132,"seconds":0.10083757,"x":10.64581,"y":5.7016377,"pixel_x":851.6648,"pixel_y":456.131},"widgets":{"pause":{"label":"","disabled":false,"x":1204,"y":24,"width":52,"height":52,"center_x":1230,"center_y":50}}}}
+{"id":820,"ok":true,"from":"script:824","line":"input.mouse 799.6 349.0","result":{"step":4521}}
+{"id":821,"ok":true,"from":"script:825","line":"step 14","result":{"ran":14,"step":4534}}
+{"id":822,"ok":true,"from":"script:826","line":"input.mouse 593.5 513.1","result":{"step":4535}}
+{"id":823,"ok":true,"from":"script:827","line":"step 10","result":{"ran":10,"step":4544}}
+{"id":824,"ok":true,"from":"script:828","line":"input.mouse 594.0 513.2","result":{"step":4545}}
+{"id":825,"ok":true,"from":"script:829","line":"step 13","result":{"ran":13,"step":4557}}
+{"id":826,"ok":true,"from":"script:830","line":"input.mouse 594.7 513.4","result":{"step":4558}}
+{"id":827,"ok":true,"from":"script:831","line":"step 14","result":{"ran":14,"step":4571}}
+{"id":828,"ok":true,"from":"script:832","line":"input.mouse 653.9 200.6","result":{"step":4572}}
+{"id":829,"ok":true,"from":"script:833","line":"step 10","result":{"ran":10,"step":4581}}
+{"id":830,"ok":true,"from":"script:834","line":"input.mouse 653.9 200.6","result":{"step":4582}}
+{"id":831,"ok":true,"from":"script:835","line":"step 9","result":{"ran":9,"step":4590}}
+{"id":832,"ok":true,"from":"script:836","line":"input.mouse 653.8 200.6","result":{"step":4591}}
+{"id":833,"ok":true,"from":"script:837","line":"step 9","result":{"ran":9,"step":4599}}
+{"id":834,"ok":true,"from":"script:838","line":"input.mouse 653.8 200.6","result":{"step":4600}}
+{"id":835,"ok":true,"from":"script:839","line":"step 11","result":{"ran":11,"step":4610}}
+{"id":836,"ok":true,"from":"script:840","line":"input.mouse 605.5 516.2","result":{"step":4611}}
+{"id":837,"ok":true,"from":"script:841","line":"step 11","result":{"ran":11,"step":4621}}
+{"id":838,"ok":true,"from":"script:842","line":"input.mouse 605.5 516.2","result":{"step":4622}}
+{"id":839,"ok":true,"from":"script:843","line":"step 10","result":{"ran":10,"step":4631}}
+{"id":840,"ok":true,"from":"script:844","line":"input.mouse 605.5 516.2","result":{"step":4632}}
+{"id":841,"ok":true,"from":"script:845","line":"step 12","result":{"ran":12,"step":4643}}
+{"id":842,"ok":true,"from":"script:846","line":"input.mouse 605.5 516.2","result":{"step":4644}}
+{"id":843,"ok":true,"from":"script:847","line":"step 9","result":{"ran":9,"step":4652}}
+{"id":844,"ok":true,"from":"script:848","line":"input.mouse 733.8 230.4","result":{"step":4653}}
+{"id":845,"ok":true,"from":"script:849","line":"step 12","result":{"ran":12,"step":4664}}
+{"id":846,"ok":true,"from":"script:850","line":"input.mouse 734.0 230.5","result":{"step":4665}}
+{"id":847,"ok":true,"from":"script:851","line":"step 14","result":{"ran":14,"step":4678}}
+{"id":848,"ok":true,"from":"script:852","line":"input.mouse 734.2 230.7","result":{"step":4679}}
+{"id":849,"ok":true,"from":"script:853","line":"step 8","result":{"ran":8,"step":4686}}
+{"id":850,"ok":true,"from":"script:854","line":"input.mouse 734.3 230.7","result":{"step":4687}}
+{"id":851,"ok":true,"from":"script:855","line":"step 8","result":{"ran":8,"step":4694}}
+{"id":852,"ok":true,"from":"script:856","line":"input.mouse 540.6 485.4","result":{"step":4695}}
+{"id":853,"ok":true,"from":"script:857","line":"step 10","result":{"ran":10,"step":4704}}
+{"id":854,"ok":true,"from":"script:858","line":"input.mouse 540.7 485.4","result":{"step":4705}}
+{"id":855,"ok":true,"from":"script:859","line":"step 14","result":{"ran":14,"step":4718}}
+{"id":856,"ok":true,"from":"script:860","line":"input.mouse 540.8 485.5","result":{"step":4719}}
+{"id":857,"ok":true,"from":"script:861","line":"step 8","result":{"ran":8,"step":4726}}
+{"id":858,"ok":true,"from":"script:862","line":"input.mouse 540.8 485.5","result":{"step":4727}}
+{"id":859,"ok":true,"from":"script:863","line":"step 14","result":{"ran":14,"step":4740}}
+{"id":860,"ok":true,"from":"script:864","line":"input.mouse 756.0 249.8","result":{"step":4741}}
+{"id":861,"ok":true,"from":"script:865","line":"step 8","result":{"ran":8,"step":4748}}
+{"id":862,"ok":true,"from":"script:866","line":"input.mouse 756.2 250.0","result":{"step":4749}}
+{"id":863,"ok":true,"from":"script:867","line":"step 10","result":{"ran":10,"step":4758}}
+{"id":864,"ok":true,"from":"script:868","line":"input.mouse 756.3 250.1","result":{"step":4759}}
+{"id":865,"ok":true,"from":"script:869","line":"step 13","result":{"ran":13,"step":4771}}
+{"id":866,"ok":true,"from":"script:870","line":"input.mouse 756.5 250.3","result":{"step":4772}}
+{"id":867,"ok":true,"from":"script:871","line":"step 11","result":{"ran":11,"step":4782}}
+{"id":868,"ok":true,"from":"script:872","line":"input.mouse 610.0 517.2","result":{"step":4783}}
+{"id":869,"ok":true,"from":"script:873","line":"step 11","result":{"ran":11,"step":4793}}
+{"id":870,"ok":true,"from":"script:874","line":"input.mouse 610.5 517.3","result":{"step":4794}}
+{"id":871,"ok":true,"from":"script:875","line":"step 13","result":{"ran":13,"step":4806}}
+{"id":872,"ok":true,"from":"script:876","line":"input.mouse 688.7 512.4","result":{"step":4807}}
+{"id":873,"ok":true,"from":"script:877","line":"step 8","result":{"ran":8,"step":4814}}
+{"id":874,"ok":true,"from":"script:878","line":"input.mouse 638.9 200.0","result":{"step":4815}}
+{"id":875,"ok":true,"from":"script:879","line":"step 9","result":{"ran":9,"step":4823}}
+{"id":876,"ok":true,"from":"script:880","line":"input.mouse 638.9 200.0","result":{"step":4824}}
+{"id":877,"ok":true,"from":"script:881","line":"step 12","result":{"ran":12,"step":4835}}
+{"id":878,"ok":true,"from":"script:882","line":"input.mouse 638.9 200.0","result":{"step":4836}}
+{"id":879,"ok":true,"from":"script:883","line":"step 13","result":{"ran":13,"step":4848}}
+{"id":880,"ok":true,"from":"script:884","line":"input.mouse 638.9 200.0","result":{"step":4849}}
+{"id":881,"ok":true,"from":"script:885","line":"step 14","result":{"ran":14,"step":4862}}
+{"id":882,"ok":true,"from":"script:886","line":"input.mouse 485.4 401.0","result":{"step":4863}}
+{"id":883,"ok":true,"from":"script:887","line":"step 13","result":{"ran":13,"step":4875}}
+{"id":884,"ok":true,"from":"script:888","line":"input.mouse 485.2 400.6","result":{"step":4876}}
+{"id":885,"ok":true,"from":"script:889","line":"step 9","result":{"ran":9,"step":4884}}
+{"id":886,"ok":true,"from":"script:890","line":"input.mouse 483.6 393.8","result":{"step":4885}}
+{"id":887,"ok":true,"from":"script:891","line":"step 13","result":{"ran":13,"step":4897}}
+{"id":888,"ok":true,"from":"script:892","line":"input.mouse 660.4 518.7","result":{"step":4898}}
+{"id":889,"ok":true,"from":"script:893","line":"step 9","result":{"ran":9,"step":4906}}
+{"id":890,"ok":true,"from":"script:894","line":"input.mouse 659.8 518.8","result":{"step":4907}}
+{"id":891,"ok":true,"from":"script:895","line":"step 9","result":{"ran":9,"step":4915}}
+{"id":892,"ok":true,"from":"script:896","line":"input.mouse 659.2 518.8","result":{"step":4916}}
+{"id":893,"ok":true,"from":"script:897","line":"step 12","result":{"ran":12,"step":4927}}
+{"id":894,"ok":true,"from":"script:898","line":"input.mouse 733.8 230.4","result":{"step":4928}}
+{"id":895,"ok":true,"from":"script:899","line":"step 14","result":{"ran":14,"step":4941}}
+{"id":896,"ok":true,"from":"script:900","line":"input.mouse 734.4 230.8","result":{"step":4942}}
+{"id":897,"ok":true,"from":"script:901","line":"step 9","result":{"ran":9,"step":4950}}
+{"id":898,"ok":true,"from":"script:902","line":"input.mouse 730.9 491.6","result":{"step":4951}}
+{"id":899,"ok":true,"from":"script:903","line":"step 9","result":{"ran":9,"step":4959}}
+{"id":900,"ok":true,"from":"script:904","line":"orbit.state","result":{"phase":"playing","page":"menu","paused":false,"resume_wait":0,"phase_time":25.199787,"score":194,"lives":3,"best":0,"new_best":false,"level":2,"stars":2,"combo":0,"multiplier":1,"wide_left":0,"slow_left":0,"shield":false,"ring":{"x":8,"y":4.5,"pixel_x":640,"pixel_y":360,"radius":2.5400913,"arc_angle":0.2370184,"arc_sweep":1.186824},"balls":{"12":{"x":9.443466,"y":4.376575,"pixel_x":755.4773,"pixel_y":350.126,"vx":-2.6426702,"vy":6.4819984,"out":false}},"pickups":{"16":{"kind":"star","x":7.103605,"y":4.960645,"pixel_x":568.2884,"pixel_y":396.85162,"remaining":1.8499794}},"bumpers":{},"contact":{"angle":1.3957049,"seconds":0.38668856,"x":8.442479,"y":7.001255,"pixel_x":675.3983,"pixel_y":560.1004},"widgets":{"pause":{"label":"","disabled":false,"x":1204,"y":24,"width":52,"height":52,"center_x":1230,"center_y":50}}}}
+{"id":901,"ok":true,"from":"script:905","line":"input.mouse 731.2 491.5","result":{"step":4960}}
+{"id":902,"ok":true,"from":"script:906","line":"step 8","result":{"ran":8,"step":4967}}
+{"id":903,"ok":true,"from":"script:907","line":"input.mouse 659.4 518.8","result":{"step":4968}}
+{"id":904,"ok":true,"from":"script:908","line":"step 13","result":{"ran":13,"step":4980}}
+{"id":905,"ok":true,"from":"script:909","line":"input.mouse 659.8 518.8","result":{"step":4981}}
+{"id":906,"ok":true,"from":"script:910","line":"step 11","result":{"ran":11,"step":4991}}
+{"id":907,"ok":true,"from":"script:911","line":"input.mouse 681.1 205.4","result":{"step":4992}}
+{"id":908,"ok":true,"from":"script:912","line":"step 10","result":{"ran":10,"step":5001}}
+{"id":909,"ok":true,"from":"script:913","line":"input.mouse 681.1 205.4","result":{"step":5002}}
+{"id":910,"ok":true,"from":"script:914","line":"step 8","result":{"ran":8,"step":5009}}
+{"id":911,"ok":true,"from":"script:915","line":"input.mouse 681.1 205.4","result":{"step":5010}}
+{"id":912,"ok":true,"from":"script:916","line":"step 12","result":{"ran":12,"step":5021}}
+{"id":913,"ok":true,"from":"script:917","line":"input.mouse 681.2 205.4","result":{"step":5022}}
+{"id":914,"ok":true,"from":"script:918","line":"step 12","result":{"ran":12,"step":5033}}
+{"id":915,"ok":true,"from":"script:919","line":"input.mouse 564.2 500.9","result":{"step":5034}}
+{"id":916,"ok":true,"from":"script:920","line":"step 11","result":{"ran":11,"step":5044}}
+{"id":917,"ok":true,"from":"script:921","line":"input.mouse 563.9 500.7","result":{"step":5045}}
+{"id":918,"ok":true,"from":"script:922","line":"step 12","result":{"ran":12,"step":5056}}
+{"id":919,"ok":true,"from":"script:923","line":"input.mouse 563.6 500.6","result":{"step":5057}}
+{"id":920,"ok":true,"from":"script:924","line":"step 9","result":{"ran":9,"step":5065}}
+{"id":921,"ok":true,"from":"script:925","line":"input.mouse 508.2 269.3","result":{"step":5066}}
+{"id":922,"ok":true,"from":"script:926","line":"step 8","result":{"ran":8,"step":5073}}
+{"id":923,"ok":true,"from":"script:927","line":"input.mouse 508.0 269.6","result":{"step":5074}}
+{"id":924,"ok":true,"from":"script:928","line":"step 10","result":{"ran":10,"step":5083}}
+{"id":925,"ok":true,"from":"script:929","line":"input.mouse 592.8 207.1","result":{"step":5084}}
+{"id":926,"ok":true,"from":"script:930","line":"step 11","result":{"ran":11,"step":5094}}
+{"id":927,"ok":true,"from":"script:931","line":"input.mouse 613.0 517.7","result":{"step":5095}}
+{"id":928,"ok":true,"from":"script:932","line":"step 13","result":{"ran":13,"step":5107}}
+{"id":929,"ok":true,"from":"script:933","line":"input.mouse 612.8 517.7","result":{"step":5108}}
+{"id":930,"ok":true,"from":"script:934","line":"step 10","result":{"ran":10,"step":5117}}
+{"id":931,"ok":true,"from":"script:935","line":"input.mouse 612.6 517.6","result":{"step":5118}}
+{"id":932,"ok":true,"from":"script:936","line":"step 8","result":{"ran":8,"step":5125}}
+{"id":933,"ok":true,"from":"script:937","line":"input.mouse 612.4 517.6","result":{"step":5126}}
+{"id":934,"ok":true,"from":"script:938","line":"step 9","result":{"ran":9,"step":5134}}
+{"id":935,"ok":true,"from":"script:939","line":"input.mouse 694.9 209.7","result":{"step":5135}}
+{"id":936,"ok":true,"from":"script:940","line":"step 9","result":{"ran":9,"step":5143}}
+{"id":937,"ok":true,"from":"script:941","line":"input.mouse 694.9 209.7","result":{"step":5144}}
+{"id":938,"ok":true,"from":"script:942","line":"step 12","result":{"ran":12,"step":5155}}
+{"id":939,"ok":true,"from":"script:943","line":"input.mouse 694.9 209.7","result":{"step":5156}}
+{"id":940,"ok":true,"from":"script:944","line":"step 13","result":{"ran":13,"step":5168}}
+{"id":941,"ok":true,"from":"script:945","line":"input.mouse 502.9 442.4","result":{"step":5169}}
+{"id":942,"ok":true,"from":"script:946","line":"step 10","result":{"ran":10,"step":5178}}
+{"id":943,"ok":true,"from":"script:947","line":"input.mouse 502.9 442.4","result":{"step":5179}}
+{"id":944,"ok":true,"from":"script:948","line":"step 12","result":{"ran":12,"step":5190}}
+{"id":945,"ok":true,"from":"script:949","line":"input.mouse 502.9 442.4","result":{"step":5191}}
+{"id":946,"ok":true,"from":"script:950","line":"step 12","result":{"ran":12,"step":5202}}
+{"id":947,"ok":true,"from":"script:951","line":"input.mouse 502.9 442.4","result":{"step":5203}}
+{"id":948,"ok":true,"from":"script:952","line":"step 12","result":{"ran":12,"step":5214}}
+{"id":949,"ok":true,"from":"script:953","line":"input.mouse 789.5 303.0","result":{"step":5215}}
+{"id":950,"ok":true,"from":"script:954","line":"step 8","result":{"ran":8,"step":5222}}
+{"id":951,"ok":true,"from":"script:955","line":"input.mouse 789.5 303.0","result":{"step":5223}}
+{"id":952,"ok":true,"from":"script:956","line":"step 12","result":{"ran":12,"step":5234}}
+{"id":953,"ok":true,"from":"script:957","line":"input.mouse 789.5 303.0","result":{"step":5235}}
+{"id":954,"ok":true,"from":"script:958","line":"step 9","result":{"ran":9,"step":5243}}
+{"id":955,"ok":true,"from":"script:959","line":"input.mouse 598.7 514.6","result":{"step":5244}}
+{"id":956,"ok":true,"from":"script:960","line":"step 14","result":{"ran":14,"step":5257}}
+{"id":957,"ok":true,"from":"script:961","line":"input.mouse 598.7 514.6","result":{"step":5258}}
+{"id":958,"ok":true,"from":"script:962","line":"step 10","result":{"ran":10,"step":5267}}
+{"id":959,"ok":true,"from":"script:963","line":"input.mouse 598.7 514.6","result":{"step":5268}}
+{"id":960,"ok":true,"from":"script:964","line":"step 12","result":{"ran":12,"step":5279}}
+{"id":961,"ok":true,"from":"script:965","line":"input.mouse 657.0 200.9","result":{"step":5280}}
+{"id":962,"ok":true,"from":"script:966","line":"step 14","result":{"ran":14,"step":5293}}
+{"id":963,"ok":true,"from":"script:967","line":"input.mouse 657.0 200.9","result":{"step":5294}}
+{"id":964,"ok":true,"from":"script:968","line":"step 9","result":{"ran":9,"step":5302}}
+{"id":965,"ok":true,"from":"script:969","line":"input.mouse 657.0 200.9","result":{"step":5303}}
+{"id":966,"ok":true,"from":"script:970","line":"step 14","result":{"ran":14,"step":5316}}
+{"id":967,"ok":true,"from":"script:971","line":"input.mouse 492.3 421.4","result":{"step":5317}}
+{"id":968,"ok":true,"from":"script:972","line":"step 13","result":{"ran":13,"step":5329}}
+{"id":969,"ok":true,"from":"script:973","line":"input.mouse 492.3 421.4","result":{"step":5330}}
+{"id":970,"ok":true,"from":"script:974","line":"step 11","result":{"ran":11,"step":5340}}
+{"id":971,"ok":true,"from":"script:975","line":"input.mouse 722.7 223.0","result":{"step":5341}}
+{"id":972,"ok":true,"from":"script:976","line":"step 13","result":{"ran":13,"step":5353}}
+{"id":973,"ok":true,"from":"script:977","line":"input.mouse 722.7 223.0","result":{"step":5354}}
+{"id":974,"ok":true,"from":"script:978","line":"step 8","result":{"ran":8,"step":5361}}
+{"id":975,"ok":true,"from":"script:979","line":"input.mouse 722.7 223.0","result":{"step":5362}}
+{"id":976,"ok":true,"from":"script:980","line":"step 13","result":{"ran":13,"step":5374}}
+{"id":977,"ok":true,"from":"script:981","line":"input.mouse 722.7 223.0","result":{"step":5375}}
+{"id":978,"ok":true,"from":"script:982","line":"step 10","result":{"ran":10,"step":5384}}
+{"id":979,"ok":true,"from":"script:983","line":"input.mouse 739.8 485.0","result":{"step":5385}}
+{"id":980,"ok":true,"from":"script:984","line":"step 13","result":{"ran":13,"step":5397}}
+{"id":981,"ok":true,"from":"script:985","line":"orbit.state","result":{"phase":"playing","page":"menu","paused":false,"resume_wait":0,"phase_time":32.499676,"score":225,"lives":3,"best":0,"new_best":false,"level":2,"stars":4,"combo":1,"multiplier":1,"wide_left":0,"slow_left":0,"shield":false,"ring":{"x":8,"y":4.5,"pixel_x":640,"pixel_y":360,"radius":2.4,"arc_angle":0.67560184,"arc_sweep":1.186824},"balls":{"12":{"x":8.953845,"y":5.521678,"pixel_x":716.3076,"pixel_y":441.73425,"vx":-2.077741,"vy":6.6845336,"out":false}},"pickups":{"18":{"kind":"slow","x":7.1718516,"y":5.562349,"pixel_x":573.7481,"pixel_y":444.9879,"remaining":7.399992}},"bumpers":{},"contact":{"angle":1.3105991,"seconds":0.17676263,"x":8.617451,"y":6.8192143,"pixel_x":689.39606,"pixel_y":545.5372},"widgets":{"pause":{"label":"","disabled":false,"x":1204,"y":24,"width":52,"height":52,"center_x":1230,"center_y":50}}}}
+{"id":982,"ok":true,"from":"script:986","line":"input.mouse 739.8 485.0","result":{"step":5398}}
+{"id":983,"ok":true,"from":"script:987","line":"step 8","result":{"ran":8,"step":5405}}
+{"id":984,"ok":true,"from":"script:988","line":"input.mouse 739.8 485.0","result":{"step":5406}}
+{"id":985,"ok":true,"from":"script:989","line":"step 8","result":{"ran":8,"step":5413}}
+{"id":986,"ok":true,"from":"script:990","line":"input.mouse 483.5 326.7","result":{"step":5414}}
+{"id":987,"ok":true,"from":"script:991","line":"step 12","result":{"ran":12,"step":5425}}
+{"id":988,"ok":true,"from":"script:992","line":"input.mouse 483.5 326.7","result":{"step":5426}}
+{"id":989,"ok":true,"from":"script:993","line":"step 12","result":{"ran":12,"step":5437}}
+{"id":990,"ok":true,"from":"script:994","line":"input.mouse 483.5 326.7","result":{"step":5438}}
+{"id":991,"ok":true,"from":"script:995","line":"step 11","result":{"ran":11,"step":5448}}
+{"id":992,"ok":true,"from":"script:996","line":"input.mouse 744.3 481.3","result":{"step":5449}}
+{"id":993,"ok":true,"from":"script:997","line":"step 11","result":{"ran":11,"step":5459}}
+{"id":994,"ok":true,"from":"script:998","line":"input.mouse 744.3 481.3","result":{"step":5460}}
+{"id":995,"ok":true,"from":"script:999","line":"step 11","result":{"ran":11,"step":5470}}
+{"id":996,"ok":true,"from":"script:1000","line":"input.mouse 744.3 481.3","result":{"step":5471}}
+{"id":997,"ok":true,"from":"script:1001","line":"step 10","result":{"ran":10,"step":5480}}
+{"id":998,"ok":true,"from":"script:1002","line":"input.mouse 744.3 481.3","result":{"step":5481}}
+{"id":999,"ok":true,"from":"script:1003","line":"step 8","result":{"ran":8,"step":5488}}
+{"id":1000,"ok":true,"from":"script:1004","line":"input.mouse 744.3 481.3","result":{"step":5489}}
+{"id":1001,"ok":true,"from":"script:1005","line":"step 14","result":{"ran":14,"step":5502}}
+{"id":1002,"ok":true,"from":"script:1006","line":"input.mouse 484.3 323.2","result":{"step":5503}}
+{"id":1003,"ok":true,"from":"script:1007","line":"step 12","result":{"ran":12,"step":5514}}
+{"id":1004,"ok":true,"from":"script:1008","line":"input.mouse 484.3 323.2","result":{"step":5515}}
+{"id":1005,"ok":true,"from":"script:1009","line":"step 13","result":{"ran":13,"step":5527}}
+{"id":1006,"ok":true,"from":"script:1010","line":"input.mouse 484.3 323.2","result":{"step":5528}}
+{"id":1007,"ok":true,"from":"script:1011","line":"step 11","result":{"ran":11,"step":5538}}
+{"id":1008,"ok":true,"from":"script:1012","line":"input.mouse 484.3 323.2","result":{"step":5539}}
+{"id":1009,"ok":true,"from":"script:1013","line":"step 8","result":{"ran":8,"step":5546}}
+{"id":1010,"ok":true,"from":"script:1014","line":"input.mouse 484.3 323.2","result":{"step":5547}}
+{"id":1011,"ok":true,"from":"script:1015","line":"step 14","result":{"ran":14,"step":5560}}
+{"id":1012,"ok":true,"from":"script:1016","line":"input.mouse 799.9 354.3","result":{"step":5561}}
+{"id":1013,"ok":true,"from":"script:1017","line":"step 11","result":{"ran":11,"step":5571}}
+{"id":1014,"ok":true,"from":"script:1019","line":"step 13","result":{"ran":13,"step":5584}}
+{"id":1015,"ok":true,"from":"script:1020","line":"step 14","result":{"ran":14,"step":5598}}
+{"id":1016,"ok":true,"from":"script:1021","line":"step 9","result":{"ran":9,"step":5607}}
+{"id":1017,"ok":true,"from":"script:1022","line":"step 13","result":{"ran":13,"step":5620}}
+{"id":1018,"ok":true,"from":"script:1023","line":"step 8","result":{"ran":8,"step":5628}}
+{"id":1019,"ok":true,"from":"script:1024","line":"step 8","result":{"ran":8,"step":5636}}
+{"id":1020,"ok":true,"from":"script:1025","line":"step 13","result":{"ran":13,"step":5649}}
+{"id":1021,"ok":true,"from":"script:1026","line":"step 11","result":{"ran":11,"step":5660}}
+{"id":1022,"ok":true,"from":"script:1027","line":"step 14","result":{"ran":14,"step":5674}}
+{"id":1023,"ok":true,"from":"script:1028","line":"step 9","result":{"ran":9,"step":5683}}
+{"id":1024,"ok":true,"from":"script:1029","line":"step 9","result":{"ran":9,"step":5692}}
+{"id":1025,"ok":true,"from":"script:1030","line":"step 13","result":{"ran":13,"step":5705}}
+{"id":1026,"ok":true,"from":"script:1031","line":"input.tap escape","result":{"step":5706,"release_step":5707}}
+{"id":1027,"ok":true,"from":"script:1032","line":"step 10","result":{"ran":10,"step":5715}}
+{"id":1028,"ok":true,"from":"script:1033","line":"orbit.state","result":{"phase":"playing","page":"menu","paused":true,"resume_wait":0,"phase_time":0.03333333,"score":245,"lives":3,"best":0,"new_best":false,"level":3,"stars":0,"combo":2,"multiplier":1,"wide_left":0,"slow_left":5.4999666,"shield":false,"ring":{"x":8,"y":4.5,"pixel_x":640,"pixel_y":360,"radius":3.798,"arc_angle":-0.03748234,"arc_sweep":1.1519175},"balls":{"20":{"x":8.082205,"y":4.5366383,"pixel_x":646.5764,"pixel_y":362.93106,"vx":4.11025,"vy":1.8318962,"out":false}},"pickups":{},"bumpers":{"0":{"x":8.85239,"y":5.481545,"pixel_x":708.1912,"pixel_y":438.5236}},"contact":{"angle":0.41926387,"seconds":1.3288889,"x":11.469051,"y":6.046121,"pixel_x":917.5241,"pixel_y":483.6897},"widgets":{"RESUME":{"label":"RESUME","disabled":false,"x":496,"y":392,"width":288,"height":56,"center_x":640,"center_y":420}}}}
+{"id":1029,"ok":true,"from":"script:1034","line":"screen.capture paused.png","result":{"path":"paused.png","width":1280,"height":720,"bytes":57416,"frame":0,"step":5715}}
+{"id":1030,"ok":true,"from":"script:1035","line":"input.click 640.0 420.0","result":{"step":5716,"release_step":5717}}
+{"id":1031,"ok":true,"from":"script:1036","line":"step 2","result":{"ran":2,"step":5717}}
+{"id":1032,"ok":true,"from":"script:1037","line":"step 60","result":{"ran":60,"step":5777}}
+{"id":1033,"ok":true,"from":"script:1038","line":"orbit.state","result":{"phase":"playing","page":"menu","paused":false,"resume_wait":0,"phase_time":0.24999999,"score":245,"lives":3,"best":0,"new_best":false,"level":3,"stars":0,"combo":2,"multiplier":1,"wide_left":0,"slow_left":5.283297,"shield":false,"ring":{"x":8,"y":4.5,"pixel_x":640,"pixel_y":360,"radius":3.785001,"arc_angle":1.5707964,"arc_sweep":1.1519175},"balls":{"20":{"x":8.616536,"y":4.774787,"pixel_x":689.3229,"pixel_y":381.98297,"vx":4.11025,"vy":1.8318962,"out":false}},"pickups":{},"bumpers":{"0":{"x":8.85239,"y":5.481545,"pixel_x":708.1912,"pixel_y":438.5236}},"contact":{"angle":0.41926444,"seconds":1.1074078,"x":11.457177,"y":6.040831,"pixel_x":916.57416,"pixel_y":483.26648},"widgets":{"pause":{"label":"","disabled":false,"x":1204,"y":24,"width":52,"height":52,"center_x":1230,"center_y":50}}}}
+{"id":1034,"ok":true,"from":"script:1039","line":"input.mouse 777.2 442.3","result":{"step":5778}}
+{"id":1035,"ok":true,"from":"script:1040","line":"step 10","result":{"ran":10,"step":5787}}
+{"id":1036,"ok":true,"from":"script:1041","line":"input.mouse 777.2 442.3","result":{"step":5788}}
+{"id":1037,"ok":true,"from":"script:1042","line":"step 14","result":{"ran":14,"step":5801}}
+{"id":1038,"ok":true,"from":"script:1043","line":"input.mouse 777.2 442.3","result":{"step":5802}}
+{"id":1039,"ok":true,"from":"script:1044","line":"step 9","result":{"ran":9,"step":5810}}
+{"id":1040,"ok":true,"from":"script:1045","line":"input.mouse 777.2 442.3","result":{"step":5811}}
+{"id":1041,"ok":true,"from":"script:1046","line":"step 10","result":{"ran":10,"step":5820}}
+{"id":1042,"ok":true,"from":"script:1047","line":"input.mouse 777.2 442.3","result":{"step":5821}}
+{"id":1043,"ok":true,"from":"script:1048","line":"step 10","result":{"ran":10,"step":5830}}
+{"id":1044,"ok":true,"from":"script:1049","line":"input.mouse 777.2 442.3","result":{"step":5831}}
+{"id":1045,"ok":true,"from":"script:1050","line":"step 12","result":{"ran":12,"step":5842}}
+{"id":1046,"ok":true,"from":"script:1051","line":"input.mouse 777.2 442.3","result":{"step":5843}}
+{"id":1047,"ok":true,"from":"script:1052","line":"step 13","result":{"ran":13,"step":5855}}
+{"id":1048,"ok":true,"from":"script:1053","line":"input.mouse 518.7 255.7","result":{"step":5856}}
+{"id":1049,"ok":true,"from":"script:1054","line":"step 11","result":{"ran":11,"step":5866}}
+{"id":1050,"ok":true,"from":"script:1055","line":"input.mouse 518.8 255.6","result":{"step":5867}}
+{"id":1051,"ok":true,"from":"script:1056","line":"step 11","result":{"ran":11,"step":5877}}
+{"id":1052,"ok":true,"from":"script:1057","line":"input.mouse 518.8 255.5","result":{"step":5878}}
+{"id":1053,"ok":true,"from":"script:1058","line":"step 9","result":{"ran":9,"step":5886}}
+{"id":1054,"ok":true,"from":"script:1059","line":"input.mouse 518.9 255.4","result":{"step":5887}}
+{"id":1055,"ok":true,"from":"script:1060","line":"step 13","result":{"ran":13,"step":5899}}
+{"id":1056,"ok":true,"from":"script:1061","line":"input.mouse 519.0 255.3","result":{"step":5900}}
+{"id":1057,"ok":true,"from":"script:1062","line":"step 14","result":{"ran":14,"step":5913}}
+{"id":1058,"ok":true,"from":"script:1063","line":"input.mouse 519.1 255.2","result":{"step":5914}}
+{"id":1059,"ok":true,"from":"script:1064","line":"step 10","result":{"ran":10,"step":5923}}
+{"id":1060,"ok":true,"from":"script:1065","line":"input.mouse 519.1 255.2","result":{"step":5924}}
+{"id":1061,"ok":true,"from":"script:1066","line":"step 13","result":{"ran":13,"step":5936}}
+{"id":1062,"ok":true,"from":"script:1067","line":"input.mouse 519.2 255.0","result":{"step":5937}}
+{"id":1063,"ok":true,"from":"script:1068","line":"step 10","result":{"ran":10,"step":5946}}
+{"id":1064,"ok":true,"from":"script:1069","line":"input.mouse 519.3 255.0","result":{"step":5947}}
+{"id":1065,"ok":true,"from":"script:1070","line":"step 14","result":{"ran":14,"step":5960}}
+{"id":1066,"ok":true,"from":"script:1071","line":"input.mouse 519.4 254.9","result":{"step":5961}}
+{"id":1067,"ok":true,"from":"script:1072","line":"step 13","result":{"ran":13,"step":5973}}
+{"id":1068,"ok":true,"from":"script:1073","line":"input.mouse 519.5 254.8","result":{"step":5974}}
+{"id":1069,"ok":true,"from":"script:1074","line":"step 11","result":{"ran":11,"step":5984}}
+{"id":1070,"ok":true,"from":"script:1075","line":"input.mouse 519.6 254.7","result":{"step":5985}}
+{"id":1071,"ok":true,"from":"script:1076","line":"step 14","result":{"ran":14,"step":5998}}
+{"id":1072,"ok":true,"from":"script:1077","line":"input.mouse 796.9 391.5","result":{"step":5999}}
+{"id":1073,"ok":true,"from":"script:1078","line":"step 8","result":{"ran":8,"step":6006}}
+{"id":1074,"ok":true,"from":"script:1079","line":"input.mouse 796.9 391.4","result":{"step":6007}}
+{"id":1075,"ok":true,"from":"script:1080","line":"step 12","result":{"ran":12,"step":6018}}
+{"id":1076,"ok":true,"from":"script:1081","line":"input.mouse 796.9 391.3","result":{"step":6019}}
+{"id":1077,"ok":true,"from":"script:1082","line":"step 12","result":{"ran":12,"step":6030}}
+{"id":1078,"ok":true,"from":"script:1083","line":"input.mouse 796.9 391.1","result":{"step":6031}}
+{"id":1079,"ok":true,"from":"script:1084","line":"step 9","result":{"ran":9,"step":6039}}
+{"id":1080,"ok":true,"from":"script:1085","line":"input.mouse 797.0 391.0","result":{"step":6040}}
+{"id":1081,"ok":true,"from":"script:1086","line":"step 13","result":{"ran":13,"step":6052}}
+{"id":1082,"ok":true,"from":"script:1087","line":"input.mouse 797.0 390.9","result":{"step":6053}}
+{"id":1083,"ok":true,"from":"script:1088","line":"step 9","result":{"ran":9,"step":6061}}
+{"id":1084,"ok":true,"from":"script:1089","line":"input.mouse 797.0 390.7","result":{"step":6062}}
+{"id":1085,"ok":true,"from":"script:1090","line":"step 11","result":{"ran":11,"step":6072}}
+{"id":1086,"ok":true,"from":"script:1091","line":"input.mouse 797.0 390.6","result":{"step":6073}}
+{"id":1087,"ok":true,"from":"script:1092","line":"step 8","result":{"ran":8,"step":6080}}
+{"id":1088,"ok":true,"from":"script:1093","line":"input.mouse 797.1 390.5","result":{"step":6081}}
+{"id":1089,"ok":true,"from":"script:1094","line":"step 8","result":{"ran":8,"step":6088}}
+{"id":1090,"ok":true,"from":"script:1095","line":"input.mouse 798.8 340.3","result":{"step":6089}}
+{"id":1091,"ok":true,"from":"script:1096","line":"step 9","result":{"ran":9,"step":6097}}
+{"id":1092,"ok":true,"from":"script:1097","line":"input.mouse 798.8 340.2","result":{"step":6098}}
+{"id":1093,"ok":true,"from":"script:1098","line":"step 9","result":{"ran":9,"step":6106}}
+{"id":1094,"ok":true,"from":"script:1099","line":"input.mouse 798.8 340.1","result":{"step":6107}}
+{"id":1095,"ok":true,"from":"script:1100","line":"step 9","result":{"ran":9,"step":6115}}
+{"id":1096,"ok":true,"from":"script:1101","line":"input.mouse 668.8 517.4","result":{"step":6116}}
+{"id":1097,"ok":true,"from":"script:1102","line":"step 11","result":{"ran":11,"step":6126}}
+{"id":1098,"ok":true,"from":"script:1103","line":"input.mouse 575.1 506.3","result":{"step":6127}}
+{"id":1099,"ok":true,"from":"script:1104","line":"step 10","result":{"ran":10,"step":6136}}
+{"id":1100,"ok":true,"from":"script:1105","line":"input.mouse 575.6 506.5","result":{"step":6137}}
+{"id":1101,"ok":true,"from":"script:1106","line":"step 8","result":{"ran":8,"step":6144}}
+{"id":1102,"ok":true,"from":"script:1107","line":"input.mouse 576.0 506.6","result":{"step":6145}}
+{"id":1103,"ok":true,"from":"script:1108","line":"step 11","result":{"ran":11,"step":6155}}
+{"id":1104,"ok":true,"from":"script:1109","line":"input.mouse 604.6 516.0","result":{"step":6156}}
+{"id":1105,"ok":true,"from":"script:1110","line":"step 12","result":{"ran":12,"step":6167}}
+{"id":1106,"ok":true,"from":"script:1111","line":"input.mouse 724.4 224.0","result":{"step":6168}}
+{"id":1107,"ok":true,"from":"script:1112","line":"step 10","result":{"ran":10,"step":6177}}
+{"id":1108,"ok":true,"from":"script:1113","line":"input.mouse 724.3 224.0","result":{"step":6178}}
+{"id":1109,"ok":true,"from":"script:1114","line":"step 11","result":{"ran":11,"step":6188}}
+{"id":1110,"ok":true,"from":"script:1115","line":"input.mouse 724.3 224.0","result":{"step":6189}}
+{"id":1111,"ok":true,"from":"script:1116","line":"step 11","result":{"ran":11,"step":6199}}
+{"id":1112,"ok":true,"from":"script:1117","line":"input.mouse 724.3 224.0","result":{"step":6200}}
+{"id":1113,"ok":true,"from":"script:1118","line":"step 8","result":{"ran":8,"step":6207}}
+{"id":1114,"ok":true,"from":"script:1119","line":"orbit.state","result":{"phase":"playing","page":"menu","paused":false,"resume_wait":0,"phase_time":7.4167085,"score":287,"lives":3,"best":0,"new_best":false,"level":3,"stars":2,"combo":1,"multiplier":1,"wide_left":0,"slow_left":0,"shield":false,"ring":{"x":8,"y":4.5,"pixel_x":640,"pixel_y":360,"radius":3.3550322,"arc_angle":-1.0175018,"arc_sweep":1.1519175},"balls":{"20":{"x":7.928299,"y":4.014761,"pixel_x":634.2639,"pixel_y":321.18088,"vx":1.0352185,"vy":-5.161574,"out":false}},"pickups":{"23":{"kind":"star","x":8.431859,"y":2.7816684,"pixel_x":674.5487,"pixel_y":222.53348,"remaining":6.3833423}},"bumpers":{"0":{"x":8.85239,"y":5.481545,"pixel_x":708.1912,"pixel_y":438.5236}},"contact":{"angle":-1.4241096,"seconds":0.52601236,"x":8.4903755,"y":1.1809981,"pixel_x":679.23004,"pixel_y":94.47984},"widgets":{"pause":{"label":"","disabled":false,"x":1204,"y":24,"width":52,"height":52,"center_x":1230,"center_y":50}}}}
+{"id":1115,"ok":true,"from":"script:1120","line":"input.mouse 724.3 224.0","result":{"step":6208}}
+{"id":1116,"ok":true,"from":"script:1121","line":"step 9","result":{"ran":9,"step":6216}}
+{"id":1117,"ok":true,"from":"script:1122","line":"input.mouse 724.3 224.0","result":{"step":6217}}
+{"id":1118,"ok":true,"from":"script:1123","line":"step 9","result":{"ran":9,"step":6225}}
+{"id":1119,"ok":true,"from":"script:1124","line":"input.mouse 724.2 224.0","result":{"step":6226}}
+{"id":1120,"ok":true,"from":"script:1125","line":"step 13","result":{"ran":13,"step":6238}}
+{"id":1121,"ok":true,"from":"script:1126","line":"input.mouse 724.2 224.0","result":{"step":6239}}
+{"id":1122,"ok":true,"from":"script:1127","line":"step 9","result":{"ran":9,"step":6247}}
+{"id":1123,"ok":true,"from":"script:1128","line":"input.mouse 490.1 415.9","result":{"step":6248}}
+{"id":1124,"ok":true,"from":"script:1129","line":"step 14","result":{"ran":14,"step":6261}}
+{"id":1125,"ok":true,"from":"script:1130","line":"input.mouse 489.9 415.3","result":{"step":6262}}
+{"id":1126,"ok":true,"from":"script:1131","line":"step 11","result":{"ran":11,"step":6272}}
+{"id":1127,"ok":true,"from":"script:1132","line":"input.mouse 489.7 414.8","result":{"step":6273}}
+{"id":1128,"ok":true,"from":"script:1133","line":"step 14","result":{"ran":14,"step":6286}}
+{"id":1129,"ok":true,"from":"script:1134","line":"input.mouse 495.1 292.2","result":{"step":6287}}
+{"id":1130,"ok":true,"from":"script:1135","line":"step 9","result":{"ran":9,"step":6295}}
+{"id":1131,"ok":true,"from":"script:1136","line":"input.mouse 565.4 218.4","result":{"step":6296}}
+{"id":1132,"ok":true,"from":"script:1137","line":"step 8","result":{"ran":8,"step":6303}}
+{"id":1133,"ok":true,"from":"script:1138","line":"input.mouse 565.4 218.4","result":{"step":6304}}
+{"id":1134,"ok":true,"from":"script:1139","line":"step 10","result":{"ran":10,"step":6313}}
+{"id":1135,"ok":true,"from":"script:1140","line":"input.mouse 565.4 218.4","result":{"step":6314}}
+{"id":1136,"ok":true,"from":"script:1141","line":"step 14","result":{"ran":14,"step":6327}}
+{"id":1137,"ok":true,"from":"script:1142","line":"input.mouse 565.5 218.4","result":{"step":6328}}
+{"id":1138,"ok":true,"from":"script:1143","line":"step 9","result":{"ran":9,"step":6336}}
+{"id":1139,"ok":true,"from":"script:1144","line":"input.mouse 565.5 218.4","result":{"step":6337}}
+{"id":1140,"ok":true,"from":"script:1145","line":"step 14","result":{"ran":14,"step":6350}}
+{"id":1141,"ok":true,"from":"script:1146","line":"input.mouse 565.5 218.4","result":{"step":6351}}
+{"id":1142,"ok":true,"from":"script:1147","line":"step 10","result":{"ran":10,"step":6360}}
+{"id":1143,"ok":true,"from":"script:1148","line":"input.mouse 565.5 218.4","result":{"step":6361}}
+{"id":1144,"ok":true,"from":"script:1149","line":"step 13","result":{"ran":13,"step":6373}}
+{"id":1145,"ok":true,"from":"script:1150","line":"input.mouse 729.5 492.7","result":{"step":6374}}
+{"id":1146,"ok":true,"from":"script:1151","line":"step 11","result":{"ran":11,"step":6384}}
+{"id":1147,"ok":true,"from":"script:1152","line":"input.mouse 729.4 492.7","result":{"step":6385}}
+{"id":1148,"ok":true,"from":"script:1153","line":"step 8","result":{"ran":8,"step":6392}}
+{"id":1149,"ok":true,"from":"script:1154","line":"input.mouse 729.4 492.7","result":{"step":6393}}
+{"id":1150,"ok":true,"from":"script:1155","line":"step 10","result":{"ran":10,"step":6402}}
+{"id":1151,"ok":true,"from":"script:1156","line":"input.mouse 729.3 492.7","result":{"step":6403}}
+{"id":1152,"ok":true,"from":"script:1157","line":"step 14","result":{"ran":14,"step":6416}}
+{"id":1153,"ok":true,"from":"script:1158","line":"input.mouse 711.4 503.2","result":{"step":6417}}
+{"id":1154,"ok":true,"from":"script:1159","line":"step 8","result":{"ran":8,"step":6424}}
+{"id":1155,"ok":true,"from":"script:1160","line":"step 13","result":{"ran":13,"step":6437}}
+{"id":1156,"ok":true,"from":"script:1161","line":"step 8","result":{"ran":8,"step":6445}}
+{"id":1157,"ok":true,"from":"script:1162","line":"step 13","result":{"ran":13,"step":6458}}
+{"id":1158,"ok":true,"from":"script:1163","line":"step 11","result":{"ran":11,"step":6469}}
+{"id":1159,"ok":true,"from":"script:1164","line":"step 11","result":{"ran":11,"step":6480}}
+{"id":1160,"ok":true,"from":"script:1165","line":"step 14","result":{"ran":14,"step":6494}}
+{"id":1161,"ok":true,"from":"script:1166","line":"step 9","result":{"ran":9,"step":6503}}
+{"id":1162,"ok":true,"from":"script:1167","line":"step 8","result":{"ran":8,"step":6511}}
+{"id":1163,"ok":true,"from":"script:1168","line":"step 14","result":{"ran":14,"step":6525}}
+{"id":1164,"ok":true,"from":"script:1169","line":"step 13","result":{"ran":13,"step":6538}}
+{"id":1165,"ok":true,"from":"script:1170","line":"step 10","result":{"ran":10,"step":6548}}
+{"id":1166,"ok":true,"from":"script:1171","line":"step 10","result":{"ran":10,"step":6558}}
+{"id":1167,"ok":true,"from":"script:1172","line":"input.mouse 759.9 465.9","result":{"step":6559}}
+{"id":1168,"ok":true,"from":"script:1173","line":"step 9","result":{"ran":9,"step":6567}}
+{"id":1169,"ok":true,"from":"script:1174","line":"input.mouse 759.9 465.9","result":{"step":6568}}
+{"id":1170,"ok":true,"from":"script:1175","line":"step 13","result":{"ran":13,"step":6580}}
+{"id":1171,"ok":true,"from":"script:1176","line":"input.mouse 759.9 465.9","result":{"step":6581}}
+{"id":1172,"ok":true,"from":"script:1177","line":"step 9","result":{"ran":9,"step":6589}}
+{"id":1173,"ok":true,"from":"script:1178","line":"input.mouse 759.9 465.9","result":{"step":6590}}
+{"id":1174,"ok":true,"from":"script:1179","line":"step 8","result":{"ran":8,"step":6597}}
+{"id":1175,"ok":true,"from":"script:1180","line":"input.mouse 532.1 478.2","result":{"step":6598}}
+{"id":1176,"ok":true,"from":"script:1181","line":"step 8","result":{"ran":8,"step":6605}}
+{"id":1177,"ok":true,"from":"script:1182","line":"input.mouse 532.1 478.1","result":{"step":6606}}
+{"id":1178,"ok":true,"from":"script:1183","line":"step 12","result":{"ran":12,"step":6617}}
+{"id":1179,"ok":true,"from":"script:1184","line":"input.mouse 531.9 478.0","result":{"step":6618}}
+{"id":1180,"ok":true,"from":"script:1185","line":"step 9","result":{"ran":9,"step":6626}}
+{"id":1181,"ok":true,"from":"script:1186","line":"input.mouse 531.8 477.9","result":{"step":6627}}
+{"id":1182,"ok":true,"from":"script:1187","line":"step 13","result":{"ran":13,"step":6639}}
+{"id":1183,"ok":true,"from":"script:1188","line":"orbit.state","result":{"phase":"playing","page":"menu","paused":false,"resume_wait":0,"phase_time":1.4499989,"score":380,"lives":3,"best":0,"new_best":false,"level":4,"stars":1,"combo":6,"multiplier":2,"wide_left":0,"slow_left":0,"shield":false,"ring":{"x":8,"y":4.5,"pixel_x":640,"pixel_y":360,"radius":3.6985073,"arc_angle":2.3119755,"arc_sweep":1.1170108},"balls":{"27":{"x":7.6971946,"y":4.6340423,"pixel_x":615.7756,"pixel_y":370.7234,"vx":-4.025363,"vy":-3.2918763,"out":false}},"pickups":{},"bumpers":{"0":{"x":6.999981,"y":3.6693604,"pixel_x":559.9985,"pixel_y":293.54883}},"contact":{"angle":2.5949352,"seconds":0.75903606,"x":4.840488,"y":6.4226127,"pixel_x":387.23904,"pixel_y":513.809},"widgets":{"pause":{"label":"","disabled":false,"x":1204,"y":24,"width":52,"height":52,"center_x":1230,"center_y":50}}}}
+{"id":1184,"ok":true,"from":"script:1189","line":"input.mouse 531.7 477.8","result":{"step":6640}}
+{"id":1185,"ok":true,"from":"script:1190","line":"step 8","result":{"ran":8,"step":6647}}
+{"id":1186,"ok":true,"from":"script:1191","line":"input.mouse 494.9 427.5","result":{"step":6648}}
+{"id":1187,"ok":true,"from":"script:1192","line":"step 13","result":{"ran":13,"step":6660}}
+{"id":1188,"ok":true,"from":"script:1193","line":"input.mouse 494.9 427.3","result":{"step":6661}}
+{"id":1189,"ok":true,"from":"script:1194","line":"step 10","result":{"ran":10,"step":6670}}
+{"id":1190,"ok":true,"from":"script:1195","line":"input.mouse 494.8 427.2","result":{"step":6671}}
+{"id":1191,"ok":true,"from":"script:1196","line":"step 13","result":{"ran":13,"step":6683}}
+{"id":1192,"ok":true,"from":"script:1197","line":"input.mouse 494.7 427.0","result":{"step":6684}}
+{"id":1193,"ok":true,"from":"script:1198","line":"step 10","result":{"ran":10,"step":6693}}
+{"id":1194,"ok":true,"from":"script:1199","line":"input.mouse 785.6 293.7","result":{"step":6694}}
+{"id":1195,"ok":true,"from":"script:1200","line":"step 10","result":{"ran":10,"step":6703}}
+{"id":1196,"ok":true,"from":"script:1201","line":"input.mouse 785.7 293.8","result":{"step":6704}}
+{"id":1197,"ok":true,"from":"script:1202","line":"step 10","result":{"ran":10,"step":6713}}
+{"id":1198,"ok":true,"from":"script:1203","line":"input.mouse 785.7 293.9","result":{"step":6714}}
+{"id":1199,"ok":true,"from":"script:1204","line":"step 8","result":{"ran":8,"step":6721}}
+{"id":1200,"ok":true,"from":"script:1205","line":"input.mouse 785.8 294.0","result":{"step":6722}}
+{"id":1201,"ok":true,"from":"script:1206","line":"step 13","result":{"ran":13,"step":6734}}
+{"id":1202,"ok":true,"from":"script:1207","line":"input.mouse 785.8 294.1","result":{"step":6735}}
+{"id":1203,"ok":true,"from":"script:1208","line":"step 13","result":{"ran":13,"step":6747}}
+{"id":1204,"ok":true,"from":"script:1209","line":"input.mouse 785.9 294.3","result":{"step":6748}}
+{"id":1205,"ok":true,"from":"script:1210","line":"step 11","result":{"ran":11,"step":6758}}
+{"id":1206,"ok":true,"from":"script:1211","line":"input.mouse 785.9 294.4","result":{"step":6759}}
+{"id":1207,"ok":true,"from":"script:1212","line":"step 9","result":{"ran":9,"step":6767}}
+{"id":1208,"ok":true,"from":"script:1213","line":"input.mouse 551.8 493.5","result":{"step":6768}}
+{"id":1209,"ok":true,"from":"script:1214","line":"step 9","result":{"ran":9,"step":6776}}
+{"id":1210,"ok":true,"from":"script:1215","line":"input.mouse 565.5 501.6","result":{"step":6777}}
+{"id":1211,"ok":true,"from":"script:1216","line":"step 8","result":{"ran":8,"step":6784}}
+{"id":1212,"ok":true,"from":"script:1217","line":"input.mouse 565.7 501.7","result":{"step":6785}}
+{"id":1213,"ok":true,"from":"script:1218","line":"step 13","result":{"ran":13,"step":6797}}
+{"id":1214,"ok":true,"from":"script:1219","line":"input.mouse 566.2 501.9","result":{"step":6798}}
+{"id":1215,"ok":true,"from":"script:1220","line":"step 12","result":{"ran":12,"step":6809}}
+{"id":1216,"ok":true,"from":"script:1221","line":"input.mouse 566.5 502.1","result":{"step":6810}}
+{"id":1217,"ok":true,"from":"script:1222","line":"step 11","result":{"ran":11,"step":6820}}
+{"id":1218,"ok":true,"from":"script:1223","line":"input.mouse 559.7 498.4","result":{"step":6821}}
+{"id":1219,"ok":true,"from":"script:1224","line":"step 10","result":{"ran":10,"step":6830}}
+{"id":1220,"ok":true,"from":"script:1225","line":"input.mouse 736.5 232.4","result":{"step":6831}}
+{"id":1221,"ok":true,"from":"script:1226","line":"step 8","result":{"ran":8,"step":6838}}
+{"id":1222,"ok":true,"from":"script:1227","line":"input.mouse 736.7 232.5","result":{"step":6839}}
+{"id":1223,"ok":true,"from":"script:1228","line":"step 11","result":{"ran":11,"step":6849}}
+{"id":1224,"ok":true,"from":"script:1229","line":"input.mouse 736.9 232.7","result":{"step":6850}}
+{"id":1225,"ok":true,"from":"script:1230","line":"step 14","result":{"ran":14,"step":6863}}
+{"id":1226,"ok":true,"from":"script:1231","line":"input.mouse 793.6 315.1","result":{"step":6864}}
+{"id":1227,"ok":true,"from":"script:1232","line":"step 9","result":{"ran":9,"step":6872}}
+{"id":1228,"ok":true,"from":"script:1233","line":"input.mouse 793.6 315.3","result":{"step":6873}}
+{"id":1229,"ok":true,"from":"script:1234","line":"step 8","result":{"ran":8,"step":6880}}
+{"id":1230,"ok":true,"from":"script:1235","line":"input.mouse 793.7 315.5","result":{"step":6881}}
+{"id":1231,"ok":true,"from":"script:1236","line":"step 8","result":{"ran":8,"step":6888}}
+{"id":1232,"ok":true,"from":"script:1237","line":"input.mouse 736.0 232.0","result":{"step":6889}}
+{"id":1233,"ok":true,"from":"script:1238","line":"step 14","result":{"ran":14,"step":6902}}
+{"id":1234,"ok":true,"from":"script:1239","line":"input.mouse 735.7 231.8","result":{"step":6903}}
+{"id":1235,"ok":true,"from":"script:1240","line":"step 12","result":{"ran":12,"step":6914}}
+{"id":1236,"ok":true,"from":"script:1241","line":"input.mouse 737.5 233.2","result":{"step":6915}}
+{"id":1237,"ok":true,"from":"script:1242","line":"step 8","result":{"ran":8,"step":6922}}
+{"id":1238,"ok":true,"from":"script:1243","line":"input.mouse 737.4 233.1","result":{"step":6923}}
+{"id":1239,"ok":true,"from":"script:1244","line":"step 13","result":{"ran":13,"step":6935}}
+{"id":1240,"ok":true,"from":"script:1245","line":"input.mouse 737.2 232.9","result":{"step":6936}}
+{"id":1241,"ok":true,"from":"script:1246","line":"step 8","result":{"ran":8,"step":6943}}
+{"id":1242,"ok":true,"from":"script:1247","line":"input.mouse 737.0 232.8","result":{"step":6944}}
+{"id":1243,"ok":true,"from":"script:1248","line":"step 9","result":{"ran":9,"step":6952}}
+{"id":1244,"ok":true,"from":"script:1249","line":"input.mouse 490.9 418.2","result":{"step":6953}}
+{"id":1245,"ok":true,"from":"script:1250","line":"step 11","result":{"ran":11,"step":6963}}
+{"id":1246,"ok":true,"from":"script:1251","line":"input.mouse 490.9 418.1","result":{"step":6964}}
+{"id":1247,"ok":true,"from":"script:1252","line":"step 8","result":{"ran":8,"step":6971}}
+{"id":1248,"ok":true,"from":"script:1253","line":"input.mouse 490.9 418.0","result":{"step":6972}}
+{"id":1249,"ok":true,"from":"script:1254","line":"step 11","result":{"ran":11,"step":6982}}
+{"id":1250,"ok":true,"from":"script:1255","line":"input.mouse 490.9 418.0","result":{"step":6983}}
+{"id":1251,"ok":true,"from":"script:1256","line":"step 8","result":{"ran":8,"step":6990}}
+{"id":1252,"ok":true,"from":"script:1257","line":"input.mouse 490.9 417.9","result":{"step":6991}}
+{"id":1253,"ok":true,"from":"script:1258","line":"step 13","result":{"ran":13,"step":7003}}
+{"id":1254,"ok":true,"from":"script:1259","line":"input.mouse 490.8 417.8","result":{"step":7004}}
+{"id":1255,"ok":true,"from":"script:1260","line":"step 9","result":{"ran":9,"step":7012}}
+{"id":1256,"ok":true,"from":"script:1261","line":"input.mouse 752.6 473.7","result":{"step":7013}}
+{"id":1257,"ok":true,"from":"script:1262","line":"step 11","result":{"ran":11,"step":7023}}
+{"id":1258,"ok":true,"from":"script:1263","line":"input.mouse 775.4 445.2","result":{"step":7024}}
+{"id":1259,"ok":true,"from":"script:1264","line":"step 8","result":{"ran":8,"step":7031}}
+{"id":1260,"ok":true,"from":"script:1265","line":"input.mouse 775.2 445.6","result":{"step":7032}}
+{"id":1261,"ok":true,"from":"script:1266","line":"step 8","result":{"ran":8,"step":7039}}
+{"id":1262,"ok":true,"from":"script:1267","line":"input.mouse 775.0 445.9","result":{"step":7040}}
+{"id":1263,"ok":true,"from":"script:1268","line":"step 10","result":{"ran":10,"step":7049}}
+{"id":1264,"ok":true,"from":"script:1269","line":"orbit.state","result":{"phase":"playing","page":"menu","paused":false,"resume_wait":0,"phase_time":8.283379,"score":460,"lives":3,"best":0,"new_best":false,"level":4,"stars":4,"combo":3,"multiplier":1,"wide_left":0,"slow_left":0,"shield":false,"ring":{"x":8,"y":4.5,"pixel_x":640,"pixel_y":360,"radius":3.2202086,"arc_angle":0.5672083,"arc_sweep":1.1170108},"balls":{"27":{"x":10.176706,"y":6.4282217,"pixel_x":814.1365,"pixel_y":514.25775,"vx":6.5729346,"vy":-0.29734728,"out":false}},"pickups":{"32":{"kind":"star","x":8.505823,"y":3.6094983,"pixel_x":680.4658,"pixel_y":288.75986,"remaining":9.750004}},"bumpers":{"0":{"x":6.999981,"y":3.6693604,"pixel_x":559.9985,"pixel_y":293.54883}},"contact":{"angle":0.6664104,"seconds":0.039586555,"x":10.531231,"y":6.490631,"pixel_x":842.4985,"pixel_y":519.2505},"widgets":{"pause":{"label":"","disabled":false,"x":1204,"y":24,"width":52,"height":52,"center_x":1230,"center_y":50}}}}
+{"id":1265,"ok":true,"from":"script:1270","line":"input.mouse 729.2 492.8","result":{"step":7050}}
+{"id":1266,"ok":true,"from":"script:1271","line":"step 11","result":{"ran":11,"step":7060}}
+{"id":1267,"ok":true,"from":"script:1272","line":"input.mouse 642.1 200.0","result":{"step":7061}}
+{"id":1268,"ok":true,"from":"script:1273","line":"step 8","result":{"ran":8,"step":7068}}
+{"id":1269,"ok":true,"from":"script:1274","line":"input.mouse 723.5 223.5","result":{"step":7069}}
+{"id":1270,"ok":true,"from":"script:1275","line":"step 9","result":{"ran":9,"step":7077}}
+{"id":1271,"ok":true,"from":"script:1276","line":"input.mouse 723.8 223.7","result":{"step":7078}}
+{"id":1272,"ok":true,"from":"script:1277","line":"step 9","result":{"ran":9,"step":7086}}
+{"id":1273,"ok":true,"from":"script:1278","line":"input.mouse 724.1 223.9","result":{"step":7087}}
+{"id":1274,"ok":true,"from":"script:1279","line":"step 13","result":{"ran":13,"step":7099}}
+{"id":1275,"ok":true,"from":"script:1280","line":"input.mouse 480.2 367.9","result":{"step":7100}}
+{"id":1276,"ok":true,"from":"script:1281","line":"step 11","result":{"ran":11,"step":7110}}
+{"id":1277,"ok":true,"from":"script:1282","line":"input.mouse 489.5 414.4","result":{"step":7111}}
+{"id":1278,"ok":true,"from":"script:1283","line":"step 9","result":{"ran":9,"step":7119}}
+{"id":1279,"ok":true,"from":"script:1284","line":"input.mouse 489.4 414.0","result":{"step":7120}}
+{"id":1280,"ok":true,"from":"script:1285","line":"step 8","result":{"ran":8,"step":7127}}
+{"id":1281,"ok":true,"from":"script:1286","line":"input.mouse 489.3 413.7","result":{"step":7128}}
+{"id":1282,"ok":true,"from":"script:1287","line":"step 10","result":{"ran":10,"step":7137}}
+{"id":1283,"ok":true,"from":"script:1288","line":"input.mouse 484.1 324.0","result":{"step":7138}}
+{"id":1284,"ok":true,"from":"script:1289","line":"step 8","result":{"ran":8,"step":7145}}
+{"id":1285,"ok":true,"from":"script:1290","line":"input.mouse 539.1 484.2","result":{"step":7146}}
+{"id":1286,"ok":true,"from":"script:1291","line":"step 9","result":{"ran":9,"step":7154}}
+{"id":1287,"ok":true,"from":"script:1292","line":"input.mouse 532.5 478.5","result":{"step":7155}}
+{"id":1288,"ok":true,"from":"script:1293","line":"step 14","result":{"ran":14,"step":7168}}
+{"id":1289,"ok":true,"from":"script:1294","line":"input.mouse 532.1 478.2","result":{"step":7169}}
+{"id":1290,"ok":true,"from":"script:1295","line":"step 13","result":{"ran":13,"step":7181}}
+{"id":1291,"ok":true,"from":"script:1296","line":"input.mouse 746.3 240.4","result":{"step":7182}}
+{"id":1292,"ok":true,"from":"script:1297","line":"step 8","result":{"ran":8,"step":7189}}
+{"id":1293,"ok":true,"from":"script:1298","line":"input.mouse 746.4 240.5","result":{"step":7190}}
+{"id":1294,"ok":true,"from":"script:1299","line":"step 11","result":{"ran":11,"step":7200}}
+{"id":1295,"ok":true,"from":"script:1300","line":"input.mouse 777.4 278.1","result":{"step":7201}}
+{"id":1296,"ok":true,"from":"script:1301","line":"step 11","result":{"ran":11,"step":7211}}
+{"id":1297,"ok":true,"from":"script:1302","line":"input.mouse 777.5 278.2","result":{"step":7212}}
+{"id":1298,"ok":true,"from":"script:1303","line":"step 11","result":{"ran":11,"step":7222}}
+{"id":1299,"ok":true,"from":"script:1304","line":"input.mouse 490.7 417.4","result":{"step":7223}}
+{"id":1300,"ok":true,"from":"script:1305","line":"step 11","result":{"ran":11,"step":7233}}
+{"id":1301,"ok":true,"from":"script:1306","line":"input.mouse 490.6 417.4","result":{"step":7234}}
+{"id":1302,"ok":true,"from":"script:1307","line":"step 12","result":{"ran":12,"step":7245}}
+{"id":1303,"ok":true,"from":"script:1308","line":"step 13","result":{"ran":13,"step":7258}}
+{"id":1304,"ok":true,"from":"script:1309","line":"step 9","result":{"ran":9,"step":7267}}
+{"id":1305,"ok":true,"from":"script:1310","line":"step 13","result":{"ran":13,"step":7280}}
+{"id":1306,"ok":true,"from":"script:1311","line":"step 8","result":{"ran":8,"step":7288}}
+{"id":1307,"ok":true,"from":"script:1312","line":"step 14","result":{"ran":14,"step":7302}}
+{"id":1308,"ok":true,"from":"script:1313","line":"step 10","result":{"ran":10,"step":7312}}
+{"id":1309,"ok":true,"from":"script:1314","line":"step 13","result":{"ran":13,"step":7325}}
+{"id":1310,"ok":true,"from":"script:1315","line":"step 11","result":{"ran":11,"step":7336}}
+{"id":1311,"ok":true,"from":"script:1316","line":"step 14","result":{"ran":14,"step":7350}}
+{"id":1312,"ok":true,"from":"script:1317","line":"step 9","result":{"ran":9,"step":7359}}
+{"id":1313,"ok":true,"from":"script:1318","line":"step 12","result":{"ran":12,"step":7371}}
+{"id":1314,"ok":true,"from":"script:1319","line":"step 40","result":{"ran":40,"step":7411}}
+{"id":1315,"ok":true,"from":"script:1320","line":"step 40","result":{"ran":40,"step":7451}}
+{"id":1316,"ok":true,"from":"script:1321","line":"step 40","result":{"ran":40,"step":7491}}
+{"id":1317,"ok":true,"from":"script:1322","line":"step 40","result":{"ran":40,"step":7531}}
+{"id":1318,"ok":true,"from":"script:1323","line":"step 40","result":{"ran":40,"step":7571}}
+{"id":1319,"ok":true,"from":"script:1324","line":"step 40","result":{"ran":40,"step":7611}}
+{"id":1320,"ok":true,"from":"script:1325","line":"step 40","result":{"ran":40,"step":7651}}
+{"id":1321,"ok":true,"from":"script:1326","line":"step 40","result":{"ran":40,"step":7691}}
+{"id":1322,"ok":true,"from":"script:1327","line":"step 40","result":{"ran":40,"step":7731}}
+{"id":1323,"ok":true,"from":"script:1328","line":"step 40","result":{"ran":40,"step":7771}}
+{"id":1324,"ok":true,"from":"script:1329","line":"step 90","result":{"ran":90,"step":7861}}
+{"id":1325,"ok":true,"from":"script:1330","line":"orbit.state","result":{"phase":"game_over","page":"menu","paused":false,"resume_wait":0,"phase_time":1.6166654,"score":481,"lives":0,"best":481,"new_best":true,"level":5,"stars":0,"combo":0,"multiplier":1,"wide_left":0,"slow_left":0,"shield":false,"ring":{"x":8,"y":4.5,"pixel_x":640,"pixel_y":360,"radius":3.5760162,"arc_angle":2.7762191,"arc_sweep":1.0821042},"balls":{},"pickups":{"35":{"kind":"star","x":9.169861,"y":5.0680585,"pixel_x":733.58887,"pixel_y":405.4447,"remaining":8.016697}},"bumpers":{"0":{"x":8.510145,"y":5.6957226,"pixel_x":680.81165,"pixel_y":455.65778},"1":{"x":7.4898553,"y":3.3042774,"pixel_x":599.1884,"pixel_y":264.3422}},"widgets":{"MENU":{"label":"MENU","disabled":false,"x":496,"y":536,"width":288,"height":56,"center_x":640,"center_y":564}}}}
+{"id":1326,"ok":true,"from":"script:1331","line":"screen.capture game_over.png","result":{"path":"game_over.png","width":1280,"height":720,"bytes":50220,"frame":0,"step":7861}}
+{"id":1327,"ok":true,"from":"script:1332","line":"input.click 640.0 564.0","result":{"step":7862,"release_step":7863}}
+{"id":1328,"ok":true,"from":"script:1333","line":"step 2","result":{"ran":2,"step":7863}}
+{"id":1329,"ok":true,"from":"script:1334","line":"step 2","result":{"ran":2,"step":7865}}
+{"id":1330,"ok":true,"from":"script:1335","line":"orbit.state","result":{"phase":"title","page":"menu","paused":false,"resume_wait":0,"phase_time":0.06666666,"score":481,"lives":0,"best":481,"new_best":true,"level":1,"stars":0,"combo":0,"multiplier":1,"wide_left":0,"slow_left":0,"shield":false,"ring":{"x":8,"y":4.5,"pixel_x":640,"pixel_y":360,"radius":3.8,"arc_angle":2.2526205,"arc_sweep":1.2217306},"balls":{},"pickups":{},"bumpers":{},"widgets":{"PLAY":{"label":"PLAY","disabled":false,"x":496,"y":344,"width":288,"height":56,"center_x":640,"center_y":372},"LEGEND":{"label":"LEGEND","disabled":false,"x":496,"y":420,"width":288,"height":56,"center_x":640,"center_y":448},"CREDITS":{"label":"CREDITS","disabled":false,"x":496,"y":496,"width":288,"height":56,"center_x":640,"center_y":524}}}}
+{"id":1331,"ok":true,"from":"script:1337","line":"orbit.restart 6 7","result":{"seed":6,"level":7}}
+{"id":1332,"ok":true,"from":"script:1338","line":"input.tap space","result":{"step":7866,"release_step":7867}}
+{"id":1333,"ok":true,"from":"script:1339","line":"step 20","result":{"ran":20,"step":7885}}
+{"id":1334,"ok":true,"from":"script:1340","line":"orbit.state","result":{"phase":"ready","page":"menu","paused":false,"resume_wait":0,"phase_time":0.33333325,"score":0,"lives":3,"best":481,"new_best":false,"level":7,"stars":0,"combo":0,"multiplier":1,"wide_left":0,"slow_left":0,"shield":false,"ring":{"x":8,"y":4.5,"pixel_x":640,"pixel_y":360,"radius":3.8,"arc_angle":1.0471972,"arc_sweep":1.0122911},"balls":{"1":{"x":8,"y":4.5,"pixel_x":640,"pixel_y":360,"vx":0,"vy":0,"out":false}},"pickups":{},"bumpers":{"0":{"x":7.5573893,"y":5.722332,"pixel_x":604.5911,"pixel_y":457.78656},"1":{"x":7.1627345,"y":3.5055223,"pixel_x":573.01874,"pixel_y":280.44177},"2":{"x":9.279876,"y":4.272146,"pixel_x":742.3901,"pixel_y":341.7717}},"widgets":{"pause":{"label":"","disabled":false,"x":1204,"y":24,"width":52,"height":52,"center_x":1230,"center_y":50}}}}
+{"id":1335,"ok":true,"from":"script:1341","line":"step 8","result":{"ran":8,"step":7893}}
+{"id":1336,"ok":true,"from":"script:1342","line":"step 9","result":{"ran":9,"step":7902}}
+{"id":1337,"ok":true,"from":"script:1343","line":"step 10","result":{"ran":10,"step":7912}}
+{"id":1338,"ok":true,"from":"script:1344","line":"step 11","result":{"ran":11,"step":7923}}
+{"id":1339,"ok":true,"from":"script:1345","line":"orbit.state","result":{"phase":"playing","page":"menu","paused":false,"resume_wait":0,"phase_time":0.14999999,"score":0,"lives":3,"best":481,"new_best":false,"level":7,"stars":0,"combo":0,"multiplier":1,"wide_left":0,"slow_left":0,"shield":false,"ring":{"x":8,"y":4.5,"pixel_x":640,"pixel_y":360,"radius":3.784999,"arc_angle":1.5707964,"arc_sweep":1.0122911},"balls":{"1":{"x":8.219109,"y":5.2953715,"pixel_x":657.5287,"pixel_y":423.62973,"vx":1.4607197,"vy":5.3024807,"out":false}},"pickups":{},"bumpers":{"0":{"x":7.5573893,"y":5.722332,"pixel_x":604.5911,"pixel_y":457.78656},"1":{"x":7.1627345,"y":3.5055223,"pixel_x":573.01874,"pixel_y":280.44177},"2":{"x":9.279876,"y":4.272146,"pixel_x":742.3901,"pixel_y":341.7717}},"contact":{"angle":1.3019851,"seconds":0.5163635,"x":9.005241,"y":8.149069,"pixel_x":720.4193,"pixel_y":651.9255},"widgets":{"pause":{"label":"","disabled":false,"x":1204,"y":24,"width":52,"height":52,"center_x":1230,"center_y":50}}}}
+{"id":1340,"ok":true,"from":"script:1346","line":"screen.capture bumpers.png","result":{"path":"bumpers.png","width":1280,"height":720,"bytes":64102,"frame":0,"step":7923}}
+{"id":1341,"ok":true,"from":"script:1347","line":"input.mouse 732.9 490.3","result":{"step":7924}}
+{"id":1342,"ok":true,"from":"script:1348","line":"step 14","result":{"ran":14,"step":7937}}
+{"id":1343,"ok":true,"from":"script:1349","line":"input.mouse 732.9 490.3","result":{"step":7938}}
+{"id":1344,"ok":true,"from":"script:1350","line":"step 10","result":{"ran":10,"step":7947}}
+{"id":1345,"ok":true,"from":"script:1351","line":"input.mouse 732.9 490.3","result":{"step":7948}}
+{"id":1346,"ok":true,"from":"script:1352","line":"step 14","result":{"ran":14,"step":7961}}
+{"id":1347,"ok":true,"from":"script:1353","line":"input.mouse 484.6 398.2","result":{"step":7962}}
+{"id":1348,"ok":true,"from":"script:1354","line":"step 9","result":{"ran":9,"step":7970}}
+{"id":1349,"ok":true,"from":"script:1355","line":"input.mouse 484.8 398.8","result":{"step":7971}}
+{"id":1350,"ok":true,"from":"script:1356","line":"step 9","result":{"ran":9,"step":7979}}
+{"id":1351,"ok":true,"from":"script:1357","line":"input.mouse 484.9 399.4","result":{"step":7980}}
+{"id":1352,"ok":true,"from":"script:1358","line":"step 12","result":{"ran":12,"step":7991}}
+{"id":1353,"ok":true,"from":"script:1359","line":"input.mouse 501.7 440.4","result":{"step":7992}}
+{"id":1354,"ok":true,"from":"script:1360","line":"step 9","result":{"ran":9,"step":8000}}
+{"id":1355,"ok":true,"from":"script:1361","line":"input.mouse 502.0 440.9","result":{"step":8001}}
+{"id":1356,"ok":true,"from":"script:1362","line":"step 13","result":{"ran":13,"step":8013}}
+{"id":1357,"ok":true,"from":"script:1363","line":"input.mouse 574.8 213.9","result":{"step":8014}}
+{"id":1358,"ok":true,"from":"script:1364","line":"step 11","result":{"ran":11,"step":8024}}
+{"id":1359,"ok":true,"from":"script:1365","line":"input.mouse 574.1 214.2","result":{"step":8025}}
+{"id":1360,"ok":true,"from":"script:1366","line":"step 12","result":{"ran":12,"step":8036}}
+{"id":1361,"ok":true,"from":"script:1367","line":"input.mouse 650.4 200.3","result":{"step":8037}}
+{"id":1362,"ok":true,"from":"script:1368","line":"step 10","result":{"ran":10,"step":8046}}
+{"id":1363,"ok":true,"from":"script:1369","line":"input.mouse 649.7 200.3","result":{"step":8047}}
+{"id":1364,"ok":true,"from":"script:1370","line":"step 8","result":{"ran":8,"step":8054}}
+{"id":1365,"ok":true,"from":"script:1371","line":"input.mouse 625.5 200.7","result":{"step":8055}}
+{"id":1366,"ok":true,"from":"script:1372","line":"step 9","result":{"ran":9,"step":8063}}
+{"id":1367,"ok":true,"from":"script:1373","line":"input.mouse 713.0 502.4","result":{"step":8064}}
+{"id":1368,"ok":true,"from":"script:1374","line":"step 9","result":{"ran":9,"step":8072}}
+{"id":1369,"ok":true,"from":"script:1375","line":"input.mouse 713.0 502.4","result":{"step":8073}}
+{"id":1370,"ok":true,"from":"script:1376","line":"step 14","result":{"ran":14,"step":8086}}
+{"id":1371,"ok":true,"from":"script:1377","line":"input.mouse 713.0 502.4","result":{"step":8087}}
+{"id":1372,"ok":true,"from":"script:1378","line":"step 10","result":{"ran":10,"step":8096}}
+{"id":1373,"ok":true,"from":"script:1379","line":"input.mouse 713.0 502.4","result":{"step":8097}}
+{"id":1374,"ok":true,"from":"script:1380","line":"step 10","result":{"ran":10,"step":8106}}
+{"id":1375,"ok":true,"from":"script:1381","line":"input.mouse 713.0 502.4","result":{"step":8107}}
+{"id":1376,"ok":true,"from":"script:1382","line":"step 8","result":{"ran":8,"step":8114}}
+{"id":1377,"ok":true,"from":"script:1383","line":"input.mouse 713.0 502.4","result":{"step":8115}}
+{"id":1378,"ok":true,"from":"script:1384","line":"step 8","result":{"ran":8,"step":8122}}
+{"id":1379,"ok":true,"from":"script:1385","line":"input.mouse 713.0 502.4","result":{"step":8123}}
+{"id":1380,"ok":true,"from":"script:1386","line":"step 11","result":{"ran":11,"step":8133}}
+{"id":1381,"ok":true,"from":"script:1387","line":"input.mouse 481.0 342.2","result":{"step":8134}}
+{"id":1382,"ok":true,"from":"script:1388","line":"step 11","result":{"ran":11,"step":8144}}
+{"id":1383,"ok":true,"from":"script:1389","line":"input.mouse 480.9 343.1","result":{"step":8145}}
+{"id":1384,"ok":true,"from":"script:1390","line":"step 14","result":{"ran":14,"step":8158}}
+{"id":1385,"ok":true,"from":"script:1391","line":"input.mouse 480.8 344.3","result":{"step":8159}}
+{"id":1386,"ok":true,"from":"script:1392","line":"step 8","result":{"ran":8,"step":8166}}
+{"id":1387,"ok":true,"from":"script:1393","line":"input.mouse 480.7 345.0","result":{"step":8167}}
+{"id":1388,"ok":true,"from":"script:1394","line":"step 10","result":{"ran":10,"step":8176}}
+{"id":1389,"ok":true,"from":"script:1395","line":"input.mouse 513.7 458.2","result":{"step":8177}}
+{"id":1390,"ok":true,"from":"script:1396","line":"step 14","result":{"ran":14,"step":8190}}
+{"id":1391,"ok":true,"from":"script:1397","line":"input.mouse 513.8 458.3","result":{"step":8191}}
+{"id":1392,"ok":true,"from":"script:1398","line":"step 9","result":{"ran":9,"step":8199}}
+{"id":1393,"ok":true,"from":"script:1399","line":"input.mouse 513.9 458.4","result":{"step":8200}}
+{"id":1394,"ok":true,"from":"script:1400","line":"step 12","result":{"ran":12,"step":8211}}
+{"id":1395,"ok":true,"from":"script:1401","line":"input.mouse 591.4 512.5","result":{"step":8212}}
+{"id":1396,"ok":true,"from":"script:1402","line":"step 9","result":{"ran":9,"step":8220}}
+{"id":1397,"ok":true,"from":"script:1403","line":"input.mouse 591.6 512.5","result":{"step":8221}}
+{"id":1398,"ok":true,"from":"script:1404","line":"step 14","result":{"ran":14,"step":8234}}
+{"id":1399,"ok":true,"from":"script:1405","line":"input.mouse 525.2 248.6","result":{"step":8235}}
+{"id":1400,"ok":true,"from":"script:1406","line":"step 14","result":{"ran":14,"step":8248}}
+{"id":1401,"ok":true,"from":"script:1407","line":"input.mouse 552.1 226.3","result":{"step":8249}}
+{"id":1402,"ok":true,"from":"script:1408","line":"step 13","result":{"ran":13,"step":8261}}
+{"id":1403,"ok":true,"from":"script:1409","line":"input.mouse 483.5 326.7","result":{"step":8262}}
+{"id":1404,"ok":true,"from":"script:1410","line":"step 11","result":{"ran":11,"step":8272}}
+{"id":1405,"ok":true,"from":"script:1411","line":"input.mouse 699.8 211.6","result":{"step":8273}}
+{"id":1406,"ok":true,"from":"script:1412","line":"step 14","result":{"ran":14,"step":8286}}
+{"id":1407,"ok":true,"from":"script:1413","line":"input.mouse 758.3 252.3","result":{"step":8287}}
+{"id":1408,"ok":true,"from":"script:1414","line":"step 12","result":{"ran":12,"step":8298}}
+{"id":1409,"ok":true,"from":"script:1415","line":"input.mouse 679.8 205.0","result":{"step":8299}}
+{"id":1410,"ok":true,"from":"script:1416","line":"step 8","result":{"ran":8,"step":8306}}
+{"id":1411,"ok":true,"from":"script:1417","line":"input.mouse 764.0 461.1","result":{"step":8307}}
+{"id":1412,"ok":true,"from":"script:1418","line":"step 9","result":{"ran":9,"step":8315}}
+{"id":1413,"ok":true,"from":"script:1419","line":"orbit.state","result":{"phase":"playing","page":"menu","paused":false,"resume_wait":0,"phase_time":6.6833653,"score":9,"lives":3,"best":481,"new_best":false,"level":7,"stars":0,"combo":0,"multiplier":1,"wide_left":0,"slow_left":0,"shield":false,"ring":{"x":8,"y":4.5,"pixel_x":640,"pixel_y":360,"radius":3.1316195,"arc_angle":-0.14014497,"arc_sweep":1.0122911},"balls":{"1":{"x":9.748349,"y":3.5808442,"pixel_x":779.8679,"pixel_y":286.46753,"vx":0.61935717,"vy":7.8036737,"out":false}},"pickups":{"2":{"kind":"star","x":8.473564,"y":3.4195185,"pixel_x":677.88513,"pixel_y":273.5615,"remaining":4.133312}},"bumpers":{"0":{"x":7.5573893,"y":5.722332,"pixel_x":604.5911,"pixel_y":457.78656},"1":{"x":7.1627345,"y":3.5055223,"pixel_x":573.01874,"pixel_y":280.44177},"2":{"x":9.279876,"y":4.272146,"pixel_x":742.3901,"pixel_y":341.7717}},"contact":{"angle":0.8445117,"seconds":0.40631938,"x":10.079698,"y":6.841346,"pixel_x":806.3758,"pixel_y":547.3077},"widgets":{"pause":{"label":"","disabled":false,"x":1204,"y":24,"width":52,"height":52,"center_x":1230,"center_y":50}}}}
+{"id":1414,"ok":true,"from":"script:1420","line":"input.mouse 768.1 455.9","result":{"step":8316}}
+{"id":1415,"ok":true,"from":"script:1421","line":"step 13","result":{"ran":13,"step":8328}}
+{"id":1416,"ok":true,"from":"script:1422","line":"input.mouse 768.6 455.2","result":{"step":8329}}
+{"id":1417,"ok":true,"from":"script:1423","line":"step 10","result":{"ran":10,"step":8338}}
+{"id":1418,"ok":true,"from":"script:1424","line":"input.mouse 767.1 457.1","result":{"step":8339}}
+{"id":1419,"ok":true,"from":"script:1425","line":"step 8","result":{"ran":8,"step":8346}}
+{"id":1420,"ok":true,"from":"script:1426","line":"input.mouse 798.5 337.8","result":{"step":8347}}
+{"id":1421,"ok":true,"from":"script:1427","line":"step 13","result":{"ran":13,"step":8359}}
+{"id":1422,"ok":true,"from":"script:1428","line":"input.mouse 798.8 340.2","result":{"step":8360}}
+{"id":1423,"ok":true,"from":"script:1429","line":"step 8","result":{"ran":8,"step":8367}}
+{"id":1424,"ok":true,"from":"script:1430","line":"input.mouse 798.8 340.5","result":{"step":8368}}
+{"id":1425,"ok":true,"from":"script:1431","line":"step 8","result":{"ran":8,"step":8375}}
+{"id":1426,"ok":true,"from":"script:1432","line":"input.mouse 798.8 340.8","result":{"step":8376}}
+{"id":1427,"ok":true,"from":"script:1433","line":"step 8","result":{"ran":8,"step":8383}}
+{"id":1428,"ok":true,"from":"script:1434","line":"input.mouse 799.5 346.9","result":{"step":8384}}
+{"id":1429,"ok":true,"from":"script:1435","line":"step 14","result":{"ran":14,"step":8397}}
+{"id":1430,"ok":true,"from":"script:1436","line":"input.mouse 799.5 347.3","result":{"step":8398}}
+{"id":1431,"ok":true,"from":"script:1437","line":"step 10","result":{"ran":10,"step":8407}}
+{"id":1432,"ok":true,"from":"script:1438","line":"input.mouse 569.8 216.2","result":{"step":8408}}
+{"id":1433,"ok":true,"from":"script:1439","line":"step 10","result":{"ran":10,"step":8417}}
+{"id":1434,"ok":true,"from":"script:1440","line":"input.mouse 638.2 200.0","result":{"step":8418}}
+{"id":1435,"ok":true,"from":"script:1441","line":"step 12","result":{"ran":12,"step":8429}}
+{"id":1436,"ok":true,"from":"script:1442","line":"input.mouse 530.0 476.2","result":{"step":8430}}
+{"id":1437,"ok":true,"from":"script:1443","line":"step 12","result":{"ran":12,"step":8441}}
+{"id":1438,"ok":true,"from":"script:1444","line":"input.mouse 496.3 430.3","result":{"step":8442}}
+{"id":1439,"ok":true,"from":"script:1445","line":"step 10","result":{"ran":10,"step":8451}}
+{"id":1440,"ok":true,"from":"script:1446","line":"input.mouse 738.6 234.0","result":{"step":8452}}
+{"id":1441,"ok":true,"from":"script:1447","line":"step 10","result":{"ran":10,"step":8461}}
+{"id":1442,"ok":true,"from":"script:1448","line":"input.mouse 738.5 233.9","result":{"step":8462}}
+{"id":1443,"ok":true,"from":"script:1449","line":"step 8","result":{"ran":8,"step":8469}}
+{"id":1444,"ok":true,"from":"script:1450","line":"input.mouse 738.4 233.9","result":{"step":8470}}
+{"id":1445,"ok":true,"from":"script:1451","line":"step 9","result":{"ran":9,"step":8478}}
+{"id":1446,"ok":true,"from":"script:1452","line":"input.mouse 738.3 233.8","result":{"step":8479}}
+{"id":1447,"ok":true,"from":"script:1453","line":"step 12","result":{"ran":12,"step":8490}}
+{"id":1448,"ok":true,"from":"script:1454","line":"input.mouse 799.9 365.1","result":{"step":8491}}
+{"id":1449,"ok":true,"from":"script:1455","line":"step 9","result":{"ran":9,"step":8499}}
+{"id":1450,"ok":true,"from":"script:1456","line":"input.mouse 799.9 364.8","result":{"step":8500}}
+{"id":1451,"ok":true,"from":"script:1457","line":"step 13","result":{"ran":13,"step":8512}}
+{"id":1452,"ok":true,"from":"script:1458","line":"input.mouse 799.9 365.9","result":{"step":8513}}
+{"id":1453,"ok":true,"from":"script:1459","line":"step 10","result":{"ran":10,"step":8522}}
+{"id":1454,"ok":true,"from":"script:1460","line":"input.mouse 605.8 203.7","result":{"step":8523}}
+{"id":1455,"ok":true,"from":"script:1461","line":"step 9","result":{"ran":9,"step":8531}}
+{"id":1456,"ok":true,"from":"script:1462","line":"input.mouse 606.8 203.5","result":{"step":8532}}
+{"id":1457,"ok":true,"from":"script:1463","line":"step 13","result":{"ran":13,"step":8544}}
+{"id":1458,"ok":true,"from":"script:1464","line":"input.mouse 634.9 519.9","result":{"step":8545}}
+{"id":1459,"ok":true,"from":"script:1465","line":"step 11","result":{"ran":11,"step":8555}}
+{"id":1460,"ok":true,"from":"script:1466","line":"input.mouse 627.3 519.5","result":{"step":8556}}
+{"id":1461,"ok":true,"from":"script:1467","line":"step 11","result":{"ran":11,"step":8566}}
+{"id":1462,"ok":true,"from":"script:1468","line":"input.mouse 627.3 519.5","result":{"step":8567}}
+{"id":1463,"ok":true,"from":"script:1469","line":"step 14","result":{"ran":14,"step":8580}}
+{"id":1464,"ok":true,"from":"script:1470","line":"input.mouse 689.7 512.1","result":{"step":8581}}
+{"id":1465,"ok":true,"from":"script:1471","line":"step 10","result":{"ran":10,"step":8590}}
+{"id":1466,"ok":true,"from":"script:1472","line":"input.mouse 704.4 506.4","result":{"step":8591}}
+{"id":1467,"ok":true,"from":"script:1473","line":"step 9","result":{"ran":9,"step":8599}}
+{"id":1468,"ok":true,"from":"script:1474","line":"input.mouse 704.9 506.2","result":{"step":8600}}
+{"id":1469,"ok":true,"from":"script:1475","line":"step 11","result":{"ran":11,"step":8610}}
+{"id":1470,"ok":true,"from":"script:1476","line":"input.mouse 791.9 410.4","result":{"step":8611}}
+{"id":1471,"ok":true,"from":"script:1477","line":"step 9","result":{"ran":9,"step":8619}}
+{"id":1472,"ok":true,"from":"script:1478","line":"input.mouse 791.7 410.9","result":{"step":8620}}
+{"id":1473,"ok":true,"from":"script:1479","line":"step 11","result":{"ran":11,"step":8630}}
+{"id":1474,"ok":true,"from":"script:1480","line":"input.mouse 798.5 338.0","result":{"step":8631}}
+{"id":1475,"ok":true,"from":"script:1481","line":"step 13","result":{"ran":13,"step":8643}}
+{"id":1476,"ok":true,"from":"script:1482","line":"input.mouse 517.3 462.6","result":{"step":8644}}
+{"id":1477,"ok":true,"from":"script:1483","line":"step 12","result":{"ran":12,"step":8655}}
+{"id":1478,"ok":true,"from":"script:1484","line":"input.mouse 517.9 463.4","result":{"step":8656}}
+{"id":1479,"ok":true,"from":"script:1485","line":"step 11","result":{"ran":11,"step":8666}}
+{"id":1480,"ok":true,"from":"script:1486","line":"input.mouse 708.6 215.4","result":{"step":8667}}
+{"id":1481,"ok":true,"from":"script:1487","line":"step 12","result":{"ran":12,"step":8678}}
+{"id":1482,"ok":true,"from":"script:1488","line":"input.mouse 708.3 215.3","result":{"step":8679}}
+{"id":1483,"ok":true,"from":"script:1489","line":"step 8","result":{"ran":8,"step":8686}}
+{"id":1484,"ok":true,"from":"script:1490","line":"orbit.state","result":{"phase":"playing","page":"menu","paused":false,"resume_wait":0,"phase_time":12.866642,"score":29,"lives":3,"best":481,"new_best":false,"level":7,"stars":1,"combo":0,"multiplier":1,"wide_left":0,"slow_left":0,"shield":false,"ring":{"x":8,"y":4.5,"pixel_x":640,"pixel_y":360,"radius":2.5132425,"arc_angle":-1.2247531,"arc_sweep":1.0122911},"balls":{"1":{"x":7.9569826,"y":2.6144524,"pixel_x":636.5586,"pixel_y":209.15619,"vx":2.399141,"vy":-8.674337,"out":false},"5":{"x":7.6029935,"y":2.7052994,"pixel_x":608.2395,"pixel_y":216.42395,"vx":-1.4915731,"vy":-8.875541,"out":false},"6":{"x":8.213983,"y":2.8742857,"pixel_x":657.1186,"pixel_y":229.94286,"vx":5.840294,"vy":-6.8476987,"out":false}},"pickups":{"4":{"kind":"star","x":6.845969,"y":4.25903,"pixel_x":547.67755,"pixel_y":340.72238,"remaining":7.2833543}},"bumpers":{"0":{"x":7.5573893,"y":5.722332,"pixel_x":604.5911,"pixel_y":457.78656},"1":{"x":7.1627345,"y":3.5055223,"pixel_x":573.01874,"pixel_y":280.44177},"2":{"x":9.279876,"y":4.272146,"pixel_x":742.3901,"pixel_y":341.7717}},"contact":{"angle":-1.5303138,"seconds":0.05830233,"x":8.101714,"y":1.9888167,"pixel_x":648.13715,"pixel_y":159.10533},"widgets":{"pause":{"label":"","disabled":false,"x":1204,"y":24,"width":52,"height":52,"center_x":1230,"center_y":50}}}}
+{"id":1485,"ok":true,"from":"script:1491","line":"screen.capture balls.png","result":{"path":"balls.png","width":1280,"height":720,"bytes":59343,"frame":0,"step":8686}}
+{"id":1486,"ok":true,"from":"script:1492","line":"input.mouse 708.1 215.2","result":{"step":8687}}
+{"id":1487,"ok":true,"from":"script:1493","line":"step 8","result":{"ran":8,"step":8694}}
+{"id":1488,"ok":true,"from":"script:1494","line":"input.mouse 483.0 391.1","result":{"step":8695}}
+{"id":1489,"ok":true,"from":"script:1495","line":"step 14","result":{"ran":14,"step":8708}}
+{"id":1490,"ok":true,"from":"script:1496","line":"input.mouse 480.3 349.7","result":{"step":8709}}
+{"id":1491,"ok":true,"from":"script:1497","line":"step 8","result":{"ran":8,"step":8716}}
+{"id":1492,"ok":true,"from":"script:1498","line":"input.mouse 555.3 495.7","result":{"step":8717}}
+{"id":1493,"ok":true,"from":"script:1499","line":"step 8","result":{"ran":8,"step":8724}}
+{"id":1494,"ok":true,"from":"script:1500","line":"input.mouse 513.0 262.7","result":{"step":8725}}
+{"id":1495,"ok":true,"from":"script:1501","line":"step 12","result":{"ran":12,"step":8736}}
+{"id":1496,"ok":true,"from":"script:1502","line":"orbit.state","result":{"phase":"playing","page":"menu","paused":false,"resume_wait":0,"phase_time":13.699963,"score":48,"lives":3,"best":481,"new_best":false,"level":7,"stars":2,"combo":3,"multiplier":1,"wide_left":0,"slow_left":0,"shield":false,"ring":{"x":8,"y":4.5,"pixel_x":640,"pixel_y":360,"radius":2.4299033,"arc_angle":-2.5555756,"arc_sweep":1.0122911},"balls":{"1":{"x":8.431712,"y":3.7683444,"pixel_x":674.537,"pixel_y":301.46756,"vx":-6.9873314,"vy":-5.672497,"out":false},"6":{"x":7.527495,"y":4.4098697,"pixel_x":602.1996,"pixel_y":352.78958,"vx":5.22563,"vy":-7.327537,"out":false}},"pickups":{},"bumpers":{"0":{"x":7.5573893,"y":5.722332,"pixel_x":604.5911,"pixel_y":457.78656},"1":{"x":7.1627345,"y":3.5055223,"pixel_x":573.01874,"pixel_y":280.44177},"2":{"x":9.279876,"y":4.272146,"pixel_x":742.3901,"pixel_y":341.7717}},"contact":{"angle":-2.0874352,"seconds":0.22508067,"x":6.7997236,"y":2.3872373,"pixel_x":543.9779,"pixel_y":190.97899},"widgets":{"pause":{"label":"","disabled":false,"x":1204,"y":24,"width":52,"height":52,"center_x":1230,"center_y":50}}}}
+{"id":1497,"ok":true,"from":"script:1503","line":"input.mouse 513.3 262.3","result":{"step":8737}}
+{"id":1498,"ok":true,"from":"script:1504","line":"step 9","result":{"ran":9,"step":8745}}
+{"id":1499,"ok":true,"from":"script:1505","line":"input.mouse 559.2 221.9","result":{"step":8746}}
+{"id":1500,"ok":true,"from":"script:1506","line":"step 10","result":{"ran":10,"step":8755}}
+{"id":1501,"ok":true,"from":"script:1507","line":"input.mouse 648.0 200.2","result":{"step":8756}}
+{"id":1502,"ok":true,"from":"script:1508","line":"step 9","result":{"ran":9,"step":8764}}
+{"id":1503,"ok":true,"from":"script:1509","line":"input.mouse 715.4 501.1","result":{"step":8765}}
+{"id":1504,"ok":true,"from":"script:1510","line":"step 14","result":{"ran":14,"step":8778}}
+{"id":1505,"ok":true,"from":"script:1511","line":"input.mouse 715.4 501.1","result":{"step":8779}}
+{"id":1506,"ok":true,"from":"script:1512","line":"step 9","result":{"ran":9,"step":8787}}
+{"id":1507,"ok":true,"from":"script:1513","line":"input.mouse 715.4 501.1","result":{"step":8788}}
+{"id":1508,"ok":true,"from":"script:1514","line":"step 10","result":{"ran":10,"step":8797}}
+{"id":1509,"ok":true,"from":"script:1515","line":"input.mouse 679.5 515.0","result":{"step":8798}}
+{"id":1510,"ok":true,"from":"script:1516","line":"step 10","result":{"ran":10,"step":8807}}
+{"id":1511,"ok":true,"from":"script:1517","line":"input.mouse 660.7 201.3","result":{"step":8808}}
+{"id":1512,"ok":true,"from":"script:1518","line":"step 14","result":{"ran":14,"step":8821}}
+{"id":1513,"ok":true,"from":"script:1519","line":"input.mouse 660.7 201.3","result":{"step":8822}}
+{"id":1514,"ok":true,"from":"script:1520","line":"step 9","result":{"ran":9,"step":8830}}
+{"id":1515,"ok":true,"from":"script:1521","line":"input.mouse 660.7 201.3","result":{"step":8831}}
+{"id":1516,"ok":true,"from":"script:1522","line":"step 10","result":{"ran":10,"step":8840}}
+{"id":1517,"ok":true,"from":"script:1523","line":"input.mouse 659.8 201.2","result":{"step":8841}}
+{"id":1518,"ok":true,"from":"script:1524","line":"step 9","result":{"ran":9,"step":8849}}
+{"id":1519,"ok":true,"from":"script:1525","line":"input.mouse 659.8 201.2","result":{"step":8850}}
+{"id":1520,"ok":true,"from":"script:1526","line":"step 14","result":{"ran":14,"step":8863}}
+{"id":1521,"ok":true,"from":"script:1527","line":"input.mouse 617.2 518.4","result":{"step":8864}}
+{"id":1522,"ok":true,"from":"script:1528","line":"step 14","result":{"ran":14,"step":8877}}
+{"id":1523,"ok":true,"from":"script:1529","line":"input.mouse 617.2 518.4","result":{"step":8878}}
+{"id":1524,"ok":true,"from":"script:1530","line":"step 14","result":{"ran":14,"step":8891}}
+{"id":1525,"ok":true,"from":"script:1531","line":"input.mouse 544.5 231.6","result":{"step":8892}}
+{"id":1526,"ok":true,"from":"script:1532","line":"step 11","result":{"ran":11,"step":8902}}
+{"id":1527,"ok":true,"from":"script:1533","line":"input.mouse 544.5 231.6","result":{"step":8903}}
+{"id":1528,"ok":true,"from":"script:1534","line":"step 11","result":{"ran":11,"step":8913}}
+{"id":1529,"ok":true,"from":"script:1535","line":"input.mouse 789.6 303.4","result":{"step":8914}}
+{"id":1530,"ok":true,"from":"script:1536","line":"step 9","result":{"ran":9,"step":8922}}
+{"id":1531,"ok":true,"from":"script:1537","line":"input.mouse 789.6 303.4","result":{"step":8923}}
+{"id":1532,"ok":true,"from":"script:1538","line":"step 14","result":{"ran":14,"step":8936}}
+{"id":1533,"ok":true,"from":"script:1539","line":"input.mouse 796.4 326.1","result":{"step":8937}}
+{"id":1534,"ok":true,"from":"script:1540","line":"step 11","result":{"ran":11,"step":8947}}
+{"id":1535,"ok":true,"from":"script:1541","line":"input.mouse 795.8 396.4","result":{"step":8948}}
+{"id":1536,"ok":true,"from":"script:1542","line":"step 9","result":{"ran":9,"step":8956}}
+{"id":1537,"ok":true,"from":"script:1543","line":"input.mouse 795.8 396.4","result":{"step":8957}}
+{"id":1538,"ok":true,"from":"script:1544","line":"step 11","result":{"ran":11,"step":8967}}
+{"id":1539,"ok":true,"from":"script:1545","line":"input.mouse 795.8 396.4","result":{"step":8968}}
+{"id":1540,"ok":true,"from":"script:1546","line":"step 8","result":{"ran":8,"step":8975}}
+{"id":1541,"ok":true,"from":"script:1547","line":"input.mouse 528.5 474.8","result":{"step":8976}}
+{"id":1542,"ok":true,"from":"script:1548","line":"step 10","result":{"ran":10,"step":8985}}
+{"id":1543,"ok":true,"from":"script:1549","line":"input.mouse 528.5 474.8","result":{"step":8986}}
+{"id":1544,"ok":true,"from":"script:1550","line":"step 9","result":{"ran":9,"step":8994}}
+{"id":1545,"ok":true,"from":"script:1551","line":"input.mouse 554.3 495.1","result":{"step":8995}}
+{"id":1546,"ok":true,"from":"script:1552","line":"step 14","result":{"ran":14,"step":9008}}
+{"id":1547,"ok":true,"from":"script:1553","line":"input.mouse 790.0 304.3","result":{"step":9009}}
+{"id":1548,"ok":true,"from":"script:1554","line":"step 13","result":{"ran":13,"step":9021}}
+{"id":1549,"ok":true,"from":"script:1555","line":"input.mouse 790.0 304.3","result":{"step":9022}}
+{"id":1550,"ok":true,"from":"script:1556","line":"step 11","result":{"ran":11,"step":9032}}
+{"id":1551,"ok":true,"from":"script:1557","line":"input.mouse 779.5 438.3","result":{"step":9033}}
+{"id":1552,"ok":true,"from":"script:1558","line":"step 12","result":{"ran":12,"step":9044}}
+{"id":1553,"ok":true,"from":"script:1559","line":"input.mouse 795.7 323.3","result":{"step":9045}}
+{"id":1554,"ok":true,"from":"script:1560","line":"step 9","result":{"ran":9,"step":9053}}
+{"id":1555,"ok":true,"from":"script:1561","line":"input.mouse 502.1 441.2","result":{"step":9054}}
+{"id":1556,"ok":true,"from":"script:1562","line":"step 8","result":{"ran":8,"step":9061}}
+{"id":1557,"ok":true,"from":"script:1563","line":"input.mouse 502.1 441.2","result":{"step":9062}}
+{"id":1558,"ok":true,"from":"script:1564","line":"step 8","result":{"ran":8,"step":9069}}
+{"id":1559,"ok":true,"from":"script:1565","line":"input.mouse 502.1 441.2","result":{"step":9070}}
+{"id":1560,"ok":true,"from":"script:1566","line":"step 12","result":{"ran":12,"step":9081}}
+{"id":1561,"ok":true,"from":"script:1567","line":"input.mouse 755.3 249.1","result":{"step":9082}}
+{"id":1562,"ok":true,"from":"script:1568","line":"step 12","result":{"ran":12,"step":9093}}
+{"id":1563,"ok":true,"from":"script:1569","line":"input.mouse 755.3 249.1","result":{"step":9094}}
+{"id":1564,"ok":true,"from":"script:1570","line":"step 9","result":{"ran":9,"step":9102}}
+{"id":1565,"ok":true,"from":"script:1571","line":"input.mouse 755.8 249.6","result":{"step":9103}}
+{"id":1566,"ok":true,"from":"script:1572","line":"step 14","result":{"ran":14,"step":9116}}
+{"id":1567,"ok":true,"from":"script:1573","line":"input.mouse 510.0 453.3","result":{"step":9117}}
+{"id":1568,"ok":true,"from":"script:1574","line":"step 10","result":{"ran":10,"step":9126}}
+{"id":1569,"ok":true,"from":"script:1575","line":"input.mouse 511.5 455.3","result":{"step":9127}}
+{"id":1570,"ok":true,"from":"script:1576","line":"step 13","result":{"ran":13,"step":9139}}
+{"id":1571,"ok":true,"from":"script:1577","line":"input.mouse 761.5 464.1","result":{"step":9140}}
+{"id":1572,"ok":true,"from":"script:1578","line":"step 10","result":{"ran":10,"step":9149}}
+{"id":1573,"ok":true,"from":"script:1579","line":"input.mouse 761.5 464.1","result":{"step":9150}}
+{"id":1574,"ok":true,"from":"script:1580","line":"step 12","result":{"ran":12,"step":9161}}
+{"id":1575,"ok":true,"from":"script:1581","line":"input.mouse 761.5 464.1","result":{"step":9162}}
+{"id":1576,"ok":true,"from":"script:1582","line":"step 11","result":{"ran":11,"step":9172}}
+{"id":1577,"ok":true,"from":"script:1583","line":"orbit.state","result":{"phase":"playing","page":"menu","paused":false,"resume_wait":0,"phase_time":20.966518,"score":120,"lives":3,"best":481,"new_best":false,"level":7,"stars":4,"combo":3,"multiplier":1,"wide_left":8.783352,"slow_left":0,"shield":false,"ring":{"x":8,"y":4.5,"pixel_x":640,"pixel_y":360,"radius":2.4,"arc_angle":0.7059201,"arc_sweep":1.6196657},"balls":{"1":{"x":8.471222,"y":6.7113805,"pixel_x":677.69775,"pixel_y":536.91046,"vx":-7.82514,"vy":-4.4460306,"out":false}},"pickups":{"11":{"kind":"star","x":7.9847617,"y":3.4647908,"pixel_x":638.78094,"pixel_y":277.18326,"remaining":9.3333435}},"bumpers":{"0":{"x":7.5573893,"y":5.722332,"pixel_x":604.5911,"pixel_y":457.78656},"1":{"x":7.1627345,"y":3.5055223,"pixel_x":573.01874,"pixel_y":280.44177},"2":{"x":9.279876,"y":4.272146,"pixel_x":742.3901,"pixel_y":341.7717}},"contact":{"angle":2.3797581,"seconds":0.25299555,"x":6.2634296,"y":6.1566,"pixel_x":501.07437,"pixel_y":492.52798},"widgets":{"pause":{"label":"","disabled":false,"x":1204,"y":24,"width":52,"height":52,"center_x":1230,"center_y":50}}}}
+{"id":1578,"ok":true,"from":"script:1584","line":"input.mouse 524.1 470.3","result":{"step":9173}}
+{"id":1579,"ok":true,"from":"script:1585","line":"step 12","result":{"ran":12,"step":9184}}
+{"id":1580,"ok":true,"from":"script:1586","line":"input.mouse 524.1 470.3","result":{"step":9185}}
+{"id":1581,"ok":true,"from":"script:1587","line":"step 13","result":{"ran":13,"step":9197}}
+{"id":1582,"ok":true,"from":"script:1588","line":"input.mouse 780.8 284.0","result":{"step":9198}}
+{"id":1583,"ok":true,"from":"script:1589","line":"step 11","result":{"ran":11,"step":9208}}
+{"id":1584,"ok":true,"from":"script:1590","line":"input.mouse 780.8 284.0","result":{"step":9209}}
+{"id":1585,"ok":true,"from":"script:1591","line":"step 14","result":{"ran":14,"step":9222}}
+{"id":1586,"ok":true,"from":"script:1592","line":"input.mouse 799.2 375.7","result":{"step":9223}}
+{"id":1587,"ok":true,"from":"script:1593","line":"step 13","result":{"ran":13,"step":9235}}
+{"id":1588,"ok":true,"from":"script:1594","line":"step 12","result":{"ran":12,"step":9247}}
+{"id":1589,"ok":true,"from":"script:1595","line":"step 13","result":{"ran":13,"step":9260}}
+{"id":1590,"ok":true,"from":"script:1596","line":"step 8","result":{"ran":8,"step":9268}}
+{"id":1591,"ok":true,"from":"script:1597","line":"step 12","result":{"ran":12,"step":9280}}
+{"id":1592,"ok":true,"from":"script:1598","line":"step 9","result":{"ran":9,"step":9289}}
+{"id":1593,"ok":true,"from":"script:1599","line":"step 14","result":{"ran":14,"step":9303}}
+{"id":1594,"ok":true,"from":"script:1600","line":"step 11","result":{"ran":11,"step":9314}}
+{"id":1595,"ok":true,"from":"script:1601","line":"step 10","result":{"ran":10,"step":9324}}
+{"id":1596,"ok":true,"from":"script:1602","line":"step 12","result":{"ran":12,"step":9336}}
+{"id":1597,"ok":true,"from":"script:1603","line":"step 8","result":{"ran":8,"step":9344}}
+{"id":1598,"ok":true,"from":"script:1604","line":"step 13","result":{"ran":13,"step":9357}}
+{"id":1599,"ok":true,"from":"script:1605","line":"step 14","result":{"ran":14,"step":9371}}
+{"id":1600,"ok":true,"from":"script:1606","line":"input.mouse 773.4 448.3","result":{"step":9372}}
+{"id":1601,"ok":true,"from":"script:1607","line":"step 10","result":{"ran":10,"step":9381}}
+{"id":1602,"ok":true,"from":"script:1608","line":"input.mouse 773.4 448.3","result":{"step":9382}}
+{"id":1603,"ok":true,"from":"script:1609","line":"step 10","result":{"ran":10,"step":9391}}
+{"id":1604,"ok":true,"from":"script:1610","line":"input.mouse 773.4 448.3","result":{"step":9392}}
+{"id":1605,"ok":true,"from":"script:1611","line":"step 8","result":{"ran":8,"step":9399}}
+{"id":1606,"ok":true,"from":"script:1612","line":"input.mouse 773.4 448.3","result":{"step":9400}}
+{"id":1607,"ok":true,"from":"script:1613","line":"step 8","result":{"ran":8,"step":9407}}
+{"id":1608,"ok":true,"from":"script:1614","line":"input.mouse 791.1 307.3","result":{"step":9408}}
+{"id":1609,"ok":true,"from":"script:1615","line":"step 10","result":{"ran":10,"step":9417}}
+{"id":1610,"ok":true,"from":"script:1616","line":"input.mouse 791.0 307.2","result":{"step":9418}}
+{"id":1611,"ok":true,"from":"script:1617","line":"step 12","result":{"ran":12,"step":9429}}
+{"id":1612,"ok":true,"from":"script:1618","line":"input.mouse 791.0 307.1","result":{"step":9430}}
+{"id":1613,"ok":true,"from":"script:1619","line":"step 12","result":{"ran":12,"step":9441}}
+{"id":1614,"ok":true,"from":"script:1620","line":"input.mouse 764.3 460.8","result":{"step":9442}}
+{"id":1615,"ok":true,"from":"script:1621","line":"step 13","result":{"ran":13,"step":9454}}
+{"id":1616,"ok":true,"from":"script:1622","line":"input.mouse 764.4 460.7","result":{"step":9455}}
+{"id":1617,"ok":true,"from":"script:1623","line":"step 11","result":{"ran":11,"step":9465}}
+{"id":1618,"ok":true,"from":"script:1624","line":"input.mouse 764.4 460.6","result":{"step":9466}}
+{"id":1619,"ok":true,"from":"script:1625","line":"step 10","result":{"ran":10,"step":9475}}
+{"id":1620,"ok":true,"from":"script:1626","line":"input.mouse 764.5 460.5","result":{"step":9476}}
+{"id":1621,"ok":true,"from":"script:1627","line":"step 8","result":{"ran":8,"step":9483}}
+{"id":1622,"ok":true,"from":"script:1628","line":"input.mouse 764.5 460.5","result":{"step":9484}}
+{"id":1623,"ok":true,"from":"script:1629","line":"step 10","result":{"ran":10,"step":9493}}
+{"id":1624,"ok":true,"from":"script:1630","line":"input.mouse 713.2 217.7","result":{"step":9494}}
+{"id":1625,"ok":true,"from":"script:1631","line":"step 9","result":{"ran":9,"step":9502}}
+{"id":1626,"ok":true,"from":"script:1632","line":"input.mouse 713.7 218.0","result":{"step":9503}}
+{"id":1627,"ok":true,"from":"script:1633","line":"step 8","result":{"ran":8,"step":9510}}
+{"id":1628,"ok":true,"from":"script:1634","line":"input.mouse 538.3 236.5","result":{"step":9511}}
+{"id":1629,"ok":true,"from":"script:1635","line":"step 8","result":{"ran":8,"step":9518}}
+{"id":1630,"ok":true,"from":"script:1636","line":"input.mouse 538.7 236.1","result":{"step":9519}}
+{"id":1631,"ok":true,"from":"script:1637","line":"step 13","result":{"ran":13,"step":9531}}
+{"id":1632,"ok":true,"from":"script:1638","line":"input.mouse 721.4 222.3","result":{"step":9532}}
+{"id":1633,"ok":true,"from":"script:1639","line":"step 10","result":{"ran":10,"step":9541}}
+{"id":1634,"ok":true,"from":"script:1640","line":"input.mouse 722.0 222.6","result":{"step":9542}}
+{"id":1635,"ok":true,"from":"script:1641","line":"step 10","result":{"ran":10,"step":9551}}
+{"id":1636,"ok":true,"from":"script:1642","line":"input.mouse 484.4 322.9","result":{"step":9552}}
+{"id":1637,"ok":true,"from":"script:1643","line":"step 14","result":{"ran":14,"step":9565}}
+{"id":1638,"ok":true,"from":"script:1644","line":"input.mouse 504.7 274.6","result":{"step":9566}}
+{"id":1639,"ok":true,"from":"script:1645","line":"step 12","result":{"ran":12,"step":9577}}
+{"id":1640,"ok":true,"from":"script:1646","line":"input.mouse 481.8 336.3","result":{"step":9578}}
+{"id":1641,"ok":true,"from":"script:1647","line":"step 9","result":{"ran":9,"step":9586}}
+{"id":1642,"ok":true,"from":"script:1648","line":"input.mouse 480.0 362.2","result":{"step":9587}}
+{"id":1643,"ok":true,"from":"script:1649","line":"step 8","result":{"ran":8,"step":9594}}
+{"id":1644,"ok":true,"from":"script:1650","line":"input.mouse 697.4 509.3","result":{"step":9595}}
+{"id":1645,"ok":true,"from":"script:1651","line":"step 9","result":{"ran":9,"step":9603}}
+{"id":1646,"ok":true,"from":"script:1652","line":"orbit.state","result":{"phase":"playing","page":"menu","paused":false,"resume_wait":0,"phase_time":4.03333,"score":144,"lives":3,"best":481,"new_best":false,"level":8,"stars":0,"combo":1,"multiplier":1,"wide_left":3.8333108,"slow_left":0,"shield":false,"ring":{"x":8,"y":4.5,"pixel_x":640,"pixel_y":360,"radius":3.3563077,"arc_angle":1.9509964,"arc_sweep":1.5638152},"balls":{"12":{"x":6.177379,"y":4.4358435,"pixel_x":494.19034,"pixel_y":354.86746,"vx":6.4328837,"vy":-0.13105296,"out":false}},"pickups":{"13":{"kind":"star","x":7.151452,"y":2.7207355,"pixel_x":572.11615,"pixel_y":217.65884,"remaining":6.7833476}},"bumpers":{"0":{"x":9.201646,"y":4.0039682,"pixel_x":736.13165,"pixel_y":320.31747},"1":{"x":7.828753,"y":5.7886715,"pixel_x":626.30023,"pixel_y":463.09372},"2":{"x":6.969601,"y":3.7073598,"pixel_x":557.5681,"pixel_y":296.58878}},"contact":{"angle":0.68190575,"seconds":0.84954166,"x":10.605746,"y":6.6153927,"pixel_x":848.4597,"pixel_y":529.23145},"widgets":{"pause":{"label":"","disabled":false,"x":1204,"y":24,"width":52,"height":52,"center_x":1230,"center_y":50}}}}
+{"id":1647,"ok":true,"from":"script:1653","line":"input.mouse 697.6 509.3","result":{"step":9604}}
+{"id":1648,"ok":true,"from":"script:1654","line":"step 10","result":{"ran":10,"step":9613}}
+{"id":1649,"ok":true,"from":"script:1655","line":"input.mouse 697.9 509.2","result":{"step":9614}}
+{"id":1650,"ok":true,"from":"script:1656","line":"step 14","result":{"ran":14,"step":9627}}
+{"id":1651,"ok":true,"from":"script:1657","line":"input.mouse 698.2 509.0","result":{"step":9628}}
+{"id":1652,"ok":true,"from":"script:1658","line":"step 12","result":{"ran":12,"step":9639}}
+{"id":1653,"ok":true,"from":"script:1659","line":"input.mouse 698.5 508.9","result":{"step":9640}}
+{"id":1654,"ok":true,"from":"script:1660","line":"step 11","result":{"ran":11,"step":9650}}
+{"id":1655,"ok":true,"from":"script:1661","line":"input.mouse 777.7 441.4","result":{"step":9651}}
+{"id":1656,"ok":true,"from":"script:1662","line":"step 8","result":{"ran":8,"step":9658}}
+{"id":1657,"ok":true,"from":"script:1663","line":"input.mouse 742.9 482.6","result":{"step":9659}}
+{"id":1658,"ok":true,"from":"script:1664","line":"step 11","result":{"ran":11,"step":9669}}
+{"id":1659,"ok":true,"from":"script:1665","line":"input.mouse 742.9 482.6","result":{"step":9670}}
+{"id":1660,"ok":true,"from":"script:1666","line":"step 9","result":{"ran":9,"step":9678}}
+{"id":1661,"ok":true,"from":"script:1667","line":"input.mouse 742.9 482.6","result":{"step":9679}}
+{"id":1662,"ok":true,"from":"script:1668","line":"step 14","result":{"ran":14,"step":9692}}
+{"id":1663,"ok":true,"from":"script:1669","line":"input.mouse 742.9 482.6","result":{"step":9693}}
+{"id":1664,"ok":true,"from":"script:1670","line":"step 13","result":{"ran":13,"step":9705}}
+{"id":1665,"ok":true,"from":"script:1671","line":"input.mouse 742.9 482.6","result":{"step":9706}}
+{"id":1666,"ok":true,"from":"script:1672","line":"step 12","result":{"ran":12,"step":9717}}
+{"id":1667,"ok":true,"from":"script:1673","line":"input.mouse 742.9 482.6","result":{"step":9718}}
+{"id":1668,"ok":true,"from":"script:1674","line":"step 9","result":{"ran":9,"step":9726}}
+{"id":1669,"ok":true,"from":"script:1675","line":"input.mouse 500.0 282.5","result":{"step":9727}}
+{"id":1670,"ok":true,"from":"script:1676","line":"step 12","result":{"ran":12,"step":9738}}
+{"id":1671,"ok":true,"from":"script:1677","line":"input.mouse 500.1 282.4","result":{"step":9739}}
+{"id":1672,"ok":true,"from":"script:1678","line":"step 10","result":{"ran":10,"step":9748}}
+{"id":1673,"ok":true,"from":"script:1679","line":"input.mouse 500.1 282.4","result":{"step":9749}}
+{"id":1674,"ok":true,"from":"script:1680","line":"step 11","result":{"ran":11,"step":9759}}
+{"id":1675,"ok":true,"from":"script:1681","line":"input.mouse 500.1 282.4","result":{"step":9760}}
+{"id":1676,"ok":true,"from":"script:1682","line":"step 10","result":{"ran":10,"step":9769}}
+{"id":1677,"ok":true,"from":"script:1683","line":"input.mouse 500.1 282.4","result":{"step":9770}}
+{"id":1678,"ok":true,"from":"script:1684","line":"step 8","result":{"ran":8,"step":9777}}
+{"id":1679,"ok":true,"from":"script:1685","line":"input.mouse 500.1 282.4","result":{"step":9778}}
+{"id":1680,"ok":true,"from":"script:1686","line":"step 14","result":{"ran":14,"step":9791}}
+{"id":1681,"ok":true,"from":"script:1687","line":"input.mouse 624.1 519.2","result":{"step":9792}}
+{"id":1682,"ok":true,"from":"script:1688","line":"step 12","result":{"ran":12,"step":9803}}
+{"id":1683,"ok":true,"from":"script:1689","line":"input.mouse 623.1 519.1","result":{"step":9804}}
+{"id":1684,"ok":true,"from":"script:1690","line":"step 10","result":{"ran":10,"step":9813}}
+{"id":1685,"ok":true,"from":"script:1691","line":"input.mouse 711.8 503.0","result":{"step":9814}}
+{"id":1686,"ok":true,"from":"script:1692","line":"step 8","result":{"ran":8,"step":9821}}
+{"id":1687,"ok":true,"from":"script:1693","line":"input.mouse 605.8 203.7","result":{"step":9822}}
+{"id":1688,"ok":true,"from":"script:1694","line":"step 10","result":{"ran":10,"step":9831}}
+{"id":1689,"ok":true,"from":"script:1695","line":"input.mouse 606.0 203.7","result":{"step":9832}}
+{"id":1690,"ok":true,"from":"script:1696","line":"step 14","result":{"ran":14,"step":9845}}
+{"id":1691,"ok":true,"from":"script:1697","line":"input.mouse 613.8 202.2","result":{"step":9846}}
+{"id":1692,"ok":true,"from":"script:1698","line":"step 10","result":{"ran":10,"step":9855}}
+{"id":1693,"ok":true,"from":"script:1699","line":"input.mouse 620.3 201.2","result":{"step":9856}}
+{"id":1694,"ok":true,"from":"script:1700","line":"step 14","result":{"ran":14,"step":9869}}
+{"id":1695,"ok":true,"from":"script:1701","line":"input.mouse 738.6 234.0","result":{"step":9870}}
+{"id":1696,"ok":true,"from":"script:1702","line":"step 9","result":{"ran":9,"step":9878}}
+{"id":1697,"ok":true,"from":"script:1703","line":"input.mouse 674.7 203.8","result":{"step":9879}}
+{"id":1698,"ok":true,"from":"script:1704","line":"step 11","result":{"ran":11,"step":9889}}
+{"id":1699,"ok":true,"from":"script:1705","line":"input.mouse 743.5 482.0","result":{"step":9890}}
+{"id":1700,"ok":true,"from":"script:1706","line":"step 9","result":{"ran":9,"step":9898}}
+{"id":1701,"ok":true,"from":"script:1707","line":"input.mouse 754.8 471.5","result":{"step":9899}}
+{"id":1702,"ok":true,"from":"script:1708","line":"step 12","result":{"ran":12,"step":9910}}
+{"id":1703,"ok":true,"from":"script:1709","line":"input.mouse 763.5 461.7","result":{"step":9911}}
+{"id":1704,"ok":true,"from":"script:1710","line":"step 14","result":{"ran":14,"step":9924}}
+{"id":1705,"ok":true,"from":"script:1711","line":"input.mouse 551.7 226.6","result":{"step":9925}}
+{"id":1706,"ok":true,"from":"script:1712","line":"step 12","result":{"ran":12,"step":9936}}
+{"id":1707,"ok":true,"from":"script:1713","line":"input.mouse 551.8 226.5","result":{"step":9937}}
+{"id":1708,"ok":true,"from":"script:1714","line":"step 13","result":{"ran":13,"step":9949}}
+{"id":1709,"ok":true,"from":"script:1715","line":"input.mouse 552.0 226.4","result":{"step":9950}}
+{"id":1710,"ok":true,"from":"script:1716","line":"step 11","result":{"ran":11,"step":9960}}
+{"id":1711,"ok":true,"from":"script:1717","line":"input.mouse 518.7 255.6","result":{"step":9961}}
+{"id":1712,"ok":true,"from":"script:1718","line":"step 11","result":{"ran":11,"step":9971}}
+{"id":1713,"ok":true,"from":"script:1719","line":"input.mouse 691.0 208.4","result":{"step":9972}}
+{"id":1714,"ok":true,"from":"script:1720","line":"step 12","result":{"ran":12,"step":9983}}
+{"id":1715,"ok":true,"from":"script:1721","line":"input.mouse 738.6 234.0","result":{"step":9984}}
+{"id":1716,"ok":true,"from":"script:1722","line":"step 10","result":{"ran":10,"step":9993}}
+{"id":1717,"ok":true,"from":"script:1723","line":"input.mouse 525.7 472.0","result":{"step":9994}}
+{"id":1718,"ok":true,"from":"script:1724","line":"step 8","result":{"ran":8,"step":10001}}
+{"id":1719,"ok":true,"from":"script:1725","line":"input.mouse 525.6 471.8","result":{"step":10002}}
+{"id":1720,"ok":true,"from":"script:1726","line":"step 12","result":{"ran":12,"step":10013}}
+{"id":1721,"ok":true,"from":"script:1727","line":"input.mouse 491.7 420.0","result":{"step":10014}}
+{"id":1722,"ok":true,"from":"script:1728","line":"step 10","result":{"ran":10,"step":10023}}
+{"id":1723,"ok":true,"from":"script:1729","line":"input.mouse 491.6 419.7","result":{"step":10024}}
+{"id":1724,"ok":true,"from":"script:1730","line":"step 9","result":{"ran":9,"step":10032}}
+{"id":1725,"ok":true,"from":"script:1731","line":"input.mouse 607.7 516.7","result":{"step":10033}}
+{"id":1726,"ok":true,"from":"script:1732","line":"step 9","result":{"ran":9,"step":10041}}
+{"id":1727,"ok":true,"from":"script:1733","line":"orbit.state","result":{"phase":"playing","page":"menu","paused":false,"resume_wait":0,"phase_time":11.333332,"score":161,"lives":3,"best":481,"new_best":false,"level":8,"stars":1,"combo":2,"multiplier":1,"wide_left":0,"slow_left":7.399992,"shield":false,"ring":{"x":8,"y":4.5,"pixel_x":640,"pixel_y":360,"radius":2.5532615,"arc_angle":1.7718639,"arc_sweep":0.9773845},"balls":{"12":{"x":7.467548,"y":6.268563,"pixel_x":597.4038,"pixel_y":501.48502,"vx":-1.7074833,"vy":8.836543,"out":false}},"pickups":{"15":{"kind":"star","x":7.7353425,"y":3.240248,"pixel_x":618.8274,"pixel_y":259.21985,"remaining":9.666672}},"bumpers":{"0":{"x":9.201646,"y":4.0039682,"pixel_x":736.13165,"pixel_y":320.31747},"1":{"x":7.828753,"y":5.7886715,"pixel_x":626.30023,"pixel_y":463.09372},"2":{"x":6.969601,"y":3.7073598,"pixel_x":557.5681,"pixel_y":296.58878}},"contact":{"angle":1.8387039,"seconds":0.10899753,"x":7.3241153,"y":6.9621787,"pixel_x":585.9292,"pixel_y":556.9743},"widgets":{"pause":{"label":"","disabled":false,"x":1204,"y":24,"width":52,"height":52,"center_x":1230,"center_y":50}}}}
+{"id":1728,"ok":true,"from":"script:1734","line":"input.mouse 607.6 516.7","result":{"step":10042}}
+{"id":1729,"ok":true,"from":"script:1735","line":"step 8","result":{"ran":8,"step":10049}}
+{"id":1730,"ok":true,"from":"script:1736","line":"input.mouse 496.9 431.5","result":{"step":10050}}
+{"id":1731,"ok":true,"from":"script:1737","line":"step 12","result":{"ran":12,"step":10061}}
+{"id":1732,"ok":true,"from":"script:1738","line":"input.mouse 483.8 394.7","result":{"step":10062}}
+{"id":1733,"ok":true,"from":"script:1739","line":"step 9","result":{"ran":9,"step":10070}}
+{"id":1734,"ok":true,"from":"script:1740","line":"input.mouse 490.5 417.0","result":{"step":10071}}
+{"id":1735,"ok":true,"from":"script:1741","line":"step 10","result":{"ran":10,"step":10080}}
+{"id":1736,"ok":true,"from":"script:1742","line":"input.mouse 650.8 200.4","result":{"step":10081}}
+{"id":1737,"ok":true,"from":"script:1743","line":"step 13","result":{"ran":13,"step":10093}}
+{"id":1738,"ok":true,"from":"script:1744","line":"input.mouse 651.6 200.4","result":{"step":10094}}
+{"id":1739,"ok":true,"from":"script:1745","line":"step 14","result":{"ran":14,"step":10107}}
+{"id":1740,"ok":true,"from":"script:1746","line":"input.mouse 664.9 202.0","result":{"step":10108}}
+{"id":1741,"ok":true,"from":"script:1747","line":"step 13","result":{"ran":13,"step":10120}}
+{"id":1742,"ok":true,"from":"script:1748","line":"input.mouse 665.7 202.1","result":{"step":10121}}
+{"id":1743,"ok":true,"from":"script:1749","line":"step 8","result":{"ran":8,"step":10128}}
+{"id":1744,"ok":true,"from":"script:1750","line":"input.mouse 584.7 209.9","result":{"step":10129}}
+{"id":1745,"ok":true,"from":"script:1751","line":"step 11","result":{"ran":11,"step":10139}}
+{"id":1746,"ok":true,"from":"script:1752","line":"input.mouse 756.7 250.6","result":{"step":10140}}
+{"id":1747,"ok":true,"from":"script:1753","line":"step 12","result":{"ran":12,"step":10151}}
+{"id":1748,"ok":true,"from":"script:1754","line":"input.mouse 756.7 250.6","result":{"step":10152}}
+{"id":1749,"ok":true,"from":"script:1755","line":"step 8","result":{"ran":8,"step":10159}}
+{"id":1750,"ok":true,"from":"script:1756","line":"input.mouse 756.7 250.6","result":{"step":10160}}
+{"id":1751,"ok":true,"from":"script:1757","line":"step 10","result":{"ran":10,"step":10169}}
+{"id":1752,"ok":true,"from":"script:1758","line":"input.mouse 702.6 507.3","result":{"step":10170}}
+{"id":1753,"ok":true,"from":"script:1759","line":"step 11","result":{"ran":11,"step":10180}}
+{"id":1754,"ok":true,"from":"script:1760","line":"input.mouse 702.6 507.3","result":{"step":10181}}
+{"id":1755,"ok":true,"from":"script:1761","line":"step 13","result":{"ran":13,"step":10193}}
+{"id":1756,"ok":true,"from":"script:1762","line":"input.mouse 702.6 507.3","result":{"step":10194}}
+{"id":1757,"ok":true,"from":"script:1763","line":"step 11","result":{"ran":11,"step":10204}}
+{"id":1758,"ok":true,"from":"script:1764","line":"input.mouse 702.6 507.3","result":{"step":10205}}
+{"id":1759,"ok":true,"from":"script:1765","line":"step 9","result":{"ran":9,"step":10213}}
+{"id":1760,"ok":true,"from":"script:1766","line":"input.mouse 562.1 499.7","result":{"step":10214}}
+{"id":1761,"ok":true,"from":"script:1767","line":"step 12","result":{"ran":12,"step":10225}}
+{"id":1762,"ok":true,"from":"script:1768","line":"input.mouse 793.9 403.8","result":{"step":10226}}
+{"id":1763,"ok":true,"from":"script:1769","line":"step 11","result":{"ran":11,"step":10236}}
+{"id":1764,"ok":true,"from":"script:1770","line":"input.mouse 793.9 403.8","result":{"step":10237}}
+{"id":1765,"ok":true,"from":"script:1771","line":"step 14","result":{"ran":14,"step":10250}}
+{"id":1766,"ok":true,"from":"script:1772","line":"input.mouse 793.9 403.8","result":{"step":10251}}
+{"id":1767,"ok":true,"from":"script:1773","line":"step 8","result":{"ran":8,"step":10258}}
+{"id":1768,"ok":true,"from":"script:1775","line":"input.key left down","result":{"step":10259}}
+{"id":1769,"ok":true,"from":"script:1776","line":"step 20","result":{"ran":20,"step":10278}}
+{"id":1770,"ok":true,"from":"script:1777","line":"input.key left up","result":{"step":10279}}
+{"id":1771,"ok":true,"from":"script:1778","line":"input.key right down","result":{"step":10279}}
+{"id":1772,"ok":true,"from":"script:1779","line":"step 35","result":{"ran":35,"step":10313}}
+{"id":1773,"ok":true,"from":"script:1780","line":"input.key right up","result":{"step":10314}}
+{"id":1774,"ok":true,"from":"script:1781","line":"orbit.state","result":{"phase":"missed","page":"menu","paused":false,"resume_wait":0,"phase_time":0.049999997,"score":168,"lives":2,"best":481,"new_best":false,"level":8,"stars":1,"combo":0,"multiplier":1,"wide_left":0,"slow_left":2.9166145,"shield":false,"ring":{"x":8,"y":4.5,"pixel_x":640,"pixel_y":360,"radius":2.4,"arc_angle":2.2417946,"arc_sweep":0.9773845},"balls":{"12":{"x":5.4235573,"y":4.3111277,"pixel_x":433.88458,"pixel_y":344.89023,"vx":-8.993554,"vy":-0.34057316,"out":true}},"pickups":{"15":{"kind":"star","x":7.7353425,"y":3.240248,"pixel_x":618.8274,"pixel_y":259.21985,"remaining":5.1833262}},"bumpers":{"0":{"x":9.201646,"y":4.0039682,"pixel_x":736.13165,"pixel_y":320.31747},"1":{"x":7.828753,"y":5.7886715,"pixel_x":626.30023,"pixel_y":463.09372},"2":{"x":6.969601,"y":3.7073598,"pixel_x":557.5681,"pixel_y":296.58878}},"widgets":{"pause":{"label":"","disabled":false,"x":1204,"y":24,"width":52,"height":52,"center_x":1230,"center_y":50}}}}
+{"id":1775,"ok":true,"from":"script:1782","line":"quit","result":{}}

@@ -9,6 +9,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   request builds and tests `debug`, `release` and `debug-asan` on Windows and Linux.
 - Tests: the tests that open a window (the app's runs, the renderer, the fonts: 64) run on Linux too,
   in the build container, under Xvfb with lavapipe (ADR 0054).
+- Tests: Blink and Orbit play a recorded session again in the Linux container, and every state, the
+  save and the images must be those of the reference (ADR 0055).
 
 ### Changed
 - Build: `scripts/linux-build` takes compiler warnings as errors.

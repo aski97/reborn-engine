@@ -1,0 +1,276 @@
+/* The comparison behind the replay tests: see replay_compare.h. */
+#include "replay_compare.h"
+
+#include <reborn/json.h>
+
+#include <inttypes.h>
+#include <stdarg.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include "png_read.h"
+
+/* One difference: a line of the report, as long as there is room for it. */
+static void report_difference(rb_replay_report *report, const char *format, ...)
+    __attribute__((format(printf, 2, 3)));
+
+static void report_difference(rb_replay_report *report, const char *format, ...) {
+    ++report->differences;
+    usize room = sizeof(report->text) - report->length;
+    if (report->differences > RB_REPLAY_REPORTED_MAX || room < 2) {
+        return;
+    }
+    va_list args;
+    va_start(args, format);
+    int written = vsnprintf(report->text + report->length, room - 1, format, args);
+    va_end(args);
+    if (written < 0) {
+        return;
+    }
+    usize length = (usize)written < room - 1 ? (usize)written : room - 2;
+    report->length += length;
+    report->text[report->length++] = '\n';
+    report->text[report->length] = '\0';
+}
+
+/* ============================================================================
+ * JSON
+ * ========================================================================== */
+
+/* As few digits as tell the number from any other: nine are enough for what was an f32. */
+static void number_text(const rb_json_value *value, char *out, usize size) {
+    f64 number = rb_json_f64(value, 0.0);
+    u64 natural = rb_json_u64(value, 0);
+    i64 whole = rb_json_i64(value, 0);
+    if (natural != 0) {
+        snprintf(out, size, "%" PRIu64, natural);
+    } else if (whole != 0) {
+        snprintf(out, size, "%" PRIi64, whole);
+    } else {
+        snprintf(out, size, "%.9g", number);
+        if (strtod(out, NULL) != number) {
+            snprintf(out, size, "%.17g", number);
+        }
+    }
+}
+
+static const char *value_text(const rb_json_value *value, char *out, usize size) {
+    switch (rb_json_type_of(value)) {
+    case RB_JSON_NULL:
+        snprintf(out, size, value == NULL ? "nothing" : "null");
+        break;
+    case RB_JSON_BOOL:
+        snprintf(out, size, rb_json_bool(value, false) ? "true" : "false");
+        break;
+    case RB_JSON_NUMBER:
+        number_text(value, out, size);
+        break;
+    case RB_JSON_STRING:
+        snprintf(out, size, "\"%s\"", rb_json_string(value, ""));
+        break;
+    case RB_JSON_ARRAY:
+        snprintf(out, size, "an array of %u", rb_json_count(value));
+        break;
+    case RB_JSON_OBJECT:
+        snprintf(out, size, "an object of %u", rb_json_count(value));
+        break;
+    }
+    return out;
+}
+
+static bool scalars_equal(const rb_json_value *a, const rb_json_value *b) {
+    switch (rb_json_type_of(a)) {
+    case RB_JSON_BOOL:
+        return rb_json_bool(a, false) == rb_json_bool(b, false);
+    case RB_JSON_NUMBER:
+        /* An f64 alone would round the large integers: seeds have 64 bits. */
+        return rb_json_f64(a, 0.0) == rb_json_f64(b, 0.0) &&
+               rb_json_u64(a, 0) == rb_json_u64(b, 0) && rb_json_i64(a, 0) == rb_json_i64(b, 0);
+    case RB_JSON_STRING:
+        return strcmp(rb_json_string(a, ""), rb_json_string(b, "")) == 0;
+    default:
+        return true;
+    }
+}
+
+#define PATH_MAX_LENGTH 256
+
+static void member_path(char out[PATH_MAX_LENGTH], const char *path, const rb_json_value *member) {
+    snprintf(out, PATH_MAX_LENGTH, "%s%s%s", path, path[0] != '\0' ? "." : "", rb_json_key(member));
+}
+
+/*
+ * `path` is where the values are in the document: "result.balls[3].x". The
+ * value at `ignored` (NULL: none) may differ, not be missing.
+ */
+static void compare_values(const char *where, const char *path, const char *ignored,
+                           const rb_json_value *expected, const rb_json_value *actual,
+                           rb_replay_report *report) {
+    rb_json_type type = rb_json_type_of(expected);
+    bool same_type = (expected == NULL) == (actual == NULL) && type == rb_json_type_of(actual);
+    if (same_type && ignored != NULL && strcmp(path, ignored) == 0) {
+        return;
+    }
+    if (!same_type || !scalars_equal(expected, actual)) {
+        char a[128];
+        char b[128];
+        report_difference(report, "%s: %s: expected %s, got %s", where, path,
+                          value_text(expected, a, sizeof(a)), value_text(actual, b, sizeof(b)));
+        return;
+    }
+
+    char inner[PATH_MAX_LENGTH];
+    if (type == RB_JSON_OBJECT) {
+        for (const rb_json_value *e = rb_json_first(expected); e != NULL; e = rb_json_next(e)) {
+            member_path(inner, path, e);
+            compare_values(where, inner, ignored, e, rb_json_get(actual, rb_json_key(e)), report);
+        }
+        for (const rb_json_value *a = rb_json_first(actual); a != NULL; a = rb_json_next(a)) {
+            if (rb_json_get(expected, rb_json_key(a)) == NULL) {
+                member_path(inner, path, a);
+                compare_values(where, inner, ignored, NULL, a, report);
+            }
+        }
+    } else if (type == RB_JSON_ARRAY) {
+        const rb_json_value *e = rb_json_first(expected);
+        const rb_json_value *a = rb_json_first(actual);
+        for (u32 i = 0; e != NULL || a != NULL; ++i) {
+            snprintf(inner, sizeof(inner), "%s[%u]", path, i);
+            compare_values(where, inner, ignored, e, a, report);
+            e = rb_json_next(e);
+            a = rb_json_next(a);
+        }
+    }
+}
+
+static void compare_documents(const char *where, const char *ignored, const char *expected,
+                              const char *actual, rb_replay_report *report) {
+    rb_json_doc *e = rb_json_parse(expected, strlen(expected), NULL);
+    rb_json_doc *a = rb_json_parse(actual, strlen(actual), NULL);
+    if (e == NULL || a == NULL) {
+        report_difference(report, "%s: %s is not JSON", where,
+                          e == NULL ? "the reference" : "the result");
+    } else {
+        compare_values(where, "", ignored, rb_json_root(e), rb_json_root(a), report);
+    }
+    rb_json_free(e);
+    rb_json_free(a);
+}
+
+void rb_replay_compare_json(const char *name, const char *expected, const char *actual,
+                            rb_replay_report *report) {
+    compare_documents(name, NULL, expected, actual, report);
+}
+
+/* The line at `*text`, cut there, `*text` moved past it; NULL at the end. */
+static char *next_line(char **text) {
+    char *line = *text;
+    if (*line == '\0') {
+        return NULL;
+    }
+    usize length = strcspn(line, "\n");
+    *text = line + length + (line[length] == '\n' ? 1 : 0);
+    line[length] = '\0';
+    if (length > 0 && line[length - 1] == '\r') {
+        line[length - 1] = '\0';
+    }
+    return line;
+}
+
+void rb_replay_compare_replies(const char *name, char *expected, char *actual,
+                               rb_replay_report *report) {
+    u32 expected_count = 0;
+    u32 actual_count = 0;
+    for (;;) {
+        const char *e = next_line(&expected);
+        const char *a = next_line(&actual);
+        expected_count += e != NULL ? 1u : 0u;
+        actual_count += a != NULL ? 1u : 0u;
+        if (e == NULL && a == NULL) {
+            break;
+        }
+        if (e == NULL || a == NULL || strcmp(e, a) == 0) {
+            continue;
+        }
+        rb_json_doc *doc = rb_json_parse(e, strlen(e), NULL);
+        const char  *command = rb_json_string(rb_json_get(rb_json_root(doc), "line"), "?");
+        bool         is_capture = strncmp(command, "screen.capture ", 15) == 0;
+        char         where[256];
+        snprintf(where, sizeof(where), "%s:%u \"%s\"", name, expected_count, command);
+        rb_json_free(doc);
+        compare_documents(where, is_capture ? "result.bytes" : NULL, e, a, report);
+    }
+    if (expected_count != actual_count) {
+        report_difference(report, "%s: expected %u replies, got %u", name, expected_count,
+                          actual_count);
+    }
+}
+
+/* ============================================================================
+ * Images
+ * ========================================================================== */
+
+static bool pixels_near(const u8 *a, const u8 *b) {
+    for (u32 c = 0; c < 4; ++c) {
+        int distance = (int)a[c] - (int)b[c];
+        if (distance > RB_REPLAY_COLOR_TOLERANCE || distance < -RB_REPLAY_COLOR_TOLERANCE) {
+            return false;
+        }
+    }
+    return true;
+}
+
+/* How many pixels differ, the box around them, the first one's colors. */
+static void compare_pixels(const char *name, const rb_test_png *expected, const rb_test_png *actual,
+                           rb_replay_report *report) {
+    u32   count = 0;
+    u32   left = expected->width, top = 0, right = 0, bottom = 0;
+    usize first = 0;
+    for (u32 y = 0; y < expected->height; ++y) {
+        for (u32 x = 0; x < expected->width; ++x) {
+            usize at = ((usize)y * expected->width + x) * 4;
+            if (pixels_near(expected->rgba + at, actual->rgba + at)) {
+                continue;
+            }
+            if (count++ == 0) {
+                first = at;
+                top = y;
+            }
+            left = x < left ? x : left;
+            right = x > right ? x : right;
+            bottom = y;
+        }
+    }
+    if (count > 0) {
+        const u8 *e = expected->rgba + first;
+        const u8 *a = actual->rgba + first;
+        report_difference(report,
+                          "%s: %u pixels differ, from (%u, %u) to (%u, %u); the first: expected "
+                          "#%02x%02x%02x, got #%02x%02x%02x",
+                          name, count, left, top, right, bottom, e[0], e[1], e[2], a[0], a[1],
+                          a[2]);
+    }
+}
+
+void rb_replay_compare_images(const char *name, const u8 *expected, usize expected_size,
+                              const u8 *actual, usize actual_size, rb_replay_report *report) {
+    if (expected_size == actual_size && memcmp(expected, actual, expected_size) == 0) {
+        return;
+    }
+    rb_test_png e;
+    rb_test_png a;
+    bool        e_read = rb_test_png_decode(expected, expected_size, &e);
+    bool        a_read = rb_test_png_decode(actual, actual_size, &a);
+    if (!e_read || !a_read) {
+        report_difference(report, "%s: %s is not a PNG we read", name,
+                          !e_read ? "the reference" : "the result");
+    } else if (e.width != a.width || e.height != a.height) {
+        report_difference(report, "%s: expected %ux%u pixels, got %ux%u", name, e.width, e.height,
+                          a.width, a.height);
+    } else {
+        compare_pixels(name, &e, &a, report);
+    }
+    rb_test_png_free(&e);
+    rb_test_png_free(&a);
+}

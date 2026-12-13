@@ -50,4 +50,6 @@ if(REBORN_BUILD_TESTS)
     target_include_directories(blink_tests PRIVATE src)
     # The icon's files must show what the view draws for the window.
     reborn_add_icon_test(blink_tests icon)
+    # A recorded session must play as it did (ADR 0055).
+    reborn_add_replay_test(blink)
 endif()

@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "best": 641,
+  "coins": 8,
+  "items": {
+    "extra_life": "on",
+    "hourglass": "on"
+  }
+}

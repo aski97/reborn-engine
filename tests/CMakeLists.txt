@@ -63,6 +63,8 @@ reborn_add_test_executable(reborn_tests
     renderer/vulkan/test_vulkan_memory.c
     renderer/vulkan/test_vulkan_renderer.c
     renderer/vulkan/test_vulkan_swapchain.c
+    replay/replay_compare.c
+    replay/test_replay_compare.c
     text/test_font.c
     text/test_font_atlas.c
     text/test_font_builtin.c
@@ -109,3 +111,18 @@ target_include_directories(reborn_tests PRIVATE
 # found them and its subdirectories, and tests/ is a sibling of engine/.
 find_package(Vulkan REQUIRED)
 target_link_libraries(reborn_tests PRIVATE Vulkan::Headers)
+
+# -----------------------------------------------------------------------------
+# Replays (ADR 0055)
+# -----------------------------------------------------------------------------
+
+# Compares a replayed session with its reference: run by each game's replay test.
+if(REBORN_REPLAY_TESTS)
+    add_executable(reborn_replay_check
+        replay/replay_check.c
+        replay/replay_compare.c
+    )
+    reborn_add_png_reader(reborn_replay_check)
+    target_link_libraries(reborn_replay_check PRIVATE Reborn::Engine)
+    reborn_set_compiler_options(reborn_replay_check)
+endif()

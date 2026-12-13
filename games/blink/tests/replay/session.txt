@@ -1,0 +1,575 @@
+# A session of Blink, recorded by playing: the blink_replay.session test plays it again and compares
+# what comes out with the files beside this one (ADR 0055). Window 1280x720.
+# The title's pages
+input.real off
+pause
+blink.restart 42
+step 30
+blink.state
+screen.capture title.png
+input.tap l
+step 30
+blink.state
+screen.capture legend.png
+input.tap escape
+step 2
+input.tap c
+step 30
+blink.state
+screen.capture credits.png
+input.tap escape
+step 2
+input.tap s
+step 30
+blink.state
+screen.capture shop_empty.png
+input.tap escape
+step 2
+# A long game
+input.click 640.0 292.0
+step 2
+step 20
+step 30
+blink.state
+screen.capture play.png
+input.click 1064.4 177.7
+step 20
+input.click 865.7 260.5
+step 12
+input.click 410.0 378.6
+step 20
+input.click 828.0 264.9
+step 18
+input.click 412.3 362.8
+step 11
+input.click 1094.7 461.8
+step 8
+input.click 441.5 592.1
+step 14
+input.click 95.3 343.6
+step 20
+input.click 894.9 300.6
+step 19
+input.click 1132.4 177.4
+step 19
+input.click 330.8 540.6
+step 17
+input.click 1019.1 439.9
+step 13
+blink.state
+screen.capture level.png
+step 8
+step 8
+step 8
+step 18
+step 16
+step 8
+input.click 474.9 441.7
+step 14
+input.click 408.6 322.6
+step 14
+input.click 536.4 233.5
+step 16
+input.click 720.9 633.3
+step 15
+input.click 61.8 666.0
+step 16
+input.click 567.4 503.2
+step 11
+input.click 386.7 474.7
+step 20
+blink.state
+input.click 921.2 97.9
+step 12
+input.click 257.2 487.4
+step 14
+input.click 794.2 259.3
+step 16
+input.click 118.7 60.4
+step 9
+step 10
+step 18
+step 19
+step 12
+step 9
+input.click 957.5 556.0
+step 19
+input.click 1132.0 90.7
+step 16
+input.click 590.8 647.3
+step 14
+input.click 106.1 319.3
+step 18
+input.click 604.1 392.8
+step 12
+input.click 231.4 431.3
+step 15
+input.click 80.0 260.8
+step 16
+input.click 766.9 336.9
+step 8
+input.click 733.1 641.8
+step 19
+input.click 967.8 443.0
+step 14
+input.click 186.9 191.5
+step 13
+input.click 715.4 163.4
+step 19
+# Pause and resume
+step 20
+step 18
+step 19
+input.tap escape
+step 10
+blink.state
+screen.capture paused.png
+input.click 640.0 404.0
+step 2
+step 50
+blink.state
+# A life lost, so that hearts come
+step 400
+blink.state
+input.click 1201.0 148.0
+step 15
+input.click 980.9 337.4
+step 9
+input.click 950.7 241.9
+step 16
+input.click 990.2 473.8
+step 13
+input.click 793.1 152.8
+step 8
+input.click 916.8 598.1
+step 12
+input.click 670.9 167.2
+step 17
+blink.state
+screen.capture bonuses.png
+input.click 1243.9 241.5
+step 14
+input.click 798.9 488.2
+step 10
+input.click 409.1 165.0
+step 8
+input.click 578.1 275.8
+step 16
+input.click 677.0 536.2
+step 16
+step 11
+step 14
+step 16
+step 13
+step 17
+input.click 1154.1 518.4
+step 12
+input.click 248.9 586.6
+step 17
+input.click 483.6 401.2
+step 8
+input.click 911.5 103.6
+step 19
+input.click 682.7 62.5
+step 10
+input.click 189.9 106.4
+step 16
+input.click 283.5 251.0
+step 8
+input.click 160.7 484.4
+step 13
+blink.state
+input.click 928.1 112.7
+step 11
+input.click 481.7 547.9
+step 14
+input.click 951.9 269.0
+step 13
+input.click 333.7 379.9
+step 8
+input.click 1013.5 552.9
+step 17
+input.click 583.3 133.9
+step 13
+input.click 215.0 627.6
+step 8
+input.click 594.7 139.3
+step 18
+input.click 1142.3 186.6
+step 17
+step 10
+step 9
+step 20
+step 16
+step 20
+input.click 386.7 147.6
+step 12
+step 18
+input.click 624.6 244.8
+step 8
+input.click 1063.9 387.6
+step 20
+input.click 63.1 555.1
+step 11
+input.click 64.7 163.4
+step 20
+input.click 1072.3 178.0
+step 13
+input.click 530.0 680.0
+step 10
+input.click 436.3 83.0
+step 16
+input.click 372.0 307.2
+step 18
+input.click 1198.9 188.8
+step 19
+blink.state
+input.click 463.1 79.0
+step 19
+input.click 479.4 399.7
+step 15
+input.click 393.9 470.9
+step 12
+input.click 258.2 229.1
+step 14
+input.click 1142.7 108.8
+step 12
+input.click 587.4 485.5
+step 19
+step 16
+step 11
+step 17
+step 14
+input.click 430.1 217.8
+step 8
+input.click 140.7 92.9
+step 14
+input.click 783.1 484.4
+step 19
+input.click 95.3 536.6
+step 15
+input.click 820.8 205.3
+step 18
+input.click 1132.5 516.1
+step 11
+input.click 1008.4 277.2
+step 18
+input.click 266.4 113.8
+step 16
+input.click 1168.5 198.8
+step 16
+input.click 112.9 338.7
+step 14
+input.click 764.7 229.3
+step 20
+input.click 430.4 567.9
+step 18
+input.click 527.5 583.7
+step 19
+input.click 486.0 648.9
+step 11
+input.click 1133.4 369.8
+step 12
+blink.state
+input.click 595.5 335.9
+step 9
+step 12
+step 12
+step 19
+step 10
+step 14
+input.click 1167.2 581.7
+step 10
+step 8
+input.click 529.5 577.3
+step 11
+input.click 1128.7 326.4
+step 17
+input.click 747.3 151.6
+step 20
+input.click 114.4 644.0
+step 16
+step 11
+input.click 913.6 218.7
+step 11
+input.click 363.7 656.7
+step 14
+input.click 460.8 476.6
+step 15
+input.click 1070.9 599.7
+step 18
+input.click 1009.4 396.7
+step 16
+input.click 1165.3 384.3
+step 13
+input.click 902.1 202.6
+step 14
+step 12
+step 8
+step 10
+step 11
+step 13
+blink.state
+step 20
+input.click 839.2 218.2
+step 20
+input.click 574.8 555.9
+step 14
+input.click 729.3 278.4
+step 18
+input.click 675.0 226.7
+step 14
+input.click 784.1 248.3
+step 13
+input.click 819.3 384.8
+step 18
+input.click 1189.0 501.8
+step 20
+input.click 701.6 456.9
+step 11
+input.click 196.3 179.5
+step 8
+input.click 992.2 311.0
+step 10
+input.click 722.7 337.3
+step 16
+input.click 722.2 290.8
+step 20
+step 13
+step 17
+step 16
+step 12
+input.click 314.1 118.3
+step 13
+input.click 944.0 495.3
+step 11
+input.click 808.4 601.8
+step 17
+input.click 637.6 136.3
+step 19
+input.click 235.7 290.0
+step 10
+input.click 363.3 438.1
+step 20
+input.click 738.1 110.9
+step 8
+input.click 968.6 654.6
+step 14
+blink.state
+input.click 835.1 310.3
+step 20
+input.click 164.4 316.3
+step 10
+input.click 889.6 105.3
+step 17
+input.click 1196.3 366.5
+step 14
+input.click 1197.1 598.2
+step 16
+input.click 646.6 135.4
+step 9
+input.click 320.0 204.5
+step 13
+input.click 769.8 312.5
+step 17
+input.click 1045.2 497.1
+step 9
+input.click 713.8 462.1
+step 12
+input.click 698.3 556.6
+step 8
+input.click 738.4 685.5
+step 8
+step 17
+step 18
+step 8
+step 9
+step 14
+input.click 600.2 554.0
+step 20
+input.click 462.9 332.9
+step 11
+input.click 118.0 451.3
+step 17
+input.click 695.0 338.4
+step 9
+input.click 1123.2 62.0
+step 18
+input.click 965.1 325.1
+step 19
+input.click 684.0 185.6
+step 14
+input.click 1143.1 368.1
+step 14
+blink.state
+input.click 1095.9 376.4
+step 16
+input.click 1094.8 143.8
+step 12
+input.click 543.2 221.4
+step 19
+input.click 402.9 216.5
+step 9
+input.click 644.8 384.5
+step 13
+step 8
+input.click 159.0 358.3
+step 12
+input.click 677.5 444.3
+step 13
+step 15
+step 14
+step 13
+step 14
+step 9
+input.click 741.1 114.4
+step 13
+input.click 650.2 222.2
+step 15
+input.click 456.9 419.1
+step 11
+input.click 957.7 453.2
+step 20
+input.click 249.2 245.7
+step 16
+input.click 90.8 661.5
+step 15
+input.click 1084.2 343.2
+step 12
+input.click 818.1 664.4
+step 11
+input.click 280.8 519.5
+step 11
+input.click 1071.2 112.8
+step 12
+input.click 235.1 285.9
+step 20
+input.click 809.7 394.1
+step 18
+blink.state
+input.click 416.7 523.1
+step 13
+input.click 317.6 143.5
+step 14
+input.click 813.1 555.2
+step 8
+step 13
+step 10
+step 13
+step 20
+step 17
+input.click 975.4 489.3
+step 12
+input.click 806.1 162.6
+step 9
+input.click 120.1 311.5
+step 17
+input.click 628.3 118.4
+step 9
+input.click 825.6 519.8
+step 8
+input.click 1164.4 126.6
+step 14
+input.click 763.5 651.5
+step 16
+input.click 1147.3 389.2
+step 19
+input.click 175.0 570.9
+step 18
+step 20
+input.click 638.7 182.9
+step 15
+input.click 549.1 556.7
+step 10
+input.click 559.8 138.1
+step 20
+# Every life lost
+step 40
+step 40
+step 40
+step 40
+step 90
+blink.state
+screen.capture game_over.png
+# The shop
+input.click 640.0 596.0
+step 2
+input.tap s
+step 5
+input.click 944.0 224.0
+step 2
+blink.state
+input.click 944.0 320.0
+step 2
+blink.state
+screen.capture shop_owned.png
+input.click 944.0 224.0
+step 2
+blink.state
+input.click 944.0 224.0
+step 2
+input.tap escape
+step 5
+screen.capture title_best.png
+# A second game, the items on
+input.tap space
+step 45
+input.click 296.4 401.5
+step 9
+input.click 688.3 653.6
+step 18
+input.click 890.9 390.7
+step 20
+input.click 850.2 214.3
+step 10
+input.click 893.2 203.7
+step 13
+input.click 792.0 624.6
+step 19
+input.click 136.0 311.5
+step 17
+input.click 752.3 568.5
+step 11
+input.click 1030.5 538.3
+step 19
+step 13
+input.click 1081.7 579.3
+step 17
+input.click 1171.7 148.0
+step 16
+step 19
+step 19
+step 11
+step 10
+input.click 514.5 105.7
+step 16
+input.click 414.6 358.7
+step 19
+input.click 1094.9 570.9
+step 11
+input.click 825.6 300.2
+step 9
+input.click 416.5 404.6
+step 15
+input.click 437.8 71.8
+step 16
+step 20
+blink.state
+screen.capture slow.png
+input.click 1150.7 220.4
+step 15
+input.click 1132.0 76.7
+step 4
+blink.state
+step 40
+step 40
+step 40
+step 40
+step 40
+step 40
+step 90
+blink.state
+input.tap space
+step 60
+blink.state
+quit

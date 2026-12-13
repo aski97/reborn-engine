@@ -34,12 +34,13 @@ if (-not $env:REBORN_LINUX_IMAGE) {
 
 # Sources are read-only: the container can never touch the Windows tree.
 # build/ is a named volume, so the Windows build/ stays untouched and Linux
-# rebuilds are incremental.
-$mounts = @('-v', "${root}:/src:ro", '-v', "${volume}:/src/build")
+# rebuilds are incremental. Only what the games' replays gave (ADR 0055) is
+# copied out, to build/linux-replay/.
+$mounts = @('-v', "${root}:/src:ro", '-v', "${volume}:/src/build", '-v', "${root}/build/linux-replay:/out")
 
 # Docker cannot create the volume's mount point inside a read-only mount, so
 # build/ must already exist on the host (it is git-ignored; empty is fine).
-New-Item -ItemType Directory -Force "$root/build" | Out-Null
+New-Item -ItemType Directory -Force "$root/build/linux-replay" | Out-Null
 
 if ($Shell) {
     docker run --rm -it @mounts $image bash
@@ -48,10 +49,6 @@ if ($Shell) {
 
 if (-not $Presets) { $Presets = @('debug') }
 
-# The tests open their windows on Xvfb, a display in memory. The sandbox runs on a Linux desktop.
-# -noreset: an X server starts over when its last client leaves, and refuses who connects then.
-# Warnings are errors: the compiler is the container's, the same for everyone.
-# One container for all presets; `set -e` stops at the first failure, but not inside `a && b`.
-$steps = 'set -e; for p in "$@"; do cmake --preset "$p" -DREBORN_WARNINGS_AS_ERRORS=ON; cmake --build --preset "$p"; xvfb-run -a -s -noreset ctest --preset "$p"; done'
-docker run --rm @mounts $image sh -c $steps sh @Presets
+# The sandbox runs on a Linux desktop, not here.
+docker run --rm @mounts $image sh docker/build-and-test.sh @Presets
 exit $LASTEXITCODE

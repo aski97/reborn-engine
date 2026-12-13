@@ -10,12 +10,12 @@ Details are in the [ADRs](docs/adr/README.md), the [feature pages](docs/features
 **Continuous integration** (needed before the refactoring)
 - [ ] GitHub Actions, tests on every push (ADR 0054)
   - [x] The window and renderer tests in the Linux container
-  - [ ] Linux jobs on the container, its image kept in GitHub's cache
-  - [ ] Windows jobs, without the tests that need Vulkan
+  - [x] Linux jobs on the container, its image kept in GitHub's cache
+  - [x] Windows jobs, without the tests that need Vulkan
   - [ ] Releases: a tag prepares a draft with the games' packages (ADR 0050)
-- [ ] A script per game (fixed seed, injected input, its state command and a capture), its replies
-      compared before and after each refactoring step: the same seed plays the same game, so any
-      difference is a regression
+- [x] A recorded session per game, its states, save and captures compared with a reference at each
+      refactoring step: the same seed and input play the same game, so any difference is a
+      regression (ADR 0055)
 
 **Refactoring** (after Blink and Orbit, threading included)
 In order: decisions first, then the large changes, the fine ones last, so no step undoes the one
@@ -566,17 +566,17 @@ capture are in v0.2.0 (driving Blink from an agent); these build on them.
   - [x] A deterministic simulation: seeded random number generator (ADR 0019), fixed step
         (ADR 0011)
   - [x] The injection queue, which replays through with real input off (ADR 0023)
-  - [ ] Each fixed step's input and the seed written to a file
-  - [ ] Played back from the file
+  - [x] A session's commands played back from a file (the replay tests, ADR 0055)
+  - [ ] Each fixed step's input and the seed written to a file by the game while it is played
   - [ ] A generator's state saved and restored, if a replay starts mid-run
 - [ ] Real input off from the first frame (`--no-real-input`), if the frames before an agent's
       first command ever matter (ADR 0023, F2: a command today)
 - [ ] `help <group>` (`help input`): the commands of a group, when the list grows past a screen
       (ADR 0023, E2)
-- [ ] Golden-image tests: captures compared with reference images
+- [x] Golden-image tests: captures compared with reference images (the replay tests, ADR 0055)
   - [x] Captures (`screen.capture`, `rb_renderer_captured_image`, ADR 0024)
-  - [ ] PNG decoding (see Assets)
-  - [ ] Comparison with a tolerance, since drivers may round differently
+  - [x] Comparison with a tolerance, since drivers may round differently
+  - [ ] A session of the sandbox too, when a refactoring touches what no game uses (ADR 0055)
 - [ ] Faster captures, if agents take many: the PNG filter choice and DEFLATE are about 0.1 s for a
       1600x900 frame in release, up to 1 s in debug, on the main thread (`screen-capture.md`)
   - [ ] Encoding on a thread
@@ -608,7 +608,7 @@ capture are in v0.2.0 (driving Blink from an agent); these build on them.
   - [ ] With Vulkan in Windows' CI (lavapipe from mesa-dist-win), when an error escapes that only
         Windows with Vulkan shows, or someone works without a Windows PC (ADR 0054, B1)
   - [ ] Offscreen render (see Rendering)
-  - [ ] Golden images (see LLM and automation tooling)
+  - [x] Golden images (see LLM and automation tooling)
 - [ ] Fuzzing with libFuzzer (`-fsanitize=fuzzer`) for parsers and containers
 - [ ] Code coverage with Clang source-based coverage (`-fprofile-instr-generate`, `llvm-cov`)
 - [ ] Tests that open a window show it on screen (`ShowWindow` is unconditional): a hidden-window
@@ -643,7 +643,7 @@ capture are in v0.2.0 (driving Blink from an agent); these build on them.
       checking leaks by hand
 
 ### Build, CI and tooling
-- [ ] Run `scripts/linux-build.sh` end-to-end on a Linux host (only syntax-checked so far)
+- [x] Run `scripts/linux-build.sh` end-to-end on a Linux host (the CI does)
 - [ ] Setup scripts (ADR 0051)
   - [ ] `setup.ps1` run on a clean Windows: so far on a machine that has everything, and `-WhatIf`
   - [ ] Fedora and Arch in `setup.sh`, when someone needs them

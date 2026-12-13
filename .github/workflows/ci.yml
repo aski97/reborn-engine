@@ -81,6 +81,13 @@ jobs:
         run: scripts/linux-build.sh ${{ matrix.preset }}
         env:
           REBORN_LINUX_IMAGE: reborn-linux
+      # A game that no longer plays as its reference (ADR 0055): its images are worth a look.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: replay-${{ matrix.preset }}
+          path: build/linux-replay
+          if-no-files-found: ignore
 
   # ---------------------------------------------------------------------------
   # Windows: our Clang and the part of the Vulkan SDK a build needs, the rest is the runner's
