@@ -1,6 +1,6 @@
 /*
  * Vectors and matrices (ADR 0016), angles and bounces (ADR 0026), blending (ADR 0030), clamping
- * (ADR 0031).
+ * (ADR 0031), rectangles (ADR 0052).
  */
 #include "rb_test.h"
 
@@ -308,4 +308,22 @@ RB_TEST(math, ortho_is_column_major) {
     EXPECT_F32_NEAR(m.m[11], 0.0f, 1e-7f);
     EXPECT_F32_NEAR(m.m[4], 0.0f, 1e-7f);
     EXPECT_F32_NEAR(m.m[1], 0.0f, 1e-7f);
+}
+
+/* ============================================================================
+ * Rectangles
+ * ========================================================================== */
+
+RB_TEST(math, a_rectangle_contains_its_inside_and_its_edges) {
+    rb_rect r = {2.0f, 3.0f, 4.0f, 1.0f};
+    RB_EXPECT(rb_rect_contains(r, (rb_vec2){4.0f, 3.5f}));
+    RB_EXPECT(rb_rect_contains(r, (rb_vec2){2.0f, 3.0f}));
+    RB_EXPECT(rb_rect_contains(r, (rb_vec2){6.0f, 4.0f}));
+    RB_EXPECT(!rb_rect_contains(r, (rb_vec2){1.99f, 3.5f}));
+    RB_EXPECT(!rb_rect_contains(r, (rb_vec2){6.01f, 3.5f}));
+    RB_EXPECT(!rb_rect_contains(r, (rb_vec2){4.0f, 2.99f}));
+    RB_EXPECT(!rb_rect_contains(r, (rb_vec2){4.0f, 4.01f}));
+    /* Without an area, not even its own corner. */
+    RB_EXPECT(!rb_rect_contains((rb_rect){2.0f, 3.0f, 0.0f, 1.0f}, (rb_vec2){2.0f, 3.5f}));
+    RB_EXPECT(!rb_rect_contains((rb_rect){2.0f, 3.0f, 4.0f, 0.0f}, (rb_vec2){3.0f, 3.0f}));
 }

@@ -1,6 +1,6 @@
 /*
  * Vectors and matrices (ADR 0016), angles and bounces (ADR 0026), blending (ADR 0030), clamping
- * (ADR 0031).
+ * (ADR 0031), rectangles (ADR 0052).
  *
  *   rb_vec2 p = rb_vec2_add(position, rb_vec2_scale(velocity, dt));
  *
@@ -170,6 +170,20 @@ static inline f32 rb_angle_wrap(f32 radians) {
         r += turn;
     }
     return r - RB_PI;
+}
+
+/* ============================================================================
+ * Rectangles
+ * ========================================================================== */
+
+/*
+ * `point` inside `rect`, its edges included: a click on the very border
+ * counts, as the eye expects. So two rectangles side by side share their
+ * common edge; one without a width or a height contains nothing.
+ */
+static inline bool rb_rect_contains(rb_rect rect, rb_vec2 point) {
+    return rect.width > 0.0f && rect.height > 0.0f && point.x >= rect.x &&
+           point.x <= rect.x + rect.width && point.y >= rect.y && point.y <= rect.y + rect.height;
 }
 
 /* ============================================================================

@@ -9,17 +9,19 @@
 
 #include <reborn/camera2d.h>
 #include <reborn/platform.h>
+#include <reborn/ui.h>
 
 #include "blink_rules.h"
 
 /*
- * The HUD's measures (ADR 0031): window pixels per HUD unit, a whole number
- * from a design height of 180, and its margin from the window's edges, in
- * HUD units. The view draws with them, the buttons are laid out with them.
+ * The HUD's measures, shared with the view: the distance from the window's
+ * edges, and the pause button's side, in HUD units (blink_hud_layout).
  */
 #define BLINK_HUD_MARGIN 6.0f
 #define BLINK_PAUSE_SIDE 12.0f /* the pause button, square, in the top right corner */
-f32 blink_hud_unit(rb_vec2 window);
+
+/* The HUD's units for a window of `window` pixels, the buttons' and the view's. */
+rb_ui_layout blink_hud_layout(rb_vec2 window);
 
 /*
  * The middle of an item's row in the shop (ADR 0049), in HUD units below the
@@ -29,25 +31,14 @@ f32 blink_hud_unit(rb_vec2 window);
 f32 blink_shop_row(blink_item item);
 
 /*
- * A button on screen (ADR 0044): where, in window pixels; its label, empty for
- * the pause button's two bars; the name blink.state gives it (the label, an
- * item's name, "pause"); dim when a press does nothing now (an item locked or
- * too dear); the action a press stands for.
+ * The buttons on screen (ADR 0044), widgets of the engine's (ADR 0052): the
+ * pause button has no label, the view draws its two bars; a disabled one is an
+ * item locked or too dear. Each one's `action` is an index into `actions`,
+ * what a press stands for.
  */
-typedef struct blink_button {
-    rb_rect      rect;
-    char         label[16];
-    const char  *key;
-    bool         dim;
-    blink_action action;
-} blink_button;
-
-/* The title's menu has four, the shop one per item and BACK. */
-#define BLINK_MAX_BUTTONS 8u
-
 typedef struct blink_buttons {
-    blink_button items[BLINK_MAX_BUTTONS];
-    u32          count;
+    rb_ui_list   list;
+    blink_action actions[RB_UI_MAX_WIDGETS];
 } blink_buttons;
 
 /*
@@ -57,22 +48,20 @@ typedef struct blink_buttons {
  * owned), on every other page BACK; the pause button in the top right corner
  * while a game can be paused (the rules keep targets out of it); RESUME while
  * it can be resumed; MENU at game over, once a click may restart. The view
- * draws this list, a press is tested against it: they always agree.
+ * draws this list, the engine tests the presses against it.
  */
 void blink_input_buttons(const blink_state *state, rb_vec2 window, blink_buttons *out);
 
-/* The button under `point` (window pixels, edges included), NULL if none. */
-const blink_button *blink_button_at(const blink_buttons *buttons, rb_vec2 point);
-
 /*
- * The action `event` stands for, if any. A left button press on a button is
- * its action, elsewhere a click at its world point (through `camera`, for a
- * window of `target` pixels). Space starts a game, Esc pauses and resumes (on
+ * The action `event` stands for, if any. `ui` follows the mouse and takes the
+ * presses on a button, its action if it is not disabled; a left press
+ * elsewhere is a click at its world point (through `camera`, for a window of
+ * `target` pixels). Space starts a game, Esc pauses and resumes (on
  * a title's page and at game over: the menu), S, L and C show the shop, the
  * legend and the credits on the title (again: the menu). The
  * window losing its focus or minimized pauses. False for every other event.
  */
-bool blink_input_translate(const rb_event *event, const blink_state *state,
+bool blink_input_translate(rb_ui *ui, const rb_event *event, const blink_state *state,
                            const rb_camera2d *camera, rb_vec2 target, blink_action *out);
 
 #endif /* BLINK_INPUT_H */

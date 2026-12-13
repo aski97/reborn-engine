@@ -12,10 +12,11 @@
 | Logging & asserts | [logging.md](logging.md) | Stable | v0.1.0 | 2026-12-12 |
 | Memory | [memory.md](memory.md) | Stable | v0.1.0 | 2026-12-06 |
 | Vulkan renderer | [renderer.md](renderer.md) | In progress | v0.1.0 | 2026-11-29 |
-| Math | [math.md](math.md) | In progress | v0.2.0 | 2026-11-29 |
+| Math | [math.md](math.md) | In progress | v0.2.0 | 2026-12-13 |
 | 2D camera | [camera2d.md](camera2d.md) | In progress | v0.2.0 | 2026-12-06 |
 | Fonts | [font.md](font.md) | In progress | v0.2.0 | 2026-11-24 |
 | Text | [text.md](text.md) | In progress | v0.2.0 | 2026-11-28 |
+| User interface | [ui.md](ui.md) | In progress | v0.3.3 | 2026-12-13 |
 | Random numbers | [random.md](random.md) | In progress | v0.2.0 | 2026-12-06 |
 | Commands | [commands.md](commands.md) | In progress | v0.2.0 | 2026-12-07 |
 | Screen capture & PNG | [screen-capture.md](screen-capture.md) | In progress | v0.2.0 | 2026-11-29 |
@@ -25,6 +26,6 @@
 | Threads | [threads.md](threads.md) | In progress | v0.3.0 | 2026-11-29 |
 | Audio | [audio.md](audio.md) | In progress | v0.3.0 | 2026-12-05 |
 | Unit testing | [unit-testing.md](unit-testing.md) | Stable | v0.1.0 | 2026-12-12 |
-| Sandbox | [sandbox.md](sandbox.md) | In progress | v0.1.0 | 2026-12-12 |
+| Sandbox | [sandbox.md](sandbox.md) | In progress | v0.1.0 | 2026-12-13 |
 
 Status: Planned → In progress → Stable → Deprecated. New pages start from [`_template.md`](_template.md).

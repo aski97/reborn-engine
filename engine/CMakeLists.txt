@@ -83,6 +83,7 @@ set(REBORN_SOURCES
     src/text/font_builtin.c
     src/text/text.c
     src/text/utf8.c
+    src/ui/ui.c
 )
 
 # One backend per OS, chosen here rather than with #ifdef in the sources (ADR 0006).

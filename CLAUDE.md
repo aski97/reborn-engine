@@ -42,8 +42,8 @@ every architectural choice is approved by the owner.
   the same subject sit together, each opening with its label (`Renderer:`, `Files:`, `Orbit:`):
   the engine's subsystems first, from the lowest layer up (`Project`, `Build`, `Tests`, `Core`,
   `Containers`, `Log`, `Platform`, `Clock`, `Memory`, `Threads`, `Files`, `JSON`, `App`, `Math`, `Color`,
-  `Renderer`, `Image`, `Camera`, `Text`, `Audio`, `Random`, `Commands`, `Tools`, `Docs`), then the games,
-  then `Sandbox:` last.
+  `Renderer`, `Image`, `Camera`, `Text`, `UI`, `Audio`, `Random`, `Commands`, `Tools`, `Docs`), then the
+  games, then `Sandbox:` last.
 - Every major feature has a page in `docs/features/` (from `_template.md`). Create it with the
   feature, update it (including the *History* table) when the feature changes, and update the index.
 - Everything in the repository is in English. Docs are concise.

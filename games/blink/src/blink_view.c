@@ -913,18 +913,18 @@ static void blink_draw_pause_icon(const blink_hud *hud, rb_rect r, rb_color colo
 
 /*
  * The buttons the state shows, from the input layer's own list: drawn where
- * a press is tested. A dark face and a frame, brighter under the mouse.
+ * a press is tested. A dark face and a frame, brighter under the mouse; a
+ * disabled one fades.
  */
-static void blink_draw_buttons(const blink_state *state, const blink_hud *hud, rb_vec2 mouse) {
+static void blink_draw_buttons(const blink_state *state, const blink_hud *hud, const rb_ui *ui) {
     blink_buttons buttons;
     blink_input_buttons(state, hud->size, &buttons);
-    const f32           u = hud->unit;
-    const blink_button *under = blink_button_at(&buttons, mouse);
-    for (u32 i = 0; i < buttons.count; ++i) {
-        const blink_button *button = &buttons.items[i];
+    const f32 u = hud->unit;
+    for (u32 i = 0; i < buttons.list.count; ++i) {
+        const rb_ui_widget *button = &buttons.list.items[i];
         rb_rect             r = button->rect;
-        /* A dim button does nothing now: it never brightens, its text fades. */
-        bool hover = button == under && !button->dim;
+        rb_ui_state         stands = rb_ui_state_of(ui, &buttons.list, button);
+        bool                hover = stands == RB_UI_HOVERED;
         rb_renderer_draw_quad(hud->renderer, r.x, r.y, r.width, r.height,
                               hover ? rb_color_srgb(0.22f, 0.24f, 0.32f, 0.95f)
                                     : rb_color_srgb(0.10f, 0.11f, 0.15f, 0.90f));
@@ -933,7 +933,10 @@ static void blink_draw_buttons(const blink_state *state, const blink_hud *hud, r
         rb_renderer_draw_quad(hud->renderer, r.x, r.y + r.height - u, r.width, u, frame);
         rb_renderer_draw_quad(hud->renderer, r.x, r.y, u, r.height, frame);
         rb_renderer_draw_quad(hud->renderer, r.x + r.width - u, r.y, u, r.height, frame);
-        rb_color ink = rb_color_srgb(1.0f, 1.0f, 1.0f, hover ? 1.0f : button->dim ? 0.35f : 0.85f);
+        rb_color ink = rb_color_srgb(1.0f, 1.0f, 1.0f,
+                                     hover                      ? 1.0f
+                                     : stands == RB_UI_DISABLED ? 0.35f
+                                                                : 0.85f);
         if (button->label[0] == '\0') {
             blink_draw_pause_icon(hud, r, ink);
         } else {
@@ -1071,19 +1074,21 @@ static void blink_draw_paused(const blink_state *state, const blink_hud *hud) {
 }
 
 void blink_view_draw(const blink_view *view, const blink_state *state, const rb_camera2d *camera,
-                     const rb_font *font, rb_vec2 target, rb_vec2 mouse, rb_renderer *renderer) {
+                     const rb_font *font, rb_vec2 target, const rb_ui *ui, rb_renderer *renderer) {
     RB_ASSERT(view != NULL);
     RB_ASSERT(state != NULL);
     RB_ASSERT(camera != NULL);
     RB_ASSERT(font != NULL);
+    RB_ASSERT(ui != NULL);
     blink_draw_field(view, state, camera, renderer);
 
-    blink_hud hud = {
+    rb_ui_layout layout = blink_hud_layout(target);
+    blink_hud    hud = {
         .renderer = renderer,
         .font = font,
-        .unit = blink_hud_unit(target),
-        .size = target,
-        .center = {(f32)(u32)(target.x * 0.5f), (f32)(u32)(target.y * 0.5f)},
+        .unit = layout.unit,
+        .size = layout.window,
+        .center = layout.center,
     };
     switch (state->phase) {
     case BLINK_PHASE_TITLE:
@@ -1108,7 +1113,7 @@ void blink_view_draw(const blink_view *view, const blink_state *state, const rb_
     if (!state->paused) {
         blink_draw_popups(view, camera, &hud);
     }
-    blink_draw_buttons(state, &hud, mouse);
+    blink_draw_buttons(state, &hud, ui);
 }
 
 /* ============================================================================

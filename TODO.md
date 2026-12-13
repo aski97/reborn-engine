@@ -19,6 +19,11 @@ bumpers inside the ring on higher levels; a title screen with credits
 - [ ] Orbit: its best score saved, with a save layer like Blink's (ADR 0048); the second game
       that saves, when to weigh what the two share
 
+**Engine** (from Orbit's needs)
+- [x] The buttons' behavior (ADR 0052): layout, hover, press, disabled; each game its look; Blink
+      migrated; the sandbox's hall
+  - [x] `rb_rect_contains`
+
 ## v0.4.0
 
 **Continuous integration** (needed before the refactoring)
@@ -193,9 +198,6 @@ In order; each gets a version when it starts.
 - [ ] Random numbers beyond integers, floats in a range and integer weights (ADR 0019, 0042), when
       a game needs them: other distributions (gaussian), weights with decimals, a shuffle bag
       (no unlucky streaks), shuffling, several streams
-- [ ] `rb_rect_contains(rect, point)` in `reborn/math.h`: Blink tests a point against a rectangle
-      twice (its rules' targets, its buttons, ADR 0044); together with the buttons' move to the
-      engine, when Orbit needs them
 - [ ] Error handling: public functions return `bool` and log today; decide whether callers need
       error codes to react (missing vs corrupt file, out of memory), and how they are named
 - [ ] Fatal errors shown to the player beyond Windows' box at startup (ADR 0050, K1)
@@ -303,6 +305,9 @@ In order; each gets a version when it starts.
       a game shows turned quads large enough to see the steps
 - [ ] Circle fields, when a game needs them (ADR 0029): round arc ends (its collisions then need
       them too), a texture, an outline
+- [ ] Rounded rectangles: Orbit's buttons and the sandbox's interface hall each draw one as two
+      discs and a quad (ADR 0052), which shows where they overlap unless it is opaque. One shape
+      from a signed distance, as circles are, with the tools' own look or the next game's buttons
 - [ ] GPU memory block allocator (ADR 0017, B2). Why it will be needed: today every texture and
       buffer has its own allocation; Vulkan guarantees only 4096 alive at once (many Windows
       drivers allow exactly that), each allocation is a slow call into the OS kernel (a stutter if
@@ -467,9 +472,12 @@ The device, the mixer, WAV files and sound effects come with Orbit (v0.3.0, ADR 
 - [ ] Debug UI, immediate mode (rebuilt every frame): base for the in-game console and the
       profiler overlay
   - [ ] Panels
-  - [ ] Buttons and sliders (Blink has its own buttons, ADR 0044: they move to the engine when a
-        second game needs them, Orbit's pause). The engine owns the rules (layout, hit test,
-        hover and press, the action), each game its look (colors, textures, sprites)
+  - [x] Buttons: the behavior in the engine, the look in each game (v0.3.3, ADR 0052)
+  - [ ] More widgets on that behavior, each with its first user: sliders, check boxes, text fields,
+        lists that scroll
+  - [ ] Keyboard and pad navigation, when a game is played without a mouse
+  - [ ] A look of their own for the engine's tools (debug UI, console, editor), in a module above
+        `reborn/ui.h`
   - [ ] Value inspection
   - [ ] In-game console: a command line with the replies next to it (ADR 0022), its input and
         history shared with the editor's
@@ -480,8 +488,7 @@ lost life) is the game's rule. A test is born in the game that needs it and move
 second game needs it too.
 - [ ] Shapes and the tests between them (one function per pair vs a shape type: to decide in its
       ADR)
-  - [ ] Point in rectangle: in Blink's rules today (`rect_contains`, edges included); with the
-        second game that needs it, Blink then drops its own
+  - [x] Point in rectangle: `rb_rect_contains` (v0.3.3)
   - [ ] Point in a turned rectangle (a click on a turned sprite, ADR 0027): the point turned back
         by the sprite's angle about its center, then point in rectangle. When a game clicks
         turned things

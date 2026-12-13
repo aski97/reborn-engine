@@ -67,5 +67,6 @@ its implementation.
 | 0049 | [Blink: coins and a shop, variety more than power](0049-blink-coins-and-shop.md) | Accepted |
 | 0050 | [A game to take home: packages for players](0050-game-packages.md) | Accepted |
 | 0051 | [Setup scripts for who builds from source](0051-setup-scripts.md) | Accepted |
+| 0052 | [User interface: the engine's behavior, each game's look](0052-user-interface.md) | Accepted |
 
 Template: [`template.md`](template.md).

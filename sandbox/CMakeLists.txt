@@ -17,6 +17,7 @@ add_executable(sandbox
     src/hall_saves.c
     src/hall_text.c
     src/hall_threads.c
+    src/hall_ui.c
     src/hall_vsync.c
     src/hall_vectors.c
     src/hall_wav.c

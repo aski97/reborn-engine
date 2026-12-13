@@ -202,12 +202,6 @@ static rb_rect target_rect_seen(const blink_state *state, const blink_target *ta
     return rect_around(target->center, target->side * state->tuning.end_scale);
 }
 
-/* Edges included: a click on the border counts, as the eye expects. An empty one has none. */
-static bool rect_contains(rb_rect rect, rb_vec2 point) {
-    return rect.width > 0.0f && point.x >= rect.x && point.x <= rect.x + rect.width &&
-           point.y >= rect.y && point.y <= rect.y + rect.height;
-}
-
 /* `rect` and hit_margin around it; an empty one stays empty. */
 static rb_rect widened(const blink_state *state, rb_rect rect) {
     if (rect.width <= 0.0f) {
@@ -738,7 +732,7 @@ static void hit_targets(blink_state *state, u32 clicked, rb_vec2 point, blink_ev
             .blasted = next > 0,
         };
         if (next == 0) {
-            hit.graced = !rect_contains(widened(state, blink_target_rect(state, target)), point);
+            hit.graced = !rb_rect_contains(widened(state, blink_target_rect(state, target)), point);
         }
         score_target(state, target, &hit);
         emit(events, hit);
@@ -798,7 +792,7 @@ static void click(blink_state *state, rb_vec2 point, blink_events *events) {
     for (u32 i = state->target_count; i-- > 0;) {
         const blink_target *target = &state->targets[i];
         rb_rect             seen = target_rect_seen(state, target);
-        if (!rect_contains(widened(state, seen), point)) {
+        if (!rb_rect_contains(widened(state, seen), point)) {
             continue;
         }
         if (target->kind != BLINK_KIND_TRAP) {

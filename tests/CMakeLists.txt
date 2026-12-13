@@ -64,6 +64,7 @@ reborn_add_test_executable(reborn_tests
     text/test_font_builtin.c
     text/test_text.c
     text/test_utf8.c
+    ui/test_ui.c
     # Test helpers (ADR 0004) and their own tests.
     support/failing_allocator.c
     support/inflate.c

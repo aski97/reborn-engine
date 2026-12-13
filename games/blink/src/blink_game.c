@@ -22,6 +22,7 @@ typedef struct blink_game {
     blink_state  rules;
     blink_view   view; /* the effects still playing */
     blink_sounds sounds;
+    rb_ui        ui; /* the mouse, for the buttons */
     rb_camera2d  camera;
     rb_font     *font;                       /* the builtin one, for the HUD */
     blink_action actions[BLINK_MAX_ACTIONS]; /* gathered by on_event, used by the next update */
@@ -115,31 +116,6 @@ static const char *blink_page_name(blink_page page) {
     return "unknown";
 }
 
-/*
- * The buttons on screen by key (the label; "pause" for the two bars, an item's
- * name in the shop), in window pixels: where to click.
- */
-static void reply_buttons(rb_command_reply *reply, const blink_state *rules, rb_vec2 window) {
-    blink_buttons buttons;
-    blink_input_buttons(rules, window, &buttons);
-    rb_command_reply_begin_object(reply, "buttons");
-    for (u32 i = 0; i < buttons.count; ++i) {
-        const blink_button *button = &buttons.items[i];
-        rb_rect             r = button->rect;
-        rb_command_reply_begin_object(reply, button->key);
-        rb_command_reply_str(reply, "label", button->label);
-        rb_command_reply_bool(reply, "dim", button->dim);
-        rb_command_reply_f32(reply, "x", r.x);
-        rb_command_reply_f32(reply, "y", r.y);
-        rb_command_reply_f32(reply, "width", r.width);
-        rb_command_reply_f32(reply, "height", r.height);
-        rb_command_reply_f32(reply, "center_x", r.x + r.width * 0.5f);
-        rb_command_reply_f32(reply, "center_y", r.y + r.height * 0.5f);
-        rb_command_reply_end_object(reply);
-    }
-    rb_command_reply_end_object(reply);
-}
-
 static const char *blink_item_status_name(blink_item_status status) {
     switch (status) {
     case BLINK_ITEM_LOCKED:
@@ -195,7 +171,9 @@ static void cmd_state(void *state, rb_app *app, const rb_command_args *args,
     rb_command_reply_f32(reply, "slow_left", rules->slow_left);
     rb_window_size size = rb_window_get_size(rb_app_platform(app), rb_app_window(app));
     rb_vec2        window = {(f32)size.pixel_width, (f32)size.pixel_height};
-    reply_buttons(reply, rules, window);
+    blink_buttons  buttons;
+    blink_input_buttons(rules, window, &buttons);
+    rb_ui_reply(&buttons.list, reply);
     /* Where the targets show now, shaken: where a click must land. */
     rb_camera2d         camera = blink_view_camera(&game->view, &game->camera);
     const blink_target *next = blink_next_square(rules);
@@ -291,7 +269,7 @@ static void game_on_event(void *state, rb_app *app, const rb_event *event) {
     blink_action   action;
     /* The camera as last drawn: a click hits what the player saw, shaking or not. */
     rb_camera2d camera = blink_view_camera(&game->view, &game->camera);
-    if (!blink_input_translate(event, &game->rules, &camera, target, &action)) {
+    if (!blink_input_translate(&game->ui, event, &game->rules, &camera, target, &action)) {
         return;
     }
     if (game->action_count == BLINK_MAX_ACTIONS) {
@@ -318,13 +296,12 @@ static void game_update(void *state, rb_app *app, f64 dt) {
 
 static void game_render(void *state, rb_app *app, f64 alpha) {
     (void)alpha;
-    blink_game       *game = state;
-    rb_window_size    size = rb_window_get_size(rb_app_platform(app), rb_app_window(app));
-    rb_camera2d       camera = blink_view_camera(&game->view, &game->camera);
-    rb_mouse_position mouse = rb_mouse_get_position(rb_app_platform(app));
+    blink_game    *game = state;
+    rb_window_size size = rb_window_get_size(rb_app_platform(app), rb_app_window(app));
+    rb_camera2d    camera = blink_view_camera(&game->view, &game->camera);
     blink_view_draw(&game->view, &game->rules, &camera, game->font,
-                    (rb_vec2){(f32)size.pixel_width, (f32)size.pixel_height},
-                    (rb_vec2){(f32)mouse.x, (f32)mouse.y}, rb_app_renderer(app));
+                    (rb_vec2){(f32)size.pixel_width, (f32)size.pixel_height}, &game->ui,
+                    rb_app_renderer(app));
 }
 
 const rb_app_callbacks blink_game_callbacks = {

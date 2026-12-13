@@ -156,6 +156,14 @@ typedef struct sandbox_json {
     u32           reads;
 } sandbox_json;
 
+/* The user interface hall (ADR 0052): its own state, the widgets are made from it each time. */
+typedef struct sandbox_ui {
+    u32         count;   /* ADD's presses since the last CLEAR */
+    u32         size;    /* which of the small window's sizes */
+    bool        rounded; /* which of the two looks */
+    const char *last;    /* what the last press did; NULL: none yet */
+} sandbox_ui;
+
 /*
  * Threads (ADR 0033). The ticker wakes every millisecond, as an audio thread
  * refills its buffer, and logs once a second; the engine times its log calls
@@ -318,6 +326,7 @@ typedef struct sandbox_state {
 
     sandbox_quads    quads;
     sandbox_field    field;
+    sandbox_ui       ui;
     sandbox_vectors  vectors;
     sandbox_random   random;
     sandbox_commands commands;
@@ -371,6 +380,7 @@ extern const sandbox_hall sandbox_hall_quads;
 extern const sandbox_hall sandbox_hall_circles;
 extern const sandbox_hall sandbox_hall_camera;
 extern const sandbox_hall sandbox_hall_text;
+extern const sandbox_hall sandbox_hall_ui;
 extern const sandbox_hall sandbox_hall_vectors;
 extern const sandbox_hall sandbox_hall_random;
 extern const sandbox_hall sandbox_hall_commands;

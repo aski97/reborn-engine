@@ -27,7 +27,7 @@ typedef struct gallery_area {
 
 static const sandbox_hall *const graphics_halls[] = {&sandbox_hall_quads, &sandbox_hall_circles,
                                                      &sandbox_hall_camera};
-static const sandbox_hall *const text_halls[] = {&sandbox_hall_text};
+static const sandbox_hall *const text_halls[] = {&sandbox_hall_text, &sandbox_hall_ui};
 static const sandbox_hall *const math_halls[] = {&sandbox_hall_vectors, &sandbox_hall_random};
 static const sandbox_hall *const outside_halls[] = {&sandbox_hall_commands, &sandbox_hall_capture};
 static const sandbox_hall *const system_halls[] = {
@@ -39,7 +39,7 @@ static const sandbox_hall *const sound_halls[] = {&sandbox_hall_audio, &sandbox_
 /* A new hall: its file and a row here. A new area: a line below (keys 1-9). */
 static const gallery_area gallery_areas[] = {
     {"graphics", "GRAPHICS", graphics_halls, RB_ARRAY_COUNT(graphics_halls)},
-    {"text", "TEXT", text_halls, RB_ARRAY_COUNT(text_halls)},
+    {"text", "TEXT AND\nINTERFACE", text_halls, RB_ARRAY_COUNT(text_halls)},
     {"math", "MATH", math_halls, RB_ARRAY_COUNT(math_halls)},
     {"outside", "DRIVING\nFROM OUTSIDE", outside_halls, RB_ARRAY_COUNT(outside_halls)},
     {"system", "SYSTEM", system_halls, RB_ARRAY_COUNT(system_halls)},

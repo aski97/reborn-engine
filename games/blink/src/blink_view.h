@@ -10,6 +10,7 @@
 #include <reborn/camera2d.h>
 #include <reborn/font.h>
 #include <reborn/renderer.h>
+#include <reborn/ui.h>
 
 #include "blink_rules.h"
 
@@ -64,11 +65,11 @@ void blink_view_update(blink_view *view, const blink_state *state, const blink_e
  * playing, the points and the multiplier rising from the targets hit, READY
  * before a game's first square and after a resume, LEVEL N between levels,
  * PAUSED, the final score over the field after the game; last, the buttons
- * (blink_input_buttons), the one under `mouse` brighter. Only inside the
- * game's `render`.
+ * (blink_input_buttons) as they stand in `ui`. Only inside the game's
+ * `render`.
  */
 void blink_view_draw(const blink_view *view, const blink_state *state, const rb_camera2d *camera,
-                     const rb_font *font, rb_vec2 target, rb_vec2 mouse, rb_renderer *renderer);
+                     const rb_font *font, rb_vec2 target, const rb_ui *ui, rb_renderer *renderer);
 
 /*
  * `camera` shaken by the view's trauma: what to draw through, and what turns

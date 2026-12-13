@@ -4,6 +4,17 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 
 ## [Unreleased]
 
+### Added
+- Math: `rb_rect_contains`, a point against a rectangle.
+- UI (ADR 0052): `reborn/ui.h`, buttons for menus and HUDs. The engine owns the behavior (layout in
+  units of whole pixels, the widget under the mouse, the press and the action it stands for,
+  disabled ones, the list in a command's reply); each game draws them its own way.
+- Sandbox: the user interface hall, the same widgets drawn in two looks.
+
+### Changed
+- Blink: its buttons are the engine's, looking the same; `blink.state` lists them as `widgets`, with
+  `disabled` in place of `dim`.
+
 ## [0.3.2] - 2026-12-13
 
 ### Added
