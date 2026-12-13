@@ -25,7 +25,7 @@ static void cmd_clear(void *state, rb_app *app, const rb_command_args *args,
     sandbox_commands *commands = &((sandbox_state *)state)->commands;
     if (args->count == 0) {
         commands->clear_fixed = false;
-        snprintf(commands->last, sizeof(commands->last), "clear (turning)");
+        snprintf(commands->last, sizeof(commands->last), "turning");
         rb_command_reply_bool(reply, "fixed", false);
         return;
     }
@@ -45,8 +45,8 @@ static void cmd_clear(void *state, rb_app *app, const rb_command_args *args,
     }
     commands->clear_fixed = true;
     commands->clear_color = rb_color_srgb(rgb[0], rgb[1], rgb[2], 1.0f);
-    snprintf(commands->last, sizeof(commands->last), "clear %.2f %.2f %.2f", (f64)rgb[0],
-             (f64)rgb[1], (f64)rgb[2]);
+    snprintf(commands->last, sizeof(commands->last), "%.2f %.2f %.2f", (f64)rgb[0], (f64)rgb[1],
+             (f64)rgb[2]);
     rb_command_reply_bool(reply, "fixed", true);
 }
 

@@ -26,6 +26,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   link, two at once on the same file. It is copied once, when CMake configures.
 - Tests: the test presets run eight tests at a time: `jobs: 0` had no limit, about 950 processes at
   once, and slow tests could pass their timeout.
+- Sandbox: three lines of text ran out of their space: the last `sandbox.clear` in the commands
+  hall, the hash map hall's caption, the JSON hall's last line.
 
 ## [0.3.3] - 2026-12-13
 

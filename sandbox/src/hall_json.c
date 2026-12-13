@@ -160,7 +160,7 @@ static void json_draw(const sandbox_state *game, const sandbox_view *view) {
                  "is refused whole, with where.");
 
     rb_text_draw(renderer, left, 312.0f, &label,
-                 "Click: both read again from the disk. Edit the copies in bin/assets/sandbox/.");
+                 "Click: both read again from the disk. Edit the copies in bin/assets/sandbox/");
 }
 
 const sandbox_hall sandbox_hall_json = {

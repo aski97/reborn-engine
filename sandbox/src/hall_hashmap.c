@@ -174,9 +174,9 @@ static void hashmap_draw(const sandbox_state *game, const sandbox_view *view) {
         digit = sandbox_style(view->font, SANDBOX_FONT_SIZE, rb_color_srgb(0, 0, 0, 0.8f));
         digit.align_x = RB_TEXT_CENTER;
         digit.align_y = RB_TEXT_MIDDLE;
-        rb_text_draw(renderer, left, 40.0f, &caption,
-                     "keys: names \"item<n>\" through rb_hash_cstr; a number: slots past home, + "
-                     "10 or more");
+        rb_text_draw(
+            renderer, left, 40.0f, &caption,
+            "names \"item<n>\" through rb_hash_cstr; a number: slots past home, + from 10");
     }
 
     /* Rows of 32 cells, as many as the slots need (8 slots: a quarter of a row). */
