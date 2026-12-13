@@ -13,8 +13,8 @@ image=reborn-linux
 volume=reborn-linux-build
 
 # Cheap when nothing changed (every layer is cached), and keeps the image in
-# sync with the Dockerfile without a separate step to remember.
-docker build --quiet -f "$root/docker/linux.Dockerfile" -t "$image" "$root/docker" >/dev/null
+# sync with the Dockerfile and setup.sh without a separate step to remember.
+docker build --quiet -f "$root/docker/linux.Dockerfile" -t "$image" "$root/scripts" >/dev/null
 
 # Sources are read-only: the container can never touch the host tree.
 # build/ is a named volume, so the host build/ stays untouched and Linux

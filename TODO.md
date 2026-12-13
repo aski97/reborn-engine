@@ -42,8 +42,8 @@ Details live in the ADRs, the feature pages and the changelog: here, the concept
         too; on Linux `add-to-menu.sh` in the archive, `WM_CLASS` on every window
 - [x] A game started with a double click (ADR 0050): the log in the player's folder, beside the
       saves; no console window on Windows (release builds); an error box when it cannot start
-- [ ] Setup scripts for who builds from source: CMake, the compiler, Ninja, the Vulkan SDK in one go
-      (`winget` on Windows, the package manager on Linux; distros to support: to decide)
+- [x] Setup scripts for who builds from source (ADR 0051): `scripts/setup.ps1` (winget),
+      `scripts/setup.sh` (Ubuntu, Debian), which the tests' container runs too
 - Later: an installer (an external tool, to approve); releases built and published by CI (v0.4.0)
 
 ## v0.3.3
@@ -677,7 +677,11 @@ capture are in v0.2.0 (driving Blink from an agent); these build on them.
 
 ### Build, CI and tooling
 - [ ] Run `scripts/linux-build.sh` end-to-end on a Linux host (only syntax-checked so far)
-- [ ] Per-platform dependency setup scripts: moved to v0.3.2 (a game to take home)
+- [ ] Setup scripts (ADR 0051)
+  - [ ] `setup.ps1` run on a clean Windows: so far on a machine that has everything, and `-WhatIf`
+  - [ ] Fedora and Arch in `setup.sh`, when someone needs them
+  - [ ] A Vulkan SDK older than 1.3 refused with a clear message: neither the scripts nor CMake look
+        at its version (`find_package(Vulkan 1.3 ...)`)
 - [ ] Release packaging: the portable package moved to v0.3.2 (a game to take home)
   - [ ] Packed assets (one file instead of a folder), when a game's assets grow
   - [ ] Installers, later

@@ -8,16 +8,16 @@
 
 FROM ubuntu:22.04
 
-# Kept equal to linux.Dockerfile's, so that warnings match on every build.
+# Kept equal to scripts/setup.sh's, so that warnings match on every build.
 ARG LLVM_VERSION=23
 # The LunarG Vulkan SDK whose glslc compiles the shaders (22.04 has no glslc package).
 ARG VULKAN_SDK_VERSION=1.4.363.1
 
 # 22.04 ships CMake 3.22 (we need 3.25): Kitware's APT repository provides a current one.
-# LLVM's APT repository provides the Clang we use, as in linux.Dockerfile.
+# LLVM's APT repository provides the Clang we use, as in setup.sh.
 # libvulkan-dev (1.3.204) brings the Vulkan headers; the loader is opened at run time
 # (ADR 0013), so the package depends on the player's, not on this one. libx11-dev and
-# libpulse-dev as in linux.Dockerfile. No GPU driver nor X server: packages are built here,
+# libpulse-dev as in setup.sh. No GPU driver nor X server: packages are built here,
 # not played.
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \

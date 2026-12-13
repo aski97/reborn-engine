@@ -66,5 +66,6 @@ its implementation.
 | 0048 | [Blink: the best score saved, a save layer for the games](0048-blink-best-score-saved.md) | Accepted |
 | 0049 | [Blink: coins and a shop, variety more than power](0049-blink-coins-and-shop.md) | Accepted |
 | 0050 | [A game to take home: packages for players](0050-game-packages.md) | Accepted |
+| 0051 | [Setup scripts for who builds from source](0051-setup-scripts.md) | Accepted |
 
 Template: [`template.md`](template.md).

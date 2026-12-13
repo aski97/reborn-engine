@@ -36,34 +36,33 @@ elsewhere:
 | CMake      | ≥ 3.25  | build system |
 | Ninja      | any     | build executor used by the presets |
 | Vulkan     | ≥ 1.3   | headers, loader, validation layers, `glslc`, a GPU driver |
+| Windows    | 10, 11  | the Windows SDK and C runtime, from Visual Studio or its Build Tools |
+| Linux      |         | the headers of Xlib and PulseAudio |
+
+A script installs what is missing and leaves alone what is there.
 
 ### Windows
 
-In PowerShell:
+In PowerShell; `-WhatIf` at the end only says what it would do:
 
 ```powershell
-winget install -e --id LLVM.LLVM
-winget install -e --id Kitware.CMake
-winget install -e --id Ninja-build.Ninja
-winget install -e --id KhronosGroup.VulkanSDK
-winget install -e --id Microsoft.VisualStudio.2022.BuildTools --override "--wait --passive --add Microsoft.VisualStudio.Workload.VCTools --includeRecommended"
+powershell -ExecutionPolicy Bypass -File scripts/setup.ps1
 ```
 
-Add `C:\Program Files\LLVM\bin` to `PATH`, then open a new terminal. Clang uses the Windows SDK
-and C runtime from the Visual Studio Build Tools on its own: no developer prompt is needed.
+It uses winget and adds LLVM to your `PATH`: open a new terminal afterwards. No developer prompt is
+needed.
 
 ### Linux
 
-On Ubuntu or Debian (other distributions have the same packages under their own names):
+On Ubuntu (24.04 or later) and Debian (12 or later):
 
 ```sh
-sudo apt install clang cmake ninja-build libx11-dev \
-    libvulkan-dev vulkan-validationlayers glslc mesa-vulkan-drivers
+./scripts/setup.sh           # Debian 12, whose Clang is too old: ./scripts/setup.sh --llvm
 ```
 
-If the distribution's Clang is older than 17, install a newer one from [apt.llvm.org](https://apt.llvm.org/)
-and make `clang` point to it. `debug-asan` also needs the sanitizer runtime
-(`libclang-rt-<version>-dev` on Ubuntu). With an NVIDIA GPU, its proprietary driver provides Vulkan.
+`--llvm` takes Clang from [apt.llvm.org](https://apt.llvm.org/), which it adds to the system's package
+sources. On other distributions the script names what to install. With an NVIDIA GPU, its
+proprietary driver provides Vulkan.
 
 ## Build
 

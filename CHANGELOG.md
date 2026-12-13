@@ -11,6 +11,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   `reborn_add_game_package` in a game's `CMakeLists.txt`; Blink and Orbit have theirs. Linux
   packages are built on Ubuntu 22.04 (`scripts/linux-package.ps1`,
   `docker/linux-package.Dockerfile`), so they run on glibc 2.35 and later.
+- Build: setup scripts for who builds from source (ADR 0051): `scripts/setup.ps1` on Windows
+  (winget), `scripts/setup.sh` on Ubuntu and Debian, which the Linux container runs too.
 - Build: the application icon (ADR 0050). On Windows, icon, name and version inside the games' and
   the sandbox's executables (`reborn_add_windows_resources`): Explorer, the taskbar, Properties,
   Task Manager. On Linux, the games' packages carry their icon and `add-to-menu.sh`, which puts the
@@ -65,6 +67,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   (`"x":160`, was `"x":1.6e+02`).
 - Blink: a game holds 3 lives at most, was 5: the shop sells the room for the other two
   (ADR 0049).
+
+### Fixed
+- Docs: the README's Linux packages lacked PulseAudio's headers, and CMake stopped.
 
 ## [0.3.1] - 2026-12-07
 

@@ -4,9 +4,9 @@
 |---|---|
 | **Status** | Stable |
 | **Since** | v0.1.0 (2026-11-15) |
-| **Updated** | v0.3.2 (2026-12-08) |
-| **Code** | `CMakeLists.txt`, `CMakePresets.json`, `cmake/`, `engine/CMakeLists.txt`, `engine/include/reborn/defines.h`, `docker/`, `scripts/linux-build.*` |
-| **ADRs** | [0001](../adr/0001-build-system-compiler-standard.md), [0002](../adr/0002-static-engine-library.md), [0003](../adr/0003-versioning-and-repo-layout.md), [0005](../adr/0005-linux-build-container.md), [0015](../adr/0015-shaders-and-graphics-pipeline.md) |
+| **Updated** | v0.3.2 (2026-12-13) |
+| **Code** | `CMakeLists.txt`, `CMakePresets.json`, `cmake/`, `engine/CMakeLists.txt`, `engine/include/reborn/defines.h`, `docker/`, `scripts/linux-build.*`, `scripts/setup.*` |
+| **ADRs** | [0001](../adr/0001-build-system-compiler-standard.md), [0002](../adr/0002-static-engine-library.md), [0003](../adr/0003-versioning-and-repo-layout.md), [0005](../adr/0005-linux-build-container.md), [0015](../adr/0015-shaders-and-graphics-pipeline.md), [0051](../adr/0051-setup-scripts.md) |
 
 ## Summary
 CMake + Ninja + Clang, C17. The engine is the static library `reborn`, used by the `sandbox`
@@ -26,6 +26,9 @@ executable. Provides the shared foundations (`defines.h`) and a single-source ve
 - Release builds on Windows carry Microsoft's C runtime inside each executable (`/MT`, ADR 0050);
   debug builds and `REBORN_SHARED` link its DLL.
 - Packages for players (`cpack --preset release`): [packaging.md](packaging.md).
+- What a build needs is installed by `scripts/setup.ps1` (winget) and `scripts/setup.sh` (Ubuntu
+  24.04+, Debian 12+; `--llvm`: Clang from apt.llvm.org). They skip what is there and check the
+  result; a new Linux library goes into `setup.sh`, which the container below runs too.
 - Not yet: CI.
 
 ## Design
@@ -61,7 +64,7 @@ Linux build from Windows:
 
 ```mermaid
 flowchart LR
-    S["scripts/linux-build.ps1"] -- docker build --> I["reborn-linux image<br/>Ubuntu 26.04, Clang 23"]
+    S["scripts/linux-build.ps1"] -- docker build --> I["reborn-linux image<br/>Ubuntu 26.04 + setup.sh --llvm"]
     S -- docker run --> C["container"]
     R["repo (host)"] -- "/src (read-only)" --> C
     V[("volume<br/>reborn-linux-build")] -- /src/build --> C
@@ -104,6 +107,7 @@ configure preset has a matching test preset, which runs the tests in parallel on
 - `RB_DEBUG` instead of `NDEBUG`: we decide what stays enabled in release.
 - Version packed like `VK_MAKE_API_VERSION`, so it can be passed straight to Vulkan.
 - Linux verified in a Docker container, Clang pinned to the Windows major → [ADR 0005](../adr/0005-linux-build-container.md).
+- Setup scripts, the Linux one shared with the container → [ADR 0051](../adr/0051-setup-scripts.md).
 
 ## Future work
 - CI (reusing `docker/linux.Dockerfile`).
@@ -121,3 +125,4 @@ configure preset has a matching test preset, which runs the tests in parallel on
 | v0.2.0 | 2026-11-24 | `REBORN_BUILD_TOOLS`: `reborn-cmd` under `tools/` |
 | v0.2.0 | 2026-11-26 | Test presets run in parallel on every core |
 | v0.3.2 | 2026-12-08 | Static C runtime in Windows release builds; package preset and packaging ([packaging.md](packaging.md)) |
+| v0.3.2 | 2026-12-13 | Setup scripts for Windows and Linux; the Linux container runs `setup.sh` |

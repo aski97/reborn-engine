@@ -25,8 +25,8 @@ if (-not (Get-Command docker -ErrorAction SilentlyContinue)) {
 }
 
 # Cheap when nothing changed (every layer is cached), and keeps the image in
-# sync with the Dockerfile without a separate step to remember.
-docker build --quiet -f "$root/docker/linux.Dockerfile" -t $image "$root/docker" | Out-Null
+# sync with the Dockerfile and setup.sh without a separate step to remember.
+docker build --quiet -f "$root/docker/linux.Dockerfile" -t $image "$root/scripts" | Out-Null
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
 # Sources are read-only: the container can never touch the Windows tree.
