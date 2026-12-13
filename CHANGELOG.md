@@ -4,6 +4,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 
 ## [Unreleased]
 
+## [0.3.2] - 2026-12-13
+
 ### Added
 - Build: packages for players (ADR 0050), one archive per game, `cpack --preset release`:
   `<game>-<version>-windows-x64.zip` (`.tar.gz` on Linux) with the executable, its assets, a
@@ -635,7 +637,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   interval between the last 120 frames as bars, green within a 60 Hz frame, yellow up to two, red
   beyond, with lines at 60 and 30 fps.
 
-[Unreleased]: https://github.com/aski97/reborn-engine/compare/v0.3.1...HEAD
+[Unreleased]: https://github.com/aski97/reborn-engine/compare/v0.3.2...HEAD
+[0.3.2]: https://github.com/aski97/reborn-engine/compare/v0.3.1...v0.3.2
 [0.3.1]: https://github.com/aski97/reborn-engine/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/aski97/reborn-engine/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/aski97/reborn-engine/compare/v0.1.0...v0.2.0

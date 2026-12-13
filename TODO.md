@@ -11,42 +11,7 @@ A task with parts lists them as sub-tasks; the parts already done are checked, s
 shows at a glance. A trigger ("when...", "with...") says which feature will call for the task.
 Details live in the ADRs, the feature pages and the changelog: here, the concepts.
 
-## v0.3.2 (current)
-
-**Progress that stays**: Blink remembers between sessions, and the points buy something.
-- [ ] Engine: save data (from the backlog's file system items)
-  - [x] Where and how (ADR 0046): the player's folder (`%APPDATA%`, `~/.local/share`) under
-        `reborn/<game>/`, created by the first write; every write forced to the disk, so a power
-        cut leaves the old file or the new one; `--save-dir` for tests and agents; a missing save
-        read as nothing; the sandbox's saves hall
-  - [x] The format (ADR 0047): JSON, a reader into a tree and one writer, the command replies'
-        too; a version in each saved document; the sandbox's JSON hall, the saves hall in JSON
-- [x] Blink: the best score saved (ADR 0048): `save.json`, a save layer, NEW BEST; the engine's
-      `rb_json_read_file` and `rb_json_write_file`
-- [x] Blink: coins and a shop (ADR 0049): a coin every 10 points; room for a 4th and a 5th life
-      (3 at most without it), the hourglass; items switched on or off; the best score still one
-- [ ] Blink, ideas from playing for a later version (placed with the owner): the clear from a
-      higher level; more surprises (new kinds: the solid family's next members, ADR 0045,
-      armored, moving, one that splits); themes, each with its own targets, colors and
-      sounds
-
-**A game to take home**: a player without development tools downloads Blink and plays it (its ADR).
-- [x] A portable package per platform, built by CMake (`install()` rules, CPack): a zip on Windows,
-      a `.tar.gz` on Linux, with the executable, its assets, a README and the credits
-  - [x] One archive per game (ADR 0050): `reborn_add_game_package`, `cpack --preset release`; a
-        `README.txt` for the player; Blink and Orbit
-  - [x] Release builds carry Microsoft's C runtime (static runtime): no Visual C++ Redistributable
-        to install
-  - [x] Linux packages built on Ubuntu 22.04 (glibc 2.35), in a container of their own
-  - [x] The application icon (ADR 0050): icon and version in the executable on Windows, the sandbox
-        too; on Linux `add-to-menu.sh` in the archive, `WM_CLASS` on every window
-- [x] A game started with a double click (ADR 0050): the log in the player's folder, beside the
-      saves; no console window on Windows (release builds); an error box when it cannot start
-- [x] Setup scripts for who builds from source (ADR 0051): `scripts/setup.ps1` (winget),
-      `scripts/setup.sh` (Ubuntu, Debian), which the tests' container runs too
-- Later: an installer (an external tool, to approve); releases built and published by CI (v0.4.0)
-
-## v0.3.3
+## v0.3.3 (current)
 
 **Orbit**, livelier: ideas to choose from: stars inside the ring to hit with the ball; power-ups
 (a wider arc, a slower ball, several balls, a shield); a combo for bounces off the arc's middle;
@@ -61,6 +26,7 @@ bumpers inside the ring on higher levels; a title screen with credits
   - [ ] Windows job
   - [ ] Linux job on the build container: publish the image (GHCR) or build it per run, to decide
   - [ ] The window and renderer tests in the Linux job (see Testing)
+  - [ ] Releases: the games' packages (ADR 0050) built and published by CI
 - [ ] A script per game (fixed seed, injected input, its state command and a capture), its replies
       compared before and after each refactoring step: the same seed plays the same game, so any
       difference is a regression
@@ -627,6 +593,13 @@ capture are in v0.2.0 (driving Blink from an agent); these build on them.
 - [ ] Frame number on every log line, to match log lines with commands and screenshots (their
       replies already carry frame and step)
 
+### Games
+- [ ] Blink, ideas from playing it, for a version to choose
+  - [ ] The clear from a higher level
+  - [ ] More surprises, new kinds: the solid family's next members (ADR 0045), armored, moving, one
+        that splits
+  - [ ] Themes, each with its own targets, colors and sounds
+
 ### Testing
 - [ ] Framework (ADR 0004)
   - [ ] `longjmp`-based `RB_REQUIRE` and an `RB_ASSERT` handler hook, to test that asserts fire
@@ -682,15 +655,45 @@ capture are in v0.2.0 (driving Blink from an agent); these build on them.
   - [ ] Fedora and Arch in `setup.sh`, when someone needs them
   - [ ] A Vulkan SDK older than 1.3 refused with a clear message: neither the scripts nor CMake look
         at its version (`find_package(Vulkan 1.3 ...)`)
-- [ ] Release packaging: the portable package moved to v0.3.2 (a game to take home)
+- [ ] Release packaging, beyond the portable packages (ADR 0050)
   - [ ] Packed assets (one file instead of a folder), when a game's assets grow
-  - [ ] Installers, later
+  - [ ] Installers, later (an external tool, to approve)
 - [ ] Game code hot-reload as a DLL
 
 ### Documentation
 - [ ] Documentation website: feature pages, ADRs and an API reference generated from the doc
       comments (written in the refactoring, v0.4.0); generator and hosting, e.g. GitHub Pages
       published by CI: to decide
+
+## v0.3.2 — A game to take home (released 2026-12-13)
+
+**Progress that stays**: Blink remembers between sessions, and the points buy something.
+- [x] Engine: save data (from the backlog's file system items)
+  - [x] Where and how (ADR 0046): the player's folder (`%APPDATA%`, `~/.local/share`) under
+        `reborn/<game>/`, created by the first write; every write forced to the disk, so a power
+        cut leaves the old file or the new one; `--save-dir` for tests and agents; a missing save
+        read as nothing; the sandbox's saves hall
+  - [x] The format (ADR 0047): JSON, a reader into a tree and one writer, the command replies'
+        too; a version in each saved document; the sandbox's JSON hall, the saves hall in JSON
+- [x] Blink: the best score saved (ADR 0048): `save.json`, a save layer, NEW BEST; the engine's
+      `rb_json_read_file` and `rb_json_write_file`
+- [x] Blink: coins and a shop (ADR 0049): a coin every 10 points; room for a 4th and a 5th life
+      (3 at most without it), the hourglass; items switched on or off; the best score still one
+
+**A game to take home**: a player without development tools downloads Blink and plays it (its ADR).
+- [x] A portable package per platform, built by CMake (`install()` rules, CPack): a zip on Windows,
+      a `.tar.gz` on Linux, with the executable, its assets, a README and the credits
+  - [x] One archive per game (ADR 0050): `reborn_add_game_package`, `cpack --preset release`; a
+        `README.txt` for the player; Blink and Orbit
+  - [x] Release builds carry Microsoft's C runtime (static runtime): no Visual C++ Redistributable
+        to install
+  - [x] Linux packages built on Ubuntu 22.04 (glibc 2.35), in a container of their own
+  - [x] The application icon (ADR 0050): icon and version in the executable on Windows, the sandbox
+        too; on Linux `add-to-menu.sh` in the archive, `WM_CLASS` on every window
+- [x] A game started with a double click (ADR 0050): the log in the player's folder, beside the
+      saves; no console window on Windows (release builds); an error box when it cannot start
+- [x] Setup scripts for who builds from source (ADR 0051): `scripts/setup.ps1` (winget),
+      `scripts/setup.sh` (Ubuntu, Debian), which the tests' container runs too
 
 ## v0.3.1 — Livelier games (released 2026-12-07)
 
