@@ -52,6 +52,7 @@ as_root() {
     if [ "$(id -u)" = 0 ]; then
         "$@"
     else
+        command -v sudo >/dev/null || fail "installing needs root, and sudo is missing: run this as root"
         sudo "$@"
     fi
 }

@@ -34,7 +34,8 @@ container (ADR 0005) had it: its Dockerfile was a second list.
 ## Decision
 **A1, B1, C1 with C2 behind `--llvm`, D1.**
 - **Linux:** the tools count however they were installed, if recent enough; the libraries are
-  packages. A package too old or missing is refused before anything is installed. Ubuntu 24.04 and
+  packages. A package too old or missing is refused before anything is installed (with `--llvm`,
+  a release LLVM does not have is refused after `curl` only, which asks for it). Ubuntu 24.04 and
   Debian 13 have everything; Debian 12 needs `--llvm` (Clang 14); Ubuntu 22.04 is refused (CMake
   3.22, no `glslc`). `apt` shows its list and asks, unless there is no terminal.
 - **`--llvm`** installs the Clang major used on Windows (`llvm_version` in the script, 23) and makes
