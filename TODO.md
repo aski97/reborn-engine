@@ -1,15 +1,9 @@
 # Roadmap
 
-From v0.2.0 the roadmap follows a ladder of small games of our own, simplest first (ADR 0014).
-Engine tasks come out of building them: a piece (container, thread, file format...) is added when
-a game needs it, and moves from the backlog into that game's version. The sandbox keeps exercising
-every engine feature. "Likely needs" are guesses, not tasks. A piece that replaces code a game
-already has comes with that game's migration; whether an older game also adopts a new feature is
-decided case by case.
-
-A task with parts lists them as sub-tasks; the parts already done are checked, so what is left
-shows at a glance. A trigger ("when...", "with...") says which feature will call for the task.
-Details live in the ADRs, the feature pages and the changelog: here, the concepts.
+A ladder of small games of our own, simplest first (ADR 0014): engine tasks come from what the
+current game needs, and wait in the backlog until one does. "Likely needs" are guesses, not tasks.
+Details are in the [ADRs](docs/adr/README.md), the [feature pages](docs/features/README.md) and the
+[changelog](CHANGELOG.md).
 
 ## v0.4.0 (current)
 

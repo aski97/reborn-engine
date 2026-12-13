@@ -44,6 +44,9 @@ every architectural choice is approved by the owner.
   `Containers`, `Log`, `Platform`, `Clock`, `Memory`, `Threads`, `Files`, `JSON`, `App`, `Math`, `Color`,
   `Renderer`, `Image`, `Camera`, `Text`, `UI`, `Audio`, `Random`, `Commands`, `Tools`, `Docs`), then the
   games, then `Sandbox:` last.
+- `TODO.md` holds concepts, not details (those go in the ADRs, the feature pages and the changelog).
+  A task with parts lists them as sub-tasks, each checked when done; one that waits says for what
+  ("when...", "with...").
 - Every major feature has a page in `docs/features/` (from `_template.md`). Create it with the
   feature, update it (including the *History* table) when the feature changes, and update the index.
 - Everything in the repository is in English. Docs are concise.
