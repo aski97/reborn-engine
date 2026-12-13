@@ -9,10 +9,6 @@
 # library: the linker drops library objects nothing references, and a test
 # file is referenced only by its own constructor, so its tests would vanish
 # without any error.
-#
-# reborn_set_compiler_options() comes before the discovery step: on Windows
-# ASan builds it adds the POST_BUILD copy of the ASan runtime, without which
-# --list cannot even start.
 # =============================================================================
 function(reborn_add_test_executable target)
     add_executable(${target} ${PROJECT_SOURCE_DIR}/tests/framework/rb_test.c ${ARGN})

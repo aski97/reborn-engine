@@ -18,6 +18,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 ### Fixed
 - Build: `scripts/linux-build` with several presets reported success when one did not build and a
   later one passed.
+- Build: on Windows `debug-asan` could fail at random: every executable copied the ASan DLL after its
+  link, two at once on the same file. It is copied once, when CMake configures.
 - Tests: the test presets run eight tests at a time: `jobs: 0` had no limit, about 950 processes at
   once, and slow tests could pass their timeout.
 

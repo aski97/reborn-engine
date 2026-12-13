@@ -44,6 +44,8 @@ function(reborn_set_compiler_options target)
 
         # On Windows the ASan runtime is a DLL that is not on PATH: without a
         # copy next to the exe, the program dies at startup with 0xC0000135.
+        # Copied now and not after each link: the executables share one folder
+        # and link in parallel, and two copies at once fail on the same file.
         get_target_property(target_type ${target} TYPE)
         if(WIN32 AND target_type STREQUAL "EXECUTABLE")
             execute_process(
@@ -51,11 +53,8 @@ function(reborn_set_compiler_options target)
                 OUTPUT_VARIABLE clang_resource_dir
                 OUTPUT_STRIP_TRAILING_WHITESPACE
             )
-            add_custom_command(TARGET ${target} POST_BUILD
-                COMMAND ${CMAKE_COMMAND} -E copy_if_different
-                    "${clang_resource_dir}/lib/windows/clang_rt.asan_dynamic-x86_64.dll"
-                    $<TARGET_FILE_DIR:${target}>
-            )
+            file(COPY "${clang_resource_dir}/lib/windows/clang_rt.asan_dynamic-x86_64.dll"
+                DESTINATION "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}")
         endif()
     endif()
 
