@@ -11,23 +11,7 @@ A task with parts lists them as sub-tasks; the parts already done are checked, s
 shows at a glance. A trigger ("when...", "with...") says which feature will call for the task.
 Details live in the ADRs, the feature pages and the changelog: here, the concepts.
 
-## v0.3.3 (current)
-
-**Orbit**, livelier (ADR 0053)
-- [x] Stars inside the ring to hit with the ball; five complete a level
-- [x] Levels: a faster ball, a ring that shrinks faster, a narrower arc, bumpers from the third
-- [x] A combo: stars and bounces on the arc's middle; x2 from 4, x3 from 8
-- [x] Power-ups: a wider arc, slower balls, a shield, three balls
-- [x] The title's menu, the legend, the credits, a pause on screen, MENU at game over
-- [x] Its best score saved, with a save layer of its own, shaped like Blink's
-- [x] Trails, rising points, the camera's shake, eight sounds
-
-**Engine** (from Orbit's needs)
-- [x] The buttons' behavior (ADR 0052): layout, hover, press, disabled; each game its look; Blink
-      migrated; the sandbox's hall
-  - [x] `rb_rect_contains`
-
-## v0.4.0
+## v0.4.0 (current)
 
 **Continuous integration** (needed before the refactoring)
 - [ ] GitHub Actions, tests on every push
@@ -677,6 +661,22 @@ capture are in v0.2.0 (driving Blink from an agent); these build on them.
 - [ ] Documentation website: feature pages, ADRs and an API reference generated from the doc
       comments (written in the refactoring, v0.4.0); generator and hosting, e.g. GitHub Pages
       published by CI: to decide
+
+## v0.3.3 — Orbit, livelier (released 2026-12-13)
+
+**Orbit**, livelier (ADR 0053)
+- [x] Stars inside the ring to hit with the ball; five complete a level
+- [x] Levels: a faster ball, a ring that shrinks faster, a narrower arc, bumpers from the third
+- [x] A combo: stars and bounces on the arc's middle; x2 from 4, x3 from 8
+- [x] Power-ups: a wider arc, slower balls, a shield, three balls
+- [x] The title's menu, the legend, the credits, a pause on screen, MENU at game over
+- [x] Its best score saved, with a save layer of its own, shaped like Blink's
+- [x] Trails, rising points, the camera's shake, eight sounds
+
+**Engine** (from Orbit's needs)
+- [x] The buttons' behavior (ADR 0052): layout, hover, press, disabled; each game its look; Blink
+      migrated; the sandbox's hall
+  - [x] `rb_rect_contains`
 
 ## v0.3.2 — A game to take home (released 2026-12-13)
 

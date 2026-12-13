@@ -4,6 +4,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 
 ## [Unreleased]
 
+## [0.3.3] - 2026-12-13
+
 ### Added
 - Math: `rb_rect_contains`, a point against a rectangle.
 - UI (ADR 0052): `reborn/ui.h`, buttons for menus and HUDs. The engine owns the behavior (layout in
@@ -665,7 +667,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   interval between the last 120 frames as bars, green within a 60 Hz frame, yellow up to two, red
   beyond, with lines at 60 and 30 fps.
 
-[Unreleased]: https://github.com/aski97/reborn-engine/compare/v0.3.2...HEAD
+[Unreleased]: https://github.com/aski97/reborn-engine/compare/v0.3.3...HEAD
+[0.3.3]: https://github.com/aski97/reborn-engine/compare/v0.3.2...v0.3.3
 [0.3.2]: https://github.com/aski97/reborn-engine/compare/v0.3.1...v0.3.2
 [0.3.1]: https://github.com/aski97/reborn-engine/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/aski97/reborn-engine/compare/v0.2.0...v0.3.0
