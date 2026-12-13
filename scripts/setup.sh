@@ -10,7 +10,7 @@
 set -eu
 
 # With --llvm. The Clang major used on Windows, so that warnings and sanitizers match on both
-# (ADR 0005); docker/linux-package.Dockerfile has the same.
+# (ADR 0005); docker/linux-package.Dockerfile and .github/workflows/ci.yml have the same.
 llvm_version=23
 
 # Below these the presets do not configure, or the compiler lacks a flag we use.

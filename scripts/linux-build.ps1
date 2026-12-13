@@ -14,7 +14,7 @@ param(
 # No $ErrorActionPreference = 'Stop': in Windows PowerShell 5.1 it can turn a
 # native tool's stderr into a terminating error. Exit codes are checked instead.
 $root   = Split-Path -Parent $PSScriptRoot
-$image  = 'reborn-linux'
+$image  = if ($env:REBORN_LINUX_IMAGE) { $env:REBORN_LINUX_IMAGE } else { 'reborn-linux' }
 $volume = 'reborn-linux-build'
 
 # A missing command does not set $LASTEXITCODE: without this check the script
@@ -26,8 +26,11 @@ if (-not (Get-Command docker -ErrorAction SilentlyContinue)) {
 
 # Cheap when nothing changed (every layer is cached), and keeps the image in
 # sync with the Dockerfile and setup.sh without a separate step to remember.
-docker build --quiet -f "$root/docker/linux.Dockerfile" -t $image "$root/scripts" | Out-Null
-if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+# REBORN_LINUX_IMAGE names an image that is there already, used as it is: the CI's, from its cache.
+if (-not $env:REBORN_LINUX_IMAGE) {
+    docker build --quiet -f "$root/docker/linux.Dockerfile" -t $image "$root/scripts" | Out-Null
+    if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+}
 
 # Sources are read-only: the container can never touch the Windows tree.
 # build/ is a named volume, so the Windows build/ stays untouched and Linux
@@ -46,7 +49,8 @@ if ($Shell) {
 if (-not $Presets) { $Presets = @('debug') }
 
 # The tests open their windows on Xvfb, a display in memory. The sandbox runs on a Linux desktop.
-# One container for all presets; `set -e` stops at the first failure.
-$steps = 'set -e; for p in "$@"; do cmake --preset "$p" && cmake --build --preset "$p" && xvfb-run -a ctest --preset "$p"; done'
+# Warnings are errors: the compiler is the container's, the same for everyone.
+# One container for all presets; `set -e` stops at the first failure, but not inside `a && b`.
+$steps = 'set -e; for p in "$@"; do cmake --preset "$p" -DREBORN_WARNINGS_AS_ERRORS=ON; cmake --build --preset "$p"; xvfb-run -a ctest --preset "$p"; done'
 docker run --rm @mounts $image sh -c $steps sh @Presets
 exit $LASTEXITCODE

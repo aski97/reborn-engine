@@ -5,10 +5,17 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 ## [Unreleased]
 
 ### Added
+- Build: continuous integration on GitHub Actions (ADR 0054): each push to `main` and each pull
+  request builds and tests `debug`, `release` and `debug-asan` on Windows and Linux.
 - Tests: the tests that open a window (the app's runs, the renderer, the fonts: 64) run on Linux too,
   in the build container, under Xvfb with lavapipe (ADR 0054).
 
+### Changed
+- Build: `scripts/linux-build` takes compiler warnings as errors.
+
 ### Fixed
+- Build: `scripts/linux-build` with several presets reported success when one did not build and a
+  later one passed.
 - Tests: the test presets run eight tests at a time: `jobs: 0` had no limit, about 950 processes at
   once, and slow tests could pass their timeout.
 

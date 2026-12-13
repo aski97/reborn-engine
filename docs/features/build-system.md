@@ -5,7 +5,7 @@
 | **Status** | Stable |
 | **Since** | v0.1.0 (2026-11-15) |
 | **Updated** | v0.4.0 (2026-12-13) |
-| **Code** | `CMakeLists.txt`, `CMakePresets.json`, `cmake/`, `engine/CMakeLists.txt`, `engine/include/reborn/defines.h`, `docker/`, `scripts/linux-build.*`, `scripts/setup.*` |
+| **Code** | `CMakeLists.txt`, `CMakePresets.json`, `cmake/`, `engine/CMakeLists.txt`, `engine/include/reborn/defines.h`, `docker/`, `scripts/linux-build.*`, `scripts/setup.*`, `.github/workflows/ci.yml` |
 | **ADRs** | [0001](../adr/0001-build-system-compiler-standard.md), [0002](../adr/0002-static-engine-library.md), [0003](../adr/0003-versioning-and-repo-layout.md), [0005](../adr/0005-linux-build-container.md), [0015](../adr/0015-shaders-and-graphics-pipeline.md), [0051](../adr/0051-setup-scripts.md), [0054](../adr/0054-continuous-integration.md) |
 
 ## Summary
@@ -29,7 +29,8 @@ executable. Provides the shared foundations (`defines.h`) and a single-source ve
 - What a build needs is installed by `scripts/setup.ps1` (winget) and `scripts/setup.sh` (Ubuntu
   24.04+, Debian 12+; `--llvm`: Clang from apt.llvm.org). They skip what is there and check the
   result; a new Linux library goes into `setup.sh`, which the container below runs too.
-- Not yet: CI (designed, ADR 0054).
+- CI (GitHub Actions, ADR 0054): each push to `main` and each pull request builds and tests the
+  three presets on both systems, warnings as errors; see *Continuous integration* below.
 
 ## Design
 
@@ -84,6 +85,21 @@ The scripts run `ctest` under `xvfb-run`: the tests that open a window find a di
 `xvfb-run -a ctest ...` too. The sandbox runs on a Linux desktop (a WSL distro with WSLg, or a Linux
 machine), outside these scripts.
 
+Continuous integration (`.github/workflows/ci.yml`):
+
+```mermaid
+flowchart LR
+    P["push to main<br/>pull request"] --> LI["Linux image<br/>(in the cache)"]
+    P --> WT["Windows tools<br/>(in the cache)"]
+    LI --> L["Linux: debug, release, debug-asan<br/>scripts/linux-build.sh, every test"]
+    WT --> W["Windows: debug, release, debug-asan<br/>every test but those that need Vulkan"]
+```
+
+The first jobs build the container's image, and download Clang and the Vulkan SDK's few files, only
+when what defines them changes (the Dockerfile and `setup.sh`; the versions and checksums in the
+workflow) or GitHub drops them, after a week unused. A failed run is reproduced locally with
+`linux-build` and the same preset, or with the preset's three commands on Windows.
+
 ## API
 
 | Symbol | Purpose |
@@ -111,7 +127,7 @@ at a time, `-j16` sixteen).
 - Setup scripts, the Linux one shared with the container → [ADR 0051](../adr/0051-setup-scripts.md).
 
 ## Future work
-- The CI's workflow, then releases built by it (ADR 0054).
+- Releases built by the CI (ADR 0054, E1).
 
 ## History
 | Version | Date | Change |
@@ -128,3 +144,4 @@ at a time, `-j16` sixteen).
 | v0.3.2 | 2026-12-08 | Static C runtime in Windows release builds; package preset and packaging ([packaging.md](packaging.md)) |
 | v0.3.2 | 2026-12-13 | Setup scripts for Windows and Linux; the Linux container runs `setup.sh` |
 | v0.4.0 | 2026-12-13 | Xvfb in the Linux container: the window tests run there; eight tests at a time instead of no limit |
+| v0.4.0 | 2026-12-13 | CI on GitHub Actions; `linux-build` takes warnings as errors and stops at a preset that does not build |

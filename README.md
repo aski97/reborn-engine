@@ -1,5 +1,7 @@
 # Reborn Engine
 
+[![CI](https://github.com/aski97/reborn-engine/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/aski97/reborn-engine/actions/workflows/ci.yml)
+
 A game engine written in C17 with Vulkan, built step by step as a learning project.
 2D first, 3D later. Platforms: Windows and Linux.
 

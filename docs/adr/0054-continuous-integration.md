@@ -12,7 +12,8 @@ check it, starting from what is in the repository and nothing else.
 GitHub Actions runs *workflows* (a file in `.github/workflows/`) on virtual machines that start
 empty, free for public repositories. They have no GPU. 64 tests start the renderer or the whole app
 (`app_run`, `renderer`, `vulkan_renderer`, `font`): they need a display and a Vulkan driver, and so
-far were built on Windows only, the Linux container having no display. They are the only ones that
+far were built on Windows only, the Linux container having no display. Two more suites
+(`vulkan_instance`, `vulkan_loader`) need Vulkan without a window. They are the only ones that
 run the Vulkan code under the validation layers: a wrong synchronization often shows nothing on one
 GPU and a black screen on another.
 
@@ -53,11 +54,21 @@ GPU and a black screen on another.
 
 ## Decision
 **A1, B2, C1, D1, E1, F1.**
+- **The workflow:** `.github/workflows/ci.yml`, on each push to `main`, on pull requests and by
+  hand. On each system a first job prepares the tools and keeps them in the cache; three jobs, one
+  per preset, build and test. On Linux they call `scripts/linux-build.sh`, the script used locally:
+  `REBORN_LINUX_IMAGE` names the image taken from the cache.
+- **Windows' tools:** Clang from LLVM's release, `glslc`, the headers and the import library from
+  the Vulkan SDK, both with their SHA-256 in the workflow; the Windows SDK, CMake and Ninja are the
+  runner's. Only what a build uses is kept: 325 MB.
+- **Warnings are errors** in the CI and in `scripts/linux-build`, where the compiler is ours; a
+  build of one's own still accepts them, as another Clang may have new ones.
 - **Window tests on Linux:** the same sources on both systems; the container has Xvfb, an X server
   that draws in memory, and lavapipe, Mesa's Vulkan driver on the CPU. `linux-build.ps1`/`.sh` run
   `ctest` under `xvfb-run`. Xvfb is installed by `docker/linux.Dockerfile`, not by `setup.sh`: a
   developer's desktop has a display.
-- **Left out by name, never skipped when Vulkan is missing:** a test that skips itself would hide,
+- **Left out by name on Windows, never skipped when Vulkan is missing:** the six suites above, 74
+  tests of 954. A test that skips itself would hide,
   on Linux, a driver that no longer starts. There, without a display, they fail.
 - **Leaks under ASan:** lavapipe keeps 112 bytes in its globals, which look leaked once the driver
   is unloaded. The `debug-asan` test preset sets the Vulkan loader's
@@ -68,6 +79,8 @@ GPU and a black screen on another.
   One per core can be written in a preset only from CMake 4.3; we ask for 3.25.
 
 ## Consequences
+- A run checks the last commit of a push: commits pushed together are not tested one by one.
+- `LLVM_VERSION` in the workflow is raised with `setup.sh`'s and `linux-package.Dockerfile`'s.
 - The renderer, the app's loop and the captures are checked on Linux by every
   `scripts/linux-build` run: 944 tests (951 with ASan), in 4 to 25 seconds.
 - `ctest` on a Linux machine opens windows, and needs a display: without one, `xvfb-run -a ctest`.

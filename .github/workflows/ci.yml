@@ -1,0 +1,161 @@
+# Builds everything and runs the tests on Windows and Linux, starting from empty machines: what is
+# not in the repository is missed here (ADR 0054). Only GitHub's own actions, pinned to a commit:
+# they run with this repository's permissions.
+#
+# On each system a first job prepares the tools, kept in GitHub's cache until what defines them
+# changes; then one job per preset builds and tests.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A new push to a pull request replaces the run in progress. On main each run ends: every push
+# keeps its own result.
+concurrency:
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: true
+
+env:
+  # The owner's Windows toolchain. LLVM's major also in scripts/setup.sh and
+  # docker/linux-package.Dockerfile: raised together. The SHA-256 is of the file downloaded.
+  LLVM_VERSION: 23.1.5
+  LLVM_SHA256: b2be33385ddc86e83511417a060de927ae8b09d1f3017cc3cdce5c73cd5029d7
+  VULKAN_SDK_VERSION: 1.4.363.0
+  VULKAN_SDK_SHA256: 94a82d378f7a5e3e54c9db7d2fb7016af136e14ac0a18dbf0f2f67a36352d141
+
+jobs:
+  # ---------------------------------------------------------------------------
+  # Linux: the container used locally, through the same script
+  # ---------------------------------------------------------------------------
+  linux-image:
+    name: Linux image
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # lookup-only: this job needs to know that the image is there, not the image.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: cache
+        with:
+          path: .ci/linux-image.tar.zst
+          key: linux-image-${{ hashFiles('docker/linux.Dockerfile', 'scripts/setup.sh') }}
+          lookup-only: true
+      - name: Build the image
+        if: steps.cache.outputs.cache-hit != 'true'
+        shell: bash
+        run: |
+          docker build -f docker/linux.Dockerfile -t reborn-linux scripts
+          mkdir -p .ci
+          docker save reborn-linux | zstd -T0 -o .ci/linux-image.tar.zst
+
+  linux:
+    name: Linux ${{ matrix.preset }}
+    needs: linux-image
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        preset: [debug, release, debug-asan]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .ci/linux-image.tar.zst
+          key: linux-image-${{ hashFiles('docker/linux.Dockerfile', 'scripts/setup.sh') }}
+          fail-on-cache-miss: true
+      - name: Load the image
+        shell: bash
+        run: zstd -dc .ci/linux-image.tar.zst | docker load
+      - name: Build and test
+        run: scripts/linux-build.sh ${{ matrix.preset }}
+        env:
+          REBORN_LINUX_IMAGE: reborn-linux
+
+  # ---------------------------------------------------------------------------
+  # Windows: our Clang and the part of the Vulkan SDK a build needs, the rest is the runner's
+  # ---------------------------------------------------------------------------
+  windows-tools:
+    name: Windows tools
+    runs-on: windows-2025
+    timeout-minutes: 20
+    steps:
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: cache
+        with:
+          path: .ci/tools
+          key: windows-tools-${{ env.LLVM_SHA256 }}-${{ env.VULKAN_SDK_SHA256 }}
+          lookup-only: true
+      - name: Clang
+        if: steps.cache.outputs.cache-hit != 'true'
+        shell: bash
+        run: |
+          name="clang+llvm-$LLVM_VERSION-x86_64-pc-windows-msvc"
+          curl -sSfL --retry 3 -o llvm.tar.zst \
+            "https://github.com/llvm/llvm-project/releases/download/llvmorg-$LLVM_VERSION/$name.tar.zst"
+          echo "$LLVM_SHA256  llvm.tar.zst" | sha256sum -c
+          mkdir -p .ci/tools/llvm
+          # Only what CMake uses: 300 MB out of several GB. --long: the archive's window is larger
+          # than zstd (and Windows' own tar) accepts unasked.
+          zstd -dc --long=31 llvm.tar.zst | tar -x -C .ci/tools/llvm --strip-components 1 \
+            "$name"/bin/{clang,lld-link,llvm-ar,llvm-mt,llvm-nm,llvm-ranlib,llvm-rc,llvm-strip}.exe \
+            "$name/lib/clang"
+      - name: Vulkan SDK
+        if: steps.cache.outputs.cache-hit != 'true'
+        shell: bash
+        run: |
+          curl -sSfL --retry 3 -o vulkan-sdk.exe \
+            "https://sdk.lunarg.com/sdk/download/$VULKAN_SDK_VERSION/windows/vulkansdk-windows-X64-$VULKAN_SDK_VERSION.exe"
+          echo "$VULKAN_SDK_SHA256  vulkan-sdk.exe" | sha256sum -c
+          # copy_only: the files alone, nothing in the registry.
+          sdk="$RUNNER_TEMP\\vulkan-sdk"
+          ./vulkan-sdk.exe --root "$sdk" --accept-licenses --default-answer --confirm-command \
+            install copy_only=1
+          mkdir -p .ci/tools/vulkan/{Bin,Include,Lib}
+          cp "$sdk/Bin/glslc.exe" .ci/tools/vulkan/Bin/
+          cp -r "$sdk/Include/vulkan" "$sdk/Include/vk_video" .ci/tools/vulkan/Include/
+          cp "$sdk/Lib/vulkan-1.lib" .ci/tools/vulkan/Lib/
+
+  windows:
+    name: Windows ${{ matrix.preset }}
+    needs: windows-tools
+    runs-on: windows-2025
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        preset: [debug, release, debug-asan]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .ci/tools
+          key: windows-tools-${{ env.LLVM_SHA256 }}-${{ env.VULKAN_SDK_SHA256 }}
+          fail-on-cache-miss: true
+      - name: Put the tools on PATH
+        shell: pwsh
+        run: |
+          "$PWD\.ci\tools\llvm\bin" >> $env:GITHUB_PATH
+          "VULKAN_SDK=$PWD\.ci\tools\vulkan" >> $env:GITHUB_ENV
+      - name: Configure
+        run: |
+          clang --version
+          cmake --preset ${{ matrix.preset }} -DREBORN_WARNINGS_AS_ERRORS=ON
+      - name: Build
+        run: cmake --build --preset ${{ matrix.preset }}
+      # The runners have no Vulkan: the suites that need it run on Linux. By name, so that a new
+      # one fails here until someone decides about it.
+      - name: Test
+        run: ctest --preset ${{ matrix.preset }} -E "^(app_run|font|renderer|vulkan_(instance|loader|renderer))\."
