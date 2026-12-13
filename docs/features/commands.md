@@ -67,7 +67,8 @@ script can pause a game, advance it step by step and read its state, on Windows 
 - **Game commands:** registered in `init`, a table at once with `rb_app_register_commands` (all
   or none) or one with `rb_app_register_command`; names lowercase with
   the game's prefix (`blink.state`). At most 64 commands in all. Each game's README lists its
-  own; the main README lists the engine's. The sandbox has `sandbox.clear [<r> <g> <b>]`, `sandbox.goto <hall|area|all>` and `sandbox.state`
+  own; the main README lists the engine's. The sandbox has `sandbox.clear [<r> <g> <b>]`,
+  `sandbox.seed <n>`, `sandbox.goto <hall|area|all>` and `sandbox.state`
   ([sandbox.md](sandbox.md)).
 - **Client:** `reborn-cmd <port> <line>...` prints each reply; exit code 0 all succeeded, 1 one
   failed, 2 no game or no reply within 60 s.

@@ -20,7 +20,7 @@ for preset in "$@"; do
     # This is root: on a Linux host the files would be root's too.
     chown -R "$(stat -c %u:%g /out)" /out
     if [ "$status" != 0 ]; then
-        echo "Tests failed ($preset). What the games' replays gave is in build/linux-replay/"
+        echo "Tests failed ($preset). What the replays gave is in build/linux-replay/"
         exit "$status"
     fi
 done

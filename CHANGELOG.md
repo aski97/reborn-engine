@@ -12,8 +12,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 - Build: `scripts/linux-package.sh`, the Linux packages from a Linux or macOS host.
 - Tests: the tests that open a window (the app's runs, the renderer, the fonts: 64) run on Linux too,
   in the build container, under Xvfb with lavapipe (ADR 0054).
-- Tests: Blink and Orbit play a recorded session again in the Linux container, and every state, the
-  save and the images must be those of the reference (ADR 0055).
+- Tests: Blink, Orbit and the sandbox play a recorded session again in the Linux container, and
+  every state, the save and the images must be those of the reference (ADR 0055).
+- Sandbox: `sandbox.seed <n>`, the random hall's numbers from a seed.
 
 ### Changed
 - Build: `scripts/linux-build` takes compiler warnings as errors.

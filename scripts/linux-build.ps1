@@ -34,7 +34,7 @@ if (-not $env:REBORN_LINUX_IMAGE) {
 
 # Sources are read-only: the container can never touch the Windows tree.
 # build/ is a named volume, so the Windows build/ stays untouched and Linux
-# rebuilds are incremental. Only what the games' replays gave (ADR 0055) is
+# rebuilds are incremental. Only what the replays gave (ADR 0055) is
 # copied out, to build/linux-replay/.
 $mounts = @('-v', "${root}:/src:ro", '-v', "${volume}:/src/build", '-v', "${root}/build/linux-replay:/out")
 

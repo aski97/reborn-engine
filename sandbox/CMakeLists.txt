@@ -34,3 +34,8 @@ reborn_add_windows_resources(sandbox NAME "Reborn Sandbox" ICON icon/sandbox.ico
 
 # sandbox/assets/ next to the executable, in bin/assets/sandbox/ (ADR 0032).
 reborn_add_assets(sandbox assets)
+
+# A recorded session must show every hall as it did (ADR 0055).
+if(REBORN_BUILD_TESTS)
+    reborn_add_replay_test(sandbox)
+endif()

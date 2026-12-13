@@ -1,10 +1,10 @@
 # =============================================================================
-# Script mode (cmake -P): plays a game's recorded session again and compares
+# Script mode (cmake -P): plays again the recorded session of a game, or of the sandbox, and compares
 # what comes out with its reference (ADR 0055). Run by reborn_add_replay_test.
 #
 #   -D GAME=<path>       the game's executable
 #   -D CHECK=<path>      reborn_replay_check
-#   -D REFERENCE=<dir>   session.txt, replies.jsonl, save.json, the captures
+#   -D REFERENCE=<dir>   session.txt, replies.jsonl, the save, the captures
 #   -D RESULTS=<dir>     emptied, then filled with what the game gives, under the same names
 #   -D WORK=<dir>        emptied, then the player's folder and the log
 # =============================================================================
@@ -34,8 +34,10 @@ if(NOT game_result EQUAL 0)
     endif()
     message(FATAL_ERROR "The session did not end well (${game_result}). The log's end:\n${log}")
 endif()
-if(EXISTS "${WORK}/save.json")
-    file(COPY "${WORK}/save.json" DESTINATION "${RESULTS}")
+# What the game saved, whatever name it gives the file.
+file(GLOB saves "${WORK}/*.json")
+if(saves)
+    file(COPY ${saves} DESTINATION "${RESULTS}")
 endif()
 
 # The same files on both sides.

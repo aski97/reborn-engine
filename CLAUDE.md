@@ -21,7 +21,7 @@ every architectural choice is approved by the owner.
   the current game needs.
 - The sandbox is the engine's showcase, not a game: every engine feature adds a visible
   demonstration there, even when a game brought it (fonts: the whole atlas and a sample line, not a
-  game HUD).
+  game HUD), and to its replay session (`sandbox/tests/replay/`).
 - When proposing a feature, say where it goes (README's *Scope*): the engine, a game, or out of
   scope.
 - An engine feature that replaces code a game already has includes that game's migration, as a
@@ -70,7 +70,8 @@ Run only the tests of what changed (`ctest --preset debug -R "^blink"`). The ful
 Docker check run once at the end, and only when the engine changed: a change confined to a game
 runs that game's tests alone, and its replay: in the Linux container (`linux-build.ps1 release`). A
 change on purpose to what a game does or shows needs new references: look at the images in
-`build/linux-replay/<game>/`, then copy its files over `games/<game>/tests/replay/`.
+`build/linux-replay/<game>/`, then copy its files over `games/<game>/tests/replay/` (the sandbox's:
+`sandbox/tests/replay/`).
 `build/<preset>/compile_commands.json` lists the exact flags for every file.
 Linux check from Windows (Docker): `./scripts/linux-build.ps1 debug release debug-asan`
 (tests only, the windows on a display in memory; the sandbox runs on a Linux desktop). Changes that

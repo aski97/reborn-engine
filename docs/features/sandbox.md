@@ -4,9 +4,9 @@
 |---|---|
 | **Status** | In progress |
 | **Since** | v0.1.0 (2026-11-15) |
-| **Updated** | v0.3.3 (2026-12-13) |
-| **Code** | `sandbox/src/` |
-| **ADRs** | [0014](../adr/0014-games-and-sandbox.md), [0034](../adr/0034-sandbox-gallery.md), [0035](../adr/0035-camera-motion.md), [0037](../adr/0037-input-latency.md), [0038](../adr/0038-hash-map-and-name-hashes.md), [0039](../adr/0039-vsync-at-run-time.md), [0040](../adr/0040-threads-readable-by-agents.md), [0042](../adr/0042-weighted-draw.md), [0043](../adr/0043-camera-shake.md), [0046](../adr/0046-saves-folder-and-durable-writes.md), [0047](../adr/0047-json.md), [0052](../adr/0052-user-interface.md) |
+| **Updated** | v0.4.0 (2026-12-13) |
+| **Code** | `sandbox/src/`, `sandbox/tests/replay/` |
+| **ADRs** | [0014](../adr/0014-games-and-sandbox.md), [0034](../adr/0034-sandbox-gallery.md), [0035](../adr/0035-camera-motion.md), [0037](../adr/0037-input-latency.md), [0038](../adr/0038-hash-map-and-name-hashes.md), [0039](../adr/0039-vsync-at-run-time.md), [0040](../adr/0040-threads-readable-by-agents.md), [0042](../adr/0042-weighted-draw.md), [0043](../adr/0043-camera-shake.md), [0046](../adr/0046-saves-folder-and-durable-writes.md), [0047](../adr/0047-json.md), [0052](../adr/0052-user-interface.md), [0055](../adr/0055-replay-tests.md) |
 
 ## Summary
 The engine's showcase (ADR 0014, B1): every engine feature on show, each in a hall of a gallery
@@ -53,7 +53,10 @@ a hall too.
   and the hall's rectangle in window pixels; `sandbox.state` replies where the camera is (`dock`:
   `hall`, `all` or `free`; `flying`; the `hall` docked at or under the view's center and its
   `rect`; `camera` center and zoom) and every hall's name with its number (`halls`);
-  `sandbox.clear [<r> <g> <b>]` fixes the clear color.
+  `sandbox.clear [<r> <g> <b>]` fixes the clear color; `sandbox.seed <n>` gives the random hall a
+  seed (B goes back).
+- **Test:** a scripted visit to every hall, played again and compared with its reference
+  ([replay-tests.md](replay-tests.md)). A new hall goes in it.
 - **Not yet:** the halls' contents at the overview's zoom (one draw call a glyph is too many until
   the batched renderer).
 
@@ -131,3 +134,4 @@ static const sandbox_hall *const math_halls[] = {&sandbox_hall_vectors, &sandbox
 | v0.3.2 | 2026-12-12 | Icon and version in `sandbox.exe` (ADR 0050) |
 | v0.3.2 | 2026-12-12 | The log beside the saves, shown in the saves hall (ADR 0050) |
 | v0.3.3 | 2026-12-13 | The user interface hall: a small window with widgets in it, drawn in two looks (ADR 0052) |
+| v0.4.0 | 2026-12-13 | `sandbox.seed`; a replay test visits every hall (ADR 0055) |

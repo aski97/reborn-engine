@@ -21,7 +21,7 @@ fi
 
 # Sources are read-only: the container can never touch the host tree.
 # build/ is a named volume, so the host build/ stays untouched and Linux
-# rebuilds are incremental. Only what the games' replays gave (ADR 0055) is
+# rebuilds are incremental. Only what the replays gave (ADR 0055) is
 # copied out, to build/linux-replay/.
 # Docker cannot create the volume's mount point inside a read-only mount, so
 # build/ must already exist on the host (it is git-ignored; empty is fine).

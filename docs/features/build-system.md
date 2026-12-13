@@ -103,7 +103,7 @@ The first jobs build the container's image, and download Clang and the Vulkan SD
 when what defines them changes (the Dockerfile and `setup.sh`; the versions and checksums in the
 workflow) or GitHub drops them, after a week unused. A failed run is reproduced locally with
 `linux-build` and the same preset, or with the preset's three commands on Windows. When a Linux job
-fails, what the games' replays gave is kept as an artifact of the run (`replay-<preset>`).
+fails, what the replays gave is kept as an artifact of the run (`replay-<preset>`).
 
 The games' packages are artifacts too (`packages-windows`, `packages-linux`), and a tag `v*` drafts
 a release with them: [packaging.md](packaging.md#releasing).
@@ -155,5 +155,5 @@ at a time, `-j16` sixteen).
 | v0.3.2 | 2026-12-13 | Setup scripts for Windows and Linux; the Linux container runs `setup.sh` |
 | v0.4.0 | 2026-12-13 | Xvfb in the Linux container: the window tests run there; eight tests at a time instead of no limit |
 | v0.4.0 | 2026-12-13 | CI on GitHub Actions; `linux-build` takes warnings as errors and stops at a preset that does not build |
-| v0.4.0 | 2026-12-13 | `docker/build-and-test.sh` holds the container's steps; the games' replays (`REBORN_REPLAY_TESTS`, `build/linux-replay/`) |
+| v0.4.0 | 2026-12-13 | `docker/build-and-test.sh` holds the container's steps; the replay tests (`REBORN_REPLAY_TESTS`, `build/linux-replay/`) |
 | v0.4.0 | 2026-12-13 | The CI builds the games' packages, and drafts a release for a tag |

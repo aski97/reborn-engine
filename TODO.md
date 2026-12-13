@@ -14,8 +14,8 @@ Details are in the [ADRs](docs/adr/README.md), the [feature pages](docs/features
   - [x] Windows jobs, without the tests that need Vulkan
   - [x] The games' packages on every push; a tag drafts a release with them (ADR 0050)
   - [ ] The first draft, with v0.4.0: read, published, linked from the README
-- [x] A recorded session per game, its states, save and captures compared with a reference at each
-      refactoring step: the same seed and input play the same game, so any difference is a
+- [x] A recorded session per game, and of the sandbox, its states, save and captures compared with a
+      reference at each refactoring step: the same seed and input play the same game, so any difference is a
       regression (ADR 0055)
 
 **Refactoring** (after Blink and Orbit, threading included)
@@ -577,7 +577,7 @@ capture are in v0.2.0 (driving Blink from an agent); these build on them.
 - [x] Golden-image tests: captures compared with reference images (the replay tests, ADR 0055)
   - [x] Captures (`screen.capture`, `rb_renderer_captured_image`, ADR 0024)
   - [x] Comparison with a tolerance, since drivers may round differently
-  - [ ] A session of the sandbox too, when a refactoring touches what no game uses (ADR 0055)
+  - [x] A session of the sandbox too, for the engine's parts no game uses (ADR 0055)
 - [ ] Faster captures, if agents take many: the PNG filter choice and DEFLATE are about 0.1 s for a
       1600x900 frame in release, up to 1 s in debug, on the main thread (`screen-capture.md`)
   - [ ] Encoding on a thread

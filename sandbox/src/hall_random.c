@@ -12,6 +12,7 @@
 #include <stdio.h>
 
 #include <reborn/clock.h>
+#include <reborn/command.h>
 #include <reborn/log.h>
 #include <reborn/random.h>
 
@@ -29,9 +30,32 @@
 static const u32 random_weights[] = {1, 2, 4, 8};
 #define RANDOM_WEIGHTED_DRAWS 15000u
 
-/* Different on every run, and logged: that number repeats the run. */
-static void random_init(sandbox_state *game, rb_app *app) {
+/* Logged with what asked for it: sandbox.seed with that number repeats the picture. */
+static void random_set_seed(sandbox_random *random, u64 seed, const char *from) {
+    random->previous_seed = random->seed;
+    random->seed = seed;
+    RB_LOG_INFO("Random seed: %llu (%s)", (unsigned long long)seed, from);
+}
+
+static void cmd_seed(void *state, rb_app *app, const rb_command_args *args,
+                     rb_command_reply *reply) {
     (void)app;
+    sandbox_state *game = state;
+    u64            seed;
+    if (!rb_command_arg_u64(args, 0, &seed, reply)) {
+        return;
+    }
+    random_set_seed(&game->random, seed, "sandbox.seed");
+    rb_command_reply_u64(reply, "seed", seed);
+}
+
+static const rb_command_desc random_seed_command = {
+    "sandbox.seed", "<n>", "the random hall's numbers from this seed", 1, 1, cmd_seed};
+
+/* Different on every run. */
+static void random_init(sandbox_state *game, rb_app *app) {
+    /* A failure is logged; the sandbox goes on without that command. */
+    rb_app_register_command(app, &random_seed_command);
     game->random.seed = rb_time_now();
     game->random.previous_seed = game->random.seed;
     RB_LOG_INFO("Random seed: %llu", (unsigned long long)game->random.seed);
@@ -42,16 +66,10 @@ static void random_update(sandbox_state *game, rb_app *app, f32 dt) {
     rb_platform_state *platform = rb_app_platform(app);
     sandbox_random    *random = &game->random;
     if (rb_key_was_pressed(platform, RB_KEY_R)) {
-        random->previous_seed = random->seed;
-        random->seed = rb_time_now();
-        RB_LOG_INFO("Random seed: %llu (R)", (unsigned long long)random->seed);
+        random_set_seed(random, rb_time_now(), "R");
     }
     if (rb_key_was_pressed(platform, RB_KEY_B)) {
-        u64 seed = random->seed;
-        random->seed = random->previous_seed;
-        random->previous_seed = seed;
-        RB_LOG_INFO("Random seed: %llu, back to the previous one (B)",
-                    (unsigned long long)random->seed);
+        random_set_seed(random, random->previous_seed, "B, the previous one");
     }
 }
 
