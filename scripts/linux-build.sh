@@ -33,8 +33,9 @@ fi
 [ $# -eq 0 ] && set -- debug
 
 # The tests open their windows on Xvfb, a display in memory. The sandbox runs on a Linux desktop.
+# -noreset: an X server starts over when its last client leaves, and refuses who connects then.
 # Warnings are errors: the compiler is the container's, the same for everyone.
 # One container for all presets; `set -e` stops at the first failure, but not inside `a && b`.
 exec docker run --rm -v "$root:/src:ro" -v "$volume:/src/build" "$image" sh -c \
-    'set -e; for p in "$@"; do cmake --preset "$p" -DREBORN_WARNINGS_AS_ERRORS=ON; cmake --build --preset "$p"; xvfb-run -a ctest --preset "$p"; done' \
+    'set -e; for p in "$@"; do cmake --preset "$p" -DREBORN_WARNINGS_AS_ERRORS=ON; cmake --build --preset "$p"; xvfb-run -a -s -noreset ctest --preset "$p"; done' \
     sh "$@"

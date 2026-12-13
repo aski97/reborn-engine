@@ -22,8 +22,8 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  # The owner's Windows toolchain. LLVM's major also in scripts/setup.sh and
-  # docker/linux-package.Dockerfile: raised together. The SHA-256 is of the file downloaded.
+  # What the Windows jobs download, with the files' SHA-256. LLVM's major is also in
+  # scripts/setup.sh and docker/linux-package.Dockerfile: raised together.
   LLVM_VERSION: 23.1.5
   LLVM_SHA256: b2be33385ddc86e83511417a060de927ae8b09d1f3017cc3cdce5c73cd5029d7
   VULKAN_SDK_VERSION: 1.4.363.0

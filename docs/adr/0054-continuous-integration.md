@@ -4,7 +4,7 @@
 - **Date:** 2026-12-13
 
 ## Context
-The tests run when someone remembers to run them, on the owner's PC: a commit that breaks Linux is
+The tests run when someone remembers to run them, on one PC: a commit that breaks Linux is
 found commits later, and a file never committed is not missed there. The refactoring of v0.4.0
 moves and renames most files with one rule, *tests green after every commit*: a machine has to
 check it, starting from what is in the repository and nothing else.
@@ -31,8 +31,8 @@ GPU and a black screen on another.
 2. Left out by name; Linux runs them all — the renderer is the same code on both systems, and
    Windows with a real GPU is where it is developed (Godot and Bevy test Vulkan on Linux only).
    An error seen only on Windows, only with Vulkan, is found on the PC and not by the CI.
-3. The owner's PC as a runner — a real GPU; in a public repository, a stranger's pull request could
-   run code on it.
+3. A developer's PC as a runner — a real GPU; in a public repository, a stranger's pull request
+   could run code on it.
 
 **C. The compiler on Windows** (the runners have Clang 20, we use 23)
 1. Our version, installed by the job — the same warnings everywhere, changed when we decide; more
@@ -45,7 +45,7 @@ GPU and a black screen on another.
 
 **E. Releases**
 1. Pushing a tag `v*` prepares a draft: the games' packages (ADR 0050) and the changelog's section;
-   the owner reads it and publishes.
+   it is read, then published by hand.
 2. Published at once — a click less, and a wrong tag is public immediately.
 
 **F. Actions** (ready-made steps, run with our repository's permissions)
@@ -65,8 +65,9 @@ GPU and a black screen on another.
   build of one's own still accepts them, as another Clang may have new ones.
 - **Window tests on Linux:** the same sources on both systems; the container has Xvfb, an X server
   that draws in memory, and lavapipe, Mesa's Vulkan driver on the CPU. `linux-build.ps1`/`.sh` run
-  `ctest` under `xvfb-run`. Xvfb is installed by `docker/linux.Dockerfile`, not by `setup.sh`: a
-  developer's desktop has a display.
+  `ctest` under `xvfb-run`, with `-noreset`: an X server starts over when its last client leaves,
+  and refused a test that connected then (1 of 951, in the first CI run). Xvfb is installed by
+  `docker/linux.Dockerfile`, not by `setup.sh`: a developer's desktop has a display.
 - **Left out by name on Windows, never skipped when Vulkan is missing:** the six suites above, 74
   tests of 954. A test that skips itself would hide,
   on Linux, a driver that no longer starts. There, without a display, they fail.
