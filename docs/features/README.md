@@ -14,8 +14,8 @@
 | Vulkan renderer | [renderer.md](renderer.md) | In progress | v0.1.0 | 2026-12-14 |
 | Math | [math.md](math.md) | In progress | v0.2.0 | 2026-12-14 |
 | 2D camera | [camera2d.md](camera2d.md) | In progress | v0.2.0 | 2026-12-14 |
-| Fonts | [font.md](font.md) | In progress | v0.2.0 | 2026-11-24 |
-| Text | [text.md](text.md) | In progress | v0.2.0 | 2026-11-28 |
+| Fonts | [font.md](font.md) | In progress | v0.2.0 | 2026-12-14 |
+| Text | [text.md](text.md) | In progress | v0.2.0 | 2026-12-14 |
 | User interface | [ui.md](ui.md) | In progress | v0.3.3 | 2026-12-13 |
 | Random numbers | [random.md](random.md) | In progress | v0.2.0 | 2026-12-14 |
 | Commands | [commands.md](commands.md) | In progress | v0.2.0 | 2026-12-07 |

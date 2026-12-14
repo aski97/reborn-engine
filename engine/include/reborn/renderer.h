@@ -118,7 +118,8 @@ RB_API void rb_renderer_draw_quad(rb_renderer *renderer, f32 x, f32 y, f32 width
  *       renderer, &(rb_texture_desc){.width = 8, .height = 8, .pixels = rgba,
  *                                    .filter = RB_TEXTURE_FILTER_NEAREST});
  *   ...
- *   rb_renderer_draw_texture(renderer, 10, 10, 64, 64, checker, rb_color_srgb(1, 1, 1, 1));
+ *   rb_renderer_draw_sprite(renderer, &(rb_sprite){.rect = {10, 10, 64, 64}, .texture = checker,
+ *                                                  .color = rb_color_srgb(1, 1, 1, 1)});
  *   ...
  *   rb_renderer_destroy_texture(renderer, checker);
  * ========================================================================== */
@@ -169,36 +170,12 @@ RB_API void rb_renderer_destroy_texture(rb_renderer *renderer, rb_texture textur
 
 RB_API bool rb_renderer_texture_is_valid(const rb_renderer *renderer, rb_texture texture);
 
-/*
- * Like rb_renderer_draw_quad, with the whole texture stretched over the
- * rectangle: its top-left pixel at (x, y). Each pixel is multiplied by `tint`
- * (white leaves it as it is; alpha fades it). A zero or stale handle draws a
- * plain quad of the tint's color.
- */
-RB_API void rb_renderer_draw_texture(rb_renderer *renderer, f32 x, f32 y, f32 width, f32 height,
-                                     rb_texture texture, rb_color tint);
-
-/*
- * Like rb_renderer_draw_texture, with only the `source` region of the texture
- * stretched over the rectangle (ADR 0018): a glyph out of a font's atlas, a
- * frame out of a sprite sheet. `source` is in the texture's pixels, origin at
- * its top left; fractions are allowed. Outside the texture its edge pixels
- * repeat. A zero or stale handle draws a plain quad of the tint's color.
- *
- *   // The 8x8 pixels at (16, 8), drawn 3 times larger.
- *   rb_renderer_draw_texture_region(renderer, x, y, 24, 24, atlas,
- *                                   (rb_rect){16, 8, 8, 8}, white);
- */
-RB_API void rb_renderer_draw_texture_region(rb_renderer *renderer, f32 x, f32 y, f32 width,
-                                            f32 height, rb_texture texture, rb_rect source,
-                                            rb_color tint);
-
 /* ============================================================================
  * Sprites (ADR 0027)
  *
  * Everything a 2D draw can have in one struct: a rectangle, a rotation, a
- * texture and its region, a color. The draws above are its common cases in
- * short; every draw goes through the same path.
+ * texture and its region, a color. rb_renderer_draw_quad is its plainest case
+ * in short.
  *
  *   // A bar 0.4 x 0.1 turned an eighth of a turn about its center, clockwise.
  *   rb_renderer_draw_sprite(renderer, &(rb_sprite){.rect = {x, y, 0.4f, 0.1f},
@@ -231,9 +208,11 @@ typedef struct rb_sprite {
     /* Zero or stale: no texture, a plain quad of `color`. */
     rb_texture texture;
     /*
-     * The region of the texture stretched over the rectangle, in its pixels,
-     * as rb_renderer_draw_texture_region's (it turns with the quad). No size
-     * (width and height 0): the whole texture.
+     * The region of the texture stretched over the rectangle, in the texture's
+     * pixels, origin at its top left; fractions are allowed. A glyph out of a
+     * font's atlas, a frame out of a sprite sheet. Outside the texture its edge
+     * pixels repeat; a negative size mirrors. No size (width and height 0): the
+     * whole texture.
      */
     rb_rect source;
     /* The quad's color, or the texture's tint (white leaves it as it is); linear (rb_color). */

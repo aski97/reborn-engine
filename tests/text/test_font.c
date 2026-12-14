@@ -160,10 +160,13 @@ RB_TEST(font, glyphs_are_drawn_without_validation_messages) {
         f32 pen = 10.0f;
         for (const char *c = "Score 120"; *c != '\0'; ++c) {
             rb_glyph glyph = rb_font_get_glyph(font, (u8)*c);
-            rb_renderer_draw_texture_region(renderer, pen + glyph.offset.x * 2.0f,
-                                            40.0f + glyph.offset.y * 2.0f,
-                                            glyph.source.width * 2.0f, glyph.source.height * 2.0f,
-                                            rb_font_get_atlas(font), glyph.source, white);
+            rb_renderer_draw_sprite(
+                renderer,
+                &(rb_sprite){.rect = {pen + glyph.offset.x * 2.0f, 40.0f + glyph.offset.y * 2.0f,
+                                      glyph.source.width * 2.0f, glyph.source.height * 2.0f},
+                             .texture = rb_font_get_atlas(font),
+                             .source = glyph.source,
+                             .color = white});
             pen += glyph.advance * 2.0f;
         }
         rb_renderer_end_frame(renderer);

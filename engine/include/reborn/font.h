@@ -5,9 +5,10 @@
  *   rb_font *font = rb_font_create_builtin(rb_app_allocator(app), renderer);
  *   ...
  *   rb_glyph glyph = rb_font_get_glyph(font, 'A');
- *   rb_renderer_draw_texture_region(renderer, pen_x + glyph.offset.x, baseline + glyph.offset.y,
- *                                   glyph.source.width, glyph.source.height,
- *                                   rb_font_get_atlas(font), glyph.source, white);
+ *   rb_renderer_draw_sprite(renderer, &(rb_sprite){
+ *       .rect = {pen_x + glyph.offset.x, baseline + glyph.offset.y,
+ *                glyph.source.width, glyph.source.height},
+ *       .texture = rb_font_get_atlas(font), .source = glyph.source, .color = white});
  *   pen_x += glyph.advance;
  *   ...
  *   rb_font_destroy(font);

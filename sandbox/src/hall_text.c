@@ -30,8 +30,10 @@ static void text_draw_atlas(const sandbox_view *view) {
     const f32 left = SANDBOX_HALL_MARGIN + 8.0f;
     sandbox_draw_panel(view->renderer, SANDBOX_HALL_MARGIN, TEXT_PANEL_TOP, width + 16.0f,
                        height + 16.0f);
-    rb_renderer_draw_texture(view->renderer, left, TEXT_PANEL_TOP + 8.0f, width, height,
-                             rb_font_get_atlas(view->font), SANDBOX_WHITE);
+    rb_renderer_draw_sprite(view->renderer,
+                            &(rb_sprite){.rect = {left, TEXT_PANEL_TOP + 8.0f, width, height},
+                                         .texture = rb_font_get_atlas(view->font),
+                                         .color = SANDBOX_WHITE});
 }
 
 static void text_draw_alignment(const sandbox_view *view) {

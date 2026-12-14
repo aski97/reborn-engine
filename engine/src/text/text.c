@@ -138,8 +138,9 @@ typedef struct text_draw_context {
 
 static void text_draw_glyph(void *context, rb_rect dest, rb_rect source) {
     const text_draw_context *draw = context;
-    rb_renderer_draw_texture_region(draw->renderer, dest.x, dest.y, dest.width, dest.height,
-                                    draw->atlas, source, draw->color);
+    rb_renderer_draw_sprite(
+        draw->renderer,
+        &(rb_sprite){.rect = dest, .texture = draw->atlas, .source = source, .color = draw->color});
 }
 
 void rb_text_draw(rb_renderer *renderer, f32 x, f32 y, const rb_text_style *style,

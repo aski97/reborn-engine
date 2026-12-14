@@ -153,9 +153,12 @@ static void quads_draw(const sandbox_state *game, const sandbox_view *view) {
 
     /* Drawn last: on top of the others, which show through where the glow fades. */
     if (view->mouse_inside) {
-        rb_renderer_draw_texture(renderer, view->mouse.x - QUADS_GLOW_SIZE * 0.5f,
-                                 view->mouse.y - QUADS_GLOW_SIZE * 0.5f, QUADS_GLOW_SIZE,
-                                 QUADS_GLOW_SIZE, game->quads.glow, SANDBOX_YELLOW);
+        rb_renderer_draw_sprite(renderer,
+                                &(rb_sprite){.rect = {view->mouse.x - QUADS_GLOW_SIZE * 0.5f,
+                                                      view->mouse.y - QUADS_GLOW_SIZE * 0.5f,
+                                                      QUADS_GLOW_SIZE, QUADS_GLOW_SIZE},
+                                             .texture = game->quads.glow,
+                                             .color = SANDBOX_YELLOW});
     }
 }
 

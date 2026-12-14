@@ -4,7 +4,7 @@
 |---|---|
 | **Status** | In progress |
 | **Since** | v0.2.0 (2026-11-24) |
-| **Updated** | v0.3.0 (2026-11-28) |
+| **Updated** | v0.4.0 (2026-12-14) |
 | **Code** | `engine/include/reborn/text.h`, `engine/src/text/text.c`, `engine/src/text/utf8.c` |
 | **ADRs** | [0021](../adr/0021-text-rendering.md), [0031](../adr/0031-hud-scale-and-clamp.md) |
 
@@ -29,7 +29,7 @@ in window pixels gets the whole-number scale that keeps bitmap text sharp.
 - **UTF-8:** decoded; a character the font lacks, or a broken sequence (lone continuation byte,
   truncated sequence, overlong form, surrogate, beyond U+10FFFF), shows the missing glyph once.
   Only `\n` is special: tabs and other control characters are glyphs.
-- **Drawing:** one `rb_renderer_draw_texture_region` per visible glyph, only inside `render`.
+- **Drawing:** one `rb_renderer_draw_sprite` per visible glyph, only inside `render`.
   Nothing is allocated or kept.
 - **Sharpness:** bitmap text is sharp in pixels at a whole multiple of the font's height from a
   whole-pixel anchor; at other sizes (or through a camera at fractional pixel ratios) its pixels
@@ -46,7 +46,7 @@ flowchart LR
     S["string (UTF-8)"] --> U["utf8.c<br/>rb_utf8_next"]
     U --> L["text.c<br/>rb_text_layout"]
     F["rb_font<br/>glyphs + metrics"] --> L
-    L -->|"emit(dest, source)"| D["rb_text_draw<br/>draw_texture_region"]
+    L -->|"emit(dest, source)"| D["rb_text_draw<br/>draw_sprite"]
     L -->|"emit(dest, source)"| T["tests: collect"]
 ```
 
@@ -100,3 +100,4 @@ rb_text_style line = {.font = font, .size = 8.0f * unit, .color = white};
 |---|---|---|
 | v0.2.0 | 2026-11-24 | First version: `rb_text_draw`, `rb_text_measure`, alignment, lines, UTF-8 |
 | v0.3.0 | 2026-11-28 | `rb_text_pixel_scale`, from Blink and Orbit (ADR 0031) |
+| v0.4.0 | 2026-12-14 | Glyphs drawn with `rb_renderer_draw_sprite` (ADR 0062) |

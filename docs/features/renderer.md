@@ -6,7 +6,7 @@
 | **Since** | v0.1.0 (2026-11-17) |
 | **Updated** | v0.4.0 (2026-12-14) |
 | **Code** | `engine/include/reborn/renderer.h`, `engine/include/reborn/color.h`, `engine/src/core/color.c`, `engine/src/renderer/`, `engine/src/platform/*/…_library.c` |
-| **ADRs** | [0013](../adr/0013-vulkan-renderer.md), [0015](../adr/0015-shaders-and-graphics-pipeline.md), [0016](../adr/0016-math-and-2d-camera.md), [0017](../adr/0017-gpu-memory-and-textures.md), [0018](../adr/0018-bitmap-font-and-glyph-atlas.md), [0024](../adr/0024-screen-capture-and-png.md), [0025](../adr/0025-frame-statistics.md), [0027](../adr/0027-sprites-and-rotation.md), [0029](../adr/0029-circles-and-arcs.md), [0034](../adr/0034-sandbox-gallery.md), [0039](../adr/0039-vsync-at-run-time.md), [0059](../adr/0059-os-services-and-native-handles.md) |
+| **ADRs** | [0013](../adr/0013-vulkan-renderer.md), [0015](../adr/0015-shaders-and-graphics-pipeline.md), [0016](../adr/0016-math-and-2d-camera.md), [0017](../adr/0017-gpu-memory-and-textures.md), [0018](../adr/0018-bitmap-font-and-glyph-atlas.md), [0024](../adr/0024-screen-capture-and-png.md), [0025](../adr/0025-frame-statistics.md), [0027](../adr/0027-sprites-and-rotation.md), [0029](../adr/0029-circles-and-arcs.md), [0034](../adr/0034-sandbox-gallery.md), [0039](../adr/0039-vsync-at-run-time.md), [0059](../adr/0059-os-services-and-native-handles.md), [0062](../adr/0062-public-functions-read-again.md) |
 
 ## Summary
 Draws through Vulkan 1.3 into a window, on Windows and Linux. Built step by step; so
@@ -62,24 +62,17 @@ created from RGBA pixels and live in GPU memory.
   edges clamp, no mipmaps. `rb_renderer_destroy_texture` waits for the GPU to go idle (a stall:
   for unloading), ignores stale and zero handles, and must not be called inside `render`
   (`RB_ASSERT`). Textures still alive are freed at shutdown.
-- **Textured quads:** `rb_renderer_draw_texture(renderer, x, y, width, height, texture, tint)`:
-  like a quad, the whole texture stretched over it, its top-left pixel at (x, y), each pixel
-  multiplied by `tint`. A zero or stale handle draws a plain quad of the tint's color.
-  `rb_renderer_draw_quad` is the same draw with an internal 1x1 white texture.
-- **Texture regions:** `rb_renderer_draw_texture_region(renderer, x, y, width, height, texture,
-  source, tint)`: only the `source` rectangle of the texture (`rb_rect`, in its pixels, origin at
-  the top left, fractions allowed) stretched over the quad: a glyph out of a font's atlas
-  (ADR 0018). Outside the texture its edge pixels repeat; a negative size mirrors.
-  `rb_renderer_draw_texture` is the region covering the whole texture.
 - **Sprites** (ADR 0027): `rb_renderer_draw_sprite(renderer, &(rb_sprite){.rect, .rotation,
-  .texture, .source, .color})`, the general draw; the three above are upright sprites in short
-  (`_draw_quad` and `_draw_texture` call it, `_draw_texture_region` shares its internal path).
-  `rect` is where the quad is upright; `rotation` turns it about
-  the rectangle's center, in radians, clockwise on screen for a positive angle (ADR 0026), any
-  finite value. The texture and its region turn with it. A field left out is zero, which is its
-  default: upright, no texture (a plain quad), and a `source` with no size (width and height 0)
-  is the whole texture; `rb_renderer_draw_texture_region` keeps its source as given. `color` has
-  no default: zero is transparent, so it is always given (as `rb_text_style`'s).
+  .texture, .source, .color})`, the general draw; `rb_renderer_draw_quad` is its plainest case in
+  short. `rect` is where the quad is upright; `rotation` turns it about the rectangle's center, in
+  radians, clockwise on screen for a positive angle (ADR 0026), any finite value. The texture and
+  its region turn with it, each pixel multiplied by `color`. A field left out is zero, which is its
+  default: upright, no texture (a plain quad, as for a stale handle: an internal 1x1 white texture),
+  and a `source` with no size (width and height 0) is the whole texture. `color` has no default:
+  zero is transparent, so it is always given (as `rb_text_style`'s).
+- **Texture regions:** `source` is a rectangle of the texture, in its pixels, origin at the top
+  left, fractions allowed: a glyph out of a font's atlas (ADR 0018). Outside the texture its edge
+  pixels repeat; a negative size mirrors.
 - **Circles** (ADR 0029): `rb_renderer_draw_circle(renderer, &(rb_circle){.center, .radius,
   .thickness, .rotation, .sweep, .color})`. `radius` is the outer edge; not above 0 (or NaN), nothing
   is drawn. `thickness` makes a ring inward from the radius; 0 or less, or the radius or more:
@@ -275,7 +268,9 @@ static void game_render(void *state, rb_app *app, f64 alpha) {
     rb_renderer_draw_quad(renderer, 150, 80, 100, 100, rb_color_srgb(0.0f, 0.0f, 1.0f, 0.5f));
     /* A texture made in init, enlarged to 128x128, untinted. */
     game_state *game = state;
-    rb_renderer_draw_texture(renderer, 400, 50, 128, 128, game->checker, rb_color_srgb(1, 1, 1, 1));
+    rb_renderer_draw_sprite(renderer, &(rb_sprite){.rect = {400, 50, 128, 128},
+                                                   .texture = game->checker,
+                                                   .color = rb_color_srgb(1, 1, 1, 1)});
 }
 
 /* Textures: created when loading, destroyed outside `render`. */
@@ -329,7 +324,8 @@ rb_renderer_shutdown(renderer); /* "Vulkan validation: no errors or warnings" */
   resource (B1); blocking staging upload (C1); one descriptor set per texture (D1); nearest or
   linear per texture (E3); RGBA8 sRGB (F1); destroy waits for the GPU (G1).
 - A source rectangle per textured draw, in texture pixels (ADR 0018, A1).
-- One general draw taking a sprite struct, the earlier draws kept as shorthands (ADR 0027, A2);
+- One general draw taking a sprite struct (ADR 0027, A2), the plain quad its only shorthand
+  (ADR 0062, B1);
   turned about the center (B1); the CPU builds the quad as a corner and two edges (C3); a source
   left out is the whole texture (D1).
 - Circles computed per pixel from a signed distance, in a pipeline of their own (ADR 0029, A2);
@@ -371,3 +367,4 @@ rb_renderer_shutdown(renderer); /* "Vulkan validation: no errors or warnings" */
 | v0.3.0 | 2026-11-29 | A camera's viewport: the Vulkan viewport stays the whole image, the projection places the field, the scissor is clipped to the image (ADR 0034) |
 | v0.3.0 | 2026-12-06 | Vsync at run time: `rb_vsync` instead of a `bool`, `rb_renderer_set_vsync`, a new present mode logged (ADR 0039) |
 | v0.4.0 | 2026-12-14 | The Vulkan backend creates its surface, from the window's native handles (internal, ADR 0059) |
+| v0.4.0 | 2026-12-14 | `rb_renderer_draw_texture` and `rb_renderer_draw_texture_region` removed: `rb_renderer_draw_sprite` does both (ADR 0062) |

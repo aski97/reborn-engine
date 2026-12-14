@@ -259,15 +259,22 @@ void rb_renderer_set_camera(rb_renderer *renderer, const rb_camera2d *camera) {
 }
 
 /*
- * The one path of every draw (ADR 0027): `rect` turned by `rotation` about its
- * center, showing the `source` region of `texture` (in its pixels, ADR 0018)
- * multiplied by `color`. Binds the texture's set if the last draw used
+ * The one path of every quad: binds the texture's set if the last draw used
  * another, pushes the quad, draws six vertices.
  */
-static void renderer_draw(rb_renderer *renderer, rb_rect rect, f32 rotation,
-                          const rb_vk_texture *texture, rb_rect source, rb_color color) {
+void rb_renderer_draw_sprite(rb_renderer *renderer, const rb_sprite *sprite) {
+    RB_ASSERT(renderer != NULL);
+    RB_ASSERT(sprite != NULL);
     /* Outside a frame there is no command buffer to record into: a bug in the caller. */
     RB_ASSERT(renderer->in_frame);
+    /*
+     * A zero or stale handle gets the white texture, which the shader's texture
+     * times color leaves as it is: a plain quad, never a freed set. A source
+     * lands outside its single pixel, but past the edge that pixel repeats.
+     */
+    const rb_vk_texture *texture = rb_vk_textures_get(&renderer->textures, sprite->texture.id);
+    rb_rect              source = rb_sprite_source(sprite->source, texture->width, texture->height);
+    rb_color             color = sprite->color;
     const rb_vk_device_functions *vk = &renderer->device.vk;
     VkCommandBuffer               commands = renderer->frames[renderer->frame_index].commands;
     renderer_use_pipeline(renderer, commands, renderer->pipelines.quad);
@@ -278,7 +285,7 @@ static void renderer_draw(rb_renderer *renderer, rb_rect rect, f32 rotation,
         renderer->bound_set = texture->set;
     }
     /* The CPU turns the quad; the shader only places corners along its edges. */
-    rb_sprite_quad turned = rb_sprite_quad_make(rect, rotation);
+    rb_sprite_quad turned = rb_sprite_quad_make(sprite->rect, sprite->rotation);
     /* Shaders sample in fractions of the texture: one division here instead of one per caller. */
     f32             texture_width = (f32)texture->width;
     f32             texture_height = (f32)texture->height;
@@ -297,43 +304,9 @@ static void renderer_draw(rb_renderer *renderer, rb_rect rect, f32 rotation,
     vk->vkCmdDraw(commands, 6, 1, 0, 0);
 }
 
-void rb_renderer_draw_sprite(rb_renderer *renderer, const rb_sprite *sprite) {
-    RB_ASSERT(renderer != NULL);
-    RB_ASSERT(sprite != NULL);
-    /*
-     * A zero or stale handle gets the white texture, which the shader's texture
-     * times color leaves as it is (ADR 0017): a plain quad, never a freed set.
-     */
-    const rb_vk_texture *texture = rb_vk_textures_get(&renderer->textures, sprite->texture.id);
-    renderer_draw(renderer, sprite->rect, sprite->rotation, texture,
-                  rb_sprite_source(sprite->source, texture->width, texture->height), sprite->color);
-}
-
-/* The shorthands: upright sprites, their fields left out at their defaults. */
-
 void rb_renderer_draw_quad(rb_renderer *renderer, f32 x, f32 y, f32 width, f32 height,
                            rb_color color) {
     rb_renderer_draw_sprite(renderer, &(rb_sprite){.rect = {x, y, width, height}, .color = color});
-}
-
-void rb_renderer_draw_texture(rb_renderer *renderer, f32 x, f32 y, f32 width, f32 height,
-                              rb_texture texture, rb_color tint) {
-    rb_renderer_draw_sprite(
-        renderer, &(rb_sprite){.rect = {x, y, width, height}, .texture = texture, .color = tint});
-}
-
-void rb_renderer_draw_texture_region(rb_renderer *renderer, f32 x, f32 y, f32 width, f32 height,
-                                     rb_texture texture, rb_rect source, rb_color tint) {
-    RB_ASSERT(renderer != NULL);
-    /*
-     * Not through rb_renderer_draw_sprite: its source is used as given, even
-     * with no size, where a sprite's would be the whole texture. A zero or
-     * stale handle gets the white texture: the source lands far outside its
-     * single pixel, but clamping to the edge reads that pixel anyway, so it is
-     * still a plain quad.
-     */
-    renderer_draw(renderer, (rb_rect){x, y, width, height}, 0.0f,
-                  rb_vk_textures_get(&renderer->textures, texture.id), source, tint);
 }
 
 /* ============================================================================

@@ -72,7 +72,7 @@ the games behave as before.
         missing feature (ADR 0061)
   - [ ] The public functions read again with that rule (ADR 0062)
     - [x] The camera's shake back to the games, one way of shaking among many: Blink's and Orbit's
-    - [ ] One way to draw a texture, `rb_renderer_draw_sprite`
+    - [x] One way to draw a texture, `rb_renderer_draw_sprite`
     - [ ] A button acts when the mouse comes up over it, as in every program
   - [ ] The games read for workarounds, each noted with the feature it asks for
   - [ ] Repeated in the tests: opening a window with its renderer, the platform's fixtures,

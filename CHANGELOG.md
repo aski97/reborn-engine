@@ -31,6 +31,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   layer no longer knows Vulkan (ADR 0059).
 
 ### Removed
+- Renderer: `rb_renderer_draw_texture` and `rb_renderer_draw_texture_region`: `rb_renderer_draw_sprite`
+  does both (ADR 0062).
 - Camera: `rb_camera2d_shake`: how the screen shakes is each game's choice, made with `rb_noise_1d`
   (ADR 0062). Blink and Orbit shake as before.
 

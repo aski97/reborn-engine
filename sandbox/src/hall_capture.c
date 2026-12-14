@@ -78,9 +78,12 @@ static void capture_draw(const sandbox_state *game, const sandbox_view *view) {
         } else {
             height = width / aspect;
         }
-        rb_renderer_draw_texture(renderer, left + (CAPTURE_BOX_WIDTH - width) * 0.5f,
-                                 CAPTURE_TOP + (CAPTURE_BOX_HEIGHT - height) * 0.5f, width, height,
-                                 game->capture.texture, SANDBOX_WHITE);
+        rb_renderer_draw_sprite(
+            renderer, &(rb_sprite){.rect = {left + (CAPTURE_BOX_WIDTH - width) * 0.5f,
+                                            CAPTURE_TOP + (CAPTURE_BOX_HEIGHT - height) * 0.5f,
+                                            width, height},
+                                   .texture = game->capture.texture,
+                                   .color = SANDBOX_WHITE});
     }
     if (view->font == NULL) {
         return;

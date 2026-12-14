@@ -4,7 +4,7 @@
 |---|---|
 | **Status** | In progress |
 | **Since** | v0.2.0 (2026-11-24) |
-| **Updated** | v0.2.0 (2026-11-24) |
+| **Updated** | v0.4.0 (2026-12-14) |
 | **Code** | `engine/include/reborn/font.h`, `engine/src/text/` |
 | **ADRs** | [0018](../adr/0018-bitmap-font-and-glyph-atlas.md) |
 
@@ -25,7 +25,7 @@ the rest.
 - **Metrics:** `rb_font_get_metrics` → `{ascent, descent, line_gap}`; baselines are
   `ascent + descent + line_gap` apart.
 - **Atlas:** `rb_font_get_atlas` → the `rb_texture` to draw glyphs from with
-  `rb_renderer_draw_texture_region`. White RGBA, coverage in alpha: the tint colors the text. One
+  `rb_renderer_draw_sprite`. White RGBA, coverage in alpha: the tint colors the text. One
   pixel of transparent padding between glyphs; the builtin atlas is 128x62.
 - **Lifetime:** created at any time (inside `render` too); `rb_font_destroy` outside `render` and
   before the renderer's shutdown, since it destroys the atlas texture. NULL is ignored.
@@ -68,9 +68,10 @@ rb_text_draw(renderer, 32, 32, &style, "Hi");
 
 /* One glyph by hand, three times larger, pen on the baseline at (32, 53). */
 rb_glyph glyph = rb_font_get_glyph(font, 'H');
-rb_renderer_draw_texture_region(renderer, 32 + glyph.offset.x * 3, 53 + glyph.offset.y * 3,
-                                glyph.source.width * 3, glyph.source.height * 3,
-                                rb_font_get_atlas(font), glyph.source, white);
+rb_renderer_draw_sprite(renderer, &(rb_sprite){
+    .rect = {32 + glyph.offset.x * 3, 53 + glyph.offset.y * 3,
+             glyph.source.width * 3, glyph.source.height * 3},
+    .texture = rb_font_get_atlas(font), .source = glyph.source, .color = white});
 
 rb_font_destroy(font);   /* in shutdown, not in render */
 ```
@@ -94,3 +95,4 @@ rb_font_destroy(font);   /* in shutdown, not in render */
 |---|---|---|
 | v0.2.0 | 2026-11-24 | First version: builtin 8x8 font, glyph atlas, `rb_font` API |
 | v0.2.0 | 2026-11-24 | `struct rb_font` in the internal header, `rb_font_set_glyphs` (ADR 0021) |
+| v0.4.0 | 2026-12-14 | Glyphs drawn with `rb_renderer_draw_sprite` (ADR 0062) |

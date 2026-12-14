@@ -475,19 +475,31 @@ RB_TEST(vulkan_renderer, textured_quads_are_drawn_without_validation_messages) {
             break;
         }
         rb_renderer_draw_quad(renderer, 0.0f, 0.0f, 20.0f, 20.0f, white);
-        rb_renderer_draw_texture(renderer, 20.0f, 0.0f, 64.0f, 64.0f, nearest, white);
-        rb_renderer_draw_texture(renderer, 90.0f, 0.0f, 64.0f, 64.0f, nearest, white);
-        rb_renderer_draw_texture(renderer, 20.0f, 70.0f, 64.0f, 64.0f, linear,
-                                 rb_color_srgb(1.0f, 0.5f, 0.5f, 0.5f));
+        rb_renderer_draw_sprite(
+            renderer,
+            &(rb_sprite){.rect = {20.0f, 0.0f, 64.0f, 64.0f}, .texture = nearest, .color = white});
+        rb_renderer_draw_sprite(
+            renderer,
+            &(rb_sprite){.rect = {90.0f, 0.0f, 64.0f, 64.0f}, .texture = nearest, .color = white});
+        rb_renderer_draw_sprite(renderer,
+                                &(rb_sprite){.rect = {20.0f, 70.0f, 64.0f, 64.0f},
+                                             .texture = linear,
+                                             .color = rb_color_srgb(1.0f, 0.5f, 0.5f, 0.5f)});
         rb_renderer_draw_quad(renderer, 0.0f, 30.0f, 10.0f, 10.0f, white);
-        rb_renderer_draw_texture(renderer, 160.0f, 0.0f, 10.0f, 10.0f, (rb_texture){0}, white);
-        rb_renderer_draw_texture(renderer, 160.0f, 20.0f, 10.0f, 10.0f, stale, white);
+        rb_renderer_draw_sprite(renderer, &(rb_sprite){.rect = {160.0f, 0.0f, 10.0f, 10.0f},
+                                                       .texture = (rb_texture){0},
+                                                       .color = white});
+        rb_renderer_draw_sprite(
+            renderer,
+            &(rb_sprite){.rect = {160.0f, 20.0f, 10.0f, 10.0f}, .texture = stale, .color = white});
         if (i == 1) {
             late = create_test_texture(renderer, RB_TEXTURE_FILTER_LINEAR);
             RB_EXPECT(late.id != 0);
         }
         if (late.id != 0) {
-            rb_renderer_draw_texture(renderer, 200.0f, 100.0f, 32.0f, 32.0f, late, white);
+            rb_renderer_draw_sprite(renderer, &(rb_sprite){.rect = {200.0f, 100.0f, 32.0f, 32.0f},
+                                                           .texture = late,
+                                                           .color = white});
         }
         rb_renderer_end_frame(renderer);
     }
@@ -519,16 +531,25 @@ RB_TEST(vulkan_renderer, texture_regions_are_drawn_without_validation_messages) 
             break;
         }
         for (u32 r = 0; r < sizeof(regions) / sizeof(regions[0]); ++r) {
-            rb_renderer_draw_texture_region(renderer, (f32)r * 40.0f, 0.0f, 32.0f, 32.0f, texture,
-                                            regions[r], white);
+            rb_renderer_draw_sprite(renderer,
+                                    &(rb_sprite){.rect = {(f32)r * 40.0f, 0.0f, 32.0f, 32.0f},
+                                                 .texture = texture,
+                                                 .source = regions[r],
+                                                 .color = white});
         }
-        rb_renderer_draw_texture_region(renderer, 0.0f, 40.0f, 10.0f, 10.0f, (rb_texture){0},
-                                        regions[0], white);
-        rb_renderer_draw_texture_region(renderer, 20.0f, 40.0f, 10.0f, 10.0f, stale, regions[0],
-                                        white);
+        rb_renderer_draw_sprite(renderer, &(rb_sprite){.rect = {0.0f, 40.0f, 10.0f, 10.0f},
+                                                       .texture = (rb_texture){0},
+                                                       .source = regions[0],
+                                                       .color = white});
+        rb_renderer_draw_sprite(renderer, &(rb_sprite){.rect = {20.0f, 40.0f, 10.0f, 10.0f},
+                                                       .texture = stale,
+                                                       .source = regions[0],
+                                                       .color = white});
         rb_renderer_set_camera(renderer, &camera);
-        rb_renderer_draw_texture_region(renderer, 1.0f, 1.0f, 2.0f, 2.0f, texture, regions[1],
-                                        white);
+        rb_renderer_draw_sprite(renderer, &(rb_sprite){.rect = {1.0f, 1.0f, 2.0f, 2.0f},
+                                                       .texture = texture,
+                                                       .source = regions[1],
+                                                       .color = white});
         rb_renderer_end_frame(renderer);
     }
     RB_EXPECT(!renderer->failed);
