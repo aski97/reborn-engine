@@ -3,21 +3,7 @@
 
 #include <reborn/platform.h>
 
-#include "failing_allocator.h"
 #include "platform/window_native.h"
-
-/* No window is opened: registering the window class needs no desktop interaction. */
-RB_TEST(win32_platform, shutdown_frees_the_state_through_its_allocator) {
-    rb_failing_allocator counting;
-    rb_failing_allocator_init(&counting, rb_heap_allocator(), 0);
-    rb_platform_state *platform = rb_platform_startup(rb_failing_allocator_get(&counting));
-    RB_REQUIRE(platform != NULL);
-    RB_EXPECT_EQ_UINT(counting.allocation_count, 1);
-    RB_EXPECT(counting.live_bytes > 0);
-    rb_platform_shutdown(platform);
-    RB_EXPECT_EQ_UINT(counting.free_count, 1);
-    RB_EXPECT_EQ_UINT(counting.live_bytes, 0);
-}
 
 /* Shutdown unregisters the window class: a second startup must be able to register it again. */
 RB_TEST(win32_platform, starts_again_after_shutdown) {
@@ -104,5 +90,40 @@ RB_TEST(win32_platform, native_handles_are_those_of_the_window) {
     RB_EXPECT(!rb_window_get_native(platform, window, &native));
     RB_EXPECT(native.display == NULL);
     RB_EXPECT_EQ_UINT(native.window, 0);
+    rb_platform_shutdown(platform);
+}
+
+RB_TEST(win32_platform, shutdown_closes_the_open_windows) {
+    rb_platform_state *platform = rb_platform_startup(rb_heap_allocator());
+    RB_REQUIRE(platform != NULL);
+    rb_window_create(platform,
+                     &(rb_window_desc){.title = "Reborn left open", .width = 320, .height = 240});
+    RB_EXPECT(find_window(L"Reborn left open") != NULL);
+    rb_platform_shutdown(platform);
+    RB_EXPECT(find_window(L"Reborn left open") == NULL);
+}
+
+/* WM_CLOSE is what the close button and Alt+F4 become. */
+RB_TEST(win32_platform, closing_the_window_is_only_a_request) {
+    rb_platform_state *platform = rb_platform_startup(rb_heap_allocator());
+    RB_REQUIRE(platform != NULL);
+    rb_window window = rb_window_create(
+        platform, &(rb_window_desc){.title = "Reborn close test", .width = 320, .height = 240});
+    rb_window_native native;
+    RB_REQUIRE(rb_window_get_native(platform, window, &native));
+    RB_REQUIRE(PostMessageW((HWND)(uintptr_t)native.window, WM_CLOSE, 0, 0));
+    rb_platform_pump(platform);
+
+    u32      requests = 0;
+    rb_event event;
+    while (rb_platform_poll_event(platform, &event)) {
+        if (event.type == RB_EVENT_WINDOW_CLOSE_REQUESTED) {
+            RB_EXPECT_EQ_UINT(event.window.id, window.id);
+            ++requests;
+        }
+    }
+    RB_EXPECT_EQ_UINT(requests, 1);
+    RB_EXPECT(rb_window_is_valid(platform, window));
+    RB_EXPECT(IsWindow((HWND)(uintptr_t)native.window));
     rb_platform_shutdown(platform);
 }

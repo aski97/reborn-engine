@@ -40,8 +40,8 @@ static char file_saves_override[RB_FILE_PATH_MAX];
  * name starts and how long it is without ".exe": "C:/games/bin/orbit.exe"
  * gives "orbit". False (logged as `what`) when the OS does not tell.
  */
-static bool file_executable_name(char *exe, const char **name, usize *name_length,
-                                 const char *what) {
+static bool file_split_executable(char *exe, const char **name, usize *name_length,
+                                  const char *what) {
     usize length = rb_platform_executable_path(exe, RB_FILE_PATH_MAX);
     if (length == 0) {
         return false;
@@ -73,12 +73,29 @@ static bool file_executable_name(char *exe, const char **name, usize *name_lengt
     return true;
 }
 
+bool rb_file_executable_name(char *out, usize size) {
+    RB_ASSERT(out != NULL && size > 0);
+    char        exe[RB_FILE_PATH_MAX];
+    const char *name = NULL;
+    usize       name_length = 0;
+    if (!file_split_executable(exe, &name, &name_length, "Executable's name")) {
+        return false;
+    }
+    if (name_length >= size) {
+        RB_LOG_ERROR("Executable's name: longer than %zu bytes", size - 1);
+        return false;
+    }
+    memcpy(out, name, name_length);
+    out[name_length] = '\0';
+    return true;
+}
+
 /* "C:/games/bin/orbit.exe" -> "C:/games/bin/assets/orbit". The length, or 0 (logged). */
 static usize file_assets_dir(char *out, usize size) {
     char        exe[RB_FILE_PATH_MAX];
     const char *name = NULL;
     usize       name_length = 0;
-    if (!file_executable_name(exe, &name, &name_length, "Asset folder")) {
+    if (!file_split_executable(exe, &name, &name_length, "Asset folder")) {
         return 0;
     }
     int written =
@@ -99,16 +116,13 @@ static usize file_saves_dir(char *out, usize size) {
     if (file_saves_override[0] != '\0') {
         written = snprintf(out, size, "%s", file_saves_override);
     } else {
-        char        exe[RB_FILE_PATH_MAX];
-        const char *name = NULL;
-        usize       name_length = 0;
-        char        data[RB_FILE_PATH_MAX];
-        if (!file_executable_name(exe, &name, &name_length, "Saves folder") ||
+        char name[RB_FILE_PATH_MAX];
+        char data[RB_FILE_PATH_MAX];
+        if (!rb_file_executable_name(name, sizeof(name)) ||
             rb_platform_user_data_dir(data, sizeof(data)) == 0) {
             return 0;
         }
-        written =
-            snprintf(out, size, "%s/" FILE_SAVES_FOLDER "/%.*s", data, (int)name_length, name);
+        written = snprintf(out, size, "%s/" FILE_SAVES_FOLDER "/%s", data, name);
     }
     if (written < 0 || (usize)written >= size) {
         RB_LOG_ERROR("Saves folder: longer than %zu bytes", size - 1);

@@ -480,6 +480,17 @@ RB_TEST(file, the_executable_path_is_this_test) {
 #endif
 }
 
+RB_TEST(file, the_executable_name_has_no_folder_and_no_exe) {
+    char name[RB_FILE_PATH_MAX];
+    RB_REQUIRE(rb_file_executable_name(name, sizeof(name)));
+    RB_EXPECT_EQ_STR(name, "reborn_tests");
+
+    /* Exactly its size fits, one byte less does not. */
+    char exact[sizeof("reborn_tests")];
+    RB_EXPECT(rb_file_executable_name(exact, sizeof(exact)));
+    RB_EXPECT(!rb_file_executable_name(exact, sizeof(exact) - 1));
+}
+
 RB_TEST(file, a_foreign_argv_passes_through) {
     char   arg0[] = "game";
     char   arg1[] = "--script";

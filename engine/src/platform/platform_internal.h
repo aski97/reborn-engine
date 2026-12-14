@@ -29,6 +29,7 @@
  * with expiry: the OS reports every change, so it is current as of the last pump.
  */
 typedef struct rb_window_state {
+    u32                id; /* the window in this slot; 0: none */
     rb_window_size     size;
     rb_window_position position;
     bool               focused;
@@ -117,12 +118,14 @@ void rb_platform_common_window_opened(rb_platform_common *common, u32 id, rb_win
                                       rb_window_position position);
 
 /*
- * Called before the window's slot is freed. If the window had the keyboard,
- * the input state is cleared without events: the application destroyed it and
+ * Forgets the window, before its slot is freed. If it had the keyboard, the
+ * input state is cleared without events: the application destroyed it and
  * needs no releases for a window that no longer exists.
  */
 void rb_platform_common_window_closed(rb_platform_common *common, u32 id);
 
+/* The player asked to close it: the window stays until the application destroys it. */
+void rb_platform_common_window_close_requested(rb_platform_common *common, u32 id);
 void rb_platform_common_window_resized(rb_platform_common *common, u32 id, rb_window_size size);
 void rb_platform_common_window_moved(rb_platform_common *common, u32 id,
                                      rb_window_position position);

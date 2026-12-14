@@ -27,10 +27,9 @@ the games behave as before.
   - [x] Names: functions, types, constants, files (ADR 0057)
   - [x] Layout: where a file lives, public headers in folders, modules and backends (ADR 0058)
 - [ ] Architecture: what to merge or split, and how, is chosen when we get there. Candidates so far
-  - [ ] Logic repeated across backends in common code (platform startup/shutdown and window slots
-        are identical in Win32 and Xlib)
-  - [ ] The executable's name, taken from its path in two places: without `.exe` in `file/file.c`,
-        for the window's class in `xlib_platform.c`
+  - [x] What the Win32 and Xlib backends repeated (startup, shutdown, window slots) in common code
+        (ADR 0059)
+  - [x] The executable's name taken from its path in one place, for the files and the window's class
   - [ ] A game declared once in CMake: Blink and Orbit repeat the same calls (options, icon, assets,
         package, icon test), and the name people read is in three places (CMake, the `.desktop`
         file, the window's title). Before Seedling, the third game

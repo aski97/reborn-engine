@@ -18,6 +18,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 
 ### Changed
 - Build: `scripts/linux-build` takes compiler warnings as errors.
+- Platform: startup, shutdown and the window slots are written once, over the Win32 and Xlib backends
+  (ADR 0059).
 - Renderer: the Vulkan backend creates its surface from the window's native handles; the platform
   layer no longer knows Vulkan (ADR 0059).
 

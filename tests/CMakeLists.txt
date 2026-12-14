@@ -50,6 +50,7 @@ reborn_add_test_executable(reborn_tests
     platform/test_library.c
     platform/test_memory.c
     platform/test_platform.c
+    platform/test_window.c
     renderer/test_camera2d.c
     renderer/test_circle.c
     renderer/test_renderer.c

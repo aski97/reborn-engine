@@ -41,4 +41,11 @@ bool rb_file_set_saves_dir(const char *folder);
  */
 bool rb_file_prepare_path(rb_file_root root, const char *path, char *out);
 
+/*
+ * The running program's name, without its folder and ".exe": "orbit". It names
+ * the folders of its assets and saves, and the application its windows belong
+ * to. False (logged) when the OS does not tell or it does not fit.
+ */
+bool rb_file_executable_name(char *out, usize size);
+
 #endif /* RB_FILE_INTERNAL_H */

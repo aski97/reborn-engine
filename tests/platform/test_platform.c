@@ -1,7 +1,6 @@
 /*
- * OS-independent part of the platform layer: event queue and window state.
- * Windows and real OS events are tested later, once the application lifecycle
- * exists (ADR 0006).
+ * OS-independent part of the platform layer: event queue and window state,
+ * without a window. Real ones are in test_window.c and in the backends' tests.
  */
 #include "rb_test.h"
 

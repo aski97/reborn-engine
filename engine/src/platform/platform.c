@@ -1,13 +1,14 @@
 /*
- * OS-independent part of the platform layer: event queue, window handle
- * validation and window state. Input state is in input.c. Must not include any
- * OS header (ADR 0006).
+ * OS-independent part of the platform layer: startup and shutdown, windows,
+ * their state and the event queue. Input state is in input.c. The OS is behind
+ * platform_backend.h: no OS header here.
  */
-#include "platform/platform_internal.h"
+#include "platform/platform_backend.h"
 
 #include <reborn/assert.h>
 #include <reborn/log.h>
 
+#include <stddef.h>
 #include <string.h>
 
 /* ============================================================================
@@ -24,6 +25,45 @@ bool rb_platform_common_init(rb_platform_common *common) {
     common->dropping_events = false;
     common->input = (rb_input_state){0};
     return true;
+}
+
+/* ============================================================================
+ * Startup and shutdown
+ * ========================================================================== */
+
+/* The backend's struct is unknown here: the strictest alignment fits any. */
+#define PLATFORM_STATE_ALIGN _Alignof(max_align_t)
+
+rb_platform_state *rb_platform_startup(rb_allocator allocator) {
+    RB_ASSERT(allocator.vtable != NULL);
+    /* Zeroed: every window slot starts empty. Failure is logged by the allocator. */
+    rb_platform_state *state = rb_alloc(allocator, RB_PLATFORM_BACKEND_STATE_SIZE,
+                                        PLATFORM_STATE_ALIGN, RB_MEMORY_TAG_PLATFORM);
+    if (state == NULL) {
+        return NULL;
+    }
+    rb_platform_common *common = rb_platform_common_of(state);
+    common->allocator = allocator;
+    if (!rb_platform_common_init(common) || !rb_platform_backend_startup(state)) {
+        rb_free(allocator, state, RB_PLATFORM_BACKEND_STATE_SIZE, PLATFORM_STATE_ALIGN,
+                RB_MEMORY_TAG_PLATFORM);
+        return NULL;
+    }
+    return state;
+}
+
+void rb_platform_shutdown(rb_platform_state *state) {
+    RB_ASSERT(state != NULL);
+    const rb_platform_common *common = rb_platform_common_of(state);
+    for (u32 i = 0; i < RB_MAX_WINDOWS; ++i) {
+        /* A free slot has the zero handle, which is ignored. */
+        rb_window_destroy(state, (rb_window){common->window_states[i].id});
+    }
+    rb_platform_backend_shutdown(state);
+    /* Copied out first: the free ends the state's life, allocator field included. */
+    rb_allocator allocator = common->allocator;
+    rb_free(allocator, state, RB_PLATFORM_BACKEND_STATE_SIZE, PLATFORM_STATE_ALIGN,
+            RB_MEMORY_TAG_PLATFORM);
 }
 
 /* ============================================================================
@@ -103,6 +143,50 @@ bool rb_platform_poll_event(rb_platform_state *state, rb_event *out) {
 /* ============================================================================
  * Windows
  * ========================================================================== */
+
+rb_window rb_window_create(rb_platform_state *state, const rb_window_desc *desc) {
+    RB_ASSERT(state != NULL);
+    RB_ASSERT(desc != NULL);
+    rb_window invalid = {RB_HANDLE_INVALID};
+    if (desc->width == 0 || desc->height == 0) {
+        RB_LOG_ERROR("Window size must not be zero, got %ux%u", desc->width, desc->height);
+        return invalid;
+    }
+    rb_handle_pool *pool = &rb_platform_common_of(state)->window_pool;
+    u32             id = rb_handle_pool_alloc(pool);
+    if (id == RB_HANDLE_INVALID) {
+        RB_LOG_ERROR("No free window slot (at most %u windows)", RB_MAX_WINDOWS);
+        return invalid;
+    }
+    if (!rb_platform_backend_open_window(state, id, desc)) {
+        rb_handle_pool_free(pool, id);
+        return invalid;
+    }
+    return (rb_window){id};
+}
+
+void rb_window_destroy(rb_platform_state *state, rb_window window) {
+    RB_ASSERT(state != NULL);
+    rb_platform_common *common = rb_platform_common_of(state);
+    if (!rb_handle_pool_valid(&common->window_pool, window.id)) {
+        return;
+    }
+    rb_platform_common_window_closed(common, window.id);
+    rb_platform_backend_close_window(state, window.id);
+    rb_handle_pool_free(&common->window_pool, window.id);
+    RB_LOG_DEBUG("Window 0x%08x destroyed", window.id);
+}
+
+bool rb_window_get_native(const rb_platform_state *state, rb_window window, rb_window_native *out) {
+    RB_ASSERT(state != NULL && out != NULL);
+    *out = (rb_window_native){0};
+    if (!rb_window_is_valid(state, window)) {
+        RB_LOG_ERROR("Native handles: window 0x%08x does not exist", window.id);
+        return false;
+    }
+    *out = rb_platform_backend_get_window_native(state, window.id);
+    return true;
+}
 
 bool rb_window_is_valid(const rb_platform_state *state, rb_window window) {
     RB_ASSERT(state != NULL);
@@ -190,12 +274,12 @@ bool rb_platform_common_icon_usable(const rb_window_desc *desc) {
 void rb_platform_common_window_opened(rb_platform_common *common, u32 id, rb_window_size size,
                                       rb_window_position position) {
     *rb_platform_common_live_state(common, id) =
-        (rb_window_state){.size = size, .position = position};
+        (rb_window_state){.id = id, .size = size, .position = position};
 }
 
 void rb_platform_common_window_closed(rb_platform_common *common, u32 id) {
-    const rb_window_state *ws = rb_platform_common_live_state(common, id);
-    rb_input_state        *input = &common->input;
+    rb_window_state *ws = rb_platform_common_live_state(common, id);
+    rb_input_state  *input = &common->input;
     /* Only the down state: the edges still tell what happened during the last pump. */
     if (ws->focused) {
         memset(input->keys_down, 0, sizeof(input->keys_down));
@@ -210,6 +294,11 @@ void rb_platform_common_window_closed(rb_platform_common *common, u32 id) {
         input->mouse_window = RB_HANDLE_INVALID;
         input->mouse_position = (rb_mouse_position){0};
     }
+    *ws = (rb_window_state){0};
+}
+
+void rb_platform_common_window_close_requested(rb_platform_common *common, u32 id) {
+    rb_platform_common_push_window_event(common, id, RB_EVENT_WINDOW_CLOSE_REQUESTED);
 }
 
 void rb_platform_common_window_resized(rb_platform_common *common, u32 id, rb_window_size size) {

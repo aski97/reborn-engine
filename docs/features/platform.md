@@ -70,6 +70,7 @@ flowchart TB
         API["rb_platform_* / rb_window_*"]
     end
     subgraph common["platform/platform.c (no OS headers)"]
+        W["startup, shutdown, create, destroy"]
         Q["event queue: rb_ring + rb_event[256]"]
         P["window pool: rb_handle_pool"]
         S["window state: size, focused, minimized"]
@@ -83,17 +84,21 @@ flowchart TB
         XS["Window (XID) per slot"]
     end
     API --> common
-    API --> win32
-    API --> xlib
+    API -- "pump" --> win32
+    API -- "pump" --> xlib
+    W -- "platform_backend.h" --> win32
+    W -- "platform_backend.h" --> xlib
+    W -- "alloc / free ids" --> P
     WP -- "push event / report change" --> S
     PUMP -- "push event / report change" --> S
     S -- "event on real change" --> Q
     WP -- "close request" --> Q
     PUMP -- "close request" --> Q
-    win32 -- "alloc / free ids" --> P
-    xlib -- "alloc / free ids" --> P
 ```
 CMake compiles only the backend of the target OS, so each build contains one of the two.
+`platform.c` implements the public functions: it takes the state's memory, checks the arguments,
+gives out the window slots, and calls the backend (`platform_backend.h`) for the system's part. Only
+`rb_platform_pump` is the backend's own.
 Each backend's `struct rb_platform_state` embeds `rb_platform_common` as its first member, so
 `platform.c` reaches the shared part through a pointer cast without knowing the backend.
 
@@ -172,7 +177,6 @@ rb_arena_destroy(&engine);
 - Win32 modal loop: the game freezes while a window is dragged. The game loop clamps the frozen
   time ([app.md](app.md)); running during the drag still needs a solution (backlog).
 - Linux: X error handling, UTF-8 title validation (parity with Windows), HiDPI via `Xft.dpi`.
-- Integration tests beyond the application runs in `tests/app/test_app_run.c` (Windows only).
 
 ## History
 | Version | Date | Change |
@@ -192,3 +196,4 @@ rb_arena_destroy(&engine);
 | v0.3.0 | 2026-11-28 | Internal files and paths ([files.md](files.md)); one strict UTF-8 ↔ UTF-16 conversion for the Win32 backend (`win32_utf8.c`), shared by titles, library names and paths |
 | v0.3.2 | 2026-12-12 | X11: `WM_CLASS`, the executable's name |
 | v0.4.0 | 2026-12-14 | Native handles for the renderer, instead of creating Vulkan surfaces (internal, ADR 0059) |
+| v0.4.0 | 2026-12-14 | Startup, shutdown and window slots written once, over the backends (internal, ADR 0059) |

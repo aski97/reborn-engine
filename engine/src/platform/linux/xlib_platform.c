@@ -11,11 +11,10 @@
  * connection to the server is lost. No handlers are installed yet: how the
  * engine reacts to them is still to be decided.
  */
-#include "platform/platform_internal.h"
+#include "platform/platform_backend.h"
+#include "file/file_internal.h"
 #include "platform/linux/xlib_icon.h"
 #include "platform/linux/xlib_input.h"
-#include "platform/platform_os.h"
-#include "platform/window_native.h"
 
 #include <reborn/assert.h>
 #include <reborn/file.h>
@@ -34,7 +33,6 @@
 
 typedef struct xlib_window {
     Window xid; /* 0 (None) when the slot is free */
-    u32    id;  /* handle of this slot, to tag events */
     /* Something that can move the window arrived: translate its position after the events. */
     bool position_dirty;
 } xlib_window;
@@ -55,6 +53,8 @@ struct rb_platform_state {
 
 _Static_assert(offsetof(struct rb_platform_state, common) == 0,
                "rb_platform_common must be the first member of rb_platform_state");
+
+const usize RB_PLATFORM_BACKEND_STATE_SIZE = sizeof(struct rb_platform_state);
 
 /*
  * The protocol carries sizes as 16-bit values and servers cap drawables at
@@ -86,16 +86,17 @@ _Static_assert(offsetof(struct rb_platform_state, common) == 0,
  * Helpers
  * ========================================================================== */
 
-static xlib_window *xlib_find_window(rb_platform_state *state, Window xid) {
+/* The window `xid` is, RB_HANDLE_INVALID when it is none of ours. */
+static u32 xlib_window_id(const rb_platform_state *state, Window xid) {
     if (xid == None) {
-        return NULL; /* would match every free slot */
+        return RB_HANDLE_INVALID; /* would match every free slot */
     }
     for (u32 i = 0; i < RB_MAX_WINDOWS; ++i) {
         if (state->windows[i].xid == xid) {
-            return &state->windows[i];
+            return state->common.window_states[i].id;
         }
     }
-    return NULL;
+    return RB_HANDLE_INVALID;
 }
 
 /*
@@ -122,12 +123,10 @@ static void xlib_set_title(rb_platform_state *state, Window xid, const char *tit
  * on which one they compare.
  */
 static void xlib_set_class(rb_platform_state *state, Window xid) {
-    char path[RB_FILE_PATH_MAX];
-    if (rb_platform_executable_path(path, sizeof(path)) == 0) {
+    char name[RB_FILE_PATH_MAX];
+    if (!rb_file_executable_name(name, sizeof(name))) {
         return; /* logged: the window only goes without a class */
     }
-    char      *slash = strrchr(path, '/');
-    char      *name = slash != NULL ? slash + 1 : path;
     XClassHint hint = {.res_name = name, .res_class = name};
     XSetClassHint(state->display, xid, &hint);
 }
@@ -138,8 +137,8 @@ static rb_window_size xlib_window_size(u32 width, u32 height) {
 }
 
 static void xlib_handle_configure(rb_platform_state *state, const XConfigureEvent *ev) {
-    xlib_window *window = xlib_find_window(state, ev->window);
-    if (window == NULL) {
+    u32 id = xlib_window_id(state, ev->window);
+    if (id == RB_HANDLE_INVALID) {
         return;
     }
     /*
@@ -147,9 +146,9 @@ static void xlib_handle_configure(rb_platform_state *state, const XConfigureEven
      * the size is unchanged. Its x/y are relative to the parent, which is the
      * window manager's frame, not the screen: the position is translated later.
      */
-    rb_platform_common_window_resized(&state->common, window->id,
+    rb_platform_common_window_resized(&state->common, id,
                                       xlib_window_size((u32)ev->width, (u32)ev->height));
-    window->position_dirty = true;
+    state->windows[rb_handle_index(id)].position_dirty = true;
 }
 
 /*
@@ -170,14 +169,15 @@ static void xlib_update_positions(rb_platform_state *state) {
         Window child; /* required output, unused */
         /* False only when the windows are on different screens, never for the root. */
         if (XTranslateCoordinates(state->display, window->xid, state->root, 0, 0, &x, &y, &child)) {
-            rb_platform_common_window_moved(&state->common, window->id, (rb_window_position){x, y});
+            rb_platform_common_window_moved(&state->common, state->common.window_states[i].id,
+                                            (rb_window_position){x, y});
         }
     }
 }
 
 static void xlib_handle_focus(rb_platform_state *state, const XFocusChangeEvent *ev) {
-    const xlib_window *window = xlib_find_window(state, ev->window);
-    if (window == NULL) {
+    u32 id = xlib_window_id(state, ev->window);
+    if (id == RB_HANDLE_INVALID) {
         return;
     }
     /*
@@ -189,16 +189,16 @@ static void xlib_handle_focus(rb_platform_state *state, const XFocusChangeEvent 
      */
     if (ev->mode == NotifyGrab || ev->mode == NotifyUngrab) {
         if (ev->type == FocusOut && ev->mode == NotifyGrab) {
-            rb_platform_common_release_input(&state->common, window->id);
+            rb_platform_common_release_input(&state->common, id);
         }
         return;
     }
-    rb_platform_common_window_focused(&state->common, window->id, ev->type == FocusIn);
+    rb_platform_common_window_focused(&state->common, id, ev->type == FocusIn);
 }
 
 static void xlib_handle_key(rb_platform_state *state, const XKeyEvent *ev) {
-    const xlib_window *window = xlib_find_window(state, ev->window);
-    if (window == NULL) {
+    u32 id = xlib_window_id(state, ev->window);
+    if (id == RB_HANDLE_INVALID) {
         return;
     }
     rb_key key = xlib_key_from_keycode(ev->keycode);
@@ -206,7 +206,7 @@ static void xlib_handle_key(rb_platform_state *state, const XKeyEvent *ev) {
         RB_LOG_TRACE("Unmapped key: keycode %u", ev->keycode);
         return;
     }
-    rb_platform_common_key(&state->common, window->id, key, ev->type == KeyPress);
+    rb_platform_common_key(&state->common, id, key, ev->type == KeyPress);
 }
 
 /*
@@ -214,8 +214,8 @@ static void xlib_handle_key(rb_platform_state *state, const XKeyEvent *ev) {
  * per notch; only the press is used. Smooth scrolling needs XInput2.
  */
 static void xlib_handle_button(rb_platform_state *state, const XButtonEvent *ev) {
-    const xlib_window *window = xlib_find_window(state, ev->window);
-    if (window == NULL) {
+    u32 id = xlib_window_id(state, ev->window);
+    if (id == RB_HANDLE_INVALID) {
         return;
     }
     bool down = ev->type == ButtonPress;
@@ -233,7 +233,7 @@ static void xlib_handle_button(rb_platform_state *state, const XButtonEvent *ev)
                      : ev->button == XLIB_BUTTON_WHEEL_DOWN ? -1.0f
                                                             : 0.0f,
             };
-            rb_platform_common_mouse_wheel(&state->common, window->id, wheel);
+            rb_platform_common_mouse_wheel(&state->common, id, wheel);
         }
         return;
     default:
@@ -264,16 +264,16 @@ static void xlib_handle_button(rb_platform_state *state, const XButtonEvent *ev)
      * No capture call needed: a button press makes the server grab the pointer
      * for this window until every button is up, so the release always arrives.
      */
-    rb_platform_common_mouse_button(&state->common, window->id, button, down,
+    rb_platform_common_mouse_button(&state->common, id, button, down,
                                     (rb_mouse_position){ev->x, ev->y});
 }
 
 static void xlib_handle_motion(rb_platform_state *state, const XMotionEvent *ev) {
-    const xlib_window *window = xlib_find_window(state, ev->window);
-    if (window == NULL) {
+    u32 id = xlib_window_id(state, ev->window);
+    if (id == RB_HANDLE_INVALID) {
         return;
     }
-    rb_platform_common_mouse_moved(&state->common, window->id, (rb_mouse_position){ev->x, ev->y});
+    rb_platform_common_mouse_moved(&state->common, id, (rb_mouse_position){ev->x, ev->y});
 }
 
 /*
@@ -285,8 +285,8 @@ static void xlib_handle_property(rb_platform_state *state, const XPropertyEvent 
     if (ev->atom != state->wm_state || ev->state != PropertyNewValue) {
         return;
     }
-    const xlib_window *window = xlib_find_window(state, ev->window);
-    if (window == NULL) {
+    u32 id = xlib_window_id(state, ev->window);
+    if (id == RB_HANDLE_INVALID) {
         return;
     }
 
@@ -304,7 +304,7 @@ static void xlib_handle_property(rb_platform_state *state, const XPropertyEvent 
          * 64-bit Linux, not as 32-bit values.
          */
         long wm_state = ((const long *)(const void *)data)[0];
-        rb_platform_common_window_minimized(&state->common, window->id, wm_state == IconicState);
+        rb_platform_common_window_minimized(&state->common, id, wm_state == IconicState);
     }
     if (data != NULL) {
         XFree(data);
@@ -315,31 +315,25 @@ static void xlib_handle_client_message(rb_platform_state *state, const XClientMe
     /*
      * The window manager asks a client to close a window by sending it a
      * WM_PROTOCOLS message whose first value is WM_DELETE_WINDOW (only to
-     * windows that registered it, see rb_window_create).
+     * windows that registered it, see rb_platform_backend_open_window).
      */
     if (msg->message_type != state->wm_protocols || msg->format != 32 ||
         (Atom)msg->data.l[0] != state->wm_delete_window) {
         return;
     }
-    const xlib_window *window = xlib_find_window(state, msg->window);
-    if (window == NULL) {
+    u32 id = xlib_window_id(state, msg->window);
+    if (id == RB_HANDLE_INVALID) {
         return; /* queued before rb_window_destroy: the window no longer exists for us */
     }
     RB_LOG_TRACE("WM_DELETE_WINDOW: close requested");
-    rb_event event = {.type = RB_EVENT_WINDOW_CLOSE_REQUESTED, .window = {window->id}};
-    rb_platform_common_push_event(&state->common, &event);
+    rb_platform_common_window_close_requested(&state->common, id);
 }
 
 /* ============================================================================
  * System
  * ========================================================================== */
 
-/* Everything but the state's memory. On failure nothing is left to undo but the free. */
-static bool xlib_startup(rb_platform_state *state) {
-    if (!rb_platform_common_init(&state->common)) {
-        return false;
-    }
-
+bool rb_platform_backend_startup(rb_platform_state *state) {
     /*
      * NULL connects to the server named by $DISPLAY. Fails when there is none:
      * a text console, SSH without X forwarding, a container.
@@ -375,34 +369,10 @@ static bool xlib_startup(rb_platform_state *state) {
     return true;
 }
 
-rb_platform_state *rb_platform_startup(rb_allocator allocator) {
-    RB_ASSERT(allocator.vtable != NULL);
-    /* Zeroed (ADR 0010, H1): every window slot starts empty. Failure is logged by the allocator. */
-    rb_platform_state *state = RB_ALLOC_TYPE(allocator, rb_platform_state, RB_MEMORY_TAG_PLATFORM);
-    if (state == NULL) {
-        return NULL;
-    }
-    state->common.allocator = allocator;
-    if (!xlib_startup(state)) {
-        RB_FREE_TYPE(allocator, state, rb_platform_state, RB_MEMORY_TAG_PLATFORM);
-        return NULL;
-    }
-    return state;
-}
-
-void rb_platform_shutdown(rb_platform_state *state) {
-    RB_ASSERT(state != NULL);
-    for (u32 i = 0; i < RB_MAX_WINDOWS; ++i) {
-        if (state->windows[i].xid != None) {
-            rb_window_destroy(state, (rb_window){state->windows[i].id});
-        }
-    }
+void rb_platform_backend_shutdown(rb_platform_state *state) {
     /* Flushes pending requests; the server also frees anything we left behind. */
     XCloseDisplay(state->display);
     RB_LOG_DEBUG("Xlib platform shut down");
-    /* Copied out first: the free ends the state's life, allocator field included. */
-    rb_allocator allocator = state->common.allocator;
-    RB_FREE_TYPE(allocator, state, rb_platform_state, RB_MEMORY_TAG_PLATFORM);
 }
 
 /* ============================================================================
@@ -434,21 +404,11 @@ static void xlib_set_icon(rb_platform_state *state, Window xid, const rb_window_
  * Windows
  * ========================================================================== */
 
-rb_window rb_window_create(rb_platform_state *state, const rb_window_desc *desc) {
-    RB_ASSERT(state != NULL);
-    RB_ASSERT(desc != NULL);
-    rb_window invalid = {RB_HANDLE_INVALID};
-    if (desc->width == 0 || desc->height == 0 || desc->width > XLIB_SIZE_MAX ||
-        desc->height > XLIB_SIZE_MAX) {
-        RB_LOG_ERROR("Window size must be 1..%u per side, got %ux%u", XLIB_SIZE_MAX, desc->width,
-                     desc->height);
-        return invalid;
-    }
-
-    u32 id = rb_handle_pool_alloc(&state->common.window_pool);
-    if (id == RB_HANDLE_INVALID) {
-        RB_LOG_ERROR("No free window slot (at most %u windows)", RB_MAX_WINDOWS);
-        return invalid;
+bool rb_platform_backend_open_window(rb_platform_state *state, u32 id, const rb_window_desc *desc) {
+    if (desc->width > XLIB_SIZE_MAX || desc->height > XLIB_SIZE_MAX) {
+        RB_LOG_ERROR("Window size must be at most %u per side, got %ux%u", XLIB_SIZE_MAX,
+                     desc->width, desc->height);
+        return false;
     }
 
     /*
@@ -467,8 +427,7 @@ rb_window rb_window_create(rb_platform_state *state, const rb_window_desc *desc)
                                      0, black, black);
     if (xid == None) {
         RB_LOG_ERROR("XCreateSimpleWindow failed: Xlib ran out of resource ids");
-        rb_handle_pool_free(&state->common.window_pool, id);
-        return invalid;
+        return false;
     }
 
     /*
@@ -480,8 +439,7 @@ rb_window rb_window_create(rb_platform_state *state, const rb_window_desc *desc)
     if (!XSetWMProtocols(state->display, xid, protocols, (int)RB_ARRAY_COUNT(protocols))) {
         RB_LOG_ERROR("XSetWMProtocols failed: the close button could not be intercepted");
         XDestroyWindow(state->display, xid);
-        rb_handle_pool_free(&state->common.window_pool, id);
-        return invalid;
+        return false;
     }
     xlib_set_title(state, xid, desc->title != NULL ? desc->title : "");
     xlib_set_class(state, xid);
@@ -498,9 +456,7 @@ rb_window rb_window_create(rb_platform_state *state, const rb_window_desc *desc)
     rb_platform_common_window_opened(&state->common, id,
                                      xlib_window_size(desc->width, desc->height),
                                      (rb_window_position){0, 0});
-    xlib_window *slot = &state->windows[rb_handle_index(id)];
-    slot->xid = xid;
-    slot->id = id;
+    state->windows[rb_handle_index(id)].xid = xid;
 
     /*
      * Properties are set before mapping, so the window manager finds them when
@@ -510,22 +466,15 @@ rb_window rb_window_create(rb_platform_state *state, const rb_window_desc *desc)
     XMapWindow(state->display, xid);
     XFlush(state->display);
     RB_LOG_INFO("Window 0x%08x created: %ux%u pixels", id, desc->width, desc->height);
-    return (rb_window){id};
+    return true;
 }
 
-void rb_window_destroy(rb_platform_state *state, rb_window window) {
-    RB_ASSERT(state != NULL);
-    if (!rb_handle_pool_valid(&state->common.window_pool, window.id)) {
-        return;
-    }
-    xlib_window *slot = &state->windows[rb_handle_index(window.id)];
-    rb_platform_common_window_closed(&state->common, window.id);
+void rb_platform_backend_close_window(rb_platform_state *state, u32 id) {
+    xlib_window *slot = &state->windows[rb_handle_index(id)];
     XDestroyWindow(state->display, slot->xid);
     /* Without it the window would stay on screen until the next pump. */
     XFlush(state->display);
     *slot = (xlib_window){0};
-    rb_handle_pool_free(&state->common.window_pool, window.id);
-    RB_LOG_DEBUG("Window 0x%08x destroyed", window.id);
 }
 
 /* ============================================================================
@@ -555,9 +504,9 @@ void rb_platform_pump(rb_platform_state *state) {
             break;
         case ReparentNotify: {
             /* Put into (or out of) a frame: the position on the screen changes. */
-            xlib_window *window = xlib_find_window(state, event.xreparent.window);
-            if (window != NULL) {
-                window->position_dirty = true;
+            u32 id = xlib_window_id(state, event.xreparent.window);
+            if (id != RB_HANDLE_INVALID) {
+                state->windows[rb_handle_index(id)].position_dirty = true;
             }
             break;
         }
@@ -590,16 +539,9 @@ void rb_platform_pump(rb_platform_state *state) {
  * Native handles
  * ========================================================================== */
 
-bool rb_window_get_native(const rb_platform_state *state, rb_window window, rb_window_native *out) {
-    RB_ASSERT(state != NULL && out != NULL);
-    *out = (rb_window_native){0};
-    if (!rb_handle_pool_valid(&state->common.window_pool, window.id)) {
-        RB_LOG_ERROR("Native handles: window 0x%08x does not exist", window.id);
-        return false;
-    }
-    *out = (rb_window_native){
+rb_window_native rb_platform_backend_get_window_native(const rb_platform_state *state, u32 id) {
+    return (rb_window_native){
         .display = state->display,
-        .window = state->windows[rb_handle_index(window.id)].xid,
+        .window = state->windows[rb_handle_index(id)].xid,
     };
-    return true;
 }

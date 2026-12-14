@@ -7,7 +7,7 @@
  * The native handles of a window: what the OS calls it. Internal to the
  * engine, for the code that has to hand a window to another system API (a GPU
  * API draws into it). The platform gives them out and knows nothing of who
- * uses them. Implemented by each window backend.
+ * uses them.
  */
 #ifndef RB_PLATFORM_WINDOW_NATIVE_H
 #define RB_PLATFORM_WINDOW_NATIVE_H

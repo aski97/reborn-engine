@@ -13,6 +13,7 @@
 #include "platform/window_native.h"
 
 #include <X11/Xlib.h>
+#include <X11/Xutil.h>
 
 /*
  * Without $DISPLAY, XOpenDisplay fails after the state was allocated: the
@@ -47,5 +48,77 @@ RB_TEST(xlib_platform, native_handles_are_those_of_the_window) {
     RB_EXPECT(!rb_window_get_native(platform, window, &native));
     RB_EXPECT(native.display == NULL);
     RB_EXPECT_EQ_UINT(native.window, 0);
+    rb_platform_shutdown(platform);
+}
+
+/* Desktops match it with a menu entry's StartupWMClass: the program's bare name. */
+RB_TEST(xlib_platform, the_window_class_is_the_executable_name) {
+    rb_platform_state *platform = rb_platform_startup(rb_heap_allocator());
+    RB_REQUIRE(platform != NULL);
+    rb_window window = rb_window_create(
+        platform, &(rb_window_desc){.title = "Reborn class test", .width = 320, .height = 240});
+    rb_window_native native;
+    RB_REQUIRE(rb_window_get_native(platform, window, &native));
+    XClassHint hint = {0};
+    RB_REQUIRE(XGetClassHint((Display *)native.display, (Window)native.window, &hint));
+    RB_EXPECT_EQ_STR(hint.res_name, "reborn_tests");
+    RB_EXPECT_EQ_STR(hint.res_class, "reborn_tests");
+    XFree(hint.res_name);
+    XFree(hint.res_class);
+    rb_platform_shutdown(platform);
+}
+
+/* The message a window manager sends for its close button. */
+RB_TEST(xlib_platform, closing_the_window_is_only_a_request) {
+    rb_platform_state *platform = rb_platform_startup(rb_heap_allocator());
+    RB_REQUIRE(platform != NULL);
+    rb_window window = rb_window_create(
+        platform, &(rb_window_desc){.title = "Reborn close test", .width = 320, .height = 240});
+    rb_window_native native;
+    RB_REQUIRE(rb_window_get_native(platform, window, &native));
+    Display *display = native.display;
+    XEvent   message = {0};
+    message.xclient.type = ClientMessage;
+    message.xclient.window = (Window)native.window;
+    message.xclient.message_type = XInternAtom(display, "WM_PROTOCOLS", False);
+    message.xclient.format = 32;
+    message.xclient.data.l[0] = (long)XInternAtom(display, "WM_DELETE_WINDOW", False);
+    RB_REQUIRE(XSendEvent(display, (Window)native.window, False, NoEventMask, &message));
+    XSync(display, False); /* back from the server before the pump looks */
+    rb_platform_pump(platform);
+
+    u32      requests = 0;
+    rb_event event;
+    while (rb_platform_poll_event(platform, &event)) {
+        if (event.type == RB_EVENT_WINDOW_CLOSE_REQUESTED) {
+            RB_EXPECT_EQ_UINT(event.window.id, window.id);
+            ++requests;
+        }
+    }
+    RB_EXPECT_EQ_UINT(requests, 1);
+    RB_EXPECT(rb_window_is_valid(platform, window));
+    rb_platform_shutdown(platform);
+}
+
+/* Xlib's own handler ends the process, and asking about a window that is gone is an error. */
+static int ignore_x_error(Display *display, XErrorEvent *error) {
+    (void)display;
+    (void)error;
+    return 0;
+}
+
+RB_TEST(xlib_platform, destroying_a_window_removes_it_from_the_server) {
+    rb_platform_state *platform = rb_platform_startup(rb_heap_allocator());
+    RB_REQUIRE(platform != NULL);
+    rb_window window = rb_window_create(
+        platform, &(rb_window_desc){.title = "Reborn destroy test", .width = 320, .height = 240});
+    rb_window_native native;
+    RB_REQUIRE(rb_window_get_native(platform, window, &native));
+    rb_window_destroy(platform, window);
+
+    XErrorHandler     previous = XSetErrorHandler(ignore_x_error);
+    XWindowAttributes attributes;
+    RB_EXPECT(!XGetWindowAttributes(native.display, (Window)native.window, &attributes));
+    XSetErrorHandler(previous);
     rb_platform_shutdown(platform);
 }

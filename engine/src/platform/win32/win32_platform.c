@@ -5,12 +5,11 @@
  * DispatchMessageW; the procedure turns the ones we care about into rb_event
  * and queues them, so engine code never runs inside an OS callback.
  */
-#include "platform/platform_internal.h"
+#include "platform/platform_backend.h"
 #include "platform/win32/win32_error.h"
 #include "platform/win32/win32_icon.h"
 #include "platform/win32/win32_input.h"
 #include "platform/win32/win32_utf8.h"
-#include "platform/window_native.h"
 
 #include <reborn/assert.h>
 #include <reborn/log.h>
@@ -32,7 +31,6 @@
 
 typedef struct win32_window {
     HWND hwnd; /* NULL when the slot is free */
-    u32  id;   /* handle of this slot, to tag events */
     /* Set with WM_SETICON (ADR 0020); the window does not own them: destroyed with it. NULL: none.
      */
     HICON icon_small;
@@ -48,6 +46,8 @@ struct rb_platform_state {
 _Static_assert(offsetof(struct rb_platform_state, common) == 0,
                "rb_platform_common must be the first member of rb_platform_state");
 
+const usize RB_PLATFORM_BACKEND_STATE_SIZE = sizeof(struct rb_platform_state);
+
 static const wchar_t WIN32_CLASS_NAME[] = L"RebornWindow";
 
 /* Longer titles are rejected rather than silently cut. */
@@ -57,13 +57,17 @@ static const wchar_t WIN32_CLASS_NAME[] = L"RebornWindow";
  * Helpers
  * ========================================================================== */
 
-static win32_window *win32_find_window(rb_platform_state *state, HWND hwnd) {
+/* The window `hwnd` is, RB_HANDLE_INVALID when it is none of ours. */
+static u32 win32_window_id(const rb_platform_state *state, HWND hwnd) {
+    if (hwnd == NULL) {
+        return RB_HANDLE_INVALID; /* would match a free slot */
+    }
     for (u32 i = 0; i < RB_MAX_WINDOWS; ++i) {
         if (state->windows[i].hwnd == hwnd) {
-            return &state->windows[i];
+            return state->common.window_states[i].id;
         }
     }
-    return NULL;
+    return RB_HANDLE_INVALID;
 }
 
 /* Client area in pixels to rb_window_size; logical units at 96 DPI (ADR 0006). */
@@ -158,12 +162,8 @@ static void win32_handle_key(rb_platform_state *state, u32 id, WPARAM wparam, LP
  * the last message read, so after the pump it can correct the state.
  */
 static void win32_release_stuck_shifts(rb_platform_state *state) {
-    HWND focus = GetFocus();
-    if (focus == NULL) {
-        return; /* win32_find_window(NULL) would match a free slot */
-    }
-    const win32_window *window = win32_find_window(state, focus);
-    if (window == NULL) {
+    u32 id = win32_window_id(state, GetFocus());
+    if (id == RB_HANDLE_INVALID) {
         return;
     }
     static const struct {
@@ -178,7 +178,7 @@ static void win32_release_stuck_shifts(rb_platform_state *state) {
         const rb_input_state *input = &state->common.input;
         if (input->keys_down[shifts[i].key] && !input->keys_injected[shifts[i].key] &&
             (GetKeyState(shifts[i].vk) & 0x8000) == 0) {
-            rb_platform_common_key(&state->common, window->id, shifts[i].key, false);
+            rb_platform_common_key(&state->common, id, shifts[i].key, false);
         }
     }
 }
@@ -238,26 +238,25 @@ static LRESULT CALLBACK win32_window_proc(HWND hwnd, UINT msg, WPARAM wparam, LP
     }
 
     /*
-     * NULL while CreateWindowExW runs (the slot does not know its HWND yet) and
+     * None while CreateWindowExW runs (the slot does not know its HWND yet) and
      * inside DestroyWindow (the slot is cleared first): messages sent then do not
      * become events.
      */
-    const win32_window *window = win32_find_window(state, hwnd);
+    u32 id = win32_window_id(state, hwnd);
 
     switch (msg) {
     case WM_CLOSE:
         /* Not passed to DefWindowProcW, which would destroy the window: closing is a request. */
         RB_LOG_TRACE("WM_CLOSE: close requested");
-        if (window != NULL) {
-            rb_event event = {.type = RB_EVENT_WINDOW_CLOSE_REQUESTED, .window = {window->id}};
-            rb_platform_common_push_event(&state->common, &event);
+        if (id != RB_HANDLE_INVALID) {
+            rb_platform_common_window_close_requested(&state->common, id);
         }
         return 0;
 
     case WM_SIZE:
         /* Sent for every change, also redundant ones: the common state filters them. */
-        if (window != NULL) {
-            win32_handle_size(state, window->id, hwnd, wparam, lparam);
+        if (id != RB_HANDLE_INVALID) {
+            win32_handle_size(state, id, hwnd, wparam, lparam);
         }
         return 0;
 
@@ -267,9 +266,9 @@ static LRESULT CALLBACK win32_window_proc(HWND hwnd, UINT msg, WPARAM wparam, LP
          * monitor left of the primary is negative). A minimized window reports
          * -32000,-32000: ignored, the position is kept as the size is.
          */
-        if (window != NULL && !IsIconic(hwnd)) {
+        if (id != RB_HANDLE_INVALID && !IsIconic(hwnd)) {
             rb_platform_common_window_moved(
-                &state->common, window->id,
+                &state->common, id,
                 (rb_window_position){GET_X_LPARAM(lparam), GET_Y_LPARAM(lparam)});
         }
         return 0;
@@ -280,8 +279,8 @@ static LRESULT CALLBACK win32_window_proc(HWND hwnd, UINT msg, WPARAM wparam, LP
      */
     case WM_SETFOCUS:
     case WM_KILLFOCUS:
-        if (window != NULL) {
-            rb_platform_common_window_focused(&state->common, window->id, msg == WM_SETFOCUS);
+        if (id != RB_HANDLE_INVALID) {
+            rb_platform_common_window_focused(&state->common, id, msg == WM_SETFOCUS);
         }
         return DefWindowProcW(hwnd, msg, wparam, lparam);
 
@@ -293,8 +292,8 @@ static LRESULT CALLBACK win32_window_proc(HWND hwnd, UINT msg, WPARAM wparam, LP
     case WM_KEYUP:
     case WM_SYSKEYDOWN:
     case WM_SYSKEYUP:
-        if (window != NULL) {
-            win32_handle_key(state, window->id, wparam, lparam);
+        if (id != RB_HANDLE_INVALID) {
+            win32_handle_key(state, id, wparam, lparam);
         }
         if (msg == WM_SYSKEYDOWN || msg == WM_SYSKEYUP) {
             return DefWindowProcW(hwnd, msg, wparam, lparam);
@@ -313,40 +312,38 @@ static LRESULT CALLBACK win32_window_proc(HWND hwnd, UINT msg, WPARAM wparam, LP
         return DefWindowProcW(hwnd, msg, wparam, lparam);
 
     case WM_MOUSEMOVE:
-        if (window != NULL) {
-            rb_platform_common_mouse_moved(&state->common, window->id,
-                                           win32_mouse_position(lparam));
+        if (id != RB_HANDLE_INVALID) {
+            rb_platform_common_mouse_moved(&state->common, id, win32_mouse_position(lparam));
         }
         return 0;
 
     case WM_LBUTTONDOWN:
     case WM_LBUTTONUP:
-        if (window != NULL) {
-            win32_handle_button(state, window->id, hwnd, RB_MOUSE_BUTTON_LEFT,
-                                msg == WM_LBUTTONDOWN, wparam, lparam);
+        if (id != RB_HANDLE_INVALID) {
+            win32_handle_button(state, id, hwnd, RB_MOUSE_BUTTON_LEFT, msg == WM_LBUTTONDOWN,
+                                wparam, lparam);
         }
         return 0;
     case WM_RBUTTONDOWN:
     case WM_RBUTTONUP:
-        if (window != NULL) {
-            win32_handle_button(state, window->id, hwnd, RB_MOUSE_BUTTON_RIGHT,
-                                msg == WM_RBUTTONDOWN, wparam, lparam);
+        if (id != RB_HANDLE_INVALID) {
+            win32_handle_button(state, id, hwnd, RB_MOUSE_BUTTON_RIGHT, msg == WM_RBUTTONDOWN,
+                                wparam, lparam);
         }
         return 0;
     case WM_MBUTTONDOWN:
     case WM_MBUTTONUP:
-        if (window != NULL) {
-            win32_handle_button(state, window->id, hwnd, RB_MOUSE_BUTTON_MIDDLE,
-                                msg == WM_MBUTTONDOWN, wparam, lparam);
+        if (id != RB_HANDLE_INVALID) {
+            win32_handle_button(state, id, hwnd, RB_MOUSE_BUTTON_MIDDLE, msg == WM_MBUTTONDOWN,
+                                wparam, lparam);
         }
         return 0;
     case WM_XBUTTONDOWN:
     case WM_XBUTTONUP:
-        if (window != NULL) {
+        if (id != RB_HANDLE_INVALID) {
             rb_mouse_button button =
                 GET_XBUTTON_WPARAM(wparam) == XBUTTON1 ? RB_MOUSE_BUTTON_X1 : RB_MOUSE_BUTTON_X2;
-            win32_handle_button(state, window->id, hwnd, button, msg == WM_XBUTTONDOWN, wparam,
-                                lparam);
+            win32_handle_button(state, id, hwnd, button, msg == WM_XBUTTONDOWN, wparam, lparam);
         }
         /* The documentation asks for TRUE here, unlike the other button messages. */
         return TRUE;
@@ -354,11 +351,11 @@ static LRESULT CALLBACK win32_window_proc(HWND hwnd, UINT msg, WPARAM wparam, LP
     /* Sent to the focused window; lparam holds screen coordinates, which are not needed. */
     case WM_MOUSEWHEEL:
     case WM_MOUSEHWHEEL:
-        if (window != NULL) {
+        if (id != RB_HANDLE_INVALID) {
             f32            notches = win32_wheel_notches(wparam);
             rb_mouse_wheel delta = msg == WM_MOUSEWHEEL ? (rb_mouse_wheel){0.0f, notches}
                                                         : (rb_mouse_wheel){notches, 0.0f};
-            rb_platform_common_mouse_wheel(&state->common, window->id, delta);
+            rb_platform_common_mouse_wheel(&state->common, id, delta);
         }
         return 0;
 
@@ -383,11 +380,7 @@ static LRESULT CALLBACK win32_window_proc(HWND hwnd, UINT msg, WPARAM wparam, LP
  * System
  * ========================================================================== */
 
-/* Everything but the state's memory. On failure nothing is left to undo but the free. */
-static bool win32_startup(rb_platform_state *state) {
-    if (!rb_platform_common_init(&state->common)) {
-        return false;
-    }
+bool rb_platform_backend_startup(rb_platform_state *state) {
     state->instance = GetModuleHandleW(NULL);
 
     /*
@@ -414,33 +407,9 @@ static bool win32_startup(rb_platform_state *state) {
     return true;
 }
 
-rb_platform_state *rb_platform_startup(rb_allocator allocator) {
-    RB_ASSERT(allocator.vtable != NULL);
-    /* Zeroed (ADR 0010, H1): every window slot starts empty. Failure is logged by the allocator. */
-    rb_platform_state *state = RB_ALLOC_TYPE(allocator, rb_platform_state, RB_MEMORY_TAG_PLATFORM);
-    if (state == NULL) {
-        return NULL;
-    }
-    state->common.allocator = allocator;
-    if (!win32_startup(state)) {
-        RB_FREE_TYPE(allocator, state, rb_platform_state, RB_MEMORY_TAG_PLATFORM);
-        return NULL;
-    }
-    return state;
-}
-
-void rb_platform_shutdown(rb_platform_state *state) {
-    RB_ASSERT(state != NULL);
-    for (u32 i = 0; i < RB_MAX_WINDOWS; ++i) {
-        if (state->windows[i].hwnd != NULL) {
-            rb_window_destroy(state, (rb_window){state->windows[i].id});
-        }
-    }
+void rb_platform_backend_shutdown(rb_platform_state *state) {
     UnregisterClassW(WIN32_CLASS_NAME, state->instance);
     RB_LOG_DEBUG("Win32 platform shut down");
-    /* Copied out first: the free ends the state's life, allocator field included. */
-    rb_allocator allocator = state->common.allocator;
-    RB_FREE_TYPE(allocator, state, rb_platform_state, RB_MEMORY_TAG_PLATFORM);
 }
 
 /* ============================================================================
@@ -501,7 +470,7 @@ static HICON win32_create_icon(const rb_image *image) {
  * image closest to its size at the window's DPI. A failed one is left to the
  * system's default.
  */
-static void win32_set_icons(win32_window *slot, const rb_window_desc *desc, UINT dpi) {
+static void win32_set_icons(win32_window *slot, u32 id, const rb_window_desc *desc, UINT dpi) {
     u32             small_side = (u32)GetSystemMetricsForDpi(SM_CXSMICON, dpi);
     u32             big_side = (u32)GetSystemMetricsForDpi(SM_CXICON, dpi);
     const rb_image *small =
@@ -515,7 +484,7 @@ static void win32_set_icons(win32_window *slot, const rb_window_desc *desc, UINT
     if (slot->icon_big != NULL) {
         SendMessageW(slot->hwnd, WM_SETICON, ICON_BIG, (LPARAM)slot->icon_big);
     }
-    RB_LOG_DEBUG("Window 0x%08x icon: %ux%u for the small %u, %ux%u for the big %u", slot->id,
+    RB_LOG_DEBUG("Window 0x%08x icon: %ux%u for the small %u, %ux%u for the big %u", id,
                  small->width, small->height, small_side, big->width, big->height, big_side);
 }
 
@@ -523,27 +492,13 @@ static void win32_set_icons(win32_window *slot, const rb_window_desc *desc, UINT
  * Windows
  * ========================================================================== */
 
-rb_window rb_window_create(rb_platform_state *state, const rb_window_desc *desc) {
-    RB_ASSERT(state != NULL);
-    RB_ASSERT(desc != NULL);
-    rb_window invalid = {RB_HANDLE_INVALID};
-    if (desc->width == 0 || desc->height == 0) {
-        RB_LOG_ERROR("Window size must not be zero, got %ux%u", desc->width, desc->height);
-        return invalid;
-    }
-
+bool rb_platform_backend_open_window(rb_platform_state *state, u32 id, const rb_window_desc *desc) {
     /* Engine strings are UTF-8, the -W API wants UTF-16 (ADR 0006). No title: an empty one. */
     wchar_t title[WIN32_TITLE_MAX];
     if (!win32_utf8_to_wide(desc->title != NULL ? desc->title : "", title, WIN32_TITLE_MAX)) {
         RB_LOG_ERROR("Window title is not valid UTF-8 or longer than %d UTF-16 units",
                      WIN32_TITLE_MAX - 1);
-        return invalid;
-    }
-
-    u32 id = rb_handle_pool_alloc(&state->common.window_pool);
-    if (id == RB_HANDLE_INVALID) {
-        RB_LOG_ERROR("No free window slot (at most %u windows)", RB_MAX_WINDOWS);
-        return invalid;
+        return false;
     }
 
     /* Created hidden (no WS_VISIBLE): it is resized below before anyone sees it. */
@@ -554,8 +509,7 @@ rb_window rb_window_create(rb_platform_state *state, const rb_window_desc *desc)
                         CW_USEDEFAULT, CW_USEDEFAULT, NULL, NULL, state->instance, state);
     if (hwnd == NULL) {
         WIN32_LOG_LAST_ERROR("CreateWindowExW");
-        rb_handle_pool_free(&state->common.window_pool, id);
-        return invalid;
+        return false;
     }
 
     /*
@@ -587,10 +541,9 @@ rb_window rb_window_create(rb_platform_state *state, const rb_window_desc *desc)
 
     win32_window *slot = &state->windows[rb_handle_index(id)];
     slot->hwnd = hwnd;
-    slot->id = id;
     /* Before showing: the system's default icon never appears, not even for a frame. */
     if (rb_platform_common_icon_usable(desc)) {
-        win32_set_icons(slot, desc, dpi);
+        win32_set_icons(slot, id, desc, dpi);
     }
     /* Also activates the window: WM_SETFOCUS becomes RB_EVENT_WINDOW_FOCUS_GAINED. */
     ShowWindow(hwnd, SW_SHOW);
@@ -598,15 +551,11 @@ rb_window rb_window_create(rb_platform_state *state, const rb_window_desc *desc)
     RB_LOG_INFO("Window 0x%08x created: %ux%u logical, %ux%u pixels at %u DPI (%u%%), at %d,%d", id,
                 size.width, size.height, size.pixel_width, size.pixel_height, (unsigned)dpi,
                 (unsigned)MulDiv((int)dpi, 100, USER_DEFAULT_SCREEN_DPI), position.x, position.y);
-    return (rb_window){id};
+    return true;
 }
 
-void rb_window_destroy(rb_platform_state *state, rb_window window) {
-    RB_ASSERT(state != NULL);
-    if (!rb_handle_pool_valid(&state->common.window_pool, window.id)) {
-        return;
-    }
-    win32_window *slot = &state->windows[rb_handle_index(window.id)];
+void rb_platform_backend_close_window(rb_platform_state *state, u32 id) {
+    win32_window *slot = &state->windows[rb_handle_index(id)];
     /*
      * The slot is cleared before DestroyWindow, which sends messages of its own
      * (WM_KILLFOCUS...): the application destroyed the window, it needs no
@@ -615,7 +564,6 @@ void rb_window_destroy(rb_platform_state *state, rb_window window) {
     HWND  hwnd = slot->hwnd;
     HICON icon_small = slot->icon_small;
     HICON icon_big = slot->icon_big;
-    rb_platform_common_window_closed(&state->common, window.id);
     *slot = (win32_window){0};
     DestroyWindow(hwnd);
     /* After the window: it may use them until it is gone. DestroyIcon(NULL) only fails. */
@@ -625,8 +573,6 @@ void rb_window_destroy(rb_platform_state *state, rb_window window) {
     if (icon_big != NULL) {
         DestroyIcon(icon_big);
     }
-    rb_handle_pool_free(&state->common.window_pool, window.id);
-    RB_LOG_DEBUG("Window 0x%08x destroyed", window.id);
 }
 
 /* ============================================================================
@@ -655,16 +601,9 @@ void rb_platform_pump(rb_platform_state *state) {
  * Native handles
  * ========================================================================== */
 
-bool rb_window_get_native(const rb_platform_state *state, rb_window window, rb_window_native *out) {
-    RB_ASSERT(state != NULL && out != NULL);
-    *out = (rb_window_native){0};
-    if (!rb_handle_pool_valid(&state->common.window_pool, window.id)) {
-        RB_LOG_ERROR("Native handles: window 0x%08x does not exist", window.id);
-        return false;
-    }
-    *out = (rb_window_native){
+rb_window_native rb_platform_backend_get_window_native(const rb_platform_state *state, u32 id) {
+    return (rb_window_native){
         .display = state->instance,
-        .window = (u64)(uintptr_t)state->windows[rb_handle_index(window.id)].hwnd,
+        .window = (u64)(uintptr_t)state->windows[rb_handle_index(id)].hwnd,
     };
-    return true;
 }
