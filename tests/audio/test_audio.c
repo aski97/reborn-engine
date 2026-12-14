@@ -499,8 +499,9 @@ RB_TEST(audio, a_capture_holds_what_was_played_exactly) {
     rb_audio_play_sound(audio, sound, NULL);
     f32 half = 0.5f;
     RB_REQUIRE(audio_test_wait(audio, audio_test_peak_near, &half));
-    u32 none = 0;
-    RB_REQUIRE(audio_test_wait(audio, audio_test_voices_are, &none));
+    /* Silence after it: the whole sound was written. The voices' count may lag behind the peak. */
+    f32 silent = 0.0f;
+    RB_REQUIRE(audio_test_wait(audio, audio_test_peak_near, &silent));
 
     u32        copied = 0;
     const f32 *captured = rb_audio_capture(audio, RB_AUDIO_SAMPLE_RATE, &copied);

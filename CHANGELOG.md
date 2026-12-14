@@ -34,6 +34,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   link, two at once on the same file. It is copied once, when CMake configures.
 - Tests: the test presets run eight tests at a time: `jobs: 0` had no limit, about 950 processes at
   once, and slow tests could pass their timeout.
+- Tests: the audio capture's test failed now and then: it could look before the whole sound had
+  played.
 - Files: on Windows a write failed when another program, such as an antivirus, held the file for a
   moment, and a save could be lost. The replace is now tried again for up to 250 ms.
 - Core: a command's error, a sound's name and the reason in the error box, when too long, could be
