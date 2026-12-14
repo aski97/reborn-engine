@@ -26,6 +26,19 @@ the games behave as before.
   - [x] Comments and their format: the top of a file, public functions, inside the code (ADR 0056)
   - [x] Names: functions, types, constants, files (ADR 0057)
   - [x] Layout: where a file lives, public headers in folders, modules and backends (ADR 0058)
+- [ ] Defects found looking for duplicated code (four areas read in full, 2026-12-14). As for every
+      candidate below, each is checked again when its turn comes: done, or dropped with the reason
+  - [ ] Windows: replacing a file fails at times with "Permission denied" (seen in the tests,
+        probably another program holding the file just written): a save can be lost
+  - [ ] Text cut in the middle of a UTF-8 character: a sound's name, a command's error, the error
+        box's reason. The same cut, done right, is written three times: one function
+  - [ ] Captures: whether the window can be captured does not look at the format
+  - [ ] Tests that ask for vsync with `true`, which means off since it is an enum
+  - [ ] Orbit does not pause on the minimize event alone, Blink does
+  - [ ] Paused, Blink's effects go on, Orbit's hold: to decide whether Blink's should too
+  - [ ] CI: the key of the Windows tools' cache ignores the list of files kept in it
+  - [ ] The sandbox's replay takes from 29 to 44 of its 50 seconds in `debug-asan`, and ran out of
+        them once on a busy machine: its limit, kept below CTest's
 - [ ] Architecture: what to merge or split, and how, is chosen when we get there. Candidates so far
   - [x] What the Win32 and Xlib backends repeated (startup, shutdown, window slots) in common code
         (ADR 0059)
@@ -33,9 +46,22 @@ the games behave as before.
   - [ ] A game declared once in CMake: Blink and Orbit repeat the same calls (options, icon, assets,
         package, icon test), and the name people read is in three places (CMake, the `.desktop`
         file, the window's title). Before Seedling, the third game
-  - [ ] What Blink's and Orbit's layers repeat, to weigh before Seedling copies it a third time:
-        loading and storing `save.json` around each one's document (ADR 0053), listing the buttons
-        with the action each stands for (ADR 0052), printing the HUD's text
+  - [ ] What Blink's and Orbit's layers repeat, to weigh before Seedling copies it a third time
+    - [ ] The sounds: loading, playing and destroying a table of files
+    - [ ] The icon's rasterizer
+    - [ ] The HUD's text, over the UI's layout
+    - [ ] The window's size in pixels, from the app
+    - [ ] Loading and storing `save.json` around each one's document (ADR 0053)
+    - [ ] Listing the buttons with the action each stands for (ADR 0052): likely to stay as it is
+  - [ ] One rule in two places, which must change together: the swapchain's formats, the font
+        table's size and index, the audio limits (stall, fade), a key's name in the commands, the
+        error box's length, "a click may restart" and the legend's numbers in the games, the
+        versions of LLVM and of the Vulkan SDK (a test that compares them)
+  - [ ] Repeated in the engine: Vulkan's image barriers and views, the digits-only parser (with
+        `reborn-cmd`'s), adding a table of commands, the checks of `command.c`'s arguments, "no
+        allocator means the heap", the camera's corner, a rectangle's center
+  - [ ] Repeated in the tests: opening a window with its renderer, the platform's fixtures,
+        comparing floats; in the sandbox, the tables of its halls
   - [ ] Swappable backends (renderer...): compile time vs function table vs dynamic plugins.
         Audio already swaps tables of functions at run time (ADR 0036)
   - [ ] A null backend next to each real one, as audio has (ADR 0036)
@@ -59,8 +85,11 @@ the games behave as before.
   - [ ] Every public header and function documented (the contract first)
   - [ ] Inside the code (`.c`, games, sandbox, tests, CMake): comments that restate it dropped, the
         rest brought to the rules; no ADR cited, the reason in words
-  - [ ] The two TODOs in the code, both written before threads: `strerror` in `linux_memory.c`, the
-        CRC table built on the first call in `checksum.c`
+  - [ ] The two TODOs in the code, both written before threads: `strerror` in `linux_memory.c` (used
+        in seven more files), the CRC table built on the first call in `checksum.c`
+  - [ ] Comments found wrong: `whole_pixels` in `camera2d.h`, the top of `png_write.c` and of
+        `audio_tone.h`, `clear_pause` and `blink_step` in `blink_rules.h`, a new effect's place in
+        `blink_view.h`, the pause bars in `orbit_view.c`
   - [ ] `-Wdocumentation` among the warnings: tags that do not match the signature
   - [ ] A check for what Clang does not see: an `RB_API` declaration with no comment, a file with no
         SPDX lines, an ADR cited (a test or a script: to decide)
