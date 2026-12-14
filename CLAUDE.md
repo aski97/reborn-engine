@@ -101,8 +101,17 @@ them too, and drafts a release when a tag `v*` is pushed (*Releasing*, same page
   invariants whose violation would silently corrupt state. Failures caused by input or the
   environment (missing file, no X server, bad title) are logged and returned, never asserted.
   Conditions must have no side effects (not evaluated in release).
-- Comments explain *why* (constraints, trade-offs, pitfalls), not what the code does.
-  Decorative dividers to separate sections are welcome:
+- Comments (`docs/adr/0056-comments.md`, with an example). New files follow these rules; the
+  existing ones wait for the refactoring's pass over the comments.
+  - Every C file and shader opens with the two SPDX lines (copyright, license), then its
+    description. No `@author`, `@date` or the like.
+  - Public functions and types: `/** */`, what it does first, then `@param` and `@return` only for
+    what the signature does not say (NULL allowed, units, limits, ownership, what a failure leaves).
+    Internal ones: a plain comment, when the name is not enough.
+  - Inside the code they explain *why* (constraints, trade-offs, pitfalls), not what it does.
+  - Code never cites an ADR: the comment gives the reason in words, the feature's page lists the
+    ADRs. No TODOs either: they go in `TODO.md`.
+- Decorative dividers to separate sections are welcome:
   ```c
   /* ============================================================================
    * Section name

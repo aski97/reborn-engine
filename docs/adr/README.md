@@ -71,5 +71,6 @@ its implementation.
 | 0053 | [Orbit: stars, combos, levels, power-ups](0053-orbit-livelier.md) | Accepted |
 | 0054 | [Continuous integration](0054-continuous-integration.md) | Accepted |
 | 0055 | [Replay tests: a recorded session of each game, compared with its reference](0055-replay-tests.md) | Accepted |
+| 0056 | [Comments: what they say, and in what form](0056-comments.md) | Proposed |
 
 Template: [`template.md`](template.md).

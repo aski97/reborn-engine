@@ -2,8 +2,8 @@
 
 A ball bounces inside a ring. Turn the arc along the ring to keep it in: where the ball hits the
 arc decides where it goes next. Send it through the stars: five complete a level, and the next one
-is faster, narrower and, from the third, has bumpers in the way. Power-ups help; a ball that gets
-past the arc costs a life.
+is faster, narrower and, from the third, has bumpers in the way (ADR 0053). Power-ups help; a ball
+that gets past the arc costs a life.
 
 ## Build and play
 

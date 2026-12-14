@@ -23,12 +23,7 @@ In order: decisions first, then the large changes, the fine ones last, so no ste
 before. Throughout: no new features; tests green after every commit, Linux checked; the sandbox and
 the games behave as before.
 - [ ] The rules, in ADRs and in `CLAUDE.md`, before any code changes: every later step applies one
-  - [ ] Comments: what a file's header says; what a public function's doc comment says (purpose,
-        parameters, return value, ownership, errors, thread safety, an example where it helps);
-        what comments inside the code are for (why, not what); how ADRs are cited; dividers; no
-        TODOs in code (they live here). Today each file follows its own habits
-  - [ ] Doc comment format: Doxygen-style `/** */` (checked by Clang's `-Wdocumentation`, readable
-        by a website generator) vs plain comments, to decide
+  - [x] Comments and their format: the top of a file, public functions, inside the code (ADR 0056)
   - [ ] Names: functions, types, variables, files
   - [ ] Layout: where a file lives, public headers grouped by subsystem like `engine/src/` (e.g.
         `reborn/core/log.h`, `reborn/renderer/camera2d.h`) instead of one flat
@@ -61,11 +56,17 @@ the games behave as before.
   - [ ] The top-level folders (`docker/`, `scripts/`, `cmake/`, `games/`, `tools/`)
 - [ ] Names, by their rules: a public rename reaches every caller, so one global pass
 - [ ] Comments, by their rules, last: they describe the final names and shapes
+  - [ ] The SPDX lines in every C file and shader, by a script, in a commit of their own
   - [ ] Every public header and function documented (the contract first)
   - [ ] Inside the code (`.c`, games, sandbox, tests, CMake): comments that restate it dropped, the
-        rest brought to the rules
-  - [ ] A check that keeps the rules: every `RB_API` declaration documented (`-Wdocumentation`, a
-        test or a script: to decide)
+        rest brought to the rules; no ADR cited, the reason in words
+  - [ ] The two TODOs in the code, both written before threads: `strerror` in `linux_memory.c`, the
+        CRC table built on the first call in `checksum.c`
+  - [ ] `-Wdocumentation` among the warnings: tags that do not match the signature
+  - [ ] A check for what Clang does not see: an `RB_API` declaration with no comment, a file with no
+        SPDX lines, an ADR cited (a test or a script: to decide)
+- [ ] The ADRs reorganized: what to merge, shorten or rewrite, and whether *Accepted* stays
+      immutable, to decide first
 - [ ] Documentation: feature pages, paths cited in ADRs (editorial fixes), READMEs, `CLAUDE.md`
 
 ## v0.5.0
