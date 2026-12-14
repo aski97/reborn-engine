@@ -22,12 +22,10 @@ Details are in the [ADRs](docs/adr/README.md), the [feature pages](docs/features
 In order: decisions first, then the large changes, the fine ones last, so no step undoes the one
 before. Throughout: no new features; tests green after every commit, Linux checked; the sandbox and
 the games behave as before.
-- [ ] The rules, in ADRs and in `CLAUDE.md`, before any code changes: every later step applies one
+- [x] The rules, in ADRs and in `CLAUDE.md`, before any code changes: every later step applies one
   - [x] Comments and their format: the top of a file, public functions, inside the code (ADR 0056)
   - [x] Names: functions, types, constants, files (ADR 0057)
-  - [ ] Layout: where a file lives, public headers grouped by subsystem like `engine/src/` (e.g.
-        `reborn/core/log.h`, `reborn/renderer/camera2d.h`) instead of one flat
-        `engine/include/reborn/`, an umbrella header if games want one
+  - [x] Layout: where a file lives, public headers in folders, modules and backends (ADR 0058)
 - [ ] Architecture: what to merge or split, and how, is chosen when we get there. Candidates so far
   - [ ] Logic repeated across backends in common code (platform startup/shutdown and window slots
         are identical in Win32 and Xlib)
@@ -44,16 +42,16 @@ the games behave as before.
   - [ ] A null backend next to each real one, as audio has (ADR 0036)
   - [ ] The platform hands out native window handles instead of creating Vulkan surfaces
         (`platform_vulkan.h` makes the platform depend on the renderer)
+  - [ ] `core` uses no one (ADR 0058): today it asks the system for files, memory and threads
+        through `platform`, which uses `core`
   - [ ] Subsystem startup in the app
   - [ ] Stateless OS services (`linux_*`) apart from the window system (`xlib_*`), so a Wayland
         backend replaces only the latter
-- [ ] Layout, by its rules: moves only, in commits of their own (`git mv`, contents unchanged, so
-      git follows each file's history)
-  - [ ] Public headers into their subsystems' folders
-  - [ ] Each file where it belongs on both sides (clock and input under `platform/`, color under
-        `core/`, camera under `renderer/`, the UTF-8 decoder under `core/`: the log, threads and
-        JSON use it from `text/`)
-  - [ ] The top-level folders (`docker/`, `scripts/`, `cmake/`, `games/`, `tools/`)
+- [ ] Layout, by its rules (ADR 0058): moves only, in commits of their own (`git mv` and the
+      `#include` lines, so git follows each file's history)
+  - [ ] Math, memory, containers, files, JSON, compression and the UTF-8 decoder under `core/`
+  - [ ] The audio backends under `audio/`
+  - [ ] Public headers into their subsystems' folders, their guards after the path
 - [ ] Names, by their rules (ADR 0057): a public rename reaches every caller, so one global pass
   - [ ] The list of renames, old and new, reviewed before touching the code
   - [ ] The renames: engine, games, sandbox and tests together

@@ -73,5 +73,6 @@ its implementation.
 | 0055 | [Replay tests: a recorded session of each game, compared with its reference](0055-replay-tests.md) | Accepted |
 | 0056 | [Comments: what they say, and in what form](0056-comments.md) | Proposed |
 | 0057 | [Names: functions, types, constants, files](0057-names.md) | Proposed |
+| 0058 | [Source layout: the same folder on every side, a core, modules and backends](0058-source-layout.md) | Proposed |
 
 Template: [`template.md`](template.md).

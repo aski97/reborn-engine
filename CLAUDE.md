@@ -94,8 +94,12 @@ them too, and drafts a release when a tag `v*` is pushed (*Releasing*, same page
   - Types: `_config` starts a system, `_desc` describes an object or an operation.
 - Public functions live in `engine/include/reborn/` and are marked `RB_API`.
 - One folder per subsystem under `engine/src/` (`core`, `containers`, `platform`...).
-- Platform-specific code only in `engine/src/platform/<os>/`; backend files carry the backend
-  prefix (`win32_platform.c`).
+- Layout (`docs/adr/0058-source-layout.md`), from the refactoring's pass over it; until then new
+  files sit beside the existing ones. The first folder is the same in `include/`, `src/` and
+  `tests/`; `core` is the base everyone uses and uses no one; a *module* is an optional library in
+  `modules/`, a *backend* one implementation behind a public API, in its subsystem's folder.
+- Platform-specific code only in `engine/src/platform/<os>/` or in a subsystem's backend; backend
+  files carry the backend prefix (`win32_platform.c`).
 - Includes: `<reborn/...>` and system headers with `<>`, internal headers with `""` relative to
   `engine/src/` (`"containers/ring.h"`).
 - File-local functions are `static`.
