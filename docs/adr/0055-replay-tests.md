@@ -59,7 +59,7 @@ of the final sessions (566 commands for Blink, 1775 for Orbit) takes 2 to 11 sec
 - **The test** `<name>_replay.session`, added by `reborn_add_replay_test(<name>)`, runs
   `cmake/RebornReplay.cmake`: the game plays the session with an empty player's folder and lavapipe
   as its only Vulkan driver, then `reborn_replay_check` compares. The set of files must be the same
-  too. A crash, or a session that does not end within 50 s, shows the log's last lines.
+  too. A crash, or a session that does not end in time, shows the log's last lines.
 - **Only with `REBORN_REPLAY_TESTS`**, off by default: `linux-build` turns it on in the container,
   where the references were made.
 - **Compared:** every field of every reply and of the save, numbers exactly; each color channel of

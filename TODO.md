@@ -39,8 +39,8 @@ the games behave as before.
   - [x] Orbit did not pause on the minimize event alone, Blink did
   - [x] Paused, Blink's effects went on, Orbit's held: now both hold
   - [x] CI: the key of the Windows tools' cache ignored the list of files kept in it
-  - [ ] The sandbox's replay takes from 29 to 44 of its 50 seconds in `debug-asan`, and ran out of
-        them once on a busy machine: its limit, kept below CTest's
+  - [x] The sandbox's replay took from 29 to 44 of its 50 seconds in `debug-asan`, and ran out of
+        them once on a busy machine: the replays have a longer limit of their own
 - [ ] Architecture: what to merge or split, and how, is chosen when we get there. Candidates so far
   - [x] What the Win32 and Xlib backends repeated (startup, shutdown, window slots) in common code
         (ADR 0059)

@@ -7,6 +7,7 @@
 #   -D REFERENCE=<dir>   session.txt, replies.jsonl, the save, the captures
 #   -D RESULTS=<dir>     emptied, then filled with what the game gives, under the same names
 #   -D WORK=<dir>        emptied, then the player's folder and the log
+#   -D LIMIT=<seconds>   for the game to play the session and quit
 # =============================================================================
 
 file(REMOVE_RECURSE "${RESULTS}" "${WORK}")
@@ -15,15 +16,13 @@ file(MAKE_DIRECTORY "${RESULTS}" "${WORK}")
 # lavapipe alone, whatever GPU the machine has: the captures are its pixels.
 set(ENV{VK_LOADER_DRIVERS_SELECT} "*lvp*")
 
-# Shorter than CTest's timeout (60 s, CMakePresets.json), so that a game that never reaches the
-# session's `quit` still gets to show its log.
 execute_process(
     COMMAND "${GAME}" --script "${REFERENCE}/session.txt" --save-dir "${WORK}"
     WORKING_DIRECTORY "${RESULTS}"
     OUTPUT_FILE "${RESULTS}/replies.jsonl"
     ERROR_FILE "${WORK}/stderr.txt"
     RESULT_VARIABLE game_result
-    TIMEOUT 50
+    TIMEOUT ${LIMIT}
 )
 if(NOT game_result EQUAL 0)
     file(READ "${WORK}/stderr.txt" log)

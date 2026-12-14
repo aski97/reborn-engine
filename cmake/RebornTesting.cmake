@@ -96,6 +96,10 @@ function(reborn_add_replay_test game)
             -D REFERENCE=${CMAKE_CURRENT_SOURCE_DIR}/tests/replay
             -D RESULTS=${CMAKE_BINARY_DIR}/replay/${game}
             -D WORK=${CMAKE_CURRENT_BINARY_DIR}/replay
+            -D LIMIT=120
             -P ${PROJECT_SOURCE_DIR}/cmake/RebornReplay.cmake
     )
+    # Under ASan, on a busy machine, a session can outlast the presets' timeout. Longer than LIMIT,
+    # so that a game that never reaches the session's `quit` still gets to show its log.
+    set_tests_properties(${game}_replay.session PROPERTIES TIMEOUT 150)
 endfunction()
