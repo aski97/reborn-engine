@@ -14,6 +14,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "platform/platform_os.h"
 #include "platform/platform_socket.h"
 
 /* A reply may come after a long step command: generous, but not forever. */
@@ -95,7 +96,7 @@ static bool cmd_reply_succeeded(const char *reply) {
     return ok != NULL && strncmp(ok + 6, "true", 4) == 0;
 }
 
-int main(int argc, char **argv) {
+static int cmd_run(int argc, char **argv) {
     u16 port = 0;
     if (argc < 3 || !cmd_parse_port(argv[1], &port)) {
         return cmd_usage();
@@ -144,5 +145,14 @@ int main(int argc, char **argv) {
     }
     rb_socket_close(socket);
     rb_socket_shutdown();
+    return code;
+}
+
+int main(int argc, char **argv) {
+    /* Commands are UTF-8, main's arguments on Windows are not. */
+    int    utf8_argc = 0;
+    char **utf8_argv = rb_platform_args_utf8(argc, argv, &utf8_argc);
+    int    code = cmd_run(utf8_argc, utf8_argv);
+    rb_platform_args_free(argv, utf8_argv);
     return code;
 }

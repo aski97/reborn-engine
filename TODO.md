@@ -32,7 +32,9 @@ the games behave as before.
         it for a moment: a save could be lost
   - [x] Text cut in the middle of a UTF-8 character: a sound's name, a command's error, the error
         box's reason. The cut is one function, also where it was written by hand
-  - [ ] `reborn-cmd` on Windows sends accented letters in the system's encoding, not in UTF-8
+  - [x] `reborn-cmd` on Windows sent accented letters in the system's encoding, not in UTF-8
+  - [ ] With `REBORN_SHARED` on Windows `reborn-cmd` does not link: the engine's DLL does not export
+        the internal functions it uses
   - [ ] Captures: whether the window can be captured does not look at the format
   - [ ] Tests that ask for vsync with `true`, which means off since it is an enum
   - [ ] Orbit does not pause on the minimize event alone, Blink does

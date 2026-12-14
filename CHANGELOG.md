@@ -34,6 +34,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   moment, and a save could be lost. The replace is now tried again for up to 250 ms.
 - Core: a command's error, a sound's name and the reason in the error box, when too long, could be
   cut in the middle of a character: the first two made a command's reply invalid JSON.
+- Tools: on Windows `reborn-cmd` sent accented letters in the system's encoding: `città` reached the
+  game as another word.
 - Sandbox: three lines of text ran out of their space: the last `sandbox.clear` in the commands
   hall, the hash map hall's caption, the JSON hall's last line.
 

@@ -153,3 +153,4 @@ of words (its index); each writes the error and returns false. Reply:
 | v0.3.0 | 2026-12-06 | `thread.stats` (ADR 0040) |
 | v0.3.2 | 2026-12-07 | Replies written by the engine's JSON writer; whole floats without an exponent (`160`, not `1.6e+02`) (ADR 0047) |
 | v0.4.0 | 2026-12-14 | A long error is cut at a character, with `...`: the reply stays valid JSON |
+| v0.4.0 | 2026-12-14 | `reborn-cmd` on Windows sends its lines in UTF-8 |
