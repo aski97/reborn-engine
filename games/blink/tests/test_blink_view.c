@@ -136,6 +136,23 @@ RB_TEST(blink_view, a_bomb_shakes_the_camera_until_it_drains) {
     RB_EXPECT(still.center.x == 8.0f && still.center.y == 4.5f);
 }
 
+/* Paused, the effects and the shake hold, and go on from there once the game resumes. */
+RB_TEST(blink_view, paused_the_effects_hold) {
+    blink_view   view = {0};
+    blink_state  state = any_state();
+    blink_events bomb = one_event((blink_event){.type = BLINK_EVENT_HIT, .kind = BLINK_KIND_BOMB});
+    blink_view_update(&view, &state, &bomb, 0.0f);
+    f32 trauma = view.trauma;
+    state.paused = true;
+    blink_view_update(&view, &state, &no_events, 10.0f);
+    RB_EXPECT_EQ_UINT(effects_of(&view, BLINK_EFFECT_POP), 1);
+    EXPECT_F32_EQ(view.trauma, trauma);
+    state.paused = false;
+    blink_view_update(&view, &state, &no_events, 10.0f);
+    RB_EXPECT_EQ_UINT(effects_of(&view, BLINK_EFFECT_POP), 0);
+    EXPECT_F32_EQ(view.trauma, 0.0f);
+}
+
 /* A clear's wave reaches the far corner of the field, wherever the clear was. */
 RB_TEST(blink_view, a_clear_s_wave_covers_the_field) {
     blink_view   view = {0};

@@ -183,6 +183,7 @@ bool orbit_input_event(orbit_input *input, const rb_event *event, const orbit_st
         *out = (orbit_action){.type = ORBIT_ACTION_CLICK};
         return true;
     case RB_EVENT_WINDOW_FOCUS_LOST:
+    case RB_EVENT_WINDOW_MINIMIZED:
         /* The player looked away: the game waits, and only the player resumes it. */
         *out = (orbit_action){.type = ORBIT_ACTION_PAUSE};
         return true;

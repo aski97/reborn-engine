@@ -350,16 +350,19 @@ void blink_view_update(blink_view *view, const blink_state *state, const blink_e
     RB_ASSERT(view != NULL);
     RB_ASSERT(state != NULL);
     RB_ASSERT(events != NULL);
-    view->trauma = fmaxf(0.0f, view->trauma - BLINK_DRAIN * dt);
-    view->shake_time += dt;
-    for (u32 i = 0; i < BLINK_MAX_EFFECTS; ++i) {
-        blink_effect *effect = &view->effects[i];
-        if (effect->type == BLINK_EFFECT_NONE) {
-            continue;
-        }
-        effect->age += dt;
-        if (effect->age >= blink_effect_duration(effect->type)) {
-            *effect = (blink_effect){0};
+    /* Paused, the effects hold where they are, like everything else. */
+    if (!state->paused) {
+        view->trauma = fmaxf(0.0f, view->trauma - BLINK_DRAIN * dt);
+        view->shake_time += dt;
+        for (u32 i = 0; i < BLINK_MAX_EFFECTS; ++i) {
+            blink_effect *effect = &view->effects[i];
+            if (effect->type == BLINK_EFFECT_NONE) {
+                continue;
+            }
+            effect->age += dt;
+            if (effect->age >= blink_effect_duration(effect->type)) {
+                *effect = (blink_effect){0};
+            }
         }
     }
     /* In the order they happened within the step: the actions first, then the time. */

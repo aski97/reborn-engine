@@ -38,8 +38,8 @@ the games behave as before.
   - [x] Captures: whether the window can be captured does not look at the format. Dropped: no GPU
         seen offers only formats the engine cannot read, and such a capture fails with its reason
   - [x] Tests that asked for vsync with `true`, which means off since it is an enum
-  - [ ] Orbit does not pause on the minimize event alone, Blink does
-  - [ ] Paused, Blink's effects go on, Orbit's hold: to decide whether Blink's should too
+  - [x] Orbit did not pause on the minimize event alone, Blink did
+  - [x] Paused, Blink's effects went on, Orbit's held: now both hold
   - [ ] CI: the key of the Windows tools' cache ignores the list of files kept in it
   - [ ] The sandbox's replay takes from 29 to 44 of its 50 seconds in `debug-asan`, and ran out of
         them once on a busy machine: its limit, kept below CTest's
@@ -52,6 +52,7 @@ the games behave as before.
         file, the window's title). Before Seedling, the third game
   - [ ] What Blink's and Orbit's layers repeat, to weigh before Seedling copies it a third time
     - [ ] The sounds: loading, playing and destroying a table of files
+    - [ ] The effects: a fixed number of them, aging and ending, and the trauma of the shake
     - [ ] The icon's rasterizer
     - [ ] The HUD's text, over the UI's layout
     - [ ] The window's size in pixels, from the app

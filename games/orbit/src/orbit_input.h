@@ -63,8 +63,8 @@ void orbit_input_buttons(const orbit_state *state, rb_vec2 window, orbit_buttons
  * the event is also an action: the left button on a button, its action,
  * elsewhere a click; Space or Enter a start; L and C the legend and the credits
  * on the title (again: the menu); P a pause toggle, Escape too, back to the
- * menu on a title's page and at game over; the window losing the focus a pause.
- * Repeats of a held key are not actions.
+ * menu on a title's page and at game over; the window losing the focus or
+ * minimized a pause. Repeats of a held key are not actions.
  */
 bool orbit_input_event(orbit_input *input, const rb_event *event, const orbit_state *state,
                        const rb_camera2d *camera, rb_vec2 target, orbit_action *out);

@@ -200,13 +200,17 @@ RB_TEST(orbit_input, escape_goes_back_to_the_menu_outside_a_game) {
     }
 }
 
-/* The window lost the focus: a pause that does not toggle. */
-RB_TEST(orbit_input, a_lost_focus_is_a_pause) {
+/* The window lost the focus or was minimized: a pause that does not toggle. */
+RB_TEST(orbit_input, leaving_the_window_is_a_pause) {
     orbit_input  input = {0};
     orbit_action action;
     RB_EXPECT(feed(&input, (rb_event){.type = RB_EVENT_WINDOW_FOCUS_LOST}, &action));
     RB_EXPECT(action.type == ORBIT_ACTION_PAUSE);
+    action = (orbit_action){0};
+    RB_EXPECT(feed(&input, (rb_event){.type = RB_EVENT_WINDOW_MINIMIZED}, &action));
+    RB_EXPECT(action.type == ORBIT_ACTION_PAUSE);
     RB_EXPECT(!feed(&input, (rb_event){.type = RB_EVENT_WINDOW_FOCUS_GAINED}, &action));
+    RB_EXPECT(!feed(&input, (rb_event){.type = RB_EVENT_WINDOW_RESTORED}, &action));
 }
 
 /* ============================================================================

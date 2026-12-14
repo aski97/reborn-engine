@@ -50,9 +50,9 @@ typedef struct blink_view {
 
 /*
  * Once per step, after blink_step: the effects age by `dt` and end, the
- * trauma drains, the step's events start new effects and blows (a bomb, a
- * clear, a life lost) and log a line each, with the score and lives after
- * them: what an agent reads.
+ * trauma drains (neither while paused), the step's events start new effects
+ * and blows (a bomb, a clear, a life lost) and log a line each, with the score
+ * and lives after them: what an agent reads.
  */
 void blink_view_update(blink_view *view, const blink_state *state, const blink_events *events,
                        f32 dt);

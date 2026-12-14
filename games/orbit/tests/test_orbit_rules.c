@@ -604,8 +604,8 @@ RB_TEST(orbit_rules, paused_nothing_moves) {
     RB_EXPECT(state.balls[0].position.y != before.balls[0].position.y);
 }
 
-/* The window lost the focus: pause, and stay paused until the player resumes. */
-RB_TEST(orbit_rules, a_lost_focus_pauses_but_never_resumes) {
+/* The button, or the window left: pause, and stay paused until the player resumes. */
+RB_TEST(orbit_rules, a_pause_action_never_resumes) {
     orbit_state state;
     begin(&state, &orbit_default_tuning, 1);
     orbit_events events = act(&state, ORBIT_ACTION_PAUSE);

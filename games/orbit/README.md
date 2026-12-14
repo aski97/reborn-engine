@@ -76,8 +76,8 @@ The log goes to the console and to `logs/orbit.log.jsonl` in the player's folder
   middle: turn the arc during READY to choose where.
 - **Lives:** 3. A missed ball flies out of the ring with a red burst; the next one waits at the
   center and starts again from the level's first speed, while the ring stays as it was.
-- **Pause:** the button in the corner, P, Escape, or the window losing the focus. Resuming, READY
-  shows for 0.8 s with everything still, the arc too.
+- **Pause:** the button in the corner, P, Escape, or the window losing the focus or minimized.
+  Resuming, READY shows for 0.8 s with everything still, the arc too.
 - **Title screen:** PLAY, LEGEND (what is found in the ring, as it looks, and what it does),
   CREDITS; the best score once there is one. The arc already turns, to try the controls.
 - **Best score:** kept between runs in `save.json`, in the player's folder

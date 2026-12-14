@@ -238,7 +238,7 @@ typedef enum orbit_action_type {
     ORBIT_ACTION_CLICK,        /* beside the buttons: a new game once restart_delay passed */
     ORBIT_ACTION_PAGE,         /* the title's `page`; at game over, back to the title */
     ORBIT_ACTION_TOGGLE_PAUSE, /* pause a game, or resume it */
-    ORBIT_ACTION_PAUSE,        /* pause a game; never resumes (the button, the focus lost) */
+    ORBIT_ACTION_PAUSE,        /* pause a game; never resumes (the button, the window left) */
     ORBIT_ACTION_RESUME,       /* resume a game; never pauses (the button) */
 } orbit_action_type;
 

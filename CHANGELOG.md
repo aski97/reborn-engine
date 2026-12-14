@@ -36,6 +36,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   cut in the middle of a character: the first two made a command's reply invalid JSON.
 - Tools: on Windows `reborn-cmd` sent accented letters in the system's encoding: `città` reached the
   game as another word.
+- Blink: paused, the effects and the shake hold and go on at the resume, as in Orbit: they ran out
+  behind the pause.
+- Orbit: minimizing the window pauses the game, as in Blink, even when the window had no focus.
 - Sandbox: three lines of text ran out of their space: the last `sandbox.clear` in the commands
   hall, the hash map hall's caption, the JSON hall's last line.
 
