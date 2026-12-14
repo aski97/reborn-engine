@@ -70,6 +70,7 @@ set(REBORN_SOURCES
     src/renderer/vulkan/vulkan_debug.c
     src/renderer/vulkan/vulkan_device.c
     src/renderer/vulkan/vulkan_frame.c
+    src/renderer/vulkan/vulkan_image.c
     src/renderer/vulkan/vulkan_instance.c
     src/renderer/vulkan/vulkan_loader.c
     src/renderer/vulkan/vulkan_memory.c

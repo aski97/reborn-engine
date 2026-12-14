@@ -171,8 +171,8 @@ static void ui_draw(const sandbox_state *game, const sandbox_view *view) {
             rb_text_style style = sandbox_style(view->font, SANDBOX_FONT_SIZE * layout.unit, ink);
             style.align_x = RB_TEXT_CENTER;
             style.align_y = RB_TEXT_MIDDLE;
-            rb_text_draw(renderer, r.x + r.width * 0.5f, r.y + r.height * 0.5f, &style,
-                         widget->label);
+            rb_vec2 middle = rb_rect_center(r);
+            rb_text_draw(renderer, middle.x, middle.y, &style, widget->label);
         }
     }
     if (view->font == NULL) {

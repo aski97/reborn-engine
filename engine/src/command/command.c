@@ -326,13 +326,21 @@ static bool arg_parse_unsigned(const char *text, u64 max, u64 *out) {
     return true;
 }
 
+static bool arg_unsigned(const rb_command_args *args, u32 index, u64 max, u64 *out,
+                         rb_command_reply *reply) {
+    if (!arg_parse_unsigned(args->values[index], max, out)) {
+        reply_fail(reply, "argument %u of %s: \"%s\" is not a whole number from 0 to %" PRIu64,
+                   index + 1, reply->command, args->values[index], max);
+        return false;
+    }
+    return true;
+}
+
 bool rb_command_arg_u32(const rb_command_args *args, u32 index, u32 *out, rb_command_reply *reply) {
     RB_ASSERT(args != NULL && out != NULL && reply != NULL);
     RB_ASSERT(index < args->count);
     u64 value;
-    if (!arg_parse_unsigned(args->values[index], UINT32_MAX, &value)) {
-        reply_fail(reply, "argument %u of %s: \"%s\" is not a whole number from 0 to %" PRIu32,
-                   index + 1, reply->command, args->values[index], UINT32_MAX);
+    if (!arg_unsigned(args, index, UINT32_MAX, &value, reply)) {
         return false;
     }
     *out = (u32)value;
@@ -342,12 +350,7 @@ bool rb_command_arg_u32(const rb_command_args *args, u32 index, u32 *out, rb_com
 bool rb_command_arg_u64(const rb_command_args *args, u32 index, u64 *out, rb_command_reply *reply) {
     RB_ASSERT(args != NULL && out != NULL && reply != NULL);
     RB_ASSERT(index < args->count);
-    if (!arg_parse_unsigned(args->values[index], UINT64_MAX, out)) {
-        reply_fail(reply, "argument %u of %s: \"%s\" is not a whole number from 0 to %" PRIu64,
-                   index + 1, reply->command, args->values[index], UINT64_MAX);
-        return false;
-    }
-    return true;
+    return arg_unsigned(args, index, UINT64_MAX, out, reply);
 }
 
 bool rb_command_arg_f32(const rb_command_args *args, u32 index, f32 *out, rb_command_reply *reply) {

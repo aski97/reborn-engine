@@ -893,7 +893,7 @@ static void orbit_draw_buttons(const orbit_state *state, const orbit_hud *hud, c
             orbit_draw_pill(hud->renderer, r, u, dark);
         }
         rb_color ink = hover ? dark : orbit_white(1.0f);
-        rb_vec2  middle = {r.x + r.width * 0.5f, r.y + r.height * 0.5f};
+        rb_vec2  middle = rb_rect_center(r);
         if (button->label[0] == '\0') {
             /* The pause button's two bars, a gap of two between them. */
             rb_renderer_draw_quad(hud->renderer, middle.x - 2.5f * u, middle.y - 2.5f * u, 2.0f * u,

@@ -121,8 +121,9 @@ void rb_ui_reply(const rb_ui_list *list, rb_command_reply *reply) {
         rb_command_reply_f32(reply, "y", r.y);
         rb_command_reply_f32(reply, "width", r.width);
         rb_command_reply_f32(reply, "height", r.height);
-        rb_command_reply_f32(reply, "center_x", r.x + r.width * 0.5f);
-        rb_command_reply_f32(reply, "center_y", r.y + r.height * 0.5f);
+        rb_vec2 center = rb_rect_center(r);
+        rb_command_reply_f32(reply, "center_x", center.x);
+        rb_command_reply_f32(reply, "center_y", center.y);
         rb_command_reply_end_object(reply);
     }
     rb_command_reply_end_object(reply);

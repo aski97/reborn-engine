@@ -175,8 +175,5 @@ static const rb_command_desc APP_AUDIO_COMMANDS[] = {
 };
 
 void rb_app_audio_commands_add(rb_app *app) {
-    bool added = rb_commands_add_all(app->commands, APP_AUDIO_COMMANDS,
-                                     (u32)RB_ARRAY_COUNT(APP_AUDIO_COMMANDS), false);
-    RB_ASSERT(added);
-    (void)added;
+    rb_app_commands_add(app, APP_AUDIO_COMMANDS, RB_ARRAY_COUNT(APP_AUDIO_COMMANDS));
 }

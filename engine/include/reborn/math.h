@@ -176,6 +176,10 @@ static inline f32 rb_angle_wrap(f32 radians) {
  * Rectangles
  * ========================================================================== */
 
+static inline rb_vec2 rb_rect_center(rb_rect rect) {
+    return (rb_vec2){rect.x + rect.width * 0.5f, rect.y + rect.height * 0.5f};
+}
+
 /*
  * `point` inside `rect`, its edges included: a click on the very border
  * counts, as the eye expects. So two rectangles side by side share their

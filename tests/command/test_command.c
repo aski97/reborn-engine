@@ -375,7 +375,8 @@ RB_TEST(command_run, number_arguments) {
     RB_EXPECT(strstr(run("numbers 4294967295 18446744073709551615 -2.5"),
                      "{\"a\":4294967295,\"b\":18446744073709551615,\"c\":-2.5}") != NULL);
     RB_EXPECT(strstr(run("numbers 4294967296 0 0"),
-                     "argument 1 of numbers: \\\"4294967296\\\" is not a whole number") != NULL);
+                     "argument 1 of numbers: \\\"4294967296\\\" is not a whole number from 0 to "
+                     "4294967295\"") != NULL);
     RB_EXPECT(strstr(run("numbers -1 0 0"), "argument 1 of numbers") != NULL);
     RB_EXPECT(strstr(run("numbers 1 0x10 0"), "argument 2 of numbers") != NULL);
     RB_EXPECT(strstr(run("numbers 1 18446744073709551616 0"), "argument 2 of numbers") != NULL);

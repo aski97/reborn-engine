@@ -224,6 +224,13 @@ static const rb_command_desc APP_COMMANDS[] = {
  * Start and stop
  * ========================================================================== */
 
+void rb_app_commands_add(rb_app *app, const rb_command_desc *descs, u32 count) {
+    RB_ASSERT(app != NULL);
+    bool added = rb_commands_add_all(app->commands, descs, count, false);
+    RB_ASSERT(added);
+    (void)added;
+}
+
 bool rb_app_commands_start(rb_app *app, const rb_app_options *options) {
     RB_ASSERT(app != NULL && options != NULL);
     app->commands = rb_arena_push(&app->persistent, sizeof(rb_commands), _Alignof(rb_commands));
@@ -233,10 +240,7 @@ bool rb_app_commands_start(rb_app *app, const rb_app_options *options) {
     if (!rb_commands_init(app->commands, rb_arena_allocator(&app->persistent))) {
         return false;
     }
-    bool added =
-        rb_commands_add_all(app->commands, APP_COMMANDS, (u32)RB_ARRAY_COUNT(APP_COMMANDS), false);
-    RB_ASSERT(added);
-    (void)added;
+    rb_app_commands_add(app, APP_COMMANDS, RB_ARRAY_COUNT(APP_COMMANDS));
     rb_app_audio_commands_add(app);
     rb_app_input_commands_add(app);
     rb_app_screen_commands_add(app);

@@ -146,6 +146,7 @@ flowchart LR
     R --> CI["circle.c<br/>defaults, cosines and sines,<br/>the square's extent"]
     R --> TX["vulkan_texture.c<br/>set layout, pool, samplers,<br/>white texture, textures by handle,<br/>staging upload"]
     TX --> MEM["vulkan_memory.c<br/>memory type choice,<br/>allocations, host buffers"]
+    R & SC & TX --> IM["vulkan_image.c<br/>layout changes (barriers), views"]
     TX -. "set layout" .-> PL
     SH["shaders/*.vert, *.frag<br/>glslc → generated/shaders/*.inc"] --> PL
     L --> P["platform_os.h<br/>rb_platform_library_*"]

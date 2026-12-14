@@ -4,7 +4,7 @@
 |---|---|
 | **Status** | In progress |
 | **Since** | v0.2.0 (2026-11-23) |
-| **Updated** | v0.3.3 (2026-12-13) |
+| **Updated** | v0.4.0 (2026-12-14) |
 | **Code** | `engine/include/reborn/math.h` |
 | **ADRs** | [0016](../adr/0016-math-and-2d-camera.md), [0026](../adr/0026-vectors-for-angles-and-bounces.md), [0030](../adr/0030-orbit.md), [0031](../adr/0031-hud-scale-and-clamp.md), [0035](../adr/0035-camera-motion.md), [0052](../adr/0052-user-interface.md) |
 
@@ -26,7 +26,7 @@ states to draw motion between steps.
 - `rb_angle_wrap`: the same direction in (-pi, pi]; an angle already there comes back unchanged.
   The shorter turn from a to b is `rb_angle_wrap(b - a)`.
 - `rb_rect {x, y, width, height}`: top-left corner and size. `rb_rect_contains(rect, point)`: the
-  edges are inside, an empty rectangle contains nothing.
+  edges are inside, an empty rectangle contains nothing. `rb_rect_center(rect)`: its middle.
 - `rb_mat4` column-major (row r, column c at `m[c * 4 + r]`, as GLSL reads it);
   `rb_mat4_ortho(left, right, top, bottom)` maps that rectangle to Vulkan's -1..1, y down, z 0.
 - Angles in radians (`RB_PI`); with y down, a positive angle turns clockwise on screen.
@@ -91,3 +91,4 @@ f32 eased = rb_smoothstep(0.0f, 0.4f, seconds_since_start);
 | v0.3.0 | 2026-11-28 | `rb_clamp` (ADR 0031) |
 | v0.3.0 | 2026-11-29 | `rb_smoothstep` (ADR 0035) |
 | v0.3.3 | 2026-12-13 | `rb_rect_contains` (ADR 0052) |
+| v0.4.0 | 2026-12-14 | `rb_rect_center` |

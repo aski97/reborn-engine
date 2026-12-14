@@ -322,10 +322,7 @@ static const rb_command_desc APP_INPUT_COMMANDS[] = {
  * ========================================================================== */
 
 void rb_app_input_commands_add(rb_app *app) {
-    bool added = rb_commands_add_all(app->commands, APP_INPUT_COMMANDS,
-                                     (u32)RB_ARRAY_COUNT(APP_INPUT_COMMANDS), false);
-    RB_ASSERT(added);
-    (void)added;
+    rb_app_commands_add(app, APP_INPUT_COMMANDS, RB_ARRAY_COUNT(APP_INPUT_COMMANDS));
 }
 
 void rb_app_input_apply(rb_app *app) {

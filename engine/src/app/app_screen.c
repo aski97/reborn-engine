@@ -65,8 +65,5 @@ static const rb_command_desc APP_SCREEN_COMMANDS[] = {
 };
 
 void rb_app_screen_commands_add(rb_app *app) {
-    bool added = rb_commands_add_all(app->commands, APP_SCREEN_COMMANDS,
-                                     (u32)RB_ARRAY_COUNT(APP_SCREEN_COMMANDS), false);
-    RB_ASSERT(added);
-    (void)added;
+    rb_app_commands_add(app, APP_SCREEN_COMMANDS, RB_ARRAY_COUNT(APP_SCREEN_COMMANDS));
 }

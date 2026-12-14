@@ -12,6 +12,7 @@
 #include "renderer/circle_internal.h"
 #include "renderer/renderer_internal.h"
 #include "renderer/sprite_internal.h"
+#include "renderer/vulkan/vulkan_image.h"
 #include "renderer/vulkan/vulkan_surface.h"
 
 /*
@@ -441,43 +442,6 @@ static bool renderer_fit_swapchain(rb_renderer *renderer) {
     return renderer->swapchain.handle != VK_NULL_HANDLE;
 }
 
-/*
- * A layout transition of the acquired image (synchronization2). The layout is
- * how the GPU arranges the pixels in memory: drawing and showing want
- * different ones. The barrier also orders the writes before it and the
- * accesses after it.
- */
-static void renderer_transition_image(const rb_renderer *renderer, VkCommandBuffer commands,
-                                      VkImageLayout old_layout, VkImageLayout new_layout,
-                                      VkPipelineStageFlags2 src_stage, VkAccessFlags2 src_access,
-                                      VkPipelineStageFlags2 dst_stage, VkAccessFlags2 dst_access) {
-    VkImageMemoryBarrier2 barrier = {
-        .sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER_2,
-        .srcStageMask = src_stage,
-        .srcAccessMask = src_access,
-        .dstStageMask = dst_stage,
-        .dstAccessMask = dst_access,
-        .oldLayout = old_layout,
-        .newLayout = new_layout,
-        /* One queue family (N1): no ownership transfer. */
-        .srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
-        .dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
-        .image = renderer->swapchain.images[renderer->image_index],
-        .subresourceRange =
-            {
-                .aspectMask = VK_IMAGE_ASPECT_COLOR_BIT,
-                .levelCount = 1,
-                .layerCount = 1,
-            },
-    };
-    VkDependencyInfo dependency = {
-        .sType = VK_STRUCTURE_TYPE_DEPENDENCY_INFO,
-        .imageMemoryBarrierCount = 1,
-        .pImageMemoryBarriers = &barrier,
-    };
-    renderer->device.vk.vkCmdPipelineBarrier2(commands, &dependency);
-}
-
 /* The image is acquired: from here on the frame must reach the present (ADR 0013, V1). */
 static bool renderer_record_begin(rb_renderer *renderer, const rb_vk_frame *frame) {
     const rb_vk_device_functions *vk = &renderer->device.vk;
@@ -497,11 +461,15 @@ static bool renderer_record_begin(rb_renderer *renderer, const rb_vk_frame *fram
      * the transition happens only once the presentation engine let go of the
      * image.
      */
-    renderer_transition_image(renderer, frame->commands, VK_IMAGE_LAYOUT_UNDEFINED,
-                              VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
-                              VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT, VK_ACCESS_2_NONE,
-                              VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT,
-                              VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT);
+    rb_vk_image_transition(&renderer->device, frame->commands,
+                           renderer->swapchain.images[renderer->image_index],
+                           &(rb_vk_image_transition_desc){
+                               .old_layout = VK_IMAGE_LAYOUT_UNDEFINED,
+                               .new_layout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
+                               .src_stage = VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT,
+                               .dst_stage = VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT,
+                               .dst_access = VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT,
+                           });
 
     rb_color                  c = renderer->clear_color;
     VkRenderingAttachmentInfo color = {
@@ -626,11 +594,15 @@ static bool renderer_record_end(rb_renderer *renderer, VkCommandBuffer commands)
             return true;
         }
     }
-    /* Destination NONE: the present waits on the semaphore, which orders it after this. */
-    renderer_transition_image(
-        renderer, commands, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
-        VK_IMAGE_LAYOUT_PRESENT_SRC_KHR, VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT,
-        VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT, VK_PIPELINE_STAGE_2_NONE, VK_ACCESS_2_NONE);
+    /* No destination: the present waits on the semaphore, which orders it after this. */
+    rb_vk_image_transition(&renderer->device, commands,
+                           renderer->swapchain.images[renderer->image_index],
+                           &(rb_vk_image_transition_desc){
+                               .old_layout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
+                               .new_layout = VK_IMAGE_LAYOUT_PRESENT_SRC_KHR,
+                               .src_stage = VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT,
+                               .src_access = VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT,
+                           });
     return false;
 }
 

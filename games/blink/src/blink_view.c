@@ -153,7 +153,7 @@ static rb_rect blink_rect_around(rb_vec2 center, f32 side) {
 }
 
 static rb_rect blink_rect_scaled(rb_rect rect, f32 scale) {
-    rb_vec2 center = {rect.x + rect.width * 0.5f, rect.y + rect.height * 0.5f};
+    rb_vec2 center = rb_rect_center(rect);
     return (rb_rect){center.x - rect.width * scale * 0.5f, center.y - rect.height * scale * 0.5f,
                      rect.width * scale, rect.height * scale};
 }
@@ -282,8 +282,7 @@ static void blink_view_event(blink_view *view, const blink_state *state, const b
             /* A clear's ring reaches every corner of the field from wherever it was. */
             f32     radius = event->kind == BLINK_KIND_BOMB ? state->tuning.blast_radius
                                                             : rb_vec2_length(state->tuning.field);
-            rb_rect square = event->square;
-            rb_vec2 center = {square.x + square.width * 0.5f, square.y + square.height * 0.5f};
+            rb_vec2 center = rb_rect_center(event->square);
             blink_effect_start(view,
                                (blink_effect){.type = BLINK_EFFECT_BLAST,
                                               .area = blink_rect_around(center, 2.0f * radius),
@@ -943,8 +942,8 @@ static void blink_draw_buttons(const blink_state *state, const blink_hud *hud, c
         if (button->label[0] == '\0') {
             blink_draw_pause_icon(hud, r, ink);
         } else {
-            blink_hud_print(hud, (rb_vec2){r.x + r.width * 0.5f, r.y + r.height * 0.5f}, BLINK_TEXT,
-                            RB_TEXT_CENTER, RB_TEXT_MIDDLE, ink, button->label);
+            blink_hud_print(hud, rb_rect_center(r), BLINK_TEXT, RB_TEXT_CENTER, RB_TEXT_MIDDLE, ink,
+                            button->label);
         }
     }
 }

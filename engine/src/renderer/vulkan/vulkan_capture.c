@@ -8,6 +8,7 @@
 
 #include <string.h>
 
+#include "renderer/vulkan/vulkan_image.h"
 #include "renderer/vulkan/vulkan_swapchain.h"
 
 static bool format_is_bgra(VkFormat format) {
@@ -59,58 +60,37 @@ bool rb_vk_capture_record(rb_vk_capture *capture, const rb_vk_device *device,
     capture->format = format;
     capture->extent = extent;
 
-    const rb_vk_device_functions *vk = &device->vk;
-    VkImageSubresourceRange       range = {
-        .aspectMask = VK_IMAGE_ASPECT_COLOR_BIT,
-        .levelCount = 1,
-        .layerCount = 1,
-    };
     /* The drawing's writes done and visible to the copy, in the layout copies read from. */
-    VkImageMemoryBarrier2 to_copy = {
-        .sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER_2,
-        .srcStageMask = VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT,
-        .srcAccessMask = VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT,
-        .dstStageMask = VK_PIPELINE_STAGE_2_COPY_BIT,
-        .dstAccessMask = VK_ACCESS_2_TRANSFER_READ_BIT,
-        .oldLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
-        .newLayout = VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
-        .srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
-        .dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
-        .image = image,
-        .subresourceRange = range,
-    };
-    vk->vkCmdPipelineBarrier2(commands, &(VkDependencyInfo){
-                                            .sType = VK_STRUCTURE_TYPE_DEPENDENCY_INFO,
-                                            .imageMemoryBarrierCount = 1,
-                                            .pImageMemoryBarriers = &to_copy,
-                                        });
+    rb_vk_image_transition(device, commands, image,
+                           &(rb_vk_image_transition_desc){
+                               .old_layout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
+                               .new_layout = VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
+                               .src_stage = VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT,
+                               .src_access = VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT,
+                               .dst_stage = VK_PIPELINE_STAGE_2_COPY_BIT,
+                               .dst_access = VK_ACCESS_2_TRANSFER_READ_BIT,
+                           });
 
     /* Row length 0: rows packed one after the other, width * 4 bytes each. */
     VkBufferImageCopy region = {
         .imageSubresource = {.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT, .layerCount = 1},
         .imageExtent = {extent.width, extent.height, 1},
     };
-    vk->vkCmdCopyImageToBuffer(commands, image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
-                               capture->buffer.handle, 1, &region);
+    device->vk.vkCmdCopyImageToBuffer(commands, image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
+                                      capture->buffer.handle, 1, &region);
 
     /*
-     * The image goes on to the present once the copy has read it (nothing to
-     * make visible: a read writes nothing). The buffer's bytes are made
-     * visible to the CPU, which reads them after the fence.
+     * The image goes on to the present once the copy has read it. No access: a
+     * read writes nothing to make visible.
      */
-    VkImageMemoryBarrier2 to_present = {
-        .sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER_2,
-        .srcStageMask = VK_PIPELINE_STAGE_2_COPY_BIT,
-        .srcAccessMask = VK_ACCESS_2_NONE,
-        .dstStageMask = VK_PIPELINE_STAGE_2_NONE,
-        .dstAccessMask = VK_ACCESS_2_NONE,
-        .oldLayout = VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
-        .newLayout = VK_IMAGE_LAYOUT_PRESENT_SRC_KHR,
-        .srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
-        .dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
-        .image = image,
-        .subresourceRange = range,
-    };
+    rb_vk_image_transition(device, commands, image,
+                           &(rb_vk_image_transition_desc){
+                               .old_layout = VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
+                               .new_layout = VK_IMAGE_LAYOUT_PRESENT_SRC_KHR,
+                               .src_stage = VK_PIPELINE_STAGE_2_COPY_BIT,
+                           });
+
+    /* The buffer's bytes are made visible to the CPU, which reads them after the fence. */
     VkBufferMemoryBarrier2 to_host = {
         .sType = VK_STRUCTURE_TYPE_BUFFER_MEMORY_BARRIER_2,
         .srcStageMask = VK_PIPELINE_STAGE_2_COPY_BIT,
@@ -122,13 +102,11 @@ bool rb_vk_capture_record(rb_vk_capture *capture, const rb_vk_device *device,
         .buffer = capture->buffer.handle,
         .size = VK_WHOLE_SIZE,
     };
-    vk->vkCmdPipelineBarrier2(commands, &(VkDependencyInfo){
-                                            .sType = VK_STRUCTURE_TYPE_DEPENDENCY_INFO,
-                                            .bufferMemoryBarrierCount = 1,
-                                            .pBufferMemoryBarriers = &to_host,
-                                            .imageMemoryBarrierCount = 1,
-                                            .pImageMemoryBarriers = &to_present,
-                                        });
+    device->vk.vkCmdPipelineBarrier2(commands, &(VkDependencyInfo){
+                                                   .sType = VK_STRUCTURE_TYPE_DEPENDENCY_INFO,
+                                                   .bufferMemoryBarrierCount = 1,
+                                                   .pBufferMemoryBarriers = &to_host,
+                                               });
     return true;
 }
 

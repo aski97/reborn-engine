@@ -84,6 +84,12 @@ void rb_app_commands_stop(rb_app *app);
 /* Once per frame, before the steps: the script's next lines, then what the server received. */
 void rb_app_commands_run(rb_app *app);
 
+/*
+ * A table of the engine's own commands into the registry. Refused only for a
+ * mistake in the table itself: asserted, not returned.
+ */
+void rb_app_commands_add(rb_app *app, const rb_command_desc *descs, u32 count);
+
 /* The screen.* commands (app_screen.c, ADR 0024), into the registry. */
 void rb_app_screen_commands_add(rb_app *app);
 

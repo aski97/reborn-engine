@@ -22,6 +22,11 @@ static rb_vec2 camera_shown(const rb_camera2d *camera) {
     return rb_vec2_scale(camera->size, 1.0f / camera->zoom);
 }
 
+/* The corner of that area, for the same reason. */
+static rb_vec2 camera_top_left(const rb_camera2d *camera) {
+    return rb_vec2_sub(camera->center, rb_vec2_scale(camera_shown(camera), 0.5f));
+}
+
 rb_camera2d rb_camera2d_make(rb_vec2 center, rb_vec2 size) {
     return (rb_camera2d){.center = center, .size = size, .zoom = 1.0f};
 }
@@ -81,7 +86,7 @@ rb_mat4 rb_camera2d_projection(const rb_camera2d *camera, rb_camera2d_field fiel
     RB_ASSERT(camera != NULL);
     RB_ASSERT(CAMERA_IS_VALID(camera));
     rb_vec2 shown = camera_shown(camera);
-    rb_vec2 top_left = rb_vec2_sub(camera->center, rb_vec2_scale(shown, 0.5f));
+    rb_vec2 top_left = camera_top_left(camera);
     if (field.width == 0 || field.height == 0 || width == 0 || height == 0) {
         /* Nothing is drawn (the scissor is empty): the area shown keeps the view finite. */
         return rb_mat4_ortho(top_left.x, top_left.x + shown.x, top_left.y, top_left.y + shown.y);
@@ -122,7 +127,7 @@ rb_vec2 rb_camera2d_screen_to_world(const rb_camera2d *camera, rb_vec2 target, r
         return camera->center;
     }
     rb_vec2 shown = camera_shown(camera);
-    rb_vec2 top_left = rb_vec2_sub(camera->center, rb_vec2_scale(shown, 0.5f));
+    rb_vec2 top_left = camera_top_left(camera);
     /* Where the point is across the field, 0 at its top-left corner and 1 at the opposite one. */
     rb_vec2 across = {
         (point.x - (f32)field.x) / (f32)field.width,
@@ -140,7 +145,7 @@ rb_vec2 rb_camera2d_world_to_screen(const rb_camera2d *camera, rb_vec2 target, r
     /* The same field as screen_to_world, run backwards: both must agree to the pixel. */
     rb_camera2d_field field = rb_camera2d_field_rect(camera, (u32)target.x, (u32)target.y);
     rb_vec2           shown = camera_shown(camera);
-    rb_vec2           top_left = rb_vec2_sub(camera->center, rb_vec2_scale(shown, 0.5f));
+    rb_vec2           top_left = camera_top_left(camera);
     rb_vec2           across = {(point.x - top_left.x) / shown.x, (point.y - top_left.y) / shown.y};
     return (rb_vec2){(f32)field.x + across.x * (f32)field.width,
                      (f32)field.y + across.y * (f32)field.height};
@@ -163,7 +168,7 @@ rb_camera2d rb_camera2d_fit(const rb_camera2d *camera, rb_vec2 target,
     RB_ASSERT(CAMERA_IS_VALID(camera));
     rb_camera2d out = *camera;
     rb_rect     rect = desc->rect;
-    out.center = (rb_vec2){rect.x + rect.width * 0.5f, rect.y + rect.height * 0.5f};
+    out.center = rb_rect_center(rect);
     /* NaN fails every comparison: treated as no pixels, no area. */
     if (!(target.x >= 1.0f && target.y >= 1.0f && rect.width > 0.0f && rect.height > 0.0f)) {
         return out;

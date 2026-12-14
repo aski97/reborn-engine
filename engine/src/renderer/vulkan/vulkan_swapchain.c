@@ -9,6 +9,8 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "renderer/vulkan/vulkan_image.h"
+
 /* ============================================================================
  * Names, for logs
  * ========================================================================== */
@@ -238,24 +240,8 @@ static bool swapchain_pick_present_mode(const rb_vk_instance *instance, const rb
 /* One 2D color view per image: what rendering will target. */
 static bool swapchain_create_views(rb_vk_swapchain *swapchain, const rb_vk_device *device) {
     for (u32 i = 0; i < swapchain->image_count; ++i) {
-        VkImageViewCreateInfo info = {
-            .sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO,
-            .image = swapchain->images[i],
-            .viewType = VK_IMAGE_VIEW_TYPE_2D,
-            .format = swapchain->format.format,
-            /* Zeroed components are VK_COMPONENT_SWIZZLE_IDENTITY: channels as they are. */
-            .subresourceRange =
-                {
-                    .aspectMask = VK_IMAGE_ASPECT_COLOR_BIT,
-                    .levelCount = 1,
-                    .layerCount = 1,
-                },
-        };
-        VkResult result =
-            device->vk.vkCreateImageView(device->handle, &info, NULL, &swapchain->views[i]);
-        if (result != VK_SUCCESS) {
-            RB_LOG_ERROR("vkCreateImageView failed: %s", rb_vk_result_name(result));
-            swapchain->views[i] = VK_NULL_HANDLE;
+        if (!rb_vk_image_view_create(device, swapchain->images[i], swapchain->format.format,
+                                     "swapchain", &swapchain->views[i])) {
             return false;
         }
     }

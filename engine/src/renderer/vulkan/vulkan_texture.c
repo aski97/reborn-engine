@@ -8,42 +8,12 @@
 
 #include <string.h>
 
+#include "renderer/vulkan/vulkan_image.h"
 #include "renderer/vulkan/vulkan_memory.h"
 
 /* ============================================================================
  * Upload (C1): staging buffer, one-time command buffer, wait on a fence
  * ========================================================================== */
-
-/* A layout transition of the whole image (one level, one layer), synchronization2. */
-static void texture_barrier(const rb_vk_device *device, VkCommandBuffer commands, VkImage image,
-                            VkImageLayout old_layout, VkImageLayout new_layout,
-                            VkPipelineStageFlags2 src_stage, VkAccessFlags2 src_access,
-                            VkPipelineStageFlags2 dst_stage, VkAccessFlags2 dst_access) {
-    VkImageMemoryBarrier2 barrier = {
-        .sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER_2,
-        .srcStageMask = src_stage,
-        .srcAccessMask = src_access,
-        .dstStageMask = dst_stage,
-        .dstAccessMask = dst_access,
-        .oldLayout = old_layout,
-        .newLayout = new_layout,
-        .srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
-        .dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
-        .image = image,
-        .subresourceRange =
-            {
-                .aspectMask = VK_IMAGE_ASPECT_COLOR_BIT,
-                .levelCount = 1,
-                .layerCount = 1,
-            },
-    };
-    VkDependencyInfo dependency = {
-        .sType = VK_STRUCTURE_TYPE_DEPENDENCY_INFO,
-        .imageMemoryBarrierCount = 1,
-        .pImageMemoryBarriers = &barrier,
-    };
-    device->vk.vkCmdPipelineBarrier2(commands, &dependency);
-}
 
 /*
  * The staging buffer into the image: the GPU's copy engine rearranges the rows
@@ -61,9 +31,13 @@ static bool texture_record_upload(const rb_vk_texture *texture, const rb_vk_devi
         return false;
     }
     /* UNDEFINED: nothing to keep, the copy overwrites every pixel. */
-    texture_barrier(device, commands, texture->image, VK_IMAGE_LAYOUT_UNDEFINED,
-                    VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_PIPELINE_STAGE_2_NONE,
-                    VK_ACCESS_2_NONE, VK_PIPELINE_STAGE_2_COPY_BIT, VK_ACCESS_2_TRANSFER_WRITE_BIT);
+    rb_vk_image_transition(device, commands, texture->image,
+                           &(rb_vk_image_transition_desc){
+                               .old_layout = VK_IMAGE_LAYOUT_UNDEFINED,
+                               .new_layout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
+                               .dst_stage = VK_PIPELINE_STAGE_2_COPY_BIT,
+                               .dst_access = VK_ACCESS_2_TRANSFER_WRITE_BIT,
+                           });
     VkBufferImageCopy region = {
         /* 0: rows follow each other with no padding, width pixels long. */
         .bufferRowLength = 0,
@@ -78,10 +52,15 @@ static bool texture_record_upload(const rb_vk_texture *texture, const rb_vk_devi
      * covers everything submitted later on the queue: every frame that draws
      * the texture.
      */
-    texture_barrier(device, commands, texture->image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
-                    VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_PIPELINE_STAGE_2_COPY_BIT,
-                    VK_ACCESS_2_TRANSFER_WRITE_BIT, VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT,
-                    VK_ACCESS_2_SHADER_SAMPLED_READ_BIT);
+    rb_vk_image_transition(device, commands, texture->image,
+                           &(rb_vk_image_transition_desc){
+                               .old_layout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
+                               .new_layout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
+                               .src_stage = VK_PIPELINE_STAGE_2_COPY_BIT,
+                               .src_access = VK_ACCESS_2_TRANSFER_WRITE_BIT,
+                               .dst_stage = VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT,
+                               .dst_access = VK_ACCESS_2_SHADER_SAMPLED_READ_BIT,
+                           });
     result = device->vk.vkEndCommandBuffer(commands);
     if (result != VK_SUCCESS) {
         RB_LOG_ERROR("vkEndCommandBuffer (upload) failed: %s", rb_vk_result_name(result));
@@ -241,28 +220,6 @@ static bool texture_create_image(rb_vk_texture *texture, const rb_vk_device *dev
     return true;
 }
 
-static bool texture_create_view(rb_vk_texture *texture, const rb_vk_device *device) {
-    VkImageViewCreateInfo info = {
-        .sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO,
-        .image = texture->image,
-        .viewType = VK_IMAGE_VIEW_TYPE_2D,
-        .format = RB_VK_TEXTURE_FORMAT,
-        .subresourceRange =
-            {
-                .aspectMask = VK_IMAGE_ASPECT_COLOR_BIT,
-                .levelCount = 1,
-                .layerCount = 1,
-            },
-    };
-    VkResult result = device->vk.vkCreateImageView(device->handle, &info, NULL, &texture->view);
-    if (result != VK_SUCCESS) {
-        RB_LOG_ERROR("vkCreateImageView (texture) failed: %s", rb_vk_result_name(result));
-        texture->view = VK_NULL_HANDLE;
-        return false;
-    }
-    return true;
-}
-
 /* A set from the pool, pointed at the texture's view and the sampler of its filter. */
 static bool texture_create_set(rb_vk_texture *texture, const rb_vk_textures *textures,
                                const rb_vk_device *device, rb_texture_filter filter) {
@@ -304,7 +261,8 @@ static bool texture_create(rb_vk_texture *texture, const rb_vk_textures *texture
     texture->height = desc->height;
     bool ok = texture_create_image(texture, device) &&
               texture_upload(texture, device, desc->pixels) &&
-              texture_create_view(texture, device) &&
+              rb_vk_image_view_create(device, texture->image, RB_VK_TEXTURE_FORMAT, "texture",
+                                      &texture->view) &&
               texture_create_set(texture, textures, device, desc->filter);
     if (!ok) {
         texture_destroy(texture, textures, device);

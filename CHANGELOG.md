@@ -18,6 +18,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   packages' image, are checked to agree.
 - App: `rb_app_get_window_pixels`, the main window's size in pixels, which the games and the sandbox
   worked out each by themselves.
+- Math: `rb_rect_center`, the point in the middle of a rectangle.
 - Sandbox: `sandbox.seed <n>`, the random hall's numbers from a seed.
 
 ### Changed

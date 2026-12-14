@@ -327,3 +327,9 @@ RB_TEST(math, a_rectangle_contains_its_inside_and_its_edges) {
     RB_EXPECT(!rb_rect_contains((rb_rect){2.0f, 3.0f, 0.0f, 1.0f}, (rb_vec2){2.0f, 3.5f}));
     RB_EXPECT(!rb_rect_contains((rb_rect){2.0f, 3.0f, 4.0f, 0.0f}, (rb_vec2){3.0f, 3.0f}));
 }
+
+RB_TEST(math, a_rects_center_is_half_its_size_from_its_corner) {
+    rb_vec2 center = rb_rect_center((rb_rect){-2.0f, 3.0f, 5.0f, 1.0f});
+    RB_EXPECT_NEAR((f64)center.x, 0.5, 0.0);
+    RB_EXPECT_NEAR((f64)center.y, 3.5, 0.0);
+}

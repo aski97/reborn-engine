@@ -63,9 +63,11 @@ the games behave as before.
           (stall, fade), a key's name in the commands, the error box's length, "a click may restart"
           and the legend's numbers in the games
     - [x] The versions of LLVM and of the Vulkan SDK, read by different programs: a test compares them
-  - [ ] Repeated in the engine: Vulkan's image barriers and views, the digits-only parser (with
-        `reborn-cmd`'s), adding a table of commands, the checks of `command.c`'s arguments, "no
-        allocator means the heap", the camera's corner, a rectangle's center
+  - [x] Repeated in the engine, weighed one by one
+    - [x] Written once: Vulkan's image barriers and views, adding a table of commands, the whole
+          numbers among `command.c`'s arguments, the camera's corner, a rectangle's center
+    - [x] The digits-only parser, with `reborn-cmd`'s: with the string library, below
+    - [x] Dropped: "no allocator means the heap", a line with nothing to get wrong
   - [ ] Repeated in the tests: opening a window with its renderer, the platform's fixtures,
         comparing floats; in the sandbox, the tables of its halls
   - [ ] Swappable backends (renderer...): compile time vs function table vs dynamic plugins.
@@ -160,9 +162,10 @@ In order; each gets a version when it starts.
         that glue, likely the asset manager (today: the command registry, the sandbox's hash map
         hall)
   - [ ] String library, grown piece by piece. Starts by extracting what exists: unsigned integer
-        parsing (`args_parse_port` in `app_commands.c` repeats `command.c`'s), case-insensitive
-        comparison (key names in `platform/input.c` and `app_input.c`, the `.exe` suffix in
-        `file/file.c`), `rb_text_writer`, UTF-8 decoding, `f32` parsing.
+        parsing (`args_parse_port` in `app_commands.c` and `cmd_parse_port` in `reborn-cmd` repeat
+        `command.c`'s), case-insensitive comparison (key names in `platform/input.c` and
+        `app_input.c`, the `.exe` suffix in `file/file.c`), `rb_text_writer`, UTF-8 decoding, `f32`
+        parsing.
         To decide in its ADR: NUL-terminated strings vs pointer + length, folder, internal or
         public. The string benchmarks run on today's code first, as the baseline
     - [ ] String view (pointer + length, no copy): with the first text parser (level or config
@@ -373,6 +376,8 @@ In order; each gets a version when it starts.
       keeps a sprite as it was; only `renderer/sprite.c` changes, not the shader
   - [ ] A pivot to turn about (a needle about its end, a door about its hinge), measured from the
         center so that zero is the center
+  - [ ] Placed by its center, as circles are: a sprite turns about its center but is placed by its
+        corner, which Blink, Orbit (the same `draw_bar`) and the sandbox's halls each work out
   - [ ] Flipping, horizontal and vertical (a character facing left); today a negative source
         size mirrors
 - [ ] Rotation beyond sprites (ADR 0027), when a game needs it (ADR 0016)
@@ -646,6 +651,8 @@ capture are in v0.2.0 (driving Blink from an agent); these build on them.
   - [x] Tests that open a window, start the renderer and run the app (`tests/app/`, renderer
         tests)
   - [x] Captured pixels checked by GPU tests (ADR 0024)
+  - [ ] Vulkan's synchronization validation on in the tests: a barrier that forgets an access passes
+        them all today, and only that check sees it (on 2026-12-14 the engine has no warning from it)
   - [x] On Linux too, under Xvfb with lavapipe in the container (ADR 0054)
   - [ ] With Vulkan in Windows' CI (lavapipe from mesa-dist-win), when an error escapes that only
         Windows with Vulkan shows, or someone works without a Windows PC (ADR 0054, B1)
