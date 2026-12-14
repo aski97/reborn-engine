@@ -9,6 +9,7 @@
 #include "platform/win32/win32_utf8.h"
 
 #include <reborn/assert.h>
+#include <reborn/clock.h>
 #include <reborn/file.h>
 #include <reborn/log.h>
 
@@ -36,6 +37,14 @@
 
 /* "rb", "wb", "ab+": a few ASCII letters. */
 #define WIN32_MODE_MAX 8
+
+/*
+ * How long a replace insists while another program holds one of the two files.
+ * An antivirus may open one just written. Refusals measured lasted 5-35 ms: the
+ * limit leaves room for a slower machine.
+ */
+#define WIN32_REPLACE_WAIT_NS  (250 * RB_NS_PER_MS)
+#define WIN32_REPLACE_PAUSE_NS (5 * RB_NS_PER_MS)
 
 /* ============================================================================
  * Conversions
@@ -160,13 +169,23 @@ bool rb_platform_file_replace(const char *from, const char *to) {
     /*
      * C's rename refuses a target that exists on Windows. MoveFileExW with
      * REPLACE_EXISTING, within one volume, changes the directory entry in one
-     * step. It fails while another process holds `to` open without sharing
-     * deletion (some image viewers). WRITE_THROUGH returns once the move is on
-     * the disk, not only in the cache (ADR 0046).
+     * step. WRITE_THROUGH returns once the move is on the disk, not only in the
+     * cache (ADR 0046).
+     *
+     * It fails while another process holds either file open without sharing
+     * deletion. Most let go at once, so it is tried again for a while: giving
+     * up would lose a player's save. A file that can never be replaced (read
+     * only, a folder) gives the same error and costs the whole wait.
      */
-    if (!MoveFileExW(wide_from, wide_to, MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH)) {
-        errno = win32_errno_of(GetLastError());
-        return false;
+    u64 start = rb_time_now();
+    while (!MoveFileExW(wide_from, wide_to, MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH)) {
+        DWORD error = GetLastError();
+        bool  held = error == ERROR_ACCESS_DENIED || error == ERROR_SHARING_VIOLATION;
+        if (!held || rb_time_now() - start >= WIN32_REPLACE_WAIT_NS) {
+            errno = win32_errno_of(error);
+            return false;
+        }
+        rb_time_sleep(WIN32_REPLACE_PAUSE_NS);
     }
     return true;
 }

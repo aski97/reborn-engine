@@ -1,7 +1,9 @@
 /* Files and paths, Win32 (ADR 0032): UTF-8 in, UTF-16 to the system. */
 #include "rb_test.h"
 
+#include <reborn/clock.h>
 #include <reborn/file.h>
+#include <reborn/thread.h>
 
 #include <errno.h>
 #include <stdio.h>
@@ -10,6 +12,10 @@
 
 #include "platform/platform_os.h"
 #include "platform/win32/win32_file.h"
+
+#define WIN32_LEAN_AND_MEAN
+#define UNICODE
+#include <windows.h>
 
 /* Escapes, not the characters: what reaches the system is spelled out byte by byte. */
 RB_TEST(win32_file, a_utf8_name_is_the_same_name_in_utf16) {
@@ -64,4 +70,63 @@ RB_TEST(win32_file, mains_argv_is_split_again_from_the_command_line) {
         RB_EXPECT_EQ_STR(utf8[i], __argv[i]);
     }
     rb_platform_args_free(__argv, utf8);
+}
+
+/* ============================================================================
+ * Replacing a file another program holds
+ * ========================================================================== */
+
+/* As an antivirus does: open for reading, without letting others delete or move the file. */
+static HANDLE hold(const char *path) {
+    return CreateFileA(path, GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING, 0, NULL);
+}
+
+static void let_go_soon(void *user) {
+    rb_time_sleep(50 * RB_NS_PER_MS);
+    CloseHandle((HANDLE)user);
+}
+
+/* `held` is one of the two. Names of each test's own: CTest runs them at the same time. */
+static void expect_replaced_once_let_go(const char *from, const char *to, const char *held) {
+    RB_REQUIRE(rb_file_write(from, "new", 3, NULL) && rb_file_write(to, "old", 3, NULL));
+    HANDLE file = hold(held);
+    RB_REQUIRE(file != INVALID_HANDLE_VALUE);
+    rb_thread *holder =
+        rb_thread_start(&(rb_thread_desc){.name = "holder", .fn = let_go_soon, .user = file});
+    RB_REQUIRE(holder != NULL);
+    RB_EXPECT(rb_platform_file_replace(from, to));
+    rb_thread_join(holder);
+    rb_file_data data;
+    RB_REQUIRE(rb_file_read(to, NULL, &data));
+    RB_EXPECT_EQ_STR((const char *)data.bytes, "new");
+    rb_file_data_free(&data);
+    rb_platform_file_remove(to);
+}
+
+RB_TEST(win32_file, a_target_held_for_a_moment_is_replaced) {
+    const char *to = "test_win32_target_to.txt";
+    expect_replaced_once_let_go("test_win32_target_from.txt", to, to);
+}
+
+RB_TEST(win32_file, a_source_held_for_a_moment_replaces) {
+    const char *from = "test_win32_source_from.txt";
+    expect_replaced_once_let_go(from, "test_win32_source_to.txt", from);
+}
+
+RB_TEST(win32_file, a_target_held_for_good_is_left_as_it_was) {
+    const char *from = "test_win32_held_from.txt";
+    const char *to = "test_win32_held_to.txt";
+    RB_REQUIRE(rb_file_write(from, "new", 3, NULL) && rb_file_write(to, "old", 3, NULL));
+    HANDLE file = hold(to);
+    RB_REQUIRE(file != INVALID_HANDLE_VALUE);
+    errno = 0;
+    RB_EXPECT(!rb_platform_file_replace(from, to));
+    RB_EXPECT_EQ_INT(errno, EACCES);
+    CloseHandle(file);
+    rb_file_data data;
+    RB_REQUIRE(rb_file_read(to, NULL, &data));
+    RB_EXPECT_EQ_STR((const char *)data.bytes, "old");
+    rb_file_data_free(&data);
+    rb_platform_file_remove(from);
+    rb_platform_file_remove(to);
 }

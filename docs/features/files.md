@@ -4,7 +4,7 @@
 |---|---|
 | **Status** | In progress |
 | **Since** | v0.3.0 (2026-11-28) |
-| **Updated** | v0.3.2 (2026-12-12) |
+| **Updated** | v0.4.0 (2026-12-14) |
 | **Code** | `engine/include/reborn/file.h`, `engine/src/file/`, `engine/src/platform/*/…_file.c`, `cmake/RebornAssets.cmake` |
 | **ADRs** | [0032](../adr/0032-files-and-assets.md), [0046](../adr/0046-saves-folder-and-durable-writes.md) |
 
@@ -33,7 +33,9 @@ broken file.
 - **Write:** to `<path>.tmp`, forced to the disk (`FlushFileBuffers`, `fsync`) and closed, then
   moved over `<path>`, the move forced to the disk too (`MOVEFILE_WRITE_THROUGH`; on Linux the
   folder is flushed, a file system that refuses is logged at debug): the file is the old one or
-  the new one, whole, after a crash or a power cut. On failure the temporary file is removed. The
+  the new one, whole, after a crash or a power cut. On Windows the move is tried again for up to
+  250 ms while another program holds the file, as an antivirus may with one just written (measured:
+  up to 1 write in 100 refused, for 5-35 ms). On failure the temporary file is removed. The
   folder must exist, except under the saves root, where a missing folder is created with every
   folder above it (0700 on Linux). Measured on Windows: about 10 ms for a few bytes, in some runs
   over 100 ms (ADR 0046): not during play.
@@ -133,3 +135,4 @@ shows how long the write took.
 | v0.3.0 | 2026-11-29 | The sandbox's files panel becomes a hall of the gallery (ADR 0034) |
 | v0.3.2 | 2026-12-07 | The saves root and `--save-dir`, every write forced to the disk, a save's folders created, `optional` reads; the sandbox's saves hall (ADR 0046) |
 | v0.3.2 | 2026-12-12 | The log in `logs/` under the saves root (ADR 0050) |
+| v0.4.0 | 2026-12-14 | Windows: a write waits for a program that holds the file for a moment |

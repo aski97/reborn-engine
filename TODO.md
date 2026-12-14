@@ -28,8 +28,8 @@ the games behave as before.
   - [x] Layout: where a file lives, public headers in folders, modules and backends (ADR 0058)
 - [ ] Defects found looking for duplicated code (four areas read in full, 2026-12-14). As for every
       candidate below, each is checked again when its turn comes: done, or dropped with the reason
-  - [ ] Windows: replacing a file fails at times with "Permission denied" (seen in the tests,
-        probably another program holding the file just written): a save can be lost
+  - [x] Windows: replacing a file failed at times with "Permission denied", another program holding
+        it for a moment: a save could be lost
   - [ ] Text cut in the middle of a UTF-8 character: a sound's name, a command's error, the error
         box's reason. The same cut, done right, is written three times: one function
   - [ ] Captures: whether the window can be captured does not look at the format

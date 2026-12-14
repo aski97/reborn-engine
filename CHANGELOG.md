@@ -30,6 +30,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   link, two at once on the same file. It is copied once, when CMake configures.
 - Tests: the test presets run eight tests at a time: `jobs: 0` had no limit, about 950 processes at
   once, and slow tests could pass their timeout.
+- Files: on Windows a write failed when another program, such as an antivirus, held the file for a
+  moment, and a save could be lost. The replace is now tried again for up to 250 ms.
 - Sandbox: three lines of text ran out of their space: the last `sandbox.clear` in the commands
   hall, the hash map hall's caption, the JSON hall's last line.
 

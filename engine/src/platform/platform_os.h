@@ -155,7 +155,8 @@ bool rb_platform_file_sync(FILE *file);
  * `to` replaced by `from` in one step: whoever opens `to` finds the old file
  * or the new one, never neither. `to` need not exist. Both on the same
  * volume. The move itself is forced to the disk where the file system allows
- * it (ADR 0046): one that refuses is logged at debug, not a failure. False on
+ * it (ADR 0046): one that refuses is logged at debug, not a failure. On Windows
+ * it waits a moment for another program to let go of the files. False on
  * failure, errno set, both files as they were.
  */
 bool rb_platform_file_replace(const char *from, const char *to);
