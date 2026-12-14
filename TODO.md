@@ -30,8 +30,9 @@ the games behave as before.
       candidate below, each is checked again when its turn comes: done, or dropped with the reason
   - [x] Windows: replacing a file failed at times with "Permission denied", another program holding
         it for a moment: a save could be lost
-  - [ ] Text cut in the middle of a UTF-8 character: a sound's name, a command's error, the error
-        box's reason. The same cut, done right, is written three times: one function
+  - [x] Text cut in the middle of a UTF-8 character: a sound's name, a command's error, the error
+        box's reason. The cut is one function, also where it was written by hand
+  - [ ] `reborn-cmd` on Windows sends accented letters in the system's encoding, not in UTF-8
   - [ ] Captures: whether the window can be captured does not look at the format
   - [ ] Tests that ask for vsync with `true`, which means off since it is an enum
   - [ ] Orbit does not pause on the minimize event alone, Blink does

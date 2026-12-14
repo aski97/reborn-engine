@@ -6,6 +6,7 @@
 #include <string.h>
 
 #include "command/command_internal.h"
+#include "text/utf8.h"
 
 /* ============================================================================
  * Line splitting
@@ -398,6 +399,25 @@ RB_TEST(command_run, a_reply_too_long_becomes_an_error) {
     setup();
     RB_EXPECT(strstr(run("huge"), "\"ok\":false") != NULL);
     RB_EXPECT(strstr(run("huge"), "\"error\":\"reply longer than 16384 bytes\"") != NULL);
+}
+
+/* The error quotes the word: cut in the middle of a character, the reply would not be JSON. */
+RB_TEST(command_run, a_long_error_is_cut_at_a_character) {
+    /* Two lines, a byte apart: the cut falls inside a two-byte character in one of them. */
+    for (usize shift = 0; shift < 2; ++shift) {
+        char line[RB_COMMAND_LINE_MAX + 1];
+        memset(line, 'y', shift);
+        for (usize i = 0; i < 400; ++i) {
+            memcpy(line + shift + i * 2, "\xC3\xA0", 2);
+        }
+        line[shift + 800] = '\0';
+        const char *error = strstr(run(line), "\"error\":");
+        RB_REQUIRE(error != NULL);
+        RB_EXPECT(strstr(error, "...\"}") != NULL);
+        while (*error != '\0') {
+            RB_EXPECT(rb_utf8_next(&error) != RB_UTF8_REPLACEMENT);
+        }
+    }
 }
 
 RB_TEST(command_run, a_line_too_long_is_not_run) {

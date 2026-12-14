@@ -34,7 +34,8 @@ typedef struct rb_audio rb_audio;
 #define RB_AUDIO_LATENCY_MS_MIN     10u
 #define RB_AUDIO_LATENCY_MS_MAX     500u
 
-/* Longest device name kept, the '\0' included; longer ones are cut. */
+/* Longest device name kept, the '\0' included; longer ones are cut (at a UTF-8 character boundary).
+ */
 #define RB_AUDIO_DEVICE_NAME_MAX 64u
 
 /* Fields added later default to zero. */
@@ -124,7 +125,8 @@ RB_API void rb_audio_stall(rb_audio *audio, u32 ms);
 #define RB_AUDIO_MAX_SOUNDS 256u
 #define RB_AUDIO_MAX_VOICES 32u
 
-/* Longest sound name kept, the '\0' included; longer ones are cut. */
+/* Longest sound name kept, the '\0' included; longer ones are cut (at a UTF-8 character boundary).
+ */
 #define RB_AUDIO_SOUND_NAME_MAX 32u
 
 /*

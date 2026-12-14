@@ -3,6 +3,7 @@
  * commands run on the main thread, one at a time, sharing one reply buffer.
  */
 #include "command/command_internal.h"
+#include "text/utf8.h"
 
 #include <reborn/assert.h>
 #include <reborn/hash.h>
@@ -202,7 +203,12 @@ static RB_PRINTF_FORMAT(2, 0) void reply_verror(rb_command_reply *reply, const c
         return;
     }
     reply->failed = true;
-    vsnprintf(reply->error, sizeof(reply->error), fmt, args);
+    int needed = vsnprintf(reply->error, sizeof(reply->error), fmt, args);
+    if (needed >= (int)sizeof(reply->error)) {
+        /* Half a character would make the whole reply invalid JSON. */
+        usize end = rb_utf8_prefix_length(reply->error, sizeof(reply->error) - 4);
+        memcpy(reply->error + end, "...", 4);
+    }
 }
 
 static void reply_fail(rb_command_reply *reply, const char *fmt, ...) RB_PRINTF_FORMAT(2, 3);

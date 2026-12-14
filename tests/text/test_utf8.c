@@ -156,3 +156,15 @@ RB_TEST(utf8, prefix_never_ends_inside_a_character) {
     RB_EXPECT_EQ_UINT(rb_utf8_prefix_length("ab\xE2\x82\xACx", 5), 5);
     RB_EXPECT_EQ_UINT(rb_utf8_prefix_length("abc", 0), 0);
 }
+
+RB_TEST(utf8, copy_cuts_what_does_not_fit_at_a_character) {
+    char out[4];
+    rb_utf8_copy(out, sizeof(out), "abc");
+    RB_EXPECT_EQ_STR(out, "abc");
+    rb_utf8_copy(out, sizeof(out), "abcd");
+    RB_EXPECT_EQ_STR(out, "abc");
+    rb_utf8_copy(out, sizeof(out), "ab\xC3\xA8");
+    RB_EXPECT_EQ_STR(out, "ab");
+    rb_utf8_copy(out, 1, "abc");
+    RB_EXPECT_EQ_STR(out, "");
+}

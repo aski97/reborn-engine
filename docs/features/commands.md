@@ -4,7 +4,7 @@
 |---|---|
 | **Status** | In progress |
 | **Since** | v0.2.0 (2026-11-24) |
-| **Updated** | v0.3.0 (2026-12-06) |
+| **Updated** | v0.4.0 (2026-12-14) |
 | **Code** | `engine/include/reborn/command.h`, `engine/src/command/`, `engine/src/app/app_commands.c`, `engine/src/app/app_input.c`, `engine/src/app/app_screen.c`, `engine/src/app/app_stats.c`, `engine/src/platform/*/…_socket.c`, `tools/reborn-cmd/` |
 | **ADRs** | [0022](../adr/0022-command-system.md), [0023](../adr/0023-input-injection.md), [0024](../adr/0024-screen-capture-and-png.md), [0025](../adr/0025-frame-statistics.md), [0038](../adr/0038-hash-map-and-name-hashes.md) |
 
@@ -26,8 +26,8 @@ script can pause a game, advance it step by step and read its state, on Windows 
   starting with `#` starts a comment. Empty lines and comments get no reply. At most 1023 bytes
   and 16 words; a line ends at `\n` (a `\r` before it is dropped).
 - **Reply:** `{"id":N,"ok":true,"from":"socket","line":"...","result":{...}}` or `"ok":false` with
-  `"error":"..."`. `id` and `ok` always come first. `from` is `socket` or `script:<line>`. At most
-  16 KiB. Floats in the fewest digits that read back the same, whole ones below 2^53 without an
+  `"error":"..."` (at most 511 bytes: a longer one ends with `...`). `id` and `ok` always come
+  first. `from` is `socket` or `script:<line>`. At most 16 KiB. Floats in the fewest digits that read back the same, whole ones below 2^53 without an
   exponent (`160`); NaN and infinities as `null`.
 - **Pause:** owned by the engine. Paused, each frame pumps the window and delivers events to
   `on_event`, runs no `update`, and still renders. The step clock drops the paused time.
@@ -152,3 +152,4 @@ of words (its index); each writes the error and returns false. Reply:
 | v0.3.0 | 2026-12-06 | `rb_command_arg_choice`: a word from a list; the `input.*` commands use it |
 | v0.3.0 | 2026-12-06 | `thread.stats` (ADR 0040) |
 | v0.3.2 | 2026-12-07 | Replies written by the engine's JSON writer; whole floats without an exponent (`160`, not `1.6e+02`) (ADR 0047) |
+| v0.4.0 | 2026-12-14 | A long error is cut at a character, with `...`: the reply stays valid JSON |

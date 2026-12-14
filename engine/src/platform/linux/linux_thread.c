@@ -31,10 +31,8 @@ static void *linux_thread_entry(void *arg) {
 
 /* A longer name makes pthread_setname_np fail: keep what fits. */
 static void linux_thread_name(pthread_t thread, const char *name) {
-    char  short_name[LINUX_THREAD_NAME_MAX];
-    usize length = rb_utf8_prefix_length(name, LINUX_THREAD_NAME_MAX - 1);
-    memcpy(short_name, name, length);
-    short_name[length] = '\0';
+    char short_name[LINUX_THREAD_NAME_MAX];
+    rb_utf8_copy(short_name, sizeof(short_name), name);
     pthread_setname_np(thread, short_name);
 }
 

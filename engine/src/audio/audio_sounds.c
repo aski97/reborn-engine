@@ -8,10 +8,10 @@
 #include <reborn/log.h>
 
 #include <math.h>
-#include <stdio.h>
 #include <string.h>
 
 #include "audio/audio_state.h"
+#include "text/utf8.h"
 
 /* Samples are copied into blocks of this alignment: a whole SIMD register. */
 #define AUDIO_SAMPLES_ALIGN 16u
@@ -189,7 +189,7 @@ rb_sound audio_sound_adopt(rb_audio *audio, f32 *samples, u32 frames, u32 channe
                            .source_rate = source.rate,
                            .source_bits = source.bits,
                            .source_float = source.is_float};
-    snprintf(sound->name, sizeof(sound->name), "%s", name);
+    rb_utf8_copy(sound->name, sizeof(sound->name), name);
     ++audio->sounds_alive;
     RB_LOG_DEBUG("Audio: sound \"%s\", %u frames (%.2f s), %u channels", sound->name, sound->frames,
                  (f64)sound->frames / RB_AUDIO_SAMPLE_RATE, sound->channels);

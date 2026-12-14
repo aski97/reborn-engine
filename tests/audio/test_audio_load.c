@@ -59,6 +59,12 @@ RB_TEST(audio_load, a_wav_file_becomes_a_sound_at_48_khz) {
     RB_REQUIRE(rb_audio_get_sound_info(audio, named, &info));
     RB_EXPECT_EQ_STR(info.name, "bounce");
 
+    /* 30 bytes, then a character of two where one is left: the name stays valid UTF-8. */
+    rb_sound cut = rb_audio_load_sound(
+        audio, path, &(rb_sound_load_desc){.name = "sounds/a_name_thirty_bytes_lon\xC3\xA0"});
+    RB_REQUIRE(rb_audio_get_sound_info(audio, cut, &info));
+    RB_EXPECT_EQ_STR(info.name, "sounds/a_name_thirty_bytes_lon");
+
     rb_audio_shutdown(audio);
     rb_platform_file_remove(path);
 }

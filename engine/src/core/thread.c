@@ -57,9 +57,7 @@ rb_thread *rb_thread_start(const rb_thread_desc *desc) {
     thread->fn = desc->fn;
     thread->user = desc->user;
     thread->allocator = allocator;
-    usize length = rb_utf8_prefix_length(desc->name, RB_THREAD_NAME_MAX - 1);
-    memcpy(thread->name, desc->name, length);
-    thread->name[length] = '\0';
+    rb_utf8_copy(thread->name, sizeof(thread->name), desc->name);
 
     thread->log = rb_log_queue_create(allocator, capacity, thread->name);
     if (thread->log == NULL) {

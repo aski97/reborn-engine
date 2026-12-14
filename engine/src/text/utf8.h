@@ -40,4 +40,10 @@ u32 rb_utf8_next(const char **cursor);
  */
 usize rb_utf8_prefix_length(const char *text, usize max);
 
+/*
+ * `text` into `out`, `size` bytes with the terminator (at least 1): as much as
+ * fits, never half a character. For names and messages that may be cut.
+ */
+void rb_utf8_copy(char *out, usize size, const char *text);
+
 #endif /* RB_UTF8_H */

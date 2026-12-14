@@ -132,9 +132,7 @@ static void wasapi_device_name(IMMDevice *device, char *out, usize size) {
         value.vt == VT_LPWSTR) {
         char full[256];
         if (win32_wide_to_utf8(value.pwszVal, full, (int)sizeof(full)) > 0) {
-            usize length = rb_utf8_prefix_length(full, size - 1);
-            memcpy(out, full, length);
-            out[length] = '\0';
+            rb_utf8_copy(out, size, full);
         }
     }
     PropVariantClear(&value);

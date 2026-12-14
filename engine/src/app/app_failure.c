@@ -5,6 +5,8 @@
 
 #include <reborn/assert.h>
 
+#include "text/utf8.h"
+
 void rb_app_failure_sink(const rb_log_record *record, void *user) {
     rb_app_failure *failure = user;
     if (failure->settled) {
@@ -12,7 +14,7 @@ void rb_app_failure_sink(const rb_log_record *record, void *user) {
     }
     failure->settled = record->level == RB_LOG_LEVEL_FATAL;
     if (!failure->settled || failure->reason[0] == '\0') {
-        snprintf(failure->reason, sizeof(failure->reason), "%s", record->message);
+        rb_utf8_copy(failure->reason, sizeof(failure->reason), record->message);
     }
 }
 

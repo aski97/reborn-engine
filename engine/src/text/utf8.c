@@ -1,6 +1,10 @@
 /* UTF-8 decoding (ADR 0021): implements text/utf8.h. */
 #include "text/utf8.h"
 
+#include <reborn/assert.h>
+
+#include <string.h>
+
 /*
  * The valid ranges, after the Unicode standard's table of well-formed byte
  * sequences: a lead fixes how many continuation bytes follow, and the first
@@ -70,4 +74,11 @@ usize rb_utf8_prefix_length(const char *text, usize max) {
         --cut;
     }
     return cut;
+}
+
+void rb_utf8_copy(char *out, usize size, const char *text) {
+    RB_ASSERT(out != NULL && size > 0 && text != NULL);
+    usize length = rb_utf8_prefix_length(text, size - 1);
+    memcpy(out, text, length);
+    out[length] = '\0';
 }
