@@ -52,7 +52,8 @@ a hall too.
   or `0`) jumps without a flight, so the next capture shows the hall, and replies with the zoom
   and the hall's rectangle in window pixels; `sandbox.state` replies where the camera is (`dock`:
   `hall`, `all` or `free`; `flying`; the `hall` docked at or under the view's center and its
-  `rect`; `camera` center and zoom) and every hall's name with its number (`halls`);
+  `rect`; `camera` center and zoom), every hall's name with its number (`halls`) and how many files
+  clicks played in the WAV hall (`wav_plays`);
   `sandbox.clear [<r> <g> <b>]` fixes the clear color; `sandbox.seed <n>` gives the random hall a
   seed (B goes back).
 - **Test:** a scripted visit to every hall, played again and compared with its reference
@@ -135,4 +136,4 @@ static const sandbox_hall *const math_halls[] = {&sandbox_hall_vectors, &sandbox
 | v0.3.2 | 2026-12-12 | The log beside the saves, shown in the saves hall (ADR 0050) |
 | v0.3.3 | 2026-12-13 | The user interface hall: a small window with widgets in it, drawn in two looks (ADR 0052) |
 | v0.4.0 | 2026-12-13 | `sandbox.seed`; a replay test visits every hall (ADR 0055) |
-| v0.4.0 | 2026-12-14 | The interface hall's widgets act at the release and show when held (ADR 0062) |
+| v0.4.0 | 2026-12-14 | The interface hall's widgets and the WAV hall's files act at the release; a held widget shows (ADR 0062) |

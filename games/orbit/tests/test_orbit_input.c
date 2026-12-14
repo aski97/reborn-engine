@@ -29,8 +29,12 @@ static orbit_state title(void) {
 /* Feeds one event in `state`; true when it was an action, which lands in `out`. */
 static bool feed_in(const orbit_state *state, orbit_input *input, rb_event event,
                     orbit_action *out) {
+    return orbit_input_event(input, &event, state, target, out);
+}
+
+static orbit_controls controls_of(const orbit_input *input) {
     rb_camera2d cam = camera();
-    return orbit_input_event(input, &event, state, &cam, target, out);
+    return orbit_input_controls(input, &cam, target, center);
 }
 
 /* The same while playing: the pause button is the only one. */
@@ -99,8 +103,7 @@ RB_TEST(orbit_input, the_left_button_is_a_click_and_any_button_moves_the_mouse) 
     rb_event right = {.type = RB_EVENT_MOUSE_BUTTON_PRESSED,
                       .button = {.button = RB_MOUSE_BUTTON_RIGHT, .x = 800, .y = 850}};
     RB_EXPECT(!feed(&input, right, &action));
-    EXPECT_F32_NEAR(input.mouse.x, 8.0f);
-    EXPECT_F32_NEAR(input.mouse.y, 8.5f);
+    EXPECT_F32_NEAR(controls_of(&input).aim, RB_PI * 0.5f);
 }
 
 /* ============================================================================
@@ -127,6 +130,25 @@ static bool press_button(const orbit_state *state, const char *name, orbit_actio
     /* For the button, not for the arc. */
     RB_EXPECT(!input.aiming);
     return pressed;
+}
+
+/* The mouse already leads: the press turns the arc no more than it gives the lead. */
+RB_TEST(orbit_input, a_press_on_a_button_leaves_the_aim) {
+    orbit_state   state = title();
+    orbit_buttons buttons;
+    orbit_input_buttons(&state, target, &buttons);
+    const rb_ui_widget *play = rb_ui_find(&buttons.list, "PLAY");
+    RB_REQUIRE(play != NULL);
+    orbit_input input = {0};
+    move_mouse(&input, 1200, 450);
+    orbit_action action;
+    RB_EXPECT(!feed_in(&state, &input,
+                       (rb_event){.type = RB_EVENT_MOUSE_BUTTON_PRESSED,
+                                  .button = {.button = RB_MOUSE_BUTTON_LEFT,
+                                             .x = (i32)play->rect.x + 1,
+                                             .y = (i32)play->rect.y + 1}},
+                       &action));
+    EXPECT_F32_NEAR(controls_of(&input).aim, 0.0f);
 }
 
 static u32 button_count(const orbit_state *state) {
@@ -222,7 +244,7 @@ RB_TEST(orbit_input, leaving_the_window_is_a_pause) {
 
 RB_TEST(orbit_input, nothing_held_holds_the_arc_still) {
     orbit_input    input = {0};
-    orbit_controls controls = orbit_input_controls(&input, center);
+    orbit_controls controls = controls_of(&input);
     RB_EXPECT(!controls.aiming);
     EXPECT_F32_NEAR(controls.turn, 0.0f);
 }
@@ -230,14 +252,14 @@ RB_TEST(orbit_input, nothing_held_holds_the_arc_still) {
 RB_TEST(orbit_input, arrows_and_a_d_turn_while_held) {
     orbit_input input = {0};
     press(&input, RB_KEY_RIGHT);
-    EXPECT_F32_NEAR(orbit_input_controls(&input, center).turn, 1.0f);
+    EXPECT_F32_NEAR(controls_of(&input).turn, 1.0f);
     release(&input, RB_KEY_RIGHT);
-    EXPECT_F32_NEAR(orbit_input_controls(&input, center).turn, 0.0f);
+    EXPECT_F32_NEAR(controls_of(&input).turn, 0.0f);
     press(&input, RB_KEY_A);
-    EXPECT_F32_NEAR(orbit_input_controls(&input, center).turn, -1.0f);
+    EXPECT_F32_NEAR(controls_of(&input).turn, -1.0f);
     /* Both sides held: still. */
     press(&input, RB_KEY_D);
-    EXPECT_F32_NEAR(orbit_input_controls(&input, center).turn, 0.0f);
+    EXPECT_F32_NEAR(controls_of(&input).turn, 0.0f);
 }
 
 /* Two keys on one side: letting go of one keeps turning. */
@@ -246,26 +268,39 @@ RB_TEST(orbit_input, two_keys_on_one_side_release_one_at_a_time) {
     press(&input, RB_KEY_LEFT);
     press(&input, RB_KEY_A);
     release(&input, RB_KEY_LEFT);
-    EXPECT_F32_NEAR(orbit_input_controls(&input, center).turn, -1.0f);
+    EXPECT_F32_NEAR(controls_of(&input).turn, -1.0f);
     release(&input, RB_KEY_A);
-    EXPECT_F32_NEAR(orbit_input_controls(&input, center).turn, 0.0f);
+    EXPECT_F32_NEAR(controls_of(&input).turn, 0.0f);
 }
 
 /* The mouse right of the center aims at 0, below it at a quarter turn (y down). */
 RB_TEST(orbit_input, the_mouse_aims_at_its_angle_about_the_center) {
     orbit_input input = {0};
     move_mouse(&input, 1200, 450);
-    orbit_controls controls = orbit_input_controls(&input, center);
+    orbit_controls controls = controls_of(&input);
     RB_EXPECT(controls.aiming);
     EXPECT_F32_NEAR(controls.aim, 0.0f);
     move_mouse(&input, 800, 850);
-    EXPECT_F32_NEAR(orbit_input_controls(&input, center).aim, RB_PI * 0.5f);
+    EXPECT_F32_NEAR(controls_of(&input).aim, RB_PI * 0.5f);
+}
+
+/* The window made half as large, the mouse still: what lies under it now is elsewhere. */
+RB_TEST(orbit_input, the_aim_follows_the_window_under_a_still_mouse) {
+    orbit_input input = {0};
+    rb_camera2d cam = camera();
+    move_mouse(&input, 400, 850);
+    orbit_controls controls =
+        orbit_input_controls(&input, &cam, rb_vec2_scale(target, 0.5f), center);
+    RB_EXPECT(controls.aiming);
+    EXPECT_F32_NEAR(controls.aim, RB_PI * 0.5f);
+    /* Shrunk to the title bar, no point is under the mouse: the arc holds still. */
+    RB_EXPECT(!orbit_input_controls(&input, &cam, (rb_vec2){1600.0f, 0.0f}, center).aiming);
 }
 
 RB_TEST(orbit_input, near_the_center_the_mouse_gives_no_direction) {
     orbit_input input = {0};
     move_mouse(&input, 820, 460); /* 0.22 units away */
-    orbit_controls controls = orbit_input_controls(&input, center);
+    orbit_controls controls = controls_of(&input);
     RB_EXPECT(!controls.aiming);
     EXPECT_F32_NEAR(controls.turn, 0.0f);
 }
@@ -275,12 +310,12 @@ RB_TEST(orbit_input, the_device_used_last_leads) {
     orbit_input input = {0};
     move_mouse(&input, 1200, 450);
     press(&input, RB_KEY_LEFT);
-    orbit_controls controls = orbit_input_controls(&input, center);
+    orbit_controls controls = controls_of(&input);
     RB_EXPECT(!controls.aiming);
     EXPECT_F32_NEAR(controls.turn, -1.0f);
     move_mouse(&input, 1200, 460);
-    RB_EXPECT(orbit_input_controls(&input, center).aiming);
+    RB_EXPECT(controls_of(&input).aiming);
     /* Other keys leave the lead where it is. */
     press(&input, RB_KEY_SPACE);
-    RB_EXPECT(orbit_input_controls(&input, center).aiming);
+    RB_EXPECT(controls_of(&input).aiming);
 }

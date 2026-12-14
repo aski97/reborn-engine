@@ -89,10 +89,8 @@ static u32 orbit_right_bit(rb_key key) {
     return key == RB_KEY_RIGHT ? 1u : key == RB_KEY_D ? 2u : 0u;
 }
 
-static void orbit_mouse_at(orbit_input *input, const rb_camera2d *camera, rb_vec2 target, i32 x,
-                           i32 y) {
-    input->mouse = rb_camera2d_screen_to_world(camera, target, (rb_vec2){(f32)x, (f32)y});
-    input->has_mouse = true;
+static void orbit_aim_at(orbit_input *input, i32 x, i32 y) {
+    input->mouse = (rb_vec2){(f32)x, (f32)y};
     input->aiming = true;
 }
 
@@ -145,11 +143,10 @@ static bool orbit_key_action(rb_key key, const orbit_state *state, orbit_action 
 }
 
 bool orbit_input_event(orbit_input *input, const rb_event *event, const orbit_state *state,
-                       const rb_camera2d *camera, rb_vec2 target, orbit_action *out) {
+                       rb_vec2 target, orbit_action *out) {
     RB_ASSERT(input != NULL);
     RB_ASSERT(event != NULL);
     RB_ASSERT(state != NULL);
-    RB_ASSERT(camera != NULL);
     RB_ASSERT(out != NULL);
     orbit_buttons buttons;
     orbit_input_buttons(state, target, &buttons);
@@ -173,10 +170,10 @@ bool orbit_input_event(orbit_input *input, const rb_event *event, const orbit_st
         orbit_key(input, event->key.key, false);
         return false;
     case RB_EVENT_MOUSE_MOVED:
-        orbit_mouse_at(input, camera, target, event->move.x, event->move.y);
+        orbit_aim_at(input, event->move.x, event->move.y);
         return false;
     case RB_EVENT_MOUSE_BUTTON_PRESSED:
-        orbit_mouse_at(input, camera, target, event->button.x, event->button.y);
+        orbit_aim_at(input, event->button.x, event->button.y);
         if (event->button.button != RB_MOUSE_BUTTON_LEFT) {
             return false;
         }
@@ -192,10 +189,13 @@ bool orbit_input_event(orbit_input *input, const rb_event *event, const orbit_st
     }
 }
 
-orbit_controls orbit_input_controls(const orbit_input *input, rb_vec2 center) {
+orbit_controls orbit_input_controls(const orbit_input *input, const rb_camera2d *camera,
+                                    rb_vec2 target, rb_vec2 center) {
     RB_ASSERT(input != NULL);
-    if (input->aiming && input->has_mouse) {
-        rb_vec2 offset = rb_vec2_sub(input->mouse, center);
+    RB_ASSERT(camera != NULL);
+    if (input->aiming) {
+        rb_vec2 mouse = rb_camera2d_screen_to_world(camera, target, input->mouse);
+        rb_vec2 offset = rb_vec2_sub(mouse, center);
         /* Near the center the angle jumps with every pixel: the arc holds still there. */
         if (rb_vec2_length(offset) < ORBIT_AIM_DEAD_ZONE) {
             return (orbit_controls){0};

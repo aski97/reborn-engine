@@ -110,3 +110,13 @@ void sandbox_draw_meter(rb_renderer *renderer, f32 x, f32 y, f32 width, f32 mete
     rb_renderer_draw_quad(renderer, x, y, width * fminf(meter, 1.0f), SANDBOX_METER_HEIGHT,
                           meter >= 1.0f ? SANDBOX_RED : SANDBOX_GREEN);
 }
+
+rb_ui_response sandbox_ui_button(rb_ui *ui, const rb_ui_list *list, rb_event_type type, rb_vec2 at,
+                                 bool canceled) {
+    return rb_ui_event(ui, list,
+                       &(rb_event){.type = type,
+                                   .button = {.button = RB_MOUSE_BUTTON_LEFT,
+                                              .x = (i32)at.x,
+                                              .y = (i32)at.y,
+                                              .canceled = canceled}});
+}

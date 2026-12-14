@@ -271,8 +271,8 @@ static void game_shutdown(void *state, rb_app *app) {
 static void game_on_event(void *state, rb_app *app, const rb_event *event) {
     orbit_game  *game = state;
     orbit_action action;
-    if (!orbit_input_event(&game->input, event, &game->rules, &game->camera,
-                           rb_app_get_window_pixels(app), &action)) {
+    if (!orbit_input_event(&game->input, event, &game->rules, rb_app_get_window_pixels(app),
+                           &action)) {
         return;
     }
     if (game->action_count == ORBIT_MAX_ACTIONS) {
@@ -284,8 +284,9 @@ static void game_on_event(void *state, rb_app *app, const rb_event *event) {
 
 static void game_update(void *state, rb_app *app, f64 dt) {
     orbit_game    *game = state;
-    orbit_controls controls = orbit_input_controls(&game->input, game->rules.center);
-    orbit_events   events;
+    orbit_controls controls = orbit_input_controls(
+        &game->input, &game->camera, rb_app_get_window_pixels(app), game->rules.center);
+    orbit_events events;
     game->previous = game->rules;
     orbit_step(&game->rules, game->actions, game->action_count, &controls, (f32)dt, &events);
     game->action_count = 0;

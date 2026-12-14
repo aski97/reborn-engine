@@ -71,23 +71,12 @@ static rb_vec2 ui_mouse(const sandbox_view *view) {
     return (rb_vec2){view->mouse.x - UI_LEFT, view->mouse.y - UI_TOP};
 }
 
-/* The gallery already turned the event into a point of the hall: the left button there. */
-static rb_ui_response ui_button(sandbox_ui *hall, const rb_ui_list *list, const sandbox_view *view,
-                                rb_event_type type, bool canceled) {
-    rb_vec2 at = ui_mouse(view);
-    return rb_ui_event(&hall->ui, list,
-                       &(rb_event){.type = type,
-                                   .button = {.button = RB_MOUSE_BUTTON_LEFT,
-                                              .x = (i32)at.x,
-                                              .y = (i32)at.y,
-                                              .canceled = canceled}});
-}
-
 static void ui_click(sandbox_state *game, const sandbox_view *view) {
     sandbox_ui *hall = &game->ui;
     rb_ui_list  list;
     ui_list(hall, &list);
-    rb_ui_response response = ui_button(hall, &list, view, RB_EVENT_MOUSE_BUTTON_PRESSED, false);
+    rb_ui_response response =
+        sandbox_ui_button(&hall->ui, &list, RB_EVENT_MOUSE_BUTTON_PRESSED, ui_mouse(view), false);
     if (!response.taken) {
         hall->last = "beside them all";
     } else if (hall->ui.held == 0) {
@@ -102,8 +91,8 @@ static void ui_release(sandbox_state *game, const sandbox_view *view, bool cance
     rb_ui_list  list;
     ui_list(hall, &list);
     bool           held = hall->ui.held != 0;
-    rb_ui_response response =
-        ui_button(hall, &list, view, RB_EVENT_MOUSE_BUTTON_RELEASED, canceled);
+    rb_ui_response response = sandbox_ui_button(&hall->ui, &list, RB_EVENT_MOUSE_BUTTON_RELEASED,
+                                                ui_mouse(view), canceled);
     if (response.pressed == NULL) {
         if (held) {
             hall->last = canceled ? "focus lost: nothing" : "let go elsewhere: nothing";

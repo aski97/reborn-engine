@@ -164,6 +164,11 @@ input.click 200 180
 step 2
 input.click 200 236
 step 2
+input.button left down 200 180
+step
+input.button left up 200 600
+step
+sandbox.state
 input.tap v
 step 2
 audio.sounds

@@ -115,6 +115,7 @@ typedef struct sandbox_capture {
     bool       wanted; /* P pressed: the next render books it */
     bool       booked; /* booked: the next update collects it */
     rb_texture texture;
+    rb_vec2    size; /* the texture's, in pixels */
     u32        count;
     char       info[48];
 } sandbox_capture;
@@ -252,6 +253,8 @@ typedef struct sandbox_wav {
     rb_sound sounds[SANDBOX_WAV_FILES];
     f64      load_ms[SANDBOX_WAV_FILES];
     u32      loads;
+    rb_ui    ui;    /* the row held */
+    u32      plays; /* files played by a click */
 } sandbox_wav;
 
 /* The hash map hall's limit: 192 keys fill 256 slots to three quarters, 8 rows of 32 cells. */
@@ -479,5 +482,13 @@ void sandbox_table_row(const sandbox_table *table, u32 row, const char *label, c
 /* Free text in a row: left at the label's place or right at the last value's. */
 void sandbox_table_text(const sandbox_table *table, u32 row, const rb_text_style *style, bool right,
                         const char *text);
+
+/*
+ * The left button's event `type` (RB_EVENT_MOUSE_BUTTON_PRESSED or _RELEASED)
+ * at `at`, for a hall's own widgets in its own units: the gallery has already
+ * turned the event into a point of the hall.
+ */
+rb_ui_response sandbox_ui_button(rb_ui *ui, const rb_ui_list *list, rb_event_type type, rb_vec2 at,
+                                 bool canceled);
 
 #endif /* SANDBOX_H */

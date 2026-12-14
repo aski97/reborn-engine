@@ -275,9 +275,9 @@ static bool overlaps_a_target(const blink_state *state, rb_vec2 center, f32 side
 
 /*
  * The time to reach a target `distance` away (Fitts's law), plus the detours
- * for the targets around it worth a click, times the margin. log2f is the only
- * libm call in the rules: libms may differ by an ulp, which no step at 60 per
- * second can see.
+ * for the targets around it worth a click, times the margin. log2f, as the
+ * rules' other libm calls, may differ by an ulp between platforms, which no
+ * step at 60 per second can see.
  */
 static f32 reach_time(const blink_tuning *t, f32 distance, f32 side) {
     return t->reach_base + t->reach_per_bit * log2f(distance / side + 1.0f);

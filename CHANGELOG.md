@@ -22,6 +22,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 - UI: `RB_UI_HELD`, a widget with the mouse's button down on it, which Blink, Orbit and the sandbox
   draw their own way (ADR 0062).
 - Sandbox: `sandbox.seed <n>`, the random hall's numbers from a seed.
+- Sandbox: `sandbox.state` counts the files clicks played in the WAV hall (`wav_plays`).
 
 ### Changed
 - Build: `scripts/linux-build` takes compiler warnings as errors.
@@ -34,7 +35,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 - Renderer: the Vulkan backend creates its surface from the window's native handles; the platform
   layer no longer knows Vulkan (ADR 0059).
 - UI: a widget is pressed when the mouse's button comes up over it, no longer when it goes down:
-  moving away first takes the press back. In Blink and Orbit too (ADR 0062).
+  moving away first takes the press back. In Blink, Orbit and the sandbox's WAV files too
+  (ADR 0062).
 
 ### Removed
 - Renderer: `rb_renderer_draw_texture` and `rb_renderer_draw_texture_region`: `rb_renderer_draw_sprite`
@@ -62,6 +64,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 - Blink: paused, the effects and the shake hold and go on at the resume, as in Orbit: they ran out
   behind the pause.
 - Orbit: minimizing the window pauses the game, as in Blink, even when the window had no focus.
+- Orbit: with the window resized under a still mouse, the arc aimed at where the mouse had been.
+- Sandbox: after a resize the capture hall drew the captured picture in the window's new shape.
+- Sandbox: WASD moved the camera faster along a diagonal.
 - Sandbox: three lines of text ran out of their space: the last `sandbox.clear` in the commands
   hall, the hash map hall's caption, the JSON hall's last line.
 

@@ -73,14 +73,35 @@ static void wav_update(sandbox_state *game, rb_app *app, f32 dt) {
     }
 }
 
-/* A click on a file's row plays it. */
+/* A widget per file, its whole row. */
+static void wav_list(rb_ui_list *out) {
+    out->count = 0;
+    for (u32 i = 0; i < SANDBOX_WAV_FILES; ++i) {
+        rb_ui_add(out, &(rb_ui_widget){.rect = {SANDBOX_HALL_MARGIN, WAV_ROWS + (f32)i * WAV_LINE,
+                                                SANDBOX_HALL_WIDTH - 2.0f * SANDBOX_HALL_MARGIN,
+                                                WAV_LINE},
+                                       .name = wav_files[i],
+                                       .action = i});
+    }
+}
+
 static void wav_click(sandbox_state *game, const sandbox_view *view) {
-    f32 row = floorf((view->mouse.y - WAV_ROWS) / WAV_LINE);
-    if (row < 0.0f || row >= (f32)SANDBOX_WAV_FILES) {
+    rb_ui_list list;
+    wav_list(&list);
+    sandbox_ui_button(&game->wav.ui, &list, RB_EVENT_MOUSE_BUTTON_PRESSED, view->mouse, false);
+}
+
+static void wav_release(sandbox_state *game, const sandbox_view *view, bool canceled) {
+    rb_ui_list list;
+    wav_list(&list);
+    rb_ui_response response = sandbox_ui_button(
+        &game->wav.ui, &list, RB_EVENT_MOUSE_BUTTON_RELEASED, view->mouse, canceled);
+    if (response.pressed == NULL) {
         return;
     }
-    u32 i = (u32)row;
+    u32 i = response.pressed->action;
     if (rb_audio_play_sound(rb_app_audio(view->app), game->wav.sounds[i], NULL).id != 0) {
+        ++game->wav.plays;
         RB_LOG_INFO("WAV hall: \"%s\" played (click)", wav_files[i]);
     }
 }
@@ -233,4 +254,5 @@ const sandbox_hall sandbox_hall_wav = {
     .update = wav_update,
     .draw = wav_draw,
     .click = wav_click,
+    .release = wav_release,
 };

@@ -218,8 +218,10 @@ static void gallery_pan(sandbox_gallery *gallery, rb_platform_state *platform, f
     }
     gallery->dock = SANDBOX_DOCK_FREE;
     gallery->flying = false;
+    /* Two keys are not faster than one. */
     f32 step = GALLERY_PAN_SPEED * dt / gallery->zoom;
-    gallery->center = rb_vec2_add(gallery->center, rb_vec2_scale(direction, step));
+    gallery->center =
+        rb_vec2_add(gallery->center, rb_vec2_scale(rb_vec2_normalize(direction), step));
 }
 
 /* The wheel zooms about the cursor (ADR 0035), a tenth per notch, by factors. */
@@ -615,7 +617,10 @@ static const char *const GALLERY_DOCK_NAMES[] = {
     [SANDBOX_DOCK_ALL] = "all",
 };
 
-/* Where the camera is, and every hall by name with its number: what sandbox.goto takes. */
+/*
+ * Where the camera is, every hall by name with its number (what sandbox.goto
+ * takes), and the files the WAV hall played: no other reply tells a sound played.
+ */
 static void cmd_state(void *state, rb_app *app, const rb_command_args *args,
                       rb_command_reply *reply) {
     (void)args;
@@ -640,6 +645,7 @@ static void cmd_state(void *state, rb_app *app, const rb_command_args *args,
         rb_command_reply_str(reply, gallery_hall(i)->name, number);
     }
     rb_command_reply_end_object(reply);
+    rb_command_reply_u64(reply, "wav_plays", game->wav.plays);
 }
 
 static const rb_command_desc gallery_commands[] = {
@@ -648,8 +654,9 @@ static const rb_command_desc gallery_commands[] = {
      "system, sound or 1-6) or all of them",
      1, 1, cmd_goto},
     {"sandbox.state", NULL,
-     "the hall shown or under the view's center, its place on screen, the camera, every hall", 0, 0,
-     cmd_state},
+     "the hall shown or under the view's center, its place on screen, the camera, every hall, the "
+     "files the WAV hall played",
+     0, 0, cmd_state},
 };
 
 /* ============================================================================

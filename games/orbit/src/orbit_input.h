@@ -27,12 +27,11 @@
 
 /* Zeroed, nothing is held and the mouse has not been seen. */
 typedef struct orbit_input {
-    rb_ui   ui;        /* the mouse in window pixels, for the buttons */
-    u32     left;      /* a bit per counterclockwise key held: the left arrow, A */
-    u32     right;     /* a bit per clockwise key held: the right arrow, D */
-    bool    aiming;    /* the mouse moved after the last turn key: it leads */
-    rb_vec2 mouse;     /* where the mouse was last, world units */
-    bool    has_mouse; /* `mouse` was set */
+    rb_ui   ui;     /* the mouse on the buttons */
+    u32     left;   /* a bit per counterclockwise key held: the left arrow, A */
+    u32     right;  /* a bit per clockwise key held: the right arrow, D */
+    bool    aiming; /* the mouse moved after the last turn key: it leads */
+    rb_vec2 mouse;  /* where it aims, window pixels: not where it pressed a button */
 } orbit_input;
 
 /*
@@ -58,22 +57,25 @@ void orbit_input_buttons(const orbit_state *state, rb_vec2 window, orbit_buttons
 
 /*
  * Takes in `event`: a turn key or the mouse updates what is held (a turn key
- * gives the lead to the keys, a mouse move or press to the mouse, mapped
- * through `camera` for a window of `target` pixels). True with `out` set when
- * the event is also an action: the left button on a button, its action,
- * elsewhere a click; Space or Enter a start; L and C the legend and the credits
+ * gives the lead to the keys, a mouse move or press to the mouse). `target` is
+ * the window in pixels, where the buttons are. True with `out` set when the
+ * event is also an action: the left button on a button, its action, elsewhere
+ * a click; Space or Enter a start; L and C the legend and the credits
  * on the title (again: the menu); P a pause toggle, Escape too, back to the
  * menu on a title's page and at game over; the window losing the focus or
  * minimized a pause. Repeats of a held key are not actions.
  */
 bool orbit_input_event(orbit_input *input, const rb_event *event, const orbit_state *state,
-                       const rb_camera2d *camera, rb_vec2 target, orbit_action *out);
+                       rb_vec2 target, orbit_action *out);
 
 /*
  * The controls for the next step: aiming at the mouse's angle about `center`
  * when the mouse leads and lies outside ORBIT_AIM_DEAD_ZONE; else the keys,
- * clockwise minus counterclockwise (both held: still).
+ * clockwise minus counterclockwise (both held: still). The mouse is mapped
+ * through `camera` for the window as it is now, `target` pixels: resized under
+ * a still mouse, the aim stays under it.
  */
-orbit_controls orbit_input_controls(const orbit_input *input, rb_vec2 center);
+orbit_controls orbit_input_controls(const orbit_input *input, const rb_camera2d *camera,
+                                    rb_vec2 target, rb_vec2 center);
 
 #endif /* ORBIT_INPUT_H */

@@ -38,6 +38,7 @@ static void capture_collect(sandbox_capture *capture, rb_app *app) {
                                      .height = image->height,
                                      .pixels = image->pixels,
                                      .filter = RB_TEXTURE_FILTER_LINEAR});
+    capture->size = (rb_vec2){(f32)image->width, (f32)image->height};
     ++capture->count;
     if (saved) {
         snprintf(capture->info, sizeof(capture->info), "#%u  %ux%u  %zu KB", capture->count,
@@ -68,11 +69,11 @@ static void capture_draw(const sandbox_state *game, const sandbox_view *view) {
     rb_renderer *renderer = view->renderer;
     const f32    left = SANDBOX_HALL_MARGIN;
     sandbox_draw_panel(renderer, left, CAPTURE_TOP, CAPTURE_BOX_WIDTH, CAPTURE_BOX_HEIGHT);
-    /* The window's shape, fitted inside the box. */
+    /* The picture's shape, fitted inside the box: the window may have another by now. */
     f32 width = CAPTURE_BOX_WIDTH;
     f32 height = CAPTURE_BOX_HEIGHT;
-    if (rb_renderer_texture_is_valid(renderer, game->capture.texture) && view->target.y > 0.0f) {
-        f32 aspect = view->target.x / view->target.y;
+    if (rb_renderer_texture_is_valid(renderer, game->capture.texture)) {
+        f32 aspect = game->capture.size.x / game->capture.size.y;
         if (width / height > aspect) {
             width = height * aspect;
         } else {

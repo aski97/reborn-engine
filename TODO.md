@@ -74,7 +74,17 @@ the games behave as before.
     - [x] The camera's shake back to the games, one way of shaking among many: Blink's and Orbit's
     - [x] One way to draw a texture, `rb_renderer_draw_sprite`
     - [x] A button acts when the mouse comes up over it, as in every program
-  - [ ] The games read for workarounds, each noted with the feature it asks for
+  - [x] The games and the sandbox read for workarounds, each noted below with the feature it asks
+        for
+  - [ ] The features that remove the most of them at little cost, each with its choices first
+    - [ ] Rectangles with rounded corners and a border, one shape from a signed distance as circles
+          are. Today Orbit's buttons and the sandbox's are two discs and a quad, their rim a smaller
+          one on top, right only while opaque; Blink's frames and the gallery's are four quads, and
+          where a translucent one's overlap, in Blink's buttons, the corners come out brighter
+    - [ ] Lists in a command's reply: `blink.state`, `orbit.state` and some of the engine's commands
+          write objects with numbers for keys, whose order JSON does not promise
+    - [ ] Blending between two angles the shorter way: Orbit and the vectors hall each go around
+          `rb_lerp`, which takes the long one
   - [ ] Repeated in the tests: opening a window with its renderer, the platform's fixtures,
         comparing floats; in the sandbox, the tables of its halls
   - [ ] Swappable backends (renderer...): compile time vs function table vs dynamic plugins.
@@ -232,6 +242,8 @@ In order; each gets a version when it starts.
 - [ ] Random numbers beyond integers, floats in a range and integer weights (ADR 0019, 0042), when
       a game needs them: other distributions (gaussian), weights with decimals, a shuffle bag
       (no unlucky streaks), shuffling, several streams
+- [ ] A seed from the system's own randomness: the games and the sandbox take the clock's reading,
+      which works and means nothing by itself
 - [ ] Error handling: public functions return `bool` and log today; decide whether callers need
       error codes to react (missing vs corrupt file, out of memory), and how they are named
 - [ ] Fatal errors shown to the player beyond Windows' box at startup (ADR 0050, K1)
@@ -262,7 +274,7 @@ In order; each gets a version when it starts.
         engine's statistics (ADR 0025), drawn after the game's `render`
     - [ ] Per-frame times from the engine (the last frame, or a history of the last N): the
           sandbox's frame-time graph still times its own `render` calls
-          (`sandbox_record_frame_time`), the same interval the loop already measures
+          (`hud_record_frame_time`), the same interval the loop already measures
   - [ ] Export: JSON lines for LLMs, trace format for external viewers
 - [ ] Performance tests for data structures (handle pool, ring, future containers): `bench/`
       executable (ADR 0004), release build, timings not pass/fail (timer and approach to decide)
@@ -292,10 +304,10 @@ In order; each gets a version when it starts.
   - [x] Icon at creation, at several sizes (v0.2.0)
   - [ ] Changing it after creation (`rb_window_set_icon`, the same code as at creation)
   - [ ] New sizes when a window moves to a monitor with another scale
-- [ ] Window icons loaded from image files (needs image decoding). Blink and Orbit draw theirs in
-      code (ADR 0020, D1), with the same 4x4 sampling copied, and have the same picture in `icon/`
-      (ADR 0050): the files as the only copy, to propose then. Before Seedling's icon, or it would
-      copy the sampling too
+- [ ] Window icons loaded from image files (needs image decoding). Blink, Orbit and the sandbox draw
+      theirs in code (ADR 0020, D1), with the same 4x4 sampling copied, and have the same picture in
+      `icon/` (ADR 0050): the files as the only copy, to propose then. Before Seedling's icon, or it
+      would copy the sampling too
 - [ ] Win32 modal loop: the game freezes while a window is dragged or resized (the loop clamps
       the frozen time, ADR 0011; running during the drag needs a timer or a window thread)
 - [ ] Linux parity
@@ -331,18 +343,34 @@ In order; each gets a version when it starts.
   - [ ] Circles in batches too (ADR 0029): a pipeline switch breaks a batch today; batches per
         kind of draw vs the shape's data per vertex, to decide
 - [ ] Polygons and lines as triangles from the CPU (fans, strips) in a vertex buffer: any convex
-      polygon, thick lines, polylines (ADR 0029, A3). With the batched renderer's vertex buffer,
-      when a game draws shapes that are neither rectangles nor circles. Their edges come out in
-      steps until turned sprites get antialiasing (below)
+      polygon, thick lines, polylines (ADR 0029, A3). With the batched renderer's vertex buffer.
+      Their edges come out in steps until turned sprites get antialiasing (below). Who goes without:
+      Blink's hourglass, its slopes a staircase of strips; Orbit's star, two squares that overlap,
+      right only while opaque (not convex: its points as triangles); the sandbox's curves, a quad a
+      column
 - [ ] Antialiased edges for turned sprites and polygons: one sample per pixel turns every edge off
       the pixel grid into steps (ADR 0029). Multisampling (several samples per pixel, then a
       resolve) vs coverage computed at a quad's edges in its shader, as circles do, to decide; when
       a game shows turned quads large enough to see the steps
 - [ ] Circle fields, when a game needs them (ADR 0029): round arc ends (its collisions then need
       them too), a texture, an outline
-- [ ] Rounded rectangles: Orbit's buttons and the sandbox's interface hall each draw one as two
-      discs and a quad (ADR 0052), which shows where they overlap unless it is opaque. One shape
-      from a signed distance, as circles are, with the tools' own look or the next game's buttons
+- [ ] An arc given by where it starts, which can be empty: a timer. Today an arc is given by its
+      middle and no sweep is the whole circle, so Orbit's pickups stop just short of zero and the
+      circles hall skips the draw. How to say it, zero being the whole circle: to decide
+- [ ] A texture's size asked of the renderer: the text hall works out the font atlas's from the
+      font's insides, the capture hall keeps its own. With the first sprite sheets (Seedling)
+- [ ] Draws cut to a rectangle (a clip): only a camera's viewport cuts today. With lists that
+      scroll; the vsync hall cuts its bars by hand
+- [ ] Several draws faded as one: each fades alone, so what overlaps shows through (Blink's targets
+      as they go), and Orbit fades its ring by painting the background over it. Needs the offscreen
+      images above; whether the flaw is worth their cost: to decide
+- [ ] The camera's side of the same geometry
+  - [ ] The area of the world a camera shows, to skip what is outside it: the gallery works it out,
+        a tile map will need it (Seedling)
+  - [ ] A rectangle from the world to window pixels: `blink.state` and the sandbox convert two
+        corners
+  - [ ] A camera as large as its viewport, its zoom in pixels a unit: Blink's icons in the title's
+        pages and the gallery rebuild one from the window's size at each use
 - [ ] GPU memory block allocator (ADR 0017, B2). Why it will be needed: today every texture and
       buffer has its own allocation; Vulkan guarantees only 4096 alive at once (many Windows
       drivers allow exactly that), each allocation is a slow call into the OS kernel (a stutter if
@@ -382,9 +410,10 @@ In order; each gets a version when it starts.
 - [ ] Sprite fields, when a game needs them (ADR 0027): each a new field of `rb_sprite` whose zero
       keeps a sprite as it was; only `renderer/sprite.c` changes, not the shader
   - [ ] A pivot to turn about (a needle about its end, a door about its hinge), measured from the
-        center so that zero is the center
+        center so that zero is the center. The hands of Orbit's clock and the vectors hall's needle
+        are placed by their middle, half their length away, worked out by hand
   - [ ] Placed by its center, as circles are: a sprite turns about its center but is placed by its
-        corner, which Blink, Orbit (the same `draw_bar`) and the sandbox's halls each work out
+        corner, which Blink (bars, gold, hearts), Orbit (bars) and the sandbox's halls each work out
   - [ ] Flipping, horizontal and vertical (a character facing left); today a negative source
         size mirrors
 - [ ] Rotation beyond sprites (ADR 0027), when a game needs it (ADR 0016)
@@ -401,6 +430,10 @@ In order; each gets a version when it starts.
       it, never by removing images; today's queue elsewhere. With a game where the feel of direct
       control matters (Hollow, the Gallery's mouse look), or when the input's age shows a queue
       that weighs. Then, perhaps, reading the input just before the vertical blank (A5)
+- [ ] How late the picture on screen is, measured: Blink forgives a click 35 ms (`hit_grace`), a
+      number set by hand for every monitor and vsync mode (ADR 0028). How much to forgive stays the
+      game's; the number would enter the rules as data, so that replays hold. If it can be measured
+      on every driver: to see
 - [ ] Device lost: today the renderer logs it and stops drawing (ADR 0013); recreate the device
       and every GPU resource if a real driver reset shows up
 - [ ] 3D
@@ -414,8 +447,8 @@ with Orbit (v0.3.0, ADR 0032).
   - [x] Writes forced to the disk (`fsync`, `FlushFileBuffers`) (v0.3.2, ADR 0046)
   - [ ] Writes that skip the flush, when a tool writes many files: a descriptor field whose zero
         keeps the flush (ADR 0046)
-  - [ ] Writes on another thread, when a game saves while it runs: a write may take over
-        100 ms (ADR 0046)
+  - [ ] Writes on another thread: a write may take over 100 ms (ADR 0046). Blink and Orbit save at
+        game over, while the last effects still move, and Blink in the shop, whose icons do
   - [ ] Roots for saves and settings (`%APPDATA%`, `~/.local/share` and `~/.config`): the saves'
         done in v0.3.2 (ADR 0046), the settings' when a game has settings
   - [ ] Reads on the OS's own calls (`CreateFileW`/`ReadFile`, `open`/`read`) instead of stdio,
@@ -482,7 +515,12 @@ The device, the mixer, WAV files and sound effects come with Orbit (v0.3.0, ADR 
 - [ ] Text layout beyond lines of glyphs (ADR 0021). When a game shows paragraphs (dialogue,
       menus' descriptions)
   - [x] `\n` lines, each aligned on its own; measuring (v0.2.0)
+  - [ ] How much of a text fits a width, cut at a character: the sandbox cuts the names of the GPU
+        and of the audio device and the last log line at 26 bytes, which can split an accented
+        letter
   - [ ] Word wrapping to a width
+  - [ ] Where a character of a drawn text is, with text fields (the cursor): the JSON hall marks an
+        error by assuming every glyph as wide as an x
   - [ ] Colors per character
   - [ ] `rb_text_drawf`, if formatting numbers repeats everywhere
 - [ ] Turned text: a rotation in `rb_text_style`, each glyph's center turned about the anchor and
@@ -490,6 +528,9 @@ The device, the mixer, WAV files and sound effects come with Orbit (v0.3.0, ADR 
 - [ ] UI scaled from a reference resolution, with elements anchored to the window's edges and a
       continuous scale (ADR 0021): with smooth TrueType text, whose pixels stay even at any scale
       (likely Hollow's menus)
+  - [ ] The unit from the window's width too: it comes from the height alone, so Blink counts its
+        legend's letters to fit 4:3 and a narrower window cuts it. A game could rather rearrange
+        what does not fit: to decide
 - [ ] TrueType fonts, own parser and rasterizer (ADR 0018): a new glyph source feeding the
       existing packer (`rb_font_create_ttf`, a size in pixels). With the first game showing text
       at several sizes or smooth text (menus: likely Hollow)
@@ -529,8 +570,10 @@ here (ADR 0061); when each comes is said below.
         by the sprite's angle about its center, then point in rectangle. When a game clicks
         turned things
   - [ ] Circles and axis-aligned boxes (AABB), and the tests between them: Orbit's circle tests
-        live in its rules (v0.3.0), Seedling's box tests (the player against tiles and pickups)
-        in its own. With Seedling or with Hollow: to decide when Seedling needs its own
+        live in its rules (v0.3.0), a moving circle against a still one, from inside and outside;
+        Blink's, a bomb's circle against the targets' boxes, in its own; Seedling's box tests
+        (the player against tiles and pickups) in its own. With Seedling or with Hollow: to decide
+        when Seedling needs its own
   - [ ] Contact data for the response: normal and penetration depth
 - [ ] Raycasts: the first shape hit by a ray (origin, direction, maximum distance), with distance,
       point and normal. With Hollow (ground under the feet, enemies' line of sight) or Gallery
