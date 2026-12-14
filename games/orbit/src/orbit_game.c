@@ -46,7 +46,8 @@ static u8             icon_64[64 * 64 * 4];
 static const rb_image icons[] = {{16, 16, icon_16}, {32, 32, icon_32}, {64, 64, icon_64}};
 
 static bool game_configure(rb_app_config *config) {
-    config->window.title = "Orbit";
+    /* The game's name, written once: NAME in games/orbit/CMakeLists.txt. */
+    config->window.title = RB_GAME_NAME;
     orbit_view_draw_icon(16, icon_16);
     orbit_view_draw_icon(32, icon_32);
     orbit_view_draw_icon(64, icon_64);

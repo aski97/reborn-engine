@@ -21,8 +21,8 @@ function(reborn_package_platform out_var)
 endfunction()
 
 # =============================================================================
-# reborn_add_game_package(<target> README <file> [DESKTOP <file> ICON <file.png>]
-#                         [FILES <file>...])
+# reborn_add_game_package(<target> NAME <name> COMMENT <text> ICON <file.png>
+#                         README <file> [FILES <file>...])
 #
 # Puts a game into a package a player downloads (ADR 0050): one CPack
 # component named after <target>, which becomes one archive,
@@ -33,8 +33,8 @@ endfunction()
 #       assets/<target>/...   the folder given to reborn_add_assets, as in bin/
 #       README.txt            <file> after README: for the player, not the developer
 #       LICENSE               the repository's
-#       add-to-menu.sh        Linux, with DESKTOP: puts the game in the applications menu
-#       <target>.png          Linux, with DESKTOP: <file.png>, the icon shown there
+#       add-to-menu.sh        Linux: puts the game in the applications menu
+#       <target>.png          Linux: <file.png>, the icon shown there
 #       ...                   every file after FILES (credits, release notes...)
 #
 # The layout is the build's (bin/): the executable finds its assets the same way
@@ -42,19 +42,17 @@ endfunction()
 # the top only, not twice. Paths are relative to the calling CMakeLists.txt, or
 # absolute. Call it after reborn_add_assets.
 #
-# DESKTOP is the game's menu entry (.desktop, a freedesktop.org standard) with
-# what people read: name, comment, categories. add-to-menu.sh adds the rest
-# (ADR 0050): the paths, known only where the archive is extracted, and the class
-# of the game's windows.
+# NAME and COMMENT are what the applications menu shows. add-to-menu.sh writes the
+# menu entry (.desktop, a freedesktop.org standard) where the archive is
+# extracted: the entry holds the folder's path, known only there.
 # =============================================================================
 function(reborn_add_game_package target)
-    cmake_parse_arguments(PARSE_ARGV 1 arg "" "README;DESKTOP;ICON" "FILES")
-    if(NOT arg_README)
-        message(FATAL_ERROR "reborn_add_game_package(${target}): README <file> is required")
-    endif()
-    if((arg_DESKTOP AND NOT arg_ICON) OR (arg_ICON AND NOT arg_DESKTOP))
-        message(FATAL_ERROR "reborn_add_game_package(${target}): DESKTOP and ICON go together")
-    endif()
+    cmake_parse_arguments(PARSE_ARGV 1 arg "" "NAME;COMMENT;ICON;README" "FILES")
+    foreach(parameter IN ITEMS NAME COMMENT ICON README)
+        if(NOT arg_${parameter})
+            message(FATAL_ERROR "reborn_add_game_package(${target}): ${parameter} is required")
+        endif()
+    endforeach()
 
     # The folder at the top of the archive, named as the archive: extracting it never scatters
     # files around. Ours rather than CPack's, which would name it after the project.
@@ -68,16 +66,9 @@ function(reborn_add_game_package target)
     install(FILES "${PROJECT_SOURCE_DIR}/LICENSE" DESTINATION ${package} COMPONENT ${target})
 
     # Windows finds the icon in the executable (reborn_add_windows_resources).
-    if(arg_DESKTOP AND LINUX)
-        get_filename_component(desktop "${arg_DESKTOP}" ABSOLUTE)
-        # Read while configuring: a change must configure again.
-        set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${desktop}")
-        file(READ "${desktop}" entry)
-        string(STRIP "${entry}" entry)
-        if(NOT entry MATCHES "\nName=([^\n]+)")
-            message(FATAL_ERROR "reborn_add_game_package(${target}): no Name= in ${desktop}")
-        endif()
-        set(name "${CMAKE_MATCH_1}")
+    if(LINUX)
+        set(name "${arg_NAME}")
+        set(comment "${arg_COMMENT}")
         set(script ${CMAKE_CURRENT_BINARY_DIR}/add-to-menu.sh)
         configure_file(${PROJECT_SOURCE_DIR}/cmake/add-to-menu.sh.in ${script} @ONLY)
         install(PROGRAMS ${script} DESTINATION ${package} COMPONENT ${target})
@@ -86,7 +77,7 @@ function(reborn_add_game_package target)
         if(REBORN_BUILD_TESTS)
             add_test(NAME ${target}_package.add_to_menu
                 COMMAND sh ${PROJECT_SOURCE_DIR}/tests/package/test_add_to_menu.sh
-                    ${script} ${target})
+                    ${script} ${target} "${arg_NAME}" "${arg_COMMENT}")
         endif()
     endif()
 

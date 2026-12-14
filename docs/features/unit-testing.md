@@ -43,8 +43,8 @@ flowchart LR
   drop their objects (nothing references them) and the tests would disappear silently.
 - `reborn_add_test_executable(<target> <sources>...)` (`cmake/RebornTesting.cmake`) makes a test
   executable: the runner, the sources, the compiler options, the discovery after each build.
-  `reborn_tests` and each game's tests (`games/<name>/tests/`, e.g. `blink_tests`) use it; one
-  `ctest` runs them all.
+  `reborn_tests` and each game's tests (`games/<name>/tests/`, e.g. `blink_tests`, declared by
+  `reborn_add_game`) use it; one `ctest` runs them all.
 - Registry nodes are `static`: no allocation before `main`. The list is kept sorted because
   constructor order across files is unspecified.
 - `stdout` is unbuffered so the output of a crashing test is not lost.

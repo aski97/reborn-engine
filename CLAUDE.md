@@ -32,10 +32,10 @@ every architectural choice is approved by the owner.
   has any: events choose the sounds, then it plays them), save (when it has any: the state to a
   document and back, events say when to write, then it reads and writes the file), glue, `main.c`;
   rules, input, the sounds' choice and the save's document tested in `games/<name>/tests/`, the
-  whole game by a recorded session in `tests/replay/` (`docs/features/replay-tests.md`). Each game
-  has a `README.md` (how it plays, how to build and run it, its commands), listed in
-  `games/README.md`. The engine's commands are listed in the main `README.md`: keep both lists in
-  step with the code.
+  whole game by a recorded session in `tests/replay/` (`docs/features/replay-tests.md`). Its
+  `CMakeLists.txt` is one call, `reborn_add_game` (`games/README.md`). Each game has a `README.md`
+  (how it plays, how to build and run it, its commands), listed in `games/README.md`. The engine's
+  commands are listed in the main `README.md`: keep both lists in step with the code.
 - No external libraries without explicit approval.
 - Keep `CHANGELOG.md` (`[Unreleased]`) and `TODO.md` up to date. `[Unreleased]` is the difference
   from the last release (*Added*, *Changed*, *Fixed*, *Removed*): a change to something added

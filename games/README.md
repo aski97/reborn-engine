@@ -24,29 +24,39 @@ Executables land in `build/<preset>/bin/`. Each writes its log to `logs/<game>.l
 player's folder, beside the saves (`%APPDATA%\reborn\<game>\`, `~/.local/share/reborn/<game>/`, or
 `--save-dir`): the full path is in its first lines, on the console too.
 
+## Declaring a game
+
+One call in the game's `CMakeLists.txt`, `reborn_add_game` (`cmake/RebornGame.cmake`, ADR 0060),
+makes the executable, its tests and its package from what is the game's own: its name, a line about
+it, its sources. The other files have a fixed place:
+
+| File | What it is |
+|---|---|
+| `icon/<name>.ico`, `icon/<name>.png` | The icon, for Windows and for Linux |
+| `assets/`, with `CREDITS.md` | What the game reads, and who made it |
+| `package/README.txt` | For the player |
+| `tests/replay/` | The recorded session ([replay-tests.md](../docs/features/replay-tests.md)) |
+
+What only one game needs is added after the call, on its targets `<name>` and `<name>_tests`.
+
 ## Assets
 
-A game's files (sounds, images, levels) go in `games/<name>/assets/`. One line in its
-`CMakeLists.txt`, `reborn_add_assets(<name> assets)`, copies them into
-`build/<preset>/bin/assets/<name>/` at every build that changes one; the game reads them from
-there with `rb_file_read(path, &(rb_file_read_desc){.root = RB_FILE_ROOT_ASSETS}, ...)`, wherever
-it is started from ([files.md](../docs/features/files.md), ADR 0032).
+A game's files (sounds, images, levels) go in `games/<name>/assets/`. The build copies them into
+`build/<preset>/bin/assets/<name>/` whenever one changes; the game reads them from there with
+`rb_file_read(path, &(rb_file_read_desc){.root = RB_FILE_ROOT_ASSETS}, ...)`, wherever it is started
+from ([files.md](../docs/features/files.md), ADR 0032).
 
 ## Packages
 
 Each game becomes one archive a player downloads, extracts anywhere and runs (ADR 0050,
 [packaging.md](../docs/features/packaging.md)): `cpack --preset release` after a release build
 writes `build/release/packages/<name>-<version>-windows-x64.zip` (`.tar.gz` on Linux, built on
-Ubuntu 22.04 by `scripts/linux-package.ps1` or `.sh`). One call in the game's `CMakeLists.txt`,
-after its assets, says what goes in besides the executable and the assets:
-`reborn_add_game_package`, as in Blink's.
-`package/README.txt` is for the player: how to start and play, the requirements, where the saves
-are; plain text, 72 columns.
+Ubuntu 22.04 by `scripts/linux-package.ps1` or `.sh`). `package/README.txt` is for the player: how
+to start and play, the requirements, where the saves are; plain text, 72 columns.
 
-The icon is in `icon/`: `<name>.ico` for the Windows executable (`reborn_add_windows_resources`),
-`<name>.png` for Linux, where `package/<name>.desktop` describes the game to the applications menu
-and the archive's `add-to-menu.sh` puts it there. It is the picture the view draws for the window:
-`reborn_add_icon_test` and a test keep them equal.
+The icon is the picture the view draws for the window: a test (`rb_test_icon_files_check`) keeps the
+files equal to it. On Windows it is inside the executable; on Linux the archive's `add-to-menu.sh`
+puts the game in the applications menu.
 
 ## Structure of a game
 

@@ -2,13 +2,15 @@
 # The add-to-menu.sh of a Linux package (ADR 0050), run as a player does, from a folder with a
 # difficult name and with a data folder of the test's own.
 #
-#   test_add_to_menu.sh <the configured add-to-menu.sh> <game>
+#   test_add_to_menu.sh <the configured add-to-menu.sh> <game> <its name> <its comment>
 #
 # In shell, not C (ADR 0004): what is tested is a shell script and the file it writes.
 set -u
 
 script=$1
 game=$2
+name=$3
+comment=$4
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 export XDG_DATA_HOME="$work/data"
@@ -33,6 +35,8 @@ extract_to() {
 extract_to 'My $Games "a\b" `x'
 (cd / && sh "$work/My \$Games \"a\\b\" \`x/add-to-menu.sh" >/dev/null) || fail 'adding'
 expect_line '[Desktop Entry]'
+expect_line "Name=$name"
+expect_line "Comment=$comment"
 expect_line "Exec=\"$work/My \\\\\$Games \\\\\"a\\\\\\\\b\\\\\" \\\\\`x/$game\""
 expect_line "Icon=$work/My \$Games \"a\\\\b\" \`x/$game.png"
 expect_line "StartupWMClass=$game"

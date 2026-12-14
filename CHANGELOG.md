@@ -18,6 +18,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 
 ### Changed
 - Build: `scripts/linux-build` takes compiler warnings as errors.
+- Build: a game is declared by one call, `reborn_add_game`, and its name is written once: the window's
+  title (`RB_GAME_NAME`), Windows' version block and Linux's menu take it from there (ADR 0060).
 - Platform: startup, shutdown and the window slots are written once, over the Win32 and Xlib backends
   (ADR 0059).
 - Renderer: the Vulkan backend creates its surface from the window's native handles; the platform

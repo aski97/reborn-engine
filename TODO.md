@@ -41,13 +41,13 @@ the games behave as before.
   - [x] CI: the key of the Windows tools' cache ignored the list of files kept in it
   - [x] The sandbox's replay took from 29 to 44 of its 50 seconds in `debug-asan`, and ran out of
         them once on a busy machine: the replays have a longer limit of their own
+  - [ ] Windows: a game's name with an accented letter stops the build, the resource compiler does
+        not read its file as UTF-8 (no game has one today)
 - [ ] Architecture: what to merge or split, and how, is chosen when we get there. Candidates so far
   - [x] What the Win32 and Xlib backends repeated (startup, shutdown, window slots) in common code
         (ADR 0059)
   - [x] The executable's name taken from its path in one place, for the files and the window's class
-  - [ ] A game declared once in CMake: Blink and Orbit repeat the same calls (options, icon, assets,
-        package, icon test), and the name people read is in three places (CMake, the `.desktop`
-        file, the window's title). Before Seedling, the third game
+  - [x] A game declared once in CMake, its name written once (ADR 0060)
   - [ ] What Blink's and Orbit's layers repeat, to weigh before Seedling copies it a third time
     - [ ] The sounds: loading, playing and destroying a table of files
     - [ ] The effects: a fixed number of them, aging and ending, and the trauma of the shake

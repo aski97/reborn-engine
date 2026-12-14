@@ -4,9 +4,9 @@
 |---|---|
 | **Status** | In progress |
 | **Since** | v0.3.2 (2026-12-08) |
-| **Updated** | v0.4.0 (2026-12-13) |
-| **Code** | `cmake/RebornPackage.cmake`, `cmake/RebornWindowsResources.cmake`, `cmake/RebornWindowsConsole.cmake`, `cmake/app.rc.in`, `cmake/add-to-menu.sh.in`, `CMakeLists.txt` (C runtime, packages), `CMakePresets.json`, `games/<name>/package/`, `games/<name>/icon/`, `docker/linux-package.Dockerfile`, `docker/build-packages.sh`, `scripts/linux-package.*`, `scripts/release-notes.sh`, `.github/workflows/ci.yml` |
-| **ADRs** | [0050](../adr/0050-game-packages.md), [0054](../adr/0054-continuous-integration.md) (releases) |
+| **Updated** | v0.4.0 (2026-12-14) |
+| **Code** | `cmake/RebornGame.cmake`, `cmake/RebornPackage.cmake`, `cmake/RebornWindowsResources.cmake`, `cmake/RebornWindowsConsole.cmake`, `cmake/app.rc.in`, `cmake/add-to-menu.sh.in`, `CMakeLists.txt` (C runtime, packages), `CMakePresets.json`, `games/<name>/package/`, `games/<name>/icon/`, `docker/linux-package.Dockerfile`, `docker/build-packages.sh`, `scripts/linux-package.*`, `scripts/release-notes.sh`, `.github/workflows/ci.yml` |
+| **ADRs** | [0050](../adr/0050-game-packages.md), [0054](../adr/0054-continuous-integration.md) (releases), [0060](../adr/0060-a-game-declared-once.md) (the game's declaration) |
 
 ## Summary
 Each game becomes one archive a player downloads, extracts anywhere and runs, with nothing to
@@ -51,12 +51,14 @@ license. Built by CMake's install rules and CPack.
 
 ```mermaid
 flowchart LR
-    G["games/&lt;name&gt;/CMakeLists.txt<br/>reborn_add_assets + reborn_add_game_package"] -- install rules, component &lt;name&gt; --> C["CPack<br/>one archive per component"]
+    G["games/&lt;name&gt;/CMakeLists.txt<br/>reborn_add_game"] -- install rules, component &lt;name&gt; --> C["CPack<br/>one archive per component"]
     C --> W["build/release/packages/<br/>&lt;name&gt;-&lt;version&gt;-windows-x64.zip"]
     S["scripts/linux-package.*"] -- docker run --> D["reborn-linux-package image<br/>Ubuntu 22.04, Clang 23"]
     D --> L["build/linux-packages/<br/>&lt;name&gt;-&lt;version&gt;-linux-x64.tar.gz"]
 ```
 
+- `reborn_add_game` (`cmake/RebornGame.cmake`) declares a whole game: the executable, its tests and,
+  through the functions below, its package.
 - `reborn_add_assets` records the assets folder on the target; `reborn_add_game_package` installs
   it under `<package>/assets/<game>/`, with the executable, the README (renamed `README.txt`), the
   repository's `LICENSE` and the files after `FILES` at the top. A file after `FILES` inside the
@@ -69,9 +71,9 @@ flowchart LR
 - `reborn_add_windows_resources` fills `cmake/app.rc.in` (icon, version block) and adds it to the
   target's sources: CMake compiles it with `llvm-rc`. The `.rc` depends on the `.ico` explicitly
   (`OBJECT_DEPENDS`): the resource compiler's scan does not follow it.
-- `package/<name>.desktop` has what people read: name, comment, categories. `add-to-menu.sh` adds
-  `Exec` and `Icon`, absolute and escaped as the standard asks, and `StartupWMClass`, the
-  `WM_CLASS` the engine gives the game's windows ([platform.md](platform.md)).
+- `add-to-menu.sh` writes the whole menu entry: the name and the comment from the game's
+  declaration, `Exec` and `Icon`, absolute and escaped as the standard asks, and `StartupWMClass`,
+  the `WM_CLASS` the engine gives the game's windows ([platform.md](platform.md)).
 - `tests/package/test_add_to_menu.sh`, a CTest test per package on Linux
   (`<game>_package.add_to_menu`), runs the configured script from a folder with a difficult name.
 - `reborn_hide_console(<game>)` marks release builds as window programs (`WIN32_EXECUTABLE`) that
@@ -98,17 +100,18 @@ cpack --preset release              # build/release/packages/<game>-<version>-<p
 A game's `CMakeLists.txt`:
 
 ```cmake
-reborn_hide_console(blink)
-reborn_add_windows_resources(blink NAME "Blink" ICON icon/blink.ico)
-reborn_add_assets(blink assets)
-reborn_add_game_package(blink          # after its assets
-    README package/README.txt
-    DESKTOP package/blink.desktop
-    ICON icon/blink.png
-    FILES assets/CREDITS.md
+reborn_add_game(blink
+    NAME "Blink"                                  # RB_GAME_NAME in the code
+    COMMENT "Click the square before it vanishes" # Linux's menu
+    LAYERS src/blink_input.c ...                  # shared with the tests
+    SOURCES src/blink_game.c src/main.c
+    TESTS tests/test_blink_input.c ...            # rb_test_icon_files_check in one of them
 )
-reborn_add_icon_test(blink_tests icon) # then rb_test_icon_files_check in a test
 ```
+
+The other files have a fixed place in the game's folder
+([games/README.md](../../games/README.md#declaring-a-game)). CMake stops when a parameter or one of
+the package's files is missing.
 
 ## Releasing
 
@@ -133,6 +136,7 @@ When the run fails there is no draft: delete the tag (`git push --delete origin 
 - Linux packages built on Ubuntu 22.04, in a container of their own → ADR 0050 (D1).
 - The icon as files in the repository, a menu script on Linux, a version block on Windows →
   ADR 0050 (E2, F1, G1).
+- One call declares a game, its name written once → [ADR 0060](../adr/0060-a-game-declared-once.md).
 - The log beside the saves, no console window, an error box when the start fails → ADR 0050
   (H–K); the menu script tested in shell (L1).
 - The player's README is plain text, 72 columns: Notepad and any terminal read it.
@@ -148,3 +152,4 @@ When the run fails there is no draft: delete the tag (`git push --delete origin 
 | v0.3.2 | 2026-12-12 | Icon and version in the Windows executables; `add-to-menu.sh` and the icon in the Linux packages |
 | v0.3.2 | 2026-12-12 | No console window in Windows release builds, an error box when the start fails; the menu script tested |
 | v0.4.0 | 2026-12-13 | Built by the CI on every push; a tag drafts a release; `linux-package.sh` |
+| v0.4.0 | 2026-12-14 | `reborn_add_game` declares a game, its name written once; `add-to-menu.sh` takes the menu's texts from there, not from a file per game |

@@ -48,7 +48,11 @@ quoted=$(printf '%s' "$folder" | sed -e 's/\\/\\\\\\\\/g' -e 's/["`$]/\\\\&/g')
 mkdir -p -- "$data/applications"
 {
     cat <<'ENTRY'
-@entry@
+[Desktop Entry]
+Type=Application
+Name=@name@
+Comment=@comment@
+Categories=Game;ArcadeGame;
 ENTRY
     printf 'Exec="%s/@target@"\n' "$quoted"
     printf 'Icon=%s/@target@.png\n' "$plain"

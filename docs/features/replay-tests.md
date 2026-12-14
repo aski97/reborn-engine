@@ -67,8 +67,8 @@ Recording a game's session again, when changed rules leave the old one covering 
    state command, and `screen.capture <what it shows>.png` on each screen. End with `quit`.
 3. Save the lines as `session.txt`, run `linux-build`, look at the images and copy the results.
 
-A new game gets `tests/replay/session.txt` and `reborn_add_replay_test(<name>)` in its
-`CMakeLists.txt`; the first run fails and leaves the files to copy.
+A new game gets `tests/replay/session.txt`; `reborn_add_game` adds the test. The first run fails and
+leaves the files to copy.
 
 ## Decisions
 All in [ADR 0055](../adr/0055-replay-tests.md): a session recorded by playing (A1), references in the

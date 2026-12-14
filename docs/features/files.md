@@ -99,7 +99,7 @@ if (rb_file_read("best.json", &desc, &save) && save.bytes != NULL) {
 }
 ```
 ```cmake
-reborn_add_assets(orbit assets)   # games/orbit/assets/ -> bin/assets/orbit/
+reborn_add_assets(sandbox assets)   # sandbox/assets/ -> bin/assets/sandbox/
 ```
 At startup the engine logs the three folders: `Folders: current C:/.../, assets C:/.../bin/
 assets/sandbox/, saves C:/Users/<name>/AppData/Roaming/reborn/sandbox/`. The sandbox's files
