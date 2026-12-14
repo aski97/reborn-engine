@@ -135,11 +135,15 @@ jobs:
     runs-on: windows-2025
     timeout-minutes: 20
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # The key is this whole file: it holds the versions and the list of the files kept.
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         id: cache
         with:
           path: .ci/tools
-          key: windows-tools-${{ env.LLVM_SHA256 }}-${{ env.VULKAN_SDK_SHA256 }}
+          key: windows-tools-${{ hashFiles('.github/workflows/ci.yml') }}
           lookup-only: true
       - name: Clang
         if: steps.cache.outputs.cache-hit != 'true'
@@ -187,7 +191,7 @@ jobs:
       - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .ci/tools
-          key: windows-tools-${{ env.LLVM_SHA256 }}-${{ env.VULKAN_SDK_SHA256 }}
+          key: windows-tools-${{ hashFiles('.github/workflows/ci.yml') }}
           fail-on-cache-miss: true
       - name: Put the tools on PATH
         shell: pwsh

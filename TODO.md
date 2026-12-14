@@ -33,14 +33,12 @@ the games behave as before.
   - [x] Text cut in the middle of a UTF-8 character: a sound's name, a command's error, the error
         box's reason. The cut is one function, also where it was written by hand
   - [x] `reborn-cmd` on Windows sent accented letters in the system's encoding, not in UTF-8
-  - [ ] With `REBORN_SHARED` on Windows `reborn-cmd` does not link: the engine's DLL does not export
-        the internal functions it uses
   - [x] Captures: whether the window can be captured does not look at the format. Dropped: no GPU
         seen offers only formats the engine cannot read, and such a capture fails with its reason
   - [x] Tests that asked for vsync with `true`, which means off since it is an enum
   - [x] Orbit did not pause on the minimize event alone, Blink did
   - [x] Paused, Blink's effects went on, Orbit's held: now both hold
-  - [ ] CI: the key of the Windows tools' cache ignores the list of files kept in it
+  - [x] CI: the key of the Windows tools' cache ignored the list of files kept in it
   - [ ] The sandbox's replay takes from 29 to 44 of its 50 seconds in `debug-asan`, and ran out of
         them once on a busy machine: its limit, kept below CTest's
 - [ ] Architecture: what to merge or split, and how, is chosen when we get there. Candidates so far
@@ -73,6 +71,8 @@ the games behave as before.
   - [x] The platform hands out native window handles, the Vulkan backend creates the surface
         (ADR 0059)
   - [ ] Subsystem startup in the app
+  - [ ] With `REBORN_SHARED` on Windows `reborn-cmd` does not link: the engine's DLL does not export
+        the internal functions it uses
   - [x] Where the stateless OS services go, apart from the window system: `core/os/` (ADR 0059);
         the move is with the layout, below
 - [ ] Layout, by its rules (ADR 0058): moves only, in commits of their own (`git mv` and the
