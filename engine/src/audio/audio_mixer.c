@@ -11,7 +11,8 @@
 /* The block is interleaved stereo: left, right, left... */
 _Static_assert(RB_AUDIO_CHANNELS == 2, "the mixer writes stereo frames");
 
-#define AUDIO_MIXER_FADE_STEP (1.0f / (f32)AUDIO_MIXER_FADE_FRAMES)
+/* A frame's part of a fade: the master crosses its whole range, 0 to 1, in one. */
+#define AUDIO_MIXER_FADE_STEP (1.0f / (f32)AUDIO_FADE_FRAMES)
 
 void audio_mixer_init(audio_mixer *mixer) {
     RB_ASSERT(mixer != NULL);

@@ -4,7 +4,7 @@
 |---|---|
 | **Status** | Stable |
 | **Since** | v0.1.0 (2026-11-15) |
-| **Updated** | v0.4.0 (2026-12-13) |
+| **Updated** | v0.4.0 (2026-12-14) |
 | **Code** | `tests/`, `cmake/RebornTesting.cmake`, `cmake/RebornDiscoverTests.cmake`, `CMakePresets.json` (`testPresets`) |
 | **ADRs** | [0004](../adr/0004-unit-testing.md), [0054](../adr/0054-continuous-integration.md) |
 
@@ -17,8 +17,9 @@ CTest runs each one in its own process, so a crash fails only that test.
 - Failures print `file:line: error: ...` plus the values of both operands.
 - Each test is a separate CTest entry named `suite.name`; JUnit written to `build/<preset>/junit.xml`.
 - Duplicate `suite.name` across files fails the build.
-- One test is not in C: `tests/package/test_add_to_menu.sh` runs a package's shell script on Linux
-  (ADR 0050, L1), added to CTest by `reborn_add_game_package`.
+- Some tests are in shell, run on Linux only (`tests/package/`): a package's script that adds a game
+  to the menu (ADR 0050, L1; added to CTest by `reborn_add_game_package`), the release notes, the
+  toolchain's versions, the same in every file that names them.
 - Clang and GCC only.
 - The tests that start the renderer or the whole app (suites `app_run`, `renderer`,
   `vulkan_renderer`, `font`) open a window: they need a display and a Vulkan 1.3 driver, and fail
@@ -112,3 +113,4 @@ comparisons, fuzzing (libFuzzer), coverage (`llvm-cov`).
 | v0.2.0 | 2026-11-26 | Test presets run the tests in parallel on every core |
 | v0.3.2 | 2026-12-12 | Test helpers for icons: a PNG reader, the icon files check |
 | v0.4.0 | 2026-12-13 | The window tests run on Linux too, under Xvfb; eight tests at a time |
+| v0.4.0 | 2026-12-14 | A test that the toolchain's versions agree |

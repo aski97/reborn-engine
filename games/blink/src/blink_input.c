@@ -111,8 +111,7 @@ void blink_input_buttons(const blink_state *state, rb_vec2 window, blink_buttons
                       "pause", (blink_action){.type = BLINK_ACTION_PAUSE});
     } else if (blink_resumable(state)) {
         add_button(out, &layout, 4.0f, "RESUME", (blink_action){.type = BLINK_ACTION_RESUME});
-    } else if (state->phase == BLINK_PHASE_GAME_OVER &&
-               state->phase_time >= state->tuning.restart_delay) {
+    } else if (blink_has_restart_delay_passed(state)) {
         /* With CLICK OR SPACE: before it, a click still meant for the last square stays harmless.
          */
         add_button(out, &layout, BLINK_GAME_OVER_MENU_TOP, "MENU",

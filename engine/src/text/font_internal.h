@@ -15,17 +15,19 @@
 #include "text/font_atlas.h"
 
 /* The missing glyph, then ASCII 32 (space) to 126 (~). */
-#define RB_FONT_GLYPH_COUNT     96u
 #define RB_FONT_GLYPH_MISSING   0u
 #define RB_FONT_FIRST_CODEPOINT 32u
 #define RB_FONT_LAST_CODEPOINT  126u
+/* Where a codepoint between the two is in the table: a macro, to size and fill tables with it. */
+#define RB_FONT_GLYPH_INDEX(codepoint) ((codepoint) - RB_FONT_FIRST_CODEPOINT + 1u)
+#define RB_FONT_GLYPH_COUNT            (RB_FONT_GLYPH_INDEX(RB_FONT_LAST_CODEPOINT) + 1u)
 
-/* Where `codepoint` is in a font's table: RB_FONT_GLYPH_MISSING if it has none. */
+/* Where any `codepoint` is in the table: RB_FONT_GLYPH_MISSING if it has none. */
 static inline u32 rb_font_glyph_index(u32 codepoint) {
     if (codepoint < RB_FONT_FIRST_CODEPOINT || codepoint > RB_FONT_LAST_CODEPOINT) {
         return RB_FONT_GLYPH_MISSING;
     }
-    return codepoint - RB_FONT_FIRST_CODEPOINT + 1;
+    return RB_FONT_GLYPH_INDEX(codepoint);
 }
 
 typedef struct rb_font_source {

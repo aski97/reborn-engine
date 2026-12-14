@@ -100,8 +100,8 @@ RB_TEST(audio_mixer, a_loop_starts_over_until_stopped) {
 
     audio_mixer_stop(&mixer, 7);
     /* Two frames more than the fade: 240 steps of 1/240 may leave a rounding above zero. */
-    f32 fade[(AUDIO_MIXER_FADE_FRAMES + 2) * 2];
-    mixer_run(&mixer, 1.0f, fade, AUDIO_MIXER_FADE_FRAMES + 2);
+    f32 fade[(AUDIO_FADE_FRAMES + 2) * 2];
+    mixer_run(&mixer, 1.0f, fade, AUDIO_FADE_FRAMES + 2);
     RB_EXPECT_EQ_UINT(audio_mixer_voice_count(&mixer), 0);
 }
 
@@ -113,15 +113,15 @@ RB_TEST(audio_mixer, a_stop_fades_out_over_five_milliseconds) {
     audio_mixer_play(&mixer, &play);
     audio_mixer_stop(&mixer, 99); /* no such voice: nothing */
     audio_mixer_stop(&mixer, 3);
-    f32 out[(AUDIO_MIXER_FADE_FRAMES + 10) * 2];
-    mixer_run(&mixer, 1.0f, out, AUDIO_MIXER_FADE_FRAMES + 10);
+    f32 out[(AUDIO_FADE_FRAMES + 10) * 2];
+    mixer_run(&mixer, 1.0f, out, AUDIO_FADE_FRAMES + 10);
     /* Falling a step a frame, no jump: never more than 1/240 of the gain between two frames. */
-    for (u32 i = 1; i < AUDIO_MIXER_FADE_FRAMES; ++i) {
+    for (u32 i = 1; i < AUDIO_FADE_FRAMES; ++i) {
         RB_EXPECT(out[i * 2] <= out[(i - 1) * 2]);
-        RB_EXPECT(out[(i - 1) * 2] - out[i * 2] <= 0.5f / AUDIO_MIXER_FADE_FRAMES + 1e-6f);
+        RB_EXPECT(out[(i - 1) * 2] - out[i * 2] <= 0.5f / AUDIO_FADE_FRAMES + 1e-6f);
     }
-    RB_EXPECT_NEAR((f64)out[AUDIO_MIXER_FADE_FRAMES / 2 * 2], 0.25, 0.01);
-    RB_EXPECT_NEAR((f64)out[(AUDIO_MIXER_FADE_FRAMES + 5) * 2], 0.0, 1e-6);
+    RB_EXPECT_NEAR((f64)out[AUDIO_FADE_FRAMES / 2 * 2], 0.25, 0.01);
+    RB_EXPECT_NEAR((f64)out[(AUDIO_FADE_FRAMES + 5) * 2], 0.0, 1e-6);
     RB_EXPECT_EQ_UINT(audio_mixer_voice_count(&mixer), 0);
 }
 
@@ -135,8 +135,8 @@ RB_TEST(audio_mixer, a_release_fades_every_voice_of_the_sound) {
     }
     audio_mixer_release(&mixer, 10);
     RB_EXPECT(audio_mixer_uses(&mixer, 10)); /* still fading: the samples are read */
-    f32 out[(AUDIO_MIXER_FADE_FRAMES + 2) * 2];
-    mixer_run(&mixer, 1.0f, out, AUDIO_MIXER_FADE_FRAMES + 2);
+    f32 out[(AUDIO_FADE_FRAMES + 2) * 2];
+    mixer_run(&mixer, 1.0f, out, AUDIO_FADE_FRAMES + 2);
     RB_EXPECT(!audio_mixer_uses(&mixer, 10));
     RB_EXPECT(audio_mixer_uses(&mixer, 11));
     RB_EXPECT_EQ_UINT(audio_mixer_voice_count(&mixer), 1);
@@ -148,11 +148,11 @@ RB_TEST(audio_mixer, the_master_glides_to_a_new_volume) {
     audio_mixer_init(&mixer);
     audio_mixer_play_desc play = mixer_play(1, 10, mixer_half, MIXER_LONG, 1);
     audio_mixer_play(&mixer, &play);
-    f32 out[(AUDIO_MIXER_FADE_FRAMES + 10) * 2];
-    mixer_run(&mixer, 0.0f, out, AUDIO_MIXER_FADE_FRAMES + 10);
+    f32 out[(AUDIO_FADE_FRAMES + 10) * 2];
+    mixer_run(&mixer, 0.0f, out, AUDIO_FADE_FRAMES + 10);
     RB_EXPECT(out[0] > 0.49f);
-    RB_EXPECT_NEAR((f64)out[(AUDIO_MIXER_FADE_FRAMES / 2) * 2], 0.25, 0.01);
-    RB_EXPECT_NEAR((f64)out[(AUDIO_MIXER_FADE_FRAMES + 5) * 2], 0.0, 1e-6);
+    RB_EXPECT_NEAR((f64)out[(AUDIO_FADE_FRAMES / 2) * 2], 0.25, 0.01);
+    RB_EXPECT_NEAR((f64)out[(AUDIO_FADE_FRAMES + 5) * 2], 0.0, 1e-6);
     RB_EXPECT_NEAR((f64)mixer.master, 0.0, 1e-6);
 }
 

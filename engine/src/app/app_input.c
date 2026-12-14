@@ -6,7 +6,6 @@
 #include <reborn/assert.h>
 #include <reborn/log.h>
 
-#include <ctype.h>
 #include <math.h>
 
 #include "app/app_state.h"
@@ -263,15 +262,6 @@ static void cmd_sampling(void *state, rb_app *app, const rb_command_args *args,
     rb_command_reply_str(reply, "sampling", SAMPLING_NAMES[rb_app_get_input_sampling(app)]);
 }
 
-/* "Left Ctrl" -> "left_ctrl": the spelling the commands take, a valid JSON key as is. */
-static void input_name_token(const char *name, char *out, usize size) {
-    usize i = 0;
-    for (; name[i] != '\0' && i + 1 < size; ++i) {
-        out[i] = name[i] == ' ' ? '_' : (char)tolower((unsigned char)name[i]);
-    }
-    out[i] = '\0';
-}
-
 static void cmd_state(void *state, rb_app *app, const rb_command_args *args,
                       rb_command_reply *reply) {
     (void)state;
@@ -282,7 +272,7 @@ static void cmd_state(void *state, rb_app *app, const rb_command_args *args,
     rb_command_reply_begin_object(reply, "keys");
     for (u32 key = 0; key < RB_KEY_COUNT; ++key) {
         if (input->keys_down[key]) {
-            input_name_token(rb_key_name((rb_key)key), token, sizeof(token));
+            rb_input_name_token(rb_key_name((rb_key)key), token, sizeof(token));
             rb_command_reply_str(reply, token, input->keys_injected[key] ? "injected" : "real");
         }
     }
@@ -290,7 +280,8 @@ static void cmd_state(void *state, rb_app *app, const rb_command_args *args,
     rb_command_reply_begin_object(reply, "buttons");
     for (u32 button = 0; button < RB_MOUSE_BUTTON_COUNT; ++button) {
         if (input->buttons_down[button]) {
-            input_name_token(rb_mouse_button_name((rb_mouse_button)button), token, sizeof(token));
+            rb_input_name_token(rb_mouse_button_name((rb_mouse_button)button), token,
+                                sizeof(token));
             rb_command_reply_str(reply, token,
                                  input->buttons_injected[button] ? "injected" : "real");
         }

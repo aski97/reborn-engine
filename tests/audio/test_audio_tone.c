@@ -29,11 +29,11 @@ RB_TEST(audio_tone, off_from_the_start_is_silence) {
 
 RB_TEST(audio_tone, fades_in_over_the_fade_then_plays_at_full_amplitude) {
     audio_tone tone = {0};
-    f32        samples[AUDIO_TONE_FADE_FRAMES + 480];
+    f32        samples[AUDIO_FADE_FRAMES + 480];
     audio_tone_fill(&tone, 1000.0f, TONE_RATE, 1, samples, RB_ARRAY_COUNT(samples));
     /* The first 48 frames (one cycle) are under a fifth of the way up. */
-    RB_EXPECT(tone_peak(samples, 0, 48) <= AUDIO_TONE_AMPLITUDE * 48.0f / AUDIO_TONE_FADE_FRAMES);
-    RB_EXPECT_NEAR((f64)tone_peak(samples, AUDIO_TONE_FADE_FRAMES, RB_ARRAY_COUNT(samples)),
+    RB_EXPECT(tone_peak(samples, 0, 48) <= AUDIO_TONE_AMPLITUDE * 48.0f / AUDIO_FADE_FRAMES);
+    RB_EXPECT_NEAR((f64)tone_peak(samples, AUDIO_FADE_FRAMES, RB_ARRAY_COUNT(samples)),
                    (f64)AUDIO_TONE_AMPLITUDE, 1e-3);
     RB_EXPECT_NEAR((f64)tone.gain, 1.0, 1e-6);
 }
@@ -74,13 +74,12 @@ RB_TEST(audio_tone, blocks_continue_the_wave_without_a_break) {
 
 RB_TEST(audio_tone, off_fades_out_to_silence_and_stays_there) {
     audio_tone tone = {0};
-    f32        samples[AUDIO_TONE_FADE_FRAMES + 100];
+    f32        samples[AUDIO_FADE_FRAMES + 100];
     /* Faded all the way in first: the block is longer than the fade. */
     audio_tone_fill(&tone, 440.0f, TONE_RATE, 1, samples, RB_ARRAY_COUNT(samples));
     audio_tone_fill(&tone, 0.0f, TONE_RATE, 1, samples, RB_ARRAY_COUNT(samples));
     /* Still sounding while it fades, a smooth way down instead of a click. */
     RB_EXPECT(tone_peak(samples, 0, 48) > 0.0f);
-    RB_EXPECT_EQ_INT(tone_peak(samples, AUDIO_TONE_FADE_FRAMES, RB_ARRAY_COUNT(samples)) == 0.0f,
-                     1);
+    RB_EXPECT_EQ_INT(tone_peak(samples, AUDIO_FADE_FRAMES, RB_ARRAY_COUNT(samples)) == 0.0f, 1);
     RB_EXPECT_EQ_INT(tone.gain == 0.0f, 1);
 }

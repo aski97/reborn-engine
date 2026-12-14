@@ -633,12 +633,12 @@ static void orbit_hud_line(const orbit_hud *hud, f32 dy, f32 size, rb_color colo
  */
 typedef struct orbit_legend_entry {
     const char       *name;
-    const char       *does;
+    const char       *does; /* the star's after how many, the tuning's */
     orbit_pickup_kind kind; /* COUNT: the bumper */
 } orbit_legend_entry;
 
 static const orbit_legend_entry orbit_legend[] = {
-    {"STAR", "5 FOR A LEVEL", ORBIT_PICKUP_STAR}, {"WIDE", "A WIDER ARC", ORBIT_PICKUP_WIDE},
+    {"STAR", "FOR A LEVEL", ORBIT_PICKUP_STAR},   {"WIDE", "A WIDER ARC", ORBIT_PICKUP_WIDE},
     {"SLOW", "SLOWER BALLS", ORBIT_PICKUP_SLOW},  {"SHIELD", "SAVES A BALL", ORBIT_PICKUP_SHIELD},
     {"SPLIT", "THREE BALLS", ORBIT_PICKUP_SPLIT}, {"BUMPER", "TURNS THE BALL", ORBIT_PICKUP_COUNT},
 };
@@ -664,10 +664,16 @@ static void orbit_draw_legend(const orbit_state *state, const orbit_hud *hud) {
             orbit_draw_pickup(hud->renderer, entry->kind, icon, state->tuning.pickup_radius * world,
                               state->phase_time, 1.0f);
         }
+        const char *does = entry->does;
+        char        star[32];
+        if (entry->kind == ORBIT_PICKUP_STAR) {
+            snprintf(star, sizeof(star), "%u %s", state->tuning.level_stars, does);
+            does = star;
+        }
         orbit_hud_print(hud, orbit_hud_at(hud, ORBIT_LEGEND_NAME, y), ORBIT_TEXT, RB_TEXT_LEFT,
                         RB_TEXT_MIDDLE, orbit_white(1.0f), entry->name);
         orbit_hud_print(hud, orbit_hud_at(hud, ORBIT_LEGEND_DOES, y), ORBIT_TEXT, RB_TEXT_LEFT,
-                        RB_TEXT_MIDDLE, orbit_white(0.6f), entry->does);
+                        RB_TEXT_MIDDLE, orbit_white(0.6f), does);
     }
     orbit_hud_line(hud, 38.0f, ORBIT_TEXT, orbit_ball_color(1.0f), "COMBO: STARS, AND BOUNCES");
     orbit_hud_line(hud, 48.0f, ORBIT_TEXT, orbit_ball_color(1.0f), "ON THE ARC'S BRIGHT MIDDLE");
@@ -848,7 +854,7 @@ static void orbit_draw_game_over(const orbit_state *state, const orbit_hud *hud)
     }
     snprintf(line, sizeof(line), "LEVEL %u", state->level);
     orbit_hud_line(hud, 16.0f, ORBIT_TEXT, orbit_white(0.6f), line);
-    if (state->phase_time >= state->tuning.restart_delay) {
+    if (orbit_has_restart_delay_passed(state)) {
         orbit_hud_line(hud, 34.0f, ORBIT_TEXT, orbit_white(0.6f), "CLICK OR SPACE");
     }
 }

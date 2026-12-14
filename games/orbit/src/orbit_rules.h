@@ -333,6 +333,9 @@ bool orbit_in_game(const orbit_state *state);
 /* Paused and not resuming yet: a toggle resumes it. */
 bool orbit_resumable(const orbit_state *state);
 
+/* Over for restart_delay: now a click starts a new game too, as a start does at once. */
+bool orbit_has_restart_delay_passed(const orbit_state *state);
+
 /* What a star's points are multiplied by now: 1, 2 or 3 (ORBIT_COMBO_STEPS + 1). */
 u32 orbit_multiplier(const orbit_state *state);
 

@@ -101,7 +101,8 @@ bool rb_platform_debugger_attached(void) {
 
 void rb_platform_show_error(const char *title, const char *text) {
     wchar_t wide_title[256];
-    wchar_t wide_text[WIN32_WIDE_MAX];
+    /* Enough: no UTF-8 text takes more UTF-16 units than bytes. */
+    wchar_t wide_text[RB_PLATFORM_ERROR_TEXT_MAX];
     /* Flags 0, as on the console: a replaced character beats no message. */
     if (MultiByteToWideChar(CP_UTF8, 0, title, -1, wide_title, RB_ARRAY_COUNT(wide_title)) == 0) {
         wide_title[0] = L'\0';

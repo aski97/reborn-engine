@@ -10,10 +10,10 @@
 #include <reborn/defines.h>
 
 /*
- * Frames over which a stop fades a voice out, and over which the master can
- * swing across its whole range of 0..1: 5 ms, as the test tone fades.
+ * Frames over which what starts or stops fades, the voices, the master and the
+ * test tone: 5 ms, as a jump in the wave is heard as a click.
  */
-#define AUDIO_MIXER_FADE_FRAMES 240u
+#define AUDIO_FADE_FRAMES (RB_AUDIO_SAMPLE_RATE / 200u)
 
 typedef struct audio_voice {
     u32        id;    /* the main thread's number; 0: the slot is free */

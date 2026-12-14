@@ -399,6 +399,9 @@ void blink_start(blink_state *state, const blink_tuning *tuning, u64 seed,
 bool blink_pausable(const blink_state *state);
 bool blink_resumable(const blink_state *state);
 
+/* Over for restart_delay: now a click starts a new game too, as a start does at once. */
+bool blink_has_restart_delay_passed(const blink_state *state);
+
 void blink_step(blink_state *state, const blink_action *actions, u32 count, f32 dt,
                 blink_events *events);
 

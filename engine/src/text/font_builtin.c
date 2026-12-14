@@ -8,8 +8,8 @@
  */
 #include "text/font_builtin.h"
 
-/* Where a character's rows go in the table: the missing glyph is entry 0. */
-#define GLYPH(c) ((c) - RB_FONT_FIRST_CODEPOINT + 1)
+/* Short, for the table below. */
+#define GLYPH(c) RB_FONT_GLYPH_INDEX(c)
 
 /* Baseline under row 6: rows 0-6 rise above it, row 7 hangs below. */
 #define BUILTIN_ASCENT   7.0f

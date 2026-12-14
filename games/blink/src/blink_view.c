@@ -695,7 +695,7 @@ typedef struct blink_legend_entry {
     blink_kind  kind;
     u32         color; /* the palette's, for the squares: the bonuses have their own */
     const char *name;
-    const char *does;
+    const char *does; /* the gold's after its points, the tuning's */
 } blink_legend_entry;
 
 static const blink_legend_entry blink_legend[] = {
@@ -703,7 +703,7 @@ static const blink_legend_entry blink_legend[] = {
     {BLINK_KIND_CHAIN, 1, "SQUARE", "MISSED: -1 LIFE"},
     {BLINK_KIND_WAVE, 3, "WAVE", "ALL OR -1 LIFE"},
     {BLINK_KIND_SWARM, 4, "SWARM", "MISSED: NO COMBO"},
-    {BLINK_KIND_GOLD, 0, "GOLD", "3 POINTS"},
+    {BLINK_KIND_GOLD, 0, "GOLD", "POINTS"},
     {BLINK_KIND_HEART, 0, "HEART", "+1 LIFE"},
     {BLINK_KIND_BOMB, 0, "BOMB", "HITS ALL NEAR IT"},
     {BLINK_KIND_CLEAR, 0, "CLEAR", "HITS EVERYTHING"},
@@ -767,11 +767,18 @@ static void blink_draw_legend(const blink_state *state, const blink_hud *hud) {
     }
     rb_renderer_set_camera(hud->renderer, NULL);
     for (u32 i = 0; i < RB_ARRAY_COUNT(blink_legend); ++i) {
-        f32 y = BLINK_LEGEND_TOP + BLINK_LEGEND_ROW * (f32)i;
+        f32         y = BLINK_LEGEND_TOP + BLINK_LEGEND_ROW * (f32)i;
+        const char *does = blink_legend[i].does;
+        char        gold[32];
+        if (blink_legend[i].kind == BLINK_KIND_GOLD) {
+            snprintf(gold, sizeof(gold), "%u %s", state->tuning.kinds[BLINK_KIND_GOLD].points,
+                     does);
+            does = gold;
+        }
         blink_hud_print(hud, blink_hud_at(hud, BLINK_LEGEND_NAME, y), BLINK_TEXT, RB_TEXT_LEFT,
                         RB_TEXT_MIDDLE, blink_white(1.0f), blink_legend[i].name);
         blink_hud_print(hud, blink_hud_at(hud, BLINK_LEGEND_DOES, y), BLINK_TEXT, RB_TEXT_LEFT,
-                        RB_TEXT_MIDDLE, blink_white(0.6f), blink_legend[i].does);
+                        RB_TEXT_MIDDLE, blink_white(0.6f), does);
     }
 }
 
@@ -1033,7 +1040,7 @@ static void blink_draw_game_over(const blink_state *state, const blink_hud *hud)
         snprintf(summary, sizeof(summary), "+%u COINS", state->earned);
         blink_hud_line(hud, 24.0f, BLINK_TEXT, blink_coin_color(1.0f), summary);
     }
-    if (state->phase_time >= state->tuning.restart_delay) {
+    if (blink_has_restart_delay_passed(state)) {
         blink_hud_line(hud, 40.0f, BLINK_TEXT, blink_white(0.6f), "CLICK OR SPACE");
     }
 }

@@ -361,6 +361,26 @@ RB_TEST(input, names_read_back_in_any_case_with_underscores) {
     RB_EXPECT(!rb_mouse_button_from_name("wheel", &button));
 }
 
+/* What input.state replies is what input.key and input.button take. */
+RB_TEST(input, every_name_reads_back_as_the_commands_spell_it) {
+    char token[32];
+    for (u32 key = 0; key < RB_KEY_COUNT; ++key) {
+        const char *name = rb_key_name((rb_key)key);
+        if (strcmp(name, "Unknown") == 0) {
+            continue;
+        }
+        rb_input_name_token(name, token, sizeof(token));
+        RB_EXPECT(strchr(token, ' ') == NULL);
+        RB_EXPECT_EQ_INT(rb_key_from_name(token), (rb_key)key);
+    }
+    for (u32 i = 0; i < RB_MOUSE_BUTTON_COUNT; ++i) {
+        rb_input_name_token(rb_mouse_button_name((rb_mouse_button)i), token, sizeof(token));
+        rb_mouse_button button = RB_MOUSE_BUTTON_COUNT;
+        RB_EXPECT(rb_mouse_button_from_name(token, &button));
+        RB_EXPECT_EQ_INT(button, (rb_mouse_button)i);
+    }
+}
+
 /* ============================================================================
  * Injected input (ADR 0023)
  * ========================================================================== */

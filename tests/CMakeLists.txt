@@ -117,11 +117,14 @@ target_link_libraries(reborn_tests PRIVATE Vulkan::Headers)
 # Scripts
 # -----------------------------------------------------------------------------
 
-# In shell, like the script it checks (ADR 0050, L1): the CI runs it on Linux, for each release.
+# In shell, like the scripts they check (ADR 0050, L1): run on Linux, the CI's included.
 if(LINUX)
     add_test(NAME release_notes.section
         COMMAND sh ${CMAKE_CURRENT_SOURCE_DIR}/package/test_release_notes.sh
             ${PROJECT_SOURCE_DIR}/scripts/release-notes.sh)
+    add_test(NAME toolchain.versions_agree
+        COMMAND sh ${CMAKE_CURRENT_SOURCE_DIR}/package/test_toolchain_versions.sh
+            ${PROJECT_SOURCE_DIR})
 endif()
 
 # -----------------------------------------------------------------------------

@@ -502,7 +502,7 @@ static int app_run_args(const rb_app_callbacks *callbacks, int argc, char **argv
      * a box would hold it until someone clicked.
      */
     if (code != 0 && !console) {
-        char text[RB_APP_FAILURE_TEXT_MAX];
+        char text[RB_PLATFORM_ERROR_TEXT_MAX];
         rb_app_failure_text(&failure, config.window.title, config.log.file_path, text,
                             sizeof(text));
         rb_platform_show_error(config.window.title != NULL ? config.window.title : "Reborn", text);

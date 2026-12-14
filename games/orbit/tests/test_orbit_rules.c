@@ -120,7 +120,8 @@ RB_TEST(orbit_rules, a_session_starts_on_the_title) {
 RB_TEST(orbit_rules, a_start_leaves_the_title_for_ready) {
     orbit_state state;
     orbit_start(&state, &orbit_default_tuning, 1, NULL);
-    /* A click beside the buttons is nothing. */
+    /* A click beside the buttons is nothing, however long the title has shown. */
+    wait(&state, 2.0f * orbit_default_tuning.restart_delay);
     RB_EXPECT_EQ_UINT(act(&state, ORBIT_ACTION_CLICK).count, 0);
     RB_EXPECT(state.phase == ORBIT_PHASE_TITLE);
     orbit_events events = act(&state, ORBIT_ACTION_START);

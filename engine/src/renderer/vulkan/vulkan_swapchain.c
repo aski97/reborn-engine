@@ -53,14 +53,30 @@ const char *rb_vk_present_mode_name(VkPresentModeKHR mode) {
  * Choices
  * ========================================================================== */
 
+/*
+ * The 8-bit formats whose writes the GPU encodes to sRGB, as the colors expect.
+ * BGRA first: it is what Windows drivers list, and the usual scan-out order.
+ */
+static const VkFormat SWAPCHAIN_SRGB_FORMATS[] = {VK_FORMAT_B8G8R8A8_SRGB, VK_FORMAT_R8G8B8A8_SRGB};
+
+static bool swapchain_format_is(VkSurfaceFormatKHR format, VkFormat wanted) {
+    return format.format == wanted && format.colorSpace == VK_COLOR_SPACE_SRGB_NONLINEAR_KHR;
+}
+
+static bool swapchain_format_is_srgb(VkSurfaceFormatKHR format) {
+    for (usize i = 0; i < RB_ARRAY_COUNT(SWAPCHAIN_SRGB_FORMATS); ++i) {
+        if (swapchain_format_is(format, SWAPCHAIN_SRGB_FORMATS[i])) {
+            return true;
+        }
+    }
+    return false;
+}
+
 VkSurfaceFormatKHR rb_vk_swapchain_choose_format(const VkSurfaceFormatKHR *formats, u32 count) {
     RB_ASSERT(formats != NULL && count > 0);
-    /* BGRA first: it is what Windows drivers list, and the usual scan-out order. */
-    static const VkFormat preferred[] = {VK_FORMAT_B8G8R8A8_SRGB, VK_FORMAT_R8G8B8A8_SRGB};
-    for (usize p = 0; p < RB_ARRAY_COUNT(preferred); ++p) {
+    for (usize p = 0; p < RB_ARRAY_COUNT(SWAPCHAIN_SRGB_FORMATS); ++p) {
         for (u32 i = 0; i < count; ++i) {
-            if (formats[i].format == preferred[p] &&
-                formats[i].colorSpace == VK_COLOR_SPACE_SRGB_NONLINEAR_KHR) {
+            if (swapchain_format_is(formats[i], SWAPCHAIN_SRGB_FORMATS[p])) {
                 return formats[i];
             }
         }
@@ -166,9 +182,7 @@ static bool swapchain_pick_format(const rb_vk_instance *instance, const rb_vk_de
         RB_LOG_ERROR("vkGetPhysicalDeviceSurfaceFormatsKHR failed: %s", rb_vk_result_name(result));
     } else {
         *format = rb_vk_swapchain_choose_format(formats, listed);
-        if (format->colorSpace != VK_COLOR_SPACE_SRGB_NONLINEAR_KHR ||
-            (format->format != VK_FORMAT_B8G8R8A8_SRGB &&
-             format->format != VK_FORMAT_R8G8B8A8_SRGB)) {
+        if (!swapchain_format_is_srgb(*format)) {
             RB_LOG_WARN("The window offers no 8-bit sRGB format: using VkFormat %d, colors may "
                         "look wrong",
                         (int)format->format);

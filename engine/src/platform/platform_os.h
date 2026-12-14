@@ -33,6 +33,9 @@ void rb_platform_console_write(const char *text, usize length);
 
 bool rb_platform_debugger_attached(void);
 
+/* The longest text of an error box, in bytes, terminator included: a longer one may not show. */
+#define RB_PLATFORM_ERROR_TEXT_MAX 4096u
+
 /*
  * A message the player must see when no window of ours can show it (UTF-8):
  * the system's error box on Windows, returning once it is closed. Nothing on

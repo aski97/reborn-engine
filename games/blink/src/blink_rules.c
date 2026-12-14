@@ -888,6 +888,12 @@ bool blink_resumable(const blink_state *state) {
     return state->paused && state->resume_wait <= 0.0f;
 }
 
+bool blink_has_restart_delay_passed(const blink_state *state) {
+    RB_ASSERT(state != NULL);
+    return state->phase == BLINK_PHASE_GAME_OVER &&
+           state->phase_time >= state->tuning.restart_delay;
+}
+
 bool blink_pausable(const blink_state *state) {
     RB_ASSERT(state != NULL);
     bool under_way = state->phase == BLINK_PHASE_READY || state->phase == BLINK_PHASE_PLAYING ||
@@ -946,10 +952,7 @@ static void apply(blink_state *state, const blink_action *action, blink_events *
      * deliberate. On the title only PLAY or Space: a click beside a button
      * must not start a game.
      */
-    bool start =
-        action->type == BLINK_ACTION_START ||
-        (state->phase == BLINK_PHASE_GAME_OVER && state->phase_time >= state->tuning.restart_delay);
-    if (start) {
+    if (action->type == BLINK_ACTION_START || blink_has_restart_delay_passed(state)) {
         new_game(state);
         emit(events, (blink_event){.type = BLINK_EVENT_STARTED});
     }

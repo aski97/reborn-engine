@@ -7,10 +7,10 @@
 
 #include <reborn/defines.h>
 
+#include "audio/audio_mixer.h"
+
 /* A fifth of full scale: clearly heard, far from clipping. */
 #define AUDIO_TONE_AMPLITUDE 0.2f
-/* Frames to fade from silence to the full amplitude and back: 5 ms at 48 kHz. */
-#define AUDIO_TONE_FADE_FRAMES 240u
 
 typedef struct audio_tone {
     /*
@@ -20,7 +20,7 @@ typedef struct audio_tone {
      */
     f64 phase;
     f32 hz;   /* the last frequency heard: kept while fading out */
-    f32 gain; /* 0..1, moved toward 1 or 0 by 1 / AUDIO_TONE_FADE_FRAMES a frame */
+    f32 gain; /* 0..1, moved toward 1 or 0 by 1 / AUDIO_FADE_FRAMES a frame */
 } audio_tone;
 
 /*

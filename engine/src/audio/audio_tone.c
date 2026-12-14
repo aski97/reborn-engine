@@ -19,7 +19,7 @@ void audio_tone_fill(audio_tone *tone, f32 hz, u32 sample_rate, u32 channels, f3
         tone->hz = hz;
     }
     f32 target = hz > 0.0f ? 1.0f : 0.0f;
-    f32 fade = 1.0f / (f32)AUDIO_TONE_FADE_FRAMES;
+    f32 fade = 1.0f / (f32)AUDIO_FADE_FRAMES;
     f64 step = (f64)tone->hz / (f64)sample_rate;
     for (u32 i = 0; i < count; ++i) {
         if (tone->gain < target) {

@@ -151,14 +151,26 @@ const char *rb_mouse_button_name(rb_mouse_button button) {
 }
 
 /*
- * Whether `text` names `name`: any case, a space or an '_' alike. A command
- * line splits words at spaces, so "left_ctrl" is how "Left Ctrl" can be typed.
+ * A character of a name as the commands spell it. A command line splits words
+ * at spaces, so "left_ctrl" is how "Left Ctrl" can be typed.
  */
+static char input_name_char(char c) {
+    return c == ' ' ? '_' : (char)tolower((unsigned char)c);
+}
+
+void rb_input_name_token(const char *name, char *out, usize size) {
+    RB_ASSERT(name != NULL && out != NULL && size > 0);
+    usize i = 0;
+    for (; name[i] != '\0' && i + 1 < size; ++i) {
+        out[i] = input_name_char(name[i]);
+    }
+    out[i] = '\0';
+}
+
+/* Whether `text` names `name`: any case, a space or an '_' alike. */
 static bool rb_input_name_matches(const char *name, const char *text) {
     for (; *name != '\0' && *text != '\0'; ++name, ++text) {
-        char expected = *name == ' ' ? '_' : (char)tolower((unsigned char)*name);
-        char got = *text == ' ' ? '_' : (char)tolower((unsigned char)*text);
-        if (expected != got) {
+        if (input_name_char(*name) != input_name_char(*text)) {
             return false;
         }
     }

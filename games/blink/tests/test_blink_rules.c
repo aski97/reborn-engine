@@ -270,6 +270,8 @@ RB_TEST(blink_rules, pages_show_on_the_title_only) {
 RB_TEST(blink_rules, only_a_start_leaves_the_title) {
     blink_state state;
     blink_start(&state, &blink_default_tuning, 1, NULL);
+    /* However long it has shown: restart_delay is the game over's. */
+    wait(&state, 2.0f * blink_default_tuning.restart_delay);
     RB_EXPECT_EQ_UINT(click(&state, (rb_vec2){1.0f, 1.0f}).count, 0);
     RB_EXPECT(state.phase == BLINK_PHASE_TITLE);
     blink_action start = {.type = BLINK_ACTION_START};

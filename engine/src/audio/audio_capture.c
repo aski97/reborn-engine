@@ -22,8 +22,8 @@
 #include "audio/audio_state.h"
 #include "audio/wav.h"
 
-/* Beyond the longest stall (rb_audio_stall) and a block: the thread is not answering. */
-#define AUDIO_CAPTURE_TIMEOUT_NS (2u * RB_NS_PER_S)
+/* A second beyond the longest stall (rb_audio_stall): the thread is not answering. */
+#define AUDIO_CAPTURE_TIMEOUT_NS (RB_AUDIO_STALL_MS_MAX * RB_NS_PER_MS + RB_NS_PER_S)
 
 static usize audio_capture_bytes(u32 frames) {
     return (usize)frames * RB_AUDIO_CHANNELS * sizeof(f32);

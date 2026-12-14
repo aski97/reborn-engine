@@ -107,6 +107,12 @@ bool orbit_resumable(const orbit_state *state) {
     return state->paused && state->resume_wait <= 0.0f;
 }
 
+bool orbit_has_restart_delay_passed(const orbit_state *state) {
+    RB_ASSERT(state != NULL);
+    return state->phase == ORBIT_PHASE_GAME_OVER &&
+           state->phase_time >= state->tuning.restart_delay;
+}
+
 u32 orbit_multiplier(const orbit_state *state) {
     RB_ASSERT(state != NULL);
     u32 multiplier = 1;
@@ -501,8 +507,7 @@ static void apply(orbit_state *state, const orbit_action *action, orbit_events *
          * from starting the next game unseen; Space is deliberate. On the
          * title a click beside the buttons is nothing.
          */
-        if (state->phase == ORBIT_PHASE_GAME_OVER &&
-            state->phase_time >= state->tuning.restart_delay) {
+        if (orbit_has_restart_delay_passed(state)) {
             new_game(state, events);
         }
         return;

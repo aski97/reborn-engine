@@ -58,10 +58,11 @@ the games behave as before.
           to weigh again if Seedling has them, a third example shows the right shape
     - [x] Dropped: the trauma of the shake (two lines, the state is the game's by ADR 0043), the
           buttons with their actions, the glue, the look. Each game's own, free to differ
-  - [ ] One rule in two places, which must change together: the swapchain's formats, the font
-        table's size and index, the audio limits (stall, fade), a key's name in the commands, the
-        error box's length, "a click may restart" and the legend's numbers in the games, the
-        versions of LLVM and of the Vulkan SDK (a test that compares them)
+  - [x] One rule in two places, which must change together
+    - [x] Written once: the swapchain's formats, the font table's size and index, the audio limits
+          (stall, fade), a key's name in the commands, the error box's length, "a click may restart"
+          and the legend's numbers in the games
+    - [x] The versions of LLVM and of the Vulkan SDK, read by different programs: a test compares them
   - [ ] Repeated in the engine: Vulkan's image barriers and views, the digits-only parser (with
         `reborn-cmd`'s), adding a table of commands, the checks of `command.c`'s arguments, "no
         allocator means the heap", the camera's corner, a rectangle's center

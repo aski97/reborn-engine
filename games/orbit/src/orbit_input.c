@@ -70,7 +70,7 @@ void orbit_input_buttons(const orbit_state *state, rb_vec2 window, orbit_buttons
                       rb_ui_rect(&layout, RB_UI_TOP_RIGHT, ORBIT_HUD_MARGIN, ORBIT_HUD_MARGIN,
                                  ORBIT_PAUSE_SIDE, ORBIT_PAUSE_SIDE),
                       "pause", (orbit_action){.type = ORBIT_ACTION_PAUSE});
-    } else if (state->phase_time >= state->tuning.restart_delay) {
+    } else if (orbit_has_restart_delay_passed(state)) {
         /* With CLICK OR SPACE: before it, a click meant for the game does nothing. */
         add_button(out, &layout, ORBIT_OVER_TOP, "MENU", page_action(ORBIT_PAGE_MENU));
     }
