@@ -33,7 +33,10 @@ typedef struct rb_vk_swapchain {
      * that the present waiting on this semaphore is over.
      */
     VkSemaphore rendered[RB_VK_SWAPCHAIN_MAX_IMAGES];
-    /* The images can be copied from (TRANSFER_SRC): frame captures work (ADR 0024). */
+    /*
+     * The images can be copied from (TRANSFER_SRC), which frame captures need
+     * (ADR 0024). Reading the copy also takes a known format, checked then.
+     */
     bool capturable;
 } rb_vk_swapchain;
 

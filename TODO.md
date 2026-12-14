@@ -35,8 +35,9 @@ the games behave as before.
   - [x] `reborn-cmd` on Windows sent accented letters in the system's encoding, not in UTF-8
   - [ ] With `REBORN_SHARED` on Windows `reborn-cmd` does not link: the engine's DLL does not export
         the internal functions it uses
-  - [ ] Captures: whether the window can be captured does not look at the format
-  - [ ] Tests that ask for vsync with `true`, which means off since it is an enum
+  - [x] Captures: whether the window can be captured does not look at the format. Dropped: no GPU
+        seen offers only formats the engine cannot read, and such a capture fails with its reason
+  - [x] Tests that asked for vsync with `true`, which means off since it is an enum
   - [ ] Orbit does not pause on the minimize event alone, Blink does
   - [ ] Paused, Blink's effects go on, Orbit's hold: to decide whether Blink's should too
   - [ ] CI: the key of the Windows tools' cache ignores the list of files kept in it

@@ -90,7 +90,7 @@ RB_TEST(vulkan_renderer, recreating_replaces_the_swapchain) {
     rb_window_size size = rb_window_get_size(platform, window);
     RB_EXPECT(rb_vk_swapchain_create(&renderer->swapchain, &renderer->instance, &renderer->device,
                                      renderer->surface, rb_heap_allocator(), size.pixel_width,
-                                     size.pixel_height, true));
+                                     size.pixel_height, RB_VSYNC_ON));
     RB_EXPECT(renderer->swapchain.handle != VK_NULL_HANDLE);
     RB_EXPECT(renderer->swapchain.handle != first);
     expect_no_validation_messages(renderer);

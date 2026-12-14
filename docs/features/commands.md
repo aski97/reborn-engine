@@ -27,8 +27,9 @@ script can pause a game, advance it step by step and read its state, on Windows 
   and 16 words; a line ends at `\n` (a `\r` before it is dropped).
 - **Reply:** `{"id":N,"ok":true,"from":"socket","line":"...","result":{...}}` or `"ok":false` with
   `"error":"..."` (at most 511 bytes: a longer one ends with `...`). `id` and `ok` always come
-  first. `from` is `socket` or `script:<line>`. At most 16 KiB. Floats in the fewest digits that read back the same, whole ones below 2^53 without an
-  exponent (`160`); NaN and infinities as `null`.
+  first. `from` is `socket` or `script:<line>`. At most 16 KiB. Floats in the fewest digits that
+  read back the same, whole ones below 2^53 without an exponent (`160`); NaN and infinities as
+  `null`.
 - **Pause:** owned by the engine. Paused, each frame pumps the window and delivers events to
   `on_event`, runs no `update`, and still renders. The step clock drops the paused time.
 - **Engine commands:** `help [name]`, `status`, `pause`, `resume`, `step [count]` (pauses, runs

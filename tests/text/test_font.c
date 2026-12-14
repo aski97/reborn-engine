@@ -27,9 +27,9 @@ static rb_renderer *start(void) {
                               &(rb_window_desc){.title = "Font test", .width = 320, .height = 240});
     rb_renderer *renderer = NULL;
     if (rb_window_is_valid(platform, window)) {
-        renderer = rb_renderer_startup(rb_heap_allocator(),
-                                       &(rb_renderer_config){.validation = true, .vsync = true},
-                                       platform, window);
+        renderer = rb_renderer_startup(
+            rb_heap_allocator(), &(rb_renderer_config){.validation = true, .vsync = RB_VSYNC_ON},
+            platform, window);
         if (renderer != NULL) {
             return renderer;
         }
