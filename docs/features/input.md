@@ -4,9 +4,9 @@
 |---|---|
 | **Status** | In progress |
 | **Since** | v0.1.0 (2026-11-16) |
-| **Updated** | v0.3.0 (2026-12-06) |
+| **Updated** | v0.4.0 (2026-12-14) |
 | **Code** | `engine/include/reborn/input.h`, `engine/include/reborn/platform.h`, `engine/src/platform/input.c`, `engine/src/platform/*/` `*_input.c`, `engine/src/app/input_queue.c`, `engine/src/app/app_input.c` |
-| **ADRs** | [0006](../adr/0006-platform-layer.md) (F1, O–U), [0023](../adr/0023-input-injection.md), [0037](../adr/0037-input-latency.md) |
+| **ADRs** | [0006](../adr/0006-platform-layer.md) (F1, O–U), [0023](../adr/0023-input-injection.md), [0037](../adr/0037-input-latency.md), [0062](../adr/0062-public-functions-read-again.md) |
 
 ## Summary
 Keys by physical position and the mouse, as events in the platform queue and as a per-pump state
@@ -31,8 +31,9 @@ for game code. Same behaviour on Win32 and Xlib.
 - **Wheel** in notches (`f32`), positive up and right; consecutive wheel events of a window are
   summed in the queue.
 - **Focus lost** with keys or buttons held: a release for each, to the window losing focus, before
-  `FOCUS_LOST`. On X11 a keyboard grab (window manager's Alt+Tab) releases them too. Destroying
-  the focused window clears the state without events.
+  `FOCUS_LOST`. On X11 a keyboard grab (window manager's Alt+Tab) releases them too. A mouse
+  button's has `canceled` set: the player did not let go, so what the press began is dropped.
+  Destroying the focused window clears the state without events.
 - **State queries** as of the last pump (one keyboard, one mouse): `rb_key_is_down`,
   `rb_key_was_pressed`, `rb_key_was_released`, `rb_key_mods`, the same three for mouse buttons,
   `rb_mouse_get_window`, `rb_mouse_get_position`, `rb_mouse_get_wheel` (sum of the pump). A press
@@ -126,3 +127,4 @@ if (rb_mouse_button_was_pressed(platform, RB_MOUSE_BUTTON_LEFT)) {
 | v0.1.0 | 2026-11-16 | Under the application layer the pump, hence the edges, follow the update step |
 | v0.2.0 | 2026-11-26 | Injected input (`input.*` commands), marked while held; real input can be turned off |
 | v0.3.0 | 2026-12-06 | The input read after the frame's waits; `input.sampling` (ADR 0037) |
+| v0.4.0 | 2026-12-14 | `canceled` on a mouse button released by the platform, not by the player (ADR 0062) |

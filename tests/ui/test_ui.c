@@ -88,14 +88,86 @@ static rb_event move(i32 x, i32 y) {
     return (rb_event){.type = RB_EVENT_MOUSE_MOVED, .move = {x, y}};
 }
 
-RB_TEST(ui, a_left_press_on_a_widget_presses_it) {
+static rb_event release(rb_mouse_button button, i32 x, i32 y) {
+    return (rb_event){.type = RB_EVENT_MOUSE_BUTTON_RELEASED,
+                      .button = {.button = button, .x = x, .y = y}};
+}
+
+/* Down at one point, up at another: what the release answers. */
+static rb_ui_response click(rb_ui *ui, const rb_ui_list *list, rb_vec2 from, rb_vec2 to) {
+    rb_event event = press(RB_MOUSE_BUTTON_LEFT, (i32)from.x, (i32)from.y);
+    rb_ui_event(ui, list, &event);
+    event = release(RB_MOUSE_BUTTON_LEFT, (i32)to.x, (i32)to.y);
+    return rb_ui_event(ui, list, &event);
+}
+
+RB_TEST(ui, a_widget_is_pressed_when_the_button_comes_up_over_it) {
     rb_ui          ui = {0};
     rb_ui_list     list = two_widgets();
     rb_event       event = press(RB_MOUSE_BUTTON_LEFT, 50, 20);
     rb_ui_response response = rb_ui_event(&ui, &list, &event);
     RB_EXPECT(response.taken);
-    RB_REQUIRE(response.pressed == &list.items[0]);
+    RB_EXPECT(response.pressed == NULL);
+    /* The list is made again meanwhile, its label another: the name is the same. */
+    rb_ui_list again = two_widgets();
+    strcpy(again.items[0].label, "GO");
+    event = release(RB_MOUSE_BUTTON_LEFT, 90, 12);
+    response = rb_ui_event(&ui, &again, &event);
+    RB_EXPECT(response.taken);
+    RB_REQUIRE(response.pressed == &again.items[0]);
     RB_EXPECT_EQ_UINT(response.pressed->action, 7);
+    /* Once: a second release is not the interface's. */
+    response = rb_ui_event(&ui, &again, &event);
+    RB_EXPECT(!response.taken && response.pressed == NULL);
+}
+
+/* Let go beside it or over another, or over it after a press elsewhere: nothing. */
+RB_TEST(ui, a_release_elsewhere_takes_the_press_back) {
+    rb_ui      ui = {0};
+    rb_ui_list list = two_widgets();
+    list.items[1].disabled = false;
+    rb_vec2        play = {50.0f, 20.0f}, quit = {50.0f, 50.0f}, beside = {50.0f, 35.0f};
+    rb_ui_response response = click(&ui, &list, play, beside);
+    RB_EXPECT(response.taken && response.pressed == NULL);
+    response = click(&ui, &list, play, quit);
+    RB_EXPECT(response.taken && response.pressed == NULL);
+    response = click(&ui, &list, beside, play);
+    RB_EXPECT(!response.taken && response.pressed == NULL);
+    /* Nothing is left of it: the next one works. */
+    RB_EXPECT(click(&ui, &list, quit, quit).pressed == &list.items[1]);
+}
+
+/* Alt+Tab with the button down: the platform releases it, the player did not. */
+RB_TEST(ui, a_canceled_release_presses_nothing) {
+    rb_ui      ui = {0};
+    rb_ui_list list = two_widgets();
+    rb_event   event = press(RB_MOUSE_BUTTON_LEFT, 50, 20);
+    rb_ui_event(&ui, &list, &event);
+    event = release(RB_MOUSE_BUTTON_LEFT, 50, 20);
+    event.button.canceled = true;
+    rb_ui_response response = rb_ui_event(&ui, &list, &event);
+    RB_EXPECT(response.taken && response.pressed == NULL);
+    RB_EXPECT(rb_ui_state_of(&ui, &list, &list.items[0]) == RB_UI_HOVERED);
+}
+
+/* Gone or disabled between the press and the release: nothing to press. */
+RB_TEST(ui, a_widget_that_changed_while_held_is_not_pressed) {
+    rb_ui      ui = {0};
+    rb_ui_list list = two_widgets();
+    rb_event   down = press(RB_MOUSE_BUTTON_LEFT, 50, 20);
+    rb_event   up = release(RB_MOUSE_BUTTON_LEFT, 50, 20);
+    rb_ui_event(&ui, &list, &down);
+    rb_ui_list changed = two_widgets();
+    changed.items[0].name = "resume";
+    RB_EXPECT(rb_ui_event(&ui, &changed, &up).pressed == NULL);
+    rb_ui_event(&ui, &list, &down);
+    changed = two_widgets();
+    changed.items[0].disabled = true;
+    RB_EXPECT(rb_ui_event(&ui, &changed, &up).pressed == NULL);
+    rb_ui_event(&ui, &list, &down);
+    changed.count = 0;
+    rb_ui_response response = rb_ui_event(&ui, &changed, &up);
+    RB_EXPECT(response.taken && response.pressed == NULL);
 }
 
 /* The game beneath gets what is not the interface's: presses beside it, other buttons, the rest. */
@@ -104,11 +176,11 @@ RB_TEST(ui, the_rest_is_left_to_the_game) {
     rb_ui_list list = two_widgets();
     rb_event   events[] = {
         press(RB_MOUSE_BUTTON_LEFT, 50, 35),
+        release(RB_MOUSE_BUTTON_LEFT, 50, 20),
         press(RB_MOUSE_BUTTON_RIGHT, 50, 20),
+        release(RB_MOUSE_BUTTON_RIGHT, 50, 20),
         move(50, 20),
         {.type = RB_EVENT_KEY_PRESSED, .key = {.key = RB_KEY_SPACE}},
-        {.type = RB_EVENT_MOUSE_BUTTON_RELEASED,
-         .button = {.button = RB_MOUSE_BUTTON_LEFT, .x = 50, .y = 20}},
     };
     for (u32 i = 0; i < RB_ARRAY_COUNT(events); ++i) {
         rb_ui_response response = rb_ui_event(&ui, &list, &events[i]);
@@ -117,15 +189,17 @@ RB_TEST(ui, the_rest_is_left_to_the_game) {
     }
 }
 
-/* A press on a disabled widget does nothing, and is not the game's either. */
+/* A press on a disabled widget does nothing, and neither half of it is the game's. */
 RB_TEST(ui, a_disabled_widget_takes_the_press_and_does_nothing) {
     rb_ui          ui = {0};
     rb_ui_list     list = two_widgets();
     rb_event       event = press(RB_MOUSE_BUTTON_LEFT, 50, 50);
     rb_ui_response response = rb_ui_event(&ui, &list, &event);
-    RB_EXPECT(response.taken);
-    RB_EXPECT(response.pressed == NULL);
+    RB_EXPECT(response.taken && response.pressed == NULL);
     RB_EXPECT(rb_ui_state_of(&ui, &list, &list.items[1]) == RB_UI_DISABLED);
+    event = release(RB_MOUSE_BUTTON_LEFT, 50, 50);
+    response = rb_ui_event(&ui, &list, &event);
+    RB_EXPECT(response.taken && response.pressed == NULL);
 }
 
 /* Added last, drawn last, so on top: the press and the hover are its. */
@@ -133,12 +207,31 @@ RB_TEST(ui, where_two_overlap_the_last_added_answers) {
     rb_ui      ui = {0};
     rb_ui_list list = two_widgets();
     rb_ui_add(&list, &(rb_ui_widget){.rect = {40.0f, 0.0f, 20.0f, 100.0f}, .name = "over"});
-    rb_event event = press(RB_MOUSE_BUTTON_LEFT, 50, 20);
-    RB_EXPECT(rb_ui_event(&ui, &list, &event).pressed == &list.items[2]);
+    rb_vec2 both = {50.0f, 20.0f}, play = {20.0f, 20.0f};
+    RB_EXPECT(click(&ui, &list, both, both).pressed == &list.items[2]);
     RB_EXPECT(rb_ui_state_of(&ui, &list, &list.items[2]) == RB_UI_HOVERED);
     RB_EXPECT(rb_ui_state_of(&ui, &list, &list.items[0]) == RB_UI_IDLE);
-    event = press(RB_MOUSE_BUTTON_LEFT, 20, 20);
-    RB_EXPECT(rb_ui_event(&ui, &list, &event).pressed == &list.items[0]);
+    RB_EXPECT(click(&ui, &list, play, play).pressed == &list.items[0]);
+}
+
+/* Held only while the mouse is over it; meanwhile the others do not light up. */
+RB_TEST(ui, a_widget_is_held_until_the_release) {
+    rb_ui      ui = {0};
+    rb_ui_list list = two_widgets();
+    list.items[1].disabled = false;
+    rb_event event = press(RB_MOUSE_BUTTON_LEFT, 50, 20);
+    rb_ui_event(&ui, &list, &event);
+    RB_EXPECT(rb_ui_state_of(&ui, &list, &list.items[0]) == RB_UI_HELD);
+    event = move(50, 50);
+    rb_ui_event(&ui, &list, &event);
+    RB_EXPECT(rb_ui_state_of(&ui, &list, &list.items[0]) == RB_UI_IDLE);
+    RB_EXPECT(rb_ui_state_of(&ui, &list, &list.items[1]) == RB_UI_IDLE);
+    event = move(50, 20);
+    rb_ui_event(&ui, &list, &event);
+    RB_EXPECT(rb_ui_state_of(&ui, &list, &list.items[0]) == RB_UI_HELD);
+    event = release(RB_MOUSE_BUTTON_LEFT, 50, 20);
+    rb_ui_event(&ui, &list, &event);
+    RB_EXPECT(rb_ui_state_of(&ui, &list, &list.items[0]) == RB_UI_HOVERED);
 }
 
 RB_TEST(ui, the_widget_under_the_mouse_is_hovered) {

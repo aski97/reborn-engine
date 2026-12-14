@@ -19,6 +19,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 - App: `rb_app_get_window_pixels`, the main window's size in pixels, which the games and the sandbox
   worked out each by themselves.
 - Math: `rb_rect_center`, the point in the middle of a rectangle.
+- UI: `RB_UI_HELD`, a widget with the mouse's button down on it, which Blink, Orbit and the sandbox
+  draw their own way (ADR 0062).
 - Sandbox: `sandbox.seed <n>`, the random hall's numbers from a seed.
 
 ### Changed
@@ -27,8 +29,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   title (`RB_GAME_NAME`), Windows' version block and Linux's menu take it from there (ADR 0060).
 - Platform: startup, shutdown and the window slots are written once, over the Win32 and Xlib backends
   (ADR 0059).
+- Platform: a mouse button released because the window lost the focus, not by the player, says so
+  (`canceled`, ADR 0062).
 - Renderer: the Vulkan backend creates its surface from the window's native handles; the platform
   layer no longer knows Vulkan (ADR 0059).
+- UI: a widget is pressed when the mouse's button comes up over it, no longer when it goes down:
+  moving away first takes the press back. In Blink and Orbit too (ADR 0062).
 
 ### Removed
 - Renderer: `rb_renderer_draw_texture` and `rb_renderer_draw_texture_region`: `rb_renderer_draw_sprite`

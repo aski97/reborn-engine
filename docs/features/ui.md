@@ -4,9 +4,9 @@
 |---|---|
 | **Status** | In progress |
 | **Since** | v0.3.3 (2026-12-13) |
-| **Updated** | v0.3.3 (2026-12-13) |
+| **Updated** | v0.4.0 (2026-12-14) |
 | **Code** | `engine/include/reborn/ui.h`, `engine/src/ui/ui.c` |
-| **ADRs** | [0052](../adr/0052-user-interface.md), [0031](../adr/0031-hud-scale-and-clamp.md), [0044](../adr/0044-blink-buttons-and-pause.md) |
+| **ADRs** | [0052](../adr/0052-user-interface.md), [0031](../adr/0031-hud-scale-and-clamp.md), [0044](../adr/0044-blink-buttons-and-pause.md), [0062](../adr/0062-public-functions-read-again.md) |
 
 ## Summary
 Buttons for menus and HUDs. The engine knows how they behave (where each one is, which the mouse is
@@ -23,14 +23,18 @@ on, what a press does); each game draws them its own way.
 - **Widgets:** `rect`, `label` (31 characters), `name` (unique in the list: the identity, whatever
   the label says), `disabled`, `action` (the game's own number). At most 32 a list. Where two
   overlap, the last added is on top and gets the press.
-- **Press:** the left button going down. A disabled widget takes the press and nothing happens: the
-  game beneath does not see it either.
-- **State:** `RB_UI_IDLE`, `RB_UI_HOVERED` (only the topmost under the mouse), `RB_UI_DISABLED`.
+- **Press:** the left button goes down on a widget, which is then held, and comes up over the same
+  one, found by `name`: `pressed`. Let go elsewhere, or when the window loses the focus, it does
+  nothing. The interface takes both events, on a disabled widget too, which is never pressed: the
+  game beneath does not see them.
+- **State:** `RB_UI_IDLE`, `RB_UI_HOVERED` (only the topmost under the mouse), `RB_UI_HELD` (while
+  the mouse is over it; meanwhile the others stay idle), `RB_UI_DISABLED`.
 - **Agents:** `rb_ui_reply` adds a `widgets` object to a command's reply: each by name, with label,
-  `disabled`, and the rectangle and center in window pixels, where `input.click` goes.
+  `disabled`, and the rectangle and center in window pixels, where `input.click` goes:
+  it presses in the next step and releases, when the widget acts, in the one after (`step 2`).
 - Nothing allocated, no global state, any thread (an `rb_ui` by one at a time).
-- **Not yet:** sliders, check boxes, text fields, panels; keyboard and pad navigation; a press that
-  acts on release; a ready-made look for tools.
+- **Not yet:** sliders, check boxes, text fields, panels; keyboard and pad navigation; a ready-made
+  look for tools.
 
 ## Design
 ```mermaid
@@ -42,7 +46,7 @@ flowchart LR
     B -->|pressed: action| I["game input"]
     B -->|not taken| I
     Q --> T["rb_ui_state_of"]
-    B --> U["rb_ui<br/>(the mouse)"]
+    B --> U["rb_ui<br/>(the mouse, the widget held)"]
     U --> T
     T --> D["the game's drawing"]
 ```
@@ -79,7 +83,8 @@ which changes look with a button.
 
 ## Decisions
 - The engine's behavior, the game's look; a list made from the state, not objects kept; events to
-  the interface first; a press acts going down (ADR 0052: A1, B1, C1, D1).
+  the interface first (ADR 0052: A1, B1, C1). A press acts at the release (ADR 0062: C1, D1, which
+  replaces D1 of ADR 0052).
 - `name` apart from `label`: "BUY 20" becomes "ON", the lamp stays `lamp`.
 
 ## Future work
@@ -91,3 +96,4 @@ which changes look with a button.
 | Version | Date | Change |
 |---|---|---|
 | v0.3.3 | 2026-12-13 | First version: layout, buttons, hover, press, the reply (ADR 0052) |
+| v0.4.0 | 2026-12-14 | A press acts at the release, over the same widget; `RB_UI_HELD` (ADR 0062) |

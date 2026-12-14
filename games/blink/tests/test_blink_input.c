@@ -17,6 +17,16 @@ static rb_event press(rb_mouse_button button, i32 x, i32 y) {
                       .button = {.button = button, .x = x, .y = y}};
 }
 
+/* Down and up on the same point, as on a button: the release's answer. */
+static bool click(rb_ui *ui, const blink_state *state, const rb_camera2d *cam, f32 x, f32 y,
+                  blink_action *out) {
+    rb_event ev = press(RB_MOUSE_BUTTON_LEFT, (i32)x, (i32)y);
+    /* Nothing yet, and not a click on the field either. */
+    RB_EXPECT(!blink_input_translate(ui, &ev, state, cam, target, out));
+    ev.type = RB_EVENT_MOUSE_BUTTON_RELEASED;
+    return blink_input_translate(ui, &ev, state, cam, target, out);
+}
+
 static rb_event key(rb_event_type type, rb_key k, bool repeat) {
     return (rb_event){.type = type, .key = {.key = k, .repeat = repeat}};
 }
@@ -106,7 +116,7 @@ RB_TEST(blink_input, esc_and_looking_away_pause) {
     RB_EXPECT(action.type == BLINK_ACTION_RESUME);
 }
 
-/* A press on a button is the button's action, not a click on the field under it. */
+/* A button acts at the release, and its press is not a click on the field under it. */
 RB_TEST(blink_input, a_press_on_a_button_is_its_action) {
     rb_ui         ui = {0};
     rb_camera2d   cam = camera();
@@ -116,10 +126,8 @@ RB_TEST(blink_input, a_press_on_a_button_is_its_action) {
     blink_input_buttons(&state, target, &buttons);
     RB_REQUIRE_EQ_UINT(buttons.list.count, 4u);
     for (u32 i = 0; i < buttons.list.count; ++i) {
-        rb_rect  r = buttons.list.items[i].rect;
-        rb_event ev =
-            press(RB_MOUSE_BUTTON_LEFT, (i32)(r.x + r.width * 0.5f), (i32)(r.y + r.height * 0.5f));
-        RB_EXPECT(blink_input_translate(&ui, &ev, &state, &cam, target, &action));
+        rb_vec2 middle = rb_rect_center(buttons.list.items[i].rect);
+        RB_EXPECT(click(&ui, &state, &cam, middle.x, middle.y, &action));
         RB_EXPECT(action.type == buttons.actions[i].type && action.page == buttons.actions[i].page);
     }
     /* While playing: the pause button, in the top right corner. */
@@ -128,8 +136,7 @@ RB_TEST(blink_input, a_press_on_a_button_is_its_action) {
     RB_REQUIRE_EQ_UINT(buttons.list.count, 1u);
     rb_rect r = buttons.list.items[0].rect;
     RB_EXPECT(r.x + r.width < target.x && r.y > 0.0f && r.y + r.height < 100.0f);
-    rb_event ev = press(RB_MOUSE_BUTTON_LEFT, (i32)(r.x + 1.0f), (i32)(r.y + 1.0f));
-    RB_EXPECT(blink_input_translate(&ui, &ev, &state, &cam, target, &action));
+    RB_EXPECT(click(&ui, &state, &cam, r.x + 1.0f, r.y + 1.0f, &action));
     RB_EXPECT(action.type == BLINK_ACTION_PAUSE);
 }
 
@@ -218,15 +225,12 @@ RB_TEST(blink_input, the_shop_shows_a_button_per_item) {
     state.progress.coins = 30;
     /* The rows go down in the items' order. */
     RB_EXPECT(life->rect.y < hourglass->rect.y && hourglass->rect.y < life_2->rect.y);
-    rb_camera2d cam = camera();
-    rb_event    ev =
-        press(RB_MOUSE_BUTTON_LEFT, (i32)(life->rect.x + 2.0f), (i32)(life->rect.y + 2.0f));
+    rb_camera2d  cam = camera();
     blink_action action;
-    RB_EXPECT(blink_input_translate(&ui, &ev, &state, &cam, target, &action));
+    RB_EXPECT(click(&ui, &state, &cam, life->rect.x + 2.0f, life->rect.y + 2.0f, &action));
     RB_EXPECT(action.type == BLINK_ACTION_SHOP && action.item == BLINK_ITEM_LIFE);
     /* Too dear, then: no action, not even a click. */
-    ev = press(RB_MOUSE_BUTTON_LEFT, (i32)(life_2->rect.x + 2.0f), (i32)(life_2->rect.y + 2.0f));
-    RB_EXPECT(!blink_input_translate(&ui, &ev, &state, &cam, target, &action));
+    RB_EXPECT(!click(&ui, &state, &cam, life_2->rect.x + 2.0f, life_2->rect.y + 2.0f, &action));
 }
 
 /* MENU at game over, with CLICK OR SPACE: not before a click may restart. */

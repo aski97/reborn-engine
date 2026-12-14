@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include <reborn/assert.h>
+#include <reborn/hash.h>
 #include <reborn/text.h>
 
 /* ============================================================================
@@ -76,23 +77,46 @@ const rb_ui_widget *rb_ui_at(const rb_ui_list *list, rb_vec2 point) {
  * Behavior
  * ========================================================================== */
 
+static void ui_mouse_at(rb_ui *ui, i32 x, i32 y) {
+    ui->mouse = (rb_vec2){(f32)x, (f32)y};
+    ui->has_mouse = true;
+}
+
+static bool ui_is_held(const rb_ui *ui, const rb_ui_widget *widget) {
+    return ui->held != 0 && ui->held == rb_hash_cstr(widget->name);
+}
+
 rb_ui_response rb_ui_event(rb_ui *ui, const rb_ui_list *list, const rb_event *event) {
     RB_ASSERT(ui != NULL);
     RB_ASSERT(list != NULL);
     RB_ASSERT(event != NULL);
     rb_ui_response response = {0};
     if (event->type == RB_EVENT_MOUSE_MOVED) {
-        ui->mouse = (rb_vec2){(f32)event->move.x, (f32)event->move.y};
-        ui->has_mouse = true;
-    } else if (event->type == RB_EVENT_MOUSE_BUTTON_PRESSED) {
-        /* Where the press happened, not where the mouse is now: it may have moved since. */
-        ui->mouse = (rb_vec2){(f32)event->button.x, (f32)event->button.y};
-        ui->has_mouse = true;
-        if (event->button.button == RB_MOUSE_BUTTON_LEFT) {
-            const rb_ui_widget *widget = rb_ui_at(list, ui->mouse);
-            response.taken = widget != NULL;
-            response.pressed = widget != NULL && !widget->disabled ? widget : NULL;
+        ui_mouse_at(ui, event->move.x, event->move.y);
+        return response;
+    }
+    if (event->type != RB_EVENT_MOUSE_BUTTON_PRESSED &&
+        event->type != RB_EVENT_MOUSE_BUTTON_RELEASED) {
+        return response;
+    }
+    /* Where it happened, not where the mouse is now: it may have moved since. */
+    ui_mouse_at(ui, event->button.x, event->button.y);
+    if (event->button.button != RB_MOUSE_BUTTON_LEFT) {
+        return response;
+    }
+    const rb_ui_widget *widget = rb_ui_at(list, ui->mouse);
+    bool                enabled = widget != NULL && !widget->disabled;
+    if (event->type == RB_EVENT_MOUSE_BUTTON_PRESSED) {
+        ui->mouse_taken = widget != NULL;
+        ui->held = enabled ? rb_hash_cstr(widget->name) : 0;
+        response.taken = ui->mouse_taken;
+    } else {
+        response.taken = ui->mouse_taken;
+        if (enabled && ui_is_held(ui, widget) && !event->button.canceled) {
+            response.pressed = widget;
         }
+        ui->mouse_taken = false;
+        ui->held = 0;
     }
     return response;
 }
@@ -105,7 +129,14 @@ rb_ui_state rb_ui_state_of(const rb_ui *ui, const rb_ui_list *list, const rb_ui_
         return RB_UI_DISABLED;
     }
     /* The topmost one only: one covered by another is not what a press would reach. */
-    return ui->has_mouse && rb_ui_at(list, ui->mouse) == widget ? RB_UI_HOVERED : RB_UI_IDLE;
+    if (!ui->has_mouse || rb_ui_at(list, ui->mouse) != widget) {
+        return RB_UI_IDLE;
+    }
+    /* While one is held the others do not light up: the release will not press them. */
+    if (ui->mouse_taken) {
+        return ui_is_held(ui, widget) ? RB_UI_HELD : RB_UI_IDLE;
+    }
+    return RB_UI_HOVERED;
 }
 
 void rb_ui_reply(const rb_ui_list *list, rb_command_reply *reply) {

@@ -21,7 +21,7 @@ input.tap escape
 step 2
 # A long game
 input.click 640.0 372.0
-step 2
+step 3
 step 20
 step 12
 step 10
@@ -1033,7 +1033,7 @@ step 10
 orbit.state
 screen.capture paused.png
 input.click 640.0 420.0
-step 2
+step 3
 step 60
 orbit.state
 input.mouse 777.2 442.3
@@ -1330,7 +1330,7 @@ step 90
 orbit.state
 screen.capture game_over.png
 input.click 640.0 564.0
-step 2
+step 3
 step 2
 orbit.state
 # A practice game from level 7: bumpers, three of them

@@ -923,8 +923,8 @@ static void blink_draw_pause_icon(const blink_hud *hud, rb_rect r, rb_color colo
 
 /*
  * The buttons the state shows, from the input layer's own list: drawn where
- * a press is tested. A dark face and a frame, brighter under the mouse; a
- * disabled one fades.
+ * a press is tested. A dark face and a frame, brighter under the mouse, light
+ * with dark ink while held; a disabled one fades.
  */
 static void blink_draw_buttons(const blink_state *state, const blink_hud *hud, const rb_ui *ui) {
     blink_buttons buttons;
@@ -934,16 +934,21 @@ static void blink_draw_buttons(const blink_state *state, const blink_hud *hud, c
         const rb_ui_widget *button = &buttons.list.items[i];
         rb_rect             r = button->rect;
         rb_ui_state         stands = rb_ui_state_of(ui, &buttons.list, button);
+        bool                held = stands == RB_UI_HELD;
         bool                hover = stands == RB_UI_HOVERED;
         rb_renderer_draw_quad(hud->renderer, r.x, r.y, r.width, r.height,
-                              hover ? rb_color_srgb(0.22f, 0.24f, 0.32f, 0.95f)
-                                    : rb_color_srgb(0.10f, 0.11f, 0.15f, 0.90f));
-        rb_color frame = blink_white(hover ? 1.0f : 0.45f);
+                              held    ? rb_color_srgb(0.75f, 0.78f, 0.85f, 0.95f)
+                              : hover ? rb_color_srgb(0.22f, 0.24f, 0.32f, 0.95f)
+                                      : rb_color_srgb(0.10f, 0.11f, 0.15f, 0.90f));
+        rb_color frame = blink_white(held || hover ? 1.0f : 0.45f);
         rb_renderer_draw_quad(hud->renderer, r.x, r.y, r.width, u, frame);
         rb_renderer_draw_quad(hud->renderer, r.x, r.y + r.height - u, r.width, u, frame);
         rb_renderer_draw_quad(hud->renderer, r.x, r.y, u, r.height, frame);
         rb_renderer_draw_quad(hud->renderer, r.x + r.width - u, r.y, u, r.height, frame);
-        rb_color ink = blink_white(hover ? 1.0f : stands == RB_UI_DISABLED ? 0.35f : 0.85f);
+        rb_color ink = held ? rb_color_srgb(0.10f, 0.11f, 0.15f, 1.0f)
+                            : blink_white(hover                      ? 1.0f
+                                          : stands == RB_UI_DISABLED ? 0.35f
+                                                                     : 0.85f);
         if (button->label[0] == '\0') {
             blink_draw_pause_icon(hud, r, ink);
         } else {

@@ -70,10 +70,10 @@ the games behave as before.
     - [x] Dropped: "no allocator means the heap", a line with nothing to get wrong
   - [x] What goes into the engine: what is always true; a workaround in a game is the sign of a
         missing feature (ADR 0061)
-  - [ ] The public functions read again with that rule (ADR 0062)
+  - [x] The public functions read again with that rule (ADR 0062)
     - [x] The camera's shake back to the games, one way of shaking among many: Blink's and Orbit's
     - [x] One way to draw a texture, `rb_renderer_draw_sprite`
-    - [ ] A button acts when the mouse comes up over it, as in every program
+    - [x] A button acts when the mouse comes up over it, as in every program
   - [ ] The games read for workarounds, each noted with the feature it asks for
   - [ ] Repeated in the tests: opening a window with its renderer, the platform's fixtures,
         comparing floats; in the sandbox, the tables of its halls

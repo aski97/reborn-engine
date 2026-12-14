@@ -495,6 +495,19 @@ static void gallery_click(sandbox_state *game, rb_app *app, i32 x, i32 y) {
     }
 }
 
+/* The left button up: every hall that asks hears of it, the press may have been on any. */
+static void gallery_release(sandbox_state *game, rb_app *app, bool canceled) {
+    rb_vec2     window = gallery_window(app);
+    rb_camera2d camera = gallery_camera(&game->gallery, window);
+    for (u32 i = 0; i < gallery_hall_count(); ++i) {
+        const sandbox_hall *hall = gallery_hall(i);
+        if (hall->release != NULL) {
+            sandbox_view view = gallery_view(game, app, &camera, window, i, 0.0);
+            hall->release(game, &view, canceled);
+        }
+    }
+}
+
 void sandbox_gallery_on_event(sandbox_state *game, rb_app *app, const rb_event *ev) {
     sandbox_gallery *gallery = &game->gallery;
     switch (ev->type) {
@@ -516,6 +529,11 @@ void sandbox_gallery_on_event(sandbox_state *game, rb_app *app, const rb_event *
     case RB_EVENT_MOUSE_BUTTON_PRESSED:
         if (ev->button.button == RB_MOUSE_BUTTON_LEFT) {
             gallery_click(game, app, ev->button.x, ev->button.y);
+        }
+        break;
+    case RB_EVENT_MOUSE_BUTTON_RELEASED:
+        if (ev->button.button == RB_MOUSE_BUTTON_LEFT) {
+            gallery_release(game, app, ev->button.canceled);
         }
         break;
     case RB_EVENT_MOUSE_WHEEL: {

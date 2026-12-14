@@ -107,7 +107,7 @@ RB_TEST(orbit_input, the_left_button_is_a_click_and_any_button_moves_the_mouse) 
  * Buttons and the title's keys
  * ========================================================================== */
 
-/* A left press on the middle of the button called `name`; false when it is not there. */
+/* A left click on the middle of the button called `name`; false when it is not there. */
 static bool press_button(const orbit_state *state, const char *name, orbit_action *out) {
     orbit_buttons buttons;
     orbit_input_buttons(state, target, &buttons);
@@ -120,7 +120,10 @@ static bool press_button(const orbit_state *state, const char *name, orbit_actio
                          .button = {.button = RB_MOUSE_BUTTON_LEFT,
                                     .x = (i32)(button->rect.x + button->rect.width * 0.5f),
                                     .y = (i32)(button->rect.y + button->rect.height * 0.5f)}};
-    bool        pressed = feed_in(state, &input, event, out);
+    /* It acts at the release. */
+    RB_EXPECT(!feed_in(state, &input, event, out));
+    event.type = RB_EVENT_MOUSE_BUTTON_RELEASED;
+    bool pressed = feed_in(state, &input, event, out);
     /* For the button, not for the arc. */
     RB_EXPECT(!input.aiming);
     return pressed;

@@ -180,6 +180,7 @@ RB_TEST(input, button_events_carry_position_and_mods) {
     rb_platform_common_mouse_button(&common, id, RB_MOUSE_BUTTON_RIGHT, false, at(-5, 30));
     ev = next_event(&common);
     RB_EXPECT_EQ_INT(ev.type, RB_EVENT_MOUSE_BUTTON_RELEASED);
+    RB_EXPECT(!ev.button.canceled);
     RB_EXPECT_EQ_INT(ev.button.x, -5);
     RB_EXPECT_EQ_INT(common.input.mouse_position.x, -5);
     RB_EXPECT(common.input.buttons_released[RB_MOUSE_BUTTON_RIGHT]);
@@ -276,6 +277,7 @@ RB_TEST(input, focus_loss_releases_held_keys_and_buttons_first) {
     ev = next_event(&common);
     RB_EXPECT_EQ_INT(ev.type, RB_EVENT_MOUSE_BUTTON_RELEASED);
     RB_EXPECT_EQ_INT(ev.button.x, 4);
+    RB_EXPECT(ev.button.canceled);
     RB_EXPECT_EQ_INT(next_event(&common).type, RB_EVENT_WINDOW_FOCUS_LOST);
     RB_EXPECT_EQ_UINT(count_events(&common), 0);
     RB_EXPECT(!common.input.keys_down[RB_KEY_LEFT_ALT]);

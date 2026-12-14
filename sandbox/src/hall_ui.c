@@ -1,7 +1,8 @@
 /*
  * Hall 2.2, user interface (ADR 0052): a small window with a HUD in it. The
- * engine says where each widget is, which one the mouse is on and what a press
- * does; the look is the hall's, and LOOK changes it: the same list, the same
+ * engine says where each widget is, which one the mouse is on or holds and what
+ * a press does: it acts at the release, and letting go elsewhere takes it back;
+ * the look is the hall's, and LOOK changes it: the same list, the same
  * behavior, drawn another way. The list is made again for every draw and every
  * click, from what the hall keeps. SIZE changes the small window: the widgets
  * stay at its middle and its corner, the unit steps by whole pixels. The cross
@@ -12,7 +13,6 @@
 #include <stdio.h>
 
 #include <reborn/log.h>
-#include <reborn/ui.h>
 
 /* Where the small window is in the hall, and the height a unit of one is for. */
 #define UI_LEFT          SANDBOX_HALL_MARGIN
@@ -71,19 +71,43 @@ static rb_vec2 ui_mouse(const sandbox_view *view) {
     return (rb_vec2){view->mouse.x - UI_LEFT, view->mouse.y - UI_TOP};
 }
 
+/* The gallery already turned the event into a point of the hall: the left button there. */
+static rb_ui_response ui_button(sandbox_ui *hall, const rb_ui_list *list, const sandbox_view *view,
+                                rb_event_type type, bool canceled) {
+    rb_vec2 at = ui_mouse(view);
+    return rb_ui_event(&hall->ui, list,
+                       &(rb_event){.type = type,
+                                   .button = {.button = RB_MOUSE_BUTTON_LEFT,
+                                              .x = (i32)at.x,
+                                              .y = (i32)at.y,
+                                              .canceled = canceled}});
+}
+
 static void ui_click(sandbox_state *game, const sandbox_view *view) {
     sandbox_ui *hall = &game->ui;
     rb_ui_list  list;
     ui_list(hall, &list);
-    /* The gallery already turned the event into a point of the hall: the press, in it. */
-    rb_vec2        at = ui_mouse(view);
-    rb_ui          ui = {0};
-    rb_ui_response response = rb_ui_event(
-        &ui, &list,
-        &(rb_event){.type = RB_EVENT_MOUSE_BUTTON_PRESSED,
-                    .button = {.button = RB_MOUSE_BUTTON_LEFT, .x = (i32)at.x, .y = (i32)at.y}});
+    rb_ui_response response = ui_button(hall, &list, view, RB_EVENT_MOUSE_BUTTON_PRESSED, false);
+    if (!response.taken) {
+        hall->last = "beside them all";
+    } else if (hall->ui.held == 0) {
+        hall->last = "a disabled one: nothing";
+    } else {
+        hall->last = "held: let go to press";
+    }
+}
+
+static void ui_release(sandbox_state *game, const sandbox_view *view, bool canceled) {
+    sandbox_ui *hall = &game->ui;
+    rb_ui_list  list;
+    ui_list(hall, &list);
+    bool           held = hall->ui.held != 0;
+    rb_ui_response response =
+        ui_button(hall, &list, view, RB_EVENT_MOUSE_BUTTON_RELEASED, canceled);
     if (response.pressed == NULL) {
-        hall->last = response.taken ? "a disabled one: nothing" : "beside them all";
+        if (held) {
+            hall->last = canceled ? "focus lost: nothing" : "let go elsewhere: nothing";
+        }
         return;
     }
     switch (response.pressed->action) {
@@ -118,14 +142,15 @@ static void ui_click(sandbox_state *game, const sandbox_view *view) {
 /* Flat rectangles; returns the label's color. */
 static rb_color ui_look_flat(rb_renderer *renderer, rb_rect r, rb_ui_state state) {
     rb_color face = state == RB_UI_HOVERED    ? SANDBOX_YELLOW
+                    : state == RB_UI_HELD     ? rb_color_srgb(0.75f, 0.5f, 0.1f, 1.0f)
                     : state == RB_UI_DISABLED ? rb_color_srgb(0.2f, 0.2f, 0.25f, 1.0f)
                                               : rb_color_srgb(0.25f, 0.45f, 0.75f, 1.0f);
     rb_renderer_draw_quad(renderer, r.x, r.y, r.width, r.height, face);
     rb_renderer_draw_quad(renderer, r.x, r.y + r.height - 1.0f, r.width, 1.0f,
                           rb_color_srgb(0.0f, 0.0f, 0.0f, 0.5f));
-    return state == RB_UI_HOVERED    ? rb_color_srgb(0.1f, 0.1f, 0.1f, 1.0f)
-           : state == RB_UI_DISABLED ? rb_color_srgb(0.45f, 0.45f, 0.5f, 1.0f)
-                                     : SANDBOX_WHITE;
+    return state == RB_UI_HOVERED || state == RB_UI_HELD ? rb_color_srgb(0.1f, 0.1f, 0.1f, 1.0f)
+           : state == RB_UI_DISABLED                     ? rb_color_srgb(0.45f, 0.45f, 0.5f, 1.0f)
+                                                         : SANDBOX_WHITE;
 }
 
 /* Rounded ends: two discs and what lies between. Opaque, so where they overlap does not show. */
@@ -142,11 +167,13 @@ static void ui_draw_pill(rb_renderer *renderer, rb_rect r, f32 inset, rb_color c
 }
 
 static rb_color ui_look_rounded(rb_renderer *renderer, rb_rect r, rb_ui_state state) {
-    rb_color line = state == RB_UI_HOVERED    ? SANDBOX_GREEN
+    rb_color line = state == RB_UI_HOVERED || state == RB_UI_HELD ? SANDBOX_GREEN
                     : state == RB_UI_DISABLED ? rb_color_srgb(0.3f, 0.3f, 0.3f, 1.0f)
                                               : SANDBOX_WHITE;
     ui_draw_pill(renderer, r, 0.0f, line);
-    ui_draw_pill(renderer, r, 1.0f, rb_color_srgb(0.05f, 0.12f, 0.10f, 1.0f));
+    ui_draw_pill(renderer, r, 1.0f,
+                 state == RB_UI_HELD ? rb_color_srgb(0.12f, 0.35f, 0.18f, 1.0f)
+                                     : rb_color_srgb(0.05f, 0.12f, 0.10f, 1.0f));
     return line;
 }
 
@@ -156,7 +183,9 @@ static void ui_draw(const sandbox_state *game, const sandbox_view *view) {
     rb_ui_layout      layout = ui_layout(hall);
     rb_ui_list        list;
     ui_list(hall, &list);
-    const rb_ui ui = {.mouse = ui_mouse(view), .has_mouse = view->mouse_inside};
+    rb_ui ui = hall->ui;
+    ui.mouse = ui_mouse(view);
+    ui.has_mouse = view->mouse_inside;
 
     sandbox_draw_panel(renderer, UI_LEFT, UI_TOP, layout.window.x, layout.window.y);
     for (u32 i = 0; i < list.count; ++i) {
@@ -213,4 +242,5 @@ const sandbox_hall sandbox_hall_ui = {
     .keys = "click the widgets",
     .draw = ui_draw,
     .click = ui_click,
+    .release = ui_release,
 };

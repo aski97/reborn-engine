@@ -49,6 +49,12 @@ step 2
 input.click 432 410
 step 2
 screen.capture ui_rounded.png
+# Held, then let go elsewhere: nothing
+input.button left down 432 250
+step 2
+screen.capture ui_held.png
+input.button left up 300 400
+step 2
 input.click 560 250
 step 2
 input.click 432 330

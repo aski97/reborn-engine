@@ -892,15 +892,17 @@ static void orbit_draw_buttons(const orbit_state *state, const orbit_hud *hud, c
     for (u32 i = 0; i < buttons.list.count; ++i) {
         const rb_ui_widget *button = &buttons.list.items[i];
         rb_rect             r = button->rect;
-        bool                hover = rb_ui_state_of(ui, &buttons.list, button) == RB_UI_HOVERED;
+        rb_ui_state         stands = rb_ui_state_of(ui, &buttons.list, button);
+        bool                filled = stands == RB_UI_HOVERED || stands == RB_UI_HELD;
         rb_color            dark = rb_color_srgb(0.08f, 0.10f, 0.15f, 1.0f);
         rb_color            blue = orbit_arc_color(0.0f);
-        /* Blue on dark; under the mouse, dark on blue. */
+        /* Blue on dark; under the mouse, dark on blue; held, on a deeper blue with the same rim. */
         orbit_draw_pill(hud->renderer, r, 0.0f, blue);
-        if (!hover) {
-            orbit_draw_pill(hud->renderer, r, u, dark);
+        if (stands != RB_UI_HOVERED) {
+            orbit_draw_pill(hud->renderer, r, u,
+                            stands == RB_UI_HELD ? rb_color_srgb(0.16f, 0.48f, 0.66f, 1.0f) : dark);
         }
-        rb_color ink = hover ? dark : orbit_white(1.0f);
+        rb_color ink = filled ? dark : orbit_white(1.0f);
         rb_vec2  middle = rb_rect_center(r);
         if (button->label[0] == '\0') {
             /* The pause button's two bars, a gap of two between them. */

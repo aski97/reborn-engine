@@ -23,6 +23,7 @@
 #include <reborn/renderer.h>
 #include <reborn/text.h>
 #include <reborn/thread.h>
+#include <reborn/ui.h>
 
 /* Steps per second, set in configure: the animations on game time count in steps. */
 #define SANDBOX_UPDATE_RATE 60u
@@ -162,6 +163,7 @@ typedef struct sandbox_ui {
     u32         size;    /* which of the small window's sizes */
     bool        rounded; /* which of the two looks */
     const char *last;    /* what the last press did; NULL: none yet */
+    rb_ui       ui;      /* the widget held; the mouse comes from the view */
 } sandbox_ui;
 
 /*
@@ -362,8 +364,9 @@ typedef struct sandbox_view {
 /*
  * A hall: every function optional. `init` and `shutdown` run once, in the
  * table's order and the reverse; `update` every step whether the hall is seen
- * or not; `draw` when it is in view, in hall units; `click` for a left click
- * on the current hall.
+ * or not; `draw` when it is in view, in hall units; `click` for the left button
+ * going down on the current hall; `release` for it coming up, wherever: the
+ * gallery may have left the hall meanwhile.
  */
 typedef struct sandbox_hall {
     const char *name;  /* for sandbox.goto and the log: lowercase, one word */
@@ -374,6 +377,7 @@ typedef struct sandbox_hall {
     void (*update)(sandbox_state *game, rb_app *app, f32 dt);
     void (*draw)(const sandbox_state *game, const sandbox_view *view);
     void (*click)(sandbox_state *game, const sandbox_view *view);
+    void (*release)(sandbox_state *game, const sandbox_view *view, bool canceled);
 } sandbox_hall;
 
 extern const sandbox_hall sandbox_hall_quads;

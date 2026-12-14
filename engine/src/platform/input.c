@@ -266,7 +266,8 @@ static void rb_input_key(rb_platform_common *common, u32 id, rb_key key, bool do
 }
 
 static void rb_input_mouse_button(rb_platform_common *common, u32 id, rb_mouse_button button,
-                                  bool down, rb_mouse_position position, bool injected) {
+                                  bool down, rb_mouse_position position, bool injected,
+                                  bool canceled) {
     RB_ASSERT(rb_mouse_button_in_range(button));
     rb_input_state *input = &common->input;
     /* Buttons do not repeat: a second press or a stray release changes nothing. */
@@ -288,7 +289,8 @@ static void rb_input_mouse_button(rb_platform_common *common, u32 id, rb_mouse_b
         .button = {.button = button,
                    .x = position.x,
                    .y = position.y,
-                   .mods = rb_input_mods(input)},
+                   .mods = rb_input_mods(input),
+                   .canceled = canceled},
     };
     rb_platform_common_push_event(common, &event);
 }
@@ -325,7 +327,7 @@ void rb_platform_common_key(rb_platform_common *common, u32 id, rb_key key, bool
 void rb_platform_common_mouse_button(rb_platform_common *common, u32 id, rb_mouse_button button,
                                      bool down, rb_mouse_position position) {
     if (!common->input.real_input_off) {
-        rb_input_mouse_button(common, id, button, down, position, false);
+        rb_input_mouse_button(common, id, button, down, position, false, false);
     }
 }
 
@@ -356,7 +358,7 @@ void rb_platform_common_release_input(rb_platform_common *common, u32 id) {
     for (u32 button = 0; button < RB_MOUSE_BUTTON_COUNT; ++button) {
         if (input->buttons_down[button] && !input->buttons_injected[button]) {
             rb_input_mouse_button(common, id, (rb_mouse_button)button, false, input->mouse_position,
-                                  false);
+                                  false, true);
         }
     }
 }
@@ -370,7 +372,7 @@ void rb_platform_common_inject_key(rb_platform_common *common, u32 id, rb_key ke
 void rb_platform_common_inject_mouse_button(rb_platform_common *common, u32 id,
                                             rb_mouse_button button, bool down,
                                             rb_mouse_position position) {
-    rb_input_mouse_button(common, id, button, down, position, true);
+    rb_input_mouse_button(common, id, button, down, position, true, false);
 }
 
 void rb_platform_common_inject_mouse_moved(rb_platform_common *common, u32 id,

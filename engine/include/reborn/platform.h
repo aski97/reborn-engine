@@ -186,6 +186,12 @@ typedef struct rb_mouse_button_event {
     i32             x; /* where it happened, as rb_mouse_position */
     i32             y;
     u32             mods; /* rb_key_mod bits */
+    /*
+     * Only on a release: the player did not let go, the window lost the focus
+     * (or real input was turned off) while the button was held. What the press
+     * had begun is not to be done.
+     */
+    bool canceled;
 } rb_mouse_button_event;
 
 /* In notches: one click of a classic wheel is 1; high-resolution wheels give fractions. */

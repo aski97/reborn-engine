@@ -1,14 +1,14 @@
 /*
  * User interface (ADR 0052): how widgets behave, never how they look. The
- * engine knows where each one is, which one the mouse is on, whether an event
- * presses it and what that press stands for; drawing is the game's, so every
- * game (and tool) has a look of its own on the same behavior.
+ * engine knows where each one is, which one the mouse is on or holds down,
+ * whether an event presses it and what that press stands for; drawing is the
+ * game's, so every game (and tool) has a look of its own on the same behavior.
  *
  * Nothing is built once and kept in step: the game lists the widgets its state
  * shows, every time it needs them, and gives the list to the functions below.
  * The same list is tested against the input and drawn, so what is seen and
  * what is pressed always agree. Only what lasts between events (where the
- * mouse is) lives in an rb_ui.
+ * mouse is, the widget it holds) lives in an rb_ui.
  *
  *   // The list, from the game's state:
  *   rb_ui_layout layout = rb_ui_layout_make(window, 180.0f);
@@ -113,18 +113,22 @@ RB_API const rb_ui_widget *rb_ui_at(const rb_ui_list *list, rb_vec2 point);
 typedef struct rb_ui {
     rb_vec2 mouse; /* window pixels */
     bool    has_mouse;
+    bool    mouse_taken; /* the left button went down on a widget and is still down */
+    u64     held;        /* that widget's name, hashed: the list is made again meanwhile. 0: none */
 } rb_ui;
 
 /* What an event did to the interface. */
 typedef struct rb_ui_response {
-    const rb_ui_widget *pressed; /* in the list given; NULL: none, or a disabled one */
+    const rb_ui_widget *pressed; /* in the list given: what to do now; NULL: nothing */
     bool                taken;   /* the event was the interface's: not for the game beneath */
 } rb_ui_response;
 
 /*
  * Takes in `event`: the mouse is followed; the left button going down over a
- * widget presses it. A press on a disabled one is taken and presses nothing,
- * so the game beneath never mistakes it for its own.
+ * widget holds it, and coming up over the same one presses it. Moving away
+ * before the release takes the press back, and so does a window that loses the
+ * focus. Both events are taken, on a disabled widget too, which is never
+ * pressed: the game beneath does not mistake them for its own.
  */
 RB_API rb_ui_response rb_ui_event(rb_ui *ui, const rb_ui_list *list, const rb_event *event);
 
@@ -132,6 +136,7 @@ RB_API rb_ui_response rb_ui_event(rb_ui *ui, const rb_ui_list *list, const rb_ev
 typedef enum rb_ui_state {
     RB_UI_IDLE,
     RB_UI_HOVERED, /* the mouse is on it and a press would act */
+    RB_UI_HELD,    /* the mouse is on it, its button down: the release will press it */
     RB_UI_DISABLED,
 } rb_ui_state;
 

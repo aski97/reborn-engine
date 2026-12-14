@@ -27,7 +27,7 @@ input.tap escape
 step 2
 # A long game
 input.click 640.0 292.0
-step 2
+step 3
 step 20
 step 30
 blink.state
@@ -125,7 +125,7 @@ step 10
 blink.state
 screen.capture paused.png
 input.click 640.0 404.0
-step 2
+step 3
 step 50
 blink.state
 # A life lost, so that hearts come
@@ -493,21 +493,21 @@ blink.state
 screen.capture game_over.png
 # The shop
 input.click 640.0 596.0
-step 2
+step 3
 input.tap s
 step 5
 input.click 944.0 224.0
-step 2
+step 3
 blink.state
 input.click 944.0 320.0
-step 2
+step 3
 blink.state
 screen.capture shop_owned.png
 input.click 944.0 224.0
-step 2
+step 3
 blink.state
 input.click 944.0 224.0
-step 2
+step 3
 input.tap escape
 step 5
 screen.capture title_best.png
