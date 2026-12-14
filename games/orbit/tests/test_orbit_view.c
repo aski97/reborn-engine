@@ -149,6 +149,14 @@ RB_TEST(orbit_view, a_miss_shakes_the_camera_until_it_calms) {
     orbit_view_update(&view, &state, &no_events, 0.1f);
     rb_camera2d shaken = orbit_view_camera(&view, &camera);
     RB_EXPECT(shaken.center.x != camera.center.x || shaken.center.y != camera.center.y);
+    /* Each axis goes its own way, not back and forth along a diagonal. */
+    RB_EXPECT(fabsf((shaken.center.x - 8.0f) - (shaken.center.y - 4.5f)) > 1e-3f);
+    /* The trauma's square: at half of it, a quarter of the way at the same moment. */
+    orbit_view half = view;
+    half.trauma *= 0.5f;
+    rb_camera2d less = orbit_view_camera(&half, &camera);
+    EXPECT_F32_NEAR(less.center.x - 8.0f, (shaken.center.x - 8.0f) * 0.25f, 1e-5f);
+    EXPECT_F32_NEAR(less.center.y - 4.5f, (shaken.center.y - 4.5f) * 0.25f, 1e-5f);
     orbit_view_update(&view, &state, &no_events, 1.0f);
     shaken = orbit_view_camera(&view, &camera);
     EXPECT_F32_NEAR(shaken.center.x, camera.center.x, 0.0f);

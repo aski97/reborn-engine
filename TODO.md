@@ -70,8 +70,10 @@ the games behave as before.
     - [x] Dropped: "no allocator means the heap", a line with nothing to get wrong
   - [x] What goes into the engine: what is always true; a workaround in a game is the sign of a
         missing feature (ADR 0061)
-  - [ ] The public functions read again with that rule: what is a game's choice goes back to it. To
-        look at first: `rb_camera2d_shake`, one way of shaking among many, used by Blink alone
+  - [ ] The public functions read again with that rule (ADR 0062)
+    - [x] The camera's shake back to the games, one way of shaking among many: Blink's and Orbit's
+    - [ ] One way to draw a texture, `rb_renderer_draw_sprite`
+    - [ ] A button acts when the mouse comes up over it, as in every program
   - [ ] The games read for workarounds, each noted with the feature it asks for
   - [ ] Repeated in the tests: opening a window with its renderer, the platform's fixtures,
         comparing floats; in the sandbox, the tables of its halls
@@ -119,7 +121,7 @@ them before they wither.
 Likely needs: sprite sheets (PNG decoding, file system), batched renderer, sprite
 animation, tile map loaded from a file, a camera following the player (a controller over
 ADR 0035's moves: damping that does not depend on the frame rate, `1 - exp(-k dt)`; dead zone,
-look-ahead, world bounds, each off at zero; the shake is in since v0.3.1), asset manager, AABB
+look-ahead, world bounds, each off at zero; the shake is the game's, ADR 0062), asset manager, AABB
 collisions against tiles and pickups (in its rules: see Collision).
 To weigh when it has them, as Blink and Orbit each write their own: the effects' slots, and reading
 and writing `save.json` around the game's document.
@@ -637,6 +639,7 @@ capture are in v0.2.0 (driving Blink from an agent); these build on them.
       replies already carry frame and step)
 
 ### Games
+- [ ] A player's setting to turn the camera's shake down, with the first settings page: each game's
 - [ ] Blink, ideas from playing it, for a version to choose
   - [ ] The clear from a higher level
   - [ ] More surprises, new kinds: the solid family's next members (ADR 0045), armored, moving, one

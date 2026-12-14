@@ -6,6 +6,7 @@
 #include <reborn/assert.h>
 #include <reborn/color.h>
 #include <reborn/log.h>
+#include <reborn/random.h>
 #include <reborn/text.h>
 
 #include "orbit_input.h"
@@ -85,7 +86,11 @@ const char *orbit_pickup_name(orbit_pickup_kind kind) {
 #define ORBIT_ARC_FLASH_TIME 0.15f /* seconds */
 #define ORBIT_RISE           0.80f /* world units a popup climbs over its time */
 
-/* The shake (ADR 0043): what each blow adds to the trauma, how fast it drains, how far it goes. */
+/*
+ * The shake: what each blow adds to the trauma, how fast it drains, how far it
+ * goes, how many jolts a second. It is the trauma's square: small blows barely
+ * move the screen, big ones jolt it, and it fades out smoothly.
+ */
 #define ORBIT_TRAUMA_MISS     0.55f
 #define ORBIT_TRAUMA_LOST     0.25f
 #define ORBIT_TRAUMA_SHIELD   0.30f
@@ -188,10 +193,13 @@ static void orbit_draw_effect(rb_renderer *renderer, const orbit_effect *effect)
 
 rb_camera2d orbit_view_camera(const orbit_view *view, const rb_camera2d *camera) {
     RB_ASSERT(view != NULL && camera != NULL);
-    return rb_camera2d_shake(camera, &(rb_camera2d_shake_desc){.trauma = view->trauma,
-                                                               .time = view->shake_time,
-                                                               .max_offset = ORBIT_SHAKE_OFFSET,
-                                                               .frequency = ORBIT_SHAKE_FREQUENCY});
+    f32         reach = ORBIT_SHAKE_OFFSET * view->trauma * view->trauma;
+    f32         x = view->shake_time * ORBIT_SHAKE_FREQUENCY;
+    rb_camera2d shaken = *camera;
+    /* A line of noise each: the axes wander apart, not along a diagonal. */
+    shaken.center.x += reach * rb_noise_1d(0, x);
+    shaken.center.y += reach * rb_noise_1d(1, x);
+    return shaken;
 }
 
 orbit_pose orbit_view_blend(const orbit_state *previous, const orbit_state *current, f32 alpha) {

@@ -7,7 +7,8 @@
 #include "blink_view.h"
 #include "icon_files.h"
 
-#define EXPECT_F32_EQ(a, b) RB_EXPECT_NEAR((f64)(a), (f64)(b), 0.0)
+#define EXPECT_F32_EQ(a, b)        RB_EXPECT_NEAR((f64)(a), (f64)(b), 0.0)
+#define EXPECT_F32_NEAR(a, b, eps) RB_EXPECT_NEAR((f64)(a), (f64)(b), (f64)(eps))
 
 /* ============================================================================
  * Effects
@@ -120,13 +121,22 @@ RB_TEST(blink_view, a_bomb_shakes_the_camera_until_it_drains) {
         blink_view_update(&view, &state, &bomb, 0.0f);
     }
     RB_EXPECT(view.trauma == 1.0f);
-    u32 moved = 0;
+    u32 moved = 0, apart = 0;
     for (u32 i = 0; i < 10; ++i) {
         blink_view_update(&view, &state, &no_events, 1.0f / 60.0f);
         rb_camera2d shaken = blink_view_camera(&view, &camera);
         moved += shaken.center.x != 8.0f || shaken.center.y != 4.5f;
+        /* Each axis goes its own way, not back and forth along a diagonal. */
+        apart += fabsf((shaken.center.x - 8.0f) - (shaken.center.y - 4.5f)) > 1e-3f;
+        /* The trauma's square: at half of it, a quarter of the way at the same moment. */
+        blink_view half = view;
+        half.trauma *= 0.5f;
+        rb_camera2d less = blink_view_camera(&half, &camera);
+        EXPECT_F32_NEAR(less.center.x - 8.0f, (shaken.center.x - 8.0f) * 0.25f, 1e-5f);
+        EXPECT_F32_NEAR(less.center.y - 4.5f, (shaken.center.y - 4.5f) * 0.25f, 1e-5f);
     }
     RB_EXPECT(moved > 0);
+    RB_EXPECT(apart > 0);
     /* A second later the trauma is gone: the camera is still. */
     for (u32 i = 0; i < 60; ++i) {
         blink_view_update(&view, &state, &no_events, 1.0f / 60.0f);

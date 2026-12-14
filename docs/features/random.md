@@ -4,7 +4,7 @@
 |---|---|
 | **Status** | In progress |
 | **Since** | v0.2.0 (2026-11-24) |
-| **Updated** | v0.3.1 (2026-12-06) |
+| **Updated** | v0.4.0 (2026-12-14) |
 | **Code** | `engine/include/reborn/random.h`, `engine/src/math/random.c` |
 | **ADRs** | [0019](../adr/0019-random-number-generator.md), [0042](../adr/0042-weighted-draw.md), [0043](../adr/0043-camera-shake.md) |
 
@@ -29,7 +29,7 @@ them, smooth noise: random values read along a line, with no generator to step.
 - **Noise** (ADR 0043): `rb_noise_1d(seed, x)`, value noise in [-1, 1]: at each whole `x` a value
   hashed from the seed and the integer (murmur3's finalizer), between them a blend with
   smoothstep's curve. Continuous and stateless: read at a time, it wanders smoothly at any frame
-  rate (the camera's shake reads it). Another seed, another line.
+  rate (the games' camera shakes read it). Another seed, another line.
 - **Determinism:** integer operations and exact conversions only; the noise adds `floorf` and a
   few basic float operations, which IEEE 754 rounds the same on every platform we build (nothing
   fused). Changing the algorithm changes every sequence.
@@ -74,7 +74,7 @@ camera hall (1.3), under the field it shakes.
 - `.c` + `RB_API` (D2); the engine-wide rule: header-only only for minimal, stateless functions
   used inside expressions in hot code.
 - A draw by integer weights, the list walked at each draw (ADR 0042, 1).
-- Value noise for the camera's shake, smooth at any frame rate (ADR 0043, B1).
+- Value noise for the games' camera shakes, smooth at any frame rate (ADR 0043, B1).
 
 ## Future work
 - Saving and restoring the state, with record and replay.
@@ -90,3 +90,4 @@ camera hall (1.3), under the field it shakes.
 | v0.2.0 | 2026-11-24 | First version: PCG32, integers and floats in a range |
 | v0.3.1 | 2026-12-06 | `rb_rng_pick_weighted`: a draw by integer weights (ADR 0042) |
 | v0.3.1 | 2026-12-06 | `rb_noise_1d`: smooth value noise, for the camera's shake (ADR 0043) |
+| v0.4.0 | 2026-12-14 | The shake itself is each game's; the noise stays (ADR 0062) |

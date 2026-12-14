@@ -4,9 +4,9 @@
 |---|---|
 | **Status** | In progress |
 | **Since** | v0.2.0 (2026-11-23) |
-| **Updated** | v0.3.1 (2026-12-06) |
+| **Updated** | v0.4.0 (2026-12-14) |
 | **Code** | `engine/include/reborn/camera2d.h`, `engine/src/renderer/camera2d.c`, `engine/src/renderer/camera2d_internal.h` |
-| **ADRs** | [0016](../adr/0016-math-and-2d-camera.md), [0029](../adr/0029-circles-and-arcs.md), [0034](../adr/0034-sandbox-gallery.md), [0035](../adr/0035-camera-motion.md), [0043](../adr/0043-camera-shake.md) |
+| **ADRs** | [0016](../adr/0016-math-and-2d-camera.md), [0029](../adr/0029-circles-and-arcs.md), [0034](../adr/0034-sandbox-gallery.md), [0035](../adr/0035-camera-motion.md), [0043](../adr/0043-camera-shake.md), [0062](../adr/0062-public-functions-read-again.md) |
 
 ## Summary
 Games lay out their world in units of their own choice, independent of the window's resolution.
@@ -50,15 +50,10 @@ back into world units.
     clamps), the world point under `point` stays there.
   - `rb_camera2d_blend(a, b, t)`: center, size and viewport in a line, the zoom geometric (0.5 to
     2 is 1 halfway). Not clamped: beyond 0..1 the lines go on.
-- **Shaking** (ADR 0043): `rb_camera2d_shake(camera, &(rb_camera2d_shake_desc){trauma, time,
-  max_offset, frequency, seed})`, the same camera with its center moved by up to `max_offset`
-  world units times trauma squared, each axis by its own `rb_noise_1d` ([random.md](random.md))
-  read at `time × frequency`. Trauma clamped to 0..1, 0 leaves the camera still; frequency not
-  positive: `RB_ASSERT`. The game keeps the trauma: it adds to it on a blow (capped at 1) and
-  drains it each step; a click is turned into world units through the shaken camera, the one
-  drawn. Blink: 0.25 units at most, 15 a second.
-- Not yet: camera rotation (and a rotating shake), a directional shake (a spring), a bars color
-  of their own, a camera that follows a target.
+- **Shaking** is the game's (ADR 0062): there are many good ways. It moves the center of a copy of
+  the camera, by `rb_noise_1d` ([random.md](random.md)) for a smooth motion, draws through the copy
+  and turns the clicks into world units through it too.
+- Not yet: camera rotation, a bars color of their own, a camera that follows a target.
 
 ## Design
 ```mermaid
@@ -125,11 +120,10 @@ rb_camera2d now = rb_camera2d_blend(&from, &to, rb_smoothstep(0.0f, 0.4f, second
 /* The wheel: zoom by factors about the cursor. */
 camera = rb_camera2d_zoom_at(&camera, target, cursor, rb_clamp(camera.zoom * 1.1f, 0.1f, 16.0f));
 
-/* A blow: trauma adds up, drains each step, and the shake is its square. */
-trauma = fminf(1.0f, trauma + 0.4f);
-trauma = fmaxf(0.0f, trauma - 1.2f * dt);
-rb_camera2d shaken = rb_camera2d_shake(&camera, &(rb_camera2d_shake_desc){
-    .trauma = trauma, .time = seconds, .max_offset = 0.25f, .frequency = 15.0f});
+/* A shake, the game's own: the center of a copy wanders, less and less as the blow fades. */
+rb_camera2d shaken = camera;
+shaken.center.x += 0.25f * strength * rb_noise_1d(0, seconds * 15.0f);
+shaken.center.y += 0.25f * strength * rb_noise_1d(1, seconds * 15.0f);
 rb_renderer_set_camera(renderer, &shaken); /* and screen_to_world through it */
 
 /* A click, in world units. */
@@ -147,15 +141,12 @@ rb_vec2 world = rb_camera2d_screen_to_world(&camera, rb_app_get_window_pixels(ap
   keep the clear color (J1).
 - A viewport in the camera, zero by default, instead of a parameter of `rb_renderer_set_camera`:
   the mouse conversions follow it too; the Vulkan viewport stays the whole image (ADR 0034, C1).
-- The shake from a trauma, its square, read from smooth noise at a time; a pure function, the
-  game keeps the trauma; clicks through the shaken camera (ADR 0043, A1 B1 C1 D1).
+- The shake is each game's (ADR 0062, A1); the engine keeps the smooth noise it reads (ADR 0043).
 
 ## Future work
 - Camera rotation, when a game needs it.
 - A camera that follows a target (damping, dead zone, look-ahead, world bounds) with Seedling, its
-  first user (ADR 0035); the shake is already here.
-- A rotating shake with camera rotation, a directional one (a spring), a player's setting to turn
-  shaking down (ADR 0043).
+  first user (ADR 0035).
 - A bars color of their own, if the clear color is not enough.
 
 ## History
@@ -169,3 +160,4 @@ rb_vec2 world = rb_camera2d_screen_to_world(&camera, rb_app_get_window_pixels(ap
 | v0.3.0 | 2026-11-29 | `rb_camera2d.viewport`: a camera in part of the window, for the sandbox's camera hall (ADR 0034) |
 | v0.3.0 | 2026-11-29 | `rb_camera2d_fit`, `rb_camera2d_zoom_at`, `rb_camera2d_blend`, out of the sandbox's gallery (ADR 0035) |
 | v0.3.1 | 2026-12-06 | `rb_camera2d_shake`: a trauma's shake from smooth noise, for Blink's blows (ADR 0043) |
+| v0.4.0 | 2026-12-14 | `rb_camera2d_shake` removed: the shake is each game's (ADR 0062) |

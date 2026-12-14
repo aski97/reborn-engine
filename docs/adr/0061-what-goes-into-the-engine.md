@@ -1,6 +1,6 @@
 # 0061 — What goes into the engine
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-14
 
 ## Context
@@ -69,4 +69,5 @@ its copies must change together or the single one is clearer, in the file whose 
 - The games keep some code that looks the same. That is not a debt to pay.
 - Each proposal of a public function says why there is no other right way, or which workaround shows
   that it is missing.
-- The public functions written before this rule are read again with it (`TODO.md`).
+- The public functions written before this rule are read again with it
+  ([ADR 0062](0062-public-functions-read-again.md)).

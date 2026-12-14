@@ -13,6 +13,7 @@
 #include <math.h>
 
 #include <reborn/log.h>
+#include <reborn/random.h>
 
 #define CAMERA_FIELD_WIDTH  16.0f
 #define CAMERA_FIELD_HEIGHT 9.0f
@@ -24,12 +25,14 @@
 #define CAMERA_BOX_WIDTH  (SANDBOX_HALL_WIDTH - 2.0f * SANDBOX_HALL_MARGIN)
 #define CAMERA_BOX_HEIGHT 216.0f
 
-/* The shake (ADR 0043): a click's blow, how fast it drains, how far it reaches. */
+/* The shake, the sandbox's own over rb_noise_1d: a click's blow, how fast it drains, how far it
+ * reaches. */
 #define CAMERA_BLOW       0.4f
 #define CAMERA_DRAIN      0.8f  /* trauma a second */
 #define CAMERA_MAX_OFFSET 0.6f  /* field units at full trauma */
 #define CAMERA_FREQUENCY  15.0f /* noise values a second */
-#define CAMERA_SEED       1u
+#define CAMERA_SEED_X     2u    /* a line of noise for each axis: they wander apart */
+#define CAMERA_SEED_Y     3u
 
 /* The strip under the captions: the noise over the last seconds, the trauma's bar. */
 #define CAMERA_STRIP_TOP     296.0f
@@ -62,11 +65,11 @@ static rb_camera2d camera_through(const sandbox_view *view, rb_rect box) {
 
 /* The field's camera as drawn, shaken: the click goes through it too, so it lands where seen. */
 static rb_camera2d camera_shaken(const sandbox_field *field, rb_camera2d camera) {
-    return rb_camera2d_shake(&camera, &(rb_camera2d_shake_desc){.trauma = field->trauma,
-                                                                .time = field->shake_time,
-                                                                .max_offset = CAMERA_MAX_OFFSET,
-                                                                .frequency = CAMERA_FREQUENCY,
-                                                                .seed = CAMERA_SEED});
+    f32 reach = CAMERA_MAX_OFFSET * field->trauma * field->trauma;
+    f32 x = field->shake_time * CAMERA_FREQUENCY;
+    camera.center.x += reach * rb_noise_1d(CAMERA_SEED_X, x);
+    camera.center.y += reach * rb_noise_1d(CAMERA_SEED_Y, x);
+    return camera;
 }
 
 static void camera_update(sandbox_state *game, rb_app *app, f32 dt) {

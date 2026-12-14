@@ -30,6 +30,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 - Renderer: the Vulkan backend creates its surface from the window's native handles; the platform
   layer no longer knows Vulkan (ADR 0059).
 
+### Removed
+- Camera: `rb_camera2d_shake`: how the screen shakes is each game's choice, made with `rb_noise_1d`
+  (ADR 0062). Blink and Orbit shake as before.
+
 ### Fixed
 - Build: `scripts/linux-build` with several presets reported success when one did not build and a
   later one passed.

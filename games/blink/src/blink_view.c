@@ -9,6 +9,7 @@
 #include <reborn/assert.h>
 #include <reborn/color.h>
 #include <reborn/log.h>
+#include <reborn/random.h>
 #include <reborn/text.h>
 
 /* Saturated and bright, so each stands out on the dark field; BLINK_COLOR_COUNT of them. */
@@ -98,9 +99,10 @@ static rb_color blink_kind_color(blink_kind kind, u32 color, f32 alpha) {
 #define BLINK_FADE_TIME  0.25f /* seconds: a target fades out over its last ones */
 
 /*
- * The shake (ADR 0043): what each blow adds to the trauma, how fast it
- * drains, how far it reaches (world units: 25 pixels at 1600 wide), how many
- * jolts a second.
+ * The shake: what each blow adds to the trauma, how fast it drains, how far
+ * it reaches (world units: 25 pixels at 1600 wide), how many jolts a second.
+ * It is the trauma's square: small blows barely move the screen, big ones jolt
+ * it, and it fades out smoothly.
  */
 #define BLINK_BLOW_BOMB       0.35f
 #define BLINK_BLOW_LOST       0.60f
@@ -342,10 +344,13 @@ static void blink_view_event(blink_view *view, const blink_state *state, const b
 
 rb_camera2d blink_view_camera(const blink_view *view, const rb_camera2d *camera) {
     RB_ASSERT(view != NULL && camera != NULL);
-    return rb_camera2d_shake(camera, &(rb_camera2d_shake_desc){.trauma = view->trauma,
-                                                               .time = view->shake_time,
-                                                               .max_offset = BLINK_SHAKE_OFFSET,
-                                                               .frequency = BLINK_SHAKE_FREQUENCY});
+    f32         reach = BLINK_SHAKE_OFFSET * view->trauma * view->trauma;
+    f32         x = view->shake_time * BLINK_SHAKE_FREQUENCY;
+    rb_camera2d shaken = *camera;
+    /* A line of noise each: the axes wander apart, not along a diagonal. */
+    shaken.center.x += reach * rb_noise_1d(0, x);
+    shaken.center.y += reach * rb_noise_1d(1, x);
+    return shaken;
 }
 
 void blink_view_update(blink_view *view, const blink_state *state, const blink_events *events,

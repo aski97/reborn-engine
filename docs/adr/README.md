@@ -76,6 +76,7 @@ its implementation.
 | 0058 | [Source layout: the same folder on every side, a core, modules and backends](0058-source-layout.md) | Proposed |
 | 0059 | [What the platform is: windows and input, over the system's services in `core`](0059-os-services-and-native-handles.md) | Proposed |
 | 0060 | [A game declared once in CMake](0060-a-game-declared-once.md) | Accepted |
-| 0061 | [What goes into the engine](0061-what-goes-into-the-engine.md) | Proposed |
+| 0061 | [What goes into the engine](0061-what-goes-into-the-engine.md) | Accepted |
+| 0062 | [The public functions read again: the shake, the texture draws, a button's press](0062-public-functions-read-again.md) | Accepted |
 
 Template: [`template.md`](template.md).

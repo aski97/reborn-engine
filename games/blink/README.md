@@ -83,9 +83,8 @@ The log goes to the console and to `logs/blink.log.jsonl` in the player's folder
   it ("+2", in its color); the hit that raises the multiplier shows the new one above it, larger,
   in yellow. A bomb's ring grows out to its radius, a clear's over the whole field; a click on
   nothing leaves a small white outline where it landed; a lost square or a clicked trap flashes
-  red. A bomb, a clear and a life lost shake the screen (the engine's camera shake, ADR 0043), a
-  clear the most; blows close together add up. Clicks land where the targets show, shaking or
-  not.
+  red. A bomb, a clear and a life lost shake the screen, a clear the most; blows close together add
+  up. Clicks land where the targets show, shaking or not.
 - **Title screen:** "BLINK" made of squares over four buttons: PLAY, SHOP (below), LEGEND (every
   kind drawn and animated as in play, at their sizes against each other, with what each does) and
   CREDITS (the sounds' authors, the font, the engine); a button brightens under the mouse. A click
