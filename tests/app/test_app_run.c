@@ -489,6 +489,46 @@ RB_TEST(app_run, input_sampling_keeps_its_value_on_a_bad_word) {
 }
 
 /* ============================================================================
+ * Textures changed by an update
+ * ========================================================================== */
+
+static rb_texture update_texture;
+static u32        update_textures_left; /* old ones still valid after their destruction */
+
+/* Late sampling runs the updates inside the frame, already begun: they may destroy all the same. */
+static void update_replacing_a_texture(void *state, rb_app *app, f64 dt) {
+    static const u8 pixel[4] = {255, 255, 255, 255};
+    rb_renderer    *renderer = rb_app_renderer(app);
+    rb_texture      old = update_texture;
+    rb_renderer_destroy_texture(renderer, old);
+    update_textures_left += rb_renderer_texture_is_valid(renderer, old) ? 1u : 0u;
+    update_texture = rb_renderer_create_texture(
+        renderer, &(rb_texture_desc){.width = 1, .height = 1, .pixels = pixel});
+    test_update(state, app, dt);
+}
+
+static void render_the_texture(void *state, rb_app *app, f64 alpha) {
+    rb_renderer_draw_sprite(rb_app_renderer(app),
+                            &(rb_sprite){.rect = {0.0f, 0.0f, 10.0f, 10.0f},
+                                         .texture = update_texture,
+                                         .color = rb_color_srgb(1.0f, 1.0f, 1.0f, 1.0f)});
+    test_render(state, app, alpha);
+}
+
+RB_TEST(app_run, an_update_replaces_the_texture_the_frames_draw) {
+    reset_recorder(true, 1000000);
+    rec.quit_after_renders = 5;
+    update_texture = (rb_texture){0};
+    update_textures_left = 0;
+    rb_app_callbacks callbacks = test_callbacks;
+    callbacks.update = update_replacing_a_texture;
+    callbacks.render = render_the_texture;
+    RB_EXPECT_EQ_INT(rb_app_run(&callbacks, 0, NULL), 0);
+    RB_EXPECT(rec.updates > 1);
+    RB_EXPECT_EQ_UINT(update_textures_left, 0);
+}
+
+/* ============================================================================
  * Vsync at run time (ADR 0039)
  * ========================================================================== */
 

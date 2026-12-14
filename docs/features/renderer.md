@@ -60,8 +60,9 @@ created from RGBA pixels and live in GPU memory.
   (logged): a side of 0 or beyond `maxImageDimension2D`, `RB_RENDERER_MAX_TEXTURES` (256) alive,
   out of GPU memory. `filter`: `RB_TEXTURE_FILTER_NEAREST` (sharp texels) or `_LINEAR` (blended);
   edges clamp, no mipmaps. `rb_renderer_destroy_texture` waits for the GPU to go idle (a stall:
-  for unloading), ignores stale and zero handles, and must not be called inside `render`
-  (`RB_ASSERT`). Textures still alive are freed at shutdown.
+  for unloading), ignores stale and zero handles, and may be called in `update` but not inside
+  `render` (`RB_ASSERT` once the frame has drawn a quad). Textures still alive are freed at
+  shutdown.
 - **Sprites** (ADR 0027): `rb_renderer_draw_sprite(renderer, &(rb_sprite){.rect, .rotation,
   .texture, .source, .color})`, the general draw; `rb_renderer_draw_quad` is its plainest case in
   short. `rect` is where the quad is upright; `rotation` turns it about the rectangle's center, in
@@ -368,3 +369,4 @@ rb_renderer_shutdown(renderer); /* "Vulkan validation: no errors or warnings" */
 | v0.3.0 | 2026-12-06 | Vsync at run time: `rb_vsync` instead of a `bool`, `rb_renderer_set_vsync`, a new present mode logged (ADR 0039) |
 | v0.4.0 | 2026-12-14 | The Vulkan backend creates its surface, from the window's native handles (internal, ADR 0059) |
 | v0.4.0 | 2026-12-14 | `rb_renderer_draw_texture` and `rb_renderer_draw_texture_region` removed: `rb_renderer_draw_sprite` does both (ADR 0062) |
+| v0.4.0 | 2026-12-14 | `rb_renderer_destroy_texture` allowed in `update` again, where late sampling has already begun the frame |

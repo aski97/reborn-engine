@@ -358,8 +358,12 @@ rb_texture rb_renderer_create_texture(rb_renderer *renderer, const rb_texture_de
 
 void rb_renderer_destroy_texture(rb_renderer *renderer, rb_texture texture) {
     RB_ASSERT(renderer != NULL);
-    /* The frame being recorded may already use it, and no wait covers unsubmitted work. */
-    RB_ASSERT(!renderer->in_frame);
+    /*
+     * Once the frame being recorded has drawn with a texture, it may be this
+     * one, and no wait covers unsubmitted work. Before that a frame may be
+     * open: the app begins it ahead of the updates, which may destroy.
+     */
+    RB_ASSERT(!renderer->in_frame || renderer->bound_set == VK_NULL_HANDLE);
     if (!rb_handle_pool_valid(&renderer->textures.handles, texture.id)) {
         return;
     }

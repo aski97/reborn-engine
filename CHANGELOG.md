@@ -55,6 +55,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   moment, and a save could be lost. The replace is now tried again for up to 250 ms.
 - Core: a command's error, a sound's name and the reason in the error box, when too long, could be
   cut in the middle of a character: the first two made a command's reply invalid JSON.
+- Renderer: in debug, destroying a texture in `update` stopped the program on an assertion, as the
+  sandbox's P in the capture hall and T in the quads hall did.
 - Tools: on Windows `reborn-cmd` sent accented letters in the system's encoding: `città` reached the
   game as another word.
 - Blink: paused, the effects and the shake hold and go on at the resume, as in Orbit: they ran out

@@ -419,6 +419,27 @@ RB_TEST(vulkan_renderer, a_texture_lives_until_destroyed) {
     stop(renderer);
 }
 
+/* The previous frame drew with it and may still be on the GPU: validation would report it in use.
+ */
+RB_TEST(vulkan_renderer, a_begun_frame_destroys_a_texture_before_it_draws) {
+    rb_renderer *renderer = start(RB_VSYNC_ON);
+    RB_REQUIRE(renderer != NULL);
+    rb_sprite sprite = {.rect = {0.0f, 0.0f, 10.0f, 10.0f},
+                        .texture = create_test_texture(renderer, RB_TEXTURE_FILTER_NEAREST),
+                        .color = rb_color_srgb(1.0f, 1.0f, 1.0f, 1.0f)};
+    for (u32 i = 0; i < 2 * RB_VK_FRAMES_IN_FLIGHT + 1; ++i) {
+        RB_REQUIRE(rb_renderer_begin_frame(renderer));
+        rb_texture old = sprite.texture;
+        rb_renderer_destroy_texture(renderer, old);
+        RB_EXPECT(!rb_renderer_texture_is_valid(renderer, old));
+        sprite.texture = create_test_texture(renderer, RB_TEXTURE_FILTER_NEAREST);
+        rb_renderer_draw_sprite(renderer, &sprite);
+        rb_renderer_end_frame(renderer);
+    }
+    expect_no_validation_messages(renderer);
+    stop(renderer);
+}
+
 RB_TEST(vulkan_renderer, a_texture_size_outside_the_limits_fails) {
     rb_renderer *renderer = start(RB_VSYNC_ON);
     RB_REQUIRE(renderer != NULL);
