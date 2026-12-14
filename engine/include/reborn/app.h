@@ -39,6 +39,7 @@
 #include <reborn/defines.h>
 #include <reborn/file.h>
 #include <reborn/log.h>
+#include <reborn/math.h>
 #include <reborn/memory.h>
 #include <reborn/platform.h>
 #include <reborn/renderer.h>
@@ -152,6 +153,12 @@ static inline int rb_app_run(const rb_app_callbacks *callbacks, int argc, char *
 RB_API rb_platform_state *rb_app_platform(rb_app *app);
 
 RB_API rb_window rb_app_window(const rb_app *app);
+
+/*
+ * The main window's size in pixels, as the cameras and the UI's layout take it.
+ * A side can be 0: Windows lets a window shrink to its title bar.
+ */
+RB_API rb_vec2 rb_app_get_window_pixels(const rb_app *app);
 
 RB_API rb_renderer *rb_app_renderer(rb_app *app);
 

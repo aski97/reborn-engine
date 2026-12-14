@@ -133,9 +133,7 @@ rb_camera2d shaken = rb_camera2d_shake(&camera, &(rb_camera2d_shake_desc){
 rb_renderer_set_camera(renderer, &shaken); /* and screen_to_world through it */
 
 /* A click, in world units. */
-rb_window_size size = rb_window_get_size(platform, window);
-rb_vec2 world = rb_camera2d_screen_to_world(&camera,
-                                            (rb_vec2){(f32)size.pixel_width, (f32)size.pixel_height},
+rb_vec2 world = rb_camera2d_screen_to_world(&camera, rb_app_get_window_pixels(app),
                                             (rb_vec2){(f32)ev->button.x, (f32)ev->button.y});
 ```
 

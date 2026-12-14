@@ -25,6 +25,10 @@ static rb_color blink_square_color(u32 index, f32 alpha) {
     return rb_color_srgb(srgb[index][0], srgb[index][1], srgb[index][2], alpha);
 }
 
+static rb_color blink_white(f32 alpha) {
+    return rb_color_srgb(1.0f, 1.0f, 1.0f, alpha);
+}
+
 /* ============================================================================
  * Kinds: each bonus has a color of its own, the squares one of the palette's
  * ========================================================================== */
@@ -180,7 +184,7 @@ static void blink_draw_effect(rb_renderer *renderer, const blink_effect *effect)
         if (flash > 0.0f) {
             rb_rect area = effect->area;
             rb_renderer_draw_quad(renderer, area.x, area.y, area.width, area.height,
-                                  rb_color_srgb(1.0f, 1.0f, 1.0f, 0.7f * flash));
+                                  blink_white(0.7f * flash));
         }
         blink_draw_outline(renderer, blink_rect_scaled(effect->area, 1.0f + 0.8f * t),
                            BLINK_OUTLINE, blink_kind_color(effect->kind, effect->color, fade));
@@ -206,7 +210,7 @@ static void blink_draw_effect(rb_renderer *renderer, const blink_effect *effect)
     }
     case BLINK_EFFECT_MARK:
         blink_draw_outline(renderer, blink_rect_scaled(effect->area, 1.0f + 0.5f * t),
-                           BLINK_OUTLINE * 0.6f, rb_color_srgb(1.0f, 1.0f, 1.0f, 0.8f * fade));
+                           BLINK_OUTLINE * 0.6f, blink_white(0.8f * fade));
         break;
     case BLINK_EFFECT_LOST: {
         rb_rect area = effect->area;
@@ -457,7 +461,7 @@ static void blink_draw_look(rb_renderer *renderer, const blink_look *look) {
     }
     f32      alpha = look->alpha;
     rb_color color = blink_kind_color(look->kind, look->color, alpha);
-    rb_color white = rb_color_srgb(1.0f, 1.0f, 1.0f, alpha);
+    rb_color white = blink_white(alpha);
     rb_vec2  center = {r.x + s * 0.5f, r.y + s * 0.5f};
     f32      age = look->age;
     bool     bonus = look->kind == BLINK_KIND_GOLD || look->kind == BLINK_KIND_HEART ||
@@ -608,9 +612,10 @@ static void blink_draw_field(const blink_view *view, const blink_state *state,
 /* ============================================================================
  * HUD (ADR 0021, G1)
  *
- * Window pixels, anchored to the window's edges and center. Every size below
- * is in pixels of the builtin font, times the HUD's scale: whole numbers
- * times a whole number, from whole-pixel anchors, so the text stays sharp.
+ * Window pixels, anchored to the window's edges and center (blink_hud_layout).
+ * Every size below is in pixels of the builtin font, times the HUD's unit:
+ * whole numbers times a whole number, from whole-pixel anchors, so the text
+ * stays sharp.
  * ========================================================================== */
 
 #define BLINK_TEXT       8.0f /* a line: the builtin font's own height */
@@ -622,26 +627,31 @@ static void blink_draw_field(const blink_view *view, const blink_state *state,
 typedef struct blink_hud {
     rb_renderer   *renderer;
     const rb_font *font;
-    f32            unit;   /* window pixels per font pixel */
-    rb_vec2        size;   /* the window, in pixels */
-    rb_vec2        center; /* rounded down to a whole pixel */
+    rb_ui_layout   layout;
 } blink_hud;
 
 /* Text at `size` font pixels in `color`, anchored at `at` in window pixels. */
 static void blink_hud_print(const blink_hud *hud, rb_vec2 at, f32 size, rb_text_align_x align_x,
                             rb_text_align_y align_y, rb_color color, const char *text) {
     rb_text_style style = {.font = hud->font,
-                           .size = size * hud->unit,
+                           .size = size * hud->layout.unit,
                            .color = color,
                            .align_x = align_x,
                            .align_y = align_y};
     rb_text_draw(hud->renderer, at.x, at.y, &style, text);
 }
 
-/* White text, faded by `alpha`. */
-static void blink_hud_text(const blink_hud *hud, rb_vec2 at, f32 size, rb_text_align_x align_x,
-                           rb_text_align_y align_y, f32 alpha, const char *text) {
-    blink_hud_print(hud, at, size, align_x, align_y, rb_color_srgb(1.0f, 1.0f, 1.0f, alpha), text);
+/* `x`, `y` HUD units from the window's middle, in window pixels. */
+static rb_vec2 blink_hud_at(const blink_hud *hud, f32 x, f32 y) {
+    return (rb_vec2){hud->layout.center.x + x * hud->layout.unit,
+                     hud->layout.center.y + y * hud->layout.unit};
+}
+
+/* A line centered `dy` HUD units below the window's middle. */
+static void blink_hud_line(const blink_hud *hud, f32 dy, f32 size, rb_color color,
+                           const char *text) {
+    blink_hud_print(hud, blink_hud_at(hud, 0.0f, dy), size, RB_TEXT_CENTER, RB_TEXT_MIDDLE, color,
+                    text);
 }
 
 /* The logo's letters, 5x5 cells each: a square per '#'. */
@@ -656,7 +666,7 @@ static const char blink_logo[BLINK_LOGO_LETTERS][5][6] = {
 
 /* "BLINK" made of squares, centered on `center`, each letter in one of the squares' colors. */
 static void blink_draw_logo(const blink_hud *hud, rb_vec2 center) {
-    const f32 cell = BLINK_LOGO_CELL * hud->unit;
+    const f32 cell = BLINK_LOGO_CELL * hud->layout.unit;
     /* 5 cells per letter and one between letters: 29 cells, 116 font pixels. */
     const f32 width = (f32)(BLINK_LOGO_LETTERS * 6 - 1) * cell;
     const f32 left = center.x - width * 0.5f;
@@ -667,8 +677,8 @@ static void blink_draw_logo(const blink_hud *hud, rb_vec2 center) {
             for (u32 col = 0; col < 5; ++col) {
                 if (blink_logo[letter][row][col] == '#') {
                     rb_renderer_draw_quad(hud->renderer, left + (f32)(letter * 6 + col) * cell,
-                                          top + (f32)row * cell, cell - hud->unit, cell - hud->unit,
-                                          color);
+                                          top + (f32)row * cell, cell - hud->layout.unit,
+                                          cell - hud->layout.unit, color);
                 }
             }
         }
@@ -722,8 +732,8 @@ static const blink_legend_entry blink_legend[] = {
  * unit every BLINK_LEGEND_SCALE HUD units from its top left corner.
  */
 static rb_camera2d blink_icon_camera(const blink_hud *hud) {
-    const f32 per_unit = BLINK_LEGEND_SCALE * hud->unit;
-    rb_vec2   size = {hud->size.x / per_unit, hud->size.y / per_unit};
+    const f32 per_unit = BLINK_LEGEND_SCALE * hud->layout.unit;
+    rb_vec2   size = {hud->layout.window.x / per_unit, hud->layout.window.y / per_unit};
     return rb_camera2d_make(rb_vec2_scale(size, 0.5f), size);
 }
 
@@ -733,9 +743,9 @@ static rb_camera2d blink_icon_camera(const blink_hud *hud) {
  */
 static void blink_draw_icon_look(const blink_state *state, const blink_hud *hud, blink_kind kind,
                                  u32 color, f32 x, f32 y) {
-    const f32 per_unit = BLINK_LEGEND_SCALE * hud->unit;
-    rb_vec2   center = {(hud->center.x + x * hud->unit) / per_unit,
-                        (hud->center.y + y * hud->unit) / per_unit};
+    const f32 per_unit = BLINK_LEGEND_SCALE * hud->layout.unit;
+    rb_vec2   at = blink_hud_at(hud, x, y);
+    rb_vec2   center = {at.x / per_unit, at.y / per_unit};
     f32       side = state->tuning.kinds[kind].side;
     blink_draw_look(hud->renderer, &(blink_look){.kind = kind,
                                                  .color = color,
@@ -748,7 +758,6 @@ static void blink_draw_icon_look(const blink_state *state, const blink_hud *hud,
 }
 
 static void blink_draw_legend(const blink_state *state, const blink_hud *hud) {
-    const f32   u = hud->unit;
     rb_camera2d icons = blink_icon_camera(hud);
     rb_renderer_set_camera(hud->renderer, &icons);
     for (u32 i = 0; i < RB_ARRAY_COUNT(blink_legend); ++i) {
@@ -758,11 +767,11 @@ static void blink_draw_legend(const blink_state *state, const blink_hud *hud) {
     }
     rb_renderer_set_camera(hud->renderer, NULL);
     for (u32 i = 0; i < RB_ARRAY_COUNT(blink_legend); ++i) {
-        f32 y = hud->center.y + (BLINK_LEGEND_TOP + BLINK_LEGEND_ROW * (f32)i) * u;
-        blink_hud_text(hud, (rb_vec2){hud->center.x + BLINK_LEGEND_NAME * u, y}, BLINK_TEXT,
-                       RB_TEXT_LEFT, RB_TEXT_MIDDLE, 1.0f, blink_legend[i].name);
-        blink_hud_text(hud, (rb_vec2){hud->center.x + BLINK_LEGEND_DOES * u, y}, BLINK_TEXT,
-                       RB_TEXT_LEFT, RB_TEXT_MIDDLE, 0.6f, blink_legend[i].does);
+        f32 y = BLINK_LEGEND_TOP + BLINK_LEGEND_ROW * (f32)i;
+        blink_hud_print(hud, blink_hud_at(hud, BLINK_LEGEND_NAME, y), BLINK_TEXT, RB_TEXT_LEFT,
+                        RB_TEXT_MIDDLE, blink_white(1.0f), blink_legend[i].name);
+        blink_hud_print(hud, blink_hud_at(hud, BLINK_LEGEND_DOES, y), BLINK_TEXT, RB_TEXT_LEFT,
+                        RB_TEXT_MIDDLE, blink_white(0.6f), blink_legend[i].does);
     }
 }
 
@@ -790,14 +799,11 @@ static const blink_credit blink_credits[] = {
 };
 
 static void blink_draw_credits(const blink_hud *hud) {
-    const f32 u = hud->unit;
     for (u32 i = 0; i < RB_ARRAY_COUNT(blink_credits); ++i) {
         const blink_credit *line = &blink_credits[i];
         if (line->text != NULL) {
-            blink_hud_text(hud,
-                           (rb_vec2){hud->center.x, hud->center.y + (-44.0f + 10.0f * (f32)i) * u},
-                           BLINK_TEXT, RB_TEXT_CENTER, RB_TEXT_MIDDLE, line->heading ? 1.0f : 0.6f,
-                           line->text);
+            blink_hud_line(hud, -44.0f + 10.0f * (f32)i, BLINK_TEXT,
+                           blink_white(line->heading ? 1.0f : 0.6f), line->text);
         }
     }
 }
@@ -829,11 +835,9 @@ static const blink_shop_entry blink_shop[BLINK_ITEM_COUNT] = {
 #define BLINK_SHOP_TEXT (-92.0f)
 
 static void blink_draw_shop(const blink_state *state, const blink_hud *hud) {
-    const f32 u = hud->unit;
-    char      line[32];
+    char line[32];
     snprintf(line, sizeof(line), "COINS %u", state->progress.coins);
-    blink_hud_print(hud, (rb_vec2){hud->center.x, hud->center.y - 56.0f * u}, BLINK_TEXT,
-                    RB_TEXT_CENTER, RB_TEXT_MIDDLE, blink_coin_color(1.0f), line);
+    blink_hud_line(hud, -56.0f, BLINK_TEXT, blink_coin_color(1.0f), line);
     rb_camera2d icons = blink_icon_camera(hud);
     rb_renderer_set_camera(hud->renderer, &icons);
     for (u32 item = BLINK_ITEM_NONE + 1; item < BLINK_ITEM_COUNT; ++item) {
@@ -843,16 +847,17 @@ static void blink_draw_shop(const blink_state *state, const blink_hud *hud) {
     rb_renderer_set_camera(hud->renderer, NULL);
     for (u32 item = BLINK_ITEM_NONE + 1; item < BLINK_ITEM_COUNT; ++item) {
         const blink_shop_entry *entry = &blink_shop[item];
-        f32                     y = hud->center.y + blink_shop_row((blink_item)item) * u;
-        f32                     x = hud->center.x + BLINK_SHOP_TEXT * u;
+        f32                     row = blink_shop_row((blink_item)item);
         bool locked = blink_item_status_of(state, (blink_item)item) == BLINK_ITEM_LOCKED;
         char after[32];
         snprintf(after, sizeof(after), "AFTER %s",
                  blink_shop[state->tuning.items[item].prerequisite].name);
-        blink_hud_text(hud, (rb_vec2){x, y - 6.0f * u}, BLINK_TEXT, RB_TEXT_LEFT, RB_TEXT_MIDDLE,
-                       locked ? 0.4f : 1.0f, entry->name);
-        blink_hud_text(hud, (rb_vec2){x, y + 6.0f * u}, BLINK_TEXT, RB_TEXT_LEFT, RB_TEXT_MIDDLE,
-                       locked ? 0.3f : 0.6f, locked ? after : entry->does);
+        blink_hud_print(hud, blink_hud_at(hud, BLINK_SHOP_TEXT, row - 6.0f), BLINK_TEXT,
+                        RB_TEXT_LEFT, RB_TEXT_MIDDLE, blink_white(locked ? 0.4f : 1.0f),
+                        entry->name);
+        blink_hud_print(hud, blink_hud_at(hud, BLINK_SHOP_TEXT, row + 6.0f), BLINK_TEXT,
+                        RB_TEXT_LEFT, RB_TEXT_MIDDLE, blink_white(locked ? 0.3f : 0.6f),
+                        locked ? after : entry->does);
     }
 }
 
@@ -862,14 +867,10 @@ static void blink_draw_shop(const blink_state *state, const blink_hud *hud) {
  * themselves are drawn with every phase's (blink_draw_buttons).
  */
 static void blink_draw_title(const blink_state *state, const blink_hud *hud) {
-    f32 u = hud->unit;
-    f32 cx = hud->center.x;
-    f32 cy = hud->center.y;
     switch (state->page) {
     case BLINK_PAGE_MENU: {
-        blink_draw_logo(hud, (rb_vec2){cx, cy - 58.0f * u});
-        blink_hud_text(hud, (rb_vec2){cx, cy - 36.0f * u}, BLINK_TEXT, RB_TEXT_CENTER,
-                       RB_TEXT_MIDDLE, 0.6f, "CLICK THE SQUARES");
+        blink_draw_logo(hud, blink_hud_at(hud, 0.0f, -58.0f));
+        blink_hud_line(hud, -36.0f, BLINK_TEXT, blink_white(0.6f), "CLICK THE SQUARES");
         /*
          * Under the buttons, once there are any: the record the next game
          * plays against, the coins the shop takes.
@@ -877,29 +878,24 @@ static void blink_draw_title(const blink_state *state, const blink_hud *hud) {
         char line[32];
         if (state->progress.best > 0) {
             snprintf(line, sizeof(line), "BEST %u", state->progress.best);
-            blink_hud_text(hud, (rb_vec2){cx, cy + 62.0f * u}, BLINK_TEXT, RB_TEXT_CENTER,
-                           RB_TEXT_MIDDLE, 0.6f, line);
+            blink_hud_line(hud, 62.0f, BLINK_TEXT, blink_white(0.6f), line);
         }
         if (state->progress.coins > 0) {
             snprintf(line, sizeof(line), "COINS %u", state->progress.coins);
-            blink_hud_print(hud, (rb_vec2){cx, cy + 74.0f * u}, BLINK_TEXT, RB_TEXT_CENTER,
-                            RB_TEXT_MIDDLE, blink_coin_color(0.8f), line);
+            blink_hud_line(hud, 74.0f, BLINK_TEXT, blink_coin_color(0.8f), line);
         }
         break;
     }
     case BLINK_PAGE_SHOP:
-        blink_hud_text(hud, (rb_vec2){cx, cy - 74.0f * u}, BLINK_TITLE_TEXT, RB_TEXT_CENTER,
-                       RB_TEXT_MIDDLE, 1.0f, "SHOP");
+        blink_hud_line(hud, -74.0f, BLINK_TITLE_TEXT, blink_white(1.0f), "SHOP");
         blink_draw_shop(state, hud);
         break;
     case BLINK_PAGE_LEGEND:
-        blink_hud_text(hud, (rb_vec2){cx, cy - 74.0f * u}, BLINK_TITLE_TEXT, RB_TEXT_CENTER,
-                       RB_TEXT_MIDDLE, 1.0f, "LEGEND");
+        blink_hud_line(hud, -74.0f, BLINK_TITLE_TEXT, blink_white(1.0f), "LEGEND");
         blink_draw_legend(state, hud);
         break;
     case BLINK_PAGE_CREDITS:
-        blink_hud_text(hud, (rb_vec2){cx, cy - 70.0f * u}, BLINK_TITLE_TEXT, RB_TEXT_CENTER,
-                       RB_TEXT_MIDDLE, 1.0f, "CREDITS");
+        blink_hud_line(hud, -70.0f, BLINK_TITLE_TEXT, blink_white(1.0f), "CREDITS");
         blink_draw_credits(hud);
         break;
     }
@@ -907,7 +903,7 @@ static void blink_draw_title(const blink_state *state, const blink_hud *hud) {
 
 /* The pause button's two bars, in its middle: as tall as a capital, a gap of two between. */
 static void blink_draw_pause_icon(const blink_hud *hud, rb_rect r, rb_color color) {
-    f32 u = hud->unit;
+    f32 u = hud->layout.unit;
     f32 top = r.y + (r.height - 7.0f * u) * 0.5f;
     f32 left = r.x + (r.width - 6.0f * u) * 0.5f;
     rb_renderer_draw_quad(hud->renderer, left, top, 2.0f * u, 7.0f * u, color);
@@ -921,8 +917,8 @@ static void blink_draw_pause_icon(const blink_hud *hud, rb_rect r, rb_color colo
  */
 static void blink_draw_buttons(const blink_state *state, const blink_hud *hud, const rb_ui *ui) {
     blink_buttons buttons;
-    blink_input_buttons(state, hud->size, &buttons);
-    const f32 u = hud->unit;
+    blink_input_buttons(state, hud->layout.window, &buttons);
+    const f32 u = hud->layout.unit;
     for (u32 i = 0; i < buttons.list.count; ++i) {
         const rb_ui_widget *button = &buttons.list.items[i];
         rb_rect             r = button->rect;
@@ -931,15 +927,12 @@ static void blink_draw_buttons(const blink_state *state, const blink_hud *hud, c
         rb_renderer_draw_quad(hud->renderer, r.x, r.y, r.width, r.height,
                               hover ? rb_color_srgb(0.22f, 0.24f, 0.32f, 0.95f)
                                     : rb_color_srgb(0.10f, 0.11f, 0.15f, 0.90f));
-        rb_color frame = rb_color_srgb(1.0f, 1.0f, 1.0f, hover ? 1.0f : 0.45f);
+        rb_color frame = blink_white(hover ? 1.0f : 0.45f);
         rb_renderer_draw_quad(hud->renderer, r.x, r.y, r.width, u, frame);
         rb_renderer_draw_quad(hud->renderer, r.x, r.y + r.height - u, r.width, u, frame);
         rb_renderer_draw_quad(hud->renderer, r.x, r.y, u, r.height, frame);
         rb_renderer_draw_quad(hud->renderer, r.x + r.width - u, r.y, u, r.height, frame);
-        rb_color ink = rb_color_srgb(1.0f, 1.0f, 1.0f,
-                                     hover                      ? 1.0f
-                                     : stands == RB_UI_DISABLED ? 0.35f
-                                                                : 0.85f);
+        rb_color ink = blink_white(hover ? 1.0f : stands == RB_UI_DISABLED ? 0.35f : 0.85f);
         if (button->label[0] == '\0') {
             blink_draw_pause_icon(hud, r, ink);
         } else {
@@ -977,11 +970,11 @@ static void blink_draw_popups(const blink_view *view, const rb_camera2d *camera,
         snprintf(text, sizeof(text), combo ? "x%u" : "+%u", effect->value);
         f32 size = combo ? BLINK_TITLE_TEXT : BLINK_TEXT;
         /* Inside the window, at whole pixels: a target on the edge keeps its text in sight. */
-        rb_vec2 extent =
-            rb_text_measure(&(rb_text_style){.font = hud->font, .size = size * hud->unit}, text);
-        rb_vec2 at = rb_camera2d_world_to_screen(camera, hud->size, world);
-        at.x = floorf(rb_clamp(at.x, extent.x * 0.5f, hud->size.x - extent.x * 0.5f));
-        at.y = floorf(rb_clamp(at.y, extent.y, hud->size.y));
+        rb_vec2 extent = rb_text_measure(
+            &(rb_text_style){.font = hud->font, .size = size * hud->layout.unit}, text);
+        rb_vec2 at = rb_camera2d_world_to_screen(camera, hud->layout.window, world);
+        at.x = floorf(rb_clamp(at.x, extent.x * 0.5f, hud->layout.window.x - extent.x * 0.5f));
+        at.y = floorf(rb_clamp(at.y, extent.y, hud->layout.window.y));
         rb_color color =
             combo ? blink_combo_color(alpha) : blink_kind_color(effect->kind, effect->color, alpha);
         blink_hud_print(hud, at, size, RB_TEXT_CENTER, RB_TEXT_BOTTOM, color, text);
@@ -994,12 +987,12 @@ static void blink_draw_popups(const blink_view *view, const rb_camera2d *camera,
  * holds (blink_max_lives), the ones not held faded.
  */
 static void blink_draw_status(const blink_state *state, const blink_hud *hud) {
-    f32  u = hud->unit;
+    f32  u = hud->layout.unit;
     f32  margin = BLINK_HUD_MARGIN * u;
     char line[32];
     snprintf(line, sizeof(line), "SCORE %u", state->score);
-    blink_hud_text(hud, (rb_vec2){margin, margin}, BLINK_TEXT, RB_TEXT_LEFT, RB_TEXT_TOP, 1.0f,
-                   line);
+    blink_hud_print(hud, (rb_vec2){margin, margin}, BLINK_TEXT, RB_TEXT_LEFT, RB_TEXT_TOP,
+                    blink_white(1.0f), line);
     u32 multiplier = blink_multiplier(state);
     if (multiplier > 1) {
         snprintf(line, sizeof(line), "x%u", multiplier);
@@ -1007,16 +1000,16 @@ static void blink_draw_status(const blink_state *state, const blink_hud *hud) {
                         RB_TEXT_LEFT, RB_TEXT_TOP, blink_combo_color(1.0f), line);
     }
     snprintf(line, sizeof(line), "LEVEL %u", state->level);
-    blink_hud_text(hud, (rb_vec2){hud->center.x, margin}, BLINK_TEXT, RB_TEXT_CENTER, RB_TEXT_TOP,
-                   0.6f, line);
+    blink_hud_print(hud, (rb_vec2){hud->layout.center.x, margin}, BLINK_TEXT, RB_TEXT_CENTER,
+                    RB_TEXT_TOP, blink_white(0.6f), line);
 
     /* n pips and the n - 1 gaps between them, ending a margin left of the pause button. */
     u32 lives = blink_max_lives(state);
     f32 row = (f32)lives * BLINK_PIP_STEP - (BLINK_PIP_STEP - BLINK_PIP_SIDE);
-    f32 left = hud->size.x - margin - (BLINK_PAUSE_SIDE + BLINK_HUD_MARGIN + row) * u;
+    f32 left = hud->layout.window.x - margin - (BLINK_PAUSE_SIDE + BLINK_HUD_MARGIN + row) * u;
     for (u32 i = 0; i < lives; ++i) {
-        rb_color color = i < state->lives ? rb_color_srgb(0.95f, 0.95f, 0.95f, 1.0f)
-                                          : rb_color_srgb(1.0f, 1.0f, 1.0f, 0.15f);
+        rb_color color =
+            i < state->lives ? rb_color_srgb(0.95f, 0.95f, 0.95f, 1.0f) : blink_white(0.15f);
         rb_renderer_draw_quad(hud->renderer, left + (f32)i * BLINK_PIP_STEP * u, margin,
                               BLINK_PIP_SIDE * u, BLINK_PIP_SIDE * u, color);
     }
@@ -1028,42 +1021,33 @@ static void blink_draw_status(const blink_state *state, const blink_hud *hud) {
  * click may restart, how to (MENU under it, a button).
  */
 static void blink_draw_game_over(const blink_state *state, const blink_hud *hud) {
-    f32  u = hud->unit;
-    f32  cx = hud->center.x;
-    f32  cy = hud->center.y;
     char summary[64];
     snprintf(summary, sizeof(summary), "SCORE %u  BEST %u", state->score, state->progress.best);
-    blink_hud_text(hud, (rb_vec2){cx, cy - 20.0f * u}, BLINK_TITLE_TEXT, RB_TEXT_CENTER,
-                   RB_TEXT_MIDDLE, 1.0f, "GAME OVER");
-    blink_hud_text(hud, (rb_vec2){cx, cy}, BLINK_TEXT, RB_TEXT_CENTER, RB_TEXT_MIDDLE, 1.0f,
-                   summary);
+    blink_hud_line(hud, -20.0f, BLINK_TITLE_TEXT, blink_white(1.0f), "GAME OVER");
+    blink_hud_line(hud, 0.0f, BLINK_TEXT, blink_white(1.0f), summary);
     if (state->new_best) {
-        blink_hud_print(hud, (rb_vec2){cx, cy + 12.0f * u}, BLINK_TEXT, RB_TEXT_CENTER,
-                        RB_TEXT_MIDDLE, blink_combo_color(1.0f), "NEW BEST");
+        blink_hud_line(hud, 12.0f, BLINK_TEXT, blink_combo_color(1.0f), "NEW BEST");
     }
     /* A practice game earns none: no line rather than "+0". */
     if (state->earned > 0) {
         snprintf(summary, sizeof(summary), "+%u COINS", state->earned);
-        blink_hud_print(hud, (rb_vec2){cx, cy + 24.0f * u}, BLINK_TEXT, RB_TEXT_CENTER,
-                        RB_TEXT_MIDDLE, blink_coin_color(1.0f), summary);
+        blink_hud_line(hud, 24.0f, BLINK_TEXT, blink_coin_color(1.0f), summary);
     }
     if (state->phase_time >= state->tuning.restart_delay) {
-        blink_hud_text(hud, (rb_vec2){cx, cy + 40.0f * u}, BLINK_TEXT, RB_TEXT_CENTER,
-                       RB_TEXT_MIDDLE, 0.6f, "CLICK OR SPACE");
+        blink_hud_line(hud, 40.0f, BLINK_TEXT, blink_white(0.6f), "CLICK OR SPACE");
     }
 }
 
 /* Before a game's first square: where to look, and that it is about to start. */
 static void blink_draw_ready(const blink_hud *hud) {
-    blink_hud_text(hud, hud->center, BLINK_TITLE_TEXT, RB_TEXT_CENTER, RB_TEXT_MIDDLE, 1.0f,
-                   "READY");
+    blink_hud_line(hud, 0.0f, BLINK_TITLE_TEXT, blink_white(1.0f), "READY");
 }
 
 /* Between two levels, over the empty field: the one about to begin. */
 static void blink_draw_level(const blink_state *state, const blink_hud *hud) {
     char line[32];
     snprintf(line, sizeof(line), "LEVEL %u", state->level);
-    blink_hud_text(hud, hud->center, BLINK_TITLE_TEXT, RB_TEXT_CENTER, RB_TEXT_MIDDLE, 1.0f, line);
+    blink_hud_line(hud, 0.0f, BLINK_TITLE_TEXT, blink_white(1.0f), line);
 }
 
 /* Paused: PAUSED over the empty field and RESUME under it; after a resume, READY. */
@@ -1072,8 +1056,7 @@ static void blink_draw_paused(const blink_state *state, const blink_hud *hud) {
         blink_draw_ready(hud);
         return;
     }
-    blink_hud_text(hud, (rb_vec2){hud->center.x, hud->center.y - 16.0f * hud->unit},
-                   BLINK_TITLE_TEXT, RB_TEXT_CENTER, RB_TEXT_MIDDLE, 1.0f, "PAUSED");
+    blink_hud_line(hud, -16.0f, BLINK_TITLE_TEXT, blink_white(1.0f), "PAUSED");
 }
 
 void blink_view_draw(const blink_view *view, const blink_state *state, const rb_camera2d *camera,
@@ -1085,14 +1068,7 @@ void blink_view_draw(const blink_view *view, const blink_state *state, const rb_
     RB_ASSERT(ui != NULL);
     blink_draw_field(view, state, camera, renderer);
 
-    rb_ui_layout layout = blink_hud_layout(target);
-    blink_hud    hud = {
-        .renderer = renderer,
-        .font = font,
-        .unit = layout.unit,
-        .size = layout.window,
-        .center = layout.center,
-    };
+    const blink_hud hud = {.renderer = renderer, .font = font, .layout = blink_hud_layout(target)};
     switch (state->phase) {
     case BLINK_PHASE_TITLE:
         blink_draw_title(state, &hud);

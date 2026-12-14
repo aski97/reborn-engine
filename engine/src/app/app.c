@@ -556,6 +556,12 @@ rb_window rb_app_window(const rb_app *app) {
     return app->window;
 }
 
+rb_vec2 rb_app_get_window_pixels(const rb_app *app) {
+    RB_ASSERT(app != NULL);
+    rb_window_size size = rb_window_get_size(app->platform, app->window);
+    return (rb_vec2){(f32)size.pixel_width, (f32)size.pixel_height};
+}
+
 rb_renderer *rb_app_renderer(rb_app *app) {
     RB_ASSERT(app != NULL);
     return app->renderer;

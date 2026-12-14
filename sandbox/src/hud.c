@@ -309,9 +309,8 @@ void sandbox_hud_render(sandbox_state *game, rb_app *app) {
     if (!game->hud.overlay || game->font == NULL) {
         return;
     }
-    rb_window_size size = rb_window_get_size(rb_app_platform(app), rb_app_window(app));
-    rb_vec2        window = {(f32)size.pixel_width, (f32)size.pixel_height};
-    rb_renderer   *renderer = rb_app_renderer(app);
+    rb_vec2      window = rb_app_get_window_pixels(app);
+    rb_renderer *renderer = rb_app_renderer(app);
     /* In window pixels: the gallery leaves its camera set. */
     rb_renderer_set_camera(renderer, NULL);
     hud_draw_frame_graph(&game->hud, renderer, window.y);

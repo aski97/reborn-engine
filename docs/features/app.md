@@ -4,7 +4,7 @@
 |---|---|
 | **Status** | In progress |
 | **Since** | v0.1.0 (2026-11-16) |
-| **Updated** | v0.3.2 (2026-12-12) |
+| **Updated** | v0.4.0 (2026-12-14) |
 | **Code** | `engine/include/reborn/app.h`, `engine/src/app/` |
 | **ADRs** | [0011](../adr/0011-application-layer-and-game-loop.md), [0012](../adr/0012-allocation-tracking.md), [0013](../adr/0013-vulkan-renderer.md), [0022](../adr/0022-command-system.md), [0025](../adr/0025-frame-statistics.md), [0037](../adr/0037-input-latency.md), [0046](../adr/0046-saves-folder-and-durable-writes.md), [0050](../adr/0050-game-packages.md) |
 
@@ -124,10 +124,11 @@ int main(int argc, char **argv) {
     return rb_app_run(&game, argc, argv);
 }
 ```
-Accessors from a callback: `rb_app_platform`, `rb_app_window`, `rb_app_renderer`,
-`rb_app_persistent_arena`, `rb_app_frame_arena`, `rb_app_allocator`, `rb_app_quit`,
-`rb_app_is_paused`, `rb_app_step_index`, `rb_app_audio`, `rb_app_register_commands` (and
-`rb_app_register_command` for one), `rb_app_set_input_sampling` / `rb_app_get_input_sampling`.
+Accessors from a callback: `rb_app_platform`, `rb_app_window`, `rb_app_get_window_pixels` (its size,
+for cameras and the UI's layout), `rb_app_renderer`, `rb_app_persistent_arena`,
+`rb_app_frame_arena`, `rb_app_allocator`, `rb_app_quit`, `rb_app_is_paused`, `rb_app_step_index`,
+`rb_app_audio`, `rb_app_register_commands` (and `rb_app_register_command` for one),
+`rb_app_set_input_sampling` / `rb_app_get_input_sampling`.
 
 ```c
 /* Objects freed one at a time: freed by shutdown, or reported as a leak. */
@@ -169,3 +170,4 @@ RB_FREE_TYPE(rb_app_allocator(app), enemy, rb_enemy, RB_MEMORY_TAG_GAME);
 | v0.3.0 | 2026-12-06 | The input read after the frame's waits; `rb_app_set_input_sampling` (ADR 0037) |
 | v0.3.2 | 2026-12-07 | `--save-dir <folder>`: a run's saves out of the player's folder; the saves folder in the startup log (ADR 0046) |
 | v0.3.2 | 2026-12-12 | `config.log_root`: the log beside the saves; an error box when a start fails without a console (ADR 0050) |
+| v0.4.0 | 2026-12-14 | `rb_app_get_window_pixels` |

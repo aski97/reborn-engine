@@ -48,14 +48,16 @@ the games behave as before.
         (ADR 0059)
   - [x] The executable's name taken from its path in one place, for the files and the window's class
   - [x] A game declared once in CMake, its name written once (ADR 0060)
-  - [ ] What Blink's and Orbit's layers repeat, to weigh before Seedling copies it a third time
-    - [ ] The sounds: loading, playing and destroying a table of files
-    - [ ] The effects: a fixed number of them, aging and ending, and the trauma of the shake
-    - [ ] The icon's rasterizer
-    - [ ] The HUD's text, over the UI's layout
-    - [ ] The window's size in pixels, from the app
-    - [ ] Loading and storing `save.json` around each one's document (ADR 0053)
-    - [ ] Listing the buttons with the action each stands for (ADR 0052): likely to stay as it is
+  - [x] What Blink's and Orbit's layers repeat, weighed one by one
+    - [x] The window's size in pixels, from the app
+    - [x] The HUD's text: Blink's over the UI's layout, as Orbit's. Its three small functions stay in
+          each game on purpose
+    - [x] The sounds (loading, playing, destroying a table of files): with the asset manager, below
+    - [x] The icon's rasterizer: goes away with image decoding, below; before Seedling's icon
+    - [x] The effects (a fixed number, aging and ending) and `save.json` around each one's document:
+          to weigh again if Seedling has them, a third example shows the right shape
+    - [x] Dropped: the trauma of the shake (two lines, the state is the game's by ADR 0043), the
+          buttons with their actions, the glue, the look. Each game's own, free to differ
   - [ ] One rule in two places, which must change together: the swapchain's formats, the font
         table's size and index, the audio limits (stall, fade), a key's name in the commands, the
         error box's length, "a click may restart" and the legend's numbers in the games, the
@@ -111,6 +113,8 @@ animation, tile map loaded from a file, a camera following the player (a control
 ADR 0035's moves: damping that does not depend on the frame rate, `1 - exp(-k dt)`; dead zone,
 look-ahead, world bounds, each off at zero; the shake is in since v0.3.1), asset manager, AABB
 collisions against tiles and pickups (in its rules: see Collision).
+To weigh when it has them, as Blink and Orbit each write their own: the effects' slots, and reading
+and writing `save.json` around the game's document.
 
 ## Next games
 
@@ -279,7 +283,8 @@ In order; each gets a version when it starts.
   - [ ] New sizes when a window moves to a monitor with another scale
 - [ ] Window icons loaded from image files (needs image decoding). Blink and Orbit draw theirs in
       code (ADR 0020, D1), with the same 4x4 sampling copied, and have the same picture in `icon/`
-      (ADR 0050): the files as the only copy, to propose then
+      (ADR 0050): the files as the only copy, to propose then. Before Seedling's icon, or it would
+      copy the sampling too
 - [ ] Win32 modal loop: the game freezes while a window is dragged or resized (the loop clamps
       the frozen time, ADR 0011; running during the drag needs a timer or a window thread)
 - [ ] Linux parity
@@ -362,8 +367,7 @@ In order; each gets a version when it starts.
         with rendering without a window
   - [ ] Enlarged by a whole factor onto the window
   - [ ] The size drawn at, given to `render` by the engine: the sandbox and the games read the
-        window's today (`rb_window_get_size` as an `rb_vec2`, in the games and the gallery), which the offscreen
-        image would make wrong
+        window's today (`rb_app_get_window_pixels`), which the offscreen image would make wrong
 - [ ] Sprite fields, when a game needs them (ADR 0027): each a new field of `rb_sprite` whose zero
       keeps a sprite as it was; only `renderer/sprite.c` changes, not the shader
   - [ ] A pivot to turn about (a needle about its end, a door about its hinge), measured from the

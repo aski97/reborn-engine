@@ -60,11 +60,6 @@ static bool game_configure(rb_app_config *config) {
     return true;
 }
 
-static rb_vec2 orbit_window_target(rb_app *app) {
-    rb_window_size size = rb_window_get_size(rb_app_platform(app), rb_app_window(app));
-    return (rb_vec2){(f32)size.pixel_width, (f32)size.pixel_height};
-}
-
 /* ============================================================================
  * Commands (ADR 0022): what an agent needs to play and check the game
  * ========================================================================== */
@@ -156,7 +151,7 @@ static void cmd_state(void *state, rb_app *app, const rb_command_args *args,
     (void)args;
     const orbit_game  *game = state;
     const orbit_state *rules = &game->rules;
-    rb_vec2            target = orbit_window_target(app);
+    rb_vec2            target = rb_app_get_window_pixels(app);
     rb_command_reply_str(reply, "phase", orbit_phase_name(rules->phase));
     rb_command_reply_str(reply, "page", orbit_page_name(rules->page));
     rb_command_reply_bool(reply, "paused", rules->paused);
@@ -277,7 +272,7 @@ static void game_on_event(void *state, rb_app *app, const rb_event *event) {
     orbit_game  *game = state;
     orbit_action action;
     if (!orbit_input_event(&game->input, event, &game->rules, &game->camera,
-                           orbit_window_target(app), &action)) {
+                           rb_app_get_window_pixels(app), &action)) {
         return;
     }
     if (game->action_count == ORBIT_MAX_ACTIONS) {
@@ -308,7 +303,7 @@ static void game_render(void *state, rb_app *app, f64 alpha) {
     orbit_game *game = state;
     rb_camera2d camera = orbit_view_camera(&game->view, &game->camera);
     orbit_view_draw(&game->view, &game->previous, &game->rules, (f32)alpha, &camera, game->font,
-                    orbit_window_target(app), &game->input.ui, rb_app_renderer(app));
+                    rb_app_get_window_pixels(app), &game->input.ui, rb_app_renderer(app));
 }
 
 const rb_app_callbacks orbit_game_callbacks = {

@@ -8,7 +8,7 @@
 | Platform & windows | [platform.md](platform.md) | In progress | v0.1.0 | 2026-12-14 |
 | Keyboard & mouse input | [input.md](input.md) | In progress | v0.1.0 | 2026-12-06 |
 | Clock & sleep | [clock.md](clock.md) | Stable | v0.1.0 | 2026-11-16 |
-| Application lifecycle | [app.md](app.md) | In progress | v0.1.0 | 2026-12-12 |
+| Application lifecycle | [app.md](app.md) | In progress | v0.1.0 | 2026-12-14 |
 | Logging & asserts | [logging.md](logging.md) | Stable | v0.1.0 | 2026-12-12 |
 | Memory | [memory.md](memory.md) | Stable | v0.1.0 | 2026-12-06 |
 | Vulkan renderer | [renderer.md](renderer.md) | In progress | v0.1.0 | 2026-12-14 |

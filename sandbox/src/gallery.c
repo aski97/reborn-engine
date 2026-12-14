@@ -141,9 +141,8 @@ static rb_rect gallery_bounds(void) {
 
 /* The window in pixels, never empty: the camera asserts a positive size. */
 static rb_vec2 gallery_window(rb_app *app) {
-    rb_window_size size = rb_window_get_size(rb_app_platform(app), rb_app_window(app));
-    return (rb_vec2){size.pixel_width > 0 ? (f32)size.pixel_width : 1.0f,
-                     size.pixel_height > 0 ? (f32)size.pixel_height : 1.0f};
+    rb_vec2 size = rb_app_get_window_pixels(app);
+    return (rb_vec2){fmaxf(size.x, 1.0f), fmaxf(size.y, 1.0f)};
 }
 
 /* As large as the window is in pixels: no bars, and the zoom is pixels per unit. */

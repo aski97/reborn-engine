@@ -39,9 +39,11 @@ typedef struct recorder {
     bool  alpha_in_range;
     /* init allocates this many bytes with rb_app_allocator (0: none); shutdown frees them if asked.
      */
-    usize game_block_size;
-    bool  free_game_block;
-    void *game_block;
+    usize          game_block_size;
+    bool           free_game_block;
+    void          *game_block;
+    rb_window_size window_size;
+    rb_vec2        window_pixels;
 } recorder;
 
 static recorder rec;
@@ -82,6 +84,8 @@ static bool test_init(void *state, rb_app *app) {
     rec.state_was_aligned = ((usize)state % 64) == 0;
     rec.state_in_persistent_arena =
         (u8 *)state >= persistent->base && (u8 *)state < persistent->base + persistent->pos;
+    rec.window_size = rb_window_get_size(rb_app_platform(app), rb_app_window(app));
+    rec.window_pixels = rb_app_get_window_pixels(app);
     if (rec.game_block_size > 0) {
         rec.game_block =
             rb_alloc(rb_app_allocator(app), rec.game_block_size, 8, RB_MEMORY_TAG_GAME);
@@ -153,6 +157,15 @@ RB_TEST(app_run, state_is_zeroed_aligned_and_persistent) {
     RB_EXPECT(rec.state_was_zeroed);
     RB_EXPECT(rec.state_was_aligned);
     RB_EXPECT(rec.state_in_persistent_arena);
+}
+
+/* Pixels, not the logical units the window was asked in: they differ on a scaled monitor. */
+RB_TEST(app_run, window_pixels_are_the_main_windows) {
+    reset_recorder(true, 1);
+    RB_REQUIRE_EQ_INT(rb_app_run(&test_callbacks, 0, NULL), 0);
+    RB_EXPECT(rec.window_pixels.x > 0.0f && rec.window_pixels.y > 0.0f);
+    RB_EXPECT_EQ_UINT((u32)rec.window_pixels.x, rec.window_size.pixel_width);
+    RB_EXPECT_EQ_UINT((u32)rec.window_pixels.y, rec.window_size.pixel_height);
 }
 
 /*

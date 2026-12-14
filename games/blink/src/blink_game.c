@@ -170,9 +170,8 @@ static void cmd_state(void *state, rb_app *app, const rb_command_args *args,
     rb_command_reply_u64(reply, "multiplier", blink_multiplier(rules));
     rb_command_reply_f32(reply, "phase_time", rules->phase_time);
     rb_command_reply_f32(reply, "slow_left", rules->slow_left);
-    rb_window_size size = rb_window_get_size(rb_app_platform(app), rb_app_window(app));
-    rb_vec2        window = {(f32)size.pixel_width, (f32)size.pixel_height};
-    blink_buttons  buttons;
+    rb_vec2       window = rb_app_get_window_pixels(app);
+    blink_buttons buttons;
     blink_input_buttons(rules, window, &buttons);
     rb_ui_reply(&buttons.list, reply);
     /* Where the targets show now, shaken: where a click must land. */
@@ -264,10 +263,9 @@ static void game_shutdown(void *state, rb_app *app) {
 }
 
 static void game_on_event(void *state, rb_app *app, const rb_event *event) {
-    blink_game    *game = state;
-    rb_window_size size = rb_window_get_size(rb_app_platform(app), rb_app_window(app));
-    rb_vec2        target = {(f32)size.pixel_width, (f32)size.pixel_height};
-    blink_action   action;
+    blink_game  *game = state;
+    rb_vec2      target = rb_app_get_window_pixels(app);
+    blink_action action;
     /* The camera as last drawn: a click hits what the player saw, shaking or not. */
     rb_camera2d camera = blink_view_camera(&game->view, &game->camera);
     if (!blink_input_translate(&game->ui, event, &game->rules, &camera, target, &action)) {
@@ -297,12 +295,10 @@ static void game_update(void *state, rb_app *app, f64 dt) {
 
 static void game_render(void *state, rb_app *app, f64 alpha) {
     (void)alpha;
-    blink_game    *game = state;
-    rb_window_size size = rb_window_get_size(rb_app_platform(app), rb_app_window(app));
-    rb_camera2d    camera = blink_view_camera(&game->view, &game->camera);
-    blink_view_draw(&game->view, &game->rules, &camera, game->font,
-                    (rb_vec2){(f32)size.pixel_width, (f32)size.pixel_height}, &game->ui,
-                    rb_app_renderer(app));
+    blink_game *game = state;
+    rb_camera2d camera = blink_view_camera(&game->view, &game->camera);
+    blink_view_draw(&game->view, &game->rules, &camera, game->font, rb_app_get_window_pixels(app),
+                    &game->ui, rb_app_renderer(app));
 }
 
 const rb_app_callbacks blink_game_callbacks = {
