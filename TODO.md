@@ -68,6 +68,11 @@ the games behave as before.
           numbers among `command.c`'s arguments, the camera's corner, a rectangle's center
     - [x] The digits-only parser, with `reborn-cmd`'s: with the string library, below
     - [x] Dropped: "no allocator means the heap", a line with nothing to get wrong
+  - [x] What goes into the engine: what is always true; a workaround in a game is the sign of a
+        missing feature (ADR 0061)
+  - [ ] The public functions read again with that rule: what is a game's choice goes back to it. To
+        look at first: `rb_camera2d_shake`, one way of shaking among many, used by Blink alone
+  - [ ] The games read for workarounds, each noted with the feature it asks for
   - [ ] Repeated in the tests: opening a window with its renderer, the platform's fixtures,
         comparing floats; in the sandbox, the tables of its halls
   - [ ] Swappable backends (renderer...): compile time vs function table vs dynamic plugins.
@@ -513,8 +518,8 @@ The device, the mixer, WAV files and sound effects come with Orbit (v0.3.0, ADR 
 
 ### Collision
 Detection: do two shapes touch, where, in which direction. What happens then (a bounce, a point, a
-lost life) is the game's rule. A test is born in the game that needs it and moves here when a
-second game needs it too.
+lost life) is the game's rule. Whether two shapes touch has one right answer, so the tests belong
+here (ADR 0061); when each comes is said below.
 - [ ] Shapes and the tests between them (one function per pair vs a shape type: to decide in its
       ADR)
   - [x] Point in rectangle: `rb_rect_contains` (v0.3.3)
@@ -523,7 +528,7 @@ second game needs it too.
         turned things
   - [ ] Circles and axis-aligned boxes (AABB), and the tests between them: Orbit's circle tests
         live in its rules (v0.3.0), Seedling's box tests (the player against tiles and pickups)
-        in its own; both move here with Hollow, the second game whose world is boxes
+        in its own. With Seedling or with Hollow: to decide when Seedling needs its own
   - [ ] Contact data for the response: normal and penetration depth
 - [ ] Raycasts: the first shape hit by a ray (origin, direction, maximum distance), with distance,
       point and normal. With Hollow (ground under the feet, enemies' line of sight) or Gallery

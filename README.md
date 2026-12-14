@@ -22,13 +22,12 @@ See the [roadmap](TODO.md).
 
 ## Scope
 
-The engine provides the minimal, general features games need, built with care: what any game of
-its kind would use (windows, input, memory, rendering, text, audio, assets...). The rest lives
-elsewhere:
+The engine provides the minimal, general features games need, built with care: what has one right way
+to work, whatever the game ([why](docs/adr/0061-what-goes-into-the-engine.md)): windows, input,
+memory, rendering, text, audio, assets... The rest lives elsewhere:
 
-- **In the game** (`games/<name>/`): its rules, content and logic no other game would use. A piece
-  that may or may not be general starts in the game and moves into the engine when a second game
-  needs it.
+- **In the game** (`games/<name>/`): its rules, its content, how it looks and feels: whatever has
+  more than one good way, even when another game chose the same.
 - **Out of scope**: store and platform-service SDKs (Steam, GOG, consoles) and anything tied to a
   single shipped title. They belong in the repositories of the games that ship with them.
 

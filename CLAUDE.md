@@ -24,6 +24,15 @@ every architectural choice is approved by the owner.
   game HUD), and to its replay session (`sandbox/tests/replay/`).
 - When proposing a feature, say where it goes (README's *Scope*): the engine, a game, or out of
   scope.
+- What goes into the engine: what is always true. It works in one right way, whatever the game: two
+  games may give it different values, neither would want it to work differently (how a button is
+  pressed). Where there are several good ways (how it looks), the choice is the game's, however many
+  games make the same one: code repeated in two games is not a reason to move it.
+- A workaround in a game is the sign of a missing engine feature: find which one, and propose that,
+  in the subsystem that can do it well for everyone; never move the workaround. Orbit's rounded
+  button, two discs and a quad, is right only while opaque: what is missing is rounded rectangles.
+- Every proposal of a public function, type or behavior says why there is no other right way, or
+  which workaround shows that it is missing. In doubt it stays in the game.
 - An engine feature that replaces code a game already has includes that game's migration, as a
   sub-task in the same version: the game behaves as before, its tests stay green. Whether an
   existing game should also adopt a new feature (sounds in Blink once audio exists) is proposed to
