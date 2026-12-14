@@ -4,9 +4,9 @@
 |---|---|
 | **Status** | In progress |
 | **Since** | v0.1.0 (2026-11-15) |
-| **Updated** | v0.3.2 (2026-12-12) |
+| **Updated** | v0.4.0 (2026-12-14) |
 | **Code** | `engine/include/reborn/platform.h`, `engine/src/platform/` |
-| **ADRs** | [0006](../adr/0006-platform-layer.md), [0007](../adr/0007-index-only-containers.md), [0013](../adr/0013-vulkan-renderer.md), [0020](../adr/0020-window-icon.md), [0050](../adr/0050-game-packages.md) |
+| **ADRs** | [0006](../adr/0006-platform-layer.md), [0007](../adr/0007-index-only-containers.md), [0013](../adr/0013-vulkan-renderer.md), [0020](../adr/0020-window-icon.md), [0050](../adr/0050-game-packages.md), [0059](../adr/0059-os-services-and-native-handles.md) |
 
 ## Summary
 Windows and OS events behind one OS-independent API. Game and engine code never include an OS
@@ -160,10 +160,10 @@ rb_arena_destroy(&engine);
 - Xlib: each window registers `WM_DELETE_WINDOW`, so the close button becomes a `ClientMessage`
   instead of the window manager killing the connection. Titles go to `_NET_WM_NAME` and `WM_NAME`
   as `UTF8_STRING` (`XStoreName` would type them Latin-1). No custom X error handlers yet.
-- Vulkan surfaces (internal `platform/platform_vulkan.h`, ADR 0013, J1): each backend names its
-  instance extension (`VK_KHR_win32_surface`, `VK_KHR_xlib_surface`) and creates the surface from
-  its native handles, which never leave the platform. The Vulkan function comes from the
-  instance's `vkGetInstanceProcAddr`: the platform does not link Vulkan either.
+- Native handles (internal `platform/window_native.h`, ADR 0059): `rb_window_get_native` gives a
+  window's display and window (`HINSTANCE` and `HWND`, `Display *` and `Window`) to the code that
+  hands them to another system API. The Vulkan backend makes its surface from them; the
+  platform knows no graphics API.
 
 ## Future work
 - A native Wayland backend would have no window position (Wayland hides global coordinates).
@@ -191,3 +191,4 @@ rb_arena_destroy(&engine);
 | v0.2.0 | 2026-11-24 | Internal sockets for the command server ([commands.md](commands.md)) |
 | v0.3.0 | 2026-11-28 | Internal files and paths ([files.md](files.md)); one strict UTF-8 ↔ UTF-16 conversion for the Win32 backend (`win32_utf8.c`), shared by titles, library names and paths |
 | v0.3.2 | 2026-12-12 | X11: `WM_CLASS`, the executable's name |
+| v0.4.0 | 2026-12-14 | Native handles for the renderer, instead of creating Vulkan surfaces (internal, ADR 0059) |

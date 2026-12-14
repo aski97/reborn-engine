@@ -23,7 +23,7 @@ typedef struct rb_vk_instance {
 
 /*
  * Creates a Vulkan 1.3 instance. `surface_extension` is the OS's surface
- * extension (rb_platform_vulkan_surface_extension), enabled with VK_KHR_surface
+ * extension (rb_vk_surface_extension), enabled with VK_KHR_surface
  * and required; NULL for an instance that never presents (tests). With
  * `validation`, enables the validation layer and a messenger reporting to
  * `debug` when both the layer and VK_EXT_debug_utils are installed, otherwise

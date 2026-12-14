@@ -49,9 +49,10 @@ what is optional apart, each piece complete: physics 2D, physics 3D, navigation.
 ```
 engine/include/reborn/                        engine/src/
   core/      defines assert log thread hash     core/        log, thread, hash, utf8...
-             color version math random            math/  memory/  containers/
-             memory hash_map file json            file/  json/  compression/
-  platform/  platform input clock               platform/    win32/  linux/
+             color version clock math             math/  memory/  containers/
+             random memory hash_map               file/  json/  compression/
+             file json                            os/
+  platform/  platform input                     platform/    win32/  linux/
   renderer/  renderer camera2d                  renderer/    vulkan/
   text/      text font                          text/
   audio/     audio                              audio/       wasapi/  pulse/
@@ -86,9 +87,9 @@ existing ones.
   the includes that name them, nothing else: it builds, and git still follows each file's history.
 - `platform` no longer depends on `audio`. System calls are then found in `platform/<os>/` and in
   the backends.
-- Not true yet: `core` asks the system for files, memory and threads through `platform`, which uses
-  `core`; and `platform` creates Vulkan surfaces. Both are settled with the architecture, which also
-  chooses how a backend is picked (when building or at startup).
+- Until the moves, `core` asks the system for files, memory and threads through `platform`, which
+  uses `core`: [ADR 0059](0059-os-services-and-native-handles.md) gives those services their place.
+- How a backend is picked (when building or at startup) is still to decide.
 - A shared API does not mean shared behavior: a game moved to another physics library is tuned
   again. The table of functions between an API and its backends is written when the second one
   arrives: with one, it would copy its shape.

@@ -40,16 +40,16 @@ the games behave as before.
   - [ ] Swappable backends (renderer...): compile time vs function table vs dynamic plugins.
         Audio already swaps tables of functions at run time (ADR 0036)
   - [ ] A null backend next to each real one, as audio has (ADR 0036)
-  - [ ] The platform hands out native window handles instead of creating Vulkan surfaces
-        (`platform_vulkan.h` makes the platform depend on the renderer)
-  - [ ] `core` uses no one (ADR 0058): today it asks the system for files, memory and threads
-        through `platform`, which uses `core`
+  - [x] The platform hands out native window handles, the Vulkan backend creates the surface
+        (ADR 0059)
   - [ ] Subsystem startup in the app
-  - [ ] Stateless OS services (`linux_*`) apart from the window system (`xlib_*`), so a Wayland
-        backend replaces only the latter
+  - [x] Where the stateless OS services go, apart from the window system: `core/os/` (ADR 0059);
+        the move is with the layout, below
 - [ ] Layout, by its rules (ADR 0058): moves only, in commits of their own (`git mv` and the
       `#include` lines, so git follows each file's history)
   - [ ] Math, memory, containers, files, JSON, compression and the UTF-8 decoder under `core/`
+  - [ ] The system's services, the clock included, under `core/os/` (ADR 0059), their header split
+        as their sources are (console, memory, libraries, files)
   - [ ] The audio backends under `audio/`
   - [ ] Public headers into their subsystems' folders, their guards after the path
 - [ ] Names, by their rules (ADR 0057): a public rename reaches every caller, so one global pass

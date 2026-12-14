@@ -5,13 +5,13 @@
 | Build system | [build-system.md](build-system.md) | Stable | v0.1.0 | 2026-12-13 |
 | Packaging | [packaging.md](packaging.md) | In progress | v0.3.2 | 2026-12-12 |
 | Containers | [containers.md](containers.md) | In progress | v0.1.0 | 2026-12-06 |
-| Platform & windows | [platform.md](platform.md) | In progress | v0.1.0 | 2026-12-12 |
+| Platform & windows | [platform.md](platform.md) | In progress | v0.1.0 | 2026-12-14 |
 | Keyboard & mouse input | [input.md](input.md) | In progress | v0.1.0 | 2026-12-06 |
 | Clock & sleep | [clock.md](clock.md) | Stable | v0.1.0 | 2026-11-16 |
 | Application lifecycle | [app.md](app.md) | In progress | v0.1.0 | 2026-12-12 |
 | Logging & asserts | [logging.md](logging.md) | Stable | v0.1.0 | 2026-12-12 |
 | Memory | [memory.md](memory.md) | Stable | v0.1.0 | 2026-12-06 |
-| Vulkan renderer | [renderer.md](renderer.md) | In progress | v0.1.0 | 2026-11-29 |
+| Vulkan renderer | [renderer.md](renderer.md) | In progress | v0.1.0 | 2026-12-14 |
 | Math | [math.md](math.md) | In progress | v0.2.0 | 2026-12-13 |
 | 2D camera | [camera2d.md](camera2d.md) | In progress | v0.2.0 | 2026-12-06 |
 | Fonts | [font.md](font.md) | In progress | v0.2.0 | 2026-11-24 |

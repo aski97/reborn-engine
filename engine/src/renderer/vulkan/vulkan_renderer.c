@@ -7,11 +7,12 @@
 #include <reborn/assert.h>
 #include <reborn/log.h>
 
-#include "platform/platform_vulkan.h"
+#include "platform/window_native.h"
 #include "renderer/camera2d_internal.h"
 #include "renderer/circle_internal.h"
 #include "renderer/renderer_internal.h"
 #include "renderer/sprite_internal.h"
+#include "renderer/vulkan/vulkan_surface.h"
 
 /*
  * Every Vulkan object that exists, in reverse order of creation: each one
@@ -82,13 +83,14 @@ rb_renderer *rb_renderer_startup(rb_allocator allocator, const rb_renderer_confi
 
     /* Each step runs only if the previous ones succeeded; each failure is logged where it happens.
      */
-    bool ok = rb_vk_loader_open(&renderer->loader);
-    ok = ok && rb_vk_instance_create(&renderer->instance, &renderer->loader, allocator,
-                                     rb_platform_vulkan_surface_extension(), config->validation,
-                                     &renderer->debug);
-    ok = ok && rb_platform_vulkan_create_surface(platform, window, renderer->instance.handle,
-                                                 renderer->loader.vkGetInstanceProcAddr,
-                                                 &renderer->surface);
+    rb_window_native native;
+    bool             ok = rb_window_get_native(platform, window, &native);
+    ok = ok && rb_vk_loader_open(&renderer->loader);
+    ok = ok &&
+         rb_vk_instance_create(&renderer->instance, &renderer->loader, allocator,
+                               rb_vk_surface_extension(), config->validation, &renderer->debug);
+    ok = ok &&
+         rb_vk_surface_create(&renderer->surface, &renderer->loader, &renderer->instance, &native);
     ok = ok &&
          rb_vk_device_create(&renderer->device, &renderer->instance, allocator, renderer->surface);
     ok = ok && rb_vk_textures_create(&renderer->textures, &renderer->device);

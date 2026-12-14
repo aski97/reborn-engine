@@ -8,8 +8,8 @@
 
 #include <string.h>
 
-#include "platform/platform_vulkan.h"
 #include "renderer/vulkan/vulkan_instance.h"
+#include "renderer/vulkan/vulkan_surface.h"
 
 typedef struct fixture {
     rb_vk_loader   loader;
@@ -38,7 +38,7 @@ static void stop(void) {
 }
 
 RB_TEST(vulkan_instance, table_is_loaded) {
-    RB_REQUIRE(start(rb_platform_vulkan_surface_extension(), true));
+    RB_REQUIRE(start(rb_vk_surface_extension(), true));
     RB_EXPECT(fx.instance.handle != VK_NULL_HANDLE);
 #define TEST_EXPECT_LOADED(fn) RB_EXPECT(fx.instance.vk.fn != NULL);
     RB_VK_INSTANCE_FUNCTIONS(TEST_EXPECT_LOADED)

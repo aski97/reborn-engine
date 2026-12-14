@@ -103,6 +103,7 @@ if(WIN32)
         src/platform/win32/win32_socket.c
         src/platform/win32/win32_thread.c
         src/platform/win32/win32_utf8.c
+        src/renderer/vulkan/vulkan_surface_win32.c
     )
 elseif(LINUX)
     list(APPEND REBORN_SOURCES
@@ -118,6 +119,7 @@ elseif(LINUX)
         src/platform/linux/xlib_icon.c
         src/platform/linux/xlib_input.c
         src/platform/linux/xlib_platform.c
+        src/renderer/vulkan/vulkan_surface_xlib.c
     )
 endif()
 

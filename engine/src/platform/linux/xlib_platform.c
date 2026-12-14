@@ -15,6 +15,7 @@
 #include "platform/linux/xlib_icon.h"
 #include "platform/linux/xlib_input.h"
 #include "platform/platform_os.h"
+#include "platform/window_native.h"
 
 #include <reborn/assert.h>
 #include <reborn/file.h>
@@ -26,10 +27,6 @@
 #include <X11/XKBlib.h> /* XkbSetDetectableAutoRepeat: XKB ships inside libX11 */
 #include <X11/Xatom.h>
 #include <X11/Xutil.h> /* IconicState, XSetClassHint */
-
-/* After Xlib: the Xlib surface types use Display, Window and VisualID. */
-#include "platform/platform_vulkan.h"
-#include <vulkan/vulkan_xlib.h>
 
 /* ============================================================================
  * State
@@ -590,46 +587,19 @@ void rb_platform_pump(rb_platform_state *state) {
 }
 
 /* ============================================================================
- * Vulkan surface (ADR 0013, J1)
+ * Native handles
  * ========================================================================== */
 
-const char *rb_platform_vulkan_surface_extension(void) {
-    return VK_KHR_XLIB_SURFACE_EXTENSION_NAME;
-}
-
-bool rb_platform_vulkan_create_surface(const rb_platform_state *state, rb_window window,
-                                       VkInstance                instance,
-                                       PFN_vkGetInstanceProcAddr get_instance_proc_addr,
-                                       VkSurfaceKHR             *surface) {
-    RB_ASSERT(state != NULL && get_instance_proc_addr != NULL && surface != NULL);
-    *surface = VK_NULL_HANDLE;
+bool rb_window_get_native(const rb_platform_state *state, rb_window window, rb_window_native *out) {
+    RB_ASSERT(state != NULL && out != NULL);
+    *out = (rb_window_native){0};
     if (!rb_handle_pool_valid(&state->common.window_pool, window.id)) {
-        RB_LOG_ERROR("Vulkan surface: window 0x%08x does not exist", window.id);
+        RB_LOG_ERROR("Native handles: window 0x%08x does not exist", window.id);
         return false;
     }
-    /* Present whenever the instance enabled VK_KHR_xlib_surface. */
-    PFN_vkCreateXlibSurfaceKHR create =
-        (PFN_vkCreateXlibSurfaceKHR)get_instance_proc_addr(instance, "vkCreateXlibSurfaceKHR");
-    if (create == NULL) {
-        RB_LOG_ERROR(
-            "Vulkan instance lacks vkCreateXlibSurfaceKHR: was " VK_KHR_XLIB_SURFACE_EXTENSION_NAME
-            " enabled?");
-        return false;
-    }
-    /*
-     * The driver talks to the X server through our Display connection, so the
-     * connection must outlive the surface: the renderer stops before the platform.
-     */
-    VkXlibSurfaceCreateInfoKHR info = {
-        .sType = VK_STRUCTURE_TYPE_XLIB_SURFACE_CREATE_INFO_KHR,
-        .dpy = state->display,
+    *out = (rb_window_native){
+        .display = state->display,
         .window = state->windows[rb_handle_index(window.id)].xid,
     };
-    VkResult result = create(instance, &info, NULL, surface);
-    if (result != VK_SUCCESS) {
-        RB_LOG_ERROR("vkCreateXlibSurfaceKHR failed: %s", rb_vk_result_name(result));
-        *surface = VK_NULL_HANDLE;
-        return false;
-    }
     return true;
 }

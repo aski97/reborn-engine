@@ -4,9 +4,9 @@
 |---|---|
 | **Status** | In progress |
 | **Since** | v0.1.0 (2026-11-17) |
-| **Updated** | v0.3.0 (2026-12-06) |
-| **Code** | `engine/include/reborn/renderer.h`, `engine/include/reborn/color.h`, `engine/src/core/color.c`, `engine/src/renderer/`, `engine/src/platform/platform_vulkan.h`, `engine/src/platform/*/…_library.c` |
-| **ADRs** | [0013](../adr/0013-vulkan-renderer.md), [0015](../adr/0015-shaders-and-graphics-pipeline.md), [0016](../adr/0016-math-and-2d-camera.md), [0017](../adr/0017-gpu-memory-and-textures.md), [0018](../adr/0018-bitmap-font-and-glyph-atlas.md), [0024](../adr/0024-screen-capture-and-png.md), [0025](../adr/0025-frame-statistics.md), [0027](../adr/0027-sprites-and-rotation.md), [0029](../adr/0029-circles-and-arcs.md), [0034](../adr/0034-sandbox-gallery.md), [0039](../adr/0039-vsync-at-run-time.md) |
+| **Updated** | v0.4.0 (2026-12-14) |
+| **Code** | `engine/include/reborn/renderer.h`, `engine/include/reborn/color.h`, `engine/src/core/color.c`, `engine/src/renderer/`, `engine/src/platform/*/…_library.c` |
+| **ADRs** | [0013](../adr/0013-vulkan-renderer.md), [0015](../adr/0015-shaders-and-graphics-pipeline.md), [0016](../adr/0016-math-and-2d-camera.md), [0017](../adr/0017-gpu-memory-and-textures.md), [0018](../adr/0018-bitmap-font-and-glyph-atlas.md), [0024](../adr/0024-screen-capture-and-png.md), [0025](../adr/0025-frame-statistics.md), [0027](../adr/0027-sprites-and-rotation.md), [0029](../adr/0029-circles-and-arcs.md), [0034](../adr/0034-sandbox-gallery.md), [0039](../adr/0039-vsync-at-run-time.md), [0059](../adr/0059-os-services-and-native-handles.md) |
 
 ## Summary
 Draws through Vulkan 1.3 into a window, on Windows and Linux. Built step by step; so
@@ -138,7 +138,7 @@ flowchart LR
     R --> L["vulkan_loader.c<br/>open loader, global table"]
     R --> I["vulkan_instance.c<br/>layers, extensions, vkCreateInstance,<br/>instance table, messenger"]
     I --> D["vulkan_debug.c<br/>callback: log, count, break"]
-    R --> S["platform_vulkan.h<br/>surface from the window"]
+    R --> S["vulkan_surface.h<br/>surface from the window's<br/>native handles"]
     R --> DEV["vulkan_device.c<br/>GPU choice, vkCreateDevice,<br/>device table, queue"]
     R --> SC["vulkan_swapchain.c<br/>format, mode, extent,<br/>images, views, present semaphores"]
     R --> FR["vulkan_frame.c<br/>per frame in flight: command pool,<br/>command buffer, semaphore, fence"]
@@ -202,8 +202,9 @@ sequenceDiagram
 - `rb_vk_debug` (stats and stopped-on error IDs) lives in the renderer state: its address is the
   messenger's user data, so it must stay put while the instance exists.
 - Dynamic libraries are a platform service (`platform_os.h`, stateless, internal).
-- The surface is created by the platform backend (`platform_vulkan.h`), so `HWND`, `Display *` and
-  `Window` never reach the renderer, which has no `#ifdef` per OS.
+- The surface is made from the native handles the platform gives (`platform/window_native.h`), in a
+  file per window system (`vulkan_surface_win32.c`, `vulkan_surface_xlib.c`) chosen by CMake: the
+  only ones of the renderer with an OS header, and no `#ifdef` per OS (ADR 0059).
 - `renderer_destroy_objects` destroys whatever exists in reverse order; a startup that fails
   halfway uses it too, so each step only has to leave its own object zeroed on failure.
 - The swapchain's images and views live in fixed arrays (8): a rebuild allocates nothing that
@@ -368,3 +369,4 @@ rb_renderer_shutdown(renderer); /* "Vulkan validation: no errors or warnings" */
 | v0.3.0 | 2026-11-28 | Circles: `rb_circle`, `rb_renderer_draw_circle` (discs, rings, arcs, sectors), coverage from a signed distance; a second pipeline sharing the quad's layout (ADR 0029) |
 | v0.3.0 | 2026-11-29 | A camera's viewport: the Vulkan viewport stays the whole image, the projection places the field, the scissor is clipped to the image (ADR 0034) |
 | v0.3.0 | 2026-12-06 | Vsync at run time: `rb_vsync` instead of a `bool`, `rb_renderer_set_vsync`, a new present mode logged (ADR 0039) |
+| v0.4.0 | 2026-12-14 | The Vulkan backend creates its surface, from the window's native handles (internal, ADR 0059) |
