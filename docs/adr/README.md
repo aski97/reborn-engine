@@ -72,5 +72,6 @@ its implementation.
 | 0054 | [Continuous integration](0054-continuous-integration.md) | Accepted |
 | 0055 | [Replay tests: a recorded session of each game, compared with its reference](0055-replay-tests.md) | Accepted |
 | 0056 | [Comments: what they say, and in what form](0056-comments.md) | Proposed |
+| 0057 | [Names: functions, types, constants, files](0057-names.md) | Proposed |
 
 Template: [`template.md`](template.md).

@@ -24,7 +24,7 @@ before. Throughout: no new features; tests green after every commit, Linux check
 the games behave as before.
 - [ ] The rules, in ADRs and in `CLAUDE.md`, before any code changes: every later step applies one
   - [x] Comments and their format: the top of a file, public functions, inside the code (ADR 0056)
-  - [ ] Names: functions, types, variables, files
+  - [x] Names: functions, types, constants, files (ADR 0057)
   - [ ] Layout: where a file lives, public headers grouped by subsystem like `engine/src/` (e.g.
         `reborn/core/log.h`, `reborn/renderer/camera2d.h`) instead of one flat
         `engine/include/reborn/`, an umbrella header if games want one
@@ -54,7 +54,9 @@ the games behave as before.
         `core/`, camera under `renderer/`, the UTF-8 decoder under `core/`: the log, threads and
         JSON use it from `text/`)
   - [ ] The top-level folders (`docker/`, `scripts/`, `cmake/`, `games/`, `tools/`)
-- [ ] Names, by their rules: a public rename reaches every caller, so one global pass
+- [ ] Names, by their rules (ADR 0057): a public rename reaches every caller, so one global pass
+  - [ ] The list of renames, old and new, reviewed before touching the code
+  - [ ] The renames: engine, games, sandbox and tests together
 - [ ] Comments, by their rules, last: they describe the final names and shapes
   - [ ] The SPDX lines in every C file and shader, by a script, in a commit of their own
   - [ ] Every public header and function documented (the contract first)
