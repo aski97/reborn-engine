@@ -6,8 +6,6 @@
  */
 #include "blink_game.h"
 
-#include <stdio.h>
-
 #include <reborn/clock.h>
 #include <reborn/font.h>
 #include <reborn/log.h>
@@ -75,32 +73,31 @@ static const char *blink_phase_name(blink_phase phase) {
 }
 
 /*
- * A target under `key`: in world units, and in window pixels too, where a
- * click must land without the agent knowing the camera. As drawn now, shrunk
- * by the time left.
+ * A target, under `key` unless in an array (NULL): in world units, and in window pixels too, where
+ * a click must land without the agent knowing the camera. As drawn now, shrunk by the time left.
  */
-static void reply_target(rb_command_reply *reply, const char *key, const rb_camera2d *camera,
+static void reply_target(rb_json_writer *json, const char *key, const rb_camera2d *camera,
                          const blink_state *rules, rb_vec2 window, const blink_target *target) {
     rb_rect rect = blink_target_rect(rules, target);
     rb_vec2 top_left = rb_camera2d_world_to_screen(camera, window, (rb_vec2){rect.x, rect.y});
     rb_vec2 bottom_right = rb_camera2d_world_to_screen(
         camera, window, (rb_vec2){rect.x + rect.width, rect.y + rect.height});
-    rb_command_reply_begin_object(reply, key);
-    rb_command_reply_u64(reply, "id", target->id);
-    rb_command_reply_str(reply, "kind", blink_kind_name(target->kind));
-    rb_command_reply_f32(reply, "x", target->center.x);
-    rb_command_reply_f32(reply, "y", target->center.y);
-    rb_command_reply_f32(reply, "side", rect.width);
-    rb_command_reply_f32(reply, "remaining", target->remaining);
-    rb_command_reply_begin_object(reply, "pixels");
-    rb_command_reply_f32(reply, "x", top_left.x);
-    rb_command_reply_f32(reply, "y", top_left.y);
-    rb_command_reply_f32(reply, "width", bottom_right.x - top_left.x);
-    rb_command_reply_f32(reply, "height", bottom_right.y - top_left.y);
-    rb_command_reply_f32(reply, "center_x", (top_left.x + bottom_right.x) * 0.5f);
-    rb_command_reply_f32(reply, "center_y", (top_left.y + bottom_right.y) * 0.5f);
-    rb_command_reply_end_object(reply);
-    rb_command_reply_end_object(reply);
+    rb_json_write_object_begin(json, key);
+    rb_json_write_u64(json, "id", target->id);
+    rb_json_write_str(json, "kind", blink_kind_name(target->kind));
+    rb_json_write_f32(json, "x", target->center.x);
+    rb_json_write_f32(json, "y", target->center.y);
+    rb_json_write_f32(json, "side", rect.width);
+    rb_json_write_f32(json, "remaining", target->remaining);
+    rb_json_write_object_begin(json, "pixels");
+    rb_json_write_f32(json, "x", top_left.x);
+    rb_json_write_f32(json, "y", top_left.y);
+    rb_json_write_f32(json, "width", bottom_right.x - top_left.x);
+    rb_json_write_f32(json, "height", bottom_right.y - top_left.y);
+    rb_json_write_f32(json, "center_x", (top_left.x + bottom_right.x) * 0.5f);
+    rb_json_write_f32(json, "center_y", (top_left.y + bottom_right.y) * 0.5f);
+    rb_json_write_object_end(json);
+    rb_json_write_object_end(json);
 }
 
 static const char *blink_page_name(blink_page page) {
@@ -134,42 +131,42 @@ static const char *blink_item_status_name(blink_item_status status) {
 }
 
 /* The shop's items by name (ADR 0049): where each stands, and its price. */
-static void reply_items(rb_command_reply *reply, const blink_state *rules) {
-    rb_command_reply_begin_object(reply, "items");
+static void reply_items(rb_json_writer *json, const blink_state *rules) {
+    rb_json_write_object_begin(json, "items");
     for (u32 item = BLINK_ITEM_NONE + 1; item < BLINK_ITEM_COUNT; ++item) {
-        rb_command_reply_begin_object(reply, blink_item_name((blink_item)item));
-        rb_command_reply_str(reply, "status",
-                             blink_item_status_name(blink_item_status_of(rules, (blink_item)item)));
-        rb_command_reply_u64(reply, "price", rules->tuning.items[item].price);
-        rb_command_reply_end_object(reply);
+        rb_json_write_object_begin(json, blink_item_name((blink_item)item));
+        rb_json_write_str(json, "status",
+                          blink_item_status_name(blink_item_status_of(rules, (blink_item)item)));
+        rb_json_write_u64(json, "price", rules->tuning.items[item].price);
+        rb_json_write_object_end(json);
     }
-    rb_command_reply_end_object(reply);
+    rb_json_write_object_end(json);
 }
 
-/* `square`, the chain's while it is on the field; `targets` lists them all by id, the topmost last.
- */
+/* `square`, the chain's while it is on the field; `targets` lists them all, the topmost last. */
 static void cmd_state(void *state, rb_app *app, const rb_command_args *args,
                       rb_command_reply *reply) {
     (void)args;
     const blink_game  *game = state;
     const blink_state *rules = &game->rules;
-    rb_command_reply_str(reply, "phase", blink_phase_name(rules->phase));
-    rb_command_reply_str(reply, "page", blink_page_name(rules->page));
-    rb_command_reply_bool(reply, "paused", rules->paused);
-    rb_command_reply_f32(reply, "resume_wait", rules->resume_wait);
-    rb_command_reply_u64(reply, "score", rules->score);
-    rb_command_reply_u64(reply, "lives", rules->lives);
-    rb_command_reply_u64(reply, "max_lives", blink_max_lives(rules));
-    rb_command_reply_u64(reply, "best", rules->progress.best);
-    rb_command_reply_bool(reply, "new_best", rules->new_best);
-    rb_command_reply_u64(reply, "coins", rules->progress.coins);
-    rb_command_reply_u64(reply, "earned", rules->earned);
-    reply_items(reply, rules);
-    rb_command_reply_u64(reply, "level", rules->level);
-    rb_command_reply_u64(reply, "combo", rules->combo);
-    rb_command_reply_u64(reply, "multiplier", blink_multiplier(rules));
-    rb_command_reply_f32(reply, "phase_time", rules->phase_time);
-    rb_command_reply_f32(reply, "slow_left", rules->slow_left);
+    rb_json_writer    *json = rb_command_reply_get_json(reply);
+    rb_json_write_str(json, "phase", blink_phase_name(rules->phase));
+    rb_json_write_str(json, "page", blink_page_name(rules->page));
+    rb_json_write_bool(json, "paused", rules->paused);
+    rb_json_write_f32(json, "resume_wait", rules->resume_wait);
+    rb_json_write_u64(json, "score", rules->score);
+    rb_json_write_u64(json, "lives", rules->lives);
+    rb_json_write_u64(json, "max_lives", blink_max_lives(rules));
+    rb_json_write_u64(json, "best", rules->progress.best);
+    rb_json_write_bool(json, "new_best", rules->new_best);
+    rb_json_write_u64(json, "coins", rules->progress.coins);
+    rb_json_write_u64(json, "earned", rules->earned);
+    reply_items(json, rules);
+    rb_json_write_u64(json, "level", rules->level);
+    rb_json_write_u64(json, "combo", rules->combo);
+    rb_json_write_u64(json, "multiplier", blink_multiplier(rules));
+    rb_json_write_f32(json, "phase_time", rules->phase_time);
+    rb_json_write_f32(json, "slow_left", rules->slow_left);
     rb_vec2       window = rb_app_get_window_pixels(app);
     blink_buttons buttons;
     blink_input_buttons(rules, window, &buttons);
@@ -178,15 +175,13 @@ static void cmd_state(void *state, rb_app *app, const rb_command_args *args,
     rb_camera2d         camera = blink_view_camera(&game->view, &game->camera);
     const blink_target *next = blink_next_square(rules);
     if (next != NULL) {
-        reply_target(reply, "square", &camera, &game->rules, window, next);
+        reply_target(json, "square", &camera, &game->rules, window, next);
     }
-    rb_command_reply_begin_object(reply, "targets");
+    rb_json_write_array_begin(json, "targets");
     for (u32 i = 0; i < rules->target_count; ++i) {
-        char key[16];
-        snprintf(key, sizeof(key), "%u", rules->targets[i].id);
-        reply_target(reply, key, &camera, rules, window, &rules->targets[i]);
+        reply_target(json, NULL, &camera, rules, window, &rules->targets[i]);
     }
-    rb_command_reply_end_object(reply);
+    rb_json_write_array_end(json);
 }
 
 /*
@@ -213,8 +208,9 @@ static void cmd_restart(void *state, rb_app *app, const rb_command_args *args,
     game->view = (blink_view){0};
     game->action_count = 0;
     RB_LOG_INFO("Seed: %llu (restart at level %u)", (unsigned long long)seed, tuning.start_level);
-    rb_command_reply_u64(reply, "seed", seed);
-    rb_command_reply_u64(reply, "level", tuning.start_level);
+    rb_json_writer *json = rb_command_reply_get_json(reply);
+    rb_json_write_u64(json, "seed", seed);
+    rb_json_write_u64(json, "level", tuning.start_level);
 }
 
 static const rb_command_desc blink_commands[] = {

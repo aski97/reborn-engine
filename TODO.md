@@ -78,8 +78,7 @@ the games behave as before.
         for
   - [ ] The features that remove the most of them at little cost, each with its choices first
     - [x] Rounded corners and a border, fields of a sprite (ADR 0063)
-    - [ ] Lists in a command's reply: `blink.state`, `orbit.state` and some of the engine's commands
-          write objects with numbers for keys, whose order JSON does not promise
+    - [x] Lists in a command's reply, written with the JSON writer itself (ADR 0064)
     - [ ] Blending between two angles the shorter way: Orbit and the vectors hall each go around
           `rb_lerp`, which takes the long one
   - [ ] Repeated in the tests: opening a window with its renderer, the platform's fixtures,
@@ -636,6 +635,8 @@ capture are in v0.2.0 (driving Blink from an agent); these build on them.
 - [ ] Command server (ADR 0022)
   - [ ] Several clients at once, if agents need them (one at a time today)
   - [ ] Replies on stdout without the `\r` the Windows C runtime adds in text mode
+  - [ ] Lists longer than a reply (16 KiB): `audio.sounds` fails from about 100 sounds loaded from
+        files, of the 256 allowed, when a game has that many
 - [ ] Console variables: named, typed values (speeds, toggles, log levels)
   - [ ] Read and set by command
   - [ ] Vsync among them, through `rb_renderer_set_vsync` (ADR 0039)

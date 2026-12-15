@@ -353,7 +353,7 @@ static void cmd_count(void *state, rb_app *app, const rb_command_args *args,
     (void)state;
     (void)app;
     (void)args;
-    rb_command_reply_u64(reply, "calls", ++game_command_calls);
+    rb_json_write_u64(rb_command_reply_get_json(reply), "calls", ++game_command_calls);
 }
 
 static bool init_with_command(void *state, rb_app *app) {

@@ -227,79 +227,9 @@ void rb_command_reply_error(rb_command_reply *reply, const char *fmt, ...) {
     va_end(args);
 }
 
-/*
- * Inside "result", so the writer wants a key for every field. A failed reply
- * writes nothing more: only its error is sent.
- */
-static rb_json_writer *reply_writer(rb_command_reply *reply, const char *key) {
-    RB_ASSERT(reply != NULL && key != NULL);
-    return reply->failed ? NULL : &reply->result;
-}
-
-void rb_command_reply_bool(rb_command_reply *reply, const char *key, bool value) {
-    rb_json_writer *writer = reply_writer(reply, key);
-    if (writer != NULL) {
-        rb_json_write_bool(writer, key, value);
-    }
-}
-
-void rb_command_reply_i64(rb_command_reply *reply, const char *key, i64 value) {
-    rb_json_writer *writer = reply_writer(reply, key);
-    if (writer != NULL) {
-        rb_json_write_i64(writer, key, value);
-    }
-}
-
-void rb_command_reply_u64(rb_command_reply *reply, const char *key, u64 value) {
-    rb_json_writer *writer = reply_writer(reply, key);
-    if (writer != NULL) {
-        rb_json_write_u64(writer, key, value);
-    }
-}
-
-void rb_command_reply_f32(rb_command_reply *reply, const char *key, f32 value) {
-    rb_json_writer *writer = reply_writer(reply, key);
-    if (writer != NULL) {
-        rb_json_write_f32(writer, key, value);
-    }
-}
-
-void rb_command_reply_f64(rb_command_reply *reply, const char *key, f64 value) {
-    rb_json_writer *writer = reply_writer(reply, key);
-    if (writer != NULL) {
-        rb_json_write_f64(writer, key, value);
-    }
-}
-
-void rb_command_reply_str(rb_command_reply *reply, const char *key, const char *value) {
-    RB_ASSERT(value != NULL);
-    rb_json_writer *writer = reply_writer(reply, key);
-    if (writer != NULL) {
-        rb_json_write_str(writer, key, value);
-    }
-}
-
-/* The writer's depth counts "result" itself: one more than the reply's own nesting. */
-void rb_command_reply_begin_object(rb_command_reply *reply, const char *key) {
-    rb_json_writer *writer = reply_writer(reply, key);
-    if (writer == NULL) {
-        return;
-    }
-    RB_ASSERT(writer->depth <= RB_COMMAND_REPLY_MAX_DEPTH);
-    if (writer->depth > RB_COMMAND_REPLY_MAX_DEPTH) {
-        reply_fail(reply, "reply nested deeper than %u objects", RB_COMMAND_REPLY_MAX_DEPTH);
-        return;
-    }
-    rb_json_write_object_begin(writer, key);
-}
-
-void rb_command_reply_end_object(rb_command_reply *reply) {
+rb_json_writer *rb_command_reply_get_json(rb_command_reply *reply) {
     RB_ASSERT(reply != NULL);
-    RB_ASSERT(reply->result.depth > 1);
-    if (reply->failed || reply->result.depth <= 1) {
-        return;
-    }
-    rb_json_write_object_end(&reply->result);
+    return &reply->result;
 }
 
 /* ============================================================================
@@ -399,6 +329,11 @@ bool rb_command_arg_choice(const rb_command_args *args, u32 index, const char *c
  * Running a line
  * ========================================================================== */
 
+/* Only "result" is open, every begin having had its end, and no call broke the writer's rules. */
+static bool reply_is_well_formed(const rb_command_reply *reply) {
+    return !reply->result.misused && reply->result.depth == 1;
+}
+
 static void run_check_and_call(rb_commands *commands, char **words, u32 count, void *state,
                                rb_app *app) {
     rb_command_reply      *reply = &commands->reply;
@@ -421,11 +356,8 @@ static void run_check_and_call(rb_commands *commands, char **words, u32 count, v
     }
     rb_command_args args = {arg_count, (const char *const *)(words + 1)};
     desc->fn(state, app, &args, reply);
-    /* A handler that forgot an end_object: a bug (asserted), closed anyway in release builds. */
-    RB_ASSERT(reply->result.depth == 1);
-    while (!reply->failed && reply->result.depth > 1) {
-        rb_command_reply_end_object(reply);
-    }
+    /* After an error the fields are dropped: a handler may return from inside a list. */
+    RB_ASSERT(reply->failed || reply_is_well_formed(reply));
 }
 
 /* The line, as the caller gave it, into its JSON reply. False if it does not fit. */
@@ -443,22 +375,20 @@ static bool run_format(rb_commands *commands, const char *line, const char *from
         rb_text_writer_str(&w, ",\"error\":");
         rb_text_writer_json_string(&w, reply->error, false);
     } else {
-        /* Closed here, so a handler cannot end it; once whole, the writer takes nothing more. */
-        if (reply->result.depth == 1) {
-            rb_json_write_object_end(&reply->result);
-        }
+        rb_json_write_object_end(&reply->result);
         rb_text_writer_str(&w, ",\"result\":");
         rb_text_writer_bytes(&w, reply->result.text.data, reply->result.text.length);
     }
     rb_text_writer_str(&w, "}\n");
-    return !w.overflow && !reply->result.text.overflow;
+    /* Fields too long that an error drops take no room. */
+    return !w.overflow && (reply->failed || !reply->result.text.overflow);
 }
 
 /* The reply already filled in (or failed): formatted, logged. */
 static const char *run_finish(rb_commands *commands, const char *line, const char *from) {
     rb_command_reply *reply = &commands->reply;
-    /* A handler that broke the writer's rules (asserted): its text would not be JSON. */
-    if (reply->result.misused) {
+    /* Asserted after the call; in release the client still gets valid JSON. */
+    if (!reply_is_well_formed(reply)) {
         reply_fail(reply, "%s wrote its reply wrongly (a bug in its handler)", reply->command);
     }
     if (!run_format(commands, line, from)) {

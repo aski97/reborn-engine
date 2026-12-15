@@ -51,12 +51,13 @@ static void cmd_screen_capture(void *state, rb_app *app, const rb_command_args *
     }
     RB_LOG_INFO("Screen captured to %s (%ux%u, %zu bytes) at step %" PRIu64, path, image->width,
                 image->height, bytes, app->step_count);
-    rb_command_reply_str(reply, "path", path);
-    rb_command_reply_u64(reply, "width", image->width);
-    rb_command_reply_u64(reply, "height", image->height);
-    rb_command_reply_u64(reply, "bytes", bytes);
-    rb_command_reply_u64(reply, "frame", app->frame_count);
-    rb_command_reply_u64(reply, "step", app->step_count);
+    rb_json_writer *json = rb_command_reply_get_json(reply);
+    rb_json_write_str(json, "path", path);
+    rb_json_write_u64(json, "width", image->width);
+    rb_json_write_u64(json, "height", image->height);
+    rb_json_write_u64(json, "bytes", bytes);
+    rb_json_write_u64(json, "frame", app->frame_count);
+    rb_json_write_u64(json, "step", app->step_count);
 }
 
 static const rb_command_desc APP_SCREEN_COMMANDS[] = {

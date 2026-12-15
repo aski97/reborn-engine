@@ -22,60 +22,61 @@ static void cmd_audio_state(void *state, rb_app *app, const rb_command_args *arg
                             rb_command_reply *reply) {
     (void)state;
     (void)args;
-    rb_audio_stats stats = rb_audio_get_stats(app->audio);
-    rb_command_reply_str(reply, "backend", stats.backend);
-    rb_command_reply_str(reply, "device", stats.device);
-    rb_command_reply_u64(reply, "sample_rate", stats.sample_rate);
-    rb_command_reply_u64(reply, "channels", stats.channels);
-    rb_command_reply_u64(reply, "buffer_frames", stats.buffer_frames);
-    rb_command_reply_f64(reply, "buffer_ms",
-                         (f64)stats.buffer_frames * 1000.0 / (f64)stats.sample_rate);
-    rb_command_reply_u64(reply, "frames", stats.frames);
-    rb_command_reply_u64(reply, "writes", stats.writes);
-    rb_command_reply_u64(reply, "underruns", stats.underruns);
-    rb_command_reply_f64(reply, "longest_gap_ms", stats.longest_gap_ms);
-    rb_command_reply_u64(reply, "devices_lost", stats.devices_lost);
-    rb_command_reply_bool(reply, "retrying", stats.retrying);
-    rb_command_reply_f32(reply, "peak", stats.peak);
-    rb_command_reply_f32(reply, "tone_hz", stats.tone_hz);
-    rb_command_reply_u64(reply, "sounds", stats.sounds);
-    rb_command_reply_u64(reply, "voices", stats.voices);
-    rb_command_reply_u64(reply, "voices_taken", stats.voices_taken);
-    rb_command_reply_u64(reply, "voices_dropped", stats.voices_dropped);
-    rb_command_reply_u64(reply, "commands_dropped", stats.commands_dropped);
-    rb_command_reply_u64(reply, "clipped", stats.clipped);
-    rb_command_reply_f32(reply, "volume_db", stats.volume_db);
+    rb_audio_stats  stats = rb_audio_get_stats(app->audio);
+    rb_json_writer *json = rb_command_reply_get_json(reply);
+    rb_json_write_str(json, "backend", stats.backend);
+    rb_json_write_str(json, "device", stats.device);
+    rb_json_write_u64(json, "sample_rate", stats.sample_rate);
+    rb_json_write_u64(json, "channels", stats.channels);
+    rb_json_write_u64(json, "buffer_frames", stats.buffer_frames);
+    rb_json_write_f64(json, "buffer_ms",
+                      (f64)stats.buffer_frames * 1000.0 / (f64)stats.sample_rate);
+    rb_json_write_u64(json, "frames", stats.frames);
+    rb_json_write_u64(json, "writes", stats.writes);
+    rb_json_write_u64(json, "underruns", stats.underruns);
+    rb_json_write_f64(json, "longest_gap_ms", stats.longest_gap_ms);
+    rb_json_write_u64(json, "devices_lost", stats.devices_lost);
+    rb_json_write_bool(json, "retrying", stats.retrying);
+    rb_json_write_f32(json, "peak", stats.peak);
+    rb_json_write_f32(json, "tone_hz", stats.tone_hz);
+    rb_json_write_u64(json, "sounds", stats.sounds);
+    rb_json_write_u64(json, "voices", stats.voices);
+    rb_json_write_u64(json, "voices_taken", stats.voices_taken);
+    rb_json_write_u64(json, "voices_dropped", stats.voices_dropped);
+    rb_json_write_u64(json, "commands_dropped", stats.commands_dropped);
+    rb_json_write_u64(json, "clipped", stats.clipped);
+    rb_json_write_f32(json, "volume_db", stats.volume_db);
 }
 
-/* Keyed by handle: names need not be unique. */
+/* Each with its id: names need not be unique. */
 static void cmd_audio_sounds(void *state, rb_app *app, const rb_command_args *args,
                              rb_command_reply *reply) {
     (void)state;
     (void)args;
-    rb_sound sounds[RB_AUDIO_MAX_SOUNDS];
-    u32      count = rb_audio_get_sounds(app->audio, sounds, RB_AUDIO_MAX_SOUNDS);
-    rb_command_reply_u64(reply, "count", count);
-    rb_command_reply_begin_object(reply, "sounds");
+    rb_sound        sounds[RB_AUDIO_MAX_SOUNDS];
+    u32             count = rb_audio_get_sounds(app->audio, sounds, RB_AUDIO_MAX_SOUNDS);
+    rb_json_writer *json = rb_command_reply_get_json(reply);
+    rb_json_write_u64(json, "count", count);
+    rb_json_write_array_begin(json, "sounds");
     for (u32 i = 0; i < count; ++i) {
         rb_sound_info info;
         if (!rb_audio_get_sound_info(app->audio, sounds[i], &info)) {
             continue;
         }
-        char key[16];
-        snprintf(key, sizeof(key), "%u", sounds[i].id);
-        rb_command_reply_begin_object(reply, key);
-        rb_command_reply_str(reply, "name", info.name);
-        rb_command_reply_u64(reply, "frames", info.frames);
-        rb_command_reply_f64(reply, "seconds", (f64)info.frames / RB_AUDIO_SAMPLE_RATE);
-        rb_command_reply_u64(reply, "channels", info.channels);
+        rb_json_write_object_begin(json, NULL);
+        rb_json_write_u64(json, "id", sounds[i].id);
+        rb_json_write_str(json, "name", info.name);
+        rb_json_write_u64(json, "frames", info.frames);
+        rb_json_write_f64(json, "seconds", (f64)info.frames / RB_AUDIO_SAMPLE_RATE);
+        rb_json_write_u64(json, "channels", info.channels);
         if (info.source_rate != 0) {
-            rb_command_reply_u64(reply, "source_rate", info.source_rate);
-            rb_command_reply_u64(reply, "source_bits", info.source_bits);
-            rb_command_reply_bool(reply, "source_float", info.source_float);
+            rb_json_write_u64(json, "source_rate", info.source_rate);
+            rb_json_write_u64(json, "source_bits", info.source_bits);
+            rb_json_write_bool(json, "source_float", info.source_float);
         }
-        rb_command_reply_end_object(reply);
+        rb_json_write_object_end(json);
     }
-    rb_command_reply_end_object(reply);
+    rb_json_write_array_end(json);
 }
 
 static void cmd_audio_volume(void *state, rb_app *app, const rb_command_args *args,
@@ -88,7 +89,7 @@ static void cmd_audio_volume(void *state, rb_app *app, const rb_command_args *ar
     rb_audio_set_volume(app->audio, db);
     f32 set = rb_audio_get_stats(app->audio).volume_db;
     RB_LOG_INFO("Audio: master volume %.1f dB", (f64)set);
-    rb_command_reply_f32(reply, "volume_db", set);
+    rb_json_write_f32(rb_command_reply_get_json(reply), "volume_db", set);
 }
 
 static void cmd_audio_tone(void *state, rb_app *app, const rb_command_args *args,
@@ -105,7 +106,7 @@ static void cmd_audio_tone(void *state, rb_app *app, const rb_command_args *args
     } else {
         RB_LOG_INFO("Audio: test tone off");
     }
-    rb_command_reply_f32(reply, "tone_hz", set);
+    rb_json_write_f32(rb_command_reply_get_json(reply), "tone_hz", set);
 }
 
 static void cmd_audio_stall(void *state, rb_app *app, const rb_command_args *args,
@@ -116,8 +117,8 @@ static void cmd_audio_stall(void *state, rb_app *app, const rb_command_args *arg
         return;
     }
     rb_audio_stall(app->audio, ms);
-    rb_command_reply_u64(reply, "stall_ms",
-                         ms < RB_AUDIO_STALL_MS_MAX ? ms : RB_AUDIO_STALL_MS_MAX);
+    rb_json_write_u64(rb_command_reply_get_json(reply), "stall_ms",
+                      ms < RB_AUDIO_STALL_MS_MAX ? ms : RB_AUDIO_STALL_MS_MAX);
 }
 
 /* The past, not the future (S1): the agent acts, then asks what was heard. */
@@ -149,13 +150,14 @@ static void cmd_audio_capture(void *state, rb_app *app, const rb_command_args *a
     f64 captured = (f64)file.frames / RB_AUDIO_SAMPLE_RATE;
     RB_LOG_INFO("Audio captured to %s (%.2f s, peak %.3f, %zu bytes) at step %" PRIu64, path,
                 captured, (f64)file.peak, file.bytes, app->step_count);
-    rb_command_reply_str(reply, "path", path);
-    rb_command_reply_u64(reply, "frames", file.frames);
-    rb_command_reply_f64(reply, "seconds", captured);
-    rb_command_reply_f32(reply, "peak", file.peak);
-    rb_command_reply_u64(reply, "bytes", file.bytes);
-    rb_command_reply_u64(reply, "frame", app->frame_count);
-    rb_command_reply_u64(reply, "step", app->step_count);
+    rb_json_writer *json = rb_command_reply_get_json(reply);
+    rb_json_write_str(json, "path", path);
+    rb_json_write_u64(json, "frames", file.frames);
+    rb_json_write_f64(json, "seconds", captured);
+    rb_json_write_f32(json, "peak", file.peak);
+    rb_json_write_u64(json, "bytes", file.bytes);
+    rb_json_write_u64(json, "frame", app->frame_count);
+    rb_json_write_u64(json, "step", app->step_count);
 }
 
 static const rb_command_desc APP_AUDIO_COMMANDS[] = {

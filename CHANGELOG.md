@@ -24,6 +24,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   (ADR 0063).
 - UI: `RB_UI_HELD`, a widget with the mouse's button down on it, which Blink, Orbit and the sandbox
   draw their own way (ADR 0062).
+- Commands: `rb_command_reply_get_json`, the JSON writer of a command's reply: arrays and nulls too
+  (ADR 0064).
 - Sandbox: the corners and borders hall.
 - Sandbox: `sandbox.seed <n>`, the random hall's numbers from a seed.
 - Sandbox: `sandbox.state` counts the files clicks played in the WAV hall (`wav_plays`).
@@ -42,6 +44,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 - UI: a widget is pressed when the mouse's button comes up over it, no longer when it goes down:
   moving away first takes the press back. In Blink, Orbit and the sandbox's WAV files too
   (ADR 0062).
+- Commands: lists in the replies are arrays, no longer objects with numbers for keys, each item with
+  its `id`: `targets` of `blink.state`, `balls`, `pickups` and `bumpers` (no `id`, their place) of
+  `orbit.state`, `audio.sounds`, `thread.stats` (ADR 0064).
 - Blink: the outlines of targets and effects end with a soft edge, no longer cut at a whole pixel.
 
 ### Removed
@@ -49,6 +54,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   does both (ADR 0062).
 - Camera: `rb_camera2d_shake`: how the screen shakes is each game's choice, made with `rb_noise_1d`
   (ADR 0062). Blink and Orbit shake as before.
+- Commands: `rb_command_reply_bool`, `_i64`, `_u64`, `_f32`, `_f64`, `_str`, `_begin_object` and
+  `_end_object`: the functions of `<reborn/json.h>` do it (ADR 0064).
 
 ### Fixed
 - Build: `scripts/linux-build` with several presets reported success when one did not build and a

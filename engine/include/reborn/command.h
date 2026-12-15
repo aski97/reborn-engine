@@ -7,7 +7,7 @@
  *   static void cmd_score(void *state, rb_app *app, const rb_command_args *args,
  *                         rb_command_reply *reply) {
  *       my_game *game = state;
- *       rb_command_reply_u64(reply, "score", game->score);
+ *       rb_json_write_u64(rb_command_reply_get_json(reply), "score", game->score);
  *   }
  *   static void cmd_set_score(void *state, rb_app *app, const rb_command_args *args,
  *                             rb_command_reply *reply) {
@@ -30,6 +30,7 @@
 #define RB_COMMAND_H
 
 #include <reborn/defines.h>
+#include <reborn/json.h>
 
 /* Declared again in reborn/app.h: repeating a typedef is allowed since C11. */
 typedef struct rb_app rb_app;
@@ -101,29 +102,32 @@ RB_API bool rb_command_arg_choice(const rb_command_args *args, u32 index, const 
 
 /* ============================================================================
  * Reply
- *
- * Fields of the "result" object, in the order written. Keys are plain text,
- * escaped by the engine. Every begin_object needs its end_object.
  * ========================================================================== */
 
-RB_API void rb_command_reply_bool(rb_command_reply *reply, const char *key, bool value);
-RB_API void rb_command_reply_i64(rb_command_reply *reply, const char *key, i64 value);
-RB_API void rb_command_reply_u64(rb_command_reply *reply, const char *key, u64 value);
 /*
- * The fewest digits that read back as the same number: 0.1f is "0.1", not
- * the "0.10000000149011612" of the float widened to a double; a whole one
- * below 2^53 without an exponent: "160", not "1.6e+02". JSON has no NaN or
- * infinity: they are written as null.
+ * The writer of the "result" object, already open and closed by the engine:
+ * the handler writes its fields, each with a key, and every begin has its end.
+ * Not to be destroyed, nor kept after the handler returns.
+ *
+ *   rb_json_writer *json = rb_command_reply_get_json(reply);
+ *   rb_json_write_u64(json, "score", game->score);
+ *   rb_json_write_array_begin(json, "balls");
+ *   for (u32 i = 0; i < game->ball_count; ++i) {
+ *       rb_json_write_object_begin(json, NULL);
+ *       rb_json_write_u64(json, "id", game->balls[i].id);
+ *       rb_json_write_object_end(json);
+ *   }
+ *   rb_json_write_array_end(json);
+ *
+ * An array for what is told by its place or its number, its order kept; an
+ * object for what is looked up by a name, whose order a reader may change.
  */
-RB_API void rb_command_reply_f32(rb_command_reply *reply, const char *key, f32 value);
-RB_API void rb_command_reply_f64(rb_command_reply *reply, const char *key, f64 value);
-RB_API void rb_command_reply_str(rb_command_reply *reply, const char *key, const char *value);
+RB_API rb_json_writer *rb_command_reply_get_json(rb_command_reply *reply);
 
-/* A nested object under `key`, at most 8 levels deep; fields go into it until end_object. */
-RB_API void rb_command_reply_begin_object(rb_command_reply *reply, const char *key);
-RB_API void rb_command_reply_end_object(rb_command_reply *reply);
-
-/* The command failed: "ok":false and this message instead of the result. The first error wins. */
+/*
+ * The command failed: "ok":false and this message instead of the result, whatever
+ * was written of it. The first error wins.
+ */
 RB_API void rb_command_reply_error(rb_command_reply *reply, const char *fmt, ...)
     RB_PRINTF_FORMAT(2, 3);
 

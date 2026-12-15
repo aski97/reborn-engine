@@ -4,14 +4,14 @@
 |---|---|
 | **Status** | In progress |
 | **Since** | v0.3.2 (2026-12-07) |
-| **Updated** | v0.3.2 (2026-12-07) |
+| **Updated** | v0.4.0 (2026-12-15) |
 | **Code** | `engine/include/reborn/json.h`, `engine/src/json/` |
-| **ADRs** | [0047](../adr/0047-json.md), [0048](../adr/0048-blink-best-score-saved.md) |
+| **ADRs** | [0047](../adr/0047-json.md), [0048](../adr/0048-blink-best-score-saved.md), [0064](../adr/0064-replies-written-in-json.md) |
 
 ## Summary
 Documents read into a tree and written by one writer: the format of the saves, and later of
 levels and settings. A key added in a later version reads as its default from older files. The
-command replies are written by the same writer.
+command replies are written with the same writer.
 
 ## Spec
 - **Reading:** strict RFC 8259. Any value at the top, only whitespace after it; a UTF-8 byte
@@ -51,7 +51,8 @@ command replies are written by the same writer.
   tracks, per level, whether the container is an array and has a value already (for the commas).
 - `json_file.c`: the read and the write of a file, over `rb_file_read` and `rb_file_write`.
 - `json_internal.h`: the writer's layout, so a command reply embeds one without an allocation
-  (`rb_json_writer_init` over its own buffer). The replies keep their limits: 16 KiB, 8 levels.
+  (`rb_json_writer_init` over its own buffer, 16 KiB) and hands it to the command
+  (`rb_command_reply_get_json`).
 
 ## API
 ```c
@@ -92,3 +93,4 @@ receives the line, column and message of a refused text, for a game that shows i
 |---|---|---|
 | v0.3.2 | 2026-12-07 | First version: reader, writer, the command replies on it, the sandbox's JSON hall (ADR 0047) |
 | v0.3.2 | 2026-12-07 | `rb_json_read_file`, `rb_json_write_file`; the sandbox's saves hall uses them (ADR 0048) |
+| v0.4.0 | 2026-12-15 | The commands write their replies with the writer itself (ADR 0064) |

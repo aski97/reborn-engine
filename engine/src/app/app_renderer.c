@@ -12,23 +12,24 @@ static void cmd_renderer_info(void *state, rb_app *app, const rb_command_args *a
     (void)state;
     (void)args;
     rb_renderer_info info = rb_renderer_get_info(app->renderer);
-    rb_command_reply_begin_object(reply, "gpu");
-    rb_command_reply_str(reply, "name", info.gpu_name);
-    rb_command_reply_str(reply, "type", info.gpu_type);
-    rb_command_reply_end_object(reply);
-    rb_command_reply_str(reply, "present_mode", info.present_mode);
-    rb_command_reply_str(reply, "vsync", rb_vsync_name(info.vsync));
-    rb_command_reply_begin_object(reply, "swapchain");
-    rb_command_reply_u64(reply, "width", info.width);
-    rb_command_reply_u64(reply, "height", info.height);
-    rb_command_reply_u64(reply, "images", info.image_count);
-    rb_command_reply_end_object(reply);
+    rb_json_writer  *json = rb_command_reply_get_json(reply);
+    rb_json_write_object_begin(json, "gpu");
+    rb_json_write_str(json, "name", info.gpu_name);
+    rb_json_write_str(json, "type", info.gpu_type);
+    rb_json_write_object_end(json);
+    rb_json_write_str(json, "present_mode", info.present_mode);
+    rb_json_write_str(json, "vsync", rb_vsync_name(info.vsync));
+    rb_json_write_object_begin(json, "swapchain");
+    rb_json_write_u64(json, "width", info.width);
+    rb_json_write_u64(json, "height", info.height);
+    rb_json_write_u64(json, "images", info.image_count);
+    rb_json_write_object_end(json);
     rb_renderer_validation_stats validation = rb_renderer_get_validation_stats(app->renderer);
-    rb_command_reply_begin_object(reply, "validation");
-    rb_command_reply_bool(reply, "enabled", validation.enabled);
-    rb_command_reply_u64(reply, "errors", validation.errors);
-    rb_command_reply_u64(reply, "warnings", validation.warnings);
-    rb_command_reply_end_object(reply);
+    rb_json_write_object_begin(json, "validation");
+    rb_json_write_bool(json, "enabled", validation.enabled);
+    rb_json_write_u64(json, "errors", validation.errors);
+    rb_json_write_u64(json, "warnings", validation.warnings);
+    rb_json_write_object_end(json);
 }
 
 /*
@@ -52,8 +53,9 @@ static void cmd_renderer_vsync(void *state, rb_app *app, const rb_command_args *
         rb_renderer_set_vsync(app->renderer, (rb_vsync)vsync);
     }
     rb_renderer_info info = rb_renderer_get_info(app->renderer);
-    rb_command_reply_str(reply, "vsync", rb_vsync_name(info.vsync));
-    rb_command_reply_str(reply, "present_mode", info.present_mode);
+    rb_json_writer  *json = rb_command_reply_get_json(reply);
+    rb_json_write_str(json, "vsync", rb_vsync_name(info.vsync));
+    rb_json_write_str(json, "present_mode", info.present_mode);
 }
 
 static const rb_command_desc APP_RENDERER_COMMANDS[] = {

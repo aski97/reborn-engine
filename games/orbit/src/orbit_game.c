@@ -7,8 +7,6 @@
  */
 #include "orbit_game.h"
 
-#include <stdio.h>
-
 #include <reborn/clock.h>
 #include <reborn/font.h>
 #include <reborn/log.h>
@@ -95,50 +93,48 @@ static const char *orbit_page_name(orbit_page page) {
 }
 
 /* A point of the field in world units and in window pixels, where a click or the mouse goes. */
-static void reply_point(rb_command_reply *reply, const orbit_game *game, rb_vec2 target,
+static void reply_point(rb_json_writer *json, const orbit_game *game, rb_vec2 target,
                         rb_vec2 point) {
     rb_vec2 pixel = rb_camera2d_world_to_screen(&game->camera, target, point);
-    rb_command_reply_f32(reply, "x", point.x);
-    rb_command_reply_f32(reply, "y", point.y);
-    rb_command_reply_f32(reply, "pixel_x", pixel.x);
-    rb_command_reply_f32(reply, "pixel_y", pixel.y);
+    rb_json_write_f32(json, "x", point.x);
+    rb_json_write_f32(json, "y", point.y);
+    rb_json_write_f32(json, "pixel_x", pixel.x);
+    rb_json_write_f32(json, "pixel_y", pixel.y);
 }
 
-/* The balls and the pickups by id, the bumpers by number. */
-static void reply_field(rb_command_reply *reply, const orbit_game *game, rb_vec2 target) {
+/* The balls and the pickups have an id that stays theirs; a bumper is its place in the list. */
+static void reply_field(rb_json_writer *json, const orbit_game *game, rb_vec2 target) {
     const orbit_state *rules = &game->rules;
-    char               key[16];
-    rb_command_reply_begin_object(reply, "balls");
+    rb_json_write_array_begin(json, "balls");
     for (u32 i = 0; i < rules->ball_count; ++i) {
         const orbit_ball *ball = &rules->balls[i];
-        snprintf(key, sizeof(key), "%u", ball->id);
-        rb_command_reply_begin_object(reply, key);
-        reply_point(reply, game, target, ball->position);
-        rb_command_reply_f32(reply, "vx", ball->velocity.x);
-        rb_command_reply_f32(reply, "vy", ball->velocity.y);
-        rb_command_reply_bool(reply, "out", ball->out);
-        rb_command_reply_end_object(reply);
+        rb_json_write_object_begin(json, NULL);
+        rb_json_write_u64(json, "id", ball->id);
+        reply_point(json, game, target, ball->position);
+        rb_json_write_f32(json, "vx", ball->velocity.x);
+        rb_json_write_f32(json, "vy", ball->velocity.y);
+        rb_json_write_bool(json, "out", ball->out);
+        rb_json_write_object_end(json);
     }
-    rb_command_reply_end_object(reply);
-    rb_command_reply_begin_object(reply, "pickups");
+    rb_json_write_array_end(json);
+    rb_json_write_array_begin(json, "pickups");
     for (u32 i = 0; i < rules->pickup_count; ++i) {
         const orbit_pickup *pickup = &rules->pickups[i];
-        snprintf(key, sizeof(key), "%u", pickup->id);
-        rb_command_reply_begin_object(reply, key);
-        rb_command_reply_str(reply, "kind", orbit_pickup_name(pickup->kind));
-        reply_point(reply, game, target, pickup->position);
-        rb_command_reply_f32(reply, "remaining", pickup->remaining);
-        rb_command_reply_end_object(reply);
+        rb_json_write_object_begin(json, NULL);
+        rb_json_write_u64(json, "id", pickup->id);
+        rb_json_write_str(json, "kind", orbit_pickup_name(pickup->kind));
+        reply_point(json, game, target, pickup->position);
+        rb_json_write_f32(json, "remaining", pickup->remaining);
+        rb_json_write_object_end(json);
     }
-    rb_command_reply_end_object(reply);
-    rb_command_reply_begin_object(reply, "bumpers");
+    rb_json_write_array_end(json);
+    rb_json_write_array_begin(json, "bumpers");
     for (u32 i = 0; i < rules->bumper_count; ++i) {
-        snprintf(key, sizeof(key), "%u", i);
-        rb_command_reply_begin_object(reply, key);
-        reply_point(reply, game, target, rules->bumpers[i]);
-        rb_command_reply_end_object(reply);
+        rb_json_write_object_begin(json, NULL);
+        reply_point(json, game, target, rules->bumpers[i]);
+        rb_json_write_object_end(json);
     }
-    rb_command_reply_end_object(reply);
+    rb_json_write_array_end(json);
 }
 
 /*
@@ -152,41 +148,42 @@ static void cmd_state(void *state, rb_app *app, const rb_command_args *args,
     const orbit_game  *game = state;
     const orbit_state *rules = &game->rules;
     rb_vec2            target = rb_app_get_window_pixels(app);
-    rb_command_reply_str(reply, "phase", orbit_phase_name(rules->phase));
-    rb_command_reply_str(reply, "page", orbit_page_name(rules->page));
-    rb_command_reply_bool(reply, "paused", rules->paused);
-    rb_command_reply_f32(reply, "resume_wait", rules->resume_wait);
-    rb_command_reply_f32(reply, "phase_time", rules->phase_time);
-    rb_command_reply_u64(reply, "score", rules->score);
-    rb_command_reply_u64(reply, "lives", rules->lives);
-    rb_command_reply_u64(reply, "best", rules->progress.best);
-    rb_command_reply_bool(reply, "new_best", rules->new_best);
-    rb_command_reply_u64(reply, "level", rules->level);
-    rb_command_reply_u64(reply, "stars", rules->stars);
-    rb_command_reply_u64(reply, "combo", rules->combo);
-    rb_command_reply_u64(reply, "multiplier", orbit_multiplier(rules));
-    rb_command_reply_f32(reply, "wide_left", rules->wide_left);
-    rb_command_reply_f32(reply, "slow_left", rules->slow_left);
-    rb_command_reply_bool(reply, "shield", rules->shield);
+    rb_json_writer    *json = rb_command_reply_get_json(reply);
+    rb_json_write_str(json, "phase", orbit_phase_name(rules->phase));
+    rb_json_write_str(json, "page", orbit_page_name(rules->page));
+    rb_json_write_bool(json, "paused", rules->paused);
+    rb_json_write_f32(json, "resume_wait", rules->resume_wait);
+    rb_json_write_f32(json, "phase_time", rules->phase_time);
+    rb_json_write_u64(json, "score", rules->score);
+    rb_json_write_u64(json, "lives", rules->lives);
+    rb_json_write_u64(json, "best", rules->progress.best);
+    rb_json_write_bool(json, "new_best", rules->new_best);
+    rb_json_write_u64(json, "level", rules->level);
+    rb_json_write_u64(json, "stars", rules->stars);
+    rb_json_write_u64(json, "combo", rules->combo);
+    rb_json_write_u64(json, "multiplier", orbit_multiplier(rules));
+    rb_json_write_f32(json, "wide_left", rules->wide_left);
+    rb_json_write_f32(json, "slow_left", rules->slow_left);
+    rb_json_write_bool(json, "shield", rules->shield);
 
-    rb_command_reply_begin_object(reply, "ring");
-    reply_point(reply, game, target, rules->center);
-    rb_command_reply_f32(reply, "radius", rules->ring_radius);
-    rb_command_reply_f32(reply, "arc_angle", rules->arc_angle);
-    rb_command_reply_f32(reply, "arc_sweep", rules->arc_sweep);
-    rb_command_reply_end_object(reply);
-    reply_field(reply, game, target);
+    rb_json_write_object_begin(json, "ring");
+    reply_point(json, game, target, rules->center);
+    rb_json_write_f32(json, "radius", rules->ring_radius);
+    rb_json_write_f32(json, "arc_angle", rules->arc_angle);
+    rb_json_write_f32(json, "arc_sweep", rules->arc_sweep);
+    rb_json_write_object_end(json);
+    reply_field(json, game, target);
 
     f32 angle = 0.0f;
     f32 seconds = 0.0f;
     if (orbit_next_contact(rules, &angle, &seconds)) {
-        rb_command_reply_begin_object(reply, "contact");
-        rb_command_reply_f32(reply, "angle", angle);
-        rb_command_reply_f32(reply, "seconds", seconds);
-        reply_point(reply, game, target,
+        rb_json_write_object_begin(json, "contact");
+        rb_json_write_f32(json, "angle", angle);
+        rb_json_write_f32(json, "seconds", seconds);
+        reply_point(json, game, target,
                     rb_vec2_add(rules->center,
                                 rb_vec2_scale(rb_vec2_from_angle(angle), rules->ring_radius)));
-        rb_command_reply_end_object(reply);
+        rb_json_write_object_end(json);
     }
     orbit_buttons buttons;
     orbit_input_buttons(rules, target, &buttons);
@@ -218,8 +215,9 @@ static void cmd_restart(void *state, rb_app *app, const rb_command_args *args,
     game->view = (orbit_view){0};
     game->action_count = 0;
     RB_LOG_INFO("Seed: %llu (restart at level %u)", (unsigned long long)seed, tuning.start_level);
-    rb_command_reply_u64(reply, "seed", seed);
-    rb_command_reply_u64(reply, "level", tuning.start_level);
+    rb_json_writer *json = rb_command_reply_get_json(reply);
+    rb_json_write_u64(json, "seed", seed);
+    rb_json_write_u64(json, "level", tuning.start_level);
 }
 
 static const rb_command_desc orbit_commands[] = {

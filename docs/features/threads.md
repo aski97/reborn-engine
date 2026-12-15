@@ -4,9 +4,9 @@
 |---|---|
 | **Status** | In progress |
 | **Since** | v0.3.0 (2026-11-29) |
-| **Updated** | v0.3.0 (2026-12-06) |
+| **Updated** | v0.4.0 (2026-12-15) |
 | **Code** | `engine/include/reborn/thread.h`, `engine/src/core/thread.c`, `engine/src/platform/platform_thread.h`, `engine/src/platform/*/…_thread.c`, `engine/src/containers/spsc_ring.c`, `engine/src/core/log.c` (queues), `sandbox/src/hall_threads.c` (threads hall) |
-| **ADRs** | [0033](../adr/0033-threads-and-atomics.md), [0040](../adr/0040-threads-readable-by-agents.md) |
+| **ADRs** | [0033](../adr/0033-threads-and-atomics.md), [0040](../adr/0040-threads-readable-by-agents.md), [0064](../adr/0064-replies-written-in-json.md) |
 
 ## Summary
 Named OS threads for work that cannot wait for the frame (the audio thread first), C11 atomics for
@@ -41,8 +41,8 @@ the data they share, and a log queue per thread, so every thread logs with the u
   Two clock reads per queued call. Measured on Windows (Iris Xe), the ticker's calls: release about
   8 µs once a second (cold caches), 1.2 µs in a burst; debug 20 and 4 µs. Under 1% of a 10 ms audio
   buffer.
-- **Command:** `thread.stats` ([commands.md](commands.md)): `count`, then each thread by id with
-  `name`, `running`, `log` and `log_call_us` (`calls`, `last`, `avg`, `max`).
+- **Command:** `thread.stats` ([commands.md](commands.md)): `count`, then each thread with its
+  `id`, `name`, `running`, `log` and `log_call_us` (`calls`, `last`, `avg`, `max`).
 
 ## Design
 ```mermaid
@@ -116,7 +116,7 @@ The threads hall (5.2, [sandbox.md](sandbox.md)):
   sandbox (ADR 0033, C3, D1).
 - Confinement by default, messages to the main thread (ADR 0033, E2).
 - A fixed registry in `core/thread.c`, read by count and index; the log calls' cost in cumulative
-  atomics, every build; `thread.stats` keyed by id (ADR 0040, A1, B1, C1, D1).
+  atomics, every build; `thread.stats` with each one's id (ADR 0040, A1, B1, C1, D1).
 
 ## Future work
 - Mutexes and condition variables, when threads must wait for each other (asynchronous loading).
@@ -131,3 +131,4 @@ The threads hall (5.2, [sandbox.md](sandbox.md)):
 |---|---|---|
 | v0.3.0 | 2026-11-29 | First version: threads, atomics, the SPSC ring, logging from other threads, the sandbox's threads hall |
 | v0.3.0 | 2026-12-06 | The registry of live threads, ids, `running`, the log calls' cost measured by the engine, `thread.stats`; the hall lists every thread (ADR 0040) |
+| v0.4.0 | 2026-12-15 | The threads of `thread.stats` in an array, each with its `id` (ADR 0064) |

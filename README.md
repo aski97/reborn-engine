@@ -134,9 +134,9 @@ The engine's commands, in every game (each game's README lists its own):
 | `screen.capture [path]` | renders a frame now and saves it as PNG (`screenshot-<frame>.png` by default) | `path`, `width`, `height`, `bytes`, `frame`, `step` |
 | `stats` | frame statistics of the last second | `seconds`, `frames`, `steps`, `fps`, `steps_per_second`, `frame_ms` (`avg`, `p99`, `max`), `work_ms`, `update_ms`, `render_ms`, `input_age_ms` (`avg`, `max`) |
 | `memory.stats` | memory by tag, the arenas, the process | `tags` (name → `live`, `peak`, `blocks`), `arenas` (`persistent`, `frame` → `used`, `peak`, `committed`, `reserved`), `process` (`resident`, `peak_resident`) |
-| `thread.stats` | the threads alive (not the main thread) | `count`, `threads` (id → `name`, `running`, `log` (`queued`, `capacity`, `dropped`), `log_call_us` (`calls`, `last`, `avg`, `max`)) |
+| `thread.stats` | the threads alive (not the main thread) | `count`, `threads` (each: `id`, `name`, `running`, `log` (`queued`, `capacity`, `dropped`), `log_call_us` (`calls`, `last`, `avg`, `max`)) |
 | `audio.state` | what plays and how well | `backend`, `device`, `sample_rate`, `channels`, `buffer_frames`, `buffer_ms`, `frames`, `writes`, `underruns`, `longest_gap_ms`, `devices_lost`, `retrying`, `peak`, `tone_hz`, `sounds`, `voices`, `voices_taken`, `voices_dropped`, `commands_dropped`, `clipped`, `volume_db` |
-| `audio.sounds` | the sounds alive, keyed by handle | `count`, `sounds` (each: `name`, `frames`, `seconds`, `channels`; loaded from a file: `source_rate`, `source_bits`, `source_float`) |
+| `audio.sounds` | the sounds alive | `count`, `sounds` (each: `id`, `name`, `frames`, `seconds`, `channels`; loaded from a file: `source_rate`, `source_bits`, `source_float`) |
 | `audio.capture [path] [seconds]` | saves the last seconds played (5, at most 10) as a 32-bit float WAV, by default `capture-<frame>.wav` | `path`, `frames`, `seconds`, `peak`, `bytes`, `frame`, `step` |
 | `audio.volume <db>` | sets the master volume: 0 as recorded, -80 silent, at most +12 | `volume_db` |
 | `audio.tone <hz\|off>` | plays the test tone, a sine (20..20000 Hz), or stops it | `tone_hz` |

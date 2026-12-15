@@ -53,7 +53,7 @@ whether a name can be guessed. Among the 204 public functions most can, with the
 | `load` / `unload`, or the object's own `destroy` | Something made from a file |
 | `open` / `close` | Something outside the program: a library, a socket |
 | `start` / `stop` | What goes on by itself: a thread, a server, a voice |
-| `begin` / `end` | A stretch to open and close; the verb goes last: `rb_command_reply_object_begin` |
+| `begin` / `end` | A stretch to open and close; the verb goes last: `rb_json_write_object_begin` |
 | `free` | Memory that a read or a parse returned |
 
 **Types:** `_config` starts a system, `_desc` describes an object or an operation, `_info` and

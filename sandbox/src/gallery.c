@@ -554,16 +554,16 @@ void sandbox_gallery_on_event(sandbox_state *game, rb_app *app, const rb_event *
  * ========================================================================== */
 
 /* Where a hall is in window pixels: what an agent clicks in. */
-static void gallery_reply_rect(rb_command_reply *reply, const sandbox_gallery *gallery,
-                               rb_vec2 window, u32 index) {
+static void gallery_reply_rect(rb_json_writer *json, const sandbox_gallery *gallery, rb_vec2 window,
+                               u32 index) {
     rb_camera2d camera = gallery_camera(gallery, window);
     rb_vec2     corner = rb_camera2d_world_to_screen(&camera, window, gallery_origin(index));
-    rb_command_reply_begin_object(reply, "rect");
-    rb_command_reply_f32(reply, "x", corner.x);
-    rb_command_reply_f32(reply, "y", corner.y);
-    rb_command_reply_f32(reply, "width", SANDBOX_HALL_WIDTH * gallery->zoom);
-    rb_command_reply_f32(reply, "height", SANDBOX_HALL_HEIGHT * gallery->zoom);
-    rb_command_reply_end_object(reply);
+    rb_json_write_object_begin(json, "rect");
+    rb_json_write_f32(json, "x", corner.x);
+    rb_json_write_f32(json, "y", corner.y);
+    rb_json_write_f32(json, "width", SANDBOX_HALL_WIDTH * gallery->zoom);
+    rb_json_write_f32(json, "height", SANDBOX_HALL_HEIGHT * gallery->zoom);
+    rb_json_write_object_end(json);
 }
 
 /*
@@ -604,10 +604,11 @@ static void cmd_goto(void *state, rb_app *app, const rb_command_args *args,
     gallery->center = target.center;
     gallery->zoom = target.zoom;
     RB_LOG_INFO("Gallery: %s (sandbox.goto)", all ? "overview" : gallery_hall(index)->name);
-    rb_command_reply_str(reply, "hall", all ? "all" : gallery_hall(index)->name);
-    rb_command_reply_f32(reply, "zoom", gallery->zoom);
+    rb_json_writer *json = rb_command_reply_get_json(reply);
+    rb_json_write_str(json, "hall", all ? "all" : gallery_hall(index)->name);
+    rb_json_write_f32(json, "zoom", gallery->zoom);
     if (!all) {
-        gallery_reply_rect(reply, gallery, window, index);
+        gallery_reply_rect(json, gallery, window, index);
     }
 }
 
@@ -627,25 +628,26 @@ static void cmd_state(void *state, rb_app *app, const rb_command_args *args,
     const sandbox_state   *game = state;
     const sandbox_gallery *gallery = &game->gallery;
     rb_vec2                window = gallery_window(app);
-    rb_command_reply_str(reply, "dock", GALLERY_DOCK_NAMES[gallery->dock]);
-    rb_command_reply_bool(reply, "flying", gallery->flying);
-    rb_command_reply_str(reply, "hall", gallery_hall(gallery->hall)->name);
-    gallery_reply_rect(reply, gallery, window, gallery->hall);
-    rb_command_reply_begin_object(reply, "camera");
-    rb_command_reply_f32(reply, "x", gallery->center.x);
-    rb_command_reply_f32(reply, "y", gallery->center.y);
-    rb_command_reply_f32(reply, "zoom", gallery->zoom);
-    rb_command_reply_end_object(reply);
-    rb_command_reply_begin_object(reply, "halls");
+    rb_json_writer        *json = rb_command_reply_get_json(reply);
+    rb_json_write_str(json, "dock", GALLERY_DOCK_NAMES[gallery->dock]);
+    rb_json_write_bool(json, "flying", gallery->flying);
+    rb_json_write_str(json, "hall", gallery_hall(gallery->hall)->name);
+    gallery_reply_rect(json, gallery, window, gallery->hall);
+    rb_json_write_object_begin(json, "camera");
+    rb_json_write_f32(json, "x", gallery->center.x);
+    rb_json_write_f32(json, "y", gallery->center.y);
+    rb_json_write_f32(json, "zoom", gallery->zoom);
+    rb_json_write_object_end(json);
+    rb_json_write_object_begin(json, "halls");
     u32 count = gallery_hall_count();
     for (u32 i = 0; i < count; ++i) {
         gallery_place place = gallery_locate(i);
         char          number[16];
         snprintf(number, sizeof(number), "%u.%u", place.area + 1, place.column + 1);
-        rb_command_reply_str(reply, gallery_hall(i)->name, number);
+        rb_json_write_str(json, gallery_hall(i)->name, number);
     }
-    rb_command_reply_end_object(reply);
-    rb_command_reply_u64(reply, "wav_plays", game->wav.plays);
+    rb_json_write_object_end(json);
+    rb_json_write_u64(json, "wav_plays", game->wav.plays);
 }
 
 static const rb_command_desc gallery_commands[] = {

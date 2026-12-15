@@ -1,6 +1,7 @@
 /*
  * JSON (ADR 0047): documents read into a tree and written by one writer, for
- * saves today, levels and settings later. Strict RFC 8259, UTF-8.
+ * saves and the commands' replies today, levels and settings later. Strict
+ * RFC 8259, UTF-8.
  *
  *   rb_json_doc *doc;   // NULL: no file yet, or not JSON (logged)
  *   rb_json_read_file("save.json", &(rb_file_read_desc){.root = RB_FILE_ROOT_SAVES,

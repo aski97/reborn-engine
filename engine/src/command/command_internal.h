@@ -14,9 +14,7 @@
 #include "core/text_writer.h"
 #include "json/json_internal.h"
 
-/* Nesting of begin_object, the result object itself excluded. */
-#define RB_COMMAND_REPLY_MAX_DEPTH 8u
-#define RB_COMMAND_ERROR_MAX       512u
+#define RB_COMMAND_ERROR_MAX 512u
 
 /* ============================================================================
  * Line splitting
@@ -44,7 +42,7 @@ rb_command_split_result rb_command_split(char *line, char **words, u32 capacity,
 
 struct rb_command_reply {
     const char    *command; /* name, for the argument helpers' messages */
-    rb_json_writer result;  /* the "result" object, opened by the engine (ADR 0047) */
+    rb_json_writer result;  /* the "result" object, opened and closed by the engine */
     char           result_data[RB_COMMAND_REPLY_MAX];
     bool           failed;
     char           error[RB_COMMAND_ERROR_MAX];

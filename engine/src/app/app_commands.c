@@ -92,44 +92,46 @@ static void cmd_help(void *state, rb_app *app, const rb_command_args *args,
                      rb_command_reply *reply) {
     (void)state;
     const rb_commands *commands = app->commands;
+    rb_json_writer    *json = rb_command_reply_get_json(reply);
     if (args->count == 1) {
         const rb_command_desc *desc = rb_commands_find(commands, args->values[0]);
         if (desc == NULL) {
             rb_command_reply_error(reply, "unknown command \"%s\"", args->values[0]);
             return;
         }
-        rb_command_reply_str(reply, "name", desc->name);
-        rb_command_reply_str(reply, "usage", desc->usage != NULL ? desc->usage : "");
-        rb_command_reply_str(reply, "summary", desc->summary != NULL ? desc->summary : "");
+        rb_json_write_str(json, "name", desc->name);
+        rb_json_write_str(json, "usage", desc->usage != NULL ? desc->usage : "");
+        rb_json_write_str(json, "summary", desc->summary != NULL ? desc->summary : "");
         return;
     }
-    rb_command_reply_begin_object(reply, "commands");
+    rb_json_write_object_begin(json, "commands");
     for (u32 i = 0; i < commands->count; ++i) {
         const rb_command_desc *desc = &commands->table[i];
-        rb_command_reply_begin_object(reply, desc->name);
-        rb_command_reply_str(reply, "usage", desc->usage != NULL ? desc->usage : "");
-        rb_command_reply_str(reply, "summary", desc->summary != NULL ? desc->summary : "");
-        rb_command_reply_end_object(reply);
+        rb_json_write_object_begin(json, desc->name);
+        rb_json_write_str(json, "usage", desc->usage != NULL ? desc->usage : "");
+        rb_json_write_str(json, "summary", desc->summary != NULL ? desc->summary : "");
+        rb_json_write_object_end(json);
     }
-    rb_command_reply_end_object(reply);
+    rb_json_write_object_end(json);
 }
 
 static void cmd_status(void *state, rb_app *app, const rb_command_args *args,
                        rb_command_reply *reply) {
     (void)state;
     (void)args;
-    rb_command_reply_u64(reply, "frame", app->frame_count);
-    rb_command_reply_u64(reply, "step", app->step_count);
-    rb_command_reply_bool(reply, "paused", app->paused);
+    rb_json_writer *json = rb_command_reply_get_json(reply);
+    rb_json_write_u64(json, "frame", app->frame_count);
+    rb_json_write_u64(json, "step", app->step_count);
+    rb_json_write_bool(json, "paused", app->paused);
     /* The game's own time: steps times their length, whatever the wall clock did. */
-    rb_command_reply_f64(reply, "game_time", (f64)app->step_count * app->step_dt);
-    rb_command_reply_f64(reply, "step_seconds", app->step_dt);
+    rb_json_write_f64(json, "game_time", (f64)app->step_count * app->step_dt);
+    rb_json_write_f64(json, "step_seconds", app->step_dt);
     rb_window_size size = rb_window_get_size(app->platform, app->window);
-    rb_command_reply_begin_object(reply, "window");
-    rb_command_reply_u64(reply, "width", size.pixel_width);
-    rb_command_reply_u64(reply, "height", size.pixel_height);
-    rb_command_reply_bool(reply, "minimized", rb_window_is_minimized(app->platform, app->window));
-    rb_command_reply_end_object(reply);
+    rb_json_write_object_begin(json, "window");
+    rb_json_write_u64(json, "width", size.pixel_width);
+    rb_json_write_u64(json, "height", size.pixel_height);
+    rb_json_write_bool(json, "minimized", rb_window_is_minimized(app->platform, app->window));
+    rb_json_write_object_end(json);
 }
 
 static void app_pause(rb_app *app, bool paused) {
@@ -144,7 +146,7 @@ static void cmd_pause(void *state, rb_app *app, const rb_command_args *args,
     (void)state;
     (void)args;
     app_pause(app, true);
-    rb_command_reply_u64(reply, "step", app->step_count);
+    rb_json_write_u64(rb_command_reply_get_json(reply), "step", app->step_count);
 }
 
 static void cmd_resume(void *state, rb_app *app, const rb_command_args *args,
@@ -152,7 +154,7 @@ static void cmd_resume(void *state, rb_app *app, const rb_command_args *args,
     (void)state;
     (void)args;
     app_pause(app, false);
-    rb_command_reply_u64(reply, "step", app->step_count);
+    rb_json_write_u64(rb_command_reply_get_json(reply), "step", app->step_count);
 }
 
 static void cmd_step(void *state, rb_app *app, const rb_command_args *args,
@@ -178,8 +180,9 @@ static void cmd_step(void *state, rb_app *app, const rb_command_args *args,
         rb_arena_reset(&app->frame);
         rb_app_step(app);
     }
-    rb_command_reply_u64(reply, "ran", app->step_count - before);
-    rb_command_reply_u64(reply, "step", app->step_count);
+    rb_json_writer *json = rb_command_reply_get_json(reply);
+    rb_json_write_u64(json, "ran", app->step_count - before);
+    rb_json_write_u64(json, "step", app->step_count);
 }
 
 static void cmd_quit(void *state, rb_app *app, const rb_command_args *args,
@@ -207,7 +210,7 @@ static void cmd_wait(void *state, rb_app *app, const rb_command_args *args,
     }
     app->script_wait_until = app->step_count + steps;
     app->script_waiting = steps > 0;
-    rb_command_reply_u64(reply, "until_step", app->script_wait_until);
+    rb_json_write_u64(rb_command_reply_get_json(reply), "until_step", app->script_wait_until);
 }
 
 static const rb_command_desc APP_COMMANDS[] = {

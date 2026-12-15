@@ -117,19 +117,20 @@ static void cmd_fields(void *state, rb_app *app, const rb_command_args *args,
     (void)state;
     (void)app;
     (void)args;
-    rb_command_reply_bool(reply, "yes", true);
-    rb_command_reply_i64(reply, "neg", -5);
-    rb_command_reply_u64(reply, "big", UINT64_MAX);
-    rb_command_reply_f32(reply, "tenth", 0.1f);
-    rb_command_reply_f64(reply, "half", 0.5);
-    rb_command_reply_f64(reply, "nan", (f64)NAN);
-    rb_command_reply_str(reply, "quote", "a\"b\\c\n");
-    rb_command_reply_begin_object(reply, "inner");
-    rb_command_reply_u64(reply, "x", 1);
-    rb_command_reply_begin_object(reply, "deeper");
-    rb_command_reply_end_object(reply);
-    rb_command_reply_end_object(reply);
-    rb_command_reply_u64(reply, "after", 2);
+    rb_json_writer *json = rb_command_reply_get_json(reply);
+    rb_json_write_bool(json, "yes", true);
+    rb_json_write_i64(json, "neg", -5);
+    rb_json_write_u64(json, "big", UINT64_MAX);
+    rb_json_write_f32(json, "tenth", 0.1f);
+    rb_json_write_f64(json, "half", 0.5);
+    rb_json_write_f64(json, "nan", (f64)NAN);
+    rb_json_write_str(json, "quote", "a\"b\\c\n");
+    rb_json_write_object_begin(json, "inner");
+    rb_json_write_u64(json, "x", 1);
+    rb_json_write_object_begin(json, "deeper");
+    rb_json_write_object_end(json);
+    rb_json_write_object_end(json);
+    rb_json_write_u64(json, "after", 2);
 }
 
 static void cmd_fail_after_fields(void *state, rb_app *app, const rb_command_args *args,
@@ -137,7 +138,7 @@ static void cmd_fail_after_fields(void *state, rb_app *app, const rb_command_arg
     (void)state;
     (void)app;
     (void)args;
-    rb_command_reply_u64(reply, "dropped", 1);
+    rb_json_write_u64(rb_command_reply_get_json(reply), "dropped", 1);
     rb_command_reply_error(reply, "first %d", 1);
     rb_command_reply_error(reply, "second");
 }
@@ -153,9 +154,10 @@ static void cmd_numbers(void *state, rb_app *app, const rb_command_args *args,
         !rb_command_arg_f32(args, 2, &c, reply)) {
         return;
     }
-    rb_command_reply_u64(reply, "a", a);
-    rb_command_reply_u64(reply, "b", b);
-    rb_command_reply_f32(reply, "c", c);
+    rb_json_writer *json = rb_command_reply_get_json(reply);
+    rb_json_write_u64(json, "a", a);
+    rb_json_write_u64(json, "b", b);
+    rb_json_write_f32(json, "c", c);
 }
 
 static void cmd_pick(void *state, rb_app *app, const rb_command_args *args,
@@ -167,7 +169,7 @@ static void cmd_pick(void *state, rb_app *app, const rb_command_args *args,
     if (!rb_command_arg_choice(args, 0, SIZES, RB_ARRAY_COUNT(SIZES), &size, reply)) {
         return;
     }
-    rb_command_reply_u64(reply, "size", size);
+    rb_json_write_u64(rb_command_reply_get_json(reply), "size", size);
 }
 
 static void cmd_huge(void *state, rb_app *app, const rb_command_args *args,
@@ -178,8 +180,35 @@ static void cmd_huge(void *state, rb_app *app, const rb_command_args *args,
     static char text[1024];
     memset(text, 'x', sizeof(text) - 1);
     for (u32 i = 0; i < 20; ++i) {
-        rb_command_reply_str(reply, "x", text);
+        rb_json_write_str(rb_command_reply_get_json(reply), "x", text);
     }
+}
+
+/* Three things in a row, in an order that is neither the numbers' nor the text's. */
+static void cmd_list(void *state, rb_app *app, const rb_command_args *args,
+                     rb_command_reply *reply) {
+    (void)state;
+    (void)app;
+    (void)args;
+    const u32       ids[] = {2, 10, 1};
+    rb_json_writer *json = rb_command_reply_get_json(reply);
+    rb_json_write_array_begin(json, "things");
+    for (u32 i = 0; i < RB_ARRAY_COUNT(ids); ++i) {
+        rb_json_write_object_begin(json, NULL);
+        rb_json_write_u64(json, "id", ids[i]);
+        rb_json_write_object_end(json);
+    }
+    rb_json_write_array_end(json);
+    rb_json_write_array_begin(json, "none");
+    rb_json_write_array_end(json);
+}
+
+/* An error found halfway through a list, after more fields than a reply holds. */
+static void cmd_fail_inside(void *state, rb_app *app, const rb_command_args *args,
+                            rb_command_reply *reply) {
+    cmd_huge(state, app, args, reply);
+    rb_json_write_array_begin(rb_command_reply_get_json(reply), "things");
+    rb_command_reply_error(reply, "halfway");
 }
 
 /* Large: static, like the arena the app takes it from. */
@@ -214,6 +243,10 @@ static void setup(void) {
                               false));
     RB_EXPECT(
         rb_commands_add(&commands, &(rb_command_desc){.name = "huge", .fn = cmd_huge}, false));
+    RB_EXPECT(
+        rb_commands_add(&commands, &(rb_command_desc){.name = "list", .fn = cmd_list}, false));
+    RB_EXPECT(rb_commands_add(
+        &commands, &(rb_command_desc){.name = "fail_inside", .fn = cmd_fail_inside}, false));
     RB_EXPECT(rb_commands_add(
         &commands,
         &(rb_command_desc){
@@ -350,6 +383,20 @@ RB_TEST(command_run, writes_every_kind_of_field) {
                      "\"yes\":true,\"neg\":-5,\"big\":18446744073709551615,\"tenth\":0.1,"
                      "\"half\":0.5,\"nan\":null,\"quote\":\"a\\\"b\\\\c\\n\","
                      "\"inner\":{\"x\":1,\"deeper\":{}},\"after\":2}}\n");
+}
+
+RB_TEST(command_run, a_list_keeps_its_order) {
+    setup();
+    RB_EXPECT(
+        strstr(run("list"),
+               "\"result\":{\"things\":[{\"id\":2},{\"id\":10},{\"id\":1}],\"none\":[]}}\n") !=
+        NULL);
+}
+
+RB_TEST(command_run, an_error_drops_whatever_was_written) {
+    setup();
+    RB_EXPECT_EQ_STR(run("fail_inside"), "{\"id\":1,\"ok\":false,\"from\":\"test\","
+                                         "\"line\":\"fail_inside\",\"error\":\"halfway\"}\n");
 }
 
 RB_TEST(command_run, an_error_drops_the_fields_and_the_first_one_wins) {

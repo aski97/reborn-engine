@@ -4,9 +4,9 @@
 |---|---|
 | **Status** | In progress |
 | **Since** | v0.3.0 (2026-11-29) |
-| **Updated** | v0.3.0 (2026-12-05) |
+| **Updated** | v0.4.0 (2026-12-15) |
 | **Code** | `engine/include/reborn/audio.h`, `engine/src/audio/`, `engine/src/platform/win32/wasapi_audio.c`, `engine/src/platform/linux/pulse_audio.c`, `engine/src/platform/*/…_audio.c` (backend lists), `engine/src/app/app_audio.c` (commands), `sandbox/src/hall_audio.c`, `sandbox/src/hall_mixer.c`, `sandbox/src/hall_wav.c` (halls) |
-| **ADRs** | [0036](../adr/0036-audio.md) |
+| **ADRs** | [0036](../adr/0036-audio.md), [0064](../adr/0064-replies-written-in-json.md) |
 
 ## Summary
 Sound output. The sound card reads 48 000 frames a second and never waits, so a thread of the
@@ -170,3 +170,4 @@ Commands: `audio.state`, `audio.sounds`, `audio.capture [path] [seconds]`, `audi
 | v0.3.0 | 2026-12-05 | WAV files, rates converted at load by a windowed sinc; `audio.sounds` |
 | v0.3.0 | 2026-12-06 | `audio.capture`: the last seconds played, as a float WAV |
 | v0.3.0 | 2026-12-06 | The games' sounds: Orbit's and Blink's sound layers |
+| v0.4.0 | 2026-12-15 | The sounds of `audio.sounds` in an array, each with its `id` (ADR 0064) |

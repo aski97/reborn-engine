@@ -46,7 +46,7 @@ static void cmd_seed(void *state, rb_app *app, const rb_command_args *args,
         return;
     }
     random_set_seed(&game->random, seed, "sandbox.seed");
-    rb_command_reply_u64(reply, "seed", seed);
+    rb_json_write_u64(rb_command_reply_get_json(reply), "seed", seed);
 }
 
 static const rb_command_desc random_seed_command = {

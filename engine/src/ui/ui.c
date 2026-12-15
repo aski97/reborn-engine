@@ -141,21 +141,22 @@ rb_ui_state rb_ui_state_of(const rb_ui *ui, const rb_ui_list *list, const rb_ui_
 
 void rb_ui_reply(const rb_ui_list *list, rb_command_reply *reply) {
     RB_ASSERT(list != NULL);
-    rb_command_reply_begin_object(reply, "widgets");
+    rb_json_writer *json = rb_command_reply_get_json(reply);
+    rb_json_write_object_begin(json, "widgets");
     for (u32 i = 0; i < list->count; ++i) {
         const rb_ui_widget *widget = &list->items[i];
         rb_rect             r = widget->rect;
-        rb_command_reply_begin_object(reply, widget->name);
-        rb_command_reply_str(reply, "label", widget->label);
-        rb_command_reply_bool(reply, "disabled", widget->disabled);
-        rb_command_reply_f32(reply, "x", r.x);
-        rb_command_reply_f32(reply, "y", r.y);
-        rb_command_reply_f32(reply, "width", r.width);
-        rb_command_reply_f32(reply, "height", r.height);
+        rb_json_write_object_begin(json, widget->name);
+        rb_json_write_str(json, "label", widget->label);
+        rb_json_write_bool(json, "disabled", widget->disabled);
+        rb_json_write_f32(json, "x", r.x);
+        rb_json_write_f32(json, "y", r.y);
+        rb_json_write_f32(json, "width", r.width);
+        rb_json_write_f32(json, "height", r.height);
         rb_vec2 center = rb_rect_center(r);
-        rb_command_reply_f32(reply, "center_x", center.x);
-        rb_command_reply_f32(reply, "center_y", center.y);
-        rb_command_reply_end_object(reply);
+        rb_json_write_f32(json, "center_x", center.x);
+        rb_json_write_f32(json, "center_y", center.y);
+        rb_json_write_object_end(json);
     }
-    rb_command_reply_end_object(reply);
+    rb_json_write_object_end(json);
 }

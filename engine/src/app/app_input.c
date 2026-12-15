@@ -116,7 +116,7 @@ static void cmd_key(void *state, rb_app *app, const rb_command_args *args,
     u64 step = input_next_step(app);
     input_push(
         app, (rb_injected_input){.step = step, .type = RB_INJECTED_KEY, .key = key, .down = down});
-    rb_command_reply_u64(reply, "step", step);
+    rb_json_write_u64(rb_command_reply_get_json(reply), "step", step);
 }
 
 /* Held for one step, so a game reading rb_key_is_down sees it down at least once. */
@@ -132,8 +132,9 @@ static void cmd_tap(void *state, rb_app *app, const rb_command_args *args,
         app, (rb_injected_input){.step = step, .type = RB_INJECTED_KEY, .key = key, .down = true});
     input_push(app, (rb_injected_input){
                         .step = step + 1, .type = RB_INJECTED_KEY, .key = key, .down = false});
-    rb_command_reply_u64(reply, "step", step);
-    rb_command_reply_u64(reply, "release_step", step + 1);
+    rb_json_writer *json = rb_command_reply_get_json(reply);
+    rb_json_write_u64(json, "step", step);
+    rb_json_write_u64(json, "release_step", step + 1);
 }
 
 static void cmd_button(void *state, rb_app *app, const rb_command_args *args,
@@ -164,7 +165,7 @@ static void cmd_button(void *state, rb_app *app, const rb_command_args *args,
                                         .down = down,
                                         .has_position = has_position,
                                         .position = position});
-    rb_command_reply_u64(reply, "step", step);
+    rb_json_write_u64(rb_command_reply_get_json(reply), "step", step);
 }
 
 static void cmd_click(void *state, rb_app *app, const rb_command_args *args,
@@ -192,8 +193,9 @@ static void cmd_click(void *state, rb_app *app, const rb_command_args *args,
                                         .down = false,
                                         .has_position = true,
                                         .position = position});
-    rb_command_reply_u64(reply, "step", step);
-    rb_command_reply_u64(reply, "release_step", step + 1);
+    rb_json_writer *json = rb_command_reply_get_json(reply);
+    rb_json_write_u64(json, "step", step);
+    rb_json_write_u64(json, "release_step", step + 1);
 }
 
 static void cmd_mouse(void *state, rb_app *app, const rb_command_args *args,
@@ -206,7 +208,7 @@ static void cmd_mouse(void *state, rb_app *app, const rb_command_args *args,
     u64 step = input_next_step(app);
     input_push(app,
                (rb_injected_input){.step = step, .type = RB_INJECTED_MOVE, .position = position});
-    rb_command_reply_u64(reply, "step", step);
+    rb_json_write_u64(rb_command_reply_get_json(reply), "step", step);
 }
 
 static void cmd_wheel(void *state, rb_app *app, const rb_command_args *args,
@@ -220,7 +222,7 @@ static void cmd_wheel(void *state, rb_app *app, const rb_command_args *args,
     }
     u64 step = input_next_step(app);
     input_push(app, (rb_injected_input){.step = step, .type = RB_INJECTED_WHEEL, .wheel = wheel});
-    rb_command_reply_u64(reply, "step", step);
+    rb_json_write_u64(rb_command_reply_get_json(reply), "step", step);
 }
 
 /* At once, not at the next step: the pumps of a paused frame read the devices too. */
@@ -244,7 +246,7 @@ static void cmd_real(void *state, rb_app *app, const rb_command_args *args,
             }
         }
     }
-    rb_command_reply_bool(reply, "real", !common->input.real_input_off);
+    rb_json_write_bool(rb_command_reply_get_json(reply), "real", !common->input.real_input_off);
 }
 
 /* Commands run before the frame begins: the change applies to this very frame (ADR 0037, D2). */
@@ -259,7 +261,8 @@ static void cmd_sampling(void *state, rb_app *app, const rb_command_args *args,
         }
         rb_app_set_input_sampling(app, (rb_app_input_sampling)sampling);
     }
-    rb_command_reply_str(reply, "sampling", SAMPLING_NAMES[rb_app_get_input_sampling(app)]);
+    rb_json_write_str(rb_command_reply_get_json(reply), "sampling",
+                      SAMPLING_NAMES[rb_app_get_input_sampling(app)]);
 }
 
 static void cmd_state(void *state, rb_app *app, const rb_command_args *args,
@@ -269,32 +272,32 @@ static void cmd_state(void *state, rb_app *app, const rb_command_args *args,
     const rb_input_state *input = &rb_platform_common_of(app->platform)->input;
     char                  token[32];
     /* Who holds each: an agent can tell its own keys from the ones someone presses. */
-    rb_command_reply_begin_object(reply, "keys");
+    rb_json_writer *json = rb_command_reply_get_json(reply);
+    rb_json_write_object_begin(json, "keys");
     for (u32 key = 0; key < RB_KEY_COUNT; ++key) {
         if (input->keys_down[key]) {
             rb_input_name_token(rb_key_name((rb_key)key), token, sizeof(token));
-            rb_command_reply_str(reply, token, input->keys_injected[key] ? "injected" : "real");
+            rb_json_write_str(json, token, input->keys_injected[key] ? "injected" : "real");
         }
     }
-    rb_command_reply_end_object(reply);
-    rb_command_reply_begin_object(reply, "buttons");
+    rb_json_write_object_end(json);
+    rb_json_write_object_begin(json, "buttons");
     for (u32 button = 0; button < RB_MOUSE_BUTTON_COUNT; ++button) {
         if (input->buttons_down[button]) {
             rb_input_name_token(rb_mouse_button_name((rb_mouse_button)button), token,
                                 sizeof(token));
-            rb_command_reply_str(reply, token,
-                                 input->buttons_injected[button] ? "injected" : "real");
+            rb_json_write_str(json, token, input->buttons_injected[button] ? "injected" : "real");
         }
     }
-    rb_command_reply_end_object(reply);
-    rb_command_reply_begin_object(reply, "mouse");
-    rb_command_reply_i64(reply, "x", input->mouse_position.x);
-    rb_command_reply_i64(reply, "y", input->mouse_position.y);
-    rb_command_reply_bool(reply, "in_window", input->mouse_window == app->window.id);
-    rb_command_reply_end_object(reply);
-    rb_command_reply_bool(reply, "real", !input->real_input_off);
-    rb_command_reply_u64(reply, "waiting", app->input_queue.count);
-    rb_command_reply_u64(reply, "next_step", input_next_step(app));
+    rb_json_write_object_end(json);
+    rb_json_write_object_begin(json, "mouse");
+    rb_json_write_i64(json, "x", input->mouse_position.x);
+    rb_json_write_i64(json, "y", input->mouse_position.y);
+    rb_json_write_bool(json, "in_window", input->mouse_window == app->window.id);
+    rb_json_write_object_end(json);
+    rb_json_write_bool(json, "real", !input->real_input_off);
+    rb_json_write_u64(json, "waiting", app->input_queue.count);
+    rb_json_write_u64(json, "next_step", input_next_step(app));
 }
 
 static const rb_command_desc APP_INPUT_COMMANDS[] = {

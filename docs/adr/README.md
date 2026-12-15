@@ -79,5 +79,6 @@ its implementation.
 | 0061 | [What goes into the engine](0061-what-goes-into-the-engine.md) | Accepted |
 | 0062 | [The public functions read again: the shake, the texture draws, a button's press](0062-public-functions-read-again.md) | Accepted |
 | 0063 | [Rounded corners and borders, and when a draw gets a struct of its own](0063-rounded-corners-and-borders.md) | Accepted |
+| 0064 | [A command's reply is written with the JSON writer, and its lists are arrays](0064-replies-written-in-json.md) | Accepted |
 
 Template: [`template.md`](template.md).

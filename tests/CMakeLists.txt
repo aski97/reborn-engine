@@ -8,6 +8,7 @@ reborn_add_test_executable(reborn_tests
     app/test_app.c
     app/test_app_failure.c
     app/test_app_run.c
+    app/test_app_stats.c
     app/test_frame_stats.c
     app/test_frame_timing.c
     app/test_input_queue.c
