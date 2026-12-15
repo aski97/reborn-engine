@@ -1,9 +1,13 @@
 /*
- * Sprite geometry (ADR 0027): the CPU turns the quad, the shader only places
- * corners along two edges. Pivot, flipping or scale, when a game needs them,
- * change this file and nothing on the GPU side.
+ * Sprite geometry: the CPU turns the quad, the shader only places corners along
+ * two edges. Pivot, flipping or scale, when a game needs them, change this file
+ * and nothing on the GPU side.
  */
 #include "renderer/sprite_internal.h"
+
+#include <reborn/assert.h>
+
+#include <math.h>
 
 rb_sprite_quad rb_sprite_quad_make(rb_rect rect, f32 radians) {
     /*
@@ -34,4 +38,25 @@ rb_rect rb_sprite_source(rb_rect source, u32 width, u32 height) {
         return (rb_rect){0.0f, 0.0f, (f32)width, (f32)height};
     }
     return source;
+}
+
+bool rb_sprite_edges_make(const rb_sprite *sprite, rb_sprite_edges *edges) {
+    RB_ASSERT(sprite != NULL && edges != NULL);
+    /* Asked this way round, NaN is "none" too: it would poison every pixel. */
+    bool has_corners = sprite->corner_radius > 0.0f;
+    bool has_border = sprite->border_width > 0.0f;
+    f32  width = fabsf(sprite->rect.width);
+    f32  height = fabsf(sprite->rect.height);
+    f32  half_side = fminf(width, height) * 0.5f;
+    if (!(has_corners || has_border) || !(half_side > 0.0f)) {
+        return false;
+    }
+    *edges = (rb_sprite_edges){
+        .size = {width, height},
+        .corner_radius = has_corners ? fminf(sprite->corner_radius, half_side) : 0.0f,
+        .border_width = has_border ? sprite->border_width : 0.0f,
+        /* With no width the edge's own fading pixel would still take the border's color. */
+        .border_color = has_border ? sprite->border_color : (rb_color){0},
+    };
+    return true;
 }

@@ -160,19 +160,9 @@ static rb_rect blink_rect_scaled(rb_rect rect, f32 scale) {
                      rect.width * scale, rect.height * scale};
 }
 
-/* Four strips that do not overlap, so a translucent outline has even corners. */
 static void blink_draw_outline(rb_renderer *renderer, rb_rect rect, f32 thickness, rb_color color) {
-    if (rect.width <= 2.0f * thickness || rect.height <= 2.0f * thickness) {
-        rb_renderer_draw_quad(renderer, rect.x, rect.y, rect.width, rect.height, color);
-        return;
-    }
-    f32 inner = rect.height - 2.0f * thickness;
-    f32 right = rect.x + rect.width - thickness;
-    rb_renderer_draw_quad(renderer, rect.x, rect.y, rect.width, thickness, color);
-    rb_renderer_draw_quad(renderer, rect.x, rect.y + rect.height - thickness, rect.width, thickness,
-                          color);
-    rb_renderer_draw_quad(renderer, rect.x, rect.y + thickness, thickness, inner, color);
-    rb_renderer_draw_quad(renderer, right, rect.y + thickness, thickness, inner, color);
+    rb_renderer_draw_sprite(
+        renderer, &(rb_sprite){.rect = rect, .border_width = thickness, .border_color = color});
 }
 
 static void blink_draw_effect(rb_renderer *renderer, const blink_effect *effect) {
@@ -528,8 +518,11 @@ static void blink_draw_look(rb_renderer *renderer, const blink_look *look) {
                                    .radius = look->blast_radius,
                                    .thickness = 0.03f,
                                    .color = blink_kind_color(look->kind, 0, 0.25f * alpha)});
-        rb_renderer_draw_quad(renderer, r.x, r.y, s, s, rb_color_srgb(0.16f, 0.16f, 0.20f, alpha));
-        blink_draw_outline(renderer, r, BLINK_OUTLINE, color);
+        rb_renderer_draw_sprite(renderer,
+                                &(rb_sprite){.rect = r,
+                                             .color = rb_color_srgb(0.16f, 0.16f, 0.20f, alpha),
+                                             .border_width = BLINK_OUTLINE,
+                                             .border_color = color});
         rb_renderer_draw_circle(
             renderer, &(rb_circle){.center = center,
                                    .radius = s * 0.2f,
@@ -554,8 +547,11 @@ static void blink_draw_look(rb_renderer *renderer, const blink_look *look) {
     case BLINK_KIND_TRAP: {
         rb_color danger =
             blink_kind_color(look->kind, 0, alpha * (0.5f + 0.5f * blink_pulse(age, 2.0f)));
-        rb_renderer_draw_quad(renderer, r.x, r.y, s, s, rb_color_srgb(0.04f, 0.04f, 0.05f, alpha));
-        blink_draw_outline(renderer, r, BLINK_OUTLINE * 1.5f, danger);
+        rb_renderer_draw_sprite(renderer,
+                                &(rb_sprite){.rect = r,
+                                             .color = rb_color_srgb(0.04f, 0.04f, 0.05f, alpha),
+                                             .border_width = BLINK_OUTLINE * 1.5f,
+                                             .border_color = danger});
         blink_draw_bar(renderer, center, s * 0.75f, s * 0.12f, RB_PI / 4.0f, color);
         blink_draw_bar(renderer, center, s * 0.75f, s * 0.12f, -RB_PI / 4.0f, color);
         break;
@@ -936,15 +932,14 @@ static void blink_draw_buttons(const blink_state *state, const blink_hud *hud, c
         rb_ui_state         stands = rb_ui_state_of(ui, &buttons.list, button);
         bool                held = stands == RB_UI_HELD;
         bool                hover = stands == RB_UI_HOVERED;
-        rb_renderer_draw_quad(hud->renderer, r.x, r.y, r.width, r.height,
-                              held    ? rb_color_srgb(0.75f, 0.78f, 0.85f, 0.95f)
-                              : hover ? rb_color_srgb(0.22f, 0.24f, 0.32f, 0.95f)
-                                      : rb_color_srgb(0.10f, 0.11f, 0.15f, 0.90f));
-        rb_color frame = blink_white(held || hover ? 1.0f : 0.45f);
-        rb_renderer_draw_quad(hud->renderer, r.x, r.y, r.width, u, frame);
-        rb_renderer_draw_quad(hud->renderer, r.x, r.y + r.height - u, r.width, u, frame);
-        rb_renderer_draw_quad(hud->renderer, r.x, r.y, u, r.height, frame);
-        rb_renderer_draw_quad(hud->renderer, r.x + r.width - u, r.y, u, r.height, frame);
+        rb_renderer_draw_sprite(
+            hud->renderer,
+            &(rb_sprite){.rect = r,
+                         .color = held    ? rb_color_srgb(0.75f, 0.78f, 0.85f, 0.95f)
+                                  : hover ? rb_color_srgb(0.22f, 0.24f, 0.32f, 0.95f)
+                                          : rb_color_srgb(0.10f, 0.11f, 0.15f, 0.90f),
+                         .border_width = u,
+                         .border_color = blink_white(held || hover ? 1.0f : 0.45f)});
         rb_color ink = held ? rb_color_srgb(0.10f, 0.11f, 0.15f, 1.0f)
                             : blink_white(hover                      ? 1.0f
                                           : stands == RB_UI_DISABLED ? 0.35f

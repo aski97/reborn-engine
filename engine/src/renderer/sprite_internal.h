@@ -1,6 +1,7 @@
 /*
- * What the renderer works out for a sprite before the GPU sees it (ADR 0027):
- * the quad as a corner and two edges, and the region of the texture it shows.
+ * What the renderer works out for a sprite before the GPU sees it: the quad as
+ * a corner and two edges, the region of the texture it shows, its rounded
+ * corners and border.
  * Backend-independent and pure, like the camera's math: tested without a GPU.
  */
 #ifndef RB_SPRITE_INTERNAL_H
@@ -8,6 +9,7 @@
 
 #include <reborn/defines.h>
 #include <reborn/math.h>
+#include <reborn/renderer.h>
 
 /*
  * A parallelogram as the shader draws it: corner (u, v) of the unit square,
@@ -33,5 +35,20 @@ rb_sprite_quad rb_sprite_quad_make(rb_rect rect, f32 radians);
  * field is left out).
  */
 rb_rect rb_sprite_source(rb_rect source, u32 width, u32 height);
+
+/* A sprite's rounded corners and border, as the shader measures them. */
+typedef struct rb_sprite_edges {
+    rb_vec2  size;          /* the rectangle's sides, positive also when it is mirrored */
+    f32      corner_radius; /* at most half the shorter side */
+    f32      border_width;  /* 0: no border, and border_color is transparent */
+    rb_color border_color;
+} rb_sprite_edges;
+
+/*
+ * The edges of `sprite`, their values out of range resolved (rb_sprite). False
+ * when it has neither rounded corners nor a border, or no area to draw them in:
+ * a plain quad; *edges is then untouched.
+ */
+bool rb_sprite_edges_make(const rb_sprite *sprite, rb_sprite_edges *edges);
 
 #endif /* RB_SPRITE_INTERNAL_H */

@@ -135,6 +135,8 @@ find_package(Vulkan REQUIRED COMPONENTS glslc)
 set(REBORN_SHADERS
     src/renderer/vulkan/shaders/quad.vert
     src/renderer/vulkan/shaders/quad.frag
+    src/renderer/vulkan/shaders/quad_edges.vert
+    src/renderer/vulkan/shaders/quad_edges.frag
     src/renderer/vulkan/shaders/circle.vert
     src/renderer/vulkan/shaders/circle.frag
 )

@@ -26,7 +26,7 @@ typedef struct gallery_area {
 } gallery_area;
 
 static const sandbox_hall *const graphics_halls[] = {&sandbox_hall_quads, &sandbox_hall_circles,
-                                                     &sandbox_hall_camera};
+                                                     &sandbox_hall_camera, &sandbox_hall_corners};
 static const sandbox_hall *const text_halls[] = {&sandbox_hall_text, &sandbox_hall_ui};
 static const sandbox_hall *const math_halls[] = {&sandbox_hall_vectors, &sandbox_hall_random};
 static const sandbox_hall *const outside_halls[] = {&sandbox_hall_commands, &sandbox_hall_capture};
@@ -320,11 +320,11 @@ static void gallery_draw_frame(const sandbox_state *game, const sandbox_view *vi
     rb_color      rule = rb_color_srgb(1.0f, 1.0f, 1.0f, 0.12f);
     gallery_place place = gallery_locate(index);
 
-    rb_renderer_draw_quad(renderer, 0.0f, 0.0f, w, h, rb_color_srgb(0.05f, 0.06f, 0.08f, 0.94f));
-    rb_renderer_draw_quad(renderer, 0.0f, 0.0f, w, 2.0f, border);
-    rb_renderer_draw_quad(renderer, 0.0f, h - 2.0f, w, 2.0f, border);
-    rb_renderer_draw_quad(renderer, 0.0f, 0.0f, 2.0f, h, border);
-    rb_renderer_draw_quad(renderer, w - 2.0f, 0.0f, 2.0f, h, border);
+    rb_renderer_draw_sprite(renderer,
+                            &(rb_sprite){.rect = {0.0f, 0.0f, w, h},
+                                         .color = rb_color_srgb(0.05f, 0.06f, 0.08f, 0.94f),
+                                         .border_width = 2.0f,
+                                         .border_color = border});
     if (plate) {
         return;
     }

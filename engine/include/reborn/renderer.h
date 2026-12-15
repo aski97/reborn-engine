@@ -12,10 +12,11 @@
  *   rb_renderer_shutdown(renderer);   // logs the validation totals, frees the state
  *
  * Each frame starts cleared to the clear color; the game's `render` draws
- * colored or textured quads on top, upright or turned (rb_renderer_draw_sprite),
- * and round shapes (rb_renderer_draw_circle), in window pixels or, through a
- * 2D camera, in world units (rb_renderer_set_camera). Pointer parameters must not be NULL, unless
- * stated otherwise (RB_ASSERT in debug builds).
+ * colored or textured quads on top, upright or turned, with rounded corners or
+ * a border (rb_renderer_draw_sprite), and round shapes (rb_renderer_draw_circle),
+ * in window pixels or, through a 2D camera, in world units
+ * (rb_renderer_set_camera). Pointer parameters must not be NULL, unless stated
+ * otherwise (RB_ASSERT in debug builds).
  */
 #ifndef RB_RENDERER_H
 #define RB_RENDERER_H
@@ -171,11 +172,11 @@ RB_API void rb_renderer_destroy_texture(rb_renderer *renderer, rb_texture textur
 RB_API bool rb_renderer_texture_is_valid(const rb_renderer *renderer, rb_texture texture);
 
 /* ============================================================================
- * Sprites (ADR 0027)
+ * Sprites
  *
- * Everything a 2D draw can have in one struct: a rectangle, a rotation, a
- * texture and its region, a color. rb_renderer_draw_quad is its plainest case
- * in short.
+ * Everything a drawn rectangle can have in one struct: a rotation, a texture
+ * and its region, a color, rounded corners, a border. rb_renderer_draw_quad is
+ * its plainest case in short.
  *
  *   // A bar 0.4 x 0.1 turned an eighth of a turn about its center, clockwise.
  *   rb_renderer_draw_sprite(renderer, &(rb_sprite){.rect = {x, y, 0.4f, 0.1f},
@@ -187,14 +188,20 @@ RB_API bool rb_renderer_texture_is_valid(const rb_renderer *renderer, rb_texture
  *                                                  .texture = sheet,
  *                                                  .source = {64, 0, 16, 16},
  *                                                  .color = white});
+ *   // A button with round ends and a rim 2 pixels wide.
+ *   rb_renderer_draw_sprite(renderer, &(rb_sprite){.rect = {x, y, 120, 24},
+ *                                                  .color = dark,
+ *                                                  .corner_radius = 12,
+ *                                                  .border_width = 2,
+ *                                                  .border_color = blue});
  * ========================================================================== */
 
 /*
  * One draw. With designated initializers the fields left out are zero, and
- * zero is each field's default (upright, no texture, all of the texture),
- * except `color`: zero is transparent, so it is always given, as in
- * rb_text_style. Fields added later keep the rule: zero leaves a sprite as it
- * was.
+ * zero is each field's default (upright, no texture, all of the texture, square
+ * corners, no border), except `color`: zero is transparent, so it is left out
+ * only to draw a border alone. Fields added later keep the rule: zero leaves a
+ * sprite as it was.
  */
 typedef struct rb_sprite {
     /* Where it is upright, in the current space (rb_renderer_set_camera); fractions allowed. */
@@ -217,6 +224,22 @@ typedef struct rb_sprite {
     rb_rect source;
     /* The quad's color, or the texture's tint (white leaves it as it is); linear (rb_color). */
     rb_color color;
+    /*
+     * The radius of the four corners, in the current space; they cut the texture
+     * too. 0 or less: square. Half the shorter side or more: round ends, and a
+     * disc when the sides are equal.
+     *
+     * With rounded corners or a border every edge fades over one pixel, also
+     * where it falls between two; otherwise it ends at a whole pixel.
+     */
+    f32 corner_radius;
+    /*
+     * A border this wide, inward from the edge: the sprite never reaches beyond
+     * `rect`. 0 or less: none. Half the shorter side or more: all border.
+     */
+    f32 border_width;
+    /* Linear (rb_color). Drawn over `color`, which shows through a translucent one. */
+    rb_color border_color;
 } rb_sprite;
 
 /*

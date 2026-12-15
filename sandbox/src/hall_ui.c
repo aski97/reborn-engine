@@ -142,27 +142,19 @@ static rb_color ui_look_flat(rb_renderer *renderer, rb_rect r, rb_ui_state state
                                                          : SANDBOX_WHITE;
 }
 
-/* Rounded ends: two discs and what lies between. Opaque, so where they overlap does not show. */
-static void ui_draw_pill(rb_renderer *renderer, rb_rect r, f32 inset, rb_color color) {
-    f32 radius = r.height * 0.5f - inset;
-    f32 middle = r.y + r.height * 0.5f;
-    f32 left = r.x + inset + radius;
-    f32 right = r.x + r.width - inset - radius;
-    rb_renderer_draw_circle(
-        renderer, &(rb_circle){.center = {left, middle}, .radius = radius, .color = color});
-    rb_renderer_draw_circle(
-        renderer, &(rb_circle){.center = {right, middle}, .radius = radius, .color = color});
-    rb_renderer_draw_quad(renderer, left, middle - radius, right - left, 2.0f * radius, color);
-}
-
+/* Round ends and a rim. */
 static rb_color ui_look_rounded(rb_renderer *renderer, rb_rect r, rb_ui_state state) {
     rb_color line = state == RB_UI_HOVERED || state == RB_UI_HELD ? SANDBOX_GREEN
                     : state == RB_UI_DISABLED ? rb_color_srgb(0.3f, 0.3f, 0.3f, 1.0f)
                                               : SANDBOX_WHITE;
-    ui_draw_pill(renderer, r, 0.0f, line);
-    ui_draw_pill(renderer, r, 1.0f,
-                 state == RB_UI_HELD ? rb_color_srgb(0.12f, 0.35f, 0.18f, 1.0f)
-                                     : rb_color_srgb(0.05f, 0.12f, 0.10f, 1.0f));
+    rb_renderer_draw_sprite(renderer,
+                            &(rb_sprite){.rect = r,
+                                         .color = state == RB_UI_HELD
+                                                      ? rb_color_srgb(0.12f, 0.35f, 0.18f, 1.0f)
+                                                      : rb_color_srgb(0.05f, 0.12f, 0.10f, 1.0f),
+                                         .corner_radius = r.height * 0.5f,
+                                         .border_width = 1.0f,
+                                         .border_color = line});
     return line;
 }
 

@@ -19,6 +19,12 @@ static const u32 quad_vertex_spirv[] =
 static const u32 quad_fragment_spirv[] =
 #include "quad.frag.inc"
     ;
+static const u32 quad_edges_vertex_spirv[] =
+#include "quad_edges.vert.inc"
+    ;
+static const u32 quad_edges_fragment_spirv[] =
+#include "quad_edges.frag.inc"
+    ;
 static const u32 circle_vertex_spirv[] =
 #include "circle.vert.inc"
     ;
@@ -47,7 +53,7 @@ static bool pipeline_create_layout(rb_vk_pipelines *pipelines, const rb_vk_devic
                                    VkDescriptorSetLayout texture_layout) {
     /*
      * Both stages read the push constants: the vertex shader where the shape
-     * goes, the fragment shader its color. The quad's block is the larger one:
+     * goes, the fragment shader its color. The quads' block is the larger one:
      * its range covers the circle's too.
      */
     VkPushConstantRange push = {
@@ -118,7 +124,10 @@ static bool pipeline_create_handle(const rb_vk_pipelines *pipelines, const rb_vk
         .frontFace = VK_FRONT_FACE_CLOCKWISE,
         .lineWidth = 1.0f,
     };
-    /* One sample per pixel: no antialiasing; circles compute their own coverage (ADR 0029). */
+    /*
+     * One sample per pixel: no antialiasing; circles and quads with edges
+     * compute their own coverage.
+     */
     VkPipelineMultisampleStateCreateInfo multisample = {
         .sType = VK_STRUCTURE_TYPE_PIPELINE_MULTISAMPLE_STATE_CREATE_INFO,
         .rasterizationSamples = VK_SAMPLE_COUNT_1_BIT,
@@ -210,6 +219,10 @@ bool rb_vk_pipelines_create(rb_vk_pipelines *pipelines, const rb_vk_device *devi
               pipeline_create_from(pipelines, device, quad_vertex_spirv, sizeof(quad_vertex_spirv),
                                    quad_fragment_spirv, sizeof(quad_fragment_spirv), "quad",
                                    &pipelines->quad) &&
+              pipeline_create_from(pipelines, device, quad_edges_vertex_spirv,
+                                   sizeof(quad_edges_vertex_spirv), quad_edges_fragment_spirv,
+                                   sizeof(quad_edges_fragment_spirv), "quad edges",
+                                   &pipelines->quad_edges) &&
               pipeline_create_from(pipelines, device, circle_vertex_spirv,
                                    sizeof(circle_vertex_spirv), circle_fragment_spirv,
                                    sizeof(circle_fragment_spirv), "circle", &pipelines->circle);
@@ -223,6 +236,9 @@ void rb_vk_pipelines_destroy(rb_vk_pipelines *pipelines, const rb_vk_device *dev
     RB_ASSERT(pipelines != NULL && device != NULL);
     if (pipelines->circle != VK_NULL_HANDLE) {
         device->vk.vkDestroyPipeline(device->handle, pipelines->circle, NULL);
+    }
+    if (pipelines->quad_edges != VK_NULL_HANDLE) {
+        device->vk.vkDestroyPipeline(device->handle, pipelines->quad_edges, NULL);
     }
     if (pipelines->quad != VK_NULL_HANDLE) {
         device->vk.vkDestroyPipeline(device->handle, pipelines->quad, NULL);

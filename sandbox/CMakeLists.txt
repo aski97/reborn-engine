@@ -8,6 +8,7 @@ add_executable(sandbox
     src/hall_capture.c
     src/hall_circles.c
     src/hall_commands.c
+    src/hall_corners.c
     src/hall_files.c
     src/hall_hashmap.c
     src/hall_json.c

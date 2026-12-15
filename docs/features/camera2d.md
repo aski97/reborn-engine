@@ -4,9 +4,9 @@
 |---|---|
 | **Status** | In progress |
 | **Since** | v0.2.0 (2026-11-23) |
-| **Updated** | v0.4.0 (2026-12-14) |
+| **Updated** | v0.4.0 (2026-12-15) |
 | **Code** | `engine/include/reborn/camera2d.h`, `engine/src/renderer/camera2d.c`, `engine/src/renderer/camera2d_internal.h` |
-| **ADRs** | [0016](../adr/0016-math-and-2d-camera.md), [0029](../adr/0029-circles-and-arcs.md), [0034](../adr/0034-sandbox-gallery.md), [0035](../adr/0035-camera-motion.md), [0043](../adr/0043-camera-shake.md), [0062](../adr/0062-public-functions-read-again.md) |
+| **ADRs** | [0016](../adr/0016-math-and-2d-camera.md), [0029](../adr/0029-circles-and-arcs.md), [0034](../adr/0034-sandbox-gallery.md), [0035](../adr/0035-camera-motion.md), [0043](../adr/0043-camera-shake.md), [0062](../adr/0062-public-functions-read-again.md), [0063](../adr/0063-rounded-corners-and-borders.md) |
 
 ## Summary
 Games lay out their world in units of their own choice, independent of the window's resolution.
@@ -63,13 +63,14 @@ flowchart LR
     SC --> F["camera2d.c<br/>field rect, projection,<br/>pixel size"]
     STW --> F
     F --> M["math.h<br/>rb_mat4_ortho"]
-    SC --> VK["vulkan_renderer.c<br/>viewport = whole image,<br/>scissor = field ∩ image,<br/>push the view matrix"]
+    SC --> VK["vulkan_renderer.c<br/>viewport = whole image,<br/>scissor = field ∩ image,<br/>push the view's scale and offset"]
 ```
 
 - `camera2d.c` is pure CPU math outside `vulkan/`: any backend uses it, and the mouse conversion
   shares the field computation with the renderer.
-- The view matrix is the first 64 bytes of the push constants, pushed when the space changes; each
-  quad pushes only its part after it (push constants persist across draws). In pixels the view
+- The view, of the projection's matrix only the scale and the offset of x and y, is the first 16
+  bytes of the push constants, pushed when the space changes; each draw pushes only its part after
+  it (push constants persist across draws). In pixels the view
   is `rb_mat4_ortho(0, width, 0, height)`.
 - **The Vulkan viewport is always the whole image** (ADR 0034). `rb_camera2d_projection(camera,
   field, width, height)` maps the world onto the whole image so that the area shown lands on the
@@ -91,8 +92,8 @@ flowchart LR
 - **Blend:** the zoom through `exp(lerp(log a, log b, t))`. The eye reads zoom by ratios; a
   straight line in logarithms is a steady ratio per unit of time.
 - `rb_camera2d_pixel_size` (internal) gives the world size of one pixel of the field, the larger
-  of its two sides: circles reach that far past their radius, so their fading edge fits
-  (ADR 0029). Set with each change of space; 1 in window pixels, 0 for a field with no pixels.
+  of its two sides: what fades at its edges (circles, sprites with rounded corners or a border) is
+  drawn that far past them, so the fade fits (ADR 0029, ADR 0063). Set with each change of space; 1 in window pixels, 0 for a field with no pixels.
 
 ## API
 ```c
@@ -161,3 +162,4 @@ rb_vec2 world = rb_camera2d_screen_to_world(&camera, rb_app_get_window_pixels(ap
 | v0.3.0 | 2026-11-29 | `rb_camera2d_fit`, `rb_camera2d_zoom_at`, `rb_camera2d_blend`, out of the sandbox's gallery (ADR 0035) |
 | v0.3.1 | 2026-12-06 | `rb_camera2d_shake`: a trauma's shake from smooth noise, for Blink's blows (ADR 0043) |
 | v0.4.0 | 2026-12-14 | `rb_camera2d_shake` removed: the shake is each game's (ADR 0062) |
+| v0.4.0 | 2026-12-15 | The view pushed as scale and offset (internal, ADR 0063) |

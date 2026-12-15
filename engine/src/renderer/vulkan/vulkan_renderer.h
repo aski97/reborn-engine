@@ -54,12 +54,12 @@ struct rb_renderer {
     bool in_frame;
     /* The texture set the current frame last bound: a draw rebinds only on a change. */
     VkDescriptorSet bound_set;
-    /* The pipeline the current frame last bound, quad or circle: rebound only on a change. */
+    /* The pipeline the current frame last bound: rebound only on a change. */
     VkPipeline bound_pipeline;
     /*
-     * How much of the current space one pixel measures (ADR 0029): 1 in window
-     * pixels, the camera's otherwise. A circle's square reaches this far past
-     * its radius, so its fading edge fits.
+     * How much of the current space one pixel measures: 1 in window pixels,
+     * the camera's otherwise. What is drawn for a shape with fading edges
+     * reaches this far past them, so the fade fits.
      */
     f32 pixel_size;
     /*

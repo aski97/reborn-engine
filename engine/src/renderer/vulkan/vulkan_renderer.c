@@ -231,17 +231,21 @@ static void renderer_set_space(rb_renderer *renderer, const rb_camera2d *camera)
     vk->vkCmdSetViewport(commands, 0, 1, &viewport);
     vk->vkCmdSetScissor(commands, 0, 1, &scissor);
     /*
-     * Only the view: the rest is pushed with each draw. Both pipelines share
+     * Only the view: the rest is pushed with each draw. The pipelines share
      * the layout and the view's offset, so it serves quads and circles alike.
+     * A 2D space only stretches and moves: of the matrix, the scale and the
+     * offset of x and y say it all.
      */
+    f32 pushed[4] = {view.m[0], view.m[5], view.m[12], view.m[13]};
+    _Static_assert(sizeof(pushed) == sizeof(((rb_vk_quad_push *)0)->view), "the whole view");
     vk->vkCmdPushConstants(commands, renderer->pipelines.layout, RB_VK_PUSH_STAGES,
-                           offsetof(rb_vk_quad_push, view), sizeof(view.m), view.m);
+                           offsetof(rb_vk_quad_push, view), sizeof(pushed), pushed);
 }
 
 /*
  * Binds `pipeline` unless the last draw used it already. The pushed view, the
  * viewport, the scissor and the texture set stay: the pipelines share their
- * layout, and viewport and scissor are dynamic in both.
+ * layout, and viewport and scissor are dynamic in all.
  */
 static void renderer_use_pipeline(rb_renderer *renderer, VkCommandBuffer commands,
                                   VkPipeline pipeline) {
@@ -260,7 +264,9 @@ void rb_renderer_set_camera(rb_renderer *renderer, const rb_camera2d *camera) {
 
 /*
  * The one path of every quad: binds the texture's set if the last draw used
- * another, pushes the quad, draws six vertices.
+ * another, pushes the quad, draws six vertices. Only a quad with rounded
+ * corners or a border goes through the shader that measures its edges: text
+ * and plain sprites, most of a frame, do not pay for it.
  */
 void rb_renderer_draw_sprite(rb_renderer *renderer, const rb_sprite *sprite) {
     RB_ASSERT(renderer != NULL);
@@ -277,7 +283,10 @@ void rb_renderer_draw_sprite(rb_renderer *renderer, const rb_sprite *sprite) {
     rb_color             color = sprite->color;
     const rb_vk_device_functions *vk = &renderer->device.vk;
     VkCommandBuffer               commands = renderer->frames[renderer->frame_index].commands;
-    renderer_use_pipeline(renderer, commands, renderer->pipelines.quad);
+    rb_sprite_edges               edges;
+    bool                          has_edges = rb_sprite_edges_make(sprite, &edges);
+    renderer_use_pipeline(renderer, commands,
+                          has_edges ? renderer->pipelines.quad_edges : renderer->pipelines.quad);
     if (texture->set != renderer->bound_set) {
         /* Set 0 of the pipeline layout (ADR 0017, D1); it stays bound across draws. */
         vk->vkCmdBindDescriptorSets(commands, VK_PIPELINE_BIND_POINT_GRAPHICS,
@@ -297,9 +306,23 @@ void rb_renderer_draw_sprite(rb_renderer *renderer, const rb_sprite *sprite) {
         .uv_offset = {source.x / texture_width, source.y / texture_height},
         .uv_size = {source.width / texture_width, source.height / texture_height},
     };
-    /* From `color` on: the view pushed by the last change of space stays (ADR 0016). */
+    u32 push_size = RB_VK_QUAD_PUSH_SIZE;
+    if (has_edges) {
+        rb_color border = edges.border_color;
+        quad.size[0] = edges.size.x;
+        quad.size[1] = edges.size.y;
+        quad.border_color[0] = border.r;
+        quad.border_color[1] = border.g;
+        quad.border_color[2] = border.b;
+        quad.border_color[3] = border.a;
+        quad.corner_radius = edges.corner_radius;
+        quad.border_width = edges.border_width;
+        quad.pixel = renderer->pixel_size;
+        push_size = RB_VK_QUAD_EDGES_PUSH_SIZE;
+    }
+    /* From `color` on: the view pushed by the last change of space stays. */
     vk->vkCmdPushConstants(commands, renderer->pipelines.layout, RB_VK_PUSH_STAGES,
-                           RB_VK_QUAD_PUSH_OFFSET, RB_VK_QUAD_PUSH_SIZE, quad.color);
+                           RB_VK_QUAD_PUSH_OFFSET, push_size, quad.color);
     /* Six vertices, two triangles: the vertex shader builds them from the quad (F1). */
     vk->vkCmdDraw(commands, 6, 1, 0, 0);
 }
@@ -469,8 +492,8 @@ static bool renderer_record_begin(rb_renderer *renderer, const rb_vk_frame *fram
 
     /*
      * A new command buffer has nothing bound. The quad pipeline first, as most
-     * draws are quads: its layout is the one the view is pushed through, and
-     * the circle pipeline shares it. The first draw binds its texture.
+     * draws are plain quads: its layout is the one the view is pushed through,
+     * and the other pipelines share it. The first draw binds its texture.
      */
     vk->vkCmdBindPipeline(frame->commands, VK_PIPELINE_BIND_POINT_GRAPHICS,
                           renderer->pipelines.quad);

@@ -19,7 +19,7 @@ void main() {
     // (width, 0) and (0, height), and this is the rectangle's corner as before.
     vec2 point = quad.origin + corner.x * quad.axis_x + corner.y * quad.axis_y;
     // The view maps the space onto Vulkan's normalized coordinates, -1 at the viewport's top-left
-    // edge and +1 at its bottom-right, y down (ADR 0016). The 1 in w lets it translate.
-    gl_Position = quad.view * vec4(point, 0.0, 1.0);
+    // edge and +1 at its bottom-right, y down. A 2D space only stretches and moves.
+    gl_Position = vec4(point * quad.view.xy + quad.view.zw, 0.0, 1.0);
     out_uv = quad.uv_offset + corner * quad.uv_size;
 }

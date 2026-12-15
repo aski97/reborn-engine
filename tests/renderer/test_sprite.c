@@ -1,11 +1,14 @@
 /*
- * Sprite geometry (ADR 0027): the quad turned about its center as a corner
- * and two edges, and the region a sprite shows. Pure math, no window: runs on
+ * Sprite geometry: the quad turned about its center as a corner and two edges,
+ * the region a sprite shows, its rounded corners and border. Pure math, no window: runs on
  * every platform.
  */
 #include "rb_test.h"
 
 #include <reborn/math.h>
+#include <reborn/renderer.h>
+
+#include <math.h>
 
 #include "renderer/sprite_internal.h"
 
@@ -142,5 +145,80 @@ RB_TEST(sprite, a_source_with_a_size_is_kept) {
         EXPECT_VEC2_EXACT(((rb_vec2){kept.x, kept.y}), regions[i].x, regions[i].y);
         EXPECT_VEC2_EXACT(((rb_vec2){kept.width, kept.height}), regions[i].width,
                           regions[i].height);
+    }
+}
+
+/* ============================================================================
+ * Rounded corners and border
+ * ========================================================================== */
+
+static const rb_rect  wide = {10.0f, 20.0f, 100.0f, 20.0f};
+static const rb_color blue = {0.0f, 0.0f, 1.0f, 0.5f};
+
+/* Left out, 0, negative or not a number: a plain quad, through the plain shader. */
+RB_TEST(sprite, without_corners_or_border_it_has_no_edges) {
+    f32 none[] = {0.0f, -3.0f, NAN};
+    for (usize i = 0; i < sizeof(none) / sizeof(none[0]); ++i) {
+        rb_sprite_edges edges = {.corner_radius = 42.0f};
+        RB_EXPECT(!rb_sprite_edges_make(&(rb_sprite){.rect = wide,
+                                                     .corner_radius = none[i],
+                                                     .border_width = none[i],
+                                                     .border_color = blue},
+                                        &edges));
+        /* Untouched. */
+        RB_EXPECT(edges.corner_radius == 42.0f);
+    }
+}
+
+RB_TEST(sprite, corners_and_border_are_kept_as_given) {
+    rb_sprite_edges edges;
+    RB_REQUIRE(rb_sprite_edges_make(
+        &(rb_sprite){
+            .rect = wide, .corner_radius = 4.0f, .border_width = 2.0f, .border_color = blue},
+        &edges));
+    EXPECT_VEC2_EXACT(edges.size, 100.0f, 20.0f);
+    RB_EXPECT(edges.corner_radius == 4.0f);
+    RB_EXPECT(edges.border_width == 2.0f);
+    RB_EXPECT(edges.border_color.b == 1.0f && edges.border_color.a == 0.5f);
+}
+
+/* Larger than half the shorter side there is no room for four corners: round ends. */
+RB_TEST(sprite, a_corner_radius_stops_at_half_the_shorter_side) {
+    f32 radii[] = {10.0f, 11.0f, 1000.0f, INFINITY};
+    for (usize i = 0; i < sizeof(radii) / sizeof(radii[0]); ++i) {
+        rb_sprite_edges edges;
+        RB_REQUIRE(
+            rb_sprite_edges_make(&(rb_sprite){.rect = wide, .corner_radius = radii[i]}, &edges));
+        RB_EXPECT(edges.corner_radius == 10.0f);
+    }
+}
+
+/* A border color given without a width must not tint the corners' fading edge. */
+RB_TEST(sprite, a_border_without_a_width_has_no_color) {
+    rb_sprite_edges edges;
+    RB_REQUIRE(rb_sprite_edges_make(
+        &(rb_sprite){
+            .rect = wide, .corner_radius = 4.0f, .border_width = -1.0f, .border_color = blue},
+        &edges));
+    RB_EXPECT(edges.border_width == 0.0f);
+    RB_EXPECT(edges.border_color.a == 0.0f);
+}
+
+/* A negative size mirrors the texture; the shape measured is the same. */
+RB_TEST(sprite, a_mirrored_sprite_has_the_same_edges) {
+    rb_sprite_edges edges;
+    RB_REQUIRE(rb_sprite_edges_make(
+        &(rb_sprite){.rect = {110.0f, 20.0f, -100.0f, 20.0f}, .corner_radius = 50.0f}, &edges));
+    EXPECT_VEC2_EXACT(edges.size, 100.0f, 20.0f);
+    RB_EXPECT(edges.corner_radius == 10.0f);
+}
+
+/* The shader divides by the size: without an area the sprite goes the plain way. */
+RB_TEST(sprite, a_sprite_with_no_area_has_no_edges) {
+    rb_rect empty[] = {{0}, {0.0f, 0.0f, 5.0f, 0.0f}, {0.0f, 0.0f, 0.0f, 5.0f}};
+    for (usize i = 0; i < sizeof(empty) / sizeof(empty[0]); ++i) {
+        rb_sprite_edges edges;
+        RB_EXPECT(!rb_sprite_edges_make(
+            &(rb_sprite){.rect = empty[i], .corner_radius = 1.0f, .border_width = 1.0f}, &edges));
     }
 }

@@ -77,10 +77,7 @@ the games behave as before.
   - [x] The games and the sandbox read for workarounds, each noted below with the feature it asks
         for
   - [ ] The features that remove the most of them at little cost, each with its choices first
-    - [ ] Rectangles with rounded corners and a border, one shape from a signed distance as circles
-          are. Today Orbit's buttons and the sandbox's are two discs and a quad, their rim a smaller
-          one on top, right only while opaque; Blink's frames and the gallery's are four quads, and
-          where a translucent one's overlap, in Blink's buttons, the corners come out brighter
+    - [x] Rounded corners and a border, fields of a sprite (ADR 0063)
     - [ ] Lists in a command's reply: `blink.state`, `orbit.state` and some of the engine's commands
           write objects with numbers for keys, whose order JSON does not promise
     - [ ] Blending between two angles the shorter way: Orbit and the vectors hall each go around
@@ -331,7 +328,7 @@ In order; each gets a version when it starts.
 - [ ] Batched 2D renderer (sprites, textures): few draw calls instead of one per quad (ADR 0015:
       F2, a vertex buffer, instead of today's F1). Every draw keeps its signature; the batch
       collects the same corner and edges `rb_sprite_quad_make` computes today (ADR 0027). Also
-      when a per-quad datum no longer fits the push constants (120 of 128 bytes used). Measured
+      when a per-quad datum no longer fits the push constants (108 of 128 bytes used). Measured
       by the sandbox's overview (ADR 0034): every hall's contents, a glyph a draw call, took 43 ms
       of rendering a frame in a debug build; it shows the halls' names instead until then
   - [ ] The frame's quads collected into a vertex buffer
@@ -350,8 +347,9 @@ In order; each gets a version when it starts.
       column
 - [ ] Antialiased edges for turned sprites and polygons: one sample per pixel turns every edge off
       the pixel grid into steps (ADR 0029). Multisampling (several samples per pixel, then a
-      resolve) vs coverage computed at a quad's edges in its shader, as circles do, to decide; when
-      a game shows turned quads large enough to see the steps
+      resolve) vs coverage computed at a quad's edges in its shader, as circles do and sprites with
+      rounded corners or a border (ADR 0063), to decide; when a game shows turned quads large enough
+      to see the steps
 - [ ] Circle fields, when a game needs them (ADR 0029): round arc ends (its collisions then need
       them too), a texture, an outline
 - [ ] An arc given by where it starts, which can be empty: a timer. Today an arc is given by its
@@ -416,6 +414,8 @@ In order; each gets a version when it starts.
         corner, which Blink (bars, gold, hearts), Orbit (bars) and the sandbox's halls each work out
   - [ ] Flipping, horizontal and vertical (a character facing left); today a negative source
         size mirrors
+  - [ ] Nine-slice: a painted frame cut in nine, its corners at their size, sides and middle
+        stretched or repeated (ADR 0063). With Seedling's sprite sheets, for signs and panels
 - [ ] Rotation beyond sprites (ADR 0027), when a game needs it (ADR 0016)
   - [ ] Matrix multiplication
   - [ ] Camera rotation

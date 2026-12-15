@@ -1,9 +1,9 @@
-// The circle's push constants (ADR 0029). Must match rb_vk_circle_push in vulkan_pipeline.h byte
-// for byte (std430: offsets 0, 64, 80, 88, 92, 96, 104, 112; 116 bytes). The circle pipeline
-// shares the quad's layout: `view` and `color` sit where quad.glsl has them, so the view pushed at
-// a change of space serves both pipelines, and only the rest changes meaning between them.
+// The circle's push constants. Must match rb_vk_circle_push in vulkan_pipeline.h byte for byte
+// (std430, see quad.glsl). The circle pipeline shares the quad's layout: `view` and `color` sit
+// where quad.glsl has them, so the view pushed at a change of space serves every pipeline, and only
+// the rest changes meaning between them.
 layout(push_constant) uniform Circle {
-    mat4  view;       // the current space (world units or pixels) to normalized coordinates
+    vec4  view;       // the current space to normalized coordinates: scale in xy, offset in zw
     vec4  color;      // linear, straight alpha (rb_color); the coverage multiplies its alpha
     vec2  center;     // in the current space
     float outer;      // the radius

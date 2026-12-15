@@ -3,17 +3,17 @@
 {"id":3,"ok":true,"from":"script:6","line":"orbit.restart 42","result":{"seed":42,"level":1}}
 {"id":4,"ok":true,"from":"script:7","line":"step 30","result":{"ran":30,"step":30}}
 {"id":5,"ok":true,"from":"script:8","line":"orbit.state","result":{"phase":"title","page":"menu","paused":false,"resume_wait":0,"phase_time":0.49999976,"score":0,"lives":0,"best":0,"new_best":false,"level":1,"stars":0,"combo":0,"multiplier":1,"wide_left":0,"slow_left":0,"shield":false,"ring":{"x":8,"y":4.5,"pixel_x":640,"pixel_y":360,"radius":3.8,"arc_angle":-1.5707964,"arc_sweep":1.2217306},"balls":{},"pickups":{},"bumpers":{},"widgets":{"PLAY":{"label":"PLAY","disabled":false,"x":496,"y":344,"width":288,"height":56,"center_x":640,"center_y":372},"LEGEND":{"label":"LEGEND","disabled":false,"x":496,"y":420,"width":288,"height":56,"center_x":640,"center_y":448},"CREDITS":{"label":"CREDITS","disabled":false,"x":496,"y":496,"width":288,"height":56,"center_x":640,"center_y":524}}}}
-{"id":6,"ok":true,"from":"script:9","line":"screen.capture title.png","result":{"path":"title.png","width":1280,"height":720,"bytes":60126,"frame":0,"step":30}}
+{"id":6,"ok":true,"from":"script:9","line":"screen.capture title.png","result":{"path":"title.png","width":1280,"height":720,"bytes":60131,"frame":0,"step":30}}
 {"id":7,"ok":true,"from":"script:10","line":"input.tap l","result":{"step":31,"release_step":32}}
 {"id":8,"ok":true,"from":"script:11","line":"step 30","result":{"ran":30,"step":60}}
 {"id":9,"ok":true,"from":"script:12","line":"orbit.state","result":{"phase":"title","page":"legend","paused":false,"resume_wait":0,"phase_time":0.9999993,"score":0,"lives":0,"best":0,"new_best":false,"level":1,"stars":0,"combo":0,"multiplier":1,"wide_left":0,"slow_left":0,"shield":false,"ring":{"x":8,"y":4.5,"pixel_x":640,"pixel_y":360,"radius":3.8,"arc_angle":-1.5707964,"arc_sweep":1.2217306},"balls":{},"pickups":{},"bumpers":{},"widgets":{"BACK":{"label":"BACK","disabled":false,"x":496,"y":616,"width":288,"height":56,"center_x":640,"center_y":644}}}}
-{"id":10,"ok":true,"from":"script:13","line":"screen.capture legend.png","result":{"path":"legend.png","width":1280,"height":720,"bytes":58034,"frame":0,"step":60}}
+{"id":10,"ok":true,"from":"script:13","line":"screen.capture legend.png","result":{"path":"legend.png","width":1280,"height":720,"bytes":58031,"frame":0,"step":60}}
 {"id":11,"ok":true,"from":"script:14","line":"input.tap escape","result":{"step":61,"release_step":62}}
 {"id":12,"ok":true,"from":"script:15","line":"step 2","result":{"ran":2,"step":62}}
 {"id":13,"ok":true,"from":"script:16","line":"input.tap c","result":{"step":63,"release_step":64}}
 {"id":14,"ok":true,"from":"script:17","line":"step 30","result":{"ran":30,"step":92}}
 {"id":15,"ok":true,"from":"script:18","line":"orbit.state","result":{"phase":"title","page":"credits","paused":false,"resume_wait":0,"phase_time":1.5333321,"score":0,"lives":0,"best":0,"new_best":false,"level":1,"stars":0,"combo":0,"multiplier":1,"wide_left":0,"slow_left":0,"shield":false,"ring":{"x":8,"y":4.5,"pixel_x":640,"pixel_y":360,"radius":3.8,"arc_angle":-1.5707964,"arc_sweep":1.2217306},"balls":{},"pickups":{},"bumpers":{},"widgets":{"BACK":{"label":"BACK","disabled":false,"x":496,"y":616,"width":288,"height":56,"center_x":640,"center_y":644}}}}
-{"id":16,"ok":true,"from":"script:19","line":"screen.capture credits.png","result":{"path":"credits.png","width":1280,"height":720,"bytes":44518,"frame":0,"step":92}}
+{"id":16,"ok":true,"from":"script:19","line":"screen.capture credits.png","result":{"path":"credits.png","width":1280,"height":720,"bytes":44512,"frame":0,"step":92}}
 {"id":17,"ok":true,"from":"script:20","line":"input.tap escape","result":{"step":93,"release_step":94}}
 {"id":18,"ok":true,"from":"script:21","line":"step 2","result":{"ran":2,"step":94}}
 {"id":19,"ok":true,"from":"script:23","line":"input.click 640.0 372.0","result":{"step":95,"release_step":96}}
@@ -31,7 +31,7 @@
 {"id":31,"ok":true,"from":"script:35","line":"input.mouse 706.6 214.5","result":{"step":193}}
 {"id":32,"ok":true,"from":"script:36","line":"step 13","result":{"ran":13,"step":205}}
 {"id":33,"ok":true,"from":"script:37","line":"orbit.state","result":{"phase":"playing","page":"menu","paused":false,"resume_wait":0,"phase_time":1.0166659,"score":0,"lives":3,"best":0,"new_best":false,"level":1,"stars":0,"combo":0,"multiplier":1,"wide_left":0,"slow_left":0,"shield":false,"ring":{"x":8,"y":4.5,"pixel_x":640,"pixel_y":360,"radius":3.7593362,"arc_angle":-1.1379515,"arc_sweep":1.2217306},"balls":{"1":{"x":9.934348,"y":1.51334,"pixel_x":794.74786,"pixel_y":121.0672,"vx":1.9026155,"vy":-2.9376953,"out":false}},"pickups":{"2":{"kind":"star","x":7.211432,"y":2.2584321,"pixel_x":576.91455,"pixel_y":180.67456,"remaining":9.800003}},"bumpers":{},"contact":{"angle":-0.99606615,"seconds":0.023139533,"x":10.043607,"y":1.3446424,"pixel_x":803.4885,"pixel_y":107.57139},"widgets":{"pause":{"label":"","disabled":false,"x":1204,"y":24,"width":52,"height":52,"center_x":1230,"center_y":50}}}}
-{"id":34,"ok":true,"from":"script:38","line":"screen.capture star.png","result":{"path":"star.png","width":1280,"height":720,"bytes":59321,"frame":0,"step":205}}
+{"id":34,"ok":true,"from":"script:38","line":"screen.capture star.png","result":{"path":"star.png","width":1280,"height":720,"bytes":59442,"frame":0,"step":205}}
 {"id":35,"ok":true,"from":"script:39","line":"input.mouse 706.6 214.5","result":{"step":206}}
 {"id":36,"ok":true,"from":"script:40","line":"step 12","result":{"ran":12,"step":217}}
 {"id":37,"ok":true,"from":"script:41","line":"input.mouse 701.7 507.6","result":{"step":218}}
@@ -606,7 +606,7 @@
 {"id":606,"ok":true,"from":"script:610","line":"input.mouse 729.2 227.2","result":{"step":3306}}
 {"id":607,"ok":true,"from":"script:611","line":"step 13","result":{"ran":13,"step":3318}}
 {"id":608,"ok":true,"from":"script:612","line":"orbit.state","result":{"phase":"level","page":"menu","paused":false,"resume_wait":0,"phase_time":0.06666666,"score":131,"lives":3,"best":0,"new_best":false,"level":2,"stars":0,"combo":2,"multiplier":1,"wide_left":0,"slow_left":0,"shield":false,"ring":{"x":8,"y":4.5,"pixel_x":640,"pixel_y":360,"radius":2.4666667,"arc_angle":-0.9810605,"arc_sweep":1.186824},"balls":{},"pickups":{},"bumpers":{},"widgets":{"pause":{"label":"","disabled":false,"x":1204,"y":24,"width":52,"height":52,"center_x":1230,"center_y":50}}}}
-{"id":609,"ok":true,"from":"script:613","line":"screen.capture level.png","result":{"path":"level.png","width":1280,"height":720,"bytes":46252,"frame":0,"step":3318}}
+{"id":609,"ok":true,"from":"script:613","line":"screen.capture level.png","result":{"path":"level.png","width":1280,"height":720,"bytes":46400,"frame":0,"step":3318}}
 {"id":610,"ok":true,"from":"script:614","line":"step 12","result":{"ran":12,"step":3330}}
 {"id":611,"ok":true,"from":"script:615","line":"step 10","result":{"ran":10,"step":3340}}
 {"id":612,"ok":true,"from":"script:616","line":"step 11","result":{"ran":11,"step":3351}}
@@ -1026,7 +1026,7 @@
 {"id":1026,"ok":true,"from":"script:1031","line":"input.tap escape","result":{"step":5707,"release_step":5708}}
 {"id":1027,"ok":true,"from":"script:1032","line":"step 10","result":{"ran":10,"step":5716}}
 {"id":1028,"ok":true,"from":"script:1033","line":"orbit.state","result":{"phase":"playing","page":"menu","paused":true,"resume_wait":0,"phase_time":0.03333333,"score":245,"lives":3,"best":0,"new_best":false,"level":3,"stars":0,"combo":2,"multiplier":1,"wide_left":0,"slow_left":5.4999666,"shield":false,"ring":{"x":8,"y":4.5,"pixel_x":640,"pixel_y":360,"radius":3.798,"arc_angle":-0.03748234,"arc_sweep":1.1519175},"balls":{"20":{"x":8.082205,"y":4.5366383,"pixel_x":646.5764,"pixel_y":362.93106,"vx":4.11025,"vy":1.8318962,"out":false}},"pickups":{},"bumpers":{"0":{"x":8.85239,"y":5.481545,"pixel_x":708.1912,"pixel_y":438.5236}},"contact":{"angle":0.41926387,"seconds":1.3288889,"x":11.469051,"y":6.046121,"pixel_x":917.5241,"pixel_y":483.6897},"widgets":{"RESUME":{"label":"RESUME","disabled":false,"x":496,"y":392,"width":288,"height":56,"center_x":640,"center_y":420}}}}
-{"id":1029,"ok":true,"from":"script:1034","line":"screen.capture paused.png","result":{"path":"paused.png","width":1280,"height":720,"bytes":57416,"frame":0,"step":5716}}
+{"id":1029,"ok":true,"from":"script:1034","line":"screen.capture paused.png","result":{"path":"paused.png","width":1280,"height":720,"bytes":57414,"frame":0,"step":5716}}
 {"id":1030,"ok":true,"from":"script:1035","line":"input.click 640.0 420.0","result":{"step":5717,"release_step":5718}}
 {"id":1031,"ok":true,"from":"script:1036","line":"step 3","result":{"ran":3,"step":5719}}
 {"id":1032,"ok":true,"from":"script:1037","line":"step 60","result":{"ran":60,"step":5779}}
@@ -1323,7 +1323,7 @@
 {"id":1323,"ok":true,"from":"script:1328","line":"step 40","result":{"ran":40,"step":7773}}
 {"id":1324,"ok":true,"from":"script:1329","line":"step 90","result":{"ran":90,"step":7863}}
 {"id":1325,"ok":true,"from":"script:1330","line":"orbit.state","result":{"phase":"game_over","page":"menu","paused":false,"resume_wait":0,"phase_time":1.6166654,"score":481,"lives":0,"best":481,"new_best":true,"level":5,"stars":0,"combo":0,"multiplier":1,"wide_left":0,"slow_left":0,"shield":false,"ring":{"x":8,"y":4.5,"pixel_x":640,"pixel_y":360,"radius":3.5760162,"arc_angle":2.7762191,"arc_sweep":1.0821042},"balls":{},"pickups":{"35":{"kind":"star","x":9.169861,"y":5.0680585,"pixel_x":733.58887,"pixel_y":405.4447,"remaining":8.016697}},"bumpers":{"0":{"x":8.510145,"y":5.6957226,"pixel_x":680.81165,"pixel_y":455.65778},"1":{"x":7.4898553,"y":3.3042774,"pixel_x":599.1884,"pixel_y":264.3422}},"widgets":{"MENU":{"label":"MENU","disabled":false,"x":496,"y":536,"width":288,"height":56,"center_x":640,"center_y":564}}}}
-{"id":1326,"ok":true,"from":"script:1331","line":"screen.capture game_over.png","result":{"path":"game_over.png","width":1280,"height":720,"bytes":50220,"frame":0,"step":7863}}
+{"id":1326,"ok":true,"from":"script:1331","line":"screen.capture game_over.png","result":{"path":"game_over.png","width":1280,"height":720,"bytes":50221,"frame":0,"step":7863}}
 {"id":1327,"ok":true,"from":"script:1332","line":"input.click 640.0 564.0","result":{"step":7864,"release_step":7865}}
 {"id":1328,"ok":true,"from":"script:1333","line":"step 3","result":{"ran":3,"step":7866}}
 {"id":1329,"ok":true,"from":"script:1334","line":"step 2","result":{"ran":2,"step":7868}}
@@ -1337,7 +1337,7 @@
 {"id":1337,"ok":true,"from":"script:1343","line":"step 10","result":{"ran":10,"step":7915}}
 {"id":1338,"ok":true,"from":"script:1344","line":"step 11","result":{"ran":11,"step":7926}}
 {"id":1339,"ok":true,"from":"script:1345","line":"orbit.state","result":{"phase":"playing","page":"menu","paused":false,"resume_wait":0,"phase_time":0.14999999,"score":0,"lives":3,"best":481,"new_best":false,"level":7,"stars":0,"combo":0,"multiplier":1,"wide_left":0,"slow_left":0,"shield":false,"ring":{"x":8,"y":4.5,"pixel_x":640,"pixel_y":360,"radius":3.784999,"arc_angle":1.5707964,"arc_sweep":1.0122911},"balls":{"1":{"x":8.219109,"y":5.2953715,"pixel_x":657.5287,"pixel_y":423.62973,"vx":1.4607197,"vy":5.3024807,"out":false}},"pickups":{},"bumpers":{"0":{"x":7.5573893,"y":5.722332,"pixel_x":604.5911,"pixel_y":457.78656},"1":{"x":7.1627345,"y":3.5055223,"pixel_x":573.01874,"pixel_y":280.44177},"2":{"x":9.279876,"y":4.272146,"pixel_x":742.3901,"pixel_y":341.7717}},"contact":{"angle":1.3019851,"seconds":0.5163635,"x":9.005241,"y":8.149069,"pixel_x":720.4193,"pixel_y":651.9255},"widgets":{"pause":{"label":"","disabled":false,"x":1204,"y":24,"width":52,"height":52,"center_x":1230,"center_y":50}}}}
-{"id":1340,"ok":true,"from":"script:1346","line":"screen.capture bumpers.png","result":{"path":"bumpers.png","width":1280,"height":720,"bytes":64102,"frame":0,"step":7926}}
+{"id":1340,"ok":true,"from":"script:1346","line":"screen.capture bumpers.png","result":{"path":"bumpers.png","width":1280,"height":720,"bytes":64228,"frame":0,"step":7926}}
 {"id":1341,"ok":true,"from":"script:1347","line":"input.mouse 732.9 490.3","result":{"step":7927}}
 {"id":1342,"ok":true,"from":"script:1348","line":"step 14","result":{"ran":14,"step":7940}}
 {"id":1343,"ok":true,"from":"script:1349","line":"input.mouse 732.9 490.3","result":{"step":7941}}
@@ -1482,7 +1482,7 @@
 {"id":1482,"ok":true,"from":"script:1488","line":"input.mouse 708.3 215.3","result":{"step":8682}}
 {"id":1483,"ok":true,"from":"script:1489","line":"step 8","result":{"ran":8,"step":8689}}
 {"id":1484,"ok":true,"from":"script:1490","line":"orbit.state","result":{"phase":"playing","page":"menu","paused":false,"resume_wait":0,"phase_time":12.866642,"score":29,"lives":3,"best":481,"new_best":false,"level":7,"stars":1,"combo":0,"multiplier":1,"wide_left":0,"slow_left":0,"shield":false,"ring":{"x":8,"y":4.5,"pixel_x":640,"pixel_y":360,"radius":2.5132425,"arc_angle":-1.2247531,"arc_sweep":1.0122911},"balls":{"1":{"x":7.9569826,"y":2.6144524,"pixel_x":636.5586,"pixel_y":209.15619,"vx":2.399141,"vy":-8.674337,"out":false},"5":{"x":7.6029935,"y":2.7052994,"pixel_x":608.2395,"pixel_y":216.42395,"vx":-1.4915731,"vy":-8.875541,"out":false},"6":{"x":8.213983,"y":2.8742857,"pixel_x":657.1186,"pixel_y":229.94286,"vx":5.840294,"vy":-6.8476987,"out":false}},"pickups":{"4":{"kind":"star","x":6.845969,"y":4.25903,"pixel_x":547.67755,"pixel_y":340.72238,"remaining":7.2833543}},"bumpers":{"0":{"x":7.5573893,"y":5.722332,"pixel_x":604.5911,"pixel_y":457.78656},"1":{"x":7.1627345,"y":3.5055223,"pixel_x":573.01874,"pixel_y":280.44177},"2":{"x":9.279876,"y":4.272146,"pixel_x":742.3901,"pixel_y":341.7717}},"contact":{"angle":-1.5303138,"seconds":0.05830233,"x":8.101714,"y":1.9888167,"pixel_x":648.13715,"pixel_y":159.10533},"widgets":{"pause":{"label":"","disabled":false,"x":1204,"y":24,"width":52,"height":52,"center_x":1230,"center_y":50}}}}
-{"id":1485,"ok":true,"from":"script:1491","line":"screen.capture balls.png","result":{"path":"balls.png","width":1280,"height":720,"bytes":59343,"frame":0,"step":8689}}
+{"id":1485,"ok":true,"from":"script:1491","line":"screen.capture balls.png","result":{"path":"balls.png","width":1280,"height":720,"bytes":59491,"frame":0,"step":8689}}
 {"id":1486,"ok":true,"from":"script:1492","line":"input.mouse 708.1 215.2","result":{"step":8690}}
 {"id":1487,"ok":true,"from":"script:1493","line":"step 8","result":{"ran":8,"step":8697}}
 {"id":1488,"ok":true,"from":"script:1494","line":"input.mouse 483.0 391.1","result":{"step":8698}}

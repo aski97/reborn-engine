@@ -386,6 +386,7 @@ typedef struct sandbox_hall {
 extern const sandbox_hall sandbox_hall_quads;
 extern const sandbox_hall sandbox_hall_circles;
 extern const sandbox_hall sandbox_hall_camera;
+extern const sandbox_hall sandbox_hall_corners;
 extern const sandbox_hall sandbox_hall_text;
 extern const sandbox_hall sandbox_hall_ui;
 extern const sandbox_hall sandbox_hall_vectors;

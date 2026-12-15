@@ -12,7 +12,8 @@ step 30
 status
 screen.capture overview.png
 sandbox.state
-# 1 Graphics: the filter, the glow under the mouse; a zoom on the circles' edges; the shake
+# 1 Graphics: the filter, the glow under the mouse; a zoom on the circles' edges; the shake; corners
+# and borders
 sandbox.goto quads
 step 30
 screen.capture quads.png
@@ -34,6 +35,9 @@ screen.capture camera.png
 input.click 600 300
 step 8
 screen.capture camera_shake.png
+sandbox.goto corners
+step 30
+screen.capture corners.png
 # 2 Text and interface: both looks, a widget under the mouse, the small window's other sizes
 sandbox.goto text
 step 5

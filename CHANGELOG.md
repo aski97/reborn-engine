@@ -19,8 +19,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 - App: `rb_app_get_window_pixels`, the main window's size in pixels, which the games and the sandbox
   worked out each by themselves.
 - Math: `rb_rect_center`, the point in the middle of a rectangle.
+- Renderer: rounded corners and a border on a sprite (`corner_radius`, `border_width`,
+  `border_color`), on a texture too, at any angle, with smooth edges and right also when translucent
+  (ADR 0063).
 - UI: `RB_UI_HELD`, a widget with the mouse's button down on it, which Blink, Orbit and the sandbox
   draw their own way (ADR 0062).
+- Sandbox: the corners and borders hall.
 - Sandbox: `sandbox.seed <n>`, the random hall's numbers from a seed.
 - Sandbox: `sandbox.state` counts the files clicks played in the WAV hall (`wav_plays`).
 
@@ -38,6 +42,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 - UI: a widget is pressed when the mouse's button comes up over it, no longer when it goes down:
   moving away first takes the press back. In Blink, Orbit and the sandbox's WAV files too
   (ADR 0062).
+- Blink: the outlines of targets and effects end with a soft edge, no longer cut at a whole pixel.
 
 ### Removed
 - Renderer: `rb_renderer_draw_texture` and `rb_renderer_draw_texture_region`: `rb_renderer_draw_sprite`
@@ -64,6 +69,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   game as another word.
 - Blink: paused, the effects and the shake hold and go on at the resume, as in Orbit: they ran out
   behind the pause.
+- Blink: the corners of the buttons' frames were brighter than their sides.
 - Orbit: minimizing the window pauses the game, as in Blink, even when the window had no focus.
 - Orbit: with the window resized under a still mouse, the arc aimed at where the mouse had been.
 - Sandbox: after a resize the capture hall drew the captured picture in the window's new shape.

@@ -78,5 +78,6 @@ its implementation.
 | 0060 | [A game declared once in CMake](0060-a-game-declared-once.md) | Accepted |
 | 0061 | [What goes into the engine](0061-what-goes-into-the-engine.md) | Accepted |
 | 0062 | [The public functions read again: the shake, the texture draws, a button's press](0062-public-functions-read-again.md) | Accepted |
+| 0063 | [Rounded corners and borders, and when a draw gets a struct of its own](0063-rounded-corners-and-borders.md) | Accepted |
 
 Template: [`template.md`](template.md).

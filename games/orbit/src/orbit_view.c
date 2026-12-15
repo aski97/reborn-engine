@@ -871,20 +871,6 @@ static void orbit_draw_game_over(const orbit_state *state, const orbit_hud *hud)
  * Buttons: the engine says where and how they stand (ADR 0052), this is their look
  * -------------------------------------------------------------------------- */
 
-/*
- * Rounded ends: two discs and what lies between, `inset` pixels inside `r`.
- * Opaque, so where they overlap does not show. A square one is a disc.
- */
-static void orbit_draw_pill(rb_renderer *renderer, rb_rect r, f32 inset, rb_color color) {
-    f32 radius = r.height * 0.5f - inset;
-    f32 y = r.y + r.height * 0.5f;
-    f32 left = r.x + inset + radius;
-    f32 right = r.x + r.width - inset - radius;
-    orbit_draw_disc(renderer, (rb_vec2){left, y}, radius, color);
-    orbit_draw_disc(renderer, (rb_vec2){right, y}, radius, color);
-    rb_renderer_draw_quad(renderer, left, y - radius, right - left, 2.0f * radius, color);
-}
-
 static void orbit_draw_buttons(const orbit_state *state, const orbit_hud *hud, const rb_ui *ui) {
     orbit_buttons buttons;
     orbit_input_buttons(state, hud->layout.window, &buttons);
@@ -897,11 +883,15 @@ static void orbit_draw_buttons(const orbit_state *state, const orbit_hud *hud, c
         rb_color            dark = rb_color_srgb(0.08f, 0.10f, 0.15f, 1.0f);
         rb_color            blue = orbit_arc_color(0.0f);
         /* Blue on dark; under the mouse, dark on blue; held, on a deeper blue with the same rim. */
-        orbit_draw_pill(hud->renderer, r, 0.0f, blue);
-        if (stands != RB_UI_HOVERED) {
-            orbit_draw_pill(hud->renderer, r, u,
-                            stands == RB_UI_HELD ? rb_color_srgb(0.16f, 0.48f, 0.66f, 1.0f) : dark);
-        }
+        rb_renderer_draw_sprite(
+            hud->renderer,
+            &(rb_sprite){.rect = r,
+                         .color = stands == RB_UI_HOVERED ? blue
+                                  : stands == RB_UI_HELD  ? rb_color_srgb(0.16f, 0.48f, 0.66f, 1.0f)
+                                                          : dark,
+                         .corner_radius = r.height * 0.5f, /* round ends; a square one is a disc */
+                         .border_width = u,
+                         .border_color = blue});
         rb_color ink = filled ? dark : orbit_white(1.0f);
         rb_vec2  middle = rb_rect_center(r);
         if (button->label[0] == '\0') {

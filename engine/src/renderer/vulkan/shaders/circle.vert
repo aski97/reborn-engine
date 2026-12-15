@@ -15,5 +15,5 @@ layout(location = 0) out vec2 out_offset;
 void main() {
     vec2 offset = corners[gl_VertexIndex] * circle.extent;
     out_offset = offset;
-    gl_Position = circle.view * vec4(circle.center + offset, 0.0, 1.0);
+    gl_Position = vec4((circle.center + offset) * circle.view.xy + circle.view.zw, 0.0, 1.0);
 }

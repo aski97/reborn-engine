@@ -233,6 +233,7 @@ RB_TEST(vulkan_renderer, pipelines_are_built_for_the_swapchain_format) {
     RB_REQUIRE(renderer != NULL);
     RB_EXPECT(renderer->pipelines.layout != VK_NULL_HANDLE);
     RB_EXPECT(renderer->pipelines.quad != VK_NULL_HANDLE);
+    RB_EXPECT(renderer->pipelines.quad_edges != VK_NULL_HANDLE);
     RB_EXPECT(renderer->pipelines.circle != VK_NULL_HANDLE);
     RB_EXPECT_EQ_INT(renderer->pipelines.color_format, renderer->swapchain.format.format);
     expect_no_validation_messages(renderer);
@@ -248,6 +249,7 @@ RB_TEST(vulkan_renderer, a_new_swapchain_format_rebuilds_the_pipelines) {
     renderer->swapchain_stale = true;
     RB_EXPECT(rb_renderer_begin_frame(renderer));
     RB_EXPECT(renderer->pipelines.quad != VK_NULL_HANDLE);
+    RB_EXPECT(renderer->pipelines.quad_edges != VK_NULL_HANDLE);
     RB_EXPECT(renderer->pipelines.circle != VK_NULL_HANDLE);
     RB_EXPECT(renderer->pipelines.quad != first);
     RB_EXPECT_EQ_INT(renderer->pipelines.color_format, renderer->swapchain.format.format);
@@ -727,6 +729,49 @@ RB_TEST(vulkan_renderer, circles_are_drawn_without_validation_messages) {
     stop(renderer);
 }
 
+/*
+ * Rounded corners and borders of every size, out of range too, turned and
+ * textured; mixed with plain quads and circles, so each pipeline follows each
+ * other one; in pixels, through a camera, through a field with no pixels.
+ */
+RB_TEST(vulkan_renderer, sprites_with_edges_are_drawn_without_validation_messages) {
+    rb_renderer *renderer = start(RB_VSYNC_ON);
+    RB_REQUIRE(renderer != NULL);
+    rb_texture  texture = create_test_texture(renderer, RB_TEXTURE_FILTER_LINEAR);
+    rb_camera2d camera = rb_camera2d_make((rb_vec2){8.0f, 4.5f}, (rb_vec2){16.0f, 9.0f});
+    rb_camera2d flat = rb_camera2d_make((rb_vec2){0.0f, 0.0f}, (rb_vec2){10000.0f, 1.0f});
+    rb_color    white = rb_color_srgb(1.0f, 1.0f, 1.0f, 1.0f);
+    rb_sprite   unit = {.rect = {1.0f, 1.0f, 1.0f, 1.0f}, .color = white, .corner_radius = 0.5f};
+    for (u32 i = 0; i < 2 * RB_VK_FRAMES_IN_FLIGHT + 1; ++i) {
+        if (!rb_renderer_begin_frame(renderer)) {
+            RB_EXPECT(false);
+            break;
+        }
+        for (u32 s = 0; s < 12; ++s) {
+            rb_sprite sprite = {.rect = {(f32)s * 20.0f, 20.0f, 16.0f, 10.0f},
+                                .rotation = (f32)s,
+                                .texture = texture,
+                                .color = white,
+                                .corner_radius = (f32)s - 1.0f,
+                                .border_width = (f32)(s % 4) * 3.0f,
+                                .border_color = white};
+            rb_renderer_draw_sprite(renderer, &sprite);
+            rb_renderer_draw_quad(renderer, (f32)s * 20.0f, 40.0f, 10.0f, 10.0f, white);
+            rb_renderer_draw_sprite(renderer, &sprite);
+            rb_renderer_draw_circle(
+                renderer, &(rb_circle){.center = {50.0f, 80.0f}, .radius = 5.0f, .color = white});
+        }
+        rb_renderer_set_camera(renderer, &camera);
+        rb_renderer_draw_sprite(renderer, &unit);
+        rb_renderer_set_camera(renderer, &flat);
+        rb_renderer_draw_sprite(renderer, &unit);
+        rb_renderer_end_frame(renderer);
+    }
+    RB_EXPECT(!renderer->failed);
+    expect_no_validation_messages(renderer);
+    stop(renderer);
+}
+
 /* ============================================================================
  * Frame capture (ADR 0024)
  * ========================================================================== */
@@ -945,6 +990,137 @@ RB_TEST(vulkan_renderer, captured_circles_are_round_with_soft_edges) {
     RB_EXPECT(pixel_near(image, 60 + 10, 170 - 10, opaque_white, 0));
     RB_EXPECT(pixel_near(image, 60 - 15, 170, clear, 1));
     RB_EXPECT(pixel_near(image, 60 - 10, 170 - 10, clear, 1));
+    expect_no_validation_messages(renderer);
+    stop(renderer);
+}
+
+/*
+ * Rounded corners and borders as the window shows them, over black: a channel
+ * half covered, or of alpha 0.5, is stored as 188, half the light in sRGB.
+ */
+RB_TEST(vulkan_renderer, captured_sprites_have_rounded_corners_and_borders) {
+    rb_renderer *renderer = start(RB_VSYNC_ON);
+    RB_REQUIRE(renderer != NULL);
+    rb_renderer_set_clear_color(renderer, rb_color_srgb(0.0f, 0.0f, 0.0f, 1.0f));
+    /* Nearest: its red quarter is one color up to the edge of the green one and the blue one. */
+    rb_texture texture = create_test_texture(renderer, RB_TEXTURE_FILTER_NEAREST);
+    RB_REQUIRE(rb_renderer_begin_frame(renderer));
+    rb_renderer_capture_frame(renderer);
+    const rb_color red = rb_color_srgb(1.0f, 0.0f, 0.0f, 1.0f);
+    const rb_color white = rb_color_srgb(1.0f, 1.0f, 1.0f, 1.0f);
+    const rb_color half = rb_color_srgb(1.0f, 1.0f, 1.0f, 0.5f);
+    /* Round ends, translucent: one even shape, 100 x 20 at (10, 10). */
+    rb_renderer_draw_sprite(
+        renderer,
+        &(rb_sprite){.rect = {10.0f, 10.0f, 100.0f, 20.0f}, .color = half, .corner_radius = 10.0f});
+    /* Square, a translucent border 4 wide over an opaque fill. */
+    rb_renderer_draw_sprite(renderer, &(rb_sprite){.rect = {130.0f, 10.0f, 40.0f, 40.0f},
+                                                   .color = red,
+                                                   .border_width = 4.0f,
+                                                   .border_color = half});
+    /* A border alone, its corners rounded. */
+    rb_renderer_draw_sprite(renderer, &(rb_sprite){.rect = {190.0f, 10.0f, 40.0f, 40.0f},
+                                                   .corner_radius = 12.0f,
+                                                   .border_width = 4.0f,
+                                                   .border_color = red});
+    /* A quarter of the texture, its corners cut: the rest of it must not show at the edges. */
+    rb_renderer_draw_sprite(renderer, &(rb_sprite){.rect = {10.5f, 70.5f, 40.0f, 40.0f},
+                                                   .texture = texture,
+                                                   .source = {0.0f, 0.0f, 1.0f, 1.0f},
+                                                   .color = white,
+                                                   .corner_radius = 12.0f});
+    /* 60 x 20 turned a quarter: 20 x 60, around (150, 100). */
+    rb_renderer_draw_sprite(renderer, &(rb_sprite){.rect = {120.0f, 90.0f, 60.0f, 20.0f},
+                                                   .rotation = RB_PI * 0.5f,
+                                                   .color = red,
+                                                   .corner_radius = 10.0f});
+    /* Off the pixel grid, an opaque border over another color. */
+    rb_renderer_draw_sprite(renderer, &(rb_sprite){.rect = {190.5f, 70.5f, 40.0f, 40.0f},
+                                                   .color = red,
+                                                   .border_width = 4.0f,
+                                                   .border_color = white});
+    rb_renderer_end_frame(renderer);
+
+    const rb_image *image = rb_renderer_captured_image(renderer);
+    RB_REQUIRE(image != NULL);
+    static const u8 black[4] = {0, 0, 0, 255};
+    static const u8 half_white[4] = {188, 188, 188, 255};
+    static const u8 full_red[4] = {255, 0, 0, 255};
+    static const u8 half_red[4] = {188, 0, 0, 255};
+    static const u8 over_red[4] = {255, 188, 188, 255};
+    /* Even where two discs and a quad would overlap, up to the sides, sharp on whole pixels. */
+    for (u32 x = 14; x < 106; ++x) {
+        RB_EXPECT(pixel_near(image, x, 20, half_white, 1));
+    }
+    RB_EXPECT(pixel_near(image, 60, 10, half_white, 1));
+    RB_EXPECT(pixel_near(image, 60, 9, black, 0));
+    RB_EXPECT(pixel_near(image, 60, 29, half_white, 1));
+    RB_EXPECT(pixel_near(image, 60, 30, black, 0));
+    RB_EXPECT(pixel_near(image, 11, 11, black, 0)); /* outside the round end */
+    RB_EXPECT(pixel_near(image, 108, 28, black, 0));
+    /* The fill shows through the border, the same at a corner and along a side. */
+    RB_EXPECT(pixel_near(image, 130, 10, over_red, 1));
+    RB_EXPECT(pixel_near(image, 133, 30, over_red, 1));
+    RB_EXPECT(pixel_near(image, 134, 30, full_red, 0));
+    RB_EXPECT(pixel_near(image, 134, 14, full_red, 0));
+    RB_EXPECT(pixel_near(image, 129, 30, black, 0));
+    /* Empty inside, empty out of its corners. */
+    RB_EXPECT(pixel_near(image, 210, 10, full_red, 0));
+    RB_EXPECT(pixel_near(image, 210, 13, full_red, 0));
+    RB_EXPECT(pixel_near(image, 210, 14, black, 0));
+    RB_EXPECT(pixel_near(image, 210, 30, black, 0));
+    RB_EXPECT(pixel_near(image, 191, 11, black, 0));
+    /* Off the pixel grid, the pixels on its edges are half covered, and all red. */
+    RB_EXPECT(pixel_near(image, 30, 90, full_red, 0));
+    RB_EXPECT(pixel_near(image, 10, 90, half_red, 1));
+    RB_EXPECT(pixel_near(image, 50, 90, half_red, 1));
+    RB_EXPECT(pixel_near(image, 30, 110, half_red, 1));
+    RB_EXPECT(pixel_near(image, 12, 72, black, 0));
+    /* Standing up, its round ends at the top and at the bottom. */
+    RB_EXPECT(pixel_near(image, 150, 72, full_red, 0));
+    RB_EXPECT(pixel_near(image, 150, 127, full_red, 0));
+    RB_EXPECT(pixel_near(image, 141, 71, black, 0));
+    RB_EXPECT(pixel_near(image, 165, 100, black, 0));
+    /* Where the border fades out there is no red: the fill does not show around it. */
+    RB_EXPECT(pixel_near(image, 190, 90, half_white, 1));
+    RB_EXPECT(pixel_near(image, 230, 90, half_white, 1));
+    RB_EXPECT(pixel_near(image, 210, 90, full_red, 0));
+    expect_no_validation_messages(renderer);
+    stop(renderer);
+}
+
+/*
+ * Through a camera radius and border are in its units, the fading edge still a
+ * pixel: 2 pixels a unit here, so the 8 x 5 sprite at (2, 2) fills x 44..59,
+ * y 24..33, sharp on whole pixels, its border of one unit 2 pixels wide.
+ */
+RB_TEST(vulkan_renderer, captured_borders_follow_the_camera) {
+    rb_renderer *renderer = start(RB_VSYNC_ON);
+    RB_REQUIRE(renderer != NULL);
+    rb_renderer_set_clear_color(renderer, rb_color_srgb(0.0f, 0.0f, 0.0f, 1.0f));
+    RB_REQUIRE(rb_renderer_begin_frame(renderer));
+    rb_renderer_capture_frame(renderer);
+    rb_camera2d camera = rb_camera2d_make((rb_vec2){8.0f, 4.5f}, (rb_vec2){16.0f, 9.0f});
+    camera.viewport = (rb_rect){40.0f, 20.0f, 32.0f, 18.0f};
+    rb_renderer_set_camera(renderer, &camera);
+    rb_renderer_draw_sprite(renderer,
+                            &(rb_sprite){.rect = {2.0f, 2.0f, 8.0f, 5.0f},
+                                         .color = rb_color_srgb(1.0f, 0.0f, 0.0f, 1.0f),
+                                         .border_width = 1.0f,
+                                         .border_color = rb_color_srgb(1.0f, 1.0f, 1.0f, 1.0f)});
+    rb_renderer_end_frame(renderer);
+
+    const rb_image *image = rb_renderer_captured_image(renderer);
+    RB_REQUIRE(image != NULL);
+    static const u8 black[4] = {0, 0, 0, 255};
+    static const u8 white[4] = {255, 255, 255, 255};
+    static const u8 red[4] = {255, 0, 0, 255};
+    RB_EXPECT(pixel_near(image, 43, 28, black, 0));
+    RB_EXPECT(pixel_near(image, 44, 28, white, 0));
+    RB_EXPECT(pixel_near(image, 45, 28, white, 0));
+    RB_EXPECT(pixel_near(image, 46, 28, red, 0));
+    RB_EXPECT(pixel_near(image, 59, 33, white, 0));
+    RB_EXPECT(pixel_near(image, 60, 33, black, 0));
     expect_no_validation_messages(renderer);
     stop(renderer);
 }
