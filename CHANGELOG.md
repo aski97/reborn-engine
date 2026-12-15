@@ -26,6 +26,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 
 ### Changed
 - Build: `scripts/linux-build` takes compiler warnings as errors.
+- Build: Clang warns about a C file that does not end with a newline (`-Wnewline-eof`).
 - Build: a game is declared by one call, `reborn_add_game`, and its name is written once: the window's
   title (`RB_GAME_NAME`), Windows' version block and Linux's menu take it from there (ADR 0060).
 - Platform: startup, shutdown and the window slots are written once, over the Win32 and Xlib backends
