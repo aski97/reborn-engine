@@ -88,7 +88,13 @@ if(WIN32)
         platform/win32/test_win32_icon.c
         platform/win32/test_win32_input.c
         platform/win32/test_win32_platform.c
+        platform/win32/test_win32_resources.c
         platform/win32/test_win32_utf8.c
+    )
+    # Read back by test_win32_resources.c: the accent must survive the resource compiler.
+    reborn_add_windows_resources(reborn_tests
+        NAME "Reborn tests, città"
+        ICON ${PROJECT_SOURCE_DIR}/sandbox/icon/sandbox.ico
     )
 elseif(LINUX)
     target_sources(reborn_tests PRIVATE

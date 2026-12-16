@@ -2,9 +2,6 @@
 // Filled in by reborn_add_windows_resources (cmake/RebornWindowsResources.cmake).
 #include <winver.h>
 
-// The strings below are UTF-8, not the system's code page.
-#pragma code_page(65001)
-
 // Explorer shows the executable's first icon: the lowest id.
 1 ICON "@resource_icon@"
 

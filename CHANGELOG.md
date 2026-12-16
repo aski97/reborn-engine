@@ -63,6 +63,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   later one passed.
 - Build: on Windows `debug-asan` could fail at random: every executable copied the ASan DLL after its
   link, two at once on the same file. It is copied once, when CMake configures.
+- Build: on Windows a game's name with an accented letter stopped the build: the resource compiler
+  did not read its script as UTF-8.
 - Tests: the test presets run eight tests at a time: `jobs: 0` had no limit, about 950 processes at
   once, and slow tests could pass their timeout.
 - Tests: the audio capture's test failed now and then: it could look before the whole sound had

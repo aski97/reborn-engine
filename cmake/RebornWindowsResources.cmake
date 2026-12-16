@@ -28,6 +28,12 @@ function(reborn_add_windows_resources target)
     configure_file(${PROJECT_SOURCE_DIR}/cmake/app.rc.in ${script} @ONLY)
     # The resource compiler's dependency scan follows #include, not the icon: without this a
     # changed icon would not reach the executable.
-    set_source_files_properties(${script} PROPERTIES OBJECT_DEPENDS "${resource_icon}")
+    #
+    # -C65001: the script is UTF-8, not the system's code page. Told to the compiler, not in the
+    # script: llvm-rc ignores #pragma code_page.
+    set_source_files_properties(${script} PROPERTIES
+        OBJECT_DEPENDS "${resource_icon}"
+        COMPILE_OPTIONS "-C65001"
+    )
     target_sources(${target} PRIVATE ${script})
 endfunction()

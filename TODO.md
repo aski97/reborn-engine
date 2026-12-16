@@ -26,7 +26,7 @@ the games behave as before.
   - [x] Comments and their format: the top of a file, public functions, inside the code (ADR 0056)
   - [x] Names: functions, types, constants, files (ADR 0057)
   - [x] Layout: where a file lives, public headers in folders, modules and backends (ADR 0058)
-- [ ] Defects found looking for duplicated code (four areas read in full, 2026-12-14). As for every
+- [x] Defects found looking for duplicated code (four areas read in full, 2026-12-14). As for every
       candidate below, each is checked again when its turn comes: done, or dropped with the reason
   - [x] Windows: replacing a file failed at times with "Permission denied", another program holding
         it for a moment: a save could be lost
@@ -41,8 +41,8 @@ the games behave as before.
   - [x] CI: the key of the Windows tools' cache ignored the list of files kept in it
   - [x] The sandbox's replay took from 29 to 44 of its 50 seconds in `debug-asan`, and ran out of
         them once on a busy machine: the replays have a longer limit of their own
-  - [ ] Windows: a game's name with an accented letter stops the build, the resource compiler does
-        not read its file as UTF-8 (no game has one today)
+  - [x] Windows: a game's name with an accented letter stopped the build, the resource compiler did
+        not read its file as UTF-8
 - [ ] Architecture: what to merge or split, and how, is chosen when we get there. Candidates so far
   - [x] What the Win32 and Xlib backends repeated (startup, shutdown, window slots) in common code
         (ADR 0059)
