@@ -5,7 +5,7 @@
 | **Status** | In progress |
 | **Since** | v0.1.0 (2026-11-15) |
 | **Updated** | v0.3.0 (2026-12-06) |
-| **Code** | `engine/src/containers/`, `engine/include/reborn/hash_map.h`, `engine/include/reborn/hash.h`, `engine/src/core/hash.c` |
+| **Code** | `engine/src/core/containers/`, `engine/include/reborn/core/hash_map.h`, `engine/include/reborn/core/hash.h`, `engine/src/core/hash.c` |
 | **ADRs** | [0007](../adr/0007-index-only-containers.md), [0033](../adr/0033-threads-and-atomics.md), [0038](../adr/0038-hash-map-and-name-hashes.md) |
 
 ## Summary
@@ -23,7 +23,7 @@ the hash map turns a `u64` key (a name's hash, a codepoint) into a `u64` value, 
 - **SPSC ring** (`spsc_ring.h`, ADR 0033): the ring's indices shared by two threads, lock-free:
   one thread reserves, writes and commits, one other peeks, reads and pops. Any capacity; a
   count readable from either thread. Carries the log records of other threads.
-- **Hash map** (`reborn/hash_map.h`, public, ADR 0038): `u64` keys to `u64` values.
+- **Hash map** (`reborn/core/hash_map.h`, public, ADR 0038): `u64` keys to `u64` values.
   - Open addressing, linear probing; slots a power of two (at least 8), doubled before an insert
     would pass three quarters. One block holds the keys, the values and an occupancy byte per
     slot: every key value is valid, 0 included.
@@ -35,8 +35,8 @@ the hash map turns a `u64` key (a name's hash, a codepoint) into a `u64` value, 
     No tombstones.
   - Deterministic (the layout depends only on the operations); a lookup never writes; values are
     copied out. A failed growth (logged) leaves the map as it was. Not thread-safe to change.
-- **Name hashes** (`reborn/hash.h`, ADR 0038): FNV-1a 64 over bytes and a length, or a C string,
-  no seed. Frozen: the published test vectors are in `tests/core/test_hash.c`.
+- **Name hashes** (`reborn/core/hash.h`, ADR 0038): FNV-1a 64 over bytes and a length, or a C
+  string, no seed. Frozen: the published test vectors are in `tests/core/test_hash.c`.
 - The pool and the rings allocate nothing (the caller provides the memory) and are internal; the
   hash map allocates through its `rb_allocator` (the heap by default). Only the SPSC ring may be
   shared between threads, by exactly one producer and one consumer; a hash map may be read by

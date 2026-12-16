@@ -95,13 +95,13 @@ the games behave as before.
         nobody used: back, if chosen, with hot reload (ADR 0066)
   - [x] Where the stateless OS services go, apart from the window system: `core/os/` (ADR 0059);
         the move is with the layout, below
-- [ ] Layout, by its rules (ADR 0058): moves only, in commits of their own (`git mv` and the
+- [x] Layout, by its rules (ADR 0058): moves only, in commits of their own (`git mv` and the
       `#include` lines, so git follows each file's history)
-  - [ ] Math, memory, containers, files, JSON, compression and the UTF-8 decoder under `core/`
-  - [ ] The system's services, the clock included, under `core/os/` (ADR 0059), their header split
+  - [x] Math, memory, containers, files, JSON, compression and the UTF-8 decoder under `core/`
+  - [x] The system's services, the clock included, under `core/os/` (ADR 0059), their header split
         as their sources are (console, memory, libraries, files)
-  - [ ] The audio backends under `audio/`
-  - [ ] Public headers into their subsystems' folders, their guards after the path
+  - [x] The audio backends under `audio/`
+  - [x] Public headers into their subsystems' folders, their guards after the path
 - [ ] Names, by their rules (ADR 0057): a public rename reaches every caller, so one global pass
   - [ ] The list of renames, old and new, reviewed before touching the code
   - [ ] With it, a rule for `2d` and `3d` in a name, missing from ADR 0057: only where the same name
@@ -120,7 +120,8 @@ the games behave as before.
         `blink_view.h`, the pause bars in `orbit_view.c`
   - [ ] `-Wdocumentation` among the warnings: tags that do not match the signature
   - [ ] A check for what Clang does not see: an `RB_API` declaration with no comment, a file with no
-        SPDX lines, an ADR cited (a test or a script: to decide)
+        SPDX lines, an ADR cited, an `#include` of a layer above (ADR 0058) (a test or a script: to
+        decide)
 - [ ] The ADRs reorganized: what to merge, shorten or rewrite, and whether *Accepted* stays
       immutable, to decide first
 - [ ] Documentation: feature pages, paths cited in ADRs (editorial fixes), READMEs, `CLAUDE.md`
@@ -182,10 +183,9 @@ In order; each gets a version when it starts.
   - [ ] String library, grown piece by piece. Starts by extracting what exists: unsigned integer
         parsing (`args_parse_port` in `app_commands.c` and `cmd_parse_port` in `reborn-cmd` repeat
         `command.c`'s), case-insensitive comparison (key names in `platform/input.c` and
-        `app_input.c`, the `.exe` suffix in `file/file.c`), `rb_text_writer`, UTF-8 decoding, `f32`
-        parsing.
-        To decide in its ADR: NUL-terminated strings vs pointer + length, folder, internal or
-        public. The string benchmarks run on today's code first, as the baseline
+        `app_input.c`, the `.exe` suffix in `core/file/file.c`), `rb_text_writer`, UTF-8 decoding,
+        `f32` parsing. To decide in its ADR: NUL-terminated strings vs pointer + length, folder,
+        internal or public. The string benchmarks run on today's code first, as the baseline
     - [ ] String view (pointer + length, no copy): with the first text parser (level or config
           files)
     - [ ] Growable owned string, allocator-aware, if text of unknown length must live long

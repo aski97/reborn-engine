@@ -5,7 +5,7 @@
 | **Status** | In progress |
 | **Since** | v0.1.0 (2026-11-17) |
 | **Updated** | v0.4.0 (2026-12-16) |
-| **Code** | `engine/include/reborn/renderer.h`, `engine/include/reborn/color.h`, `engine/src/core/color.c`, `engine/src/renderer/`, `engine/src/platform/*/…_library.c` |
+| **Code** | `engine/include/reborn/renderer/renderer.h`, `engine/include/reborn/core/color.h`, `engine/src/core/color.c`, `engine/src/renderer/`, `engine/src/core/os/*/…_library.c` |
 | **ADRs** | [0013](../adr/0013-vulkan-renderer.md), [0015](../adr/0015-shaders-and-graphics-pipeline.md), [0016](../adr/0016-math-and-2d-camera.md), [0017](../adr/0017-gpu-memory-and-textures.md), [0018](../adr/0018-bitmap-font-and-glyph-atlas.md), [0024](../adr/0024-screen-capture-and-png.md), [0025](../adr/0025-frame-statistics.md), [0027](../adr/0027-sprites-and-rotation.md), [0029](../adr/0029-circles-and-arcs.md), [0034](../adr/0034-sandbox-gallery.md), [0039](../adr/0039-vsync-at-run-time.md), [0059](../adr/0059-os-services-and-native-handles.md), [0062](../adr/0062-public-functions-read-again.md), [0063](../adr/0063-rounded-corners-and-borders.md), [0065](../adr/0065-renderer-backends.md) |
 
 ## Summary
@@ -104,7 +104,7 @@ backend, chosen by name, draws nothing: for tests and tools on machines without 
 - **Shaders:** GLSL in `engine/src/renderer/vulkan/shaders/`, compiled to SPIR-V by `glslc` at
   build time and embedded in the engine (see the build system page): nothing to load at run
   time, a shader error fails the build.
-- **Colors** (`reborn/color.h`): `rb_color` is linear RGB with straight alpha. `rb_color_srgb`
+- **Colors** (`reborn/core/color.h`): `rb_color` is linear RGB with straight alpha. `rb_color_srgb`
   takes color-picker values and converts them with the exact sRGB curve (clamped to [0, 1], alpha
   untouched); `rb_color_linear` takes linear values as they are (above 1 allowed).
 - **Resize:** at the start of every frame (begin), when the window's pixel size changed, or
@@ -159,7 +159,7 @@ flowchart LR
     R & SC & TX --> IM["vulkan_image.c<br/>layout changes (barriers), views"]
     TX -. "set layout" .-> PL
     SH["shaders/*.vert, *.frag<br/>glslc → generated/shaders/*.inc"] --> PL
-    L --> P["platform_os.h<br/>rb_platform_library_*"]
+    L --> P["core/os/os_library.h<br/>rb_platform_library_*"]
     F["vulkan_functions.h<br/>X-macro lists"] --> L
     F --> I
     F --> DEV
@@ -231,7 +231,7 @@ sequenceDiagram
   fields and the loading code.
 - `rb_vk_debug` (stats and stopped-on error IDs) lives in the backend's state: its address is the
   messenger's user data, so it must stay put while the instance exists.
-- Dynamic libraries are a platform service (`platform_os.h`, stateless, internal).
+- Dynamic libraries are a service of the system (`core/os/os_library.h`, stateless, internal).
 - The surface is made from the native handles the platform gives (`platform/window_native.h`), in a
   file per window system (`vulkan_surface_win32.c`, `vulkan_surface_xlib.c`) chosen by CMake: the
   only ones of the renderer with an OS header, and no `#ifdef` per OS (ADR 0059).

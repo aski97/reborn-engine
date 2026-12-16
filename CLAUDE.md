@@ -90,7 +90,8 @@ build; the Linux ones with `./scripts/linux-package.ps1` (built on Ubuntu 22.04)
 them too, and drafts a release when a tag `v*` is pushed (*Releasing*, same page).
 
 ## Code conventions
-- C17, no extensions. Use `<reborn/defines.h>` types (`u32`, `f32`, `usize`...) when size matters.
+- C17, no extensions. Use `<reborn/core/defines.h>` types (`u32`, `f32`, `usize`...) when size
+  matters.
 - Prefixes: functions and types `rb_`, macros `RB_`; `static` functions a short one without `rb_`
   (`log_write`); a game its own name (`blink_`).
 - Names (`docs/adr/0057-names.md`, with the verbs). New code follows these rules; the existing names
@@ -102,20 +103,24 @@ them too, and drafts a release when a tag `v*` is pushed (*Releasing*, same page
   - Constants outside functions in upper case; globals that change `g_`, a thread's own `t_`.
   - Types: `_config` starts a system, `_desc` describes an object or an operation.
 - Public functions live in `engine/include/reborn/` and are marked `RB_API`.
-- One folder per subsystem under `engine/src/` (`core`, `containers`, `platform`...).
-- Layout (`docs/adr/0058-source-layout.md`), from the refactoring's pass over it; until then new
-  files sit beside the existing ones. The first folder is the same in `include/`, `src/` and
-  `tests/`; `core` is the base everyone uses and uses no one; a *module* is an optional library in
-  `modules/`, a *backend* one implementation behind a public API, in its subsystem's folder.
-- Platform-specific code only in `engine/src/platform/<os>/` or in a subsystem's backend; backend
-  files carry the backend prefix (`win32_platform.c`).
-- Includes: `<reborn/...>` and system headers with `<>`, internal headers with `""` relative to
-  `engine/src/` (`"containers/ring.h"`).
+- Layout (`docs/adr/0058-source-layout.md`): one folder per subsystem, the same in
+  `include/reborn/`, `src/` and `tests/`; subfolders only where the code is.
+  - Layers, each using only those below: `app`; `ui`; `text`, `command`; `renderer`, `audio`;
+    `platform` (windows and input); `image`; `core`, the base everyone uses and which uses no one.
+  - The system's services (console, memory, files, libraries, threads, sockets, clock) in
+    `core/os/`, their headers `os_<subject>.h`, the code in `win32/` and `linux/`.
+  - A *backend* is one implementation behind a public API, in its subsystem's folder
+    (`audio/wasapi/`); a *module* is an optional library in `modules/`.
+  - Header guards follow the path: `RB_RENDERER_CAMERA2D_H`.
+- System calls only in `core/os/<os>/`, in `platform/<os>/` and in a subsystem's backend; their
+  files carry the prefix (`win32_file.c`, `wasapi_audio.c`).
+- Includes: `<reborn/core/log.h>` and system headers with `<>`, internal headers with `""` relative
+  to `engine/src/` (`"core/containers/ring.h"`).
 - File-local functions are `static`.
-- Diagnostics go through `<reborn/log.h>` (`RB_LOG_*`), never `printf`, see
+- Diagnostics go through `<reborn/core/log.h>` (`RB_LOG_*`), never `printf`, see
   `docs/features/logging.md`.
-- Files go through `<reborn/file.h>` (UTF-8 paths, a game's assets in `games/<name>/assets/`),
-  never `fopen` outside the platform layer, see `docs/features/files.md`.
+- Files go through `<reborn/core/file.h>` (UTF-8 paths, a game's assets in `games/<name>/assets/`),
+  never `fopen` outside `core/os/`, see `docs/features/files.md`.
 - Threads (`docs/features/threads.md`): engine code belongs to the main thread unless its doc
   comment says otherwise; shared data through `<stdatomic.h>`, other threads reach a main-thread
   system by messages (the log's queues), never by locks taken on the audio thread.

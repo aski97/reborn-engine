@@ -5,7 +5,7 @@
 | **Status** | In progress |
 | **Since** | v0.2.0 (2026-11-24) |
 | **Updated** | v0.4.0 (2026-12-14) |
-| **Code** | `engine/include/reborn/random.h`, `engine/src/math/random.c` |
+| **Code** | `engine/include/reborn/core/random.h`, `engine/src/core/math/random.c` |
 | **ADRs** | [0019](../adr/0019-random-number-generator.md), [0042](../adr/0042-weighted-draw.md), [0043](../adr/0043-camera-shake.md) |
 
 ## Summary
@@ -47,7 +47,7 @@ them, smooth noise: random values read along a line, with no generator to step.
 
 ## API
 ```c
-#include <reborn/random.h>
+#include <reborn/core/random.h>
 
 /* Different every run, logged so the run can be repeated. */
 u64 seed = rb_time_now();

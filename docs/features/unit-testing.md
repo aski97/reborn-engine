@@ -54,7 +54,7 @@ flowchart LR
 - Tests run in parallel, eight at a time, so each stays independent of the others and of the
   machine: no shared file or port (names from the test, port 0), and no check on how fast
   something happens. A test counts the events it checks (renders, steps) and uses real time only
-  as a generous deadline (`tests/app/test_app_run.c`, `tests/platform/test_clock.c`).
+  as a generous deadline (`tests/app/test_app_run.c`, `tests/core/os/test_clock.c`).
 - Test helpers live in `tests/support/` (on the include path): the failing allocator, with tests of
   its own, walks error paths by failing the N-th allocation (see [memory.md](memory.md)); the PNG
   reader decodes what the engine writes; the icon check compares a game's icon files with the icon

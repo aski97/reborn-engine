@@ -5,7 +5,7 @@
 | **Status** | In progress |
 | **Since** | v0.1.0 (2026-11-16) |
 | **Updated** | v0.4.0 (2026-12-16) |
-| **Code** | `engine/include/reborn/app.h`, `engine/src/app/` |
+| **Code** | `engine/include/reborn/app/app.h`, `engine/src/app/` |
 | **ADRs** | [0011](../adr/0011-application-layer-and-game-loop.md), [0012](../adr/0012-allocation-tracking.md), [0013](../adr/0013-vulkan-renderer.md), [0022](../adr/0022-command-system.md), [0025](../adr/0025-frame-statistics.md), [0037](../adr/0037-input-latency.md), [0046](../adr/0046-saves-folder-and-durable-writes.md), [0050](../adr/0050-game-packages.md) |
 
 ## Summary

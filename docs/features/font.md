@@ -5,7 +5,7 @@
 | **Status** | In progress |
 | **Since** | v0.2.0 (2026-11-24) |
 | **Updated** | v0.4.0 (2026-12-14) |
-| **Code** | `engine/include/reborn/font.h`, `engine/src/text/` |
+| **Code** | `engine/include/reborn/text/font.h`, `engine/src/text/` |
 | **ADRs** | [0018](../adr/0018-bitmap-font-and-glyph-atlas.md) |
 
 ## Summary
@@ -62,7 +62,7 @@ flowchart LR
 ```c
 rb_font *font = rb_font_create_builtin(rb_app_allocator(app), rb_app_renderer(app));
 
-/* Strings: through reborn/text.h (text.md). */
+/* Strings: through reborn/text/text.h (text.md). */
 rb_text_style style = {.font = font, .size = 24, .color = white};
 rb_text_draw(renderer, 32, 32, &style, "Hi");
 

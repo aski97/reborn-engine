@@ -5,7 +5,7 @@
 | **Status** | In progress |
 | **Since** | v0.3.2 (2026-12-07) |
 | **Updated** | v0.4.0 (2026-12-15) |
-| **Code** | `engine/include/reborn/json.h`, `engine/src/json/` |
+| **Code** | `engine/include/reborn/core/json.h`, `engine/src/core/json/` |
 | **ADRs** | [0047](../adr/0047-json.md), [0048](../adr/0048-blink-best-score-saved.md), [0064](../adr/0064-replies-written-in-json.md) |
 
 ## Summary
@@ -44,7 +44,7 @@ command replies are written with the same writer.
 - `json_read.c`: a recursive descent, one function per kind of value. It runs twice over the
   text: the first pass checks it and counts the values and their strings' bytes, the second fills
   one block `[document][values][strings]` of exactly that size. Each value links to the next one
-  in its container. UTF-8 is checked with the text layer's decoder (`text/utf8.h`).
+  in its container. UTF-8 is checked with the engine's decoder (`core/utf8.h`).
 - `json_write.c`: the writer over the core's `rb_text_writer`, which also escapes strings. A
   float is printed with `%g` at 1, 2, ... digits until it reads back the same; a whole one with
   `%.0f`, since `%g` turns to an exponent when the digits are fewer than the number's. It

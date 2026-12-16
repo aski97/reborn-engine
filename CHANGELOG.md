@@ -37,6 +37,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 - Sandbox: `sandbox.state` counts the files clicks played in the WAV hall (`wav_plays`).
 
 ### Changed
+- Project: the public headers are in their subsystems' folders, the same as the sources' and the
+  tests': `<reborn/core/log.h>`, `<reborn/platform/input.h>`, `<reborn/renderer/camera2d.h>`... What
+  the rest is written with (math, memory, containers, files, JSON, the system's services) is under
+  `core/`, which uses nothing above it (ADR 0058, 0059).
 - Build: `scripts/linux-build` takes compiler warnings as errors.
 - Build: Clang warns about a C file that does not end with a newline (`-Wnewline-eof`).
 - Build: a game is declared by one call, `reborn_add_game`, and its name is written once: the window's
@@ -65,7 +69,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 - Camera: `rb_camera2d_shake`: how the screen shakes is each game's choice, made with `rb_noise_1d`
   (ADR 0062). Blink and Orbit shake as before.
 - Commands: `rb_command_reply_bool`, `_i64`, `_u64`, `_f32`, `_f64`, `_str`, `_begin_object` and
-  `_end_object`: the functions of `<reborn/json.h>` do it (ADR 0064).
+  `_end_object`: the functions of `<reborn/core/json.h>` do it (ADR 0064).
 
 ### Fixed
 - Build: `scripts/linux-build` with several presets reported success when one did not build and a

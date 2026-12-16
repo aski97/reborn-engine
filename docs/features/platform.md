@@ -5,7 +5,7 @@
 | **Status** | In progress |
 | **Since** | v0.1.0 (2026-11-15) |
 | **Updated** | v0.4.0 (2026-12-14) |
-| **Code** | `engine/include/reborn/platform.h`, `engine/src/platform/` |
+| **Code** | `engine/include/reborn/platform/platform.h`, `engine/src/platform/`; the system's other services: `engine/src/core/os/` |
 | **ADRs** | [0006](../adr/0006-platform-layer.md), [0007](../adr/0007-index-only-containers.md), [0013](../adr/0013-vulkan-renderer.md), [0020](../adr/0020-window-icon.md), [0050](../adr/0050-game-packages.md), [0059](../adr/0059-os-services-and-native-handles.md) |
 
 ## Summary
@@ -37,7 +37,7 @@ header; each OS has its own backend, chosen by CMake.
   manager's placement follows as `MOVED`), not focused, not minimized; focus usually follows as an
   event.
 - **Icon** (ADR 0020): `rb_window_desc.icons` / `icon_count`, one icon as `rb_image`s at several
-  sizes (RGBA, straight alpha, rows from the top; `reborn/image.h`), set before the window is
+  sizes (RGBA, straight alpha, rows from the top; `reborn/image/image.h`), set before the window is
   shown, so the system's default never flashes. Win32 picks, for the small (title bar) and the big
   icon (Alt+Tab, taskbar) at the window's DPI, the smallest image at least that large, else the
   largest; X11 passes every image in `_NET_WM_ICON` and the window manager picks. At most 8
@@ -54,10 +54,10 @@ header; each OS has its own backend, chosen by CMake.
 - Failures are logged with their reason (Win32: `GetLastError` text); startup, window creation
   (with the measured pixel size and DPI) and destruction are logged too.
 - Keyboard and mouse events and state: see [input.md](input.md).
-- Internal, stateless: dynamic libraries opened at run time (`rb_platform_library_open` /
-  `_symbol` / `_close`); Windows searches only the application folder and System32. Sockets
-  (`platform_socket.h`: Winsock, POSIX) for the command server and `reborn-cmd`
-  ([commands.md](commands.md)).
+- The system's services without a window are in `core/os/` (ADR 0059), internal. Dynamic libraries
+  opened at run time (`os_library.h`: `rb_platform_library_open` / `_symbol` / `_close`); Windows
+  searches only the application folder and System32. Sockets (`os_socket.h`: Winsock, POSIX) for the
+  command server and `reborn-cmd` ([commands.md](commands.md)).
 - Not yet: window commands (set size, minimize, fullscreen).
 - Known limits: while a window is dragged or resized, Windows runs its own loop and
   `rb_platform_pump` does not return. On Linux, an X protocol error or a lost connection ends the
@@ -66,7 +66,7 @@ header; each OS has its own backend, chosen by CMake.
 ## Design
 ```mermaid
 flowchart TB
-    subgraph public["reborn/platform.h"]
+    subgraph public["reborn/platform/platform.h"]
         API["rb_platform_* / rb_window_*"]
     end
     subgraph common["platform/platform.c (no OS headers)"]

@@ -5,7 +5,7 @@
 | **Status** | In progress |
 | **Since** | v0.2.0 (2026-11-23) |
 | **Updated** | v0.4.0 (2026-12-16) |
-| **Code** | `engine/include/reborn/math.h` |
+| **Code** | `engine/include/reborn/core/math.h` |
 | **ADRs** | [0016](../adr/0016-math-and-2d-camera.md), [0026](../adr/0026-vectors-for-angles-and-bounces.md), [0030](../adr/0030-orbit.md), [0031](../adr/0031-hud-scale-and-clamp.md), [0035](../adr/0035-camera-motion.md), [0052](../adr/0052-user-interface.md) |
 
 ## Summary

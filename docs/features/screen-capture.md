@@ -5,7 +5,7 @@
 | **Status** | In progress |
 | **Since** | v0.2.0 (2026-11-26) |
 | **Updated** | v0.3.0 (2026-11-29) |
-| **Code** | `engine/include/reborn/image.h`, `engine/src/image/`, `engine/src/compression/`, `engine/src/core/checksum.c`, `engine/src/renderer/vulkan/vulkan_capture.c`, `engine/src/app/app_screen.c` |
+| **Code** | `engine/include/reborn/image/image.h`, `engine/src/image/`, `engine/src/core/compression/`, `engine/src/core/checksum.c`, `engine/src/renderer/vulkan/vulkan_capture.c`, `engine/src/app/app_screen.c` |
 | **ADRs** | [0024](../adr/0024-screen-capture-and-png.md) |
 
 ## Summary
@@ -49,8 +49,8 @@ flowchart LR
     P --> FILE["file"]
 ```
 - `core/checksum.c`: CRC-32 and Adler-32, each continuing from a previous value.
-- `compression/deflate.c`, `compression/zlib.c`: compress any bytes; `rb_deflate_bound` and
-  `rb_zlib_bound` size the output, scratch from an allocator. Reusable by other file formats.
+- `core/compression/deflate.c`, `core/compression/zlib.c`: compress any bytes; `rb_deflate_bound`
+  and `rb_zlib_bound` size the output, scratch from an allocator. Reusable by other file formats.
 - `image/png_write.c`: `rb_png_encode` into memory, `rb_image_write_png` to a file. A later
   format adds its own writer next to it.
 - `renderer/vulkan/vulkan_capture.c`: the copy's barriers and buffer, the read back, the

@@ -5,7 +5,7 @@
 | **Status** | In progress |
 | **Since** | v0.2.0 (2026-11-24) |
 | **Updated** | v0.4.0 (2026-12-14) |
-| **Code** | `engine/include/reborn/text.h`, `engine/src/text/text.c`, `engine/src/text/utf8.c` |
+| **Code** | `engine/include/reborn/text/text.h`, `engine/src/text/text.c`, `engine/src/core/utf8.c` |
 | **ADRs** | [0021](../adr/0021-text-rendering.md), [0031](../adr/0031-hud-scale-and-clamp.md) |
 
 ## Summary
@@ -57,7 +57,7 @@ flowchart LR
 - **Test fonts:** `struct rb_font` lives in `text/font_internal.h` and `rb_font_set_glyphs` fills
   it from a source and packed rectangles: tests build the builtin font on the stack, without an
   atlas texture.
-- **UTF-8** (`text/utf8.h`): `rb_utf8_next` checks each lead's valid range for the first
+- **UTF-8** (`core/utf8.h`): `rb_utf8_next` checks each lead's valid range for the first
   continuation byte (Unicode's table of well-formed sequences), which rejects overlong forms,
   surrogates and values past U+10FFFF without decoding them; an invalid sequence consumes its
   maximal invalid subpart and returns U+FFFD. Never reads past the `'\0'`.

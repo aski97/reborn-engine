@@ -5,7 +5,7 @@
 | **Status** | In progress |
 | **Since** | v0.3.0 (2026-11-29) |
 | **Updated** | v0.4.0 (2026-12-15) |
-| **Code** | `engine/include/reborn/thread.h`, `engine/src/core/thread.c`, `engine/src/platform/platform_thread.h`, `engine/src/platform/*/…_thread.c`, `engine/src/containers/spsc_ring.c`, `engine/src/core/log.c` (queues), `sandbox/src/hall_threads.c` (threads hall) |
+| **Code** | `engine/include/reborn/core/thread.h`, `engine/src/core/thread.c`, `engine/src/core/os/os_thread.h`, `engine/src/core/os/*/…_thread.c`, `engine/src/core/containers/spsc_ring.c`, `engine/src/core/log.c` (queues), `sandbox/src/hall_threads.c` (threads hall) |
 | **ADRs** | [0033](../adr/0033-threads-and-atomics.md), [0040](../adr/0040-threads-readable-by-agents.md), [0064](../adr/0064-replies-written-in-json.md) |
 
 ## Summary
@@ -61,13 +61,13 @@ flowchart LR
     end
 ```
 
-- `platform_thread.h`: start (`_beginthreadex`, so the C runtime sets up its per-thread data;
+- `core/os/os_thread.h`: start (`_beginthreadex`, so the C runtime sets up its per-thread data;
   `pthread_create`) and join; the name through `SetThreadDescription` (looked up at run time) or
   `pthread_setname_np`.
 - `core/thread.c`: the thread, its log queue (`RB_MEMORY_TAG_THREAD`), and the entry function that
   points the thread's `_Thread_local` queue pointer at it.
-- `containers/spsc_ring.h`: index-only like `rb_ring`. The producer reserves, writes, commits; the
-  consumer peeks, reads, pops. Positions run modulo twice the capacity, so any capacity works
+- `core/containers/spsc_ring.h`: index-only like `rb_ring`. The producer reserves, writes, commits;
+  the consumer peeks, reads, pops. Positions run modulo twice the capacity, so any capacity works
   and no slot is wasted.
 
 ## API

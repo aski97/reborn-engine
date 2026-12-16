@@ -5,7 +5,7 @@
 | **Status** | Stable |
 | **Since** | v0.1.0 (2026-11-16) |
 | **Updated** | v0.3.0 (2026-12-06) |
-| **Code** | `engine/include/reborn/memory.h`, `engine/src/memory/`, `engine/src/platform/platform_os.h`, `engine/src/platform/*/…_memory.c`, `tests/support/failing_allocator.*` |
+| **Code** | `engine/include/reborn/core/memory.h`, `engine/src/core/memory/`, `engine/src/core/os/os_memory.h`, `engine/src/core/os/*/…_memory.c`, `tests/support/failing_allocator.*` |
 | **ADRs** | [0010](../adr/0010-memory-allocation.md), [0012](../adr/0012-allocation-tracking.md), [0025](../adr/0025-frame-statistics.md) |
 
 ## Summary
@@ -17,7 +17,7 @@ allocation through it names a tag (the subsystem it belongs to) and is counted u
 and peaks show up per subsystem at the end of the run.
 
 ## Spec
-**Allocator interface** (public, `reborn/memory.h`)
+**Allocator interface** (public, `reborn/core/memory.h`)
 - `rb_allocator` is `{ctx, vtable}`, passed and stored by value; the state behind `ctx` must
   outlive every copy. The vtable has `alloc` (uninitialized), `resize` (keeps min(old, new) bytes,
   may move) and `free`.
@@ -29,7 +29,7 @@ and peaks show up per subsystem at the end of the run.
 - Freeing `NULL` does nothing; resizing `NULL` (old size 0) allocates. Size 0 is an ordinary block:
   a valid pointer, not to be dereferenced, freed like any other.
 
-**Tracking** (public, `reborn/memory.h`; ADR 0012)
+**Tracking** (public, `reborn/core/memory.h`; ADR 0012)
 - Every helper takes an `rb_memory_tag` as its last argument (`GENERAL` for tools and tests,
   `PLATFORM`, `GAME`, `RENDERER`, `TEXT`, `IMAGE`, `FILE`), the same in alloc, resize and free;
   out of range is asserted.
@@ -50,7 +50,7 @@ and peaks show up per subsystem at the end of the run.
   round (`64 MiB`), with two decimals otherwise.
 - The stats table is global and main-thread only (ADR 0033): so is every allocation.
 
-**Arena** (public, `reborn/memory.h`)
+**Arena** (public, `reborn/core/memory.h`)
 - Hands out memory by moving a position forward; frees only everything (`reset`) or back to a saved
   position (temp scopes). Never moves: pointers stay valid until reset, temp end or destroy.
 - Over a reservation (`rb_arena_create`): addresses only at first, RAM committed in 64 KiB steps
@@ -80,7 +80,7 @@ and peaks show up per subsystem at the end of the run.
 - Counters: `allocation_count` (attempts), `failure_count`, `free_count`, `live_bytes`.
 - Forwards to the parent's vtable, so the helpers count each allocation once.
 
-**Virtual memory** (internal, `platform/platform_os.h`)
+**Virtual memory** (internal, `core/os/os_memory.h`)
 - **Reserve** claims an address range: no RAM, no commit charge. Start aligned to
   `rb_platform_reserve_granularity()` (64 KiB on Windows, a page on Linux).
 - **Commit** makes pages of a reserved range readable and writable, zero on first touch. It is
@@ -91,7 +91,7 @@ and peaks show up per subsystem at the end of the run.
 - Touching a reserved page that is not committed crashes. Whole pages only (`RB_ASSERT`).
 - Not yet: large pages, guard pages, other protections (read-only, executable).
 
-**Aligned heap** (internal, `platform/platform_os.h`): `rb_platform_heap_alloc` / `_resize` /
+**Aligned heap** (internal, `core/os/os_memory.h`): `rb_platform_heap_alloc` / `_resize` /
 `_free`, sizes > 0, `NULL` on failure (not logged: the allocator does it).
 
 ## Design
@@ -104,17 +104,18 @@ flowchart LR
     AL -. "vtable" .-> FA["rb_failing_allocator<br/>(tests)"]
     FA -- "parent" --> AL
     AA --> AR
-    AR --> OS["platform_os.h<br/>reserve / commit / decommit / release"]
-    AR --> AS["memory/asan.h<br/>poison / unpoison"]
-    HP --> HO["platform_os.h<br/>heap alloc / resize / free"]
+    AR --> OS["core/os/os_memory.h<br/>reserve / commit / decommit / release"]
+    AR --> AS["core/memory/asan.h<br/>poison / unpoison"]
+    HP --> HO["core/os/os_memory.h<br/>heap alloc / resize / free"]
     OS --> W["win32_memory.c<br/>VirtualAlloc / _aligned_malloc"]
     HO --> W
     OS --> L["linux_memory.c<br/>mmap / posix_memalign"]
     HO --> L
 ```
 
-The helpers (`memory/allocator.c`) do the zeroing, the array overflow check, the `NULL` cases and
-the counting by tag (`memory/tracking.c`), so each vtable implements only the raw operations.
+The helpers (`core/memory/allocator.c`) do the zeroing, the array overflow check, the `NULL` cases
+and the counting by tag (`core/memory/tracking.c`), so each vtable implements only the raw
+operations.
 
 Arena layout (ASan build; without ASan there are no red zones):
 

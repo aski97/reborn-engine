@@ -1,6 +1,6 @@
 # 0058 — Source layout: the same folder on every side, a core, modules and backends
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-14
 
 ## Context
@@ -79,16 +79,13 @@ engine/include/reborn/                        engine/src/
 `modules/` is created with its first module. Includes have the same form on both sides, so what
 moves between engine and modules changes a game's CMake, not its sources.
 
-The moves come in the refactoring's pass over the layout; until then new files sit beside the
-existing ones.
-
 ## Consequences
 - About 275 files change their `#include` lines, by a script. Each commit moves files and changes
   the includes that name them, nothing else: it builds, and git still follows each file's history.
 - `platform` no longer depends on `audio`. System calls are then found in `platform/<os>/` and in
   the backends.
-- Until the moves, `core` asks the system for files, memory and threads through `platform`, which
-  uses `core`: [ADR 0059](0059-os-services-and-native-handles.md) gives those services their place.
+- `core` asked the system for files, memory and threads through `platform`, which uses `core`:
+  [ADR 0059](0059-os-services-and-native-handles.md) gives those services their place.
 - How a backend is picked is each subsystem's choice: when building for the platform
   ([ADR 0059](0059-os-services-and-native-handles.md)), at startup for audio and the renderer
   ([ADR 0065](0065-renderer-backends.md)).

@@ -5,7 +5,7 @@
 | **Status** | In progress |
 | **Since** | v0.3.0 (2026-11-29) |
 | **Updated** | v0.4.0 (2026-12-15) |
-| **Code** | `engine/include/reborn/audio.h`, `engine/src/audio/`, `engine/src/platform/win32/wasapi_audio.c`, `engine/src/platform/linux/pulse_audio.c`, `engine/src/platform/*/…_audio.c` (backend lists), `engine/src/app/app_audio.c` (commands), `sandbox/src/hall_audio.c`, `sandbox/src/hall_mixer.c`, `sandbox/src/hall_wav.c` (halls) |
+| **Code** | `engine/include/reborn/audio/audio.h`, `engine/src/audio/`, `engine/src/app/app_audio.c` (commands), `sandbox/src/hall_audio.c`, `sandbox/src/hall_mixer.c`, `sandbox/src/hall_wav.c` (halls) |
 | **ADRs** | [0036](../adr/0036-audio.md), [0064](../adr/0064-replies-written-in-json.md) |
 
 ## Summary
@@ -89,13 +89,13 @@ flowchart LR
 - **Backends** (`audio_backend.h`): a name, the size of their state and four functions (`open`,
   `wait`, `write`, `close`), all called on the audio thread. Their state lives in a block the main
   thread allocates at startup, as large as the largest backend's: allocators belong to the main
-  thread. A new backend is a file and a line in its platform's list (`win32_audio.c`,
-  `linux_audio.c`).
+  thread. A new backend is a file and a line in its platform's list
+  (`audio_backends_win32.c`, `audio_backends_linux.c`).
 - **Between threads:** the tone, a stall and the master are atomics; plays, stops and releases an
   SPSC ring taken once per block; the audio thread's counters and each voice's position are
   atomics; which device opened, or was lost, and the releases answered cross on SPSC rings that
   `rb_audio_update` drains once a frame (the app does it).
-- **Null backend** (`audio_null.c`): a device simulated on the clock, playing 48 000 frames a
+- **Null backend** (`null/null_audio.c`): a device simulated on the clock, playing 48 000 frames a
   second from a buffer of the latency asked for, skipping what it missed after a stall.
 - **Loading** (`audio_load.c`): the file read whole (`rb_file_read`), parsed and decoded to floats
   (`wav.c`), converted to 48 kHz (`resample.c`) into the block the new sound adopts, without a

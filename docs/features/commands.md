@@ -5,7 +5,7 @@
 | **Status** | In progress |
 | **Since** | v0.2.0 (2026-11-24) |
 | **Updated** | v0.4.0 (2026-12-16) |
-| **Code** | `engine/include/reborn/command.h`, `engine/src/command/`, `engine/src/app/app_commands.c`, `engine/src/app/app_input.c`, `engine/src/app/app_screen.c`, `engine/src/app/app_stats.c`, `engine/src/platform/*/…_socket.c`, `tools/reborn-cmd/` |
+| **Code** | `engine/include/reborn/command/command.h`, `engine/src/command/`, `engine/src/app/app_commands.c`, `engine/src/app/app_input.c`, `engine/src/app/app_screen.c`, `engine/src/app/app_stats.c`, `engine/src/core/os/*/…_socket.c`, `tools/reborn-cmd/` |
 | **ADRs** | [0022](../adr/0022-command-system.md), [0023](../adr/0023-input-injection.md), [0024](../adr/0024-screen-capture-and-png.md), [0025](../adr/0025-frame-statistics.md), [0038](../adr/0038-hash-map-and-name-hashes.md), [0064](../adr/0064-replies-written-in-json.md) |
 
 ## Summary
@@ -97,7 +97,7 @@ flowchart LR
 - `command_script.c`: the file read whole with `rb_file_read` (ADR 0032; any UTF-8 path, pipes
   too), freed when the commands stop, then line by line.
 - `command_server.c`: non-blocking listener and client, a line buffer; never blocks the loop.
-- `platform_socket.h`: Winsock / POSIX sockets behind one interface, shared with `reborn-cmd`.
+- `core/os/os_socket.h`: Winsock / POSIX sockets behind one interface, shared with `reborn-cmd`.
 
 ## API
 ```c

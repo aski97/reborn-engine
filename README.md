@@ -183,10 +183,11 @@ Use `debug-asan` often: AddressSanitizer and UBSan catch bugs that no check asse
 
 Each `ctest` run also writes a JUnit report to `build/<preset>/junit.xml`.
 
-To add a test, create it under `tests/` at the same path as the code in `engine/src/`
-(e.g. `tests/memory/test_arena.c`), list it in `reborn_add_test_executable(reborn_tests ...)` in
-`tests/CMakeLists.txt`, and rebuild. Each game has its own tests (`blink_tests`, `orbit_tests`), run by the same
-`ctest`. Macros and design: [docs/features/unit-testing.md](docs/features/unit-testing.md).
+To add a test, create it under `tests/` at the same path as the code in `engine/src/` (e.g.
+`tests/core/memory/test_arena.c`), list it in `reborn_add_test_executable(reborn_tests ...)` in
+`tests/CMakeLists.txt`, and rebuild. Each game has its own tests (`blink_tests`, `orbit_tests`), run
+by the same `ctest`. Macros and design:
+[docs/features/unit-testing.md](docs/features/unit-testing.md).
 
 ## Layout
 

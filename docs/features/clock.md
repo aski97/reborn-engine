@@ -5,7 +5,7 @@
 | **Status** | Stable |
 | **Since** | v0.1.0 (2026-11-16) |
 | **Updated** | v0.1.0 (2026-11-16) |
-| **Code** | `engine/include/reborn/clock.h`, `engine/src/platform/clock.c`, `engine/src/platform/*/…_clock.c` |
+| **Code** | `engine/include/reborn/core/clock.h`, `engine/src/core/os/clock.c`, `engine/src/core/os/*/…_clock.c` |
 | **ADRs** | [0009](../adr/0009-monotonic-clock-and-sleep.md) |
 
 ## Summary
@@ -25,7 +25,7 @@ both platforms. Base of frame timing (game loop) and of the logger's `t`.
 ## Design
 ```mermaid
 flowchart LR
-    API["reborn/clock.h"] --> W["win32_clock.c<br/>QueryPerformanceCounter<br/>high-res waitable timer"]
+    API["reborn/core/clock.h"] --> W["win32_clock.c<br/>QueryPerformanceCounter<br/>high-res waitable timer"]
     API --> L["linux_clock.c<br/>clock_gettime / clock_nanosleep<br/>(CLOCK_MONOTONIC)"]
     W --> C["clock.c<br/>rb_time_ticks_to_ns (overflow-safe)"]
     API --> C

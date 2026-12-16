@@ -5,7 +5,7 @@
 | **Status** | In progress |
 | **Since** | v0.3.0 (2026-11-28) |
 | **Updated** | v0.4.0 (2026-12-14) |
-| **Code** | `engine/include/reborn/file.h`, `engine/src/file/`, `engine/src/platform/*/…_file.c`, `cmake/RebornAssets.cmake` |
+| **Code** | `engine/include/reborn/core/file.h`, `engine/src/core/file/`, `engine/src/core/os/*/…_file.c`, `cmake/RebornAssets.cmake` |
 | **ADRs** | [0032](../adr/0032-files-and-assets.md), [0046](../adr/0046-saves-folder-and-durable-writes.md) |
 
 ## Summary
@@ -55,14 +55,14 @@ broken file.
 flowchart LR
     G["game: rb_file_read(name, ASSETS)"] --> F["file.c<br/>root + path, read loop, temp + move"]
     U["log, --script, screen.capture<br/>CURRENT"] --> F
-    F --> P["platform_os.h<br/>open, size, replace, remove,<br/>executable path, current dir"]
+    F --> P["core/os/os_file.h<br/>open, size, replace, remove,<br/>executable path, current dir"]
     P --> W["win32_file.c<br/>_wfopen, FlushFileBuffers, MoveFileExW,<br/>SHGetKnownFolderPath<br/>(win32_utf8.c: UTF-8 ↔ UTF-16)"]
     P --> L["linux_file.c<br/>fopen, fsync, rename, mkdir,<br/>/proc/self/exe, XDG_DATA_HOME"]
     B["build: reborn_add_assets"] --> A["bin/assets/&lt;exe&gt;/"]
     A -.-> G
 ```
-- `file/file.c`: roots, path joining, the read loop (`rb_file_read_stream`, internal, tested with
-  and without a size), the write through a temporary file, the saves folder and its override
+- `core/file/file.c`: roots, path joining, the read loop (`rb_file_read_stream`, internal, tested
+  with and without a size), the write through a temporary file, the saves folder and its override
   (`rb_file_set_saves_dir`, internal, called by the app for `--save-dir`).
 - `rb_file_prepare_path` (internal): the full path of a file kept open and appended to, its folders
   created; the log's, in `logs/` under the saves root (ADR 0050).
@@ -111,9 +111,9 @@ shows how long the write took.
 ## Decisions
 - Assets copied next to the executable, a folder per executable (ADR 0032, A1).
 - A root in the request, the current directory by default (B2).
-- C's stdio underneath, opened through the platform layer (C1).
+- C's stdio underneath, opened through `core/os/` (C1).
 - Writes through a temporary file and a move (D2).
-- UTF-16 conversion in the platform layer, `argv` included (E1).
+- UTF-16 conversion in `core/os/`, `argv` included (E1).
 - Always `RB_MEMORY_TAG_FILE`: the bytes as read, until whoever decodes them frees them.
 - Saves in the Roaming AppData folder and `~/.local/share`, under `reborn/<game>/` (ADR 0046, A1).
 - Every write forced to the disk, the move included (B1).

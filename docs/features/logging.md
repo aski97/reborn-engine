@@ -5,7 +5,7 @@
 | **Status** | Stable |
 | **Since** | v0.1.0 (2026-11-15) |
 | **Updated** | v0.3.2 (2026-12-12) |
-| **Code** | `engine/include/reborn/log.h`, `engine/include/reborn/assert.h`, `engine/src/core/log.c`, `engine/src/core/assert.c`, `engine/src/platform/*/…_os.c` |
+| **Code** | `engine/include/reborn/core/log.h`, `engine/include/reborn/core/assert.h`, `engine/src/core/log.c`, `engine/src/core/assert.c`, `engine/src/core/os/*/…_console.c` |
 | **ADRs** | [0008](../adr/0008-logging-and-asserts.md), [0009](../adr/0009-monotonic-clock-and-sleep.md), [0033](../adr/0033-threads-and-atomics.md) |
 
 ## Summary
@@ -51,7 +51,7 @@ flowchart LR
     R --> C["console sink<br/>rb_log_format_console"]
     R --> F["file sink<br/>rb_log_format_json"]
     R --> T["other sinks<br/>(tests, future in-game console)"]
-    C --> OS["platform_os: WriteConsoleW / fwrite"]
+    C --> OS["core/os/os_console.h: WriteConsoleW / fwrite"]
     A["RB_ASSERT(cond)"] -->|"false"| AF["rb_assert_fail<br/>FATAL log → debugger break / abort"]
     AF --> W
 ```
