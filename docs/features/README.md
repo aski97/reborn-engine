@@ -11,21 +11,21 @@
 | Application lifecycle | [app.md](app.md) | In progress | v0.1.0 | 2026-12-16 |
 | Logging & asserts | [logging.md](logging.md) | Stable | v0.1.0 | 2026-12-12 |
 | Memory | [memory.md](memory.md) | Stable | v0.1.0 | 2026-12-06 |
-| Vulkan renderer | [renderer.md](renderer.md) | In progress | v0.1.0 | 2026-12-14 |
+| Vulkan renderer | [renderer.md](renderer.md) | In progress | v0.1.0 | 2026-12-16 |
 | Math | [math.md](math.md) | In progress | v0.2.0 | 2026-12-16 |
-| 2D camera | [camera2d.md](camera2d.md) | In progress | v0.2.0 | 2026-12-14 |
+| 2D camera | [camera2d.md](camera2d.md) | In progress | v0.2.0 | 2026-12-16 |
 | Fonts | [font.md](font.md) | In progress | v0.2.0 | 2026-12-14 |
 | Text | [text.md](text.md) | In progress | v0.2.0 | 2026-12-14 |
 | User interface | [ui.md](ui.md) | In progress | v0.3.3 | 2026-12-14 |
 | Random numbers | [random.md](random.md) | In progress | v0.2.0 | 2026-12-14 |
-| Commands | [commands.md](commands.md) | In progress | v0.2.0 | 2026-12-15 |
+| Commands | [commands.md](commands.md) | In progress | v0.2.0 | 2026-12-16 |
 | Screen capture & PNG | [screen-capture.md](screen-capture.md) | In progress | v0.2.0 | 2026-11-29 |
-| Statistics | [statistics.md](statistics.md) | In progress | v0.2.0 | 2026-12-06 |
+| Statistics | [statistics.md](statistics.md) | In progress | v0.2.0 | 2026-12-16 |
 | Files & assets | [files.md](files.md) | In progress | v0.3.0 | 2026-12-12 |
 | JSON | [json.md](json.md) | In progress | v0.3.2 | 2026-12-15 |
 | Threads | [threads.md](threads.md) | In progress | v0.3.0 | 2026-12-15 |
 | Audio | [audio.md](audio.md) | In progress | v0.3.0 | 2026-12-15 |
-| Unit testing | [unit-testing.md](unit-testing.md) | Stable | v0.1.0 | 2026-12-14 |
+| Unit testing | [unit-testing.md](unit-testing.md) | Stable | v0.1.0 | 2026-12-16 |
 | Replay tests | [replay-tests.md](replay-tests.md) | Stable | v0.4.0 | 2026-12-13 |
 | Sandbox | [sandbox.md](sandbox.md) | In progress | v0.1.0 | 2026-12-14 |
 

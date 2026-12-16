@@ -4,8 +4,8 @@
 |---|---|
 | **Status** | In progress |
 | **Since** | v0.2.0 (2026-11-27) |
-| **Updated** | v0.3.0 (2026-12-06) |
-| **Code** | `engine/src/app/frame_stats.c`, `engine/src/app/app.c` (loop), `engine/src/app/app_stats.c`, `engine/src/renderer/vulkan/vulkan_renderer.c` (`rb_renderer_get_info`), `engine/src/platform/*/…_memory.c` (`rb_process_get_memory`), `sandbox/src/hud.c` (overlay) |
+| **Updated** | v0.4.0 (2026-12-16) |
+| **Code** | `engine/src/app/frame_stats.c`, `engine/src/app/app.c` (loop), `engine/src/app/app_stats.c`, `engine/src/renderer/renderer.c` (`rb_renderer_get_info`), `engine/src/platform/*/…_memory.c` (`rb_process_get_memory`), `sandbox/src/hud.c` (overlay) |
 | **ADRs** | [0025](../adr/0025-frame-statistics.md), [0012](../adr/0012-allocation-tracking.md), [0037](../adr/0037-input-latency.md), [0039](../adr/0039-vsync-at-run-time.md) |
 
 ## Summary
@@ -31,8 +31,8 @@ overlay.
     the frame's waits add to it (a refresh period with vsync).
   - The percentile comes from a histogram of 0.1 ms buckets up to 100 ms, capped by the exact
     maximum; below 100 frames it is the maximum; above 100 ms, the maximum.
-- **Renderer info** (`rb_renderer_get_info`): GPU name and type, present mode in use (`FIFO`,
-  `MAILBOX`, `IMMEDIATE`, `FIFO_RELAXED`, `other`, `none` without a swapchain), vsync as
+- **Renderer info** (`rb_renderer_get_info`): the backend, GPU name and type, present mode in use
+  (`FIFO`, `MAILBOX`, `IMMEDIATE`, `FIFO_RELAXED`, `other`, `none` without a swapchain), vsync as
   last asked for, swapchain size and image count (0 without a swapchain). Read from the current state.
 - **Process memory** (`rb_process_get_memory`): resident bytes and their peak, as the OS counts
   them (Win32 working set; Linux `VmRSS`, `VmHWM`). False when the OS does not tell.
@@ -103,3 +103,4 @@ their committed pages (`comm`), the process's resident memory and its peak.
 | v0.3.0 | 2026-11-29 | The sandbox's overlay over the gallery, L on and off; the threads in a hall of their own (ADR 0034) |
 | v0.3.0 | 2026-12-06 | Vsync switched while running, to measure without the refresh's pace; `renderer.info` names it `on` or `off` (ADR 0039) |
 | v0.3.0 | 2026-12-06 | The input's age, average and maximum, in the statistics, `stats` and the overlay (ADR 0037) |
+| v0.4.0 | 2026-12-16 | `rb_renderer_info` names the backend (ADR 0065) |

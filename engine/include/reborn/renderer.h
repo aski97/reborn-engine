@@ -53,6 +53,13 @@ RB_API const char *rb_vsync_name(rb_vsync vsync);
 
 typedef struct rb_renderer_config {
     /*
+     * Who draws. NULL or "vulkan": the GPU. "null": nobody, for tests and tools
+     * on machines without Vulkan: frames, textures and the waits of vsync (60 a
+     * second) go on as usual, the window stays empty, captures fail. A missing
+     * Vulkan is a failure to start, never replaced by "null" on its own.
+     */
+    const char *backend;
+    /*
      * Vulkan validation layers: every call is checked and problems are logged
      * and counted (rb_renderer_get_validation_stats). Slow: for development.
      * Needs the layers installed (Vulkan SDK, `vulkan-validationlayers`);
@@ -66,14 +73,15 @@ typedef struct rb_renderer_config {
 /*
  * Draws into `window`. Takes its state from `allocator` (tag
  * RB_MEMORY_TAG_RENDERER) and keeps a copy of it and of `platform`: both, and
- * the window, must outlive the renderer. NULL on failure (logged): no Vulkan,
- * a version below 1.3, no GPU that can present to the window, a stale window,
- * no memory. Nothing is left allocated or open then.
+ * the window, must outlive the renderer. NULL on failure (logged): a backend
+ * that does not exist, no Vulkan, a version below 1.3, no GPU that can present
+ * to the window, a stale window, no memory. Nothing is left allocated or open
+ * then.
  */
 RB_API rb_renderer *rb_renderer_startup(rb_allocator allocator, const rb_renderer_config *config,
                                         const rb_platform_state *platform, rb_window window);
 
-/* Logs the validation totals, destroys every Vulkan object, frees `renderer`. */
+/* Logs the validation totals, frees everything the renderer holds, the textures too. */
 RB_API void rb_renderer_shutdown(rb_renderer *renderer);
 
 /*
@@ -315,6 +323,7 @@ RB_API rb_renderer_validation_stats rb_renderer_get_validation_stats(const rb_re
 /* What the renderer runs on now (ADR 0025): read again after a resize. Strings live until shutdown.
  */
 typedef struct rb_renderer_info {
+    const char *backend;      /* "vulkan"; or "null", whose next three say "none" */
     const char *gpu_name;     /* as the driver names it */
     const char *gpu_type;     /* "discrete", "integrated", "virtual", "CPU" or "other" */
     const char *present_mode; /* in use: "FIFO" (vsync), "MAILBOX", "IMMEDIATE"...; "none" */
@@ -359,7 +368,7 @@ RB_API void rb_renderer_capture_frame(rb_renderer *renderer);
  * The frame captured last: RGBA, sRGB, opaque, the window's size in pixels.
  * Owned by the renderer, valid until the next rb_renderer_capture_frame or the
  * shutdown. NULL when none was captured, or the last capture failed (logged:
- * no memory, or a GPU whose window images cannot be copied).
+ * no memory, a GPU whose window images cannot be copied, the null backend).
  */
 RB_API const rb_image *rb_renderer_captured_image(const rb_renderer *renderer);
 

@@ -22,12 +22,13 @@ bool rb_test_window_open(rb_test_window *test) {
     return true;
 }
 
-rb_renderer *rb_test_window_open_renderer(rb_test_window *test) {
+rb_renderer *rb_test_window_open_renderer(rb_test_window *test, const char *backend) {
     if (!rb_test_window_open(test)) {
         return NULL;
     }
     test->renderer = rb_renderer_startup(
-        rb_heap_allocator(), &(rb_renderer_config){.validation = true, .vsync = RB_VSYNC_ON},
+        rb_heap_allocator(),
+        &(rb_renderer_config){.backend = backend, .validation = true, .vsync = RB_VSYNC_ON},
         test->platform, test->window);
     if (test->renderer == NULL) {
         rb_test_window_close(test);

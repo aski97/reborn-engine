@@ -4,7 +4,7 @@
 |---|---|
 | **Status** | In progress |
 | **Since** | v0.2.0 (2026-11-24) |
-| **Updated** | v0.4.0 (2026-12-15) |
+| **Updated** | v0.4.0 (2026-12-16) |
 | **Code** | `engine/include/reborn/command.h`, `engine/src/command/`, `engine/src/app/app_commands.c`, `engine/src/app/app_input.c`, `engine/src/app/app_screen.c`, `engine/src/app/app_stats.c`, `engine/src/platform/*/…_socket.c`, `tools/reborn-cmd/` |
 | **ADRs** | [0022](../adr/0022-command-system.md), [0023](../adr/0023-input-injection.md), [0024](../adr/0024-screen-capture-and-png.md), [0025](../adr/0025-frame-statistics.md), [0038](../adr/0038-hash-map-and-name-hashes.md), [0064](../adr/0064-replies-written-in-json.md) |
 
@@ -55,8 +55,8 @@ script can pause a game, advance it step by step and read its state, on Windows 
   process). Details in [statistics.md](statistics.md). `thread.stats` (ADR 0040): every thread
   alive with its id, whether it runs, its log queue, what its log calls cost; details in
   [threads.md](threads.md).
-- **Renderer commands:** `renderer.info` (GPU, present mode, vsync, swapchain, validation counts;
-  ADR 0025), `renderer.vsync [on|off]` (ADR 0039: the vsync asked for and the present mode in
+- **Renderer commands:** `renderer.info` (backend, GPU, present mode, vsync, swapchain, validation
+  counts; ADR 0025), `renderer.vsync [on|off]` (ADR 0039: the vsync asked for and the present mode in
   use; with an argument it asks for that vsync, and the present mode follows at the next frame).
   Details in [renderer.md](renderer.md).
 - **Audio commands** (ADR 0036): `audio.state` (backend, device, buffer, frames and writes,
@@ -169,3 +169,4 @@ was written. Pause state: `rb_app_is_paused`, `rb_app_step_index`.
 | v0.4.0 | 2026-12-14 | A long error is cut at a character, with `...`: the reply stays valid JSON |
 | v0.4.0 | 2026-12-14 | `reborn-cmd` on Windows sends its lines in UTF-8 |
 | v0.4.0 | 2026-12-15 | Replies written with the JSON writer (`rb_command_reply_get_json`), their own functions gone; `targets`, `balls`, `pickups`, `bumpers`, `sounds`, `threads` are arrays (ADR 0064) |
+| v0.4.0 | 2026-12-16 | `renderer.info` replies `backend` (ADR 0065) |

@@ -80,5 +80,6 @@ its implementation.
 | 0062 | [The public functions read again: the shake, the texture draws, a button's press](0062-public-functions-read-again.md) | Accepted |
 | 0063 | [Rounded corners and borders, and when a draw gets a struct of its own](0063-rounded-corners-and-borders.md) | Accepted |
 | 0064 | [A command's reply is written with the JSON writer, and its lists are arrays](0064-replies-written-in-json.md) | Accepted |
+| 0065 | [Renderer backends: a table of functions, and one that draws nothing](0065-renderer-backends.md) | Accepted |
 
 Template: [`template.md`](template.md).

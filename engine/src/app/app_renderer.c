@@ -13,6 +13,7 @@ static void cmd_renderer_info(void *state, rb_app *app, const rb_command_args *a
     (void)args;
     rb_renderer_info info = rb_renderer_get_info(app->renderer);
     rb_json_writer  *json = rb_command_reply_get_json(reply);
+    rb_json_write_str(json, "backend", info.backend);
     rb_json_write_object_begin(json, "gpu");
     rb_json_write_str(json, "name", info.gpu_name);
     rb_json_write_str(json, "type", info.gpu_type);
@@ -59,7 +60,7 @@ static void cmd_renderer_vsync(void *state, rb_app *app, const rb_command_args *
 }
 
 static const rb_command_desc APP_RENDERER_COMMANDS[] = {
-    {"renderer.info", NULL, "GPU, present mode, vsync, swapchain, validation counts", 0, 0,
+    {"renderer.info", NULL, "backend, GPU, present mode, vsync, swapchain, validation counts", 0, 0,
      cmd_renderer_info},
     {"renderer.vsync", "[on|off]",
      "the vsync asked for, changed with an argument; the swapchain follows at the next frame", 0, 1,

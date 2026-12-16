@@ -4,9 +4,9 @@
 |---|---|
 | **Status** | In progress |
 | **Since** | v0.1.0 (2026-11-17) |
-| **Updated** | v0.4.0 (2026-12-15) |
+| **Updated** | v0.4.0 (2026-12-16) |
 | **Code** | `engine/include/reborn/renderer.h`, `engine/include/reborn/color.h`, `engine/src/core/color.c`, `engine/src/renderer/`, `engine/src/platform/*/…_library.c` |
-| **ADRs** | [0013](../adr/0013-vulkan-renderer.md), [0015](../adr/0015-shaders-and-graphics-pipeline.md), [0016](../adr/0016-math-and-2d-camera.md), [0017](../adr/0017-gpu-memory-and-textures.md), [0018](../adr/0018-bitmap-font-and-glyph-atlas.md), [0024](../adr/0024-screen-capture-and-png.md), [0025](../adr/0025-frame-statistics.md), [0027](../adr/0027-sprites-and-rotation.md), [0029](../adr/0029-circles-and-arcs.md), [0034](../adr/0034-sandbox-gallery.md), [0039](../adr/0039-vsync-at-run-time.md), [0059](../adr/0059-os-services-and-native-handles.md), [0062](../adr/0062-public-functions-read-again.md), [0063](../adr/0063-rounded-corners-and-borders.md) |
+| **ADRs** | [0013](../adr/0013-vulkan-renderer.md), [0015](../adr/0015-shaders-and-graphics-pipeline.md), [0016](../adr/0016-math-and-2d-camera.md), [0017](../adr/0017-gpu-memory-and-textures.md), [0018](../adr/0018-bitmap-font-and-glyph-atlas.md), [0024](../adr/0024-screen-capture-and-png.md), [0025](../adr/0025-frame-statistics.md), [0027](../adr/0027-sprites-and-rotation.md), [0029](../adr/0029-circles-and-arcs.md), [0034](../adr/0034-sandbox-gallery.md), [0039](../adr/0039-vsync-at-run-time.md), [0059](../adr/0059-os-services-and-native-handles.md), [0062](../adr/0062-public-functions-read-again.md), [0063](../adr/0063-rounded-corners-and-borders.md), [0065](../adr/0065-renderer-backends.md) |
 
 ## Summary
 Draws through Vulkan 1.3 into a window, on Windows and Linux. Built step by step; so
@@ -16,13 +16,19 @@ presents a frame cleared to a color the game sets, with two frames in flight. Th
 colored or textured quads, upright or turned, with rounded corners or a border (sprites), and
 circles (discs, rings, arcs, sectors) with smooth edges, through three graphics pipelines, their
 shaders compiled at build time, in window pixels or in world units through a 2D camera
-([camera2d.md](camera2d.md)). Textures are created from RGBA pixels and live in GPU memory.
+([camera2d.md](camera2d.md)). Textures are created from RGBA pixels and live in GPU memory. A null
+backend, chosen by name, draws nothing: for tests and tools on machines without Vulkan.
 
 ## Spec
 - `rb_renderer_startup(allocator, config, platform, window)` returns an opaque `rb_renderer`, or
   NULL (logged) when Vulkan is missing, offers less than 1.3, no GPU can present to the window, the
   window is stale, or memory runs out; nothing is left allocated or open then. The state is tagged
   `RB_MEMORY_TAG_RENDERER`. The platform and the window must outlive the renderer.
+- **Backend** (ADR 0065): `config.backend`, NULL or `"vulkan"`, or `"null"`. A name that does not
+  exist is refused. The null one runs only when asked for: a missing Vulkan fails the startup. On it
+  frames, textures and their handles work as usual, the limits are a desktop GPU's (16384 pixels a
+  side), vsync waits for a simulated 60 Hz refresh, the window stays empty and captures fail
+  (logged). The rest of this section is about Vulkan where it says what the GPU does.
 - A window is required: rendering without one is in the backlog (tools, offscreen tests).
 - The application layer starts it on the main window and stops it before the window; games reach
   it with `rb_app_renderer` and configure it in `rb_app_config.renderer`.
@@ -117,8 +123,8 @@ shaders compiled at build time, in window pixels or in world units through a 2D 
   (loader info → TRACE), verbose → TRACE. Validation errors and warnings are counted
   (`rb_renderer_get_validation_stats`); shutdown logs the totals. The first error of each message
   ID (up to 64) stops in an attached debugger, inside the offending Vulkan call.
-- **Info** (`rb_renderer_get_info`, ADR 0025): GPU name and type, present mode in use, vsync as
-  last asked for, swapchain size and image count, read from the current state
+- **Info** (`rb_renderer_get_info`, ADR 0025): the backend, GPU name and type, present mode in use,
+  vsync as last asked for, swapchain size and image count, read from the current state
   ([statistics.md](statistics.md)).
 - Every Vulkan function is called through a table loaded for the object it belongs to (loader,
   instance, device); calling one directly does not compile (`VK_NO_PROTOTYPES`).
@@ -126,16 +132,20 @@ shaders compiled at build time, in window pixels or in world units through a 2D 
 - **GPU memory:** one `vkAllocateMemory` per image and per staging buffer, in the first memory
   type that fits: device-local for images, host-visible and coherent for staging. The heaps and
   types are logged at DEBUG at startup.
-- Needs the Vulkan headers to build (Vulkan SDK on Windows, `libvulkan-dev` on Linux); tests need a
-  Vulkan 1.3 driver and the validation layers, and a display for those that start the renderer
-  (lavapipe, `vulkan-validationlayers` and Xvfb in the Linux container, ADR 0054).
+- Needs the Vulkan headers to build (Vulkan SDK on Windows, `libvulkan-dev` on Linux). The tests
+  about Vulkan itself need a Vulkan 1.3 driver and the validation layers, those that start a renderer
+  a display (lavapipe, `vulkan-validationlayers` and Xvfb in the Linux container, ADR 0054).
 - Mesa's CPU driver (lavapipe) on X11 does not wait for the refresh with FIFO: the frame rate is
   unbounded there (Xvfb and WSLg included) unless `max_fps` is set.
 
 ## Design
 ```mermaid
 flowchart LR
-    APP["app.c"] --> R["vulkan_renderer.c<br/>rb_renderer_startup"]
+    APP["app.c, games"] --> C["renderer.c<br/>public functions: checks, spaces,<br/>textures by handle, white texture"]
+    C --> SP["sprite.c<br/>turned quad, texture region,<br/>corners and border"]
+    C --> CI["circle.c<br/>defaults, cosines and sines,<br/>the square's extent"]
+    C -- "renderer_backend.h<br/>table of functions" --> R["vulkan_renderer.c"]
+    C -- "or" --> N["null_renderer.c<br/>waits for a simulated refresh"]
     R --> L["vulkan_loader.c<br/>open loader, global table"]
     R --> I["vulkan_instance.c<br/>layers, extensions, vkCreateInstance,<br/>instance table, messenger"]
     I --> D["vulkan_debug.c<br/>callback: log, count, break"]
@@ -144,9 +154,7 @@ flowchart LR
     R --> SC["vulkan_swapchain.c<br/>format, mode, extent,<br/>images, views, present semaphores"]
     R --> FR["vulkan_frame.c<br/>per frame in flight: command pool,<br/>command buffer, semaphore, fence"]
     R --> PL["vulkan_pipeline.c<br/>shader modules, shared layout,<br/>quad, quad edges and circle pipelines"]
-    R --> SP["sprite.c<br/>turned quad, texture region,<br/>corners and border"]
-    R --> CI["circle.c<br/>defaults, cosines and sines,<br/>the square's extent"]
-    R --> TX["vulkan_texture.c<br/>set layout, pool, samplers,<br/>white texture, textures by handle,<br/>staging upload"]
+    R --> TX["vulkan_texture.c<br/>set layout, pool, samplers,<br/>textures by slot,<br/>staging upload"]
     TX --> MEM["vulkan_memory.c<br/>memory type choice,<br/>allocations, host buffers"]
     R & SC & TX --> IM["vulkan_image.c<br/>layout changes (barriers), views"]
     TX -. "set layout" .-> PL
@@ -158,7 +166,8 @@ flowchart LR
 ```
 
 Startup order (shutdown is the reverse): loader → instance (+ messenger) → surface → device →
-textures (shared objects and the white texture) → swapchain → pipelines → frames in flight.
+textures (shared objects) → swapchain → pipelines → frames in flight; then `renderer.c` makes the
+white texture.
 
 A quad through the pipeline (window 800x600, pixels, `draw_quad(100, 50, 200, 100, red)`):
 
@@ -209,10 +218,18 @@ sequenceDiagram
     GPU-->>CPU: fence F0 signaled: F0 can be recorded again
 ```
 
+- **The cut between `renderer.c` and a backend** (`renderer/renderer_backend.h`, ADR 0065): above it
+  all that does not depend on the GPU, below it shapes ready to draw. `renderer.c` turns a handle
+  into a slot, a region into fractions of the texture, a camera into scale, offset and a clip inside
+  the frame. A backend never sees a stale handle, a draw outside a frame or a minimized window, so it
+  has no check for them. It gets the window's native handles and its size, not the platform. A new
+  backend is a file with its table, and a line in `renderer.c`'s list.
+- `struct rb_renderer` (`renderer/renderer_state.h`) holds the common part and the backend's state,
+  allocated once at the size its table gives.
 - `vulkan_api.h` is the only include of `<vulkan/vulkan.h>`, with `VK_NO_PROTOTYPES`.
 - `vulkan_functions.h` names each function once per level (X-macro); the list generates the table
   fields and the loading code.
-- `rb_vk_debug` (stats and stopped-on error IDs) lives in the renderer state: its address is the
+- `rb_vk_debug` (stats and stopped-on error IDs) lives in the backend's state: its address is the
   messenger's user data, so it must stay put while the instance exists.
 - Dynamic libraries are a platform service (`platform_os.h`, stateless, internal).
 - The surface is made from the native handles the platform gives (`platform/window_native.h`), in a
@@ -223,9 +240,9 @@ sequenceDiagram
 - The swapchain's images and views live in fixed arrays (8): a rebuild allocates nothing that
   outlives it.
 - `rb_renderer_begin_frame` / `_end_frame` (`renderer/renderer_internal.h`) are for the app only:
-  the app drives the frame. Begin compares the window's pixel size, as of the last pump, with the
-  size the swapchain was built for, so a resize event dropped from the queue still triggers the
-  rebuild.
+  the app drives the frame. The Vulkan begin compares the window's pixel size, as of the last pump,
+  with the size the swapchain was built for, so a resize event dropped from the queue still triggers
+  the rebuild.
 - Begin checks everything that can fail before acquiring: once an image is acquired, the frame
   always reaches the present. The fence is reset only after a successful acquire, otherwise a
   skipped frame would leave a fence nobody signals.
@@ -253,8 +270,9 @@ sequenceDiagram
 - A texture is an image (optimal tiling, `R8G8B8A8_SRGB`), its memory, a view and a descriptor
   set (binding 0: combined image sampler, read by the fragment shader) written once at creation
   with the sampler of its filter. The set layout is set 0 of the pipeline layout; the pool holds
-  `RB_RENDERER_MAX_TEXTURES + 1` sets (the white texture's included) and frees them one by one.
-  Textures live in a fixed array indexed by their handle (`rb_handle_pool`).
+  a set for each of the `RB_RENDERER_TEXTURE_SLOTS` (the games' 256 and the white texture) and frees
+  them one by one. Textures live in a fixed array by slot, which is their handle's index
+  (`rb_handle_pool`, in `renderer.c`).
 - Upload: a host-visible staging buffer, a transient command pool and a fence per upload;
   barriers UNDEFINED → TRANSFER_DST → copy → SHADER_READ_ONLY (fragment shader reads), submitted
   on the frames' queue, waited for, then freed. The barrier also orders the copy before every
@@ -362,6 +380,8 @@ rb_renderer_shutdown(renderer); /* "Vulkan validation: no errors or warnings" */
   one struct for discs, rings, arcs and sectors (B2); flat arc ends (C1).
 - Rounded corners and a border as fields of the sprite (ADR 0063, A2), fill and border in one draw
   (B2), the border over the fill (C1).
+- Backends behind a table of functions, chosen by name at startup (ADR 0065, A2), cut below the
+  geometry (B2); the null one only when asked for (C1).
 - Frame capture from the swapchain image, `TRANSFER_SRC` where offered (ADR 0024, B1): see
   [screen-capture.md](screen-capture.md).
 
@@ -402,3 +422,4 @@ rb_renderer_shutdown(renderer); /* "Vulkan validation: no errors or warnings" */
 | v0.4.0 | 2026-12-14 | `rb_renderer_draw_texture` and `rb_renderer_draw_texture_region` removed: `rb_renderer_draw_sprite` does both (ADR 0062) |
 | v0.4.0 | 2026-12-14 | `rb_renderer_destroy_texture` allowed in `update` again, where late sampling has already begun the frame |
 | v0.4.0 | 2026-12-15 | Sprites: `corner_radius`, `border_width`, `border_color`; a third pipeline; the view pushed as scale and offset (ADR 0063) |
+| v0.4.0 | 2026-12-16 | Backends: `config.backend`, the null one; `renderer.c` over a table of functions, the Vulkan one below it; `renderer.info` says which runs (ADR 0065) |

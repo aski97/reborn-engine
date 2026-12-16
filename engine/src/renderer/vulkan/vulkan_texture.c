@@ -298,8 +298,8 @@ static bool textures_create_set_layout(rb_vk_textures *textures, const rb_vk_dev
 }
 
 static bool textures_create_pool(rb_vk_textures *textures, const rb_vk_device *device) {
-    /* Every texture slot and the white texture: a set each, never more. */
-    const u32            sets = RB_RENDERER_MAX_TEXTURES + 1;
+    /* A set for each slot, never more. */
+    const u32            sets = RB_RENDERER_TEXTURE_SLOTS;
     VkDescriptorPoolSize size = {
         .type = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,
         .descriptorCount = sets,
@@ -360,34 +360,20 @@ static bool textures_create_sampler(VkSampler *sampler, const rb_vk_device *devi
 bool rb_vk_textures_create(rb_vk_textures *textures, const rb_vk_device *device) {
     RB_ASSERT(textures != NULL && device != NULL && device->handle != VK_NULL_HANDLE);
     memset(textures, 0, sizeof(*textures));
-    /* Cannot fail: the capacity is a valid constant. */
-    (void)rb_handle_pool_init(&textures->handles, textures->generations, textures->free_slots,
-                              RB_RENDERER_MAX_TEXTURES);
-    static const u8 white[4] = {255, 255, 255, 255};
-    bool ok = textures_create_set_layout(textures, device) &&
-              textures_create_pool(textures, device) &&
-              textures_create_sampler(&textures->samplers[RB_TEXTURE_FILTER_NEAREST], device,
-                                      VK_FILTER_NEAREST) &&
-              textures_create_sampler(&textures->samplers[RB_TEXTURE_FILTER_LINEAR], device,
-                                      VK_FILTER_LINEAR) &&
-              texture_create(&textures->white, textures, device,
-                             &(rb_texture_desc){1, 1, white, RB_TEXTURE_FILTER_NEAREST});
-    return ok;
+    return textures_create_set_layout(textures, device) && textures_create_pool(textures, device) &&
+           textures_create_sampler(&textures->samplers[RB_TEXTURE_FILTER_NEAREST], device,
+                                   VK_FILTER_NEAREST) &&
+           textures_create_sampler(&textures->samplers[RB_TEXTURE_FILTER_LINEAR], device,
+                                   VK_FILTER_LINEAR);
 }
 
 void rb_vk_textures_destroy(rb_vk_textures *textures, const rb_vk_device *device) {
     RB_ASSERT(textures != NULL && device != NULL);
-    u32 alive = rb_handle_pool_count(&textures->handles);
-    if (alive > 0) {
-        /* Not a leak: the game may leave its textures to the renderer's shutdown. */
-        RB_LOG_DEBUG("Freeing %u textures still alive", alive);
-        for (u32 i = 0; i < RB_RENDERER_MAX_TEXTURES; ++i) {
-            if (textures->slots[i].image != VK_NULL_HANDLE) {
-                texture_destroy(&textures->slots[i], textures, device);
-            }
+    for (u32 i = 0; i < RB_RENDERER_TEXTURE_SLOTS; ++i) {
+        if (textures->slots[i].image != VK_NULL_HANDLE) {
+            texture_destroy(&textures->slots[i], textures, device);
         }
     }
-    texture_destroy(&textures->white, textures, device);
     for (u32 i = 0; i < RB_ARRAY_COUNT(textures->samplers); ++i) {
         if (textures->samplers[i] != VK_NULL_HANDLE) {
             device->vk.vkDestroySampler(device->handle, textures->samplers[i], NULL);
@@ -404,51 +390,17 @@ void rb_vk_textures_destroy(rb_vk_textures *textures, const rb_vk_device *device
 }
 
 /* ============================================================================
- * Textures by handle
+ * Textures by slot
  * ========================================================================== */
 
-u32 rb_vk_textures_add(rb_vk_textures *textures, const rb_vk_device *device,
-                       const rb_texture_desc *desc) {
-    RB_ASSERT(textures != NULL && device != NULL && desc != NULL && desc->pixels != NULL);
-    RB_ASSERT(desc->filter == RB_TEXTURE_FILTER_NEAREST ||
-              desc->filter == RB_TEXTURE_FILTER_LINEAR);
-    u32 limit = device->properties.limits.maxImageDimension2D;
-    if (desc->width == 0 || desc->height == 0 || desc->width > limit || desc->height > limit) {
-        RB_LOG_ERROR("Texture size %ux%u not allowed: 1 to %u pixels per side", desc->width,
-                     desc->height, limit);
-        return RB_HANDLE_INVALID;
-    }
-    u32 id = rb_handle_pool_alloc(&textures->handles);
-    if (id == RB_HANDLE_INVALID) {
-        RB_LOG_ERROR("No free texture slot: %u alive (RB_RENDERER_MAX_TEXTURES)",
-                     rb_handle_pool_count(&textures->handles));
-        return RB_HANDLE_INVALID;
-    }
-    rb_vk_texture *texture = &textures->slots[rb_handle_index(id)];
-    if (!texture_create(texture, textures, device, desc)) {
-        rb_handle_pool_free(&textures->handles, id);
-        return RB_HANDLE_INVALID;
-    }
-    RB_LOG_DEBUG("Texture 0x%08x created: %ux%u, %s", id, desc->width, desc->height,
-                 desc->filter == RB_TEXTURE_FILTER_NEAREST ? "nearest" : "linear");
-    return id;
+bool rb_vk_textures_add(rb_vk_textures *textures, const rb_vk_device *device, u32 slot,
+                        const rb_texture_desc *desc) {
+    RB_ASSERT(textures != NULL && device != NULL && desc != NULL);
+    RB_ASSERT(slot < RB_RENDERER_TEXTURE_SLOTS && textures->slots[slot].image == VK_NULL_HANDLE);
+    return texture_create(&textures->slots[slot], textures, device, desc);
 }
 
-bool rb_vk_textures_remove(rb_vk_textures *textures, const rb_vk_device *device, u32 id) {
-    RB_ASSERT(textures != NULL && device != NULL);
-    if (!rb_handle_pool_valid(&textures->handles, id)) {
-        return false;
-    }
-    texture_destroy(&textures->slots[rb_handle_index(id)], textures, device);
-    rb_handle_pool_free(&textures->handles, id);
-    RB_LOG_DEBUG("Texture 0x%08x destroyed", id);
-    return true;
-}
-
-const rb_vk_texture *rb_vk_textures_get(const rb_vk_textures *textures, u32 id) {
-    RB_ASSERT(textures != NULL);
-    if (!rb_handle_pool_valid(&textures->handles, id)) {
-        return &textures->white;
-    }
-    return &textures->slots[rb_handle_index(id)];
+void rb_vk_textures_remove(rb_vk_textures *textures, const rb_vk_device *device, u32 slot) {
+    RB_ASSERT(textures != NULL && device != NULL && slot < RB_RENDERER_TEXTURE_SLOTS);
+    texture_destroy(&textures->slots[slot], textures, device);
 }

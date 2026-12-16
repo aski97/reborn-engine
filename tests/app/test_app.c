@@ -66,6 +66,15 @@ RB_TEST(app, audio_latency_is_zero_or_in_range) {
     RB_EXPECT(rb_app_config_validate(&config));
 }
 
+RB_TEST(app, renderer_backend_must_exist) {
+    rb_app_config config = rb_app_default_config();
+    RB_EXPECT(config.renderer.backend == NULL);
+    config.renderer.backend = "null";
+    RB_EXPECT(rb_app_config_validate(&config));
+    config.renderer.backend = "paper";
+    RB_EXPECT(!rb_app_config_validate(&config));
+}
+
 RB_TEST(app, audio_backend_must_exist_on_the_platform) {
     rb_app_config config = rb_app_default_config();
     config.audio.backend = "null";

@@ -1,17 +1,11 @@
 /*
- * Renderer, Vulkan backend (ADR 0013): implements reborn/renderer.h and
- * renderer/renderer_internal.h.
+ * Renderer, Vulkan backend (ADR 0013): the table renderer/renderer_backend.h
+ * describes.
  */
 #include "renderer/vulkan/vulkan_renderer.h"
 
-#include <reborn/assert.h>
 #include <reborn/log.h>
 
-#include "platform/window_native.h"
-#include "renderer/camera2d_internal.h"
-#include "renderer/circle_internal.h"
-#include "renderer/renderer_internal.h"
-#include "renderer/sprite_internal.h"
 #include "renderer/vulkan/vulkan_image.h"
 #include "renderer/vulkan/vulkan_surface.h"
 
@@ -20,7 +14,7 @@
  * needs the one created before it. What was never created is zeroed and
  * skipped, so a startup that failed halfway uses this too.
  */
-static void renderer_destroy_objects(rb_renderer *renderer) {
+static void renderer_destroy_objects(rb_vk_renderer *renderer) {
     if (renderer->device.handle != VK_NULL_HANDLE) {
         /* Frames still on the GPU use the frame objects and the swapchain's images. */
         renderer->device.vk.vkDeviceWaitIdle(renderer->device.handle);
@@ -46,7 +40,7 @@ static void renderer_destroy_objects(rb_renderer *renderer) {
  * first swapchain, rebuilt only if a later one comes with another format. True
  * while there is no swapchain (nothing to draw into, nothing to build for).
  */
-static bool renderer_fit_pipelines(rb_renderer *renderer) {
+static bool renderer_fit_pipelines(rb_vk_renderer *renderer) {
     VkFormat format = renderer->swapchain.format.format;
     if (renderer->swapchain.handle == VK_NULL_HANDLE ||
         format == renderer->pipelines.color_format) {
@@ -61,54 +55,39 @@ static bool renderer_fit_pipelines(rb_renderer *renderer) {
                                   renderer->textures.set_layout);
 }
 
-rb_renderer *rb_renderer_startup(rb_allocator allocator, const rb_renderer_config *config,
-                                 const rb_platform_state *platform, rb_window window) {
-    RB_ASSERT(allocator.vtable != NULL);
-    RB_ASSERT(config != NULL);
-    RB_ASSERT((u32)config->vsync < RB_VSYNC_COUNT);
-    RB_ASSERT(platform != NULL);
-    /* Zeroed (ADR 0010, H1): no stats, no seen errors, every handle VK_NULL_HANDLE. */
-    rb_renderer *renderer = RB_ALLOC_TYPE(allocator, rb_renderer, RB_MEMORY_TAG_RENDERER);
-    if (renderer == NULL) {
-        return NULL;
-    }
+static bool renderer_startup(void *state, const rb_renderer_backend_desc *desc,
+                             u32 *max_texture_size) {
+    rb_vk_renderer *renderer = state;
+    rb_allocator    allocator = desc->allocator;
     renderer->allocator = allocator;
-    renderer->platform = platform;
-    renderer->window = window;
-    renderer->vsync = config->vsync;
-    /* Dark gray, not black: a window showing the clear differs from one that shows nothing. */
-    renderer->clear_color = rb_color_srgb(0.1f, 0.1f, 0.1f, 1.0f);
-    rb_window_size size = rb_window_get_size(platform, window);
-    renderer->built_width = size.pixel_width;
-    renderer->built_height = size.pixel_height;
+    renderer->vsync = desc->vsync;
+    renderer->built_width = desc->window_width;
+    renderer->built_height = desc->window_height;
 
     /* Each step runs only if the previous ones succeeded; each failure is logged where it happens.
      */
-    rb_window_native native;
-    bool             ok = rb_window_get_native(platform, window, &native);
-    ok = ok && rb_vk_loader_open(&renderer->loader);
-    ok = ok &&
-         rb_vk_instance_create(&renderer->instance, &renderer->loader, allocator,
-                               rb_vk_surface_extension(), config->validation, &renderer->debug);
-    ok = ok &&
-         rb_vk_surface_create(&renderer->surface, &renderer->loader, &renderer->instance, &native);
+    bool ok = rb_vk_loader_open(&renderer->loader);
+    ok = ok && rb_vk_instance_create(&renderer->instance, &renderer->loader, allocator,
+                                     rb_vk_surface_extension(), desc->validation, &renderer->debug);
+    ok = ok && rb_vk_surface_create(&renderer->surface, &renderer->loader, &renderer->instance,
+                                    &desc->window);
     ok = ok &&
          rb_vk_device_create(&renderer->device, &renderer->instance, allocator, renderer->surface);
     ok = ok && rb_vk_textures_create(&renderer->textures, &renderer->device);
     ok = ok && rb_vk_swapchain_create(&renderer->swapchain, &renderer->instance, &renderer->device,
-                                      renderer->surface, allocator, size.pixel_width,
-                                      size.pixel_height, renderer->vsync);
+                                      renderer->surface, allocator, desc->window_width,
+                                      desc->window_height, renderer->vsync);
     ok = ok && renderer_fit_pipelines(renderer);
     for (u32 i = 0; ok && i < RB_VK_FRAMES_IN_FLIGHT; ++i) {
         ok = rb_vk_frame_create(&renderer->frames[i], &renderer->device);
     }
-    if (ok) {
-        return renderer;
+    if (!ok) {
+        renderer_destroy_objects(renderer);
+        rb_vk_loader_close(&renderer->loader);
+        return false;
     }
-    renderer_destroy_objects(renderer);
-    rb_vk_loader_close(&renderer->loader);
-    RB_FREE_TYPE(allocator, renderer, rb_renderer, RB_MEMORY_TAG_RENDERER);
-    return NULL;
+    *max_texture_size = renderer->device.properties.limits.maxImageDimension2D;
+    return true;
 }
 
 /* Errors are bugs; warnings deserve a look; a clean run says so, proving validation ran. */
@@ -126,38 +105,28 @@ static void renderer_log_validation(const rb_vk_debug *debug) {
     }
 }
 
-void rb_renderer_shutdown(rb_renderer *renderer) {
-    RB_ASSERT(renderer != NULL);
+static void renderer_shutdown(void *state) {
+    rb_vk_renderer *renderer = state;
     /* Destruction first: its own messages count too. */
     renderer_destroy_objects(renderer);
     renderer_log_validation(&renderer->debug);
     rb_vk_loader_close(&renderer->loader);
-    RB_LOG_DEBUG("Renderer shut down");
-    /* Copied out first: the free ends the state's life, allocator field included. */
-    rb_allocator allocator = renderer->allocator;
-    RB_FREE_TYPE(allocator, renderer, rb_renderer, RB_MEMORY_TAG_RENDERER);
 }
 
-rb_renderer_validation_stats rb_renderer_get_validation_stats(const rb_renderer *renderer) {
-    RB_ASSERT(renderer != NULL);
+static rb_renderer_validation_stats renderer_get_validation_stats(const void *state) {
+    const rb_vk_renderer *renderer = state;
     return renderer->debug.stats;
 }
 
 /* Through the resize's path: a frame between begin and end keeps the images it uses. */
-void rb_renderer_set_vsync(rb_renderer *renderer, rb_vsync vsync) {
-    RB_ASSERT(renderer != NULL);
-    RB_ASSERT((u32)vsync < RB_VSYNC_COUNT);
-    if (vsync == renderer->vsync) {
-        return;
-    }
-    RB_LOG_INFO("Vsync %s asked for: the swapchain is built again at the next frame",
-                rb_vsync_name(vsync));
+static void renderer_set_vsync(void *state, rb_vsync vsync) {
+    rb_vk_renderer *renderer = state;
     renderer->vsync = vsync;
     renderer->swapchain_stale = true;
 }
 
-rb_renderer_info rb_renderer_get_info(const rb_renderer *renderer) {
-    RB_ASSERT(renderer != NULL);
+static rb_renderer_info renderer_get_info(const void *state) {
+    const rb_vk_renderer  *renderer = state;
     const rb_vk_swapchain *swapchain = &renderer->swapchain;
     bool                   has_swapchain = swapchain->handle != VK_NULL_HANDLE;
     const char *mode = has_swapchain ? rb_vk_present_mode_name(swapchain->present_mode) : "none";
@@ -166,7 +135,6 @@ rb_renderer_info rb_renderer_get_info(const rb_renderer *renderer) {
         .gpu_type = rb_vk_device_type_name(renderer->device.properties.deviceType),
         /* Modes the engine never asks for, from extensions: not named, still not "none". */
         .present_mode = mode != NULL ? mode : "other",
-        .vsync = renderer->vsync,
         .width = has_swapchain ? swapchain->extent.width : 0,
         .height = has_swapchain ? swapchain->extent.height : 0,
         .image_count = has_swapchain ? swapchain->image_count : 0,
@@ -174,44 +142,14 @@ rb_renderer_info rb_renderer_get_info(const rb_renderer *renderer) {
 }
 
 /* ============================================================================
- * Frames
+ * Draws
  * ========================================================================== */
 
-void rb_renderer_set_clear_color(rb_renderer *renderer, rb_color color) {
-    RB_ASSERT(renderer != NULL);
-    renderer->clear_color = color;
-}
-
-/*
- * One axis of the field clipped to the image, as a scissor needs it: the
- * offset may not be negative. An axis wholly outside gives a size of 0.
- */
-static void renderer_clip_axis(i32 start, u32 size, u32 limit, i32 *out_start, u32 *out_size) {
-    i64 from = start > 0 ? start : 0;
-    i64 to = (i64)start + (i64)size;
-    to = to < (i64)limit ? to : (i64)limit;
-    *out_start = (i32)(from < (i64)limit ? from : (i64)limit);
-    *out_size = to > from ? (u32)(to - from) : 0;
-}
-
-/*
- * Points the draws that follow at a space (ADR 0016): the scissor on the area
- * it covers, the view that maps it there, the size of its pixels (ADR 0029).
- * NULL: the whole image, in pixels.
- */
-static void renderer_set_space(rb_renderer *renderer, const rb_camera2d *camera) {
+static void renderer_set_space(void *state, const rb_renderer_space *space) {
+    rb_vk_renderer               *renderer = state;
     const rb_vk_device_functions *vk = &renderer->device.vk;
     VkCommandBuffer               commands = renderer->frames[renderer->frame_index].commands;
     VkExtent2D                    extent = renderer->swapchain.extent;
-    rb_camera2d_field             field = {0, 0, extent.width, extent.height};
-    rb_mat4 view = rb_mat4_ortho(0.0f, (f32)extent.width, 0.0f, (f32)extent.height);
-    renderer->pixel_size = 1.0f;
-    if (camera != NULL) {
-        field = rb_camera2d_field_rect(camera, extent.width, extent.height);
-        view = rb_camera2d_projection(camera, field, extent.width, extent.height);
-        /* 0 for a field with no pixels: the empty scissor draws nothing anyway. */
-        renderer->pixel_size = rb_camera2d_pixel_size(camera, field);
-    }
     /*
      * The viewport is always the whole image (ADR 0034): the projection puts
      * the field where it belongs, so a field partly off the image, larger than
@@ -223,20 +161,17 @@ static void renderer_set_space(rb_renderer *renderer, const rb_camera2d *camera)
         .height = (f32)extent.height,
         .maxDepth = 1.0f,
     };
-    VkRect2D scissor;
-    renderer_clip_axis(field.x, field.width, extent.width, &scissor.offset.x,
-                       &scissor.extent.width);
-    renderer_clip_axis(field.y, field.height, extent.height, &scissor.offset.y,
-                       &scissor.extent.height);
+    VkRect2D scissor = {
+        .offset = {space->clip.x, space->clip.y},
+        .extent = {space->clip.width, space->clip.height},
+    };
     vk->vkCmdSetViewport(commands, 0, 1, &viewport);
     vk->vkCmdSetScissor(commands, 0, 1, &scissor);
     /*
      * Only the view: the rest is pushed with each draw. The pipelines share
      * the layout and the view's offset, so it serves quads and circles alike.
-     * A 2D space only stretches and moves: of the matrix, the scale and the
-     * offset of x and y say it all.
      */
-    f32 pushed[4] = {view.m[0], view.m[5], view.m[12], view.m[13]};
+    f32 pushed[4] = {space->scale.x, space->scale.y, space->offset.x, space->offset.y};
     _Static_assert(sizeof(pushed) == sizeof(((rb_vk_quad_push *)0)->view), "the whole view");
     vk->vkCmdPushConstants(commands, renderer->pipelines.layout, RB_VK_PUSH_STAGES,
                            offsetof(rb_vk_quad_push, view), sizeof(pushed), pushed);
@@ -247,7 +182,7 @@ static void renderer_set_space(rb_renderer *renderer, const rb_camera2d *camera)
  * viewport, the scissor and the texture set stay: the pipelines share their
  * layout, and viewport and scissor are dynamic in all.
  */
-static void renderer_use_pipeline(rb_renderer *renderer, VkCommandBuffer commands,
+static void renderer_use_pipeline(rb_vk_renderer *renderer, VkCommandBuffer commands,
                                   VkPipeline pipeline) {
     if (pipeline != renderer->bound_pipeline) {
         renderer->device.vk.vkCmdBindPipeline(commands, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline);
@@ -255,108 +190,70 @@ static void renderer_use_pipeline(rb_renderer *renderer, VkCommandBuffer command
     }
 }
 
-void rb_renderer_set_camera(rb_renderer *renderer, const rb_camera2d *camera) {
-    RB_ASSERT(renderer != NULL);
-    /* Outside a frame there is no command buffer to record into: a bug in the caller. */
-    RB_ASSERT(renderer->in_frame);
-    renderer_set_space(renderer, camera);
-}
-
 /*
- * The one path of every quad: binds the texture's set if the last draw used
- * another, pushes the quad, draws six vertices. Only a quad with rounded
- * corners or a border goes through the shader that measures its edges: text
- * and plain sprites, most of a frame, do not pay for it.
+ * Binds the texture's set if the last draw used another, pushes the quad, draws
+ * six vertices. Only a quad with rounded corners or a border goes through the
+ * shader that measures its edges: text and plain sprites, most of a frame, do
+ * not pay for it.
  */
-void rb_renderer_draw_sprite(rb_renderer *renderer, const rb_sprite *sprite) {
-    RB_ASSERT(renderer != NULL);
-    RB_ASSERT(sprite != NULL);
-    /* Outside a frame there is no command buffer to record into: a bug in the caller. */
-    RB_ASSERT(renderer->in_frame);
-    /*
-     * A zero or stale handle gets the white texture, which the shader's texture
-     * times color leaves as it is: a plain quad, never a freed set. A source
-     * lands outside its single pixel, but past the edge that pixel repeats.
-     */
-    const rb_vk_texture *texture = rb_vk_textures_get(&renderer->textures, sprite->texture.id);
-    rb_rect              source = rb_sprite_source(sprite->source, texture->width, texture->height);
-    rb_color             color = sprite->color;
+static void renderer_draw_quad(void *state, const rb_renderer_quad *quad) {
+    rb_vk_renderer               *renderer = state;
     const rb_vk_device_functions *vk = &renderer->device.vk;
     VkCommandBuffer               commands = renderer->frames[renderer->frame_index].commands;
-    rb_sprite_edges               edges;
-    bool                          has_edges = rb_sprite_edges_make(sprite, &edges);
+    const rb_sprite_edges        *edges = quad->edges;
     renderer_use_pipeline(renderer, commands,
-                          has_edges ? renderer->pipelines.quad_edges : renderer->pipelines.quad);
-    if (texture->set != renderer->bound_set) {
+                          edges != NULL ? renderer->pipelines.quad_edges
+                                        : renderer->pipelines.quad);
+    VkDescriptorSet set = renderer->textures.slots[quad->texture].set;
+    if (set != renderer->bound_set) {
         /* Set 0 of the pipeline layout (ADR 0017, D1); it stays bound across draws. */
         vk->vkCmdBindDescriptorSets(commands, VK_PIPELINE_BIND_POINT_GRAPHICS,
-                                    renderer->pipelines.layout, 0, 1, &texture->set, 0, NULL);
-        renderer->bound_set = texture->set;
+                                    renderer->pipelines.layout, 0, 1, &set, 0, NULL);
+        renderer->bound_set = set;
     }
-    /* The CPU turns the quad; the shader only places corners along its edges. */
-    rb_sprite_quad turned = rb_sprite_quad_make(sprite->rect, sprite->rotation);
-    /* Shaders sample in fractions of the texture: one division here instead of one per caller. */
-    f32             texture_width = (f32)texture->width;
-    f32             texture_height = (f32)texture->height;
-    rb_vk_quad_push quad = {
+    rb_color        color = quad->color;
+    rb_vk_quad_push push = {
         .color = {color.r, color.g, color.b, color.a},
-        .origin = {turned.origin.x, turned.origin.y},
-        .axis_x = {turned.axis_x.x, turned.axis_x.y},
-        .axis_y = {turned.axis_y.x, turned.axis_y.y},
-        .uv_offset = {source.x / texture_width, source.y / texture_height},
-        .uv_size = {source.width / texture_width, source.height / texture_height},
+        .origin = {quad->corners.origin.x, quad->corners.origin.y},
+        .axis_x = {quad->corners.axis_x.x, quad->corners.axis_x.y},
+        .axis_y = {quad->corners.axis_y.x, quad->corners.axis_y.y},
+        .uv_offset = {quad->uv.x, quad->uv.y},
+        .uv_size = {quad->uv.width, quad->uv.height},
     };
     u32 push_size = RB_VK_QUAD_PUSH_SIZE;
-    if (has_edges) {
-        rb_color border = edges.border_color;
-        quad.size[0] = edges.size.x;
-        quad.size[1] = edges.size.y;
-        quad.border_color[0] = border.r;
-        quad.border_color[1] = border.g;
-        quad.border_color[2] = border.b;
-        quad.border_color[3] = border.a;
-        quad.corner_radius = edges.corner_radius;
-        quad.border_width = edges.border_width;
-        quad.pixel = renderer->pixel_size;
+    if (edges != NULL) {
+        rb_color border = edges->border_color;
+        push.size[0] = edges->size.x;
+        push.size[1] = edges->size.y;
+        push.border_color[0] = border.r;
+        push.border_color[1] = border.g;
+        push.border_color[2] = border.b;
+        push.border_color[3] = border.a;
+        push.corner_radius = edges->corner_radius;
+        push.border_width = edges->border_width;
+        push.pixel = quad->pixel_size;
         push_size = RB_VK_QUAD_EDGES_PUSH_SIZE;
     }
     /* From `color` on: the view pushed by the last change of space stays. */
     vk->vkCmdPushConstants(commands, renderer->pipelines.layout, RB_VK_PUSH_STAGES,
-                           RB_VK_QUAD_PUSH_OFFSET, push_size, quad.color);
+                           RB_VK_QUAD_PUSH_OFFSET, push_size, push.color);
     /* Six vertices, two triangles: the vertex shader builds them from the quad (F1). */
     vk->vkCmdDraw(commands, 6, 1, 0, 0);
 }
 
-void rb_renderer_draw_quad(rb_renderer *renderer, f32 x, f32 y, f32 width, f32 height,
-                           rb_color color) {
-    rb_renderer_draw_sprite(renderer, &(rb_sprite){.rect = {x, y, width, height}, .color = color});
-}
-
-/* ============================================================================
- * Circles (ADR 0029)
- * ========================================================================== */
-
-void rb_renderer_draw_circle(rb_renderer *renderer, const rb_circle *circle) {
-    RB_ASSERT(renderer != NULL);
-    RB_ASSERT(circle != NULL);
-    /* Outside a frame there is no command buffer to record into: a bug in the caller. */
-    RB_ASSERT(renderer->in_frame);
-    rb_circle_shape shape;
-    if (!rb_circle_shape_make(circle, renderer->pixel_size, &shape)) {
-        return;
-    }
+static void renderer_draw_circle(void *state, const rb_circle_shape *shape, rb_color color) {
+    rb_vk_renderer               *renderer = state;
     const rb_vk_device_functions *vk = &renderer->device.vk;
     VkCommandBuffer               commands = renderer->frames[renderer->frame_index].commands;
     renderer_use_pipeline(renderer, commands, renderer->pipelines.circle);
-    rb_color          color = circle->color;
     rb_vk_circle_push push = {
         .color = {color.r, color.g, color.b, color.a},
-        .center = {shape.center.x, shape.center.y},
-        .outer = shape.outer,
-        .inner = shape.inner,
-        .middle = {shape.middle.x, shape.middle.y},
-        .half_sweep = {shape.half_sweep.x, shape.half_sweep.y},
-        .extent = shape.extent,
+        .center = {shape->center.x, shape->center.y},
+        .outer = shape->outer,
+        .inner = shape->inner,
+        .middle = {shape->middle.x, shape->middle.y},
+        .half_sweep = {shape->half_sweep.x, shape->half_sweep.y},
+        .extent = shape->extent,
     };
     /* From `color` on, like a quad: the view pushed by the last change of space stays. */
     vk->vkCmdPushConstants(commands, renderer->pipelines.layout, RB_VK_PUSH_STAGES,
@@ -369,70 +266,49 @@ void rb_renderer_draw_circle(rb_renderer *renderer, const rb_circle *circle) {
  * Textures (ADR 0017)
  * ========================================================================== */
 
-rb_texture rb_renderer_create_texture(rb_renderer *renderer, const rb_texture_desc *desc) {
-    RB_ASSERT(renderer != NULL);
-    RB_ASSERT(desc != NULL && desc->pixels != NULL);
-    /*
-     * Allowed inside a frame: the upload is submitted and waited for on its
-     * own, before the frame being recorded is submitted.
-     */
-    return (rb_texture){rb_vk_textures_add(&renderer->textures, &renderer->device, desc)};
+/*
+ * Inside a frame too: the upload is submitted and waited for on its own, before
+ * the frame being recorded is submitted.
+ */
+static bool renderer_create_texture(void *state, u32 slot, const rb_texture_desc *desc) {
+    rb_vk_renderer *renderer = state;
+    return rb_vk_textures_add(&renderer->textures, &renderer->device, slot, desc);
 }
 
-void rb_renderer_destroy_texture(rb_renderer *renderer, rb_texture texture) {
-    RB_ASSERT(renderer != NULL);
-    /*
-     * Once the frame being recorded has drawn with a texture, it may be this
-     * one, and no wait covers unsubmitted work. Before that a frame may be
-     * open: the app begins it ahead of the updates, which may destroy.
-     */
-    RB_ASSERT(!renderer->in_frame || renderer->bound_set == VK_NULL_HANDLE);
-    if (!rb_handle_pool_valid(&renderer->textures.handles, texture.id)) {
-        return;
-    }
+static void renderer_destroy_texture(void *state, u32 slot) {
+    rb_vk_renderer *renderer = state;
     /* Frames still on the GPU may use it (G1: a stall, fine for rare destructions). */
     renderer->device.vk.vkDeviceWaitIdle(renderer->device.handle);
-    (void)rb_vk_textures_remove(&renderer->textures, &renderer->device, texture.id);
+    rb_vk_textures_remove(&renderer->textures, &renderer->device, slot);
 }
 
-bool rb_renderer_texture_is_valid(const rb_renderer *renderer, rb_texture texture) {
-    RB_ASSERT(renderer != NULL);
-    return rb_handle_pool_valid(&renderer->textures.handles, texture.id);
-}
+/* ============================================================================
+ * Frames
+ * ========================================================================== */
 
 /*
  * An error no rebuild can fix: logged once, then every begin returns false.
  * Out of date and suboptimal never get here.
  */
-static void renderer_fail(rb_renderer *renderer, const char *call, VkResult result) {
+static void renderer_fail(rb_vk_renderer *renderer, const char *call, VkResult result) {
     RB_LOG_ERROR("%s failed: %s; the renderer stops drawing", call, rb_vk_result_name(result));
     renderer->failed = true;
 }
 
 /*
  * The swapchain fits the window, or the window cannot have one. False when
- * there is nothing to draw into: minimized, no pixels, a failed rebuild.
+ * there is nothing to draw into: no pixels, a failed rebuild.
  */
-static bool renderer_fit_swapchain(rb_renderer *renderer) {
-    /*
-     * Windows reports a minimized window's surface as 0x0: rebuilding now would
-     * drop the swapchain, only to build it again on restore at the same size.
-     */
-    if (rb_window_is_minimized(renderer->platform, renderer->window)) {
-        return false;
-    }
-    /* As of the last pump: a resize whose event was dropped from the queue is still seen. */
-    rb_window_size size = rb_window_get_size(renderer->platform, renderer->window);
-    bool           resized =
-        size.pixel_width != renderer->built_width || size.pixel_height != renderer->built_height;
+static bool renderer_fit_swapchain(rb_vk_renderer *renderer, u32 width, u32 height) {
+    bool resized = width != renderer->built_width || height != renderer->built_height;
     if (resized || renderer->swapchain_stale) {
-        renderer->built_width = size.pixel_width;
-        renderer->built_height = size.pixel_height;
+        renderer->built_width = width;
+        renderer->built_height = height;
         renderer->swapchain_stale = false;
         /* A failure is logged and leaves no swapchain: checked below. */
         (void)rb_vk_swapchain_create(&renderer->swapchain, &renderer->instance, &renderer->device,
-                                     renderer->surface, renderer->allocator, size.pixel_width,
-                                     size.pixel_height, renderer->vsync);
+                                     renderer->surface, renderer->allocator, width, height,
+                                     renderer->vsync);
         if (!renderer_fit_pipelines(renderer)) {
             RB_LOG_ERROR("No pipelines for the new swapchain; the renderer stops drawing");
             renderer->failed = true;
@@ -443,7 +319,8 @@ static bool renderer_fit_swapchain(rb_renderer *renderer) {
 }
 
 /* The image is acquired: from here on the frame must reach the present (ADR 0013, V1). */
-static bool renderer_record_begin(rb_renderer *renderer, const rb_vk_frame *frame) {
+static bool renderer_record_begin(rb_vk_renderer *renderer, const rb_vk_frame *frame,
+                                  rb_color clear) {
     const rb_vk_device_functions *vk = &renderer->device.vk;
     VkCommandBufferBeginInfo      begin = {
         .sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO,
@@ -471,7 +348,6 @@ static bool renderer_record_begin(rb_renderer *renderer, const rb_vk_frame *fram
                                .dst_access = VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT,
                            });
 
-    rb_color                  c = renderer->clear_color;
     VkRenderingAttachmentInfo color = {
         .sType = VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO,
         .imageView = renderer->swapchain.views[renderer->image_index],
@@ -479,7 +355,7 @@ static bool renderer_record_begin(rb_renderer *renderer, const rb_vk_frame *fram
         .loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR,
         .storeOp = VK_ATTACHMENT_STORE_OP_STORE,
         /* Linear values: the sRGB image encodes them on write (ADR 0013, P1). */
-        .clearValue = {.color = {.float32 = {c.r, c.g, c.b, c.a}}},
+        .clearValue = {.color = {.float32 = {clear.r, clear.g, clear.b, clear.a}}},
     };
     VkRenderingInfo rendering = {
         .sType = VK_STRUCTURE_TYPE_RENDERING_INFO,
@@ -499,15 +375,14 @@ static bool renderer_record_begin(rb_renderer *renderer, const rb_vk_frame *fram
                           renderer->pipelines.quad);
     renderer->bound_pipeline = renderer->pipelines.quad;
     renderer->bound_set = VK_NULL_HANDLE;
-    /* Window pixels until the game sets a camera: a forgotten reset lasts one frame at most. */
-    renderer_set_space(renderer, NULL);
     return true;
 }
 
-bool rb_renderer_begin_frame(rb_renderer *renderer) {
-    RB_ASSERT(renderer != NULL);
-    RB_ASSERT(!renderer->in_frame);
-    if (renderer->failed || !renderer_fit_swapchain(renderer)) {
+static bool renderer_begin_frame(void *state, const rb_renderer_frame_desc *desc, u32 *width,
+                                 u32 *height) {
+    rb_vk_renderer *renderer = state;
+    if (renderer->failed ||
+        !renderer_fit_swapchain(renderer, desc->window_width, desc->window_height)) {
         return false;
     }
     const rb_vk_device_functions *vk = &renderer->device.vk;
@@ -551,10 +426,11 @@ bool rb_renderer_begin_frame(rb_renderer *renderer) {
         renderer_fail(renderer, "Resetting the frame", result);
         return false;
     }
-    if (!renderer_record_begin(renderer, frame)) {
+    if (!renderer_record_begin(renderer, frame, desc->clear_color)) {
         return false;
     }
-    renderer->in_frame = true;
+    *width = renderer->swapchain.extent.width;
+    *height = renderer->swapchain.extent.height;
     return true;
 }
 
@@ -562,18 +438,16 @@ bool rb_renderer_begin_frame(rb_renderer *renderer) {
  * Frame capture (ADR 0024)
  * ========================================================================== */
 
-void rb_renderer_capture_frame(rb_renderer *renderer) {
-    RB_ASSERT(renderer != NULL);
-    /* The copy is recorded when the frame ends: there must be one being recorded. */
-    RB_ASSERT(renderer->in_frame);
+static void renderer_capture_frame(void *state) {
+    rb_vk_renderer *renderer = state;
     renderer->capture.requested = true;
     /* Until this capture finishes, the last one's pixels no longer stand for "the last frame". */
     renderer->capture.valid = false;
     renderer->capture.image = (rb_image){0};
 }
 
-const rb_image *rb_renderer_captured_image(const rb_renderer *renderer) {
-    RB_ASSERT(renderer != NULL);
+static const rb_image *renderer_get_captured_image(const void *state) {
+    const rb_vk_renderer *renderer = state;
     return renderer->capture.valid ? &renderer->capture.image : NULL;
 }
 
@@ -581,7 +455,7 @@ const rb_image *rb_renderer_captured_image(const rb_renderer *renderer) {
  * The end of the frame's commands: the image left ready for the present, with
  * the copy of a booked capture on the way. True when the copy was recorded.
  */
-static bool renderer_record_end(rb_renderer *renderer, VkCommandBuffer commands) {
+static bool renderer_record_end(rb_vk_renderer *renderer, VkCommandBuffer commands) {
     bool booked = renderer->capture.requested;
     renderer->capture.requested = false;
     if (booked) {
@@ -610,7 +484,7 @@ static bool renderer_record_end(rb_renderer *renderer, VkCommandBuffer commands)
  * After the frame's submit: waits for the GPU to finish it (a stall, the price
  * of a capture), then reads the copy back.
  */
-static void renderer_finish_capture(rb_renderer *renderer, const rb_vk_frame *frame) {
+static void renderer_finish_capture(rb_vk_renderer *renderer, const rb_vk_frame *frame) {
     const rb_vk_device_functions *vk = &renderer->device.vk;
     VkResult                      result =
         vk->vkWaitForFences(renderer->device.handle, 1, &frame->done, VK_TRUE, UINT64_MAX);
@@ -626,10 +500,8 @@ static void renderer_finish_capture(rb_renderer *renderer, const rb_vk_frame *fr
     }
 }
 
-void rb_renderer_end_frame(rb_renderer *renderer) {
-    RB_ASSERT(renderer != NULL);
-    RB_ASSERT(renderer->in_frame);
-    renderer->in_frame = false;
+static void renderer_end_frame(void *state) {
+    rb_vk_renderer               *renderer = state;
     const rb_vk_device_functions *vk = &renderer->device.vk;
     rb_vk_frame                  *frame = &renderer->frames[renderer->frame_index];
     VkSemaphore                   rendered = renderer->swapchain.rendered[renderer->image_index];
@@ -702,3 +574,26 @@ void rb_renderer_end_frame(rb_renderer *renderer) {
         renderer_finish_capture(renderer, frame);
     }
 }
+
+/* ============================================================================
+ * The table
+ * ========================================================================== */
+
+const rb_renderer_backend RB_RENDERER_BACKEND_VULKAN = {
+    .name = "vulkan",
+    .state_size = sizeof(rb_vk_renderer),
+    .startup = renderer_startup,
+    .shutdown = renderer_shutdown,
+    .begin_frame = renderer_begin_frame,
+    .end_frame = renderer_end_frame,
+    .set_space = renderer_set_space,
+    .draw_quad = renderer_draw_quad,
+    .draw_circle = renderer_draw_circle,
+    .create_texture = renderer_create_texture,
+    .destroy_texture = renderer_destroy_texture,
+    .set_vsync = renderer_set_vsync,
+    .capture_frame = renderer_capture_frame,
+    .get_captured_image = renderer_get_captured_image,
+    .get_info = renderer_get_info,
+    .get_validation_stats = renderer_get_validation_stats,
+};

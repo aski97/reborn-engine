@@ -89,7 +89,9 @@ existing ones.
   the backends.
 - Until the moves, `core` asks the system for files, memory and threads through `platform`, which
   uses `core`: [ADR 0059](0059-os-services-and-native-handles.md) gives those services their place.
-- How a backend is picked (when building or at startup) is still to decide.
+- How a backend is picked is each subsystem's choice: when building for the platform
+  ([ADR 0059](0059-os-services-and-native-handles.md)), at startup for audio and the renderer
+  ([ADR 0065](0065-renderer-backends.md)).
 - A shared API does not mean shared behavior: a game moved to another physics library is tuned
   again. The table of functions between an API and its backends is written when the second one
   arrives: with one, it would copy its shape.

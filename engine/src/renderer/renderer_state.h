@@ -1,0 +1,53 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
+ * The renderer's state, the same over every backend. For renderer.c and the
+ * tests: the rest of the engine goes through the functions.
+ */
+#ifndef RB_RENDERER_RENDERER_STATE_H
+#define RB_RENDERER_RENDERER_STATE_H
+
+#include <reborn/memory.h>
+
+#include "containers/handle_pool.h"
+#include "renderer/renderer_backend.h"
+
+typedef struct rb_renderer_texture_size {
+    u32 width;
+    u32 height;
+} rb_renderer_texture_size;
+
+struct rb_renderer {
+    rb_allocator               allocator;
+    const rb_renderer_backend *backend;
+    void                      *backend_state;
+    const rb_platform_state   *platform;
+    rb_window                  window;
+
+    rb_vsync vsync;       /* as last asked for */
+    rb_color clear_color; /* linear */
+
+    /* Between a successful begin and its end. */
+    bool in_frame;
+    /* The frame has drawn a quad, so perhaps with any of the textures. */
+    bool frame_has_quads;
+    u32  frame_width; /* pixels */
+    u32  frame_height;
+    /*
+     * How much of the current space one pixel measures: 1 in window pixels, the
+     * camera's otherwise. What is drawn for a shape with fading edges reaches
+     * this far past them, so the fade fits.
+     */
+    f32 pixel_size;
+
+    u32                      max_texture_size;
+    rb_handle_pool           textures;
+    u16                      texture_generations[RB_RENDERER_MAX_TEXTURES];
+    u32                      texture_free_slots[RB_RENDERER_MAX_TEXTURES];
+    rb_renderer_texture_size texture_sizes[RB_RENDERER_TEXTURE_SLOTS];
+};
+
+#endif /* RB_RENDERER_RENDERER_STATE_H */

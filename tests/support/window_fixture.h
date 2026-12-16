@@ -5,10 +5,10 @@
 
 /*
  * A real window for a test, with a renderer on it when asked. Needs a display
- * and, for the renderer, a Vulkan 1.3 driver with its validation layers.
+ * and, on the "vulkan" backend, a Vulkan 1.3 driver with its validation layers.
  *
  *   rb_test_window test;
- *   rb_renderer   *renderer = rb_test_window_open_renderer(&test);
+ *   rb_renderer   *renderer = rb_test_window_open_renderer(&test, "null");
  *   RB_REQUIRE(renderer != NULL);
  *   ...
  *   rb_test_window_close(&test);
@@ -28,8 +28,11 @@ typedef struct rb_test_window {
 /* The window alone. A failure leaves nothing open. */
 bool rb_test_window_open(rb_test_window *test);
 
-/* The window and its renderer, on the heap, with validation and vsync. NULL leaves nothing open. */
-rb_renderer *rb_test_window_open_renderer(rb_test_window *test);
+/*
+ * The window and its renderer on `backend` (rb_renderer_config), on the heap,
+ * with validation and vsync. NULL leaves nothing open.
+ */
+rb_renderer *rb_test_window_open_renderer(rb_test_window *test, const char *backend);
 
 /*
  * Closes what was opened. With a renderer, the test fails if the validation

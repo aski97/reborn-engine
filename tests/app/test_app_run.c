@@ -1,6 +1,6 @@
 /*
  * Full application runs (ADR 0011): each opens the main window for a few
- * milliseconds, so they need a display and a Vulkan 1.3 driver.
+ * milliseconds, so they need a display; not a GPU, the renderer is the null one.
  */
 #include "rb_test.h"
 
@@ -8,6 +8,8 @@
 #include <string.h>
 
 #include <reborn/app.h>
+
+#include "app/app_state.h"
 
 /* ============================================================================
  * Recorder
@@ -72,6 +74,7 @@ static bool test_configure(rb_app_config *config) {
     config->window.height = 200;
     config->update_rate = 1000;
     config->max_fps = RB_APP_FPS_UNCAPPED;
+    config->renderer.backend = "null";
     RB_APP_STATE(config, test_state);
     return true;
 }
@@ -544,6 +547,33 @@ RB_TEST(app_run, an_update_replaces_the_texture_the_frames_draw) {
     RB_EXPECT_EQ_INT(rb_app_run(&callbacks, 0, NULL), 0);
     RB_EXPECT(rec.updates > 1);
     RB_EXPECT_EQ_UINT(update_textures_left, 0);
+}
+
+/* ============================================================================
+ * Renderer commands
+ * ========================================================================== */
+
+static bool init_asking_renderer_info(void *state, rb_app *app) {
+    rb_window_size size = rb_window_get_size(rb_app_platform(app), rb_app_window(app));
+    char           expected[512];
+    snprintf(expected, sizeof(expected),
+             "\"result\":{\"backend\":\"null\",\"gpu\":{\"name\":\"none\",\"type\":\"none\"},"
+             "\"present_mode\":\"none\",\"vsync\":\"on\","
+             "\"swapchain\":{\"width\":%u,\"height\":%u,\"images\":0},"
+             "\"validation\":{\"enabled\":false,\"errors\":0,\"warnings\":0}}",
+             size.pixel_width, size.pixel_height);
+    const char *reply = rb_commands_run(app->commands, "renderer.info", "test", state, app);
+    RB_EXPECT(reply != NULL && strstr(reply, expected) != NULL);
+    return test_init(state, app);
+}
+
+/* On the null renderer the reply is the same on every machine: all of it is checked. */
+RB_TEST(app_run, renderer_info_replies_what_the_renderer_runs_on) {
+    reset_recorder(true, 0);
+    rb_app_callbacks callbacks = test_callbacks;
+    callbacks.init = init_asking_renderer_info;
+    RB_EXPECT_EQ_INT(rb_app_run(&callbacks, 0, NULL), 0);
+    RB_EXPECT_EQ_STR(rec.trace, "cis");
 }
 
 /* ============================================================================

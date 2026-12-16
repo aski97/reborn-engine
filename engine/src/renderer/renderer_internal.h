@@ -1,6 +1,7 @@
 /*
  * Renderer functions for the application layer (ADR 0013, Q1 and V1), not for
- * games: the app drives the frame, the game only renders inside it.
+ * games: the app checks the config and drives the frame, the game only renders
+ * inside it.
  *
  *   if (rb_renderer_begin_frame(renderer)) {
  *       ... the game's render ...
@@ -11,6 +12,16 @@
 #define RB_RENDERER_INTERNAL_H
 
 #include <reborn/renderer.h>
+
+struct rb_renderer_backend;
+
+/* Values may one day come from a file: logged and refused, not asserted. */
+bool rb_renderer_config_validate(const rb_renderer_config *config);
+
+/* rb_renderer_startup on a given backend, whatever the config names: for tests with their own. */
+rb_renderer *rb_renderer_startup_on(const struct rb_renderer_backend *backend,
+                                    rb_allocator allocator, const rb_renderer_config *config,
+                                    const rb_platform_state *platform, rb_window window);
 
 /*
  * Starts a frame: waits until the GPU is done with the frame that last used

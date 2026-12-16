@@ -1,6 +1,7 @@
 /*
  * Fonts through the public API (ADR 0018): the builtin font's atlas, glyphs
- * and metrics, and its memory. Needs a renderer, so what test_renderer.c needs.
+ * and metrics, and its memory. On the null renderer: the atlas's pixels are
+ * test_font_atlas.c's.
  */
 #include "rb_test.h"
 
@@ -8,7 +9,6 @@
 
 #include "containers/handle_pool.h"
 #include "failing_allocator.h"
-#include "renderer/renderer_internal.h"
 #include "window_fixture.h"
 
 /* Inside the atlas, whole pixels, the size of a cell. */
@@ -20,7 +20,7 @@ static bool glyph_in_atlas(rb_glyph glyph) {
 
 RB_TEST(font, builtin_font_has_an_atlas_and_its_metrics) {
     rb_test_window test;
-    rb_renderer   *renderer = rb_test_window_open_renderer(&test);
+    rb_renderer   *renderer = rb_test_window_open_renderer(&test, "null");
     RB_REQUIRE(renderer != NULL);
     rb_font *font = rb_font_create_builtin(rb_heap_allocator(), renderer);
     RB_EXPECT(font != NULL);
@@ -38,7 +38,7 @@ RB_TEST(font, builtin_font_has_an_atlas_and_its_metrics) {
 /* Each visible glyph has its own cell in the atlas; neighbors never overlap. */
 RB_TEST(font, builtin_glyphs_have_their_own_cells) {
     rb_test_window test;
-    rb_renderer   *renderer = rb_test_window_open_renderer(&test);
+    rb_renderer   *renderer = rb_test_window_open_renderer(&test, "null");
     RB_REQUIRE(renderer != NULL);
     rb_font *font = rb_font_create_builtin(rb_heap_allocator(), renderer);
     RB_REQUIRE(font != NULL);
@@ -59,7 +59,7 @@ RB_TEST(font, builtin_glyphs_have_their_own_cells) {
 /* A space advances the pen without an image; an unknown character gets the box. */
 RB_TEST(font, space_is_empty_and_unknown_characters_get_the_missing_glyph) {
     rb_test_window test;
-    rb_renderer   *renderer = rb_test_window_open_renderer(&test);
+    rb_renderer   *renderer = rb_test_window_open_renderer(&test, "null");
     RB_REQUIRE(renderer != NULL);
     rb_font *font = rb_font_create_builtin(rb_heap_allocator(), renderer);
     RB_REQUIRE(font != NULL);
@@ -77,7 +77,7 @@ RB_TEST(font, space_is_empty_and_unknown_characters_get_the_missing_glyph) {
 /* The font and the atlas's pixels go back to the allocator, under the text tag. */
 RB_TEST(font, memory_is_freed_through_its_allocator) {
     rb_test_window test;
-    rb_renderer   *renderer = rb_test_window_open_renderer(&test);
+    rb_renderer   *renderer = rb_test_window_open_renderer(&test, "null");
     RB_REQUIRE(renderer != NULL);
     rb_memory_stats      before = rb_memory_get_stats(RB_MEMORY_TAG_TEXT);
     rb_failing_allocator failing;
@@ -96,7 +96,7 @@ RB_TEST(font, memory_is_freed_through_its_allocator) {
 /* Each allocation fails once: nothing leaks, no texture is left behind. */
 RB_TEST(font, every_failed_allocation_leaves_nothing) {
     rb_test_window test;
-    rb_renderer   *renderer = rb_test_window_open_renderer(&test);
+    rb_renderer   *renderer = rb_test_window_open_renderer(&test, "null");
     RB_REQUIRE(renderer != NULL);
     for (u32 n = 1; n <= 2; ++n) {
         rb_failing_allocator failing;
@@ -109,37 +109,6 @@ RB_TEST(font, every_failed_allocation_leaves_nothing) {
     rb_font *font = rb_font_create_builtin(rb_heap_allocator(), renderer);
     RB_REQUIRE(font != NULL);
     RB_EXPECT_EQ_UINT(rb_handle_index(rb_font_get_atlas(font).id), 0); /* the first slot */
-    rb_font_destroy(font);
-    rb_test_window_close(&test);
-}
-
-/* Glyphs drawn from the atlas, the way text drawing will, across frames. */
-RB_TEST(font, glyphs_are_drawn_without_validation_messages) {
-    rb_test_window test;
-    rb_renderer   *renderer = rb_test_window_open_renderer(&test);
-    RB_REQUIRE(renderer != NULL);
-    rb_font *font = rb_font_create_builtin(rb_heap_allocator(), renderer);
-    RB_REQUIRE(font != NULL);
-    rb_color white = rb_color_srgb(1.0f, 1.0f, 1.0f, 1.0f);
-    for (u32 frame = 0; frame < 3; ++frame) {
-        if (!rb_renderer_begin_frame(renderer)) {
-            RB_EXPECT(false);
-            break;
-        }
-        f32 pen = 10.0f;
-        for (const char *c = "Score 120"; *c != '\0'; ++c) {
-            rb_glyph glyph = rb_font_get_glyph(font, (u8)*c);
-            rb_renderer_draw_sprite(
-                renderer,
-                &(rb_sprite){.rect = {pen + glyph.offset.x * 2.0f, 40.0f + glyph.offset.y * 2.0f,
-                                      glyph.source.width * 2.0f, glyph.source.height * 2.0f},
-                             .texture = rb_font_get_atlas(font),
-                             .source = glyph.source,
-                             .color = white});
-            pen += glyph.advance * 2.0f;
-        }
-        rb_renderer_end_frame(renderer);
-    }
     rb_font_destroy(font);
     rb_test_window_close(&test);
 }

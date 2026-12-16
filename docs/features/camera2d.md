@@ -4,7 +4,7 @@
 |---|---|
 | **Status** | In progress |
 | **Since** | v0.2.0 (2026-11-23) |
-| **Updated** | v0.4.0 (2026-12-15) |
+| **Updated** | v0.4.0 (2026-12-16) |
 | **Code** | `engine/include/reborn/camera2d.h`, `engine/src/renderer/camera2d.c`, `engine/src/renderer/camera2d_internal.h` |
 | **ADRs** | [0016](../adr/0016-math-and-2d-camera.md), [0029](../adr/0029-circles-and-arcs.md), [0034](../adr/0034-sandbox-gallery.md), [0035](../adr/0035-camera-motion.md), [0043](../adr/0043-camera-shake.md), [0062](../adr/0062-public-functions-read-again.md), [0063](../adr/0063-rounded-corners-and-borders.md) |
 
@@ -63,7 +63,8 @@ flowchart LR
     SC --> F["camera2d.c<br/>field rect, projection,<br/>pixel size"]
     STW --> F
     F --> M["math.h<br/>rb_mat4_ortho"]
-    SC --> VK["vulkan_renderer.c<br/>viewport = whole image,<br/>scissor = field ∩ image,<br/>push the view's scale and offset"]
+    SC --> R["renderer.c<br/>clip = field ∩ image,<br/>the view's scale and offset"]
+    R --> VK["vulkan_renderer.c<br/>viewport = whole image,<br/>scissor = clip,<br/>push scale and offset"]
 ```
 
 - `camera2d.c` is pure CPU math outside `vulkan/`: any backend uses it, and the mouse conversion

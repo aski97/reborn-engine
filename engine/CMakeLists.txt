@@ -64,6 +64,8 @@ set(REBORN_SOURCES
     src/platform/platform.c
     src/renderer/camera2d.c
     src/renderer/circle.c
+    src/renderer/null/null_renderer.c
+    src/renderer/renderer.c
     src/renderer/sprite.c
     src/renderer/vsync.c
     src/renderer/vulkan/vulkan_capture.c

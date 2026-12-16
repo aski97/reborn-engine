@@ -208,7 +208,7 @@ jobs:
       # The runners have no Vulkan: the suites that need it run on Linux. By name, so that a new
       # one fails here until someone decides about it.
       - name: Test
-        run: ctest --preset ${{ matrix.preset }} -E "^(app_run|font|renderer|vulkan_(instance|loader|renderer))\."
+        run: ctest --preset ${{ matrix.preset }} -E "^vulkan_(instance|loader|renderer)\."
       # The build just tested is the one that goes to the players.
       - name: Build the packages
         if: matrix.preset == 'release'

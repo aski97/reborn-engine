@@ -71,7 +71,8 @@ static void app_log_config(const rb_app_config *config) {
                 config->window.title != NULL ? config->window.title : "(no title)",
                 config->window.width, config->window.height);
     RB_LOG_INFO("Config: %u updates/s, frame cap %s", config->update_rate, cap);
-    RB_LOG_INFO("Config: renderer validation %s, vsync %s",
+    RB_LOG_INFO("Config: renderer backend %s, validation %s, vsync %s",
+                config->renderer.backend != NULL ? config->renderer.backend : "default",
                 config->renderer.validation ? "on" : "off", rb_vsync_name(config->renderer.vsync));
     RB_LOG_INFO("Config: audio backend %s, latency %u ms",
                 config->audio.backend != NULL ? config->audio.backend : "auto",
@@ -109,9 +110,7 @@ bool rb_app_config_validate(const rb_app_config *config) {
         RB_LOG_ERROR("App config: arena reservations must be above 0");
         ok = false;
     }
-    if ((u32)config->renderer.vsync >= RB_VSYNC_COUNT) {
-        RB_LOG_ERROR("App config: renderer vsync %d is not an rb_vsync",
-                     (int)config->renderer.vsync);
+    if (!rb_renderer_config_validate(&config->renderer)) {
         ok = false;
     }
     if (!rb_audio_config_validate(&config->audio)) {

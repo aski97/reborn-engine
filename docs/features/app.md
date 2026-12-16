@@ -31,8 +31,8 @@ and shuts everything down. Timing, frame memory and event handling are written o
   window of about a second: `rb_app_get_frame_stats` (ADR 0025, [statistics.md](statistics.md)).
 - **Renderer:** started after the main window, stopped before it (`rb_app_renderer`), configured
   in `config.renderer`: validation on by default in debug builds of the engine, vsync on. It draws
-  into the main window. A machine without Vulkan 1.3 fails the startup. See
-  [renderer.md](renderer.md).
+  into the main window. A machine without Vulkan 1.3 fails the startup, unless `config.renderer`
+  asks for the null backend. See [renderer.md](renderer.md).
 - **Audio:** started after the renderer, stopped before it (`rb_app_audio`), configured in
   `config.audio` (backend, latency). Its thread opens the device; a machine without one runs on
   the null backend. Once a frame, after the log drain, the app hands it what that thread

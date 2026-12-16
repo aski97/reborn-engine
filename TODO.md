@@ -84,9 +84,10 @@ the games behave as before.
   - [x] Repeated in the tests: opening a window with its renderer, the platform's fixtures,
         comparing floats; in the sandbox, the tables' styles. The platform's own tests still open
         their windows by hand: that is what they test
-  - [ ] Swappable backends (renderer...): compile time vs function table vs dynamic plugins.
-        Audio already swaps tables of functions at run time (ADR 0036)
-  - [ ] A null backend next to each real one, as audio has (ADR 0036)
+  - [x] Swappable backends: the renderer's behind a table of functions, as audio's, chosen at startup
+        (ADR 0065). The platform's stays chosen when building (ADR 0059)
+  - [x] A null backend for the renderer, as audio has. Not for the platform, which has no user for
+        one yet: in the backlog, with rendering without a window
   - [x] The platform hands out native window handles, the Vulkan backend creates the surface
         (ADR 0059)
   - [x] Subsystem startup in the app: a flat sequence, one shutdown for every case
@@ -323,6 +324,8 @@ In order; each gets a version when it starts.
 - [ ] Rendering without a window (ADR 0013, K): for tools (asset baking, thumbnails), golden-image
       tests and CI machines without a display
   - [ ] `rb_renderer_startup` accepts a NULL platform: a device without surface or swapchain
+  - [ ] A null platform (no windows, no display), next to the null renderer (ADR 0065): when a tool or
+        a test must run where no window can open
   - [ ] Drawing to offscreen images
   - [ ] Captures read the offscreen image, which also covers GPUs whose window images cannot be
         copied (ADR 0024, B2)

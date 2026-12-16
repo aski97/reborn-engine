@@ -10,8 +10,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   games' packages; a tag `v*` drafts a GitHub release with them and the changelog's section
   (`scripts/release-notes.sh`).
 - Build: `scripts/linux-package.sh`, the Linux packages from a Linux or macOS host.
-- Tests: the tests that open a window (the app's runs, the renderer, the fonts: 64) run on Linux too,
-  in the build container, under Xvfb with lavapipe (ADR 0054).
+- Tests: the tests that open a window run on Linux too, in the build container, under Xvfb with
+  lavapipe (ADR 0054); the app's runs and the fonts' need no Vulkan (ADR 0065).
 - Tests: Blink, Orbit and the sandbox play a recorded session again in the Linux container, and
   every state, the save and the images must be those of the reference (ADR 0055).
 - Tests: the versions of Clang and of the Vulkan SDK, written in the CI, in `setup.sh` and in the
@@ -25,6 +25,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 - Renderer: rounded corners and a border on a sprite (`corner_radius`, `border_width`,
   `border_color`), on a texture too, at any angle, with smooth edges and right also when translucent
   (ADR 0063).
+- Renderer: a null backend (`rb_renderer_config.backend`, `"null"`), which draws nothing and keeps
+  the pace of a 60 Hz monitor, for tests and tools on machines without Vulkan; `renderer.info` says
+  which backend runs (ADR 0065).
 - UI: `RB_UI_HELD`, a widget with the mouse's button down on it, which Blink, Orbit and the sandbox
   draw their own way (ADR 0062).
 - Commands: `rb_command_reply_get_json`, the JSON writer of a command's reply: arrays and nulls too
@@ -44,6 +47,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   (`canceled`, ADR 0062).
 - Renderer: the Vulkan backend creates its surface from the window's native handles; the platform
   layer no longer knows Vulkan (ADR 0059).
+- Renderer: the public functions are written once, over a table of functions each backend fills
+  (ADR 0065).
 - UI: a widget is pressed when the mouse's button comes up over it, no longer when it goes down:
   moving away first takes the press back. In Blink, Orbit and the sandbox's WAV files too
   (ADR 0062).

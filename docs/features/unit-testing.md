@@ -21,10 +21,11 @@ CTest runs each one in its own process, so a crash fails only that test.
   to the menu (ADR 0050, L1; added to CTest by `reborn_add_game_package`), the release notes, the
   toolchain's versions, the same in every file that names them.
 - Clang and GCC only.
-- The tests that start the renderer or the whole app (suites `app_run`, `renderer`,
-  `vulkan_renderer`, `font`) open a window: they need a display and a Vulkan 1.3 driver, and fail
-  without them. On a Linux machine without a display: `xvfb-run -a ctest ...`, with lavapipe as the
-  driver.
+- The tests that start the platform, the renderer or the whole app open a window: they need a
+  display, and fail without it. On a Linux machine without one: `xvfb-run -a ctest ...`.
+- Only the suites about Vulkan itself (`vulkan_renderer`, `vulkan_instance`, `vulkan_loader`) need a
+  Vulkan 1.3 driver (lavapipe is enough) and fail without it. The app's and the fonts' tests run on
+  the null renderer (ADR 0065).
 - Whole games played again and compared with a reference: [replay-tests.md](replay-tests.md).
 - Not yet: automatic setup and teardown, testing that `RB_ASSERT` fires, fuzzing, coverage.
 
@@ -119,3 +120,4 @@ and teardown, ULP float comparisons, fuzzing (libFuzzer), coverage (`llvm-cov`).
 | v0.4.0 | 2026-12-13 | The window tests run on Linux too, under Xvfb; eight tests at a time |
 | v0.4.0 | 2026-12-14 | A test that the toolchain's versions agree |
 | v0.4.0 | 2026-12-16 | `_NEAR` takes `f32` without casts; vectors and rectangles; shared windows for the tests |
+| v0.4.0 | 2026-12-16 | The app's and the fonts' tests need no Vulkan; the renderer's common part tested on a backend that writes down what it gets |
