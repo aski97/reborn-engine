@@ -168,18 +168,7 @@ endforeach()
 # Library
 # -----------------------------------------------------------------------------
 
-if(REBORN_SHARED)
-    add_library(reborn SHARED ${REBORN_SOURCES} ${REBORN_SHADER_OUTPUTS})
-    # RB_SHARED is PUBLIC so consumers see `dllimport`; RB_BUILD_DLL is PRIVATE
-    # so only the engine's own translation units see `dllexport`.
-    target_compile_definitions(reborn PUBLIC RB_SHARED=1 PRIVATE RB_BUILD_DLL=1)
-    # Hide every symbol by default on ELF so that only RB_API functions are
-    # exported, matching Windows DLL semantics.
-    set_target_properties(reborn PROPERTIES C_VISIBILITY_PRESET hidden)
-else()
-    add_library(reborn STATIC ${REBORN_SOURCES} ${REBORN_SHADER_OUTPUTS})
-endif()
-
+add_library(reborn STATIC ${REBORN_SOURCES} ${REBORN_SHADER_OUTPUTS})
 add_library(Reborn::Engine ALIAS reborn)
 
 target_include_directories(reborn

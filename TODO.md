@@ -43,7 +43,7 @@ the games behave as before.
         them once on a busy machine: the replays have a longer limit of their own
   - [x] Windows: a game's name with an accented letter stopped the build, the resource compiler did
         not read its file as UTF-8
-- [ ] Architecture: what to merge or split, and how, is chosen when we get there. Candidates so far
+- [x] Architecture: what to merge or split, and how, is chosen when we get there. Candidates so far
   - [x] What the Win32 and Xlib backends repeated (startup, shutdown, window slots) in common code
         (ADR 0059)
   - [x] The executable's name taken from its path in one place, for the files and the window's class
@@ -91,8 +91,8 @@ the games behave as before.
   - [x] The platform hands out native window handles, the Vulkan backend creates the surface
         (ADR 0059)
   - [x] Subsystem startup in the app: a flat sequence, one shutdown for every case
-  - [ ] With `REBORN_SHARED` on Windows `reborn-cmd` does not link: the engine's DLL does not export
-        the internal functions it uses
+  - [x] With `REBORN_SHARED` `reborn-cmd` and the tests did not link. Dropped with the option, which
+        nobody used: back, if chosen, with hot reload (ADR 0066)
   - [x] Where the stateless OS services go, apart from the window system: `core/os/` (ADR 0059);
         the move is with the layout, below
 - [ ] Layout, by its rules (ADR 0058): moves only, in commits of their own (`git mv` and the
@@ -760,7 +760,11 @@ capture are in v0.2.0 (driving Blink from an agent); these build on them.
         another build than the tested one; by hand until then
   - [ ] Packed assets (one file instead of a folder), when a game's assets grow
   - [ ] Installers, later (an external tool, to approve)
-- [ ] Game code hot-reload as a DLL
+- [ ] Game code hot-reload as a DLL, loaded by an executable that stays open. To decide together with
+      the editor's (a separate executable would load the game the same way)
+  - [ ] Where the one copy of the engine lives, shared by the executable and the game's code: the
+        engine as a DLL (the option `REBORN_SHARED`, removed by ADR 0066, comes back) or inside the
+        executable, which exports its functions
 
 ### Documentation
 - [ ] Documentation website: feature pages, ADRs and an API reference generated from the doc

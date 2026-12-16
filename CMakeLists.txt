@@ -26,7 +26,6 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 # Options
 # -----------------------------------------------------------------------------
 
-option(REBORN_SHARED              "Build the engine as a shared library (DLL/.so)" OFF)
 option(REBORN_WARNINGS_AS_ERRORS  "Treat compiler warnings as errors"              OFF)
 option(REBORN_ENABLE_SANITIZERS   "Enable AddressSanitizer + UBSan in Debug"       OFF)
 option(REBORN_BUILD_SANDBOX       "Build the sandbox application"                  ON)
@@ -39,10 +38,7 @@ option(REBORN_REPLAY_TESTS        "Replay the recorded sessions: the Linux conta
 # Output layout
 # -----------------------------------------------------------------------------
 
-# Executables and shared libraries share one directory so that, when
-# REBORN_SHARED is ON, the OS loader finds the engine DLL next to the exe.
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)
-set(CMAKE_LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)
 set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/lib)
 
 # -----------------------------------------------------------------------------
@@ -51,12 +47,9 @@ set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/lib)
 
 # Release builds carry Microsoft's C runtime inside the executable (ADR 0050): a player's PC
 # needs no Visual C++ Redistributable. Debug builds keep the DLL: they never reach a player,
-# and the debug runtime may not be given away anyway. A shared engine keeps it too: an engine
-# DLL and an executable with a runtime each would free each other's memory in the wrong heap.
-# Only compilers targeting Microsoft's ABI read this; Linux builds ignore it.
-if(NOT REBORN_SHARED)
-    set(CMAKE_MSVC_RUNTIME_LIBRARY "$<IF:$<CONFIG:Debug>,MultiThreadedDebugDLL,MultiThreaded>")
-endif()
+# and the debug runtime may not be given away anyway. Only compilers targeting Microsoft's ABI
+# read this; Linux builds ignore it.
+set(CMAKE_MSVC_RUNTIME_LIBRARY "$<IF:$<CONFIG:Debug>,MultiThreadedDebugDLL,MultiThreaded>")
 
 # -----------------------------------------------------------------------------
 # Targets

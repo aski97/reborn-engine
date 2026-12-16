@@ -66,28 +66,15 @@ _Static_assert(sizeof(void *) == 8, "Reborn only supports 64-bit targets");
 #endif
 
 /* ============================================================================
- * Symbol visibility
+ * Public functions
  * ========================================================================== */
 
 /*
- * Marks a function as part of the engine's public binary interface.
- * Empty for the static build. With REBORN_SHARED it expands to dllexport while
- * building the engine and dllimport while building its consumers; every
- * public function must carry it, or the shared build will fail to link.
+ * Marks a function games may call. Empty: the engine is a static library, with
+ * nothing to export. A build that exports its functions (a game's code reloaded
+ * from a DLL, say) needs only this definition, not a change to each of them.
  */
-#if defined(RB_SHARED)
-    #if defined(RB_PLATFORM_WINDOWS)
-        #if defined(RB_BUILD_DLL)
-            #define RB_API __declspec(dllexport)
-        #else
-            #define RB_API __declspec(dllimport)
-        #endif
-    #else
-        #define RB_API __attribute__((visibility("default")))
-    #endif
-#else
-    #define RB_API
-#endif
+#define RB_API
 
 /* ============================================================================
  * Utilities

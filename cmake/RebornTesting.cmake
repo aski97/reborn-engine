@@ -45,10 +45,9 @@ endfunction()
 # =============================================================================
 # reborn_add_png_reader(<target>)
 #
-# Compiles the tests' PNG reader (tests/support/png_read.h) into <target>. It
-# needs the engine's checksums, which are internal: an engine DLL does not
-# export them, so they are compiled in, and only these files see the internal
-# headers.
+# Compiles the tests' PNG reader (tests/support/png_read.h) into <target>, which
+# links the engine. It needs the engine's checksums, which are internal: only
+# these files see the internal headers.
 # =============================================================================
 function(reborn_add_png_reader target)
     set(support ${PROJECT_SOURCE_DIR}/tests/support)
@@ -56,7 +55,6 @@ function(reborn_add_png_reader target)
     set(sources
         ${support}/inflate.c
         ${support}/png_read.c
-        ${engine_src}/core/checksum.c
     )
     set_source_files_properties(${sources} PROPERTIES INCLUDE_DIRECTORIES ${engine_src})
     target_sources(${target} PRIVATE ${sources})

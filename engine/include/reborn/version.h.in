@@ -19,7 +19,7 @@
 /*
  * The RB_VERSION_* macros describe the headers the caller was compiled
  * against; these functions describe the engine binary actually linked.
- * Comparing the two detects a stale DLL at runtime.
+ * Comparing the two detects headers of one version with a library of another.
  */
 RB_API const char *rb_version_string(void);
 RB_API u32         rb_version_number(void);

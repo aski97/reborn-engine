@@ -58,6 +58,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 - Blink: the outlines of targets and effects end with a soft edge, no longer cut at a whole pixel.
 
 ### Removed
+- Build: `REBORN_SHARED`, the engine as a DLL: nobody used it, and it no longer linked the tests and
+  `reborn-cmd`. `RB_API` stays on the public functions (ADR 0066).
 - Renderer: `rb_renderer_draw_texture` and `rb_renderer_draw_texture_region`: `rb_renderer_draw_sprite`
   does both (ADR 0062).
 - Camera: `rb_camera2d_shake`: how the screen shakes is each game's choice, made with `rb_noise_1d`

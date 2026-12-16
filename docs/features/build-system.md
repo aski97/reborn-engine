@@ -4,9 +4,9 @@
 |---|---|
 | **Status** | Stable |
 | **Since** | v0.1.0 (2026-11-15) |
-| **Updated** | v0.4.0 (2026-12-13) |
+| **Updated** | v0.4.0 (2026-12-16) |
 | **Code** | `CMakeLists.txt`, `CMakePresets.json`, `cmake/`, `engine/CMakeLists.txt`, `engine/include/reborn/defines.h`, `docker/`, `scripts/linux-build.*`, `scripts/setup.*`, `.github/workflows/ci.yml` |
-| **ADRs** | [0001](../adr/0001-build-system-compiler-standard.md), [0002](../adr/0002-static-engine-library.md), [0003](../adr/0003-versioning-and-repo-layout.md), [0005](../adr/0005-linux-build-container.md), [0015](../adr/0015-shaders-and-graphics-pipeline.md), [0051](../adr/0051-setup-scripts.md), [0054](../adr/0054-continuous-integration.md) |
+| **ADRs** | [0001](../adr/0001-build-system-compiler-standard.md), [0002](../adr/0002-static-engine-library.md), [0003](../adr/0003-versioning-and-repo-layout.md), [0005](../adr/0005-linux-build-container.md), [0015](../adr/0015-shaders-and-graphics-pipeline.md), [0051](../adr/0051-setup-scripts.md), [0054](../adr/0054-continuous-integration.md), [0066](../adr/0066-no-shared-engine-option.md) |
 
 ## Summary
 CMake + Ninja + Clang, C17. The engine is the static library `reborn`, used by the `sandbox`
@@ -24,7 +24,7 @@ executable. Provides the shared foundations (`defines.h`) and a single-source ve
   (`generated/shaders/<name>.inc`) and embedded in the engine. A shader error fails the build;
   editing an included file recompiles the shaders that include it (depfile).
 - Release builds on Windows carry Microsoft's C runtime inside each executable (`/MT`, ADR 0050);
-  debug builds and `REBORN_SHARED` link its DLL.
+  debug builds link its DLL.
 - Packages for players (`cpack --preset release`): [packaging.md](packaging.md).
 - What a build needs is installed by `scripts/setup.ps1` (winget) and `scripts/setup.sh` (Ubuntu
   24.04+, Debian 12+; `--llvm`: Clang from apt.llvm.org). They skip what is there and check the
@@ -58,7 +58,7 @@ flowchart LR
     A["project(VERSION 0.1.0)"] -- configure_file --> B["version.h"]
     B --> C["RB_VERSION_STRING<br/>(compile time)"]
     B --> D["rb_version_string()<br/>(runtime)"]
-    C & D --> E["mismatch check<br/>detects stale DLLs"]
+    C & D --> E["mismatch check<br/>headers and library<br/>of different versions"]
 ```
 
 Linux build from Windows:
@@ -115,12 +115,12 @@ a release with them: [packaging.md](packaging.md#releasing).
 | `u8…u64`, `i8…i64`, `f32`, `f64`, `usize`, `isize` | fixed-width types |
 | `RB_PLATFORM_WINDOWS` / `RB_PLATFORM_LINUX` | target platform |
 | `RB_COMPILER_CLANG` / `_GCC` / `_MSVC` | compiler |
-| `RB_API` | public symbol marker (export/import when `REBORN_SHARED=ON`) |
+| `RB_API` | marks a public function; empty, as the engine is static |
 | `RB_DEBUG` / `RB_RELEASE` | build configuration |
 | `RB_INLINE`, `RB_UNUSED`, `RB_ARRAY_COUNT`, `RB_KIB/MIB/GIB` | utilities |
 | `rb_version_string()`, `rb_version_number()` | version of the linked engine |
 
-CMake options: `REBORN_SHARED`, `REBORN_WARNINGS_AS_ERRORS`, `REBORN_ENABLE_SANITIZERS`, `REBORN_BUILD_SANDBOX`,
+CMake options: `REBORN_WARNINGS_AS_ERRORS`, `REBORN_ENABLE_SANITIZERS`, `REBORN_BUILD_SANDBOX`,
 `REBORN_BUILD_GAMES` (the games under `games/`, ADR 0014), `REBORN_BUILD_TOOLS` (`tools/`:
 `reborn-cmd`, ADR 0022), `REBORN_BUILD_TESTS` (see [unit-testing.md](unit-testing.md)),
 `REBORN_REPLAY_TESTS` (off, on in the Linux container: [replay-tests.md](replay-tests.md)). Each
@@ -129,7 +129,8 @@ at a time, `-j16` sixteen).
 
 ## Decisions
 - CMake + Ninja + Clang + C17 → [ADR 0001](../adr/0001-build-system-compiler-standard.md).
-- Static engine with `RB_API` in place → [ADR 0002](../adr/0002-static-engine-library.md).
+- Static engine → [ADR 0002](../adr/0002-static-engine-library.md), and no option to build a DLL;
+  `RB_API` stays on the public functions → [ADR 0066](../adr/0066-no-shared-engine-option.md).
 - `RB_DEBUG` instead of `NDEBUG`: we decide what stays enabled in release.
 - Version packed like `VK_MAKE_API_VERSION`, so it can be passed straight to Vulkan.
 - Linux verified in a Docker container, Clang pinned to the Windows major → [ADR 0005](../adr/0005-linux-build-container.md).
@@ -157,3 +158,4 @@ at a time, `-j16` sixteen).
 | v0.4.0 | 2026-12-13 | CI on GitHub Actions; `linux-build` takes warnings as errors and stops at a preset that does not build |
 | v0.4.0 | 2026-12-13 | `docker/build-and-test.sh` holds the container's steps; the replay tests (`REBORN_REPLAY_TESTS`, `build/linux-replay/`) |
 | v0.4.0 | 2026-12-13 | The CI builds the games' packages, and drafts a release for a tag |
+| v0.4.0 | 2026-12-16 | `REBORN_SHARED` removed; Windows' CI leaves out only the suites about Vulkan |
