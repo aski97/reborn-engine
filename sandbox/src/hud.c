@@ -243,17 +243,12 @@ static void hud_draw_stats(const sandbox_state *game, rb_app *app, f32 window_he
     rb_renderer_draw_quad(renderer, HUD_MARGIN, top, width, height,
                           rb_color_srgb(0.0f, 0.0f, 0.0f, 1.0f));
 
-    rb_text_style value = sandbox_style(game->font, HUD_TEXT, SANDBOX_BLUE);
-    value.align_x = RB_TEXT_RIGHT;
-    sandbox_table table = {.renderer = renderer,
-                           .title = sandbox_style(game->font, HUD_TEXT, SANDBOX_WHITE),
-                           .label = sandbox_style(game->font, HUD_TEXT, SANDBOX_GRAY),
-                           .value = value,
-                           .left = HUD_MARGIN + 8.0f,
-                           .top = top + 8.0f,
-                           .line = STATS_LINE,
-                           .column = STATS_COLUMN,
-                           .cell = STATS_VALUE};
+    sandbox_table table = sandbox_table_make(renderer, game->font, HUD_TEXT);
+    table.left = HUD_MARGIN + 8.0f;
+    table.top = top + 8.0f;
+    table.line = STATS_LINE;
+    table.column = STATS_COLUMN;
+    table.cell = STATS_VALUE;
     hud_draw_stats_frame(app, &table);
     table.left += STATS_COLUMN + STATS_GAP;
     hud_draw_stats_memory(app, &table);

@@ -313,17 +313,12 @@ static void threads_draw(const sandbox_state *game, const sandbox_view *view) {
     if (view->font == NULL) {
         return;
     }
-    rb_text_style value = sandbox_style(view->font, SANDBOX_FONT_SIZE, SANDBOX_BLUE);
-    value.align_x = RB_TEXT_RIGHT;
-    sandbox_table table = {.renderer = view->renderer,
-                           .title = sandbox_style(view->font, SANDBOX_FONT_SIZE, SANDBOX_WHITE),
-                           .label = sandbox_style(view->font, SANDBOX_FONT_SIZE, SANDBOX_GRAY),
-                           .value = value,
-                           .left = SANDBOX_HALL_MARGIN + 16.0f,
-                           .top = THREADS_TOP + 8.0f,
-                           .line = THREADS_LINE,
-                           .column = THREADS_COLUMN,
-                           .cell = THREADS_VALUE};
+    sandbox_table table = sandbox_table_make(view->renderer, view->font, SANDBOX_FONT_SIZE);
+    table.left = SANDBOX_HALL_MARGIN + 16.0f;
+    table.top = THREADS_TOP + 8.0f;
+    table.line = THREADS_LINE;
+    table.column = THREADS_COLUMN;
+    table.cell = THREADS_VALUE;
     sandbox_draw_panel(view->renderer, SANDBOX_HALL_MARGIN, THREADS_TOP,
                        2.0f * THREADS_COLUMN + THREADS_GAP + 32.0f,
                        (f32)THREADS_ROWS * THREADS_LINE + 16.0f);

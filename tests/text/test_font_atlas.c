@@ -5,13 +5,7 @@
 
 #include "text/font_atlas.h"
 
-#define EXPECT_RECT(r, ex, ey, ew, eh)                                                             \
-    do {                                                                                           \
-        RB_EXPECT_EQ_UINT((u32)(r).x, (ex));                                                       \
-        RB_EXPECT_EQ_UINT((u32)(r).y, (ey));                                                       \
-        RB_EXPECT_EQ_UINT((u32)(r).width, (ew));                                                   \
-        RB_EXPECT_EQ_UINT((u32)(r).height, (eh));                                                  \
-    } while (0)
+#define EXPECT_RECT(r, ex, ey, ew, eh) RB_EXPECT_RECT_NEAR(r, ex, ey, ew, eh, 0.0)
 
 /* Coverage is not read by the packer: any non-NULL pointer will do. */
 static const u8 any_coverage[64];

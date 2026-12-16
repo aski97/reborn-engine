@@ -6,14 +6,7 @@
 
 #include <reborn/math.h>
 
-/* RB_EXPECT_NEAR compares f64: the casts make the promotion of f32 explicit. */
-#define EXPECT_F32_NEAR(a, b, eps) RB_EXPECT_NEAR((f64)(a), (f64)(b), (f64)(eps))
-
-#define EXPECT_VEC2_NEAR(v, ex, ey)                                                                \
-    do {                                                                                           \
-        EXPECT_F32_NEAR((v).x, (ex), 1e-6f);                                                       \
-        EXPECT_F32_NEAR((v).y, (ey), 1e-6f);                                                       \
-    } while (0)
+#define EXPECT_VEC2_NEAR(v, ex, ey) RB_EXPECT_VEC2_NEAR(v, ex, ey, 1e-6)
 
 /* What the vertex shader computes: matrix times (x, y, 0, 1), column-major. */
 static rb_vec2 transform(rb_mat4 m, rb_vec2 p) {
@@ -28,20 +21,20 @@ static rb_vec2 transform(rb_mat4 m, rb_vec2 p) {
  * ========================================================================== */
 
 RB_TEST(math, clamp_keeps_a_value_within_its_range) {
-    EXPECT_F32_NEAR(rb_clamp(0.4f, 0.0f, 1.0f), 0.4f, 0.0f);
-    EXPECT_F32_NEAR(rb_clamp(-0.3f, 0.0f, 1.0f), 0.0f, 0.0f);
-    EXPECT_F32_NEAR(rb_clamp(7.0f, 0.0f, 1.0f), 1.0f, 0.0f);
+    RB_EXPECT_NEAR(rb_clamp(0.4f, 0.0f, 1.0f), 0.4f, 0.0f);
+    RB_EXPECT_NEAR(rb_clamp(-0.3f, 0.0f, 1.0f), 0.0f, 0.0f);
+    RB_EXPECT_NEAR(rb_clamp(7.0f, 0.0f, 1.0f), 1.0f, 0.0f);
     /* The ends belong to the range. */
-    EXPECT_F32_NEAR(rb_clamp(0.0f, 0.0f, 1.0f), 0.0f, 0.0f);
-    EXPECT_F32_NEAR(rb_clamp(1.0f, 0.0f, 1.0f), 1.0f, 0.0f);
+    RB_EXPECT_NEAR(rb_clamp(0.0f, 0.0f, 1.0f), 0.0f, 0.0f);
+    RB_EXPECT_NEAR(rb_clamp(1.0f, 0.0f, 1.0f), 1.0f, 0.0f);
     /* Orbit's arc: a turn of at most 0.131 rad a step, either way. */
-    EXPECT_F32_NEAR(rb_clamp(-2.5f, -0.131f, 0.131f), -0.131f, 0.0f);
+    RB_EXPECT_NEAR(rb_clamp(-2.5f, -0.131f, 0.131f), -0.131f, 0.0f);
 }
 
 /* A range of one value: a step of 0 seconds lets the arc turn by nothing. */
 RB_TEST(math, clamp_to_a_single_value) {
-    EXPECT_F32_NEAR(rb_clamp(-2.0f, 0.0f, 0.0f), 0.0f, 0.0f);
-    EXPECT_F32_NEAR(rb_clamp(2.0f, 0.0f, 0.0f), 0.0f, 0.0f);
+    RB_EXPECT_NEAR(rb_clamp(-2.0f, 0.0f, 0.0f), 0.0f, 0.0f);
+    RB_EXPECT_NEAR(rb_clamp(2.0f, 0.0f, 0.0f), 0.0f, 0.0f);
 }
 
 /* Not turned into a bound: the bug that made it still shows downstream. */
@@ -78,22 +71,22 @@ RB_TEST(math, vec2_calls_nest) {
 /* The sign says where `a` goes relative to `b`: along, against, or across it. */
 RB_TEST(math, dot_sign_tells_toward_away_or_across) {
     rb_vec2 n = {0.0f, 1.0f};
-    EXPECT_F32_NEAR(rb_vec2_dot((rb_vec2){2.0f, 3.0f}, n), 3.0f, 1e-6f);
-    EXPECT_F32_NEAR(rb_vec2_dot((rb_vec2){2.0f, -3.0f}, n), -3.0f, 1e-6f);
-    EXPECT_F32_NEAR(rb_vec2_dot((rb_vec2){5.0f, 0.0f}, n), 0.0f, 1e-6f);
-    EXPECT_F32_NEAR(rb_vec2_dot((rb_vec2){2.0f, 1.0f}, (rb_vec2){0.6f, 0.8f}), 2.0f, 1e-6f);
+    RB_EXPECT_NEAR(rb_vec2_dot((rb_vec2){2.0f, 3.0f}, n), 3.0f, 1e-6f);
+    RB_EXPECT_NEAR(rb_vec2_dot((rb_vec2){2.0f, -3.0f}, n), -3.0f, 1e-6f);
+    RB_EXPECT_NEAR(rb_vec2_dot((rb_vec2){5.0f, 0.0f}, n), 0.0f, 1e-6f);
+    RB_EXPECT_NEAR(rb_vec2_dot((rb_vec2){2.0f, 1.0f}, (rb_vec2){0.6f, 0.8f}), 2.0f, 1e-6f);
 }
 
 RB_TEST(math, length_is_pythagoras) {
-    EXPECT_F32_NEAR(rb_vec2_length((rb_vec2){3.0f, 4.0f}), 5.0f, 1e-6f);
-    EXPECT_F32_NEAR(rb_vec2_length((rb_vec2){-3.0f, -4.0f}), 5.0f, 1e-6f);
-    EXPECT_F32_NEAR(rb_vec2_length((rb_vec2){0.0f, 0.0f}), 0.0f, 1e-7f);
+    RB_EXPECT_NEAR(rb_vec2_length((rb_vec2){3.0f, 4.0f}), 5.0f, 1e-6f);
+    RB_EXPECT_NEAR(rb_vec2_length((rb_vec2){-3.0f, -4.0f}), 5.0f, 1e-6f);
+    RB_EXPECT_NEAR(rb_vec2_length((rb_vec2){0.0f, 0.0f}), 0.0f, 1e-7f);
 }
 
 RB_TEST(math, normalize_keeps_the_direction_at_length_one) {
     EXPECT_VEC2_NEAR(rb_vec2_normalize((rb_vec2){3.0f, 4.0f}), 0.6f, 0.8f);
     EXPECT_VEC2_NEAR(rb_vec2_normalize((rb_vec2){0.0f, -7.0f}), 0.0f, -1.0f);
-    EXPECT_F32_NEAR(rb_vec2_length(rb_vec2_normalize((rb_vec2){-2.0f, 7.0f})), 1.0f, 1e-6f);
+    RB_EXPECT_NEAR(rb_vec2_length(rb_vec2_normalize((rb_vec2){-2.0f, 7.0f})), 1.0f, 1e-6f);
 }
 
 /* No direction: zero back, never NaN. */
@@ -115,15 +108,15 @@ RB_TEST(math, normalize_leaves_the_zero_vector_zero) {
  */
 RB_TEST(math, reflect_bounces_off_the_ring) {
     rb_vec2 offset = rb_vec2_sub((rb_vec2){11.0f, 8.5f}, (rb_vec2){8.0f, 4.5f});
-    EXPECT_F32_NEAR(rb_vec2_length(offset), 5.0f, 1e-6f);
+    RB_EXPECT_NEAR(rb_vec2_length(offset), 5.0f, 1e-6f);
     rb_vec2 n = rb_vec2_normalize(offset);
     rb_vec2 v = {2.0f, 1.0f};
-    EXPECT_F32_NEAR(rb_vec2_dot(v, n), 2.0f, 1e-6f);
+    RB_EXPECT_NEAR(rb_vec2_dot(v, n), 2.0f, 1e-6f);
 
     rb_vec2 r = rb_vec2_reflect(v, n);
     EXPECT_VEC2_NEAR(r, -0.4f, -2.2f);
-    EXPECT_F32_NEAR(rb_vec2_length(r), rb_vec2_length(v), 1e-6f);
-    EXPECT_F32_NEAR(rb_vec2_dot(r, n), -2.0f, 1e-6f);
+    RB_EXPECT_NEAR(rb_vec2_length(r), rb_vec2_length(v), 1e-6f);
+    RB_EXPECT_NEAR(rb_vec2_dot(r, n), -2.0f, 1e-6f);
 }
 
 /* A floor facing up (y down: -y is up): the vertical part flips, the horizontal stays. */
@@ -152,18 +145,18 @@ RB_TEST(math, from_angle_turns_clockwise_on_screen) {
     EXPECT_VEC2_NEAR(rb_vec2_from_angle(RB_PI * 0.5f), 0.0f, 1.0f);
     EXPECT_VEC2_NEAR(rb_vec2_from_angle(RB_PI), -1.0f, 0.0f);
     EXPECT_VEC2_NEAR(rb_vec2_from_angle(RB_PI * 1.5f), 0.0f, -1.0f);
-    EXPECT_F32_NEAR(rb_vec2_length(rb_vec2_from_angle(0.7f)), 1.0f, 1e-6f);
+    RB_EXPECT_NEAR(rb_vec2_length(rb_vec2_from_angle(0.7f)), 1.0f, 1e-6f);
 }
 
 RB_TEST(math, rotate_turns_about_the_origin_keeping_the_length) {
     EXPECT_VEC2_NEAR(rb_vec2_rotate((rb_vec2){2.0f, 0.0f}, RB_PI * 0.5f), 0.0f, 2.0f);
     EXPECT_VEC2_NEAR(rb_vec2_rotate((rb_vec2){0.0f, 3.0f}, RB_PI), 0.0f, -3.0f);
     rb_vec2 v = {3.0f, 4.0f};
-    EXPECT_F32_NEAR(rb_vec2_length(rb_vec2_rotate(v, 1.234f)), 5.0f, 1e-5f);
+    RB_EXPECT_NEAR(rb_vec2_length(rb_vec2_rotate(v, 1.234f)), 5.0f, 1e-5f);
     /* There and back. */
     rb_vec2 back = rb_vec2_rotate(rb_vec2_rotate(v, 0.8f), -0.8f);
-    EXPECT_F32_NEAR(back.x, 3.0f, 1e-5f);
-    EXPECT_F32_NEAR(back.y, 4.0f, 1e-5f);
+    RB_EXPECT_NEAR(back.x, 3.0f, 1e-5f);
+    RB_EXPECT_NEAR(back.y, 4.0f, 1e-5f);
 }
 
 /* The two angle functions agree: a direction at a, turned by b, is the one at a + b. */
@@ -175,43 +168,43 @@ RB_TEST(math, rotate_agrees_with_from_angle) {
 
 /* atan2 with y down: below the origin is a quarter turn clockwise. */
 RB_TEST(math, angle_measures_from_x_clockwise_on_screen) {
-    EXPECT_F32_NEAR(rb_vec2_angle((rb_vec2){2.0f, 0.0f}), 0.0f, 1e-6f);
-    EXPECT_F32_NEAR(rb_vec2_angle((rb_vec2){0.0f, 3.0f}), RB_PI * 0.5f, 1e-6f);
-    EXPECT_F32_NEAR(rb_vec2_angle((rb_vec2){0.0f, -3.0f}), -RB_PI * 0.5f, 1e-6f);
-    EXPECT_F32_NEAR(rb_vec2_angle((rb_vec2){-1.0f, 0.0f}), RB_PI, 1e-6f);
-    EXPECT_F32_NEAR(rb_vec2_angle((rb_vec2){1.0f, 1.0f}), RB_PI * 0.25f, 1e-6f);
+    RB_EXPECT_NEAR(rb_vec2_angle((rb_vec2){2.0f, 0.0f}), 0.0f, 1e-6f);
+    RB_EXPECT_NEAR(rb_vec2_angle((rb_vec2){0.0f, 3.0f}), RB_PI * 0.5f, 1e-6f);
+    RB_EXPECT_NEAR(rb_vec2_angle((rb_vec2){0.0f, -3.0f}), -RB_PI * 0.5f, 1e-6f);
+    RB_EXPECT_NEAR(rb_vec2_angle((rb_vec2){-1.0f, 0.0f}), RB_PI, 1e-6f);
+    RB_EXPECT_NEAR(rb_vec2_angle((rb_vec2){1.0f, 1.0f}), RB_PI * 0.25f, 1e-6f);
 }
 
 /* The inverse of from_angle, for any angle already in (-π, π]. */
 RB_TEST(math, angle_inverts_from_angle) {
     const f32 angles[] = {-3.0f, -1.2f, 0.0f, 0.4f, 2.9f};
     for (u32 i = 0; i < RB_ARRAY_COUNT(angles); ++i) {
-        EXPECT_F32_NEAR(rb_vec2_angle(rb_vec2_from_angle(angles[i])), angles[i], 1e-6f);
+        RB_EXPECT_NEAR(rb_vec2_angle(rb_vec2_from_angle(angles[i])), angles[i], 1e-6f);
         /* The length does not matter. */
-        EXPECT_F32_NEAR(rb_vec2_angle(rb_vec2_scale(rb_vec2_from_angle(angles[i]), 7.0f)),
-                        angles[i], 1e-6f);
+        RB_EXPECT_NEAR(rb_vec2_angle(rb_vec2_scale(rb_vec2_from_angle(angles[i]), 7.0f)), angles[i],
+                       1e-6f);
     }
 }
 
 /* No direction, no NaN: a mouse exactly on a ring's center. */
 RB_TEST(math, angle_of_the_zero_vector_is_zero) {
-    EXPECT_F32_NEAR(rb_vec2_angle((rb_vec2){0.0f, 0.0f}), 0.0f, 0.0f);
-    EXPECT_F32_NEAR(rb_vec2_angle((rb_vec2){-0.0f, 0.0f}), 0.0f, 0.0f);
+    RB_EXPECT_NEAR(rb_vec2_angle((rb_vec2){0.0f, 0.0f}), 0.0f, 0.0f);
+    RB_EXPECT_NEAR(rb_vec2_angle((rb_vec2){-0.0f, 0.0f}), 0.0f, 0.0f);
 }
 
 RB_TEST(math, angle_wrap_brings_angles_into_one_turn) {
-    EXPECT_F32_NEAR(rb_angle_wrap(RB_PI * 1.5f), -RB_PI * 0.5f, 1e-6f);
-    EXPECT_F32_NEAR(rb_angle_wrap(-RB_PI * 1.5f), RB_PI * 0.5f, 1e-6f);
-    EXPECT_F32_NEAR(rb_angle_wrap(14.0f * RB_PI + 0.5f), 0.5f, 1e-5f);
-    EXPECT_F32_NEAR(rb_angle_wrap(-14.0f * RB_PI - 0.5f), -0.5f, 1e-5f);
-    EXPECT_F32_NEAR(rb_angle_wrap(2.0f * RB_PI), 0.0f, 1e-6f);
+    RB_EXPECT_NEAR(rb_angle_wrap(RB_PI * 1.5f), -RB_PI * 0.5f, 1e-6f);
+    RB_EXPECT_NEAR(rb_angle_wrap(-RB_PI * 1.5f), RB_PI * 0.5f, 1e-6f);
+    RB_EXPECT_NEAR(rb_angle_wrap(14.0f * RB_PI + 0.5f), 0.5f, 1e-5f);
+    RB_EXPECT_NEAR(rb_angle_wrap(-14.0f * RB_PI - 0.5f), -0.5f, 1e-5f);
+    RB_EXPECT_NEAR(rb_angle_wrap(2.0f * RB_PI), 0.0f, 1e-6f);
 }
 
 /* Half a turn has two names: the range keeps +π, so a result never flips between them. */
 RB_TEST(math, angle_wrap_keeps_plus_pi_and_turns_minus_pi_into_it) {
-    EXPECT_F32_NEAR(rb_angle_wrap(RB_PI), RB_PI, 0.0f);
-    EXPECT_F32_NEAR(rb_angle_wrap(-RB_PI), RB_PI, 0.0f);
-    EXPECT_F32_NEAR(rb_angle_wrap(3.0f * RB_PI), RB_PI, 1e-6f);
+    RB_EXPECT_NEAR(rb_angle_wrap(RB_PI), RB_PI, 0.0f);
+    RB_EXPECT_NEAR(rb_angle_wrap(-RB_PI), RB_PI, 0.0f);
+    RB_EXPECT_NEAR(rb_angle_wrap(3.0f * RB_PI), RB_PI, 1e-6f);
 }
 
 /* Exactly, not after a round trip through + π - π that would round the last bits. */
@@ -224,8 +217,8 @@ RB_TEST(math, angle_wrap_returns_an_angle_in_range_unchanged) {
 
 /* Across ±π the shorter turn is small, and its sign says which way. */
 RB_TEST(math, angle_wrap_of_a_difference_is_the_shorter_turn) {
-    EXPECT_F32_NEAR(rb_angle_wrap(-3.10f - 3.10f), 2.0f * RB_PI - 6.2f, 1e-5f);
-    EXPECT_F32_NEAR(rb_angle_wrap(3.10f - -3.10f), 6.2f - 2.0f * RB_PI, 1e-5f);
+    RB_EXPECT_NEAR(rb_angle_wrap(-3.10f - 3.10f), 2.0f * RB_PI - 6.2f, 1e-5f);
+    RB_EXPECT_NEAR(rb_angle_wrap(3.10f - -3.10f), 6.2f - 2.0f * RB_PI, 1e-5f);
 }
 
 RB_TEST(math, angle_wrap_keeps_nan) {
@@ -237,46 +230,46 @@ RB_TEST(math, angle_wrap_keeps_nan) {
  * ========================================================================== */
 
 RB_TEST(math, lerp_goes_from_a_to_b) {
-    EXPECT_F32_NEAR(rb_lerp(2.0f, 6.0f, 0.0f), 2.0f, 1e-6f);
-    EXPECT_F32_NEAR(rb_lerp(2.0f, 6.0f, 0.25f), 3.0f, 1e-6f);
-    EXPECT_F32_NEAR(rb_lerp(2.0f, 6.0f, 1.0f), 6.0f, 1e-6f);
+    RB_EXPECT_NEAR(rb_lerp(2.0f, 6.0f, 0.0f), 2.0f, 1e-6f);
+    RB_EXPECT_NEAR(rb_lerp(2.0f, 6.0f, 0.25f), 3.0f, 1e-6f);
+    RB_EXPECT_NEAR(rb_lerp(2.0f, 6.0f, 1.0f), 6.0f, 1e-6f);
     /* Beyond the ends, the line goes on. */
-    EXPECT_F32_NEAR(rb_lerp(2.0f, 6.0f, 1.5f), 8.0f, 1e-6f);
-    EXPECT_F32_NEAR(rb_lerp(2.0f, 6.0f, -0.5f), 0.0f, 1e-6f);
+    RB_EXPECT_NEAR(rb_lerp(2.0f, 6.0f, 1.5f), 8.0f, 1e-6f);
+    RB_EXPECT_NEAR(rb_lerp(2.0f, 6.0f, -0.5f), 0.0f, 1e-6f);
 }
 
 /* A quarter of the way across ±π, from either side: never through 0. */
 RB_TEST(math, angle_lerp_takes_the_shorter_way) {
     f32 quarter = (2.0f * RB_PI - 6.2f) * 0.25f;
-    EXPECT_F32_NEAR(rb_angle_lerp(3.10f, -3.10f, 0.25f), 3.10f + quarter, 1e-5f);
-    EXPECT_F32_NEAR(rb_angle_lerp(-3.10f, 3.10f, 0.25f), -3.10f - quarter, 1e-5f);
+    RB_EXPECT_NEAR(rb_angle_lerp(3.10f, -3.10f, 0.25f), 3.10f + quarter, 1e-5f);
+    RB_EXPECT_NEAR(rb_angle_lerp(-3.10f, 3.10f, 0.25f), -3.10f - quarter, 1e-5f);
     /* Away from ±π it is rb_lerp. */
-    EXPECT_F32_NEAR(rb_angle_lerp(-0.5f, 1.5f, 0.25f), 0.0f, 1e-6f);
+    RB_EXPECT_NEAR(rb_angle_lerp(-0.5f, 1.5f, 0.25f), 0.0f, 1e-6f);
 }
 
 /* Past ±π too, where adding the turn alone would give 3.18 in place of -3.10. */
 RB_TEST(math, angle_lerp_stays_in_one_turn) {
-    EXPECT_F32_NEAR(rb_angle_lerp(3.10f, -3.10f, 0.0f), 3.10f, 0.0f);
-    EXPECT_F32_NEAR(rb_angle_lerp(3.10f, -3.10f, 1.0f), -3.10f, 1e-5f);
+    RB_EXPECT_NEAR(rb_angle_lerp(3.10f, -3.10f, 0.0f), 3.10f, 0.0f);
+    RB_EXPECT_NEAR(rb_angle_lerp(3.10f, -3.10f, 1.0f), -3.10f, 1e-5f);
     /* Two directions given some turns away: 0.5 and 1. */
-    EXPECT_F32_NEAR(rb_angle_lerp(4.0f * RB_PI + 0.5f, 1.0f - 2.0f * RB_PI, 0.5f), 0.75f, 1e-5f);
+    RB_EXPECT_NEAR(rb_angle_lerp(4.0f * RB_PI + 0.5f, 1.0f - 2.0f * RB_PI, 0.5f), 0.75f, 1e-5f);
 }
 
 /* 3t^2 - 2t^3: slow near the ends, half at half, flat beyond them. */
 RB_TEST(math, smoothstep_eases_between_its_edges) {
-    EXPECT_F32_NEAR(rb_smoothstep(0.0f, 1.0f, 0.0f), 0.0f, 1e-6f);
-    EXPECT_F32_NEAR(rb_smoothstep(0.0f, 1.0f, 0.1f), 0.028f, 1e-6f);
-    EXPECT_F32_NEAR(rb_smoothstep(0.0f, 1.0f, 0.5f), 0.5f, 1e-6f);
-    EXPECT_F32_NEAR(rb_smoothstep(0.0f, 1.0f, 0.9f), 0.972f, 1e-6f);
-    EXPECT_F32_NEAR(rb_smoothstep(0.0f, 1.0f, 1.0f), 1.0f, 1e-6f);
-    EXPECT_F32_NEAR(rb_smoothstep(0.0f, 1.0f, -3.0f), 0.0f, 1e-6f);
-    EXPECT_F32_NEAR(rb_smoothstep(0.0f, 1.0f, 7.0f), 1.0f, 1e-6f);
+    RB_EXPECT_NEAR(rb_smoothstep(0.0f, 1.0f, 0.0f), 0.0f, 1e-6f);
+    RB_EXPECT_NEAR(rb_smoothstep(0.0f, 1.0f, 0.1f), 0.028f, 1e-6f);
+    RB_EXPECT_NEAR(rb_smoothstep(0.0f, 1.0f, 0.5f), 0.5f, 1e-6f);
+    RB_EXPECT_NEAR(rb_smoothstep(0.0f, 1.0f, 0.9f), 0.972f, 1e-6f);
+    RB_EXPECT_NEAR(rb_smoothstep(0.0f, 1.0f, 1.0f), 1.0f, 1e-6f);
+    RB_EXPECT_NEAR(rb_smoothstep(0.0f, 1.0f, -3.0f), 0.0f, 1e-6f);
+    RB_EXPECT_NEAR(rb_smoothstep(0.0f, 1.0f, 7.0f), 1.0f, 1e-6f);
 }
 
 /* The edges are any range: halfway between 2 and 6 is 4. */
 RB_TEST(math, smoothstep_scales_to_its_edges) {
-    EXPECT_F32_NEAR(rb_smoothstep(2.0f, 6.0f, 4.0f), 0.5f, 1e-6f);
-    EXPECT_F32_NEAR(rb_smoothstep(2.0f, 6.0f, 2.4f), 0.028f, 1e-6f);
+    RB_EXPECT_NEAR(rb_smoothstep(2.0f, 6.0f, 4.0f), 0.5f, 1e-6f);
+    RB_EXPECT_NEAR(rb_smoothstep(2.0f, 6.0f, 2.4f), 0.028f, 1e-6f);
     RB_EXPECT(isnan(rb_smoothstep(0.0f, 1.0f, NAN)));
 }
 
@@ -309,18 +302,18 @@ RB_TEST(math, ortho_keeps_y_pointing_down) {
 /* The layout GLSL expects: scales on the diagonal, the translation in the last column. */
 RB_TEST(math, ortho_is_column_major) {
     rb_mat4 m = rb_mat4_ortho(0.0f, 4.0f, 0.0f, 2.0f);
-    EXPECT_F32_NEAR(m.m[0], 0.5f, 1e-7f);
-    EXPECT_F32_NEAR(m.m[5], 1.0f, 1e-7f);
-    EXPECT_F32_NEAR(m.m[10], 1.0f, 1e-7f);
-    EXPECT_F32_NEAR(m.m[12], -1.0f, 1e-7f);
-    EXPECT_F32_NEAR(m.m[13], -1.0f, 1e-7f);
-    EXPECT_F32_NEAR(m.m[15], 1.0f, 1e-7f);
+    RB_EXPECT_NEAR(m.m[0], 0.5f, 1e-7f);
+    RB_EXPECT_NEAR(m.m[5], 1.0f, 1e-7f);
+    RB_EXPECT_NEAR(m.m[10], 1.0f, 1e-7f);
+    RB_EXPECT_NEAR(m.m[12], -1.0f, 1e-7f);
+    RB_EXPECT_NEAR(m.m[13], -1.0f, 1e-7f);
+    RB_EXPECT_NEAR(m.m[15], 1.0f, 1e-7f);
     /* Row 3 is (0, 0, 0, 1): w stays 1, nothing is divided by perspective. */
-    EXPECT_F32_NEAR(m.m[3], 0.0f, 1e-7f);
-    EXPECT_F32_NEAR(m.m[7], 0.0f, 1e-7f);
-    EXPECT_F32_NEAR(m.m[11], 0.0f, 1e-7f);
-    EXPECT_F32_NEAR(m.m[4], 0.0f, 1e-7f);
-    EXPECT_F32_NEAR(m.m[1], 0.0f, 1e-7f);
+    RB_EXPECT_NEAR(m.m[3], 0.0f, 1e-7f);
+    RB_EXPECT_NEAR(m.m[7], 0.0f, 1e-7f);
+    RB_EXPECT_NEAR(m.m[11], 0.0f, 1e-7f);
+    RB_EXPECT_NEAR(m.m[4], 0.0f, 1e-7f);
+    RB_EXPECT_NEAR(m.m[1], 0.0f, 1e-7f);
 }
 
 /* ============================================================================
@@ -343,6 +336,6 @@ RB_TEST(math, a_rectangle_contains_its_inside_and_its_edges) {
 
 RB_TEST(math, a_rects_center_is_half_its_size_from_its_corner) {
     rb_vec2 center = rb_rect_center((rb_rect){-2.0f, 3.0f, 5.0f, 1.0f});
-    RB_EXPECT_NEAR((f64)center.x, 0.5, 0.0);
-    RB_EXPECT_NEAR((f64)center.y, 3.5, 0.0);
+    RB_EXPECT_NEAR(center.x, 0.5, 0.0);
+    RB_EXPECT_NEAR(center.y, 3.5, 0.0);
 }

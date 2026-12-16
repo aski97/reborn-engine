@@ -8,8 +8,6 @@
 
 #include "orbit_rules.h"
 
-#define EXPECT_F32_NEAR(a, b, eps) RB_EXPECT_NEAR((f64)(a), (f64)(b), (f64)(eps))
-
 #define STEP (1.0f / 60.0f)
 
 static const orbit_controls still = {0};
@@ -106,15 +104,15 @@ RB_TEST(orbit_rules, a_session_starts_on_the_title) {
     orbit_start(&state, &orbit_default_tuning, 1, NULL);
     RB_EXPECT(state.phase == ORBIT_PHASE_TITLE);
     RB_EXPECT(!state.paused);
-    EXPECT_F32_NEAR(state.center.x, 8.0f, 0.0f);
-    EXPECT_F32_NEAR(state.center.y, 4.5f, 0.0f);
-    EXPECT_F32_NEAR(state.ring_radius, orbit_default_tuning.ring_radius, 0.0f);
-    EXPECT_F32_NEAR(state.arc_angle, -RB_PI * 0.5f, 0.0f);
+    RB_EXPECT_NEAR(state.center.x, 8.0f, 0.0f);
+    RB_EXPECT_NEAR(state.center.y, 4.5f, 0.0f);
+    RB_EXPECT_NEAR(state.ring_radius, orbit_default_tuning.ring_radius, 0.0f);
+    RB_EXPECT_NEAR(state.arc_angle, -RB_PI * 0.5f, 0.0f);
     /* Time passes without a game: the ring keeps its size. */
     RB_EXPECT_EQ_UINT(wait(&state, 10.0f).count, 0);
     RB_EXPECT(state.phase == ORBIT_PHASE_TITLE);
-    EXPECT_F32_NEAR(state.ring_radius, orbit_default_tuning.ring_radius, 0.0f);
-    EXPECT_F32_NEAR(state.phase_time, 10.0f, 1e-5f);
+    RB_EXPECT_NEAR(state.ring_radius, orbit_default_tuning.ring_radius, 0.0f);
+    RB_EXPECT_NEAR(state.phase_time, 10.0f, 1e-5f);
 }
 
 RB_TEST(orbit_rules, a_start_leaves_the_title_for_ready) {
@@ -162,15 +160,15 @@ RB_TEST(orbit_rules, the_ball_waits_through_ready_then_leaves_toward_the_arc) {
     orbit_events events = wait(&state, orbit_default_tuning.ready_time * 0.5f);
     RB_EXPECT_EQ_UINT(events.count, 0);
     RB_EXPECT(state.phase == ORBIT_PHASE_READY);
-    EXPECT_F32_NEAR(ball_speed(&state), 0.0f, 0.0f);
+    RB_EXPECT_NEAR(ball_speed(&state), 0.0f, 0.0f);
 
     events = wait(&state, orbit_default_tuning.ready_time * 0.5f);
     const orbit_event *launched = find(&events, ORBIT_EVENT_LAUNCHED);
     RB_REQUIRE(launched != NULL);
     RB_EXPECT(state.phase == ORBIT_PHASE_PLAYING);
-    EXPECT_F32_NEAR(ball_speed(&state), orbit_default_tuning.first_speed, 1e-5f);
-    EXPECT_F32_NEAR(launched->speed, orbit_default_tuning.first_speed, 0.0f);
-    EXPECT_F32_NEAR(rb_vec2_angle(state.balls[0].velocity), launched->angle, 1e-5f);
+    RB_EXPECT_NEAR(ball_speed(&state), orbit_default_tuning.first_speed, 1e-5f);
+    RB_EXPECT_NEAR(launched->speed, orbit_default_tuning.first_speed, 0.0f);
+    RB_EXPECT_NEAR(rb_vec2_angle(state.balls[0].velocity), launched->angle, 1e-5f);
     /* Within the spread of the arc's middle: a player who has not moved can still reach it. */
     f32 off = rb_angle_wrap(launched->angle - state.arc_angle);
     RB_EXPECT(off >= -orbit_default_tuning.launch_spread - 1e-6f);
@@ -188,11 +186,11 @@ RB_TEST(orbit_rules, the_arc_turned_during_ready_aims_the_launch) {
     for (u32 i = 0; i < 20; ++i) {
         step(&state, NULL, 0, &right, STEP);
     }
-    EXPECT_F32_NEAR(state.arc_angle, 0.0f, 1e-5f);
+    RB_EXPECT_NEAR(state.arc_angle, 0.0f, 1e-5f);
     orbit_events       events = wait(&state, tuning.ready_time);
     const orbit_event *launched = find(&events, ORBIT_EVENT_LAUNCHED);
     RB_REQUIRE(launched != NULL);
-    EXPECT_F32_NEAR(launched->angle, 0.0f, 1e-5f);
+    RB_EXPECT_NEAR(launched->angle, 0.0f, 1e-5f);
 }
 
 /* ============================================================================
@@ -201,25 +199,25 @@ RB_TEST(orbit_rules, the_arc_turned_during_ready_aims_the_launch) {
 
 /* The worked example of ADR 0030: 0.08 to go at 9 units per second. */
 RB_TEST(orbit_rules, time_to_ring_solves_the_contact) {
-    EXPECT_F32_NEAR(orbit_time_to_ring((rb_vec2){3.6f, 0.0f}, (rb_vec2){9.0f, 0.0f}, 3.68f),
-                    0.08f / 9.0f, 1e-6f);
+    RB_EXPECT_NEAR(orbit_time_to_ring((rb_vec2){3.6f, 0.0f}, (rb_vec2){9.0f, 0.0f}, 3.68f),
+                   0.08f / 9.0f, 1e-6f);
     /* From the center: the radius over the speed, in any direction. */
-    EXPECT_F32_NEAR(orbit_time_to_ring((rb_vec2){0.0f, 0.0f}, (rb_vec2){0.6f, -0.8f}, 2.0f), 2.0f,
-                    1e-6f);
+    RB_EXPECT_NEAR(orbit_time_to_ring((rb_vec2){0.0f, 0.0f}, (rb_vec2){0.6f, -0.8f}, 2.0f), 2.0f,
+                   1e-6f);
     /* Moving inward, the contact is the far side: 1 back to the center, 2 on. */
-    EXPECT_F32_NEAR(orbit_time_to_ring((rb_vec2){1.0f, 0.0f}, (rb_vec2){-1.0f, 0.0f}, 2.0f), 3.0f,
-                    1e-6f);
+    RB_EXPECT_NEAR(orbit_time_to_ring((rb_vec2){1.0f, 0.0f}, (rb_vec2){-1.0f, 0.0f}, 2.0f), 3.0f,
+                   1e-6f);
     /* Across, along a chord: (1, -sqrt(3)) reaches radius 2 after sqrt(3). */
-    EXPECT_F32_NEAR(orbit_time_to_ring((rb_vec2){1.0f, 0.0f}, (rb_vec2){0.0f, -1.0f}, 2.0f),
-                    sqrtf(3.0f), 1e-6f);
+    RB_EXPECT_NEAR(orbit_time_to_ring((rb_vec2){1.0f, 0.0f}, (rb_vec2){0.0f, -1.0f}, 2.0f),
+                   sqrtf(3.0f), 1e-6f);
 }
 
 RB_TEST(orbit_rules, time_to_ring_on_or_past_the_circle) {
     /* There and going out: now. */
-    EXPECT_F32_NEAR(orbit_time_to_ring((rb_vec2){2.0f, 0.0f}, (rb_vec2){1.0f, 0.0f}, 2.0f), 0.0f,
-                    0.0f);
-    EXPECT_F32_NEAR(orbit_time_to_ring((rb_vec2){2.1f, 0.0f}, (rb_vec2){1.0f, 1.0f}, 2.0f), 0.0f,
-                    0.0f);
+    RB_EXPECT_NEAR(orbit_time_to_ring((rb_vec2){2.0f, 0.0f}, (rb_vec2){1.0f, 0.0f}, 2.0f), 0.0f,
+                   0.0f);
+    RB_EXPECT_NEAR(orbit_time_to_ring((rb_vec2){2.1f, 0.0f}, (rb_vec2){1.0f, 1.0f}, 2.0f), 0.0f,
+                   0.0f);
     /* Past it and coming back in, or still: never. */
     RB_EXPECT(orbit_time_to_ring((rb_vec2){2.1f, 0.0f}, (rb_vec2){-1.0f, 0.0f}, 2.0f) < 0.0f);
     RB_EXPECT(orbit_time_to_ring((rb_vec2){2.0f, 0.0f}, (rb_vec2){0.0f, 0.0f}, 2.0f) < 0.0f);
@@ -234,7 +232,7 @@ RB_TEST(orbit_rules, time_to_ring_near_the_wall_lands_on_the_circle) {
     f32     t = orbit_time_to_ring(offset, velocity, 3.68f);
     RB_REQUIRE(t >= 0.0f);
     RB_EXPECT(t < 1e-3f);
-    EXPECT_F32_NEAR(rb_vec2_length(rb_vec2_add(offset, rb_vec2_scale(velocity, t))), 3.68f, 1e-6f);
+    RB_EXPECT_NEAR(rb_vec2_length(rb_vec2_add(offset, rb_vec2_scale(velocity, t))), 3.68f, 1e-6f);
 }
 
 /* ============================================================================
@@ -249,14 +247,14 @@ RB_TEST(orbit_rules, a_bounce_at_the_middle_sends_the_ball_back_through_the_cent
     orbit_events       events = run_until(&state, &still, ORBIT_EVENT_BOUNCED, 2.0f);
     const orbit_event *bounce = find(&events, ORBIT_EVENT_BOUNCED);
     RB_REQUIRE(bounce != NULL);
-    EXPECT_F32_NEAR(bounce->offset, 0.0f, 1e-5f);
-    EXPECT_F32_NEAR(bounce->angle, -RB_PI * 0.5f, 1e-5f);
-    EXPECT_F32_NEAR(bounce->speed, tuning.first_speed * tuning.speed_factor, 1e-5f);
+    RB_EXPECT_NEAR(bounce->offset, 0.0f, 1e-5f);
+    RB_EXPECT_NEAR(bounce->angle, -RB_PI * 0.5f, 1e-5f);
+    RB_EXPECT_NEAR(bounce->speed, tuning.first_speed * tuning.speed_factor, 1e-5f);
     RB_EXPECT_EQ_UINT(state.score, 1);
     /* Heading down now, straight at the center. */
-    EXPECT_F32_NEAR(state.balls[0].velocity.x, 0.0f, 1e-4f);
+    RB_EXPECT_NEAR(state.balls[0].velocity.x, 0.0f, 1e-4f);
     RB_EXPECT(state.balls[0].velocity.y > 0.0f);
-    EXPECT_F32_NEAR(ball_speed(&state), bounce->speed, 1e-4f);
+    RB_EXPECT_NEAR(ball_speed(&state), bounce->speed, 1e-4f);
 }
 
 /*
@@ -275,8 +273,8 @@ RB_TEST(orbit_rules, the_contact_is_exact_and_the_ball_never_sinks_into_the_arc)
         orbit_events       events = step(&state, NULL, 0, &controls, STEP);
         const orbit_event *bounce = find(&events, ORBIT_EVENT_BOUNCED);
         if (bounce != NULL) {
-            EXPECT_F32_NEAR(rb_vec2_length(rb_vec2_sub(bounce->point, state.center)), contact,
-                            1e-4f);
+            RB_EXPECT_NEAR(rb_vec2_length(rb_vec2_sub(bounce->point, state.center)), contact,
+                           1e-4f);
         }
         RB_EXPECT(distance_from_center(&state) <= contact + 1e-4f);
     }
@@ -294,13 +292,13 @@ RB_TEST(orbit_rules, a_bounce_at_the_arcs_end_turns_the_ball_toward_that_side) {
     orbit_events       events = run_until(&state, &aim, ORBIT_EVENT_BOUNCED, 2.0f);
     const orbit_event *bounce = find(&events, ORBIT_EVENT_BOUNCED);
     RB_REQUIRE(bounce != NULL);
-    EXPECT_F32_NEAR(bounce->offset, 1.0f, 1e-4f);
+    RB_EXPECT_NEAR(bounce->offset, 1.0f, 1e-4f);
 
     f32 next = 0.0f;
     f32 seconds = 0.0f;
     RB_REQUIRE(orbit_next_contact(&state, &next, &seconds));
     f32 expected = RB_PI - 2.0f * tuning.max_deflection;
-    EXPECT_F32_NEAR(rb_angle_wrap(next - bounce->angle), expected, 1e-4f);
+    RB_EXPECT_NEAR(rb_angle_wrap(next - bounce->angle), expected, 1e-4f);
 }
 
 /* Within the arc's reach (its half sweep plus the ball's radius as an angle) counts. */
@@ -320,7 +318,7 @@ RB_TEST(orbit_rules, a_ball_grazing_the_arcs_end_is_caught_one_beyond_it_is_not)
         } else {
             const orbit_event *missed = find(&events, ORBIT_EVENT_MISSED);
             RB_REQUIRE(missed != NULL);
-            EXPECT_F32_NEAR(missed->offset, margins[i], 1e-4f);
+            RB_EXPECT_NEAR(missed->offset, margins[i], 1e-4f);
         }
     }
 }
@@ -345,7 +343,7 @@ RB_TEST(orbit_rules, a_slanted_contact_lands_where_it_was_predicted) {
     orbit_events       events = run_until(&state, &aim, ORBIT_EVENT_BOUNCED, 2.0f);
     const orbit_event *bounce = find(&events, ORBIT_EVENT_BOUNCED);
     RB_REQUIRE(bounce != NULL);
-    EXPECT_F32_NEAR(rb_angle_wrap(bounce->angle - predicted), 0.0f, 1e-4f);
+    RB_EXPECT_NEAR(rb_angle_wrap(bounce->angle - predicted), 0.0f, 1e-4f);
 }
 
 RB_TEST(orbit_rules, bounces_speed_the_ball_up_to_the_most) {
@@ -365,9 +363,9 @@ RB_TEST(orbit_rules, bounces_speed_the_ball_up_to_the_most) {
         expected = expected * tuning.speed_factor < tuning.max_speed
                        ? expected * tuning.speed_factor
                        : tuning.max_speed;
-        EXPECT_F32_NEAR(bounce->speed, expected, 1e-3f);
+        RB_EXPECT_NEAR(bounce->speed, expected, 1e-3f);
     }
-    EXPECT_F32_NEAR(ball_speed(&state), tuning.max_speed, 1e-3f);
+    RB_EXPECT_NEAR(ball_speed(&state), tuning.max_speed, 1e-3f);
 }
 
 /* ============================================================================
@@ -381,11 +379,11 @@ RB_TEST(orbit_rules, the_ring_shrinks_only_while_the_ball_is_in_play) {
     orbit_start(&state, &tuning, 1, NULL);
     act(&state, ORBIT_ACTION_START);
     wait(&state, 0.5f); /* READY */
-    EXPECT_F32_NEAR(state.ring_radius, tuning.ring_radius, 0.0f);
+    RB_EXPECT_NEAR(state.ring_radius, tuning.ring_radius, 0.0f);
     wait(&state, 0.5f); /* the launch */
     RB_REQUIRE(state.phase == ORBIT_PHASE_PLAYING);
     step(&state, NULL, 0, &still, 0.5f);
-    EXPECT_F32_NEAR(state.ring_radius, tuning.ring_radius - tuning.shrink_speed * 0.5f, 1e-5f);
+    RB_EXPECT_NEAR(state.ring_radius, tuning.ring_radius - tuning.shrink_speed * 0.5f, 1e-5f);
 }
 
 RB_TEST(orbit_rules, the_ring_stops_at_its_smallest) {
@@ -394,7 +392,7 @@ RB_TEST(orbit_rules, the_ring_stops_at_its_smallest) {
     orbit_state state;
     begin(&state, &tuning, 1);
     step(&state, NULL, 0, &still, STEP);
-    EXPECT_F32_NEAR(state.ring_radius, tuning.min_ring_radius, 0.0f);
+    RB_EXPECT_NEAR(state.ring_radius, tuning.min_ring_radius, 0.0f);
 }
 
 /*
@@ -417,9 +415,9 @@ RB_TEST(orbit_rules, an_aiming_player_never_misses) {
             RB_REQUIRE(distance_from_center(&state) <=
                        state.ring_radius - tuning.ball_radius + 1e-4f);
         }
-        EXPECT_F32_NEAR(state.ring_radius, tuning.min_ring_radius, 0.0f);
+        RB_EXPECT_NEAR(state.ring_radius, tuning.min_ring_radius, 0.0f);
         f32 top = tuning.max_speed + tuning.level_speed * (f32)(level - 1);
-        EXPECT_F32_NEAR(ball_speed(&state), top < tuning.top_speed ? top : tuning.top_speed, 1e-3f);
+        RB_EXPECT_NEAR(ball_speed(&state), top < tuning.top_speed ? top : tuning.top_speed, 1e-3f);
         RB_EXPECT(state.score > 100);
     }
 }
@@ -444,7 +442,7 @@ RB_TEST(orbit_rules, a_miss_costs_a_life_and_the_ball_flies_on) {
     orbit_events       events = miss(&state);
     const orbit_event *missed = find(&events, ORBIT_EVENT_MISSED);
     RB_REQUIRE(missed != NULL);
-    EXPECT_F32_NEAR(missed->angle, -RB_PI * 0.5f, 1e-4f);
+    RB_EXPECT_NEAR(missed->angle, -RB_PI * 0.5f, 1e-4f);
     /* The arc's middle half a turn away: beyond its reach by about 180 - 35 - 2 degrees. */
     RB_EXPECT(missed->offset > 2.4f);
     RB_EXPECT_EQ_UINT(state.lives, tuning.lives - 1);
@@ -465,13 +463,13 @@ RB_TEST(orbit_rules, after_a_miss_the_next_ball_waits_at_the_center) {
     orbit_events events = wait(&state, tuning.miss_time);
     RB_EXPECT(has(&events, ORBIT_EVENT_READY));
     RB_EXPECT(state.phase == ORBIT_PHASE_READY);
-    EXPECT_F32_NEAR(state.balls[0].position.x, state.center.x, 0.0f);
-    EXPECT_F32_NEAR(state.balls[0].position.y, state.center.y, 0.0f);
-    EXPECT_F32_NEAR(ball_speed(&state), 0.0f, 0.0f);
+    RB_EXPECT_NEAR(state.balls[0].position.x, state.center.x, 0.0f);
+    RB_EXPECT_NEAR(state.balls[0].position.y, state.center.y, 0.0f);
+    RB_EXPECT_NEAR(ball_speed(&state), 0.0f, 0.0f);
     /* The ring carries over; the ball starts again as slow as the level's first. */
-    EXPECT_F32_NEAR(state.ring_radius, ring, 0.0f);
+    RB_EXPECT_NEAR(state.ring_radius, ring, 0.0f);
     wait(&state, tuning.ready_time);
-    EXPECT_F32_NEAR(ball_speed(&state), tuning.first_speed, 1e-5f);
+    RB_EXPECT_NEAR(ball_speed(&state), tuning.first_speed, 1e-5f);
 }
 
 RB_TEST(orbit_rules, the_last_miss_ends_the_game) {
@@ -531,7 +529,7 @@ RB_TEST(orbit_rules, a_new_game_resets_the_ring) {
     RB_EXPECT_EQ_UINT(state.score, 0);
     RB_EXPECT_EQ_UINT(state.lives, 1);
     RB_EXPECT_EQ_UINT(state.progress.best, 1);
-    EXPECT_F32_NEAR(state.ring_radius, tuning.ring_radius, 0.0f);
+    RB_EXPECT_NEAR(state.ring_radius, tuning.ring_radius, 0.0f);
 }
 
 /* ============================================================================
@@ -543,11 +541,11 @@ RB_TEST(orbit_rules, keys_turn_the_arc_at_its_top_speed) {
     orbit_start(&state, &orbit_default_tuning, 1, NULL);
     orbit_controls clockwise = {.turn = 1.0f};
     step(&state, NULL, 0, &clockwise, 0.1f);
-    EXPECT_F32_NEAR(state.arc_angle, -RB_PI * 0.5f + orbit_default_tuning.turn_speed * 0.1f, 1e-5f);
+    RB_EXPECT_NEAR(state.arc_angle, -RB_PI * 0.5f + orbit_default_tuning.turn_speed * 0.1f, 1e-5f);
     /* Beyond 1 is still the top speed. */
     orbit_controls back = {.turn = -5.0f};
     step(&state, NULL, 0, &back, 0.1f);
-    EXPECT_F32_NEAR(state.arc_angle, -RB_PI * 0.5f, 1e-5f);
+    RB_EXPECT_NEAR(state.arc_angle, -RB_PI * 0.5f, 1e-5f);
 }
 
 /* The aim is reached the shorter way, never overshot, across +-pi too. */
@@ -561,7 +559,7 @@ RB_TEST(orbit_rules, aiming_turns_the_shorter_way_and_stops_on_the_aim) {
     for (u32 i = 0; i < 60; ++i) {
         step(&state, NULL, 0, &aim, STEP);
     }
-    EXPECT_F32_NEAR(state.arc_angle, -RB_PI + 0.1f, 1e-5f);
+    RB_EXPECT_NEAR(state.arc_angle, -RB_PI + 0.1f, 1e-5f);
     /*
      * Across the left side: from -pi + 0.1 to pi - 0.1 is 0.2 counterclockwise,
      * not 6.08 clockwise. The first step crosses -pi and lands just below +pi.
@@ -570,7 +568,7 @@ RB_TEST(orbit_rules, aiming_turns_the_shorter_way_and_stops_on_the_aim) {
     step(&state, NULL, 0, &aim, STEP);
     RB_EXPECT(state.arc_angle > RB_PI - 0.1f);
     step(&state, NULL, 0, &aim, STEP);
-    EXPECT_F32_NEAR(state.arc_angle, RB_PI - 0.1f, 1e-5f);
+    RB_EXPECT_NEAR(state.arc_angle, RB_PI - 0.1f, 1e-5f);
 }
 
 /* ============================================================================
@@ -587,11 +585,11 @@ RB_TEST(orbit_rules, paused_nothing_moves) {
     orbit_state    before = state;
     orbit_controls turn = {.turn = 1.0f};
     step(&state, NULL, 0, &turn, 1.0f);
-    EXPECT_F32_NEAR(state.balls[0].position.x, before.balls[0].position.x, 0.0f);
-    EXPECT_F32_NEAR(state.balls[0].position.y, before.balls[0].position.y, 0.0f);
-    EXPECT_F32_NEAR(state.ring_radius, before.ring_radius, 0.0f);
-    EXPECT_F32_NEAR(state.arc_angle, before.arc_angle, 0.0f);
-    EXPECT_F32_NEAR(state.phase_time, before.phase_time, 0.0f);
+    RB_EXPECT_NEAR(state.balls[0].position.x, before.balls[0].position.x, 0.0f);
+    RB_EXPECT_NEAR(state.balls[0].position.y, before.balls[0].position.y, 0.0f);
+    RB_EXPECT_NEAR(state.ring_radius, before.ring_radius, 0.0f);
+    RB_EXPECT_NEAR(state.arc_angle, before.arc_angle, 0.0f);
+    RB_EXPECT_NEAR(state.phase_time, before.phase_time, 0.0f);
     /* Starts do nothing while paused. */
     RB_EXPECT_EQ_UINT(act(&state, ORBIT_ACTION_START).count, 0);
     events = act(&state, ORBIT_ACTION_TOGGLE_PAUSE);
@@ -600,7 +598,7 @@ RB_TEST(orbit_rules, paused_nothing_moves) {
     RB_EXPECT(state.paused && !orbit_resumable(&state));
     wait(&state, orbit_default_tuning.ready_time);
     RB_EXPECT(!state.paused);
-    EXPECT_F32_NEAR(state.balls[0].position.y, before.balls[0].position.y, 0.0f);
+    RB_EXPECT_NEAR(state.balls[0].position.y, before.balls[0].position.y, 0.0f);
     wait(&state, STEP);
     RB_EXPECT(state.balls[0].position.y != before.balls[0].position.y);
 }
@@ -657,18 +655,18 @@ RB_TEST(orbit_rules, there_is_no_pause_outside_a_game) {
 
 RB_TEST(orbit_rules, time_to_disc_is_the_first_touch_from_outside) {
     /* 3 away, 1 of radius: 2 to go, at 2 a second. */
-    EXPECT_F32_NEAR(orbit_time_to_disc((rb_vec2){-3.0f, 0.0f}, (rb_vec2){2.0f, 0.0f}, 1.0f), 1.0f,
-                    1e-6f);
+    RB_EXPECT_NEAR(orbit_time_to_disc((rb_vec2){-3.0f, 0.0f}, (rb_vec2){2.0f, 0.0f}, 1.0f), 1.0f,
+                   1e-6f);
     /* Off its middle by 0.6, the touch is at 0.8 from it along the path. */
-    EXPECT_F32_NEAR(orbit_time_to_disc((rb_vec2){-3.0f, 0.6f}, (rb_vec2){1.0f, 0.0f}, 1.0f), 2.2f,
-                    1e-5f);
+    RB_EXPECT_NEAR(orbit_time_to_disc((rb_vec2){-3.0f, 0.6f}, (rb_vec2){1.0f, 0.0f}, 1.0f), 2.2f,
+                   1e-5f);
     /* Beside it, away from it, or still: never. */
     RB_EXPECT(orbit_time_to_disc((rb_vec2){-3.0f, 1.1f}, (rb_vec2){1.0f, 0.0f}, 1.0f) < 0.0f);
     RB_EXPECT(orbit_time_to_disc((rb_vec2){-3.0f, 0.0f}, (rb_vec2){-1.0f, 0.0f}, 1.0f) < 0.0f);
     RB_EXPECT(orbit_time_to_disc((rb_vec2){-3.0f, 0.0f}, (rb_vec2){0.0f, 0.0f}, 1.0f) < 0.0f);
     /* Already within and going deeper: now; on its way out: never again. */
-    EXPECT_F32_NEAR(orbit_time_to_disc((rb_vec2){-0.5f, 0.0f}, (rb_vec2){1.0f, 0.0f}, 1.0f), 0.0f,
-                    0.0f);
+    RB_EXPECT_NEAR(orbit_time_to_disc((rb_vec2){-0.5f, 0.0f}, (rb_vec2){1.0f, 0.0f}, 1.0f), 0.0f,
+                   0.0f);
     RB_EXPECT(orbit_time_to_disc((rb_vec2){0.5f, 0.0f}, (rb_vec2){1.0f, 0.0f}, 1.0f) < 0.0f);
 }
 
@@ -682,10 +680,10 @@ RB_TEST(orbit_rules, a_bumper_sends_the_ball_back) {
     orbit_events       events = run_until(&state, &still, ORBIT_EVENT_BUMPED, 2.0f);
     const orbit_event *bumped = find(&events, ORBIT_EVENT_BUMPED);
     RB_REQUIRE(bumped != NULL);
-    EXPECT_F32_NEAR(rb_vec2_length(rb_vec2_sub(bumped->point, state.bumpers[0])),
-                    tuning.bumper_radius + tuning.ball_radius, 1e-4f);
-    EXPECT_F32_NEAR(bumped->angle, RB_PI * 0.5f, 1e-4f);
-    EXPECT_F32_NEAR(state.balls[0].velocity.y, tuning.first_speed, 1e-4f);
+    RB_EXPECT_NEAR(rb_vec2_length(rb_vec2_sub(bumped->point, state.bumpers[0])),
+                   tuning.bumper_radius + tuning.ball_radius, 1e-4f);
+    RB_EXPECT_NEAR(bumped->angle, RB_PI * 0.5f, 1e-4f);
+    RB_EXPECT_NEAR(state.balls[0].velocity.y, tuning.first_speed, 1e-4f);
     RB_EXPECT_EQ_UINT(state.score, 0);
 }
 
@@ -698,8 +696,8 @@ RB_TEST(orbit_rules, bumpers_come_with_the_levels_clear_of_center_and_ring) {
         begin(&state, &tuning, i);
         RB_REQUIRE_EQ_UINT(state.bumper_count, expected[i]);
         for (u32 b = 0; b < state.bumper_count; ++b) {
-            EXPECT_F32_NEAR(rb_vec2_length(rb_vec2_sub(state.bumpers[b], state.center)),
-                            tuning.bumper_distance, 1e-4f);
+            RB_EXPECT_NEAR(rb_vec2_length(rb_vec2_sub(state.bumpers[b], state.center)),
+                           tuning.bumper_distance, 1e-4f);
         }
     }
 }
@@ -733,7 +731,7 @@ RB_TEST(orbit_rules, a_star_comes_stays_its_time_and_goes) {
     }
     RB_REQUIRE(appeared != NULL);
     RB_EXPECT(appeared->kind == ORBIT_PICKUP_STAR);
-    EXPECT_F32_NEAR(waited, tuning.star_wait, 2.0f * STEP);
+    RB_EXPECT_NEAR(waited, tuning.star_wait, 2.0f * STEP);
     /* Out of the ball's way, it goes when its time is over. */
     state.pickups[0].position = (rb_vec2){0.0f, 0.0f};
     for (waited = 0.0f; waited < tuning.star_time - 0.1f; waited += STEP) {
@@ -808,7 +806,7 @@ RB_TEST(orbit_rules, a_star_gives_points_and_feeds_the_combo) {
     RB_EXPECT_EQ_UINT(state.combo, 1);
     RB_EXPECT_EQ_UINT(state.pickup_count, 0);
     /* The ball goes on as it was: still straight up. */
-    EXPECT_F32_NEAR(state.balls[0].velocity.y, -tuning.first_speed, 1e-4f);
+    RB_EXPECT_NEAR(state.balls[0].velocity.y, -tuning.first_speed, 1e-4f);
 }
 
 /* And the multiplier with it; a bounce stays a point: the stars cash it in. */
@@ -904,9 +902,9 @@ RB_TEST(orbit_rules, the_last_star_brings_the_next_level) {
     /* The ring grows back, then a ball faster than the first level's. */
     events = run_until(&state, &still, ORBIT_EVENT_READY, 3.0f);
     RB_REQUIRE(has(&events, ORBIT_EVENT_READY));
-    EXPECT_F32_NEAR(state.ring_radius, tuning.ring_radius, 0.0f);
+    RB_EXPECT_NEAR(state.ring_radius, tuning.ring_radius, 0.0f);
     wait(&state, tuning.ready_time);
-    EXPECT_F32_NEAR(ball_speed(&state), tuning.first_speed + tuning.level_speed, 1e-4f);
+    RB_EXPECT_NEAR(ball_speed(&state), tuning.first_speed + tuning.level_speed, 1e-4f);
 }
 
 RB_TEST(orbit_rules, the_arc_narrows_with_the_levels_down_to_its_least) {
@@ -914,10 +912,10 @@ RB_TEST(orbit_rules, the_arc_narrows_with_the_levels_down_to_its_least) {
     orbit_state  state;
     tuning.start_level = 3;
     begin(&state, &tuning, 1);
-    EXPECT_F32_NEAR(state.arc_sweep, tuning.arc_sweep - 2.0f * tuning.level_sweep, 1e-5f);
+    RB_EXPECT_NEAR(state.arc_sweep, tuning.arc_sweep - 2.0f * tuning.level_sweep, 1e-5f);
     tuning.start_level = 100;
     begin(&state, &tuning, 1);
-    EXPECT_F32_NEAR(state.arc_sweep, tuning.min_arc_sweep, 1e-5f);
+    RB_EXPECT_NEAR(state.arc_sweep, tuning.min_arc_sweep, 1e-5f);
 }
 
 /* ============================================================================
@@ -930,10 +928,10 @@ RB_TEST(orbit_rules, wide_widens_the_arc_smoothly_for_its_time) {
     begin(&state, &tuning, 1);
     put_ahead(&state, ORBIT_PICKUP_WIDE);
     run_until(&state, &still, ORBIT_EVENT_TAKEN, 1.0f);
-    EXPECT_F32_NEAR(state.wide_left, tuning.wide_time, 0.0f);
+    RB_EXPECT_NEAR(state.wide_left, tuning.wide_time, 0.0f);
     f32 before = state.arc_sweep;
     step(&state, NULL, 0, &still, STEP);
-    EXPECT_F32_NEAR(state.arc_sweep, before + tuning.sweep_speed * STEP, 1e-5f);
+    RB_EXPECT_NEAR(state.arc_sweep, before + tuning.sweep_speed * STEP, 1e-5f);
     bool ended = false;
     for (f32 t = 0.0f; t < tuning.wide_time + 2.0f; t += STEP) {
         orbit_controls     aim = aim_at_next(&state);
@@ -941,12 +939,12 @@ RB_TEST(orbit_rules, wide_widens_the_arc_smoothly_for_its_time) {
         const orbit_event *end = find(&events, ORBIT_EVENT_POWER_ENDED);
         if (end != NULL) {
             RB_EXPECT(end->kind == ORBIT_PICKUP_WIDE);
-            EXPECT_F32_NEAR(state.arc_sweep, tuning.arc_sweep * tuning.wide_factor, 0.02f);
+            RB_EXPECT_NEAR(state.arc_sweep, tuning.arc_sweep * tuning.wide_factor, 0.02f);
             ended = true;
         }
     }
     RB_EXPECT(ended);
-    EXPECT_F32_NEAR(state.arc_sweep, tuning.arc_sweep, 1e-5f);
+    RB_EXPECT_NEAR(state.arc_sweep, tuning.arc_sweep, 1e-5f);
 }
 
 /* The balls' time slows, not their speed: what SLOW gives, its end takes back. */
@@ -958,9 +956,9 @@ RB_TEST(orbit_rules, slow_slows_the_balls_for_its_time) {
     run_until(&state, &still, ORBIT_EVENT_TAKEN, 1.0f);
     f32 before = state.balls[0].position.y;
     step(&state, NULL, 0, &still, STEP);
-    EXPECT_F32_NEAR(before - state.balls[0].position.y,
-                    tuning.first_speed * tuning.slow_factor * STEP, 1e-4f);
-    EXPECT_F32_NEAR(ball_speed(&state), tuning.first_speed, 1e-4f);
+    RB_EXPECT_NEAR(before - state.balls[0].position.y,
+                   tuning.first_speed * tuning.slow_factor * STEP, 1e-4f);
+    RB_EXPECT_NEAR(ball_speed(&state), tuning.first_speed, 1e-4f);
     /* The next contact is told in real seconds, the slow ones. */
     f32 angle = 0.0f;
     f32 seconds = 0.0f;
@@ -973,7 +971,7 @@ RB_TEST(orbit_rules, slow_slows_the_balls_for_its_time) {
         waited += STEP;
     }
     RB_REQUIRE(bounced);
-    EXPECT_F32_NEAR(waited, seconds, 1.5f * STEP);
+    RB_EXPECT_NEAR(waited, seconds, 1.5f * STEP);
 }
 
 RB_TEST(orbit_rules, the_shield_saves_one_ball) {
@@ -987,7 +985,7 @@ RB_TEST(orbit_rules, the_shield_saves_one_ball) {
     orbit_events       events = run_until(&state, &away, ORBIT_EVENT_SHIELDED, 3.0f);
     const orbit_event *shielded = find(&events, ORBIT_EVENT_SHIELDED);
     RB_REQUIRE(shielded != NULL);
-    EXPECT_F32_NEAR(shielded->angle, -RB_PI * 0.5f, 1e-4f);
+    RB_EXPECT_NEAR(shielded->angle, -RB_PI * 0.5f, 1e-4f);
     RB_EXPECT(!state.shield);
     RB_EXPECT(state.phase == ORBIT_PHASE_PLAYING);
     RB_EXPECT_EQ_UINT(state.lives, tuning.lives);
@@ -1008,15 +1006,15 @@ RB_TEST(orbit_rules, split_makes_three_balls_and_only_the_last_costs_a_life) {
     RB_EXPECT_EQ_UINT(state.balls[0].id, first);
     RB_EXPECT(state.balls[1].id != first && state.balls[2].id != state.balls[1].id);
     for (u32 i = 0; i < 3; ++i) {
-        EXPECT_F32_NEAR(rb_vec2_length(state.balls[i].velocity), tuning.first_speed, 1e-4f);
+        RB_EXPECT_NEAR(rb_vec2_length(state.balls[i].velocity), tuning.first_speed, 1e-4f);
     }
     f32 turned = rb_angle_wrap(rb_vec2_angle(state.balls[1].velocity) + RB_PI * 0.5f);
-    EXPECT_F32_NEAR(turned, -tuning.split_angle, 1e-4f);
+    RB_EXPECT_NEAR(turned, -tuning.split_angle, 1e-4f);
     /* The two start from where the power-up was touched, below it: they move from the next step. */
     f32 touched = state.center.y - 1.5f + tuning.pickup_radius + tuning.ball_radius;
     for (u32 i = 1; i < 3; ++i) {
-        EXPECT_F32_NEAR(state.balls[i].position.x, state.center.x, 1e-4f);
-        EXPECT_F32_NEAR(state.balls[i].position.y, touched, 1e-4f);
+        RB_EXPECT_NEAR(state.balls[i].position.x, state.center.x, 1e-4f);
+        RB_EXPECT_NEAR(state.balls[i].position.y, touched, 1e-4f);
     }
 
     /* The arc away from all three: two leave for free, the last is the miss. */
@@ -1208,8 +1206,8 @@ RB_TEST(orbit_rules, no_contact_is_predicted_outside_play) {
     RB_EXPECT(!orbit_next_contact(&state, &angle, &seconds));
     wait(&state, orbit_default_tuning.ready_time);
     RB_EXPECT(orbit_next_contact(&state, &angle, &seconds));
-    EXPECT_F32_NEAR(seconds,
-                    (orbit_default_tuning.ring_radius - orbit_default_tuning.ball_radius) /
-                        orbit_default_tuning.first_speed,
-                    1e-4f);
+    RB_EXPECT_NEAR(seconds,
+                   (orbit_default_tuning.ring_radius - orbit_default_tuning.ball_radius) /
+                       orbit_default_tuning.first_speed,
+                   1e-4f);
 }

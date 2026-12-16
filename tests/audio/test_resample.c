@@ -80,7 +80,7 @@ RB_TEST(resample, a_constant_stays_exact_on_both_channels) {
         worst = fmaxf(worst, fabsf(out[2 * i] - 0.5f));
         worst = fmaxf(worst, fabsf(out[2 * i + 1] + 0.25f));
     }
-    RB_EXPECT_NEAR((f64)worst, 0.0, 1e-6);
+    RB_EXPECT_NEAR(worst, 0.0, 1e-6);
     resample_test_free(in, 2 * frames);
     resample_test_free(out, 2 * out_frames);
 }
@@ -100,7 +100,7 @@ static void resample_test_sine_matches(f32 hz, u32 in_rate, u32 out_rate, f32 to
     for (u64 i = RESAMPLE_TEST_EDGE; i + RESAMPLE_TEST_EDGE < out_frames; ++i) {
         worst = fmaxf(worst, fabsf(out[i] - expected[i]));
     }
-    RB_EXPECT_NEAR((f64)worst, 0.0, (f64)tolerance);
+    RB_EXPECT_NEAR(worst, 0.0, tolerance);
     resample_test_free(in, frames);
     resample_test_free(out, out_frames);
     resample_test_free(expected, out_frames);

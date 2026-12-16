@@ -81,18 +81,33 @@ bool rb_test_check_near(f64 a, f64 b, f64 eps, const char *ea, const char *eb, c
         }                                                                                          \
     } while (0)
 
-#define RB_TEST_IF_(cond)        rb_test_check((cond), #cond, __FILE__, __LINE__)
-#define RB_TEST_EQ_INT_(a, b)    rb_test_check_int((a), (b), #a, #b, __FILE__, __LINE__)
-#define RB_TEST_EQ_UINT_(a, b)   rb_test_check_uint((a), (b), #a, #b, __FILE__, __LINE__)
-#define RB_TEST_EQ_STR_(a, b)    rb_test_check_str((a), (b), #a, #b, __FILE__, __LINE__)
-#define RB_TEST_NEAR_(a, b, eps) rb_test_check_near((a), (b), (eps), #a, #b, __FILE__, __LINE__)
+#define RB_TEST_IF_(cond)      rb_test_check((cond), #cond, __FILE__, __LINE__)
+#define RB_TEST_EQ_INT_(a, b)  rb_test_check_int((a), (b), #a, #b, __FILE__, __LINE__)
+#define RB_TEST_EQ_UINT_(a, b) rb_test_check_uint((a), (b), #a, #b, __FILE__, __LINE__)
+#define RB_TEST_EQ_STR_(a, b)  rb_test_check_str((a), (b), #a, #b, __FILE__, __LINE__)
+/* The casts: an f32 argument would otherwise be promoted silently, which is a warning. */
+#define RB_TEST_NEAR_(a, b, eps)                                                                   \
+    rb_test_check_near((f64)(a), (f64)(b), (f64)(eps), #a, #b, __FILE__, __LINE__)
 
-/* Floats must never be compared with ==: use RB_EXPECT_NEAR with a tolerance. */
+/* Floats, f32 or f64, must never be compared with ==: use RB_EXPECT_NEAR with a tolerance. */
 #define RB_EXPECT(cond)           RB_TEST_CHECK_(RB_TEST_IF_(cond), (void)0)
 #define RB_EXPECT_EQ_INT(a, b)    RB_TEST_CHECK_(RB_TEST_EQ_INT_(a, b), (void)0)
 #define RB_EXPECT_EQ_UINT(a, b)   RB_TEST_CHECK_(RB_TEST_EQ_UINT_(a, b), (void)0)
 #define RB_EXPECT_EQ_STR(a, b)    RB_TEST_CHECK_(RB_TEST_EQ_STR_(a, b), (void)0)
 #define RB_EXPECT_NEAR(a, b, eps) RB_TEST_CHECK_(RB_TEST_NEAR_(a, b, eps), (void)0)
+
+/* The same, field by field: anything with x and y; anything with x, y, width and height. */
+#define RB_EXPECT_VEC2_NEAR(v, ex, ey, eps)                                                        \
+    do {                                                                                           \
+        RB_EXPECT_NEAR((v).x, (ex), (eps));                                                        \
+        RB_EXPECT_NEAR((v).y, (ey), (eps));                                                        \
+    } while (0)
+#define RB_EXPECT_RECT_NEAR(r, ex, ey, ew, eh, eps)                                                \
+    do {                                                                                           \
+        RB_EXPECT_VEC2_NEAR(r, ex, ey, eps);                                                       \
+        RB_EXPECT_NEAR((r).width, (ew), (eps));                                                    \
+        RB_EXPECT_NEAR((r).height, (eh), (eps));                                                   \
+    } while (0)
 
 #define RB_REQUIRE(cond)           RB_TEST_CHECK_(RB_TEST_IF_(cond), return)
 #define RB_REQUIRE_EQ_INT(a, b)    RB_TEST_CHECK_(RB_TEST_EQ_INT_(a, b), return)

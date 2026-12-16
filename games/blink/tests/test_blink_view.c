@@ -7,9 +7,6 @@
 #include "blink_view.h"
 #include "icon_files.h"
 
-#define EXPECT_F32_EQ(a, b)        RB_EXPECT_NEAR((f64)(a), (f64)(b), 0.0)
-#define EXPECT_F32_NEAR(a, b, eps) RB_EXPECT_NEAR((f64)(a), (f64)(b), (f64)(eps))
-
 /* ============================================================================
  * Effects
  * ========================================================================== */
@@ -53,7 +50,7 @@ RB_TEST(blink_view, each_event_starts_its_effect_where_it_happened) {
     blink_view_update(&view, &state, &outside, 0.0f);
     RB_EXPECT_EQ_UINT(effects_of(&view, BLINK_EFFECT_MARK), 1);
     /* Centered on the click. */
-    RB_EXPECT_NEAR((f64)(view.effects[1].area.x + view.effects[1].area.width * 0.5f), 8.0, 1e-6);
+    RB_EXPECT_NEAR(view.effects[1].area.x + view.effects[1].area.width * 0.5f, 8.0, 1e-6);
 
     blink_events lost = one_event((blink_event){.type = BLINK_EVENT_EXPIRED, .square = square});
     blink_view_update(&view, &state, &lost, 0.0f);
@@ -81,9 +78,9 @@ RB_TEST(blink_view, a_bomb_blasts_out_to_its_radius) {
     RB_EXPECT_EQ_UINT(effects_of(&view, BLINK_EFFECT_POP), 1);
     RB_REQUIRE_EQ_UINT(effects_of(&view, BLINK_EFFECT_BLAST), 1);
     rb_rect ring = view.effects[1].area;
-    RB_EXPECT_NEAR((f64)ring.width, 2.0 * (f64)state.tuning.blast_radius, 1e-6);
-    RB_EXPECT_NEAR((f64)(ring.x + ring.width * 0.5f), 8.0, 1e-6);
-    RB_EXPECT_NEAR((f64)(ring.y + ring.height * 0.5f), 4.5, 1e-6);
+    RB_EXPECT_NEAR(ring.width, 2.0 * (f64)state.tuning.blast_radius, 1e-6);
+    RB_EXPECT_NEAR(ring.x + ring.width * 0.5f, 8.0, 1e-6);
+    RB_EXPECT_NEAR(ring.y + ring.height * 0.5f, 4.5, 1e-6);
 }
 
 /* A hit's points rise from it; the hit that raises the multiplier shows the new one too. */
@@ -132,8 +129,8 @@ RB_TEST(blink_view, a_bomb_shakes_the_camera_until_it_drains) {
         blink_view half = view;
         half.trauma *= 0.5f;
         rb_camera2d less = blink_view_camera(&half, &camera);
-        EXPECT_F32_NEAR(less.center.x - 8.0f, (shaken.center.x - 8.0f) * 0.25f, 1e-5f);
-        EXPECT_F32_NEAR(less.center.y - 4.5f, (shaken.center.y - 4.5f) * 0.25f, 1e-5f);
+        RB_EXPECT_NEAR(less.center.x - 8.0f, (shaken.center.x - 8.0f) * 0.25f, 1e-5f);
+        RB_EXPECT_NEAR(less.center.y - 4.5f, (shaken.center.y - 4.5f) * 0.25f, 1e-5f);
     }
     RB_EXPECT(moved > 0);
     RB_EXPECT(apart > 0);
@@ -156,11 +153,11 @@ RB_TEST(blink_view, paused_the_effects_hold) {
     state.paused = true;
     blink_view_update(&view, &state, &no_events, 10.0f);
     RB_EXPECT_EQ_UINT(effects_of(&view, BLINK_EFFECT_POP), 1);
-    EXPECT_F32_EQ(view.trauma, trauma);
+    RB_EXPECT_NEAR(view.trauma, trauma, 0.0);
     state.paused = false;
     blink_view_update(&view, &state, &no_events, 10.0f);
     RB_EXPECT_EQ_UINT(effects_of(&view, BLINK_EFFECT_POP), 0);
-    EXPECT_F32_EQ(view.trauma, 0.0f);
+    RB_EXPECT_NEAR(view.trauma, 0.0f, 0.0);
 }
 
 /* A clear's wave reaches the far corner of the field, wherever the clear was. */
@@ -182,7 +179,7 @@ RB_TEST(blink_view, effects_age_with_the_steps_and_end) {
     blink_events hit = one_event((blink_event){.type = BLINK_EVENT_HIT});
     blink_view_update(&view, &state, &hit, 0.0f);
     blink_view_update(&view, &state, &no_events, 0.1f);
-    EXPECT_F32_EQ(view.effects[0].age, 0.1f);
+    RB_EXPECT_NEAR(view.effects[0].age, 0.1f, 0.0);
     RB_EXPECT_EQ_UINT(effects_of(&view, BLINK_EFFECT_POP), 1);
     blink_view_update(&view, &state, &no_events, 10.0f);
     RB_EXPECT_EQ_UINT(effects_of(&view, BLINK_EFFECT_NONE), BLINK_MAX_EFFECTS);

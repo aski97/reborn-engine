@@ -6,7 +6,7 @@
 
 #include "orbit_input.h"
 
-#define EXPECT_F32_NEAR(a, b) RB_EXPECT_NEAR((f64)(a), (f64)(b), 1e-5)
+#define EXPECT_F32_NEAR(a, b) RB_EXPECT_NEAR(a, b, 1e-5)
 
 /* The game's camera on a 1600x900 window: 100 pixels per unit, no bars. */
 static rb_camera2d camera(void) {

@@ -121,7 +121,7 @@ RB_TEST(random, f32_stays_below_one) {
         sum += v;
     }
     RB_EXPECT(inside);
-    RB_EXPECT_NEAR((f64)(sum / 10000.0f), 0.5, 0.02);
+    RB_EXPECT_NEAR(sum / 10000.0f, 0.5, 0.02);
 }
 
 RB_TEST(random, range_f32_stays_inside) {
@@ -167,7 +167,7 @@ RB_TEST(random, pick_weighted_follows_the_weights) {
     RB_EXPECT_EQ_UINT(counts[1], 0);
     for (u32 i = 0; i < 5; ++i) {
         f64 expected = 1000.0 * (f64)weights[i];
-        RB_EXPECT_NEAR((f64)counts[i], expected, expected * 0.1);
+        RB_EXPECT_NEAR(counts[i], expected, expected * 0.1);
     }
 }
 
@@ -209,7 +209,7 @@ RB_TEST(random, noise_is_continuous) {
 RB_TEST(random, noise_blends_between_whole_values) {
     f32 a = rb_noise_1d(3, 4.0f);
     f32 b = rb_noise_1d(3, 5.0f);
-    RB_EXPECT_NEAR((f64)rb_noise_1d(3, 4.5f), (f64)(a + b) * 0.5, 1e-6);
+    RB_EXPECT_NEAR(rb_noise_1d(3, 4.5f), (f64)(a + b) * 0.5, 1e-6);
 }
 
 /* The same seed and x, the same value; another seed, another line. */

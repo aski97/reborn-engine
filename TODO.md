@@ -81,8 +81,9 @@ the games behave as before.
     - [x] Lists in a command's reply, written with the JSON writer itself (ADR 0064)
     - [x] Blending between two directions the shorter way, `rb_angle_lerp`. Turning toward one at a
           steady speed, which Orbit and the vectors hall both do, stays theirs: one way among many
-  - [ ] Repeated in the tests: opening a window with its renderer, the platform's fixtures,
-        comparing floats; in the sandbox, the tables of its halls
+  - [x] Repeated in the tests: opening a window with its renderer, the platform's fixtures,
+        comparing floats; in the sandbox, the tables' styles. The platform's own tests still open
+        their windows by hand: that is what they test
   - [ ] Swappable backends (renderer...): compile time vs function table vs dynamic plugins.
         Audio already swaps tables of functions at run time (ADR 0036)
   - [ ] A null backend next to each real one, as audio has (ADR 0036)
@@ -696,12 +697,10 @@ capture are in v0.2.0 (driving Blink from an agent); these build on them.
 ### Testing
 - [ ] Framework (ADR 0004)
   - [ ] `longjmp`-based `RB_REQUIRE` and an `RB_ASSERT` handler hook, to test that asserts fire
-  - [ ] Fixtures, when tests start repeating setup
+  - [ ] Automatic setup and teardown, when calling the fixtures of `tests/support/` by hand is not
+        enough
   - [ ] ULP-based float comparison
-  - [ ] Float and vector comparisons in the framework: `EXPECT_F32_NEAR` is copied into ten
-        test files (Blink's included, with two signatures), `EXPECT_VEC2_NEAR` into three
-        (`test_math.c`, `test_camera2d.c`, `test_sprite.c`). With the ULP comparison, or the
-        refactoring
+  - [x] Float, vector and rectangle comparisons in the framework, no longer copied into the tests
 - [ ] Integration tests for platform and renderer
   - [x] Tests that open a window, start the renderer and run the app (`tests/app/`, renderer
         tests)

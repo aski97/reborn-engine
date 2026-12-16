@@ -74,11 +74,13 @@ reborn_add_test_executable(reborn_tests
     text/test_utf8.c
     ui/test_ui.c
     # Test helpers (ADR 0004) and their own tests.
+    support/common_fixture.c
     support/failing_allocator.c
     support/inflate.c
     support/png_read.c
     support/test_failing_allocator.c
     support/wav_bytes.c
+    support/window_fixture.c
 )
 
 # Backend tests: only the backend of the target OS is in the engine (ADR 0006).

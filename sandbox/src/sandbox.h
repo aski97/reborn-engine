@@ -464,7 +464,7 @@ rb_vec2 sandbox_view_to_screen(const sandbox_view *view, rb_vec2 point);
 
 /*
  * Rows of a label and up to three right-aligned values, under a title: the
- * stats overlay (window pixels) and the threads hall (hall units) share it.
+ * stats overlay (window pixels) and the halls (hall units) share it.
  */
 typedef struct sandbox_table {
     rb_renderer  *renderer;
@@ -477,6 +477,9 @@ typedef struct sandbox_table {
     f32           column; /* the table's width */
     f32           cell;   /* a value's width */
 } sandbox_table;
+
+/* A table in the shared colors, its texts `size` high; its place and its sizes are the caller's. */
+sandbox_table sandbox_table_make(rb_renderer *renderer, const rb_font *font, f32 size);
 
 void sandbox_table_row(const sandbox_table *table, u32 row, const char *label, const char *a,
                        const char *b, const char *c);

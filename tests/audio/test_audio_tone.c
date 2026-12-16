@@ -33,9 +33,9 @@ RB_TEST(audio_tone, fades_in_over_the_fade_then_plays_at_full_amplitude) {
     audio_tone_fill(&tone, 1000.0f, TONE_RATE, 1, samples, RB_ARRAY_COUNT(samples));
     /* The first 48 frames (one cycle) are under a fifth of the way up. */
     RB_EXPECT(tone_peak(samples, 0, 48) <= AUDIO_TONE_AMPLITUDE * 48.0f / AUDIO_FADE_FRAMES);
-    RB_EXPECT_NEAR((f64)tone_peak(samples, AUDIO_FADE_FRAMES, RB_ARRAY_COUNT(samples)),
-                   (f64)AUDIO_TONE_AMPLITUDE, 1e-3);
-    RB_EXPECT_NEAR((f64)tone.gain, 1.0, 1e-6);
+    RB_EXPECT_NEAR(tone_peak(samples, AUDIO_FADE_FRAMES, RB_ARRAY_COUNT(samples)),
+                   AUDIO_TONE_AMPLITUDE, 1e-3);
+    RB_EXPECT_NEAR(tone.gain, 1.0, 1e-6);
 }
 
 RB_TEST(audio_tone, has_the_frequency_asked_for) {
@@ -68,7 +68,7 @@ RB_TEST(audio_tone, blocks_continue_the_wave_without_a_break) {
     audio_tone_fill(&split, 440.0f, TONE_RATE, 1, b, 250);
     audio_tone_fill(&split, 440.0f, TONE_RATE, 1, b + 250, 350);
     for (u32 i = 0; i < 600; ++i) {
-        RB_EXPECT_NEAR((f64)a[i], (f64)b[i], 1e-6);
+        RB_EXPECT_NEAR(a[i], b[i], 1e-6);
     }
 }
 

@@ -285,17 +285,12 @@ static void mixer_draw(const sandbox_state *game, const sandbox_view *view) {
         return;
     }
     rb_audio_stats stats = rb_audio_get_stats(rb_app_audio(view->app));
-    rb_text_style  value = sandbox_style(view->font, SANDBOX_FONT_SIZE, SANDBOX_BLUE);
-    value.align_x = RB_TEXT_RIGHT;
-    sandbox_table table = {.renderer = view->renderer,
-                           .title = sandbox_style(view->font, SANDBOX_FONT_SIZE, SANDBOX_WHITE),
-                           .label = sandbox_style(view->font, SANDBOX_FONT_SIZE, SANDBOX_GRAY),
-                           .value = value,
-                           .left = SANDBOX_HALL_MARGIN + 16.0f,
-                           .top = MIXER_TOP + 8.0f,
-                           .line = MIXER_LINE,
-                           .column = MIXER_COLUMN,
-                           .cell = 80.0f};
+    sandbox_table  table = sandbox_table_make(view->renderer, view->font, SANDBOX_FONT_SIZE);
+    table.left = SANDBOX_HALL_MARGIN + 16.0f;
+    table.top = MIXER_TOP + 8.0f;
+    table.line = MIXER_LINE;
+    table.column = MIXER_COLUMN;
+    table.cell = 80.0f;
     sandbox_draw_panel(view->renderer, SANDBOX_HALL_MARGIN, MIXER_TOP,
                        SANDBOX_HALL_WIDTH - 2.0f * SANDBOX_HALL_MARGIN, 7.0f * MIXER_LINE + 16.0f);
     mixer_draw_sounds(&game->mixer, &table);

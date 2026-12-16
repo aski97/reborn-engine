@@ -6,8 +6,8 @@
 
 #include <reborn/log.h>
 
+#include "common_fixture.h"
 #include "failing_allocator.h"
-#include "platform/platform_internal.h"
 
 /* The state is the first allocation: failing it must touch neither the OS nor the allocator. */
 RB_TEST(platform, startup_fails_cleanly_without_memory_for_its_state) {
@@ -101,26 +101,10 @@ static rb_window_size make_size(u32 width, u32 height) {
     return (rb_window_size){width, height, width * 2u, height * 2u};
 }
 
-/* A live window in `common`, as a backend would open it, at (100, 50). */
-static u32 open_window(rb_platform_common *common, rb_window_size size) {
-    u32 id = rb_handle_pool_alloc(&common->window_pool);
-    rb_platform_common_window_opened(common, id, size, (rb_window_position){100, 50});
-    return id;
-}
-
-static u32 count_events(rb_platform_common *common) {
-    u32      count = 0;
-    rb_event ev;
-    while (rb_platform_common_poll_event(common, &ev)) {
-        ++count;
-    }
-    return count;
-}
-
 RB_TEST(platform, opened_window_has_its_size_and_sends_nothing) {
     rb_platform_common common;
     RB_REQUIRE(rb_platform_common_init(&common));
-    u32 id = open_window(&common, make_size(1280, 720));
+    u32 id = rb_test_common_open_window(&common, make_size(1280, 720));
 
     const rb_window_state *ws = rb_platform_common_window_state(&common, id);
     RB_REQUIRE(ws != NULL);
@@ -130,13 +114,13 @@ RB_TEST(platform, opened_window_has_its_size_and_sends_nothing) {
     RB_EXPECT_EQ_INT(ws->position.y, 50);
     RB_EXPECT(!ws->focused);
     RB_EXPECT(!ws->minimized);
-    RB_EXPECT_EQ_UINT(count_events(&common), 0);
+    RB_EXPECT_EQ_UINT(rb_test_common_drain(&common), 0);
 }
 
 RB_TEST(platform, stale_handle_has_no_state) {
     rb_platform_common common;
     RB_REQUIRE(rb_platform_common_init(&common));
-    u32 id = open_window(&common, make_size(640, 480));
+    u32 id = rb_test_common_open_window(&common, make_size(640, 480));
     RB_REQUIRE(rb_handle_pool_free(&common.window_pool, id));
 
     RB_EXPECT(rb_platform_common_window_state(&common, id) == NULL);
@@ -146,7 +130,7 @@ RB_TEST(platform, stale_handle_has_no_state) {
 RB_TEST(platform, resize_sends_event_with_new_size) {
     rb_platform_common common;
     RB_REQUIRE(rb_platform_common_init(&common));
-    u32 id = open_window(&common, make_size(640, 480));
+    u32 id = rb_test_common_open_window(&common, make_size(640, 480));
 
     rb_platform_common_window_resized(&common, id, make_size(800, 600));
     rb_event ev;
@@ -161,17 +145,17 @@ RB_TEST(platform, resize_sends_event_with_new_size) {
 RB_TEST(platform, unchanged_size_sends_nothing) {
     rb_platform_common common;
     RB_REQUIRE(rb_platform_common_init(&common));
-    u32 id = open_window(&common, make_size(640, 480));
+    u32 id = rb_test_common_open_window(&common, make_size(640, 480));
 
     /* What Win32 does on ShowWindow and X11 on a move. */
     rb_platform_common_window_resized(&common, id, make_size(640, 480));
-    RB_EXPECT_EQ_UINT(count_events(&common), 0);
+    RB_EXPECT_EQ_UINT(rb_test_common_drain(&common), 0);
 }
 
 RB_TEST(platform, pixel_only_change_is_a_resize) {
     rb_platform_common common;
     RB_REQUIRE(rb_platform_common_init(&common));
-    u32 id = open_window(&common, make_size(640, 480));
+    u32 id = rb_test_common_open_window(&common, make_size(640, 480));
 
     /* A move to a monitor with another DPI: same logical size, more pixels. */
     rb_platform_common_window_resized(&common, id, (rb_window_size){640, 480, 960, 720});
@@ -184,7 +168,7 @@ RB_TEST(platform, pixel_only_change_is_a_resize) {
 RB_TEST(platform, consecutive_resizes_merge_into_the_newest) {
     rb_platform_common common;
     RB_REQUIRE(rb_platform_common_init(&common));
-    u32 id = open_window(&common, make_size(640, 480));
+    u32 id = rb_test_common_open_window(&common, make_size(640, 480));
 
     /* A drag: far more resizes than the queue holds. */
     for (u32 i = 1; i <= RB_EVENT_QUEUE_CAPACITY * 2u; ++i) {
@@ -200,8 +184,8 @@ RB_TEST(platform, consecutive_resizes_merge_into_the_newest) {
 RB_TEST(platform, resizes_do_not_merge_across_windows_or_other_events) {
     rb_platform_common common;
     RB_REQUIRE(rb_platform_common_init(&common));
-    u32 a = open_window(&common, make_size(640, 480));
-    u32 b = open_window(&common, make_size(640, 480));
+    u32 a = rb_test_common_open_window(&common, make_size(640, 480));
+    u32 b = rb_test_common_open_window(&common, make_size(640, 480));
 
     rb_platform_common_window_resized(&common, a, make_size(700, 480));
     rb_platform_common_window_resized(&common, b, make_size(700, 480)); /* other window */
@@ -229,10 +213,10 @@ RB_TEST(platform, resizes_do_not_merge_across_windows_or_other_events) {
 RB_TEST(platform, move_sends_event_only_on_change) {
     rb_platform_common common;
     RB_REQUIRE(rb_platform_common_init(&common));
-    u32 id = open_window(&common, make_size(640, 480));
+    u32 id = rb_test_common_open_window(&common, make_size(640, 480));
 
     rb_platform_common_window_moved(&common, id, (rb_window_position){100, 50}); /* unchanged */
-    RB_EXPECT_EQ_UINT(count_events(&common), 0);
+    RB_EXPECT_EQ_UINT(rb_test_common_drain(&common), 0);
 
     /* A monitor left of the primary one: negative coordinates are valid. */
     rb_platform_common_window_moved(&common, id, (rb_window_position){-1200, 30});
@@ -248,7 +232,7 @@ RB_TEST(platform, move_sends_event_only_on_change) {
 RB_TEST(platform, consecutive_moves_merge_into_the_newest) {
     rb_platform_common common;
     RB_REQUIRE(rb_platform_common_init(&common));
-    u32 id = open_window(&common, make_size(640, 480));
+    u32 id = rb_test_common_open_window(&common, make_size(640, 480));
 
     /* A drag on X11: one move per mouse move. */
     for (i32 i = 1; i <= (i32)RB_EVENT_QUEUE_CAPACITY * 2; ++i) {
@@ -258,18 +242,18 @@ RB_TEST(platform, consecutive_moves_merge_into_the_newest) {
     RB_REQUIRE(rb_platform_common_poll_event(&common, &ev));
     RB_EXPECT_EQ_INT(ev.type, RB_EVENT_WINDOW_MOVED);
     RB_EXPECT_EQ_INT(ev.position.x, 100 + (i32)RB_EVENT_QUEUE_CAPACITY * 2);
-    RB_EXPECT_EQ_UINT(count_events(&common), 0);
+    RB_EXPECT_EQ_UINT(rb_test_common_drain(&common), 0);
     RB_EXPECT_EQ_UINT(common.dropped_events, 0);
 }
 
 RB_TEST(platform, focus_and_minimize_send_events_only_on_change) {
     rb_platform_common common;
     RB_REQUIRE(rb_platform_common_init(&common));
-    u32 id = open_window(&common, make_size(640, 480));
+    u32 id = rb_test_common_open_window(&common, make_size(640, 480));
 
     rb_platform_common_window_focused(&common, id, false);   /* already unfocused */
     rb_platform_common_window_minimized(&common, id, false); /* already restored */
-    RB_EXPECT_EQ_UINT(count_events(&common), 0);
+    RB_EXPECT_EQ_UINT(rb_test_common_drain(&common), 0);
 
     rb_platform_common_window_focused(&common, id, true);
     rb_platform_common_window_focused(&common, id, true);
@@ -286,13 +270,13 @@ RB_TEST(platform, focus_and_minimize_send_events_only_on_change) {
         RB_EXPECT_EQ_INT(ev.type, expected[i]);
         RB_EXPECT_EQ_UINT(ev.window.id, id);
     }
-    RB_EXPECT_EQ_UINT(count_events(&common), 0);
+    RB_EXPECT_EQ_UINT(rb_test_common_drain(&common), 0);
 }
 
 RB_TEST(platform, state_updates_even_when_queue_is_full) {
     rb_platform_common common;
     RB_REQUIRE(rb_platform_common_init(&common));
-    u32 id = open_window(&common, make_size(640, 480));
+    u32 id = rb_test_common_open_window(&common, make_size(640, 480));
 
     rb_event filler = make_close_event(id);
     for (u32 i = 0; i < RB_EVENT_QUEUE_CAPACITY; ++i) {

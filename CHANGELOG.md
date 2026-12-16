@@ -16,6 +16,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   every state, the save and the images must be those of the reference (ADR 0055).
 - Tests: the versions of Clang and of the Vulkan SDK, written in the CI, in `setup.sh` and in the
   packages' image, are checked to agree.
+- Tests: `RB_EXPECT_NEAR` takes `f32` values without casts; `RB_EXPECT_VEC2_NEAR` and
+  `RB_EXPECT_RECT_NEAR` compare a vector and a rectangle.
 - App: `rb_app_get_window_pixels`, the main window's size in pixels, which the games and the sandbox
   worked out each by themselves.
 - Math: `rb_rect_center`, the point in the middle of a rectangle.

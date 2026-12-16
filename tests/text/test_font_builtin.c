@@ -8,9 +8,6 @@
 
 #include "text/font_builtin.h"
 
-/* RB_EXPECT_NEAR compares f64: the casts make the promotion of f32 explicit. */
-#define EXPECT_F32_NEAR(a, b, eps) RB_EXPECT_NEAR((f64)(a), (f64)(b), (f64)(eps))
-
 /* ============================================================================
  * Glyph lookup
  * ========================================================================== */
@@ -102,20 +99,20 @@ RB_TEST(font_builtin, source_gives_the_space_no_image) {
     u32 space = rb_font_glyph_index(' ');
     RB_EXPECT_EQ_UINT(source.images[space].width, 0);
     RB_EXPECT_EQ_UINT(source.images[space].height, 0);
-    EXPECT_F32_NEAR(source.glyphs[space].advance, 8.0, 0.0);
+    RB_EXPECT_NEAR(source.glyphs[space].advance, 8.0, 0.0);
 }
 
 /* Every glyph a cell wide, its top-left corner 7 pixels above the baseline. */
 RB_TEST(font_builtin, source_metrics_describe_the_cell) {
     rb_font_builtin_source(&source, coverage);
     for (u32 g = 0; g < RB_FONT_GLYPH_COUNT; ++g) {
-        EXPECT_F32_NEAR(source.glyphs[g].advance, 8.0, 0.0);
-        EXPECT_F32_NEAR(source.glyphs[g].offset.x, 0.0, 0.0);
-        EXPECT_F32_NEAR(source.glyphs[g].offset.y, -7.0, 0.0);
+        RB_EXPECT_NEAR(source.glyphs[g].advance, 8.0, 0.0);
+        RB_EXPECT_NEAR(source.glyphs[g].offset.x, 0.0, 0.0);
+        RB_EXPECT_NEAR(source.glyphs[g].offset.y, -7.0, 0.0);
     }
-    EXPECT_F32_NEAR(source.metrics.ascent, 7.0, 0.0);
-    EXPECT_F32_NEAR(source.metrics.descent, 1.0, 0.0);
-    EXPECT_F32_NEAR(source.metrics.line_gap, 2.0, 0.0);
+    RB_EXPECT_NEAR(source.metrics.ascent, 7.0, 0.0);
+    RB_EXPECT_NEAR(source.metrics.descent, 1.0, 0.0);
+    RB_EXPECT_NEAR(source.metrics.line_gap, 2.0, 0.0);
     RB_EXPECT(source.filter == RB_TEXTURE_FILTER_NEAREST);
 }
 

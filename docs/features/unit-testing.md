@@ -4,7 +4,7 @@
 |---|---|
 | **Status** | Stable |
 | **Since** | v0.1.0 (2026-11-15) |
-| **Updated** | v0.4.0 (2026-12-14) |
+| **Updated** | v0.4.0 (2026-12-16) |
 | **Code** | `tests/`, `cmake/RebornTesting.cmake`, `cmake/RebornDiscoverTests.cmake`, `CMakePresets.json` (`testPresets`) |
 | **ADRs** | [0004](../adr/0004-unit-testing.md), [0054](../adr/0054-continuous-integration.md) |
 
@@ -26,7 +26,7 @@ CTest runs each one in its own process, so a crash fails only that test.
   without them. On a Linux machine without a display: `xvfb-run -a ctest ...`, with lavapipe as the
   driver.
 - Whole games played again and compared with a reference: [replay-tests.md](replay-tests.md).
-- Not yet: fixtures, testing that `RB_ASSERT` fires, fuzzing, coverage.
+- Not yet: automatic setup and teardown, testing that `RB_ASSERT` fires, fuzzing, coverage.
 
 ## Design
 
@@ -54,10 +54,12 @@ flowchart LR
   machine: no shared file or port (names from the test, port 0), and no check on how fast
   something happens. A test counts the events it checks (renders, steps) and uses real time only
   as a generous deadline (`tests/app/test_app_run.c`, `tests/platform/test_clock.c`).
-- Test helpers live in `tests/support/` (on the include path) with their own tests: the failing
-  allocator walks error paths by failing the N-th allocation (see [memory.md](memory.md)); the PNG
+- Test helpers live in `tests/support/` (on the include path): the failing allocator, with tests of
+  its own, walks error paths by failing the N-th allocation (see [memory.md](memory.md)); the PNG
   reader decodes what the engine writes; the icon check compares a game's icon files with the icon
-  it draws ([packaging.md](packaging.md)).
+  it draws ([packaging.md](packaging.md)); `window_fixture.h` opens a real window, with a renderer
+  when asked, and fails the test if the validation layers complained; `common_fixture.h` puts
+  windows and events in the platform's common state, without a display.
 
 ## API
 
@@ -79,7 +81,8 @@ RB_TEST(arena, push_returns_aligned_memory) {
 | `(cond)` | condition is true |
 | `_EQ_INT(a, b)` / `_EQ_UINT(a, b)` | integers equal (as `i64` / `u64`) |
 | `_EQ_STR(a, b)` | strings equal, `NULL`-safe |
-| `_NEAR(a, b, eps)` | `fabs(a - b) <= eps`; NaN fails |
+| `_NEAR(a, b, eps)` | `fabs(a - b) <= eps`, `f32` or `f64`; NaN fails |
+| `_VEC2_NEAR(v, x, y, eps)` / `_RECT_NEAR(r, x, y, w, h, eps)` | the same, field by field (`RB_EXPECT_*` only) |
 
 ```sh
 ctest --preset debug                # all tests, in parallel (debug-asan for sanitizers)
@@ -94,15 +97,16 @@ CMake option: `REBORN_BUILD_TESTS` (default `ON`).
 ## Decisions
 All in [ADR 0004](../adr/0004-unit-testing.md):
 - Own framework with auto-registration, run through CTest.
-- One CTest entry per test, `return`-based `REQUIRE`, no fixtures.
+- One CTest entry per test, `return`-based `REQUIRE`, no automatic setup and teardown: a test calls
+  the fixtures of `tests/support/` itself.
 - Tests in `tests/` mirroring `engine/src/`; integration tests, fuzz targets, benchmarks and test
   helpers each get their own folder (`tests/integration/`, `fuzz/`, `bench/`, `tests/support/`).
 - Typed macros (`_INT`, `_UINT`...) instead of `_Generic`: explicit, and `u64`/`usize` are the same
   type on Linux, which would make a `_Generic` list fail to compile.
 
 ## Future work
-`longjmp`-based `REQUIRE` and an `RB_ASSERT` handler hook (death tests), fixtures, ULP float
-comparisons, fuzzing (libFuzzer), coverage (`llvm-cov`).
+`longjmp`-based `REQUIRE` and an `RB_ASSERT` handler hook (death tests), automatic setup
+and teardown, ULP float comparisons, fuzzing (libFuzzer), coverage (`llvm-cov`).
 
 ## History
 | Version | Date | Change |
@@ -114,3 +118,4 @@ comparisons, fuzzing (libFuzzer), coverage (`llvm-cov`).
 | v0.3.2 | 2026-12-12 | Test helpers for icons: a PNG reader, the icon files check |
 | v0.4.0 | 2026-12-13 | The window tests run on Linux too, under Xvfb; eight tests at a time |
 | v0.4.0 | 2026-12-14 | A test that the toolchain's versions agree |
+| v0.4.0 | 2026-12-16 | `_NEAR` takes `f32` without casts; vectors and rectangles; shared windows for the tests |

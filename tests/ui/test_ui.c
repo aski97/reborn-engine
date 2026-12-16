@@ -7,13 +7,7 @@
 
 #include "command/command_internal.h"
 
-#define EXPECT_RECT(r, ex, ey, ew, eh)                                                             \
-    do {                                                                                           \
-        RB_EXPECT_NEAR((f64)(r).x, (ex), 1e-4);                                                    \
-        RB_EXPECT_NEAR((f64)(r).y, (ey), 1e-4);                                                    \
-        RB_EXPECT_NEAR((f64)(r).width, (ew), 1e-4);                                                \
-        RB_EXPECT_NEAR((f64)(r).height, (eh), 1e-4);                                               \
-    } while (0)
+#define EXPECT_RECT(r, ex, ey, ew, eh) RB_EXPECT_RECT_NEAR(r, ex, ey, ew, eh, 1e-4)
 
 /* ============================================================================
  * Layout
@@ -21,13 +15,13 @@
 
 RB_TEST(ui, a_layout_measures_the_window_in_whole_pixels) {
     rb_ui_layout layout = rb_ui_layout_make((rb_vec2){1280.0f, 720.0f}, 180.0f);
-    RB_EXPECT_NEAR((f64)layout.unit, 4.0, 0.0);
-    RB_EXPECT_NEAR((f64)layout.center.x, 640.0, 0.0);
+    RB_EXPECT_NEAR(layout.unit, 4.0, 0.0);
+    RB_EXPECT_NEAR(layout.center.x, 640.0, 0.0);
     /* An odd window: the middle lies between two pixels, the center on one. */
     layout = rb_ui_layout_make((rb_vec2){1919.0f, 1079.0f}, 180.0f);
-    RB_EXPECT_NEAR((f64)layout.unit, 5.0, 0.0);
-    RB_EXPECT_NEAR((f64)layout.center.x, 959.0, 0.0);
-    RB_EXPECT_NEAR((f64)layout.center.y, 539.0, 0.0);
+    RB_EXPECT_NEAR(layout.unit, 5.0, 0.0);
+    RB_EXPECT_NEAR(layout.center.x, 959.0, 0.0);
+    RB_EXPECT_NEAR(layout.center.y, 539.0, 0.0);
 }
 
 RB_TEST(ui, a_rectangle_is_placed_from_its_anchor_in_units) {

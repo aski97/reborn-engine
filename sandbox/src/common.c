@@ -75,6 +75,15 @@ rb_vec2 sandbox_view_to_screen(const sandbox_view *view, rb_vec2 point) {
     return rb_camera2d_world_to_screen(&view->camera, view->target, point);
 }
 
+sandbox_table sandbox_table_make(rb_renderer *renderer, const rb_font *font, f32 size) {
+    sandbox_table table = {.renderer = renderer,
+                           .title = sandbox_style(font, size, SANDBOX_WHITE),
+                           .label = sandbox_style(font, size, SANDBOX_GRAY),
+                           .value = sandbox_style(font, size, SANDBOX_BLUE)};
+    table.value.align_x = RB_TEXT_RIGHT;
+    return table;
+}
+
 void sandbox_table_row(const sandbox_table *table, u32 row, const char *label, const char *a,
                        const char *b, const char *c) {
     f32         y = table->top + (f32)row * table->line;

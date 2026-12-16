@@ -11,14 +11,7 @@
 
 #include "renderer/circle_internal.h"
 
-/* RB_EXPECT_NEAR compares f64: the casts make the promotion of f32 explicit. */
-#define EXPECT_F32_NEAR(a, b, eps) RB_EXPECT_NEAR((f64)(a), (f64)(b), (f64)(eps))
-
-#define EXPECT_VEC2_NEAR(v, ex, ey)                                                                \
-    do {                                                                                           \
-        EXPECT_F32_NEAR((v).x, (ex), 1e-6f);                                                       \
-        EXPECT_F32_NEAR((v).y, (ey), 1e-6f);                                                       \
-    } while (0)
+#define EXPECT_VEC2_NEAR(v, ex, ey) RB_EXPECT_VEC2_NEAR(v, ex, ey, 1e-6)
 
 /* The whole turn is sent as exactly (-1, 0): the shader compares against it. */
 #define EXPECT_WHOLE_TURN(shape)                                                                   \
@@ -54,9 +47,9 @@ RB_TEST(circle, the_square_reaches_a_pixel_past_the_radius) {
     rb_circle       circle = {.radius = 2.0f};
     rb_circle_shape shape;
     RB_REQUIRE(rb_circle_shape_make(&circle, 0.01f, &shape));
-    EXPECT_F32_NEAR(shape.extent, 2.01f, 1e-6f);
+    RB_EXPECT_NEAR(shape.extent, 2.01f, 1e-6f);
     RB_REQUIRE(rb_circle_shape_make(&circle, 1.0f, &shape));
-    EXPECT_F32_NEAR(shape.extent, 3.0f, 1e-6f);
+    RB_EXPECT_NEAR(shape.extent, 3.0f, 1e-6f);
 }
 
 /* ============================================================================
@@ -77,7 +70,7 @@ RB_TEST(circle, no_radius_draws_nothing) {
 RB_TEST(circle, a_thickness_makes_a_ring_inside_the_radius) {
     rb_circle_shape shape = make((rb_circle){.radius = 2.0f, .thickness = 0.25f});
     RB_EXPECT(shape.outer == 2.0f);
-    EXPECT_F32_NEAR(shape.inner, 1.75f, 1e-6f);
+    RB_EXPECT_NEAR(shape.inner, 1.75f, 1e-6f);
 }
 
 /* As thick as the radius or more fills it, as does a thickness of 0 or less. */

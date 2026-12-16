@@ -5,7 +5,6 @@
  */
 #include "rb_test.h"
 
-#include <math.h>
 #include <string.h>
 
 #include "audio/wav.h"
@@ -58,10 +57,10 @@ RB_TEST(wav, pcm16_mono_is_read_and_scaled) {
     RB_EXPECT_EQ_UINT(info.frames, 4);
     f32 out[4];
     RB_REQUIRE(rb_wav_decode(&info, "test", out));
-    RB_EXPECT_NEAR((f64)out[0], 0.0, 0.0);
-    RB_EXPECT_NEAR((f64)out[1], 0.5, 0.0);
-    RB_EXPECT_NEAR((f64)out[2], -0.5, 0.0);
-    RB_EXPECT_NEAR((f64)out[3], 32767.0 / 32768.0, 0.0);
+    RB_EXPECT_NEAR(out[0], 0.0, 0.0);
+    RB_EXPECT_NEAR(out[1], 0.5, 0.0);
+    RB_EXPECT_NEAR(out[2], -0.5, 0.0);
+    RB_EXPECT_NEAR(out[3], 32767.0 / 32768.0, 0.0);
 }
 
 RB_TEST(wav, pcm8_is_unsigned_around_128) {
@@ -75,10 +74,10 @@ RB_TEST(wav, pcm8_is_unsigned_around_128) {
         &info));
     f32 out[4];
     RB_REQUIRE(rb_wav_decode(&info, "test", out));
-    RB_EXPECT_NEAR((f64)out[0], 0.0, 0.0);
-    RB_EXPECT_NEAR((f64)out[1], -1.0, 0.0);
-    RB_EXPECT_NEAR((f64)out[2], 127.0 / 128.0, 0.0);
-    RB_EXPECT_NEAR((f64)out[3], 0.5, 0.0);
+    RB_EXPECT_NEAR(out[0], 0.0, 0.0);
+    RB_EXPECT_NEAR(out[1], -1.0, 0.0);
+    RB_EXPECT_NEAR(out[2], 127.0 / 128.0, 0.0);
+    RB_EXPECT_NEAR(out[3], 0.5, 0.0);
 }
 
 RB_TEST(wav, pcm24_is_sign_extended) {
@@ -100,10 +99,10 @@ RB_TEST(wav, pcm24_is_sign_extended) {
     RB_EXPECT_EQ_UINT(info.frames, 2);
     f32 out[4];
     RB_REQUIRE(rb_wav_decode(&info, "test", out));
-    RB_EXPECT_NEAR((f64)out[0], 0.5, 0.0);
-    RB_EXPECT_NEAR((f64)out[1], -0.5, 0.0);
-    RB_EXPECT_NEAR((f64)out[2], -1.0, 0.0);
-    RB_EXPECT_NEAR((f64)out[3], -1.0 / 8388608.0, 0.0);
+    RB_EXPECT_NEAR(out[0], 0.5, 0.0);
+    RB_EXPECT_NEAR(out[1], -0.5, 0.0);
+    RB_EXPECT_NEAR(out[2], -1.0, 0.0);
+    RB_EXPECT_NEAR(out[3], -1.0 / 8388608.0, 0.0);
 }
 
 RB_TEST(wav, pcm32_integers_are_scaled) {
@@ -122,8 +121,8 @@ RB_TEST(wav, pcm32_integers_are_scaled) {
                               &info));
     f32 out[2];
     RB_REQUIRE(rb_wav_decode(&info, "test", out));
-    RB_EXPECT_NEAR((f64)out[0], 0.5, 0.0);
-    RB_EXPECT_NEAR((f64)out[1], -1.0, 0.0);
+    RB_EXPECT_NEAR(out[0], 0.5, 0.0);
+    RB_EXPECT_NEAR(out[1], -1.0, 0.0);
 }
 
 RB_TEST(wav, floats_are_kept_even_beyond_one) {
@@ -143,8 +142,8 @@ RB_TEST(wav, floats_are_kept_even_beyond_one) {
     RB_EXPECT(info.is_float);
     f32 out[2];
     RB_REQUIRE(rb_wav_decode(&info, "test", out));
-    RB_EXPECT_NEAR((f64)out[0], 0.25, 0.0);
-    RB_EXPECT_NEAR((f64)out[1], -1.5, 0.0);
+    RB_EXPECT_NEAR(out[0], 0.25, 0.0);
+    RB_EXPECT_NEAR(out[1], -1.5, 0.0);
 }
 
 RB_TEST(wav, a_float_that_is_not_a_number_fails_the_decode) {
@@ -200,7 +199,7 @@ RB_TEST(wav, unknown_chunks_are_skipped_odd_sizes_padded) {
     RB_EXPECT_EQ_UINT(info.frames, 4);
     f32 out[4];
     RB_REQUIRE(rb_wav_decode(&info, "test", out));
-    RB_EXPECT_NEAR((f64)out[1], 0.5, 0.0);
+    RB_EXPECT_NEAR(out[1], 0.5, 0.0);
 }
 
 RB_TEST(wav, data_may_come_before_the_format) {

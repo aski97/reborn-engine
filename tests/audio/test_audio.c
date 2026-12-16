@@ -102,7 +102,7 @@ RB_TEST(audio, test_tone_reaches_the_written_blocks) {
     rb_audio *audio = audio_test_start_null(0);
     RB_REQUIRE(audio != NULL);
     rb_audio_set_test_tone(audio, 440.0f);
-    RB_EXPECT_NEAR((f64)rb_audio_get_stats(audio).tone_hz, 440.0, 1e-3);
+    RB_EXPECT_NEAR(rb_audio_get_stats(audio).tone_hz, 440.0, 1e-3);
     RB_EXPECT(audio_test_wait(audio, audio_test_is_loud, NULL));
     rb_audio_shutdown(audio);
 }
@@ -111,11 +111,11 @@ RB_TEST(audio, test_tone_is_clamped_to_what_can_be_heard) {
     rb_audio *audio = audio_test_start_null(0);
     RB_REQUIRE(audio != NULL);
     rb_audio_set_test_tone(audio, 5.0f);
-    RB_EXPECT_NEAR((f64)rb_audio_get_stats(audio).tone_hz, 20.0, 1e-3);
+    RB_EXPECT_NEAR(rb_audio_get_stats(audio).tone_hz, 20.0, 1e-3);
     rb_audio_set_test_tone(audio, 1e6f);
-    RB_EXPECT_NEAR((f64)rb_audio_get_stats(audio).tone_hz, 20000.0, 1e-3);
+    RB_EXPECT_NEAR(rb_audio_get_stats(audio).tone_hz, 20000.0, 1e-3);
     rb_audio_set_test_tone(audio, NAN);
-    RB_EXPECT_NEAR((f64)rb_audio_get_stats(audio).tone_hz, 0.0, 1e-6);
+    RB_EXPECT_NEAR(rb_audio_get_stats(audio).tone_hz, 0.0, 1e-6);
     rb_audio_shutdown(audio);
 }
 
@@ -311,15 +311,15 @@ static bool audio_test_memory_is(const rb_audio_stats *stats, const void *arg) {
 }
 
 RB_TEST(audio, decibels_convert_to_gains_and_back) {
-    RB_EXPECT_NEAR((f64)rb_audio_db_to_gain(0.0f), 1.0, 1e-6);
-    RB_EXPECT_NEAR((f64)rb_audio_db_to_gain(-6.0f), 0.501, 1e-3);
-    RB_EXPECT_NEAR((f64)rb_audio_db_to_gain(-20.0f), 0.1, 1e-6);
-    RB_EXPECT_NEAR((f64)rb_audio_db_to_gain(RB_AUDIO_VOLUME_DB_MIN), 0.0, 1e-9);
-    RB_EXPECT_NEAR((f64)rb_audio_db_to_gain(NAN), 0.0, 1e-9);
-    RB_EXPECT_NEAR((f64)rb_audio_db_to_gain(100.0f), (f64)rb_audio_db_to_gain(12.0f), 1e-6);
-    RB_EXPECT_NEAR((f64)rb_audio_gain_to_db(0.1f), -20.0, 1e-4);
-    RB_EXPECT_NEAR((f64)rb_audio_gain_to_db(0.0f), (f64)RB_AUDIO_VOLUME_DB_MIN, 1e-6);
-    RB_EXPECT_NEAR((f64)rb_audio_gain_to_db(NAN), (f64)RB_AUDIO_VOLUME_DB_MIN, 1e-6);
+    RB_EXPECT_NEAR(rb_audio_db_to_gain(0.0f), 1.0, 1e-6);
+    RB_EXPECT_NEAR(rb_audio_db_to_gain(-6.0f), 0.501, 1e-3);
+    RB_EXPECT_NEAR(rb_audio_db_to_gain(-20.0f), 0.1, 1e-6);
+    RB_EXPECT_NEAR(rb_audio_db_to_gain(RB_AUDIO_VOLUME_DB_MIN), 0.0, 1e-9);
+    RB_EXPECT_NEAR(rb_audio_db_to_gain(NAN), 0.0, 1e-9);
+    RB_EXPECT_NEAR(rb_audio_db_to_gain(100.0f), rb_audio_db_to_gain(12.0f), 1e-6);
+    RB_EXPECT_NEAR(rb_audio_gain_to_db(0.1f), -20.0, 1e-4);
+    RB_EXPECT_NEAR(rb_audio_gain_to_db(0.0f), RB_AUDIO_VOLUME_DB_MIN, 1e-6);
+    RB_EXPECT_NEAR(rb_audio_gain_to_db(NAN), RB_AUDIO_VOLUME_DB_MIN, 1e-6);
 }
 
 RB_TEST(audio, sounds_with_bad_samples_are_refused) {
@@ -416,11 +416,11 @@ RB_TEST(audio, the_master_volume_scales_everything_and_is_clamped) {
     f32 quarter = 0.5f * rb_audio_db_to_gain(-6.0f);
     RB_EXPECT(audio_test_wait(audio, audio_test_peak_near, &quarter));
     rb_audio_set_volume(audio, NAN);
-    RB_EXPECT_NEAR((f64)rb_audio_get_stats(audio).volume_db, (f64)RB_AUDIO_VOLUME_DB_MIN, 1e-6);
+    RB_EXPECT_NEAR(rb_audio_get_stats(audio).volume_db, RB_AUDIO_VOLUME_DB_MIN, 1e-6);
     f32 silent = 0.0f;
     RB_EXPECT(audio_test_wait(audio, audio_test_peak_near, &silent));
     rb_audio_set_volume(audio, 100.0f);
-    RB_EXPECT_NEAR((f64)rb_audio_get_stats(audio).volume_db, (f64)RB_AUDIO_VOLUME_DB_MAX, 1e-6);
+    RB_EXPECT_NEAR(rb_audio_get_stats(audio).volume_db, RB_AUDIO_VOLUME_DB_MAX, 1e-6);
     /* +12 dB over 0.5: about 2, clamped to 1 and counted. */
     f32 full = 1.0f;
     RB_EXPECT(audio_test_wait(audio, audio_test_peak_near, &full));
@@ -544,7 +544,7 @@ RB_TEST(audio, a_capture_is_saved_as_a_float_wav) {
     const char        *path = "test_audio_capture.wav";
     audio_capture_file file;
     RB_REQUIRE(rb_audio_capture_save(audio, path, RB_AUDIO_SAMPLE_RATE, &file));
-    RB_EXPECT_NEAR((f64)file.peak, 0.5, 0.0);
+    RB_EXPECT_NEAR(file.peak, 0.5, 0.0);
 
     rb_file_data data;
     RB_REQUIRE(rb_file_read(path, NULL, &data));

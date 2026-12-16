@@ -6,54 +6,33 @@
  */
 #include "rb_test.h"
 
-#include <reborn/platform.h>
-#include <reborn/renderer.h>
-
 #include "failing_allocator.h"
+#include "window_fixture.h"
 
-static rb_platform_state *platform;
-static rb_window          window;
-
-static bool open_window(void) {
-    platform = rb_platform_startup(rb_heap_allocator());
-    if (platform == NULL) {
-        return false;
-    }
-    window = rb_window_create(
-        platform, &(rb_window_desc){.title = "Renderer test", .width = 320, .height = 240});
-    if (!rb_window_is_valid(platform, window)) {
-        rb_platform_shutdown(platform);
-        return false;
-    }
-    return true;
-}
-
-static void close_window(void) {
-    rb_window_destroy(platform, window);
-    rb_platform_shutdown(platform);
-}
-
-static rb_renderer *start(rb_allocator allocator, bool validation) {
+/* On a window already open, so that a test chooses the allocator and sees a failure. */
+static rb_renderer *start(const rb_test_window *test, rb_allocator allocator, bool validation) {
     return rb_renderer_startup(
-        allocator, &(rb_renderer_config){.validation = validation, .vsync = RB_VSYNC_ON}, platform,
-        window);
+        allocator, &(rb_renderer_config){.validation = validation, .vsync = RB_VSYNC_ON},
+        test->platform, test->window);
 }
 
 RB_TEST(renderer, starts_and_stops_without_validation) {
-    RB_REQUIRE(open_window());
-    rb_renderer *renderer = start(rb_heap_allocator(), false);
+    rb_test_window test;
+    RB_REQUIRE(rb_test_window_open(&test));
+    rb_renderer *renderer = start(&test, rb_heap_allocator(), false);
     RB_EXPECT(renderer != NULL);
     if (renderer != NULL) {
         RB_EXPECT(!rb_renderer_get_validation_stats(renderer).enabled);
         rb_renderer_shutdown(renderer);
     }
-    close_window();
+    rb_test_window_close(&test);
 }
 
 /* ADR 0025: vsync asks for FIFO, which every driver offers; the swapchain fits the window. */
 RB_TEST(renderer, info_describes_gpu_and_swapchain) {
-    RB_REQUIRE(open_window());
-    rb_renderer *renderer = start(rb_heap_allocator(), false);
+    rb_test_window test;
+    RB_REQUIRE(rb_test_window_open(&test));
+    rb_renderer *renderer = start(&test, rb_heap_allocator(), false);
     RB_EXPECT(renderer != NULL);
     if (renderer != NULL) {
         rb_renderer_info info = rb_renderer_get_info(renderer);
@@ -61,18 +40,19 @@ RB_TEST(renderer, info_describes_gpu_and_swapchain) {
         RB_EXPECT(info.gpu_name[0] != '\0');
         RB_EXPECT_EQ_STR(info.present_mode, "FIFO");
         RB_EXPECT_EQ_INT(info.vsync, RB_VSYNC_ON);
-        rb_window_size size = rb_window_get_size(platform, window);
+        rb_window_size size = rb_window_get_size(test.platform, test.window);
         RB_EXPECT_EQ_UINT(info.width, size.pixel_width);
         RB_EXPECT_EQ_UINT(info.height, size.pixel_height);
         RB_EXPECT(info.image_count >= 2);
         rb_renderer_shutdown(renderer);
     }
-    close_window();
+    rb_test_window_close(&test);
 }
 
 RB_TEST(renderer, starts_with_validation_and_no_errors) {
-    RB_REQUIRE(open_window());
-    rb_renderer *renderer = start(rb_heap_allocator(), true);
+    rb_test_window test;
+    RB_REQUIRE(rb_test_window_open(&test));
+    rb_renderer *renderer = start(&test, rb_heap_allocator(), true);
     RB_EXPECT(renderer != NULL);
     if (renderer != NULL) {
         rb_renderer_validation_stats stats = rb_renderer_get_validation_stats(renderer);
@@ -81,28 +61,29 @@ RB_TEST(renderer, starts_with_validation_and_no_errors) {
         RB_EXPECT_EQ_UINT(stats.warnings, 0);
         rb_renderer_shutdown(renderer);
     }
-    close_window();
+    rb_test_window_close(&test);
 }
 
 /* A window destroyed before startup: a logged failure, not a crash. */
 RB_TEST(renderer, stale_window_fails) {
-    RB_REQUIRE(open_window());
-    rb_window stale = window;
-    rb_window_destroy(platform, stale);
+    rb_test_window test;
+    RB_REQUIRE(rb_test_window_open(&test));
+    rb_window_destroy(test.platform, test.window);
     rb_failing_allocator counting;
     rb_failing_allocator_init(&counting, rb_heap_allocator(), 0);
     RB_EXPECT(rb_renderer_startup(rb_failing_allocator_get(&counting),
-                                  &(rb_renderer_config){.validation = true}, platform,
-                                  stale) == NULL);
+                                  &(rb_renderer_config){.validation = true}, test.platform,
+                                  test.window) == NULL);
     RB_EXPECT_EQ_UINT(counting.live_bytes, 0);
-    rb_platform_shutdown(platform);
+    rb_platform_shutdown(test.platform);
 }
 
 RB_TEST(renderer, state_is_freed_through_its_allocator) {
-    RB_REQUIRE(open_window());
+    rb_test_window test;
+    RB_REQUIRE(rb_test_window_open(&test));
     rb_failing_allocator failing;
     rb_failing_allocator_init(&failing, rb_heap_allocator(), 0);
-    rb_renderer *renderer = start(rb_failing_allocator_get(&failing), true);
+    rb_renderer *renderer = start(&test, rb_failing_allocator_get(&failing), true);
     RB_EXPECT(renderer != NULL);
     if (renderer != NULL) {
         RB_EXPECT(failing.live_bytes > 0);
@@ -110,7 +91,7 @@ RB_TEST(renderer, state_is_freed_through_its_allocator) {
         RB_EXPECT_EQ_UINT(failing.live_bytes, 0);
         RB_EXPECT_EQ_UINT(failing.free_count, failing.allocation_count);
     }
-    close_window();
+    rb_test_window_close(&test);
 }
 
 /*
@@ -119,11 +100,12 @@ RB_TEST(renderer, state_is_freed_through_its_allocator) {
  * everything created before it.
  */
 RB_TEST(renderer, every_failed_allocation_leaves_nothing) {
-    RB_REQUIRE(open_window());
+    rb_test_window test;
+    RB_REQUIRE(rb_test_window_open(&test));
     for (u32 n = 1;; ++n) {
         rb_failing_allocator failing;
         rb_failing_allocator_init(&failing, rb_heap_allocator(), n);
-        rb_renderer *renderer = start(rb_failing_allocator_get(&failing), true);
+        rb_renderer *renderer = start(&test, rb_failing_allocator_get(&failing), true);
         if (renderer == NULL) {
             RB_EXPECT_EQ_UINT(failing.failure_count, 1);
             RB_EXPECT_EQ_UINT(failing.live_bytes, 0);
@@ -140,5 +122,5 @@ RB_TEST(renderer, every_failed_allocation_leaves_nothing) {
         RB_EXPECT(n > 1);
         break;
     }
-    close_window();
+    rb_test_window_close(&test);
 }

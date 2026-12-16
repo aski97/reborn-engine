@@ -117,10 +117,10 @@ RB_TEST(json_read, a_fraction_or_an_exponent_is_not_a_whole_number) {
     RB_EXPECT_EQ_UINT(rb_json_u32(exponent, 9), 9);
     RB_EXPECT_NEAR(rb_json_f64(fraction, 0.0), 3.0, 0.0);
     RB_EXPECT_NEAR(rb_json_f64(small, 0.0), -0.25, 0.0);
-    RB_EXPECT_NEAR((f64)rb_json_f32(small, 0.0f), -0.25, 0.0);
+    RB_EXPECT_NEAR(rb_json_f32(small, 0.0f), -0.25, 0.0);
     /* Past what a double holds: no finite value, the default. */
     RB_EXPECT_NEAR(rb_json_f64(huge, 1.0), 1.0, 0.0);
-    RB_EXPECT_NEAR((f64)rb_json_f32(huge, 1.0f), 1.0, 0.0);
+    RB_EXPECT_NEAR(rb_json_f32(huge, 1.0f), 1.0, 0.0);
     /* Past 64 bits: still a number, no longer a whole one. */
     RB_EXPECT_EQ_UINT(rb_json_u64(past, 9), 9);
     RB_EXPECT(rb_json_f64(past, 0.0) > 1.8e19);

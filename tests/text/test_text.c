@@ -14,7 +14,7 @@
 #include "text/font_builtin.h"
 #include "text/text_internal.h"
 
-#define EXPECT_F32_NEAR(a, b) RB_EXPECT_NEAR((f64)(a), (f64)(b), 1e-4)
+#define EXPECT_F32_NEAR(a, b) RB_EXPECT_NEAR(a, b, 1e-4)
 
 static rb_font *test_font(void) {
     static rb_font font;

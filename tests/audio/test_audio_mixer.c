@@ -5,7 +5,6 @@
  */
 #include "rb_test.h"
 
-#include <math.h>
 #include <string.h>
 
 #include "audio/audio_mixer.h"
@@ -42,9 +41,9 @@ RB_TEST(audio_mixer, no_voices_leave_the_block_as_it_was) {
     f32 out[64 * 2];
     mixer_fill(out, 128, 0.25f); /* the tone, say */
     f32 peak = audio_mixer_mix(&mixer, 1.0f, out, 64);
-    RB_EXPECT_NEAR((f64)out[0], 0.25, 1e-6);
-    RB_EXPECT_NEAR((f64)out[127], 0.25, 1e-6);
-    RB_EXPECT_NEAR((f64)peak, 0.25, 1e-6);
+    RB_EXPECT_NEAR(out[0], 0.25, 1e-6);
+    RB_EXPECT_NEAR(out[127], 0.25, 1e-6);
+    RB_EXPECT_NEAR(peak, 0.25, 1e-6);
     RB_EXPECT_EQ_UINT(audio_mixer_voice_count(&mixer), 0);
 }
 
@@ -61,9 +60,9 @@ RB_TEST(audio_mixer, voices_add_up_each_times_its_gain) {
     f32 out[4 * 2];
     mixer_run(&mixer, 1.0f, out, 4);
     /* Mono on both sides: 0.5 * 0.5; stereo keeps its sides. */
-    RB_EXPECT_NEAR((f64)out[0], 0.25 + 0.1, 1e-6);
-    RB_EXPECT_NEAR((f64)out[1], 0.25 - 0.2, 1e-6);
-    RB_EXPECT_NEAR((f64)out[6], 0.25 + 0.1, 1e-6);
+    RB_EXPECT_NEAR(out[0], 0.25 + 0.1, 1e-6);
+    RB_EXPECT_NEAR(out[1], 0.25 - 0.2, 1e-6);
+    RB_EXPECT_NEAR(out[6], 0.25 + 0.1, 1e-6);
     /* The stereo sound ended with the block: its slot is free already. */
     RB_EXPECT_EQ_UINT(audio_mixer_voice_count(&mixer), 1);
 }
@@ -76,9 +75,9 @@ RB_TEST(audio_mixer, a_sound_ends_on_its_last_frame) {
     audio_mixer_play(&mixer, &play);
     f32 out[5 * 2];
     mixer_run(&mixer, 1.0f, out, 5);
-    RB_EXPECT_NEAR((f64)out[2 * 2], 0.3, 1e-6);
-    RB_EXPECT_NEAR((f64)out[3 * 2], 0.0, 1e-6);
-    RB_EXPECT_NEAR((f64)out[4 * 2 + 1], 0.0, 1e-6);
+    RB_EXPECT_NEAR(out[2 * 2], 0.3, 1e-6);
+    RB_EXPECT_NEAR(out[3 * 2], 0.0, 1e-6);
+    RB_EXPECT_NEAR(out[4 * 2 + 1], 0.0, 1e-6);
     RB_EXPECT_EQ_UINT(audio_mixer_voice_count(&mixer), 0);
 }
 
@@ -91,8 +90,8 @@ RB_TEST(audio_mixer, a_loop_starts_over_until_stopped) {
     audio_mixer_play(&mixer, &play);
     f32 out[7 * 2];
     mixer_run(&mixer, 1.0f, out, 7);
-    RB_EXPECT_NEAR((f64)out[3 * 2], 0.1, 1e-6);
-    RB_EXPECT_NEAR((f64)out[6 * 2], 0.1, 1e-6);
+    RB_EXPECT_NEAR(out[3 * 2], 0.1, 1e-6);
+    RB_EXPECT_NEAR(out[6 * 2], 0.1, 1e-6);
     RB_EXPECT_EQ_UINT(mixer.voices[0].position, 1);
     /* A block ending on the last frame leaves the position at the start, not past the end. */
     mixer_run(&mixer, 1.0f, out, 2);
@@ -120,8 +119,8 @@ RB_TEST(audio_mixer, a_stop_fades_out_over_five_milliseconds) {
         RB_EXPECT(out[i * 2] <= out[(i - 1) * 2]);
         RB_EXPECT(out[(i - 1) * 2] - out[i * 2] <= 0.5f / AUDIO_FADE_FRAMES + 1e-6f);
     }
-    RB_EXPECT_NEAR((f64)out[AUDIO_FADE_FRAMES / 2 * 2], 0.25, 0.01);
-    RB_EXPECT_NEAR((f64)out[(AUDIO_FADE_FRAMES + 5) * 2], 0.0, 1e-6);
+    RB_EXPECT_NEAR(out[AUDIO_FADE_FRAMES / 2 * 2], 0.25, 0.01);
+    RB_EXPECT_NEAR(out[(AUDIO_FADE_FRAMES + 5) * 2], 0.0, 1e-6);
     RB_EXPECT_EQ_UINT(audio_mixer_voice_count(&mixer), 0);
 }
 
@@ -151,9 +150,9 @@ RB_TEST(audio_mixer, the_master_glides_to_a_new_volume) {
     f32 out[(AUDIO_FADE_FRAMES + 10) * 2];
     mixer_run(&mixer, 0.0f, out, AUDIO_FADE_FRAMES + 10);
     RB_EXPECT(out[0] > 0.49f);
-    RB_EXPECT_NEAR((f64)out[(AUDIO_FADE_FRAMES / 2) * 2], 0.25, 0.01);
-    RB_EXPECT_NEAR((f64)out[(AUDIO_FADE_FRAMES + 5) * 2], 0.0, 1e-6);
-    RB_EXPECT_NEAR((f64)mixer.master, 0.0, 1e-6);
+    RB_EXPECT_NEAR(out[(AUDIO_FADE_FRAMES / 2) * 2], 0.25, 0.01);
+    RB_EXPECT_NEAR(out[(AUDIO_FADE_FRAMES + 5) * 2], 0.0, 1e-6);
+    RB_EXPECT_NEAR(mixer.master, 0.0, 1e-6);
 }
 
 RB_TEST(audio_mixer, a_sum_beyond_one_is_clamped_and_counted) {
@@ -167,9 +166,9 @@ RB_TEST(audio_mixer, a_sum_beyond_one_is_clamped_and_counted) {
     audio_mixer_play(&mixer, &b);
     f32 out[4 * 2];
     f32 peak = mixer_run(&mixer, 1.0f, out, 4);
-    RB_EXPECT_NEAR((f64)out[0], 1.0, 1e-6);
-    RB_EXPECT_NEAR((f64)out[7], -1.0, 1e-6);
-    RB_EXPECT_NEAR((f64)peak, 1.0, 1e-6);
+    RB_EXPECT_NEAR(out[0], 1.0, 1e-6);
+    RB_EXPECT_NEAR(out[7], -1.0, 1e-6);
+    RB_EXPECT_NEAR(peak, 1.0, 1e-6);
     RB_EXPECT_EQ_UINT(mixer.clipped, 8);
 }
 

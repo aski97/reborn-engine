@@ -85,7 +85,7 @@ RB_TEST(json_write, what_is_written_reads_back_the_same) {
     RB_EXPECT_EQ_INT(rb_json_i64(rb_json_get(root, "i64"), 0), INT64_MIN);
     /* Exact, not near: the fewest digits that read back as the same number. */
     RB_EXPECT_NEAR(rb_json_f64(rb_json_get(root, "f64"), 0.0), 0.1, 0.0);
-    RB_EXPECT_NEAR((f64)rb_json_f32(rb_json_get(root, "f32"), 0.0f), (f64)(1.0f / 3.0f), 0.0);
+    RB_EXPECT_NEAR(rb_json_f32(rb_json_get(root, "f32"), 0.0f), 1.0f / 3.0f, 0.0);
     /* JSON has no NaN: null. */
     RB_EXPECT_EQ_INT(rb_json_type_of(rb_json_get(root, "nan")), RB_JSON_NULL);
     RB_EXPECT_EQ_STR(rb_json_string(rb_json_get(root, "text"), NULL), "città \\ \t \x01");

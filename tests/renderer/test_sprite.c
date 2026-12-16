@@ -12,14 +12,7 @@
 
 #include "renderer/sprite_internal.h"
 
-/* RB_EXPECT_NEAR compares f64: the casts make the promotion of f32 explicit. */
-#define EXPECT_F32_NEAR(a, b, eps) RB_EXPECT_NEAR((f64)(a), (f64)(b), (f64)(eps))
-
-#define EXPECT_VEC2_NEAR(v, ex, ey)                                                                \
-    do {                                                                                           \
-        EXPECT_F32_NEAR((v).x, (ex), 1e-5f);                                                       \
-        EXPECT_F32_NEAR((v).y, (ey), 1e-5f);                                                       \
-    } while (0)
+#define EXPECT_VEC2_NEAR(v, ex, ey) RB_EXPECT_VEC2_NEAR(v, ex, ey, 1e-5)
 
 /* Bit for bit: what the shader drew before rotation existed. */
 #define EXPECT_VEC2_EXACT(v, ex, ey)                                                               \
@@ -75,9 +68,9 @@ RB_TEST(sprite, the_quad_turns_in_place_and_keeps_its_shape) {
     for (usize i = 0; i < sizeof(angles) / sizeof(angles[0]); ++i) {
         rb_sprite_quad quad = rb_sprite_quad_make(rect, angles[i]);
         EXPECT_VEC2_NEAR(quad_center(quad), 0.0f, 8.75f);
-        EXPECT_F32_NEAR(rb_vec2_length(quad.axis_x), 6.0f, 1e-5f);
-        EXPECT_F32_NEAR(rb_vec2_length(quad.axis_y), 1.5f, 1e-5f);
-        EXPECT_F32_NEAR(rb_vec2_dot(quad.axis_x, quad.axis_y), 0.0f, 1e-5f);
+        RB_EXPECT_NEAR(rb_vec2_length(quad.axis_x), 6.0f, 1e-5f);
+        RB_EXPECT_NEAR(rb_vec2_length(quad.axis_y), 1.5f, 1e-5f);
+        RB_EXPECT_NEAR(rb_vec2_dot(quad.axis_x, quad.axis_y), 0.0f, 1e-5f);
     }
 }
 
@@ -91,12 +84,12 @@ RB_TEST(sprite, whole_turns_come_back_upright) {
          * 20 pi as a float is off by a few millionths of a radian (its spacing
          * near 63 is 4e-6): upright within that, times the quad's size.
          */
-        EXPECT_F32_NEAR(quad.origin.x, 1.0f, 1e-4f);
-        EXPECT_F32_NEAR(quad.origin.y, 2.0f, 1e-4f);
-        EXPECT_F32_NEAR(quad.axis_x.x, 4.0f, 1e-4f);
-        EXPECT_F32_NEAR(quad.axis_x.y, 0.0f, 1e-4f);
-        EXPECT_F32_NEAR(quad.axis_y.x, 0.0f, 1e-4f);
-        EXPECT_F32_NEAR(quad.axis_y.y, 3.0f, 1e-4f);
+        RB_EXPECT_NEAR(quad.origin.x, 1.0f, 1e-4f);
+        RB_EXPECT_NEAR(quad.origin.y, 2.0f, 1e-4f);
+        RB_EXPECT_NEAR(quad.axis_x.x, 4.0f, 1e-4f);
+        RB_EXPECT_NEAR(quad.axis_x.y, 0.0f, 1e-4f);
+        RB_EXPECT_NEAR(quad.axis_y.x, 0.0f, 1e-4f);
+        RB_EXPECT_NEAR(quad.axis_y.y, 3.0f, 1e-4f);
     }
 }
 

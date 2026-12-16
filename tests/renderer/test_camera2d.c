@@ -11,14 +11,7 @@
 
 #include "renderer/camera2d_internal.h"
 
-/* RB_EXPECT_NEAR compares f64: the casts make the promotion of f32 explicit. */
-#define EXPECT_F32_NEAR(a, b, eps) RB_EXPECT_NEAR((f64)(a), (f64)(b), (f64)(eps))
-
-#define EXPECT_VEC2_NEAR(v, ex, ey)                                                                \
-    do {                                                                                           \
-        EXPECT_F32_NEAR((v).x, (ex), 1e-4f);                                                       \
-        EXPECT_F32_NEAR((v).y, (ey), 1e-4f);                                                       \
-    } while (0)
+#define EXPECT_VEC2_NEAR(v, ex, ey) RB_EXPECT_VEC2_NEAR(v, ex, ey, 1e-4)
 
 #define EXPECT_FIELD(f, ex, ey, ew, eh)                                                            \
     do {                                                                                           \
@@ -50,7 +43,7 @@ RB_TEST(camera2d, make_sets_zoom_to_one) {
     rb_camera2d camera = blink_camera();
     EXPECT_VEC2_NEAR(camera.center, 8.0f, 4.5f);
     EXPECT_VEC2_NEAR(camera.size, 16.0f, 9.0f);
-    EXPECT_F32_NEAR(camera.zoom, 1.0f, 1e-7f);
+    RB_EXPECT_NEAR(camera.zoom, 1.0f, 1e-7f);
 }
 
 /* ============================================================================
@@ -101,7 +94,7 @@ RB_TEST(camera2d, field_of_an_empty_target_is_empty) {
 RB_TEST(camera2d, pixel_size_is_the_world_one_pixel_covers) {
     rb_camera2d       camera = blink_camera();
     rb_camera2d_field field = rb_camera2d_field_rect(&camera, 1600, 900);
-    EXPECT_F32_NEAR(rb_camera2d_pixel_size(&camera, field), 0.01f, 1e-7f);
+    RB_EXPECT_NEAR(rb_camera2d_pixel_size(&camera, field), 0.01f, 1e-7f);
 }
 
 /* Twice the zoom, half the world in the same pixels. */
@@ -109,21 +102,21 @@ RB_TEST(camera2d, pixel_size_follows_zoom) {
     rb_camera2d camera = blink_camera();
     camera.zoom = 2.0f;
     rb_camera2d_field field = rb_camera2d_field_rect(&camera, 1600, 900);
-    EXPECT_F32_NEAR(rb_camera2d_pixel_size(&camera, field), 0.005f, 1e-7f);
+    RB_EXPECT_NEAR(rb_camera2d_pixel_size(&camera, field), 0.005f, 1e-7f);
 }
 
 /* The bars add no world: the pixel is the field's, not the window's. */
 RB_TEST(camera2d, pixel_size_ignores_the_bars) {
     rb_camera2d       camera = blink_camera();
     rb_camera2d_field field = rb_camera2d_field_rect(&camera, 1600, 1200);
-    EXPECT_F32_NEAR(rb_camera2d_pixel_size(&camera, field), 0.01f, 1e-7f);
+    RB_EXPECT_NEAR(rb_camera2d_pixel_size(&camera, field), 0.01f, 1e-7f);
 }
 
 /* Whole pixels round each side differently: the larger of the two. */
 RB_TEST(camera2d, pixel_size_takes_the_larger_side) {
     rb_camera2d       camera = rb_camera2d_make((rb_vec2){0.0f, 0.0f}, (rb_vec2){3.0f, 1.0f});
     rb_camera2d_field field = {0, 0, 300, 99};
-    EXPECT_F32_NEAR(rb_camera2d_pixel_size(&camera, field), 1.0f / 99.0f, 1e-7f);
+    RB_EXPECT_NEAR(rb_camera2d_pixel_size(&camera, field), 1.0f / 99.0f, 1e-7f);
 }
 
 RB_TEST(camera2d, pixel_size_of_an_empty_field_is_zero) {
@@ -366,11 +359,11 @@ RB_TEST(camera2d, fit_centers_and_zooms_on_the_rectangle) {
     rb_camera2d exact = rb_camera2d_fit(&camera, (rb_vec2){1600.0f, 900.0f},
                                         &(rb_camera2d_fit_desc){.rect = {704, 0, 640, 360}});
     EXPECT_VEC2_NEAR(exact.center, 1024.0f, 180.0f);
-    EXPECT_F32_NEAR(exact.zoom, 2.5f, 1e-5f);
+    RB_EXPECT_NEAR(exact.zoom, 2.5f, 1e-5f);
     rb_camera2d whole =
         rb_camera2d_fit(&camera, (rb_vec2){1600.0f, 900.0f},
                         &(rb_camera2d_fit_desc){.rect = {704, 0, 640, 360}, .whole_pixels = true});
-    EXPECT_F32_NEAR(whole.zoom, 2.0f, 1e-5f);
+    RB_EXPECT_NEAR(whole.zoom, 2.0f, 1e-5f);
     EXPECT_VEC2_NEAR(whole.size, 1600.0f, 900.0f);
 }
 
@@ -380,7 +373,7 @@ RB_TEST(camera2d, fit_keeps_an_exact_whole_zoom) {
     rb_camera2d fit =
         rb_camera2d_fit(&camera, (rb_vec2){1280.0f, 720.0f},
                         &(rb_camera2d_fit_desc){.rect = {0, 0, 640, 360}, .whole_pixels = true});
-    EXPECT_F32_NEAR(fit.zoom, 2.0f, 1e-5f);
+    RB_EXPECT_NEAR(fit.zoom, 2.0f, 1e-5f);
 }
 
 /*
@@ -392,7 +385,7 @@ RB_TEST(camera2d, fit_rounds_pixels_per_unit_for_any_camera) {
     rb_camera2d fit =
         rb_camera2d_fit(&camera, (rb_vec2){1280.0f, 720.0f},
                         &(rb_camera2d_fit_desc){.rect = {1, 1, 7, 7}, .whole_pixels = true});
-    EXPECT_F32_NEAR(fit.zoom, 102.0f / 80.0f, 1e-5f);
+    RB_EXPECT_NEAR(fit.zoom, 102.0f / 80.0f, 1e-5f);
 }
 
 /* Less than a pixel a unit: whole pixels cannot hold, the fraction stays. */
@@ -401,7 +394,7 @@ RB_TEST(camera2d, fit_below_one_pixel_a_unit_keeps_the_fraction) {
     rb_camera2d fit =
         rb_camera2d_fit(&camera, (rb_vec2){1280.0f, 720.0f},
                         &(rb_camera2d_fit_desc){.rect = {0, 0, 2560, 1440}, .whole_pixels = true});
-    EXPECT_F32_NEAR(fit.zoom, 0.5f, 1e-5f);
+    RB_EXPECT_NEAR(fit.zoom, 0.5f, 1e-5f);
 }
 
 /* 20 pixels kept on each side: 1240 of 1280 across, 680 of 720 down for a 16:9 area. */
@@ -410,7 +403,7 @@ RB_TEST(camera2d, fit_leaves_the_margin_free) {
     rb_camera2d fit =
         rb_camera2d_fit(&camera, (rb_vec2){1280.0f, 720.0f},
                         &(rb_camera2d_fit_desc){.rect = {0, 0, 1600, 900}, .margin = 20.0f});
-    EXPECT_F32_NEAR(fit.zoom, 680.0f / 900.0f, 1e-5f);
+    RB_EXPECT_NEAR(fit.zoom, 680.0f / 900.0f, 1e-5f);
 }
 
 /*
@@ -422,7 +415,7 @@ RB_TEST(camera2d, fit_follows_the_viewport) {
     camera.viewport = (rb_rect){16.0f, 16.0f, 320.0f, 180.0f};
     rb_camera2d fit = rb_camera2d_fit(&camera, (rb_vec2){1280.0f, 720.0f},
                                       &(rb_camera2d_fit_desc){.rect = {0, 0, 160, 90}});
-    EXPECT_F32_NEAR(fit.zoom, 8.0f, 1e-5f);
+    RB_EXPECT_NEAR(fit.zoom, 8.0f, 1e-5f);
     rb_vec2 corner = rb_camera2d_world_to_screen(&fit, (rb_vec2){1280.0f, 720.0f}, (rb_vec2){0, 0});
     EXPECT_VEC2_NEAR(corner, 16.0f, 16.0f);
 }
@@ -434,13 +427,13 @@ RB_TEST(camera2d, fit_without_area_only_moves_the_center) {
     rb_camera2d fit = rb_camera2d_fit(&camera, (rb_vec2){1280.0f, 720.0f},
                                       &(rb_camera2d_fit_desc){.rect = {10, 20, 0, 0}});
     EXPECT_VEC2_NEAR(fit.center, 10.0f, 20.0f);
-    EXPECT_F32_NEAR(fit.zoom, 3.0f, 1e-7f);
+    RB_EXPECT_NEAR(fit.zoom, 3.0f, 1e-7f);
     fit = rb_camera2d_fit(&camera, (rb_vec2){0.0f, 0.0f},
                           &(rb_camera2d_fit_desc){.rect = {0, 0, 640, 360}});
-    EXPECT_F32_NEAR(fit.zoom, 3.0f, 1e-7f);
+    RB_EXPECT_NEAR(fit.zoom, 3.0f, 1e-7f);
     fit = rb_camera2d_fit(&camera, (rb_vec2){1280.0f, 720.0f},
                           &(rb_camera2d_fit_desc){.rect = {0, 0, 640, 360}, .margin = 400.0f});
-    EXPECT_F32_NEAR(fit.zoom, 3.0f, 1e-7f);
+    RB_EXPECT_NEAR(fit.zoom, 3.0f, 1e-7f);
 }
 
 /* ============================================================================
@@ -454,7 +447,7 @@ RB_TEST(camera2d, zoom_at_keeps_the_point_under_the_cursor) {
     rb_vec2     cursor = {740.0f, 360.0f};
     rb_camera2d zoomed = rb_camera2d_zoom_at(&camera, target, cursor, 2.0f);
     EXPECT_VEC2_NEAR(zoomed.center, 50.0f, 0.0f);
-    EXPECT_F32_NEAR(zoomed.zoom, 2.0f, 1e-7f);
+    RB_EXPECT_NEAR(zoomed.zoom, 2.0f, 1e-7f);
     EXPECT_VEC2_NEAR(rb_camera2d_screen_to_world(&zoomed, target, cursor), 100.0f, 0.0f);
 }
 
@@ -482,10 +475,10 @@ RB_TEST(camera2d, blend_moves_the_zoom_by_a_steady_factor) {
     b.zoom = 2.0f;
     b.center = (rb_vec2){100.0f, -40.0f};
     rb_camera2d half = rb_camera2d_blend(&a, &b, 0.5f);
-    EXPECT_F32_NEAR(half.zoom, 1.0f, 1e-5f);
+    RB_EXPECT_NEAR(half.zoom, 1.0f, 1e-5f);
     EXPECT_VEC2_NEAR(half.center, 50.0f, -20.0f);
-    EXPECT_F32_NEAR(rb_camera2d_blend(&a, &b, 0.0f).zoom, 0.5f, 1e-6f);
-    EXPECT_F32_NEAR(rb_camera2d_blend(&a, &b, 1.0f).zoom, 2.0f, 1e-5f);
+    RB_EXPECT_NEAR(rb_camera2d_blend(&a, &b, 0.0f).zoom, 0.5f, 1e-6f);
+    RB_EXPECT_NEAR(rb_camera2d_blend(&a, &b, 1.0f).zoom, 2.0f, 1e-5f);
 }
 
 RB_TEST(camera2d, blend_moves_size_and_viewport_in_a_line) {
@@ -495,6 +488,6 @@ RB_TEST(camera2d, blend_moves_size_and_viewport_in_a_line) {
     b.viewport = (rb_rect){100.0f, 0.0f, 640.0f, 360.0f};
     rb_camera2d quarter = rb_camera2d_blend(&a, &b, 0.25f);
     EXPECT_VEC2_NEAR(quarter.size, 20.0f, 11.25f);
-    EXPECT_F32_NEAR(quarter.viewport.x, 25.0f, 1e-5f);
-    EXPECT_F32_NEAR(quarter.viewport.width, 160.0f, 1e-5f);
+    RB_EXPECT_NEAR(quarter.viewport.x, 25.0f, 1e-5f);
+    RB_EXPECT_NEAR(quarter.viewport.width, 160.0f, 1e-5f);
 }

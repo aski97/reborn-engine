@@ -8,7 +8,7 @@
 
 #include "blink_rules.h"
 
-#define EXPECT_F32_NEAR(a, b) RB_EXPECT_NEAR((f64)(a), (f64)(b), 1e-5)
+#define EXPECT_F32_NEAR(a, b) RB_EXPECT_NEAR(a, b, 1e-5)
 
 static blink_action click_at(rb_vec2 point) {
     return (blink_action){.type = BLINK_ACTION_CLICK, .point = point};
@@ -460,7 +460,7 @@ RB_TEST(blink_rules, a_click_outside_resets_the_combo) {
     /* 0.3 left of the left edge and 0.4 above the top one: 0.5 from the corner. */
     blink_events events = click(&state, (rb_vec2){square.x - 0.3f, square.y - 0.4f});
     RB_EXPECT(only(&events, BLINK_EVENT_CLICK_OUTSIDE));
-    RB_EXPECT_NEAR((f64)events.items[0].distance, 0.5, 1e-4);
+    RB_EXPECT_NEAR(events.items[0].distance, 0.5, 1e-4);
     EXPECT_F32_NEAR(events.items[0].square.width, square.width);
     RB_EXPECT_EQ_UINT(state.combo, 0);
     RB_EXPECT_EQ_UINT(state.score, 2);
