@@ -18,9 +18,9 @@
 
 #include <string.h>
 
-#include "compression/deflate.h"
-#include "compression/zlib.h"
 #include "core/checksum.h"
+#include "core/compression/deflate.h"
+#include "core/compression/zlib.h"
 
 /* The format's limit on width and height. */
 #define PNG_MAX_SIDE 0x7FFFFFFFu

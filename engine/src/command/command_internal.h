@@ -11,8 +11,8 @@
 #include <reborn/hash_map.h>
 #include <reborn/memory.h>
 
+#include "core/json/json_internal.h"
 #include "core/text_writer.h"
-#include "json/json_internal.h"
 
 #define RB_COMMAND_ERROR_MAX 512u
 

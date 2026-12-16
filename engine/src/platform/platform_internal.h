@@ -18,8 +18,8 @@
 
 #include <reborn/platform.h>
 
-#include "containers/handle_pool.h"
-#include "containers/ring.h"
+#include "core/containers/handle_pool.h"
+#include "core/containers/ring.h"
 
 /* Sized so that it never fills in practice: a full queue means a stalled frame (ADR 0006). */
 #define RB_EVENT_QUEUE_CAPACITY 256u

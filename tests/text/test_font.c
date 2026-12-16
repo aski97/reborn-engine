@@ -7,7 +7,7 @@
 
 #include <reborn/font.h>
 
-#include "containers/handle_pool.h"
+#include "core/containers/handle_pool.h"
 #include "failing_allocator.h"
 #include "window_fixture.h"
 

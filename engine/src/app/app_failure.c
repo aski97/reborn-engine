@@ -5,7 +5,7 @@
 
 #include <reborn/assert.h>
 
-#include "text/utf8.h"
+#include "core/utf8.h"
 
 void rb_app_failure_sink(const rb_log_record *record, void *user) {
     rb_app_failure *failure = user;

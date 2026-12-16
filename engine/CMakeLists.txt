@@ -35,30 +35,31 @@ set(REBORN_SOURCES
     src/command/command.c
     src/command/command_script.c
     src/command/command_server.c
-    src/compression/deflate.c
-    src/compression/zlib.c
-    src/containers/handle_pool.c
-    src/containers/hash_map.c
-    src/containers/ring.c
-    src/containers/spsc_ring.c
     src/core/assert.c
     src/core/checksum.c
     src/core/color.c
+    src/core/compression/deflate.c
+    src/core/compression/zlib.c
+    src/core/containers/handle_pool.c
+    src/core/containers/hash_map.c
+    src/core/containers/ring.c
+    src/core/containers/spsc_ring.c
+    src/core/file/file.c
     src/core/hash.c
+    src/core/json/json_file.c
+    src/core/json/json_read.c
+    src/core/json/json_write.c
     src/core/log.c
+    src/core/math/random.c
+    src/core/memory/allocator.c
+    src/core/memory/arena.c
+    src/core/memory/heap_allocator.c
+    src/core/memory/tracking.c
     src/core/text_writer.c
     src/core/thread.c
+    src/core/utf8.c
     src/core/version.c
-    src/file/file.c
-    src/json/json_file.c
-    src/json/json_read.c
-    src/json/json_write.c
     src/image/png_write.c
-    src/math/random.c
-    src/memory/allocator.c
-    src/memory/arena.c
-    src/memory/heap_allocator.c
-    src/memory/tracking.c
     src/platform/clock.c
     src/platform/input.c
     src/platform/platform.c
@@ -85,7 +86,6 @@ set(REBORN_SOURCES
     src/text/font_atlas.c
     src/text/font_builtin.c
     src/text/text.c
-    src/text/utf8.c
     src/ui/ui.c
 )
 

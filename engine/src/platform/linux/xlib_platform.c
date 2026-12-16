@@ -12,7 +12,7 @@
  * engine reacts to them is still to be decided.
  */
 #include "platform/platform_backend.h"
-#include "file/file_internal.h"
+#include "core/file/file_internal.h"
 #include "platform/linux/xlib_icon.h"
 #include "platform/linux/xlib_input.h"
 

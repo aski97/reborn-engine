@@ -15,8 +15,8 @@
 #include "app/app_state.h"
 #include "app/frame_timing.h"
 #include "audio/audio_internal.h"
-#include "file/file_internal.h"
-#include "memory/memory_internal.h"
+#include "core/file/file_internal.h"
+#include "core/memory/memory_internal.h"
 #include "platform/platform_os.h"
 #include "renderer/renderer_internal.h"
 

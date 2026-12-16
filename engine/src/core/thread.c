@@ -11,8 +11,8 @@
 #include <string.h>
 
 #include "core/log_internal.h"
+#include "core/utf8.h"
 #include "platform/platform_thread.h"
-#include "text/utf8.h"
 
 struct rb_thread {
     /* Read by the new thread through its address: the struct never moves (it is allocated). */

@@ -9,7 +9,7 @@
 #define _GNU_SOURCE
 
 #include "platform/platform_thread.h"
-#include "text/utf8.h"
+#include "core/utf8.h"
 
 #include <reborn/assert.h>
 #include <reborn/log.h>

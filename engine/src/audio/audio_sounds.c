@@ -11,7 +11,7 @@
 #include <string.h>
 
 #include "audio/audio_state.h"
-#include "text/utf8.h"
+#include "core/utf8.h"
 
 /* Samples are copied into blocks of this alignment: a whole SIMD register. */
 #define AUDIO_SAMPLES_ALIGN 16u

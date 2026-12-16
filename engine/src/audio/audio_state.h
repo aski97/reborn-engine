@@ -23,8 +23,8 @@
 #include "audio/audio_internal.h"
 #include "audio/audio_mixer.h"
 #include "audio/audio_tone.h"
-#include "containers/handle_pool.h"
-#include "containers/spsc_ring.h"
+#include "core/containers/handle_pool.h"
+#include "core/containers/spsc_ring.h"
 
 /* The platform's backends, the forced one, and the null one last. */
 #define AUDIO_MAX_BACKENDS 8u

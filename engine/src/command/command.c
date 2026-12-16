@@ -3,7 +3,7 @@
  * commands run on the main thread, one at a time, sharing one reply buffer.
  */
 #include "command/command_internal.h"
-#include "text/utf8.h"
+#include "core/utf8.h"
 
 #include <reborn/assert.h>
 #include <reborn/hash.h>

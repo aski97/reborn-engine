@@ -12,7 +12,7 @@
 
 #include <reborn/memory.h>
 
-#include "containers/handle_pool.h"
+#include "core/containers/handle_pool.h"
 #include "renderer/renderer_backend.h"
 
 typedef struct rb_renderer_texture_size {

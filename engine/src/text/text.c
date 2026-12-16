@@ -8,7 +8,7 @@
 
 #include <reborn/assert.h>
 
-#include "text/utf8.h"
+#include "core/utf8.h"
 
 /* From the font's own pixels to the current space; 0 for a size that draws nothing. */
 static f32 text_factor(const rb_text_style *style) {

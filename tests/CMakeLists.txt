@@ -21,12 +21,22 @@ reborn_add_test_executable(reborn_tests
     command/test_command.c
     command/test_command_script.c
     command/test_command_server.c
-    compression/test_deflate.c
-    compression/test_zlib.c
-    containers/test_handle_pool.c
-    containers/test_hash_map.c
-    containers/test_ring.c
-    containers/test_spsc_ring.c
+    core/compression/test_deflate.c
+    core/compression/test_zlib.c
+    core/containers/test_handle_pool.c
+    core/containers/test_hash_map.c
+    core/containers/test_ring.c
+    core/containers/test_spsc_ring.c
+    core/file/test_file.c
+    core/json/test_json_file.c
+    core/json/test_json_read.c
+    core/json/test_json_write.c
+    core/math/test_math.c
+    core/math/test_random.c
+    core/memory/test_allocator.c
+    core/memory/test_arena.c
+    core/memory/test_heap_allocator.c
+    core/memory/test_tracking.c
     core/test_assert.c
     core/test_assert_disabled.c
     core/test_checksum.c
@@ -34,18 +44,9 @@ reborn_add_test_executable(reborn_tests
     core/test_hash.c
     core/test_log.c
     core/test_thread.c
+    core/test_utf8.c
     core/test_version.c
-    file/test_file.c
-    json/test_json_file.c
-    json/test_json_read.c
-    json/test_json_write.c
     image/test_png_write.c
-    math/test_math.c
-    math/test_random.c
-    memory/test_allocator.c
-    memory/test_arena.c
-    memory/test_heap_allocator.c
-    memory/test_tracking.c
     platform/test_clock.c
     platform/test_input.c
     platform/test_library.c
@@ -71,7 +72,6 @@ reborn_add_test_executable(reborn_tests
     text/test_font_atlas.c
     text/test_font_builtin.c
     text/test_text.c
-    text/test_utf8.c
     ui/test_ui.c
     # Test helpers (ADR 0004) and their own tests.
     support/common_fixture.c

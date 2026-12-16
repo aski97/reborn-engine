@@ -22,11 +22,11 @@
 #include <string.h>
 #include <time.h>
 
-#include "containers/spsc_ring.h"
+#include "core/containers/spsc_ring.h"
 #include "core/log_internal.h"
 #include "core/text_writer.h"
+#include "core/utf8.h"
 #include "platform/platform_os.h"
-#include "text/utf8.h"
 
 /* ============================================================================
  * State
@@ -50,7 +50,7 @@ typedef struct log_queued_record {
 
 /*
  * The thread writes `records`, `dropped` and the call times, the main thread
- * reads them; the ring orders the records (containers/spsc_ring.c), the
+ * reads them; the ring orders the records (core/containers/spsc_ring.c), the
  * counters stand alone. The rest is the main thread's.
  */
 struct rb_log_queue {
