@@ -16,7 +16,7 @@
 #include "audio/audio_internal.h"
 #include "audio/audio_state.h"
 #include "audio/wav.h"
-#include "platform/platform_os.h"
+#include "core/os/os_file.h"
 
 /* Long enough for a loaded machine; the conditions usually hold within milliseconds. */
 #define AUDIO_TEST_TIMEOUT_NS (5u * RB_NS_PER_S)

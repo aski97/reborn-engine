@@ -14,8 +14,8 @@
 #include <stdio.h>
 #include <string.h>
 
-#include "platform/platform_os.h"
-#include "platform/platform_socket.h"
+#include "core/os/os_file.h"
+#include "core/os/os_socket.h"
 
 /* A reply may come after a long step command: generous, but not forever. */
 #define CMD_REPLY_TIMEOUT_MS 60000u

@@ -8,7 +8,7 @@
 #include <stdlib.h>
 
 #include "core/debug_break.h"
-#include "platform/platform_os.h"
+#include "core/os/os_console.h"
 
 static _Noreturn void assert_stop(void) {
     if (rb_platform_debugger_attached()) {

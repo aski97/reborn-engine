@@ -11,7 +11,7 @@
 
 #include <reborn/defines.h>
 
-#include "platform/platform_os.h"
+#include "core/os/os_library.h"
 #include "renderer/vulkan/vulkan_functions.h"
 
 typedef struct rb_vk_loader {

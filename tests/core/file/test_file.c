@@ -9,8 +9,8 @@
 #include <string.h>
 
 #include "core/file/file_internal.h"
+#include "core/os/os_file.h"
 #include "failing_allocator.h"
-#include "platform/platform_os.h"
 
 /*
  * Each test its own file names: ctest runs tests in parallel, in one folder.
@@ -183,7 +183,7 @@ RB_TEST(file, a_path_longer_than_the_limit_fails) {
     rb_file_data data;
     RB_EXPECT(!rb_file_read(path, NULL, &data));
     RB_EXPECT(!rb_file_write(path, "x", 1, NULL));
-    /* The same limit on both systems, told by the platform layer as fopen would. */
+    /* The same limit on both systems, told by the system's services as fopen would. */
     errno = 0;
     RB_EXPECT(rb_platform_file_open(path, "rb") == NULL);
     RB_EXPECT_EQ_INT(errno, ENAMETOOLONG);
@@ -413,7 +413,7 @@ RB_TEST(file, an_optional_file_that_is_missing_reads_as_nothing) {
 }
 
 /* ============================================================================
- * Platform layer
+ * The system's services (core/os/os_file.h)
  * ========================================================================== */
 
 RB_TEST(file, a_folder_is_created_once_and_found_after) {

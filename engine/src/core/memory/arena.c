@@ -10,7 +10,7 @@
 #include <string.h>
 
 #include "core/memory/asan.h"
-#include "platform/platform_os.h"
+#include "core/os/os_memory.h"
 
 /*
  * Commit in steps, not per push: a stream of small allocations then costs one

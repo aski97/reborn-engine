@@ -7,7 +7,7 @@
 #include <reborn/json.h>
 
 #include "core/file/file_internal.h"
-#include "platform/platform_os.h"
+#include "core/os/os_file.h"
 
 static const rb_file_read_desc  test_optional = {.root = RB_FILE_ROOT_SAVES, .optional = true};
 static const rb_file_write_desc test_write = {.root = RB_FILE_ROOT_SAVES};

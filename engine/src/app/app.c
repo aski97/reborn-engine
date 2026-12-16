@@ -17,7 +17,8 @@
 #include "audio/audio_internal.h"
 #include "core/file/file_internal.h"
 #include "core/memory/memory_internal.h"
-#include "platform/platform_os.h"
+#include "core/os/os_console.h"
+#include "core/os/os_file.h"
 #include "renderer/renderer_internal.h"
 
 /*

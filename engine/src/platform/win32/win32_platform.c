@@ -6,10 +6,10 @@
  * and queues them, so engine code never runs inside an OS callback.
  */
 #include "platform/platform_backend.h"
-#include "platform/win32/win32_error.h"
+#include "core/os/win32/win32_error.h"
+#include "core/os/win32/win32_utf8.h"
 #include "platform/win32/win32_icon.h"
 #include "platform/win32/win32_input.h"
-#include "platform/win32/win32_utf8.h"
 
 #include <reborn/assert.h>
 #include <reborn/log.h>

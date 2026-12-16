@@ -37,6 +37,9 @@ reborn_add_test_executable(reborn_tests
     core/memory/test_arena.c
     core/memory/test_heap_allocator.c
     core/memory/test_tracking.c
+    core/os/test_clock.c
+    core/os/test_library.c
+    core/os/test_memory.c
     core/test_assert.c
     core/test_assert_disabled.c
     core/test_checksum.c
@@ -47,10 +50,7 @@ reborn_add_test_executable(reborn_tests
     core/test_utf8.c
     core/test_version.c
     image/test_png_write.c
-    platform/test_clock.c
     platform/test_input.c
-    platform/test_library.c
-    platform/test_memory.c
     platform/test_platform.c
     platform/test_window.c
     renderer/test_camera2d.c
@@ -86,12 +86,12 @@ reborn_add_test_executable(reborn_tests
 # Backend tests: only the backend of the target OS is in the engine (ADR 0006).
 if(WIN32)
     target_sources(reborn_tests PRIVATE
-        platform/win32/test_win32_file.c
+        core/os/win32/test_win32_file.c
+        core/os/win32/test_win32_utf8.c
         platform/win32/test_win32_icon.c
         platform/win32/test_win32_input.c
         platform/win32/test_win32_platform.c
         platform/win32/test_win32_resources.c
-        platform/win32/test_win32_utf8.c
     )
     # Read back by test_win32_resources.c: the accent must survive the resource compiler.
     reborn_add_windows_resources(reborn_tests
@@ -100,7 +100,7 @@ if(WIN32)
     )
 elseif(LINUX)
     target_sources(reborn_tests PRIVATE
-        platform/linux/test_linux_file.c
+        core/os/linux/test_linux_file.c
         platform/linux/test_xlib_icon.c
         platform/linux/test_xlib_input.c
         platform/linux/test_xlib_platform.c

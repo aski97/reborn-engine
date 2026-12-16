@@ -6,7 +6,7 @@
 #include <reborn/log.h>
 
 #include "core/debug_break.h"
-#include "platform/platform_os.h"
+#include "core/os/os_console.h"
 
 bool rb_vk_debug_record(rb_vk_debug *debug, VkDebugUtilsMessageSeverityFlagBitsEXT severity,
                         VkDebugUtilsMessageTypeFlagsEXT types, i32 message_id) {

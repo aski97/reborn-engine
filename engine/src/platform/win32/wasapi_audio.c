@@ -9,8 +9,8 @@
  * COM is initialized on the audio thread, which makes every call here.
  */
 #include "audio/audio_backend.h"
+#include "core/os/win32/win32_utf8.h"
 #include "core/utf8.h"
-#include "platform/win32/win32_utf8.h"
 
 #include <reborn/log.h>
 

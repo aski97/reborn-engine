@@ -24,9 +24,10 @@
 
 #include "core/containers/spsc_ring.h"
 #include "core/log_internal.h"
+#include "core/os/os_console.h"
+#include "core/os/os_file.h"
 #include "core/text_writer.h"
 #include "core/utf8.h"
-#include "platform/platform_os.h"
 
 /* ============================================================================
  * State
@@ -384,7 +385,7 @@ static bool log_open_file(const rb_log_config *cfg) {
     }
     /*
      * "b": no "\n" -> "\r\n" translation on Windows; the file has the same bytes
-     * everywhere. Through the platform layer: the path is UTF-8 (ADR 0032).
+     * everywhere. Not fopen: the path is UTF-8 (ADR 0032).
      */
     FILE *file = rb_platform_file_open(cfg->file_path, "wb");
     if (file == NULL) {

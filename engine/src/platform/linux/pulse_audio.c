@@ -6,7 +6,7 @@
  * runs silent instead of refusing to start.
  */
 #include "audio/audio_backend.h"
-#include "platform/platform_os.h"
+#include "core/os/os_library.h"
 
 #include <reborn/log.h>
 

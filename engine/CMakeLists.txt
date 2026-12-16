@@ -55,12 +55,12 @@ set(REBORN_SOURCES
     src/core/memory/arena.c
     src/core/memory/heap_allocator.c
     src/core/memory/tracking.c
+    src/core/os/clock.c
     src/core/text_writer.c
     src/core/thread.c
     src/core/utf8.c
     src/core/version.c
     src/image/png_write.c
-    src/platform/clock.c
     src/platform/input.c
     src/platform/platform.c
     src/renderer/camera2d.c
@@ -92,32 +92,32 @@ set(REBORN_SOURCES
 # One backend per OS, chosen here rather than with #ifdef in the sources (ADR 0006).
 if(WIN32)
     list(APPEND REBORN_SOURCES
+        src/core/os/win32/win32_clock.c
+        src/core/os/win32/win32_console.c
+        src/core/os/win32/win32_error.c
+        src/core/os/win32/win32_file.c
+        src/core/os/win32/win32_library.c
+        src/core/os/win32/win32_memory.c
+        src/core/os/win32/win32_socket.c
+        src/core/os/win32/win32_thread.c
+        src/core/os/win32/win32_utf8.c
         src/platform/win32/wasapi_audio.c
         src/platform/win32/win32_audio.c
-        src/platform/win32/win32_clock.c
-        src/platform/win32/win32_error.c
-        src/platform/win32/win32_file.c
         src/platform/win32/win32_icon.c
         src/platform/win32/win32_input.c
-        src/platform/win32/win32_library.c
-        src/platform/win32/win32_memory.c
-        src/platform/win32/win32_os.c
         src/platform/win32/win32_platform.c
-        src/platform/win32/win32_socket.c
-        src/platform/win32/win32_thread.c
-        src/platform/win32/win32_utf8.c
         src/renderer/vulkan/vulkan_surface_win32.c
     )
 elseif(LINUX)
     list(APPEND REBORN_SOURCES
+        src/core/os/linux/linux_clock.c
+        src/core/os/linux/linux_console.c
+        src/core/os/linux/linux_file.c
+        src/core/os/linux/linux_library.c
+        src/core/os/linux/linux_memory.c
+        src/core/os/linux/linux_socket.c
+        src/core/os/linux/linux_thread.c
         src/platform/linux/linux_audio.c
-        src/platform/linux/linux_clock.c
-        src/platform/linux/linux_file.c
-        src/platform/linux/linux_library.c
-        src/platform/linux/linux_memory.c
-        src/platform/linux/linux_os.c
-        src/platform/linux/linux_socket.c
-        src/platform/linux/linux_thread.c
         src/platform/linux/pulse_audio.c
         src/platform/linux/xlib_icon.c
         src/platform/linux/xlib_input.c

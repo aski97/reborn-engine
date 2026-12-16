@@ -7,7 +7,7 @@
 
 #include <reborn/log.h>
 
-#include "platform/platform_os.h"
+#include "core/os/os_memory.h"
 
 /*
  * Size 0 is a valid allocation for the interface but not for the platform

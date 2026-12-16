@@ -14,7 +14,7 @@
 
 #include <reborn/command.h>
 
-#include "platform/platform_socket.h"
+#include "core/os/os_socket.h"
 
 /* How long a reply waits for a client that does not read before it is dropped. */
 #define RB_COMMAND_SERVER_SEND_TIMEOUT_MS 1000u

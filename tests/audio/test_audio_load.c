@@ -11,7 +11,7 @@
 #include <string.h>
 
 #include "audio/audio_internal.h"
-#include "platform/platform_os.h"
+#include "core/os/os_file.h"
 #include "wav_bytes.h"
 
 /* A second of 16-bit mono at `rate`, written to `path`: silence, the samples do not matter here. */
