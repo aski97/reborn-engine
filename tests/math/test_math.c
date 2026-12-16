@@ -222,14 +222,10 @@ RB_TEST(math, angle_wrap_returns_an_angle_in_range_unchanged) {
     }
 }
 
-/* Orbit's arc crossing ±π between two steps: the shorter turn is small and positive. */
+/* Across ±π the shorter turn is small, and its sign says which way. */
 RB_TEST(math, angle_wrap_of_a_difference_is_the_shorter_turn) {
-    f32 from = 3.10f;
-    f32 to = -3.10f;
-    f32 turn = rb_angle_wrap(to - from);
-    EXPECT_F32_NEAR(turn, 2.0f * RB_PI - 6.2f, 1e-5f);
-    /* Halfway, the arc is at ±π, not at 0 on the other side of the ring. */
-    EXPECT_F32_NEAR(fabsf(rb_angle_wrap(from + turn * 0.5f)), RB_PI, 1e-5f);
+    EXPECT_F32_NEAR(rb_angle_wrap(-3.10f - 3.10f), 2.0f * RB_PI - 6.2f, 1e-5f);
+    EXPECT_F32_NEAR(rb_angle_wrap(3.10f - -3.10f), 6.2f - 2.0f * RB_PI, 1e-5f);
 }
 
 RB_TEST(math, angle_wrap_keeps_nan) {
@@ -247,6 +243,23 @@ RB_TEST(math, lerp_goes_from_a_to_b) {
     /* Beyond the ends, the line goes on. */
     EXPECT_F32_NEAR(rb_lerp(2.0f, 6.0f, 1.5f), 8.0f, 1e-6f);
     EXPECT_F32_NEAR(rb_lerp(2.0f, 6.0f, -0.5f), 0.0f, 1e-6f);
+}
+
+/* A quarter of the way across ±π, from either side: never through 0. */
+RB_TEST(math, angle_lerp_takes_the_shorter_way) {
+    f32 quarter = (2.0f * RB_PI - 6.2f) * 0.25f;
+    EXPECT_F32_NEAR(rb_angle_lerp(3.10f, -3.10f, 0.25f), 3.10f + quarter, 1e-5f);
+    EXPECT_F32_NEAR(rb_angle_lerp(-3.10f, 3.10f, 0.25f), -3.10f - quarter, 1e-5f);
+    /* Away from ±π it is rb_lerp. */
+    EXPECT_F32_NEAR(rb_angle_lerp(-0.5f, 1.5f, 0.25f), 0.0f, 1e-6f);
+}
+
+/* Past ±π too, where adding the turn alone would give 3.18 in place of -3.10. */
+RB_TEST(math, angle_lerp_stays_in_one_turn) {
+    EXPECT_F32_NEAR(rb_angle_lerp(3.10f, -3.10f, 0.0f), 3.10f, 0.0f);
+    EXPECT_F32_NEAR(rb_angle_lerp(3.10f, -3.10f, 1.0f), -3.10f, 1e-5f);
+    /* Two directions given some turns away: 0.5 and 1. */
+    EXPECT_F32_NEAR(rb_angle_lerp(4.0f * RB_PI + 0.5f, 1.0f - 2.0f * RB_PI, 0.5f), 0.75f, 1e-5f);
 }
 
 /* 3t^2 - 2t^3: slow near the ends, half at half, flat beyond them. */

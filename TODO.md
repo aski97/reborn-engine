@@ -76,11 +76,11 @@ the games behave as before.
     - [x] A button acts when the mouse comes up over it, as in every program
   - [x] The games and the sandbox read for workarounds, each noted below with the feature it asks
         for
-  - [ ] The features that remove the most of them at little cost, each with its choices first
+  - [x] The features that remove the most of them at little cost, each with its choices first
     - [x] Rounded corners and a border, fields of a sprite (ADR 0063)
     - [x] Lists in a command's reply, written with the JSON writer itself (ADR 0064)
-    - [ ] Blending between two angles the shorter way: Orbit and the vectors hall each go around
-          `rb_lerp`, which takes the long one
+    - [x] Blending between two directions the shorter way, `rb_angle_lerp`. Turning toward one at a
+          steady speed, which Orbit and the vectors hall both do, stays theirs: one way among many
   - [ ] Repeated in the tests: opening a window with its renderer, the platform's fixtures,
         comparing floats; in the sandbox, the tables of its halls
   - [ ] Swappable backends (renderer...): compile time vs function table vs dynamic plugins.
@@ -102,6 +102,9 @@ the games behave as before.
   - [ ] Public headers into their subsystems' folders, their guards after the path
 - [ ] Names, by their rules (ADR 0057): a public rename reaches every caller, so one global pass
   - [ ] The list of renames, old and new, reviewed before touching the code
+  - [ ] With it, a rule for `2d` and `3d` in a name, missing from ADR 0057: only where the same name
+        would mean two things (`rb_camera2d`), not where the type tells (`rb_vec2`) or both share it
+        (`rb_angle_lerp`)
   - [ ] The renames: engine, games, sandbox and tests together
 - [ ] Comments, by their rules, last: they describe the final names and shapes
   - [ ] The SPDX lines in every C file and shader, by a script, in a commit of their own

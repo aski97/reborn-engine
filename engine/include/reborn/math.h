@@ -155,8 +155,8 @@ static inline f32 rb_vec2_angle(rb_vec2 v) {
 
 /*
  * The same direction as `radians`, in (-RB_PI, RB_PI]. The shorter turn from
- * angle a to angle b is rb_angle_wrap(b - a): blending 3.10 toward -3.10 by
- * their raw difference would sweep the long way round, through 0.
+ * angle a to angle b is rb_angle_wrap(b - a), positive when clockwise; to
+ * blend the two, rb_angle_lerp.
  * An angle already in range comes back unchanged; NaN stays NaN.
  */
 static inline f32 rb_angle_wrap(f32 radians) {
@@ -204,6 +204,19 @@ static inline f32 rb_lerp(f32 a, f32 b, f32 t) {
 
 static inline rb_vec2 rb_vec2_lerp(rb_vec2 a, rb_vec2 b, f32 t) {
     return (rb_vec2){rb_lerp(a.x, b.x, t), rb_lerp(a.y, b.y, t)};
+}
+
+/*
+ * `t` of the way from direction `a` to direction `b`, in radians, the shorter
+ * way round; in (-RB_PI, RB_PI] whatever the range of the two. From 3.10 to
+ * -3.10 it goes through RB_PI, where rb_lerp would sweep back through 0.
+ * Opposite directions are as far either way: rounding may pick either one.
+ *
+ * For where something points, not for how far it has turned: a door opening
+ * from 0 to 270 degrees would go 90 the other way. That is rb_lerp's.
+ */
+static inline f32 rb_angle_lerp(f32 a, f32 b, f32 t) {
+    return rb_angle_wrap(a + rb_angle_wrap(b - a) * t);
 }
 
 /*

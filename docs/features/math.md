@@ -4,7 +4,7 @@
 |---|---|
 | **Status** | In progress |
 | **Since** | v0.2.0 (2026-11-23) |
-| **Updated** | v0.4.0 (2026-12-14) |
+| **Updated** | v0.4.0 (2026-12-16) |
 | **Code** | `engine/include/reborn/math.h` |
 | **ADRs** | [0016](../adr/0016-math-and-2d-camera.md), [0026](../adr/0026-vectors-for-angles-and-bounces.md), [0030](../adr/0030-orbit.md), [0031](../adr/0031-hud-scale-and-clamp.md), [0035](../adr/0035-camera-motion.md), [0052](../adr/0052-user-interface.md) |
 
@@ -25,6 +25,9 @@ states to draw motion between steps.
   and stops gently. `edge0 >= edge1` is a bug (`RB_ASSERT`); NaN passes.
 - `rb_angle_wrap`: the same direction in (-pi, pi]; an angle already there comes back unchanged.
   The shorter turn from a to b is `rb_angle_wrap(b - a)`.
+- `rb_angle_lerp(a, b, t)`: from direction a to direction b the shorter way, in (-pi, pi]; between
+  opposite ones, either way. For where something points; how far it has turned (a door opening by
+  270 degrees) blends with `rb_lerp`.
 - `rb_rect {x, y, width, height}`: top-left corner and size. `rb_rect_contains(rect, point)`: the
   edges are inside, an empty rectangle contains nothing. `rb_rect_center(rect)`: its middle.
 - `rb_mat4` column-major (row r, column c at `m[c * 4 + r]`, as GLSL reads it);
@@ -41,8 +44,9 @@ states to draw motion between steps.
   which the engine links `PUBLIC` so every executable using the engine gets it.
 - Names follow GLSL (`clamp`, `dot`, `length`, `normalize`, `reflect`): C and shader code read
   alike; `lerp` is the name games use for GLSL's `mix` (ADR 0030).
-- Blending angles by their raw difference sweeps the long way across +-pi (3.10 to -3.10 passes
-  through 0): blend by the wrapped difference instead.
+- `rb_lerp` between two angles sweeps the long way across +-pi (3.10 to -3.10 passes through 0):
+  `rb_angle_lerp` blends by the wrapped difference, and wraps the result: at 1 it gives b, not b
+  plus a turn.
 
 ## API
 ```c
@@ -59,7 +63,7 @@ rb_vec2 turned = rb_vec2_rotate(direction, RB_PI * 0.5f);
 
 /* Drawing between two steps (ADR 0011): positions straight, angles the shorter way. */
 rb_vec2 ball = rb_vec2_lerp(previous.ball, current.ball, alpha);
-f32     arc = rb_angle_wrap(previous.arc + rb_angle_wrap(current.arc - previous.arc) * alpha);
+f32     arc = rb_angle_lerp(previous.arc, current.arc, alpha);
 f32     toward_mouse = rb_vec2_angle(rb_vec2_sub(mouse, center));
 
 /* A 0.4 s motion, eased: slow out of the start, slow into the end. */
@@ -92,3 +96,4 @@ f32 eased = rb_smoothstep(0.0f, 0.4f, seconds_since_start);
 | v0.3.0 | 2026-11-29 | `rb_smoothstep` (ADR 0035) |
 | v0.3.3 | 2026-12-13 | `rb_rect_contains` (ADR 0052) |
 | v0.4.0 | 2026-12-14 | `rb_rect_center` |
+| v0.4.0 | 2026-12-16 | `rb_angle_lerp` |

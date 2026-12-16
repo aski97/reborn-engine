@@ -19,6 +19,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 - App: `rb_app_get_window_pixels`, the main window's size in pixels, which the games and the sandbox
   worked out each by themselves.
 - Math: `rb_rect_center`, the point in the middle of a rectangle.
+- Math: `rb_angle_lerp`, from one direction to another the shorter way round.
 - Renderer: rounded corners and a border on a sprite (`corner_radius`, `border_width`,
   `border_color`), on a texture too, at any angle, with smooth edges and right also when translucent
   (ADR 0063).

@@ -114,12 +114,7 @@ static void vectors_draw_ring(const sandbox_vectors *v, rb_renderer *renderer, f
                                    .color = rb_color_srgb(1.0f, 0.85f, 0.3f, 0.6f * fade)});
     }
 
-    /*
-     * Blended by the shorter turn: by the raw difference, a needle going from
-     * 3.1 to -3.1 would be drawn pointing right for a frame, through 0.
-     */
-    f32 needle = rb_lerp(v->needle_previous,
-                         v->needle_previous + rb_angle_wrap(v->needle - v->needle_previous), alpha);
+    f32     needle = rb_angle_lerp(v->needle_previous, v->needle, alpha);
     rb_vec2 tip_half = rb_vec2_scale(rb_vec2_from_angle(needle), VECTORS_NEEDLE_LENGTH * 0.5f);
     rb_vec2 needle_mid = rb_vec2_add(center, tip_half);
     rb_renderer_draw_sprite(renderer,
@@ -180,7 +175,8 @@ static void vectors_draw(const sandbox_state *game, const sandbox_view *view) {
                  "turned by the same one: a sprite.\n"
                  "\n"
                  "Ball and needle: drawn between\n"
-                 "their last two steps (alpha).");
+                 "their last two steps (alpha), the\n"
+                 "needle by rb_angle_lerp.");
 }
 
 const sandbox_hall sandbox_hall_vectors = {

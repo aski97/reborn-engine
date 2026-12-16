@@ -12,7 +12,7 @@
 | Logging & asserts | [logging.md](logging.md) | Stable | v0.1.0 | 2026-12-12 |
 | Memory | [memory.md](memory.md) | Stable | v0.1.0 | 2026-12-06 |
 | Vulkan renderer | [renderer.md](renderer.md) | In progress | v0.1.0 | 2026-12-14 |
-| Math | [math.md](math.md) | In progress | v0.2.0 | 2026-12-14 |
+| Math | [math.md](math.md) | In progress | v0.2.0 | 2026-12-16 |
 | 2D camera | [camera2d.md](camera2d.md) | In progress | v0.2.0 | 2026-12-14 |
 | Fonts | [font.md](font.md) | In progress | v0.2.0 | 2026-12-14 |
 | Text | [text.md](text.md) | In progress | v0.2.0 | 2026-12-14 |

@@ -205,10 +205,8 @@ rb_camera2d orbit_view_camera(const orbit_view *view, const rb_camera2d *camera)
 orbit_pose orbit_view_blend(const orbit_state *previous, const orbit_state *current, f32 alpha) {
     RB_ASSERT(previous != NULL);
     RB_ASSERT(current != NULL);
-    /* The shorter turn: from 3.10 to -3.10 is 0.08 clockwise, not 6.2 back through 0. */
-    f32        turn = rb_angle_wrap(current->arc_angle - previous->arc_angle);
     orbit_pose pose = {
-        .arc_angle = rb_angle_wrap(previous->arc_angle + turn * alpha),
+        .arc_angle = rb_angle_lerp(previous->arc_angle, current->arc_angle, alpha),
         .arc_sweep = rb_lerp(previous->arc_sweep, current->arc_sweep, alpha),
         .ring_radius = rb_lerp(previous->ring_radius, current->ring_radius, alpha),
     };
