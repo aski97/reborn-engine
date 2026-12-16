@@ -129,43 +129,38 @@ bool rb_app_config_validate(const rb_app_config *config) {
  * ========================================================================== */
 
 /*
- * Everything up to the game's init. On failure, whatever was started is
- * stopped again: the caller only has to report.
+ * Everything up to the game's init, each system after those it needs. False on
+ * failure (logged), at the first one that does not start: what did start is
+ * left running, for app_shutdown to stop.
  */
-static bool app_startup(rb_app *app, const rb_app_config *config) {
-    if (!rb_arena_create(&app->persistent, config->persistent_reserve)) {
+static bool app_startup(rb_app *app, const rb_app_config *config, const rb_app_options *options) {
+    if (!rb_arena_create(&app->persistent, config->persistent_reserve) ||
+        !rb_arena_create(&app->frame, config->frame_reserve)) {
         return false;
     }
-    if (!rb_arena_create(&app->frame, config->frame_reserve)) {
-        rb_arena_destroy(&app->persistent);
+    rb_allocator allocator = rb_arena_allocator(&app->persistent);
+    app->platform = rb_platform_startup(allocator);
+    if (app->platform == NULL) {
         return false;
     }
-    app->platform = rb_platform_startup(rb_arena_allocator(&app->persistent));
-    if (app->platform != NULL) {
-        app->window = rb_window_create(app->platform, &config->window);
-        if (rb_window_is_valid(app->platform, app->window)) {
-            app->renderer = rb_renderer_startup(rb_arena_allocator(&app->persistent),
-                                                &config->renderer, app->platform, app->window);
-            if (app->renderer != NULL) {
-                app->audio =
-                    rb_audio_startup(rb_arena_allocator(&app->persistent), &config->audio, NULL);
-                if (app->audio != NULL) {
-                    app->state =
-                        rb_arena_push(&app->persistent, config->state_size, config->state_align);
-                    if (app->state != NULL) {
-                        return true;
-                    }
-                    rb_audio_shutdown(app->audio);
-                }
-                rb_renderer_shutdown(app->renderer);
-            }
-            rb_window_destroy(app->platform, app->window);
-        }
-        rb_platform_shutdown(app->platform);
+    app->window = rb_window_create(app->platform, &config->window);
+    if (!rb_window_is_valid(app->platform, app->window)) {
+        return false;
     }
-    rb_arena_destroy(&app->frame);
-    rb_arena_destroy(&app->persistent);
-    return false;
+    app->renderer = rb_renderer_startup(allocator, &config->renderer, app->platform, app->window);
+    if (app->renderer == NULL) {
+        return false;
+    }
+    app->audio = rb_audio_startup(allocator, &config->audio, NULL);
+    if (app->audio == NULL) {
+        return false;
+    }
+    app->state = rb_arena_push(&app->persistent, config->state_size, config->state_align);
+    if (app->state == NULL) {
+        return false;
+    }
+    /* Last: a command may ask for any of the systems above. */
+    return rb_app_commands_start(app, options);
 }
 
 static void app_log_arena(const char *name, const rb_arena *arena) {
@@ -187,12 +182,20 @@ static void app_log_memory(const rb_app *app) {
     app_log_arena("frame", &app->frame);
 }
 
+/*
+ * The only way down, after a run and after a startup that stopped halfway: in
+ * the opposite order, skipping what never started.
+ */
 static void app_shutdown(rb_app *app) {
     rb_app_commands_stop(app);
-    rb_audio_shutdown(app->audio);
-    rb_renderer_shutdown(app->renderer);
-    rb_window_destroy(app->platform, app->window);
-    rb_platform_shutdown(app->platform);
+    rb_audio_shutdown(app->audio); /* NULL is fine */
+    if (app->renderer != NULL) {
+        rb_renderer_shutdown(app->renderer);
+    }
+    if (app->platform != NULL) {
+        /* Closes the window too. */
+        rb_platform_shutdown(app->platform);
+    }
     app_log_memory(app);
     rb_arena_destroy(&app->frame);
     rb_arena_destroy(&app->persistent);
@@ -395,13 +398,8 @@ static int app_run_logged(const rb_app_callbacks *callbacks, const rb_app_config
 
     rb_app app = {.callbacks = callbacks,
                   .step_dt = rb_time_to_seconds(RB_NS_PER_S / config->update_rate)};
-    if (!app_startup(&app, config)) {
+    if (!app_startup(&app, config, options)) {
         RB_LOG_FATAL("App startup failed");
-        return 1;
-    }
-    /* Before init, which registers the game's commands. */
-    if (!rb_app_commands_start(&app, options)) {
-        RB_LOG_FATAL("App startup failed: commands");
         app_shutdown(&app);
         return 1;
     }

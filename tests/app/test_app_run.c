@@ -189,6 +189,24 @@ RB_TEST(app_run, failed_init_skips_loop_and_shutdown) {
     RB_EXPECT_EQ_STR(rec.trace, "ci");
 }
 
+static bool configure_too_large_a_state(rb_app_config *config) {
+    bool ok = test_configure(config);
+    config->state_size = config->persistent_reserve + 1;
+    return ok;
+}
+
+/* The state is made after every system has started: all of them must stop again. */
+RB_TEST(app_run, failed_startup_stops_what_had_started) {
+    reset_recorder(true, 1);
+    rb_app_callbacks callbacks = test_callbacks;
+    callbacks.configure = configure_too_large_a_state;
+    RB_EXPECT_EQ_INT(rb_app_run(&callbacks, 0, NULL), 1);
+    RB_EXPECT_EQ_STR(rec.trace, "c");
+    for (u32 tag = 0; tag < RB_MEMORY_TAG_COUNT; ++tag) {
+        RB_EXPECT_EQ_UINT(rb_memory_get_stats((rb_memory_tag)tag).live_blocks, 0);
+    }
+}
+
 RB_TEST(app_run, quit_from_init_still_shuts_down) {
     reset_recorder(true, 0);
     RB_EXPECT_EQ_INT(rb_app_run(&test_callbacks, 0, NULL), 0);

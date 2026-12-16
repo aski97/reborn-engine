@@ -4,7 +4,7 @@
 |---|---|
 | **Status** | In progress |
 | **Since** | v0.1.0 (2026-11-16) |
-| **Updated** | v0.4.0 (2026-12-14) |
+| **Updated** | v0.4.0 (2026-12-16) |
 | **Code** | `engine/include/reborn/app.h`, `engine/src/app/` |
 | **ADRs** | [0011](../adr/0011-application-layer-and-game-loop.md), [0012](../adr/0012-allocation-tracking.md), [0013](../adr/0013-vulkan-renderer.md), [0022](../adr/0022-command-system.md), [0025](../adr/0025-frame-statistics.md), [0037](../adr/0037-input-latency.md), [0046](../adr/0046-saves-folder-and-durable-writes.md), [0050](../adr/0050-game-packages.md) |
 
@@ -142,6 +142,9 @@ RB_FREE_TYPE(rb_app_allocator(app), enemy, rb_enemy, RB_MEMORY_TAG_GAME);
 - Opaque `rb_app *` with accessors (E1); state allocated by the engine from its declared size (F1).
 - Frame cap on absolute deadlines until vsync (G1).
 - `rb_app_run` owns version check and logger, `main` is one line (H2).
+- Systems started in a flat sequence, each after those it needs, and one shutdown that skips what
+  never started: a new system is one step in each, whatever fails. Not a table of systems walked by a
+  loop: they need different things to start, which one signature would hide.
 - The engine chooses the game's general-purpose allocator and reports leaks and arena peaks at the
   end of the run (ADR 0012, D1).
 - The input read after the frame's waits, always; the early order kept as a switch for comparing
@@ -171,3 +174,4 @@ RB_FREE_TYPE(rb_app_allocator(app), enemy, rb_enemy, RB_MEMORY_TAG_GAME);
 | v0.3.2 | 2026-12-07 | `--save-dir <folder>`: a run's saves out of the player's folder; the saves folder in the startup log (ADR 0046) |
 | v0.3.2 | 2026-12-12 | `config.log_root`: the log beside the saves; an error box when a start fails without a console (ADR 0050) |
 | v0.4.0 | 2026-12-14 | `rb_app_get_window_pixels` |
+| v0.4.0 | 2026-12-16 | One shutdown, after a run and after a startup that stopped halfway |

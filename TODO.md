@@ -89,7 +89,7 @@ the games behave as before.
   - [ ] A null backend next to each real one, as audio has (ADR 0036)
   - [x] The platform hands out native window handles, the Vulkan backend creates the surface
         (ADR 0059)
-  - [ ] Subsystem startup in the app
+  - [x] Subsystem startup in the app: a flat sequence, one shutdown for every case
   - [ ] With `REBORN_SHARED` on Windows `reborn-cmd` does not link: the engine's DLL does not export
         the internal functions it uses
   - [x] Where the stateless OS services go, apart from the window system: `core/os/` (ADR 0059);
