@@ -2,10 +2,10 @@
  * Win32 scancode to rb_key (ADR 0006, F1). No OS header: the table is pure
  * data and is unit-tested without windows.
  */
-#ifndef RB_WIN32_INPUT_H
-#define RB_WIN32_INPUT_H
+#ifndef RB_PLATFORM_WIN32_WIN32_INPUT_H
+#define RB_PLATFORM_WIN32_WIN32_INPUT_H
 
-#include <reborn/input.h>
+#include <reborn/platform/input.h>
 
 /*
  * `scancode` as Win32 puts it in a key message's lParam: bits 16-23 hold the
@@ -15,4 +15,4 @@
  */
 rb_key win32_key_from_scancode(u32 scancode);
 
-#endif /* RB_WIN32_INPUT_H */
+#endif /* RB_PLATFORM_WIN32_WIN32_INPUT_H */

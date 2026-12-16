@@ -12,7 +12,7 @@
 #ifndef RB_PLATFORM_WINDOW_NATIVE_H
 #define RB_PLATFORM_WINDOW_NATIVE_H
 
-#include <reborn/platform.h>
+#include <reborn/platform/platform.h>
 
 /* Untyped: the real types need the OS headers, which stay in the files that use them. */
 typedef struct rb_window_native {

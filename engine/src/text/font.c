@@ -1,10 +1,10 @@
 /*
- * Fonts (ADR 0018): implements reborn/font.h and text/font_internal.h.
+ * Fonts (ADR 0018): implements reborn/text/font.h and text/font_internal.h.
  */
 #include "text/font_internal.h"
 
-#include <reborn/assert.h>
-#include <reborn/log.h>
+#include <reborn/core/assert.h>
+#include <reborn/core/log.h>
 
 #include "text/font_builtin.h"
 

@@ -10,10 +10,10 @@
  * Done once, when a sound is loaded: about 10 ms a second of sound from
  * 44.1 kHz in a release build.
  */
-#ifndef RB_RESAMPLE_H
-#define RB_RESAMPLE_H
+#ifndef RB_AUDIO_RESAMPLE_H
+#define RB_AUDIO_RESAMPLE_H
 
-#include <reborn/memory.h>
+#include <reborn/core/memory.h>
 
 /* Zero crossings of the windowed sinc on each side of a sample, at the input rate when going up. */
 #define RB_RESAMPLE_ZEROS 32u
@@ -39,4 +39,4 @@ u64 rb_resample_frames(u32 frames, u32 in_rate, u32 out_rate);
  */
 bool rb_resample(const rb_resample_desc *desc, f32 *out, rb_allocator scratch);
 
-#endif /* RB_RESAMPLE_H */
+#endif /* RB_AUDIO_RESAMPLE_H */

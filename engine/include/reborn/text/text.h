@@ -21,14 +21,14 @@
  * Nothing is allocated or kept. Pointer parameters must not be NULL
  * (RB_ASSERT in debug builds).
  */
-#ifndef RB_TEXT_H
-#define RB_TEXT_H
+#ifndef RB_TEXT_TEXT_H
+#define RB_TEXT_TEXT_H
 
-#include <reborn/color.h>
-#include <reborn/defines.h>
-#include <reborn/font.h>
-#include <reborn/math.h>
-#include <reborn/renderer.h>
+#include <reborn/core/color.h>
+#include <reborn/core/defines.h>
+#include <reborn/core/math.h>
+#include <reborn/renderer/renderer.h>
+#include <reborn/text/font.h>
 
 /* Where each line sits horizontally relative to the anchor's x. */
 typedef enum rb_text_align_x {
@@ -103,4 +103,4 @@ RB_API rb_vec2 rb_text_measure(const rb_text_style *style, const char *text);
  */
 RB_API f32 rb_text_pixel_scale(f32 pixel_height, f32 design_height);
 
-#endif /* RB_TEXT_H */
+#endif /* RB_TEXT_TEXT_H */

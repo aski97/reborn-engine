@@ -13,7 +13,7 @@
 #ifndef ORBIT_SOUND_H
 #define ORBIT_SOUND_H
 
-#include <reborn/audio.h>
+#include <reborn/audio/audio.h>
 
 #include "orbit_rules.h"
 

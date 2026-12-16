@@ -1,5 +1,5 @@
 /* Entry point: the application layer runs the loop; the game is in blink_game.c. */
-#include <reborn/app.h>
+#include <reborn/app/app.h>
 
 #include "blink_game.h"
 

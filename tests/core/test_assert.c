@@ -4,7 +4,7 @@
  */
 #include "rb_test.h"
 
-#include <reborn/assert.h>
+#include <reborn/core/assert.h>
 
 RB_TEST(assert, enabled_in_debug_builds) {
 #if defined(RB_DEBUG)

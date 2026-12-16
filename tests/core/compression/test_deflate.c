@@ -2,8 +2,8 @@
 
 #include <string.h>
 
-#include <reborn/memory.h>
-#include <reborn/random.h>
+#include <reborn/core/memory.h>
+#include <reborn/core/random.h>
 
 #include "core/compression/deflate.h"
 #include "failing_allocator.h"

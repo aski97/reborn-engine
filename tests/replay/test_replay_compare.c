@@ -1,8 +1,8 @@
 /* The comparison behind the replay tests (ADR 0055): that it sees what changed, and says it. */
 #include "rb_test.h"
 
-#include <reborn/file.h>
-#include <reborn/image.h>
+#include <reborn/core/file.h>
+#include <reborn/image/image.h>
 
 #include <stdio.h>
 

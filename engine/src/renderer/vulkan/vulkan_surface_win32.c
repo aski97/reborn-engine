@@ -6,8 +6,8 @@
 /* Vulkan surfaces for Win32 windows. */
 #include "renderer/vulkan/vulkan_surface.h"
 
-#include <reborn/assert.h>
-#include <reborn/log.h>
+#include <reborn/core/assert.h>
+#include <reborn/core/log.h>
 
 #include <stdint.h>
 

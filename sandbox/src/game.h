@@ -2,7 +2,7 @@
 #ifndef SANDBOX_GAME_H
 #define SANDBOX_GAME_H
 
-#include <reborn/app.h>
+#include <reborn/app/app.h>
 
 extern const rb_app_callbacks sandbox_game;
 

@@ -14,8 +14,8 @@
 #include <stdio.h>
 #include <string.h>
 
-#include <reborn/hash.h>
-#include <reborn/log.h>
+#include <reborn/core/hash.h>
+#include <reborn/core/log.h>
 
 #define HASHMAP_COLUMNS 32u
 #define HASHMAP_CELL    19.0f /* 32 cells fill the hall's width between its margins */

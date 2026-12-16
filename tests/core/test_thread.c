@@ -1,9 +1,9 @@
 #include "rb_test.h"
 
-#include <reborn/clock.h>
-#include <reborn/log.h>
-#include <reborn/memory.h>
-#include <reborn/thread.h>
+#include <reborn/core/clock.h>
+#include <reborn/core/log.h>
+#include <reborn/core/memory.h>
+#include <reborn/core/thread.h>
 
 #include <stdatomic.h>
 #include <stdio.h>

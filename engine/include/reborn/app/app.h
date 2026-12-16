@@ -23,7 +23,7 @@
  * Phases, in order:
  *   configure   before any system starts, the logger included: change the defaults
  *   init        systems, main window, renderer and state ready
- *   loop        per frame: commands (reborn/command.h), then
+ *   loop        per frame: commands (reborn/command/command.h), then
  *               per step: on_event for each event, then update(dt);
  *               per frame: render(alpha), skipped while minimized
  *   shutdown    loop over, every system still alive
@@ -31,19 +31,19 @@
  * `state` is the game's own memory, allocated zeroed by the engine from the
  * size set in configure; it plays the role of `this`.
  */
-#ifndef RB_APP_H
-#define RB_APP_H
+#ifndef RB_APP_APP_H
+#define RB_APP_APP_H
 
-#include <reborn/audio.h>
-#include <reborn/command.h>
-#include <reborn/defines.h>
-#include <reborn/file.h>
-#include <reborn/log.h>
-#include <reborn/math.h>
-#include <reborn/memory.h>
-#include <reborn/platform.h>
-#include <reborn/renderer.h>
-#include <reborn/version.h>
+#include <reborn/audio/audio.h>
+#include <reborn/command/command.h>
+#include <reborn/core/defines.h>
+#include <reborn/core/file.h>
+#include <reborn/core/log.h>
+#include <reborn/core/math.h>
+#include <reborn/core/memory.h>
+#include <reborn/core/version.h>
+#include <reborn/platform/platform.h>
+#include <reborn/renderer/renderer.h>
 
 /* Opaque: only the engine knows its fields; callbacks reach them through the accessors below. */
 typedef struct rb_app rb_app;
@@ -149,7 +149,7 @@ static inline int rb_app_run(const rb_app_callbacks *callbacks, int argc, char *
  * Accessors (from inside a callback)
  * ========================================================================== */
 
-/* For input and window queries (reborn/platform.h). */
+/* For input and window queries (reborn/platform/platform.h). */
 RB_API rb_platform_state *rb_app_platform(rb_app *app);
 
 RB_API rb_window rb_app_window(const rb_app *app);
@@ -162,7 +162,7 @@ RB_API rb_vec2 rb_app_get_window_pixels(const rb_app *app);
 
 RB_API rb_renderer *rb_app_renderer(rb_app *app);
 
-/* Never NULL: without a device, the null backend plays (reborn/audio.h). */
+/* Never NULL: without a device, the null backend plays (reborn/audio/audio.h). */
 RB_API rb_audio *rb_app_audio(rb_app *app);
 
 /* Lives until the end of the run: memory the game keeps beyond init. */
@@ -274,4 +274,4 @@ RB_API bool rb_app_register_commands(rb_app *app, const rb_command_desc *descs, 
 /* rb_app_register_commands for a single command. */
 RB_API bool rb_app_register_command(rb_app *app, const rb_command_desc *desc);
 
-#endif /* RB_APP_H */
+#endif /* RB_APP_APP_H */

@@ -6,8 +6,8 @@
  * so a direct call such as vkCreateInstance(...) must fail to compile instead
  * of failing to link. Every call goes through a table (vulkan_functions.h).
  */
-#ifndef RB_VULKAN_API_H
-#define RB_VULKAN_API_H
+#ifndef RB_RENDERER_VULKAN_VULKAN_API_H
+#define RB_RENDERER_VULKAN_VULKAN_API_H
 
 #ifndef VK_NO_PROTOTYPES
     #define VK_NO_PROTOTYPES
@@ -17,4 +17,4 @@
 /* "VK_ERROR_OUT_OF_HOST_MEMORY", for logs; "VK_UNKNOWN_RESULT" for codes not listed. */
 const char *rb_vk_result_name(VkResult result);
 
-#endif /* RB_VULKAN_API_H */
+#endif /* RB_RENDERER_VULKAN_VULKAN_API_H */

@@ -3,9 +3,9 @@
  * was heard as a file, for agents that cannot hear; the master volume; the
  * test tone and a stall to provoke an underrun.
  */
-#include <reborn/assert.h>
-#include <reborn/audio.h>
-#include <reborn/log.h>
+#include <reborn/core/assert.h>
+#include <reborn/audio/audio.h>
+#include <reborn/core/log.h>
 
 #include <inttypes.h>
 #include <math.h>

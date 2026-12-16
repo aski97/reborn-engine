@@ -3,11 +3,11 @@
  * header and an Adler-32 of the uncompressed bytes. PNG stores its pixels this
  * way; so can any file of ours that wants compression.
  */
-#ifndef RB_ZLIB_H
-#define RB_ZLIB_H
+#ifndef RB_CORE_COMPRESSION_ZLIB_H
+#define RB_CORE_COMPRESSION_ZLIB_H
 
-#include <reborn/defines.h>
-#include <reborn/memory.h>
+#include <reborn/core/defines.h>
+#include <reborn/core/memory.h>
 
 /* Bytes no zlib output of `size` input bytes can exceed. */
 usize rb_zlib_bound(usize size);
@@ -19,4 +19,4 @@ usize rb_zlib_bound(usize size);
  */
 usize rb_zlib_compress(const u8 *in, usize size, u8 *out, usize capacity, rb_allocator scratch);
 
-#endif /* RB_ZLIB_H */
+#endif /* RB_CORE_COMPRESSION_ZLIB_H */

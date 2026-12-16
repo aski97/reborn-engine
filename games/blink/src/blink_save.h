@@ -14,7 +14,7 @@
 #ifndef BLINK_SAVE_H
 #define BLINK_SAVE_H
 
-#include <reborn/json.h>
+#include <reborn/core/json.h>
 
 #include "blink_rules.h"
 

@@ -6,8 +6,8 @@
  */
 #include "audio/wav.h"
 
-#include <reborn/assert.h>
-#include <reborn/log.h>
+#include <reborn/core/assert.h>
+#include <reborn/core/log.h>
 
 #include <math.h>
 #include <string.h>

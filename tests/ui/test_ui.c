@@ -3,7 +3,7 @@
 
 #include "rb_test.h"
 
-#include <reborn/ui.h>
+#include <reborn/ui/ui.h>
 
 #include "command/command_internal.h"
 

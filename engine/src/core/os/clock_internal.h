@@ -2,10 +2,10 @@
  * Portable helpers of the clock (ADR 0009), exposed for the backends and for
  * tests, which feed them values no real clock reaches in a test run.
  */
-#ifndef RB_CLOCK_INTERNAL_H
-#define RB_CLOCK_INTERNAL_H
+#ifndef RB_CORE_OS_CLOCK_INTERNAL_H
+#define RB_CORE_OS_CLOCK_INTERNAL_H
 
-#include <reborn/defines.h>
+#include <reborn/core/defines.h>
 
 /*
  * Converts a counter reading to nanoseconds, rounding down. `frequency` is in
@@ -14,4 +14,4 @@
  */
 u64 rb_time_ticks_to_ns(u64 ticks, u64 frequency);
 
-#endif /* RB_CLOCK_INTERNAL_H */
+#endif /* RB_CORE_OS_CLOCK_INTERNAL_H */

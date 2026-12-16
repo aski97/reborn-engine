@@ -12,7 +12,7 @@
 
 #include <stdio.h>
 
-#include <reborn/log.h>
+#include <reborn/core/log.h>
 
 /* Where the small window is in the hall, and the height a unit of one is for. */
 #define UI_LEFT          SANDBOX_HALL_MARGIN

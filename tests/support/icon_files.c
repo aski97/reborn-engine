@@ -3,7 +3,7 @@
 
 #include <stdio.h>
 
-#include <reborn/file.h>
+#include <reborn/core/file.h>
 
 #include "png_read.h"
 #include "rb_test.h"

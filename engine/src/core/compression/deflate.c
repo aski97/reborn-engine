@@ -4,8 +4,8 @@
  */
 #include "core/compression/deflate.h"
 
-#include <reborn/assert.h>
-#include <reborn/log.h>
+#include <reborn/core/assert.h>
+#include <reborn/core/log.h>
 
 /* How far back a match may start: the format's limit. */
 #define DEFLATE_WINDOW    32768u

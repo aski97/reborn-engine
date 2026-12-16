@@ -4,8 +4,8 @@
 #include "core/os/os_memory.h"
 #include "core/os/win32/win32_error.h"
 
-#include <reborn/assert.h>
-#include <reborn/memory.h>
+#include <reborn/core/assert.h>
+#include <reborn/core/memory.h>
 
 #define WIN32_LEAN_AND_MEAN
 #define UNICODE

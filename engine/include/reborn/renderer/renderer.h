@@ -1,6 +1,6 @@
 /*
  * Renderer (ADR 0013): draws through Vulkan 1.3. A game runs under the
- * application layer (reborn/app.h), which starts the renderer after the main
+ * application layer (reborn/app/app.h), which starts the renderer after the main
  * window and stops it before; the game reaches it through rb_app_renderer and
  * configures it in rb_app_config.renderer. Driving it directly, as below, is
  * for tools and tests.
@@ -18,15 +18,15 @@
  * (rb_renderer_set_camera). Pointer parameters must not be NULL, unless stated
  * otherwise (RB_ASSERT in debug builds).
  */
-#ifndef RB_RENDERER_H
-#define RB_RENDERER_H
+#ifndef RB_RENDERER_RENDERER_H
+#define RB_RENDERER_RENDERER_H
 
-#include <reborn/camera2d.h>
-#include <reborn/color.h>
-#include <reborn/defines.h>
-#include <reborn/image.h>
-#include <reborn/memory.h>
-#include <reborn/platform.h>
+#include <reborn/renderer/camera2d.h>
+#include <reborn/core/color.h>
+#include <reborn/core/defines.h>
+#include <reborn/core/memory.h>
+#include <reborn/image/image.h>
+#include <reborn/platform/platform.h>
 
 /* Opaque: Vulkan types never reach game code. */
 typedef struct rb_renderer rb_renderer;
@@ -372,4 +372,4 @@ RB_API void rb_renderer_capture_frame(rb_renderer *renderer);
  */
 RB_API const rb_image *rb_renderer_captured_image(const rb_renderer *renderer);
 
-#endif /* RB_RENDERER_H */
+#endif /* RB_RENDERER_RENDERER_H */

@@ -2,9 +2,9 @@
  * The engine's statistics commands (ADR 0025): the numbers the sandbox's
  * overlay shows, as JSON for agents; the threads' (ADR 0040).
  */
-#include <reborn/assert.h>
-#include <reborn/memory.h>
-#include <reborn/thread.h>
+#include <reborn/core/assert.h>
+#include <reborn/core/memory.h>
+#include <reborn/core/thread.h>
 
 #include "app/app_state.h"
 

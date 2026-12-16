@@ -15,7 +15,7 @@
  */
 #include "core/containers/spsc_ring.h"
 
-#include <reborn/assert.h>
+#include <reborn/core/assert.h>
 
 static u32 spsc_count(u32 head, u32 tail, u32 capacity) {
     return tail >= head ? tail - head : tail + 2u * capacity - head;

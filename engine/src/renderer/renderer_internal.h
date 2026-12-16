@@ -8,10 +8,10 @@
  *       rb_renderer_end_frame(renderer);
  *   }
  */
-#ifndef RB_RENDERER_INTERNAL_H
-#define RB_RENDERER_INTERNAL_H
+#ifndef RB_RENDERER_RENDERER_INTERNAL_H
+#define RB_RENDERER_RENDERER_INTERNAL_H
 
-#include <reborn/renderer.h>
+#include <reborn/renderer/renderer.h>
 
 struct rb_renderer_backend;
 
@@ -43,4 +43,4 @@ bool rb_renderer_begin_frame(rb_renderer *renderer);
  */
 void rb_renderer_end_frame(rb_renderer *renderer);
 
-#endif /* RB_RENDERER_INTERNAL_H */
+#endif /* RB_RENDERER_RENDERER_INTERNAL_H */

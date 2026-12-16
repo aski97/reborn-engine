@@ -2,10 +2,10 @@
  * The application's state, shared by the loop (app.c) and the engine's
  * commands (app_commands.c). Engine code only: games see rb_app as opaque.
  */
-#ifndef RB_APP_STATE_H
-#define RB_APP_STATE_H
+#ifndef RB_APP_APP_STATE_H
+#define RB_APP_APP_STATE_H
 
-#include <reborn/app.h>
+#include <reborn/app/app.h>
 
 #include "app/app_internal.h"
 #include "app/frame_stats.h"
@@ -108,4 +108,4 @@ void rb_app_input_commands_add(rb_app *app);
 /* Right after a step's pump: the injections due by this step. */
 void rb_app_input_apply(rb_app *app);
 
-#endif /* RB_APP_STATE_H */
+#endif /* RB_APP_APP_STATE_H */

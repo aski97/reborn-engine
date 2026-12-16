@@ -5,7 +5,7 @@
  * by cmake/RebornReplay.cmake. Exit code: 0 all the same, 1 some differ, 2 a
  * file cannot be read or the arguments are wrong.
  */
-#include <reborn/file.h>
+#include <reborn/core/file.h>
 
 #include <stdio.h>
 #include <string.h>

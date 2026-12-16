@@ -8,8 +8,8 @@
 
 #include <stdio.h>
 
-#include <reborn/clock.h>
-#include <reborn/memory.h>
+#include <reborn/core/clock.h>
+#include <reborn/core/memory.h>
 
 /* 16-pixel glyphs: the builtin font twice, sharp in any window. */
 #define HUD_TEXT   16.0f

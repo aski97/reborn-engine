@@ -1,7 +1,7 @@
 /* Win32 platform startup and shutdown (ADR 0010, K1). Built on Windows only. */
 #include "rb_test.h"
 
-#include <reborn/platform.h>
+#include <reborn/platform/platform.h>
 
 #include "platform/window_native.h"
 

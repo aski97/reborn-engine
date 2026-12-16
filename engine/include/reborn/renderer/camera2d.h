@@ -10,11 +10,11 @@
  * (letterbox). World y points down, like window pixels. Stateless: callable
  * from any thread.
  */
-#ifndef RB_CAMERA2D_H
-#define RB_CAMERA2D_H
+#ifndef RB_RENDERER_CAMERA2D_H
+#define RB_RENDERER_CAMERA2D_H
 
-#include <reborn/defines.h>
-#include <reborn/math.h>
+#include <reborn/core/defines.h>
+#include <reborn/core/math.h>
 
 /* Build it with rb_camera2d_make, then change its fields: fields added later get their default. */
 typedef struct rb_camera2d {
@@ -96,4 +96,4 @@ RB_API rb_camera2d rb_camera2d_zoom_at(const rb_camera2d *camera, rb_vec2 target
  */
 RB_API rb_camera2d rb_camera2d_blend(const rb_camera2d *a, const rb_camera2d *b, f32 t);
 
-#endif /* RB_CAMERA2D_H */
+#endif /* RB_RENDERER_CAMERA2D_H */

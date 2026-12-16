@@ -34,13 +34,13 @@
  * state: callable at any time, an rb_ui by one thread at a time. Pointer
  * parameters must not be NULL (RB_ASSERT in debug builds).
  */
-#ifndef RB_UI_H
-#define RB_UI_H
+#ifndef RB_UI_UI_H
+#define RB_UI_UI_H
 
-#include <reborn/command.h>
-#include <reborn/defines.h>
-#include <reborn/math.h>
-#include <reborn/platform.h>
+#include <reborn/command/command.h>
+#include <reborn/core/defines.h>
+#include <reborn/core/math.h>
+#include <reborn/platform/platform.h>
 
 /* ============================================================================
  * Layout
@@ -151,4 +151,4 @@ RB_API rb_ui_state rb_ui_state_of(const rb_ui *ui, const rb_ui_list *list,
  */
 RB_API void rb_ui_reply(const rb_ui_list *list, rb_command_reply *reply);
 
-#endif /* RB_UI_H */
+#endif /* RB_UI_UI_H */

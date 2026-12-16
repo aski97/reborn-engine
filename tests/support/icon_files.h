@@ -14,7 +14,7 @@
 #ifndef RB_TEST_ICON_FILES_H
 #define RB_TEST_ICON_FILES_H
 
-#include <reborn/defines.h>
+#include <reborn/core/defines.h>
 
 /* An icon `side` pixels wide into `pixels`: RGBA, rows from the top. */
 typedef void (*rb_test_icon_draw)(u32 side, u8 *pixels);

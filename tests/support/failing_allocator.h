@@ -21,7 +21,7 @@
 #ifndef RB_TEST_FAILING_ALLOCATOR_H
 #define RB_TEST_FAILING_ALLOCATOR_H
 
-#include <reborn/memory.h>
+#include <reborn/core/memory.h>
 
 typedef struct rb_failing_allocator {
     rb_allocator parent;

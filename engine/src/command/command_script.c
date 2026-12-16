@@ -1,8 +1,8 @@
 /* Command scripts given with --script (ADR 0022): read whole, then line by line. */
 #include "command/command_internal.h"
 
-#include <reborn/assert.h>
-#include <reborn/log.h>
+#include <reborn/core/assert.h>
+#include <reborn/core/log.h>
 
 #include <string.h>
 

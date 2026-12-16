@@ -1,7 +1,7 @@
 /* The JSON reader (ADR 0047): values, defaults, strictness and where an error is. */
 #include "rb_test.h"
 
-#include <reborn/json.h>
+#include <reborn/core/json.h>
 
 #include <stdint.h>
 #include <string.h>

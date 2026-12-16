@@ -1,7 +1,7 @@
 /* Fixed-buffer text writer, shared by the logger and the command replies. */
 #include "core/text_writer.h"
 
-#include <reborn/assert.h>
+#include <reborn/core/assert.h>
 
 #include <stdarg.h>
 #include <stdio.h>

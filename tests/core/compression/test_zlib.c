@@ -2,7 +2,7 @@
 
 #include <string.h>
 
-#include <reborn/memory.h>
+#include <reborn/core/memory.h>
 
 #include "core/checksum.h"
 #include "core/compression/zlib.h"

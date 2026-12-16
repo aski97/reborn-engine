@@ -9,10 +9,10 @@
  * cosmetic effects), so drawing numbers for one never shifts the other.
  * A generator is not thread-safe: one per thread.
  */
-#ifndef RB_RANDOM_H
-#define RB_RANDOM_H
+#ifndef RB_CORE_RANDOM_H
+#define RB_CORE_RANDOM_H
 
-#include <reborn/defines.h>
+#include <reborn/core/defines.h>
 
 /*
  * Public so a game can keep it by value in its state; change it only through
@@ -64,4 +64,4 @@ RB_API u32 rb_rng_pick_weighted(rb_rng *rng, const u32 *weights, u32 count);
  */
 RB_API f32 rb_noise_1d(u32 seed, f32 x);
 
-#endif /* RB_RANDOM_H */
+#endif /* RB_CORE_RANDOM_H */

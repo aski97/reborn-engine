@@ -1,8 +1,8 @@
 /* Application layer internals exposed to tests (ADR 0011). */
-#ifndef RB_APP_INTERNAL_H
-#define RB_APP_INTERNAL_H
+#ifndef RB_APP_APP_INTERNAL_H
+#define RB_APP_APP_INTERNAL_H
 
-#include <reborn/app.h>
+#include <reborn/app/app.h>
 
 /* What configure receives before changing anything. */
 rb_app_config rb_app_default_config(void);
@@ -31,4 +31,4 @@ typedef enum rb_app_args_result {
 /* `argv[0]`, the program, is skipped. argc 0 with a NULL argv is no argument at all. */
 rb_app_args_result rb_app_parse_args(int argc, char **argv, rb_app_options *options);
 
-#endif /* RB_APP_INTERNAL_H */
+#endif /* RB_APP_APP_INTERNAL_H */

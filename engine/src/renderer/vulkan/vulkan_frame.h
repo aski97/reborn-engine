@@ -6,10 +6,10 @@
  * so they come in RB_VK_FRAMES_IN_FLIGHT copies, used in turn. The fence of a
  * copy says when the GPU is done with it, so the CPU can reuse it.
  */
-#ifndef RB_VULKAN_FRAME_H
-#define RB_VULKAN_FRAME_H
+#ifndef RB_RENDERER_VULKAN_VULKAN_FRAME_H
+#define RB_RENDERER_VULKAN_VULKAN_FRAME_H
 
-#include <reborn/defines.h>
+#include <reborn/core/defines.h>
 
 #include "renderer/vulkan/vulkan_device.h"
 
@@ -38,4 +38,4 @@ bool rb_vk_frame_create(rb_vk_frame *frame, const rb_vk_device *device);
  */
 void rb_vk_frame_destroy(rb_vk_frame *frame, const rb_vk_device *device);
 
-#endif /* RB_VULKAN_FRAME_H */
+#endif /* RB_RENDERER_VULKAN_VULKAN_FRAME_H */

@@ -6,9 +6,9 @@
  */
 #include "blink_game.h"
 
-#include <reborn/clock.h>
-#include <reborn/font.h>
-#include <reborn/log.h>
+#include <reborn/core/clock.h>
+#include <reborn/core/log.h>
+#include <reborn/text/font.h>
 
 #include "blink_input.h"
 #include "blink_rules.h"

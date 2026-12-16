@@ -8,10 +8,10 @@
 #ifndef ORBIT_VIEW_H
 #define ORBIT_VIEW_H
 
-#include <reborn/camera2d.h>
-#include <reborn/font.h>
-#include <reborn/renderer.h>
-#include <reborn/ui.h>
+#include <reborn/renderer/camera2d.h>
+#include <reborn/renderer/renderer.h>
+#include <reborn/text/font.h>
+#include <reborn/ui/ui.h>
 
 #include "orbit_rules.h"
 

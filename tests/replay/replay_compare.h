@@ -13,7 +13,7 @@
 #ifndef RB_REPLAY_COMPARE_H
 #define RB_REPLAY_COMPARE_H
 
-#include <reborn/defines.h>
+#include <reborn/core/defines.h>
 
 /*
  * How far a color channel may be from the reference, out of 255: too little to

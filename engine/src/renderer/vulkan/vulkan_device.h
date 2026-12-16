@@ -6,11 +6,11 @@
  * logical device is the engine's session with it, opened with the features,
  * extensions and queues the engine uses; device-level functions belong to it.
  */
-#ifndef RB_VULKAN_DEVICE_H
-#define RB_VULKAN_DEVICE_H
+#ifndef RB_RENDERER_VULKAN_VULKAN_DEVICE_H
+#define RB_RENDERER_VULKAN_VULKAN_DEVICE_H
 
-#include <reborn/defines.h>
-#include <reborn/memory.h>
+#include <reborn/core/defines.h>
+#include <reborn/core/memory.h>
 
 #include "renderer/vulkan/vulkan_functions.h"
 #include "renderer/vulkan/vulkan_instance.h"
@@ -48,4 +48,4 @@ u32 rb_vk_device_type_rank(VkPhysicalDeviceType type);
 /* "discrete", "integrated", "virtual", "CPU", "other": for logs. */
 const char *rb_vk_device_type_name(VkPhysicalDeviceType type);
 
-#endif /* RB_VULKAN_DEVICE_H */
+#endif /* RB_RENDERER_VULKAN_VULKAN_DEVICE_H */

@@ -2,7 +2,7 @@
  * Entry point. The application layer does the rest: version check, logger,
  * systems, loop (ADR 0011); the game is in game.c.
  */
-#include <reborn/app.h>
+#include <reborn/app/app.h>
 
 #include "game.h"
 

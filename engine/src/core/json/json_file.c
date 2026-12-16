@@ -2,10 +2,10 @@
  * JSON files (ADR 0048): the read, the parse and the write of a document in
  * one call each, so a game's save is its fields and nothing around them.
  */
-#include <reborn/json.h>
+#include <reborn/core/json.h>
 
-#include <reborn/assert.h>
-#include <reborn/log.h>
+#include <reborn/core/assert.h>
+#include <reborn/core/log.h>
 
 bool rb_json_read_file(const char *path, const rb_file_read_desc *file,
                        const rb_json_parse_desc *json, rb_json_doc **out) {

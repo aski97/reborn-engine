@@ -11,10 +11,10 @@
 #include <math.h>
 #include <stdio.h>
 
-#include <reborn/clock.h>
-#include <reborn/command.h>
-#include <reborn/log.h>
-#include <reborn/random.h>
+#include <reborn/command/command.h>
+#include <reborn/core/clock.h>
+#include <reborn/core/log.h>
+#include <reborn/core/random.h>
 
 #define RANDOM_SIDE    256.0f /* the scatter's square */
 #define RANDOM_TOP     64.0f

@@ -1,16 +1,16 @@
 /*
  * Keys, mouse buttons and modifiers (ADR 0006, F1 and O1). Included by
- * reborn/platform.h, which has the input events and queries.
+ * reborn/platform/platform.h, which has the input events and queries.
  *
  * A key is a physical position, not a character: RB_KEY_W is the key where a
  * US QWERTY keyboard prints W, wherever the current layout puts that letter
  * (on AZERTY it prints Z). WASD bindings stay in place on every layout. Text
  * input is a separate concern (not yet available).
  */
-#ifndef RB_INPUT_H
-#define RB_INPUT_H
+#ifndef RB_PLATFORM_INPUT_H
+#define RB_PLATFORM_INPUT_H
 
-#include <reborn/defines.h>
+#include <reborn/core/defines.h>
 
 /* ============================================================================
  * Keys
@@ -185,4 +185,4 @@ typedef enum rb_mouse_button {
 /* "Left", "Right"...; "Unknown" for values that name no button. */
 RB_API const char *rb_mouse_button_name(rb_mouse_button button);
 
-#endif /* RB_INPUT_H */
+#endif /* RB_PLATFORM_INPUT_H */

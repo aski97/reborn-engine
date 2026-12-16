@@ -12,10 +12,10 @@
  * must tell them apart keeps the original and compares it. Not a checksum
  * (core/checksum.h) nor a protection against keys chosen to collide.
  */
-#ifndef RB_HASH_H
-#define RB_HASH_H
+#ifndef RB_CORE_HASH_H
+#define RB_CORE_HASH_H
 
-#include <reborn/defines.h>
+#include <reborn/core/defines.h>
 
 /* `size` bytes from `data` (NULL only when `size` is 0). */
 RB_API u64 rb_hash_bytes(const void *data, usize size);
@@ -23,4 +23,4 @@ RB_API u64 rb_hash_bytes(const void *data, usize size);
 /* The bytes of `text` before its NUL: rb_hash_bytes(text, strlen(text)). */
 RB_API u64 rb_hash_cstr(const char *text);
 
-#endif /* RB_HASH_H */
+#endif /* RB_CORE_HASH_H */

@@ -11,8 +11,8 @@
 #include <math.h>
 #include <stdio.h>
 
-#include <reborn/log.h>
-#include <reborn/random.h>
+#include <reborn/core/log.h>
+#include <reborn/core/random.h>
 
 #define MIXER_LINE   12.0f
 #define MIXER_TOP    48.0f

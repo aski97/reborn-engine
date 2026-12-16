@@ -6,7 +6,7 @@
 #ifndef RB_CORE_OS_OS_MEMORY_H
 #define RB_CORE_OS_OS_MEMORY_H
 
-#include <reborn/defines.h>
+#include <reborn/core/defines.h>
 
 /* ============================================================================
  * Virtual memory (ADR 0010, A1)

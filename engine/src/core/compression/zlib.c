@@ -3,7 +3,7 @@
  */
 #include "core/compression/zlib.h"
 
-#include <reborn/assert.h>
+#include <reborn/core/assert.h>
 
 #include "core/checksum.h"
 #include "core/compression/deflate.h"

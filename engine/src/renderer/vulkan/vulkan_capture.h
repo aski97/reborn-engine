@@ -11,11 +11,11 @@
  *   ... submit, present, wait for the frame's fence ...
  *   rb_vk_capture_finish(...)   // capture->image now holds the pixels
  */
-#ifndef RB_VULKAN_CAPTURE_H
-#define RB_VULKAN_CAPTURE_H
+#ifndef RB_RENDERER_VULKAN_VULKAN_CAPTURE_H
+#define RB_RENDERER_VULKAN_VULKAN_CAPTURE_H
 
-#include <reborn/defines.h>
-#include <reborn/image.h>
+#include <reborn/core/defines.h>
+#include <reborn/image/image.h>
 
 #include "renderer/vulkan/vulkan_device.h"
 #include "renderer/vulkan/vulkan_memory.h"
@@ -71,4 +71,4 @@ void rb_vk_capture_destroy(rb_vk_capture *capture, const rb_vk_device *device);
  */
 bool rb_vk_capture_convert(u8 *pixels, usize count, VkFormat format);
 
-#endif /* RB_VULKAN_CAPTURE_H */
+#endif /* RB_RENDERER_VULKAN_VULKAN_CAPTURE_H */

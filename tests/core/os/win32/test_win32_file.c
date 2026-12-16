@@ -1,9 +1,9 @@
 /* Files and paths, Win32 (ADR 0032): UTF-8 in, UTF-16 to the system. */
 #include "rb_test.h"
 
-#include <reborn/clock.h>
-#include <reborn/file.h>
-#include <reborn/thread.h>
+#include <reborn/core/clock.h>
+#include <reborn/core/file.h>
+#include <reborn/core/thread.h>
 
 #include <errno.h>
 #include <stdio.h>

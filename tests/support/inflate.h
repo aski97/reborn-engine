@@ -11,7 +11,7 @@
 #ifndef RB_TEST_INFLATE_H
 #define RB_TEST_INFLATE_H
 
-#include <reborn/defines.h>
+#include <reborn/core/defines.h>
 
 /*
  * Raw DEFLATE from `in` into `out`. False on a malformed stream, a block type

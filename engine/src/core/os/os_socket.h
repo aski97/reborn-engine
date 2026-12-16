@@ -6,10 +6,10 @@
  * A socket is one end of a byte stream between two programs, named by an
  * address and a port. 127.0.0.1 (loopback) never leaves the machine.
  */
-#ifndef RB_PLATFORM_SOCKET_H
-#define RB_PLATFORM_SOCKET_H
+#ifndef RB_CORE_OS_OS_SOCKET_H
+#define RB_CORE_OS_OS_SOCKET_H
 
-#include <reborn/defines.h>
+#include <reborn/core/defines.h>
 
 /* A SOCKET on Windows, a file descriptor on Linux, widened to one type. */
 typedef u64 rb_socket;
@@ -63,4 +63,4 @@ bool rb_socket_send_all(rb_socket socket, const void *data, usize size, u32 time
 
 void rb_socket_close(rb_socket socket);
 
-#endif /* RB_PLATFORM_SOCKET_H */
+#endif /* RB_CORE_OS_OS_SOCKET_H */

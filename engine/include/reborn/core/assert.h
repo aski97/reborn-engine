@@ -9,10 +9,10 @@
  * debugger is attached, otherwise abort(). Disabled in release: the condition
  * is NOT evaluated there, so it must have no side effects.
  */
-#ifndef RB_ASSERT_H
-#define RB_ASSERT_H
+#ifndef RB_CORE_ASSERT_H
+#define RB_CORE_ASSERT_H
 
-#include <reborn/log.h>
+#include <reborn/core/log.h>
 
 /* Define it (0 or 1) before including this header to override the default. */
 #ifndef RB_ASSERT_ENABLED
@@ -49,4 +49,4 @@ RB_API _Noreturn void rb_assert_fail_msg(const char *expr, const char *file, u32
         }                                                                                          \
     } while (0)
 
-#endif /* RB_ASSERT_H */
+#endif /* RB_CORE_ASSERT_H */

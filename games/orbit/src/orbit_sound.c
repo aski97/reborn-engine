@@ -1,7 +1,7 @@
 /* Orbit's sound layer (ADR 0036). */
 #include "orbit_sound.h"
 
-#include <reborn/assert.h>
+#include <reborn/core/assert.h>
 
 /*
  * Each sound's file and volume. The volumes even out files recorded at

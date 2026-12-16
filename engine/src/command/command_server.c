@@ -1,8 +1,8 @@
 /* Command server over local TCP (ADR 0022). */
 #include "command/command_server.h"
 
-#include <reborn/assert.h>
-#include <reborn/log.h>
+#include <reborn/core/assert.h>
+#include <reborn/core/log.h>
 
 #include <string.h>
 

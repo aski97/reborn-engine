@@ -4,10 +4,10 @@
  * rb_platform_debugger_attached() first. Used by asserts and by the Vulkan
  * validation callback (ADR 0008, ADR 0013).
  */
-#ifndef RB_DEBUG_BREAK_H
-#define RB_DEBUG_BREAK_H
+#ifndef RB_CORE_DEBUG_BREAK_H
+#define RB_CORE_DEBUG_BREAK_H
 
-#include <reborn/defines.h>
+#include <reborn/core/defines.h>
 
 #if defined(RB_COMPILER_CLANG)
     #define RB_DEBUG_BREAK() __builtin_debugtrap()
@@ -19,4 +19,4 @@
     #define RB_DEBUG_BREAK() __builtin_trap()
 #endif
 
-#endif /* RB_DEBUG_BREAK_H */
+#endif /* RB_CORE_DEBUG_BREAK_H */

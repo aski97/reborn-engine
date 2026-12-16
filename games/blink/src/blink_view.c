@@ -6,11 +6,11 @@
 #include <math.h>
 #include <stdio.h>
 
-#include <reborn/assert.h>
-#include <reborn/color.h>
-#include <reborn/log.h>
-#include <reborn/random.h>
-#include <reborn/text.h>
+#include <reborn/core/assert.h>
+#include <reborn/core/color.h>
+#include <reborn/core/log.h>
+#include <reborn/core/random.h>
+#include <reborn/text/text.h>
 
 /* Saturated and bright, so each stands out on the dark field; BLINK_COLOR_COUNT of them. */
 static rb_color blink_square_color(u32 index, f32 alpha) {

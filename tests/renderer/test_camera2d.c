@@ -5,7 +5,7 @@
  */
 #include "rb_test.h"
 
-#include <reborn/camera2d.h>
+#include <reborn/renderer/camera2d.h>
 
 #include <math.h>
 

@@ -7,7 +7,7 @@
 #ifndef RB_CORE_TEXT_WRITER_H
 #define RB_CORE_TEXT_WRITER_H
 
-#include <reborn/defines.h>
+#include <reborn/core/defines.h>
 
 typedef struct rb_text_writer {
     char *data;

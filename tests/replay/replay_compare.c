@@ -1,7 +1,7 @@
 /* The comparison behind the replay tests: see replay_compare.h. */
 #include "replay_compare.h"
 
-#include <reborn/json.h>
+#include <reborn/core/json.h>
 
 #include <inttypes.h>
 #include <stdarg.h>

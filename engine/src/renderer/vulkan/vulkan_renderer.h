@@ -2,10 +2,10 @@
  * The Vulkan backend's state (ADR 0013), behind renderer/renderer_backend.h.
  * Tests reach the Vulkan objects through it.
  */
-#ifndef RB_VULKAN_RENDERER_H
-#define RB_VULKAN_RENDERER_H
+#ifndef RB_RENDERER_VULKAN_VULKAN_RENDERER_H
+#define RB_RENDERER_VULKAN_VULKAN_RENDERER_H
 
-#include <reborn/memory.h>
+#include <reborn/core/memory.h>
 
 #include "renderer/renderer_backend.h"
 #include "renderer/vulkan/vulkan_capture.h"
@@ -61,4 +61,4 @@ typedef struct rb_vk_renderer {
     rb_vk_debug debug;
 } rb_vk_renderer;
 
-#endif /* RB_VULKAN_RENDERER_H */
+#endif /* RB_RENDERER_VULKAN_VULKAN_RENDERER_H */

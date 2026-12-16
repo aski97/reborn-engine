@@ -7,7 +7,7 @@
 #include <stdio.h>
 #include <string.h>
 
-#include <reborn/app.h>
+#include <reborn/app/app.h>
 
 #include "app/app_state.h"
 

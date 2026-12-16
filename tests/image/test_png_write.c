@@ -3,9 +3,9 @@
 #include <stdio.h>
 #include <string.h>
 
-#include <reborn/image.h>
-#include <reborn/memory.h>
-#include <reborn/random.h>
+#include <reborn/core/memory.h>
+#include <reborn/core/random.h>
+#include <reborn/image/image.h>
 
 #include "failing_allocator.h"
 #include "image/png_write.h"

@@ -1,10 +1,10 @@
 /*
  * Win32 error reporting, shared by every file that calls Windows.
  */
-#ifndef RB_WIN32_ERROR_H
-#define RB_WIN32_ERROR_H
+#ifndef RB_CORE_OS_WIN32_WIN32_ERROR_H
+#define RB_CORE_OS_WIN32_WIN32_ERROR_H
 
-#include <reborn/defines.h>
+#include <reborn/core/defines.h>
 
 /*
  * Logs `what` with the system's description of GetLastError(). A macro, so the
@@ -19,4 +19,4 @@ void win32_log_last_error(const char *what, const char *file, u32 line, const ch
 
 void win32_log_error(const char *what, u32 error, const char *file, u32 line, const char *func);
 
-#endif /* RB_WIN32_ERROR_H */
+#endif /* RB_CORE_OS_WIN32_WIN32_ERROR_H */

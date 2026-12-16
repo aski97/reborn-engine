@@ -2,11 +2,11 @@
  * PNG encoding into memory (ADR 0024): what rb_image_write_png puts in the
  * file, apart from the file, so tests can read it back without touching disk.
  */
-#ifndef RB_PNG_WRITE_H
-#define RB_PNG_WRITE_H
+#ifndef RB_IMAGE_PNG_WRITE_H
+#define RB_IMAGE_PNG_WRITE_H
 
-#include <reborn/image.h>
-#include <reborn/memory.h>
+#include <reborn/image/image.h>
+#include <reborn/core/memory.h>
 
 /* The encoded file: `size` bytes used of `capacity`, from the allocator given to the encoder. */
 typedef struct rb_png_data {
@@ -26,4 +26,4 @@ bool rb_png_encode(const rb_image *image, rb_allocator allocator, rb_png_data *o
 /* Gives back what rb_png_encode allocated; zeroes *data. A zeroed one is ignored. */
 void rb_png_data_free(rb_png_data *data, rb_allocator allocator);
 
-#endif /* RB_PNG_WRITE_H */
+#endif /* RB_IMAGE_PNG_WRITE_H */

@@ -12,7 +12,7 @@
  *
  * The map holds numbers, not your data: keep the data in your own typed array
  * and store its index (or a handle's id) as the value. A key is any u64: a
- * name's hash (reborn/hash.h; compare the real name when two names could share
+ * name's hash (reborn/core/hash.h; compare the real name when two names could share
  * one), a codepoint, packed coordinates. 0 is a key like any other.
  *
  * Guarantees: deterministic (the layout depends only on the operations, on
@@ -20,11 +20,11 @@
  * changing; values are copied out and nothing points into the map, so growing
  * invalidates nothing. Changing a map is not thread-safe.
  */
-#ifndef RB_HASH_MAP_H
-#define RB_HASH_MAP_H
+#ifndef RB_CORE_HASH_MAP_H
+#define RB_CORE_HASH_MAP_H
 
-#include <reborn/defines.h>
-#include <reborn/memory.h>
+#include <reborn/core/defines.h>
+#include <reborn/core/memory.h>
 
 /* Every field may be left zero. */
 typedef struct rb_hash_map_desc {
@@ -94,4 +94,4 @@ typedef struct rb_hash_map_slot {
 /* Slot `index` (below map->slot_count) as it is now: the layout, not an order to rely on. */
 RB_API rb_hash_map_slot rb_hash_map_get_slot(const rb_hash_map *map, u32 index);
 
-#endif /* RB_HASH_MAP_H */
+#endif /* RB_CORE_HASH_MAP_H */

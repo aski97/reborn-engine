@@ -20,13 +20,13 @@
  * Only ASCII for now (32 to 126); any other codepoint gives the missing glyph,
  * an empty box. Pointer parameters must not be NULL (RB_ASSERT in debug builds).
  */
-#ifndef RB_FONT_H
-#define RB_FONT_H
+#ifndef RB_TEXT_FONT_H
+#define RB_TEXT_FONT_H
 
-#include <reborn/defines.h>
-#include <reborn/math.h>
-#include <reborn/memory.h>
-#include <reborn/renderer.h>
+#include <reborn/core/defines.h>
+#include <reborn/core/math.h>
+#include <reborn/core/memory.h>
+#include <reborn/renderer/renderer.h>
 
 /* Opaque: the glyph table and its storage may change (UTF-8, other sources). */
 typedef struct rb_font rb_font;
@@ -76,4 +76,4 @@ RB_API rb_glyph rb_font_get_glyph(const rb_font *font, u32 codepoint);
 
 RB_API rb_font_metrics rb_font_get_metrics(const rb_font *font);
 
-#endif /* RB_FONT_H */
+#endif /* RB_TEXT_FONT_H */

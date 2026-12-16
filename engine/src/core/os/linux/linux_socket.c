@@ -7,8 +7,8 @@
 
 #include "core/os/os_socket.h"
 
-#include <reborn/assert.h>
-#include <reborn/log.h>
+#include <reborn/core/assert.h>
+#include <reborn/core/log.h>
 
 #include <arpa/inet.h>
 #include <errno.h>

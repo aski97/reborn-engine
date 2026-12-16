@@ -6,8 +6,8 @@
 /* Vulkan surfaces for X11 windows, through Xlib. */
 #include "renderer/vulkan/vulkan_surface.h"
 
-#include <reborn/assert.h>
-#include <reborn/log.h>
+#include <reborn/core/assert.h>
+#include <reborn/core/log.h>
 
 #include <X11/Xlib.h>
 

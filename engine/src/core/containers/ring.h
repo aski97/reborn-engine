@@ -13,10 +13,10 @@
  *   if (rb_ring_push_index(&ring, &i)) events[i] = ev;
  *   while (rb_ring_pop_index(&ring, &i)) handle(&events[i]);
  */
-#ifndef RB_CONTAINERS_RING_H
-#define RB_CONTAINERS_RING_H
+#ifndef RB_CORE_CONTAINERS_RING_H
+#define RB_CORE_CONTAINERS_RING_H
 
-#include <reborn/defines.h>
+#include <reborn/core/defines.h>
 
 typedef struct rb_ring {
     u32 head;  /* slot of the oldest element */
@@ -43,4 +43,4 @@ bool rb_ring_pop_index(rb_ring *ring, u32 *out_index);
  */
 bool rb_ring_newest_index(const rb_ring *ring, u32 *out_index);
 
-#endif /* RB_CONTAINERS_RING_H */
+#endif /* RB_CORE_CONTAINERS_RING_H */

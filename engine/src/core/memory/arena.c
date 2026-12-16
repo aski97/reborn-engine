@@ -2,10 +2,10 @@
  * Arena over a virtual memory reservation or a caller's buffer (ADR 0010, B2, B1),
  * and its rb_allocator adapter (C1).
  */
-#include <reborn/memory.h>
+#include <reborn/core/memory.h>
 
-#include <reborn/assert.h>
-#include <reborn/log.h>
+#include <reborn/core/assert.h>
+#include <reborn/core/log.h>
 
 #include <string.h>
 

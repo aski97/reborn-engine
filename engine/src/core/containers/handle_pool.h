@@ -6,10 +6,10 @@
  * generation matches the slot's. The pool stores no user data: each system
  * keeps its own arrays indexed by rb_handle_index(id).
  */
-#ifndef RB_CONTAINERS_HANDLE_POOL_H
-#define RB_CONTAINERS_HANDLE_POOL_H
+#ifndef RB_CORE_CONTAINERS_HANDLE_POOL_H
+#define RB_CORE_CONTAINERS_HANDLE_POOL_H
 
-#include <reborn/defines.h>
+#include <reborn/core/defines.h>
 
 /* ============================================================================
  * Id encoding
@@ -69,4 +69,4 @@ bool rb_handle_pool_valid(const rb_handle_pool *pool, u32 id);
 /* Number of live ids. */
 u32 rb_handle_pool_count(const rb_handle_pool *pool);
 
-#endif /* RB_CONTAINERS_HANDLE_POOL_H */
+#endif /* RB_CORE_CONTAINERS_HANDLE_POOL_H */

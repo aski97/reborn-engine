@@ -4,8 +4,8 @@
  */
 #include "rb_test.h"
 
-#include <reborn/math.h>
-#include <reborn/renderer.h>
+#include <reborn/core/math.h>
+#include <reborn/renderer/renderer.h>
 
 #include <math.h>
 

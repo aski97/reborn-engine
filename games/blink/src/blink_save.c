@@ -3,8 +3,8 @@
 
 #include <string.h>
 
-#include <reborn/assert.h>
-#include <reborn/log.h>
+#include <reborn/core/assert.h>
+#include <reborn/core/log.h>
 
 /* Under the saves root: <user data>/reborn/blink/, or --save-dir. */
 #define BLINK_SAVE_FILE "save.json"

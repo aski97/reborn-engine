@@ -8,10 +8,10 @@
  *       rb_wav_decode(&info, "bounce.wav", samples);   // -1..1, interleaved, at its rate
  *   }
  */
-#ifndef RB_WAV_H
-#define RB_WAV_H
+#ifndef RB_AUDIO_WAV_H
+#define RB_AUDIO_WAV_H
 
-#include <reborn/defines.h>
+#include <reborn/core/defines.h>
 
 /* The rates a file may have; others are refused. */
 #define RB_WAV_RATE_MIN 8000u
@@ -50,4 +50,4 @@ usize rb_wav_float_size(u32 frames, u32 channels);
  */
 void rb_wav_write_float(const f32 *samples, u32 frames, u32 channels, u32 rate, u8 *out);
 
-#endif /* RB_WAV_H */
+#endif /* RB_AUDIO_WAV_H */

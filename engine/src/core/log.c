@@ -8,10 +8,10 @@
  * other threads format into their own queue (ADR 0033), which only rb_log_drain
  * reads, on the main thread.
  */
-#include <reborn/log.h>
+#include <reborn/core/log.h>
 
-#include <reborn/assert.h>
-#include <reborn/clock.h>
+#include <reborn/core/assert.h>
+#include <reborn/core/clock.h>
 
 #include <errno.h>
 #include <inttypes.h>

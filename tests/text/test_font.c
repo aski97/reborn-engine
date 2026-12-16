@@ -5,7 +5,7 @@
  */
 #include "rb_test.h"
 
-#include <reborn/font.h>
+#include <reborn/text/font.h>
 
 #include "core/containers/handle_pool.h"
 #include "failing_allocator.h"

@@ -4,7 +4,7 @@
  */
 #include "rb_test.h"
 
-#include <reborn/json.h>
+#include <reborn/core/json.h>
 
 #include "core/file/file_internal.h"
 #include "core/os/os_file.h"

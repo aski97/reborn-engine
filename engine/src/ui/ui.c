@@ -1,11 +1,11 @@
 /* The interface's layout, widgets and behavior (ADR 0052): nothing here draws. */
-#include <reborn/ui.h>
+#include <reborn/ui/ui.h>
 
 #include <string.h>
 
-#include <reborn/assert.h>
-#include <reborn/hash.h>
-#include <reborn/text.h>
+#include <reborn/core/assert.h>
+#include <reborn/core/hash.h>
+#include <reborn/text/text.h>
 
 /* ============================================================================
  * Layout

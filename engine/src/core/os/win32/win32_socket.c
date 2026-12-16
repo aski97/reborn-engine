@@ -5,8 +5,8 @@
 #include "core/os/os_socket.h"
 #include "core/os/win32/win32_error.h"
 
-#include <reborn/assert.h>
-#include <reborn/log.h>
+#include <reborn/core/assert.h>
+#include <reborn/core/log.h>
 
 /* winsock2.h before windows.h: without WIN32_LEAN_AND_MEAN, windows.h pulls in the old winsock.h.
  */

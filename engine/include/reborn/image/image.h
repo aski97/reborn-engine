@@ -12,11 +12,11 @@
  *   usize bytes;
  *   if (rb_image_write_png(&image, "shot.png", rb_app_allocator(app), &bytes)) { ... }
  */
-#ifndef RB_IMAGE_H
-#define RB_IMAGE_H
+#ifndef RB_IMAGE_IMAGE_H
+#define RB_IMAGE_IMAGE_H
 
-#include <reborn/defines.h>
-#include <reborn/memory.h>
+#include <reborn/core/defines.h>
+#include <reborn/core/memory.h>
 
 typedef struct rb_image {
     u32       width;
@@ -35,4 +35,4 @@ typedef struct rb_image {
 RB_API bool rb_image_write_png(const rb_image *image, const char *path, rb_allocator scratch,
                                usize *bytes);
 
-#endif /* RB_IMAGE_H */
+#endif /* RB_IMAGE_IMAGE_H */

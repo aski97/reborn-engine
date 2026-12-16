@@ -1,6 +1,6 @@
 /*
  * Platform layer: windows and OS events (ADR 0006). A game runs under the
- * application layer (reborn/app.h), which owns the platform and the main
+ * application layer (reborn/app/app.h), which owns the platform and the main
  * window and pumps them; the game reaches them through rb_app_platform. Driving
  * the platform directly, as below, is for tools and tests.
  *
@@ -23,13 +23,13 @@
  * No OS header may ever be included here: this file reaches game code.
  * Pointer parameters must not be NULL unless documented (RB_ASSERT in debug builds).
  */
-#ifndef RB_PLATFORM_H
-#define RB_PLATFORM_H
+#ifndef RB_PLATFORM_PLATFORM_H
+#define RB_PLATFORM_PLATFORM_H
 
-#include <reborn/defines.h>
-#include <reborn/image.h>
-#include <reborn/input.h>
-#include <reborn/memory.h>
+#include <reborn/core/defines.h>
+#include <reborn/core/memory.h>
+#include <reborn/image/image.h>
+#include <reborn/platform/input.h>
 
 /* ============================================================================
  * System
@@ -264,4 +264,4 @@ RB_API rb_mouse_position rb_mouse_get_position(const rb_platform_state *state);
 /* Sum of the wheel events during the last pump. */
 RB_API rb_mouse_wheel rb_mouse_get_wheel(const rb_platform_state *state);
 
-#endif /* RB_PLATFORM_H */
+#endif /* RB_PLATFORM_PLATFORM_H */

@@ -17,11 +17,11 @@
  * its own until the main thread delivers them (rb_log_drain, every frame in
  * rb_app_run).
  */
-#ifndef RB_THREAD_H
-#define RB_THREAD_H
+#ifndef RB_CORE_THREAD_H
+#define RB_CORE_THREAD_H
 
-#include <reborn/defines.h>
-#include <reborn/memory.h>
+#include <reborn/core/defines.h>
+#include <reborn/core/memory.h>
 
 typedef struct rb_thread rb_thread;
 
@@ -94,4 +94,4 @@ RB_API rb_thread_stats rb_thread_get_stats(const rb_thread *thread);
 RB_API u32              rb_thread_count(void);
 RB_API const rb_thread *rb_thread_at(u32 index); /* index below rb_thread_count() */
 
-#endif /* RB_THREAD_H */
+#endif /* RB_CORE_THREAD_H */

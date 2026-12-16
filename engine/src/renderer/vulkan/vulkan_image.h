@@ -7,10 +7,10 @@
  * What the swapchain's images, the textures and the captures do alike with a
  * VkImage: 2D, color, one mip level, one layer.
  */
-#ifndef RB_VULKAN_IMAGE_H
-#define RB_VULKAN_IMAGE_H
+#ifndef RB_RENDERER_VULKAN_VULKAN_IMAGE_H
+#define RB_RENDERER_VULKAN_VULKAN_IMAGE_H
 
-#include <reborn/defines.h>
+#include <reborn/core/defines.h>
 
 #include "renderer/vulkan/vulkan_device.h"
 
@@ -38,4 +38,4 @@ void rb_vk_image_transition(const rb_vk_device *device, VkCommandBuffer commands
 bool rb_vk_image_view_create(const rb_vk_device *device, VkImage image, VkFormat format,
                              const char *what, VkImageView *view);
 
-#endif /* RB_VULKAN_IMAGE_H */
+#endif /* RB_RENDERER_VULKAN_VULKAN_IMAGE_H */

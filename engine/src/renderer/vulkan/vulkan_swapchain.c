@@ -3,8 +3,8 @@
  */
 #include "renderer/vulkan/vulkan_swapchain.h"
 
-#include <reborn/assert.h>
-#include <reborn/log.h>
+#include <reborn/core/assert.h>
+#include <reborn/core/log.h>
 
 #include <stdio.h>
 #include <string.h>

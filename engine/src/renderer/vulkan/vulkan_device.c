@@ -3,8 +3,8 @@
  */
 #include "renderer/vulkan/vulkan_device.h"
 
-#include <reborn/assert.h>
-#include <reborn/log.h>
+#include <reborn/core/assert.h>
+#include <reborn/core/log.h>
 
 #include <string.h>
 

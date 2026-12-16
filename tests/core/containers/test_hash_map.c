@@ -1,8 +1,8 @@
 /* Hash map (ADR 0038): probing, removal by backward shift, growth, failures. */
 #include "rb_test.h"
 
-#include <reborn/hash_map.h>
-#include <reborn/random.h>
+#include <reborn/core/hash_map.h>
+#include <reborn/core/random.h>
 
 #include <string.h>
 

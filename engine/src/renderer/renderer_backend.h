@@ -15,9 +15,9 @@
 #ifndef RB_RENDERER_RENDERER_BACKEND_H
 #define RB_RENDERER_RENDERER_BACKEND_H
 
-#include <reborn/image.h>
-#include <reborn/math.h>
-#include <reborn/renderer.h>
+#include <reborn/image/image.h>
+#include <reborn/core/math.h>
+#include <reborn/renderer/renderer.h>
 
 #include "platform/window_native.h"
 #include "renderer/camera2d_internal.h"

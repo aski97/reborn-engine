@@ -8,7 +8,7 @@
 #include "audio/audio_backend.h"
 #include "core/os/os_library.h"
 
-#include <reborn/log.h>
+#include <reborn/core/log.h>
 
 #include <stdio.h>
 #include <string.h>

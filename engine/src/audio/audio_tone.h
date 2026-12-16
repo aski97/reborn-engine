@@ -2,10 +2,10 @@
  * The test tone (ADR 0036): a sine wave, what the audio thread plays until the
  * mixer exists. Pure: frames in, frames out, so tests check it sample by sample.
  */
-#ifndef RB_AUDIO_TONE_H
-#define RB_AUDIO_TONE_H
+#ifndef RB_AUDIO_AUDIO_TONE_H
+#define RB_AUDIO_AUDIO_TONE_H
 
-#include <reborn/defines.h>
+#include <reborn/core/defines.h>
 
 #include "audio/audio_mixer.h"
 
@@ -30,4 +30,4 @@ typedef struct audio_tone {
 void audio_tone_fill(audio_tone *tone, f32 hz, u32 sample_rate, u32 channels, f32 *samples,
                      u32 count);
 
-#endif /* RB_AUDIO_TONE_H */
+#endif /* RB_AUDIO_AUDIO_TONE_H */

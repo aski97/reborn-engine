@@ -3,12 +3,12 @@
  * the shape as the shader measures it, and the square drawn around it.
  * Backend-independent and pure, like the sprite's geometry: tested without a GPU.
  */
-#ifndef RB_CIRCLE_INTERNAL_H
-#define RB_CIRCLE_INTERNAL_H
+#ifndef RB_RENDERER_CIRCLE_INTERNAL_H
+#define RB_RENDERER_CIRCLE_INTERNAL_H
 
-#include <reborn/defines.h>
-#include <reborn/math.h>
-#include <reborn/renderer.h>
+#include <reborn/core/defines.h>
+#include <reborn/core/math.h>
+#include <reborn/renderer/renderer.h>
 
 typedef struct rb_circle_shape {
     rb_vec2 center;
@@ -33,4 +33,4 @@ typedef struct rb_circle_shape {
  */
 bool rb_circle_shape_make(const rb_circle *circle, f32 pixel_size, rb_circle_shape *shape);
 
-#endif /* RB_CIRCLE_INTERNAL_H */
+#endif /* RB_RENDERER_CIRCLE_INTERNAL_H */

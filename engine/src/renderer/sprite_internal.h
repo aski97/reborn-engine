@@ -4,12 +4,12 @@
  * corners and border.
  * Backend-independent and pure, like the camera's math: tested without a GPU.
  */
-#ifndef RB_SPRITE_INTERNAL_H
-#define RB_SPRITE_INTERNAL_H
+#ifndef RB_RENDERER_SPRITE_INTERNAL_H
+#define RB_RENDERER_SPRITE_INTERNAL_H
 
-#include <reborn/defines.h>
-#include <reborn/math.h>
-#include <reborn/renderer.h>
+#include <reborn/core/defines.h>
+#include <reborn/core/math.h>
+#include <reborn/renderer/renderer.h>
 
 /*
  * A parallelogram as the shader draws it: corner (u, v) of the unit square,
@@ -51,4 +51,4 @@ typedef struct rb_sprite_edges {
  */
 bool rb_sprite_edges_make(const rb_sprite *sprite, rb_sprite_edges *edges);
 
-#endif /* RB_SPRITE_INTERNAL_H */
+#endif /* RB_RENDERER_SPRITE_INTERNAL_H */

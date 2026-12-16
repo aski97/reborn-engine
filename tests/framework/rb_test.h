@@ -12,7 +12,7 @@
 #ifndef RB_TEST_H
 #define RB_TEST_H
 
-#include <reborn/defines.h>
+#include <reborn/core/defines.h>
 
 /* ============================================================================
  * Registration

@@ -11,8 +11,8 @@
 
 #include <stdio.h>
 
-#include <reborn/clock.h>
-#include <reborn/log.h>
+#include <reborn/core/clock.h>
+#include <reborn/core/log.h>
 
 #define THREADS_TICK_NS        RB_NS_PER_MS
 #define THREADS_TICK_LOG_EVERY 1000u    /* ticks between two records: a second */

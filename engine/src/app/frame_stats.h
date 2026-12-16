@@ -11,8 +11,8 @@
 #ifndef RB_APP_FRAME_STATS_H
 #define RB_APP_FRAME_STATS_H
 
-#include <reborn/app.h>
-#include <reborn/defines.h>
+#include <reborn/app/app.h>
+#include <reborn/core/defines.h>
 
 /* Interval histogram: 0.1 ms buckets up to 100 ms, then one for anything longer. */
 #define RB_FRAME_STATS_BUCKET_NS 100000u

@@ -3,11 +3,11 @@
  * block. Pure: requests and frames in, frames out, so tests check it sample by
  * sample without a thread or a device.
  */
-#ifndef RB_AUDIO_MIXER_H
-#define RB_AUDIO_MIXER_H
+#ifndef RB_AUDIO_AUDIO_MIXER_H
+#define RB_AUDIO_AUDIO_MIXER_H
 
-#include <reborn/audio.h>
-#include <reborn/defines.h>
+#include <reborn/audio/audio.h>
+#include <reborn/core/defines.h>
 
 /*
  * Frames over which what starts or stops fades, the voices, the master and the
@@ -74,4 +74,4 @@ u32 audio_mixer_voice_count(const audio_mixer *mixer);
  */
 f32 audio_mixer_mix(audio_mixer *mixer, f32 master_gain, f32 *out, u32 count);
 
-#endif /* RB_AUDIO_MIXER_H */
+#endif /* RB_AUDIO_AUDIO_MIXER_H */

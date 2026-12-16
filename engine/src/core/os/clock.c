@@ -2,7 +2,7 @@
  * Portable part of the clock (ADR 0009). Reading the clock and sleeping are
  * per OS: core/os/win32/win32_clock.c, core/os/linux/linux_clock.c.
  */
-#include <reborn/clock.h>
+#include <reborn/core/clock.h>
 
 #include "core/os/clock_internal.h"
 

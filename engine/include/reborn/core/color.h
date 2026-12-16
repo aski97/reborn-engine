@@ -13,10 +13,10 @@
  * Alpha is straight (not premultiplied) and never converted: it is coverage,
  * not light. Stateless: callable from any thread.
  */
-#ifndef RB_COLOR_H
-#define RB_COLOR_H
+#ifndef RB_CORE_COLOR_H
+#define RB_CORE_COLOR_H
 
-#include <reborn/defines.h>
+#include <reborn/core/defines.h>
 
 /* Linear RGB, straight alpha. Build it with the constructors below, not by hand. */
 typedef struct rb_color {
@@ -32,4 +32,4 @@ RB_API rb_color rb_color_linear(f32 r, f32 g, f32 b, f32 a);
 /* One sRGB channel in [0, 1] (clamped) to linear, with the exact sRGB curve. */
 RB_API f32 rb_color_srgb_to_linear(f32 value);
 
-#endif /* RB_COLOR_H */
+#endif /* RB_CORE_COLOR_H */

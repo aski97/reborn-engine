@@ -3,9 +3,9 @@
  * platform's aligned heap. Stateless: `ctx` is unused, and every call to
  * rb_heap_allocator returns the same value.
  */
-#include <reborn/memory.h>
+#include <reborn/core/memory.h>
 
-#include <reborn/log.h>
+#include <reborn/core/log.h>
 
 #include "core/os/os_memory.h"
 

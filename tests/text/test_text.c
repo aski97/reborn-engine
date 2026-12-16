@@ -8,7 +8,7 @@
  */
 #include "rb_test.h"
 
-#include <reborn/text.h>
+#include <reborn/text/text.h>
 
 #include "text/font_atlas.h"
 #include "text/font_builtin.h"

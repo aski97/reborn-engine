@@ -10,10 +10,10 @@
  * is allocated once and freed only after the thread has stopped, and the main
  * thread reads it only once its own number is published.
  */
-#include <reborn/assert.h>
-#include <reborn/clock.h>
-#include <reborn/file.h>
-#include <reborn/log.h>
+#include <reborn/core/assert.h>
+#include <reborn/core/clock.h>
+#include <reborn/core/file.h>
+#include <reborn/core/log.h>
 
 #include <math.h>
 #include <stdatomic.h>

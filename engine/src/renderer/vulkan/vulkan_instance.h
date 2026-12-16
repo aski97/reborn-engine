@@ -2,11 +2,11 @@
  * Vulkan instance (ADR 0013, D3, E2 and J1): the connection between the engine
  * and the Vulkan installation, with the layers and extensions it enables.
  */
-#ifndef RB_VULKAN_INSTANCE_H
-#define RB_VULKAN_INSTANCE_H
+#ifndef RB_RENDERER_VULKAN_VULKAN_INSTANCE_H
+#define RB_RENDERER_VULKAN_VULKAN_INSTANCE_H
 
-#include <reborn/defines.h>
-#include <reborn/memory.h>
+#include <reborn/core/defines.h>
+#include <reborn/core/memory.h>
 
 #include "renderer/vulkan/vulkan_debug.h"
 #include "renderer/vulkan/vulkan_functions.h"
@@ -39,4 +39,4 @@ bool rb_vk_instance_create(rb_vk_instance *instance, const rb_vk_loader *loader,
 /* Messenger, then instance; zeroes *instance. */
 void rb_vk_instance_destroy(rb_vk_instance *instance);
 
-#endif /* RB_VULKAN_INSTANCE_H */
+#endif /* RB_RENDERER_VULKAN_VULKAN_INSTANCE_H */

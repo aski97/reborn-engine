@@ -7,11 +7,11 @@
  * What every texture shares lives next to them: the set layout the pipeline
  * is built with, the pool the sets come from, the two samplers.
  */
-#ifndef RB_VULKAN_TEXTURE_H
-#define RB_VULKAN_TEXTURE_H
+#ifndef RB_RENDERER_VULKAN_VULKAN_TEXTURE_H
+#define RB_RENDERER_VULKAN_VULKAN_TEXTURE_H
 
-#include <reborn/defines.h>
-#include <reborn/renderer.h>
+#include <reborn/core/defines.h>
+#include <reborn/renderer/renderer.h>
 
 #include "renderer/renderer_backend.h"
 #include "renderer/vulkan/vulkan_device.h"
@@ -64,4 +64,4 @@ bool rb_vk_textures_add(rb_vk_textures *textures, const rb_vk_device *device, u3
  */
 void rb_vk_textures_remove(rb_vk_textures *textures, const rb_vk_device *device, u32 slot);
 
-#endif /* RB_VULKAN_TEXTURE_H */
+#endif /* RB_RENDERER_VULKAN_VULKAN_TEXTURE_H */

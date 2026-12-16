@@ -2,10 +2,10 @@
  * JSON (ADR 0047): the writer's layout, so the command replies can embed one
  * without an allocation.
  */
-#ifndef RB_JSON_INTERNAL_H
-#define RB_JSON_INTERNAL_H
+#ifndef RB_CORE_JSON_JSON_INTERNAL_H
+#define RB_CORE_JSON_JSON_INTERNAL_H
 
-#include <reborn/json.h>
+#include <reborn/core/json.h>
 
 #include "core/text_writer.h"
 
@@ -25,4 +25,4 @@ struct rb_json_writer {
 /* A writer over `buffer` (`capacity` bytes, its '\0' included), owned by the caller. */
 void rb_json_writer_init(rb_json_writer *writer, char *buffer, usize capacity, bool pretty);
 
-#endif /* RB_JSON_INTERNAL_H */
+#endif /* RB_CORE_JSON_JSON_INTERNAL_H */

@@ -10,10 +10,10 @@
  *   U+0800..U+FFFF      1110xxxx 10xxxxxx 10xxxxxx
  *   U+10000..U+10FFFF   11110xxx 10xxxxxx 10xxxxxx 10xxxxxx
  */
-#ifndef RB_UTF8_H
-#define RB_UTF8_H
+#ifndef RB_CORE_UTF8_H
+#define RB_CORE_UTF8_H
 
-#include <reborn/defines.h>
+#include <reborn/core/defines.h>
 
 /* What invalid input decodes to: U+FFFD, the "replacement character". */
 #define RB_UTF8_REPLACEMENT 0xFFFDu
@@ -46,4 +46,4 @@ usize rb_utf8_prefix_length(const char *text, usize max);
  */
 void rb_utf8_copy(char *out, usize size, const char *text);
 
-#endif /* RB_UTF8_H */
+#endif /* RB_CORE_UTF8_H */

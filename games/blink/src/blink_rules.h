@@ -11,9 +11,9 @@
 #ifndef BLINK_RULES_H
 #define BLINK_RULES_H
 
-#include <reborn/defines.h>
-#include <reborn/math.h>
-#include <reborn/random.h>
+#include <reborn/core/defines.h>
+#include <reborn/core/math.h>
+#include <reborn/core/random.h>
 
 /* How many colors a square can take: the rules pick an index, the view owns the colors. */
 #define BLINK_COLOR_COUNT 6u

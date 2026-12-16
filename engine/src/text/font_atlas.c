@@ -3,7 +3,7 @@
  */
 #include "text/font_atlas.h"
 
-#include <reborn/log.h>
+#include <reborn/core/log.h>
 
 #include <string.h>
 

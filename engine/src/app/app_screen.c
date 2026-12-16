@@ -2,9 +2,9 @@
  * The engine's screen commands (ADR 0024): what the window shows, as a PNG
  * file an agent can open.
  */
-#include <reborn/assert.h>
-#include <reborn/image.h>
-#include <reborn/log.h>
+#include <reborn/core/assert.h>
+#include <reborn/core/log.h>
+#include <reborn/image/image.h>
 
 #include <inttypes.h>
 #include <stdio.h>

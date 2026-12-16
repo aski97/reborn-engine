@@ -2,7 +2,7 @@
 
 #include <math.h>
 
-#include <reborn/color.h>
+#include <reborn/core/color.h>
 
 /* Half an 8-bit step: a conversion error below it is invisible on screen. */
 #define COLOR_EPS (0.5f / 255.0f)

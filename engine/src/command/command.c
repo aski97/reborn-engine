@@ -5,9 +5,9 @@
 #include "command/command_internal.h"
 #include "core/utf8.h"
 
-#include <reborn/assert.h>
-#include <reborn/hash.h>
-#include <reborn/log.h>
+#include <reborn/core/assert.h>
+#include <reborn/core/hash.h>
+#include <reborn/core/log.h>
 
 #include <errno.h>
 #include <inttypes.h>

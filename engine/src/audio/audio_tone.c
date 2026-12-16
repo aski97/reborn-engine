@@ -3,8 +3,8 @@
  */
 #include "audio/audio_tone.h"
 
-#include <reborn/assert.h>
-#include <reborn/math.h>
+#include <reborn/core/assert.h>
+#include <reborn/core/math.h>
 
 #include <math.h>
 

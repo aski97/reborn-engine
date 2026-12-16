@@ -5,8 +5,8 @@
  */
 #include "platform/platform_backend.h"
 
-#include <reborn/assert.h>
-#include <reborn/log.h>
+#include <reborn/core/assert.h>
+#include <reborn/core/log.h>
 
 #include <stddef.h>
 #include <string.h>

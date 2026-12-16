@@ -7,7 +7,7 @@
 #include <math.h>
 #include <string.h>
 
-#include <reborn/assert.h>
+#include <reborn/core/assert.h>
 
 const blink_tuning blink_default_tuning = {
     .field = {16.0f, 9.0f},

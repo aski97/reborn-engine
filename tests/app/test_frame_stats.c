@@ -1,7 +1,7 @@
 /* Frame statistics (ADR 0025, B4), on made-up times. */
 #include "rb_test.h"
 
-#include <reborn/clock.h>
+#include <reborn/core/clock.h>
 
 #include "app/frame_stats.h"
 

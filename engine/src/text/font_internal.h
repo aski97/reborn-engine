@@ -6,11 +6,11 @@
  * rb_font_create_from_source does the rest, the same for every source: packs
  * the images into an atlas, uploads it, keeps the glyph table.
  */
-#ifndef RB_FONT_INTERNAL_H
-#define RB_FONT_INTERNAL_H
+#ifndef RB_TEXT_FONT_INTERNAL_H
+#define RB_TEXT_FONT_INTERNAL_H
 
-#include <reborn/defines.h>
-#include <reborn/font.h>
+#include <reborn/core/defines.h>
+#include <reborn/text/font.h>
 
 #include "text/font_atlas.h"
 
@@ -62,4 +62,4 @@ void rb_font_set_glyphs(rb_font *font, const rb_font_source *source, const rb_re
 rb_font *rb_font_create_from_source(rb_allocator allocator, rb_renderer *renderer,
                                     const rb_font_source *source);
 
-#endif /* RB_FONT_INTERNAL_H */
+#endif /* RB_TEXT_FONT_INTERNAL_H */

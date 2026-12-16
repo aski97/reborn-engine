@@ -1,7 +1,7 @@
 #include "failing_allocator.h"
 
-#include <reborn/assert.h>
-#include <reborn/log.h>
+#include <reborn/core/assert.h>
+#include <reborn/core/log.h>
 
 /*
  * The parent is called through its vtable, not through rb_alloc and friends:

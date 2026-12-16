@@ -7,8 +7,8 @@
 
 #include <stdio.h>
 
-#include <reborn/image.h>
-#include <reborn/log.h>
+#include <reborn/core/log.h>
+#include <reborn/image/image.h>
 
 /* In the working directory (the repository root when run as in CLAUDE.md), ignored by git. */
 #define CAPTURE_PATH "sandbox-capture.png"

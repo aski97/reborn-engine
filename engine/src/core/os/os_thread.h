@@ -4,10 +4,10 @@
  * threads go through core/thread.c, which adds the per-thread log queue; this
  * layer only talks to the OS.
  */
-#ifndef RB_PLATFORM_THREAD_H
-#define RB_PLATFORM_THREAD_H
+#ifndef RB_CORE_OS_OS_THREAD_H
+#define RB_CORE_OS_OS_THREAD_H
 
-#include <reborn/defines.h>
+#include <reborn/core/defines.h>
 
 typedef void (*rb_platform_thread_fn)(void *arg);
 
@@ -33,4 +33,4 @@ bool rb_platform_thread_start(rb_platform_thread *out, rb_platform_thread_fn fn,
 /* Waits until the thread's function has returned, then releases the thread. */
 void rb_platform_thread_join(rb_platform_thread *thread);
 
-#endif /* RB_PLATFORM_THREAD_H */
+#endif /* RB_CORE_OS_OS_THREAD_H */

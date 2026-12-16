@@ -11,8 +11,8 @@
 #include <stdio.h>
 #include <string.h>
 
-#include <reborn/clock.h>
-#include <reborn/log.h>
+#include <reborn/core/clock.h>
+#include <reborn/core/log.h>
 
 /* ============================================================================
  * The halls, area by area

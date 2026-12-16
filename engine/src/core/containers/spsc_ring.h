@@ -16,10 +16,10 @@
  * commit publishes a slot only once it is complete, pop hands it back only once
  * it has been read. With a second producer or consumer, it breaks.
  */
-#ifndef RB_CONTAINERS_SPSC_RING_H
-#define RB_CONTAINERS_SPSC_RING_H
+#ifndef RB_CORE_CONTAINERS_SPSC_RING_H
+#define RB_CORE_CONTAINERS_SPSC_RING_H
 
-#include <reborn/defines.h>
+#include <reborn/core/defines.h>
 
 #include <stdatomic.h>
 
@@ -56,4 +56,4 @@ void rb_spsc_ring_pop(rb_spsc_ring *ring);
  */
 u32 rb_spsc_ring_count(rb_spsc_ring *ring);
 
-#endif /* RB_CONTAINERS_SPSC_RING_H */
+#endif /* RB_CORE_CONTAINERS_SPSC_RING_H */

@@ -1,6 +1,6 @@
 #include "rb_test.h"
 
-#include <reborn/memory.h>
+#include <reborn/core/memory.h>
 
 #include "core/os/os_memory.h"
 

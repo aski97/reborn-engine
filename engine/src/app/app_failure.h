@@ -2,10 +2,10 @@
  * Why a run could not start, for a player who sees no console (ADR 0050): the
  * first failure's reason, kept from the log, and the text that tells it.
  */
-#ifndef RB_APP_FAILURE_H
-#define RB_APP_FAILURE_H
+#ifndef RB_APP_APP_FAILURE_H
+#define RB_APP_APP_FAILURE_H
 
-#include <reborn/log.h>
+#include <reborn/core/log.h>
 
 typedef struct rb_app_failure {
     char reason[512]; /* empty: nothing failed */
@@ -28,4 +28,4 @@ void rb_app_failure_sink(const rb_log_record *record, void *user);
 void rb_app_failure_text(const rb_app_failure *failure, const char *title, const char *log_path,
                          char *out, usize size);
 
-#endif /* RB_APP_FAILURE_H */
+#endif /* RB_APP_APP_FAILURE_H */

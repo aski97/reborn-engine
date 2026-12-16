@@ -3,7 +3,7 @@
 
 #include <stdio.h>
 
-#include <reborn/assert.h>
+#include <reborn/core/assert.h>
 
 #define BLINK_HUD_DESIGN_HEIGHT 180.0f /* window pixels per step of scale (ADR 0031) */
 

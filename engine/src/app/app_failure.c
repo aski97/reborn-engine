@@ -3,7 +3,7 @@
 
 #include <stdio.h>
 
-#include <reborn/assert.h>
+#include <reborn/core/assert.h>
 
 #include "core/utf8.h"
 

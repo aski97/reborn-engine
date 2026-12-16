@@ -20,10 +20,10 @@
  * guaranteed to be adjacent. Code that must not care where its memory comes
  * from takes an rb_allocator. Main thread only (ADR 0033), tracking included.
  */
-#ifndef RB_MEMORY_H
-#define RB_MEMORY_H
+#ifndef RB_CORE_MEMORY_H
+#define RB_CORE_MEMORY_H
 
-#include <reborn/defines.h>
+#include <reborn/core/defines.h>
 
 /* ============================================================================
  * Tags and stats (ADR 0012)
@@ -250,4 +250,4 @@ RB_API rb_allocator rb_arena_allocator(rb_arena *arena);
 
 RB_API rb_allocator rb_heap_allocator(void);
 
-#endif /* RB_MEMORY_H */
+#endif /* RB_CORE_MEMORY_H */

@@ -1,7 +1,7 @@
 /* Files (ADR 0032): whole files read and written, relative to a root. */
 #include "rb_test.h"
 
-#include <reborn/file.h>
+#include <reborn/core/file.h>
 
 #include <errno.h>
 #include <stdint.h>

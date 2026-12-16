@@ -2,7 +2,7 @@
 #ifndef BLINK_GAME_H
 #define BLINK_GAME_H
 
-#include <reborn/app.h>
+#include <reborn/app/app.h>
 
 extern const rb_app_callbacks blink_game_callbacks;
 

@@ -8,8 +8,8 @@
  * the game's `render` and the textures' handles work as with a GPU, so what
  * does not look at the pixels runs on machines without Vulkan.
  */
-#include <reborn/clock.h>
-#include <reborn/log.h>
+#include <reborn/core/clock.h>
+#include <reborn/core/log.h>
 
 #include "renderer/renderer_backend.h"
 

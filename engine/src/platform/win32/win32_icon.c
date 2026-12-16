@@ -1,7 +1,7 @@
 /* Window icon helpers for Win32 (ADR 0020). */
 #include "platform/win32/win32_icon.h"
 
-#include <reborn/assert.h>
+#include <reborn/core/assert.h>
 
 /* The larger side: an icon is square in practice, and a tall one must not count as small. */
 static u32 icon_side(const rb_image *image) {

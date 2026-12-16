@@ -6,8 +6,8 @@
 /* The renderer over any backend: the rules of the public functions, the spaces, the shapes. */
 #include "renderer/renderer_state.h"
 
-#include <reborn/assert.h>
-#include <reborn/log.h>
+#include <reborn/core/assert.h>
+#include <reborn/core/log.h>
 
 #include <stddef.h>
 #include <string.h>

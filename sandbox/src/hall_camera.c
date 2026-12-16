@@ -12,8 +12,8 @@
 
 #include <math.h>
 
-#include <reborn/log.h>
-#include <reborn/random.h>
+#include <reborn/core/log.h>
+#include <reborn/core/random.h>
 
 #define CAMERA_FIELD_WIDTH  16.0f
 #define CAMERA_FIELD_HEIGHT 9.0f

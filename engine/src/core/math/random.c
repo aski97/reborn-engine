@@ -3,9 +3,9 @@
  * reference implementation (pcg-random.org): the tests check its sequences.
  * Value noise (ADR 0043) beside it: random values without a generator.
  */
-#include <reborn/assert.h>
-#include <reborn/math.h>
-#include <reborn/random.h>
+#include <reborn/core/assert.h>
+#include <reborn/core/math.h>
+#include <reborn/core/random.h>
 
 #include <math.h>
 

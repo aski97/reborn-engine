@@ -4,7 +4,7 @@
  */
 #include "rb_test.h"
 
-#include <reborn/log.h>
+#include <reborn/core/log.h>
 
 #include "common_fixture.h"
 #include "failing_allocator.h"

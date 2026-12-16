@@ -1,7 +1,7 @@
 /*
  * Assertion failures (ADR 0008): log, then stop where the bug is.
  */
-#include <reborn/assert.h>
+#include <reborn/core/assert.h>
 
 #include <stdarg.h>
 #include <stdio.h>

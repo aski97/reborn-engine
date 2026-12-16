@@ -17,11 +17,11 @@
  *
  * Every function is for the main thread.
  */
-#ifndef RB_AUDIO_H
-#define RB_AUDIO_H
+#ifndef RB_AUDIO_AUDIO_H
+#define RB_AUDIO_AUDIO_H
 
-#include <reborn/defines.h>
-#include <reborn/file.h>
+#include <reborn/core/defines.h>
+#include <reborn/core/file.h>
 
 typedef struct rb_audio rb_audio;
 
@@ -250,4 +250,4 @@ typedef struct rb_audio_voice_info {
  */
 RB_API u32 rb_audio_get_voices(const rb_audio *audio, rb_audio_voice_info *out, u32 capacity);
 
-#endif /* RB_AUDIO_H */
+#endif /* RB_AUDIO_AUDIO_H */

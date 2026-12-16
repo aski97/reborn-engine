@@ -10,10 +10,10 @@
  */
 #include "audio/audio_internal.h"
 
-#include <reborn/assert.h>
-#include <reborn/log.h>
-#include <reborn/math.h>
-#include <reborn/thread.h>
+#include <reborn/core/assert.h>
+#include <reborn/core/log.h>
+#include <reborn/core/math.h>
+#include <reborn/core/thread.h>
 
 #include <math.h>
 #include <stdatomic.h>

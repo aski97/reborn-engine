@@ -1,8 +1,8 @@
 /* Orbit's save layer (ADR 0048, 0053): the progress to a JSON file and back. */
 #include "orbit_save.h"
 
-#include <reborn/assert.h>
-#include <reborn/log.h>
+#include <reborn/core/assert.h>
+#include <reborn/core/log.h>
 
 /* Under the saves root: <user data>/reborn/orbit/, or --save-dir. */
 #define ORBIT_SAVE_FILE "save.json"

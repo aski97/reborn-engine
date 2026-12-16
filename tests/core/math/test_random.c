@@ -8,7 +8,7 @@
 
 #include <math.h>
 
-#include <reborn/random.h>
+#include <reborn/core/random.h>
 
 /* ============================================================================
  * Sequence

@@ -6,7 +6,7 @@
 
 #include "rb_test.h"
 
-#include <reborn/assert.h>
+#include <reborn/core/assert.h>
 
 RB_TEST(assert, disabled_assert_never_evaluates_its_condition) {
     int evaluated = 0;

@@ -2,10 +2,10 @@
  * The application's side of the command system (ADR 0022): the engine's own
  * options and commands, and the script and server run once per frame.
  */
-#include <reborn/app.h>
+#include <reborn/app/app.h>
 
-#include <reborn/assert.h>
-#include <reborn/log.h>
+#include <reborn/core/assert.h>
+#include <reborn/core/log.h>
 
 #include <inttypes.h>
 #include <stdio.h>

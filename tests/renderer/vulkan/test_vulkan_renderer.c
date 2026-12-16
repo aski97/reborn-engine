@@ -7,7 +7,7 @@
 
 #include <math.h>
 
-#include <reborn/font.h>
+#include <reborn/text/font.h>
 
 #include "failing_allocator.h"
 #include "renderer/renderer_internal.h"

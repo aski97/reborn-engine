@@ -7,7 +7,7 @@
 #ifndef RB_CORE_OS_OS_CONSOLE_H
 #define RB_CORE_OS_OS_CONSOLE_H
 
-#include <reborn/defines.h>
+#include <reborn/core/defines.h>
 
 /*
  * A process without a console of its own (a Windows release build, ADR 0050)

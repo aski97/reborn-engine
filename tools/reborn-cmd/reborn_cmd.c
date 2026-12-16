@@ -8,8 +8,8 @@
  * Exit code: 0 when every command succeeded, 1 when one failed, 2 when the
  * game cannot be reached or stops answering.
  */
-#include <reborn/command.h>
-#include <reborn/log.h>
+#include <reborn/command/command.h>
+#include <reborn/core/log.h>
 
 #include <stdio.h>
 #include <string.h>

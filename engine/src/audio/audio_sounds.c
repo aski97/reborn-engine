@@ -4,8 +4,8 @@
  * for the audio thread: requests are queued, and a full queue drops them.
  * audio_state.h describes the protocol between the two threads.
  */
-#include <reborn/assert.h>
-#include <reborn/log.h>
+#include <reborn/core/assert.h>
+#include <reborn/core/log.h>
 
 #include <math.h>
 #include <string.h>

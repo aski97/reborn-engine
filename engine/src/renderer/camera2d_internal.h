@@ -2,11 +2,11 @@
  * What the renderer needs from a camera (ADR 0016): where its field lands in
  * the image and the projection that puts the world there. Backend-independent.
  */
-#ifndef RB_CAMERA2D_INTERNAL_H
-#define RB_CAMERA2D_INTERNAL_H
+#ifndef RB_RENDERER_CAMERA2D_INTERNAL_H
+#define RB_RENDERER_CAMERA2D_INTERNAL_H
 
-#include <reborn/camera2d.h>
-#include <reborn/math.h>
+#include <reborn/renderer/camera2d.h>
+#include <reborn/core/math.h>
 
 /*
  * A rectangle of whole pixels, origin at the image's top left. Signed: a
@@ -43,4 +43,4 @@ rb_mat4 rb_camera2d_projection(const rb_camera2d *camera, rb_camera2d_field fiel
  */
 f32 rb_camera2d_pixel_size(const rb_camera2d *camera, rb_camera2d_field field);
 
-#endif /* RB_CAMERA2D_INTERNAL_H */
+#endif /* RB_RENDERER_CAMERA2D_INTERNAL_H */

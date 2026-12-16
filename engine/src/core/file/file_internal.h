@@ -3,10 +3,10 @@
  * folder the app sets from --save-dir (ADR 0046), and the full path of a file
  * written as it goes (the log's).
  */
-#ifndef RB_FILE_INTERNAL_H
-#define RB_FILE_INTERNAL_H
+#ifndef RB_CORE_FILE_FILE_INTERNAL_H
+#define RB_CORE_FILE_FILE_INTERNAL_H
 
-#include <reborn/file.h>
+#include <reborn/core/file.h>
 
 #include <stdio.h>
 
@@ -48,4 +48,4 @@ bool rb_file_prepare_path(rb_file_root root, const char *path, char *out);
  */
 bool rb_file_executable_name(char *out, usize size);
 
-#endif /* RB_FILE_INTERNAL_H */
+#endif /* RB_CORE_FILE_FILE_INTERNAL_H */

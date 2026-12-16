@@ -11,8 +11,8 @@
 #include <math.h>
 #include <stdio.h>
 
-#include <reborn/clock.h>
-#include <reborn/log.h>
+#include <reborn/core/clock.h>
+#include <reborn/core/log.h>
 
 /*
  * In sandbox/assets/sounds/, CC0 downloads listed in sandbox/assets/CREDITS.md:

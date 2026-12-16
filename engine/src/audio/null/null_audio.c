@@ -6,7 +6,7 @@
  */
 #include "audio/audio_backend.h"
 
-#include <reborn/clock.h>
+#include <reborn/core/clock.h>
 
 typedef struct audio_null_state {
     u32 sample_rate;

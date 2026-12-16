@@ -4,7 +4,7 @@
  */
 #include "renderer/camera2d_internal.h"
 
-#include <reborn/assert.h>
+#include <reborn/core/assert.h>
 
 #include <math.h>
 

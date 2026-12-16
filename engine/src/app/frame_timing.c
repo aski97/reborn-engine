@@ -1,7 +1,7 @@
 /* Fixed-step accumulator and frame pacer (ADR 0011, C2, G1). */
 #include "app/frame_timing.h"
 
-#include <reborn/assert.h>
+#include <reborn/core/assert.h>
 
 /* ============================================================================
  * Fixed-step accumulator

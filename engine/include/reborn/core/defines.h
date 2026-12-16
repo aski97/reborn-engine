@@ -3,8 +3,8 @@
  * Must stay free of platform headers: it is included everywhere, including
  * by game code, and pulling in <windows.h> here would leak into all of it.
  */
-#ifndef RB_DEFINES_H
-#define RB_DEFINES_H
+#ifndef RB_CORE_DEFINES_H
+#define RB_CORE_DEFINES_H
 
 #include <stdint.h>
 #include <stddef.h>
@@ -108,4 +108,4 @@ _Static_assert(sizeof(void *) == 8, "Reborn only supports 64-bit targets");
 #define RB_MIB(n) ((u64)(n) << 20)
 #define RB_GIB(n) ((u64)(n) << 30)
 
-#endif /* RB_DEFINES_H */
+#endif /* RB_CORE_DEFINES_H */

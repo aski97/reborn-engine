@@ -2,9 +2,9 @@
  * Hash map (ADR 0038): open addressing, linear probing, removal by backward
  * shift, slots a power of two filled to three quarters at most.
  */
-#include <reborn/assert.h>
-#include <reborn/hash_map.h>
-#include <reborn/log.h>
+#include <reborn/core/assert.h>
+#include <reborn/core/hash_map.h>
+#include <reborn/core/log.h>
 
 #include <stdint.h>
 #include <string.h>

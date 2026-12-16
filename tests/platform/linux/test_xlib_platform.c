@@ -7,7 +7,7 @@
 
 #include <stdlib.h>
 
-#include <reborn/platform.h>
+#include <reborn/platform/platform.h>
 
 #include "failing_allocator.h"
 #include "platform/window_native.h"

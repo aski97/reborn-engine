@@ -9,8 +9,8 @@
  * A function missing from its list does not exist for the engine: using it is
  * a compile error (VK_NO_PROTOTYPES, vulkan_api.h).
  */
-#ifndef RB_VULKAN_FUNCTIONS_H
-#define RB_VULKAN_FUNCTIONS_H
+#ifndef RB_RENDERER_VULKAN_VULKAN_FUNCTIONS_H
+#define RB_RENDERER_VULKAN_VULKAN_FUNCTIONS_H
 
 #include "renderer/vulkan/vulkan_api.h"
 
@@ -148,4 +148,4 @@ typedef struct rb_vk_device_functions {
     RB_VK_SWAPCHAIN_FUNCTIONS(RB_VK_DECLARE_FUNCTION)
 } rb_vk_device_functions;
 
-#endif /* RB_VULKAN_FUNCTIONS_H */
+#endif /* RB_RENDERER_VULKAN_VULKAN_FUNCTIONS_H */

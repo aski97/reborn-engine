@@ -1,7 +1,7 @@
 /* _NET_WM_ICON data (ADR 0020). */
 #include "platform/linux/xlib_icon.h"
 
-#include <reborn/assert.h>
+#include <reborn/core/assert.h>
 
 usize xlib_icon_length(const rb_image *images, u32 count) {
     RB_ASSERT(images != NULL || count == 0);

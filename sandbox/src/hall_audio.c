@@ -13,9 +13,9 @@
 #include <stdio.h>
 #include <string.h>
 
-#include <reborn/audio.h>
-#include <reborn/clock.h>
-#include <reborn/log.h>
+#include <reborn/audio/audio.h>
+#include <reborn/core/clock.h>
+#include <reborn/core/log.h>
 
 #define AUDIO_STALL_MS 100u
 

@@ -12,11 +12,11 @@
  *   u8   *out = ...capacity bytes...;
  *   usize written = rb_deflate_compress(in, size, out, capacity, scratch);
  */
-#ifndef RB_DEFLATE_H
-#define RB_DEFLATE_H
+#ifndef RB_CORE_COMPRESSION_DEFLATE_H
+#define RB_CORE_COMPRESSION_DEFLATE_H
 
-#include <reborn/defines.h>
-#include <reborn/memory.h>
+#include <reborn/core/defines.h>
+#include <reborn/core/memory.h>
 
 /* The largest input accepted: positions are kept in 32 bits. */
 #define RB_DEFLATE_MAX_INPUT ((usize)UINT32_MAX - 1u)
@@ -32,4 +32,4 @@ usize rb_deflate_bound(usize size);
  */
 usize rb_deflate_compress(const u8 *in, usize size, u8 *out, usize capacity, rb_allocator scratch);
 
-#endif /* RB_DEFLATE_H */
+#endif /* RB_CORE_COMPRESSION_DEFLATE_H */

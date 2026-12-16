@@ -12,7 +12,7 @@
 #include "core/os/win32/win32_utf8.h"
 #include "core/utf8.h"
 
-#include <reborn/log.h>
+#include <reborn/core/log.h>
 
 #include <string.h>
 

@@ -4,8 +4,8 @@
  * command would be gone before the update reads rb_key_was_pressed. So the
  * commands queue it, and the step applies it right after its pump.
  */
-#ifndef RB_INPUT_QUEUE_H
-#define RB_INPUT_QUEUE_H
+#ifndef RB_APP_INPUT_QUEUE_H
+#define RB_APP_INPUT_QUEUE_H
 
 #include "platform/platform_internal.h"
 
@@ -49,4 +49,4 @@ void rb_input_queue_push(rb_input_queue *queue, const rb_injected_input *input);
  */
 void rb_input_queue_apply(rb_input_queue *queue, rb_platform_common *common, u32 id, u64 step);
 
-#endif /* RB_INPUT_QUEUE_H */
+#endif /* RB_APP_INPUT_QUEUE_H */

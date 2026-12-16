@@ -10,7 +10,7 @@
  */
 #include "rb_test.h"
 
-#include <reborn/clock.h>
+#include <reborn/core/clock.h>
 
 #include "failing_allocator.h"
 #include "platform/platform_internal.h"

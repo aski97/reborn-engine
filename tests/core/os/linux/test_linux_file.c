@@ -5,7 +5,7 @@
 
 #include "rb_test.h"
 
-#include <reborn/file.h>
+#include <reborn/core/file.h>
 
 #include <stdio.h>
 #include <stdlib.h>

@@ -1,7 +1,7 @@
 /* The JSON writer (ADR 0047): compact and pretty text, numbers that read back, whole documents. */
 #include "rb_test.h"
 
-#include <reborn/json.h>
+#include <reborn/core/json.h>
 
 #include <math.h>
 #include <stdint.h>

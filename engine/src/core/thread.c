@@ -2,10 +2,10 @@
  * Threads (ADR 0033): an OS thread plus the queue its log records wait in;
  * the registry of those alive (ADR 0040).
  */
-#include <reborn/thread.h>
+#include <reborn/core/thread.h>
 
-#include <reborn/assert.h>
-#include <reborn/log.h>
+#include <reborn/core/assert.h>
+#include <reborn/core/log.h>
 
 #include <stdatomic.h>
 #include <string.h>

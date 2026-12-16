@@ -21,12 +21,12 @@
  * Every getter takes a NULL value and gives its default: a missing key needs
  * no check of its own.
  */
-#ifndef RB_JSON_H
-#define RB_JSON_H
+#ifndef RB_CORE_JSON_H
+#define RB_CORE_JSON_H
 
-#include <reborn/defines.h>
-#include <reborn/file.h>
-#include <reborn/memory.h>
+#include <reborn/core/defines.h>
+#include <reborn/core/file.h>
+#include <reborn/core/memory.h>
 
 /* Deeper documents are refused, so a hostile file cannot exhaust the stack. */
 #define RB_JSON_MAX_DEPTH 64u
@@ -184,4 +184,4 @@ RB_API bool rb_json_read_file(const char *path, const rb_file_read_desc *file,
 RB_API bool rb_json_write_file(rb_json_writer *writer, const char *path,
                                const rb_file_write_desc *file);
 
-#endif /* RB_JSON_H */
+#endif /* RB_CORE_JSON_H */

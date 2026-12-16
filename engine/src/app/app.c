@@ -1,11 +1,11 @@
 /* Application layer: startup, game loop, shutdown (ADR 0011). */
-#include <reborn/app.h>
+#include <reborn/app/app.h>
 
-#include <reborn/assert.h>
-#include <reborn/clock.h>
-#include <reborn/file.h>
-#include <reborn/log.h>
-#include <reborn/version.h>
+#include <reborn/core/assert.h>
+#include <reborn/core/clock.h>
+#include <reborn/core/file.h>
+#include <reborn/core/log.h>
+#include <reborn/core/version.h>
 
 #include <stddef.h>
 #include <stdio.h>

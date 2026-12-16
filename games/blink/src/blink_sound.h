@@ -13,7 +13,7 @@
 #ifndef BLINK_SOUND_H
 #define BLINK_SOUND_H
 
-#include <reborn/audio.h>
+#include <reborn/audio/audio.h>
 
 #include "blink_rules.h"
 

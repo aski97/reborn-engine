@@ -4,7 +4,7 @@
  */
 #include "audio/audio_mixer.h"
 
-#include <reborn/assert.h>
+#include <reborn/core/assert.h>
 
 #include <math.h>
 

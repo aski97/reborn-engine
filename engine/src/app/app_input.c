@@ -3,8 +3,8 @@
  * next step, real input turned on or off, when the loop reads the input
  * (ADR 0037), and what the engine sees.
  */
-#include <reborn/assert.h>
-#include <reborn/log.h>
+#include <reborn/core/assert.h>
+#include <reborn/core/log.h>
 
 #include <math.h>
 

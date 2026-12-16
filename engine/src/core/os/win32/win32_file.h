@@ -1,8 +1,8 @@
 /*
  * Files and paths, Win32 (ADR 0032): what the tests reach besides os_file.h.
  */
-#ifndef RB_WIN32_FILE_H
-#define RB_WIN32_FILE_H
+#ifndef RB_CORE_OS_WIN32_WIN32_FILE_H
+#define RB_CORE_OS_WIN32_WIN32_FILE_H
 
 #include <stddef.h>
 
@@ -15,4 +15,4 @@
  */
 char **win32_args_split(const wchar_t *command_line, int *argc);
 
-#endif /* RB_WIN32_FILE_H */
+#endif /* RB_CORE_OS_WIN32_WIN32_FILE_H */

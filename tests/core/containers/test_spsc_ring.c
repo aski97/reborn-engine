@@ -1,6 +1,6 @@
 #include "rb_test.h"
 
-#include <reborn/thread.h>
+#include <reborn/core/thread.h>
 
 #include <stdatomic.h>
 

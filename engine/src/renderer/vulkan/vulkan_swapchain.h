@@ -5,12 +5,12 @@
  * one, draws into it and hands it back to be shown. Size, format and present
  * mode are fixed at creation, so a resized window needs a new swapchain.
  */
-#ifndef RB_VULKAN_SWAPCHAIN_H
-#define RB_VULKAN_SWAPCHAIN_H
+#ifndef RB_RENDERER_VULKAN_VULKAN_SWAPCHAIN_H
+#define RB_RENDERER_VULKAN_VULKAN_SWAPCHAIN_H
 
-#include <reborn/defines.h>
-#include <reborn/memory.h>
-#include <reborn/renderer.h>
+#include <reborn/core/defines.h>
+#include <reborn/core/memory.h>
+#include <reborn/renderer/renderer.h>
 
 #include "renderer/vulkan/vulkan_device.h"
 #include "renderer/vulkan/vulkan_instance.h"
@@ -93,4 +93,4 @@ u32 rb_vk_swapchain_choose_image_count(const VkSurfaceCapabilitiesKHR *capabilit
 const char *rb_vk_format_name(VkFormat format);
 const char *rb_vk_present_mode_name(VkPresentModeKHR mode);
 
-#endif /* RB_VULKAN_SWAPCHAIN_H */
+#endif /* RB_RENDERER_VULKAN_VULKAN_SWAPCHAIN_H */

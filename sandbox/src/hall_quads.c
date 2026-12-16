@@ -6,7 +6,7 @@
  */
 #include "sandbox.h"
 
-#include <reborn/log.h>
+#include <reborn/core/log.h>
 
 #define QUADS_SIDE         32.0f
 #define QUADS_CHECKER_SIDE 8u    /* texels */

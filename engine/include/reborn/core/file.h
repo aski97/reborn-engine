@@ -22,11 +22,11 @@
  *
  * Failures are logged and return false.
  */
-#ifndef RB_FILE_H
-#define RB_FILE_H
+#ifndef RB_CORE_FILE_H
+#define RB_CORE_FILE_H
 
-#include <reborn/defines.h>
-#include <reborn/memory.h>
+#include <reborn/core/defines.h>
+#include <reborn/core/memory.h>
 
 /* Longest path in bytes, the root's folder included, its '\0' too. */
 #define RB_FILE_PATH_MAX 4096u
@@ -122,4 +122,4 @@ RB_API bool rb_file_write(const char *path, const void *bytes, usize size,
  */
 RB_API usize rb_file_root_path(rb_file_root root, char *out, usize size);
 
-#endif /* RB_FILE_H */
+#endif /* RB_CORE_FILE_H */

@@ -2,7 +2,7 @@
 
 #include <stdio.h>
 
-#include <reborn/version.h>
+#include <reborn/core/version.h>
 
 /* The header describes what we compiled against, the functions what we linked. */
 RB_TEST(version, string_matches_header) {

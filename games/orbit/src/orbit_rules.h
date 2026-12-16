@@ -12,9 +12,9 @@
 #ifndef ORBIT_RULES_H
 #define ORBIT_RULES_H
 
-#include <reborn/defines.h>
-#include <reborn/math.h>
-#include <reborn/random.h>
+#include <reborn/core/defines.h>
+#include <reborn/core/math.h>
+#include <reborn/core/random.h>
 
 /* Actions in one step: far more than a player can press in 1/60 s. */
 #define ORBIT_MAX_ACTIONS 16u

@@ -4,10 +4,10 @@
  * sharing one layout: quads, colored and textured; quads with rounded corners
  * or a border; circles.
  */
-#ifndef RB_VULKAN_PIPELINE_H
-#define RB_VULKAN_PIPELINE_H
+#ifndef RB_RENDERER_VULKAN_VULKAN_PIPELINE_H
+#define RB_RENDERER_VULKAN_VULKAN_PIPELINE_H
 
-#include <reborn/defines.h>
+#include <reborn/core/defines.h>
 
 #include <stddef.h>
 
@@ -118,4 +118,4 @@ bool rb_vk_pipelines_create(rb_vk_pipelines *pipelines, const rb_vk_device *devi
 /* The GPU must be done with them. Zeroes *pipelines; zeroed pipelines are ignored. */
 void rb_vk_pipelines_destroy(rb_vk_pipelines *pipelines, const rb_vk_device *device);
 
-#endif /* RB_VULKAN_PIPELINE_H */
+#endif /* RB_RENDERER_VULKAN_VULKAN_PIPELINE_H */

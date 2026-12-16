@@ -11,8 +11,8 @@
 
 #include <stdio.h>
 
-#include <reborn/clock.h>
-#include <reborn/log.h>
+#include <reborn/core/clock.h>
+#include <reborn/core/log.h>
 
 #define SAVES_NAME    "sandbox.json"
 #define SAVES_MAX     RB_KIB(4) /* a count and its version: more is not ours */

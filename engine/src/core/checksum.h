@@ -8,10 +8,10 @@
  *   u32 crc = rb_crc32(0, header, header_size);
  *   crc = rb_crc32(crc, body, body_size);    // same as one call over both
  */
-#ifndef RB_CHECKSUM_H
-#define RB_CHECKSUM_H
+#ifndef RB_CORE_CHECKSUM_H
+#define RB_CORE_CHECKSUM_H
 
-#include <reborn/defines.h>
+#include <reborn/core/defines.h>
 
 /*
  * CRC-32 (ISO 3309, the polynomial of PNG, zip and Ethernet). Start from 0;
@@ -25,4 +25,4 @@ u32 rb_crc32(u32 crc, const void *data, usize size);
  */
 u32 rb_adler32(u32 adler, const void *data, usize size);
 
-#endif /* RB_CHECKSUM_H */
+#endif /* RB_CORE_CHECKSUM_H */

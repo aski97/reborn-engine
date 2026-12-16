@@ -11,7 +11,7 @@
 #ifndef RB_TEST_WAV_BYTES_H
 #define RB_TEST_WAV_BYTES_H
 
-#include <reborn/defines.h>
+#include <reborn/core/defines.h>
 
 typedef struct test_wav_desc {
     u32       format; /* 1 PCM, 3 float, or anything else to test refusals */

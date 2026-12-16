@@ -1,8 +1,8 @@
 /*
  * Name hashes (ADR 0038): FNV-1a 64, by Fowler, Noll and Vo.
  */
-#include <reborn/assert.h>
-#include <reborn/hash.h>
+#include <reborn/core/assert.h>
+#include <reborn/core/hash.h>
 
 #include <string.h>
 

@@ -8,7 +8,7 @@
 
 #include <stdio.h>
 
-#include <reborn/log.h>
+#include <reborn/core/log.h>
 
 /* In sandbox/assets/, copied next to the executable by reborn_add_assets (ADR 0032). */
 #define FILES_NAME   "città.txt"

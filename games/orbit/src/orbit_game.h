@@ -2,7 +2,7 @@
 #ifndef ORBIT_GAME_H
 #define ORBIT_GAME_H
 
-#include <reborn/app.h>
+#include <reborn/app/app.h>
 
 extern const rb_app_callbacks orbit_game_callbacks;
 

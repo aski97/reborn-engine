@@ -6,10 +6,10 @@
  * The console and the system's error messages convert leniently, on their own:
  * a log line is better shown with a replaced character than dropped.
  */
-#ifndef RB_WIN32_UTF8_H
-#define RB_WIN32_UTF8_H
+#ifndef RB_CORE_OS_WIN32_WIN32_UTF8_H
+#define RB_CORE_OS_WIN32_WIN32_UTF8_H
 
-#include <reborn/defines.h>
+#include <reborn/core/defines.h>
 
 #include <stddef.h>
 
@@ -27,4 +27,4 @@ bool win32_utf8_to_wide(const char *utf8, wchar_t *out, int count);
  */
 int win32_wide_to_utf8(const wchar_t *wide, char *out, int count);
 
-#endif /* RB_WIN32_UTF8_H */
+#endif /* RB_CORE_OS_WIN32_WIN32_UTF8_H */

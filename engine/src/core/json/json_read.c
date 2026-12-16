@@ -5,10 +5,10 @@
  * second fills one block of exactly that size. Values are linked to the next
  * one in their container, so a container's members need not sit together.
  */
-#include <reborn/json.h>
+#include <reborn/core/json.h>
 
-#include <reborn/assert.h>
-#include <reborn/log.h>
+#include <reborn/core/assert.h>
+#include <reborn/core/log.h>
 
 #include <math.h>
 #include <stdarg.h>

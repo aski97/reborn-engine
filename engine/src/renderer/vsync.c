@@ -1,7 +1,7 @@
 /*
  * Vsync's names (ADR 0039): the same on every backend.
  */
-#include <reborn/renderer.h>
+#include <reborn/renderer/renderer.h>
 
 const char *rb_vsync_name(rb_vsync vsync) {
     switch (vsync) {

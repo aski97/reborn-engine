@@ -10,12 +10,12 @@
  * samples any more, and only then does the main thread free them. A capture is
  * answered by its number in `capture_answered` (audio_capture.c).
  */
-#ifndef RB_AUDIO_STATE_H
-#define RB_AUDIO_STATE_H
+#ifndef RB_AUDIO_AUDIO_STATE_H
+#define RB_AUDIO_AUDIO_STATE_H
 
-#include <reborn/audio.h>
-#include <reborn/memory.h>
-#include <reborn/thread.h>
+#include <reborn/audio/audio.h>
+#include <reborn/core/memory.h>
+#include <reborn/core/thread.h>
 
 #include <stdatomic.h>
 
@@ -184,4 +184,4 @@ typedef struct audio_sound_source {
 rb_sound audio_sound_adopt(rb_audio *audio, f32 *samples, u32 frames, u32 channels,
                            const char *name, audio_sound_source source);
 
-#endif /* RB_AUDIO_STATE_H */
+#endif /* RB_AUDIO_AUDIO_STATE_H */

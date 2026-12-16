@@ -2,12 +2,12 @@
  * The audio system's engine-side entry points (ADR 0036): the app starts it,
  * feeds it once a frame and stops it; tests start it with backends of their own.
  */
-#ifndef RB_AUDIO_INTERNAL_H
-#define RB_AUDIO_INTERNAL_H
+#ifndef RB_AUDIO_AUDIO_INTERNAL_H
+#define RB_AUDIO_AUDIO_INTERNAL_H
 
-#include <reborn/audio.h>
-#include <reborn/clock.h>
-#include <reborn/memory.h>
+#include <reborn/audio/audio.h>
+#include <reborn/core/clock.h>
+#include <reborn/core/memory.h>
 
 #include "audio/audio_backend.h"
 
@@ -70,4 +70,4 @@ bool rb_audio_capture_save(rb_audio *audio, const char *path, u32 frames, audio_
 /* Stops the thread, which closes its device, and frees everything. NULL does nothing. */
 void rb_audio_shutdown(rb_audio *audio);
 
-#endif /* RB_AUDIO_INTERNAL_H */
+#endif /* RB_AUDIO_AUDIO_INTERNAL_H */

@@ -1,7 +1,7 @@
 /* Injected input waiting for its step (ADR 0023). */
 #include "app/input_queue.h"
 
-#include <reborn/assert.h>
+#include <reborn/core/assert.h>
 
 bool rb_input_queue_has_room(const rb_input_queue *queue, u32 count) {
     RB_ASSERT(queue != NULL);

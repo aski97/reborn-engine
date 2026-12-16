@@ -5,7 +5,7 @@
  */
 #include "renderer/sprite_internal.h"
 
-#include <reborn/assert.h>
+#include <reborn/core/assert.h>
 
 #include <math.h>
 

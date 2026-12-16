@@ -13,10 +13,10 @@
  * member: the OS-independent code in platform.c relies on it to reach the
  * shared part without knowing the backend's struct.
  */
-#ifndef RB_PLATFORM_INTERNAL_H
-#define RB_PLATFORM_INTERNAL_H
+#ifndef RB_PLATFORM_PLATFORM_INTERNAL_H
+#define RB_PLATFORM_PLATFORM_INTERNAL_H
 
-#include <reborn/platform.h>
+#include <reborn/platform/platform.h>
 
 #include "core/containers/handle_pool.h"
 #include "core/containers/ring.h"
@@ -205,4 +205,4 @@ bool   rb_mouse_button_from_name(const char *text, rb_mouse_button *out);
  */
 void rb_input_name_token(const char *name, char *out, usize size);
 
-#endif /* RB_PLATFORM_INTERNAL_H */
+#endif /* RB_PLATFORM_PLATFORM_INTERNAL_H */

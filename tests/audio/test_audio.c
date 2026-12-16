@@ -6,8 +6,8 @@
  */
 #include "rb_test.h"
 
-#include <reborn/clock.h>
-#include <reborn/file.h>
+#include <reborn/core/clock.h>
+#include <reborn/core/file.h>
 
 #include <math.h>
 #include <stdatomic.h>

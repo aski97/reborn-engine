@@ -26,13 +26,13 @@
  * "game.score" then replies
  * {"id":3,"ok":true,"from":"socket","line":"game.score","result":{"score":12}}.
  */
-#ifndef RB_COMMAND_H
-#define RB_COMMAND_H
+#ifndef RB_COMMAND_COMMAND_H
+#define RB_COMMAND_COMMAND_H
 
-#include <reborn/defines.h>
-#include <reborn/json.h>
+#include <reborn/core/defines.h>
+#include <reborn/core/json.h>
 
-/* Declared again in reborn/app.h: repeating a typedef is allowed since C11. */
+/* Declared again in reborn/app/app.h: repeating a typedef is allowed since C11. */
 typedef struct rb_app rb_app;
 
 /* Longest command line in bytes, the '\n' excluded. */
@@ -131,4 +131,4 @@ RB_API rb_json_writer *rb_command_reply_get_json(rb_command_reply *reply);
 RB_API void rb_command_reply_error(rb_command_reply *reply, const char *fmt, ...)
     RB_PRINTF_FORMAT(2, 3);
 
-#endif /* RB_COMMAND_H */
+#endif /* RB_COMMAND_COMMAND_H */

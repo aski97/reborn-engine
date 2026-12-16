@@ -9,10 +9,10 @@
  * `state_size` bytes the main thread set aside at startup, zeroed before each
  * open. The OS libraries allocate for themselves.
  */
-#ifndef RB_AUDIO_BACKEND_H
-#define RB_AUDIO_BACKEND_H
+#ifndef RB_AUDIO_AUDIO_BACKEND_H
+#define RB_AUDIO_AUDIO_BACKEND_H
 
-#include <reborn/audio.h>
+#include <reborn/audio/audio.h>
 
 typedef struct audio_open_desc {
     u32  sample_rate; /* the engine's: RB_AUDIO_SAMPLE_RATE */
@@ -55,4 +55,4 @@ extern const audio_backend audio_null_backend;
 /* The OS's backends, best first, without the null one: platform/<os>/<api>_audio.c. */
 u32 audio_platform_backends(const audio_backend *const **out);
 
-#endif /* RB_AUDIO_BACKEND_H */
+#endif /* RB_AUDIO_AUDIO_BACKEND_H */

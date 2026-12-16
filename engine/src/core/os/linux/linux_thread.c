@@ -11,8 +11,8 @@
 #include "core/os/os_thread.h"
 #include "core/utf8.h"
 
-#include <reborn/assert.h>
-#include <reborn/log.h>
+#include <reborn/core/assert.h>
+#include <reborn/core/log.h>
 
 #include <pthread.h>
 #include <string.h>

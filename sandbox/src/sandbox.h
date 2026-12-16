@@ -10,20 +10,20 @@
 
 #include <stdatomic.h>
 
-#include <reborn/app.h>
-#include <reborn/audio.h>
-#include <reborn/camera2d.h>
-#include <reborn/color.h>
-#include <reborn/file.h>
-#include <reborn/font.h>
-#include <reborn/hash_map.h>
-#include <reborn/json.h>
-#include <reborn/math.h>
-#include <reborn/random.h>
-#include <reborn/renderer.h>
-#include <reborn/text.h>
-#include <reborn/thread.h>
-#include <reborn/ui.h>
+#include <reborn/app/app.h>
+#include <reborn/audio/audio.h>
+#include <reborn/core/color.h>
+#include <reborn/core/file.h>
+#include <reborn/core/hash_map.h>
+#include <reborn/core/json.h>
+#include <reborn/core/math.h>
+#include <reborn/core/random.h>
+#include <reborn/core/thread.h>
+#include <reborn/renderer/camera2d.h>
+#include <reborn/renderer/renderer.h>
+#include <reborn/text/font.h>
+#include <reborn/text/text.h>
+#include <reborn/ui/ui.h>
 
 /* Steps per second, set in configure: the animations on game time count in steps. */
 #define SANDBOX_UPDATE_RATE 60u

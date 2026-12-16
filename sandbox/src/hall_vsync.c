@@ -11,7 +11,7 @@
  */
 #include "sandbox.h"
 
-#include <reborn/clock.h>
+#include <reborn/core/clock.h>
 
 #include <math.h>
 #include <stdio.h>

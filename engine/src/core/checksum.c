@@ -3,7 +3,7 @@
  */
 #include "core/checksum.h"
 
-#include <reborn/assert.h>
+#include <reborn/core/assert.h>
 
 /* ============================================================================
  * CRC-32

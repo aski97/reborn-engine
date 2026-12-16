@@ -16,9 +16,9 @@
 #include "platform/linux/xlib_icon.h"
 #include "platform/linux/xlib_input.h"
 
-#include <reborn/assert.h>
-#include <reborn/file.h>
-#include <reborn/log.h>
+#include <reborn/core/assert.h>
+#include <reborn/core/file.h>
+#include <reborn/core/log.h>
 
 #include <string.h>
 

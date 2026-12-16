@@ -4,11 +4,11 @@
  * come from (a bitmap font now, a TrueType rasterizer later) and of the GPU:
  * pure functions on byte arrays.
  */
-#ifndef RB_FONT_ATLAS_H
-#define RB_FONT_ATLAS_H
+#ifndef RB_TEXT_FONT_ATLAS_H
+#define RB_TEXT_FONT_ATLAS_H
 
-#include <reborn/defines.h>
-#include <reborn/math.h>
+#include <reborn/core/defines.h>
+#include <reborn/core/math.h>
 
 /*
  * One glyph's image as a source produces it: how much of each pixel the
@@ -44,4 +44,4 @@ bool rb_font_atlas_pack(const rb_glyph_image *images, u32 count, u32 width, u32 
 void rb_font_atlas_fill(u8 *pixels, u32 width, u32 height, const rb_glyph_image *images,
                         const rb_rect *rects, u32 count);
 
-#endif /* RB_FONT_ATLAS_H */
+#endif /* RB_TEXT_FONT_ATLAS_H */

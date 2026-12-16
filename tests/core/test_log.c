@@ -3,7 +3,7 @@
 #include <stdio.h>
 #include <string.h>
 
-#include <reborn/log.h>
+#include <reborn/core/log.h>
 
 #include "core/log_internal.h"
 

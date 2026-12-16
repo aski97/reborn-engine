@@ -1,7 +1,7 @@
 /*
  * Colors (ADR 0013, Y3).
  */
-#include <reborn/color.h>
+#include <reborn/core/color.h>
 
 #include <math.h>
 

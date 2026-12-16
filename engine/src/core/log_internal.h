@@ -3,12 +3,12 @@
  * exposed for the tests because the exact text is a contract (LLMs and scripts
  * parse the JSON lines), and the queues of other threads (ADR 0033).
  */
-#ifndef RB_LOG_INTERNAL_H
-#define RB_LOG_INTERNAL_H
+#ifndef RB_CORE_LOG_INTERNAL_H
+#define RB_CORE_LOG_INTERNAL_H
 
-#include <reborn/log.h>
-#include <reborn/memory.h>
-#include <reborn/thread.h>
+#include <reborn/core/log.h>
+#include <reborn/core/memory.h>
+#include <reborn/core/thread.h>
 
 #include <time.h>
 
@@ -72,4 +72,4 @@ void rb_log_queue_attach(rb_log_queue *queue);
 /* From any thread: rb_thread_stats' log counters (all but `running`). */
 void rb_log_queue_stats(rb_log_queue *queue, rb_thread_stats *stats);
 
-#endif /* RB_LOG_INTERNAL_H */
+#endif /* RB_CORE_LOG_INTERNAL_H */

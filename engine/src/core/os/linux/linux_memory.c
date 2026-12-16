@@ -12,9 +12,9 @@
 
 #include "core/os/os_memory.h"
 
-#include <reborn/assert.h>
-#include <reborn/memory.h>
-#include <reborn/log.h>
+#include <reborn/core/assert.h>
+#include <reborn/core/memory.h>
+#include <reborn/core/log.h>
 
 #include <errno.h>
 #include <stdalign.h>

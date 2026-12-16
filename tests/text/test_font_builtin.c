@@ -4,7 +4,7 @@
  */
 #include "rb_test.h"
 
-#include <reborn/log.h>
+#include <reborn/core/log.h>
 
 #include "text/font_builtin.h"
 

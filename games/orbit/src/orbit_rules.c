@@ -4,7 +4,7 @@
  */
 #include "orbit_rules.h"
 
-#include <reborn/assert.h>
+#include <reborn/core/assert.h>
 
 #define ORBIT_DEGREES(d) ((d) * RB_PI / 180.0f)
 

@@ -1,8 +1,8 @@
 /* Whole files read and written, relative to a root (ADR 0032, 0046). */
-#include <reborn/file.h>
+#include <reborn/core/file.h>
 
-#include <reborn/assert.h>
-#include <reborn/log.h>
+#include <reborn/core/assert.h>
+#include <reborn/core/log.h>
 
 #include <ctype.h>
 #include <errno.h>

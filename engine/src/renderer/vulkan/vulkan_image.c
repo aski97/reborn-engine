@@ -8,8 +8,8 @@
  */
 #include "renderer/vulkan/vulkan_image.h"
 
-#include <reborn/assert.h>
-#include <reborn/log.h>
+#include <reborn/core/assert.h>
+#include <reborn/core/log.h>
 
 static const VkImageSubresourceRange IMAGE_WHOLE = {
     .aspectMask = VK_IMAGE_ASPECT_COLOR_BIT,

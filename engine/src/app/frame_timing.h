@@ -6,7 +6,7 @@
 #ifndef RB_APP_FRAME_TIMING_H
 #define RB_APP_FRAME_TIMING_H
 
-#include <reborn/defines.h>
+#include <reborn/core/defines.h>
 
 /* ============================================================================
  * Fixed-step accumulator

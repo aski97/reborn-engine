@@ -7,9 +7,9 @@
  */
 #include "orbit_game.h"
 
-#include <reborn/clock.h>
-#include <reborn/font.h>
-#include <reborn/log.h>
+#include <reborn/core/clock.h>
+#include <reborn/core/log.h>
+#include <reborn/text/font.h>
 
 #include "orbit_input.h"
 #include "orbit_rules.h"

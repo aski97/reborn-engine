@@ -10,7 +10,7 @@
  */
 #include "rb_test.h"
 
-#include <reborn/platform.h>
+#include <reborn/platform/platform.h>
 
 #include "failing_allocator.h"
 

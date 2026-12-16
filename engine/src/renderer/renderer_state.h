@@ -10,7 +10,7 @@
 #ifndef RB_RENDERER_RENDERER_STATE_H
 #define RB_RENDERER_RENDERER_STATE_H
 
-#include <reborn/memory.h>
+#include <reborn/core/memory.h>
 
 #include "core/containers/handle_pool.h"
 #include "renderer/renderer_backend.h"

@@ -4,7 +4,7 @@
  */
 #include "rb_test.h"
 
-#include <reborn/math.h>
+#include <reborn/core/math.h>
 
 #define EXPECT_VEC2_NEAR(v, ex, ey) RB_EXPECT_VEC2_NEAR(v, ex, ey, 1e-6)
 

@@ -3,10 +3,10 @@
  * is made from. 8x8 pixels per glyph, drawn in font_builtin.c as rows of '.'
  * (empty) and '#' (covered).
  */
-#ifndef RB_FONT_BUILTIN_H
-#define RB_FONT_BUILTIN_H
+#ifndef RB_TEXT_FONT_BUILTIN_H
+#define RB_TEXT_FONT_BUILTIN_H
 
-#include <reborn/defines.h>
+#include <reborn/core/defines.h>
 
 #include "text/font_internal.h"
 
@@ -30,4 +30,4 @@ void rb_font_builtin_source(
     rb_font_source *source,
     u8              coverage[RB_FONT_GLYPH_COUNT][RB_FONT_BUILTIN_CELL * RB_FONT_BUILTIN_CELL]);
 
-#endif /* RB_FONT_BUILTIN_H */
+#endif /* RB_TEXT_FONT_BUILTIN_H */

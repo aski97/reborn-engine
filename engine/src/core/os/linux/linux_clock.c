@@ -5,7 +5,7 @@
 /* clock_gettime and clock_nanosleep are POSIX, hidden by -std=c17 unless asked. */
 #define _POSIX_C_SOURCE 200809L
 
-#include <reborn/clock.h>
+#include <reborn/core/clock.h>
 
 #include <errno.h>
 #include <time.h>

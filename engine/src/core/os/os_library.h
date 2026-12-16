@@ -9,7 +9,7 @@
 #ifndef RB_CORE_OS_OS_LIBRARY_H
 #define RB_CORE_OS_OS_LIBRARY_H
 
-#include <reborn/defines.h>
+#include <reborn/core/defines.h>
 
 /* Opaque: an HMODULE on Windows, a dlopen handle on Linux. */
 typedef struct rb_platform_library rb_platform_library;

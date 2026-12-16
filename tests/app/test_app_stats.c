@@ -6,8 +6,8 @@
 /* The statistics commands' replies, without a window: only the commands are there. */
 #include "rb_test.h"
 
-#include <reborn/json.h>
-#include <reborn/thread.h>
+#include <reborn/core/json.h>
+#include <reborn/core/thread.h>
 
 #include <string.h>
 

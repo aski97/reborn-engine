@@ -1,7 +1,7 @@
 /* UTF-8 decoding (ADR 0021): implements core/utf8.h. */
 #include "core/utf8.h"
 
-#include <reborn/assert.h>
+#include <reborn/core/assert.h>
 
 #include <string.h>
 

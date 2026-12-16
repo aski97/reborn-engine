@@ -3,13 +3,13 @@
  * line into its JSON reply. No app, no socket, no file: the app feeds it lines
  * from the script and the server, tests feed it strings.
  */
-#ifndef RB_COMMAND_INTERNAL_H
-#define RB_COMMAND_INTERNAL_H
+#ifndef RB_COMMAND_COMMAND_INTERNAL_H
+#define RB_COMMAND_COMMAND_INTERNAL_H
 
-#include <reborn/command.h>
-#include <reborn/file.h>
-#include <reborn/hash_map.h>
-#include <reborn/memory.h>
+#include <reborn/command/command.h>
+#include <reborn/core/file.h>
+#include <reborn/core/hash_map.h>
+#include <reborn/core/memory.h>
 
 #include "core/json/json_internal.h"
 #include "core/text_writer.h"
@@ -137,4 +137,4 @@ void rb_command_script_unload(rb_command_script *script);
 /* The next line, '\r' before the '\n' dropped; false at the end. */
 bool rb_command_script_next(rb_command_script *script, const char **line);
 
-#endif /* RB_COMMAND_INTERNAL_H */
+#endif /* RB_COMMAND_COMMAND_INTERNAL_H */

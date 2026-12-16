@@ -8,8 +8,8 @@
  *
  * Outside ASan builds the macros evaluate their arguments and do nothing.
  */
-#ifndef RB_MEMORY_ASAN_H
-#define RB_MEMORY_ASAN_H
+#ifndef RB_CORE_MEMORY_ASAN_H
+#define RB_CORE_MEMORY_ASAN_H
 
 /*
  * Clang reports ASan through __has_feature, GCC through __SANITIZE_ADDRESS__.
@@ -37,4 +37,4 @@
     #define RB_ASAN_UNPOISON(ptr, size) ((void)(ptr), (void)(size))
 #endif
 
-#endif /* RB_MEMORY_ASAN_H */
+#endif /* RB_CORE_MEMORY_ASAN_H */

@@ -1,7 +1,7 @@
 /* Name hashes (ADR 0038): FNV-1a 64, frozen by its published test vectors. */
 #include "rb_test.h"
 
-#include <reborn/hash.h>
+#include <reborn/core/hash.h>
 
 /*
  * From the FNV authors' test suite. A change here means every hash stored in

@@ -3,9 +3,9 @@
  * its samples decoded to floats, their rate converted to the engine's, the
  * result adopted by a new sound without a copy.
  */
-#include <reborn/assert.h>
-#include <reborn/audio.h>
-#include <reborn/log.h>
+#include <reborn/core/assert.h>
+#include <reborn/audio/audio.h>
+#include <reborn/core/log.h>
 
 #include "audio/audio_state.h"
 #include "audio/resample.h"

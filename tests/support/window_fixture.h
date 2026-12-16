@@ -16,8 +16,8 @@
 #ifndef RB_TEST_WINDOW_FIXTURE_H
 #define RB_TEST_WINDOW_FIXTURE_H
 
-#include <reborn/platform.h>
-#include <reborn/renderer.h>
+#include <reborn/platform/platform.h>
+#include <reborn/renderer/renderer.h>
 
 typedef struct rb_test_window {
     rb_platform_state *platform;

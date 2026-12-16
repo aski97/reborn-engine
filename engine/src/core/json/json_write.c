@@ -1,8 +1,8 @@
 /* The JSON writer (ADR 0047): values appended in order to a fixed buffer. */
-#include <reborn/json.h>
+#include <reborn/core/json.h>
 
-#include <reborn/assert.h>
-#include <reborn/log.h>
+#include <reborn/core/assert.h>
+#include <reborn/core/log.h>
 
 #include <inttypes.h>
 #include <math.h>

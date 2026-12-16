@@ -3,11 +3,11 @@
  * every message, counts the validation ones and stops in an attached debugger
  * on the first error of each kind.
  */
-#ifndef RB_VULKAN_DEBUG_H
-#define RB_VULKAN_DEBUG_H
+#ifndef RB_RENDERER_VULKAN_VULKAN_DEBUG_H
+#define RB_RENDERER_VULKAN_VULKAN_DEBUG_H
 
-#include <reborn/defines.h>
-#include <reborn/renderer.h>
+#include <reborn/core/defines.h>
+#include <reborn/renderer/renderer.h>
 
 #include "renderer/vulkan/vulkan_api.h"
 
@@ -37,4 +37,4 @@ bool rb_vk_debug_record(rb_vk_debug *debug, VkDebugUtilsMessageSeverityFlagBitsE
  */
 VkDebugUtilsMessengerCreateInfoEXT rb_vk_debug_messenger_info(rb_vk_debug *debug);
 
-#endif /* RB_VULKAN_DEBUG_H */
+#endif /* RB_RENDERER_VULKAN_VULKAN_DEBUG_H */

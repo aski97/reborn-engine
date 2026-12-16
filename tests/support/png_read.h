@@ -11,7 +11,7 @@
 #ifndef RB_TEST_PNG_READ_H
 #define RB_TEST_PNG_READ_H
 
-#include <reborn/defines.h>
+#include <reborn/core/defines.h>
 
 typedef struct rb_test_png {
     u32 width;

@@ -4,10 +4,10 @@
  * once here, so a vtable only implements the three raw operations. Tracking by
  * tag (ADR 0012) happens here too, so every allocator is counted.
  */
-#include <reborn/memory.h>
+#include <reborn/core/memory.h>
 
-#include <reborn/assert.h>
-#include <reborn/log.h>
+#include <reborn/core/assert.h>
+#include <reborn/core/log.h>
 
 #include <string.h>
 

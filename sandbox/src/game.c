@@ -8,9 +8,9 @@
 
 #include <stdio.h>
 
-#include <reborn/clock.h>
-#include <reborn/image.h>
-#include <reborn/log.h>
+#include <reborn/core/clock.h>
+#include <reborn/core/log.h>
+#include <reborn/image/image.h>
 
 #include "sandbox.h"
 

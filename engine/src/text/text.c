@@ -1,12 +1,12 @@
 /*
- * Text (ADR 0021): implements reborn/text.h and text/text_internal.h. A layer
+ * Text (ADR 0021): implements reborn/text/text.h and text/text_internal.h. A layer
  * on the font's glyphs and the renderer's public draws.
  */
 #include "text/text_internal.h"
 
 #include <math.h>
 
-#include <reborn/assert.h>
+#include <reborn/core/assert.h>
 
 #include "core/utf8.h"
 

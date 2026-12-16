@@ -5,7 +5,7 @@
  */
 #include "platform/platform_internal.h"
 
-#include <reborn/assert.h>
+#include <reborn/core/assert.h>
 
 #include <ctype.h>
 #include <string.h>

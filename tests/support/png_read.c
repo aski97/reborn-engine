@@ -3,7 +3,7 @@
 
 #include <string.h>
 
-#include <reborn/memory.h>
+#include <reborn/core/memory.h>
 
 #include "core/checksum.h"
 #include "inflate.h"

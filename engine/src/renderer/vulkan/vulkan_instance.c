@@ -3,9 +3,9 @@
  */
 #include "renderer/vulkan/vulkan_instance.h"
 
-#include <reborn/assert.h>
-#include <reborn/log.h>
-#include <reborn/version.h>
+#include <reborn/core/assert.h>
+#include <reborn/core/log.h>
+#include <reborn/core/version.h>
 
 #include <string.h>
 

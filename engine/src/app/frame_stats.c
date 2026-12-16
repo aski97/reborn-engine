@@ -1,8 +1,8 @@
 /* Frame statistics (ADR 0025, B4). */
 #include "app/frame_stats.h"
 
-#include <reborn/assert.h>
-#include <reborn/clock.h>
+#include <reborn/core/assert.h>
+#include <reborn/core/clock.h>
 
 #include <string.h>
 

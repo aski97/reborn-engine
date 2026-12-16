@@ -10,10 +10,10 @@
  * The clock never goes back, unlike the wall clock. Stateless: callable from
  * the first line of main(), before any startup, from any thread.
  */
-#ifndef RB_CLOCK_H
-#define RB_CLOCK_H
+#ifndef RB_CORE_CLOCK_H
+#define RB_CORE_CLOCK_H
 
-#include <reborn/defines.h>
+#include <reborn/core/defines.h>
 
 #define RB_NS_PER_US UINT64_C(1000)
 #define RB_NS_PER_MS UINT64_C(1000000)
@@ -32,4 +32,4 @@ RB_API void rb_time_sleep(u64 ns);
 /* Nanoseconds to seconds, for durations used in arithmetic (frame delta, rates). */
 RB_API f64 rb_time_to_seconds(u64 ns);
 
-#endif /* RB_CLOCK_H */
+#endif /* RB_CORE_CLOCK_H */

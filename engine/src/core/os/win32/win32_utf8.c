@@ -3,7 +3,7 @@
  */
 #include "core/os/win32/win32_utf8.h"
 
-#include <reborn/assert.h>
+#include <reborn/core/assert.h>
 
 #define WIN32_LEAN_AND_MEAN
 #define UNICODE

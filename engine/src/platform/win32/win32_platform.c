@@ -11,8 +11,8 @@
 #include "platform/win32/win32_icon.h"
 #include "platform/win32/win32_input.h"
 
-#include <reborn/assert.h>
-#include <reborn/log.h>
+#include <reborn/core/assert.h>
+#include <reborn/core/log.h>
 
 /* Trims rarely used APIs (sockets, cryptography...) out of <windows.h>: faster builds. */
 #define WIN32_LEAN_AND_MEAN

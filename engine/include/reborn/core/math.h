@@ -17,19 +17,19 @@
  * Only what the engine uses so far; more arrives with its first user.
  * Stateless: callable from any thread.
  */
-#ifndef RB_MATH_H
-#define RB_MATH_H
+#ifndef RB_CORE_MATH_H
+#define RB_CORE_MATH_H
 
 /*
  * The C library's: angle brackets never search this header's own folder, so
- * this cannot pick reborn/math.h itself. On Linux its functions live in libm,
+ * this cannot pick reborn/core/math.h itself. On Linux its functions live in libm,
  * which the engine links PUBLIC: these inline functions call them from the
  * code that includes this header.
  */
 #include <math.h>
 
-#include <reborn/assert.h>
-#include <reborn/defines.h>
+#include <reborn/core/assert.h>
+#include <reborn/core/defines.h>
 
 /* Half a turn, in radians: a whole turn is 2 * RB_PI. */
 #define RB_PI 3.14159265358979323846f
@@ -256,4 +256,4 @@ static inline rb_mat4 rb_mat4_ortho(f32 left, f32 right, f32 top, f32 bottom) {
     return result;
 }
 
-#endif /* RB_MATH_H */
+#endif /* RB_CORE_MATH_H */

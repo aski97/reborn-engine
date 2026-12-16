@@ -7,9 +7,9 @@
 #ifndef BLINK_INPUT_H
 #define BLINK_INPUT_H
 
-#include <reborn/camera2d.h>
-#include <reborn/platform.h>
-#include <reborn/ui.h>
+#include <reborn/renderer/camera2d.h>
+#include <reborn/platform/platform.h>
+#include <reborn/ui/ui.h>
 
 #include "blink_rules.h"
 

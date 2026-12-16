@@ -7,10 +7,10 @@
  * the tens of resources a small game has, not for thousands (block allocator
  * in the backlog).
  */
-#ifndef RB_VULKAN_MEMORY_H
-#define RB_VULKAN_MEMORY_H
+#ifndef RB_RENDERER_VULKAN_VULKAN_MEMORY_H
+#define RB_RENDERER_VULKAN_VULKAN_MEMORY_H
 
-#include <reborn/defines.h>
+#include <reborn/core/defines.h>
 
 #include "renderer/vulkan/vulkan_device.h"
 
@@ -76,4 +76,4 @@ bool rb_vk_buffer_write(const rb_vk_buffer *buffer, const rb_vk_device *device, 
 bool rb_vk_buffer_read(const rb_vk_buffer *buffer, const rb_vk_device *device, void *data,
                        VkDeviceSize size);
 
-#endif /* RB_VULKAN_MEMORY_H */
+#endif /* RB_RENDERER_VULKAN_VULKAN_MEMORY_H */

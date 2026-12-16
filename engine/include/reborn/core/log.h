@@ -11,15 +11,15 @@
  * startup, after shutdown) messages go to stderr, so nothing is ever lost.
  *
  * Threads (ADR 0033): the logger belongs to the main thread. The RB_LOG_*
- * macros also work on threads started by rb_thread_start (reborn/thread.h):
+ * macros also work on threads started by rb_thread_start (reborn/core/thread.h):
  * there they queue the record, and rb_log_drain hands it to the outputs on the
  * main thread. No other thread may log. Everything else here is main thread
  * only.
  */
-#ifndef RB_LOG_H
-#define RB_LOG_H
+#ifndef RB_CORE_LOG_H
+#define RB_CORE_LOG_H
 
-#include <reborn/defines.h>
+#include <reborn/core/defines.h>
 
 /* ============================================================================
  * Levels
@@ -148,4 +148,4 @@ RB_API void rb_log_drain(void);
 #define RB_LOG_ERROR(...) RB_LOG_AT_(RB_LOG_LEVEL_ERROR, __VA_ARGS__)
 #define RB_LOG_FATAL(...) RB_LOG_AT_(RB_LOG_LEVEL_FATAL, __VA_ARGS__)
 
-#endif /* RB_LOG_H */
+#endif /* RB_CORE_LOG_H */

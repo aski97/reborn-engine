@@ -6,10 +6,10 @@
  * to them. Opening it is the first step of the renderer; every other Vulkan
  * function comes from its vkGetInstanceProcAddr.
  */
-#ifndef RB_VULKAN_LOADER_H
-#define RB_VULKAN_LOADER_H
+#ifndef RB_RENDERER_VULKAN_VULKAN_LOADER_H
+#define RB_RENDERER_VULKAN_VULKAN_LOADER_H
 
-#include <reborn/defines.h>
+#include <reborn/core/defines.h>
 
 #include "core/os/os_library.h"
 #include "renderer/vulkan/vulkan_functions.h"
@@ -48,4 +48,4 @@ void rb_vk_loader_close(rb_vk_loader *loader);
  */
 u32 rb_vk_loader_instance_version(const rb_vk_loader *loader);
 
-#endif /* RB_VULKAN_LOADER_H */
+#endif /* RB_RENDERER_VULKAN_VULKAN_LOADER_H */

@@ -3,8 +3,8 @@
  */
 #include "core/os/os_library.h"
 
-#include <reborn/assert.h>
-#include <reborn/log.h>
+#include <reborn/core/assert.h>
+#include <reborn/core/log.h>
 
 #include <dlfcn.h>
 #include <string.h>

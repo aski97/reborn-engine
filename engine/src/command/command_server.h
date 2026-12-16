@@ -9,10 +9,10 @@
  *       rb_command_server_reply(&server, run(line));
  *   }
  */
-#ifndef RB_COMMAND_SERVER_H
-#define RB_COMMAND_SERVER_H
+#ifndef RB_COMMAND_COMMAND_SERVER_H
+#define RB_COMMAND_COMMAND_SERVER_H
 
-#include <reborn/command.h>
+#include <reborn/command/command.h>
 
 #include "core/os/os_socket.h"
 
@@ -51,4 +51,4 @@ rb_command_server_next rb_command_server_next_line(rb_command_server *server, ch
 /* Sends a reply to the current client; one that does not read is disconnected. */
 void rb_command_server_reply(rb_command_server *server, const char *reply);
 
-#endif /* RB_COMMAND_SERVER_H */
+#endif /* RB_COMMAND_COMMAND_SERVER_H */
