@@ -27,9 +27,9 @@ set(REBORN_SOURCES
     src/audio/audio_capture.c
     src/audio/audio_load.c
     src/audio/audio_mixer.c
-    src/audio/audio_null.c
     src/audio/audio_sounds.c
     src/audio/audio_tone.c
+    src/audio/null/null_audio.c
     src/audio/resample.c
     src/audio/wav.c
     src/command/command.c
@@ -92,6 +92,8 @@ set(REBORN_SOURCES
 # One backend per OS, chosen here rather than with #ifdef in the sources (ADR 0006).
 if(WIN32)
     list(APPEND REBORN_SOURCES
+        src/audio/audio_backends_win32.c
+        src/audio/wasapi/wasapi_audio.c
         src/core/os/win32/win32_clock.c
         src/core/os/win32/win32_console.c
         src/core/os/win32/win32_error.c
@@ -101,8 +103,6 @@ if(WIN32)
         src/core/os/win32/win32_socket.c
         src/core/os/win32/win32_thread.c
         src/core/os/win32/win32_utf8.c
-        src/platform/win32/wasapi_audio.c
-        src/platform/win32/win32_audio.c
         src/platform/win32/win32_icon.c
         src/platform/win32/win32_input.c
         src/platform/win32/win32_platform.c
@@ -110,6 +110,8 @@ if(WIN32)
     )
 elseif(LINUX)
     list(APPEND REBORN_SOURCES
+        src/audio/audio_backends_linux.c
+        src/audio/pulse/pulse_audio.c
         src/core/os/linux/linux_clock.c
         src/core/os/linux/linux_console.c
         src/core/os/linux/linux_file.c
@@ -117,8 +119,6 @@ elseif(LINUX)
         src/core/os/linux/linux_memory.c
         src/core/os/linux/linux_socket.c
         src/core/os/linux/linux_thread.c
-        src/platform/linux/linux_audio.c
-        src/platform/linux/pulse_audio.c
         src/platform/linux/xlib_icon.c
         src/platform/linux/xlib_input.c
         src/platform/linux/xlib_platform.c

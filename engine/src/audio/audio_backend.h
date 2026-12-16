@@ -49,7 +49,7 @@ typedef struct audio_backend {
     void (*close)(void *state);
 } audio_backend;
 
-/* Always there, on every platform: the device simulated on the clock (audio_null.c). */
+/* Always there, on every platform: the device simulated on the clock (null/null_audio.c). */
 extern const audio_backend audio_null_backend;
 
 /* The OS's backends, best first, without the null one: platform/<os>/<api>_audio.c. */
