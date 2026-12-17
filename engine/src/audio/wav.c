@@ -20,7 +20,7 @@
  * WAVE_FORMAT_EXTENSIBLE names its format with a GUID: the classic code in the
  * first two bytes, then always these fourteen.
  */
-static const u8 wav_guid_tail[14] = {0x00, 0x00, 0x00, 0x00, 0x10, 0x00, 0x80,
+static const u8 WAV_GUID_TAIL[14] = {0x00, 0x00, 0x00, 0x00, 0x10, 0x00, 0x80,
                                      0x00, 0x00, 0xAA, 0x00, 0x38, 0x9B, 0x71};
 
 /* Assembled byte by byte: the file is little-endian whatever the host is. */
@@ -54,7 +54,7 @@ static bool wav_read_format(const u8 *chunk, u32 size, const char *name, rb_wav_
             return false;
         }
         format = wav_u16(chunk + 24);
-        if (memcmp(chunk + 26, wav_guid_tail, sizeof(wav_guid_tail)) != 0) {
+        if (memcmp(chunk + 26, WAV_GUID_TAIL, sizeof(WAV_GUID_TAIL)) != 0) {
             RB_LOG_ERROR("WAV \"%s\": an extensible format of unknown kind", name);
             return false;
         }

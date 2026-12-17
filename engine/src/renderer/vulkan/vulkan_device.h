@@ -33,11 +33,11 @@ typedef struct rb_vk_device {
  * serves the temporary lists (GPUs, queue families, extensions). False
  * (logged): no suitable GPU or a Vulkan error; *device is zeroed then.
  */
-bool rb_vk_device_create(rb_vk_device *device, const rb_vk_instance *instance,
-                         rb_allocator allocator, VkSurfaceKHR surface);
+bool rb_vk_device_init(rb_vk_device *device, const rb_vk_instance *instance, rb_allocator allocator,
+                       VkSurfaceKHR surface);
 
 /* Waits for the device to go idle, destroys it, zeroes *device. A zeroed device is ignored. */
-void rb_vk_device_destroy(rb_vk_device *device);
+void rb_vk_device_deinit(rb_vk_device *device);
 
 /*
  * Preference among suitable GPUs (L2), higher is better: discrete, integrated,

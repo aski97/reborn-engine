@@ -127,7 +127,7 @@ static bool inside_field(const blink_state *state, const blink_target *target) {
 
 /* The default numbers without bonuses, swarms or levels: the chain's square alone. */
 static blink_tuning plain(void) {
-    blink_tuning tuning = blink_default_tuning;
+    blink_tuning tuning = BLINK_DEFAULT_TUNING;
     for (u32 kind = 0; kind < BLINK_KIND_COUNT; ++kind) {
         tuning.kinds[kind].weight = 0;
         tuning.kinds[kind].early_weight = 0;
@@ -156,17 +156,17 @@ static f32 expected_lifetime(f32 margin, f32 travel, u32 crowd) {
  * Pause (ADR 0044)
  * ========================================================================== */
 
-static const blink_action pause_action = {.type = BLINK_ACTION_PAUSE};
-static const blink_action resume_action = {.type = BLINK_ACTION_RESUME};
+static const blink_action PAUSE_ACTION = {.type = BLINK_ACTION_PAUSE};
+static const blink_action RESUME_ACTION = {.type = BLINK_ACTION_RESUME};
 
 /* Paused, time stands still: the square keeps its time, clicks do nothing. */
 RB_TEST(blink_rules, a_pause_stops_the_time) {
     blink_state state;
-    begin(&state, &blink_default_tuning, 1);
+    begin(&state, &BLINK_DEFAULT_TUNING, 1);
     f32          remaining = chain(&state)->remaining;
-    blink_events events = step(&state, &pause_action, 1, 0.0f);
+    blink_events events = step(&state, &PAUSE_ACTION, 1, 0.0f);
     RB_EXPECT(only(&events, BLINK_EVENT_PAUSED));
-    RB_EXPECT(blink_resumable(&state) && !blink_pausable(&state));
+    RB_EXPECT(blink_is_resumable(&state) && !blink_is_pausable(&state));
     RB_EXPECT_EQ_UINT(wait(&state, 30.0f).count, 0);
     RB_EXPECT_EQ_UINT(click(&state, chain(&state)->center).count, 0);
     EXPECT_F32_NEAR(chain(&state)->remaining, remaining);
@@ -176,21 +176,21 @@ RB_TEST(blink_rules, a_pause_stops_the_time) {
 /* A resume shows READY for its time, then the square's time runs again from where it stopped. */
 RB_TEST(blink_rules, a_resume_waits_for_ready) {
     blink_state state;
-    begin(&state, &blink_default_tuning, 1);
+    begin(&state, &BLINK_DEFAULT_TUNING, 1);
     f32 remaining = chain(&state)->remaining;
-    step(&state, &pause_action, 1, 0.0f);
-    blink_events events = step(&state, &resume_action, 1, 0.0f);
+    step(&state, &PAUSE_ACTION, 1, 0.0f);
+    blink_events events = step(&state, &RESUME_ACTION, 1, 0.0f);
     RB_EXPECT(only(&events, BLINK_EVENT_RESUMED));
     RB_EXPECT(state.paused);
-    wait(&state, blink_default_tuning.ready_time * 0.5f);
+    wait(&state, BLINK_DEFAULT_TUNING.ready_time * 0.5f);
     RB_EXPECT(state.paused);
     EXPECT_F32_NEAR(chain(&state)->remaining, remaining);
     /* A pause during the READY: paused again, waiting for a resume. */
-    step(&state, &pause_action, 1, 0.0f);
+    step(&state, &PAUSE_ACTION, 1, 0.0f);
     wait(&state, 10.0f);
     RB_EXPECT(state.paused && state.resume_wait == 0.0f);
-    step(&state, &resume_action, 1, 0.0f);
-    wait(&state, blink_default_tuning.ready_time);
+    step(&state, &RESUME_ACTION, 1, 0.0f);
+    wait(&state, BLINK_DEFAULT_TUNING.ready_time);
     RB_EXPECT(!state.paused);
     wait(&state, 0.1f);
     EXPECT_F32_NEAR(chain(&state)->remaining, remaining - 0.1f);
@@ -199,20 +199,20 @@ RB_TEST(blink_rules, a_resume_waits_for_ready) {
 /* Only a game under way pauses: not the title, not a game over; a resume needs a pause. */
 RB_TEST(blink_rules, only_a_game_under_way_pauses) {
     blink_state state;
-    blink_start(&state, &blink_default_tuning, 1, NULL);
-    RB_EXPECT_EQ_UINT(step(&state, &pause_action, 1, 0.0f).count, 0);
+    blink_start(&state, &BLINK_DEFAULT_TUNING, 1, NULL);
+    RB_EXPECT_EQ_UINT(step(&state, &PAUSE_ACTION, 1, 0.0f).count, 0);
     RB_EXPECT(!state.paused);
-    RB_EXPECT_EQ_UINT(step(&state, &resume_action, 1, 0.0f).count, 0);
+    RB_EXPECT_EQ_UINT(step(&state, &RESUME_ACTION, 1, 0.0f).count, 0);
     blink_action start = {.type = BLINK_ACTION_START};
     step(&state, &start, 1, 0.0f);
-    RB_EXPECT(blink_pausable(&state));
-    blink_events events = step(&state, &pause_action, 1, 0.0f);
+    RB_EXPECT(blink_is_pausable(&state));
+    blink_events events = step(&state, &PAUSE_ACTION, 1, 0.0f);
     RB_EXPECT(only(&events, BLINK_EVENT_PAUSED));
 }
 
 /* The keep-out corner stays empty however the targets spawn. */
 RB_TEST(blink_rules, targets_keep_out_of_the_corner) {
-    blink_tuning tuning = blink_default_tuning;
+    blink_tuning tuning = BLINK_DEFAULT_TUNING;
     rb_rect      k = tuning.keep_out;
     for (u64 seed = 1; seed <= 40; ++seed) {
         blink_state state;
@@ -239,7 +239,7 @@ RB_TEST(blink_rules, targets_keep_out_of_the_corner) {
 
 RB_TEST(blink_rules, a_session_starts_on_the_title) {
     blink_state state;
-    blink_start(&state, &blink_default_tuning, 1, NULL);
+    blink_start(&state, &BLINK_DEFAULT_TUNING, 1, NULL);
     RB_EXPECT(state.phase == BLINK_PHASE_TITLE);
     RB_EXPECT_EQ_UINT(state.progress.best, 0);
     RB_EXPECT(blink_chain(&state) == NULL);
@@ -255,7 +255,7 @@ RB_TEST(blink_rules, pages_show_on_the_title_only) {
     blink_action legend = {.type = BLINK_ACTION_PAGE, .page = BLINK_PAGE_LEGEND};
     blink_action menu = {.type = BLINK_ACTION_PAGE, .page = BLINK_PAGE_MENU};
     blink_action start = {.type = BLINK_ACTION_START};
-    blink_start(&state, &blink_default_tuning, 1, NULL);
+    blink_start(&state, &BLINK_DEFAULT_TUNING, 1, NULL);
     RB_EXPECT(state.page == BLINK_PAGE_MENU);
     RB_EXPECT_EQ_UINT(step(&state, &legend, 1, 0.0f).count, 0);
     RB_EXPECT(state.page == BLINK_PAGE_LEGEND && state.phase == BLINK_PHASE_TITLE);
@@ -269,9 +269,9 @@ RB_TEST(blink_rules, pages_show_on_the_title_only) {
 /* Only PLAY or Space leaves the title: a click beside a button starts nothing. */
 RB_TEST(blink_rules, only_a_start_leaves_the_title) {
     blink_state state;
-    blink_start(&state, &blink_default_tuning, 1, NULL);
+    blink_start(&state, &BLINK_DEFAULT_TUNING, 1, NULL);
     /* However long it has shown: restart_delay is the game over's. */
-    wait(&state, 2.0f * blink_default_tuning.restart_delay);
+    wait(&state, 2.0f * BLINK_DEFAULT_TUNING.restart_delay);
     RB_EXPECT_EQ_UINT(click(&state, (rb_vec2){1.0f, 1.0f}).count, 0);
     RB_EXPECT(state.phase == BLINK_PHASE_TITLE);
     blink_action start = {.type = BLINK_ACTION_START};
@@ -282,7 +282,7 @@ RB_TEST(blink_rules, only_a_start_leaves_the_title) {
 
 /* A later start level: as quick as if the levels before it had been played. */
 RB_TEST(blink_rules, a_game_begins_at_the_start_level) {
-    blink_tuning tuning = blink_default_tuning;
+    blink_tuning tuning = BLINK_DEFAULT_TUNING;
     tuning.start_level = 3;
     blink_state  state;
     blink_action start = {.type = BLINK_ACTION_START};
@@ -299,7 +299,7 @@ RB_TEST(blink_rules, a_game_begins_at_the_start_level) {
 }
 
 RB_TEST(blink_rules, ready_comes_before_the_first_square) {
-    blink_tuning tuning = blink_default_tuning;
+    blink_tuning tuning = BLINK_DEFAULT_TUNING;
     tuning.ready_time = 0.5f;
     blink_state  state;
     blink_action start = {.type = BLINK_ACTION_START};
@@ -324,7 +324,7 @@ RB_TEST(blink_rules, ready_comes_before_the_first_square) {
 /* Timed from the field's center: where a game's first square is measured from. */
 RB_TEST(blink_rules, start_places_the_chain_square_alone) {
     blink_state state;
-    begin(&state, &blink_default_tuning, 1);
+    begin(&state, &BLINK_DEFAULT_TUNING, 1);
     RB_EXPECT(state.phase == BLINK_PHASE_PLAYING);
     RB_EXPECT_EQ_UINT(state.target_count, 1);
     RB_EXPECT_EQ_UINT(state.level, 1);
@@ -388,8 +388,8 @@ RB_TEST(blink_rules, the_margin_stops_at_the_minimum) {
 RB_TEST(blink_rules, same_seed_same_targets) {
     blink_state a;
     blink_state b;
-    begin(&a, &blink_default_tuning, 77);
-    begin(&b, &blink_default_tuning, 77);
+    begin(&a, &BLINK_DEFAULT_TUNING, 77);
+    begin(&b, &BLINK_DEFAULT_TUNING, 77);
     for (u32 i = 0; i < 200; ++i) {
         RB_REQUIRE_EQ_UINT(a.target_count, b.target_count);
         for (u32 t = 0; t < a.target_count; ++t) {
@@ -406,7 +406,7 @@ RB_TEST(blink_rules, same_seed_same_targets) {
 /* Bonuses, swarms and levels included: every target fits, always. */
 RB_TEST(blink_rules, targets_always_fit_the_field) {
     blink_state state;
-    begin(&state, &blink_default_tuning, 3);
+    begin(&state, &BLINK_DEFAULT_TUNING, 3);
     bool inside = true;
     for (u32 i = 0; i < 1000; ++i) {
         for (u32 t = 0; t < state.target_count; ++t) {
@@ -870,7 +870,7 @@ RB_TEST(blink_rules, hearts_never_come_at_full_lives) {
 
 /* With the default weights a bonus comes now and then: never so often it buries the square. */
 RB_TEST(blink_rules, bonuses_come_now_and_then) {
-    blink_tuning tuning = blink_default_tuning;
+    blink_tuning tuning = BLINK_DEFAULT_TUNING;
     tuning.level_hits = 1000;
     /* Waves have their own test: the chain's square stays the one to hit. */
     tuning.kinds[BLINK_KIND_WAVE].weight = 0;
@@ -1317,7 +1317,7 @@ RB_TEST(blink_rules, an_item_is_bought_with_enough_coins) {
     blink_tuning tuning = plain();
     blink_state  state;
     in_shop(&state, &tuning, 30);
-    RB_EXPECT(blink_item_status_of(&state, BLINK_ITEM_HOURGLASS) == BLINK_ITEM_TOO_DEAR);
+    RB_EXPECT(blink_get_item_status(&state, BLINK_ITEM_HOURGLASS) == BLINK_ITEM_STATUS_TOO_DEAR);
     /* 40 for the hourglass: too dear, nothing happens. */
     RB_EXPECT_EQ_UINT(press_item(&state, BLINK_ITEM_HOURGLASS).count, 0);
     RB_EXPECT_EQ_UINT(state.progress.coins, 30);
@@ -1327,7 +1327,7 @@ RB_TEST(blink_rules, an_item_is_bought_with_enough_coins) {
     RB_EXPECT_EQ_UINT(events.items[0].coins, 20);
     RB_EXPECT_EQ_UINT(state.progress.coins, 10);
     RB_EXPECT(state.progress.owned[BLINK_ITEM_LIFE]);
-    RB_EXPECT(blink_item_status_of(&state, BLINK_ITEM_LIFE) == BLINK_ITEM_ON);
+    RB_EXPECT(blink_get_item_status(&state, BLINK_ITEM_LIFE) == BLINK_ITEM_STATUS_ON);
 }
 
 /* The second life waits for the first: locked, it is not sold whatever the coins. */
@@ -1335,10 +1335,10 @@ RB_TEST(blink_rules, an_item_waits_for_its_prerequisite) {
     blink_tuning tuning = plain();
     blink_state  state;
     in_shop(&state, &tuning, 1000);
-    RB_EXPECT(blink_item_status_of(&state, BLINK_ITEM_LIFE_2) == BLINK_ITEM_LOCKED);
+    RB_EXPECT(blink_get_item_status(&state, BLINK_ITEM_LIFE_2) == BLINK_ITEM_STATUS_LOCKED);
     RB_EXPECT_EQ_UINT(press_item(&state, BLINK_ITEM_LIFE_2).count, 0);
     press_item(&state, BLINK_ITEM_LIFE);
-    RB_EXPECT(blink_item_status_of(&state, BLINK_ITEM_LIFE_2) == BLINK_ITEM_FOR_SALE);
+    RB_EXPECT(blink_get_item_status(&state, BLINK_ITEM_LIFE_2) == BLINK_ITEM_STATUS_FOR_SALE);
     blink_events events = press_item(&state, BLINK_ITEM_LIFE_2);
     RB_EXPECT(only(&events, BLINK_EVENT_BOUGHT));
     RB_EXPECT_EQ_UINT(state.progress.coins, 1000 - 20 - 60);
@@ -1353,10 +1353,10 @@ RB_TEST(blink_rules, an_item_owned_switches_on_and_off) {
     blink_events events = press_item(&state, BLINK_ITEM_HOURGLASS);
     RB_REQUIRE(only(&events, BLINK_EVENT_SWITCHED));
     RB_EXPECT(!events.items[0].on);
-    RB_EXPECT(blink_item_status_of(&state, BLINK_ITEM_HOURGLASS) == BLINK_ITEM_OFF);
+    RB_EXPECT(blink_get_item_status(&state, BLINK_ITEM_HOURGLASS) == BLINK_ITEM_STATUS_OFF);
     events = press_item(&state, BLINK_ITEM_HOURGLASS);
     RB_EXPECT(events.items[0].on);
-    RB_EXPECT(blink_item_status_of(&state, BLINK_ITEM_HOURGLASS) == BLINK_ITEM_ON);
+    RB_EXPECT(blink_get_item_status(&state, BLINK_ITEM_HOURGLASS) == BLINK_ITEM_STATUS_ON);
     RB_EXPECT_EQ_UINT(state.progress.coins, 0);
 }
 

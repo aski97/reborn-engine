@@ -5,7 +5,7 @@
  * the step's events come out, so the rules run the same in the game, in tests
  * and in a replay.
  *
- *   orbit_start(&state, &orbit_default_tuning, seed, &progress);
+ *   orbit_start(&state, &ORBIT_DEFAULT_TUNING, seed, &progress);
  *   orbit_events events;
  *   orbit_step(&state, actions, count, &controls, dt, &events);   // once per fixed step
  */
@@ -140,7 +140,7 @@ typedef struct orbit_tuning {
  * times the combo: x2 from 4, x3 from 8. About one star in two brings a
  * power-up, which stays 8 s.
  */
-extern const orbit_tuning orbit_default_tuning;
+extern const orbit_tuning ORBIT_DEFAULT_TUNING;
 
 /* ============================================================================
  * State
@@ -196,7 +196,7 @@ typedef struct orbit_state {
     orbit_page  page;       /* TITLE only */
     f32         phase_time; /* seconds in the current phase, paused time left out */
     /*
-     * Only while a game runs (orbit_in_game): nothing moves, no time passes.
+     * Only while a game runs (orbit_is_in_game): nothing moves, no time passes.
      * Resuming keeps it set for `resume_wait` seconds more, the player's to
      * find the ball again.
      */
@@ -328,10 +328,10 @@ void orbit_step(orbit_state *state, const orbit_action *actions, u32 count,
                 const orbit_controls *controls, f32 dt, orbit_events *events);
 
 /* A game runs, from its start to its last ball: pausing means something. */
-bool orbit_in_game(const orbit_state *state);
+bool orbit_is_in_game(const orbit_state *state);
 
 /* Paused and not resuming yet: a toggle resumes it. */
-bool orbit_resumable(const orbit_state *state);
+bool orbit_is_resumable(const orbit_state *state);
 
 /* Over for restart_delay: now a click starts a new game too, as a start does at once. */
 bool orbit_has_restart_delay_passed(const orbit_state *state);

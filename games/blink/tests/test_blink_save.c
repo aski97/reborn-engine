@@ -12,7 +12,7 @@
 static void saved_text(const blink_progress *progress, char *out, usize size) {
     rb_json_writer *writer = rb_json_writer_create(&(rb_json_writer_desc){.pretty = true});
     blink_save_write(progress, writer);
-    const char *text = rb_json_writer_text(writer, NULL);
+    const char *text = rb_json_writer_get_text(writer, NULL);
     strncpy(out, text != NULL ? text : "", size - 1);
     out[size - 1] = '\0';
     rb_json_writer_destroy(writer);
@@ -20,7 +20,7 @@ static void saved_text(const blink_progress *progress, char *out, usize size) {
 
 static blink_progress read_text(const char *text) {
     rb_json_doc   *doc = rb_json_parse(text, strlen(text), NULL);
-    blink_progress progress = blink_save_read(rb_json_root(doc));
+    blink_progress progress = blink_save_read(rb_json_get_root(doc));
     rb_json_free(doc);
     return progress;
 }

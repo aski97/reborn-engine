@@ -3,12 +3,12 @@
  * allocator.
  *
  *   rb_arena arena;
- *   if (!rb_arena_create(&arena, RB_GIB(1))) { ... }   // addresses only, no RAM yet
+ *   if (!rb_arena_init(&arena, RB_GIB(1))) { ... }   // addresses only, no RAM yet
  *   rb_player *player = RB_ARENA_PUSH_TYPE(&arena, rb_player);
  *   u32 *ids = RB_ARENA_PUSH_ARRAY(&arena, u32, count);
  *   ...
  *   rb_arena_reset(&arena);                            // everything gone at once
- *   rb_arena_destroy(&arena);
+ *   rb_arena_deinit(&arena);
  *
  *   rb_allocator heap = rb_heap_allocator();           // or rb_arena_allocator(&arena)
  *   u32 *items = RB_ALLOC_ARRAY(heap, u32, count, RB_MEMORY_TAG_GAME);
@@ -170,17 +170,17 @@ typedef struct rb_arena {
  * 64 KiB steps. Pick an upper bound, not an expected size: exceeding it fails.
  * False on failure (logged); `arena` is then zeroed.
  */
-RB_API bool rb_arena_create(rb_arena *arena, usize reserve_size);
+RB_API bool rb_arena_init(rb_arena *arena, usize reserve_size);
 
 /*
  * An arena over memory the caller owns (a static array, a block from another
  * allocator): fixed size, nothing is committed or freed. The buffer must
  * outlive the arena.
  */
-RB_API void rb_arena_create_from_buffer(rb_arena *arena, void *buffer, usize size);
+RB_API void rb_arena_init_from_buffer(rb_arena *arena, void *buffer, usize size);
 
 /* Releases the reservation (a buffer is left to its owner) and zeroes `arena`. */
-RB_API void rb_arena_destroy(rb_arena *arena);
+RB_API void rb_arena_deinit(rb_arena *arena);
 
 /*
  * `size` bytes aligned to `align` (a power of two), zeroed. NULL when the

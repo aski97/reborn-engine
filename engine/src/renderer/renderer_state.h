@@ -24,7 +24,7 @@ struct rb_renderer {
     rb_allocator               allocator;
     const rb_renderer_backend *backend;
     void                      *backend_state;
-    const rb_platform_state   *platform;
+    const rb_platform         *platform;
     rb_window                  window;
 
     rb_vsync vsync;       /* as last asked for */

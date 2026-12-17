@@ -62,7 +62,7 @@ bool rb_vk_capture_finish(rb_vk_capture *capture, const rb_vk_device *device);
 void rb_vk_capture_cancel(rb_vk_capture *capture, const rb_vk_device *device);
 
 /* Frees everything; zeroes *capture. The GPU must be done with any recorded copy. */
-void rb_vk_capture_destroy(rb_vk_capture *capture, const rb_vk_device *device);
+void rb_vk_capture_deinit(rb_vk_capture *capture, const rb_vk_device *device);
 
 /*
  * Pixels as copied from an image of `format` (4 bytes each), turned in place

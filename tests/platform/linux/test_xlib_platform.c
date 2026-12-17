@@ -31,7 +31,7 @@ RB_TEST(xlib_platform, startup_without_display_frees_the_state) {
 
 /* Asking the X server with the handles proves them: it answers with the window's own size. */
 RB_TEST(xlib_platform, native_handles_are_those_of_the_window) {
-    rb_platform_state *platform = rb_platform_startup(rb_heap_allocator());
+    rb_platform *platform = rb_platform_startup(rb_heap_allocator());
     RB_REQUIRE(platform != NULL);
     rb_window window = rb_window_create(
         platform, &(rb_window_desc){.title = "Reborn native test", .width = 320, .height = 240});
@@ -53,7 +53,7 @@ RB_TEST(xlib_platform, native_handles_are_those_of_the_window) {
 
 /* Desktops match it with a menu entry's StartupWMClass: the program's bare name. */
 RB_TEST(xlib_platform, the_window_class_is_the_executable_name) {
-    rb_platform_state *platform = rb_platform_startup(rb_heap_allocator());
+    rb_platform *platform = rb_platform_startup(rb_heap_allocator());
     RB_REQUIRE(platform != NULL);
     rb_window window = rb_window_create(
         platform, &(rb_window_desc){.title = "Reborn class test", .width = 320, .height = 240});
@@ -70,7 +70,7 @@ RB_TEST(xlib_platform, the_window_class_is_the_executable_name) {
 
 /* The message a window manager sends for its close button. */
 RB_TEST(xlib_platform, closing_the_window_is_only_a_request) {
-    rb_platform_state *platform = rb_platform_startup(rb_heap_allocator());
+    rb_platform *platform = rb_platform_startup(rb_heap_allocator());
     RB_REQUIRE(platform != NULL);
     rb_window window = rb_window_create(
         platform, &(rb_window_desc){.title = "Reborn close test", .width = 320, .height = 240});
@@ -108,7 +108,7 @@ static int ignore_x_error(Display *display, XErrorEvent *error) {
 }
 
 RB_TEST(xlib_platform, destroying_a_window_removes_it_from_the_server) {
-    rb_platform_state *platform = rb_platform_startup(rb_heap_allocator());
+    rb_platform *platform = rb_platform_startup(rb_heap_allocator());
     RB_REQUIRE(platform != NULL);
     rb_window window = rb_window_create(
         platform, &(rb_window_desc){.title = "Reborn destroy test", .width = 320, .height = 240});

@@ -136,10 +136,10 @@ RB_TEST(vulkan_renderer, recreating_replaces_the_swapchain) {
     RB_REQUIRE(renderer != NULL);
     VkSwapchainKHR first = vk(renderer)->swapchain.handle;
     rb_window_size size = rb_window_get_size(test.platform, test.window);
-    RB_EXPECT(rb_vk_swapchain_create(&vk(renderer)->swapchain, &vk(renderer)->instance,
-                                     &vk(renderer)->device, vk(renderer)->surface,
-                                     rb_heap_allocator(), size.pixel_width, size.pixel_height,
-                                     RB_VSYNC_ON));
+    RB_EXPECT(rb_vk_swapchain_init(&vk(renderer)->swapchain, &vk(renderer)->instance,
+                                   &vk(renderer)->device, vk(renderer)->surface,
+                                   rb_heap_allocator(), size.pixel_width, size.pixel_height,
+                                   RB_VSYNC_ON));
     RB_EXPECT(vk(renderer)->swapchain.handle != VK_NULL_HANDLE);
     RB_EXPECT(vk(renderer)->swapchain.handle != first);
     rb_test_window_close(&test);
@@ -408,14 +408,14 @@ RB_TEST(vulkan_renderer, camera_viewports_anywhere_without_validation_messages) 
  * ========================================================================== */
 
 /* 2x2: red, green / blue, half-transparent white. */
-static const u8 test_pixels[2 * 2 * 4] = {
+static const u8 TEST_PIXELS[2 * 2 * 4] = {
     255, 0, 0, 255, 0, 255, 0, 255, 0, 0, 255, 255, 255, 255, 255, 128,
 };
 
 static rb_texture create_test_texture(rb_renderer *renderer, rb_texture_filter filter) {
-    return rb_renderer_create_texture(
+    return rb_texture_create(
         renderer,
-        &(rb_texture_desc){.width = 2, .height = 2, .pixels = test_pixels, .filter = filter});
+        &(rb_texture_desc){.width = 2, .height = 2, .pixels = TEST_PIXELS, .filter = filter});
 }
 
 RB_TEST(vulkan_renderer, startup_creates_the_shared_texture_objects) {
@@ -443,7 +443,7 @@ RB_TEST(vulkan_renderer, a_texture_has_its_objects_until_destroyed) {
     RB_EXPECT(slot->view != VK_NULL_HANDLE && slot->set != VK_NULL_HANDLE);
     RB_EXPECT_EQ_UINT(slot->width, 2);
     RB_EXPECT_EQ_UINT(slot->height, 2);
-    rb_renderer_destroy_texture(renderer, texture);
+    rb_texture_destroy(renderer, texture);
     RB_EXPECT(slot->image == VK_NULL_HANDLE && slot->set == VK_NULL_HANDLE);
     rb_test_window_close(&test);
 }
@@ -460,8 +460,8 @@ RB_TEST(vulkan_renderer, a_begun_frame_destroys_a_texture_before_it_draws) {
     for (u32 i = 0; i < 2 * RB_VK_FRAMES_IN_FLIGHT + 1; ++i) {
         RB_REQUIRE(rb_renderer_begin_frame(renderer));
         rb_texture old = sprite.texture;
-        rb_renderer_destroy_texture(renderer, old);
-        RB_EXPECT(!rb_renderer_texture_is_valid(renderer, old));
+        rb_texture_destroy(renderer, old);
+        RB_EXPECT(!rb_texture_is_valid(renderer, old));
         sprite.texture = create_test_texture(renderer, RB_TEXTURE_FILTER_NEAREST);
         rb_renderer_draw_sprite(renderer, &sprite);
         rb_renderer_end_frame(renderer);
@@ -480,7 +480,7 @@ RB_TEST(vulkan_renderer, textures_fill_every_slot) {
         RB_EXPECT(textures[i].id != 0);
     }
     RB_EXPECT_EQ_UINT(create_test_texture(renderer, RB_TEXTURE_FILTER_LINEAR).id, 0);
-    rb_renderer_destroy_texture(renderer, textures[7]);
+    rb_texture_destroy(renderer, textures[7]);
     rb_texture again = create_test_texture(renderer, RB_TEXTURE_FILTER_LINEAR);
     RB_EXPECT(again.id != 0 && again.id != textures[7].id);
     /* The rest is left to shutdown, as a game may. */
@@ -500,7 +500,7 @@ RB_TEST(vulkan_renderer, textured_quads_are_drawn_without_validation_messages) {
     rb_texture nearest = create_test_texture(renderer, RB_TEXTURE_FILTER_NEAREST);
     rb_texture linear = create_test_texture(renderer, RB_TEXTURE_FILTER_LINEAR);
     rb_texture stale = create_test_texture(renderer, RB_TEXTURE_FILTER_NEAREST);
-    rb_renderer_destroy_texture(renderer, stale);
+    rb_texture_destroy(renderer, stale);
     rb_color   white = rb_color_srgb(1.0f, 1.0f, 1.0f, 1.0f);
     rb_texture late = {0};
     for (u32 i = 0; i < 2 * RB_VK_FRAMES_IN_FLIGHT + 1; ++i) {
@@ -552,7 +552,7 @@ RB_TEST(vulkan_renderer, texture_regions_are_drawn_without_validation_messages) 
     RB_REQUIRE(renderer != NULL);
     rb_texture texture = create_test_texture(renderer, RB_TEXTURE_FILTER_NEAREST);
     rb_texture stale = create_test_texture(renderer, RB_TEXTURE_FILTER_NEAREST);
-    rb_renderer_destroy_texture(renderer, stale);
+    rb_texture_destroy(renderer, stale);
     rb_camera2d camera = rb_camera2d_make((rb_vec2){8.0f, 4.5f}, (rb_vec2){16.0f, 9.0f});
     rb_color    white = rb_color_srgb(1.0f, 1.0f, 1.0f, 1.0f);
     rb_rect     regions[] = {
@@ -606,7 +606,7 @@ RB_TEST(vulkan_renderer, sprites_are_drawn_without_validation_messages) {
     RB_REQUIRE(renderer != NULL);
     rb_texture texture = create_test_texture(renderer, RB_TEXTURE_FILTER_LINEAR);
     rb_texture stale = create_test_texture(renderer, RB_TEXTURE_FILTER_NEAREST);
-    rb_renderer_destroy_texture(renderer, stale);
+    rb_texture_destroy(renderer, stale);
     rb_camera2d camera = rb_camera2d_make((rb_vec2){8.0f, 4.5f}, (rb_vec2){16.0f, 9.0f});
     rb_color    white = rb_color_srgb(1.0f, 1.0f, 1.0f, 1.0f);
     rb_sprite   sprites[] = {
@@ -689,7 +689,7 @@ RB_TEST(vulkan_renderer, destroying_the_textures_frees_those_alive) {
         RB_EXPECT(create_test_texture(renderer, RB_TEXTURE_FILTER_NEAREST).id != 0);
     }
     /* The pipeline keeps no reference to the set layout once built: destroying it is allowed. */
-    rb_vk_textures_destroy(&vk(renderer)->textures, &vk(renderer)->device);
+    rb_vk_textures_deinit(&vk(renderer)->textures, &vk(renderer)->device);
     for (u32 i = 0; i < RB_RENDERER_TEXTURE_SLOTS; ++i) {
         RB_EXPECT(vk(renderer)->textures.slots[i].image == VK_NULL_HANDLE);
     }
@@ -847,7 +847,7 @@ RB_TEST(vulkan_renderer, nothing_captured_until_asked) {
     RB_REQUIRE(renderer != NULL);
     RB_REQUIRE(rb_renderer_begin_frame(renderer));
     rb_renderer_end_frame(renderer);
-    RB_EXPECT(rb_renderer_captured_image(renderer) == NULL);
+    RB_EXPECT(rb_renderer_get_captured_image(renderer) == NULL);
     rb_test_window_close(&test);
 }
 
@@ -867,7 +867,7 @@ RB_TEST(vulkan_renderer, a_captured_frame_holds_what_was_drawn) {
                           rb_color_srgb(1.0f, 0.0f, 0.0f, 1.0f));
     rb_renderer_end_frame(renderer);
 
-    const rb_image *image = rb_renderer_captured_image(renderer);
+    const rb_image *image = rb_renderer_get_captured_image(renderer);
     RB_REQUIRE(image != NULL);
     RB_EXPECT_EQ_UINT(image->width, vk(renderer)->swapchain.extent.width);
     RB_EXPECT_EQ_UINT(image->height, vk(renderer)->swapchain.extent.height);
@@ -899,7 +899,7 @@ RB_TEST(vulkan_renderer, a_captured_viewport_holds_its_field) {
     rb_renderer_draw_quad(renderer, -2.0f, -2.0f, 1.0f, 1.0f, red);
     rb_renderer_end_frame(renderer);
 
-    const rb_image *image = rb_renderer_captured_image(renderer);
+    const rb_image *image = rb_renderer_get_captured_image(renderer);
     RB_REQUIRE(image != NULL);
     static const u8 clear[4] = {51, 102, 153, 255};
     static const u8 red_bytes[4] = {255, 0, 0, 255};
@@ -938,7 +938,7 @@ RB_TEST(vulkan_renderer, a_captured_sprite_turns_about_its_center) {
                                                    .color = white});
     rb_renderer_end_frame(renderer);
 
-    const rb_image *image = rb_renderer_captured_image(renderer);
+    const rb_image *image = rb_renderer_get_captured_image(renderer);
     RB_REQUIRE(image != NULL);
     static const u8 clear[4] = {51, 102, 153, 255};
     static const u8 opaque_white[4] = {255, 255, 255, 255};
@@ -1001,7 +1001,7 @@ RB_TEST(vulkan_renderer, captured_circles_are_round_with_soft_edges) {
         &(rb_circle){.center = {60.5f, 170.5f}, .radius = 30.0f, .sweep = RB_PI, .color = white});
     rb_renderer_end_frame(renderer);
 
-    const rb_image *image = rb_renderer_captured_image(renderer);
+    const rb_image *image = rb_renderer_get_captured_image(renderer);
     RB_REQUIRE(image != NULL);
     static const u8 clear[4] = {51, 102, 153, 255};
     static const u8 red[4] = {255, 0, 0, 255};
@@ -1087,7 +1087,7 @@ RB_TEST(vulkan_renderer, captured_sprites_have_rounded_corners_and_borders) {
                                                    .border_color = white});
     rb_renderer_end_frame(renderer);
 
-    const rb_image *image = rb_renderer_captured_image(renderer);
+    const rb_image *image = rb_renderer_get_captured_image(renderer);
     RB_REQUIRE(image != NULL);
     static const u8 black[4] = {0, 0, 0, 255};
     static const u8 half_white[4] = {188, 188, 188, 255};
@@ -1156,7 +1156,7 @@ RB_TEST(vulkan_renderer, captured_borders_follow_the_camera) {
                                          .border_color = rb_color_srgb(1.0f, 1.0f, 1.0f, 1.0f)});
     rb_renderer_end_frame(renderer);
 
-    const rb_image *image = rb_renderer_captured_image(renderer);
+    const rb_image *image = rb_renderer_get_captured_image(renderer);
     RB_REQUIRE(image != NULL);
     static const u8 black[4] = {0, 0, 0, 255};
     static const u8 white[4] = {255, 255, 255, 255};
@@ -1178,7 +1178,7 @@ RB_TEST(vulkan_renderer, a_capture_is_for_one_frame) {
     RB_REQUIRE(rb_renderer_begin_frame(renderer));
     rb_renderer_capture_frame(renderer);
     rb_renderer_end_frame(renderer);
-    const rb_image *first = rb_renderer_captured_image(renderer);
+    const rb_image *first = rb_renderer_get_captured_image(renderer);
     RB_REQUIRE(first != NULL);
     for (u32 i = 0; i < 4; ++i) {
         if (!rb_renderer_begin_frame(renderer)) {
@@ -1187,7 +1187,7 @@ RB_TEST(vulkan_renderer, a_capture_is_for_one_frame) {
         RB_EXPECT(!vk(renderer)->capture.requested);
         rb_renderer_end_frame(renderer);
     }
-    RB_EXPECT(rb_renderer_captured_image(renderer) == first);
+    RB_EXPECT(rb_renderer_get_captured_image(renderer) == first);
     RB_EXPECT(vk(renderer)->capture.buffer.handle == VK_NULL_HANDLE);
     rb_test_window_close(&test);
 }

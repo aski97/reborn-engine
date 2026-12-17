@@ -15,7 +15,7 @@ RB_TEST(spsc_ring, peek_fails_when_empty) {
     rb_spsc_ring_init(&ring, 4);
     u32 index = 0;
     RB_EXPECT(!rb_spsc_ring_peek(&ring, &index));
-    RB_EXPECT_EQ_UINT(rb_spsc_ring_count(&ring), 0);
+    RB_EXPECT_EQ_UINT(rb_spsc_ring_get_count(&ring), 0);
 }
 
 RB_TEST(spsc_ring, reserve_fails_when_full_and_uses_every_slot) {
@@ -28,7 +28,7 @@ RB_TEST(spsc_ring, reserve_fails_when_full_and_uses_every_slot) {
         rb_spsc_ring_commit(&ring);
     }
     RB_EXPECT(!rb_spsc_ring_reserve(&ring, &index));
-    RB_EXPECT_EQ_UINT(rb_spsc_ring_count(&ring), 3);
+    RB_EXPECT_EQ_UINT(rb_spsc_ring_get_count(&ring), 3);
 }
 
 RB_TEST(spsc_ring, zero_capacity_is_full_and_empty) {
@@ -85,7 +85,7 @@ RB_TEST(spsc_ring, keeps_fifo_order_across_many_wraps) {
                 rb_spsc_ring_pop(&ring);
             }
         }
-        RB_EXPECT_EQ_UINT(rb_spsc_ring_count(&ring), next_in - next_out);
+        RB_EXPECT_EQ_UINT(rb_spsc_ring_get_count(&ring), next_in - next_out);
     }
     RB_EXPECT(next_out > 200);
 }

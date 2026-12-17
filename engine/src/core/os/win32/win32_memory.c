@@ -17,7 +17,7 @@
 #include <malloc.h>
 
 /* Read on every call, as the clock does (ADR 0009, C1): stateless and cheap. */
-usize rb_platform_page_size(void) {
+usize rb_os_get_page_size(void) {
     SYSTEM_INFO info;
     GetSystemInfo(&info);
     return info.dwPageSize;
@@ -28,27 +28,27 @@ usize rb_platform_page_size(void) {
  * rounds a reservation's start down to it, so the space between two small
  * reservations is lost address space.
  */
-usize rb_platform_reserve_granularity(void) {
+usize rb_os_get_reserve_granularity(void) {
     SYSTEM_INFO info;
     GetSystemInfo(&info);
     return info.dwAllocationGranularity;
 }
 
-void *rb_platform_memory_reserve(usize size) {
-    RB_ASSERT(size > 0 && size % rb_platform_page_size() == 0);
+void *rb_os_memory_reserve(usize size) {
+    RB_ASSERT(size > 0 && size % rb_os_get_page_size() == 0);
     /*
      * PAGE_NOACCESS is ignored for a reservation (its pages cannot be touched
      * anyway) but the parameter must be a valid protection.
      */
     void *ptr = VirtualAlloc(NULL, size, MEM_RESERVE, PAGE_NOACCESS);
     if (ptr == NULL) {
-        WIN32_LOG_LAST_ERROR("VirtualAlloc(MEM_RESERVE)");
+        RB_WIN32_LOG_LAST_ERROR("VirtualAlloc(MEM_RESERVE)");
     }
     return ptr;
 }
 
-bool rb_platform_memory_commit(void *ptr, usize size) {
-    usize page = rb_platform_page_size();
+bool rb_os_memory_commit(void *ptr, usize size) {
+    usize page = rb_os_get_page_size();
     RB_ASSERT(ptr != NULL && (usize)ptr % page == 0);
     RB_ASSERT(size > 0 && size % page == 0);
     /*
@@ -57,27 +57,27 @@ bool rb_platform_memory_commit(void *ptr, usize size) {
      * "out of memory", not later at an unlucky write.
      */
     if (VirtualAlloc(ptr, size, MEM_COMMIT, PAGE_READWRITE) == NULL) {
-        WIN32_LOG_LAST_ERROR("VirtualAlloc(MEM_COMMIT)");
+        RB_WIN32_LOG_LAST_ERROR("VirtualAlloc(MEM_COMMIT)");
         return false;
     }
     return true;
 }
 
-void rb_platform_memory_decommit(void *ptr, usize size) {
-    usize page = rb_platform_page_size();
+void rb_os_memory_decommit(void *ptr, usize size) {
+    usize page = rb_os_get_page_size();
     RB_ASSERT(ptr != NULL && (usize)ptr % page == 0);
     RB_ASSERT(size > 0 && size % page == 0);
     if (!VirtualFree(ptr, size, MEM_DECOMMIT)) {
-        WIN32_LOG_LAST_ERROR("VirtualFree(MEM_DECOMMIT)");
+        RB_WIN32_LOG_LAST_ERROR("VirtualFree(MEM_DECOMMIT)");
     }
 }
 
-void rb_platform_memory_release(void *ptr, usize size) {
+void rb_os_memory_release(void *ptr, usize size) {
     RB_ASSERT(ptr != NULL && size > 0);
     /* Windows remembers the reservation's size: MEM_RELEASE requires 0. */
     RB_UNUSED(size);
     if (!VirtualFree(ptr, 0, MEM_RELEASE)) {
-        WIN32_LOG_LAST_ERROR("VirtualFree(MEM_RELEASE)");
+        RB_WIN32_LOG_LAST_ERROR("VirtualFree(MEM_RELEASE)");
     }
 }
 
@@ -88,12 +88,12 @@ void rb_platform_memory_release(void *ptr, usize size) {
  * returns, so only the _aligned_ family can resize or free it.
  * ========================================================================== */
 
-void *rb_platform_heap_alloc(usize size, usize align) {
+void *rb_os_heap_alloc(usize size, usize align) {
     RB_ASSERT(size > 0 && align > 0 && (align & (align - 1)) == 0);
     return _aligned_malloc(size, align);
 }
 
-void *rb_platform_heap_resize(void *ptr, usize old_size, usize new_size, usize align) {
+void *rb_os_heap_resize(void *ptr, usize old_size, usize new_size, usize align) {
     RB_ASSERT(ptr != NULL && new_size > 0 && align > 0 && (align & (align - 1)) == 0);
     /* The CRT knows the old size: it is needed only by the Linux side. */
     RB_UNUSED(old_size);
@@ -101,7 +101,7 @@ void *rb_platform_heap_resize(void *ptr, usize old_size, usize new_size, usize a
     return _aligned_realloc(ptr, new_size, align);
 }
 
-void rb_platform_heap_free(void *ptr) {
+void rb_os_heap_free(void *ptr) {
     RB_ASSERT(ptr != NULL);
     _aligned_free(ptr);
 }

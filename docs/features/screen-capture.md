@@ -16,7 +16,7 @@ PNG writer stands on reusable layers: checksums, DEFLATE and zlib, the PNG conta
 ## Spec
 - **Capture:** `rb_renderer_capture_frame` inside a frame books it; when the frame ends its
   swapchain image is copied to a host-visible buffer, presented as usual, and read back after the
-  frame's fence. `rb_renderer_captured_image` returns RGBA, sRGB, opaque pixels at the window's
+  frame's fence. `rb_renderer_get_captured_image` returns RGBA, sRGB, opaque pixels at the window's
   pixel size, owned by the renderer until the next capture.
 - **Cost:** the frame's end waits for the GPU; encoding runs on the main thread. A 1600x900 frame
   takes about 0.1 s in release and up to 1 s in debug, from capture to file: for debugging and
@@ -61,13 +61,13 @@ flowchart LR
 ## API
 ```c
 /* In render: */
-rb_renderer_capture_frame(rb_app_renderer(app));
+rb_renderer_capture_frame(rb_app_get_renderer(app));
 
 /* After the frame (the next update): */
-const rb_image *shot = rb_renderer_captured_image(rb_app_renderer(app));
+const rb_image *shot = rb_renderer_get_captured_image(rb_app_get_renderer(app));
 usize           bytes;
-if (shot != NULL && rb_image_write_png(shot, "shot.png", rb_app_allocator(app), &bytes)) {
-    /* shot->pixels can also become a texture: rb_renderer_create_texture */
+if (shot != NULL && rb_image_write_png(shot, "shot.png", rb_app_get_allocator(app), &bytes)) {
+    /* shot->pixels can also become a texture: rb_texture_create */
 }
 ```
 ```sh

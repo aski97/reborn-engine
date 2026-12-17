@@ -23,7 +23,7 @@ static void circles_caption(const sandbox_view *view, f32 x, f32 y, const char *
         return;
     }
     rb_text_style style = sandbox_style(view->font, SANDBOX_FONT_SIZE, SANDBOX_GRAY);
-    style.align_x = RB_TEXT_CENTER;
+    style.align_x = RB_TEXT_ALIGN_CENTER;
     rb_text_draw(view->renderer, x, y + CIRCLES_RADIUS + 10.0f, &style, text);
 }
 
@@ -90,7 +90,7 @@ static void circles_draw(const sandbox_state *game, const sandbox_view *view) {
     circles_caption(view, x2, CIRCLES_BOTTOM, "THIN RINGS");
 }
 
-const sandbox_hall sandbox_hall_circles = {
+const sandbox_hall SANDBOX_HALL_CIRCLES = {
     .name = "circles",
     .title = "CIRCLES",
     .keys = "wheel: zoom in",

@@ -19,13 +19,13 @@
 #include <reborn/core/memory.h>
 
 /* The largest input accepted: positions are kept in 32 bits. */
-#define RB_DEFLATE_MAX_INPUT ((usize)UINT32_MAX - 1u)
+#define RB_DEFLATE_INPUT_MAX ((usize)UINT32_MAX - 1u)
 
 /* Bytes no compressed output of `size` input bytes can exceed. */
 usize rb_deflate_bound(usize size);
 
 /*
- * Compresses `size` bytes (at most RB_DEFLATE_MAX_INPUT) into `out`, whose
+ * Compresses `size` bytes (at most RB_DEFLATE_INPUT_MAX) into `out`, whose
  * `capacity` is at least rb_deflate_bound(size). The match tables (256 KiB)
  * come from `scratch`, tag RB_MEMORY_TAG_IMAGE, and go back before the return.
  * Returns the bytes written; 0 when the tables could not be allocated (logged).

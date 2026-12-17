@@ -26,7 +26,7 @@
 #define AUDIO_RIGHT  (SANDBOX_HALL_MARGIN + 16.0f + AUDIO_COLUMN + 32.0f)
 
 /* M steps through them: an octave apart, 440 Hz the A that orchestras tune to. */
-static const f32 audio_pitches[] = {220.0f, 440.0f, 880.0f};
+static const f32 AUDIO_PITCHES[] = {220.0f, 440.0f, 880.0f};
 
 static void audio_init(sandbox_state *game, rb_app *app) {
     (void)app;
@@ -35,8 +35,8 @@ static void audio_init(sandbox_state *game, rb_app *app) {
 }
 
 static void audio_apply_tone(const sandbox_audio *audio, rb_app *app) {
-    f32 hz = audio->tone_on ? audio_pitches[audio->pitch] : 0.0f;
-    rb_audio_set_test_tone(rb_app_audio(app), hz);
+    f32 hz = audio->tone_on ? AUDIO_PITCHES[audio->pitch] : 0.0f;
+    rb_audio_set_test_tone(rb_app_get_audio(app), hz);
     if (audio->tone_on) {
         RB_LOG_INFO("Audio hall: test tone %.0f Hz (N, M)", (f64)hz);
     } else {
@@ -45,24 +45,24 @@ static void audio_apply_tone(const sandbox_audio *audio, rb_app *app) {
 }
 
 static void audio_update(sandbox_state *game, rb_app *app, f32 dt) {
-    sandbox_audio     *audio = &game->audio;
-    rb_platform_state *platform = rb_app_platform(app);
+    sandbox_audio *audio = &game->audio;
+    rb_platform   *platform = rb_app_get_platform(app);
     if (rb_key_was_pressed(platform, RB_KEY_N)) {
         audio->tone_on = !audio->tone_on;
         audio_apply_tone(audio, app);
     }
     if (rb_key_was_pressed(platform, RB_KEY_M)) {
-        audio->pitch = (audio->pitch + 1) % (u32)RB_ARRAY_COUNT(audio_pitches);
+        audio->pitch = (audio->pitch + 1) % (u32)RB_ARRAY_COUNT(AUDIO_PITCHES);
         if (audio->tone_on) {
             audio_apply_tone(audio, app);
         }
     }
     if (rb_key_was_pressed(platform, RB_KEY_U)) {
-        rb_audio_stall(rb_app_audio(app), AUDIO_STALL_MS);
+        rb_audio_stall(rb_app_get_audio(app), AUDIO_STALL_MS);
         RB_LOG_INFO("Audio hall: the audio thread stalls %u ms (U)", AUDIO_STALL_MS);
     }
 
-    rb_audio_stats stats = rb_audio_get_stats(rb_app_audio(app));
+    rb_audio_stats stats = rb_audio_get_stats(rb_app_get_audio(app));
     audio->meter = sandbox_meter_update(audio->meter, stats.peak, dt);
 
     /* Writes and frames a second, once a second: the counts, scaled to the time that passed. */
@@ -120,7 +120,7 @@ static void audio_draw_device(const sandbox_audio *audio, const rb_audio_stats *
 }
 
 /*
- * One block of 10 ms as audio_tone computes it, a dot every other frame. Its
+ * One block of 10 ms as rb_audio_tone computes it, a dot every other frame. Its
  * height follows the meter, so it flattens when the tone fades out.
  */
 static void audio_draw_block(const sandbox_audio *audio, const sandbox_view *view, f32 left,
@@ -128,7 +128,7 @@ static void audio_draw_block(const sandbox_audio *audio, const sandbox_view *vie
     rb_renderer_draw_quad(view->renderer, left, top + height * 0.5f, width, 1.0f,
                           rb_color_srgb(1.0f, 1.0f, 1.0f, 0.2f));
     const u32 frames = RB_AUDIO_SAMPLE_RATE / 100u;
-    f32       hz = audio_pitches[audio->pitch];
+    f32       hz = AUDIO_PITCHES[audio->pitch];
     /* The meter reads the peak, a fifth of full scale at most: scaled back to the full height. */
     f32 amplitude = fminf(audio->meter * 5.0f, 1.0f) * height * 0.5f;
     for (u32 i = 0; i < frames; i += 2) {
@@ -143,7 +143,7 @@ static void audio_draw_tone(const sandbox_audio *audio, const sandbox_table *tab
                             const sandbox_view *view) {
     char line[32];
     sandbox_table_text(table, 0, &table->title, false, "TEST TONE (N, M)");
-    snprintf(line, sizeof(line), "%.0f Hz %s", (f64)audio_pitches[audio->pitch],
+    snprintf(line, sizeof(line), "%.0f Hz %s", (f64)AUDIO_PITCHES[audio->pitch],
              audio->tone_on ? "on" : "off");
     sandbox_table_text(table, 0, &table->value, true, line);
 
@@ -162,7 +162,7 @@ static void audio_draw(const sandbox_state *game, const sandbox_view *view) {
     if (view->font == NULL) {
         return;
     }
-    rb_audio_stats stats = rb_audio_get_stats(rb_app_audio(view->app));
+    rb_audio_stats stats = rb_audio_get_stats(rb_app_get_audio(view->app));
     sandbox_table  table = sandbox_table_make(view->renderer, view->font, SANDBOX_FONT_SIZE);
     table.left = SANDBOX_HALL_MARGIN + 16.0f;
     table.top = AUDIO_TOP + 8.0f;
@@ -187,7 +187,7 @@ static void audio_draw(const sandbox_state *game, const sandbox_view *view) {
                  "dry, a click is heard and the underrun counted.");
 }
 
-const sandbox_hall sandbox_hall_audio = {
+const sandbox_hall SANDBOX_HALL_AUDIO = {
     .name = "audio",
     .title = "AUDIO",
     .keys = "N tone  M pitch  U stall 100 ms",

@@ -15,7 +15,7 @@
  * ========================================================================== */
 
 static void expect_sequence(u64 seed, const u32 expected[6]) {
-    rb_rng rng = rb_rng_create(seed);
+    rb_rng rng = rb_rng_make(seed);
     for (u32 i = 0; i < 6; ++i) {
         RB_EXPECT_EQ_UINT(rb_rng_u32(&rng), expected[i]);
     }
@@ -35,7 +35,7 @@ RB_TEST(random, u32_matches_the_reference) {
 
 /* The state is all there is: a copy goes on exactly where the original would. */
 RB_TEST(random, copy_continues_the_same_sequence) {
-    rb_rng a = rb_rng_create(1234);
+    rb_rng a = rb_rng_make(1234);
     rb_rng_u32(&a);
     rb_rng b = a;
     for (u32 i = 0; i < 100; ++i) {
@@ -45,8 +45,8 @@ RB_TEST(random, copy_continues_the_same_sequence) {
 
 /* Neighboring seeds start far apart: no shared prefix. */
 RB_TEST(random, close_seeds_give_different_sequences) {
-    rb_rng a = rb_rng_create(100);
-    rb_rng b = rb_rng_create(101);
+    rb_rng a = rb_rng_make(100);
+    rb_rng b = rb_rng_make(101);
     u32    same = 0;
     for (u32 i = 0; i < 100; ++i) {
         same += rb_rng_u32(&a) == rb_rng_u32(&b) ? 1u : 0u;
@@ -60,7 +60,7 @@ RB_TEST(random, close_seeds_give_different_sequences) {
 
 RB_TEST(random, range_u32_matches_the_reference) {
     static const u32 expected[8] = {11, 18, 14, 17, 12, 10, 12, 13};
-    rb_rng           rng = rb_rng_create(42);
+    rb_rng           rng = rb_rng_make(42);
     for (u32 i = 0; i < 8; ++i) {
         RB_EXPECT_EQ_UINT(rb_rng_range_u32(&rng, 10, 20), expected[i]);
     }
@@ -72,14 +72,14 @@ RB_TEST(random, range_u32_matches_the_reference) {
  */
 RB_TEST(random, range_u32_rejects_the_biased_draws) {
     static const u32 expected[5] = {1779599626, 1923228432, 2119517691, 909602099, 801790852};
-    rb_rng           rng = rb_rng_create(7);
+    rb_rng           rng = rb_rng_make(7);
     for (u32 i = 0; i < 5; ++i) {
         RB_EXPECT_EQ_UINT(rb_rng_range_u32(&rng, 0, 3000000000u), expected[i]);
     }
 }
 
 RB_TEST(random, range_u32_of_one_value_returns_it) {
-    rb_rng rng = rb_rng_create(5);
+    rb_rng rng = rb_rng_make(5);
     RB_EXPECT_EQ_UINT(rb_rng_range_u32(&rng, 7, 8), 7);
     RB_EXPECT_EQ_UINT(rb_rng_range_u32(&rng, UINT32_MAX - 1, UINT32_MAX), UINT32_MAX - 1);
 }
@@ -91,7 +91,7 @@ RB_TEST(random, range_u32_of_one_value_returns_it) {
  */
 RB_TEST(random, range_u32_is_flat) {
     u32    counts[16] = {0};
-    rb_rng rng = rb_rng_create(1);
+    rb_rng rng = rb_rng_make(1);
     for (u32 i = 0; i < 16000; ++i) {
         ++counts[rb_rng_range_u32(&rng, 0, 16)];
     }
@@ -106,13 +106,13 @@ RB_TEST(random, range_u32_is_flat) {
 
 /* Exact: the top 24 bits over 2^24, so == is safe here. */
 RB_TEST(random, f32_is_the_top_24_bits) {
-    rb_rng rng = rb_rng_create(42);
+    rb_rng rng = rb_rng_make(42);
     RB_EXPECT(rb_rng_f32(&rng) == (f32)(0xddaa6c75u >> 8) / 16777216.0f);
     RB_EXPECT(rb_rng_f32(&rng) == (f32)(0x3237b41cu >> 8) / 16777216.0f);
 }
 
 RB_TEST(random, f32_stays_below_one) {
-    rb_rng rng = rb_rng_create(3);
+    rb_rng rng = rb_rng_make(3);
     f32    sum = 0.0f;
     bool   inside = true;
     for (u32 i = 0; i < 10000; ++i) {
@@ -125,7 +125,7 @@ RB_TEST(random, f32_stays_below_one) {
 }
 
 RB_TEST(random, range_f32_stays_inside) {
-    rb_rng rng = rb_rng_create(9);
+    rb_rng rng = rb_rng_make(9);
     bool   inside = true;
     for (u32 i = 0; i < 10000; ++i) {
         f32 v = rb_rng_range_f32(&rng, -8.0f, 8.0f);
@@ -135,7 +135,7 @@ RB_TEST(random, range_f32_stays_inside) {
 }
 
 RB_TEST(random, range_f32_of_an_empty_range_returns_min) {
-    rb_rng rng = rb_rng_create(9);
+    rb_rng rng = rb_rng_make(9);
     RB_EXPECT(rb_rng_range_f32(&rng, 2.5f, 2.5f) == 2.5f);
 }
 
@@ -146,7 +146,7 @@ RB_TEST(random, range_f32_of_an_empty_range_returns_min) {
 /* The ticket rb_rng_range_u32 gives, walked through the weights: the same draw, the same state. */
 RB_TEST(random, pick_weighted_is_one_range_draw) {
     static const u32 weights[] = {3, 0, 5, 2};
-    rb_rng           rng = rb_rng_create(11);
+    rb_rng           rng = rb_rng_make(11);
     rb_rng           reference = rng;
     for (u32 i = 0; i < 100; ++i) {
         u32 ticket = rb_rng_range_u32(&reference, 0, 10);
@@ -160,7 +160,7 @@ RB_TEST(random, pick_weighted_is_one_range_draw) {
 RB_TEST(random, pick_weighted_follows_the_weights) {
     static const u32 weights[] = {1, 0, 2, 4, 8};
     u32              counts[5] = {0};
-    rb_rng           rng = rb_rng_create(3);
+    rb_rng           rng = rb_rng_make(3);
     for (u32 i = 0; i < 15000; ++i) {
         ++counts[rb_rng_pick_weighted(&rng, weights, 5)];
     }
@@ -173,7 +173,7 @@ RB_TEST(random, pick_weighted_follows_the_weights) {
 
 RB_TEST(random, pick_weighted_of_one_option_returns_it) {
     static const u32 weights[] = {0, 0, 7, 0};
-    rb_rng           rng = rb_rng_create(9);
+    rb_rng           rng = rb_rng_make(9);
     for (u32 i = 0; i < 20; ++i) {
         RB_EXPECT_EQ_UINT(rb_rng_pick_weighted(&rng, weights, 4), 2);
     }

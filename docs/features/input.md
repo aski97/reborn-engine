@@ -35,7 +35,7 @@ for game code. Same behaviour on Win32 and Xlib.
   button's has `canceled` set: the player did not let go, so what the press began is dropped.
   Destroying the focused window clears the state without events.
 - **State queries** as of the last pump (one keyboard, one mouse): `rb_key_is_down`,
-  `rb_key_was_pressed`, `rb_key_was_released`, `rb_key_mods`, the same three for mouse buttons,
+  `rb_key_was_pressed`, `rb_key_was_released`, `rb_key_get_mods`, the same three for mouse buttons,
   `rb_mouse_get_window`, `rb_mouse_get_position`, `rb_mouse_get_wheel` (sum of the pump). A press
   and release within one pump reports both edges. Out-of-range values give false.
 - **Win32:** AltGr's fake Left Ctrl is dropped; a Shift stuck by releasing one of two held Shifts
@@ -51,7 +51,7 @@ for game code. Same behaviour on Win32 and Xlib.
   key takes it over.
 - **Real input off** (`input.real off`): the backends' keys, buttons, moves and wheel are dropped;
   window events and the OS's shortcuts (Alt+F4) still work. Turning it off first releases what
-  the devices hold. `rb_app_real_input` tells a game.
+  the devices hold. `rb_app_is_real_input_enabled` tells a game.
 - **When it is read** (ADR 0037): under `rb_app_run` the pump comes after the frame's waits (the
   GPU, a free swapchain image), so no wait ages the input before it is drawn; `input.sampling
   early` brings back the old order to compare. See [app.md](app.md).
@@ -128,3 +128,4 @@ if (rb_mouse_button_was_pressed(platform, RB_MOUSE_BUTTON_LEFT)) {
 | v0.2.0 | 2026-11-26 | Injected input (`input.*` commands), marked while held; real input can be turned off |
 | v0.3.0 | 2026-12-06 | The input read after the frame's waits; `input.sampling` (ADR 0037) |
 | v0.4.0 | 2026-12-14 | `canceled` on a mouse button released by the platform, not by the player (ADR 0062) |
+| v0.4.0 | 2026-12-17 | Names by the rules (ADR 0057): `rb_key_get_mods` |

@@ -15,7 +15,7 @@
 #include "renderer/vulkan/vulkan_functions.h"
 
 typedef struct rb_vk_loader {
-    rb_platform_library      *library;
+    rb_os_library            *library;
     PFN_vkGetInstanceProcAddr vkGetInstanceProcAddr;
     rb_vk_global_functions    global;
 } rb_vk_loader;
@@ -46,6 +46,6 @@ void rb_vk_loader_close(rb_vk_loader *loader);
  * VK_MAKE_API_VERSION (read with VK_API_VERSION_MAJOR / _MINOR / _PATCH). The
  * GPU's own version is per device and may be lower.
  */
-u32 rb_vk_loader_instance_version(const rb_vk_loader *loader);
+u32 rb_vk_loader_get_instance_version(const rb_vk_loader *loader);
 
 #endif /* RB_RENDERER_VULKAN_VULKAN_LOADER_H */

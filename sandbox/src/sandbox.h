@@ -258,16 +258,16 @@ typedef struct sandbox_wav {
 } sandbox_wav;
 
 /* The hash map hall's limit: 192 keys fill 256 slots to three quarters, 8 rows of 32 cells. */
-#define SANDBOX_HASHMAP_KEYS  192u
-#define SANDBOX_HASHMAP_SLOTS 256u
+#define SANDBOX_HASH_MAP_KEYS  192u
+#define SANDBOX_HASH_MAP_SLOTS 256u
 
 /*
  * The hash map (ADR 0038): keys are the hashes of names "item<id>"; `ids` is
  * the packed array of the ids in, the map's value a name's index in it.
  */
-typedef struct sandbox_hashmap {
+typedef struct sandbox_hash_map {
     rb_hash_map map;
-    u32         ids[SANDBOX_HASHMAP_KEYS];
+    u32         ids[SANDBOX_HASH_MAP_KEYS];
     u32         count;
     u32         next_id;
     u32         doublings;
@@ -275,7 +275,7 @@ typedef struct sandbox_hashmap {
     u32         last_slot;  /* outlined; UINT32_MAX: none */
     rb_rng      rng;        /* which key O removes: fixed seed, the same run every time */
     char        last[96];   /* the last operation, as the hall shows it */
-} sandbox_hashmap;
+} sandbox_hash_map;
 
 /* ============================================================================
  * Gallery and HUD
@@ -340,7 +340,7 @@ typedef struct sandbox_state {
     sandbox_saves    saves;
     sandbox_json     json;
     sandbox_threads  threads;
-    sandbox_hashmap  hashmap;
+    sandbox_hash_map hash_map;
     sandbox_audio    audio;
     sandbox_mixer    mixer;
     sandbox_wav      wav;
@@ -383,26 +383,26 @@ typedef struct sandbox_hall {
     void (*release)(sandbox_state *game, const sandbox_view *view, bool canceled);
 } sandbox_hall;
 
-extern const sandbox_hall sandbox_hall_quads;
-extern const sandbox_hall sandbox_hall_circles;
-extern const sandbox_hall sandbox_hall_camera;
-extern const sandbox_hall sandbox_hall_corners;
-extern const sandbox_hall sandbox_hall_text;
-extern const sandbox_hall sandbox_hall_ui;
-extern const sandbox_hall sandbox_hall_vectors;
-extern const sandbox_hall sandbox_hall_random;
-extern const sandbox_hall sandbox_hall_commands;
-extern const sandbox_hall sandbox_hall_capture;
-extern const sandbox_hall sandbox_hall_files;
-extern const sandbox_hall sandbox_hall_threads;
-extern const sandbox_hall sandbox_hall_latency;
-extern const sandbox_hall sandbox_hall_hashmap;
-extern const sandbox_hall sandbox_hall_vsync;
-extern const sandbox_hall sandbox_hall_saves;
-extern const sandbox_hall sandbox_hall_json;
-extern const sandbox_hall sandbox_hall_audio;
-extern const sandbox_hall sandbox_hall_mixer;
-extern const sandbox_hall sandbox_hall_wav;
+extern const sandbox_hall SANDBOX_HALL_QUADS;
+extern const sandbox_hall SANDBOX_HALL_CIRCLES;
+extern const sandbox_hall SANDBOX_HALL_CAMERA;
+extern const sandbox_hall SANDBOX_HALL_CORNERS;
+extern const sandbox_hall SANDBOX_HALL_TEXT;
+extern const sandbox_hall SANDBOX_HALL_UI;
+extern const sandbox_hall SANDBOX_HALL_VECTORS;
+extern const sandbox_hall SANDBOX_HALL_RANDOM;
+extern const sandbox_hall SANDBOX_HALL_COMMANDS;
+extern const sandbox_hall SANDBOX_HALL_CAPTURE;
+extern const sandbox_hall SANDBOX_HALL_FILES;
+extern const sandbox_hall SANDBOX_HALL_THREADS;
+extern const sandbox_hall SANDBOX_HALL_LATENCY;
+extern const sandbox_hall SANDBOX_HALL_HASH_MAP;
+extern const sandbox_hall SANDBOX_HALL_VSYNC;
+extern const sandbox_hall SANDBOX_HALL_SAVES;
+extern const sandbox_hall SANDBOX_HALL_JSON;
+extern const sandbox_hall SANDBOX_HALL_AUDIO;
+extern const sandbox_hall SANDBOX_HALL_MIXER;
+extern const sandbox_hall SANDBOX_HALL_WAV;
 
 /* ============================================================================
  * Gallery (gallery.c)

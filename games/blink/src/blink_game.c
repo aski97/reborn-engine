@@ -32,19 +32,19 @@ typedef struct blink_game {
  * and the taskbar. Static: the pixels must outlive configure, until the engine
  * creates the window.
  */
-static u8             icon_16[16 * 16 * 4];
-static u8             icon_32[32 * 32 * 4];
-static u8             icon_64[64 * 64 * 4];
-static const rb_image icons[] = {{16, 16, icon_16}, {32, 32, icon_32}, {64, 64, icon_64}};
+static u8             g_icon_16[16 * 16 * 4];
+static u8             g_icon_32[32 * 32 * 4];
+static u8             g_icon_64[64 * 64 * 4];
+static const rb_image ICONS[] = {{16, 16, g_icon_16}, {32, 32, g_icon_32}, {64, 64, g_icon_64}};
 
 static bool game_configure(rb_app_config *config) {
     /* The game's name, written once: NAME in games/blink/CMakeLists.txt. */
     config->window.title = RB_GAME_NAME;
-    blink_view_draw_icon(16, icon_16);
-    blink_view_draw_icon(32, icon_32);
-    blink_view_draw_icon(64, icon_64);
-    config->window.icons = icons;
-    config->window.icon_count = RB_ARRAY_COUNT(icons);
+    blink_view_draw_icon(16, g_icon_16);
+    blink_view_draw_icon(32, g_icon_32);
+    blink_view_draw_icon(64, g_icon_64);
+    config->window.icons = ICONS;
+    config->window.icon_count = RB_ARRAY_COUNT(ICONS);
     /* In the player's folder, beside the saves: config->log_root. */
     config->log.file_path = "logs/blink.log.jsonl";
     config->log.file_level = RB_LOG_LEVEL_DEBUG;
@@ -84,7 +84,7 @@ static void reply_target(rb_json_writer *json, const char *key, const rb_camera2
         camera, window, (rb_vec2){rect.x + rect.width, rect.y + rect.height});
     rb_json_write_object_begin(json, key);
     rb_json_write_u64(json, "id", target->id);
-    rb_json_write_str(json, "kind", blink_kind_name(target->kind));
+    rb_json_write_string(json, "kind", blink_kind_name(target->kind));
     rb_json_write_f32(json, "x", target->center.x);
     rb_json_write_f32(json, "y", target->center.y);
     rb_json_write_f32(json, "side", rect.width);
@@ -116,15 +116,15 @@ static const char *blink_page_name(blink_page page) {
 
 static const char *blink_item_status_name(blink_item_status status) {
     switch (status) {
-    case BLINK_ITEM_LOCKED:
+    case BLINK_ITEM_STATUS_LOCKED:
         return "locked";
-    case BLINK_ITEM_TOO_DEAR:
+    case BLINK_ITEM_STATUS_TOO_DEAR:
         return "too_dear";
-    case BLINK_ITEM_FOR_SALE:
+    case BLINK_ITEM_STATUS_FOR_SALE:
         return "for_sale";
-    case BLINK_ITEM_ON:
+    case BLINK_ITEM_STATUS_ON:
         return "on";
-    case BLINK_ITEM_OFF:
+    case BLINK_ITEM_STATUS_OFF:
         return "off";
     }
     return "unknown";
@@ -135,8 +135,8 @@ static void reply_items(rb_json_writer *json, const blink_state *rules) {
     rb_json_write_object_begin(json, "items");
     for (u32 item = BLINK_ITEM_NONE + 1; item < BLINK_ITEM_COUNT; ++item) {
         rb_json_write_object_begin(json, blink_item_name((blink_item)item));
-        rb_json_write_str(json, "status",
-                          blink_item_status_name(blink_item_status_of(rules, (blink_item)item)));
+        rb_json_write_string(
+            json, "status", blink_item_status_name(blink_get_item_status(rules, (blink_item)item)));
         rb_json_write_u64(json, "price", rules->tuning.items[item].price);
         rb_json_write_object_end(json);
     }
@@ -150,8 +150,8 @@ static void cmd_state(void *state, rb_app *app, const rb_command_args *args,
     const blink_game  *game = state;
     const blink_state *rules = &game->rules;
     rb_json_writer    *json = rb_command_reply_get_json(reply);
-    rb_json_write_str(json, "phase", blink_phase_name(rules->phase));
-    rb_json_write_str(json, "page", blink_page_name(rules->page));
+    rb_json_write_string(json, "phase", blink_phase_name(rules->phase));
+    rb_json_write_string(json, "page", blink_page_name(rules->page));
     rb_json_write_bool(json, "paused", rules->paused);
     rb_json_write_f32(json, "resume_wait", rules->resume_wait);
     rb_json_write_u64(json, "score", rules->score);
@@ -170,7 +170,7 @@ static void cmd_state(void *state, rb_app *app, const rb_command_args *args,
     rb_vec2       window = rb_app_get_window_pixels(app);
     blink_buttons buttons;
     blink_input_buttons(rules, window, &buttons);
-    rb_ui_reply(&buttons.list, reply);
+    rb_ui_list_reply(&buttons.list, reply);
     /* Where the targets show now, shaken: where a click must land. */
     rb_camera2d         camera = blink_view_camera(&game->view, &game->camera);
     const blink_target *next = blink_next_square(rules);
@@ -194,7 +194,7 @@ static void cmd_restart(void *state, rb_app *app, const rb_command_args *args,
     (void)app;
     blink_game  *game = state;
     u64          seed;
-    blink_tuning tuning = blink_default_tuning;
+    blink_tuning tuning = BLINK_DEFAULT_TUNING;
     if (!rb_command_arg_u64(args, 0, &seed, reply) ||
         (args->count > 1 && !rb_command_arg_u32(args, 1, &tuning.start_level, reply))) {
         return;
@@ -213,7 +213,7 @@ static void cmd_restart(void *state, rb_app *app, const rb_command_args *args,
     rb_json_write_u64(json, "level", tuning.start_level);
 }
 
-static const rb_command_desc blink_commands[] = {
+static const rb_command_desc BLINK_COMMANDS[] = {
     {"blink.state", NULL,
      "phase, score, lives, level, combo, coins, the shop's items; the targets in world units and "
      "window pixels",
@@ -225,7 +225,7 @@ static const rb_command_desc blink_commands[] = {
 
 static bool game_init(void *state, rb_app *app) {
     blink_game         *game = state;
-    const blink_tuning *tuning = &blink_default_tuning;
+    const blink_tuning *tuning = &BLINK_DEFAULT_TUNING;
     /* The whole field, always: the camera adds bars when the window's aspect differs. */
     game->camera = rb_camera2d_make(rb_vec2_scale(tuning->field, 0.5f), tuning->field);
     /* Different every run; logged, it plays the whole session again. */
@@ -234,16 +234,16 @@ static bool game_init(void *state, rb_app *app) {
     blink_progress progress = blink_save_load();
     blink_start(&game->rules, tuning, seed, &progress);
     /* Without text there is no score to show: not worth running (the failure is logged). */
-    game->font = rb_font_create_builtin(rb_app_allocator(app), rb_app_renderer(app));
+    game->font = rb_font_create_builtin(rb_app_get_allocator(app), rb_app_get_renderer(app));
     if (game->font == NULL) {
         return false;
     }
-    if (!rb_app_register_commands(app, blink_commands, RB_ARRAY_COUNT(blink_commands))) {
+    if (!rb_app_register_commands(app, BLINK_COMMANDS, RB_ARRAY_COUNT(BLINK_COMMANDS))) {
         rb_font_destroy(game->font);
         return false;
     }
     /* Without its sounds the game still plays: each failure is logged by the engine. */
-    u32 loaded = blink_sounds_load(&game->sounds, rb_app_audio(app));
+    u32 loaded = blink_sounds_load(&game->sounds, rb_app_get_audio(app));
     if (loaded < BLINK_SOUND_COUNT) {
         RB_LOG_WARN("Sounds: %u of %u loaded, the game plays without the others", loaded,
                     (u32)BLINK_SOUND_COUNT);
@@ -254,7 +254,7 @@ static bool game_init(void *state, rb_app *app) {
 
 static void game_shutdown(void *state, rb_app *app) {
     blink_game *game = state;
-    blink_sounds_destroy(&game->sounds, rb_app_audio(app));
+    blink_sounds_destroy(&game->sounds, rb_app_get_audio(app));
     rb_font_destroy(game->font);
 }
 
@@ -282,7 +282,7 @@ static void game_update(void *state, rb_app *app, f64 dt) {
     blink_view_update(&game->view, &game->rules, &events, (f32)dt);
     blink_cues cues;
     blink_sound_cues(&events, &cues);
-    blink_sounds_play(&game->sounds, rb_app_audio(app), &cues);
+    blink_sounds_play(&game->sounds, rb_app_get_audio(app), &cues);
     /* At game over: the screen stands still, the write's milliseconds go unseen (ADR 0046). */
     if (blink_save_wanted(&events)) {
         blink_save_store(&game->rules.progress);
@@ -294,10 +294,10 @@ static void game_render(void *state, rb_app *app, f64 alpha) {
     blink_game *game = state;
     rb_camera2d camera = blink_view_camera(&game->view, &game->camera);
     blink_view_draw(&game->view, &game->rules, &camera, game->font, rb_app_get_window_pixels(app),
-                    &game->ui, rb_app_renderer(app));
+                    &game->ui, rb_app_get_renderer(app));
 }
 
-const rb_app_callbacks blink_game_callbacks = {
+const rb_app_callbacks BLINK_GAME_CALLBACKS = {
     .configure = game_configure,
     .init = game_init,
     .on_event = game_on_event,

@@ -8,7 +8,7 @@
 /* Shutdown unregisters the window class: a second startup must be able to register it again. */
 RB_TEST(win32_platform, starts_again_after_shutdown) {
     for (int i = 0; i < 2; ++i) {
-        rb_platform_state *platform = rb_platform_startup(rb_heap_allocator());
+        rb_platform *platform = rb_platform_startup(rb_heap_allocator());
         RB_REQUIRE(platform != NULL);
         rb_platform_shutdown(platform);
     }
@@ -23,8 +23,8 @@ RB_TEST(win32_platform, starts_again_after_shutdown) {
 #include <windows.h>
 
 /* 16 and 32 pixels, opaque orange: the small and the big icon at 100% scale. */
-static u8 icon_16[16 * 16 * 4];
-static u8 icon_32[32 * 32 * 4];
+static u8 g_icon_16[16 * 16 * 4];
+static u8 g_icon_32[32 * 32 * 4];
 
 static HWND find_window(const wchar_t *title) {
     return FindWindowW(NULL, title);
@@ -40,10 +40,10 @@ static void fill_orange(u8 *pixels, usize size) {
 }
 
 RB_TEST(win32_platform, icon_is_set_before_the_window_shows) {
-    fill_orange(icon_16, sizeof(icon_16));
-    fill_orange(icon_32, sizeof(icon_32));
-    rb_image           images[] = {{32, 32, icon_32}, {16, 16, icon_16}};
-    rb_platform_state *platform = rb_platform_startup(rb_heap_allocator());
+    fill_orange(g_icon_16, sizeof(g_icon_16));
+    fill_orange(g_icon_32, sizeof(g_icon_32));
+    rb_image     images[] = {{32, 32, g_icon_32}, {16, 16, g_icon_16}};
+    rb_platform *platform = rb_platform_startup(rb_heap_allocator());
     RB_REQUIRE(platform != NULL);
     rb_window window =
         rb_window_create(platform, &(rb_window_desc){.title = "Reborn icon test",
@@ -75,7 +75,7 @@ RB_TEST(win32_platform, icon_is_set_before_the_window_shows) {
  * ========================================================================== */
 
 RB_TEST(win32_platform, native_handles_are_those_of_the_window) {
-    rb_platform_state *platform = rb_platform_startup(rb_heap_allocator());
+    rb_platform *platform = rb_platform_startup(rb_heap_allocator());
     RB_REQUIRE(platform != NULL);
     rb_window window = rb_window_create(
         platform, &(rb_window_desc){.title = "Reborn native test", .width = 320, .height = 240});
@@ -94,7 +94,7 @@ RB_TEST(win32_platform, native_handles_are_those_of_the_window) {
 }
 
 RB_TEST(win32_platform, shutdown_closes_the_open_windows) {
-    rb_platform_state *platform = rb_platform_startup(rb_heap_allocator());
+    rb_platform *platform = rb_platform_startup(rb_heap_allocator());
     RB_REQUIRE(platform != NULL);
     rb_window_create(platform,
                      &(rb_window_desc){.title = "Reborn left open", .width = 320, .height = 240});
@@ -105,7 +105,7 @@ RB_TEST(win32_platform, shutdown_closes_the_open_windows) {
 
 /* WM_CLOSE is what the close button and Alt+F4 become. */
 RB_TEST(win32_platform, closing_the_window_is_only_a_request) {
-    rb_platform_state *platform = rb_platform_startup(rb_heap_allocator());
+    rb_platform *platform = rb_platform_startup(rb_heap_allocator());
     RB_REQUIRE(platform != NULL);
     rb_window window = rb_window_create(
         platform, &(rb_window_desc){.title = "Reborn close test", .width = 320, .height = 240});

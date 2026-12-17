@@ -17,9 +17,9 @@ struct rb_json_writer {
     bool           misused; /* a call broke the rules (asserted): the document is refused */
     bool           done;    /* the top value is whole */
     u32            depth;   /* containers open */
-    /* Per depth, 1 to RB_JSON_MAX_DEPTH: the container is an array; a value is in it already. */
-    bool in_array[RB_JSON_MAX_DEPTH + 1];
-    bool has_items[RB_JSON_MAX_DEPTH + 1];
+    /* Per depth, 1 to RB_JSON_DEPTH_MAX: the container is an array; a value is in it already. */
+    bool in_array[RB_JSON_DEPTH_MAX + 1];
+    bool has_items[RB_JSON_DEPTH_MAX + 1];
 };
 
 /* A writer over `buffer` (`capacity` bytes, its '\0' included), owned by the caller. */

@@ -117,10 +117,10 @@ static void game_on_event(void *state, rb_app *app, const rb_event *ev) {
  * with transparent gaps. Static: the pixels must outlive configure, until the
  * engine creates the window.
  */
-static u8             icon_16[16 * 16 * 4];
-static u8             icon_32[32 * 32 * 4];
-static u8             icon_64[64 * 64 * 4];
-static const rb_image icons[] = {{16, 16, icon_16}, {32, 32, icon_32}, {64, 64, icon_64}};
+static u8             g_icon_16[16 * 16 * 4];
+static u8             g_icon_32[32 * 32 * 4];
+static u8             g_icon_64[64 * 64 * 4];
+static const rb_image ICONS[] = {{16, 16, g_icon_16}, {32, 32, g_icon_32}, {64, 64, g_icon_64}};
 
 static void game_draw_icon(u32 side, u8 *pixels) {
     static const u8 colors[4][3] = {{235, 80, 80}, {240, 210, 70}, {80, 200, 110}, {80, 140, 240}};
@@ -148,11 +148,11 @@ static bool game_configure(rb_app_config *config) {
     config->log.file_path = SANDBOX_LOG_FILE;
     config->log.file_level = RB_LOG_LEVEL_TRACE;
     config->window.title = "Reborn Sandbox — città";
-    game_draw_icon(16, icon_16);
-    game_draw_icon(32, icon_32);
-    game_draw_icon(64, icon_64);
-    config->window.icons = icons;
-    config->window.icon_count = RB_ARRAY_COUNT(icons);
+    game_draw_icon(16, g_icon_16);
+    game_draw_icon(32, g_icon_32);
+    game_draw_icon(64, g_icon_64);
+    config->window.icons = ICONS;
+    config->window.icon_count = RB_ARRAY_COUNT(ICONS);
     config->update_rate = SANDBOX_UPDATE_RATE;
     RB_APP_STATE(config, sandbox_state);
     return true;
@@ -163,7 +163,7 @@ static bool game_init(void *state, rb_app *app) {
     game->start = rb_time_now();
     game->last_stats_log = game->start;
     /* NULL on failure (logged): the halls skip their text. */
-    game->font = rb_font_create_builtin(rb_app_allocator(app), rb_app_renderer(app));
+    game->font = rb_font_create_builtin(rb_app_get_allocator(app), rb_app_get_renderer(app));
     sandbox_gallery_init(game, app);
     return true;
 }
@@ -176,8 +176,8 @@ static void game_shutdown(void *state, rb_app *app) {
 }
 
 static void game_update(void *state, rb_app *app, f64 dt) {
-    sandbox_state     *game = state;
-    rb_platform_state *platform = rb_app_platform(app);
+    sandbox_state *game = state;
+    rb_platform   *platform = rb_app_get_platform(app);
     sandbox_gallery_update(game, app, (f32)dt);
 
     /* Edges cover the time since the previous step: a tap shows both, exactly once. */
@@ -219,20 +219,20 @@ static void game_update(void *state, rb_app *app, f64 dt) {
 static void game_render(void *state, rb_app *app, f64 alpha) {
     sandbox_state *game = state;
     f32            hue = sandbox_phase(game->start, GAME_HUE_PERIOD_NS);
-    rb_renderer_set_clear_color(rb_app_renderer(app), game->commands.clear_fixed
-                                                          ? game->commands.clear_color
-                                                          : sandbox_hsv(hue, 0.5f, 0.45f));
+    rb_renderer_set_clear_color(rb_app_get_renderer(app), game->commands.clear_fixed
+                                                              ? game->commands.clear_color
+                                                              : sandbox_hsv(hue, 0.5f, 0.45f));
     sandbox_gallery_render(game, app, alpha);
     sandbox_hud_render(game, app);
     /* Anywhere in the frame: the capture is taken when the frame ends, with every draw in it. */
     if (game->capture.wanted) {
         game->capture.wanted = false;
         game->capture.booked = true;
-        rb_renderer_capture_frame(rb_app_renderer(app));
+        rb_renderer_capture_frame(rb_app_get_renderer(app));
     }
 }
 
-const rb_app_callbacks sandbox_game = {
+const rb_app_callbacks SANDBOX_GAME = {
     .configure = game_configure,
     .init = game_init,
     .on_event = game_on_event,

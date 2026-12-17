@@ -132,7 +132,7 @@ int main(int argc, char **argv) {
 Arguments: `rb_command_arg_u32` / `_u64` / `_f32`, and `rb_command_arg_choice` for one of a list
 of words (its index); each writes the error and returns false. Reply: `rb_command_reply_get_json`,
 then the writer's functions ([json.md](json.md)), or `rb_command_reply_error`, which drops what
-was written. Pause state: `rb_app_is_paused`, `rb_app_step_index`.
+was written. Pause state: `rb_app_is_paused`, `rb_app_get_step_index`.
 
 ## Decisions
 - TCP on loopback polled once per frame, no thread; a client executable (ADR 0022, A1).

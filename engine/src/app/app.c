@@ -27,15 +27,15 @@
  * replayed as a burst of steps; it also bounds the steps per frame, so an
  * update slower than its step slows the game down instead of spiralling.
  */
-#define APP_MAX_FRAME_DELTA_NS (250 * RB_NS_PER_MS)
+#define APP_FRAME_DELTA_NS_MAX (250 * RB_NS_PER_MS)
 
-#define APP_MAX_UPDATE_RATE 1000u
+#define APP_UPDATE_RATE_MAX 1000u
 
 /* ============================================================================
  * Configuration
  * ========================================================================== */
 
-rb_app_config rb_app_default_config(void) {
+rb_app_config rb_app_config_make(void) {
     return (rb_app_config){
         .log = {.console_level = RB_LOG_LEVEL_INFO, .file_level = RB_LOG_LEVEL_INFO},
         .log_root = RB_FILE_ROOT_SAVES,
@@ -98,9 +98,9 @@ bool rb_app_config_validate(const rb_app_config *config) {
     RB_ASSERT(config != NULL);
     bool ok = true;
     /* Above the bound a step would round to under a microsecond, or to 0 ns. */
-    if (config->update_rate == 0 || config->update_rate > APP_MAX_UPDATE_RATE) {
+    if (config->update_rate == 0 || config->update_rate > APP_UPDATE_RATE_MAX) {
         RB_LOG_ERROR("App config: update_rate %u is outside 1..%u", config->update_rate,
-                     APP_MAX_UPDATE_RATE);
+                     APP_UPDATE_RATE_MAX);
         ok = false;
     }
     if (config->state_align == 0 || (config->state_align & (config->state_align - 1)) != 0) {
@@ -134,8 +134,8 @@ bool rb_app_config_validate(const rb_app_config *config) {
  * left running, for app_shutdown to stop.
  */
 static bool app_startup(rb_app *app, const rb_app_config *config, const rb_app_options *options) {
-    if (!rb_arena_create(&app->persistent, config->persistent_reserve) ||
-        !rb_arena_create(&app->frame, config->frame_reserve)) {
+    if (!rb_arena_init(&app->persistent, config->persistent_reserve) ||
+        !rb_arena_init(&app->frame, config->frame_reserve)) {
         return false;
     }
     rb_allocator allocator = rb_arena_allocator(&app->persistent);
@@ -197,8 +197,8 @@ static void app_shutdown(rb_app *app) {
         rb_platform_shutdown(app->platform);
     }
     app_log_memory(app);
-    rb_arena_destroy(&app->frame);
-    rb_arena_destroy(&app->persistent);
+    rb_arena_deinit(&app->frame);
+    rb_arena_deinit(&app->persistent);
 }
 
 /* ============================================================================
@@ -206,23 +206,23 @@ static void app_shutdown(rb_app *app) {
  * ========================================================================== */
 
 /* No default: -Wswitch then flags a reason added to the enum but not here. */
-static const char *app_quit_reason_text(app_quit_reason reason) {
+static const char *app_quit_reason_text(rb_app_quit_reason reason) {
     switch (reason) {
-    case APP_QUIT_NONE:
+    case RB_APP_QUIT_REASON_NONE:
         return "none";
-    case APP_QUIT_WINDOW_CLOSED:
+    case RB_APP_QUIT_REASON_WINDOW_CLOSED:
         return "main window close requested";
-    case APP_QUIT_GAME_REQUESTED:
+    case RB_APP_QUIT_REASON_GAME_REQUESTED:
         return "requested by the game";
-    case APP_QUIT_COMMAND:
+    case RB_APP_QUIT_REASON_COMMAND:
         return "quit command";
     }
     return "unknown";
 }
 
-void rb_app_request_quit(rb_app *app, app_quit_reason reason) {
-    RB_ASSERT(reason != APP_QUIT_NONE);
-    if (!rb_app_quit_requested(app)) {
+void rb_app_request_quit(rb_app *app, rb_app_quit_reason reason) {
+    RB_ASSERT(reason != RB_APP_QUIT_REASON_NONE);
+    if (!rb_app_is_quit_requested(app)) {
         app->quit_reason = reason;
         RB_LOG_INFO("Quit: %s", app_quit_reason_text(reason));
     }
@@ -235,7 +235,7 @@ static void app_deliver_events(rb_app *app) {
             app->callbacks->on_event(app->state, app, &event);
         }
         if (event.type == RB_EVENT_WINDOW_CLOSE_REQUESTED && event.window.id == app->window.id) {
-            rb_app_request_quit(app, APP_QUIT_WINDOW_CLOSED);
+            rb_app_request_quit(app, RB_APP_QUIT_REASON_WINDOW_CLOSED);
         }
     }
 }
@@ -264,7 +264,7 @@ void rb_app_step(rb_app *app) {
     rb_app_input_apply(app);
     app_deliver_events(app);
     /* Every event of the step was still delivered; only the update is skipped. */
-    if (rb_app_quit_requested(app)) {
+    if (rb_app_is_quit_requested(app)) {
         return;
     }
     app->callbacks->update(app->state, app, app->step_dt);
@@ -290,7 +290,7 @@ static void app_loop(rb_app *app, const rb_app_config *config) {
     u64            now = rb_time_now();
     rb_step_clock  clock;
     rb_frame_pacer pacer;
-    rb_step_clock_init(&clock, step_ns, APP_MAX_FRAME_DELTA_NS, now);
+    rb_step_clock_init(&clock, step_ns, APP_FRAME_DELTA_NS_MAX, now);
     rb_frame_pacer_init(&pacer, frame_ns, now);
     rb_frame_stats_init(&app->frame_stats, RB_NS_PER_S, now);
     u64 frame_start = now;
@@ -298,7 +298,7 @@ static void app_loop(rb_app *app, const rb_app_config *config) {
     app->last_pump_ns = now;
     RB_LOG_DEBUG("Loop started");
 
-    while (!rb_app_quit_requested(app)) {
+    while (!rb_app_is_quit_requested(app)) {
         /* What the frame statistics need (ADR 0025): a few clock reads per frame. */
         rb_frame_sample sample = {0};
         u64             steps_before = app->step_count;
@@ -309,7 +309,7 @@ static void app_loop(rb_app *app, const rb_app_config *config) {
         rb_audio_update(app->audio);
         /* Before the steps: a pause, a step or a quit takes effect in this very frame. */
         rb_app_commands_run(app);
-        if (rb_app_quit_requested(app)) {
+        if (rb_app_is_quit_requested(app)) {
             break;
         }
 
@@ -329,16 +329,16 @@ static void app_loop(rb_app *app, const rb_app_config *config) {
             rb_app_pump_events(app);
         } else {
             rb_step_clock_advance(&clock, rb_time_now());
-            while (!rb_app_quit_requested(app) && rb_step_clock_consume(&clock)) {
+            while (!rb_app_is_quit_requested(app) && rb_step_clock_consume(&clock)) {
                 rb_app_step(app);
             }
         }
         sample.update_ns = rb_time_now() - update_start;
-        if (!late && !rb_app_quit_requested(app)) {
+        if (!late && !rb_app_is_quit_requested(app)) {
             visible = app_begin_frame(app, &sample);
         }
         /* A frame begun before a step asked to quit holds an image: it is still ended. */
-        if (rb_app_quit_requested(app) && !visible) {
+        if (rb_app_is_quit_requested(app) && !visible) {
             break;
         }
 
@@ -354,7 +354,7 @@ static void app_loop(rb_app *app, const rb_app_config *config) {
             rb_renderer_end_frame(app->renderer);
         }
         ++app->frame_count;
-        if (rb_app_quit_requested(app)) {
+        if (rb_app_is_quit_requested(app)) {
             break;
         }
 
@@ -416,7 +416,7 @@ static int app_run_logged(const rb_app_callbacks *callbacks, const rb_app_config
 
     /* A quit from init skips the loop entirely: no "Loop started" for a loop that never runs. */
     u64 start = rb_time_now();
-    if (!rb_app_quit_requested(&app)) {
+    if (!rb_app_is_quit_requested(&app)) {
         app_loop(&app, config);
     }
     f64 seconds = rb_time_to_seconds(rb_time_now() - start);
@@ -466,7 +466,7 @@ static int app_run_args(const rb_app_callbacks *callbacks, int argc, char **argv
     }
 
     /* Before the logger, so configure can choose its outputs; its own logs go to stderr. */
-    rb_app_config config = rb_app_default_config();
+    rb_app_config config = rb_app_config_make();
     if (callbacks->configure != NULL && !callbacks->configure(&config)) {
         RB_LOG_FATAL("App configure failed");
         return 1;
@@ -500,10 +500,10 @@ static int app_run_args(const rb_app_callbacks *callbacks, int argc, char **argv
      * a box would hold it until someone clicked.
      */
     if (code != 0 && !console) {
-        char text[RB_PLATFORM_ERROR_TEXT_MAX];
+        char text[RB_OS_ERROR_TEXT_MAX];
         rb_app_failure_text(&failure, config.window.title, config.log.file_path, text,
                             sizeof(text));
-        rb_platform_show_error(config.window.title != NULL ? config.window.title : "Reborn", text);
+        rb_os_show_error(config.window.title != NULL ? config.window.title : "Reborn", text);
     }
     return code;
 }
@@ -513,7 +513,7 @@ int rb_app_run_checked(const rb_app_callbacks *callbacks, int argc, char **argv,
     RB_ASSERT(callbacks != NULL);
     RB_ASSERT(argc >= 0 && (argc == 0 || argv != NULL));
     /* Before the first line anything may write. */
-    bool console = rb_platform_console_attach();
+    bool console = rb_os_console_attach();
 
     /*
      * First, before reading the callbacks: with other headers even the layout
@@ -534,9 +534,9 @@ int rb_app_run_checked(const rb_app_callbacks *callbacks, int argc, char **argv,
      * into it.
      */
     int    utf8_argc = argc;
-    char **utf8_argv = rb_platform_args_utf8(argc, argv, &utf8_argc);
+    char **utf8_argv = rb_os_args_utf8(argc, argv, &utf8_argc);
     int    code = app_run_args(callbacks, utf8_argc, utf8_argv, console);
-    rb_platform_args_free(argv, utf8_argv);
+    rb_os_args_free(argv, utf8_argv);
     return code;
 }
 
@@ -544,12 +544,12 @@ int rb_app_run_checked(const rb_app_callbacks *callbacks, int argc, char **argv,
  * Accessors
  * ========================================================================== */
 
-rb_platform_state *rb_app_platform(rb_app *app) {
+rb_platform *rb_app_get_platform(rb_app *app) {
     RB_ASSERT(app != NULL);
     return app->platform;
 }
 
-rb_window rb_app_window(const rb_app *app) {
+rb_window rb_app_get_window(const rb_app *app) {
     RB_ASSERT(app != NULL);
     return app->window;
 }
@@ -560,35 +560,35 @@ rb_vec2 rb_app_get_window_pixels(const rb_app *app) {
     return (rb_vec2){(f32)size.pixel_width, (f32)size.pixel_height};
 }
 
-rb_renderer *rb_app_renderer(rb_app *app) {
+rb_renderer *rb_app_get_renderer(rb_app *app) {
     RB_ASSERT(app != NULL);
     return app->renderer;
 }
 
-rb_audio *rb_app_audio(rb_app *app) {
+rb_audio *rb_app_get_audio(rb_app *app) {
     RB_ASSERT(app != NULL);
     return app->audio;
 }
 
-rb_arena *rb_app_persistent_arena(rb_app *app) {
+rb_arena *rb_app_get_persistent_arena(rb_app *app) {
     RB_ASSERT(app != NULL);
     return &app->persistent;
 }
 
-rb_arena *rb_app_frame_arena(rb_app *app) {
+rb_arena *rb_app_get_frame_arena(rb_app *app) {
     RB_ASSERT(app != NULL);
     return &app->frame;
 }
 
 /* The heap today; the game does not depend on it, so the source can change (ADR 0012, D1). */
-rb_allocator rb_app_allocator(rb_app *app) {
+rb_allocator rb_app_get_allocator(rb_app *app) {
     RB_ASSERT(app != NULL);
     return rb_heap_allocator();
 }
 
 void rb_app_quit(rb_app *app) {
     RB_ASSERT(app != NULL);
-    rb_app_request_quit(app, APP_QUIT_GAME_REQUESTED);
+    rb_app_request_quit(app, RB_APP_QUIT_REASON_GAME_REQUESTED);
 }
 
 bool rb_app_is_paused(const rb_app *app) {
@@ -596,12 +596,12 @@ bool rb_app_is_paused(const rb_app *app) {
     return app->paused;
 }
 
-bool rb_app_real_input(const rb_app *app) {
+bool rb_app_is_real_input_enabled(const rb_app *app) {
     RB_ASSERT(app != NULL);
     return !rb_platform_common_of_const(app->platform)->input.real_input_off;
 }
 
-u64 rb_app_step_index(const rb_app *app) {
+u64 rb_app_get_step_index(const rb_app *app) {
     RB_ASSERT(app != NULL);
     return app->step_count;
 }

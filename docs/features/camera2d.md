@@ -101,7 +101,7 @@ flowchart LR
 rb_camera2d camera = rb_camera2d_make((rb_vec2){8.0f, 4.5f}, (rb_vec2){16.0f, 9.0f});
 
 static void game_render(void *state, rb_app *app, f64 alpha) {
-    rb_renderer *renderer = rb_app_renderer(app);
+    rb_renderer *renderer = rb_app_get_renderer(app);
     rb_renderer_set_camera(renderer, &camera);               /* world units */
     rb_renderer_draw_quad(renderer, 0, 0, 16, 9, field_color); /* the field's background */
     rb_renderer_draw_quad(renderer, 7.5f, 4.0f, 1, 1, red);    /* a square in the middle */

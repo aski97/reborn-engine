@@ -18,7 +18,7 @@
  * In sandbox/assets/sounds/, CC0 downloads listed in sandbox/assets/CREDITS.md:
  * one per sample format, three of them at a rate other than ours.
  */
-static const char *const wav_files[SANDBOX_WAV_FILES] = {
+static const char *const WAV_FILES[SANDBOX_WAV_FILES] = {
     "sounds/buzz.wav",       /* 8-bit, 22.05 kHz */
     "sounds/blip.wav",       /* 16-bit, 44.1 kHz */
     "sounds/bottle_pop.wav", /* 24-bit, 96 kHz, stereo; cue, LIST, bext, ID3 after the samples */
@@ -45,31 +45,31 @@ static const char *const wav_files[SANDBOX_WAV_FILES] = {
 static void wav_load_all(sandbox_wav *wav, rb_audio *audio) {
     ++wav->loads;
     for (u32 i = 0; i < SANDBOX_WAV_FILES; ++i) {
-        rb_audio_destroy_sound(audio, wav->sounds[i]);
+        rb_sound_destroy(audio, wav->sounds[i]);
         u64 start = rb_time_now();
-        wav->sounds[i] = rb_audio_load_sound(audio, wav_files[i],
-                                             &(rb_sound_load_desc){.root = RB_FILE_ROOT_ASSETS});
+        wav->sounds[i] =
+            rb_sound_load(audio, WAV_FILES[i], &(rb_sound_load_desc){.root = RB_FILE_ROOT_ASSETS});
         wav->load_ms[i] = rb_time_to_seconds(rb_time_now() - start) * 1000.0;
         if (wav->sounds[i].id != 0) {
-            RB_LOG_INFO("WAV hall: \"%s\" loaded in %.1f ms", wav_files[i], wav->load_ms[i]);
+            RB_LOG_INFO("WAV hall: \"%s\" loaded in %.1f ms", WAV_FILES[i], wav->load_ms[i]);
         }
     }
 }
 
 static void wav_init(sandbox_state *game, rb_app *app) {
-    wav_load_all(&game->wav, rb_app_audio(app));
+    wav_load_all(&game->wav, rb_app_get_audio(app));
 }
 
 static void wav_shutdown(sandbox_state *game, rb_app *app) {
     for (u32 i = 0; i < SANDBOX_WAV_FILES; ++i) {
-        rb_audio_destroy_sound(rb_app_audio(app), game->wav.sounds[i]);
+        rb_sound_destroy(rb_app_get_audio(app), game->wav.sounds[i]);
     }
 }
 
 static void wav_update(sandbox_state *game, rb_app *app, f32 dt) {
     (void)dt;
-    if (rb_key_was_pressed(rb_app_platform(app), RB_KEY_V)) {
-        wav_load_all(&game->wav, rb_app_audio(app));
+    if (rb_key_was_pressed(rb_app_get_platform(app), RB_KEY_V)) {
+        wav_load_all(&game->wav, rb_app_get_audio(app));
     }
 }
 
@@ -77,11 +77,11 @@ static void wav_update(sandbox_state *game, rb_app *app, f32 dt) {
 static void wav_list(rb_ui_list *out) {
     out->count = 0;
     for (u32 i = 0; i < SANDBOX_WAV_FILES; ++i) {
-        rb_ui_add(out, &(rb_ui_widget){.rect = {SANDBOX_HALL_MARGIN, WAV_ROWS + (f32)i * WAV_LINE,
-                                                SANDBOX_HALL_WIDTH - 2.0f * SANDBOX_HALL_MARGIN,
-                                                WAV_LINE},
-                                       .name = wav_files[i],
-                                       .action = i});
+        rb_ui_list_add(out, &(rb_ui_widget){
+                                .rect = {SANDBOX_HALL_MARGIN, WAV_ROWS + (f32)i * WAV_LINE,
+                                         SANDBOX_HALL_WIDTH - 2.0f * SANDBOX_HALL_MARGIN, WAV_LINE},
+                                .name = WAV_FILES[i],
+                                .action = i});
     }
 }
 
@@ -100,9 +100,9 @@ static void wav_release(sandbox_state *game, const sandbox_view *view, bool canc
         return;
     }
     u32 i = response.pressed->action;
-    if (rb_audio_play_sound(rb_app_audio(view->app), game->wav.sounds[i], NULL).id != 0) {
+    if (rb_sound_play(rb_app_get_audio(view->app), game->wav.sounds[i], NULL).id != 0) {
         ++game->wav.plays;
-        RB_LOG_INFO("WAV hall: \"%s\" played (click)", wav_files[i]);
+        RB_LOG_INFO("WAV hall: \"%s\" played (click)", WAV_FILES[i]);
     }
 }
 
@@ -121,8 +121,8 @@ static void wav_progress(const sandbox_wav *wav, rb_app *app, f32 *progress) {
     for (u32 i = 0; i < SANDBOX_WAV_FILES; ++i) {
         progress[i] = -1.0f;
     }
-    rb_audio_voice_info voices[RB_AUDIO_MAX_VOICES];
-    u32                 count = rb_audio_get_voices(rb_app_audio(app), voices, RB_AUDIO_MAX_VOICES);
+    rb_voice_info voices[RB_AUDIO_MAX_VOICES];
+    u32           count = rb_audio_get_voices(rb_app_get_audio(app), voices, RB_AUDIO_MAX_VOICES);
     for (u32 v = 0; v < count; ++v) {
         for (u32 i = 0; i < SANDBOX_WAV_FILES; ++i) {
             if (wav->sounds[i].id != 0 && voices[v].sound.id == wav->sounds[i].id &&
@@ -138,7 +138,7 @@ static void wav_draw_files(const sandbox_wav *wav, const sandbox_view *view) {
     rb_text_style label = sandbox_style(view->font, SANDBOX_FONT_SIZE, SANDBOX_GRAY);
     rb_text_style value = sandbox_style(view->font, SANDBOX_FONT_SIZE, SANDBOX_BLUE);
     rb_text_style right = value;
-    right.align_x = RB_TEXT_RIGHT;
+    right.align_x = RB_TEXT_ALIGN_RIGHT;
     rb_text_style failed = sandbox_style(view->font, SANDBOX_FONT_SIZE, SANDBOX_RED);
     f32           left = SANDBOX_HALL_MARGIN + 16.0f;
     f32           top = WAV_TOP + 8.0f;
@@ -148,7 +148,7 @@ static void wav_draw_files(const sandbox_wav *wav, const sandbox_view *view) {
     rb_text_draw(view->renderer, left, top, &title, "FILE");
     rb_text_draw(view->renderer, WAV_FORMAT_LEFT, top, &title, "AS READ");
     rb_text_style title_right = title;
-    title_right.align_x = RB_TEXT_RIGHT;
+    title_right.align_x = RB_TEXT_ALIGN_RIGHT;
     rb_text_draw(view->renderer, WAV_LENGTH_RIGHT, top, &title_right, "AT 48 kHz");
     char loads[24];
     snprintf(loads, sizeof(loads), "LOAD %u", wav->loads);
@@ -164,9 +164,9 @@ static void wav_draw_files(const sandbox_wav *wav, const sandbox_view *view) {
                                   width * fminf(progress[i], 1.0f), WAV_LINE - 1.0f,
                                   rb_color_srgb(0.3f, 0.85f, 0.4f, 0.25f));
         }
-        rb_text_draw(view->renderer, left, y, &label, wav_files[i] + sizeof("sounds/") - 1);
+        rb_text_draw(view->renderer, left, y, &label, WAV_FILES[i] + sizeof("sounds/") - 1);
         rb_sound_info info;
-        if (!rb_audio_get_sound_info(rb_app_audio(view->app), wav->sounds[i], &info)) {
+        if (!rb_sound_get_info(rb_app_get_audio(view->app), wav->sounds[i], &info)) {
             rb_text_draw(view->renderer, WAV_FORMAT_LEFT, y, &failed, "not loaded: see the log");
             continue;
         }
@@ -245,7 +245,7 @@ static void wav_draw(const sandbox_state *game, const sandbox_view *view) {
                  "are removed, not folded back.");
 }
 
-const sandbox_hall sandbox_hall_wav = {
+const sandbox_hall SANDBOX_HALL_WAV = {
     .name = "wav",
     .title = "WAV FILES",
     .keys = "click a file: play  V load again",

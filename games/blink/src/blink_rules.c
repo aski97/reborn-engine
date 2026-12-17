@@ -9,7 +9,7 @@
 
 #include <reborn/core/assert.h>
 
-const blink_tuning blink_default_tuning = {
+const blink_tuning BLINK_DEFAULT_TUNING = {
     .field = {16.0f, 9.0f},
     .keep_out = {14.9f, 0.0f, 1.1f, 1.1f},
     .kinds =
@@ -133,7 +133,7 @@ void blink_start(blink_state *state, const blink_tuning *tuning, u64 seed,
     /* The swarm, its bomb and the chain's square fit, with room for a bonus. */
     RB_ASSERT(tuning->swarm_count + 3 <= BLINK_MAX_TARGETS);
     /* BLINK_MAX_EVENTS counts on it. */
-    RB_ASSERT(tuning->wave_count > 0 && tuning->wave_count <= BLINK_MAX_WAVE);
+    RB_ASSERT(tuning->wave_count > 0 && tuning->wave_count <= BLINK_WAVE_MAX);
     RB_ASSERT(tuning->swarm_spread_weight + tuning->swarm_bomb_weight > 0);
     RB_ASSERT(tuning->wave_spread_weight + tuning->wave_bomb_weight > 0);
     RB_ASSERT(tuning->group_reach >= 0.0f && tuning->group_reach <= tuning->blast_radius);
@@ -144,7 +144,7 @@ void blink_start(blink_state *state, const blink_tuning *tuning, u64 seed,
         RB_ASSERT(tuning->items[item].prerequisite < BLINK_ITEM_COUNT);
     }
     *state = (blink_state){.tuning = *tuning,
-                           .rng = rb_rng_create(seed),
+                           .rng = rb_rng_make(seed),
                            .phase = BLINK_PHASE_TITLE,
                            .progress = progress != NULL ? *progress : (blink_progress){0}};
 }
@@ -841,18 +841,19 @@ const char *blink_item_name(blink_item item) {
     return "none";
 }
 
-blink_item_status blink_item_status_of(const blink_state *state, blink_item item) {
+blink_item_status blink_get_item_status(const blink_state *state, blink_item item) {
     RB_ASSERT(state != NULL);
     RB_ASSERT(item > BLINK_ITEM_NONE && item < BLINK_ITEM_COUNT);
     const blink_progress *progress = &state->progress;
     if (progress->owned[item]) {
-        return progress->off[item] ? BLINK_ITEM_OFF : BLINK_ITEM_ON;
+        return progress->off[item] ? BLINK_ITEM_STATUS_OFF : BLINK_ITEM_STATUS_ON;
     }
     const blink_item_tuning *tuning = &state->tuning.items[item];
     if (tuning->prerequisite != BLINK_ITEM_NONE && !progress->owned[tuning->prerequisite]) {
-        return BLINK_ITEM_LOCKED;
+        return BLINK_ITEM_STATUS_LOCKED;
     }
-    return progress->coins < tuning->price ? BLINK_ITEM_TOO_DEAR : BLINK_ITEM_FOR_SALE;
+    return progress->coins < tuning->price ? BLINK_ITEM_STATUS_TOO_DEAR
+                                           : BLINK_ITEM_STATUS_FOR_SALE;
 }
 
 /*
@@ -862,14 +863,14 @@ blink_item_status blink_item_status_of(const blink_state *state, blink_item item
 static void shop(blink_state *state, blink_item item, blink_events *events) {
     RB_ASSERT(item > BLINK_ITEM_NONE && item < BLINK_ITEM_COUNT);
     blink_progress *progress = &state->progress;
-    switch (blink_item_status_of(state, item)) {
-    case BLINK_ITEM_ON:
-    case BLINK_ITEM_OFF:
+    switch (blink_get_item_status(state, item)) {
+    case BLINK_ITEM_STATUS_ON:
+    case BLINK_ITEM_STATUS_OFF:
         progress->off[item] = !progress->off[item];
         emit(events,
              (blink_event){.type = BLINK_EVENT_SWITCHED, .item = item, .on = !progress->off[item]});
         return;
-    case BLINK_ITEM_FOR_SALE: {
+    case BLINK_ITEM_STATUS_FOR_SALE: {
         u32 price = state->tuning.items[item].price;
         progress->coins -= price;
         progress->owned[item] = true;
@@ -877,13 +878,13 @@ static void shop(blink_state *state, blink_item item, blink_events *events) {
         emit(events, (blink_event){.type = BLINK_EVENT_BOUGHT, .item = item, .coins = price});
         return;
     }
-    case BLINK_ITEM_LOCKED:
-    case BLINK_ITEM_TOO_DEAR:
+    case BLINK_ITEM_STATUS_LOCKED:
+    case BLINK_ITEM_STATUS_TOO_DEAR:
         return;
     }
 }
 
-bool blink_resumable(const blink_state *state) {
+bool blink_is_resumable(const blink_state *state) {
     RB_ASSERT(state != NULL);
     return state->paused && state->resume_wait <= 0.0f;
 }
@@ -894,11 +895,11 @@ bool blink_has_restart_delay_passed(const blink_state *state) {
            state->phase_time >= state->tuning.restart_delay;
 }
 
-bool blink_pausable(const blink_state *state) {
+bool blink_is_pausable(const blink_state *state) {
     RB_ASSERT(state != NULL);
     bool under_way = state->phase == BLINK_PHASE_READY || state->phase == BLINK_PHASE_PLAYING ||
                      state->phase == BLINK_PHASE_LEVEL;
-    return under_way && !blink_resumable(state);
+    return under_way && !blink_is_resumable(state);
 }
 
 static void apply(blink_state *state, const blink_action *action, blink_events *events) {
@@ -920,14 +921,14 @@ static void apply(blink_state *state, const blink_action *action, blink_events *
         return;
     case BLINK_ACTION_PAUSE:
         /* While resuming too: the READY stops, paused again. */
-        if (blink_pausable(state)) {
+        if (blink_is_pausable(state)) {
             state->paused = true;
             state->resume_wait = 0.0f;
             emit(events, (blink_event){.type = BLINK_EVENT_PAUSED});
         }
         return;
     case BLINK_ACTION_RESUME:
-        if (blink_resumable(state)) {
+        if (blink_is_resumable(state)) {
             state->resume_wait = state->tuning.ready_time;
             state->paused = state->resume_wait > 0.0f;
             emit(events, (blink_event){.type = BLINK_EVENT_RESUMED});

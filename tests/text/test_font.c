@@ -25,7 +25,7 @@ RB_TEST(font, builtin_font_has_an_atlas_and_its_metrics) {
     rb_font *font = rb_font_create_builtin(rb_heap_allocator(), renderer);
     RB_EXPECT(font != NULL);
     if (font != NULL) {
-        RB_EXPECT(rb_renderer_texture_is_valid(renderer, rb_font_get_atlas(font)));
+        RB_EXPECT(rb_texture_is_valid(renderer, rb_font_get_atlas(font)));
         rb_font_metrics metrics = rb_font_get_metrics(font);
         RB_EXPECT_NEAR(metrics.ascent, 7.0, 0.0);
         RB_EXPECT_NEAR(metrics.descent, 1.0, 0.0);

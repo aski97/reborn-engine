@@ -29,12 +29,12 @@ RB_TEST(win32_file, a_utf8_name_is_the_same_name_in_utf16) {
         fclose(file);
     }
     RB_EXPECT(_wfopen(L"test_win32_citt\u00C3\u00A0.txt", L"rb") == NULL);
-    rb_platform_file_remove(path);
+    rb_os_file_remove(path);
 }
 
 RB_TEST(win32_file, a_path_that_is_not_utf8_fails_with_eilseq) {
     errno = 0;
-    RB_EXPECT(rb_platform_file_open("test_win32_\xFF.txt", "rb") == NULL);
+    RB_EXPECT(rb_os_file_open("test_win32_\xFF.txt", "rb") == NULL);
     RB_EXPECT_EQ_INT(errno, EILSEQ);
 }
 
@@ -42,7 +42,7 @@ RB_TEST(win32_file, a_path_that_is_not_utf8_fails_with_eilseq) {
 RB_TEST(win32_file, a_command_line_splits_into_utf8_arguments) {
     int    argc = 0;
     char **argv =
-        win32_args_split(L"game.exe --script \"dir citt\u00E0\\x.txt\" \u65E5\u672C", &argc);
+        rb_win32_args_split(L"game.exe --script \"dir citt\u00E0\\x.txt\" \u65E5\u672C", &argc);
     RB_REQUIRE(argv != NULL);
     RB_EXPECT_EQ_INT(argc, 4);
     if (argc == 4) {
@@ -52,25 +52,25 @@ RB_TEST(win32_file, a_command_line_splits_into_utf8_arguments) {
         RB_EXPECT_EQ_STR(argv[3], "\xE6\x97\xA5\xE6\x9C\xAC");
         RB_EXPECT(argv[4] == NULL);
     }
-    rb_platform_heap_free(argv);
+    rb_os_heap_free(argv);
 }
 
 /* An unpaired surrogate is a valid Windows name but no UTF-8 text. */
 RB_TEST(win32_file, a_command_line_without_utf8_form_fails) {
     int argc = 0;
-    RB_EXPECT(win32_args_split(L"game.exe \xD800", &argc) == NULL);
+    RB_EXPECT(rb_win32_args_split(L"game.exe \xD800", &argc) == NULL);
 }
 
 /* This test's own command line, from ctest: ASCII, so both tables hold the same arguments. */
 RB_TEST(win32_file, mains_argv_is_split_again_from_the_command_line) {
     int    count = 0;
-    char **utf8 = rb_platform_args_utf8(__argc, __argv, &count);
+    char **utf8 = rb_os_args_utf8(__argc, __argv, &count);
     RB_EXPECT(utf8 != __argv);
     RB_EXPECT_EQ_INT(count, __argc);
     for (int i = 1; i < count && i < __argc; ++i) {
         RB_EXPECT_EQ_STR(utf8[i], __argv[i]);
     }
-    rb_platform_args_free(__argv, utf8);
+    rb_os_args_free(__argv, utf8);
 }
 
 /* ============================================================================
@@ -95,13 +95,13 @@ static void expect_replaced_once_let_go(const char *from, const char *to, const 
     rb_thread *holder =
         rb_thread_start(&(rb_thread_desc){.name = "holder", .fn = let_go_soon, .user = file});
     RB_REQUIRE(holder != NULL);
-    RB_EXPECT(rb_platform_file_replace(from, to));
+    RB_EXPECT(rb_os_file_replace(from, to));
     rb_thread_join(holder);
     rb_file_data data;
     RB_REQUIRE(rb_file_read(to, NULL, &data));
     RB_EXPECT_EQ_STR((const char *)data.bytes, "new");
     rb_file_data_free(&data);
-    rb_platform_file_remove(to);
+    rb_os_file_remove(to);
 }
 
 RB_TEST(win32_file, a_target_held_for_a_moment_is_replaced) {
@@ -121,13 +121,13 @@ RB_TEST(win32_file, a_target_held_for_good_is_left_as_it_was) {
     HANDLE file = hold(to);
     RB_REQUIRE(file != INVALID_HANDLE_VALUE);
     errno = 0;
-    RB_EXPECT(!rb_platform_file_replace(from, to));
+    RB_EXPECT(!rb_os_file_replace(from, to));
     RB_EXPECT_EQ_INT(errno, EACCES);
     CloseHandle(file);
     rb_file_data data;
     RB_REQUIRE(rb_file_read(to, NULL, &data));
     RB_EXPECT_EQ_STR((const char *)data.bytes, "old");
     rb_file_data_free(&data);
-    rb_platform_file_remove(from);
-    rb_platform_file_remove(to);
+    rb_os_file_remove(from);
+    rb_os_file_remove(to);
 }

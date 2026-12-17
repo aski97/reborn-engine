@@ -11,7 +11,7 @@
 #include "core/os/os_console.h"
 
 static _Noreturn void assert_stop(void) {
-    if (rb_platform_debugger_attached()) {
+    if (rb_os_is_debugger_attached()) {
         RB_DEBUG_BREAK();
     }
     /*

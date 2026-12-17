@@ -54,6 +54,6 @@ void rb_spsc_ring_pop(rb_spsc_ring *ring);
  * The elements queued, from either thread: a snapshot the other thread may
  * already have changed. For statistics, not for decisions.
  */
-u32 rb_spsc_ring_count(rb_spsc_ring *ring);
+u32 rb_spsc_ring_get_count(rb_spsc_ring *ring);
 
 #endif /* RB_CORE_CONTAINERS_SPSC_RING_H */

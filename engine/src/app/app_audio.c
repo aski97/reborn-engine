@@ -24,8 +24,8 @@ static void cmd_audio_state(void *state, rb_app *app, const rb_command_args *arg
     (void)args;
     rb_audio_stats  stats = rb_audio_get_stats(app->audio);
     rb_json_writer *json = rb_command_reply_get_json(reply);
-    rb_json_write_str(json, "backend", stats.backend);
-    rb_json_write_str(json, "device", stats.device);
+    rb_json_write_string(json, "backend", stats.backend);
+    rb_json_write_string(json, "device", stats.device);
     rb_json_write_u64(json, "sample_rate", stats.sample_rate);
     rb_json_write_u64(json, "channels", stats.channels);
     rb_json_write_u64(json, "buffer_frames", stats.buffer_frames);
@@ -60,12 +60,12 @@ static void cmd_audio_sounds(void *state, rb_app *app, const rb_command_args *ar
     rb_json_write_array_begin(json, "sounds");
     for (u32 i = 0; i < count; ++i) {
         rb_sound_info info;
-        if (!rb_audio_get_sound_info(app->audio, sounds[i], &info)) {
+        if (!rb_sound_get_info(app->audio, sounds[i], &info)) {
             continue;
         }
         rb_json_write_object_begin(json, NULL);
         rb_json_write_u64(json, "id", sounds[i].id);
-        rb_json_write_str(json, "name", info.name);
+        rb_json_write_string(json, "name", info.name);
         rb_json_write_u64(json, "frames", info.frames);
         rb_json_write_f64(json, "seconds", (f64)info.frames / RB_AUDIO_SAMPLE_RATE);
         rb_json_write_u64(json, "channels", info.channels);
@@ -136,13 +136,13 @@ static void cmd_audio_capture(void *state, rb_app *app, const rb_command_args *a
     if (args->count == 2 && !rb_command_arg_f32(args, 1, &seconds, reply)) {
         return;
     }
-    if (!(seconds > 0.0f) || seconds > (f32)AUDIO_CAPTURE_SECONDS) {
-        rb_command_reply_error(reply, "seconds: more than 0, at most %u", AUDIO_CAPTURE_SECONDS);
+    if (!(seconds > 0.0f) || seconds > (f32)RB_AUDIO_CAPTURE_SECONDS) {
+        rb_command_reply_error(reply, "seconds: more than 0, at most %u", RB_AUDIO_CAPTURE_SECONDS);
         return;
     }
     u32 frames = (u32)lroundf(seconds * (f32)RB_AUDIO_SAMPLE_RATE);
     frames = frames > 0 ? frames : 1u;
-    audio_capture_file file;
+    rb_audio_capture_file file;
     if (!rb_audio_capture_save(app->audio, path, frames, &file)) {
         rb_command_reply_error(reply, "no capture saved to \"%s\" (see the log)", path);
         return;
@@ -151,7 +151,7 @@ static void cmd_audio_capture(void *state, rb_app *app, const rb_command_args *a
     RB_LOG_INFO("Audio captured to %s (%.2f s, peak %.3f, %zu bytes) at step %" PRIu64, path,
                 captured, (f64)file.peak, file.bytes, app->step_count);
     rb_json_writer *json = rb_command_reply_get_json(reply);
-    rb_json_write_str(json, "path", path);
+    rb_json_write_string(json, "path", path);
     rb_json_write_u64(json, "frames", file.frames);
     rb_json_write_f64(json, "seconds", captured);
     rb_json_write_f32(json, "peak", file.peak);

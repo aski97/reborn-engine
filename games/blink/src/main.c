@@ -4,5 +4,5 @@
 #include "blink_game.h"
 
 int main(int argc, char **argv) {
-    return rb_app_run(&blink_game_callbacks, argc, argv);
+    return rb_app_run(&BLINK_GAME_CALLBACKS, argc, argv);
 }

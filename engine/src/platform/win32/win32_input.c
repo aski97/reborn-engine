@@ -120,7 +120,7 @@ static const u8 WIN32_KEYS[WIN32_SCANCODE_COUNT] = {
     [0x15D] = RB_KEY_APPLICATION,
 };
 
-rb_key win32_key_from_scancode(u32 scancode) {
+rb_key rb_win32_key_from_scancode(u32 scancode) {
     /*
      * The same key can arrive with another code depending on what is held
      * with it; these are the variants Windows is known to send.

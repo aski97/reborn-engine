@@ -26,10 +26,10 @@
  */
 #if RB_ASAN_ENABLED
     #define ARENA_RED_ZONE  ((usize)16)
-    #define ARENA_MIN_ALIGN ((usize)8)
+    #define ARENA_ALIGN_MIN ((usize)8)
 #else
     #define ARENA_RED_ZONE  ((usize)0)
-    #define ARENA_MIN_ALIGN ((usize)1)
+    #define ARENA_ALIGN_MIN ((usize)1)
 #endif
 
 /* `align` must be a power of two: its bits below the one set are the remainder to clear. */
@@ -41,19 +41,19 @@ static usize arena_align_up(usize value, usize align) {
  * Lifetime
  * ========================================================================== */
 
-bool rb_arena_create(rb_arena *arena, usize reserve_size) {
+bool rb_arena_init(rb_arena *arena, usize reserve_size) {
     RB_ASSERT(arena != NULL);
     RB_ASSERT(reserve_size > 0);
-    RB_ASSERT(ARENA_COMMIT_STEP % rb_platform_page_size() == 0);
+    RB_ASSERT(ARENA_COMMIT_STEP % rb_os_get_page_size() == 0);
     *arena = (rb_arena){0};
 
-    usize granularity = rb_platform_reserve_granularity();
+    usize granularity = rb_os_get_reserve_granularity();
     if (reserve_size > SIZE_MAX - granularity) {
         RB_LOG_ERROR("Arena reservation of %zu bytes is too large", reserve_size);
         return false;
     }
     usize size = arena_align_up(reserve_size, granularity);
-    void *base = rb_platform_memory_reserve(size);
+    void *base = rb_os_memory_reserve(size);
     if (base == NULL) {
         return false;
     }
@@ -61,14 +61,14 @@ bool rb_arena_create(rb_arena *arena, usize reserve_size) {
     return true;
 }
 
-void rb_arena_create_from_buffer(rb_arena *arena, void *buffer, usize size) {
+void rb_arena_init_from_buffer(rb_arena *arena, void *buffer, usize size) {
     RB_ASSERT(arena != NULL);
     RB_ASSERT(buffer != NULL || size == 0);
     *arena = (rb_arena){.base = buffer, .committed = size, .reserved = size};
     RB_ASAN_POISON(buffer, size);
 }
 
-void rb_arena_destroy(rb_arena *arena) {
+void rb_arena_deinit(rb_arena *arena) {
     RB_ASSERT(arena != NULL);
     /*
      * ASan's shadow memory outlives the range: poison left behind would be
@@ -77,7 +77,7 @@ void rb_arena_destroy(rb_arena *arena) {
      */
     RB_ASAN_UNPOISON(arena->base, arena->committed);
     if (arena->owns_memory) {
-        rb_platform_memory_release(arena->base, arena->reserved);
+        rb_os_memory_release(arena->base, arena->reserved);
     }
     *arena = (rb_arena){0};
 }
@@ -94,7 +94,7 @@ static bool arena_commit(rb_arena *arena, usize end) {
     }
     u8   *first = arena->base + arena->committed;
     usize size = target - arena->committed;
-    if (!rb_platform_memory_commit(first, size)) {
+    if (!rb_os_memory_commit(first, size)) {
         return false;
     }
     /* Fresh pages belong to the free tail: poisoned until handed out. */
@@ -114,8 +114,8 @@ static void arena_advance(rb_arena *arena, usize end) {
 static void *arena_push(rb_arena *arena, usize size, usize align, bool zero) {
     RB_ASSERT(arena != NULL);
     RB_ASSERT(align > 0 && (align & (align - 1)) == 0);
-    if (align < ARENA_MIN_ALIGN) {
-        align = ARENA_MIN_ALIGN;
+    if (align < ARENA_ALIGN_MIN) {
+        align = ARENA_ALIGN_MIN;
     }
 
     /*

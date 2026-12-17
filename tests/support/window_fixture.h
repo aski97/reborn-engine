@@ -20,9 +20,9 @@
 #include <reborn/renderer/renderer.h>
 
 typedef struct rb_test_window {
-    rb_platform_state *platform;
-    rb_window          window;   /* 320x240 */
-    rb_renderer       *renderer; /* NULL from rb_test_window_open */
+    rb_platform *platform;
+    rb_window    window;   /* 320x240 */
+    rb_renderer *renderer; /* NULL from rb_test_window_open */
 } rb_test_window;
 
 /* The window alone. A failure leaves nothing open. */

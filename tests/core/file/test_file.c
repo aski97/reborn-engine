@@ -18,7 +18,7 @@
  */
 
 static bool test_exists(const char *path) {
-    FILE *file = rb_platform_file_open(path, "rb");
+    FILE *file = rb_os_file_open(path, "rb");
     if (file != NULL) {
         fclose(file);
     }
@@ -33,7 +33,7 @@ static bool test_ends_with(const char *text, const char *suffix) {
 
 /* A file of `size` bytes, byte i being i % 251: no run repeats at the chunk sizes. */
 static bool test_write_pattern(const char *path, usize size) {
-    FILE *file = rb_platform_file_open(path, "wb");
+    FILE *file = rb_os_file_open(path, "wb");
     if (file == NULL) {
         return false;
     }
@@ -76,7 +76,7 @@ RB_TEST(file, written_bytes_read_back_with_a_terminator) {
     RB_EXPECT_EQ_UINT((uintptr_t)data.bytes % RB_FILE_DATA_ALIGN, 0);
     rb_file_data_free(&data);
     RB_EXPECT(data.bytes == NULL && data.size == 0);
-    rb_platform_file_remove(path);
+    rb_os_file_remove(path);
 }
 
 RB_TEST(file, the_bytes_count_under_the_file_tag_until_freed) {
@@ -91,7 +91,7 @@ RB_TEST(file, the_bytes_count_under_the_file_tag_until_freed) {
     RB_EXPECT_EQ_UINT(during.live_bytes, before.live_bytes + 4);
     rb_file_data_free(&data);
     RB_EXPECT_EQ_UINT(rb_memory_get_stats(RB_MEMORY_TAG_FILE).live_blocks, before.live_blocks);
-    rb_platform_file_remove(path);
+    rb_os_file_remove(path);
 }
 
 RB_TEST(file, freeing_zeroed_data_does_nothing) {
@@ -108,7 +108,7 @@ RB_TEST(file, an_empty_file_reads_as_an_empty_string) {
     RB_EXPECT_EQ_UINT(data.size, 0);
     RB_EXPECT(data.bytes != NULL && data.bytes[0] == '\0');
     rb_file_data_free(&data);
-    rb_platform_file_remove(path);
+    rb_os_file_remove(path);
 }
 
 RB_TEST(file, a_write_replaces_the_file_and_leaves_no_temporary) {
@@ -120,7 +120,7 @@ RB_TEST(file, a_write_replaces_the_file_and_leaves_no_temporary) {
     RB_EXPECT_EQ_STR((const char *)data.bytes, "new");
     rb_file_data_free(&data);
     RB_EXPECT(!test_exists("test_file_replace.txt.tmp"));
-    rb_platform_file_remove(path);
+    rb_os_file_remove(path);
 }
 
 RB_TEST(file, a_missing_file_fails_and_zeroes_the_data) {
@@ -144,14 +144,14 @@ RB_TEST(file, a_file_larger_than_max_size_fails) {
     RB_EXPECT(rb_file_read(path, &ten, &data));
     RB_EXPECT_EQ_UINT(data.size, 10);
     rb_file_data_free(&data);
-    rb_platform_file_remove(path);
+    rb_os_file_remove(path);
 }
 
 RB_TEST(file, reads_into_an_arena) {
     const char *path = "test_file_arena.bin";
     RB_REQUIRE(rb_file_write(path, "arena", 5, NULL));
     rb_arena arena;
-    RB_REQUIRE(rb_arena_create(&arena, RB_MIB(1)));
+    RB_REQUIRE(rb_arena_init(&arena, RB_MIB(1)));
     rb_file_data      data;
     rb_file_read_desc desc = {.allocator = rb_arena_allocator(&arena)};
     RB_REQUIRE(rb_file_read(path, &desc, &data));
@@ -160,8 +160,8 @@ RB_TEST(file, reads_into_an_arena) {
     /* The arena's last block: freeing it moves the position back. */
     rb_file_data_free(&data);
     RB_EXPECT_EQ_UINT(arena.pos, 0);
-    rb_arena_destroy(&arena);
-    rb_platform_file_remove(path);
+    rb_arena_deinit(&arena);
+    rb_os_file_remove(path);
 }
 
 /* The source is UTF-8, and so are the literal's bytes in the executable. */
@@ -172,7 +172,7 @@ RB_TEST(file, a_path_with_non_ascii_characters_works) {
     RB_REQUIRE(rb_file_read(path, NULL, &data));
     RB_EXPECT_EQ_STR((const char *)data.bytes, "ok");
     rb_file_data_free(&data);
-    RB_EXPECT(rb_platform_file_remove(path));
+    RB_EXPECT(rb_os_file_remove(path));
     RB_EXPECT(!test_exists(path));
 }
 
@@ -185,7 +185,7 @@ RB_TEST(file, a_path_longer_than_the_limit_fails) {
     RB_EXPECT(!rb_file_write(path, "x", 1, NULL));
     /* The same limit on both systems, told by the system's services as fopen would. */
     errno = 0;
-    RB_EXPECT(rb_platform_file_open(path, "rb") == NULL);
+    RB_EXPECT(rb_os_file_open(path, "rb") == NULL);
     RB_EXPECT_EQ_INT(errno, ENAMETOOLONG);
 }
 
@@ -197,7 +197,7 @@ RB_TEST(file, a_stream_without_a_size_grows_to_fit) {
     const char *path = "test_file_stream.bin";
     usize       size = 3 * RB_FILE_CHUNK_MIN + 5;
     RB_REQUIRE(test_write_pattern(path, size));
-    FILE *file = rb_platform_file_open(path, "rb");
+    FILE *file = rb_os_file_open(path, "rb");
     RB_REQUIRE(file != NULL);
     rb_memory_stats   before = rb_memory_get_stats(RB_MEMORY_TAG_FILE);
     rb_file_read_desc desc = test_heap_desc(0);
@@ -210,13 +210,13 @@ RB_TEST(file, a_stream_without_a_size_grows_to_fit) {
     RB_EXPECT_EQ_UINT(rb_memory_get_stats(RB_MEMORY_TAG_FILE).live_bytes,
                       before.live_bytes + size + 1);
     rb_file_data_free(&data);
-    rb_platform_file_remove(path);
+    rb_os_file_remove(path);
 }
 
 RB_TEST(file, a_stream_without_a_size_stops_at_max_size) {
     const char *path = "test_file_stream_max.bin";
     RB_REQUIRE(test_write_pattern(path, 3 * RB_FILE_CHUNK_MIN));
-    FILE *file = rb_platform_file_open(path, "rb");
+    FILE *file = rb_os_file_open(path, "rb");
     RB_REQUIRE(file != NULL);
     rb_memory_stats   before = rb_memory_get_stats(RB_MEMORY_TAG_FILE);
     rb_file_read_desc desc = test_heap_desc(RB_FILE_CHUNK_MIN + 1);
@@ -225,7 +225,7 @@ RB_TEST(file, a_stream_without_a_size_stops_at_max_size) {
     fclose(file);
     RB_EXPECT(data.bytes == NULL);
     RB_EXPECT_EQ_UINT(rb_memory_get_stats(RB_MEMORY_TAG_FILE).live_blocks, before.live_blocks);
-    rb_platform_file_remove(path);
+    rb_os_file_remove(path);
 }
 
 /* Every allocation of the chunked read, failed in turn: nothing leaks, then it succeeds. */
@@ -237,7 +237,7 @@ RB_TEST(file, a_failed_allocation_leaks_nothing) {
         rb_failing_allocator failing;
         rb_failing_allocator_init(&failing, rb_heap_allocator(), n);
         rb_file_read_desc desc = {.allocator = rb_failing_allocator_get(&failing)};
-        FILE             *file = rb_platform_file_open(path, "rb");
+        FILE             *file = rb_os_file_open(path, "rb");
         RB_REQUIRE(file != NULL);
         rb_file_data data;
         bool         ok = rb_file_read_stream(file, path, NULL, &desc, &data);
@@ -253,7 +253,7 @@ RB_TEST(file, a_failed_allocation_leaks_nothing) {
         RB_EXPECT_EQ_UINT(n, 4);
         break;
     }
-    rb_platform_file_remove(path);
+    rb_os_file_remove(path);
 }
 
 /* ============================================================================
@@ -323,12 +323,12 @@ RB_TEST(file, a_path_under_the_assets_or_the_saves_must_be_relative) {
  * test runs in its own process, so the root set here goes no further.
  * ========================================================================== */
 
-static const rb_file_write_desc test_saves_write = {.root = RB_FILE_ROOT_SAVES};
+static const rb_file_write_desc TEST_SAVES_WRITE = {.root = RB_FILE_ROOT_SAVES};
 
 RB_TEST(file, the_saves_root_is_the_users_data_then_reborn_then_the_game) {
     RB_REQUIRE(rb_file_set_saves_dir(NULL));
     char  data[RB_FILE_PATH_MAX];
-    usize data_length = rb_platform_user_data_dir(data, sizeof(data));
+    usize data_length = rb_os_get_user_data_dir(data, sizeof(data));
     RB_REQUIRE(data_length > 0);
     char  root[RB_FILE_PATH_MAX];
     usize length = rb_file_root_path(RB_FILE_ROOT_SAVES, root, sizeof(root));
@@ -339,7 +339,7 @@ RB_TEST(file, the_saves_root_is_the_users_data_then_reborn_then_the_game) {
 
 RB_TEST(file, the_user_data_folder_is_absolute_without_a_final_slash) {
     char  data[RB_FILE_PATH_MAX];
-    usize length = rb_platform_user_data_dir(data, sizeof(data));
+    usize length = rb_os_get_user_data_dir(data, sizeof(data));
     RB_REQUIRE(length > 0);
     RB_EXPECT_EQ_UINT(length, strlen(data));
     RB_EXPECT(data[length - 1] != '/');
@@ -368,17 +368,17 @@ RB_TEST(file, a_relative_save_dir_is_made_absolute_now) {
 
 RB_TEST(file, a_save_creates_the_folders_it_needs) {
     RB_REQUIRE(rb_file_set_saves_dir("test_saves_create/game"));
-    RB_REQUIRE(rb_file_write("slot/one/save.txt", "42", 2, &test_saves_write));
+    RB_REQUIRE(rb_file_write("slot/one/save.txt", "42", 2, &TEST_SAVES_WRITE));
     RB_EXPECT(test_exists("test_saves_create/game/slot/one/save.txt"));
     RB_EXPECT(!test_exists("test_saves_create/game/slot/one/save.txt.tmp"));
     /* Again, the folders there now: replaced as any file. */
-    RB_REQUIRE(rb_file_write("slot/one/save.txt", "43", 2, &test_saves_write));
+    RB_REQUIRE(rb_file_write("slot/one/save.txt", "43", 2, &TEST_SAVES_WRITE));
     rb_file_data      data;
     rb_file_read_desc read = {.root = RB_FILE_ROOT_SAVES};
     RB_REQUIRE(rb_file_read("slot/one/save.txt", &read, &data));
     RB_EXPECT_EQ_STR((const char *)data.bytes, "43");
     rb_file_data_free(&data);
-    rb_platform_file_remove("test_saves_create/game/slot/one/save.txt");
+    rb_os_file_remove("test_saves_create/game/slot/one/save.txt");
 }
 
 /* The log's path: a file its owner opens itself, so only its folders are made. */
@@ -387,11 +387,11 @@ RB_TEST(file, a_prepared_path_under_the_saves_has_its_folders) {
     char path[RB_FILE_PATH_MAX];
     RB_REQUIRE(rb_file_prepare_path(RB_FILE_ROOT_SAVES, "logs/game.log", path));
     RB_EXPECT(!test_exists("test_saves_prepare/logs/game.log"));
-    FILE *file = rb_platform_file_open(path, "wb");
+    FILE *file = rb_os_file_open(path, "wb");
     RB_REQUIRE(file != NULL);
     fclose(file);
     RB_EXPECT(test_exists("test_saves_prepare/logs/game.log"));
-    rb_platform_file_remove(path);
+    rb_os_file_remove(path);
     RB_EXPECT(!rb_file_prepare_path(RB_FILE_ROOT_SAVES, "/game.log", path));
 }
 
@@ -405,11 +405,11 @@ RB_TEST(file, an_optional_file_that_is_missing_reads_as_nothing) {
     rb_file_read_desc required = {.root = RB_FILE_ROOT_SAVES};
     RB_EXPECT(!rb_file_read("never/saved.txt", &required, &data));
     /* Present, it reads as usual. */
-    RB_REQUIRE(rb_file_write("saved.txt", "yes", 3, &test_saves_write));
+    RB_REQUIRE(rb_file_write("saved.txt", "yes", 3, &TEST_SAVES_WRITE));
     RB_REQUIRE(rb_file_read("saved.txt", &optional, &data));
     RB_EXPECT_EQ_STR((const char *)data.bytes, "yes");
     rb_file_data_free(&data);
-    rb_platform_file_remove("test_saves_optional/saved.txt");
+    rb_os_file_remove("test_saves_optional/saved.txt");
 }
 
 /* ============================================================================
@@ -417,11 +417,11 @@ RB_TEST(file, an_optional_file_that_is_missing_reads_as_nothing) {
  * ========================================================================== */
 
 RB_TEST(file, a_folder_is_created_once_and_found_after) {
-    RB_EXPECT(rb_platform_dir_create("test_file_dir"));
-    RB_EXPECT(rb_platform_dir_create("test_file_dir"));
+    RB_EXPECT(rb_os_dir_create("test_file_dir"));
+    RB_EXPECT(rb_os_dir_create("test_file_dir"));
     /* Its parent missing: one level at a time. */
     errno = 0;
-    RB_EXPECT(!rb_platform_dir_create("test_file_no_parent/child"));
+    RB_EXPECT(!rb_os_dir_create("test_file_no_parent/child"));
     RB_EXPECT_EQ_INT(errno, ENOENT);
 }
 
@@ -429,30 +429,30 @@ RB_TEST(file, a_file_is_not_a_folder) {
     const char *path = "test_file_not_a_dir.bin";
     RB_REQUIRE(rb_file_write(path, "x", 1, NULL));
     errno = 0;
-    RB_EXPECT(!rb_platform_dir_create(path));
+    RB_EXPECT(!rb_os_dir_create(path));
     RB_EXPECT_EQ_INT(errno, EEXIST);
-    rb_platform_file_remove(path);
+    rb_os_file_remove(path);
 }
 
 RB_TEST(file, replace_works_with_or_without_a_target) {
     const char *from = "test_file_replace_from.bin";
     const char *to = "test_file_replace_to.bin";
-    rb_platform_file_remove(to);
+    rb_os_file_remove(to);
     RB_REQUIRE(rb_file_write(from, "1", 1, NULL));
-    RB_EXPECT(rb_platform_file_replace(from, to));
+    RB_EXPECT(rb_os_file_replace(from, to));
     RB_REQUIRE(rb_file_write(from, "2", 1, NULL));
-    RB_EXPECT(rb_platform_file_replace(from, to));
+    RB_EXPECT(rb_os_file_replace(from, to));
     RB_EXPECT(!test_exists(from));
     rb_file_data data;
     RB_REQUIRE(rb_file_read(to, NULL, &data));
     RB_EXPECT_EQ_STR((const char *)data.bytes, "2");
     rb_file_data_free(&data);
-    rb_platform_file_remove(to);
+    rb_os_file_remove(to);
 }
 
 RB_TEST(file, replacing_a_missing_file_fails_with_enoent) {
     errno = 0;
-    RB_EXPECT(!rb_platform_file_replace("test_file_no_source.bin", "test_file_no_target.bin"));
+    RB_EXPECT(!rb_os_file_replace("test_file_no_source.bin", "test_file_no_target.bin"));
     RB_EXPECT_EQ_INT(errno, ENOENT);
     RB_EXPECT(!test_exists("test_file_no_target.bin"));
 }
@@ -460,18 +460,18 @@ RB_TEST(file, replacing_a_missing_file_fails_with_enoent) {
 RB_TEST(file, a_regular_file_has_a_size) {
     const char *path = "test_file_size.bin";
     RB_REQUIRE(test_write_pattern(path, 1000));
-    FILE *file = rb_platform_file_open(path, "rb");
+    FILE *file = rb_os_file_open(path, "rb");
     RB_REQUIRE(file != NULL);
     u64 size = 0;
-    RB_EXPECT(rb_platform_file_size(file, &size));
+    RB_EXPECT(rb_os_file_get_size(file, &size));
     RB_EXPECT_EQ_UINT(size, 1000);
     fclose(file);
-    rb_platform_file_remove(path);
+    rb_os_file_remove(path);
 }
 
 RB_TEST(file, the_executable_path_is_this_test) {
     char  path[RB_FILE_PATH_MAX];
-    usize length = rb_platform_executable_path(path, sizeof(path));
+    usize length = rb_os_get_executable_path(path, sizeof(path));
     RB_REQUIRE(length > 0);
 #if defined(RB_PLATFORM_WINDOWS)
     RB_EXPECT(test_ends_with(path, "/bin/reborn_tests.exe"));
@@ -497,8 +497,8 @@ RB_TEST(file, a_foreign_argv_passes_through) {
     char   arg2[] = "città.txt";
     char  *argv[] = {arg0, arg1, arg2, NULL};
     int    count = 0;
-    char **utf8 = rb_platform_args_utf8(3, argv, &count);
+    char **utf8 = rb_os_args_utf8(3, argv, &count);
     RB_EXPECT(utf8 == argv);
     RB_EXPECT_EQ_INT(count, 3);
-    rb_platform_args_free(argv, utf8);
+    rb_os_args_free(argv, utf8);
 }

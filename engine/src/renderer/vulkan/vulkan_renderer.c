@@ -19,20 +19,20 @@ static void renderer_destroy_objects(rb_vk_renderer *renderer) {
         /* Frames still on the GPU use the frame objects and the swapchain's images. */
         renderer->device.vk.vkDeviceWaitIdle(renderer->device.handle);
         for (u32 i = 0; i < RB_VK_FRAMES_IN_FLIGHT; ++i) {
-            rb_vk_frame_destroy(&renderer->frames[i], &renderer->device);
+            rb_vk_frame_deinit(&renderer->frames[i], &renderer->device);
         }
-        rb_vk_capture_destroy(&renderer->capture, &renderer->device);
-        rb_vk_pipelines_destroy(&renderer->pipelines, &renderer->device);
-        rb_vk_swapchain_destroy(&renderer->swapchain, &renderer->device);
-        rb_vk_textures_destroy(&renderer->textures, &renderer->device);
+        rb_vk_capture_deinit(&renderer->capture, &renderer->device);
+        rb_vk_pipelines_deinit(&renderer->pipelines, &renderer->device);
+        rb_vk_swapchain_deinit(&renderer->swapchain, &renderer->device);
+        rb_vk_textures_deinit(&renderer->textures, &renderer->device);
     }
-    rb_vk_device_destroy(&renderer->device);
+    rb_vk_device_deinit(&renderer->device);
     if (renderer->surface != VK_NULL_HANDLE) {
         renderer->instance.vk.vkDestroySurfaceKHR(renderer->instance.handle, renderer->surface,
                                                   NULL);
         renderer->surface = VK_NULL_HANDLE;
     }
-    rb_vk_instance_destroy(&renderer->instance);
+    rb_vk_instance_deinit(&renderer->instance);
 }
 
 /*
@@ -49,10 +49,10 @@ static bool renderer_fit_pipelines(rb_vk_renderer *renderer) {
     if (renderer->pipelines.layout != VK_NULL_HANDLE) {
         /* Frames still on the GPU may use them. Rare: a driver changing formats. */
         renderer->device.vk.vkDeviceWaitIdle(renderer->device.handle);
-        rb_vk_pipelines_destroy(&renderer->pipelines, &renderer->device);
+        rb_vk_pipelines_deinit(&renderer->pipelines, &renderer->device);
     }
-    return rb_vk_pipelines_create(&renderer->pipelines, &renderer->device, format,
-                                  renderer->textures.set_layout);
+    return rb_vk_pipelines_init(&renderer->pipelines, &renderer->device, format,
+                                renderer->textures.set_layout);
 }
 
 static bool renderer_startup(void *state, const rb_renderer_backend_desc *desc,
@@ -67,19 +67,19 @@ static bool renderer_startup(void *state, const rb_renderer_backend_desc *desc,
     /* Each step runs only if the previous ones succeeded; each failure is logged where it happens.
      */
     bool ok = rb_vk_loader_open(&renderer->loader);
-    ok = ok && rb_vk_instance_create(&renderer->instance, &renderer->loader, allocator,
-                                     rb_vk_surface_extension(), desc->validation, &renderer->debug);
+    ok = ok && rb_vk_instance_init(&renderer->instance, &renderer->loader, allocator,
+                                   rb_vk_surface_extension(), desc->validation, &renderer->debug);
     ok = ok && rb_vk_surface_create(&renderer->surface, &renderer->loader, &renderer->instance,
                                     &desc->window);
     ok = ok &&
-         rb_vk_device_create(&renderer->device, &renderer->instance, allocator, renderer->surface);
-    ok = ok && rb_vk_textures_create(&renderer->textures, &renderer->device);
-    ok = ok && rb_vk_swapchain_create(&renderer->swapchain, &renderer->instance, &renderer->device,
-                                      renderer->surface, allocator, desc->window_width,
-                                      desc->window_height, renderer->vsync);
+         rb_vk_device_init(&renderer->device, &renderer->instance, allocator, renderer->surface);
+    ok = ok && rb_vk_textures_init(&renderer->textures, &renderer->device);
+    ok = ok && rb_vk_swapchain_init(&renderer->swapchain, &renderer->instance, &renderer->device,
+                                    renderer->surface, allocator, desc->window_width,
+                                    desc->window_height, renderer->vsync);
     ok = ok && renderer_fit_pipelines(renderer);
     for (u32 i = 0; ok && i < RB_VK_FRAMES_IN_FLIGHT; ++i) {
-        ok = rb_vk_frame_create(&renderer->frames[i], &renderer->device);
+        ok = rb_vk_frame_init(&renderer->frames[i], &renderer->device);
     }
     if (!ok) {
         renderer_destroy_objects(renderer);
@@ -306,9 +306,9 @@ static bool renderer_fit_swapchain(rb_vk_renderer *renderer, u32 width, u32 heig
         renderer->built_height = height;
         renderer->swapchain_stale = false;
         /* A failure is logged and leaves no swapchain: checked below. */
-        (void)rb_vk_swapchain_create(&renderer->swapchain, &renderer->instance, &renderer->device,
-                                     renderer->surface, renderer->allocator, width, height,
-                                     renderer->vsync);
+        (void)rb_vk_swapchain_init(&renderer->swapchain, &renderer->instance, &renderer->device,
+                                   renderer->surface, renderer->allocator, width, height,
+                                   renderer->vsync);
         if (!renderer_fit_pipelines(renderer)) {
             RB_LOG_ERROR("No pipelines for the new swapchain; the renderer stops drawing");
             renderer->failed = true;

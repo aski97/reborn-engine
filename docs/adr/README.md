@@ -72,9 +72,9 @@ its implementation.
 | 0054 | [Continuous integration](0054-continuous-integration.md) | Accepted |
 | 0055 | [Replay tests: a recorded session of each game, compared with its reference](0055-replay-tests.md) | Accepted |
 | 0056 | [Comments: what they say, and in what form](0056-comments.md) | Proposed |
-| 0057 | [Names: functions, types, constants, files](0057-names.md) | Proposed |
+| 0057 | [Names: functions, types, constants, files](0057-names.md) | Accepted |
 | 0058 | [Source layout: the same folder on every side, a core, modules and backends](0058-source-layout.md) | Accepted |
-| 0059 | [What the platform is: windows and input, over the system's services in `core`](0059-os-services-and-native-handles.md) | Proposed |
+| 0059 | [What the platform is: windows and input, over the system's services in `core`](0059-os-services-and-native-handles.md) | Accepted |
 | 0060 | [A game declared once in CMake](0060-a-game-declared-once.md) | Accepted |
 | 0061 | [What goes into the engine](0061-what-goes-into-the-engine.md) | Accepted |
 | 0062 | [The public functions read again: the shake, the texture draws, a button's press](0062-public-functions-read-again.md) | Accepted |

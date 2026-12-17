@@ -4,6 +4,6 @@
 
 #include <reborn/app/app.h>
 
-extern const rb_app_callbacks orbit_game_callbacks;
+extern const rb_app_callbacks ORBIT_GAME_CALLBACKS;
 
 #endif /* ORBIT_GAME_H */

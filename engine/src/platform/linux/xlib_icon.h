@@ -13,9 +13,9 @@
 #include <reborn/image/image.h>
 
 /* How many values the images take: 2 + width * height each. */
-usize xlib_icon_length(const rb_image *images, u32 count);
+usize rb_xlib_icon_length(const rb_image *images, u32 count);
 
-/* Writes xlib_icon_length(images, count) values into `out`. */
-void xlib_icon_fill(const rb_image *images, u32 count, unsigned long *out);
+/* Writes rb_xlib_icon_length(images, count) values into `out`. */
+void rb_xlib_icon_fill(const rb_image *images, u32 count, unsigned long *out);
 
 #endif /* RB_PLATFORM_LINUX_XLIB_ICON_H */

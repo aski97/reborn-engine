@@ -90,7 +90,7 @@ RB_TEST(failing_allocator, counts_live_bytes_and_frees) {
 /* Memory comes from the parent: here an arena, whose position moves. */
 RB_TEST(failing_allocator, forwards_to_the_parent) {
     rb_arena arena;
-    RB_REQUIRE(rb_arena_create(&arena, RB_MIB(1)));
+    RB_REQUIRE(rb_arena_init(&arena, RB_MIB(1)));
     rb_failing_allocator failing;
     rb_failing_allocator_init(&failing, rb_arena_allocator(&arena), 0);
     rb_allocator allocator = rb_failing_allocator_get(&failing);
@@ -99,7 +99,7 @@ RB_TEST(failing_allocator, forwards_to_the_parent) {
     RB_EXPECT(ptr >= arena.base && ptr + 100 == arena.base + arena.pos);
     rb_free(allocator, ptr, 100, 8, RB_MEMORY_TAG_GENERAL);
     RB_EXPECT(arena.pos < 100);
-    rb_arena_destroy(&arena);
+    rb_arena_deinit(&arena);
 }
 
 /* ============================================================================

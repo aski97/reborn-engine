@@ -19,17 +19,17 @@ rb_ui_layout rb_ui_layout_make(rb_vec2 window, f32 design_height) {
     };
 }
 
-rb_rect rb_ui_rect(const rb_ui_layout *layout, rb_ui_anchor anchor, f32 x, f32 y, f32 width,
-                   f32 height) {
+rb_rect rb_ui_layout_rect(const rb_ui_layout *layout, rb_ui_anchor anchor, f32 x, f32 y, f32 width,
+                          f32 height) {
     RB_ASSERT(layout != NULL);
     f32     u = layout->unit;
     rb_rect rect = {0.0f, 0.0f, width * u, height * u};
     switch (anchor) {
-    case RB_UI_CENTER:
+    case RB_UI_ANCHOR_CENTER:
         rect.x = layout->center.x + (x - width * 0.5f) * u;
         rect.y = layout->center.y + (y - height * 0.5f) * u;
         break;
-    case RB_UI_TOP_RIGHT:
+    case RB_UI_ANCHOR_TOP_RIGHT:
         rect.x = layout->window.x - (x + width) * u;
         rect.y = y * u;
         break;
@@ -41,18 +41,18 @@ rb_rect rb_ui_rect(const rb_ui_layout *layout, rb_ui_anchor anchor, f32 x, f32 y
  * Widgets
  * ========================================================================== */
 
-rb_ui_widget *rb_ui_add(rb_ui_list *list, const rb_ui_widget *widget) {
+rb_ui_widget *rb_ui_list_add(rb_ui_list *list, const rb_ui_widget *widget) {
     RB_ASSERT(list != NULL);
     RB_ASSERT(widget != NULL);
     /* Nameless or twice the same, an agent could not ask for it. */
-    RB_ASSERT(widget->name != NULL && rb_ui_find(list, widget->name) == NULL);
+    RB_ASSERT(widget->name != NULL && rb_ui_list_find(list, widget->name) == NULL);
     RB_ASSERT(list->count < RB_UI_MAX_WIDGETS);
     rb_ui_widget *added = &list->items[list->count++];
     *added = *widget;
     return added;
 }
 
-const rb_ui_widget *rb_ui_find(const rb_ui_list *list, const char *name) {
+const rb_ui_widget *rb_ui_list_find(const rb_ui_list *list, const char *name) {
     RB_ASSERT(list != NULL);
     RB_ASSERT(name != NULL);
     for (u32 i = 0; i < list->count; ++i) {
@@ -63,7 +63,7 @@ const rb_ui_widget *rb_ui_find(const rb_ui_list *list, const char *name) {
     return NULL;
 }
 
-const rb_ui_widget *rb_ui_at(const rb_ui_list *list, rb_vec2 point) {
+const rb_ui_widget *rb_ui_list_at(const rb_ui_list *list, rb_vec2 point) {
     RB_ASSERT(list != NULL);
     for (u32 i = list->count; i > 0; --i) {
         if (rb_rect_contains(list->items[i - 1].rect, point)) {
@@ -86,7 +86,7 @@ static bool ui_is_held(const rb_ui *ui, const rb_ui_widget *widget) {
     return ui->held != 0 && ui->held == rb_hash_cstr(widget->name);
 }
 
-rb_ui_response rb_ui_event(rb_ui *ui, const rb_ui_list *list, const rb_event *event) {
+rb_ui_response rb_ui_handle_event(rb_ui *ui, const rb_ui_list *list, const rb_event *event) {
     RB_ASSERT(ui != NULL);
     RB_ASSERT(list != NULL);
     RB_ASSERT(event != NULL);
@@ -104,7 +104,7 @@ rb_ui_response rb_ui_event(rb_ui *ui, const rb_ui_list *list, const rb_event *ev
     if (event->button.button != RB_MOUSE_BUTTON_LEFT) {
         return response;
     }
-    const rb_ui_widget *widget = rb_ui_at(list, ui->mouse);
+    const rb_ui_widget *widget = rb_ui_list_at(list, ui->mouse);
     bool                enabled = widget != NULL && !widget->disabled;
     if (event->type == RB_EVENT_MOUSE_BUTTON_PRESSED) {
         ui->mouse_taken = widget != NULL;
@@ -121,25 +121,25 @@ rb_ui_response rb_ui_event(rb_ui *ui, const rb_ui_list *list, const rb_event *ev
     return response;
 }
 
-rb_ui_state rb_ui_state_of(const rb_ui *ui, const rb_ui_list *list, const rb_ui_widget *widget) {
+rb_ui_state rb_ui_get_state(const rb_ui *ui, const rb_ui_list *list, const rb_ui_widget *widget) {
     RB_ASSERT(ui != NULL);
     RB_ASSERT(list != NULL);
     RB_ASSERT(widget >= list->items && widget < list->items + list->count);
     if (widget->disabled) {
-        return RB_UI_DISABLED;
+        return RB_UI_STATE_DISABLED;
     }
     /* The topmost one only: one covered by another is not what a press would reach. */
-    if (!ui->has_mouse || rb_ui_at(list, ui->mouse) != widget) {
-        return RB_UI_IDLE;
+    if (!ui->has_mouse || rb_ui_list_at(list, ui->mouse) != widget) {
+        return RB_UI_STATE_IDLE;
     }
     /* While one is held the others do not light up: the release will not press them. */
     if (ui->mouse_taken) {
-        return ui_is_held(ui, widget) ? RB_UI_HELD : RB_UI_IDLE;
+        return ui_is_held(ui, widget) ? RB_UI_STATE_HELD : RB_UI_STATE_IDLE;
     }
-    return RB_UI_HOVERED;
+    return RB_UI_STATE_HOVERED;
 }
 
-void rb_ui_reply(const rb_ui_list *list, rb_command_reply *reply) {
+void rb_ui_list_reply(const rb_ui_list *list, rb_command_reply *reply) {
     RB_ASSERT(list != NULL);
     rb_json_writer *json = rb_command_reply_get_json(reply);
     rb_json_write_object_begin(json, "widgets");
@@ -147,7 +147,7 @@ void rb_ui_reply(const rb_ui_list *list, rb_command_reply *reply) {
         const rb_ui_widget *widget = &list->items[i];
         rb_rect             r = widget->rect;
         rb_json_write_object_begin(json, widget->name);
-        rb_json_write_str(json, "label", widget->label);
+        rb_json_write_string(json, "label", widget->label);
         rb_json_write_bool(json, "disabled", widget->disabled);
         rb_json_write_f32(json, "x", r.x);
         rb_json_write_f32(json, "y", r.y);

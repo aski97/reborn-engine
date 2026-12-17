@@ -65,7 +65,7 @@ flowchart LR
 ## API
 ```c
 rb_text_style title = {.font = font, .size = 32, .color = white,
-                       .align_x = RB_TEXT_CENTER, .align_y = RB_TEXT_MIDDLE};
+                       .align_x = RB_TEXT_ALIGN_CENTER, .align_y = RB_TEXT_ALIGN_MIDDLE};
 rb_text_draw(renderer, 640, 360, &title, "GAME OVER");     /* centered on (640, 360) */
 
 char score[32];
@@ -101,3 +101,4 @@ rb_text_style line = {.font = font, .size = 8.0f * unit, .color = white};
 | v0.2.0 | 2026-11-24 | First version: `rb_text_draw`, `rb_text_measure`, alignment, lines, UTF-8 |
 | v0.3.0 | 2026-11-28 | `rb_text_pixel_scale`, from Blink and Orbit (ADR 0031) |
 | v0.4.0 | 2026-12-14 | Glyphs drawn with `rb_renderer_draw_sprite` (ADR 0062) |
+| v0.4.0 | 2026-12-17 | Names by the rules (ADR 0057): `RB_TEXT_ALIGN_` |

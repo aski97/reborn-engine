@@ -26,7 +26,7 @@ static void rng_step(rb_rng *rng) {
     rng->state = rng->state * PCG_MULTIPLIER + PCG_INCREMENT;
 }
 
-rb_rng rb_rng_create(u64 seed) {
+rb_rng rb_rng_make(u64 seed) {
     /* Steps around the seed spread it, so close seeds start far apart. */
     rb_rng rng = {0};
     rng_step(&rng);

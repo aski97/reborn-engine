@@ -20,7 +20,7 @@
 static void files_read(sandbox_files *files, rb_app *app) {
     rb_file_data_free(&files->text);
     rb_file_read_desc desc = {
-        .root = RB_FILE_ROOT_ASSETS, .allocator = rb_app_allocator(app), .max_size = FILES_MAX};
+        .root = RB_FILE_ROOT_ASSETS, .allocator = rb_app_get_allocator(app), .max_size = FILES_MAX};
     ++files->reads;
     if (rb_file_read(FILES_NAME, &desc, &files->text)) {
         RB_LOG_INFO("Files: \"%s\" read, %zu bytes (read %u)", FILES_NAME, files->text.size,
@@ -49,7 +49,7 @@ static void files_shutdown(sandbox_state *game, rb_app *app) {
 
 static void files_update(sandbox_state *game, rb_app *app, f32 dt) {
     (void)dt;
-    if (rb_key_was_pressed(rb_app_platform(app), RB_KEY_F)) {
+    if (rb_key_was_pressed(rb_app_get_platform(app), RB_KEY_F)) {
         files_read(&game->files, app);
     }
 }
@@ -113,7 +113,7 @@ static void files_draw(const sandbox_state *game, const sandbox_view *view) {
                  "Edit the copy in bin/assets/sandbox/ and press F: read again from the disk.");
 }
 
-const sandbox_hall sandbox_hall_files = {
+const sandbox_hall SANDBOX_HALL_FILES = {
     .name = "files",
     .title = "FILES",
     .keys = "F read again",

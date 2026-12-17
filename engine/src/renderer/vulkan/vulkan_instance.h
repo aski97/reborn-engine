@@ -32,11 +32,11 @@ typedef struct rb_vk_instance {
  * the instance: it also receives the messages of its destruction. False
  * (logged): *instance is zeroed.
  */
-bool rb_vk_instance_create(rb_vk_instance *instance, const rb_vk_loader *loader,
-                           rb_allocator allocator, const char *surface_extension, bool validation,
-                           rb_vk_debug *debug);
+bool rb_vk_instance_init(rb_vk_instance *instance, const rb_vk_loader *loader,
+                         rb_allocator allocator, const char *surface_extension, bool validation,
+                         rb_vk_debug *debug);
 
 /* Messenger, then instance; zeroes *instance. */
-void rb_vk_instance_destroy(rb_vk_instance *instance);
+void rb_vk_instance_deinit(rb_vk_instance *instance);
 
 #endif /* RB_RENDERER_VULKAN_VULKAN_INSTANCE_H */

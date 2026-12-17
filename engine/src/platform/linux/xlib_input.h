@@ -8,6 +8,6 @@
 #include <reborn/platform/input.h>
 
 /* `keycode` as in XKeyEvent. RB_KEY_UNKNOWN for keys the enum does not name. */
-rb_key xlib_key_from_keycode(u32 keycode);
+rb_key rb_xlib_key_from_keycode(u32 keycode);
 
 #endif /* RB_PLATFORM_LINUX_XLIB_INPUT_H */

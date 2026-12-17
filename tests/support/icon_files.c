@@ -9,7 +9,7 @@
 #include "rb_test.h"
 
 /* The sizes Windows asks for: 16 and 32 at 100% to 200% scale, large icons, the largest. */
-static const u32 ico_sides[] = {16, 20, 24, 32, 40, 48, 64, 256};
+static const u32 ICO_SIDES[] = {16, 20, 24, 32, 40, 48, 64, 256};
 
 #define SIDE_MAX 256u
 
@@ -81,7 +81,7 @@ static bool bitmap_matches(const u8 *bytes, usize size, u32 side, rb_test_icon_d
 
 /* A 6-byte header, then 16 bytes per image: its side (0 for 256), its size, where it starts. */
 static bool ico_matches(const rb_file_data *file, rb_test_icon_draw draw) {
-    const u32 count = RB_ARRAY_COUNT(ico_sides);
+    const u32 count = RB_ARRAY_COUNT(ICO_SIDES);
     if (file->size < 6 + count * 16 || read_u16_le(file->bytes) != 0 ||
         read_u16_le(file->bytes + 2) != 1 || read_u16_le(file->bytes + 4) != count) {
         return false;
@@ -91,7 +91,7 @@ static bool ico_matches(const rb_file_data *file, rb_test_icon_draw draw) {
         u32       side = entry[0] == 0 ? 256 : entry[0];
         usize     size = read_u32_le(entry + 8);
         usize     offset = read_u32_le(entry + 12);
-        if (side != ico_sides[i] || size < 40 || offset > file->size ||
+        if (side != ICO_SIDES[i] || size < 40 || offset > file->size ||
             size > file->size - offset) {
             return false;
         }

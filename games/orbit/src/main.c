@@ -4,5 +4,5 @@
 #include "orbit_game.h"
 
 int main(int argc, char **argv) {
-    return rb_app_run(&orbit_game_callbacks, argc, argv);
+    return rb_app_run(&ORBIT_GAME_CALLBACKS, argc, argv);
 }

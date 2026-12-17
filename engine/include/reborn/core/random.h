@@ -1,7 +1,7 @@
 /*
  * Random number generator (ADR 0019): PCG32, seeded explicitly.
  *
- *   rb_rng rng = rb_rng_create(seed);
+ *   rb_rng rng = rb_rng_make(seed);
  *   f32 x = rb_rng_range_f32(&rng, 0.0f, 16.0f);
  *
  * The same seed gives the same numbers on every run, platform and build: log
@@ -23,7 +23,7 @@ typedef struct rb_rng {
 } rb_rng;
 
 /* A generator for `seed`: any value, 0 included. */
-RB_API rb_rng rb_rng_create(u64 seed);
+RB_API rb_rng rb_rng_make(u64 seed);
 
 /* 32 random bits, every value equally likely. */
 RB_API u32 rb_rng_u32(rb_rng *rng);

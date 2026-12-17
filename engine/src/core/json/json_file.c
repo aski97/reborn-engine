@@ -31,8 +31,8 @@ bool rb_json_read_file(const char *path, const rb_file_read_desc *file,
 bool rb_json_write_file(rb_json_writer *writer, const char *path, const rb_file_write_desc *file) {
     RB_ASSERT(writer != NULL && path != NULL);
     usize       length = 0;
-    const char *text = rb_json_writer_text(writer, &length);
-    /* Why it is not whole is logged by rb_json_writer_text: here, which file it was for. */
+    const char *text = rb_json_writer_get_text(writer, &length);
+    /* Why it is not whole is logged by rb_json_writer_get_text: here, which file it was for. */
     if (text == NULL) {
         RB_LOG_ERROR("\"%s\" not written", path);
         return false;

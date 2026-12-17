@@ -21,21 +21,21 @@ RB_TEST(linux_file, a_utf8_name_is_the_same_bytes_on_disk) {
     if (file != NULL) {
         fclose(file);
     }
-    rb_platform_file_remove(path);
+    rb_os_file_remove(path);
 }
 
 /* The XDG spec's order. Each test runs in its own process: the variables set here go no further. */
 RB_TEST(linux_file, the_user_data_folder_follows_xdg_then_home) {
     char out[RB_FILE_PATH_MAX];
     RB_REQUIRE(setenv("XDG_DATA_HOME", "/tmp/xdg-data//", 1) == 0);
-    RB_EXPECT_EQ_UINT(rb_platform_user_data_dir(out, sizeof(out)), 13);
+    RB_EXPECT_EQ_UINT(rb_os_get_user_data_dir(out, sizeof(out)), 13);
     RB_EXPECT_EQ_STR(out, "/tmp/xdg-data");
     /* A relative one is to be ignored. */
     RB_REQUIRE(setenv("XDG_DATA_HOME", "relative/data", 1) == 0);
     RB_REQUIRE(setenv("HOME", "/home/someone/", 1) == 0);
-    RB_REQUIRE(rb_platform_user_data_dir(out, sizeof(out)) > 0);
+    RB_REQUIRE(rb_os_get_user_data_dir(out, sizeof(out)) > 0);
     RB_EXPECT_EQ_STR(out, "/home/someone/.local/share");
     RB_REQUIRE(unsetenv("XDG_DATA_HOME") == 0);
-    RB_REQUIRE(rb_platform_user_data_dir(out, sizeof(out)) > 0);
+    RB_REQUIRE(rb_os_get_user_data_dir(out, sizeof(out)) > 0);
     RB_EXPECT_EQ_STR(out, "/home/someone/.local/share");
 }

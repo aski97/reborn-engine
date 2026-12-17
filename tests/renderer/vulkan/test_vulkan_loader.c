@@ -29,7 +29,7 @@ RB_TEST(vulkan_loader, opens_and_fills_global_table) {
 RB_TEST(vulkan_loader, instance_version_is_at_least_1_0) {
     rb_vk_loader loader;
     RB_REQUIRE(rb_vk_loader_open(&loader));
-    u32 version = rb_vk_loader_instance_version(&loader);
+    u32 version = rb_vk_loader_get_instance_version(&loader);
     RB_EXPECT(version >= VK_API_VERSION_1_0);
     /* Variant 0 is Vulkan; other variants are derived APIs (Vulkan SC). */
     RB_EXPECT_EQ_UINT(VK_API_VERSION_VARIANT(version), 0);

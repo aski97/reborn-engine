@@ -29,11 +29,11 @@ and shuts everything down. Timing, frame memory and event handling are written o
   [commands.md](commands.md).
 - **Frame statistics:** the loop times each frame (interval, waits, steps, render) and publishes a
   window of about a second: `rb_app_get_frame_stats` (ADR 0025, [statistics.md](statistics.md)).
-- **Renderer:** started after the main window, stopped before it (`rb_app_renderer`), configured
+- **Renderer:** started after the main window, stopped before it (`rb_app_get_renderer`), configured
   in `config.renderer`: validation on by default in debug builds of the engine, vsync on. It draws
   into the main window. A machine without Vulkan 1.3 fails the startup, unless `config.renderer`
   asks for the null backend. See [renderer.md](renderer.md).
-- **Audio:** started after the renderer, stopped before it (`rb_app_audio`), configured in
+- **Audio:** started after the renderer, stopped before it (`rb_app_get_audio`), configured in
   `config.audio` (backend, latency). Its thread opens the device; a machine without one runs on
   the null backend. Once a frame, after the log drain, the app hands it what that thread
   reported. See [audio.md](audio.md).
@@ -72,7 +72,7 @@ and shuts everything down. Timing, frame memory and event handling are written o
   restarts the schedule.
 - **Memory:** a persistent arena (platform state, game state, game data for the whole run; 256 MiB
   reserved) and a frame arena reset at the start of every frame (64 MiB reserved). The state is
-  zeroed and aligned as configured (`RB_APP_STATE`). `rb_app_allocator` gives the game a
+  zeroed and aligned as configured (`RB_APP_STATE`). `rb_app_get_allocator` gives the game a
   general-purpose allocator (the heap) for objects freed one at a time, tagged
   `RB_MEMORY_TAG_GAME`.
 - **Memory report:** at the end of the run (also after a failed `init`), once the platform is shut
@@ -110,7 +110,7 @@ static bool game_configure(rb_app_config *config) {
 static void game_update(void *state, rb_app *app, f64 dt) {
     game_state *game = state;
     game->prev_x = game->x;
-    if (rb_key_is_down(rb_app_platform(app), RB_KEY_D)) game->x += (f32)(100.0 * dt);
+    if (rb_key_is_down(rb_app_get_platform(app), RB_KEY_D)) game->x += (f32)(100.0 * dt);
 }
 static void game_render(void *state, rb_app *app, f64 alpha) {
     game_state *game = state;
@@ -124,16 +124,16 @@ int main(int argc, char **argv) {
     return rb_app_run(&game, argc, argv);
 }
 ```
-Accessors from a callback: `rb_app_platform`, `rb_app_window`, `rb_app_get_window_pixels` (its size,
-for cameras and the UI's layout), `rb_app_renderer`, `rb_app_persistent_arena`,
-`rb_app_frame_arena`, `rb_app_allocator`, `rb_app_quit`, `rb_app_is_paused`, `rb_app_step_index`,
-`rb_app_audio`, `rb_app_register_commands` (and `rb_app_register_command` for one),
-`rb_app_set_input_sampling` / `rb_app_get_input_sampling`.
+Accessors from a callback: `rb_app_get_platform`, `rb_app_get_window`, `rb_app_get_window_pixels`
+(its size, for cameras and the UI's layout), `rb_app_get_renderer`, `rb_app_get_persistent_arena`,
+`rb_app_get_frame_arena`, `rb_app_get_allocator`, `rb_app_quit`, `rb_app_is_paused`,
+`rb_app_get_step_index`, `rb_app_get_audio`, `rb_app_register_commands` (and
+`rb_app_register_command` for one), `rb_app_set_input_sampling` / `rb_app_get_input_sampling`.
 
 ```c
 /* Objects freed one at a time: freed by shutdown, or reported as a leak. */
-rb_enemy *enemy = RB_ALLOC_TYPE(rb_app_allocator(app), rb_enemy, RB_MEMORY_TAG_GAME);
-RB_FREE_TYPE(rb_app_allocator(app), enemy, rb_enemy, RB_MEMORY_TAG_GAME);
+rb_enemy *enemy = RB_ALLOC_TYPE(rb_app_get_allocator(app), rb_enemy, RB_MEMORY_TAG_GAME);
+RB_FREE_TYPE(rb_app_get_allocator(app), enemy, rb_enemy, RB_MEMORY_TAG_GAME);
 ```
 
 ## Decisions
@@ -175,3 +175,4 @@ RB_FREE_TYPE(rb_app_allocator(app), enemy, rb_enemy, RB_MEMORY_TAG_GAME);
 | v0.3.2 | 2026-12-12 | `config.log_root`: the log beside the saves; an error box when a start fails without a console (ADR 0050) |
 | v0.4.0 | 2026-12-14 | `rb_app_get_window_pixels` |
 | v0.4.0 | 2026-12-16 | One shutdown, after a run and after a startup that stopped halfway |
+| v0.4.0 | 2026-12-17 | Names by the rules (ADR 0057): `rb_app_get_window` and the other getters |

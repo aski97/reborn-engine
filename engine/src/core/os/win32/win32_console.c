@@ -31,7 +31,7 @@ static void win32_stream_to_console(FILE *stream, DWORD which) {
     }
 }
 
-bool rb_platform_console_attach(void) {
+bool rb_os_console_attach(void) {
     /* Usable: a console of its own, or redirected, and whoever started the process reads it. */
     HANDLE out = GetStdHandle(STD_OUTPUT_HANDLE);
     HANDLE err = GetStdHandle(STD_ERROR_HANDLE);
@@ -57,7 +57,7 @@ bool rb_platform_console_attach(void) {
     return true;
 }
 
-bool rb_platform_console_init(void) {
+bool rb_os_console_init(void) {
     HANDLE handle = GetStdHandle(STD_ERROR_HANDLE);
     DWORD  mode;
     /* GetConsoleMode fails on files and pipes: it is the "is this a console?" test. */
@@ -72,7 +72,7 @@ bool rb_platform_console_init(void) {
     return SetConsoleMode(handle, mode | ENABLE_VIRTUAL_TERMINAL_PROCESSING) != 0;
 }
 
-void rb_platform_console_write(const char *text, usize length) {
+void rb_os_console_write(const char *text, usize length) {
     HANDLE handle = GetStdHandle(STD_ERROR_HANDLE);
     DWORD  mode;
     /*
@@ -95,14 +95,14 @@ void rb_platform_console_write(const char *text, usize length) {
     fwrite(text, 1, length, stderr);
 }
 
-bool rb_platform_debugger_attached(void) {
+bool rb_os_is_debugger_attached(void) {
     return IsDebuggerPresent() != 0;
 }
 
-void rb_platform_show_error(const char *title, const char *text) {
+void rb_os_show_error(const char *title, const char *text) {
     wchar_t wide_title[256];
     /* Enough: no UTF-8 text takes more UTF-16 units than bytes. */
-    wchar_t wide_text[RB_PLATFORM_ERROR_TEXT_MAX];
+    wchar_t wide_text[RB_OS_ERROR_TEXT_MAX];
     /* Flags 0, as on the console: a replaced character beats no message. */
     if (MultiByteToWideChar(CP_UTF8, 0, title, -1, wide_title, RB_ARRAY_COUNT(wide_title)) == 0) {
         wide_title[0] = L'\0';

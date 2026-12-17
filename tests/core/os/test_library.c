@@ -12,28 +12,28 @@
 typedef int (*test_abs_fn)(int);
 
 RB_TEST(library, symbol_is_callable) {
-    rb_platform_library *library = rb_platform_library_open(TEST_SYSTEM_LIBRARY);
+    rb_os_library *library = rb_os_library_open(TEST_SYSTEM_LIBRARY);
     RB_REQUIRE(library != NULL);
-    rb_platform_proc proc = rb_platform_library_symbol(library, "abs");
+    rb_os_proc proc = rb_os_library_symbol(library, "abs");
     RB_EXPECT(proc != NULL);
     if (proc != NULL) {
         /* Cast back to the real type before calling (os_library.h). */
         RB_EXPECT_EQ_INT(((test_abs_fn)proc)(-5), 5);
     }
-    rb_platform_library_close(library);
+    rb_os_library_close(library);
 }
 
 RB_TEST(library, missing_symbol_is_null) {
-    rb_platform_library *library = rb_platform_library_open(TEST_SYSTEM_LIBRARY);
+    rb_os_library *library = rb_os_library_open(TEST_SYSTEM_LIBRARY);
     RB_REQUIRE(library != NULL);
-    RB_EXPECT(rb_platform_library_symbol(library, "rb_no_such_symbol") == NULL);
-    rb_platform_library_close(library);
+    RB_EXPECT(rb_os_library_symbol(library, "rb_no_such_symbol") == NULL);
+    rb_os_library_close(library);
 }
 
 RB_TEST(library, missing_library_is_null) {
 #if defined(RB_PLATFORM_WINDOWS)
-    RB_EXPECT(rb_platform_library_open("rb_no_such_library.dll") == NULL);
+    RB_EXPECT(rb_os_library_open("rb_no_such_library.dll") == NULL);
 #else
-    RB_EXPECT(rb_platform_library_open("librb_no_such_library.so") == NULL);
+    RB_EXPECT(rb_os_library_open("librb_no_such_library.so") == NULL);
 #endif
 }

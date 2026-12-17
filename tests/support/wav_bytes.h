@@ -4,8 +4,8 @@
  * in the repository.
  *
  *   u8 bytes[256];
- *   usize size = test_wav_build(bytes, sizeof(bytes),
- *                               &(test_wav_desc){.format = 1, .channels = 1, .rate = 44100,
+ *   usize size = rb_test_wav_build(bytes, sizeof(bytes),
+ *                               &(rb_test_wav_desc){.format = 1, .channels = 1, .rate = 44100,
  *                                                .bits = 16, .data = data, .data_size = 8});
  */
 #ifndef RB_TEST_WAV_BYTES_H
@@ -13,7 +13,7 @@
 
 #include <reborn/core/defines.h>
 
-typedef struct test_wav_desc {
+typedef struct rb_test_wav_desc {
     u32       format; /* 1 PCM, 3 float, or anything else to test refusals */
     u32       channels;
     u32       rate;
@@ -30,15 +30,15 @@ typedef struct test_wav_desc {
     bool no_data;
     u32  data_size_field; /* the size the data chunk claims; 0: data_size */
     u32  riff_size_field; /* the size the RIFF header claims; 0: the real one */
-} test_wav_desc;
+} rb_test_wav_desc;
 
 /* The file into `out` (`capacity` bytes); its size, or 0 if it does not fit. */
-usize test_wav_build(u8 *out, usize capacity, const test_wav_desc *desc);
+usize rb_test_wav_build(u8 *out, usize capacity, const rb_test_wav_desc *desc);
 
 /* Little-endian stores, to fill `data`. */
-void test_wav_put_u16(u8 *p, u32 v);
-void test_wav_put_u24(u8 *p, u32 v);
-void test_wav_put_u32(u8 *p, u32 v);
-void test_wav_put_f32(u8 *p, f32 v);
+void rb_test_wav_put_u16(u8 *p, u32 v);
+void rb_test_wav_put_u24(u8 *p, u32 v);
+void rb_test_wav_put_u32(u8 *p, u32 v);
+void rb_test_wav_put_f32(u8 *p, f32 v);
 
 #endif /* RB_TEST_WAV_BYTES_H */

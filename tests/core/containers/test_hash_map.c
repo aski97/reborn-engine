@@ -30,7 +30,7 @@ static u32 home_in_8(u64 key) {
     RB_EXPECT_EQ_UINT(map.slot_count, 8);
     RB_EXPECT(rb_hash_map_set(&map, key, 0));
     u32 home = slot_of(&map, key);
-    rb_hash_map_destroy(&map);
+    rb_hash_map_deinit(&map);
     return home;
 }
 
@@ -54,8 +54,8 @@ RB_TEST(hash_map, an_empty_map_finds_nothing) {
     RB_EXPECT_EQ_UINT(map.slot_count, 0); /* nothing allocated before the first key */
     RB_EXPECT(!rb_hash_map_get(&map, 42, NULL));
     RB_EXPECT(!rb_hash_map_remove(&map, 42));
-    RB_EXPECT_EQ_UINT(rb_hash_map_count(&map), 0);
-    rb_hash_map_destroy(&map);
+    RB_EXPECT_EQ_UINT(rb_hash_map_get_count(&map), 0);
+    rb_hash_map_deinit(&map);
 }
 
 RB_TEST(hash_map, set_inserts_then_replaces) {
@@ -63,11 +63,11 @@ RB_TEST(hash_map, set_inserts_then_replaces) {
     RB_REQUIRE(rb_hash_map_init(&map, &(rb_hash_map_desc){0}));
     RB_EXPECT(rb_hash_map_set(&map, 7, 100));
     RB_EXPECT(rb_hash_map_set(&map, 7, 200));
-    RB_EXPECT_EQ_UINT(rb_hash_map_count(&map), 1);
+    RB_EXPECT_EQ_UINT(rb_hash_map_get_count(&map), 1);
     u64 value = 0;
     RB_EXPECT(rb_hash_map_get(&map, 7, &value));
     RB_EXPECT_EQ_UINT(value, 200);
-    rb_hash_map_destroy(&map);
+    rb_hash_map_deinit(&map);
 }
 
 /* No key value means "empty": 0 is a codepoint and a cell like any other. */
@@ -84,7 +84,7 @@ RB_TEST(hash_map, zero_and_the_largest_key_are_keys) {
     RB_EXPECT_EQ_UINT(value, 2);
     RB_EXPECT(rb_hash_map_remove(&map, 0));
     RB_EXPECT(!rb_hash_map_get(&map, 0, NULL));
-    rb_hash_map_destroy(&map);
+    rb_hash_map_deinit(&map);
 }
 
 /* ============================================================================
@@ -110,7 +110,7 @@ RB_TEST(hash_map, collisions_probe_forward_and_wrap) {
         RB_EXPECT(rb_hash_map_get(&map, keys[i], &value));
         RB_EXPECT_EQ_UINT(value, i);
     }
-    rb_hash_map_destroy(&map);
+    rb_hash_map_deinit(&map);
 }
 
 /* Emptying the first slot of the run alone would make the other two unreachable. */
@@ -129,8 +129,8 @@ RB_TEST(hash_map, removal_moves_the_run_back) {
     RB_EXPECT(!rb_hash_map_get(&map, keys[0], NULL));
     RB_EXPECT(rb_hash_map_get(&map, keys[1], NULL));
     RB_EXPECT(rb_hash_map_get(&map, keys[2], NULL));
-    RB_EXPECT_EQ_UINT(rb_hash_map_count(&map), 2);
-    rb_hash_map_destroy(&map);
+    RB_EXPECT_EQ_UINT(rb_hash_map_get_count(&map), 2);
+    rb_hash_map_deinit(&map);
 }
 
 /* A key at its home stays there: moving it before its home would hide it. */
@@ -146,7 +146,7 @@ RB_TEST(hash_map, removal_keeps_a_key_at_its_home) {
     RB_EXPECT(rb_hash_map_remove(&map, at_6));
     RB_EXPECT_EQ_UINT(slot_of(&map, at_7), 7);
     RB_EXPECT(rb_hash_map_get(&map, at_7, NULL));
-    rb_hash_map_destroy(&map);
+    rb_hash_map_deinit(&map);
 }
 
 /* ============================================================================
@@ -161,7 +161,7 @@ RB_TEST(hash_map, capacity_avoids_growing) {
         RB_EXPECT(rb_hash_map_set(&map, key, key));
     }
     RB_EXPECT_EQ_UINT(map.slot_count, 128);
-    rb_hash_map_destroy(&map);
+    rb_hash_map_deinit(&map);
 }
 
 RB_TEST(hash_map, grows_past_three_quarters_and_keeps_every_key) {
@@ -176,13 +176,13 @@ RB_TEST(hash_map, grows_past_three_quarters_and_keeps_every_key) {
     for (u64 key = 0; key < 10000; ++key) {
         RB_EXPECT(rb_hash_map_set(&map, key, key * 10));
     }
-    RB_EXPECT_EQ_UINT(rb_hash_map_count(&map), 10000);
+    RB_EXPECT_EQ_UINT(rb_hash_map_get_count(&map), 10000);
     RB_EXPECT_EQ_UINT(map.slot_count, 16384);
     for (u64 key = 0; key < 10000; ++key) {
         u64 value = 0;
         RB_EXPECT(rb_hash_map_get(&map, key, &value) && value == key * 10);
     }
-    rb_hash_map_destroy(&map);
+    rb_hash_map_deinit(&map);
 }
 
 RB_TEST(hash_map, a_capacity_too_large_is_refused) {
@@ -220,14 +220,14 @@ RB_TEST(hash_map, a_failed_growth_leaves_the_map_unchanged) {
     RB_EXPECT(!rb_hash_map_set(&map, 6, 6)); /* allocation 2: 16 slots, fails */
     RB_EXPECT_EQ_UINT(failing.failure_count, 1);
     RB_EXPECT_EQ_UINT(map.slot_count, 8);
-    RB_EXPECT_EQ_UINT(rb_hash_map_count(&map), 6);
+    RB_EXPECT_EQ_UINT(rb_hash_map_get_count(&map), 6);
     for (u64 key = 0; key < 6; ++key) {
         RB_EXPECT(rb_hash_map_get(&map, key, NULL));
     }
     RB_EXPECT(!rb_hash_map_get(&map, 6, NULL));
     /* Replacing a value never needs to grow. */
     RB_EXPECT(rb_hash_map_set(&map, 5, 50));
-    rb_hash_map_destroy(&map);
+    rb_hash_map_deinit(&map);
     RB_EXPECT_EQ_UINT(failing.live_bytes, 0);
 }
 
@@ -248,7 +248,7 @@ RB_TEST(hash_map, keys_in_a_pattern_spread_out) {
     }
     /* 95 without the mixer; 14 with fmix64, a usual longest run at three quarters. */
     RB_EXPECT(longest < 32);
-    rb_hash_map_destroy(&map);
+    rb_hash_map_deinit(&map);
 }
 
 /* ============================================================================
@@ -265,7 +265,7 @@ RB_TEST(hash_map, random_operations_match_a_reference) {
     static bool present[REFERENCE_KEYS];
     static u64  values[REFERENCE_KEYS];
     memset(present, 0, sizeof(present));
-    rb_rng      rng = rb_rng_create(38);
+    rb_rng      rng = rb_rng_make(38);
     rb_hash_map map;
     RB_REQUIRE(rb_hash_map_init(&map, &(rb_hash_map_desc){0}));
     u32 count = 0;
@@ -283,7 +283,7 @@ RB_TEST(hash_map, random_operations_match_a_reference) {
             present[key] = false;
         }
     }
-    RB_EXPECT_EQ_UINT(rb_hash_map_count(&map), count);
+    RB_EXPECT_EQ_UINT(rb_hash_map_get_count(&map), count);
     for (u32 key = 0; key < REFERENCE_KEYS; ++key) {
         u64 value = 0;
         RB_EXPECT(rb_hash_map_get(&map, key, &value) == present[key]);
@@ -296,7 +296,7 @@ RB_TEST(hash_map, random_operations_match_a_reference) {
             RB_EXPECT(rb_hash_map_get_slot(&map, (i - back) & (map.slot_count - 1)).used);
         }
     }
-    rb_hash_map_destroy(&map);
+    rb_hash_map_deinit(&map);
 }
 
 /* Same operations, same layout: two maps at different addresses end up identical. */
@@ -312,6 +312,6 @@ RB_TEST(hash_map, the_layout_is_deterministic) {
     RB_REQUIRE(a.slot_count == b.slot_count);
     RB_EXPECT(memcmp(a.keys, b.keys, a.slot_count * sizeof(u64)) == 0);
     RB_EXPECT(memcmp(a.used, b.used, a.slot_count) == 0);
-    rb_hash_map_destroy(&a);
-    rb_hash_map_destroy(&b);
+    rb_hash_map_deinit(&a);
+    rb_hash_map_deinit(&b);
 }

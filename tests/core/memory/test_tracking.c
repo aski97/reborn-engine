@@ -144,11 +144,11 @@ RB_TEST(memory_tracking, wrapped_allocator_is_counted_once) {
 RB_TEST(memory_tracking, arena_block_without_free_stays_live) {
     rb_memory_stats_reset();
     rb_arena arena;
-    RB_REQUIRE(rb_arena_create(&arena, RB_MIB(1)));
+    RB_REQUIRE(rb_arena_init(&arena, RB_MIB(1)));
     RB_REQUIRE(rb_alloc(rb_arena_allocator(&arena), 64, 8, RB_MEMORY_TAG_GENERAL) != NULL);
     rb_arena_reset(&arena);
     RB_EXPECT_EQ_UINT(rb_memory_get_stats(RB_MEMORY_TAG_GENERAL).live_blocks, 1);
-    rb_arena_destroy(&arena);
+    rb_arena_deinit(&arena);
 }
 
 /* ============================================================================

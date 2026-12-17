@@ -5,11 +5,11 @@
  */
 #include "audio/audio_backend.h"
 
-extern const audio_backend pulse_audio_backend;
+extern const rb_audio_backend RB_AUDIO_BACKEND_PULSE;
 
-static const audio_backend *const linux_audio_backends[] = {&pulse_audio_backend};
+static const rb_audio_backend *const LINUX_AUDIO_BACKENDS[] = {&RB_AUDIO_BACKEND_PULSE};
 
-u32 audio_platform_backends(const audio_backend *const **out) {
-    *out = linux_audio_backends;
-    return (u32)RB_ARRAY_COUNT(linux_audio_backends);
+u32 rb_audio_platform_backends(const rb_audio_backend *const **out) {
+    *out = LINUX_AUDIO_BACKENDS;
+    return (u32)RB_ARRAY_COUNT(LINUX_AUDIO_BACKENDS);
 }

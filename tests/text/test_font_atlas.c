@@ -8,7 +8,7 @@
 #define EXPECT_RECT(r, ex, ey, ew, eh) RB_EXPECT_RECT_NEAR(r, ex, ey, ew, eh, 0.0)
 
 /* Coverage is not read by the packer: any non-NULL pointer will do. */
-static const u8 any_coverage[64];
+static const u8 ANY_COVERAGE[64];
 
 /* ============================================================================
  * Packing
@@ -16,7 +16,7 @@ static const u8 any_coverage[64];
 
 /* Three 4x4 images in a 20-pixel row with padding 1: x = 0, 5, 10. */
 RB_TEST(font_atlas, images_go_left_to_right_with_padding) {
-    rb_glyph_image images[3] = {{4, 4, any_coverage}, {4, 4, any_coverage}, {4, 4, any_coverage}};
+    rb_glyph_image images[3] = {{4, 4, ANY_COVERAGE}, {4, 4, ANY_COVERAGE}, {4, 4, ANY_COVERAGE}};
     rb_rect        rects[3];
     u32            height = 0;
     RB_REQUIRE(rb_font_atlas_pack(images, 3, 20, 1, rects, &height));
@@ -28,7 +28,7 @@ RB_TEST(font_atlas, images_go_left_to_right_with_padding) {
 
 /* The third would end at 14 in a 12-pixel row: it opens a row below, padding included. */
 RB_TEST(font_atlas, an_image_that_does_not_fit_opens_a_row) {
-    rb_glyph_image images[3] = {{4, 4, any_coverage}, {4, 6, any_coverage}, {4, 4, any_coverage}};
+    rb_glyph_image images[3] = {{4, 4, ANY_COVERAGE}, {4, 6, ANY_COVERAGE}, {4, 4, ANY_COVERAGE}};
     rb_rect        rects[3];
     u32            height = 0;
     RB_REQUIRE(rb_font_atlas_pack(images, 3, 12, 1, rects, &height));
@@ -40,7 +40,7 @@ RB_TEST(font_atlas, an_image_that_does_not_fit_opens_a_row) {
 
 /* Padding goes between images, not after the last of a row: 4 + 1 + 4 + 1 + 4 = 14 fits 14. */
 RB_TEST(font_atlas, a_row_fills_up_to_the_last_pixel) {
-    rb_glyph_image images[3] = {{4, 4, any_coverage}, {4, 4, any_coverage}, {4, 4, any_coverage}};
+    rb_glyph_image images[3] = {{4, 4, ANY_COVERAGE}, {4, 4, ANY_COVERAGE}, {4, 4, ANY_COVERAGE}};
     rb_rect        rects[3];
     u32            height = 0;
     RB_REQUIRE(rb_font_atlas_pack(images, 3, 14, 1, rects, &height));
@@ -50,7 +50,7 @@ RB_TEST(font_atlas, a_row_fills_up_to_the_last_pixel) {
 
 /* A space has no image: an empty rectangle, and the next image takes its place. */
 RB_TEST(font_atlas, empty_images_take_no_space) {
-    rb_glyph_image images[3] = {{4, 4, any_coverage}, {0, 0, NULL}, {4, 4, any_coverage}};
+    rb_glyph_image images[3] = {{4, 4, ANY_COVERAGE}, {0, 0, NULL}, {4, 4, ANY_COVERAGE}};
     rb_rect        rects[3];
     u32            height = 0;
     RB_REQUIRE(rb_font_atlas_pack(images, 3, 20, 1, rects, &height));
@@ -68,7 +68,7 @@ RB_TEST(font_atlas, only_empty_images_give_no_height) {
 
 /* As wide as the atlas: fits, alone on its row, even after another image. */
 RB_TEST(font_atlas, an_image_as_wide_as_the_atlas_fits) {
-    rb_glyph_image images[2] = {{4, 4, any_coverage}, {16, 2, any_coverage}};
+    rb_glyph_image images[2] = {{4, 4, ANY_COVERAGE}, {16, 2, ANY_COVERAGE}};
     rb_rect        rects[2];
     u32            height = 0;
     RB_REQUIRE(rb_font_atlas_pack(images, 2, 16, 1, rects, &height));
@@ -77,7 +77,7 @@ RB_TEST(font_atlas, an_image_as_wide_as_the_atlas_fits) {
 }
 
 RB_TEST(font_atlas, an_image_wider_than_the_atlas_fails) {
-    rb_glyph_image images[1] = {{17, 4, any_coverage}};
+    rb_glyph_image images[1] = {{17, 4, ANY_COVERAGE}};
     rb_rect        rects[1];
     u32            height = 0;
     RB_EXPECT(!rb_font_atlas_pack(images, 1, 16, 1, rects, &height));

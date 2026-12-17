@@ -143,7 +143,7 @@ bool rb_hash_map_init(rb_hash_map *map, const rb_hash_map_desc *desc) {
     return true;
 }
 
-void rb_hash_map_destroy(rb_hash_map *map) {
+void rb_hash_map_deinit(rb_hash_map *map) {
     RB_ASSERT(map != NULL);
     hash_map_free_block(map);
     memset(map, 0, sizeof(*map));
@@ -212,7 +212,7 @@ bool rb_hash_map_remove(rb_hash_map *map, u64 key) {
     return true;
 }
 
-u32 rb_hash_map_count(const rb_hash_map *map) {
+u32 rb_hash_map_get_count(const rb_hash_map *map) {
     RB_ASSERT(map != NULL);
     return map->count;
 }

@@ -61,7 +61,7 @@ static void vectors_update_ball(sandbox_vectors *v, rb_app *app, f32 dt) {
         ++v->bounces;
     }
 
-    if (rb_app_step_index(app) % VECTORS_TRAIL_EVERY == 0) {
+    if (rb_app_get_step_index(app) % VECTORS_TRAIL_EVERY == 0) {
         v->trail[v->trail_next] = v->ball;
         v->trail_next = (v->trail_next + 1) % SANDBOX_TRAIL_DOTS;
         if (v->trail_count < SANDBOX_TRAIL_DOTS) {
@@ -90,7 +90,7 @@ static void vectors_update_needle(sandbox_vectors *v, rb_vec2 mouse, f32 dt) {
 
 static void vectors_update(sandbox_state *game, rb_app *app, f32 dt) {
     vectors_update_ball(&game->vectors, app, dt);
-    vectors_update_needle(&game->vectors, sandbox_gallery_mouse(game, app, &sandbox_hall_vectors),
+    vectors_update_needle(&game->vectors, sandbox_gallery_mouse(game, app, &SANDBOX_HALL_VECTORS),
                           dt);
 }
 
@@ -179,7 +179,7 @@ static void vectors_draw(const sandbox_state *game, const sandbox_view *view) {
                  "needle by rb_angle_lerp.");
 }
 
-const sandbox_hall sandbox_hall_vectors = {
+const sandbox_hall SANDBOX_HALL_VECTORS = {
     .name = "vectors",
     .title = "VECTORS AND BOUNCES",
     .keys = "mouse: needle",

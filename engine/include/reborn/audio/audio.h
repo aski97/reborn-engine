@@ -1,7 +1,7 @@
 /*
  * Audio output (ADR 0036).
  *
- *   rb_audio *audio = rb_app_audio(app);
+ *   rb_audio *audio = rb_app_get_audio(app);
  *   rb_audio_set_test_tone(audio, 440.0f);   // an A, until set to 0
  *   rb_audio_stats stats = rb_audio_get_stats(audio);
  *   // stats.backend "wasapi", stats.underruns 0...
@@ -107,14 +107,14 @@ RB_API void rb_audio_stall(rb_audio *audio, u32 ms);
  * A sound is samples in memory; a voice is a sound playing. The voices are
  * summed, each times its volume, the sum times the master volume:
  *
- *   rb_sound bounce = rb_audio_create_sound(
+ *   rb_sound bounce = rb_sound_create(
  *       audio, &(rb_sound_desc){.samples = samples, .frames = 4800, .channels = 1,
  *                               .name = "bounce"});
- *   rb_audio_play_sound(audio, bounce, NULL);                              // as recorded, once
- *   rb_voice hum = rb_audio_play_sound(audio, engine_hum,
+ *   rb_sound_play(audio, bounce, NULL);                              // as recorded, once
+ *   rb_voice hum = rb_sound_play(audio, engine_hum,
  *                                &(rb_sound_play_desc){.volume_db = -12.0f, .loop = true});
- *   rb_audio_stop_voice(audio, hum);                                       // fades out over 5 ms
- *   rb_audio_destroy_sound(audio, bounce);
+ *   rb_voice_stop(audio, hum);                                       // fades out over 5 ms
+ *   rb_sound_destroy(audio, bounce);
  *
  * Nothing here waits for the audio thread: requests are queued and play from
  * its next block, 10 ms at most, plus the device's buffer.
@@ -125,7 +125,7 @@ RB_API void rb_audio_stall(rb_audio *audio, u32 ms);
 #define RB_AUDIO_MAX_VOICES 32u
 
 /* Longest sound name kept, the '\0' included; longer ones are cut, at a UTF-8 character. */
-#define RB_AUDIO_SOUND_NAME_MAX 32u
+#define RB_SOUND_NAME_MAX 32u
 
 /*
  * Volumes in decibels: 0 is as recorded, -6 about half the amplitude, -20 a
@@ -162,16 +162,16 @@ typedef struct rb_sound_desc {
  * or 2 channels, a sample that is NaN or infinite, RB_AUDIO_MAX_SOUNDS alive,
  * out of memory.
  */
-RB_API rb_sound rb_audio_create_sound(rb_audio *audio, const rb_sound_desc *desc);
+RB_API rb_sound rb_sound_create(rb_audio *audio, const rb_sound_desc *desc);
 
 /*
  * Its voices fade out; the handle is invalid at once, the samples are freed
  * when the audio thread has let go of them. Stale or zero handles are ignored.
  * Sounds alive when audio stops are freed then.
  */
-RB_API void rb_audio_destroy_sound(rb_audio *audio, rb_sound sound);
+RB_API void rb_sound_destroy(rb_audio *audio, rb_sound sound);
 
-RB_API bool rb_audio_sound_is_valid(const rb_audio *audio, rb_sound sound);
+RB_API bool rb_sound_is_valid(const rb_audio *audio, rb_sound sound);
 
 /* Every field defaults to zero. */
 typedef struct rb_sound_load_desc {
@@ -186,13 +186,12 @@ typedef struct rb_sound_load_desc {
  * about 10 ms a second of sound in a release build, more in debug: load at
  * startup or between levels, not during a step. `desc` may be NULL: every default. Zero handle on
  * failure (logged): the file cannot be read, is not a WAV file we read, or the sound cannot be
- * created (rb_audio_create_sound).
+ * created (rb_sound_create).
  */
-RB_API rb_sound rb_audio_load_sound(rb_audio *audio, const char *path,
-                                    const rb_sound_load_desc *desc);
+RB_API rb_sound rb_sound_load(rb_audio *audio, const char *path, const rb_sound_load_desc *desc);
 
 typedef struct rb_sound_info {
-    char name[RB_AUDIO_SOUND_NAME_MAX];
+    char name[RB_SOUND_NAME_MAX];
     u32  frames; /* at RB_AUDIO_SAMPLE_RATE */
     u32  channels;
     /* The file it was loaded from; all zero for a sound made from samples. */
@@ -202,7 +201,7 @@ typedef struct rb_sound_info {
 } rb_sound_info;
 
 /* The sound's description into *out; false, *out zeroed, for a stale or zero handle. */
-RB_API bool rb_audio_get_sound_info(const rb_audio *audio, rb_sound sound, rb_sound_info *out);
+RB_API bool rb_sound_get_info(const rb_audio *audio, rb_sound sound, rb_sound_info *out);
 
 /* The sounds alive, up to `capacity` of them, into `out`; returns how many. */
 RB_API u32 rb_audio_get_sounds(const rb_audio *audio, rb_sound *out, u32 capacity);
@@ -219,11 +218,10 @@ typedef struct rb_sound_play_desc {
  * loops it is dropped (counted). Zero handle for a stale or zero sound, or a
  * full queue (counted, logged).
  */
-RB_API rb_voice rb_audio_play_sound(rb_audio *audio, rb_sound sound,
-                                    const rb_sound_play_desc *desc);
+RB_API rb_voice rb_sound_play(rb_audio *audio, rb_sound sound, const rb_sound_play_desc *desc);
 
 /* Fades the voice out over 5 ms. Ended, stale or zero voices are ignored. */
-RB_API void rb_audio_stop_voice(rb_audio *audio, rb_voice voice);
+RB_API void rb_voice_stop(rb_audio *audio, rb_voice voice);
 
 /*
  * The master volume over every voice and the tone, 0 dB at start; clamped
@@ -236,18 +234,18 @@ RB_API f32 rb_audio_db_to_gain(f32 db);
 /* 20 log10(gain), at least VOLUME_DB_MIN: 0 and below (and NaN) give it. */
 RB_API f32 rb_audio_gain_to_db(f32 gain);
 
-typedef struct rb_audio_voice_info {
+typedef struct rb_voice_info {
     rb_sound sound;
     u32      position; /* the next frame it plays */
     u32      frames;   /* the sound's length */
     bool     loop;
-} rb_audio_voice_info;
+} rb_voice_info;
 
 /*
  * The voices playing, up to `capacity` of them, into `out`; returns how many.
  * As the audio thread last reported them: a voice may be a block older than
  * another. For displays and agents.
  */
-RB_API u32 rb_audio_get_voices(const rb_audio *audio, rb_audio_voice_info *out, u32 capacity);
+RB_API u32 rb_audio_get_voices(const rb_audio *audio, rb_voice_info *out, u32 capacity);
 
 #endif /* RB_AUDIO_AUDIO_H */

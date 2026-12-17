@@ -40,9 +40,9 @@ static void report_difference(rb_replay_report *report, const char *format, ...)
 
 /* As few digits as tell the number from any other: nine are enough for what was an f32. */
 static void number_text(const rb_json_value *value, char *out, usize size) {
-    f64 number = rb_json_f64(value, 0.0);
-    u64 natural = rb_json_u64(value, 0);
-    i64 whole = rb_json_i64(value, 0);
+    f64 number = rb_json_get_f64(value, 0.0);
+    u64 natural = rb_json_get_u64(value, 0);
+    i64 whole = rb_json_get_i64(value, 0);
     if (natural != 0) {
         snprintf(out, size, "%" PRIu64, natural);
     } else if (whole != 0) {
@@ -56,48 +56,50 @@ static void number_text(const rb_json_value *value, char *out, usize size) {
 }
 
 static const char *value_text(const rb_json_value *value, char *out, usize size) {
-    switch (rb_json_type_of(value)) {
+    switch (rb_json_get_type(value)) {
     case RB_JSON_NULL:
         snprintf(out, size, value == NULL ? "nothing" : "null");
         break;
     case RB_JSON_BOOL:
-        snprintf(out, size, rb_json_bool(value, false) ? "true" : "false");
+        snprintf(out, size, rb_json_get_bool(value, false) ? "true" : "false");
         break;
     case RB_JSON_NUMBER:
         number_text(value, out, size);
         break;
     case RB_JSON_STRING:
-        snprintf(out, size, "\"%s\"", rb_json_string(value, ""));
+        snprintf(out, size, "\"%s\"", rb_json_get_string(value, ""));
         break;
     case RB_JSON_ARRAY:
-        snprintf(out, size, "an array of %u", rb_json_count(value));
+        snprintf(out, size, "an array of %u", rb_json_get_count(value));
         break;
     case RB_JSON_OBJECT:
-        snprintf(out, size, "an object of %u", rb_json_count(value));
+        snprintf(out, size, "an object of %u", rb_json_get_count(value));
         break;
     }
     return out;
 }
 
 static bool scalars_equal(const rb_json_value *a, const rb_json_value *b) {
-    switch (rb_json_type_of(a)) {
+    switch (rb_json_get_type(a)) {
     case RB_JSON_BOOL:
-        return rb_json_bool(a, false) == rb_json_bool(b, false);
+        return rb_json_get_bool(a, false) == rb_json_get_bool(b, false);
     case RB_JSON_NUMBER:
         /* An f64 alone would round the large integers: seeds have 64 bits. */
-        return rb_json_f64(a, 0.0) == rb_json_f64(b, 0.0) &&
-               rb_json_u64(a, 0) == rb_json_u64(b, 0) && rb_json_i64(a, 0) == rb_json_i64(b, 0);
+        return rb_json_get_f64(a, 0.0) == rb_json_get_f64(b, 0.0) &&
+               rb_json_get_u64(a, 0) == rb_json_get_u64(b, 0) &&
+               rb_json_get_i64(a, 0) == rb_json_get_i64(b, 0);
     case RB_JSON_STRING:
-        return strcmp(rb_json_string(a, ""), rb_json_string(b, "")) == 0;
+        return strcmp(rb_json_get_string(a, ""), rb_json_get_string(b, "")) == 0;
     default:
         return true;
     }
 }
 
-#define PATH_MAX_LENGTH 256
+#define PATH_LENGTH_MAX 256
 
-static void member_path(char out[PATH_MAX_LENGTH], const char *path, const rb_json_value *member) {
-    snprintf(out, PATH_MAX_LENGTH, "%s%s%s", path, path[0] != '\0' ? "." : "", rb_json_key(member));
+static void member_path(char out[PATH_LENGTH_MAX], const char *path, const rb_json_value *member) {
+    snprintf(out, PATH_LENGTH_MAX, "%s%s%s", path, path[0] != '\0' ? "." : "",
+             rb_json_get_key(member));
 }
 
 /*
@@ -107,8 +109,8 @@ static void member_path(char out[PATH_MAX_LENGTH], const char *path, const rb_js
 static void compare_values(const char *where, const char *path, const char *ignored,
                            const rb_json_value *expected, const rb_json_value *actual,
                            rb_replay_report *report) {
-    rb_json_type type = rb_json_type_of(expected);
-    bool same_type = (expected == NULL) == (actual == NULL) && type == rb_json_type_of(actual);
+    rb_json_type type = rb_json_get_type(expected);
+    bool same_type = (expected == NULL) == (actual == NULL) && type == rb_json_get_type(actual);
     if (same_type && ignored != NULL && strcmp(path, ignored) == 0) {
         return;
     }
@@ -120,14 +122,15 @@ static void compare_values(const char *where, const char *path, const char *igno
         return;
     }
 
-    char inner[PATH_MAX_LENGTH];
+    char inner[PATH_LENGTH_MAX];
     if (type == RB_JSON_OBJECT) {
         for (const rb_json_value *e = rb_json_first(expected); e != NULL; e = rb_json_next(e)) {
             member_path(inner, path, e);
-            compare_values(where, inner, ignored, e, rb_json_get(actual, rb_json_key(e)), report);
+            compare_values(where, inner, ignored, e, rb_json_find(actual, rb_json_get_key(e)),
+                           report);
         }
         for (const rb_json_value *a = rb_json_first(actual); a != NULL; a = rb_json_next(a)) {
-            if (rb_json_get(expected, rb_json_key(a)) == NULL) {
+            if (rb_json_find(expected, rb_json_get_key(a)) == NULL) {
                 member_path(inner, path, a);
                 compare_values(where, inner, ignored, NULL, a, report);
             }
@@ -152,7 +155,7 @@ static void compare_documents(const char *where, const char *ignored, const char
         report_difference(report, "%s: %s is not JSON", where,
                           e == NULL ? "the reference" : "the result");
     } else {
-        compare_values(where, "", ignored, rb_json_root(e), rb_json_root(a), report);
+        compare_values(where, "", ignored, rb_json_get_root(e), rb_json_get_root(a), report);
     }
     rb_json_free(e);
     rb_json_free(a);
@@ -194,7 +197,7 @@ void rb_replay_compare_replies(const char *name, char *expected, char *actual,
             continue;
         }
         rb_json_doc *doc = rb_json_parse(e, strlen(e), NULL);
-        const char  *command = rb_json_string(rb_json_get(rb_json_root(doc), "line"), "?");
+        const char  *command = rb_json_get_string(rb_json_find(rb_json_get_root(doc), "line"), "?");
         bool         is_capture = strncmp(command, "screen.capture ", 15) == 0;
         char         where[256];
         snprintf(where, sizeof(where), "%s:%u \"%s\"", name, expected_count, command);

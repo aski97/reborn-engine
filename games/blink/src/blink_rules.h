@@ -4,7 +4,7 @@
  * the state and the step's events come out, so the rules run the same in the
  * game, in tests and in a replay.
  *
- *   blink_start(&state, &blink_default_tuning, seed, &progress);   // NULL: a first run
+ *   blink_start(&state, &BLINK_DEFAULT_TUNING, seed, &progress);   // NULL: a first run
  *   blink_events events;
  *   blink_step(&state, actions, count, dt, &events);   // once per fixed step
  */
@@ -26,7 +26,7 @@
 #define BLINK_MAX_TARGETS 16u
 
 /* The most squares a wave may have (wave_count). */
-#define BLINK_MAX_WAVE 6u
+#define BLINK_WAVE_MAX 6u
 
 /*
  * Every target ends at most once in a step (hit, trap clicked, lost or
@@ -34,7 +34,7 @@
  * square and a bonus, or a wave and its bomb). An action that ends none is a
  * click outside. Then a start, a level and a game over.
  */
-#define BLINK_MAX_EVENTS (BLINK_MAX_TARGETS + (2u + BLINK_MAX_WAVE) * BLINK_MAX_ACTIONS + 3u)
+#define BLINK_MAX_EVENTS (BLINK_MAX_TARGETS + (2u + BLINK_WAVE_MAX) * BLINK_MAX_ACTIONS + 3u)
 
 /* ============================================================================
  * Data
@@ -172,7 +172,7 @@ typedef struct blink_tuning {
     u32 swarm_bomb_weight;
     /*
      * A wave (drawn as a bonus, its kind's weights) takes the place of the
-     * next square: wave_count squares (at most BLINK_MAX_WAVE), spread or
+     * next square: wave_count squares (at most BLINK_WAVE_MAX), spread or
      * gathered around a bomb, drawn by these weights.
      */
     u32 wave_count;
@@ -209,7 +209,7 @@ typedef struct blink_tuning {
  * bought, halves the targets' time for 4 s; extra lives for 20 and 60 coins,
  * the hourglass for 40.
  */
-extern const blink_tuning blink_default_tuning;
+extern const blink_tuning BLINK_DEFAULT_TUNING;
 
 /* ============================================================================
  * State
@@ -396,8 +396,8 @@ void blink_start(blink_state *state, const blink_tuning *tuning, u64 seed,
  * or counting the READY down after a resume. Resumable: paused, waiting for a
  * resume. A game under way is always one or the other.
  */
-bool blink_pausable(const blink_state *state);
-bool blink_resumable(const blink_state *state);
+bool blink_is_pausable(const blink_state *state);
+bool blink_is_resumable(const blink_state *state);
 
 /* Over for restart_delay: now a click starts a new game too, as a start does at once. */
 bool blink_has_restart_delay_passed(const blink_state *state);
@@ -436,14 +436,14 @@ u32 blink_max_lives(const blink_state *state);
 
 /* Where an item stands in the shop: what a press on its button does, if anything. */
 typedef enum blink_item_status {
-    BLINK_ITEM_LOCKED,   /* its prerequisite is not owned yet */
-    BLINK_ITEM_TOO_DEAR, /* for sale, but the coins are short of its price */
-    BLINK_ITEM_FOR_SALE, /* a press buys it */
-    BLINK_ITEM_ON,
-    BLINK_ITEM_OFF,
+    BLINK_ITEM_STATUS_LOCKED,   /* its prerequisite is not owned yet */
+    BLINK_ITEM_STATUS_TOO_DEAR, /* for sale, but the coins are short of its price */
+    BLINK_ITEM_STATUS_FOR_SALE, /* a press buys it */
+    BLINK_ITEM_STATUS_ON,
+    BLINK_ITEM_STATUS_OFF,
 } blink_item_status;
 
-blink_item_status blink_item_status_of(const blink_state *state, blink_item item);
+blink_item_status blink_get_item_status(const blink_state *state, blink_item item);
 
 /* "extra_life", "hourglass"...: its key in the save, in the log and in blink.state. */
 const char *blink_item_name(blink_item item);

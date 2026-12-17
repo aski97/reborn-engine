@@ -28,8 +28,8 @@ void blink_save_write(const blink_progress *progress, rb_json_writer *writer) {
     rb_json_write_object_begin(writer, "items");
     for (u32 item = BLINK_ITEM_NONE + 1; item < BLINK_ITEM_COUNT; ++item) {
         if (progress->owned[item]) {
-            rb_json_write_str(writer, blink_item_name((blink_item)item),
-                              progress->off[item] ? "off" : "on");
+            rb_json_write_string(writer, blink_item_name((blink_item)item),
+                                 progress->off[item] ? "off" : "on");
         }
     }
     rb_json_write_object_end(writer);
@@ -38,14 +38,14 @@ void blink_save_write(const blink_progress *progress, rb_json_writer *writer) {
 
 blink_progress blink_save_read(const rb_json_value *root) {
     blink_progress progress = {
-        .best = rb_json_u32(rb_json_get(root, "best"), 0),
-        .coins = rb_json_u32(rb_json_get(root, "coins"), 0),
+        .best = rb_json_get_u32(rb_json_find(root, "best"), 0),
+        .coins = rb_json_get_u32(rb_json_find(root, "coins"), 0),
     };
     /* An item owned is "on" or "off"; any other value, or a name unknown, is not owned. */
-    const rb_json_value *items = rb_json_get(root, "items");
+    const rb_json_value *items = rb_json_find(root, "items");
     for (u32 item = BLINK_ITEM_NONE + 1; item < BLINK_ITEM_COUNT; ++item) {
         const char *value =
-            rb_json_string(rb_json_get(items, blink_item_name((blink_item)item)), "");
+            rb_json_get_string(rb_json_find(items, blink_item_name((blink_item)item)), "");
         progress.owned[item] = strcmp(value, "on") == 0 || strcmp(value, "off") == 0;
         progress.off[item] = strcmp(value, "off") == 0;
     }
@@ -76,7 +76,7 @@ blink_progress blink_save_load(void) {
     } else if (doc == NULL) {
         RB_LOG_INFO("Save: no \"%s\" yet, a first run", BLINK_SAVE_FILE);
     }
-    blink_progress progress = blink_save_read(rb_json_root(doc));
+    blink_progress progress = blink_save_read(rb_json_get_root(doc));
     if (doc != NULL) {
         RB_LOG_INFO("Save: best %u, %u coins, from \"%s\"", progress.best, progress.coins,
                     BLINK_SAVE_FILE);

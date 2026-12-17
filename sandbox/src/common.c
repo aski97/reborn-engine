@@ -48,7 +48,7 @@ f32 sandbox_phase(u64 start, u64 period) {
  */
 f32 sandbox_game_phase(rb_app *app, f64 alpha, u32 seconds) {
     u64 period = (u64)seconds * SANDBOX_UPDATE_RATE;
-    u64 step = rb_app_step_index(app) % period;
+    u64 step = rb_app_get_step_index(app) % period;
     return (f32)(((f64)step + alpha) / (f64)period);
 }
 
@@ -80,7 +80,7 @@ sandbox_table sandbox_table_make(rb_renderer *renderer, const rb_font *font, f32
                            .title = sandbox_style(font, size, SANDBOX_WHITE),
                            .label = sandbox_style(font, size, SANDBOX_GRAY),
                            .value = sandbox_style(font, size, SANDBOX_BLUE)};
-    table.value.align_x = RB_TEXT_RIGHT;
+    table.value.align_x = RB_TEXT_ALIGN_RIGHT;
     return table;
 }
 
@@ -100,7 +100,7 @@ void sandbox_table_row(const sandbox_table *table, u32 row, const char *label, c
 void sandbox_table_text(const sandbox_table *table, u32 row, const rb_text_style *style, bool right,
                         const char *text) {
     rb_text_style aligned = *style;
-    aligned.align_x = right ? RB_TEXT_RIGHT : RB_TEXT_LEFT;
+    aligned.align_x = right ? RB_TEXT_ALIGN_RIGHT : RB_TEXT_ALIGN_LEFT;
     f32 x = right ? table->left + table->column : table->left;
     rb_text_draw(table->renderer, x, table->top + (f32)row * table->line, &aligned, text);
 }
@@ -122,10 +122,10 @@ void sandbox_draw_meter(rb_renderer *renderer, f32 x, f32 y, f32 width, f32 mete
 
 rb_ui_response sandbox_ui_button(rb_ui *ui, const rb_ui_list *list, rb_event_type type, rb_vec2 at,
                                  bool canceled) {
-    return rb_ui_event(ui, list,
-                       &(rb_event){.type = type,
-                                   .button = {.button = RB_MOUSE_BUTTON_LEFT,
-                                              .x = (i32)at.x,
-                                              .y = (i32)at.y,
-                                              .canceled = canceled}});
+    return rb_ui_handle_event(ui, list,
+                              &(rb_event){.type = type,
+                                          .button = {.button = RB_MOUSE_BUTTON_LEFT,
+                                                     .x = (i32)at.x,
+                                                     .y = (i32)at.y,
+                                                     .canceled = canceled}});
 }

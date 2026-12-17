@@ -59,7 +59,7 @@ typedef struct cmd_reader {
     usize pending_length;
 } cmd_reader;
 
-static bool cmd_read_reply(rb_socket socket, cmd_reader *reader, char *reply) {
+static bool cmd_read_reply(rb_os_socket socket, cmd_reader *reader, char *reply) {
     for (;;) {
         char *newline = memchr(reader->pending, '\n', reader->pending_length);
         if (newline != NULL) {
@@ -74,15 +74,15 @@ static bool cmd_read_reply(rb_socket socket, cmd_reader *reader, char *reply) {
             RB_LOG_ERROR("Reply longer than %u bytes", RB_COMMAND_REPLY_MAX);
             return false;
         }
-        if (!rb_socket_wait_readable(socket, CMD_REPLY_TIMEOUT_MS)) {
+        if (!rb_os_socket_wait_readable(socket, CMD_REPLY_TIMEOUT_MS)) {
             RB_LOG_ERROR("No reply within %u s", CMD_REPLY_TIMEOUT_MS / 1000u);
             return false;
         }
-        usize            received = 0;
-        rb_socket_result result =
-            rb_socket_receive(socket, reader->pending + reader->pending_length,
-                              sizeof(reader->pending) - reader->pending_length, &received);
-        if (result != RB_SOCKET_OK) {
+        usize               received = 0;
+        rb_os_socket_result result =
+            rb_os_socket_receive(socket, reader->pending + reader->pending_length,
+                                 sizeof(reader->pending) - reader->pending_length, &received);
+        if (result != RB_OS_SOCKET_OK) {
             RB_LOG_ERROR("The game closed the connection before replying");
             return false;
         }
@@ -101,14 +101,14 @@ static int cmd_run(int argc, char **argv) {
     if (argc < 3 || !cmd_parse_port(argv[1], &port)) {
         return cmd_usage();
     }
-    if (!rb_socket_startup()) {
+    if (!rb_os_socket_startup()) {
         return CMD_EXIT_UNREACHABLE;
     }
-    rb_socket socket = rb_socket_connect(port);
-    if (socket == RB_SOCKET_INVALID) {
+    rb_os_socket socket = rb_os_socket_connect(port);
+    if (socket == RB_OS_SOCKET_INVALID) {
         RB_LOG_ERROR("No game listening on 127.0.0.1:%u (started with --listen %u?)",
                      (unsigned)port, (unsigned)port);
-        rb_socket_shutdown();
+        rb_os_socket_shutdown();
         return CMD_EXIT_UNREACHABLE;
     }
 
@@ -123,8 +123,8 @@ static int cmd_run(int argc, char **argv) {
             code = CMD_EXIT_FAILED;
             continue;
         }
-        if (!rb_socket_send_all(socket, line, strlen(line), CMD_REPLY_TIMEOUT_MS) ||
-            !rb_socket_send_all(socket, "\n", 1, CMD_REPLY_TIMEOUT_MS)) {
+        if (!rb_os_socket_send_all(socket, line, strlen(line), CMD_REPLY_TIMEOUT_MS) ||
+            !rb_os_socket_send_all(socket, "\n", 1, CMD_REPLY_TIMEOUT_MS)) {
             code = CMD_EXIT_UNREACHABLE;
             break;
         }
@@ -143,16 +143,16 @@ static int cmd_run(int argc, char **argv) {
             code = CMD_EXIT_FAILED;
         }
     }
-    rb_socket_close(socket);
-    rb_socket_shutdown();
+    rb_os_socket_close(socket);
+    rb_os_socket_shutdown();
     return code;
 }
 
 int main(int argc, char **argv) {
     /* Commands are UTF-8, main's arguments on Windows are not. */
     int    utf8_argc = 0;
-    char **utf8_argv = rb_platform_args_utf8(argc, argv, &utf8_argc);
+    char **utf8_argv = rb_os_args_utf8(argc, argv, &utf8_argc);
     int    code = cmd_run(utf8_argc, utf8_argv);
-    rb_platform_args_free(argv, utf8_argv);
+    rb_os_args_free(argv, utf8_argv);
     return code;
 }

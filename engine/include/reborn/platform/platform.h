@@ -1,10 +1,10 @@
 /*
  * Platform layer: windows and OS events (ADR 0006). A game runs under the
  * application layer (reborn/app/app.h), which owns the platform and the main
- * window and pumps them; the game reaches them through rb_app_platform. Driving
+ * window and pumps them; the game reaches them through rb_app_get_platform. Driving
  * the platform directly, as below, is for tools and tests.
  *
- *   rb_platform_state *platform = rb_platform_startup(rb_arena_allocator(&engine_arena));
+ *   rb_platform *platform = rb_platform_startup(rb_arena_allocator(&engine_arena));
  *   rb_window win = rb_window_create(
  *       platform, &(rb_window_desc){.title = "Reborn", .width = 1280, .height = 720});
  *
@@ -36,7 +36,7 @@
  * ========================================================================== */
 
 /* Opaque: its fields differ per backend and only the backend knows them. */
-typedef struct rb_platform_state rb_platform_state;
+typedef struct rb_platform rb_platform;
 
 /*
  * Takes its state from `allocator` and keeps a copy of it, so the state behind
@@ -44,16 +44,16 @@ typedef struct rb_platform_state rb_platform_state;
  * failure (logged), with nothing left allocated: no allocator memory, no X
  * display, no window class.
  */
-RB_API rb_platform_state *rb_platform_startup(rb_allocator allocator);
+RB_API rb_platform *rb_platform_startup(rb_allocator allocator);
 
 /* Destroys any window still open, then frees `state` through the startup allocator. */
-RB_API void rb_platform_shutdown(rb_platform_state *state);
+RB_API void rb_platform_shutdown(rb_platform *state);
 
 /* ============================================================================
  * Windows
  * ========================================================================== */
 
-#define RB_MAX_WINDOWS 8
+#define RB_PLATFORM_MAX_WINDOWS 8
 
 /* Generational handle (ADR 0007). A zero-initialized rb_window is never valid. */
 typedef struct rb_window {
@@ -61,8 +61,8 @@ typedef struct rb_window {
 } rb_window;
 
 /* Limits of an icon's images (ADR 0020): 256 is the largest Windows icon. */
-#define RB_WINDOW_ICON_MAX_SIDE  256u
-#define RB_WINDOW_ICON_MAX_COUNT 8u
+#define RB_WINDOW_ICON_SIDE_MAX 256u
+#define RB_WINDOW_MAX_ICONS     8u
 
 typedef struct rb_window_desc {
     const char *title; /* UTF-8 */
@@ -72,8 +72,8 @@ typedef struct rb_window_desc {
      * The window's icon (ADR 0020): one icon at several sizes (square, as the
      * systems show them), in any order; the system shows the closest one (title bar 16+, Alt+Tab
      * and taskbar 32+). NULL / 0: the system's icon. Read by rb_window_create only, which sets it
-     * before the window appears. Images of a zero size or larger than RB_WINDOW_ICON_MAX_SIDE, or
-     * more than RB_WINDOW_ICON_MAX_COUNT of them, are logged and ignored: the window still opens,
+     * before the window appears. Images of a zero size or larger than RB_WINDOW_ICON_SIDE_MAX, or
+     * more than RB_WINDOW_MAX_ICONS of them, are logged and ignored: the window still opens,
      * with the system's icon.
      */
     const rb_image *icons;
@@ -81,12 +81,12 @@ typedef struct rb_window_desc {
 } rb_window_desc;
 
 /* Returns a zero handle on failure (no free slot, OS error). The window is shown at once. */
-RB_API rb_window rb_window_create(rb_platform_state *state, const rb_window_desc *desc);
+RB_API rb_window rb_window_create(rb_platform *state, const rb_window_desc *desc);
 
 /* Stale or zero handles are ignored. */
-RB_API void rb_window_destroy(rb_platform_state *state, rb_window window);
+RB_API void rb_window_destroy(rb_platform *state, rb_window window);
 
-RB_API bool rb_window_is_valid(const rb_platform_state *state, rb_window window);
+RB_API bool rb_window_is_valid(const rb_platform *state, rb_window window);
 
 /*
  * Client area size. Logical units are what rb_window_desc uses; pixels are what
@@ -115,10 +115,10 @@ typedef struct rb_window_position {
  * State as of the last rb_platform_pump, which may be newer than the event being
  * handled. Stale or zero handles give a zero size and position, and false.
  */
-RB_API rb_window_size     rb_window_get_size(const rb_platform_state *state, rb_window window);
-RB_API rb_window_position rb_window_get_position(const rb_platform_state *state, rb_window window);
-RB_API bool               rb_window_is_focused(const rb_platform_state *state, rb_window window);
-RB_API bool               rb_window_is_minimized(const rb_platform_state *state, rb_window window);
+RB_API rb_window_size     rb_window_get_size(const rb_platform *state, rb_window window);
+RB_API rb_window_position rb_window_get_position(const rb_platform *state, rb_window window);
+RB_API bool               rb_window_is_focused(const rb_platform *state, rb_window window);
+RB_API bool               rb_window_is_minimized(const rb_platform *state, rb_window window);
 
 /* ============================================================================
  * Events
@@ -227,10 +227,10 @@ typedef struct rb_event {
  */
 
 /* Reads pending OS messages into the event queue and updates window state. Never blocks. */
-RB_API void rb_platform_pump(rb_platform_state *state);
+RB_API void rb_platform_pump(rb_platform *state);
 
 /* Pops the oldest queued event into *out. False when the queue is empty. */
-RB_API bool rb_platform_poll_event(rb_platform_state *state, rb_event *out);
+RB_API bool rb_platform_poll_event(rb_platform *state, rb_event *out);
 
 /* ============================================================================
  * Input state
@@ -244,24 +244,24 @@ RB_API bool rb_platform_poll_event(rb_platform_state *state, rb_event *out);
  * enums give false.
  * ========================================================================== */
 
-RB_API bool rb_key_is_down(const rb_platform_state *state, rb_key key);
-RB_API bool rb_key_was_pressed(const rb_platform_state *state, rb_key key);
-RB_API bool rb_key_was_released(const rb_platform_state *state, rb_key key);
+RB_API bool rb_key_is_down(const rb_platform *state, rb_key key);
+RB_API bool rb_key_was_pressed(const rb_platform *state, rb_key key);
+RB_API bool rb_key_was_released(const rb_platform *state, rb_key key);
 /* rb_key_mod bits of the modifier keys down now. */
-RB_API u32 rb_key_mods(const rb_platform_state *state);
+RB_API u32 rb_key_get_mods(const rb_platform *state);
 
-RB_API bool rb_mouse_button_is_down(const rb_platform_state *state, rb_mouse_button button);
-RB_API bool rb_mouse_button_was_pressed(const rb_platform_state *state, rb_mouse_button button);
-RB_API bool rb_mouse_button_was_released(const rb_platform_state *state, rb_mouse_button button);
+RB_API bool rb_mouse_button_is_down(const rb_platform *state, rb_mouse_button button);
+RB_API bool rb_mouse_button_was_pressed(const rb_platform *state, rb_mouse_button button);
+RB_API bool rb_mouse_button_was_released(const rb_platform *state, rb_mouse_button button);
 
 /*
  * Window of the last mouse event, and the position inside it. The mouse
  * leaving a window sends nothing: both keep their last value. A zero handle
  * and (0, 0) before the first mouse event or after that window is destroyed.
  */
-RB_API rb_window         rb_mouse_get_window(const rb_platform_state *state);
-RB_API rb_mouse_position rb_mouse_get_position(const rb_platform_state *state);
+RB_API rb_window         rb_mouse_get_window(const rb_platform *state);
+RB_API rb_mouse_position rb_mouse_get_position(const rb_platform *state);
 /* Sum of the wheel events during the last pump. */
-RB_API rb_mouse_wheel rb_mouse_get_wheel(const rb_platform_state *state);
+RB_API rb_mouse_wheel rb_mouse_get_wheel(const rb_platform *state);
 
 #endif /* RB_PLATFORM_PLATFORM_H */

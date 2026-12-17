@@ -297,15 +297,15 @@ static bool device_open(rb_vk_device *device, const rb_vk_instance *instance) {
     }
 
     bool complete = true;
-#define RB_VK_LOAD_DEVICE(fn)                                                                      \
+#define DEVICE_LOAD_FUNCTION(fn)                                                                   \
     device->vk.fn = (PFN_##fn)instance->vk.vkGetDeviceProcAddr(device->handle, #fn);               \
     if (device->vk.fn == NULL) {                                                                   \
         RB_LOG_ERROR("Vulkan device lacks " #fn);                                                  \
         complete = false;                                                                          \
     }
-    RB_VK_DEVICE_FUNCTIONS(RB_VK_LOAD_DEVICE)
-    RB_VK_SWAPCHAIN_FUNCTIONS(RB_VK_LOAD_DEVICE)
-#undef RB_VK_LOAD_DEVICE
+    RB_VK_DEVICE_FUNCTIONS(DEVICE_LOAD_FUNCTION)
+    RB_VK_SWAPCHAIN_FUNCTIONS(DEVICE_LOAD_FUNCTION)
+#undef DEVICE_LOAD_FUNCTION
     if (!complete) {
         return false;
     }
@@ -313,13 +313,13 @@ static bool device_open(rb_vk_device *device, const rb_vk_instance *instance) {
     return true;
 }
 
-bool rb_vk_device_create(rb_vk_device *device, const rb_vk_instance *instance,
-                         rb_allocator allocator, VkSurfaceKHR surface) {
+bool rb_vk_device_init(rb_vk_device *device, const rb_vk_instance *instance, rb_allocator allocator,
+                       VkSurfaceKHR surface) {
     RB_ASSERT(device != NULL && instance != NULL);
     RB_ASSERT(instance->vk.vkGetPhysicalDeviceSurfaceSupportKHR != NULL);
     memset(device, 0, sizeof(*device));
     if (!device_pick(device, instance, allocator, surface) || !device_open(device, instance)) {
-        rb_vk_device_destroy(device);
+        rb_vk_device_deinit(device);
         return false;
     }
     RB_LOG_INFO("Vulkan device created on %s, queue family %u", device->properties.deviceName,
@@ -327,7 +327,7 @@ bool rb_vk_device_create(rb_vk_device *device, const rb_vk_instance *instance,
     return true;
 }
 
-void rb_vk_device_destroy(rb_vk_device *device) {
+void rb_vk_device_deinit(rb_vk_device *device) {
     RB_ASSERT(device != NULL);
     if (device->handle != VK_NULL_HANDLE) {
         /* NULL only from a driver missing them, already logged: nothing can be done then. */

@@ -23,15 +23,15 @@
 /* Pending connections the system queues while the server serves another one. */
 #define LINUX_SOCKET_BACKLOG 4
 
-static int linux_socket_of(rb_socket socket) {
+static int linux_socket_of(rb_os_socket socket) {
     return (int)socket;
 }
 
-bool rb_socket_startup(void) {
+bool rb_os_socket_startup(void) {
     return true;
 }
 
-void rb_socket_shutdown(void) {}
+void rb_os_socket_shutdown(void) {}
 
 /*
  * Nagle's algorithm holds small writes back until the previous one is
@@ -62,11 +62,11 @@ static struct sockaddr_in linux_socket_loopback(u16 port) {
     return address;
 }
 
-rb_socket rb_socket_listen(u16 port) {
+rb_os_socket rb_os_socket_listen(u16 port) {
     int listener = socket(AF_INET, SOCK_STREAM, 0);
     if (listener < 0) {
         RB_LOG_ERROR("socket failed: %s", strerror(errno));
-        return RB_SOCKET_INVALID;
+        return RB_OS_SOCKET_INVALID;
     }
     /*
      * Without it, a restarted game cannot bind its port while the previous
@@ -81,13 +81,13 @@ rb_socket rb_socket_listen(u16 port) {
     } else if (listen(listener, LINUX_SOCKET_BACKLOG) < 0) {
         RB_LOG_ERROR("listen failed: %s", strerror(errno));
     } else if (linux_socket_non_blocking(listener)) {
-        return (rb_socket)listener;
+        return (rb_os_socket)listener;
     }
     close(listener);
-    return RB_SOCKET_INVALID;
+    return RB_OS_SOCKET_INVALID;
 }
 
-u16 rb_socket_local_port(rb_socket socket) {
+u16 rb_os_socket_get_local_port(rb_os_socket socket) {
     struct sockaddr_in address;
     socklen_t          size = sizeof(address);
     memset(&address, 0, sizeof(address));
@@ -98,69 +98,69 @@ u16 rb_socket_local_port(rb_socket socket) {
     return ntohs(address.sin_port);
 }
 
-rb_socket rb_socket_accept(rb_socket listener) {
+rb_os_socket rb_os_socket_accept(rb_os_socket listener) {
     int client = accept(linux_socket_of(listener), NULL, NULL);
     if (client < 0) {
         if (errno != EAGAIN && errno != EWOULDBLOCK && errno != EINTR) {
             RB_LOG_ERROR("accept failed: %s", strerror(errno));
         }
-        return RB_SOCKET_INVALID;
+        return RB_OS_SOCKET_INVALID;
     }
     /* Unlike Windows, Linux does not pass the listener's O_NONBLOCK on to accepted sockets. */
     if (!linux_socket_non_blocking(client)) {
         close(client);
-        return RB_SOCKET_INVALID;
+        return RB_OS_SOCKET_INVALID;
     }
     linux_socket_no_delay(client);
-    return (rb_socket)client;
+    return (rb_os_socket)client;
 }
 
-rb_socket rb_socket_connect(u16 port) {
+rb_os_socket rb_os_socket_connect(u16 port) {
     int client = socket(AF_INET, SOCK_STREAM, 0);
     if (client < 0) {
         RB_LOG_ERROR("socket failed: %s", strerror(errno));
-        return RB_SOCKET_INVALID;
+        return RB_OS_SOCKET_INVALID;
     }
     struct sockaddr_in address = linux_socket_loopback(port);
     if (connect(client, (const struct sockaddr *)&address, sizeof(address)) < 0) {
         RB_LOG_ERROR("connect to 127.0.0.1:%u failed: %s", (unsigned)port, strerror(errno));
         close(client);
-        return RB_SOCKET_INVALID;
+        return RB_OS_SOCKET_INVALID;
     }
     linux_socket_no_delay(client);
-    return (rb_socket)client;
+    return (rb_os_socket)client;
 }
 
-rb_socket_result rb_socket_receive(rb_socket socket, void *buffer, usize capacity,
-                                   usize *received) {
+rb_os_socket_result rb_os_socket_receive(rb_os_socket socket, void *buffer, usize capacity,
+                                         usize *received) {
     RB_ASSERT(buffer != NULL && received != NULL && capacity > 0);
     *received = 0;
     for (;;) {
         ssize_t result = recv(linux_socket_of(socket), buffer, capacity, 0);
         if (result > 0) {
             *received = (usize)result;
-            return RB_SOCKET_OK;
+            return RB_OS_SOCKET_OK;
         }
         if (result == 0) {
-            return RB_SOCKET_CLOSED;
+            return RB_OS_SOCKET_CLOSED;
         }
         /* A signal arrived during the call: nothing was read, ask again. */
         if (errno == EINTR) {
             continue;
         }
         if (errno == EAGAIN || errno == EWOULDBLOCK) {
-            return RB_SOCKET_NO_DATA;
+            return RB_OS_SOCKET_NO_DATA;
         }
         /* A client killed without closing: as good as closed. */
         if (errno == ECONNRESET) {
-            return RB_SOCKET_CLOSED;
+            return RB_OS_SOCKET_CLOSED;
         }
         RB_LOG_ERROR("recv failed: %s", strerror(errno));
-        return RB_SOCKET_ERROR;
+        return RB_OS_SOCKET_ERROR;
     }
 }
 
-static bool linux_socket_wait(rb_socket socket, short events, u32 timeout_ms) {
+static bool linux_socket_wait(rb_os_socket socket, short events, u32 timeout_ms) {
     struct pollfd entry = {.fd = linux_socket_of(socket), .events = events};
     int           timeout = timeout_ms > 0x7fffffffu ? 0x7fffffff : (int)timeout_ms;
     int           result;
@@ -174,11 +174,11 @@ static bool linux_socket_wait(rb_socket socket, short events, u32 timeout_ms) {
     return result > 0;
 }
 
-bool rb_socket_wait_readable(rb_socket socket, u32 timeout_ms) {
+bool rb_os_socket_wait_readable(rb_os_socket socket, u32 timeout_ms) {
     return linux_socket_wait(socket, POLLIN, timeout_ms);
 }
 
-bool rb_socket_send_all(rb_socket socket, const void *data, usize size, u32 timeout_ms) {
+bool rb_os_socket_send_all(rb_os_socket socket, const void *data, usize size, u32 timeout_ms) {
     RB_ASSERT(data != NULL || size == 0);
     const char *bytes = data;
     while (size > 0) {
@@ -209,8 +209,8 @@ bool rb_socket_send_all(rb_socket socket, const void *data, usize size, u32 time
     return true;
 }
 
-void rb_socket_close(rb_socket socket) {
-    if (socket != RB_SOCKET_INVALID) {
+void rb_os_socket_close(rb_os_socket socket) {
+    if (socket != RB_OS_SOCKET_INVALID) {
         close(linux_socket_of(socket));
     }
 }

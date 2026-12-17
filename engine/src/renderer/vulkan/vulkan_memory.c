@@ -85,26 +85,26 @@ static bool buffer_create(rb_vk_buffer *buffer, const rb_vk_device *device, VkDe
         VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT;
     if (!rb_vk_memory_allocate(device, &requirements, host | preferred, host, "buffer",
                                &buffer->memory)) {
-        rb_vk_buffer_destroy(buffer, device);
+        rb_vk_buffer_deinit(buffer, device);
         return false;
     }
     result = device->vk.vkBindBufferMemory(device->handle, buffer->handle, buffer->memory, 0);
     if (result != VK_SUCCESS) {
         RB_LOG_ERROR("vkBindBufferMemory failed: %s", rb_vk_result_name(result));
-        rb_vk_buffer_destroy(buffer, device);
+        rb_vk_buffer_deinit(buffer, device);
         return false;
     }
     buffer->size = size;
     return true;
 }
 
-bool rb_vk_buffer_create_host(rb_vk_buffer *buffer, const rb_vk_device *device, VkDeviceSize size,
-                              VkBufferUsageFlags usage) {
+bool rb_vk_buffer_init_host(rb_vk_buffer *buffer, const rb_vk_device *device, VkDeviceSize size,
+                            VkBufferUsageFlags usage) {
     return buffer_create(buffer, device, size, usage, 0);
 }
 
-bool rb_vk_buffer_create_readback(rb_vk_buffer *buffer, const rb_vk_device *device,
-                                  VkDeviceSize size) {
+bool rb_vk_buffer_init_readback(rb_vk_buffer *buffer, const rb_vk_device *device,
+                                VkDeviceSize size) {
     /*
      * The CPU writes uncached memory fast (writes are combined), but reads it
      * from the bus piece by piece, many times slower: a buffer the CPU reads
@@ -114,7 +114,7 @@ bool rb_vk_buffer_create_readback(rb_vk_buffer *buffer, const rb_vk_device *devi
                          VK_MEMORY_PROPERTY_HOST_CACHED_BIT);
 }
 
-void rb_vk_buffer_destroy(rb_vk_buffer *buffer, const rb_vk_device *device) {
+void rb_vk_buffer_deinit(rb_vk_buffer *buffer, const rb_vk_device *device) {
     RB_ASSERT(buffer != NULL && device != NULL);
     /* The buffer first: memory must not be freed while a resource is bound to it. */
     if (buffer->handle != VK_NULL_HANDLE) {

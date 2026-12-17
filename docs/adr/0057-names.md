@@ -1,6 +1,6 @@
 # 0057 — Names: functions, types, constants, files
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-14
 
 ## Context
@@ -39,6 +39,8 @@ whether a name can be guessed. Among the 204 public functions most can, with the
 **Functions:** `rb_<type>_<verb>_<detail>`.
 - The type is the one acted on, without its `_desc` or `_info`: `rb_sound_play(audio, sound, ...)`,
   `rb_voice_stop`, `rb_renderer_draw_quad` (the renderer does the drawing).
+- `2d` and `3d` only where the same name would mean two things (`rb_camera2d`): not where the type
+  tells (`rb_vec2`), nor where both dimensions share it (`rb_angle_lerp`).
 - `get_` reads an object's state: `rb_app_get_window`. A question answered by yes or no keeps
   `is_`, `was_`, `has_`. What computes or converts from its arguments has no `get_`:
   `rb_color_srgb`, `rb_log_level_name`.
@@ -60,6 +62,10 @@ whether a name can be guessed. Among the 204 public functions most can, with the
 `_stats` are read back. A system's type is its name: `rb_platform`, as `rb_renderer`, not
 `rb_platform_state`.
 
+**Enums:** a value begins with its type's name, without an ending that only says what kind of type
+it is (`_type`, `_kind`, `_result`, `_id`): `RB_UI_STATE_HELD`, `RB_EVENT_KEY_PRESSED` of
+`rb_event_type`. The two alignments share `RB_TEXT_ALIGN_`, no value being in both.
+
 **Constants and variables**
 - Constants outside functions, tables included, and macros: upper case.
 - Globals that change: `g_`; `t_` when each thread has its own. Constants inside a function are
@@ -70,12 +76,19 @@ whether a name can be guessed. Among the 204 public functions most can, with the
 **Prefixes:** `rb_` and `RB_` for what other files of the engine see. `static` functions take a
 short one, the file's or the subsystem's (`log_write`), without `rb_`. A game uses its own name in
 place of `rb_`.
+- The system's services in `core/os/` are `rb_os_` (ADR 0059): `rb_os_file_open`. What is of one
+  system or of one backend, when other files see it, says which: `rb_win32_`, `rb_xlib_`, `rb_vk_`.
 
 **Files** are named after their main type or subject, words split as in the code: `hash_map.c`,
 `hall_hash_map.c`. Internal headers end with `_internal.h` when a public one has the same name.
 
-New code follows these rules at once. The existing names change together, in the refactoring's pass
-over the names, after the architecture and the layout.
+The names that existed changed together, in one pass after the architecture and the layout; new code
+follows the rules from the start.
+
+Left as they are, each a judgment: the steps of a walk (`rb_json_next`) and what looks an item up by
+its place (`rb_thread_at`); what draws a number (`rb_rng_u32`); `rb_time_now`; `rb_heap_allocator`
+and `rb_arena_allocator`, which make a plain value; the JSON getters, `rb_json_get_u32` and not
+`rb_json_value_get_u32`, since the argument tells it is a value.
 
 ## Consequences
 - Typing `rb_texture_` in an editor lists all that can be done with a texture.
@@ -83,5 +96,3 @@ over the names, after the architecture and the layout.
   and by the replay tests.
 - Commands keep their names (`audio.volume`): they are read by scripts and agents, not by C.
 - Names in the older ADRs stay as they were then; the feature pages follow the code.
-- Some cases stay a judgment (`rb_hash_map_count`, the steps of a walk as `rb_json_next`): the list
-  of renames is reviewed before the pass.

@@ -10,7 +10,7 @@
 
 static orbit_progress read_text(const char *text) {
     rb_json_doc   *doc = rb_json_parse(text, strlen(text), NULL);
-    orbit_progress progress = orbit_save_read(rb_json_root(doc));
+    orbit_progress progress = orbit_save_read(rb_json_get_root(doc));
     rb_json_free(doc);
     return progress;
 }
@@ -19,7 +19,7 @@ RB_TEST(orbit_save, the_file_holds_its_version_then_the_best_score) {
     orbit_progress  progress = {.best = 240};
     rb_json_writer *writer = rb_json_writer_create(&(rb_json_writer_desc){.pretty = true});
     orbit_save_write(&progress, writer);
-    const char *text = rb_json_writer_text(writer, NULL);
+    const char *text = rb_json_writer_get_text(writer, NULL);
     RB_REQUIRE(text != NULL);
     RB_EXPECT_EQ_STR(text, "{\n"
                            "  \"version\": 1,\n"

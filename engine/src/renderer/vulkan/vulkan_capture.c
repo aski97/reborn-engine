@@ -54,7 +54,7 @@ bool rb_vk_capture_record(rb_vk_capture *capture, const rb_vk_device *device,
         return false;
     }
     VkDeviceSize size = (VkDeviceSize)extent.width * extent.height * 4;
-    if (!rb_vk_buffer_create_readback(&capture->buffer, device, size)) {
+    if (!rb_vk_buffer_init_readback(&capture->buffer, device, size)) {
         return false;
     }
     capture->format = format;
@@ -137,7 +137,7 @@ bool rb_vk_capture_finish(rb_vk_capture *capture, const rb_vk_device *device) {
     }
     ok = ok && rb_vk_buffer_read(&capture->buffer, device, capture->pixels, size);
     ok = ok && rb_vk_capture_convert(capture->pixels, count, capture->format);
-    rb_vk_buffer_destroy(&capture->buffer, device);
+    rb_vk_buffer_deinit(&capture->buffer, device);
     capture->valid = ok;
     capture->image = ok ? (rb_image){capture->extent.width, capture->extent.height, capture->pixels}
                         : (rb_image){0};
@@ -146,14 +146,14 @@ bool rb_vk_capture_finish(rb_vk_capture *capture, const rb_vk_device *device) {
 
 void rb_vk_capture_cancel(rb_vk_capture *capture, const rb_vk_device *device) {
     RB_ASSERT(capture != NULL && device != NULL);
-    rb_vk_buffer_destroy(&capture->buffer, device);
+    rb_vk_buffer_deinit(&capture->buffer, device);
     capture->valid = false;
     capture->image = (rb_image){0};
 }
 
-void rb_vk_capture_destroy(rb_vk_capture *capture, const rb_vk_device *device) {
+void rb_vk_capture_deinit(rb_vk_capture *capture, const rb_vk_device *device) {
     RB_ASSERT(capture != NULL && device != NULL);
-    rb_vk_buffer_destroy(&capture->buffer, device);
+    rb_vk_buffer_deinit(&capture->buffer, device);
     RB_FREE_ARRAY(rb_heap_allocator(), capture->pixels, u8, capture->capacity, RB_MEMORY_TAG_IMAGE);
     memset(capture, 0, sizeof(*capture));
 }

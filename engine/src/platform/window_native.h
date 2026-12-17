@@ -24,6 +24,6 @@ typedef struct rb_window_native {
  * The handles of `window` into `*out`, valid until the window is destroyed.
  * False (logged), `*out` zeroed, when there is no such window.
  */
-bool rb_window_get_native(const rb_platform_state *state, rb_window window, rb_window_native *out);
+bool rb_window_get_native(const rb_platform *state, rb_window window, rb_window_native *out);
 
 #endif /* RB_PLATFORM_WINDOW_NATIVE_H */

@@ -2,7 +2,7 @@
  * Fonts (ADR 0018): the images of the characters (glyphs) in one texture, the
  * atlas, and the metrics that place them.
  *
- *   rb_font *font = rb_font_create_builtin(rb_app_allocator(app), renderer);
+ *   rb_font *font = rb_font_create_builtin(rb_app_get_allocator(app), renderer);
  *   ...
  *   rb_glyph glyph = rb_font_get_glyph(font, 'A');
  *   rb_renderer_draw_sprite(renderer, &(rb_sprite){
@@ -63,7 +63,7 @@ RB_API rb_font *rb_font_create_builtin(rb_allocator allocator, rb_renderer *rend
 
 /*
  * Destroys the atlas texture and frees the font. Not inside `render`, like
- * rb_renderer_destroy_texture: the frame being recorded may use the atlas.
+ * rb_texture_destroy: the frame being recorded may use the atlas.
  * Before the renderer's shutdown. NULL is ignored.
  */
 RB_API void rb_font_destroy(rb_font *font);

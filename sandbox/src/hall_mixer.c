@@ -30,7 +30,7 @@
 #define MIXER_BURST_VOLUME_DB (-22.0f)
 
 /* - and = step through them; "off" is the floor, silence. */
-static const f32 mixer_volumes[] = {
+static const f32 MIXER_VOLUMES[] = {
     RB_AUDIO_VOLUME_DB_MIN, -24.0f, -18.0f, -12.0f, -6.0f, 0.0f, 6.0f, 12.0f};
 #define MIXER_VOLUME_0DB 5u
 
@@ -42,7 +42,7 @@ typedef struct mixer_sound_info {
     f32         rgb[3]; /* sRGB, as rb_color_srgb takes it */
 } mixer_sound_info;
 
-static const mixer_sound_info mixer_infos[SANDBOX_SOUND_COUNT] = {
+static const mixer_sound_info MIXER_INFOS[SANDBOX_SOUND_COUNT] = {
     [SANDBOX_SOUND_BLIP] = {"blip", "G", 0.15f, 1, {0.45f, 0.75f, 1.0f}},
     [SANDBOX_SOUND_NOISE] = {"noise", "H", 0.3f, 1, {0.8f, 0.8f, 0.8f}},
     [SANDBOX_SOUND_NOTE_C] = {"note C", "J", 0.8f, 1, {0.4f, 0.9f, 0.5f}},
@@ -99,10 +99,10 @@ static void mixer_synthesize(sandbox_sound sound, f32 *samples, u32 frames, rb_r
 static void mixer_init(sandbox_state *game, rb_app *app) {
     sandbox_mixer *mixer = &game->mixer;
     mixer->volume = MIXER_VOLUME_0DB;
-    rb_allocator heap = rb_app_allocator(app);
-    rb_rng       rng = rb_rng_create(6);
+    rb_allocator heap = rb_app_get_allocator(app);
+    rb_rng       rng = rb_rng_make(6);
     for (u32 s = 0; s < SANDBOX_SOUND_COUNT; ++s) {
-        const mixer_sound_info *info = &mixer_infos[s];
+        const mixer_sound_info *info = &MIXER_INFOS[s];
         u32                     frames = (u32)(info->seconds * (f32)RB_AUDIO_SAMPLE_RATE);
         usize                   count = (usize)frames * info->channels;
         f32                    *samples = RB_ALLOC_ARRAY(heap, f32, count, RB_MEMORY_TAG_GAME);
@@ -112,10 +112,10 @@ static void mixer_init(sandbox_state *game, rb_app *app) {
         mixer_synthesize((sandbox_sound)s, samples, frames, &rng);
         /* The engine copies them: the buffer goes back at once. */
         mixer->sounds[s] =
-            rb_audio_create_sound(rb_app_audio(app), &(rb_sound_desc){.samples = samples,
-                                                                      .frames = frames,
-                                                                      .channels = info->channels,
-                                                                      .name = info->name});
+            rb_sound_create(rb_app_get_audio(app), &(rb_sound_desc){.samples = samples,
+                                                                    .frames = frames,
+                                                                    .channels = info->channels,
+                                                                    .name = info->name});
         RB_FREE_ARRAY(heap, samples, f32, count, RB_MEMORY_TAG_GAME);
     }
 }
@@ -123,7 +123,7 @@ static void mixer_init(sandbox_state *game, rb_app *app) {
 /* The engine would free them when audio stops: done here as a game unloading its assets. */
 static void mixer_shutdown(sandbox_state *game, rb_app *app) {
     for (u32 s = 0; s < SANDBOX_SOUND_COUNT; ++s) {
-        rb_audio_destroy_sound(rb_app_audio(app), game->mixer.sounds[s]);
+        rb_sound_destroy(rb_app_get_audio(app), game->mixer.sounds[s]);
     }
 }
 
@@ -132,20 +132,20 @@ static void mixer_shutdown(sandbox_state *game, rb_app *app) {
  * ========================================================================== */
 
 static void mixer_play(sandbox_mixer *mixer, rb_audio *audio, sandbox_sound sound) {
-    rb_audio_play_sound(audio, mixer->sounds[sound], NULL);
-    RB_LOG_INFO("Mixer hall: %s (%s)", mixer_infos[sound].name, mixer_infos[sound].key);
+    rb_sound_play(audio, mixer->sounds[sound], NULL);
+    RB_LOG_INFO("Mixer hall: %s (%s)", MIXER_INFOS[sound].name, MIXER_INFOS[sound].key);
 }
 
 static void mixer_set_volume(sandbox_mixer *mixer, rb_audio *audio, u32 volume) {
     mixer->volume = volume;
-    rb_audio_set_volume(audio, mixer_volumes[volume]);
-    RB_LOG_INFO("Mixer hall: master %.0f dB (- =)", (f64)mixer_volumes[volume]);
+    rb_audio_set_volume(audio, MIXER_VOLUMES[volume]);
+    RB_LOG_INFO("Mixer hall: master %.0f dB (- =)", (f64)MIXER_VOLUMES[volume]);
 }
 
 static void mixer_update(sandbox_state *game, rb_app *app, f32 dt) {
-    sandbox_mixer     *mixer = &game->mixer;
-    rb_platform_state *platform = rb_app_platform(app);
-    rb_audio          *audio = rb_app_audio(app);
+    sandbox_mixer *mixer = &game->mixer;
+    rb_platform   *platform = rb_app_get_platform(app);
+    rb_audio      *audio = rb_app_get_audio(app);
     if (rb_key_was_pressed(platform, RB_KEY_G)) {
         mixer_play(mixer, audio, SANDBOX_SOUND_BLIP);
     }
@@ -153,26 +153,26 @@ static void mixer_update(sandbox_state *game, rb_app *app, f32 dt) {
         mixer_play(mixer, audio, SANDBOX_SOUND_NOISE);
     }
     if (rb_key_was_pressed(platform, RB_KEY_J)) {
-        rb_audio_play_sound(audio, mixer->sounds[SANDBOX_SOUND_NOTE_C], NULL);
-        rb_audio_play_sound(audio, mixer->sounds[SANDBOX_SOUND_NOTE_E], NULL);
-        rb_audio_play_sound(audio, mixer->sounds[SANDBOX_SOUND_NOTE_G], NULL);
+        rb_sound_play(audio, mixer->sounds[SANDBOX_SOUND_NOTE_C], NULL);
+        rb_sound_play(audio, mixer->sounds[SANDBOX_SOUND_NOTE_E], NULL);
+        rb_sound_play(audio, mixer->sounds[SANDBOX_SOUND_NOTE_G], NULL);
         RB_LOG_INFO("Mixer hall: chord, three voices (J)");
     }
     if (rb_key_was_pressed(platform, RB_KEY_K)) {
         if (mixer->hum.id == 0) {
-            mixer->hum = rb_audio_play_sound(audio, mixer->sounds[SANDBOX_SOUND_HUM],
-                                             &(rb_sound_play_desc){.loop = true});
+            mixer->hum = rb_sound_play(audio, mixer->sounds[SANDBOX_SOUND_HUM],
+                                       &(rb_sound_play_desc){.loop = true});
             RB_LOG_INFO("Mixer hall: hum on, looping (K)");
         } else {
-            rb_audio_stop_voice(audio, mixer->hum);
+            rb_voice_stop(audio, mixer->hum);
             mixer->hum = (rb_voice){0};
             RB_LOG_INFO("Mixer hall: hum off (K)");
         }
     }
     if (rb_key_was_pressed(platform, RB_KEY_X)) {
         for (u32 i = 0; i < MIXER_BURST; ++i) {
-            rb_audio_play_sound(audio, mixer->sounds[SANDBOX_SOUND_BLIP],
-                                &(rb_sound_play_desc){.volume_db = MIXER_BURST_VOLUME_DB});
+            rb_sound_play(audio, mixer->sounds[SANDBOX_SOUND_BLIP],
+                          &(rb_sound_play_desc){.volume_db = MIXER_BURST_VOLUME_DB});
         }
         RB_LOG_INFO("Mixer hall: %u blips at %.0f dB, %u voices (X)", MIXER_BURST,
                     (f64)MIXER_BURST_VOLUME_DB, RB_AUDIO_MAX_VOICES);
@@ -181,7 +181,7 @@ static void mixer_update(sandbox_state *game, rb_app *app, f32 dt) {
         mixer_set_volume(mixer, audio, mixer->volume - 1);
     }
     if (rb_key_was_pressed(platform, RB_KEY_EQUALS) &&
-        mixer->volume + 1 < RB_ARRAY_COUNT(mixer_volumes)) {
+        mixer->volume + 1 < RB_ARRAY_COUNT(MIXER_VOLUMES)) {
         mixer_set_volume(mixer, audio, mixer->volume + 1);
     }
     mixer->meter = sandbox_meter_update(mixer->meter, rb_audio_get_stats(audio).peak, dt);
@@ -204,7 +204,7 @@ static void mixer_draw_sounds(const sandbox_mixer *mixer, const sandbox_table *t
     const char *master = mixer->volume == 0 ? "off" : NULL;
     char        db[16];
     if (master == NULL) {
-        snprintf(db, sizeof(db), "%+.0f dB", (f64)mixer_volumes[mixer->volume]);
+        snprintf(db, sizeof(db), "%+.0f dB", (f64)MIXER_VOLUMES[mixer->volume]);
         master = db;
     }
     sandbox_table_row(table, 6, "- =  master volume", NULL, NULL, master);
@@ -250,8 +250,8 @@ static sandbox_sound mixer_sound_of(const sandbox_mixer *mixer, rb_sound sound) 
 /* The 32 voices as the audio thread reports them: a bar that fills as each plays. */
 static void mixer_draw_voices(const sandbox_mixer *mixer, const sandbox_view *view,
                               const rb_text_style *label) {
-    rb_audio_voice_info voices[RB_AUDIO_MAX_VOICES];
-    u32 count = rb_audio_get_voices(rb_app_audio(view->app), voices, RB_AUDIO_MAX_VOICES);
+    rb_voice_info voices[RB_AUDIO_MAX_VOICES];
+    u32 count = rb_audio_get_voices(rb_app_get_audio(view->app), voices, RB_AUDIO_MAX_VOICES);
     f32 width = SANDBOX_HALL_WIDTH - 2.0f * SANDBOX_HALL_MARGIN;
     f32 cell = (width - (f32)(MIXER_GRID_COLUMNS - 1) * MIXER_CELL_GAP) / (f32)MIXER_GRID_COLUMNS;
     rb_text_draw(view->renderer, SANDBOX_HALL_MARGIN, MIXER_GRID_TOP - 14.0f, label,
@@ -267,14 +267,14 @@ static void mixer_draw_voices(const sandbox_mixer *mixer, const sandbox_view *vi
         }
         sandbox_sound sound = mixer_sound_of(mixer, voices[v].sound);
         const f32    *rgb =
-            sound < SANDBOX_SOUND_COUNT ? mixer_infos[sound].rgb : (const f32[3]){0.5f, 0.5f, 0.5f};
+            sound < SANDBOX_SOUND_COUNT ? MIXER_INFOS[sound].rgb : (const f32[3]){0.5f, 0.5f, 0.5f};
         rb_color color = rb_color_srgb(rgb[0], rgb[1], rgb[2], 0.6f);
         f32 done = voices[v].frames > 0 ? (f32)voices[v].position / (f32)voices[v].frames : 0.0f;
         rb_renderer_draw_quad(view->renderer, x, y, cell * fminf(done, 1.0f), MIXER_CELL_HEIGHT,
                               color);
         char name[32];
         snprintf(name, sizeof(name), "%s%s",
-                 sound < SANDBOX_SOUND_COUNT ? mixer_infos[sound].name : "other",
+                 sound < SANDBOX_SOUND_COUNT ? MIXER_INFOS[sound].name : "other",
                  voices[v].loop ? " loop" : "");
         rb_text_draw(view->renderer, x + 3.0f, y + 5.0f, label, name);
     }
@@ -284,7 +284,7 @@ static void mixer_draw(const sandbox_state *game, const sandbox_view *view) {
     if (view->font == NULL) {
         return;
     }
-    rb_audio_stats stats = rb_audio_get_stats(rb_app_audio(view->app));
+    rb_audio_stats stats = rb_audio_get_stats(rb_app_get_audio(view->app));
     sandbox_table  table = sandbox_table_make(view->renderer, view->font, SANDBOX_FONT_SIZE);
     table.left = SANDBOX_HALL_MARGIN + 16.0f;
     table.top = MIXER_TOP + 8.0f;
@@ -308,7 +308,7 @@ static void mixer_draw(const sandbox_state *game, const sandbox_view *view) {
                  "A stop fades over 5 ms, and so does a change of the master: a jump clicks.");
 }
 
-const sandbox_hall sandbox_hall_mixer = {
+const sandbox_hall SANDBOX_HALL_MIXER = {
     .name = "mixer",
     .title = "MIXER",
     .keys = "G H J sounds  K loop  X 40 at once  - = master",

@@ -52,7 +52,7 @@ them, smooth noise: random values read along a line, with no generator to step.
 /* Different every run, logged so the run can be repeated. */
 u64 seed = rb_time_now();
 RB_LOG_INFO("Seed: %llu", (unsigned long long)seed);
-rb_rng gameplay = rb_rng_create(seed);
+rb_rng gameplay = rb_rng_make(seed);
 
 rb_vec2 spot = {rb_rng_range_f32(&gameplay, 1.0f, 15.0f), rb_rng_range_f32(&gameplay, 1.0f, 8.0f)};
 u32 lane = rb_rng_range_u32(&gameplay, 0, 4); /* 0, 1, 2 or 3 */
@@ -91,3 +91,4 @@ camera hall (1.3), under the field it shakes.
 | v0.3.1 | 2026-12-06 | `rb_rng_pick_weighted`: a draw by integer weights (ADR 0042) |
 | v0.3.1 | 2026-12-06 | `rb_noise_1d`: smooth value noise, for the camera's shake (ADR 0043) |
 | v0.4.0 | 2026-12-14 | The shake itself is each game's; the noise stays (ADR 0062) |
+| v0.4.0 | 2026-12-17 | Names by the rules (ADR 0057): `rb_rng_make` |

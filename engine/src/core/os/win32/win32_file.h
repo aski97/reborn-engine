@@ -13,6 +13,6 @@
  * (shell32 cannot be opened, logged) or holds text that UTF-8 cannot carry (an
  * unpaired surrogate).
  */
-char **win32_args_split(const wchar_t *command_line, int *argc);
+char **rb_win32_args_split(const wchar_t *command_line, int *argc);
 
 #endif /* RB_CORE_OS_WIN32_WIN32_FILE_H */

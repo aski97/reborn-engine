@@ -14,7 +14,7 @@
  * Real positions go beyond the window only while a button is held outside it,
  * by at most a screen: a coordinate this large is a typo.
  */
-#define APP_INPUT_MAX_COORD 1000000.0f
+#define APP_INPUT_COORD_MAX 1000000.0f
 
 /* ============================================================================
  * Arguments
@@ -70,7 +70,7 @@ static bool input_arg_position(const rb_command_args *args, u32 index, rb_mouse_
         !rb_command_arg_f32(args, index + 1, &y, reply)) {
         return false;
     }
-    if (fabsf(x) > APP_INPUT_MAX_COORD || fabsf(y) > APP_INPUT_MAX_COORD) {
+    if (fabsf(x) > APP_INPUT_COORD_MAX || fabsf(y) > APP_INPUT_COORD_MAX) {
         rb_command_reply_error(reply, "position %g %g is too far from the window", (f64)x, (f64)y);
         return false;
     }
@@ -261,8 +261,8 @@ static void cmd_sampling(void *state, rb_app *app, const rb_command_args *args,
         }
         rb_app_set_input_sampling(app, (rb_app_input_sampling)sampling);
     }
-    rb_json_write_str(rb_command_reply_get_json(reply), "sampling",
-                      SAMPLING_NAMES[rb_app_get_input_sampling(app)]);
+    rb_json_write_string(rb_command_reply_get_json(reply), "sampling",
+                         SAMPLING_NAMES[rb_app_get_input_sampling(app)]);
 }
 
 static void cmd_state(void *state, rb_app *app, const rb_command_args *args,
@@ -277,7 +277,7 @@ static void cmd_state(void *state, rb_app *app, const rb_command_args *args,
     for (u32 key = 0; key < RB_KEY_COUNT; ++key) {
         if (input->keys_down[key]) {
             rb_input_name_token(rb_key_name((rb_key)key), token, sizeof(token));
-            rb_json_write_str(json, token, input->keys_injected[key] ? "injected" : "real");
+            rb_json_write_string(json, token, input->keys_injected[key] ? "injected" : "real");
         }
     }
     rb_json_write_object_end(json);
@@ -286,7 +286,8 @@ static void cmd_state(void *state, rb_app *app, const rb_command_args *args,
         if (input->buttons_down[button]) {
             rb_input_name_token(rb_mouse_button_name((rb_mouse_button)button), token,
                                 sizeof(token));
-            rb_json_write_str(json, token, input->buttons_injected[button] ? "injected" : "real");
+            rb_json_write_string(json, token,
+                                 input->buttons_injected[button] ? "injected" : "real");
         }
     }
     rb_json_write_object_end(json);

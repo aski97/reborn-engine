@@ -9,7 +9,7 @@
 
 static orbit_state any_state(void) {
     orbit_state state;
-    orbit_start(&state, &orbit_default_tuning, 1, NULL);
+    orbit_start(&state, &ORBIT_DEFAULT_TUNING, 1, NULL);
     return state;
 }
 
@@ -75,7 +75,7 @@ static orbit_events one_event(orbit_event event) {
     return events;
 }
 
-static const orbit_events no_events = {0};
+static const orbit_events NO_EVENTS = {0};
 
 static u32 effects_of(const orbit_view *view, orbit_effect_type type) {
     u32 count = 0;
@@ -94,7 +94,7 @@ RB_TEST(orbit_view, a_bounce_sparks_where_the_ball_touched_and_flashes_the_arc) 
     orbit_view_update(&view, &state, &events, 0.0f);
     RB_REQUIRE_EQ_UINT(effects_of(&view, ORBIT_EFFECT_SPARK), 1);
     RB_EXPECT_NEAR(view.effects[0].point.x, 8.0f, 1e-5f);
-    RB_EXPECT_NEAR(view.effects[0].point.y, 0.82f - orbit_default_tuning.ball_radius, 1e-5f);
+    RB_EXPECT_NEAR(view.effects[0].point.y, 0.82f - ORBIT_DEFAULT_TUNING.ball_radius, 1e-5f);
     RB_EXPECT(view.arc_flash > 0.0f);
 }
 
@@ -104,9 +104,9 @@ RB_TEST(orbit_view, a_miss_bursts_and_effects_end_with_time) {
     orbit_events events = one_event((orbit_event){.type = ORBIT_EVENT_MISSED, .angle = 0.0f});
     orbit_view_update(&view, &state, &events, 0.0f);
     RB_EXPECT_EQ_UINT(effects_of(&view, ORBIT_EFFECT_BURST), 1);
-    orbit_view_update(&view, &state, &no_events, 0.3f);
+    orbit_view_update(&view, &state, &NO_EVENTS, 0.3f);
     RB_EXPECT_EQ_UINT(effects_of(&view, ORBIT_EFFECT_BURST), 1);
-    orbit_view_update(&view, &state, &no_events, 0.3f);
+    orbit_view_update(&view, &state, &NO_EVENTS, 0.3f);
     RB_EXPECT_EQ_UINT(effects_of(&view, ORBIT_EFFECT_BURST), 0);
 }
 
@@ -117,7 +117,7 @@ RB_TEST(orbit_view, paused_the_effects_hold) {
     orbit_events events = one_event((orbit_event){.type = ORBIT_EVENT_BOUNCED});
     orbit_view_update(&view, &state, &events, 0.0f);
     state.paused = true;
-    orbit_view_update(&view, &state, &no_events, 10.0f);
+    orbit_view_update(&view, &state, &NO_EVENTS, 10.0f);
     RB_EXPECT_EQ_UINT(effects_of(&view, ORBIT_EFFECT_SPARK), 1);
     RB_EXPECT(view.arc_flash > 0.0f);
 }
@@ -144,7 +144,7 @@ RB_TEST(orbit_view, a_miss_shakes_the_camera_until_it_calms) {
     orbit_events events = one_event((orbit_event){.type = ORBIT_EVENT_MISSED});
     orbit_view_update(&view, &state, &events, 0.0f);
     RB_EXPECT(view.trauma > 0.0f);
-    orbit_view_update(&view, &state, &no_events, 0.1f);
+    orbit_view_update(&view, &state, &NO_EVENTS, 0.1f);
     rb_camera2d shaken = orbit_view_camera(&view, &camera);
     RB_EXPECT(shaken.center.x != camera.center.x || shaken.center.y != camera.center.y);
     /* Each axis goes its own way, not back and forth along a diagonal. */
@@ -155,7 +155,7 @@ RB_TEST(orbit_view, a_miss_shakes_the_camera_until_it_calms) {
     rb_camera2d less = orbit_view_camera(&half, &camera);
     RB_EXPECT_NEAR(less.center.x - 8.0f, (shaken.center.x - 8.0f) * 0.25f, 1e-5f);
     RB_EXPECT_NEAR(less.center.y - 4.5f, (shaken.center.y - 4.5f) * 0.25f, 1e-5f);
-    orbit_view_update(&view, &state, &no_events, 1.0f);
+    orbit_view_update(&view, &state, &NO_EVENTS, 1.0f);
     shaken = orbit_view_camera(&view, &camera);
     RB_EXPECT_NEAR(shaken.center.x, camera.center.x, 0.0f);
 }
@@ -167,14 +167,14 @@ RB_TEST(orbit_view, trails_follow_the_balls) {
     state.ball_count = 1;
     for (u32 i = 0; i < ORBIT_TRAIL_POINTS + 3; ++i) {
         state.balls[0] = (orbit_ball){.id = 5, .position = {(f32)i, 0.0f}};
-        orbit_view_update(&view, &state, &no_events, 0.01f);
+        orbit_view_update(&view, &state, &NO_EVENTS, 0.01f);
     }
     RB_REQUIRE_EQ_UINT(view.trails[0].count, ORBIT_TRAIL_POINTS);
     RB_EXPECT_NEAR(view.trails[0].points[0].x, 3.0f, 0.0f);
     RB_EXPECT_NEAR(view.trails[0].points[ORBIT_TRAIL_POINTS - 1].x, (f32)(ORBIT_TRAIL_POINTS + 2),
                    0.0f);
     state.balls[0] = (orbit_ball){.id = 6, .position = {1.0f, 1.0f}};
-    orbit_view_update(&view, &state, &no_events, 0.01f);
+    orbit_view_update(&view, &state, &NO_EVENTS, 0.01f);
     RB_EXPECT_EQ_UINT(view.trails[0].count, 1);
 }
 

@@ -34,7 +34,7 @@ typedef void (*rb_thread_fn)(void *user);
 #define RB_THREAD_LOG_CAPACITY_DEFAULT 64u
 
 /* Threads alive at the same time (ADR 0040): rb_thread_start fails past it. */
-#define RB_THREAD_MAX 16u
+#define RB_THREAD_MAX_COUNT 16u
 
 /* Fields added later default to zero. */
 typedef struct rb_thread_desc {
@@ -55,10 +55,10 @@ RB_API rb_thread *rb_thread_start(const rb_thread_desc *desc);
 RB_API void rb_thread_join(rb_thread *thread);
 
 /* The name as stored: cut to RB_THREAD_NAME_MAX - 1 bytes. */
-RB_API const char *rb_thread_name(const rb_thread *thread);
+RB_API const char *rb_thread_get_name(const rb_thread *thread);
 
 /* 1 for the first thread started, then 2...: never reused, unlike the OS's ids. */
-RB_API u32 rb_thread_id(const rb_thread *thread);
+RB_API u32 rb_thread_get_id(const rb_thread *thread);
 
 /*
  * The counters move while they are read: each is whole, together they may not
@@ -86,12 +86,12 @@ RB_API rb_thread_stats rb_thread_get_stats(const rb_thread *thread);
  * started; the main thread is not one of them. Main thread only. A thread is
  * joined by whoever started it, so readers get it const.
  *
- *   for (u32 i = 0; i < rb_thread_count(); ++i) {
+ *   for (u32 i = 0; i < rb_thread_get_count(); ++i) {
  *       const rb_thread *thread = rb_thread_at(i);
  *       rb_thread_stats  stats = rb_thread_get_stats(thread);
  *   }
  */
-RB_API u32              rb_thread_count(void);
-RB_API const rb_thread *rb_thread_at(u32 index); /* index below rb_thread_count() */
+RB_API u32              rb_thread_get_count(void);
+RB_API const rb_thread *rb_thread_at(u32 index); /* index below rb_thread_get_count() */
 
 #endif /* RB_CORE_THREAD_H */

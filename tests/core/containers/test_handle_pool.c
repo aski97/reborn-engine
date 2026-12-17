@@ -26,13 +26,13 @@ RB_TEST(handle_pool, init_rejects_zero_capacity) {
 RB_TEST(handle_pool, init_rejects_capacity_above_index_bits) {
     /* Rejected before the arrays are touched, so tiny arrays are safe here. */
     test_pool t;
-    RB_EXPECT(!test_pool_init(&t, RB_HANDLE_MAX_CAPACITY + 1u));
+    RB_EXPECT(!test_pool_init(&t, RB_HANDLE_CAPACITY_MAX + 1u));
 }
 
 RB_TEST(handle_pool, starts_empty) {
     test_pool t;
     RB_REQUIRE(test_pool_init(&t, TEST_CAPACITY));
-    RB_EXPECT_EQ_UINT(rb_handle_pool_count(&t.pool), 0);
+    RB_EXPECT_EQ_UINT(rb_handle_pool_get_count(&t.pool), 0);
 }
 
 /* ============================================================================
@@ -48,7 +48,7 @@ RB_TEST(handle_pool, alloc_hands_out_slots_from_zero) {
         RB_EXPECT_EQ_UINT(rb_handle_index(id), i);
         RB_EXPECT_EQ_UINT(rb_handle_generation(id), 1);
     }
-    RB_EXPECT_EQ_UINT(rb_handle_pool_count(&t.pool), TEST_CAPACITY);
+    RB_EXPECT_EQ_UINT(rb_handle_pool_get_count(&t.pool), TEST_CAPACITY);
 }
 
 RB_TEST(handle_pool, alloc_fails_when_full) {
@@ -68,21 +68,21 @@ RB_TEST(handle_pool, allocated_id_is_valid) {
     test_pool t;
     RB_REQUIRE(test_pool_init(&t, TEST_CAPACITY));
     u32 id = rb_handle_pool_alloc(&t.pool);
-    RB_EXPECT(rb_handle_pool_valid(&t.pool, id));
+    RB_EXPECT(rb_handle_pool_is_valid(&t.pool, id));
 }
 
 RB_TEST(handle_pool, invalid_id_is_never_valid) {
     test_pool t;
     RB_REQUIRE(test_pool_init(&t, TEST_CAPACITY));
     rb_handle_pool_alloc(&t.pool); /* slot 0 is live: id 0 must still be rejected */
-    RB_EXPECT(!rb_handle_pool_valid(&t.pool, RB_HANDLE_INVALID));
+    RB_EXPECT(!rb_handle_pool_is_valid(&t.pool, RB_HANDLE_INVALID));
 }
 
 RB_TEST(handle_pool, out_of_range_index_is_invalid) {
     test_pool t;
     RB_REQUIRE(test_pool_init(&t, TEST_CAPACITY));
     u32 id = (1u << RB_HANDLE_INDEX_BITS) | TEST_CAPACITY; /* generation 1, index past the end */
-    RB_EXPECT(!rb_handle_pool_valid(&t.pool, id));
+    RB_EXPECT(!rb_handle_pool_is_valid(&t.pool, id));
 }
 
 /* ============================================================================
@@ -94,8 +94,8 @@ RB_TEST(handle_pool, freed_id_becomes_stale) {
     RB_REQUIRE(test_pool_init(&t, TEST_CAPACITY));
     u32 id = rb_handle_pool_alloc(&t.pool);
     RB_EXPECT(rb_handle_pool_free(&t.pool, id));
-    RB_EXPECT(!rb_handle_pool_valid(&t.pool, id));
-    RB_EXPECT_EQ_UINT(rb_handle_pool_count(&t.pool), 0);
+    RB_EXPECT(!rb_handle_pool_is_valid(&t.pool, id));
+    RB_EXPECT_EQ_UINT(rb_handle_pool_get_count(&t.pool), 0);
 }
 
 RB_TEST(handle_pool, double_free_is_rejected) {
@@ -120,11 +120,11 @@ RB_TEST(handle_pool, reused_slot_gets_new_generation) {
     /* The pool is a stack, so the slot just freed comes back first. */
     RB_EXPECT_EQ_UINT(rb_handle_index(new_id), rb_handle_index(old_id));
     RB_EXPECT_EQ_UINT(rb_handle_generation(new_id), rb_handle_generation(old_id) + 1u);
-    RB_EXPECT(rb_handle_pool_valid(&t.pool, new_id));
-    RB_EXPECT(!rb_handle_pool_valid(&t.pool, old_id));
+    RB_EXPECT(rb_handle_pool_is_valid(&t.pool, new_id));
+    RB_EXPECT(!rb_handle_pool_is_valid(&t.pool, old_id));
     /* The stale id must not be able to destroy the new owner's slot. */
     RB_EXPECT(!rb_handle_pool_free(&t.pool, old_id));
-    RB_EXPECT(rb_handle_pool_valid(&t.pool, new_id));
+    RB_EXPECT(rb_handle_pool_is_valid(&t.pool, new_id));
 }
 
 /* ============================================================================
@@ -137,7 +137,7 @@ RB_TEST(handle_pool, slot_is_retired_when_generations_run_out) {
 
     /* Generations 1..4095 are each handed out once. */
     u32 first_id = RB_HANDLE_INVALID;
-    for (u32 gen = 1; gen <= RB_HANDLE_MAX_GENERATION; ++gen) {
+    for (u32 gen = 1; gen <= RB_HANDLE_GENERATION_MAX; ++gen) {
         u32 id = rb_handle_pool_alloc(&t.pool);
         RB_REQUIRE_EQ_UINT(rb_handle_generation(id), gen);
         if (gen == 1) {
@@ -147,7 +147,7 @@ RB_TEST(handle_pool, slot_is_retired_when_generations_run_out) {
     }
 
     RB_EXPECT_EQ_UINT(rb_handle_pool_alloc(&t.pool), RB_HANDLE_INVALID);
-    RB_EXPECT_EQ_UINT(rb_handle_pool_count(&t.pool), 0);
+    RB_EXPECT_EQ_UINT(rb_handle_pool_get_count(&t.pool), 0);
     /* Without retirement the slot would wrap to generation 1 and revive this id. */
-    RB_EXPECT(!rb_handle_pool_valid(&t.pool, first_id));
+    RB_EXPECT(!rb_handle_pool_is_valid(&t.pool, first_id));
 }

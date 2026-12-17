@@ -31,31 +31,31 @@ static void json_append(sandbox_json *json, const char *fmt, ...) {
 /* One line per value, `depth` levels in: its key (or index), then what it holds. */
 static void json_walk(sandbox_json *json, const rb_json_value *value, const char *name, u32 depth) {
     json_append(json, "%*s%s", (int)(2 * depth), "", name);
-    switch (rb_json_type_of(value)) {
+    switch (rb_json_get_type(value)) {
     case RB_JSON_NULL:
         json_append(json, "null\n");
         return;
     case RB_JSON_BOOL:
-        json_append(json, "%s\n", rb_json_bool(value, false) ? "true" : "false");
+        json_append(json, "%s\n", rb_json_get_bool(value, false) ? "true" : "false");
         return;
     case RB_JSON_NUMBER:
-        json_append(json, "%g\n", rb_json_f64(value, 0.0));
+        json_append(json, "%g\n", rb_json_get_f64(value, 0.0));
         return;
     case RB_JSON_STRING:
-        json_append(json, "\"%s\"\n", rb_json_string(value, ""));
+        json_append(json, "\"%s\"\n", rb_json_get_string(value, ""));
         return;
     case RB_JSON_ARRAY:
     case RB_JSON_OBJECT:
         break;
     }
-    bool object = rb_json_type_of(value) == RB_JSON_OBJECT;
-    json_append(json, "%s, %u\n", object ? "object" : "array", rb_json_count(value));
+    bool object = rb_json_get_type(value) == RB_JSON_OBJECT;
+    json_append(json, "%s, %u\n", object ? "object" : "array", rb_json_get_count(value));
     u32 index = 0;
     for (const rb_json_value *item = rb_json_first(value); item != NULL;
          item = rb_json_next(item), ++index) {
         char item_name[48];
         if (object) {
-            snprintf(item_name, sizeof(item_name), "%s: ", rb_json_key(item));
+            snprintf(item_name, sizeof(item_name), "%s: ", rb_json_get_key(item));
         } else {
             snprintf(item_name, sizeof(item_name), "[%u] ", index);
         }
@@ -69,13 +69,13 @@ static void json_read(sandbox_json *json, rb_app *app) {
     json->tree[0] = '\0';
     json->level_failed = true;
     rb_file_read_desc desc = {
-        .root = RB_FILE_ROOT_ASSETS, .allocator = rb_app_allocator(app), .max_size = JSON_MAX};
+        .root = RB_FILE_ROOT_ASSETS, .allocator = rb_app_get_allocator(app), .max_size = JSON_MAX};
     rb_file_data data;
     if (rb_file_read(JSON_LEVEL, &desc, &data)) {
         rb_json_doc *doc = rb_json_parse((const char *)data.bytes, data.size,
                                          &(rb_json_parse_desc){.name = JSON_LEVEL});
         if (doc != NULL) {
-            json_walk(json, rb_json_root(doc), "", 0);
+            json_walk(json, rb_json_get_root(doc), "", 0);
             json->level_failed = false;
             rb_json_free(doc);
         }
@@ -163,7 +163,7 @@ static void json_draw(const sandbox_state *game, const sandbox_view *view) {
                  "Click: both read again from the disk. Edit the copies in bin/assets/sandbox/");
 }
 
-const sandbox_hall sandbox_hall_json = {
+const sandbox_hall SANDBOX_HALL_JSON = {
     .name = "json",
     .title = "JSON",
     .keys = "click: read again",

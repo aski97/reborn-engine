@@ -26,7 +26,7 @@
 
 #define RECORD_WIDTH            200
 #define RECORD_HEIGHT           100
-#define RECORD_MAX_TEXTURE_SIZE 64
+#define RECORD_TEXTURE_SIZE_MAX 64
 
 typedef struct record_state {
     rb_renderer_frame_desc frame;
@@ -41,23 +41,23 @@ typedef struct record_state {
 } record_state;
 
 /* What a backend that cannot start is asked: its state is gone by then. */
-static u32  record_startups;
-static u32  record_shutdowns;
-static bool record_startup_fails;
-static bool record_texture_fails;
+static u32  g_record_startups;
+static u32  g_record_shutdowns;
+static bool g_record_startup_fails;
+static bool g_record_texture_fails;
 
 static bool record_startup(void *state, const rb_renderer_backend_desc *desc,
                            u32 *max_texture_size) {
     (void)state;
     (void)desc;
-    ++record_startups;
-    *max_texture_size = RECORD_MAX_TEXTURE_SIZE;
-    return !record_startup_fails;
+    ++g_record_startups;
+    *max_texture_size = RECORD_TEXTURE_SIZE_MAX;
+    return !g_record_startup_fails;
 }
 
 static void record_shutdown(void *state) {
     (void)state;
-    ++record_shutdowns;
+    ++g_record_shutdowns;
 }
 
 static bool record_begin_frame(void *state, const rb_renderer_frame_desc *desc, u32 *width,
@@ -99,8 +99,8 @@ static bool record_create_texture(void *state, u32 slot, const rb_texture_desc *
     (void)desc;
     record_state *record = state;
     RB_EXPECT(!record->filled[slot]);
-    record->filled[slot] = !record_texture_fails;
-    return !record_texture_fails;
+    record->filled[slot] = !g_record_texture_fails;
+    return !g_record_texture_fails;
 }
 
 static void record_destroy_texture(void *state, u32 slot) {
@@ -155,10 +155,10 @@ static const rb_renderer_backend RECORD_BACKEND = {
 
 /* A window with the recording backend on it; NULL leaves nothing open. Closed by the fixture. */
 static rb_renderer *open_recording(rb_test_window *test) {
-    record_startups = 0;
-    record_shutdowns = 0;
-    record_startup_fails = false;
-    record_texture_fails = false;
+    g_record_startups = 0;
+    g_record_shutdowns = 0;
+    g_record_startup_fails = false;
+    g_record_texture_fails = false;
     if (!rb_test_window_open(test)) {
         return NULL;
     }
@@ -174,11 +174,11 @@ static const record_state *recorded(const rb_renderer *renderer) {
     return renderer->backend_state;
 }
 
-static const u8 pixels[4 * 4 * 4];
+static const u8 PIXELS[4 * 4 * 4];
 
 static rb_texture create_texture(rb_renderer *renderer, u32 width, u32 height) {
-    return rb_renderer_create_texture(
-        renderer, &(rb_texture_desc){.width = width, .height = height, .pixels = pixels});
+    return rb_texture_create(
+        renderer, &(rb_texture_desc){.width = width, .height = height, .pixels = PIXELS});
 }
 
 /* ============================================================================
@@ -235,17 +235,17 @@ RB_TEST(renderer, a_backend_that_fails_leaves_nothing) {
     rb_failing_allocator_init(&counting, rb_heap_allocator(), 0);
     rb_allocator allocator = rb_failing_allocator_get(&counting);
 
-    record_startup_fails = true;
+    g_record_startup_fails = true;
     RB_EXPECT(rb_renderer_startup_on(&RECORD_BACKEND, allocator, &(rb_renderer_config){0},
                                      test.platform, test.window) == NULL);
-    RB_EXPECT_EQ_UINT(record_startups, 2);
-    RB_EXPECT_EQ_UINT(record_shutdowns, 0);
+    RB_EXPECT_EQ_UINT(g_record_startups, 2);
+    RB_EXPECT_EQ_UINT(g_record_shutdowns, 0);
 
-    record_startup_fails = false;
-    record_texture_fails = true;
+    g_record_startup_fails = false;
+    g_record_texture_fails = true;
     RB_EXPECT(rb_renderer_startup_on(&RECORD_BACKEND, allocator, &(rb_renderer_config){0},
                                      test.platform, test.window) == NULL);
-    RB_EXPECT_EQ_UINT(record_shutdowns, 1);
+    RB_EXPECT_EQ_UINT(g_record_shutdowns, 1);
     RB_EXPECT_EQ_UINT(counting.live_bytes, 0);
     rb_test_window_close(&test);
 }
@@ -263,7 +263,7 @@ RB_TEST(renderer, the_null_backend_runs_frames_and_draws_nothing) {
     rb_renderer_draw_circle(renderer, &(rb_circle){.radius = 5.0f});
     rb_renderer_capture_frame(renderer);
     rb_renderer_end_frame(renderer);
-    RB_EXPECT(rb_renderer_captured_image(renderer) == NULL);
+    RB_EXPECT(rb_renderer_get_captured_image(renderer) == NULL);
 
     rb_renderer_info info = rb_renderer_get_info(renderer);
     rb_window_size   size = rb_window_get_size(test.platform, test.window);
@@ -422,16 +422,16 @@ RB_TEST(renderer, a_texture_lives_until_destroyed) {
     RB_REQUIRE(renderer != NULL);
     rb_texture texture = create_texture(renderer, 2, 2);
     RB_EXPECT(texture.id != 0);
-    RB_EXPECT(rb_renderer_texture_is_valid(renderer, texture));
+    RB_EXPECT(rb_texture_is_valid(renderer, texture));
     RB_EXPECT(recorded(renderer)->filled[rb_handle_index(texture.id)]);
 
-    rb_renderer_destroy_texture(renderer, texture);
-    RB_EXPECT(!rb_renderer_texture_is_valid(renderer, texture));
+    rb_texture_destroy(renderer, texture);
+    RB_EXPECT(!rb_texture_is_valid(renderer, texture));
     RB_EXPECT(!recorded(renderer)->filled[rb_handle_index(texture.id)]);
     /* Stale now: a second destroy never reaches the backend, nor does a zero handle. */
-    rb_renderer_destroy_texture(renderer, texture);
-    rb_renderer_destroy_texture(renderer, (rb_texture){0});
-    RB_EXPECT(!rb_renderer_texture_is_valid(renderer, (rb_texture){0}));
+    rb_texture_destroy(renderer, texture);
+    rb_texture_destroy(renderer, (rb_texture){0});
+    RB_EXPECT(!rb_texture_is_valid(renderer, (rb_texture){0}));
     rb_test_window_close(&test);
 }
 
@@ -439,15 +439,15 @@ RB_TEST(renderer, a_texture_that_cannot_be_made_takes_no_slot) {
     rb_test_window test;
     rb_renderer   *renderer = open_recording(&test);
     RB_REQUIRE(renderer != NULL);
-    const u32 over = RECORD_MAX_TEXTURE_SIZE + 1;
+    const u32 over = RECORD_TEXTURE_SIZE_MAX + 1;
     const u32 sizes[][2] = {{0, 2}, {2, 0}, {over, 1}, {1, over}};
     for (usize i = 0; i < RB_ARRAY_COUNT(sizes); ++i) {
         /* Refused before the pixels are read. */
         RB_EXPECT_EQ_UINT(create_texture(renderer, sizes[i][0], sizes[i][1]).id, 0);
     }
-    record_texture_fails = true;
+    g_record_texture_fails = true;
     RB_EXPECT_EQ_UINT(create_texture(renderer, 2, 2).id, 0);
-    RB_EXPECT_EQ_UINT(rb_handle_pool_count(&renderer->textures), 0);
+    RB_EXPECT_EQ_UINT(rb_handle_pool_get_count(&renderer->textures), 0);
     rb_test_window_close(&test);
 }
 
@@ -461,7 +461,7 @@ RB_TEST(renderer, a_sprite_without_a_texture_is_drawn_with_the_white_one) {
     rb_renderer   *renderer = open_recording(&test);
     RB_REQUIRE(renderer != NULL);
     rb_texture stale = create_texture(renderer, 4, 4);
-    rb_renderer_destroy_texture(renderer, stale);
+    rb_texture_destroy(renderer, stale);
     const rb_texture none[] = {{0}, stale};
     RB_REQUIRE(rb_renderer_begin_frame(renderer));
     for (usize i = 0; i < RB_ARRAY_COUNT(none); ++i) {

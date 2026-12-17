@@ -13,6 +13,6 @@
  * prefix). Pass (HIWORD(lParam) & (KF_EXTENDED | 0xFF)), i.e. 0x1xx for an
  * extended key. RB_KEY_UNKNOWN for keys the enum does not name.
  */
-rb_key win32_key_from_scancode(u32 scancode);
+rb_key rb_win32_key_from_scancode(u32 scancode);
 
 #endif /* RB_PLATFORM_WIN32_WIN32_INPUT_H */

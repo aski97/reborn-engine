@@ -17,23 +17,23 @@
  * Why the loop ends. A value, not the log text: code can branch on it (a close
  * veto, a debug API), and the compiler checks every name.
  */
-typedef enum app_quit_reason {
-    APP_QUIT_NONE,           /* still running */
-    APP_QUIT_WINDOW_CLOSED,  /* close requested on the main window */
-    APP_QUIT_GAME_REQUESTED, /* rb_app_quit */
-    APP_QUIT_COMMAND,        /* the quit command */
-} app_quit_reason;
+typedef enum rb_app_quit_reason {
+    RB_APP_QUIT_REASON_NONE,           /* still running */
+    RB_APP_QUIT_REASON_WINDOW_CLOSED,  /* close requested on the main window */
+    RB_APP_QUIT_REASON_GAME_REQUESTED, /* rb_app_quit */
+    RB_APP_QUIT_REASON_COMMAND,        /* the quit command */
+} rb_app_quit_reason;
 
 struct rb_app {
     const rb_app_callbacks *callbacks;
     void                   *state;
     rb_arena                persistent;
     rb_arena                frame;
-    rb_platform_state      *platform;
+    rb_platform            *platform;
     rb_window               window;
     rb_renderer            *renderer;
     rb_audio               *audio;
-    app_quit_reason         quit_reason;
+    rb_app_quit_reason      quit_reason;
     f64                     step_dt; /* seconds per fixed step */
     /* Totals for the closing log line. Frames count loop iterations, rendered or not. */
     u64 frame_count;
@@ -61,12 +61,12 @@ struct rb_app {
     u64                   last_pump_ns;
 };
 
-RB_INLINE bool rb_app_quit_requested(const rb_app *app) {
-    return app->quit_reason != APP_QUIT_NONE;
+RB_INLINE bool rb_app_is_quit_requested(const rb_app *app) {
+    return app->quit_reason != RB_APP_QUIT_REASON_NONE;
 }
 
 /* Only the first request counts: it is the one that ends the loop. */
-void rb_app_request_quit(rb_app *app, app_quit_reason reason);
+void rb_app_request_quit(rb_app *app, rb_app_quit_reason reason);
 
 /* Pump the platform, deliver the events to the game and the engine: a step without update. */
 void rb_app_pump_events(rb_app *app);

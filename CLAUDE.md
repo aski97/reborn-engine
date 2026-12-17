@@ -94,13 +94,16 @@ them too, and drafts a release when a tag `v*` is pushed (*Releasing*, same page
   matters.
 - Prefixes: functions and types `rb_`, macros `RB_`; `static` functions a short one without `rb_`
   (`log_write`); a game its own name (`blink_`).
-- Names (`docs/adr/0057-names.md`, with the verbs). New code follows these rules; the existing names
-  wait for the refactoring's pass over them.
+- Names (`docs/adr/0057-names.md`, with the verbs):
   - Functions: `rb_<type>_<verb>_<detail>`, the type being the one acted on (`rb_sound_play`).
     `get_` to read an object's state, never to compute or convert; `is_`, `was_`, `has_` for yes/no.
   - Verbs: `startup`/`shutdown` a system, `create`/`destroy` what the engine owns, `init`/`deinit` a
     struct of the caller's, `make` a plain value. The others are in the ADR.
   - Constants outside functions in upper case; globals that change `g_`, a thread's own `t_`.
+  - Enum values begin with their type's name: `RB_UI_STATE_HELD` of `rb_ui_state`.
+  - The system's services `rb_os_`; what is of one system or backend `rb_win32_`, `rb_xlib_`,
+    `rb_vk_`.
+  - `2d` and `3d` only where the same name would mean two things (`rb_camera2d`).
   - Types: `_config` starts a system, `_desc` describes an object or an operation.
 - Public functions live in `engine/include/reborn/` and are marked `RB_API`.
 - Layout (`docs/adr/0058-source-layout.md`): one folder per subsystem, the same in

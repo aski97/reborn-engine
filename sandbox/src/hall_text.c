@@ -51,7 +51,9 @@ static void text_draw_alignment(const sandbox_view *view) {
     static const struct {
         rb_text_align_x align;
         const char     *name;
-    } horizontal[] = {{RB_TEXT_LEFT, "LEFT"}, {RB_TEXT_CENTER, "CENTER"}, {RB_TEXT_RIGHT, "RIGHT"}};
+    } horizontal[] = {{RB_TEXT_ALIGN_LEFT, "LEFT"},
+                      {RB_TEXT_ALIGN_CENTER, "CENTER"},
+                      {RB_TEXT_ALIGN_RIGHT, "RIGHT"}};
     for (u32 i = 0; i < RB_ARRAY_COUNT(horizontal); ++i) {
         f32 y = top + (f32)i * 11.0f;
         style.align_x = horizontal[i].align;
@@ -65,7 +67,7 @@ static void text_draw_alignment(const sandbox_view *view) {
      * strokes alternate widths. The numbers are the screen pixels now.
      */
     char line[32];
-    style.align_x = RB_TEXT_LEFT;
+    style.align_x = RB_TEXT_ALIGN_LEFT;
     rb_text_style sharp = style;
     sharp.size = 2.0f * SANDBOX_FONT_SIZE;
     snprintf(line, sizeof(line), "SHARP x%.2f", (double)(2.0f * view->zoom));
@@ -82,10 +84,10 @@ static void text_draw_alignment(const sandbox_view *view) {
         rb_text_align_y align;
         const char     *name;
         f32             x;
-    } vertical[] = {{RB_TEXT_TOP, "TOP", 0.0f},
-                    {RB_TEXT_MIDDLE, "MIDDLE", 50.0f},
-                    {RB_TEXT_BASELINE, "BASELINE", 125.0f},
-                    {RB_TEXT_BOTTOM, "BOTTOM", 215.0f}};
+    } vertical[] = {{RB_TEXT_ALIGN_TOP, "TOP", 0.0f},
+                    {RB_TEXT_ALIGN_MIDDLE, "MIDDLE", 50.0f},
+                    {RB_TEXT_ALIGN_BASELINE, "BASELINE", 125.0f},
+                    {RB_TEXT_ALIGN_BOTTOM, "BOTTOM", 215.0f}};
     for (u32 i = 0; i < RB_ARRAY_COUNT(vertical); ++i) {
         style.align_y = vertical[i].align;
         rb_text_draw(renderer, left + vertical[i].x, guide_y, &style, vertical[i].name);
@@ -115,7 +117,7 @@ static void text_draw(const sandbox_state *game, const sandbox_view *view) {
                  "pixels: the halls' text is 8 or 16 units, and 1-9 fly to a whole zoom.");
 }
 
-const sandbox_hall sandbox_hall_text = {
+const sandbox_hall SANDBOX_HALL_TEXT = {
     .name = "text",
     .title = "FONT AND TEXT",
     .draw = text_draw,

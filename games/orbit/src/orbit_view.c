@@ -577,7 +577,7 @@ static void orbit_draw_field(const orbit_view *view, const orbit_state *state,
     }
     /* Under PAUSED and the title's pages the field steps back; resuming, it is back. */
     bool page = state->phase == ORBIT_PHASE_TITLE && state->page != ORBIT_PAGE_MENU;
-    if (orbit_resumable(state) || page) {
+    if (orbit_is_resumable(state) || page) {
         rb_renderer_draw_quad(renderer, 0.0f, 0.0f, field.x, field.y,
                               rb_color_srgb(0.03f, 0.03f, 0.05f, page ? 0.93f : 0.55f));
     }
@@ -625,8 +625,8 @@ static rb_vec2 orbit_hud_at(const orbit_hud *hud, f32 x, f32 y) {
 /* A line centered `dy` HUD units below the window's middle. */
 static void orbit_hud_line(const orbit_hud *hud, f32 dy, f32 size, rb_color color,
                            const char *text) {
-    orbit_hud_print(hud, orbit_hud_at(hud, 0.0f, dy), size, RB_TEXT_CENTER, RB_TEXT_MIDDLE, color,
-                    text);
+    orbit_hud_print(hud, orbit_hud_at(hud, 0.0f, dy), size, RB_TEXT_ALIGN_CENTER,
+                    RB_TEXT_ALIGN_MIDDLE, color, text);
 }
 
 /* ----------------------------------------------------------------------------
@@ -643,7 +643,7 @@ typedef struct orbit_legend_entry {
     orbit_pickup_kind kind; /* COUNT: the bumper */
 } orbit_legend_entry;
 
-static const orbit_legend_entry orbit_legend[] = {
+static const orbit_legend_entry ORBIT_LEGEND[] = {
     {"STAR", "FOR A LEVEL", ORBIT_PICKUP_STAR},   {"WIDE", "A WIDER ARC", ORBIT_PICKUP_WIDE},
     {"SLOW", "SLOWER BALLS", ORBIT_PICKUP_SLOW},  {"SHIELD", "SAVES A BALL", ORBIT_PICKUP_SHIELD},
     {"SPLIT", "THREE BALLS", ORBIT_PICKUP_SPLIT}, {"BUMPER", "TURNS THE BALL", ORBIT_PICKUP_COUNT},
@@ -660,8 +660,8 @@ static const orbit_legend_entry orbit_legend[] = {
 
 static void orbit_draw_legend(const orbit_state *state, const orbit_hud *hud) {
     const f32 world = ORBIT_LEGEND_SCALE * hud->layout.unit;
-    for (u32 i = 0; i < RB_ARRAY_COUNT(orbit_legend); ++i) {
-        const orbit_legend_entry *entry = &orbit_legend[i];
+    for (u32 i = 0; i < RB_ARRAY_COUNT(ORBIT_LEGEND); ++i) {
+        const orbit_legend_entry *entry = &ORBIT_LEGEND[i];
         f32                       y = ORBIT_LEGEND_TOP + ORBIT_LEGEND_ROW * (f32)i;
         rb_vec2                   icon = orbit_hud_at(hud, ORBIT_LEGEND_ICON, y);
         if (entry->kind == ORBIT_PICKUP_COUNT) {
@@ -676,10 +676,10 @@ static void orbit_draw_legend(const orbit_state *state, const orbit_hud *hud) {
             snprintf(star, sizeof(star), "%u %s", state->tuning.level_stars, does);
             does = star;
         }
-        orbit_hud_print(hud, orbit_hud_at(hud, ORBIT_LEGEND_NAME, y), ORBIT_TEXT, RB_TEXT_LEFT,
-                        RB_TEXT_MIDDLE, orbit_white(1.0f), entry->name);
-        orbit_hud_print(hud, orbit_hud_at(hud, ORBIT_LEGEND_DOES, y), ORBIT_TEXT, RB_TEXT_LEFT,
-                        RB_TEXT_MIDDLE, orbit_white(0.6f), does);
+        orbit_hud_print(hud, orbit_hud_at(hud, ORBIT_LEGEND_NAME, y), ORBIT_TEXT,
+                        RB_TEXT_ALIGN_LEFT, RB_TEXT_ALIGN_MIDDLE, orbit_white(1.0f), entry->name);
+        orbit_hud_print(hud, orbit_hud_at(hud, ORBIT_LEGEND_DOES, y), ORBIT_TEXT,
+                        RB_TEXT_ALIGN_LEFT, RB_TEXT_ALIGN_MIDDLE, orbit_white(0.6f), does);
     }
     orbit_hud_line(hud, 38.0f, ORBIT_TEXT, orbit_ball_color(1.0f), "COMBO: STARS, AND BOUNCES");
     orbit_hud_line(hud, 48.0f, ORBIT_TEXT, orbit_ball_color(1.0f), "ON THE ARC'S BRIGHT MIDDLE");
@@ -694,7 +694,7 @@ typedef struct orbit_credit {
     bool        heading;
 } orbit_credit;
 
-static const orbit_credit orbit_credits[] = {
+static const orbit_credit ORBIT_CREDITS[] = {
     {"SOUNDS: CC0, FROM FREESOUND", true},
     {"suntemple, jeckkech,", false},
     {"cabled_mess", false},
@@ -706,8 +706,8 @@ static const orbit_credit orbit_credits[] = {
 };
 
 static void orbit_draw_credits(const orbit_hud *hud) {
-    for (u32 i = 0; i < RB_ARRAY_COUNT(orbit_credits); ++i) {
-        const orbit_credit *line = &orbit_credits[i];
+    for (u32 i = 0; i < RB_ARRAY_COUNT(ORBIT_CREDITS); ++i) {
+        const orbit_credit *line = &ORBIT_CREDITS[i];
         if (line->text != NULL) {
             orbit_hud_line(hud, -38.0f + 11.0f * (f32)i, ORBIT_TEXT,
                            orbit_white(line->heading ? 1.0f : 0.6f), line->text);
@@ -769,7 +769,7 @@ static void orbit_draw_pips(const orbit_hud *hud, f32 left, f32 top, u32 held, u
 static void orbit_draw_row(const orbit_hud *hud, f32 row, rb_color color, const char *text) {
     f32 u = hud->layout.unit;
     orbit_hud_print(hud, (rb_vec2){ORBIT_HUD_MARGIN * u, (ORBIT_HUD_MARGIN + row * ORBIT_ROW) * u},
-                    ORBIT_TEXT, RB_TEXT_LEFT, RB_TEXT_TOP, color, text);
+                    ORBIT_TEXT, RB_TEXT_ALIGN_LEFT, RB_TEXT_ALIGN_TOP, color, text);
 }
 
 /*
@@ -841,7 +841,7 @@ static void orbit_draw_popups(const orbit_view *view, const rb_camera2d *camera,
         at.x = floorf(at.x);
         at.y = floorf(fmaxf(at.y, extent.y));
         orbit_hud_print(
-            hud, at, size, RB_TEXT_CENTER, RB_TEXT_BOTTOM,
+            hud, at, size, RB_TEXT_ALIGN_CENTER, RB_TEXT_ALIGN_BOTTOM,
             combo ? orbit_ball_color(alpha) : orbit_kind_color(ORBIT_PICKUP_STAR, alpha), text);
     }
 }
@@ -876,17 +876,18 @@ static void orbit_draw_buttons(const orbit_state *state, const orbit_hud *hud, c
     for (u32 i = 0; i < buttons.list.count; ++i) {
         const rb_ui_widget *button = &buttons.list.items[i];
         rb_rect             r = button->rect;
-        rb_ui_state         stands = rb_ui_state_of(ui, &buttons.list, button);
-        bool                filled = stands == RB_UI_HOVERED || stands == RB_UI_HELD;
+        rb_ui_state         stands = rb_ui_get_state(ui, &buttons.list, button);
+        bool                filled = stands == RB_UI_STATE_HOVERED || stands == RB_UI_STATE_HELD;
         rb_color            dark = rb_color_srgb(0.08f, 0.10f, 0.15f, 1.0f);
         rb_color            blue = orbit_arc_color(0.0f);
         /* Blue on dark; under the mouse, dark on blue; held, on a deeper blue with the same rim. */
         rb_renderer_draw_sprite(
             hud->renderer,
             &(rb_sprite){.rect = r,
-                         .color = stands == RB_UI_HOVERED ? blue
-                                  : stands == RB_UI_HELD  ? rb_color_srgb(0.16f, 0.48f, 0.66f, 1.0f)
-                                                          : dark,
+                         .color = stands == RB_UI_STATE_HOVERED ? blue
+                                  : stands == RB_UI_STATE_HELD
+                                      ? rb_color_srgb(0.16f, 0.48f, 0.66f, 1.0f)
+                                      : dark,
                          .corner_radius = r.height * 0.5f, /* round ends; a square one is a disc */
                          .border_width = u,
                          .border_color = blue});
@@ -899,8 +900,8 @@ static void orbit_draw_buttons(const orbit_state *state, const orbit_hud *hud, c
             rb_renderer_draw_quad(hud->renderer, middle.x + 0.5f * u, middle.y - 2.5f * u, 2.0f * u,
                                   5.0f * u, ink);
         } else {
-            orbit_hud_print(hud, middle, ORBIT_TEXT, RB_TEXT_CENTER, RB_TEXT_MIDDLE, ink,
-                            button->label);
+            orbit_hud_print(hud, middle, ORBIT_TEXT, RB_TEXT_ALIGN_CENTER, RB_TEXT_ALIGN_MIDDLE,
+                            ink, button->label);
         }
     }
 }
@@ -917,13 +918,13 @@ void orbit_view_draw(const orbit_view *view, const orbit_state *previous,
     orbit_draw_field(view, current, &pose, camera, renderer);
 
     const orbit_hud hud = {.renderer = renderer, .font = font, .layout = orbit_hud_layout(target)};
-    if (orbit_in_game(current)) {
+    if (orbit_is_in_game(current)) {
         orbit_draw_popups(view, camera, &hud);
         orbit_draw_status(current, &hud);
         /* Above the middle: clear of a ball that waits there. */
         char        level[32];
         const char *banner = NULL;
-        if (orbit_resumable(current)) {
+        if (orbit_is_resumable(current)) {
             banner = "PAUSED";
         } else if (current->paused || current->phase == ORBIT_PHASE_READY) {
             banner = "READY";

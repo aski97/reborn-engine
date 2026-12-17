@@ -7,5 +7,5 @@
 #include "game.h"
 
 int main(int argc, char **argv) {
-    return rb_app_run(&sandbox_game, argc, argv);
+    return rb_app_run(&SANDBOX_GAME, argc, argv);
 }

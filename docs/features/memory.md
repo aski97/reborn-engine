@@ -53,9 +53,9 @@ and peaks show up per subsystem at the end of the run.
 **Arena** (public, `reborn/core/memory.h`)
 - Hands out memory by moving a position forward; frees only everything (`reset`) or back to a saved
   position (temp scopes). Never moves: pointers stay valid until reset, temp end or destroy.
-- Over a reservation (`rb_arena_create`): addresses only at first, RAM committed in 64 KiB steps
+- Over a reservation (`rb_arena_init`): addresses only at first, RAM committed in 64 KiB steps
   as allocations reach it, never past the reservation. Reset keeps it committed.
-- Over a caller's buffer (`rb_arena_create_from_buffer`): fixed size, nothing committed or freed.
+- Over a caller's buffer (`rb_arena_init_from_buffer`): fixed size, nothing committed or freed.
 - Allocations are zeroed (`_uninit` variant skips it), aligned to any power of two by address.
 - Failure returns `NULL` and logs: reservation full, OS out of memory, array size overflow.
 - Two allocations are not guaranteed adjacent. Not thread-safe.
@@ -82,7 +82,7 @@ and peaks show up per subsystem at the end of the run.
 
 **Virtual memory** (internal, `core/os/os_memory.h`)
 - **Reserve** claims an address range: no RAM, no commit charge. Start aligned to
-  `rb_platform_reserve_granularity()` (64 KiB on Windows, a page on Linux).
+  `rb_os_get_reserve_granularity()` (64 KiB on Windows, a page on Linux).
 - **Commit** makes pages of a reserved range readable and writable, zero on first touch. It is
   where out-of-memory is reported (`false`, logged) on both OSes. Committing committed pages keeps
   their contents.
@@ -91,7 +91,7 @@ and peaks show up per subsystem at the end of the run.
 - Touching a reserved page that is not committed crashes. Whole pages only (`RB_ASSERT`).
 - Not yet: large pages, guard pages, other protections (read-only, executable).
 
-**Aligned heap** (internal, `core/os/os_memory.h`): `rb_platform_heap_alloc` / `_resize` /
+**Aligned heap** (internal, `core/os/os_memory.h`): `rb_os_heap_alloc` / `_resize` /
 `_free`, sizes > 0, `NULL` on failure (not logged: the allocator does it).
 
 ## Design
@@ -142,7 +142,7 @@ gets the same address again.
 ## API
 ```c
 rb_arena frame;
-if (!rb_arena_create(&frame, RB_GIB(1))) { /* logged */ }
+if (!rb_arena_init(&frame, RB_GIB(1))) { /* logged */ }
 
 for (;;) {                                   /* every frame */
     rb_arena_reset(&frame);
@@ -152,10 +152,10 @@ for (;;) {                                   /* every frame */
     char *scratch = rb_arena_push_uninit(&frame, 4096, 1);
     rb_arena_temp_end(temp);                 /* scratch gone, sprites kept */
 }
-rb_arena_destroy(&frame);
+rb_arena_deinit(&frame);
 
 /* Code that does not choose its memory takes an rb_allocator. */
-bool names_create(rb_allocator allocator, rb_names *names, u32 capacity) {
+bool names_init(rb_allocator allocator, rb_names *names, u32 capacity) {
     names->items = RB_ALLOC_ARRAY(allocator, rb_name, capacity, RB_MEMORY_TAG_GAME); /* zeroed */
     if (names->items == NULL) {
         return false;                                              /* logged */
@@ -163,12 +163,12 @@ bool names_create(rb_allocator allocator, rb_names *names, u32 capacity) {
     names->capacity = capacity;
     return true;
 }
-void names_destroy(rb_allocator allocator, rb_names *names) {
+void names_deinit(rb_allocator allocator, rb_names *names) {
     RB_FREE_ARRAY(allocator, names->items, rb_name, names->capacity, RB_MEMORY_TAG_GAME);
 }
 
-names_create(rb_heap_allocator(), &names, 64);        /* freed one by one */
-names_create(rb_arena_allocator(&frame), &tmp, 64);   /* gone at reset */
+names_init(rb_heap_allocator(), &names, 64);          /* freed one by one */
+names_init(rb_arena_allocator(&frame), &tmp, 64);     /* gone at reset */
 ```
 
 Tests walk every error path with the failing allocator (`tests/support/failing_allocator.h`):
@@ -177,11 +177,11 @@ Tests walk every error path with the failing allocator (`tests/support/failing_a
 for (u32 n = 1;; ++n) {
     rb_failing_allocator failing;
     rb_failing_allocator_init(&failing, rb_heap_allocator(), n);   /* fail the n-th */
-    if (!names_create(rb_failing_allocator_get(&failing), &names, 64)) {
+    if (!names_init(rb_failing_allocator_get(&failing), &names, 64)) {
         RB_EXPECT_EQ_UINT(failing.live_bytes, 0);                   /* nothing leaked */
         continue;
     }
-    names_destroy(rb_failing_allocator_get(&failing), &names);
+    names_deinit(rb_failing_allocator_get(&failing), &names);
     break;
 }
 ```
@@ -234,3 +234,4 @@ for (u32 n = 1;; ++n) {
 | v0.3.0 | 2026-11-29 | `RB_MEMORY_TAG_AUDIO` (the audio system and its device state, ADR 0036) |
 | v0.3.0 | 2026-12-06 | `RB_MEMORY_TAG_COMMAND` (the command registry's map, ADR 0038) |
 | v0.3.2 | 2026-12-07 | `RB_MEMORY_TAG_JSON` (JSON documents and writers, ADR 0047) |
+| v0.4.0 | 2026-12-17 | Names by the rules (ADR 0057): `rb_arena_init`, `rb_arena_deinit` |

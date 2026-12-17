@@ -288,7 +288,7 @@ static void log_console_prepare(void) {
         return;
     }
     g_log.console_ready = true;
-    bool terminal = rb_platform_console_init();
+    bool terminal = rb_os_console_init();
     /* https://no-color.org: any non-empty value disables colors. */
     const char *no_color = getenv("NO_COLOR");
     g_log.console_color = terminal && (no_color == NULL || no_color[0] == '\0');
@@ -298,7 +298,7 @@ static void log_console_sink(const rb_log_record *record, void *user) {
     RB_UNUSED(user);
     log_console_prepare();
     usize length = rb_log_format_console(record, g_log.console_color, g_log.line, RB_LOG_LINE_MAX);
-    rb_platform_console_write(g_log.line, length);
+    rb_os_console_write(g_log.line, length);
 }
 
 static void log_file_sink(const rb_log_record *record, void *user) {
@@ -387,7 +387,7 @@ static bool log_open_file(const rb_log_config *cfg) {
      * "b": no "\n" -> "\r\n" translation on Windows; the file has the same bytes
      * everywhere. Not fopen: the path is UTF-8 (ADR 0032).
      */
-    FILE *file = rb_platform_file_open(cfg->file_path, "wb");
+    FILE *file = rb_os_file_open(cfg->file_path, "wb");
     if (file == NULL) {
         RB_LOG_ERROR("Cannot open log file '%s' (%s)", cfg->file_path, strerror(errno));
         return false;
@@ -529,7 +529,7 @@ static RB_PRINTF_FORMAT(6, 0) void log_enqueue(rb_log_queue *queue, rb_log_level
     if (level == RB_LOG_LEVEL_FATAL) {
         char  text[RB_LOG_LINE_MAX];
         usize length = rb_log_format_console(&slot->record, false, text, sizeof(text));
-        rb_platform_console_write(text, length);
+        rb_os_console_write(text, length);
     }
 }
 
@@ -652,9 +652,9 @@ void rb_log_queue_attach(rb_log_queue *queue) {
     t_log_queue = queue;
 }
 
-void rb_log_queue_stats(rb_log_queue *queue, rb_thread_stats *stats) {
+void rb_log_queue_get_stats(rb_log_queue *queue, rb_thread_stats *stats) {
     RB_ASSERT(queue != NULL && stats != NULL);
-    stats->log_queued = rb_spsc_ring_count(&queue->ring);
+    stats->log_queued = rb_spsc_ring_get_count(&queue->ring);
     stats->log_capacity = queue->ring.capacity;
     stats->log_dropped = atomic_load_explicit(&queue->dropped, memory_order_relaxed);
     stats->log_calls = atomic_load_explicit(&queue->calls, memory_order_relaxed);

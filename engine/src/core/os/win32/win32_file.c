@@ -54,7 +54,7 @@
 
 /* False, errno set, for malformed UTF-8 (EILSEQ) or a path too long (ENAMETOOLONG). */
 static bool win32_path_to_wide(const char *path, wchar_t *out) {
-    if (!win32_utf8_to_wide(path, out, WIN32_PATH_WIDE_MAX)) {
+    if (!rb_win32_utf8_to_wide(path, out, WIN32_PATH_WIDE_MAX)) {
         errno = GetLastError() == ERROR_INSUFFICIENT_BUFFER ? ENAMETOOLONG : EILSEQ;
         return false;
     }
@@ -79,7 +79,7 @@ static bool win32_mode_to_wide(const char *mode, wchar_t *out) {
  */
 static usize win32_path_from_wide(const wchar_t *wide, char *out, usize size, const char *what) {
     int capacity = size > (usize)INT_MAX ? INT_MAX : (int)size;
-    int written = win32_wide_to_utf8(wide, out, capacity);
+    int written = rb_win32_wide_to_utf8(wide, out, capacity);
     if (written == 0) {
         RB_LOG_ERROR("%s: not valid UTF-16 or longer than %zu bytes", what, size - 1);
         out[0] = '\0';
@@ -121,7 +121,7 @@ static int win32_errno_of(DWORD error) {
  * Files
  * ========================================================================== */
 
-FILE *rb_platform_file_open(const char *path, const char *mode) {
+FILE *rb_os_file_open(const char *path, const char *mode) {
     RB_ASSERT(path != NULL && mode != NULL);
     wchar_t wide_path[WIN32_PATH_WIDE_MAX];
     wchar_t wide_mode[WIN32_MODE_MAX];
@@ -132,7 +132,7 @@ FILE *rb_platform_file_open(const char *path, const char *mode) {
     return _wfopen(wide_path, wide_mode);
 }
 
-bool rb_platform_file_size(FILE *file, u64 *size) {
+bool rb_os_file_get_size(FILE *file, u64 *size) {
     RB_ASSERT(file != NULL && size != NULL);
     /* The underscore names: with -std=c17 the CRT hides fileno and fstat. */
     struct _stat64 info;
@@ -143,7 +143,7 @@ bool rb_platform_file_size(FILE *file, u64 *size) {
     return true;
 }
 
-bool rb_platform_file_sync(FILE *file) {
+bool rb_os_file_sync(FILE *file) {
     RB_ASSERT(file != NULL);
     if (fflush(file) != 0) {
         return false;
@@ -161,7 +161,7 @@ bool rb_platform_file_sync(FILE *file) {
     return true;
 }
 
-bool rb_platform_file_replace(const char *from, const char *to) {
+bool rb_os_file_replace(const char *from, const char *to) {
     RB_ASSERT(from != NULL && to != NULL);
     wchar_t wide_from[WIN32_PATH_WIDE_MAX];
     wchar_t wide_to[WIN32_PATH_WIDE_MAX];
@@ -192,13 +192,13 @@ bool rb_platform_file_replace(const char *from, const char *to) {
     return true;
 }
 
-bool rb_platform_file_remove(const char *path) {
+bool rb_os_file_remove(const char *path) {
     RB_ASSERT(path != NULL);
     wchar_t wide[WIN32_PATH_WIDE_MAX];
     return win32_path_to_wide(path, wide) && _wremove(wide) == 0;
 }
 
-bool rb_platform_dir_create(const char *path) {
+bool rb_os_dir_create(const char *path) {
     RB_ASSERT(path != NULL);
     wchar_t wide[WIN32_PATH_WIDE_MAX];
     if (!win32_path_to_wide(path, wide)) {
@@ -225,12 +225,12 @@ bool rb_platform_dir_create(const char *path) {
  * Paths
  * ========================================================================== */
 
-usize rb_platform_executable_path(char *out, usize size) {
+usize rb_os_get_executable_path(char *out, usize size) {
     RB_ASSERT(out != NULL && size > 0);
     wchar_t wide[WIN32_PATH_WIDE_MAX];
     DWORD   length = GetModuleFileNameW(NULL, wide, (DWORD)WIN32_PATH_WIDE_MAX);
     if (length == 0) {
-        WIN32_LOG_LAST_ERROR("GetModuleFileNameW");
+        RB_WIN32_LOG_LAST_ERROR("GetModuleFileNameW");
         out[0] = '\0';
         return 0;
     }
@@ -243,13 +243,13 @@ usize rb_platform_executable_path(char *out, usize size) {
     return win32_path_from_wide(wide, out, size, "Executable path");
 }
 
-usize rb_platform_current_dir(char *out, usize size) {
+usize rb_os_get_current_dir(char *out, usize size) {
     RB_ASSERT(out != NULL && size > 0);
     wchar_t wide[WIN32_PATH_WIDE_MAX];
     /* The length without the terminator, or, when the buffer is too small, the size it needs. */
     DWORD length = GetCurrentDirectoryW((DWORD)WIN32_PATH_WIDE_MAX, wide);
     if (length == 0) {
-        WIN32_LOG_LAST_ERROR("GetCurrentDirectoryW");
+        RB_WIN32_LOG_LAST_ERROR("GetCurrentDirectoryW");
         out[0] = '\0';
         return 0;
     }
@@ -269,28 +269,28 @@ typedef HRESULT(WINAPI *win32_get_known_folder_path)(const GUID *id, DWORD flags
  * FOLDERID_RoamingAppData, from knownfolders.h: written here, as defining it
  * there would need INITGUID or uuid.lib for one constant.
  */
-static const GUID win32_folder_roaming_app_data = {
+static const GUID WIN32_FOLDER_ROAMING_APP_DATA = {
     0x3EB685DB, 0x65F9, 0x4CF6, {0xA0, 0x3A, 0xE3, 0xEF, 0x65, 0x72, 0x9F, 0x3D}};
 
 /*
  * The known folder, not %APPDATA%: a variable can be missing (a service) or
  * changed by whoever starts the game; the shell's answer is the user's folder.
  */
-usize rb_platform_user_data_dir(char *out, usize size) {
+usize rb_os_get_user_data_dir(char *out, usize size) {
     RB_ASSERT(out != NULL && size > 0);
     out[0] = '\0';
-    rb_platform_library *shell = rb_platform_library_open("shell32.dll");
+    rb_os_library *shell = rb_os_library_open("shell32.dll");
     if (shell == NULL) {
         return 0;
     }
-    rb_platform_proc proc = rb_platform_library_symbol(shell, "SHGetKnownFolderPath");
-    usize            length = 0;
+    rb_os_proc proc = rb_os_library_symbol(shell, "SHGetKnownFolderPath");
+    usize      length = 0;
     if (proc == NULL) {
         RB_LOG_ERROR("User data folder: shell32 has no SHGetKnownFolderPath");
     } else {
         wchar_t *wide = NULL;
         HRESULT  result =
-            ((win32_get_known_folder_path)proc)(&win32_folder_roaming_app_data, 0, NULL, &wide);
+            ((win32_get_known_folder_path)proc)(&WIN32_FOLDER_ROAMING_APP_DATA, 0, NULL, &wide);
         if (SUCCEEDED(result)) {
             length = win32_path_from_wide(wide, out, size, "User data folder");
         } else {
@@ -300,7 +300,7 @@ usize rb_platform_user_data_dir(char *out, usize size) {
         /* Freed whether it succeeded or not, as its documentation asks; NULL is fine. */
         CoTaskMemFree(wide);
     }
-    rb_platform_library_close(shell);
+    rb_os_library_close(shell);
     return length;
 }
 
@@ -318,22 +318,22 @@ typedef wchar_t **(WINAPI *win32_command_line_to_argv)(const wchar_t *command_li
  * shell32 brings many; only main's arguments need it, once.
  */
 static wchar_t **win32_split_wide(const wchar_t *command_line, int *count) {
-    rb_platform_library *shell = rb_platform_library_open("shell32.dll");
+    rb_os_library *shell = rb_os_library_open("shell32.dll");
     if (shell == NULL) {
         return NULL;
     }
-    rb_platform_proc proc = rb_platform_library_symbol(shell, "CommandLineToArgvW");
-    wchar_t        **wide = NULL;
+    rb_os_proc proc = rb_os_library_symbol(shell, "CommandLineToArgvW");
+    wchar_t  **wide = NULL;
     if (proc != NULL) {
         /* Back to its real type before the call (os_library.h). */
         wide = ((win32_command_line_to_argv)proc)(command_line, count);
     }
     /* The result lives in a LocalAlloc block: it outlives the library. */
-    rb_platform_library_close(shell);
+    rb_os_library_close(shell);
     return wide;
 }
 
-char **win32_args_split(const wchar_t *command_line, int *argc) {
+char **rb_win32_args_split(const wchar_t *command_line, int *argc) {
     RB_ASSERT(command_line != NULL && argc != NULL);
     int       count = 0;
     wchar_t **wide = win32_split_wide(command_line, &count);
@@ -343,7 +343,7 @@ char **win32_args_split(const wchar_t *command_line, int *argc) {
     /* Two passes: the sizes first, so the table and the text share one block. */
     usize text_size = 0;
     for (int i = 0; i < count; ++i) {
-        int bytes = win32_wide_to_utf8(wide[i], NULL, 0);
+        int bytes = rb_win32_wide_to_utf8(wide[i], NULL, 0);
         if (bytes == 0) {
             LocalFree(wide);
             return NULL;
@@ -351,7 +351,7 @@ char **win32_args_split(const wchar_t *command_line, int *argc) {
         text_size += (usize)bytes;
     }
     usize  table_size = ((usize)count + 1) * sizeof(char *);
-    char **argv = rb_platform_heap_alloc(table_size + text_size, _Alignof(char *));
+    char **argv = rb_os_heap_alloc(table_size + text_size, _Alignof(char *));
     if (argv == NULL) {
         LocalFree(wide);
         return NULL;
@@ -360,7 +360,7 @@ char **win32_args_split(const wchar_t *command_line, int *argc) {
     char *end = text + text_size;
     for (int i = 0; i < count; ++i) {
         argv[i] = text;
-        text += win32_wide_to_utf8(wide[i], text, (int)(end - text));
+        text += rb_win32_wide_to_utf8(wide[i], text, (int)(end - text));
     }
     argv[count] = NULL;
     /* CommandLineToArgvW's block, one LocalAlloc for the table and the strings. */
@@ -369,7 +369,7 @@ char **win32_args_split(const wchar_t *command_line, int *argc) {
     return argv;
 }
 
-char **rb_platform_args_utf8(int argc, char **argv, int *utf8_argc) {
+char **rb_os_args_utf8(int argc, char **argv, int *utf8_argc) {
     RB_ASSERT(utf8_argc != NULL);
     *utf8_argc = argc;
     /*
@@ -381,7 +381,7 @@ char **rb_platform_args_utf8(int argc, char **argv, int *utf8_argc) {
         return argv;
     }
     int    count = 0;
-    char **utf8 = win32_args_split(GetCommandLineW(), &count);
+    char **utf8 = rb_win32_args_split(GetCommandLineW(), &count);
     if (utf8 == NULL) {
         RB_LOG_WARN("Command line: cannot convert it to UTF-8, arguments stay in the ANSI code "
                     "page");
@@ -391,8 +391,8 @@ char **rb_platform_args_utf8(int argc, char **argv, int *utf8_argc) {
     return utf8;
 }
 
-void rb_platform_args_free(char **argv, char **utf8_argv) {
+void rb_os_args_free(char **argv, char **utf8_argv) {
     if (utf8_argv != NULL && utf8_argv != argv) {
-        rb_platform_heap_free(utf8_argv);
+        rb_os_heap_free(utf8_argv);
     }
 }

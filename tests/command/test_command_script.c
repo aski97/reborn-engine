@@ -6,12 +6,12 @@
 
 #include "command/command_internal.h"
 
-static char text[128];
+static char g_text[128];
 
 static rb_command_script script_of(const char *content) {
-    strcpy(text, content);
+    strcpy(g_text, content);
     rb_command_script script;
-    rb_command_script_init(&script, text, strlen(text));
+    rb_command_script_init(&script, g_text, strlen(g_text));
     return script;
 }
 

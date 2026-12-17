@@ -67,7 +67,7 @@ if (frame.frames > 0) {
     RB_LOG_INFO("%.0f fps, %.1f ms (1%% %.1f), work %.2f ms", frame.fps, frame.frame_avg_ms,
                 frame.frame_p99_ms, frame.work_avg_ms);
 }
-rb_renderer_info info = rb_renderer_get_info(rb_app_renderer(app)); /* "FIFO", 1600x900, 3 */
+rb_renderer_info info = rb_renderer_get_info(rb_app_get_renderer(app)); /* "FIFO", 1600x900, 3 */
 rb_process_memory process;
 if (rb_process_get_memory(&process)) { /* process.resident_bytes */ }
 ```

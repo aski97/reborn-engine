@@ -61,12 +61,12 @@ typedef struct rb_commands {
 
 /*
  * The map of names takes its memory from `allocator`, for the whole table at
- * once: false (logged) when it cannot. Destroy it with rb_commands_destroy.
+ * once: false (logged) when it cannot. Empty it with rb_commands_deinit.
  */
 bool rb_commands_init(rb_commands *commands, rb_allocator allocator);
 
 /* Frees the map of names; the table is emptied. */
-void rb_commands_destroy(rb_commands *commands);
+void rb_commands_deinit(rb_commands *commands);
 
 /*
  * False, logged, for a bad name (lowercase letters, digits, '_', '.', at most

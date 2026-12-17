@@ -131,7 +131,7 @@ static void wasapi_device_name(IMMDevice *device, char *out, usize size) {
     if (SUCCEEDED(store->lpVtbl->GetValue(store, &WASAPI_KEY_FRIENDLY_NAME, &value)) &&
         value.vt == VT_LPWSTR) {
         char full[256];
-        if (win32_wide_to_utf8(value.pwszVal, full, (int)sizeof(full)) > 0) {
+        if (rb_win32_wide_to_utf8(value.pwszVal, full, (int)sizeof(full)) > 0) {
             rb_utf8_copy(out, size, full);
         }
     }
@@ -144,7 +144,7 @@ static REFERENCE_TIME wasapi_duration(u32 frames, u32 sample_rate) {
 }
 
 /* Our format: interleaved 32-bit floats. EXTENSIBLE is how WAVEFORMATEX says "float". */
-static WAVEFORMATEXTENSIBLE wasapi_format(const audio_open_desc *desc) {
+static WAVEFORMATEXTENSIBLE wasapi_format(const rb_audio_open_desc *desc) {
     WAVEFORMATEXTENSIBLE format = {0};
     format.Format.wFormatTag = WAVE_FORMAT_EXTENSIBLE;
     format.Format.nChannels = (WORD)desc->channels;
@@ -160,7 +160,7 @@ static WAVEFORMATEXTENSIBLE wasapi_format(const audio_open_desc *desc) {
 }
 
 /* Every step that can fail, in order; `what` names the one that did. */
-static HRESULT wasapi_start(wasapi_state *s, const audio_open_desc *desc, const char **what) {
+static HRESULT wasapi_start(wasapi_state *s, const rb_audio_open_desc *desc, const char **what) {
     *what = "CoCreateInstance(MMDeviceEnumerator)";
     HRESULT hr = CoCreateInstance(&WASAPI_CLSID_DEVICE_ENUMERATOR, NULL, CLSCTX_ALL,
                                   &WASAPI_IID_DEVICE_ENUMERATOR, (void **)&s->enumerator);
@@ -226,7 +226,7 @@ static HRESULT wasapi_start(wasapi_state *s, const audio_open_desc *desc, const 
     return s->client->lpVtbl->Start(s->client);
 }
 
-static bool wasapi_open(void *state, const audio_open_desc *desc, audio_device_info *info) {
+static bool wasapi_open(void *state, const rb_audio_open_desc *desc, rb_audio_device_info *info) {
     wasapi_state *s = state;
     s->channels = desc->channels;
     /* Multithreaded: our objects are called from this thread only, no message loop needed. */
@@ -300,7 +300,7 @@ static bool wasapi_write(void *state, const f32 *samples, u32 count) {
     return true;
 }
 
-const audio_backend wasapi_audio_backend = {
+const rb_audio_backend RB_AUDIO_BACKEND_WASAPI = {
     .name = "wasapi",
     .state_size = sizeof(wasapi_state),
     .open = wasapi_open,

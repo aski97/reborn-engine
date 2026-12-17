@@ -22,7 +22,7 @@
 
 /* The signature _beginthreadex wants; it hands the work to the portable function. */
 static unsigned __stdcall win32_thread_entry(void *arg) {
-    rb_platform_thread *thread = arg;
+    rb_os_thread *thread = arg;
     thread->fn(thread->arg);
     return 0;
 }
@@ -35,7 +35,7 @@ typedef HRESULT(WINAPI *win32_set_thread_description_fn)(HANDLE, PCWSTR);
 
 static void win32_thread_name(HANDLE handle, const char *name) {
     wchar_t wide[WIN32_THREAD_NAME_MAX];
-    if (!win32_utf8_to_wide(name, wide, WIN32_THREAD_NAME_MAX)) {
+    if (!rb_win32_utf8_to_wide(name, wide, WIN32_THREAD_NAME_MAX)) {
         return;
     }
     HMODULE kernel32 = GetModuleHandleW(L"kernel32.dll");
@@ -51,8 +51,7 @@ static void win32_thread_name(HANDLE handle, const char *name) {
     }
 }
 
-bool rb_platform_thread_start(rb_platform_thread *out, rb_platform_thread_fn fn, void *arg,
-                              const char *name) {
+bool rb_os_thread_start(rb_os_thread *out, rb_os_thread_fn fn, void *arg, const char *name) {
     RB_ASSERT(out != NULL && fn != NULL && name != NULL);
     out->fn = fn;
     out->arg = arg;
@@ -72,11 +71,11 @@ bool rb_platform_thread_start(rb_platform_thread *out, rb_platform_thread_fn fn,
     return true;
 }
 
-void rb_platform_thread_join(rb_platform_thread *thread) {
+void rb_os_thread_join(rb_os_thread *thread) {
     RB_ASSERT(thread != NULL && thread->handle != 0);
     HANDLE handle = (HANDLE)(uintptr_t)thread->handle;
     if (WaitForSingleObject(handle, INFINITE) != WAIT_OBJECT_0) {
-        WIN32_LOG_LAST_ERROR("WaitForSingleObject on a thread");
+        RB_WIN32_LOG_LAST_ERROR("WaitForSingleObject on a thread");
     }
     CloseHandle(handle);
     thread->handle = 0;

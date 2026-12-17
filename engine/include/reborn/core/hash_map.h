@@ -8,7 +8,7 @@
  *   u64 index;
  *   if (rb_hash_map_get(&map, rb_hash_cstr("player"), &index)) { ... players[index] ... }
  *   rb_hash_map_remove(&map, rb_hash_cstr("player"));
- *   rb_hash_map_destroy(&map);
+ *   rb_hash_map_deinit(&map);
  *
  * The map holds numbers, not your data: keep the data in your own typed array
  * and store its index (or a handle's id) as the value. A key is any u64: a
@@ -62,7 +62,7 @@ typedef struct rb_hash_map {
 RB_API bool rb_hash_map_init(rb_hash_map *map, const rb_hash_map_desc *desc);
 
 /* Frees the slots and zeroes `map`. A zeroed map does nothing. */
-RB_API void rb_hash_map_destroy(rb_hash_map *map);
+RB_API void rb_hash_map_deinit(rb_hash_map *map);
 
 /*
  * Inserts the key, or replaces its value. False when the map had to grow and
@@ -77,7 +77,7 @@ RB_API bool rb_hash_map_get(const rb_hash_map *map, u64 key, u64 *value);
 /* False when the key was not in. Never allocates nor shrinks. */
 RB_API bool rb_hash_map_remove(rb_hash_map *map, u64 key);
 
-RB_API u32 rb_hash_map_count(const rb_hash_map *map);
+RB_API u32 rb_hash_map_get_count(const rb_hash_map *map);
 
 /* ============================================================================
  * Inspection, for tests and debug views

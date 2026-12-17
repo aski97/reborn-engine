@@ -2,7 +2,7 @@
  * Text (ADR 0021): strings drawn with a font, measured and aligned to a point.
  *
  *   rb_text_style title = {.font = font, .size = 32, .color = white,
- *                          .align_x = RB_TEXT_CENTER, .align_y = RB_TEXT_MIDDLE};
+ *                          .align_x = RB_TEXT_ALIGN_CENTER, .align_y = RB_TEXT_ALIGN_MIDDLE};
  *   rb_text_draw(renderer, 640, 360, &title, "GAME OVER");   // centered on (640, 360)
  *
  *   char score[32];
@@ -32,9 +32,9 @@
 
 /* Where each line sits horizontally relative to the anchor's x. */
 typedef enum rb_text_align_x {
-    RB_TEXT_LEFT,   /* starts at x */
-    RB_TEXT_CENTER, /* its middle at x */
-    RB_TEXT_RIGHT,  /* ends at x */
+    RB_TEXT_ALIGN_LEFT,   /* starts at x */
+    RB_TEXT_ALIGN_CENTER, /* its middle at x */
+    RB_TEXT_ALIGN_RIGHT,  /* ends at x */
 } rb_text_align_x;
 
 /*
@@ -43,10 +43,10 @@ typedef enum rb_text_align_x {
  * and "score 10" with the same anchor share their lines.
  */
 typedef enum rb_text_align_y {
-    RB_TEXT_TOP,      /* the block's top (the first line's ascent) at y */
-    RB_TEXT_MIDDLE,   /* the block's middle at y */
-    RB_TEXT_BASELINE, /* the first line's baseline at y */
-    RB_TEXT_BOTTOM,   /* the block's bottom (the last line's descent) at y */
+    RB_TEXT_ALIGN_TOP,      /* the block's top (the first line's ascent) at y */
+    RB_TEXT_ALIGN_MIDDLE,   /* the block's middle at y */
+    RB_TEXT_ALIGN_BASELINE, /* the first line's baseline at y */
+    RB_TEXT_ALIGN_BOTTOM,   /* the block's bottom (the last line's descent) at y */
 } rb_text_align_y;
 
 /*

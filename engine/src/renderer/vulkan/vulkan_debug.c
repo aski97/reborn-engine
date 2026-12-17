@@ -79,7 +79,7 @@ static VKAPI_ATTR VkBool32 VKAPI_CALL debug_callback(
     rb_log_write(debug_log_level(severity, types), __FILE__, __LINE__, __func__, "Vulkan %s: %s",
                  debug_type_name(types), message);
     if (rb_vk_debug_record(debug, severity, types, data->messageIdNumber) &&
-        rb_platform_debugger_attached()) {
+        rb_os_is_debugger_attached()) {
         /* Look one frame up for the Vulkan call, and up from there for ours. Continue to resume. */
         RB_DEBUG_BREAK();
     }

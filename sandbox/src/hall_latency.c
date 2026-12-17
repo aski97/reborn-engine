@@ -15,7 +15,7 @@
 static void latency_update(sandbox_state *game, rb_app *app, f32 dt) {
     (void)game;
     (void)dt;
-    if (rb_key_was_pressed(rb_app_platform(app), RB_KEY_I)) {
+    if (rb_key_was_pressed(rb_app_get_platform(app), RB_KEY_I)) {
         bool late = rb_app_get_input_sampling(app) == RB_APP_INPUT_SAMPLING_LATE;
         rb_app_set_input_sampling(app,
                                   late ? RB_APP_INPUT_SAMPLING_EARLY : RB_APP_INPUT_SAMPLING_LATE);
@@ -68,7 +68,7 @@ static void latency_draw(const sandbox_state *game, const sandbox_view *view) {
     }
 }
 
-const sandbox_hall sandbox_hall_latency = {
+const sandbox_hall SANDBOX_HALL_LATENCY = {
     .name = "latency",
     .title = "INPUT LATENCY",
     .keys = "I early/late",

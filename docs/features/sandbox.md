@@ -93,12 +93,12 @@ static void example_draw(const sandbox_state *game, const sandbox_view *view) {
     rb_renderer_draw_quad(view->renderer, 16.0f, 48.0f, 64.0f, 64.0f, SANDBOX_YELLOW);
 }
 
-const sandbox_hall sandbox_hall_example = {
+const sandbox_hall SANDBOX_HALL_EXAMPLE = {
     .name = "example", .title = "EXAMPLE", .keys = "X does it", .draw = example_draw};
 
 /* gallery.c */
-static const sandbox_hall *const math_halls[] = {&sandbox_hall_vectors, &sandbox_hall_random,
-                                                 &sandbox_hall_example};
+static const sandbox_hall *const MATH_HALLS[] = {&SANDBOX_HALL_VECTORS, &SANDBOX_HALL_RANDOM,
+                                                 &SANDBOX_HALL_EXAMPLE};
 ```
 ```sh
 ./build/debug/bin/sandbox --listen 7777

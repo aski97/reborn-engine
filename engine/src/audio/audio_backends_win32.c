@@ -4,11 +4,11 @@
  */
 #include "audio/audio_backend.h"
 
-extern const audio_backend wasapi_audio_backend;
+extern const rb_audio_backend RB_AUDIO_BACKEND_WASAPI;
 
-static const audio_backend *const win32_audio_backends[] = {&wasapi_audio_backend};
+static const rb_audio_backend *const WIN32_AUDIO_BACKENDS[] = {&RB_AUDIO_BACKEND_WASAPI};
 
-u32 audio_platform_backends(const audio_backend *const **out) {
-    *out = win32_audio_backends;
-    return (u32)RB_ARRAY_COUNT(win32_audio_backends);
+u32 rb_audio_platform_backends(const rb_audio_backend *const **out) {
+    *out = WIN32_AUDIO_BACKENDS;
+    return (u32)RB_ARRAY_COUNT(WIN32_AUDIO_BACKENDS);
 }

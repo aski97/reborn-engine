@@ -72,7 +72,7 @@ void rb_spsc_ring_pop(rb_spsc_ring *ring) {
     atomic_store_explicit(&ring->head, spsc_next(head, ring->capacity), memory_order_release);
 }
 
-u32 rb_spsc_ring_count(rb_spsc_ring *ring) {
+u32 rb_spsc_ring_get_count(rb_spsc_ring *ring) {
     RB_ASSERT(ring != NULL);
     u32 head = atomic_load_explicit(&ring->head, memory_order_acquire);
     u32 tail = atomic_load_explicit(&ring->tail, memory_order_acquire);

@@ -147,25 +147,25 @@ RB_TEST(audio, an_unknown_backend_is_refused) {
  * ========================================================================== */
 
 /* Read and written from the audio thread and the test: atomics. */
-static atomic_bool  fake_refuse; /* open fails */
-static atomic_bool  fake_lose;   /* write fails: the device is lost */
-static _Atomic(u32) fake_opens;
-static _Atomic(u32) fake_quiet_opens;
+static atomic_bool  g_fake_refuse; /* open fails */
+static atomic_bool  g_fake_lose;   /* write fails: the device is lost */
+static _Atomic(u32) g_fake_opens;
+static _Atomic(u32) g_fake_quiet_opens;
 
 typedef struct fake_state {
     u32 opened; /* the state is zeroed before each open: this proves it */
 } fake_state;
 
-static bool fake_open(void *state, const audio_open_desc *desc, audio_device_info *info) {
+static bool fake_open(void *state, const rb_audio_open_desc *desc, rb_audio_device_info *info) {
     fake_state *s = state;
     if (s->opened != 0) {
         return false;
     }
-    atomic_fetch_add(&fake_opens, 1u);
+    atomic_fetch_add(&g_fake_opens, 1u);
     if (desc->quiet) {
-        atomic_fetch_add(&fake_quiet_opens, 1u);
+        atomic_fetch_add(&g_fake_quiet_opens, 1u);
     }
-    if (atomic_load(&fake_refuse)) {
+    if (atomic_load(&g_fake_refuse)) {
         return false;
     }
     s->opened = 1;
@@ -186,14 +186,14 @@ static bool fake_write(void *state, const f32 *samples, u32 count) {
     (void)state;
     (void)samples;
     (void)count;
-    return !atomic_load(&fake_lose);
+    return !atomic_load(&g_fake_lose);
 }
 
 static void fake_close(void *state) {
     (void)state;
 }
 
-static const audio_backend fake_backend = {
+static const rb_audio_backend FAKE_BACKEND = {
     .name = "fake",
     .state_size = sizeof(fake_state),
     .open = fake_open,
@@ -202,20 +202,20 @@ static const audio_backend fake_backend = {
     .close = fake_close,
 };
 
-static const audio_backend *const fake_backends[] = {&fake_backend};
+static const rb_audio_backend *const FAKE_BACKENDS[] = {&FAKE_BACKEND};
 
 static rb_audio *fake_start(void) {
     return rb_audio_startup(rb_heap_allocator(), &(rb_audio_config){0},
-                            &(audio_startup_desc){.backends = fake_backends,
-                                                  .backend_count = 1,
-                                                  .retry_ns = 20 * RB_NS_PER_MS});
+                            &(rb_audio_startup_desc){.backends = FAKE_BACKENDS,
+                                                     .backend_count = 1,
+                                                     .retry_ns = 20 * RB_NS_PER_MS});
 }
 
 static void fake_reset(bool refuse) {
-    atomic_store(&fake_refuse, refuse);
-    atomic_store(&fake_lose, false);
-    atomic_store(&fake_opens, 0u);
-    atomic_store(&fake_quiet_opens, 0u);
+    atomic_store(&g_fake_refuse, refuse);
+    atomic_store(&g_fake_lose, false);
+    atomic_store(&g_fake_opens, 0u);
+    atomic_store(&g_fake_quiet_opens, 0u);
 }
 
 RB_TEST(audio, the_first_backend_that_opens_plays) {
@@ -240,8 +240,8 @@ RB_TEST(audio, no_device_at_startup_plays_silent_without_retrying) {
     rb_audio_stats stats = rb_audio_get_stats(audio);
     RB_EXPECT(!stats.retrying);
     RB_EXPECT_EQ_UINT(stats.devices_lost, 0);
-    RB_EXPECT_EQ_UINT(atomic_load(&fake_opens), 1);
-    RB_EXPECT_EQ_UINT(atomic_load(&fake_quiet_opens), 0);
+    RB_EXPECT_EQ_UINT(atomic_load(&g_fake_opens), 1);
+    RB_EXPECT_EQ_UINT(atomic_load(&g_fake_quiet_opens), 0);
     rb_audio_shutdown(audio);
 }
 
@@ -262,19 +262,19 @@ RB_TEST(audio, a_lost_device_hands_over_to_null_and_comes_back) {
     RB_REQUIRE(audio_test_wait(audio, audio_test_backend_is, "fake"));
 
     /* Lost, and every retry refused: silent, retrying quietly. */
-    atomic_store(&fake_refuse, true);
-    atomic_store(&fake_lose, true);
+    atomic_store(&g_fake_refuse, true);
+    atomic_store(&g_fake_lose, true);
     RB_EXPECT(audio_test_wait(audio, audio_test_lost_and_retrying, NULL));
     u32 quiet = 0;
     for (u64 start = rb_time_now(); quiet < 2 && rb_time_now() - start < AUDIO_TEST_TIMEOUT_NS;) {
         rb_time_sleep(RB_NS_PER_MS);
-        quiet = atomic_load(&fake_quiet_opens);
+        quiet = atomic_load(&g_fake_quiet_opens);
     }
     RB_EXPECT(quiet >= 2);
 
     /* The device is back: the next retry takes it. */
-    atomic_store(&fake_lose, false);
-    atomic_store(&fake_refuse, false);
+    atomic_store(&g_fake_lose, false);
+    atomic_store(&g_fake_refuse, false);
     RB_EXPECT(audio_test_wait(audio, audio_test_back_on_fake, NULL));
     RB_EXPECT_EQ_UINT(rb_audio_get_stats(audio).devices_lost, 1);
     rb_audio_shutdown(audio);
@@ -286,15 +286,16 @@ RB_TEST(audio, a_lost_device_hands_over_to_null_and_comes_back) {
 
 /* A constant mono sound: 0.5 s at 0.5, so a block's peak says what played. */
 #define SOUND_TEST_FRAMES (RB_AUDIO_SAMPLE_RATE / 2u)
-static f32 sound_test_samples[SOUND_TEST_FRAMES];
+static f32 g_sound_test_samples[SOUND_TEST_FRAMES];
 
 static rb_sound sound_test_create(rb_audio *audio, u32 frames) {
     for (u32 i = 0; i < frames; ++i) {
-        sound_test_samples[i] = 0.5f;
+        g_sound_test_samples[i] = 0.5f;
     }
-    return rb_audio_create_sound(
-        audio, &(rb_sound_desc){
-                   .samples = sound_test_samples, .frames = frames, .channels = 1, .name = "test"});
+    return rb_sound_create(audio, &(rb_sound_desc){.samples = g_sound_test_samples,
+                                                   .frames = frames,
+                                                   .channels = 1,
+                                                   .name = "test"});
 }
 
 static bool audio_test_voices_are(const rb_audio_stats *stats, const void *arg) {
@@ -327,21 +328,20 @@ RB_TEST(audio, sounds_with_bad_samples_are_refused) {
     RB_REQUIRE(audio != NULL);
     f32 nan_inside[3] = {0.0f, NAN, 0.0f};
     f32 fine[4] = {0};
-    RB_EXPECT(rb_audio_create_sound(audio, &(rb_sound_desc){.frames = 4, .channels = 1}).id == 0);
-    RB_EXPECT(rb_audio_create_sound(audio, &(rb_sound_desc){.samples = fine, .channels = 1}).id ==
-              0);
+    RB_EXPECT(rb_sound_create(audio, &(rb_sound_desc){.frames = 4, .channels = 1}).id == 0);
+    RB_EXPECT(rb_sound_create(audio, &(rb_sound_desc){.samples = fine, .channels = 1}).id == 0);
     RB_EXPECT(
-        rb_audio_create_sound(audio, &(rb_sound_desc){.samples = fine, .frames = 1, .channels = 3})
+        rb_sound_create(audio, &(rb_sound_desc){.samples = fine, .frames = 1, .channels = 3}).id ==
+        0);
+    RB_EXPECT(
+        rb_sound_create(audio, &(rb_sound_desc){.samples = nan_inside, .frames = 3, .channels = 1})
             .id == 0);
-    RB_EXPECT(rb_audio_create_sound(
-                  audio, &(rb_sound_desc){.samples = nan_inside, .frames = 3, .channels = 1})
-                  .id == 0);
     rb_sound stereo =
-        rb_audio_create_sound(audio, &(rb_sound_desc){.samples = fine, .frames = 2, .channels = 2});
-    RB_EXPECT(rb_audio_sound_is_valid(audio, stereo));
+        rb_sound_create(audio, &(rb_sound_desc){.samples = fine, .frames = 2, .channels = 2});
+    RB_EXPECT(rb_sound_is_valid(audio, stereo));
     RB_EXPECT_EQ_UINT(rb_audio_get_stats(audio).sounds, 1);
-    RB_EXPECT(!rb_audio_sound_is_valid(audio, (rb_sound){0}));
-    RB_EXPECT(rb_audio_play_sound(audio, (rb_sound){0}, NULL).id == 0);
+    RB_EXPECT(!rb_sound_is_valid(audio, (rb_sound){0}));
+    RB_EXPECT(rb_sound_play(audio, (rb_sound){0}, NULL).id == 0);
     rb_audio_shutdown(audio);
 }
 
@@ -353,15 +353,15 @@ RB_TEST(audio, sounds_are_described_and_listed_while_alive) {
         sounds[i] = sound_test_create(audio, 4);
     }
     rb_sound_info info;
-    RB_REQUIRE(rb_audio_get_sound_info(audio, sounds[0], &info));
+    RB_REQUIRE(rb_sound_get_info(audio, sounds[0], &info));
     RB_EXPECT_EQ_STR(info.name, "test");
     RB_EXPECT_EQ_UINT(info.frames, 4);
     RB_EXPECT_EQ_UINT(info.channels, 1);
     RB_EXPECT_EQ_UINT(info.source_rate, 0); /* made from samples: no file */
     RB_EXPECT_EQ_UINT(info.source_bits, 0);
 
-    rb_audio_destroy_sound(audio, sounds[1]);
-    RB_EXPECT(!rb_audio_get_sound_info(audio, sounds[1], &info));
+    rb_sound_destroy(audio, sounds[1]);
+    RB_EXPECT(!rb_sound_get_info(audio, sounds[1], &info));
     RB_EXPECT_EQ_STR(info.name, "");
     rb_sound listed[RB_AUDIO_MAX_SOUNDS];
     RB_REQUIRE_EQ_UINT(rb_audio_get_sounds(audio, listed, RB_AUDIO_MAX_SOUNDS), 2);
@@ -375,15 +375,15 @@ RB_TEST(audio, a_sound_plays_to_its_end_and_the_voice_is_freed) {
     rb_audio *audio = audio_test_start_null(0);
     RB_REQUIRE(audio != NULL);
     rb_sound sound = sound_test_create(audio, RB_AUDIO_SAMPLE_RATE / 20u); /* 50 ms */
-    rb_voice voice = rb_audio_play_sound(audio, sound, NULL);
+    rb_voice voice = rb_sound_play(audio, sound, NULL);
     RB_EXPECT(voice.id != 0);
     f32 half = 0.5f;
     RB_EXPECT(audio_test_wait(audio, audio_test_peak_near, &half));
     u32 none = 0;
     RB_EXPECT(audio_test_wait(audio, audio_test_voices_are, &none));
     /* Stopping a voice that has ended does nothing. */
-    rb_audio_stop_voice(audio, voice);
-    rb_audio_stop_voice(audio, (rb_voice){0});
+    rb_voice_stop(audio, voice);
+    rb_voice_stop(audio, (rb_voice){0});
     rb_audio_shutdown(audio);
 }
 
@@ -391,17 +391,17 @@ RB_TEST(audio, a_loop_plays_until_stopped_and_is_listed) {
     rb_audio *audio = audio_test_start_null(0);
     RB_REQUIRE(audio != NULL);
     rb_sound sound = sound_test_create(audio, 480);
-    rb_voice voice = rb_audio_play_sound(audio, sound, &(rb_sound_play_desc){.loop = true});
+    rb_voice voice = rb_sound_play(audio, sound, &(rb_sound_play_desc){.loop = true});
     u32      one = 1;
     RB_REQUIRE(audio_test_wait(audio, audio_test_voices_are, &one));
-    rb_audio_voice_info info[RB_AUDIO_MAX_VOICES];
+    rb_voice_info info[RB_AUDIO_MAX_VOICES];
     RB_EXPECT_EQ_UINT(rb_audio_get_voices(audio, info, RB_AUDIO_MAX_VOICES), 1);
     RB_EXPECT_EQ_UINT(info[0].sound.id, sound.id);
     RB_EXPECT_EQ_UINT(info[0].frames, 480);
     RB_EXPECT(info[0].loop);
     RB_EXPECT(info[0].position < 480);
     RB_EXPECT_EQ_UINT(rb_audio_get_voices(audio, info, 0), 0);
-    rb_audio_stop_voice(audio, voice);
+    rb_voice_stop(audio, voice);
     u32 none = 0;
     RB_EXPECT(audio_test_wait(audio, audio_test_voices_are, &none));
     rb_audio_shutdown(audio);
@@ -411,7 +411,7 @@ RB_TEST(audio, the_master_volume_scales_everything_and_is_clamped) {
     rb_audio *audio = audio_test_start_null(0);
     RB_REQUIRE(audio != NULL);
     rb_sound sound = sound_test_create(audio, 480);
-    rb_audio_play_sound(audio, sound, &(rb_sound_play_desc){.loop = true});
+    rb_sound_play(audio, sound, &(rb_sound_play_desc){.loop = true});
     rb_audio_set_volume(audio, -6.0f);
     f32 quarter = 0.5f * rb_audio_db_to_gain(-6.0f);
     RB_EXPECT(audio_test_wait(audio, audio_test_peak_near, &quarter));
@@ -434,22 +434,22 @@ RB_TEST(audio, a_destroyed_sound_is_freed_once_the_audio_thread_lets_go) {
     u64      before = rb_memory_get_stats(RB_MEMORY_TAG_AUDIO).live_blocks;
     rb_sound sound = sound_test_create(audio, SOUND_TEST_FRAMES);
     RB_EXPECT_EQ_UINT(rb_memory_get_stats(RB_MEMORY_TAG_AUDIO).live_blocks, before + 1);
-    rb_audio_play_sound(audio, sound, &(rb_sound_play_desc){.loop = true});
+    rb_sound_play(audio, sound, &(rb_sound_play_desc){.loop = true});
     u32 one = 1;
     RB_REQUIRE(audio_test_wait(audio, audio_test_voices_are, &one));
 
-    rb_audio_destroy_sound(audio, sound);
-    RB_EXPECT(!rb_audio_sound_is_valid(audio, sound));
-    RB_EXPECT(rb_audio_play_sound(audio, sound, NULL).id == 0);
+    rb_sound_destroy(audio, sound);
+    RB_EXPECT(!rb_sound_is_valid(audio, sound));
+    RB_EXPECT(rb_sound_play(audio, sound, NULL).id == 0);
     RB_EXPECT_EQ_UINT(rb_audio_get_stats(audio).sounds, 0);
-    rb_audio_destroy_sound(audio, sound); /* twice: ignored */
+    rb_sound_destroy(audio, sound); /* twice: ignored */
     RB_EXPECT(audio_test_wait(audio, audio_test_memory_is, &before));
     RB_EXPECT_EQ_UINT(rb_audio_get_stats(audio).voices, 0);
 
     /* The slot is free again, under a new generation. */
     rb_sound again = sound_test_create(audio, 480);
     RB_EXPECT(again.id != sound.id);
-    RB_EXPECT(rb_audio_sound_is_valid(audio, again));
+    RB_EXPECT(rb_sound_is_valid(audio, again));
     rb_audio_shutdown(audio);
 }
 
@@ -458,9 +458,9 @@ RB_TEST(audio, sounds_alive_at_shutdown_are_freed) {
     rb_audio *audio = audio_test_start_null(0);
     RB_REQUIRE(audio != NULL);
     rb_sound sound = sound_test_create(audio, 480);
-    rb_audio_play_sound(audio, sound, &(rb_sound_play_desc){.loop = true});
+    rb_sound_play(audio, sound, &(rb_sound_play_desc){.loop = true});
     sound_test_create(audio, 480);
-    rb_audio_destroy_sound(audio, sound); /* its answer never drained */
+    rb_sound_destroy(audio, sound); /* its answer never drained */
     rb_audio_shutdown(audio);
     RB_EXPECT_EQ_UINT(rb_memory_get_stats(RB_MEMORY_TAG_AUDIO).live_blocks, before);
 }
@@ -477,12 +477,12 @@ RB_TEST(audio, a_stalled_audio_thread_drops_plays_but_not_releases) {
     for (u64 start = rb_time_now(); rb_audio_get_stats(audio).commands_dropped == 0 &&
                                     rb_time_now() - start < AUDIO_TEST_TIMEOUT_NS;
          ++tried) {
-        sent += rb_audio_play_sound(audio, sound, NULL).id != 0 ? 1u : 0u;
+        sent += rb_sound_play(audio, sound, NULL).id != 0 ? 1u : 0u;
     }
     RB_REQUIRE_EQ_UINT(rb_audio_get_stats(audio).commands_dropped, 1);
     RB_EXPECT_EQ_UINT(tried - sent, 1);
     /* The queue is full: the release waits for rb_audio_update to send it again. */
-    rb_audio_destroy_sound(audio, sound);
+    rb_sound_destroy(audio, sound);
     RB_EXPECT(audio_test_wait(audio, audio_test_memory_is, &before));
     rb_audio_shutdown(audio);
 }
@@ -496,7 +496,7 @@ RB_TEST(audio, a_capture_holds_what_was_played_exactly) {
     RB_REQUIRE(audio != NULL);
     const u32 frames = RB_AUDIO_SAMPLE_RATE / 20u; /* 50 ms at 0.5 */
     rb_sound  sound = sound_test_create(audio, frames);
-    rb_audio_play_sound(audio, sound, NULL);
+    rb_sound_play(audio, sound, NULL);
     f32 half = 0.5f;
     RB_REQUIRE(audio_test_wait(audio, audio_test_peak_near, &half));
     /* Silence after it: the whole sound was written. The voices' count may lag behind the peak. */
@@ -528,9 +528,9 @@ RB_TEST(audio, a_capture_longer_than_what_played_returns_less) {
     u64 one = 1;
     RB_REQUIRE(audio_test_wait(audio, audio_test_has_written, &one));
     u32 copied = 0;
-    RB_REQUIRE(rb_audio_capture(audio, AUDIO_CAPTURE_FRAMES, &copied) != NULL);
+    RB_REQUIRE(rb_audio_capture(audio, RB_AUDIO_CAPTURE_FRAMES, &copied) != NULL);
     RB_EXPECT(copied > 0);
-    RB_EXPECT(copied < AUDIO_CAPTURE_FRAMES);
+    RB_EXPECT(copied < RB_AUDIO_CAPTURE_FRAMES);
     rb_audio_shutdown(audio);
 }
 
@@ -538,17 +538,17 @@ RB_TEST(audio, a_capture_is_saved_as_a_float_wav) {
     rb_audio *audio = audio_test_start_null(0);
     RB_REQUIRE(audio != NULL);
     rb_sound sound = sound_test_create(audio, RB_AUDIO_SAMPLE_RATE / 20u);
-    rb_audio_play_sound(audio, sound, NULL);
+    rb_sound_play(audio, sound, NULL);
     f32 half = 0.5f;
     RB_REQUIRE(audio_test_wait(audio, audio_test_peak_near, &half));
-    const char        *path = "test_audio_capture.wav";
-    audio_capture_file file;
+    const char           *path = "test_audio_capture.wav";
+    rb_audio_capture_file file;
     RB_REQUIRE(rb_audio_capture_save(audio, path, RB_AUDIO_SAMPLE_RATE, &file));
     RB_EXPECT_NEAR(file.peak, 0.5, 0.0);
 
     rb_file_data data;
     RB_REQUIRE(rb_file_read(path, NULL, &data));
-    rb_platform_file_remove(path);
+    rb_os_file_remove(path);
     RB_EXPECT_EQ_UINT(data.size, file.bytes);
     rb_wav_info info;
     RB_EXPECT(rb_wav_parse(data.bytes, data.size, path, &info));
@@ -561,24 +561,24 @@ RB_TEST(audio, a_capture_is_saved_as_a_float_wav) {
 }
 
 /* The ring's arithmetic without the thread: a state of our own, written near the ring's end. */
-static rb_audio ring_test_audio;
+static rb_audio g_ring_test_audio;
 
 RB_TEST(audio, a_capture_reads_across_the_end_of_the_ring) {
-    rb_audio *audio = &ring_test_audio;
-    usize     floats = (usize)AUDIO_CAPTURE_FRAMES * RB_AUDIO_CHANNELS;
+    rb_audio *audio = &g_ring_test_audio;
+    usize     floats = (usize)RB_AUDIO_CAPTURE_FRAMES * RB_AUDIO_CHANNELS;
     audio->capture_ring = RB_ALLOC_ARRAY(rb_heap_allocator(), f32, floats, RB_MEMORY_TAG_AUDIO);
     audio->capture_out = RB_ALLOC_ARRAY(rb_heap_allocator(), f32, floats, RB_MEMORY_TAG_AUDIO);
     RB_REQUIRE(audio->capture_ring != NULL && audio->capture_out != NULL);
     /* A whole ring and 3 frames short of a second one: 6 frames written then cross its end. */
-    audio->capture_written = 2u * (u64)AUDIO_CAPTURE_FRAMES - 3u;
+    audio->capture_written = 2u * (u64)RB_AUDIO_CAPTURE_FRAMES - 3u;
     f32 block[6 * RB_AUDIO_CHANNELS];
     for (u32 i = 0; i < 6 * RB_AUDIO_CHANNELS; ++i) {
         block[i] = (f32)i;
     }
-    audio_capture_record(audio, block, 6);
+    rb_audio_capture_record(audio, block, 6);
     RB_EXPECT(audio->capture_ring[0] == 6.0f); /* the 4th frame went round to the start */
 
-    audio_capture_answer(audio, &(audio_capture_request){.frames = 5, .number = 7});
+    rb_audio_capture_answer(audio, &(rb_audio_capture_request){.frames = 5, .number = 7});
     RB_EXPECT_EQ_UINT(atomic_load(&audio->capture_answered), 7);
     RB_REQUIRE_EQ_UINT(audio->capture_copied, 5);
     for (u32 i = 0; i < 5 * RB_AUDIO_CHANNELS; ++i) {

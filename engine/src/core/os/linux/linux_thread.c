@@ -20,11 +20,11 @@
 /* The kernel keeps 16 bytes of a thread's name, the terminator included. */
 #define LINUX_THREAD_NAME_MAX 16u
 
-_Static_assert(sizeof(pthread_t) <= sizeof(u64), "pthread_t must fit rb_platform_thread.handle");
+_Static_assert(sizeof(pthread_t) <= sizeof(u64), "pthread_t must fit rb_os_thread.handle");
 
 /* The signature pthread_create wants; it hands the work to the portable function. */
 static void *linux_thread_entry(void *arg) {
-    rb_platform_thread *thread = arg;
+    rb_os_thread *thread = arg;
     thread->fn(thread->arg);
     return NULL;
 }
@@ -36,8 +36,7 @@ static void linux_thread_name(pthread_t thread, const char *name) {
     pthread_setname_np(thread, short_name);
 }
 
-bool rb_platform_thread_start(rb_platform_thread *out, rb_platform_thread_fn fn, void *arg,
-                              const char *name) {
+bool rb_os_thread_start(rb_os_thread *out, rb_os_thread_fn fn, void *arg, const char *name) {
     RB_ASSERT(out != NULL && fn != NULL && name != NULL);
     out->fn = fn;
     out->arg = arg;
@@ -55,7 +54,7 @@ bool rb_platform_thread_start(rb_platform_thread *out, rb_platform_thread_fn fn,
     return true;
 }
 
-void rb_platform_thread_join(rb_platform_thread *thread) {
+void rb_os_thread_join(rb_os_thread *thread) {
     RB_ASSERT(thread != NULL);
     pthread_t handle;
     memcpy(&handle, &thread->handle, sizeof(handle));

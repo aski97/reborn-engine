@@ -12,11 +12,11 @@
 _Static_assert(RB_AUDIO_CHANNELS == 2, "the mixer writes stereo frames");
 
 /* A frame's part of a fade: the master crosses its whole range, 0 to 1, in one. */
-#define AUDIO_MIXER_FADE_STEP (1.0f / (f32)AUDIO_FADE_FRAMES)
+#define AUDIO_MIXER_FADE_STEP (1.0f / (f32)RB_AUDIO_FADE_FRAMES)
 
-void audio_mixer_init(audio_mixer *mixer) {
+void rb_audio_mixer_init(rb_audio_mixer *mixer) {
     RB_ASSERT(mixer != NULL);
-    *mixer = (audio_mixer){.master = 1.0f};
+    *mixer = (rb_audio_mixer){.master = 1.0f};
 }
 
 /* ============================================================================
@@ -24,11 +24,11 @@ void audio_mixer_init(audio_mixer *mixer) {
  * ========================================================================== */
 
 /* The slot a new voice goes to, or NULL: free, else fading out, else the oldest not looping. */
-static audio_voice *mixer_find_slot(audio_mixer *mixer, bool *taken) {
-    audio_voice *fading = NULL;
-    audio_voice *oldest = NULL;
+static rb_audio_voice *mixer_find_slot(rb_audio_mixer *mixer, bool *taken) {
+    rb_audio_voice *fading = NULL;
+    rb_audio_voice *oldest = NULL;
     for (u32 i = 0; i < RB_AUDIO_MAX_VOICES; ++i) {
-        audio_voice *voice = &mixer->voices[i];
+        rb_audio_voice *voice = &mixer->voices[i];
         if (voice->id == 0) {
             *taken = false;
             return voice;
@@ -43,12 +43,12 @@ static audio_voice *mixer_find_slot(audio_mixer *mixer, bool *taken) {
     return fading != NULL ? fading : oldest;
 }
 
-void audio_mixer_play(audio_mixer *mixer, const audio_mixer_play_desc *desc) {
+void rb_audio_mixer_play(rb_audio_mixer *mixer, const rb_audio_mixer_play_desc *desc) {
     RB_ASSERT(mixer != NULL && desc != NULL);
     RB_ASSERT(desc->voice != 0 && desc->samples != NULL && desc->frames > 0);
     RB_ASSERT(desc->channels == 1 || desc->channels == 2);
-    bool         taken = false;
-    audio_voice *voice = mixer_find_slot(mixer, &taken);
+    bool            taken = false;
+    rb_audio_voice *voice = mixer_find_slot(mixer, &taken);
     if (voice == NULL) {
         ++mixer->dropped;
         return;
@@ -56,18 +56,18 @@ void audio_mixer_play(audio_mixer *mixer, const audio_mixer_play_desc *desc) {
     if (taken) {
         ++mixer->taken;
     }
-    *voice = (audio_voice){.id = desc->voice,
-                           .sound = desc->sound,
-                           .samples = desc->samples,
-                           .frames = desc->frames,
-                           .channels = desc->channels,
-                           .gain = desc->gain,
-                           .fade = 1.0f,
-                           .loop = desc->loop,
-                           .age = mixer->plays++};
+    *voice = (rb_audio_voice){.id = desc->voice,
+                              .sound = desc->sound,
+                              .samples = desc->samples,
+                              .frames = desc->frames,
+                              .channels = desc->channels,
+                              .gain = desc->gain,
+                              .fade = 1.0f,
+                              .loop = desc->loop,
+                              .age = mixer->plays++};
 }
 
-void audio_mixer_stop(audio_mixer *mixer, u32 voice) {
+void rb_audio_mixer_stop(rb_audio_mixer *mixer, u32 voice) {
     RB_ASSERT(mixer != NULL);
     for (u32 i = 0; i < RB_AUDIO_MAX_VOICES; ++i) {
         if (voice != 0 && mixer->voices[i].id == voice) {
@@ -77,7 +77,7 @@ void audio_mixer_stop(audio_mixer *mixer, u32 voice) {
     }
 }
 
-void audio_mixer_release(audio_mixer *mixer, u32 sound) {
+void rb_audio_mixer_release(rb_audio_mixer *mixer, u32 sound) {
     RB_ASSERT(mixer != NULL);
     for (u32 i = 0; i < RB_AUDIO_MAX_VOICES; ++i) {
         if (mixer->voices[i].id != 0 && mixer->voices[i].sound == sound) {
@@ -86,7 +86,7 @@ void audio_mixer_release(audio_mixer *mixer, u32 sound) {
     }
 }
 
-bool audio_mixer_uses(const audio_mixer *mixer, u32 sound) {
+bool rb_audio_mixer_is_sound_used(const rb_audio_mixer *mixer, u32 sound) {
     RB_ASSERT(mixer != NULL);
     for (u32 i = 0; i < RB_AUDIO_MAX_VOICES; ++i) {
         if (mixer->voices[i].id != 0 && mixer->voices[i].sound == sound) {
@@ -96,7 +96,7 @@ bool audio_mixer_uses(const audio_mixer *mixer, u32 sound) {
     return false;
 }
 
-u32 audio_mixer_voice_count(const audio_mixer *mixer) {
+u32 rb_audio_mixer_get_voice_count(const rb_audio_mixer *mixer) {
     RB_ASSERT(mixer != NULL);
     u32 count = 0;
     for (u32 i = 0; i < RB_AUDIO_MAX_VOICES; ++i) {
@@ -110,12 +110,12 @@ u32 audio_mixer_voice_count(const audio_mixer *mixer) {
  * ========================================================================== */
 
 /* Adds one voice to the block; it frees its slot when it ends or has faded out. */
-static void mixer_add_voice(audio_voice *voice, f32 *out, u32 count) {
+static void mixer_add_voice(rb_audio_voice *voice, f32 *out, u32 count) {
     for (u32 i = 0; i < count; ++i) {
         if (voice->stopping) {
             voice->fade -= AUDIO_MIXER_FADE_STEP;
             if (voice->fade <= 0.0f) {
-                *voice = (audio_voice){0};
+                *voice = (rb_audio_voice){0};
                 return;
             }
         }
@@ -133,11 +133,11 @@ static void mixer_add_voice(audio_voice *voice, f32 *out, u32 count) {
     }
     /* Freed here, not at the next block's first frame: the voice count is right in between. */
     if (!voice->loop && voice->position >= voice->frames) {
-        *voice = (audio_voice){0};
+        *voice = (rb_audio_voice){0};
     }
 }
 
-f32 audio_mixer_mix(audio_mixer *mixer, f32 master_gain, f32 *out, u32 count) {
+f32 rb_audio_mixer_mix(rb_audio_mixer *mixer, f32 master_gain, f32 *out, u32 count) {
     RB_ASSERT(mixer != NULL && (out != NULL || count == 0));
     for (u32 v = 0; v < RB_AUDIO_MAX_VOICES; ++v) {
         if (mixer->voices[v].id != 0) {

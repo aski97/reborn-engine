@@ -39,8 +39,8 @@ typedef struct recorder {
     /* Only render pushes: the position it finds is 0 if the arena is reset per frame. */
     usize max_frame_pos_at_render;
     bool  alpha_in_range;
-    /* init allocates this many bytes with rb_app_allocator (0: none); shutdown frees them if asked.
-     */
+    /* init allocates this many bytes with rb_app_get_allocator (0: none); shutdown
+     * frees them if asked. */
     usize          game_block_size;
     bool           free_game_block;
     void          *game_block;
@@ -48,18 +48,18 @@ typedef struct recorder {
     rb_vec2        window_pixels;
 } recorder;
 
-static recorder rec;
+static recorder g_rec;
 
 static void reset_recorder(bool init_result, u32 quit_after_updates) {
-    rec = (recorder){0};
-    rec.init_result = init_result;
-    rec.quit_after_updates = quit_after_updates;
-    rec.alpha_in_range = true;
+    g_rec = (recorder){0};
+    g_rec.init_result = init_result;
+    g_rec.quit_after_updates = quit_after_updates;
+    g_rec.alpha_in_range = true;
 }
 
 static void trace(char phase) {
-    if (rec.trace_len < TRACE_CAPACITY) {
-        rec.trace[rec.trace_len++] = phase;
+    if (g_rec.trace_len < TRACE_CAPACITY) {
+        g_rec.trace[g_rec.trace_len++] = phase;
     }
 }
 
@@ -82,28 +82,28 @@ static bool test_configure(rb_app_config *config) {
 static bool test_init(void *state, rb_app *app) {
     trace('i');
     test_state *s = state;
-    rb_arena   *persistent = rb_app_persistent_arena(app);
-    rec.state_was_zeroed = s->value == 0;
-    rec.state_was_aligned = ((usize)state % 64) == 0;
-    rec.state_in_persistent_arena =
+    rb_arena   *persistent = rb_app_get_persistent_arena(app);
+    g_rec.state_was_zeroed = s->value == 0;
+    g_rec.state_was_aligned = ((usize)state % 64) == 0;
+    g_rec.state_in_persistent_arena =
         (u8 *)state >= persistent->base && (u8 *)state < persistent->base + persistent->pos;
-    rec.window_size = rb_window_get_size(rb_app_platform(app), rb_app_window(app));
-    rec.window_pixels = rb_app_get_window_pixels(app);
-    if (rec.game_block_size > 0) {
-        rec.game_block =
-            rb_alloc(rb_app_allocator(app), rec.game_block_size, 8, RB_MEMORY_TAG_GAME);
+    g_rec.window_size = rb_window_get_size(rb_app_get_platform(app), rb_app_get_window(app));
+    g_rec.window_pixels = rb_app_get_window_pixels(app);
+    if (g_rec.game_block_size > 0) {
+        g_rec.game_block =
+            rb_alloc(rb_app_get_allocator(app), g_rec.game_block_size, 8, RB_MEMORY_TAG_GAME);
     }
-    if (rec.quit_after_updates == 0) {
+    if (g_rec.quit_after_updates == 0) {
         rb_app_quit(app);
     }
-    return rec.init_result;
+    return g_rec.init_result;
 }
 
 static void test_update(void *state, rb_app *app, f64 dt) {
     (void)state;
     trace('u');
-    rec.dt = dt;
-    if (++rec.updates == rec.quit_after_updates) {
+    g_rec.dt = dt;
+    if (++g_rec.updates == g_rec.quit_after_updates) {
         rb_app_quit(app);
         rb_app_quit(app);
     }
@@ -111,16 +111,16 @@ static void test_update(void *state, rb_app *app, f64 dt) {
 
 static void test_render(void *state, rb_app *app, f64 alpha) {
     (void)state;
-    ++rec.renders;
+    ++g_rec.renders;
     if (alpha < 0.0 || alpha >= 1.0) {
-        rec.alpha_in_range = false;
+        g_rec.alpha_in_range = false;
     }
-    rb_arena *frame = rb_app_frame_arena(app);
-    if (frame->pos > rec.max_frame_pos_at_render) {
-        rec.max_frame_pos_at_render = frame->pos;
+    rb_arena *frame = rb_app_get_frame_arena(app);
+    if (frame->pos > g_rec.max_frame_pos_at_render) {
+        g_rec.max_frame_pos_at_render = frame->pos;
     }
     (void)rb_arena_push(frame, 64, 8);
-    if (rec.renders == rec.quit_after_renders) {
+    if (g_rec.renders == g_rec.quit_after_renders) {
         rb_app_quit(app);
     }
 }
@@ -128,13 +128,14 @@ static void test_render(void *state, rb_app *app, f64 alpha) {
 static void test_shutdown(void *state, rb_app *app) {
     (void)state;
     trace('s');
-    if (rec.free_game_block) {
-        rb_free(rb_app_allocator(app), rec.game_block, rec.game_block_size, 8, RB_MEMORY_TAG_GAME);
-        rec.game_block = NULL;
+    if (g_rec.free_game_block) {
+        rb_free(rb_app_get_allocator(app), g_rec.game_block, g_rec.game_block_size, 8,
+                RB_MEMORY_TAG_GAME);
+        g_rec.game_block = NULL;
     }
 }
 
-static const rb_app_callbacks test_callbacks = {
+static const rb_app_callbacks TEST_CALLBACKS = {
     .configure = test_configure,
     .init = test_init,
     .update = test_update,
@@ -148,27 +149,27 @@ static const rb_app_callbacks test_callbacks = {
 
 RB_TEST(app_run, phases_run_in_order_until_quit) {
     reset_recorder(true, 3);
-    RB_EXPECT_EQ_INT(rb_app_run(&test_callbacks, 0, NULL), 0);
-    RB_EXPECT_EQ_STR(rec.trace, "ciuuus");
-    RB_EXPECT_EQ_UINT(rec.updates, 3);
-    RB_EXPECT_NEAR(rec.dt, 0.001, 1e-12);
+    RB_EXPECT_EQ_INT(rb_app_run(&TEST_CALLBACKS, 0, NULL), 0);
+    RB_EXPECT_EQ_STR(g_rec.trace, "ciuuus");
+    RB_EXPECT_EQ_UINT(g_rec.updates, 3);
+    RB_EXPECT_NEAR(g_rec.dt, 0.001, 1e-12);
 }
 
 RB_TEST(app_run, state_is_zeroed_aligned_and_persistent) {
     reset_recorder(true, 1);
-    RB_REQUIRE_EQ_INT(rb_app_run(&test_callbacks, 0, NULL), 0);
-    RB_EXPECT(rec.state_was_zeroed);
-    RB_EXPECT(rec.state_was_aligned);
-    RB_EXPECT(rec.state_in_persistent_arena);
+    RB_REQUIRE_EQ_INT(rb_app_run(&TEST_CALLBACKS, 0, NULL), 0);
+    RB_EXPECT(g_rec.state_was_zeroed);
+    RB_EXPECT(g_rec.state_was_aligned);
+    RB_EXPECT(g_rec.state_in_persistent_arena);
 }
 
 /* Pixels, not the logical units the window was asked in: they differ on a scaled monitor. */
 RB_TEST(app_run, window_pixels_are_the_main_windows) {
     reset_recorder(true, 1);
-    RB_REQUIRE_EQ_INT(rb_app_run(&test_callbacks, 0, NULL), 0);
-    RB_EXPECT(rec.window_pixels.x > 0.0f && rec.window_pixels.y > 0.0f);
-    RB_EXPECT_EQ_UINT((u32)rec.window_pixels.x, rec.window_size.pixel_width);
-    RB_EXPECT_EQ_UINT((u32)rec.window_pixels.y, rec.window_size.pixel_height);
+    RB_REQUIRE_EQ_INT(rb_app_run(&TEST_CALLBACKS, 0, NULL), 0);
+    RB_EXPECT(g_rec.window_pixels.x > 0.0f && g_rec.window_pixels.y > 0.0f);
+    RB_EXPECT_EQ_UINT((u32)g_rec.window_pixels.x, g_rec.window_size.pixel_width);
+    RB_EXPECT_EQ_UINT((u32)g_rec.window_pixels.y, g_rec.window_size.pixel_height);
 }
 
 /*
@@ -179,17 +180,17 @@ RB_TEST(app_run, window_pixels_are_the_main_windows) {
  */
 RB_TEST(app_run, frame_arena_is_reset_every_frame) {
     reset_recorder(true, 10000);
-    rec.quit_after_renders = 5;
-    RB_REQUIRE_EQ_INT(rb_app_run(&test_callbacks, 0, NULL), 0);
-    RB_REQUIRE_EQ_UINT(rec.renders, 5);
-    RB_EXPECT_EQ_UINT(rec.max_frame_pos_at_render, 0);
-    RB_EXPECT(rec.alpha_in_range);
+    g_rec.quit_after_renders = 5;
+    RB_REQUIRE_EQ_INT(rb_app_run(&TEST_CALLBACKS, 0, NULL), 0);
+    RB_REQUIRE_EQ_UINT(g_rec.renders, 5);
+    RB_EXPECT_EQ_UINT(g_rec.max_frame_pos_at_render, 0);
+    RB_EXPECT(g_rec.alpha_in_range);
 }
 
 RB_TEST(app_run, failed_init_skips_loop_and_shutdown) {
     reset_recorder(false, 3);
-    RB_EXPECT_EQ_INT(rb_app_run(&test_callbacks, 0, NULL), 1);
-    RB_EXPECT_EQ_STR(rec.trace, "ci");
+    RB_EXPECT_EQ_INT(rb_app_run(&TEST_CALLBACKS, 0, NULL), 1);
+    RB_EXPECT_EQ_STR(g_rec.trace, "ci");
 }
 
 static bool configure_too_large_a_state(rb_app_config *config) {
@@ -201,10 +202,10 @@ static bool configure_too_large_a_state(rb_app_config *config) {
 /* The state is made after every system has started: all of them must stop again. */
 RB_TEST(app_run, failed_startup_stops_what_had_started) {
     reset_recorder(true, 1);
-    rb_app_callbacks callbacks = test_callbacks;
+    rb_app_callbacks callbacks = TEST_CALLBACKS;
     callbacks.configure = configure_too_large_a_state;
     RB_EXPECT_EQ_INT(rb_app_run(&callbacks, 0, NULL), 1);
-    RB_EXPECT_EQ_STR(rec.trace, "c");
+    RB_EXPECT_EQ_STR(g_rec.trace, "c");
     for (u32 tag = 0; tag < RB_MEMORY_TAG_COUNT; ++tag) {
         RB_EXPECT_EQ_UINT(rb_memory_get_stats((rb_memory_tag)tag).live_blocks, 0);
     }
@@ -212,8 +213,8 @@ RB_TEST(app_run, failed_startup_stops_what_had_started) {
 
 RB_TEST(app_run, quit_from_init_still_shuts_down) {
     reset_recorder(true, 0);
-    RB_EXPECT_EQ_INT(rb_app_run(&test_callbacks, 0, NULL), 0);
-    RB_EXPECT_EQ_STR(rec.trace, "cis");
+    RB_EXPECT_EQ_INT(rb_app_run(&TEST_CALLBACKS, 0, NULL), 0);
+    RB_EXPECT_EQ_STR(g_rec.trace, "cis");
 }
 
 /* ============================================================================
@@ -254,7 +255,7 @@ RB_TEST(app_run, phases_and_quit_reason_are_logged_once) {
     reset_recorder(true, 2);
     phase_log log = {0};
     RB_REQUIRE(rb_log_add_sink(capture_phases, &log, RB_LOG_LEVEL_TRACE));
-    int code = rb_app_run(&test_callbacks, 0, NULL);
+    int code = rb_app_run(&TEST_CALLBACKS, 0, NULL);
     rb_log_remove_sink(capture_phases, &log);
     RB_EXPECT_EQ_INT(code, 0);
     RB_EXPECT_EQ_STR(log.letters, PHASES_LOGGED ? "ilqs" : "q");
@@ -264,7 +265,7 @@ RB_TEST(app_run, quit_from_init_is_logged_before_any_loop) {
     reset_recorder(true, 0);
     phase_log log = {0};
     RB_REQUIRE(rb_log_add_sink(capture_phases, &log, RB_LOG_LEVEL_TRACE));
-    int code = rb_app_run(&test_callbacks, 0, NULL);
+    int code = rb_app_run(&TEST_CALLBACKS, 0, NULL);
     rb_log_remove_sink(capture_phases, &log);
     RB_EXPECT_EQ_INT(code, 0);
     RB_EXPECT_EQ_STR(log.letters, PHASES_LOGGED ? "iqs" : "q");
@@ -292,11 +293,11 @@ static void capture_memory(const rb_log_record *record, void *user) {
 
 RB_TEST(app_run, game_memory_freed_in_shutdown_is_not_a_leak) {
     reset_recorder(true, 1);
-    rec.game_block_size = 4096;
-    rec.free_game_block = true;
+    g_rec.game_block_size = 4096;
+    g_rec.free_game_block = true;
     memory_log log = {0};
     RB_REQUIRE(rb_log_add_sink(capture_memory, &log, RB_LOG_LEVEL_TRACE));
-    int code = rb_app_run(&test_callbacks, 0, NULL);
+    int code = rb_app_run(&TEST_CALLBACKS, 0, NULL);
     rb_log_remove_sink(capture_memory, &log);
     RB_EXPECT_EQ_INT(code, 0);
     RB_EXPECT_EQ_UINT(log.leak_lines, 0);
@@ -310,16 +311,16 @@ RB_TEST(app_run, game_memory_freed_in_shutdown_is_not_a_leak) {
 
 RB_TEST(app_run, game_memory_left_at_shutdown_is_reported) {
     reset_recorder(true, 1);
-    rec.game_block_size = 4096;
+    g_rec.game_block_size = 4096;
     memory_log log = {0};
     RB_REQUIRE(rb_log_add_sink(capture_memory, &log, RB_LOG_LEVEL_TRACE));
-    int code = rb_app_run(&test_callbacks, 0, NULL);
+    int code = rb_app_run(&TEST_CALLBACKS, 0, NULL);
     rb_log_remove_sink(capture_memory, &log);
     /* Reported, not fatal: the run itself went fine. */
     RB_EXPECT_EQ_INT(code, 0);
     RB_EXPECT_EQ_UINT(log.leak_lines, 1);
     RB_EXPECT_EQ_STR(log.leak, "Memory leak (game): 1 block, 4 KiB never freed");
-    rb_free(rb_heap_allocator(), rec.game_block, rec.game_block_size, 8, RB_MEMORY_TAG_GAME);
+    rb_free(rb_heap_allocator(), g_rec.game_block, g_rec.game_block_size, 8, RB_MEMORY_TAG_GAME);
 }
 
 /* ============================================================================
@@ -348,45 +349,45 @@ static int run_script(const rb_app_callbacks *callbacks, const char *name, const
 /* Paused from the first frame: the updates are exactly the steps asked for. */
 RB_TEST(app_run, script_steps_exactly_while_paused) {
     reset_recorder(true, 1000);
-    RB_EXPECT_EQ_INT(run_script(&test_callbacks, "steps", "pause\nstep 5\nstep\nquit\n"), 0);
-    RB_EXPECT_EQ_UINT(rec.updates, 6);
-    RB_EXPECT_EQ_STR(rec.trace, "ciuuuuuus");
+    RB_EXPECT_EQ_INT(run_script(&TEST_CALLBACKS, "steps", "pause\nstep 5\nstep\nquit\n"), 0);
+    RB_EXPECT_EQ_UINT(g_rec.updates, 6);
+    RB_EXPECT_EQ_STR(g_rec.trace, "ciuuuuuus");
 }
 
 RB_TEST(app_run, script_wait_lets_steps_run) {
     reset_recorder(true, 1000);
-    RB_EXPECT_EQ_INT(run_script(&test_callbacks, "wait", "wait 20\nquit\n"), 0);
-    RB_EXPECT(rec.updates >= 20);
-    RB_EXPECT(rec.updates < 1000);
+    RB_EXPECT_EQ_INT(run_script(&TEST_CALLBACKS, "wait", "wait 20\nquit\n"), 0);
+    RB_EXPECT(g_rec.updates >= 20);
+    RB_EXPECT(g_rec.updates < 1000);
 }
 
 RB_TEST(app_run, missing_script_fails_the_run) {
     reset_recorder(true, 1000);
     char *argv[] = {"reborn_tests", "--script", "no/such/script.txt"};
-    RB_EXPECT_EQ_INT(rb_app_run(&test_callbacks, 3, argv), 1);
-    RB_EXPECT_EQ_STR(rec.trace, "c");
+    RB_EXPECT_EQ_INT(rb_app_run(&TEST_CALLBACKS, 3, argv), 1);
+    RB_EXPECT_EQ_STR(g_rec.trace, "c");
 }
 
-static u32 game_command_calls;
+static u32 g_game_command_calls;
 
 static void cmd_count(void *state, rb_app *app, const rb_command_args *args,
                       rb_command_reply *reply) {
     (void)state;
     (void)app;
     (void)args;
-    rb_json_write_u64(rb_command_reply_get_json(reply), "calls", ++game_command_calls);
+    rb_json_write_u64(rb_command_reply_get_json(reply), "calls", ++g_game_command_calls);
 }
 
 static bool init_with_command(void *state, rb_app *app) {
     (void)state;
-    game_command_calls = 0;
+    g_game_command_calls = 0;
     return rb_app_register_command(
         app, &(rb_command_desc){.name = "test.count", .summary = "counts", .fn = cmd_count});
 }
 
 static bool init_with_command_table(void *state, rb_app *app) {
     (void)state;
-    game_command_calls = 0;
+    g_game_command_calls = 0;
     static const rb_command_desc table[] = {{.name = "test.one", .fn = cmd_count},
                                             {.name = "test.two", .fn = cmd_count}};
     return rb_app_register_commands(app, table, RB_ARRAY_COUNT(table));
@@ -394,19 +395,19 @@ static bool init_with_command_table(void *state, rb_app *app) {
 
 RB_TEST(app_run, a_game_registers_a_table_of_commands) {
     reset_recorder(true, 1000);
-    rb_app_callbacks callbacks = test_callbacks;
+    rb_app_callbacks callbacks = TEST_CALLBACKS;
     callbacks.init = init_with_command_table;
     RB_EXPECT_EQ_INT(run_script(&callbacks, "table", "test.one\ntest.two\nquit\n"), 0);
-    RB_EXPECT_EQ_UINT(game_command_calls, 2);
+    RB_EXPECT_EQ_UINT(g_game_command_calls, 2);
 }
 
 RB_TEST(app_run, game_commands_run_from_the_script) {
     reset_recorder(true, 1000);
-    rb_app_callbacks callbacks = test_callbacks;
+    rb_app_callbacks callbacks = TEST_CALLBACKS;
     callbacks.init = init_with_command;
     RB_EXPECT_EQ_INT(
         run_script(&callbacks, "game", "test.count\n# a comment\n\ntest.count\nquit\n"), 0);
-    RB_EXPECT_EQ_UINT(game_command_calls, 2);
+    RB_EXPECT_EQ_UINT(g_game_command_calls, 2);
 }
 
 /* ============================================================================
@@ -414,44 +415,44 @@ RB_TEST(app_run, game_commands_run_from_the_script) {
  * ========================================================================== */
 
 /* What the updates saw of Space, step by step. */
-static char space_trace[TRACE_CAPACITY + 1];
+static char g_space_trace[TRACE_CAPACITY + 1];
 
 static void update_space(void *state, rb_app *app, f64 dt) {
     (void)state;
     (void)dt;
-    const rb_platform_state *platform = rb_app_platform(app);
-    usize                    len = strlen(space_trace);
+    const rb_platform *platform = rb_app_get_platform(app);
+    usize              len = strlen(g_space_trace);
     if (len < TRACE_CAPACITY) {
         /* P pressed, R released, D held, - nothing. */
         char c = rb_key_was_pressed(platform, RB_KEY_SPACE)    ? 'P'
                  : rb_key_was_released(platform, RB_KEY_SPACE) ? 'R'
                  : rb_key_is_down(platform, RB_KEY_SPACE)      ? 'D'
                                                                : '-';
-        space_trace[len] = c;
-        space_trace[len + 1] = '\0';
+        g_space_trace[len] = c;
+        g_space_trace[len + 1] = '\0';
     }
 }
 
 /* The edges survive the step's pump: the update reads them in the steps the replies named. */
 RB_TEST(app_run, injected_tap_is_pressed_then_released_in_the_next_steps) {
     reset_recorder(true, 1000);
-    space_trace[0] = '\0';
-    rb_app_callbacks callbacks = test_callbacks;
+    g_space_trace[0] = '\0';
+    rb_app_callbacks callbacks = TEST_CALLBACKS;
     callbacks.update = update_space;
     RB_EXPECT_EQ_INT(run_script(&callbacks, "tap", "pause\ninput.tap space\nstep 3\nquit\n"), 0);
-    RB_EXPECT_EQ_STR(space_trace, "PR-");
+    RB_EXPECT_EQ_STR(g_space_trace, "PR-");
 }
 
 RB_TEST(app_run, injected_key_stays_down_until_released) {
     reset_recorder(true, 1000);
-    space_trace[0] = '\0';
-    rb_app_callbacks callbacks = test_callbacks;
+    g_space_trace[0] = '\0';
+    rb_app_callbacks callbacks = TEST_CALLBACKS;
     callbacks.update = update_space;
     RB_EXPECT_EQ_INT(run_script(&callbacks, "hold",
                                 "pause\ninput.real off\ninput.key space down\nstep 2\n"
                                 "input.key space up\nstep\nquit\n"),
                      0);
-    RB_EXPECT_EQ_STR(space_trace, "PDR");
+    RB_EXPECT_EQ_STR(g_space_trace, "PDR");
 }
 
 /* ============================================================================
@@ -459,29 +460,29 @@ RB_TEST(app_run, injected_key_stays_down_until_released) {
  * ========================================================================== */
 
 /* The sampling at init, and the renders seen with each. */
-static rb_app_input_sampling sampling_at_init;
-static u32                   late_renders;
-static u32                   early_renders;
+static rb_app_input_sampling g_sampling_at_init;
+static u32                   g_late_renders;
+static u32                   g_early_renders;
 
 static bool init_sampling(void *state, rb_app *app) {
-    sampling_at_init = rb_app_get_input_sampling(app);
-    late_renders = 0;
-    early_renders = 0;
+    g_sampling_at_init = rb_app_get_input_sampling(app);
+    g_late_renders = 0;
+    g_early_renders = 0;
     return test_init(state, app);
 }
 
 static void render_sampling(void *state, rb_app *app, f64 alpha) {
     test_render(state, app, alpha);
     if (rb_app_get_input_sampling(app) == RB_APP_INPUT_SAMPLING_LATE) {
-        ++late_renders;
+        ++g_late_renders;
     } else {
-        ++early_renders;
+        ++g_early_renders;
     }
 }
 
 static int run_sampling_script(const char *name, const char *text) {
-    sampling_at_init = RB_APP_INPUT_SAMPLING_EARLY;
-    rb_app_callbacks callbacks = test_callbacks;
+    g_sampling_at_init = RB_APP_INPUT_SAMPLING_EARLY;
+    rb_app_callbacks callbacks = TEST_CALLBACKS;
     callbacks.init = init_sampling;
     callbacks.render = render_sampling;
     return run_script(&callbacks, name, text);
@@ -493,9 +494,9 @@ RB_TEST(app_run, input_sampling_starts_late_and_the_command_switches_it) {
     RB_EXPECT_EQ_INT(run_sampling_script("sampling", "wait 50\ninput.sampling early\nwait 50\n"
                                                      "input.sampling late\nwait 50\nquit\n"),
                      0);
-    RB_EXPECT_EQ_INT(sampling_at_init, RB_APP_INPUT_SAMPLING_LATE);
-    RB_EXPECT(late_renders > 0);
-    RB_EXPECT(early_renders > 0);
+    RB_EXPECT_EQ_INT(g_sampling_at_init, RB_APP_INPUT_SAMPLING_LATE);
+    RB_EXPECT(g_late_renders > 0);
+    RB_EXPECT(g_early_renders > 0);
 }
 
 /* The script runs before the first frame begins: every render is early, a bad word changes nothing.
@@ -505,48 +506,48 @@ RB_TEST(app_run, input_sampling_keeps_its_value_on_a_bad_word) {
     RB_EXPECT_EQ_INT(run_sampling_script("sampling_bad", "input.sampling early\n"
                                                          "input.sampling soon\nwait 50\nquit\n"),
                      0);
-    RB_EXPECT_EQ_UINT(late_renders, 0);
-    RB_EXPECT(early_renders > 0);
+    RB_EXPECT_EQ_UINT(g_late_renders, 0);
+    RB_EXPECT(g_early_renders > 0);
 }
 
 /* ============================================================================
  * Textures changed by an update
  * ========================================================================== */
 
-static rb_texture update_texture;
-static u32        update_textures_left; /* old ones still valid after their destruction */
+static rb_texture g_update_texture;
+static u32        g_update_textures_left; /* old ones still valid after their destruction */
 
 /* Late sampling runs the updates inside the frame, already begun: they may destroy all the same. */
 static void update_replacing_a_texture(void *state, rb_app *app, f64 dt) {
     static const u8 pixel[4] = {255, 255, 255, 255};
-    rb_renderer    *renderer = rb_app_renderer(app);
-    rb_texture      old = update_texture;
-    rb_renderer_destroy_texture(renderer, old);
-    update_textures_left += rb_renderer_texture_is_valid(renderer, old) ? 1u : 0u;
-    update_texture = rb_renderer_create_texture(
-        renderer, &(rb_texture_desc){.width = 1, .height = 1, .pixels = pixel});
+    rb_renderer    *renderer = rb_app_get_renderer(app);
+    rb_texture      old = g_update_texture;
+    rb_texture_destroy(renderer, old);
+    g_update_textures_left += rb_texture_is_valid(renderer, old) ? 1u : 0u;
+    g_update_texture =
+        rb_texture_create(renderer, &(rb_texture_desc){.width = 1, .height = 1, .pixels = pixel});
     test_update(state, app, dt);
 }
 
 static void render_the_texture(void *state, rb_app *app, f64 alpha) {
-    rb_renderer_draw_sprite(rb_app_renderer(app),
+    rb_renderer_draw_sprite(rb_app_get_renderer(app),
                             &(rb_sprite){.rect = {0.0f, 0.0f, 10.0f, 10.0f},
-                                         .texture = update_texture,
+                                         .texture = g_update_texture,
                                          .color = rb_color_srgb(1.0f, 1.0f, 1.0f, 1.0f)});
     test_render(state, app, alpha);
 }
 
 RB_TEST(app_run, an_update_replaces_the_texture_the_frames_draw) {
     reset_recorder(true, 1000000);
-    rec.quit_after_renders = 5;
-    update_texture = (rb_texture){0};
-    update_textures_left = 0;
-    rb_app_callbacks callbacks = test_callbacks;
+    g_rec.quit_after_renders = 5;
+    g_update_texture = (rb_texture){0};
+    g_update_textures_left = 0;
+    rb_app_callbacks callbacks = TEST_CALLBACKS;
     callbacks.update = update_replacing_a_texture;
     callbacks.render = render_the_texture;
     RB_EXPECT_EQ_INT(rb_app_run(&callbacks, 0, NULL), 0);
-    RB_EXPECT(rec.updates > 1);
-    RB_EXPECT_EQ_UINT(update_textures_left, 0);
+    RB_EXPECT(g_rec.updates > 1);
+    RB_EXPECT_EQ_UINT(g_update_textures_left, 0);
 }
 
 /* ============================================================================
@@ -554,7 +555,7 @@ RB_TEST(app_run, an_update_replaces_the_texture_the_frames_draw) {
  * ========================================================================== */
 
 static bool init_asking_renderer_info(void *state, rb_app *app) {
-    rb_window_size size = rb_window_get_size(rb_app_platform(app), rb_app_window(app));
+    rb_window_size size = rb_window_get_size(rb_app_get_platform(app), rb_app_get_window(app));
     char           expected[512];
     snprintf(expected, sizeof(expected),
              "\"result\":{\"backend\":\"null\",\"gpu\":{\"name\":\"none\",\"type\":\"none\"},"
@@ -570,10 +571,10 @@ static bool init_asking_renderer_info(void *state, rb_app *app) {
 /* On the null renderer the reply is the same on every machine: all of it is checked. */
 RB_TEST(app_run, renderer_info_replies_what_the_renderer_runs_on) {
     reset_recorder(true, 0);
-    rb_app_callbacks callbacks = test_callbacks;
+    rb_app_callbacks callbacks = TEST_CALLBACKS;
     callbacks.init = init_asking_renderer_info;
     RB_EXPECT_EQ_INT(rb_app_run(&callbacks, 0, NULL), 0);
-    RB_EXPECT_EQ_STR(rec.trace, "cis");
+    RB_EXPECT_EQ_STR(g_rec.trace, "cis");
 }
 
 /* ============================================================================
@@ -581,26 +582,26 @@ RB_TEST(app_run, renderer_info_replies_what_the_renderer_runs_on) {
  * ========================================================================== */
 
 /* The vsync each render saw asked for. */
-static u32      vsync_off_renders;
-static rb_vsync last_vsync;
+static u32      g_vsync_off_renders;
+static rb_vsync g_last_vsync;
 
 static void render_vsync(void *state, rb_app *app, f64 alpha) {
     test_render(state, app, alpha);
-    last_vsync = rb_renderer_get_info(rb_app_renderer(app)).vsync;
-    vsync_off_renders += last_vsync == RB_VSYNC_OFF ? 1u : 0u;
+    g_last_vsync = rb_renderer_get_info(rb_app_get_renderer(app)).vsync;
+    g_vsync_off_renders += g_last_vsync == RB_VSYNC_OFF ? 1u : 0u;
 }
 
 /* Off, then a bad word that changes nothing, then on again. */
 RB_TEST(app_run, renderer_vsync_switches_it_while_running) {
     reset_recorder(true, 1000000);
-    vsync_off_renders = 0;
-    last_vsync = RB_VSYNC_COUNT;
-    rb_app_callbacks callbacks = test_callbacks;
+    g_vsync_off_renders = 0;
+    g_last_vsync = RB_VSYNC_COUNT;
+    rb_app_callbacks callbacks = TEST_CALLBACKS;
     callbacks.render = render_vsync;
     RB_EXPECT_EQ_INT(run_script(&callbacks, "vsync",
                                 "renderer.vsync off\nwait 20\nrenderer.vsync maybe\nwait 20\n"
                                 "renderer.vsync on\nwait 20\nquit\n"),
                      0);
-    RB_EXPECT(vsync_off_renders > 0);
-    RB_EXPECT_EQ_INT(last_vsync, RB_VSYNC_ON);
+    RB_EXPECT(g_vsync_off_renders > 0);
+    RB_EXPECT_EQ_INT(g_last_vsync, RB_VSYNC_ON);
 }

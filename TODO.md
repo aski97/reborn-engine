@@ -102,12 +102,12 @@ the games behave as before.
         as their sources are (console, memory, libraries, files)
   - [x] The audio backends under `audio/`
   - [x] Public headers into their subsystems' folders, their guards after the path
-- [ ] Names, by their rules (ADR 0057): a public rename reaches every caller, so one global pass
-  - [ ] The list of renames, old and new, reviewed before touching the code
-  - [ ] With it, a rule for `2d` and `3d` in a name, missing from ADR 0057: only where the same name
-        would mean two things (`rb_camera2d`), not where the type tells (`rb_vec2`) or both share it
+- [x] Names, by their rules (ADR 0057): a public rename reaches every caller, so one global pass
+  - [x] The list of renames, old and new, reviewed before touching the code
+  - [x] With it, a rule for `2d` and `3d` in a name: only where the same name would mean two
+        things (`rb_camera2d`), not where the type tells (`rb_vec2`) or both share it
         (`rb_angle_lerp`)
-  - [ ] The renames: engine, games, sandbox and tests together
+  - [x] The renames: engine, games, sandbox and tests together
 - [ ] Comments, by their rules, last: they describe the final names and shapes
   - [ ] The SPDX lines in every C file and shader, by a script, in a commit of their own
   - [ ] Every public header and function documented (the contract first)
@@ -120,8 +120,8 @@ the games behave as before.
         `blink_view.h`, the pause bars in `orbit_view.c`
   - [ ] `-Wdocumentation` among the warnings: tags that do not match the signature
   - [ ] A check for what Clang does not see: an `RB_API` declaration with no comment, a file with no
-        SPDX lines, an ADR cited, an `#include` of a layer above (ADR 0058) (a test or a script: to
-        decide)
+        SPDX lines, an ADR cited, an `#include` of a layer above (ADR 0058), a name against the
+        rules (ADR 0057) (a test or a script: to decide)
 - [ ] The ADRs reorganized: what to merge, shorten or rewrite, and whether *Accepted* stays
       immutable, to decide first
 - [ ] Documentation: feature pages, paths cited in ADRs (editorial fixes), READMEs, `CLAUDE.md`
@@ -677,7 +677,7 @@ capture are in v0.2.0 (driving Blink from an agent); these build on them.
 - [ ] `help <group>` (`help input`): the commands of a group, when the list grows past a screen
       (ADR 0023, E2)
 - [x] Golden-image tests: captures compared with reference images (the replay tests, ADR 0055)
-  - [x] Captures (`screen.capture`, `rb_renderer_captured_image`, ADR 0024)
+  - [x] Captures (`screen.capture`, `rb_renderer_get_captured_image`, ADR 0024)
   - [x] Comparison with a tolerance, since drivers may round differently
   - [x] A session of the sandbox too, for the engine's parts no game uses (ADR 0055)
   - [ ] A longer time limit for the replay tests alone, when one fails in the CI for being slow: the
@@ -933,7 +933,7 @@ over) stay in its rules.
         sound freed once the audio thread lets go of it; `audio.volume`, the voices in
         `audio.state`; the sandbox's mixer hall
   - [x] WAV files, our own decoder (PCM 8 to 32 bits, float, mono or stereo), loaded whole into a
-        sound (`rb_audio_load_sound`); rates converted to 48 kHz at load by a windowed sinc,
+        sound (`rb_sound_load`); rates converted to 48 kHz at load by a windowed sinc,
         polyphase; `audio.sounds`; the sandbox's WAV hall
   - [x] Where the WAV files come from: CC0 downloads (approved), credited in `CREDITS.md`
     - [x] The sandbox's: four from Freesound, one per sample format, in `sandbox/assets/sounds/`

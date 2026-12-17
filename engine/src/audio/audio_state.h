@@ -27,70 +27,70 @@
 #include "core/containers/spsc_ring.h"
 
 /* The platform's backends, the forced one, and the null one last. */
-#define AUDIO_MAX_BACKENDS 8u
+#define RB_AUDIO_MAX_BACKENDS 8u
 /* Frames computed at once: a write larger than this goes in pieces. 8 KiB in stereo float. */
-#define AUDIO_CHUNK_FRAMES 1024u
+#define RB_AUDIO_CHUNK_FRAMES 1024u
 /* Openings and losses waiting for the main thread: a few a minute at most. */
-#define AUDIO_EVENT_CAPACITY 8u
+#define RB_AUDIO_EVENT_CAPACITY 8u
 /* Plays, stops and releases waiting for the audio thread: it takes them every 10 ms. */
-#define AUDIO_COMMAND_CAPACITY 256u
+#define RB_AUDIO_COMMAND_CAPACITY 256u
 
 /* What the audio thread tells the main thread: the device that plays now. */
-typedef struct audio_event {
+typedef struct rb_audio_event {
     u32  backend; /* index in rb_audio.backends */
     u32  buffer_frames;
     bool retrying;
     char device[RB_AUDIO_DEVICE_NAME_MAX];
-} audio_event;
+} rb_audio_event;
 
-typedef enum audio_command_kind {
-    AUDIO_COMMAND_PLAY,
-    AUDIO_COMMAND_STOP,
-    AUDIO_COMMAND_RELEASE, /* answered once no voice reads the sound */
-    AUDIO_COMMAND_CAPTURE, /* answered once the frames are copied */
-} audio_command_kind;
+typedef enum rb_audio_command_kind {
+    RB_AUDIO_COMMAND_PLAY,
+    RB_AUDIO_COMMAND_STOP,
+    RB_AUDIO_COMMAND_RELEASE, /* answered once no voice reads the sound */
+    RB_AUDIO_COMMAND_CAPTURE, /* answered once the frames are copied */
+} rb_audio_command_kind;
 
 /* The last `frames` frames into `capture_out`, answered with `number`. */
-typedef struct audio_capture_request {
+typedef struct rb_audio_capture_request {
     u32 frames;
     u32 number;
-} audio_capture_request;
+} rb_audio_capture_request;
 
 /* What the main thread asks the mixer for: the field of its kind. */
-typedef struct audio_command {
-    audio_command_kind kind;
+typedef struct rb_audio_command {
+    rb_audio_command_kind kind;
     union {
-        audio_mixer_play_desc play;
-        u32                   voice;   /* STOP */
-        u32                   sound;   /* RELEASE */
-        audio_capture_request capture; /* CAPTURE */
+        rb_audio_mixer_play_desc play;
+        u32                      voice;   /* STOP */
+        u32                      sound;   /* RELEASE */
+        rb_audio_capture_request capture; /* CAPTURE */
     };
-} audio_command;
+} rb_audio_command;
 
 /* A sound, on the main thread. */
-typedef struct audio_sound {
+typedef struct rb_audio_sound {
     u32  id;      /* its handle */
     f32 *samples; /* from the heap; NULL: the slot is free */
     u32  frames;
     u32  channels;
     bool destroyed;      /* its handle is invalid; the audio thread may still read the samples */
     bool release_queued; /* false after a destroy that met a full queue: rb_audio_update retries */
-    char name[RB_AUDIO_SOUND_NAME_MAX];
+    char name[RB_SOUND_NAME_MAX];
     /* The file it was loaded from: rate, bits, float. Zero for samples the game made. */
     u32  source_rate;
     u32  source_bits;
     bool source_float;
-} audio_sound;
+} rb_audio_sound;
 
 struct rb_audio {
-    rb_allocator         allocator;
-    const audio_backend *backends[AUDIO_MAX_BACKENDS]; /* best first, the null one last */
-    u32                  backend_count;
-    u32                  latency_ms;
-    u64                  retry_ns;
-    void                *device_state; /* the largest backend's state_size */
-    usize                device_state_size;
-    rb_thread           *thread;
+    rb_allocator            allocator;
+    const rb_audio_backend *backends[RB_AUDIO_MAX_BACKENDS]; /* best first, the null one last */
+    u32                     backend_count;
+    u32                     latency_ms;
+    u64                     retry_ns;
+    void                   *device_state; /* the largest backend's state_size */
+    usize                   device_state_size;
+    rb_thread              *thread;
 
     /* Main thread to audio thread. Relaxed: each is one value, nothing else rides on it. */
     atomic_bool  quit;
@@ -98,8 +98,8 @@ struct rb_audio {
     _Atomic(u32) stall_ms;
     _Atomic(f32) master_gain;
     /* The requests: the ring keeps their order and publishes each one whole. */
-    rb_spsc_ring  commands;
-    audio_command command_slots[AUDIO_COMMAND_CAPACITY];
+    rb_spsc_ring     commands;
+    rb_audio_command command_slots[RB_AUDIO_COMMAND_CAPACITY];
 
     /* Audio thread to main thread: counters (relaxed, for display) and rings. */
     _Atomic(u64) frames;
@@ -113,11 +113,11 @@ struct rb_audio {
     _Atomic(u32) voices_dropped;
     _Atomic(u64) clipped;
     /* Each voice's sound (0: free), position and loop, for rb_audio_get_voices. */
-    _Atomic(u32) voice_sound[RB_AUDIO_MAX_VOICES];
-    _Atomic(u32) voice_position[RB_AUDIO_MAX_VOICES];
-    atomic_bool  voice_loop[RB_AUDIO_MAX_VOICES];
-    rb_spsc_ring events;
-    audio_event  event_slots[AUDIO_EVENT_CAPACITY];
+    _Atomic(u32)   voice_sound[RB_AUDIO_MAX_VOICES];
+    _Atomic(u32)   voice_position[RB_AUDIO_MAX_VOICES];
+    atomic_bool    voice_loop[RB_AUDIO_MAX_VOICES];
+    rb_spsc_ring   events;
+    rb_audio_event event_slots[RB_AUDIO_EVENT_CAPACITY];
     /* Sounds whose samples may be freed. Never full: a sound is released once. */
     rb_spsc_ring release_answers;
     u32          release_answer_slots[RB_AUDIO_MAX_SOUNDS];
@@ -135,7 +135,7 @@ struct rb_audio {
     rb_handle_pool sound_pool;
     u16            sound_generations[RB_AUDIO_MAX_SOUNDS];
     u32            sound_free[RB_AUDIO_MAX_SOUNDS];
-    audio_sound    sounds[RB_AUDIO_MAX_SOUNDS];
+    rb_audio_sound sounds[RB_AUDIO_MAX_SOUNDS];
     u32            sounds_alive;
     u32            next_voice;
     u32            commands_dropped;
@@ -144,44 +144,44 @@ struct rb_audio {
     u32            capture_requests; /* the last capture's number */
 
     /* The audio thread's own. */
-    audio_tone  tone;
-    audio_mixer mixer;
-    u32         pending_releases[RB_AUDIO_MAX_SOUNDS]; /* sounds whose voices still fade */
-    u32         pending_release_count;
-    f32         chunk[AUDIO_CHUNK_FRAMES * RB_AUDIO_CHANNELS];
-    f32        *capture_ring;    /* AUDIO_CAPTURE_FRAMES frames, allocated at startup */
-    u64         capture_written; /* frames copied into it so far */
+    rb_audio_tone  tone;
+    rb_audio_mixer mixer;
+    u32            pending_releases[RB_AUDIO_MAX_SOUNDS]; /* sounds whose voices still fade */
+    u32            pending_release_count;
+    f32            chunk[RB_AUDIO_CHUNK_FRAMES * RB_AUDIO_CHANNELS];
+    f32           *capture_ring;    /* RB_AUDIO_CAPTURE_FRAMES frames, allocated at startup */
+    u64            capture_written; /* frames copied into it so far */
 };
 
 /* audio_sounds.c, on the main thread: at startup, once a frame, after the thread stopped. */
-void audio_sounds_init(rb_audio *audio);
-void audio_sounds_update(rb_audio *audio);
-void audio_sounds_free_all(rb_audio *audio);
+void rb_audio_sounds_init(rb_audio *audio);
+void rb_audio_sounds_update(rb_audio *audio);
+void rb_audio_sounds_free_all(rb_audio *audio);
 
 /* False when the queue is full: the audio thread has not taken a block for seconds. */
-bool audio_queue_push(rb_audio *audio, const audio_command *command);
+bool rb_audio_queue_push(rb_audio *audio, const rb_audio_command *command);
 
 /* audio_capture.c, on the audio thread: each block written, and a capture asked for. */
-void audio_capture_record(rb_audio *audio, const f32 *samples, u32 count);
-void audio_capture_answer(rb_audio *audio, const audio_capture_request *request);
+void rb_audio_capture_record(rb_audio *audio, const f32 *samples, u32 count);
+void rb_audio_capture_answer(rb_audio *audio, const rb_audio_capture_request *request);
 
 /* A sound's samples: frames * channels floats from the heap, the block a sound owns. */
-f32 *audio_samples_alloc(u32 frames, u32 channels);
-void audio_samples_free(f32 *samples, u32 frames, u32 channels);
+f32 *rb_audio_samples_alloc(u32 frames, u32 channels);
+void rb_audio_samples_free(f32 *samples, u32 frames, u32 channels);
 
 /* The format a loaded sound came from (rb_sound_info's source fields); zero: made from samples. */
-typedef struct audio_sound_source {
+typedef struct rb_audio_sound_source {
     u32  rate;
     u32  bits;
     bool is_float;
-} audio_sound_source;
+} rb_audio_sound_source;
 
 /*
- * A new sound that takes `samples` (from audio_samples_alloc, finite, at
+ * A new sound that takes `samples` (from rb_audio_samples_alloc, finite, at
  * RB_AUDIO_SAMPLE_RATE) as its own, without a copy. On failure (logged) they
  * are freed and the handle is zero.
  */
-rb_sound audio_sound_adopt(rb_audio *audio, f32 *samples, u32 frames, u32 channels,
-                           const char *name, audio_sound_source source);
+rb_sound rb_audio_sound_adopt(rb_audio *audio, f32 *samples, u32 frames, u32 channels,
+                              const char *name, rb_audio_sound_source source);
 
 #endif /* RB_AUDIO_AUDIO_STATE_H */

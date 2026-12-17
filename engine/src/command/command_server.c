@@ -8,24 +8,24 @@
 
 bool rb_command_server_start(rb_command_server *server, u16 port) {
     RB_ASSERT(server != NULL);
-    *server = (rb_command_server){.listener = RB_SOCKET_INVALID, .client = RB_SOCKET_INVALID};
-    if (!rb_socket_startup()) {
+    *server = (rb_command_server){.listener = RB_OS_SOCKET_INVALID, .client = RB_OS_SOCKET_INVALID};
+    if (!rb_os_socket_startup()) {
         return false;
     }
-    server->listener = rb_socket_listen(port);
-    if (server->listener == RB_SOCKET_INVALID) {
+    server->listener = rb_os_socket_listen(port);
+    if (server->listener == RB_OS_SOCKET_INVALID) {
         RB_LOG_ERROR("Commands: cannot listen on 127.0.0.1:%u", (unsigned)port);
-        rb_socket_shutdown();
+        rb_os_socket_shutdown();
         return false;
     }
-    server->port = rb_socket_local_port(server->listener);
+    server->port = rb_os_socket_get_local_port(server->listener);
     RB_LOG_INFO("Commands: listening on 127.0.0.1:%u", (unsigned)server->port);
     return true;
 }
 
 static void server_disconnect(rb_command_server *server) {
-    rb_socket_close(server->client);
-    server->client = RB_SOCKET_INVALID;
+    rb_os_socket_close(server->client);
+    server->client = RB_OS_SOCKET_INVALID;
     /* A partial line belongs to the client that sent it. */
     server->input_length = 0;
     server->discarding = false;
@@ -33,13 +33,13 @@ static void server_disconnect(rb_command_server *server) {
 
 void rb_command_server_stop(rb_command_server *server) {
     RB_ASSERT(server != NULL);
-    if (server->listener == RB_SOCKET_INVALID) {
+    if (server->listener == RB_OS_SOCKET_INVALID) {
         return;
     }
     server_disconnect(server);
-    rb_socket_close(server->listener);
-    server->listener = RB_SOCKET_INVALID;
-    rb_socket_shutdown();
+    rb_os_socket_close(server->listener);
+    server->listener = RB_OS_SOCKET_INVALID;
+    rb_os_socket_shutdown();
 }
 
 /*
@@ -70,19 +70,19 @@ static bool server_take_line(rb_command_server *server, char *line) {
 
 rb_command_server_next rb_command_server_next_line(rb_command_server *server, char *line) {
     RB_ASSERT(server != NULL && line != NULL);
-    if (server->listener == RB_SOCKET_INVALID) {
-        return RB_COMMAND_SERVER_NONE;
+    if (server->listener == RB_OS_SOCKET_INVALID) {
+        return RB_COMMAND_SERVER_NEXT_NONE;
     }
-    if (server->client == RB_SOCKET_INVALID) {
-        server->client = rb_socket_accept(server->listener);
-        if (server->client == RB_SOCKET_INVALID) {
-            return RB_COMMAND_SERVER_NONE;
+    if (server->client == RB_OS_SOCKET_INVALID) {
+        server->client = rb_os_socket_accept(server->listener);
+        if (server->client == RB_OS_SOCKET_INVALID) {
+            return RB_COMMAND_SERVER_NEXT_NONE;
         }
         RB_LOG_DEBUG("Commands: client connected");
     }
     for (;;) {
         if (server_take_line(server, line)) {
-            return RB_COMMAND_SERVER_LINE;
+            return RB_COMMAND_SERVER_NEXT_LINE;
         }
         /* Not a single line fits in the buffer: report it once, then skip it. */
         if (server->input_length == sizeof(server->input)) {
@@ -90,32 +90,32 @@ rb_command_server_next rb_command_server_next_line(rb_command_server *server, ch
             server->input_length = 0;
             server->discarding = true;
             if (first) {
-                return RB_COMMAND_SERVER_TOO_LONG;
+                return RB_COMMAND_SERVER_NEXT_TOO_LONG;
             }
         }
-        usize            received = 0;
-        rb_socket_result result =
-            rb_socket_receive(server->client, server->input + server->input_length,
-                              sizeof(server->input) - server->input_length, &received);
-        if (result == RB_SOCKET_OK) {
+        usize               received = 0;
+        rb_os_socket_result result =
+            rb_os_socket_receive(server->client, server->input + server->input_length,
+                                 sizeof(server->input) - server->input_length, &received);
+        if (result == RB_OS_SOCKET_OK) {
             server->input_length += received;
             continue;
         }
-        if (result != RB_SOCKET_NO_DATA) {
+        if (result != RB_OS_SOCKET_NO_DATA) {
             RB_LOG_DEBUG("Commands: client disconnected");
             server_disconnect(server);
         }
-        return RB_COMMAND_SERVER_NONE;
+        return RB_COMMAND_SERVER_NEXT_NONE;
     }
 }
 
 void rb_command_server_reply(rb_command_server *server, const char *reply) {
     RB_ASSERT(server != NULL && reply != NULL);
-    if (server->client == RB_SOCKET_INVALID) {
+    if (server->client == RB_OS_SOCKET_INVALID) {
         return;
     }
-    if (!rb_socket_send_all(server->client, reply, strlen(reply),
-                            RB_COMMAND_SERVER_SEND_TIMEOUT_MS)) {
+    if (!rb_os_socket_send_all(server->client, reply, strlen(reply),
+                               RB_COMMAND_SERVER_SEND_TIMEOUT_MS)) {
         RB_LOG_WARN("Commands: reply not delivered, client disconnected");
         server_disconnect(server);
     }

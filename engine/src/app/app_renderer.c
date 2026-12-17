@@ -13,13 +13,13 @@ static void cmd_renderer_info(void *state, rb_app *app, const rb_command_args *a
     (void)args;
     rb_renderer_info info = rb_renderer_get_info(app->renderer);
     rb_json_writer  *json = rb_command_reply_get_json(reply);
-    rb_json_write_str(json, "backend", info.backend);
+    rb_json_write_string(json, "backend", info.backend);
     rb_json_write_object_begin(json, "gpu");
-    rb_json_write_str(json, "name", info.gpu_name);
-    rb_json_write_str(json, "type", info.gpu_type);
+    rb_json_write_string(json, "name", info.gpu_name);
+    rb_json_write_string(json, "type", info.gpu_type);
     rb_json_write_object_end(json);
-    rb_json_write_str(json, "present_mode", info.present_mode);
-    rb_json_write_str(json, "vsync", rb_vsync_name(info.vsync));
+    rb_json_write_string(json, "present_mode", info.present_mode);
+    rb_json_write_string(json, "vsync", rb_vsync_name(info.vsync));
     rb_json_write_object_begin(json, "swapchain");
     rb_json_write_u64(json, "width", info.width);
     rb_json_write_u64(json, "height", info.height);
@@ -55,8 +55,8 @@ static void cmd_renderer_vsync(void *state, rb_app *app, const rb_command_args *
     }
     rb_renderer_info info = rb_renderer_get_info(app->renderer);
     rb_json_writer  *json = rb_command_reply_get_json(reply);
-    rb_json_write_str(json, "vsync", rb_vsync_name(info.vsync));
-    rb_json_write_str(json, "present_mode", info.present_mode);
+    rb_json_write_string(json, "vsync", rb_vsync_name(info.vsync));
+    rb_json_write_string(json, "present_mode", info.present_mode);
 }
 
 static const rb_command_desc APP_RENDERER_COMMANDS[] = {

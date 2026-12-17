@@ -16,14 +16,14 @@
 
 struct rb_thread {
     /* Read by the new thread through its address: the struct never moves (it is allocated). */
-    rb_platform_thread platform;
-    rb_thread_fn       fn;
-    void              *user;
-    rb_allocator       allocator;
-    rb_log_queue      *log;
-    u32                id;
-    atomic_bool        running; /* written by the thread as it ends, read by anyone */
-    char               name[RB_THREAD_NAME_MAX];
+    rb_os_thread  platform;
+    rb_thread_fn  fn;
+    void         *user;
+    rb_allocator  allocator;
+    rb_log_queue *log;
+    u32           id;
+    atomic_bool   running; /* written by the thread as it ends, read by anyone */
+    char          name[RB_THREAD_NAME_MAX];
 };
 
 /*
@@ -31,7 +31,7 @@ struct rb_thread {
  * be started past it anyway: each needs one of the log's queues, as many.
  */
 static struct {
-    rb_thread *alive[RB_THREAD_MAX];
+    rb_thread *alive[RB_THREAD_MAX_COUNT];
     u32        count;
     u32        last_id;
 } g_threads;
@@ -67,13 +67,13 @@ rb_thread *rb_thread_start(const rb_thread_desc *desc) {
     /* Before the thread exists: it may end, and say so, before the start returns. */
     atomic_init(&thread->running, true);
     thread->id = ++g_threads.last_id; /* a failed start skips one: never reused still holds */
-    if (!rb_platform_thread_start(&thread->platform, thread_entry, thread, thread->name)) {
+    if (!rb_os_thread_start(&thread->platform, thread_entry, thread, thread->name)) {
         rb_log_queue_destroy(thread->log);
         RB_FREE_TYPE(allocator, thread, rb_thread, RB_MEMORY_TAG_THREAD);
         return NULL;
     }
     /* A free place is certain: the log's queue above was one of as many. */
-    RB_ASSERT(g_threads.count < RB_THREAD_MAX);
+    RB_ASSERT(g_threads.count < RB_THREAD_MAX_COUNT);
     g_threads.alive[g_threads.count++] = thread;
     RB_LOG_DEBUG("Thread '%s' started, id %u (log queue: %u records)", thread->name, thread->id,
                  capacity);
@@ -84,7 +84,7 @@ void rb_thread_join(rb_thread *thread) {
     if (thread == NULL) {
         return;
     }
-    rb_platform_thread_join(&thread->platform);
+    rb_os_thread_join(&thread->platform);
     for (u32 i = 0; i < g_threads.count; ++i) {
         if (g_threads.alive[i] == thread) {
             /* Shifted, not swapped with the last: the list stays in start order. */
@@ -100,12 +100,12 @@ void rb_thread_join(rb_thread *thread) {
     RB_FREE_TYPE(thread->allocator, thread, rb_thread, RB_MEMORY_TAG_THREAD);
 }
 
-const char *rb_thread_name(const rb_thread *thread) {
+const char *rb_thread_get_name(const rb_thread *thread) {
     RB_ASSERT(thread != NULL);
     return thread->name;
 }
 
-u32 rb_thread_id(const rb_thread *thread) {
+u32 rb_thread_get_id(const rb_thread *thread) {
     RB_ASSERT(thread != NULL);
     return thread->id;
 }
@@ -113,13 +113,13 @@ u32 rb_thread_id(const rb_thread *thread) {
 rb_thread_stats rb_thread_get_stats(const rb_thread *thread) {
     RB_ASSERT(thread != NULL);
     rb_thread_stats stats = {0};
-    rb_log_queue_stats(thread->log, &stats);
+    rb_log_queue_get_stats(thread->log, &stats);
     stats.log_ns_avg = stats.log_calls > 0 ? stats.log_ns_total / stats.log_calls : 0;
     stats.running = atomic_load_explicit(&thread->running, memory_order_relaxed);
     return stats;
 }
 
-u32 rb_thread_count(void) {
+u32 rb_thread_get_count(void) {
     return g_threads.count;
 }
 

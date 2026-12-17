@@ -8,7 +8,7 @@
 
 #define ORBIT_DEGREES(d) ((d) * RB_PI / 180.0f)
 
-const orbit_tuning orbit_default_tuning = {
+const orbit_tuning ORBIT_DEFAULT_TUNING = {
     .field = {16.0f, 9.0f},
     .ring_radius = 3.8f,
     .min_ring_radius = 2.4f,
@@ -96,13 +96,13 @@ static f32 max_f32(f32 a, f32 b) {
  * What the state says
  * ========================================================================== */
 
-bool orbit_in_game(const orbit_state *state) {
+bool orbit_is_in_game(const orbit_state *state) {
     RB_ASSERT(state != NULL);
     return state->phase == ORBIT_PHASE_READY || state->phase == ORBIT_PHASE_PLAYING ||
            state->phase == ORBIT_PHASE_MISSED || state->phase == ORBIT_PHASE_LEVEL;
 }
 
-bool orbit_resumable(const orbit_state *state) {
+bool orbit_is_resumable(const orbit_state *state) {
     RB_ASSERT(state != NULL);
     return state->paused && state->resume_wait <= 0.0f;
 }
@@ -361,7 +361,7 @@ void orbit_start(orbit_state *state, const orbit_tuning *tuning, u64 seed,
     *state = (orbit_state){
         .tuning = *tuning,
         .progress = progress != NULL ? *progress : (orbit_progress){0},
-        .rng = rb_rng_create(seed),
+        .rng = rb_rng_make(seed),
         .phase = ORBIT_PHASE_TITLE,
         .center = rb_vec2_scale(tuning->field, 0.5f),
         /* At the top: the first ball leaves upward, away from the HUD's middle. */
@@ -453,7 +453,7 @@ static void launch(orbit_state *state, orbit_events *events) {
 
 static void pause_game(orbit_state *state, orbit_events *events) {
     /* While resuming too: the wait stops, paused again. Once is enough otherwise. */
-    if (orbit_in_game(state) && !orbit_resumable(state)) {
+    if (orbit_is_in_game(state) && !orbit_is_resumable(state)) {
         state->paused = true;
         state->resume_wait = 0.0f;
         emit(events, (orbit_event){.type = ORBIT_EVENT_PAUSED});
@@ -479,7 +479,7 @@ static void show_page(orbit_state *state, orbit_page page) {
 static void apply(orbit_state *state, const orbit_action *action, orbit_events *events) {
     switch (action->type) {
     case ORBIT_ACTION_TOGGLE_PAUSE:
-        if (orbit_resumable(state)) {
+        if (orbit_is_resumable(state)) {
             resume_game(state, events);
         } else {
             pause_game(state, events);
@@ -489,7 +489,7 @@ static void apply(orbit_state *state, const orbit_action *action, orbit_events *
         pause_game(state, events);
         return;
     case ORBIT_ACTION_RESUME:
-        if (orbit_resumable(state)) {
+        if (orbit_is_resumable(state)) {
             resume_game(state, events);
         }
         return;
@@ -497,7 +497,7 @@ static void apply(orbit_state *state, const orbit_action *action, orbit_events *
         show_page(state, action->page);
         return;
     case ORBIT_ACTION_START:
-        if (!orbit_in_game(state)) {
+        if (!orbit_is_in_game(state)) {
             new_game(state, events);
         }
         return;

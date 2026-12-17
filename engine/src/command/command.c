@@ -89,9 +89,9 @@ bool rb_commands_init(rb_commands *commands, rb_allocator allocator) {
     return rb_hash_map_init(&commands->by_name, &desc);
 }
 
-void rb_commands_destroy(rb_commands *commands) {
+void rb_commands_deinit(rb_commands *commands) {
     RB_ASSERT(commands != NULL);
-    rb_hash_map_destroy(&commands->by_name);
+    rb_hash_map_deinit(&commands->by_name);
     commands->count = 0;
 }
 

@@ -71,7 +71,7 @@ RB_TEST(png_write, flat_frame_is_small) {
 RB_TEST(png_write, gradients_and_noise_round_trip) {
     enum { W = 97, H = 61 };
     static u8 pixels[W * H * 4];
-    rb_rng    rng = rb_rng_create(7);
+    rb_rng    rng = rb_rng_make(7);
     for (u32 y = 0; y < H; ++y) {
         for (u32 x = 0; x < W; ++x) {
             u8  *p = pixels + (y * W + x) * 4;

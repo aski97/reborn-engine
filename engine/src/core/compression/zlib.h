@@ -14,7 +14,7 @@ usize rb_zlib_bound(usize size);
 
 /*
  * As rb_deflate_compress, with the header and the checksum around it; at most
- * RB_DEFLATE_MAX_INPUT bytes, `capacity` at least rb_zlib_bound(size). Returns
+ * RB_DEFLATE_INPUT_MAX bytes, `capacity` at least rb_zlib_bound(size). Returns
  * the bytes written; 0 on failure (logged).
  */
 usize rb_zlib_compress(const u8 *in, usize size, u8 *out, usize capacity, rb_allocator scratch);

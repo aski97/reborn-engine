@@ -183,7 +183,7 @@ void rb_json_write_f64(rb_json_writer *writer, const char *key, f64 value) {
     }
 }
 
-void rb_json_write_str(rb_json_writer *writer, const char *key, const char *value) {
+void rb_json_write_string(rb_json_writer *writer, const char *key, const char *value) {
     RB_ASSERT(value != NULL);
     if (json_value_begin(writer, key)) {
         rb_text_writer_json_string(&writer->text, value, false);
@@ -197,8 +197,8 @@ void rb_json_write_str(rb_json_writer *writer, const char *key, const char *valu
 
 static void json_container_begin(rb_json_writer *writer, const char *key, bool array) {
     RB_ASSERT(writer != NULL);
-    RB_ASSERT(writer->depth < RB_JSON_MAX_DEPTH);
-    if (writer->depth >= RB_JSON_MAX_DEPTH) {
+    RB_ASSERT(writer->depth < RB_JSON_DEPTH_MAX);
+    if (writer->depth >= RB_JSON_DEPTH_MAX) {
         writer->misused = true;
         return;
     }
@@ -250,7 +250,7 @@ void rb_json_write_array_end(rb_json_writer *writer) {
  * The document
  * ========================================================================== */
 
-const char *rb_json_writer_text(rb_json_writer *writer, usize *length) {
+const char *rb_json_writer_get_text(rb_json_writer *writer, usize *length) {
     RB_ASSERT(writer != NULL);
     if (length != NULL) {
         *length = 0;

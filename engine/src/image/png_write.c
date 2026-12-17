@@ -23,7 +23,7 @@
 #include "core/compression/zlib.h"
 
 /* The format's limit on width and height. */
-#define PNG_MAX_SIDE 0x7FFFFFFFu
+#define PNG_SIDE_MAX 0x7FFFFFFFu
 /* 8-byte signature, IHDR (12 + 13), IDAT's own 12, IEND (12). */
 #define PNG_OVERHEAD (8u + 25u + 12u + 12u)
 
@@ -169,8 +169,8 @@ bool rb_png_encode(const rb_image *image, rb_allocator allocator, rb_png_data *o
     usize channels = image_is_opaque(image) ? 3 : 4;
     u64   row_bytes = (u64)image->width * channels;
     u64   filtered_size = (row_bytes + 1) * image->height;
-    if (image->width > PNG_MAX_SIDE || image->height > PNG_MAX_SIDE ||
-        filtered_size > RB_DEFLATE_MAX_INPUT || rb_zlib_bound((usize)filtered_size) > UINT32_MAX) {
+    if (image->width > PNG_SIDE_MAX || image->height > PNG_SIDE_MAX ||
+        filtered_size > RB_DEFLATE_INPUT_MAX || rb_zlib_bound((usize)filtered_size) > UINT32_MAX) {
         RB_LOG_ERROR("PNG: a %ux%u image is too large to encode", image->width, image->height);
         return false;
     }

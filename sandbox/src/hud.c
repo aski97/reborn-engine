@@ -20,10 +20,10 @@
  * ========================================================================== */
 
 #define GRAPH_BAR_WIDTH 3.0f /* plus a 1-pixel gap */
-#define GRAPH_MAX_MS    40.0f
+#define GRAPH_MS_MAX    40.0f
 #define GRAPH_PX_PER_MS 4.0f /* 40 ms fill 160 pixels */
 #define GRAPH_PADDING   8.0f
-#define GRAPH_HEIGHT    (GRAPH_MAX_MS * GRAPH_PX_PER_MS + 2.0f * GRAPH_PADDING)
+#define GRAPH_HEIGHT    (GRAPH_MS_MAX * GRAPH_PX_PER_MS + 2.0f * GRAPH_PADDING)
 
 /*
  * The time since the previous frame started. It includes the wait for vsync,
@@ -51,10 +51,10 @@ static rb_color hud_frame_color(f32 ms) {
     return SANDBOX_RED;
 }
 
-/* One bar per frame, oldest on the left, clipped at GRAPH_MAX_MS, lines at 60 and 30 fps. */
+/* One bar per frame, oldest on the left, clipped at GRAPH_MS_MAX, lines at 60 and 30 fps. */
 static void hud_draw_frame_graph(const sandbox_hud *hud, rb_renderer *renderer, f32 window_height) {
     const f32 width = (f32)SANDBOX_GRAPH_FRAMES * (GRAPH_BAR_WIDTH + 1.0f);
-    const f32 height = GRAPH_MAX_MS * GRAPH_PX_PER_MS;
+    const f32 height = GRAPH_MS_MAX * GRAPH_PX_PER_MS;
     const f32 left = HUD_MARGIN + GRAPH_PADDING;
     const f32 bottom = window_height - HUD_MARGIN - GRAPH_PADDING;
 
@@ -67,7 +67,7 @@ static void hud_draw_frame_graph(const sandbox_hud *hud, rb_renderer *renderer, 
         if (ms <= 0.0f) {
             continue;
         }
-        f32 bar = (ms < GRAPH_MAX_MS ? ms : GRAPH_MAX_MS) * GRAPH_PX_PER_MS;
+        f32 bar = (ms < GRAPH_MS_MAX ? ms : GRAPH_MS_MAX) * GRAPH_PX_PER_MS;
         rb_renderer_draw_quad(renderer, left + (f32)i * (GRAPH_BAR_WIDTH + 1.0f), bottom - bar,
                               GRAPH_BAR_WIDTH, bar, hud_frame_color(ms));
     }
@@ -166,7 +166,7 @@ static void hud_draw_stats_frame(rb_app *app, const sandbox_table *table) {
     hud_ms_row(table, 5, "render", stats.render_avg_ms, NULL, stats.render_max_ms, known);
     hud_ms_row(table, 6, "input", stats.input_age_avg_ms, NULL, stats.input_age_max_ms, known);
 
-    rb_renderer     *renderer = rb_app_renderer(app);
+    rb_renderer     *renderer = rb_app_get_renderer(app);
     rb_renderer_info info = rb_renderer_get_info(renderer);
     sandbox_table_text(table, 7, &table->title, false, "GPU");
     sandbox_table_text(table, 7, &table->value, true, info.gpu_type);
@@ -204,7 +204,7 @@ static void hud_draw_stats_memory(rb_app *app, const sandbox_table *table) {
     sandbox_table_text(table, 0, &table->title, false, "MEMORY");
     sandbox_table headers = *table;
     headers.value = table->label;
-    headers.value.align_x = RB_TEXT_RIGHT;
+    headers.value.align_x = RB_TEXT_ALIGN_RIGHT;
     sandbox_table_row(&headers, 0, "", "used", "peak", "comm");
 
     u32 row = 1;
@@ -213,8 +213,8 @@ static void hud_draw_stats_memory(rb_app *app, const sandbox_table *table) {
         hud_bytes_row(table, row, rb_memory_tag_name((rb_memory_tag)tag), stats.live_bytes,
                       stats.peak_bytes, NULL);
     }
-    const rb_arena *persistent = rb_app_persistent_arena(app);
-    const rb_arena *frame = rb_app_frame_arena(app);
+    const rb_arena *persistent = rb_app_get_persistent_arena(app);
+    const rb_arena *frame = rb_app_get_frame_arena(app);
     hud_bytes_row(table, row++, "persistent", persistent->pos, persistent->peak,
                   &persistent->committed);
     hud_bytes_row(table, row++, "frame arena", frame->pos, frame->peak, &frame->committed);
@@ -233,7 +233,7 @@ static void hud_draw_stats_memory(rb_app *app, const sandbox_table *table) {
  * clutter. Titles white, labels gray, values light blue.
  */
 static void hud_draw_stats(const sandbox_state *game, rb_app *app, f32 window_height) {
-    rb_renderer *renderer = rb_app_renderer(app);
+    rb_renderer *renderer = rb_app_get_renderer(app);
     /* One row per memory tag, the arenas and the process after the header. */
     u32       rows = RB_MEMORY_TAG_COUNT + 4 > STATS_ROWS ? RB_MEMORY_TAG_COUNT + 4 : STATS_ROWS;
     const f32 width = 8.0f + 2.0f * STATS_COLUMN + STATS_GAP + 8.0f;
@@ -305,7 +305,7 @@ void sandbox_hud_render(sandbox_state *game, rb_app *app) {
         return;
     }
     rb_vec2      window = rb_app_get_window_pixels(app);
-    rb_renderer *renderer = rb_app_renderer(app);
+    rb_renderer *renderer = rb_app_get_renderer(app);
     /* In window pixels: the gallery leaves its camera set. */
     rb_renderer_set_camera(renderer, NULL);
     hud_draw_frame_graph(&game->hud, renderer, window.y);

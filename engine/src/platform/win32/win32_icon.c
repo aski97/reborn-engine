@@ -8,7 +8,7 @@ static u32 icon_side(const rb_image *image) {
     return image->width > image->height ? image->width : image->height;
 }
 
-u32 win32_icon_pick(const rb_image *images, u32 count, u32 size) {
+u32 rb_win32_icon_pick(const rb_image *images, u32 count, u32 size) {
     RB_ASSERT(images != NULL && count > 0);
     u32 best = 0;
     for (u32 i = 1; i < count; ++i) {
@@ -26,7 +26,7 @@ u32 win32_icon_pick(const rb_image *images, u32 count, u32 size) {
     return best;
 }
 
-void win32_icon_to_bgra(const rb_image *image, u8 *out) {
+void rb_win32_icon_to_bgra(const rb_image *image, u8 *out) {
     RB_ASSERT(image != NULL && image->pixels != NULL && out != NULL);
     usize count = (usize)image->width * image->height;
     for (usize i = 0; i < count; ++i) {

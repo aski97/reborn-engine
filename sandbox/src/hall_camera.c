@@ -29,7 +29,7 @@
  * reaches. */
 #define CAMERA_BLOW       0.4f
 #define CAMERA_DRAIN      0.8f  /* trauma a second */
-#define CAMERA_MAX_OFFSET 0.6f  /* field units at full trauma */
+#define CAMERA_OFFSET_MAX 0.6f  /* field units at full trauma */
 #define CAMERA_FREQUENCY  15.0f /* noise values a second */
 #define CAMERA_SEED_X     2u    /* a line of noise for each axis: they wander apart */
 #define CAMERA_SEED_Y     3u
@@ -65,7 +65,7 @@ static rb_camera2d camera_through(const sandbox_view *view, rb_rect box) {
 
 /* The field's camera as drawn, shaken: the click goes through it too, so it lands where seen. */
 static rb_camera2d camera_shaken(const sandbox_field *field, rb_camera2d camera) {
-    f32 reach = CAMERA_MAX_OFFSET * field->trauma * field->trauma;
+    f32 reach = CAMERA_OFFSET_MAX * field->trauma * field->trauma;
     f32 x = field->shake_time * CAMERA_FREQUENCY;
     camera.center.x += reach * rb_noise_1d(CAMERA_SEED_X, x);
     camera.center.y += reach * rb_noise_1d(CAMERA_SEED_Y, x);
@@ -103,12 +103,12 @@ static void camera_draw_strip(const sandbox_field *field, const sandbox_view *vi
                                   field->shake_time - CAMERA_STRIP_SECONDS * (1.0f - share)};
         f32           offset = camera_shaken(&full, still).center.x - still.center.x;
         rb_renderer_draw_quad(renderer, left + share * width - 1.0f,
-                              middle - offset / CAMERA_MAX_OFFSET * 12.0f - 1.0f, 2.0f, 2.0f,
+                              middle - offset / CAMERA_OFFSET_MAX * 12.0f - 1.0f, 2.0f, 2.0f,
                               rb_color_srgb(0.4f, 0.75f, 1.0f, 1.0f));
     }
     if (view->font != NULL) {
         rb_text_style label = sandbox_style(view->font, SANDBOX_FONT_SIZE, SANDBOX_GRAY);
-        label.align_x = RB_TEXT_RIGHT;
+        label.align_x = RB_TEXT_ALIGN_RIGHT;
         rb_text_draw(renderer, left + width - 4.0f, CAMERA_STRIP_TOP + 6.0f, &label,
                      "bar: trauma  dots: the shake's path, last 2 s");
     }
@@ -158,8 +158,8 @@ static void camera_draw(const sandbox_state *game, const sandbox_view *view) {
     if (view->font != NULL) {
         rb_text_style style =
             sandbox_style(view->font, 0.5f, rb_color_srgb(0.9f, 0.9f, 0.9f, 1.0f));
-        style.align_x = RB_TEXT_CENTER;
-        style.align_y = RB_TEXT_MIDDLE;
+        style.align_x = RB_TEXT_ALIGN_CENTER;
+        style.align_y = RB_TEXT_ALIGN_MIDDLE;
         rb_text_draw(renderer, CAMERA_FIELD_WIDTH * 0.5f, CAMERA_FIELD_HEIGHT * 0.5f, &style,
                      "WORLD UNITS\n16 x 9");
     }
@@ -180,7 +180,7 @@ static void camera_click(sandbox_state *game, const sandbox_view *view) {
     RB_LOG_INFO("Camera: marker at %.2f,%.2f in field units", (double)point.x, (double)point.y);
 }
 
-const sandbox_hall sandbox_hall_camera = {
+const sandbox_hall SANDBOX_HALL_CAMERA = {
     .name = "camera",
     .title = "CAMERA",
     .keys = "click: marker and a blow",

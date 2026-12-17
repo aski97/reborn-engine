@@ -9,8 +9,8 @@
 
 /* How far back a match may start: the format's limit. */
 #define DEFLATE_WINDOW    32768u
-#define DEFLATE_MIN_MATCH 3u
-#define DEFLATE_MAX_MATCH 258u
+#define DEFLATE_MATCH_MIN 3u
+#define DEFLATE_MATCH_MAX 258u
 /* Slots of the hash table: one per 3-byte hash value. */
 #define DEFLATE_HASH_BITS 15u
 #define DEFLATE_HASH_SIZE (1u << DEFLATE_HASH_BITS)
@@ -19,12 +19,12 @@
  * repetitive data and costs time on data that has none; 32 is about zlib's
  * default level.
  */
-#define DEFLATE_MAX_CHAIN 32u
+#define DEFLATE_CHAIN_MAX 32u
 /*
  * A 3-byte match this far back costs about as many bits as the three bytes as
  * literals, and a near one may follow: not taken (zlib's TOO_FAR).
  */
-#define DEFLATE_FAR_MIN_MATCH 4096u
+#define DEFLATE_FAR_MATCH_MIN 4096u
 
 /* ============================================================================
  * Bit writer
@@ -175,10 +175,10 @@ static void tables_insert(deflate_tables *t, const u8 *in, u32 pos) {
 
 /* The longest earlier match for the bytes at `pos`, length 0 if none reaches the minimum. */
 static u32 find_match(const deflate_tables *t, const u8 *in, u32 size, u32 pos, u32 *distance) {
-    u32 max = size - pos < DEFLATE_MAX_MATCH ? size - pos : DEFLATE_MAX_MATCH;
+    u32 max = size - pos < DEFLATE_MATCH_MAX ? size - pos : DEFLATE_MATCH_MAX;
     u32 best = 0;
     u32 candidate = t->head[hash3(in + pos)];
-    for (u32 tries = 0; candidate != 0 && tries < DEFLATE_MAX_CHAIN; ++tries) {
+    for (u32 tries = 0; candidate != 0 && tries < DEFLATE_CHAIN_MAX; ++tries) {
         u32 start = candidate - 1;
         if (pos - start > DEFLATE_WINDOW) {
             break;
@@ -202,8 +202,8 @@ static u32 find_match(const deflate_tables *t, const u8 *in, u32 size, u32 pos, 
         }
         candidate = t->prev[start & (DEFLATE_WINDOW - 1)];
     }
-    if (best < DEFLATE_MIN_MATCH ||
-        (best == DEFLATE_MIN_MATCH && *distance > DEFLATE_FAR_MIN_MATCH)) {
+    if (best < DEFLATE_MATCH_MIN ||
+        (best == DEFLATE_MATCH_MIN && *distance > DEFLATE_FAR_MATCH_MIN)) {
         return 0;
     }
     return best;
@@ -212,7 +212,7 @@ static u32 find_match(const deflate_tables *t, const u8 *in, u32 size, u32 pos, 
 usize rb_deflate_compress(const u8 *in, usize size, u8 *out, usize capacity, rb_allocator scratch) {
     RB_ASSERT(in != NULL || size == 0);
     RB_ASSERT(out != NULL && capacity >= rb_deflate_bound(size));
-    RB_ASSERT(size <= RB_DEFLATE_MAX_INPUT);
+    RB_ASSERT(size <= RB_DEFLATE_INPUT_MAX);
     /* Zeroed: every chain starts empty. */
     deflate_tables *tables = RB_ALLOC_TYPE(scratch, deflate_tables, RB_MEMORY_TAG_IMAGE);
     if (tables == NULL) {
@@ -230,7 +230,7 @@ usize rb_deflate_compress(const u8 *in, usize size, u8 *out, usize capacity, rb_
         u32 length = 0;
         u32 distance = 0;
         /* A hash needs 3 bytes: the last two are always literals. */
-        if (n - pos >= DEFLATE_MIN_MATCH) {
+        if (n - pos >= DEFLATE_MATCH_MIN) {
             length = find_match(tables, in, n, pos, &distance);
             tables_insert(tables, in, pos);
         }
@@ -242,7 +242,7 @@ usize rb_deflate_compress(const u8 *in, usize size, u8 *out, usize capacity, rb_
         put_match(&w, length, distance);
         /* The bytes inside the match can start later matches: they enter the chains too. */
         for (u32 i = 1; i < length; ++i) {
-            if (n - (pos + i) >= DEFLATE_MIN_MATCH) {
+            if (n - (pos + i) >= DEFLATE_MATCH_MIN) {
                 tables_insert(tables, in, pos + i);
             }
         }

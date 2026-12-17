@@ -18,8 +18,8 @@ on, what a press does); each game draws them its own way.
 - **Immediate:** the list is made again from the game's state whenever it is needed. The one drawn
   and the one a press is tested against come from the same function, so they agree.
 - **Layout:** `rb_ui_layout` measures the window in units of a whole number of pixels
-  (`rb_text_pixel_scale`); `rb_ui_rect` places a rectangle in units from the window's middle or its
-  top right corner.
+  (`rb_text_pixel_scale`); `rb_ui_layout_rect` places a rectangle in units from the window's middle
+  or its top right corner.
 - **Widgets:** `rect`, `label` (31 characters), `name` (unique in the list: the identity, whatever
   the label says), `disabled`, `action` (the game's own number). At most 32 a list. Where two
   overlap, the last added is on top and gets the press.
@@ -27,11 +27,12 @@ on, what a press does); each game draws them its own way.
   one, found by `name`: `pressed`. Let go elsewhere, or when the window loses the focus, it does
   nothing. The interface takes both events, on a disabled widget too, which is never pressed: the
   game beneath does not see them.
-- **State:** `RB_UI_IDLE`, `RB_UI_HOVERED` (only the topmost under the mouse), `RB_UI_HELD` (while
-  the mouse is over it; meanwhile the others stay idle), `RB_UI_DISABLED`.
-- **Agents:** `rb_ui_reply` adds a `widgets` object to a command's reply: each by name, with label,
-  `disabled`, and the rectangle and center in window pixels, where `input.click` goes:
-  it presses in the next step and releases, when the widget acts, in the one after (`step 2`).
+- **State:** `RB_UI_STATE_IDLE`, `RB_UI_STATE_HOVERED` (only the topmost under the mouse),
+  `RB_UI_STATE_HELD` (while the mouse is over it; meanwhile the others stay idle),
+  `RB_UI_STATE_DISABLED`.
+- **Agents:** `rb_ui_list_reply` adds a `widgets` object to a command's reply: each by name, with
+  label, `disabled`, and the rectangle and center in window pixels, where `input.click` goes: it
+  presses in the next step and releases, when the widget acts, in the one after (`step 2`).
 - Nothing allocated, no global state, any thread (an `rb_ui` by one at a time).
 - **Not yet:** sliders, check boxes, text fields, panels; keyboard and pad navigation; a ready-made
   look for tools.
@@ -39,13 +40,13 @@ on, what a press does); each game draws them its own way.
 ## Design
 ```mermaid
 flowchart LR
-    S["game state"] --> L["the game's function<br/>rb_ui_add..."]
+    S["game state"] --> L["the game's function<br/>rb_ui_list_add..."]
     L --> Q["rb_ui_list"]
-    E["rb_event"] --> B["rb_ui_event"]
+    E["rb_event"] --> B["rb_ui_handle_event"]
     Q --> B
     B -->|pressed: action| I["game input"]
     B -->|not taken| I
-    Q --> T["rb_ui_state_of"]
+    Q --> T["rb_ui_get_state"]
     B --> U["rb_ui<br/>(the mouse, the widget held)"]
     U --> T
     T --> D["the game's drawing"]
@@ -60,13 +61,14 @@ draws it, the glue replies with it.
 static void my_widgets(const my_state *state, rb_vec2 window, rb_ui_list *out) {
     rb_ui_layout layout = rb_ui_layout_make(window, 180.0f);
     out->count = 0;
-    rb_ui_add(out, &(rb_ui_widget){.rect = rb_ui_rect(&layout, RB_UI_CENTER, 0, 0, 80, 14),
-                                   .label = "BUY 20", .name = "lamp",
-                                   .disabled = state->coins < 20, .action = MY_BUY_LAMP});
+    rb_rect rect = rb_ui_layout_rect(&layout, RB_UI_ANCHOR_CENTER, 0, 0, 80, 14);
+    rb_ui_list_add(out, &(rb_ui_widget){.rect = rect,
+                                        .label = "BUY 20", .name = "lamp",
+                                        .disabled = state->coins < 20, .action = MY_BUY_LAMP});
 }
 
 /* on_event: the interface first. */
-rb_ui_response response = rb_ui_event(&game->ui, &list, event);
+rb_ui_response response = rb_ui_handle_event(&game->ui, &list, event);
 if (response.pressed != NULL) {
     my_do(response.pressed->action);
 } else if (!response.taken) {
@@ -75,7 +77,7 @@ if (response.pressed != NULL) {
 
 /* render: this game's look. */
 for (u32 i = 0; i < list.count; ++i) {
-    my_draw_button(&list.items[i], rb_ui_state_of(&game->ui, &list, &list.items[i]));
+    my_draw_button(&list.items[i], rb_ui_get_state(&game->ui, &list, &list.items[i]));
 }
 ```
 Examples: Blink (square, framed), Orbit (pills that fill under the mouse), the sandbox's hall 2.2,
@@ -96,4 +98,5 @@ which changes look with a button.
 | Version | Date | Change |
 |---|---|---|
 | v0.3.3 | 2026-12-13 | First version: layout, buttons, hover, press, the reply (ADR 0052) |
-| v0.4.0 | 2026-12-14 | A press acts at the release, over the same widget; `RB_UI_HELD` (ADR 0062) |
+| v0.4.0 | 2026-12-14 | A press acts at the release, over the same widget; `RB_UI_STATE_HELD` (ADR 0062) |
+| v0.4.0 | 2026-12-17 | Names by the rules (ADR 0057): `rb_ui_list_`, `rb_ui_get_state`; the enums' values `RB_UI_ANCHOR_`, `RB_UI_STATE_` |

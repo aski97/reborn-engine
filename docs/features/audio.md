@@ -32,7 +32,7 @@ the engine runs silent, and the game never has to check.
   run, without retries.
 - **Sounds:** samples in the engine's format (mono or stereo), copied when created; at most 256
   alive. A destroyed sound's samples are freed once the audio thread no longer reads them.
-- **WAV files** (`rb_audio_load_sound`): PCM at 8, 16, 24 or 32 bits or 32-bit float, mono or
+- **WAV files** (`rb_sound_load`): PCM at 8, 16, 24 or 32 bits or 32-bit float, mono or
   stereo, 8 to 384 kHz, in the classic or the extensible header. Compressed formats, 64-bit float
   and more than 2 channels are refused, logged. Chunks are walked whatever their order; a wrong
   RIFF size is ignored, a data chunk longer than the file cut to whole frames (a warning).
@@ -116,20 +116,20 @@ flowchart LR
 
 ## API
 ```c
-rb_audio *audio = rb_app_audio(app);
-rb_sound  bounce = rb_audio_create_sound(audio, &(rb_sound_desc){
+rb_audio *audio = rb_app_get_audio(app);
+rb_sound  bounce = rb_sound_create(audio, &(rb_sound_desc){
     .samples = samples, .frames = 4800, .channels = 1, .name = "bounce"});  /* copied */
-rb_audio_play_sound(audio, bounce, NULL);                               /* once, as recorded */
-rb_voice hum = rb_audio_play_sound(audio, hum_sound,
+rb_sound_play(audio, bounce, NULL);                               /* once, as recorded */
+rb_voice hum = rb_sound_play(audio, hum_sound,
                                    &(rb_sound_play_desc){.volume_db = -12.0f, .loop = true});
-rb_audio_stop_voice(audio, hum);                                        /* fades out, 5 ms */
+rb_voice_stop(audio, hum);                                        /* fades out, 5 ms */
 rb_audio_set_volume(audio, -6.0f);                                      /* the master */
-rb_audio_destroy_sound(audio, bounce);
+rb_sound_destroy(audio, bounce);
 
-rb_sound click = rb_audio_load_sound(audio, "sounds/click.wav",
+rb_sound click = rb_sound_load(audio, "sounds/click.wav",
                                      &(rb_sound_load_desc){.root = RB_FILE_ROOT_ASSETS});
 rb_sound_info info;
-rb_audio_get_sound_info(audio, click, &info);  /* info.source_rate 44100, info.frames at 48 kHz */
+rb_sound_get_info(audio, click, &info);  /* info.source_rate 44100, info.frames at 48 kHz */
 
 rb_audio_set_test_tone(audio, 440.0f);     /* 0 turns it off */
 rb_audio_stats stats = rb_audio_get_stats(audio);
@@ -171,3 +171,4 @@ Commands: `audio.state`, `audio.sounds`, `audio.capture [path] [seconds]`, `audi
 | v0.3.0 | 2026-12-06 | `audio.capture`: the last seconds played, as a float WAV |
 | v0.3.0 | 2026-12-06 | The games' sounds: Orbit's and Blink's sound layers |
 | v0.4.0 | 2026-12-15 | The sounds of `audio.sounds` in an array, each with its `id` (ADR 0064) |
+| v0.4.0 | 2026-12-17 | Names by the rules (ADR 0057): `rb_sound_`, `rb_voice_` (were `rb_audio_play_sound`...) |

@@ -5,7 +5,7 @@
  *
  *   rb_command_server_start(&server, port);
  *   char line[RB_COMMAND_LINE_MAX + 1];
- *   while (rb_command_server_next_line(&server, line) == RB_COMMAND_SERVER_LINE) {
+ *   while (rb_command_server_next_line(&server, line) == RB_COMMAND_SERVER_NEXT_LINE) {
  *       rb_command_server_reply(&server, run(line));
  *   }
  */
@@ -20,9 +20,9 @@
 #define RB_COMMAND_SERVER_SEND_TIMEOUT_MS 1000u
 
 typedef struct rb_command_server {
-    rb_socket listener;
-    rb_socket client; /* RB_SOCKET_INVALID while nobody is connected */
-    u16       port;
+    rb_os_socket listener;
+    rb_os_socket client; /* RB_OS_SOCKET_INVALID while nobody is connected */
+    u16          port;
     /* Bytes received and not yet returned as lines. */
     char  input[RB_COMMAND_LINE_MAX + 1];
     usize input_length;
@@ -37,9 +37,9 @@ bool rb_command_server_start(rb_command_server *server, u16 port);
 void rb_command_server_stop(rb_command_server *server);
 
 typedef enum rb_command_server_next {
-    RB_COMMAND_SERVER_NONE,     /* no complete line for now */
-    RB_COMMAND_SERVER_LINE,     /* `line` holds one, without its "\r\n" */
-    RB_COMMAND_SERVER_TOO_LONG, /* a line longer than RB_COMMAND_LINE_MAX: reply an error */
+    RB_COMMAND_SERVER_NEXT_NONE,     /* no complete line for now */
+    RB_COMMAND_SERVER_NEXT_LINE,     /* `line` holds one, without its "\r\n" */
+    RB_COMMAND_SERVER_NEXT_TOO_LONG, /* a line longer than RB_COMMAND_LINE_MAX: reply an error */
 } rb_command_server_next;
 
 /*

@@ -13,9 +13,9 @@
  * Frames over which what starts or stops fades, the voices, the master and the
  * test tone: 5 ms, as a jump in the wave is heard as a click.
  */
-#define AUDIO_FADE_FRAMES (RB_AUDIO_SAMPLE_RATE / 200u)
+#define RB_AUDIO_FADE_FRAMES (RB_AUDIO_SAMPLE_RATE / 200u)
 
-typedef struct audio_voice {
+typedef struct rb_audio_voice {
     u32        id;    /* the main thread's number; 0: the slot is free */
     u32        sound; /* the sound's handle id: a release finds its voices by it */
     const f32 *samples;
@@ -27,20 +27,20 @@ typedef struct audio_voice {
     bool       stopping;
     bool       loop;
     u64        age; /* when it started, in plays: the smallest is the oldest */
-} audio_voice;
+} rb_audio_voice;
 
-typedef struct audio_mixer {
-    audio_voice voices[RB_AUDIO_MAX_VOICES];
-    u64         plays;
-    f32         master; /* linear, where the glide has reached */
+typedef struct rb_audio_mixer {
+    rb_audio_voice voices[RB_AUDIO_MAX_VOICES];
+    u64            plays;
+    f32            master; /* linear, where the glide has reached */
     /* Since the start; the audio thread publishes them after each block. */
     u32 taken;
     u32 dropped;
     u64 clipped;
-} audio_mixer;
+} rb_audio_mixer;
 
 /* What a play asks for; the samples belong to the main thread's sound, alive until released. */
-typedef struct audio_mixer_play_desc {
+typedef struct rb_audio_mixer_play_desc {
     u32        voice; /* never 0 */
     u32        sound;
     const f32 *samples;
@@ -48,30 +48,30 @@ typedef struct audio_mixer_play_desc {
     u32        channels; /* 1 or 2 */
     f32        gain;
     bool       loop;
-} audio_mixer_play_desc;
+} rb_audio_mixer_play_desc;
 
 /* Silent, the master at 1 (0 dB). */
-void audio_mixer_init(audio_mixer *mixer);
+void rb_audio_mixer_init(rb_audio_mixer *mixer);
 
 /* Takes a free slot, else one fading out, else the oldest that does not loop, else drops it. */
-void audio_mixer_play(audio_mixer *mixer, const audio_mixer_play_desc *desc);
+void rb_audio_mixer_play(rb_audio_mixer *mixer, const rb_audio_mixer_play_desc *desc);
 
 /* Fades the voice out. An id no voice has (ended) does nothing. */
-void audio_mixer_stop(audio_mixer *mixer, u32 voice);
+void rb_audio_mixer_stop(rb_audio_mixer *mixer, u32 voice);
 
-/* Fades out every voice of the sound: its samples are let go once audio_mixer_uses is false. */
-void audio_mixer_release(audio_mixer *mixer, u32 sound);
+/* Fades out the voices of a sound; they read its samples while rb_audio_mixer_is_sound_used. */
+void rb_audio_mixer_release(rb_audio_mixer *mixer, u32 sound);
 
 /* Whether a voice still reads the sound's samples, fading ones included. */
-bool audio_mixer_uses(const audio_mixer *mixer, u32 sound);
+bool rb_audio_mixer_is_sound_used(const rb_audio_mixer *mixer, u32 sound);
 
-u32 audio_mixer_voice_count(const audio_mixer *mixer);
+u32 rb_audio_mixer_get_voice_count(const rb_audio_mixer *mixer);
 
 /*
  * Adds the voices to the `count` stereo frames already in `out` (the tone, or
  * silence), multiplies by the master as it glides toward `master_gain`, and
  * clamps to -1..1. Returns the block's peak, after the clamp.
  */
-f32 audio_mixer_mix(audio_mixer *mixer, f32 master_gain, f32 *out, u32 count);
+f32 rb_audio_mixer_mix(rb_audio_mixer *mixer, f32 master_gain, f32 *out, u32 count);
 
 #endif /* RB_AUDIO_AUDIO_MIXER_H */

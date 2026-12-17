@@ -172,8 +172,8 @@ static void threads_shutdown(sandbox_state *game, rb_app *app) {
 
 static void threads_update(sandbox_state *game, rb_app *app, f32 dt) {
     (void)dt;
-    sandbox_threads   *threads = &game->threads;
-    rb_platform_state *platform = rb_app_platform(app);
+    sandbox_threads *threads = &game->threads;
+    rb_platform     *platform = rb_app_get_platform(app);
     if (rb_key_was_pressed(platform, RB_KEY_Q) && threads->ticker_thread != NULL) {
         atomic_store(&threads->ticker.flood, true);
         RB_LOG_INFO("Ticker: %u records at once, its queue holds %u (Q)", THREADS_FLOOD_RECORDS,
@@ -215,7 +215,7 @@ static void threads_draw_ticker(const sandbox_threads *threads, const sandbox_ta
         return;
     }
     snprintf(c, sizeof(c), "%llu/s", (unsigned long long)threads->ticks_per_second);
-    sandbox_table_row(table, 1, rb_thread_name(threads->ticker_thread), NULL, NULL, c);
+    sandbox_table_row(table, 1, rb_thread_get_name(threads->ticker_thread), NULL, NULL, c);
 
     rb_thread_stats stats = rb_thread_get_stats(threads->ticker_thread);
     sandbox_table_row(table, 2, "log call us", "last", "avg", "max");
@@ -286,7 +286,7 @@ static void threads_draw_alive(const sandbox_table *table, u32 first_row, u32 ro
     char queue[16];
     char dropped[16];
     char average[16];
-    u32  count = rb_thread_count();
+    u32  count = rb_thread_get_count();
     snprintf(label, sizeof(label), "ALIVE (%u)", count);
     sandbox_table_text(table, first_row, &table->title, false, label);
     sandbox_table_row(table, first_row, "", "queue", "drop", "us");
@@ -297,7 +297,8 @@ static void threads_draw_alive(const sandbox_table *table, u32 first_row, u32 ro
         if (!stats.running) {
             row.label.color = SANDBOX_RED;
         }
-        snprintf(label, sizeof(label), "%u %s", rb_thread_id(thread), rb_thread_name(thread));
+        snprintf(label, sizeof(label), "%u %s", rb_thread_get_id(thread),
+                 rb_thread_get_name(thread));
         snprintf(queue, sizeof(queue), "%u/%u", stats.log_queued, stats.log_capacity);
         snprintf(dropped, sizeof(dropped), "%llu", (unsigned long long)stats.log_dropped);
         if (stats.log_calls > 0) {
@@ -340,7 +341,7 @@ static void threads_draw(const sandbox_state *game, const sandbox_view *view) {
                  "can come between them: those additions are lost.");
 }
 
-const sandbox_hall sandbox_hall_threads = {
+const sandbox_hall SANDBOX_HALL_THREADS = {
     .name = "threads",
     .title = "THREADS",
     .keys = "Q flood the log  C race again",

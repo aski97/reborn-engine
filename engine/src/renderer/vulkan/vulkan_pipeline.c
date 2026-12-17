@@ -13,22 +13,22 @@
  * a brace-enclosed list of 32-bit words, `{0x07230203, ...}`, generated into
  * the build folder from engine/src/renderer/vulkan/shaders/.
  */
-static const u32 quad_vertex_spirv[] =
+static const u32 QUAD_VERTEX_SPIRV[] =
 #include "quad.vert.inc"
     ;
-static const u32 quad_fragment_spirv[] =
+static const u32 QUAD_FRAGMENT_SPIRV[] =
 #include "quad.frag.inc"
     ;
-static const u32 quad_edges_vertex_spirv[] =
+static const u32 QUAD_EDGES_VERTEX_SPIRV[] =
 #include "quad_edges.vert.inc"
     ;
-static const u32 quad_edges_fragment_spirv[] =
+static const u32 QUAD_EDGES_FRAGMENT_SPIRV[] =
 #include "quad_edges.frag.inc"
     ;
-static const u32 circle_vertex_spirv[] =
+static const u32 CIRCLE_VERTEX_SPIRV[] =
 #include "circle.vert.inc"
     ;
-static const u32 circle_fragment_spirv[] =
+static const u32 CIRCLE_FRAGMENT_SPIRV[] =
 #include "circle.frag.inc"
     ;
 
@@ -208,31 +208,31 @@ static bool pipeline_create_from(const rb_vk_pipelines *pipelines, const rb_vk_d
     return ok;
 }
 
-bool rb_vk_pipelines_create(rb_vk_pipelines *pipelines, const rb_vk_device *device,
-                            VkFormat color_format, VkDescriptorSetLayout texture_layout) {
+bool rb_vk_pipelines_init(rb_vk_pipelines *pipelines, const rb_vk_device *device,
+                          VkFormat color_format, VkDescriptorSetLayout texture_layout) {
     RB_ASSERT(pipelines != NULL && device != NULL && device->handle != VK_NULL_HANDLE);
     RB_ASSERT(texture_layout != VK_NULL_HANDLE);
     memset(pipelines, 0, sizeof(*pipelines));
     pipelines->color_format = color_format;
 
     bool ok = pipeline_create_layout(pipelines, device, texture_layout) &&
-              pipeline_create_from(pipelines, device, quad_vertex_spirv, sizeof(quad_vertex_spirv),
-                                   quad_fragment_spirv, sizeof(quad_fragment_spirv), "quad",
+              pipeline_create_from(pipelines, device, QUAD_VERTEX_SPIRV, sizeof(QUAD_VERTEX_SPIRV),
+                                   QUAD_FRAGMENT_SPIRV, sizeof(QUAD_FRAGMENT_SPIRV), "quad",
                                    &pipelines->quad) &&
-              pipeline_create_from(pipelines, device, quad_edges_vertex_spirv,
-                                   sizeof(quad_edges_vertex_spirv), quad_edges_fragment_spirv,
-                                   sizeof(quad_edges_fragment_spirv), "quad edges",
+              pipeline_create_from(pipelines, device, QUAD_EDGES_VERTEX_SPIRV,
+                                   sizeof(QUAD_EDGES_VERTEX_SPIRV), QUAD_EDGES_FRAGMENT_SPIRV,
+                                   sizeof(QUAD_EDGES_FRAGMENT_SPIRV), "quad edges",
                                    &pipelines->quad_edges) &&
-              pipeline_create_from(pipelines, device, circle_vertex_spirv,
-                                   sizeof(circle_vertex_spirv), circle_fragment_spirv,
-                                   sizeof(circle_fragment_spirv), "circle", &pipelines->circle);
+              pipeline_create_from(pipelines, device, CIRCLE_VERTEX_SPIRV,
+                                   sizeof(CIRCLE_VERTEX_SPIRV), CIRCLE_FRAGMENT_SPIRV,
+                                   sizeof(CIRCLE_FRAGMENT_SPIRV), "circle", &pipelines->circle);
     if (!ok) {
-        rb_vk_pipelines_destroy(pipelines, device);
+        rb_vk_pipelines_deinit(pipelines, device);
     }
     return ok;
 }
 
-void rb_vk_pipelines_destroy(rb_vk_pipelines *pipelines, const rb_vk_device *device) {
+void rb_vk_pipelines_deinit(rb_vk_pipelines *pipelines, const rb_vk_device *device) {
     RB_ASSERT(pipelines != NULL && device != NULL);
     if (pipelines->circle != VK_NULL_HANDLE) {
         device->vk.vkDestroyPipeline(device->handle, pipelines->circle, NULL);

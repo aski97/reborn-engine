@@ -112,10 +112,10 @@ typedef struct rb_vk_pipelines {
  * texture's set at set 0 (`texture_layout`, rb_vk_textures.set_layout: must
  * outlive the pipelines). False (logged): *pipelines is zeroed.
  */
-bool rb_vk_pipelines_create(rb_vk_pipelines *pipelines, const rb_vk_device *device,
-                            VkFormat color_format, VkDescriptorSetLayout texture_layout);
+bool rb_vk_pipelines_init(rb_vk_pipelines *pipelines, const rb_vk_device *device,
+                          VkFormat color_format, VkDescriptorSetLayout texture_layout);
 
 /* The GPU must be done with them. Zeroes *pipelines; zeroed pipelines are ignored. */
-void rb_vk_pipelines_destroy(rb_vk_pipelines *pipelines, const rb_vk_device *device);
+void rb_vk_pipelines_deinit(rb_vk_pipelines *pipelines, const rb_vk_device *device);
 
 #endif /* RB_RENDERER_VULKAN_VULKAN_PIPELINE_H */

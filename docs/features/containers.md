@@ -69,7 +69,7 @@ u32 free_slots[8];
 rb_handle_pool_init(&pool, generations, free_slots, 8);
 
 u32 id = rb_handle_pool_alloc(&pool);              /* RB_HANDLE_INVALID if full */
-if (rb_handle_pool_valid(&pool, id)) {
+if (rb_handle_pool_is_valid(&pool, id)) {
     windows[rb_handle_index(id)].width = 1280;
 }
 rb_handle_pool_free(&pool, id);                    /* id is now stale */
@@ -92,7 +92,7 @@ u64 found;
 if (rb_hash_map_get(&by_name, rb_hash_cstr("item42"), &found) &&
     strcmp(items[found].name, "item42") == 0) { /* the name settles a shared hash */ }
 rb_hash_map_remove(&by_name, rb_hash_cstr("item42"));
-rb_hash_map_destroy(&by_name);
+rb_hash_map_deinit(&by_name);
 ```
 
 ## Decisions
@@ -117,3 +117,4 @@ rb_hash_map_destroy(&by_name);
 | v0.1.0 | 2026-11-15 | `rb_ring_newest_index`, used to merge consecutive resize events |
 | v0.3.0 | 2026-11-29 | Single-producer single-consumer ring (ADR 0033) |
 | v0.3.0 | 2026-12-06 | Hash map and name hashes, public; the command registry uses them (ADR 0038) |
+| v0.4.0 | 2026-12-17 | Names by the rules (ADR 0057): `rb_hash_map_deinit`, `rb_hash_map_get_count` |

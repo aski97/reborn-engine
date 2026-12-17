@@ -36,7 +36,7 @@ static rb_ui_widget *add_button_in(blink_buttons *out, rb_rect rect, const char 
                                    blink_action action) {
     u32 index = out->list.count;
     out->actions[index] = action;
-    return rb_ui_add(&out->list, &(rb_ui_widget){.rect = rect, .name = name, .action = index});
+    return rb_ui_list_add(&out->list, &(rb_ui_widget){.rect = rect, .name = name, .action = index});
 }
 
 /*
@@ -45,8 +45,9 @@ static rb_ui_widget *add_button_in(blink_buttons *out, rb_rect rect, const char 
  */
 static void add_button(blink_buttons *out, const rb_ui_layout *layout, f32 top, const char *label,
                        blink_action action) {
-    rb_rect       rect = rb_ui_rect(layout, RB_UI_CENTER, 0.0f, top + BLINK_BUTTON_HEIGHT * 0.5f,
-                                    BLINK_BUTTON_WIDTH, BLINK_BUTTON_HEIGHT);
+    rb_rect rect =
+        rb_ui_layout_rect(layout, RB_UI_ANCHOR_CENTER, 0.0f, top + BLINK_BUTTON_HEIGHT * 0.5f,
+                          BLINK_BUTTON_WIDTH, BLINK_BUTTON_HEIGHT);
     rb_ui_widget *button = add_button_in(out, rect, label, action);
     snprintf(button->label, sizeof(button->label), "%s", label);
 }
@@ -58,23 +59,24 @@ static void add_button(blink_buttons *out, const rb_ui_layout *layout, f32 top, 
  */
 static void add_item_button(blink_buttons *out, const blink_state *state,
                             const rb_ui_layout *layout, blink_item item) {
-    blink_item_status status = blink_item_status_of(state, item);
+    blink_item_status status = blink_get_item_status(state, item);
     u32               price = state->tuning.items[item].price;
-    rb_rect       rect = rb_ui_rect(layout, RB_UI_CENTER, BLINK_SHOP_BUTTON_X, blink_shop_row(item),
-                                    BLINK_SHOP_BUTTON_WIDTH, BLINK_BUTTON_HEIGHT);
+    rb_rect           rect =
+        rb_ui_layout_rect(layout, RB_UI_ANCHOR_CENTER, BLINK_SHOP_BUTTON_X, blink_shop_row(item),
+                          BLINK_SHOP_BUTTON_WIDTH, BLINK_BUTTON_HEIGHT);
     rb_ui_widget *button = add_button_in(out, rect, blink_item_name(item),
                                          (blink_action){.type = BLINK_ACTION_SHOP, .item = item});
     switch (status) {
-    case BLINK_ITEM_ON:
-    case BLINK_ITEM_OFF:
+    case BLINK_ITEM_STATUS_ON:
+    case BLINK_ITEM_STATUS_OFF:
         snprintf(button->label, sizeof(button->label), "%s",
-                 status == BLINK_ITEM_ON ? "ON" : "OFF");
+                 status == BLINK_ITEM_STATUS_ON ? "ON" : "OFF");
         break;
-    case BLINK_ITEM_FOR_SALE:
-    case BLINK_ITEM_TOO_DEAR:
-    case BLINK_ITEM_LOCKED:
+    case BLINK_ITEM_STATUS_FOR_SALE:
+    case BLINK_ITEM_STATUS_TOO_DEAR:
+    case BLINK_ITEM_STATUS_LOCKED:
         snprintf(button->label, sizeof(button->label), "BUY %u", price);
-        button->disabled = status != BLINK_ITEM_FOR_SALE;
+        button->disabled = status != BLINK_ITEM_STATUS_FOR_SALE;
         break;
     }
 }
@@ -104,12 +106,12 @@ void blink_input_buttons(const blink_state *state, rb_vec2 window, blink_buttons
         }
         return;
     }
-    if (blink_pausable(state)) {
+    if (blink_is_pausable(state)) {
         add_button_in(out,
-                      rb_ui_rect(&layout, RB_UI_TOP_RIGHT, BLINK_HUD_MARGIN, BLINK_HUD_MARGIN,
-                                 BLINK_PAUSE_SIDE, BLINK_PAUSE_SIDE),
+                      rb_ui_layout_rect(&layout, RB_UI_ANCHOR_TOP_RIGHT, BLINK_HUD_MARGIN,
+                                        BLINK_HUD_MARGIN, BLINK_PAUSE_SIDE, BLINK_PAUSE_SIDE),
                       "pause", (blink_action){.type = BLINK_ACTION_PAUSE});
-    } else if (blink_resumable(state)) {
+    } else if (blink_is_resumable(state)) {
         add_button(out, &layout, 4.0f, "RESUME", (blink_action){.type = BLINK_ACTION_RESUME});
     } else if (blink_has_restart_delay_passed(state)) {
         /* With CLICK OR SPACE: before it, a click still meant for the last square stays harmless.
@@ -132,8 +134,8 @@ static bool translate_key(rb_key key, const blink_state *state, blink_action *ou
             *out = (blink_action){.type = BLINK_ACTION_PAGE, .page = BLINK_PAGE_MENU};
             return true;
         }
-        *out = (blink_action){.type = blink_resumable(state) ? BLINK_ACTION_RESUME
-                                                             : BLINK_ACTION_PAUSE};
+        *out = (blink_action){.type = blink_is_resumable(state) ? BLINK_ACTION_RESUME
+                                                                : BLINK_ACTION_PAUSE};
         return true;
     case RB_KEY_S:
     case RB_KEY_L:
@@ -159,7 +161,7 @@ bool blink_input_translate(rb_ui *ui, const rb_event *event, const blink_state *
     RB_ASSERT(out != NULL);
     blink_buttons buttons;
     blink_input_buttons(state, target, &buttons);
-    rb_ui_response response = rb_ui_event(ui, &buttons.list, event);
+    rb_ui_response response = rb_ui_handle_event(ui, &buttons.list, event);
     if (response.pressed != NULL) {
         *out = buttons.actions[response.pressed->action];
         return true;

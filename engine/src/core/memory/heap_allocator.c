@@ -20,7 +20,7 @@ static usize heap_nonzero(usize size) {
 
 static void *heap_alloc(void *ctx, usize size, usize align) {
     RB_UNUSED(ctx);
-    void *ptr = rb_platform_heap_alloc(heap_nonzero(size), align);
+    void *ptr = rb_os_heap_alloc(heap_nonzero(size), align);
     if (ptr == NULL) {
         RB_LOG_ERROR("Heap allocation of %zu bytes (alignment %zu) failed", size, align);
     }
@@ -29,8 +29,7 @@ static void *heap_alloc(void *ctx, usize size, usize align) {
 
 static void *heap_resize(void *ctx, void *ptr, usize old_size, usize new_size, usize align) {
     RB_UNUSED(ctx);
-    void *moved =
-        rb_platform_heap_resize(ptr, heap_nonzero(old_size), heap_nonzero(new_size), align);
+    void *moved = rb_os_heap_resize(ptr, heap_nonzero(old_size), heap_nonzero(new_size), align);
     if (moved == NULL) {
         RB_LOG_ERROR("Heap resize from %zu to %zu bytes (alignment %zu) failed", old_size, new_size,
                      align);
@@ -43,7 +42,7 @@ static void heap_free(void *ctx, void *ptr, usize size, usize align) {
     RB_UNUSED(ctx);
     RB_UNUSED(size);
     RB_UNUSED(align);
-    rb_platform_heap_free(ptr);
+    rb_os_heap_free(ptr);
 }
 
 rb_allocator rb_heap_allocator(void) {

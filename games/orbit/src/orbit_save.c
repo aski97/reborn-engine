@@ -25,7 +25,7 @@ void orbit_save_write(const orbit_progress *progress, rb_json_writer *writer) {
 }
 
 orbit_progress orbit_save_read(const rb_json_value *root) {
-    return (orbit_progress){.best = rb_json_u32(rb_json_get(root, "best"), 0)};
+    return (orbit_progress){.best = rb_json_get_u32(rb_json_find(root, "best"), 0)};
 }
 
 bool orbit_save_wanted(const orbit_events *events) {
@@ -49,7 +49,7 @@ orbit_progress orbit_save_load(void) {
     } else if (doc == NULL) {
         RB_LOG_INFO("Save: no \"%s\" yet, a first run", ORBIT_SAVE_FILE);
     }
-    orbit_progress progress = orbit_save_read(rb_json_root(doc));
+    orbit_progress progress = orbit_save_read(rb_json_get_root(doc));
     if (doc != NULL) {
         RB_LOG_INFO("Save: best %u, from \"%s\"", progress.best, ORBIT_SAVE_FILE);
     }

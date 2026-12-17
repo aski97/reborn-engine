@@ -31,7 +31,7 @@ backend, chosen by name, draws nothing: for tests and tools on machines without 
   (logged). The rest of this section is about Vulkan where it says what the GPU does.
 - A window is required: rendering without one is in the backlog (tools, offscreen tests).
 - The application layer starts it on the main window and stops it before the window; games reach
-  it with `rb_app_renderer` and configure it in `rb_app_config.renderer`.
+  it with `rb_app_get_renderer` and configure it in `rb_app_config.renderer`.
 - **GPU:** suitable when it offers Vulkan 1.3, `VK_KHR_swapchain` and a queue family that both
   draws and presents to the window. Among those: discrete > integrated > virtual > CPU, ties in the
   loader's order. Every GPU is logged at INFO with its verdict; a CPU implementation (lavapipe)
@@ -60,12 +60,12 @@ backend, chosen by name, draws nothing: for tests and tools on machines without 
   units, clipped to the camera's field (bars elsewhere), in the whole window or in the camera's
   viewport; `NULL` back to window pixels. Each frame begins in pixels. Details in
   [camera2d.md](camera2d.md).
-- **Textures:** `rb_renderer_create_texture(renderer, &(rb_texture_desc){width, height, pixels,
+- **Textures:** `rb_texture_create(renderer, &(rb_texture_desc){width, height, pixels,
   filter})` copies `width * height * 4` bytes (RGBA, sRGB, straight alpha, rows from the top) to
   the GPU and waits for the copy; callable at any time, `render` included. Zero handle on failure
   (logged): a side of 0 or beyond `maxImageDimension2D`, `RB_RENDERER_MAX_TEXTURES` (256) alive,
   out of GPU memory. `filter`: `RB_TEXTURE_FILTER_NEAREST` (sharp texels) or `_LINEAR` (blended);
-  edges clamp, no mipmaps. `rb_renderer_destroy_texture` waits for the GPU to go idle (a stall:
+  edges clamp, no mipmaps. `rb_texture_destroy` waits for the GPU to go idle (a stall:
   for unloading), ignores stale and zero handles, and may be called in `update` but not inside
   `render` (`RB_ASSERT` once the frame has drawn a quad). Textures still alive are freed at
   shutdown.
@@ -159,7 +159,7 @@ flowchart LR
     R & SC & TX --> IM["vulkan_image.c<br/>layout changes (barriers), views"]
     TX -. "set layout" .-> PL
     SH["shaders/*.vert, *.frag<br/>glslc → generated/shaders/*.inc"] --> PL
-    L --> P["core/os/os_library.h<br/>rb_platform_library_*"]
+    L --> P["core/os/os_library.h<br/>rb_os_library_*"]
     F["vulkan_functions.h<br/>X-macro lists"] --> L
     F --> I
     F --> DEV
@@ -303,7 +303,7 @@ static bool game_configure(rb_app_config *config) {
     return true;
 }
 static void game_render(void *state, rb_app *app, f64 alpha) {
-    rb_renderer *renderer = rb_app_renderer(app);
+    rb_renderer *renderer = rb_app_get_renderer(app);
     rb_renderer_set_clear_color(renderer, rb_color_srgb(1.0f, 0.5f, 0.0f, 1.0f));
     /* 200x100 pixels, top-left corner at (100, 50); then a translucent one on top. */
     rb_renderer_draw_quad(renderer, 100, 50, 200, 100, rb_color_srgb(1.0f, 0.0f, 0.0f, 1.0f));
@@ -325,14 +325,14 @@ static void game_render(void *state, rb_app *app, f64 alpha) {
 static bool game_init(void *state, rb_app *app) {
     game_state *game = state;
     u8 pixels[2 * 2 * 4] = {255, 0, 0, 255,  0, 255, 0, 255,  0, 0, 255, 255,  255, 255, 255, 255};
-    game->checker = rb_renderer_create_texture(
-        rb_app_renderer(app), &(rb_texture_desc){.width = 2, .height = 2, .pixels = pixels,
+    game->checker = rb_texture_create(
+        rb_app_get_renderer(app), &(rb_texture_desc){.width = 2, .height = 2, .pixels = pixels,
                                                  .filter = RB_TEXTURE_FILTER_NEAREST});
     return true; /* a zero handle (logged) draws a plain quad */
 }
 static void game_shutdown(void *state, rb_app *app) {
     game_state *game = state;
-    rb_renderer_destroy_texture(rb_app_renderer(app), game->checker);
+    rb_texture_destroy(rb_app_get_renderer(app), game->checker);
 }
 
 /* Tools and tests drive it directly. */
@@ -420,6 +420,7 @@ rb_renderer_shutdown(renderer); /* "Vulkan validation: no errors or warnings" */
 | v0.3.0 | 2026-12-06 | Vsync at run time: `rb_vsync` instead of a `bool`, `rb_renderer_set_vsync`, a new present mode logged (ADR 0039) |
 | v0.4.0 | 2026-12-14 | The Vulkan backend creates its surface, from the window's native handles (internal, ADR 0059) |
 | v0.4.0 | 2026-12-14 | `rb_renderer_draw_texture` and `rb_renderer_draw_texture_region` removed: `rb_renderer_draw_sprite` does both (ADR 0062) |
-| v0.4.0 | 2026-12-14 | `rb_renderer_destroy_texture` allowed in `update` again, where late sampling has already begun the frame |
+| v0.4.0 | 2026-12-14 | `rb_texture_destroy` allowed in `update` again, where late sampling has already begun the frame |
 | v0.4.0 | 2026-12-15 | Sprites: `corner_radius`, `border_width`, `border_color`; a third pipeline; the view pushed as scale and offset (ADR 0063) |
 | v0.4.0 | 2026-12-16 | Backends: `config.backend`, the null one; `renderer.c` over a table of functions, the Vulkan one below it; `renderer.info` says which runs (ADR 0065) |
+| v0.4.0 | 2026-12-17 | Names by the rules (ADR 0057): `rb_texture_create`, `_destroy`, `_is_valid`; `rb_renderer_get_captured_image` |

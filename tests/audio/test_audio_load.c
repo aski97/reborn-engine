@@ -1,6 +1,6 @@
 /*
  * Sounds loaded from WAV files (ADR 0036): converted to 48 kHz, described by
- * rb_audio_get_sound_info with the file's format; failures logged and
+ * rb_sound_get_info with the file's format; failures logged and
  * returned. On the null backend: no device needed. The files' shapes and
  * formats are test_wav.c's.
  */
@@ -21,13 +21,13 @@ static bool audio_load_test_write(const char *path, u32 rate) {
     u8   *data = RB_ALLOC_ARRAY(rb_heap_allocator(), u8, data_size, RB_MEMORY_TAG_GENERAL);
     u8   *file = RB_ALLOC_ARRAY(rb_heap_allocator(), u8, capacity, RB_MEMORY_TAG_GENERAL);
     memset(data, 0, data_size);
-    usize size = test_wav_build(file, capacity,
-                                &(test_wav_desc){.format = 1,
-                                                 .channels = 1,
-                                                 .rate = rate,
-                                                 .bits = 16,
-                                                 .data = data,
-                                                 .data_size = (u32)data_size});
+    usize size = rb_test_wav_build(file, capacity,
+                                   &(rb_test_wav_desc){.format = 1,
+                                                       .channels = 1,
+                                                       .rate = rate,
+                                                       .bits = 16,
+                                                       .data = data,
+                                                       .data_size = (u32)data_size});
     bool  written = size > 0 && rb_file_write(path, file, size, NULL);
     RB_FREE_ARRAY(rb_heap_allocator(), data, u8, data_size, RB_MEMORY_TAG_GENERAL);
     RB_FREE_ARRAY(rb_heap_allocator(), file, u8, capacity, RB_MEMORY_TAG_GENERAL);
@@ -44,10 +44,10 @@ RB_TEST(audio_load, a_wav_file_becomes_a_sound_at_48_khz) {
     rb_audio *audio = audio_load_test_start();
     RB_REQUIRE(audio != NULL);
 
-    rb_sound sound = rb_audio_load_sound(audio, path, NULL);
-    RB_EXPECT(rb_audio_sound_is_valid(audio, sound));
+    rb_sound sound = rb_sound_load(audio, path, NULL);
+    RB_EXPECT(rb_sound_is_valid(audio, sound));
     rb_sound_info info;
-    RB_REQUIRE(rb_audio_get_sound_info(audio, sound, &info));
+    RB_REQUIRE(rb_sound_get_info(audio, sound, &info));
     RB_EXPECT_EQ_STR(info.name, path); /* no name given: the path */
     RB_EXPECT_EQ_UINT(info.frames, 48000);
     RB_EXPECT_EQ_UINT(info.channels, 1);
@@ -55,18 +55,18 @@ RB_TEST(audio_load, a_wav_file_becomes_a_sound_at_48_khz) {
     RB_EXPECT_EQ_UINT(info.source_bits, 16);
     RB_EXPECT(!info.source_float);
 
-    rb_sound named = rb_audio_load_sound(audio, path, &(rb_sound_load_desc){.name = "bounce"});
-    RB_REQUIRE(rb_audio_get_sound_info(audio, named, &info));
+    rb_sound named = rb_sound_load(audio, path, &(rb_sound_load_desc){.name = "bounce"});
+    RB_REQUIRE(rb_sound_get_info(audio, named, &info));
     RB_EXPECT_EQ_STR(info.name, "bounce");
 
     /* 30 bytes, then a character of two where one is left: the name stays valid UTF-8. */
-    rb_sound cut = rb_audio_load_sound(
+    rb_sound cut = rb_sound_load(
         audio, path, &(rb_sound_load_desc){.name = "sounds/a_name_thirty_bytes_lon\xC3\xA0"});
-    RB_REQUIRE(rb_audio_get_sound_info(audio, cut, &info));
+    RB_REQUIRE(rb_sound_get_info(audio, cut, &info));
     RB_EXPECT_EQ_STR(info.name, "sounds/a_name_thirty_bytes_lon");
 
     rb_audio_shutdown(audio);
-    rb_platform_file_remove(path);
+    rb_os_file_remove(path);
 }
 
 RB_TEST(audio_load, a_file_at_48_khz_keeps_its_frames) {
@@ -75,11 +75,11 @@ RB_TEST(audio_load, a_file_at_48_khz_keeps_its_frames) {
     rb_audio *audio = audio_load_test_start();
     RB_REQUIRE(audio != NULL);
     rb_sound_info info;
-    RB_REQUIRE(rb_audio_get_sound_info(audio, rb_audio_load_sound(audio, path, NULL), &info));
+    RB_REQUIRE(rb_sound_get_info(audio, rb_sound_load(audio, path, NULL), &info));
     RB_EXPECT_EQ_UINT(info.frames, 48000);
     RB_EXPECT_EQ_UINT(info.source_rate, 48000);
     rb_audio_shutdown(audio);
-    rb_platform_file_remove(path);
+    rb_os_file_remove(path);
 }
 
 RB_TEST(audio_load, missing_and_broken_files_give_a_zero_handle) {
@@ -87,9 +87,9 @@ RB_TEST(audio_load, missing_and_broken_files_give_a_zero_handle) {
     RB_REQUIRE(rb_file_write(path, "RIFF\0\0\0\0WAVEjunk", 16, NULL));
     rb_audio *audio = audio_load_test_start();
     RB_REQUIRE(audio != NULL);
-    RB_EXPECT_EQ_UINT(rb_audio_load_sound(audio, "test_audio_load_missing.wav", NULL).id, 0);
-    RB_EXPECT_EQ_UINT(rb_audio_load_sound(audio, path, NULL).id, 0);
+    RB_EXPECT_EQ_UINT(rb_sound_load(audio, "test_audio_load_missing.wav", NULL).id, 0);
+    RB_EXPECT_EQ_UINT(rb_sound_load(audio, path, NULL).id, 0);
     RB_EXPECT_EQ_UINT(rb_audio_get_stats(audio).sounds, 0);
     rb_audio_shutdown(audio);
-    rb_platform_file_remove(path);
+    rb_os_file_remove(path);
 }

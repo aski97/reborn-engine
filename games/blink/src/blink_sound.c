@@ -15,7 +15,7 @@ typedef struct blink_sound_def {
     f32         volume_db;
 } blink_sound_def;
 
-static const blink_sound_def blink_sound_defs[BLINK_SOUND_COUNT] = {
+static const blink_sound_def BLINK_SOUND_DEFS[BLINK_SOUND_COUNT] = {
     [BLINK_SOUND_START] = {"sounds/start.wav", -8.0f},
     [BLINK_SOUND_HIT] = {"sounds/hit.wav", -3.0f},
     [BLINK_SOUND_CLICK] = {"sounds/click.wav", -12.0f},
@@ -33,7 +33,7 @@ static const blink_sound_def blink_sound_defs[BLINK_SOUND_COUNT] = {
 
 const char *blink_sound_path(blink_sound_id sound) {
     RB_ASSERT(sound < BLINK_SOUND_COUNT);
-    return blink_sound_defs[sound].path;
+    return BLINK_SOUND_DEFS[sound].path;
 }
 
 /* ============================================================================
@@ -118,7 +118,7 @@ void blink_sound_cues(const blink_events *events, blink_cues *cues) {
             }
             asked[sound] = true;
             cues->items[cues->count++] =
-                (blink_cue){.sound = sound, .volume_db = blink_sound_defs[sound].volume_db};
+                (blink_cue){.sound = sound, .volume_db = BLINK_SOUND_DEFS[sound].volume_db};
         }
     }
 }
@@ -132,8 +132,8 @@ u32 blink_sounds_load(blink_sounds *sounds, rb_audio *audio) {
     RB_ASSERT(audio != NULL);
     u32 loaded = 0;
     for (u32 i = 0; i < BLINK_SOUND_COUNT; ++i) {
-        sounds->sounds[i] = rb_audio_load_sound(audio, blink_sound_defs[i].path,
-                                                &(rb_sound_load_desc){.root = RB_FILE_ROOT_ASSETS});
+        sounds->sounds[i] = rb_sound_load(audio, BLINK_SOUND_DEFS[i].path,
+                                          &(rb_sound_load_desc){.root = RB_FILE_ROOT_ASSETS});
         loaded += sounds->sounds[i].id != 0 ? 1u : 0u;
     }
     return loaded;
@@ -146,8 +146,8 @@ void blink_sounds_play(const blink_sounds *sounds, rb_audio *audio, const blink_
     for (u32 i = 0; i < cues->count; ++i) {
         const blink_cue *cue = &cues->items[i];
         /* A sound that did not load has the zero handle: the engine ignores it. */
-        rb_audio_play_sound(audio, sounds->sounds[cue->sound],
-                            &(rb_sound_play_desc){.volume_db = cue->volume_db});
+        rb_sound_play(audio, sounds->sounds[cue->sound],
+                      &(rb_sound_play_desc){.volume_db = cue->volume_db});
     }
 }
 
@@ -155,7 +155,7 @@ void blink_sounds_destroy(blink_sounds *sounds, rb_audio *audio) {
     RB_ASSERT(sounds != NULL);
     RB_ASSERT(audio != NULL);
     for (u32 i = 0; i < BLINK_SOUND_COUNT; ++i) {
-        rb_audio_destroy_sound(audio, sounds->sounds[i]);
+        rb_sound_destroy(audio, sounds->sounds[i]);
         sounds->sounds[i] = (rb_sound){0};
     }
 }

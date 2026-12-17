@@ -35,10 +35,10 @@ static rb_texture quads_create_checker(rb_renderer *renderer, rb_texture_filter 
             p[3] = 255;
         }
     }
-    return rb_renderer_create_texture(renderer, &(rb_texture_desc){.width = QUADS_CHECKER_SIDE,
-                                                                   .height = QUADS_CHECKER_SIDE,
-                                                                   .pixels = pixels,
-                                                                   .filter = filter});
+    return rb_texture_create(renderer, &(rb_texture_desc){.width = QUADS_CHECKER_SIDE,
+                                                          .height = QUADS_CHECKER_SIDE,
+                                                          .pixels = pixels,
+                                                          .filter = filter});
 }
 
 /*
@@ -60,37 +60,37 @@ static rb_texture quads_create_glow(rb_renderer *renderer) {
             p[3] = (u8)(a * 255.0f + 0.5f);
         }
     }
-    return rb_renderer_create_texture(renderer,
-                                      &(rb_texture_desc){.width = QUADS_GLOW_SIDE,
-                                                         .height = QUADS_GLOW_SIDE,
-                                                         .pixels = pixels,
-                                                         .filter = RB_TEXTURE_FILTER_LINEAR});
+    return rb_texture_create(renderer, &(rb_texture_desc){.width = QUADS_GLOW_SIDE,
+                                                          .height = QUADS_GLOW_SIDE,
+                                                          .pixels = pixels,
+                                                          .filter = RB_TEXTURE_FILTER_LINEAR});
 }
 
 /* A failure is logged; a zero handle draws a plain quad, so the sandbox goes on. */
 static void quads_init(sandbox_state *game, rb_app *app) {
     game->quads.checker_filter = RB_TEXTURE_FILTER_NEAREST;
-    game->quads.checker = quads_create_checker(rb_app_renderer(app), game->quads.checker_filter);
-    game->quads.glow = quads_create_glow(rb_app_renderer(app));
+    game->quads.checker =
+        quads_create_checker(rb_app_get_renderer(app), game->quads.checker_filter);
+    game->quads.glow = quads_create_glow(rb_app_get_renderer(app));
 }
 
 static void quads_shutdown(sandbox_state *game, rb_app *app) {
-    rb_renderer_destroy_texture(rb_app_renderer(app), game->quads.checker);
-    rb_renderer_destroy_texture(rb_app_renderer(app), game->quads.glow);
+    rb_texture_destroy(rb_app_get_renderer(app), game->quads.checker);
+    rb_texture_destroy(rb_app_get_renderer(app), game->quads.glow);
 }
 
 /* In update, not render: a texture cannot be destroyed while a frame is being recorded. */
 static void quads_update(sandbox_state *game, rb_app *app, f32 dt) {
     (void)dt;
-    if (!rb_key_was_pressed(rb_app_platform(app), RB_KEY_T)) {
+    if (!rb_key_was_pressed(rb_app_get_platform(app), RB_KEY_T)) {
         return;
     }
-    rb_renderer   *renderer = rb_app_renderer(app);
+    rb_renderer   *renderer = rb_app_get_renderer(app);
     sandbox_quads *quads = &game->quads;
     quads->checker_filter = quads->checker_filter == RB_TEXTURE_FILTER_NEAREST
                                 ? RB_TEXTURE_FILTER_LINEAR
                                 : RB_TEXTURE_FILTER_NEAREST;
-    rb_renderer_destroy_texture(renderer, quads->checker);
+    rb_texture_destroy(renderer, quads->checker);
     quads->checker = quads_create_checker(renderer, quads->checker_filter);
     RB_LOG_INFO("Checkerboard filter: %s (T)",
                 quads->checker_filter == RB_TEXTURE_FILTER_NEAREST ? "nearest" : "linear");
@@ -117,7 +117,7 @@ static void quads_draw(const sandbox_state *game, const sandbox_view *view) {
         rb_renderer_draw_quad(renderer, left + (f32)i * (QUADS_SIDE + 8.0f), 52.0f, QUADS_SIDE,
                               QUADS_SIDE, sandbox_hsv(h, 0.7f, 0.9f));
     }
-    quads_caption(view, left, 94.0f, RB_TEXT_LEFT, "QUADS: around the hue wheel, in sRGB");
+    quads_caption(view, left, 94.0f, RB_TEXT_ALIGN_LEFT, "QUADS: around the hue wheel, in sRGB");
 
     /*
      * 8 texels across 96 units, turning clockwise. The red texel in its
@@ -132,7 +132,7 @@ static void quads_draw(const sandbox_state *game, const sandbox_view *view) {
                                                    .rotation = spin * 2.0f * RB_PI,
                                                    .texture = game->quads.checker,
                                                    .color = SANDBOX_WHITE});
-    quads_caption(view, checker.x, 196.0f, RB_TEXT_CENTER,
+    quads_caption(view, checker.x, 196.0f, RB_TEXT_ALIGN_CENTER,
                   game->quads.checker_filter == RB_TEXTURE_FILTER_NEAREST ? "TEXTURE: nearest (T)"
                                                                           : "TEXTURE: linear (T)");
 
@@ -147,8 +147,9 @@ static void quads_draw(const sandbox_state *game, const sandbox_view *view) {
                             &(rb_sprite){.rect = {x, 236.0f, QUADS_SIDE, QUADS_SIDE},
                                          .rotation = (x - left) / (QUADS_SIDE * 0.5f),
                                          .color = rb_color_srgb(0.95f, 0.95f, 0.95f, 1.0f)});
-    quads_caption(view, left, 282.0f, RB_TEXT_LEFT, "SPRITE: a rectangle turned about its center");
-    quads_caption(view, left, 300.0f, RB_TEXT_LEFT,
+    quads_caption(view, left, 282.0f, RB_TEXT_ALIGN_LEFT,
+                  "SPRITE: a rectangle turned about its center");
+    quads_caption(view, left, 300.0f, RB_TEXT_ALIGN_LEFT,
                   "GLOW: a texture's alpha blending with what is under the mouse");
 
     /* Drawn last: on top of the others, which show through where the glow fades. */
@@ -162,7 +163,7 @@ static void quads_draw(const sandbox_state *game, const sandbox_view *view) {
     }
 }
 
-const sandbox_hall sandbox_hall_quads = {
+const sandbox_hall SANDBOX_HALL_QUADS = {
     .name = "quads",
     .title = "QUADS AND SPRITES",
     .keys = "T checker filter",

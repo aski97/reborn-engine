@@ -29,13 +29,13 @@ typedef struct rb_vk_frame {
     VkFence done;
 } rb_vk_frame;
 
-/* False (logged): *frame holds what was created, for rb_vk_frame_destroy. */
-bool rb_vk_frame_create(rb_vk_frame *frame, const rb_vk_device *device);
+/* False (logged): *frame holds what was created, for rb_vk_frame_deinit. */
+bool rb_vk_frame_init(rb_vk_frame *frame, const rb_vk_device *device);
 
 /*
  * The GPU must be done with the frame (device idle, or its fence waited).
  * Zeroes *frame; VK_NULL_HANDLE members are skipped.
  */
-void rb_vk_frame_destroy(rb_vk_frame *frame, const rb_vk_device *device);
+void rb_vk_frame_deinit(rb_vk_frame *frame, const rb_vk_device *device);
 
 #endif /* RB_RENDERER_VULKAN_VULKAN_FRAME_H */

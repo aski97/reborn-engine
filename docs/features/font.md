@@ -40,7 +40,7 @@ flowchart LR
     B["font_builtin.c<br/>rows of '.' and '#'"] -->|"rb_font_source:<br/>coverage images + metrics"| F["font.c<br/>rb_font_create_from_source"]
     T["TrueType rasterizer<br/>(backlog)"] -.-> F
     F --> P["font_atlas.c<br/>pack on shelves, fill RGBA"]
-    F --> R["rb_renderer_create_texture"]
+    F --> R["rb_texture_create"]
     F --> G["rb_font: atlas + glyph table"]
 ```
 
@@ -60,7 +60,7 @@ flowchart LR
 
 ## API
 ```c
-rb_font *font = rb_font_create_builtin(rb_app_allocator(app), rb_app_renderer(app));
+rb_font *font = rb_font_create_builtin(rb_app_get_allocator(app), rb_app_get_renderer(app));
 
 /* Strings: through reborn/text/text.h (text.md). */
 rb_text_style style = {.font = font, .size = 24, .color = white};

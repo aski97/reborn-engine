@@ -85,15 +85,15 @@ void rb_text_layout(const rb_text_style *style, f32 x, f32 y, const char *text,
     f32 height = text_block(font, text, &lines).y * factor;
     f32 top = y;
     switch (style->align_y) {
-    case RB_TEXT_TOP:
+    case RB_TEXT_ALIGN_TOP:
         break;
-    case RB_TEXT_MIDDLE:
+    case RB_TEXT_ALIGN_MIDDLE:
         top = y - height * 0.5f;
         break;
-    case RB_TEXT_BASELINE:
+    case RB_TEXT_ALIGN_BASELINE:
         top = y - metrics.ascent * factor;
         break;
-    case RB_TEXT_BOTTOM:
+    case RB_TEXT_ALIGN_BOTTOM:
         top = y - height;
         break;
     }
@@ -105,9 +105,9 @@ void rb_text_layout(const rb_text_style *style, f32 x, f32 y, const char *text,
         /* Each line is measured before it is placed: its own width sets where it starts. */
         const char *end;
         f32         width = text_line_width(font, cursor, &end) * factor;
-        f32         pen = style->align_x == RB_TEXT_CENTER  ? x - width * 0.5f
-                          : style->align_x == RB_TEXT_RIGHT ? x - width
-                                                            : x;
+        f32         pen = style->align_x == RB_TEXT_ALIGN_CENTER  ? x - width * 0.5f
+                          : style->align_x == RB_TEXT_ALIGN_RIGHT ? x - width
+                                                                  : x;
         while (cursor != end) {
             rb_glyph glyph = rb_font_get_glyph(font, rb_utf8_next(&cursor));
             /* A space has no image: only the pen moves. */

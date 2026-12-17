@@ -50,7 +50,7 @@ bool rb_log_format_timestamp(const struct timespec *instant, char *out, usize ca
 typedef struct rb_log_queue rb_log_queue;
 
 /* Threads with a queue at the same time: every thread has one (ADR 0040). */
-#define RB_LOG_MAX_QUEUES RB_THREAD_MAX
+#define RB_LOG_MAX_QUEUES RB_THREAD_MAX_COUNT
 
 /*
  * Main thread, before the thread starts: a queue of `capacity` records from
@@ -70,6 +70,6 @@ void rb_log_queue_destroy(rb_log_queue *queue);
 void rb_log_queue_attach(rb_log_queue *queue);
 
 /* From any thread: rb_thread_stats' log counters (all but `running`). */
-void rb_log_queue_stats(rb_log_queue *queue, rb_thread_stats *stats);
+void rb_log_queue_get_stats(rb_log_queue *queue, rb_thread_stats *stats);
 
 #endif /* RB_CORE_LOG_INTERNAL_H */

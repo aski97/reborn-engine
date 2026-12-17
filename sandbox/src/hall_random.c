@@ -27,7 +27,7 @@
 #define RANDOM_LABEL   12.0f  /* a histogram's caption, inside its panel */
 
 /* The weighted histogram: 15000 draws, 1000 for each unit of weight. */
-static const u32 random_weights[] = {1, 2, 4, 8};
+static const u32 RANDOM_WEIGHTS[] = {1, 2, 4, 8};
 #define RANDOM_WEIGHTED_DRAWS 15000u
 
 /* Logged with what asked for it: sandbox.seed with that number repeats the picture. */
@@ -49,13 +49,13 @@ static void cmd_seed(void *state, rb_app *app, const rb_command_args *args,
     rb_json_write_u64(rb_command_reply_get_json(reply), "seed", seed);
 }
 
-static const rb_command_desc random_seed_command = {
+static const rb_command_desc RANDOM_SEED_COMMAND = {
     "sandbox.seed", "<n>", "the random hall's numbers from this seed", 1, 1, cmd_seed};
 
 /* Different on every run. */
 static void random_init(sandbox_state *game, rb_app *app) {
     /* A failure is logged; the sandbox goes on without that command. */
-    rb_app_register_command(app, &random_seed_command);
+    rb_app_register_command(app, &RANDOM_SEED_COMMAND);
     game->random.seed = rb_time_now();
     game->random.previous_seed = game->random.seed;
     RB_LOG_INFO("Random seed: %llu", (unsigned long long)game->random.seed);
@@ -63,8 +63,8 @@ static void random_init(sandbox_state *game, rb_app *app) {
 
 static void random_update(sandbox_state *game, rb_app *app, f32 dt) {
     (void)dt;
-    rb_platform_state *platform = rb_app_platform(app);
-    sandbox_random    *random = &game->random;
+    rb_platform    *platform = rb_app_get_platform(app);
+    sandbox_random *random = &game->random;
     if (rb_key_was_pressed(platform, RB_KEY_R)) {
         random_set_seed(random, rb_time_now(), "R");
     }
@@ -108,7 +108,7 @@ static void random_draw(const sandbox_state *game, const sandbox_view *view) {
     rb_renderer *renderer = view->renderer;
     const f32    left = SANDBOX_HALL_MARGIN;
     const f32    bottom = RANDOM_TOP + RANDOM_SIDE;
-    rb_rng       rng = rb_rng_create(game->random.seed);
+    rb_rng       rng = rb_rng_make(game->random.seed);
 
     if (view->font != NULL) {
         char seed[40];
@@ -140,23 +140,23 @@ static void random_draw(const sandbox_state *game, const sandbox_view *view) {
     random_draw_histogram(view, RANDOM_TOP, counts, expected, RANDOM_BINS,
                           "16384 integers in [0, 16)");
 
-    u32 weighted[RB_ARRAY_COUNT(random_weights)] = {0};
-    u32 shares[RB_ARRAY_COUNT(random_weights)];
+    u32 weighted[RB_ARRAY_COUNT(RANDOM_WEIGHTS)] = {0};
+    u32 shares[RB_ARRAY_COUNT(RANDOM_WEIGHTS)];
     u32 total = 0;
-    for (u32 i = 0; i < RB_ARRAY_COUNT(random_weights); ++i) {
-        total += random_weights[i];
+    for (u32 i = 0; i < RB_ARRAY_COUNT(RANDOM_WEIGHTS); ++i) {
+        total += RANDOM_WEIGHTS[i];
     }
     for (u32 i = 0; i < RANDOM_WEIGHTED_DRAWS; ++i) {
-        ++weighted[rb_rng_pick_weighted(&rng, random_weights, RB_ARRAY_COUNT(random_weights))];
+        ++weighted[rb_rng_pick_weighted(&rng, RANDOM_WEIGHTS, RB_ARRAY_COUNT(RANDOM_WEIGHTS))];
     }
-    for (u32 i = 0; i < RB_ARRAY_COUNT(random_weights); ++i) {
-        shares[i] = RANDOM_WEIGHTED_DRAWS / total * random_weights[i];
+    for (u32 i = 0; i < RB_ARRAY_COUNT(RANDOM_WEIGHTS); ++i) {
+        shares[i] = RANDOM_WEIGHTED_DRAWS / total * RANDOM_WEIGHTS[i];
     }
     random_draw_histogram(view, bottom - RANDOM_PANEL, weighted, shares,
-                          RB_ARRAY_COUNT(random_weights), "15000 draws by weights 1, 2, 4, 8");
+                          RB_ARRAY_COUNT(RANDOM_WEIGHTS), "15000 draws by weights 1, 2, 4, 8");
 }
 
-const sandbox_hall sandbox_hall_random = {
+const sandbox_hall SANDBOX_HALL_RANDOM = {
     .name = "random",
     .title = "RANDOM NUMBERS",
     .keys = "R new seed  B the previous",

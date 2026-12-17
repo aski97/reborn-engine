@@ -27,23 +27,23 @@ typedef void (*pulse_free_fn)(pa_simple *);
 typedef const char *(*pulse_strerror_fn)(int);
 
 typedef struct pulse_state {
-    rb_platform_library *library;
-    pulse_new_fn         new_stream;
-    pulse_write_fn       write;
-    pulse_free_fn        free_stream;
-    pulse_strerror_fn    strerror; /* in libpulse, which libpulse-simple loads */
-    pa_simple           *stream;
-    u32                  channels;
-    u32                  period_frames;
+    rb_os_library    *library;
+    pulse_new_fn      new_stream;
+    pulse_write_fn    write;
+    pulse_free_fn     free_stream;
+    pulse_strerror_fn strerror; /* in libpulse, which libpulse-simple loads */
+    pa_simple        *stream;
+    u32               channels;
+    u32               period_frames;
 } pulse_state;
 
-/* Through a rb_platform_proc: ISO C converts between function pointer types only by a cast. */
+/* Through a rb_os_proc: ISO C converts between function pointer types only by a cast. */
 static bool pulse_load(pulse_state *s) {
-    rb_platform_proc procs[4] = {
-        rb_platform_library_symbol(s->library, "pa_simple_new"),
-        rb_platform_library_symbol(s->library, "pa_simple_write"),
-        rb_platform_library_symbol(s->library, "pa_simple_free"),
-        rb_platform_library_symbol(s->library, "pa_strerror"),
+    rb_os_proc procs[4] = {
+        rb_os_library_symbol(s->library, "pa_simple_new"),
+        rb_os_library_symbol(s->library, "pa_simple_write"),
+        rb_os_library_symbol(s->library, "pa_simple_free"),
+        rb_os_library_symbol(s->library, "pa_strerror"),
     };
     for (u32 i = 0; i < RB_ARRAY_COUNT(procs); ++i) {
         if (procs[i] == NULL) {
@@ -57,16 +57,16 @@ static bool pulse_load(pulse_state *s) {
     return true;
 }
 
-static bool pulse_open(void *state, const audio_open_desc *desc, audio_device_info *info) {
+static bool pulse_open(void *state, const rb_audio_open_desc *desc, rb_audio_device_info *info) {
     pulse_state *s = state;
     /* A missing library is logged by the platform. Retries only follow an open that worked. */
-    s->library = rb_platform_library_open(PULSE_LIBRARY);
+    s->library = rb_os_library_open(PULSE_LIBRARY);
     if (s->library == NULL) {
         return false;
     }
     if (!pulse_load(s)) {
         RB_LOG_ERROR("PulseAudio: %s lacks a function of the simple API", PULSE_LIBRARY);
-        rb_platform_library_close(s->library);
+        rb_os_library_close(s->library);
         return false;
     }
     s->channels = desc->channels;
@@ -92,7 +92,7 @@ static bool pulse_open(void *state, const audio_open_desc *desc, audio_device_in
         if (!desc->quiet) {
             RB_LOG_ERROR("PulseAudio: cannot connect: %s", s->strerror(error));
         }
-        rb_platform_library_close(s->library);
+        rb_os_library_close(s->library);
         return false;
     }
     /*
@@ -108,7 +108,7 @@ static bool pulse_open(void *state, const audio_open_desc *desc, audio_device_in
                 RB_LOG_ERROR("PulseAudio: cannot write: %s", s->strerror(error));
             }
             s->free_stream(s->stream);
-            rb_platform_library_close(s->library);
+            rb_os_library_close(s->library);
             return false;
         }
         left -= bytes;
@@ -122,7 +122,7 @@ static bool pulse_open(void *state, const audio_open_desc *desc, audio_device_in
 static void pulse_close(void *state) {
     pulse_state *s = state;
     s->free_stream(s->stream);
-    rb_platform_library_close(s->library);
+    rb_os_library_close(s->library);
 }
 
 /* The write itself blocks until the server has room: a period is always on offer. */
@@ -142,7 +142,7 @@ static bool pulse_write(void *state, const f32 *samples, u32 count) {
     return true;
 }
 
-const audio_backend pulse_audio_backend = {
+const rb_audio_backend RB_AUDIO_BACKEND_PULSE = {
     .name = "pulse",
     .state_size = sizeof(pulse_state),
     .open = pulse_open,

@@ -63,13 +63,13 @@ static bool frame_create_sync(rb_vk_frame *frame, const rb_vk_device *device) {
     return true;
 }
 
-bool rb_vk_frame_create(rb_vk_frame *frame, const rb_vk_device *device) {
+bool rb_vk_frame_init(rb_vk_frame *frame, const rb_vk_device *device) {
     RB_ASSERT(frame != NULL && device != NULL && device->handle != VK_NULL_HANDLE);
     memset(frame, 0, sizeof(*frame));
     return frame_create_commands(frame, device) && frame_create_sync(frame, device);
 }
 
-void rb_vk_frame_destroy(rb_vk_frame *frame, const rb_vk_device *device) {
+void rb_vk_frame_deinit(rb_vk_frame *frame, const rb_vk_device *device) {
     RB_ASSERT(frame != NULL && device != NULL);
     if (frame->done != VK_NULL_HANDLE) {
         device->vk.vkDestroyFence(device->handle, frame->done, NULL);

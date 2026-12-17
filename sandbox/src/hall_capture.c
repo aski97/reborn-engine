@@ -23,21 +23,21 @@
  * destroyed while a frame is being recorded.
  */
 static void capture_collect(sandbox_capture *capture, rb_app *app) {
-    rb_renderer    *renderer = rb_app_renderer(app);
-    const rb_image *image = rb_renderer_captured_image(renderer);
+    rb_renderer    *renderer = rb_app_get_renderer(app);
+    const rb_image *image = rb_renderer_get_captured_image(renderer);
     if (image == NULL) {
         snprintf(capture->info, sizeof(capture->info), "failed");
         return;
     }
     usize bytes = 0;
-    bool  saved = rb_image_write_png(image, CAPTURE_PATH, rb_app_allocator(app), &bytes);
-    rb_renderer_destroy_texture(renderer, capture->texture);
+    bool  saved = rb_image_write_png(image, CAPTURE_PATH, rb_app_get_allocator(app), &bytes);
+    rb_texture_destroy(renderer, capture->texture);
     /* Linear: the hall shows it at a fraction of its size. */
-    capture->texture = rb_renderer_create_texture(
-        renderer, &(rb_texture_desc){.width = image->width,
-                                     .height = image->height,
-                                     .pixels = image->pixels,
-                                     .filter = RB_TEXTURE_FILTER_LINEAR});
+    capture->texture =
+        rb_texture_create(renderer, &(rb_texture_desc){.width = image->width,
+                                                       .height = image->height,
+                                                       .pixels = image->pixels,
+                                                       .filter = RB_TEXTURE_FILTER_LINEAR});
     capture->size = (rb_vec2){(f32)image->width, (f32)image->height};
     ++capture->count;
     if (saved) {
@@ -56,13 +56,13 @@ static void capture_update(sandbox_state *game, rb_app *app, f32 dt) {
         game->capture.booked = false;
         capture_collect(&game->capture, app);
     }
-    if (rb_key_was_pressed(rb_app_platform(app), RB_KEY_P)) {
+    if (rb_key_was_pressed(rb_app_get_platform(app), RB_KEY_P)) {
         game->capture.wanted = true;
     }
 }
 
 static void capture_shutdown(sandbox_state *game, rb_app *app) {
-    rb_renderer_destroy_texture(rb_app_renderer(app), game->capture.texture);
+    rb_texture_destroy(rb_app_get_renderer(app), game->capture.texture);
 }
 
 static void capture_draw(const sandbox_state *game, const sandbox_view *view) {
@@ -72,7 +72,7 @@ static void capture_draw(const sandbox_state *game, const sandbox_view *view) {
     /* The picture's shape, fitted inside the box: the window may have another by now. */
     f32 width = CAPTURE_BOX_WIDTH;
     f32 height = CAPTURE_BOX_HEIGHT;
-    if (rb_renderer_texture_is_valid(renderer, game->capture.texture)) {
+    if (rb_texture_is_valid(renderer, game->capture.texture)) {
         f32 aspect = game->capture.size.x / game->capture.size.y;
         if (width / height > aspect) {
             width = height * aspect;
@@ -101,7 +101,7 @@ static void capture_draw(const sandbox_state *game, const sandbox_view *view) {
                  "Agents: screen.capture\n<file>.png saves what\nthe window shows.");
 }
 
-const sandbox_hall sandbox_hall_capture = {
+const sandbox_hall SANDBOX_HALL_CAPTURE = {
     .name = "capture",
     .title = "SCREEN CAPTURE",
     .keys = "P capture",

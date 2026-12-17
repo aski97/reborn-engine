@@ -4,6 +4,6 @@
 
 #include <reborn/app/app.h>
 
-extern const rb_app_callbacks blink_game_callbacks;
+extern const rb_app_callbacks BLINK_GAME_CALLBACKS;
 
 #endif /* BLINK_GAME_H */

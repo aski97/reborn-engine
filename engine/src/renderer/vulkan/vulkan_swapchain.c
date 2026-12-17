@@ -289,9 +289,9 @@ static bool swapchain_finish(rb_vk_swapchain *swapchain, const rb_vk_device *dev
            swapchain_create_semaphores(swapchain, device);
 }
 
-bool rb_vk_swapchain_create(rb_vk_swapchain *swapchain, const rb_vk_instance *instance,
-                            const rb_vk_device *device, VkSurfaceKHR surface,
-                            rb_allocator allocator, u32 width, u32 height, rb_vsync vsync) {
+bool rb_vk_swapchain_init(rb_vk_swapchain *swapchain, const rb_vk_instance *instance,
+                          const rb_vk_device *device, VkSurfaceKHR surface, rb_allocator allocator,
+                          u32 width, u32 height, rb_vsync vsync) {
     RB_ASSERT(swapchain != NULL && instance != NULL && device != NULL);
     RB_ASSERT(device->handle != VK_NULL_HANDLE && surface != VK_NULL_HANDLE);
     /* Taken out first: whatever happens below, *swapchain ends up new or zeroed. */
@@ -363,11 +363,11 @@ bool rb_vk_swapchain_create(rb_vk_swapchain *swapchain, const rb_vk_instance *in
      * Passed as oldSwapchain, the old one is retired even if the creation
      * failed: it can only be destroyed now, once the GPU is done with it.
      */
-    rb_vk_swapchain_destroy(&old, device);
+    rb_vk_swapchain_deinit(&old, device);
 
     ok = ok && swapchain_finish(swapchain, device);
     if (!ok) {
-        rb_vk_swapchain_destroy(swapchain, device);
+        rb_vk_swapchain_deinit(swapchain, device);
         if (empty) {
             RB_LOG_DEBUG("The window has no pixels: no swapchain until it has");
         }
@@ -402,7 +402,7 @@ bool rb_vk_swapchain_create(rb_vk_swapchain *swapchain, const rb_vk_instance *in
     return true;
 }
 
-void rb_vk_swapchain_destroy(rb_vk_swapchain *swapchain, const rb_vk_device *device) {
+void rb_vk_swapchain_deinit(rb_vk_swapchain *swapchain, const rb_vk_device *device) {
     RB_ASSERT(swapchain != NULL && device != NULL);
     if (swapchain->handle != VK_NULL_HANDLE) {
         /*

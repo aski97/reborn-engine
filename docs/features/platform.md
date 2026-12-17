@@ -13,8 +13,8 @@ Windows and OS events behind one OS-independent API. Game and engine code never 
 header; each OS has its own backend, chosen by CMake.
 
 ## Spec
-- Up to `RB_MAX_WINDOWS` (8) windows, referred to by generational handles: a destroyed window's
-  handle is rejected, never undefined behaviour.
+- Up to `RB_PLATFORM_MAX_WINDOWS` (8) windows, referred to by generational handles: a destroyed
+  window's handle is rejected, never undefined behaviour.
 - Window sizes in logical units. Windows: scaled by the monitor's DPI (Per-Monitor V2); moving
   to a monitor with another scale keeps the logical size. Linux: pixels (X11 has no per-monitor
   scale), at most 32767.
@@ -55,7 +55,7 @@ header; each OS has its own backend, chosen by CMake.
   (with the measured pixel size and DPI) and destruction are logged too.
 - Keyboard and mouse events and state: see [input.md](input.md).
 - The system's services without a window are in `core/os/` (ADR 0059), internal. Dynamic libraries
-  opened at run time (`os_library.h`: `rb_platform_library_open` / `_symbol` / `_close`); Windows
+  opened at run time (`os_library.h`: `rb_os_library_open` / `_symbol` / `_close`); Windows
   searches only the application folder and System32. Sockets (`os_socket.h`: Winsock, POSIX) for the
   command server and `reborn-cmd` ([commands.md](commands.md)).
 - Not yet: window commands (set size, minimize, fullscreen).
@@ -99,7 +99,7 @@ CMake compiles only the backend of the target OS, so each build contains one of 
 `platform.c` implements the public functions: it takes the state's memory, checks the arguments,
 gives out the window slots, and calls the backend (`platform_backend.h`) for the system's part. Only
 `rb_platform_pump` is the backend's own.
-Each backend's `struct rb_platform_state` embeds `rb_platform_common` as its first member, so
+Each backend's `struct rb_platform` embeds `rb_platform_common` as its first member, so
 `platform.c` reaches the shared part through a pointer cast without knowing the backend.
 
 Backends report what the OS says (`rb_platform_common_window_resized/focused/minimized`); the
@@ -119,8 +119,8 @@ OS code mapping in `win32_input.c` / `xlib_input.c`: see [input.md](input.md).
 ## API
 ```c
 rb_arena engine;
-rb_arena_create(&engine, RB_MIB(64));                /* lives as long as the engine */
-rb_platform_state *platform = rb_platform_startup(rb_arena_allocator(&engine));
+rb_arena_init(&engine, RB_MIB(64));                /* lives as long as the engine */
+rb_platform *platform = rb_platform_startup(rb_arena_allocator(&engine));
 if (platform == NULL) { /* logged */ }
 rb_window win = rb_window_create(
     platform, &(rb_window_desc){.title = "Reborn", .width = 1280, .height = 720});
@@ -140,7 +140,7 @@ for (bool running = true; running;) {
 
 rb_window_destroy(platform, win);
 rb_platform_shutdown(platform);                      /* frees the state through the arena */
-rb_arena_destroy(&engine);
+rb_arena_deinit(&engine);
 ```
 
 ## Decisions
@@ -197,3 +197,4 @@ rb_arena_destroy(&engine);
 | v0.3.2 | 2026-12-12 | X11: `WM_CLASS`, the executable's name |
 | v0.4.0 | 2026-12-14 | Native handles for the renderer, instead of creating Vulkan surfaces (internal, ADR 0059) |
 | v0.4.0 | 2026-12-14 | Startup, shutdown and window slots written once, over the backends (internal, ADR 0059) |
+| v0.4.0 | 2026-12-17 | Names by the rules (ADR 0057): `rb_platform` (was `rb_platform_state`), `RB_PLATFORM_MAX_WINDOWS`; the system's services `rb_os_` |

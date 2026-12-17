@@ -16,11 +16,11 @@
 #include <string.h>
 #include <unistd.h>
 
-bool rb_platform_console_attach(void) {
+bool rb_os_console_attach(void) {
     return true;
 }
 
-bool rb_platform_console_init(void) {
+bool rb_os_console_init(void) {
     /* Terminals that cannot show colors announce themselves with TERM=dumb. */
     const char *term = getenv("TERM");
     if (term != NULL && strcmp(term, "dumb") == 0) {
@@ -30,7 +30,7 @@ bool rb_platform_console_init(void) {
     return isatty(STDERR_FILENO) == 1;
 }
 
-void rb_platform_console_write(const char *text, usize length) {
+void rb_os_console_write(const char *text, usize length) {
     fwrite(text, 1, length, stderr);
 }
 
@@ -38,7 +38,7 @@ void rb_platform_console_write(const char *text, usize length) {
  * The kernel lists the process tracing us (a debugger) as "TracerPid:" in
  * /proc/self/status; 0 means none.
  */
-bool rb_platform_debugger_attached(void) {
+bool rb_os_is_debugger_attached(void) {
     FILE *status = fopen("/proc/self/status", "r");
     if (status == NULL) {
         return false;
@@ -56,7 +56,7 @@ bool rb_platform_debugger_attached(void) {
     return attached;
 }
 
-void rb_platform_show_error(const char *title, const char *text) {
+void rb_os_show_error(const char *title, const char *text) {
     RB_UNUSED(title);
     RB_UNUSED(text);
 }

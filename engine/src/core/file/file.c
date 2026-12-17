@@ -30,7 +30,7 @@ static bool file_is_absolute(const char *path) {
 }
 
 /* The folder of the saves' root that --save-dir chose, absolute; empty: the user's. */
-static char file_saves_override[RB_FILE_PATH_MAX];
+static char g_file_saves_override[RB_FILE_PATH_MAX];
 
 /* The saves go under <user data>/<this>/<game>/: a game named like another program stays apart. */
 #define FILE_SAVES_FOLDER "reborn"
@@ -42,7 +42,7 @@ static char file_saves_override[RB_FILE_PATH_MAX];
  */
 static bool file_split_executable(char *exe, const char **name, usize *name_length,
                                   const char *what) {
-    usize length = rb_platform_executable_path(exe, RB_FILE_PATH_MAX);
+    usize length = rb_os_get_executable_path(exe, RB_FILE_PATH_MAX);
     if (length == 0) {
         return false;
     }
@@ -113,13 +113,13 @@ static usize file_assets_dir(char *out, usize size) {
  */
 static usize file_saves_dir(char *out, usize size) {
     int written;
-    if (file_saves_override[0] != '\0') {
-        written = snprintf(out, size, "%s", file_saves_override);
+    if (g_file_saves_override[0] != '\0') {
+        written = snprintf(out, size, "%s", g_file_saves_override);
     } else {
         char name[RB_FILE_PATH_MAX];
         char data[RB_FILE_PATH_MAX];
         if (!rb_file_executable_name(name, sizeof(name)) ||
-            rb_platform_user_data_dir(data, sizeof(data)) == 0) {
+            rb_os_get_user_data_dir(data, sizeof(data)) == 0) {
             return 0;
         }
         written = snprintf(out, size, "%s/" FILE_SAVES_FOLDER "/%s", data, name);
@@ -133,7 +133,7 @@ static usize file_saves_dir(char *out, usize size) {
 
 bool rb_file_set_saves_dir(const char *folder) {
     if (folder == NULL) {
-        file_saves_override[0] = '\0';
+        g_file_saves_override[0] = '\0';
         return true;
     }
     if (folder[0] == '\0') {
@@ -161,7 +161,7 @@ bool rb_file_set_saves_dir(const char *folder) {
     }
     memcpy(full + length, folder, folder_length);
     full[length + folder_length] = '\0';
-    memcpy(file_saves_override, full, length + folder_length + 1);
+    memcpy(g_file_saves_override, full, length + folder_length + 1);
     return true;
 }
 
@@ -172,7 +172,7 @@ usize rb_file_root_path(rb_file_root root, char *out, usize size) {
     usize length = 0;
     switch (root) {
     case RB_FILE_ROOT_CURRENT:
-        length = rb_platform_current_dir(out, size);
+        length = rb_os_get_current_dir(out, size);
         break;
     case RB_FILE_ROOT_ASSETS:
         length = file_assets_dir(out, size);
@@ -316,7 +316,7 @@ bool rb_file_read(const char *path, const rb_file_read_desc *desc, rb_file_data 
         return false;
     }
     /* "rb": Windows would otherwise turn "\r\n" into "\n" and stop at a 0x1A byte. */
-    FILE *file = rb_platform_file_open(full, "rb");
+    FILE *file = rb_os_file_open(full, "rb");
     if (file == NULL) {
         /* A missing folder on the way gives ENOENT too: the file is missing either way. */
         if (filled.optional && errno == ENOENT) {
@@ -328,7 +328,7 @@ bool rb_file_read(const char *path, const rb_file_read_desc *desc, rb_file_data 
     }
     /* With a size, one allocation of exactly the file; without (a pipe), chunks. */
     u64  size = 0;
-    bool sized = rb_platform_file_size(file, &size);
+    bool sized = rb_os_file_get_size(file, &size);
     bool ok = rb_file_read_stream(file, full, sized ? &size : NULL, &filled, out);
     fclose(file);
     return ok;
@@ -362,7 +362,7 @@ static void file_create_folders(const char *path) {
             continue;
         }
         prefix[i] = '\0';
-        rb_platform_dir_create(prefix);
+        rb_os_dir_create(prefix);
         prefix[i] = '/';
     }
 }
@@ -397,11 +397,11 @@ bool rb_file_write(const char *path, const void *bytes, usize size,
      * Next to the file, so the move stays within one folder, one volume: a
      * rename, not a copy. The old file is untouched until then.
      */
-    FILE *file = rb_platform_file_open(temp, "wb");
+    FILE *file = rb_os_file_open(temp, "wb");
     /* The saves' folders are the engine's to make (ADR 0046); the user's must exist. */
     if (file == NULL && errno == ENOENT && filled.root == RB_FILE_ROOT_SAVES) {
         file_create_folders(temp);
-        file = rb_platform_file_open(temp, "wb");
+        file = rb_os_file_open(temp, "wb");
     }
     if (file == NULL) {
         RB_LOG_ERROR("File \"%s\": cannot create it (%s)", temp, strerror(errno));
@@ -413,7 +413,7 @@ bool rb_file_write(const char *path, const void *bytes, usize size,
      * On the disk before the move (ADR 0046): otherwise the move may reach it
      * first, and a power cut leaves the name pointing at an empty file.
      */
-    if (ok && !rb_platform_file_sync(file)) {
+    if (ok && !rb_os_file_sync(file)) {
         ok = false;
         error = errno;
     }
@@ -424,12 +424,12 @@ bool rb_file_write(const char *path, const void *bytes, usize size,
     }
     if (!ok) {
         RB_LOG_ERROR("File \"%s\": writing failed (%s)", temp, strerror(error));
-        rb_platform_file_remove(temp);
+        rb_os_file_remove(temp);
         return false;
     }
-    if (!rb_platform_file_replace(temp, full)) {
+    if (!rb_os_file_replace(temp, full)) {
         RB_LOG_ERROR("File \"%s\": cannot replace it (%s)", full, strerror(errno));
-        rb_platform_file_remove(temp);
+        rb_os_file_remove(temp);
         return false;
     }
     return true;

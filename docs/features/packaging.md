@@ -77,9 +77,9 @@ flowchart LR
 - `tests/package/test_add_to_menu.sh`, a CTest test per package on Linux
   (`<game>_package.add_to_menu`), runs the configured script from a folder with a difficult name.
 - `reborn_hide_console(<game>)` marks release builds as window programs (`WIN32_EXECUTABLE`) that
-  still start from `main` (`/ENTRY:mainCRTStartup`). `rb_platform_console_attach` joins the
+  still start from `main` (`/ENTRY:mainCRTStartup`). `rb_os_console_attach` joins the
   terminal's console; when there is none and the start fails, `app_failure.c` picks the reason from
-  the log and `rb_platform_show_error` shows it.
+  the log and `rb_os_show_error` shows it.
 - The icon exists twice until the engine decodes images: in `icon/` and in the view's drawing
   function for the window. `rb_test_icon_files_check` (`tests/support/icon_files.h`,
   `reborn_add_icon_test` in CMake) fails when one changes alone.

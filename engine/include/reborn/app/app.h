@@ -11,7 +11,7 @@
  *   }
  *   static void game_update(void *state, rb_app *app, f64 dt) {
  *       game_state *game = state;
- *       if (rb_key_is_down(rb_app_platform(app), RB_KEY_D)) game->x += (f32)(100.0 * dt);
+ *       if (rb_key_is_down(rb_app_get_platform(app), RB_KEY_D)) game->x += (f32)(100.0 * dt);
  *   }
  *
  *   static const rb_app_callbacks game = {.configure = game_configure, .update = game_update};
@@ -150,9 +150,9 @@ static inline int rb_app_run(const rb_app_callbacks *callbacks, int argc, char *
  * ========================================================================== */
 
 /* For input and window queries (reborn/platform/platform.h). */
-RB_API rb_platform_state *rb_app_platform(rb_app *app);
+RB_API rb_platform *rb_app_get_platform(rb_app *app);
 
-RB_API rb_window rb_app_window(const rb_app *app);
+RB_API rb_window rb_app_get_window(const rb_app *app);
 
 /*
  * The main window's size in pixels, as the cameras and the UI's layout take it.
@@ -160,23 +160,23 @@ RB_API rb_window rb_app_window(const rb_app *app);
  */
 RB_API rb_vec2 rb_app_get_window_pixels(const rb_app *app);
 
-RB_API rb_renderer *rb_app_renderer(rb_app *app);
+RB_API rb_renderer *rb_app_get_renderer(rb_app *app);
 
 /* Never NULL: without a device, the null backend plays (reborn/audio/audio.h). */
-RB_API rb_audio *rb_app_audio(rb_app *app);
+RB_API rb_audio *rb_app_get_audio(rb_app *app);
 
 /* Lives until the end of the run: memory the game keeps beyond init. */
-RB_API rb_arena *rb_app_persistent_arena(rb_app *app);
+RB_API rb_arena *rb_app_get_persistent_arena(rb_app *app);
 
 /* Reset at the start of every frame: scratch memory for a step or a render. */
-RB_API rb_arena *rb_app_frame_arena(rb_app *app);
+RB_API rb_arena *rb_app_get_frame_arena(rb_app *app);
 
 /*
  * For objects freed one at a time. Tag them RB_MEMORY_TAG_GAME and free them
  * before shutdown returns: whatever is left is logged as a leak at the end of
  * the run (ADR 0012).
  */
-RB_API rb_allocator rb_app_allocator(rb_app *app);
+RB_API rb_allocator rb_app_get_allocator(rb_app *app);
 
 /* Ends the loop after the current step's events, or after the current frame. */
 RB_API void rb_app_quit(rb_app *app);
@@ -188,14 +188,14 @@ RB_API void rb_app_quit(rb_app *app);
 RB_API bool rb_app_is_paused(const rb_app *app);
 
 /* Steps run since the start: the number the step and status commands report. */
-RB_API u64 rb_app_step_index(const rb_app *app);
+RB_API u64 rb_app_get_step_index(const rb_app *app);
 
 /*
  * Whether keyboard and mouse reach the game: false after `input.real off`
  * (ADR 0023), while an agent drives it with injected input alone. Games may
  * show it; injected input looks like real input to them either way.
  */
-RB_API bool rb_app_real_input(const rb_app *app);
+RB_API bool rb_app_is_real_input_enabled(const rb_app *app);
 
 /*
  * When a frame reads its input (ADR 0037). Late: after the frame's waits (the

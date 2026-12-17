@@ -20,7 +20,7 @@ typedef enum rb_injected_type {
 } rb_injected_type;
 
 typedef struct rb_injected_input {
-    u64               step; /* applied by this step, as rb_app_step_index counts it once it ran */
+    u64 step; /* applied by this step, as rb_app_get_step_index counts it once it ran */
     rb_injected_type  type;
     bool              down;         /* key, button */
     bool              has_position; /* button: false keeps the mouse where it is */

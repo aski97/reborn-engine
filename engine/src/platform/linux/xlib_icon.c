@@ -3,7 +3,7 @@
 
 #include <reborn/core/assert.h>
 
-usize xlib_icon_length(const rb_image *images, u32 count) {
+usize rb_xlib_icon_length(const rb_image *images, u32 count) {
     RB_ASSERT(images != NULL || count == 0);
     usize length = 0;
     for (u32 i = 0; i < count; ++i) {
@@ -12,7 +12,7 @@ usize xlib_icon_length(const rb_image *images, u32 count) {
     return length;
 }
 
-void xlib_icon_fill(const rb_image *images, u32 count, unsigned long *out) {
+void rb_xlib_icon_fill(const rb_image *images, u32 count, unsigned long *out) {
     RB_ASSERT((images != NULL && out != NULL) || count == 0);
     for (u32 i = 0; i < count; ++i) {
         const rb_image *image = &images[i];

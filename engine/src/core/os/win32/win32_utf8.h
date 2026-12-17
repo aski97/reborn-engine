@@ -18,13 +18,13 @@
  * malformed or does not fit; GetLastError then tells which:
  * ERROR_NO_UNICODE_TRANSLATION or ERROR_INSUFFICIENT_BUFFER.
  */
-bool win32_utf8_to_wide(const char *utf8, wchar_t *out, int count);
+bool rb_win32_utf8_to_wide(const char *utf8, wchar_t *out, int count);
 
 /*
  * `wide` into `out`, `count` bytes: the bytes written, the terminator included,
  * or 0 when it holds an unpaired surrogate or does not fit. With `out` NULL and
  * `count` 0, only the bytes it needs.
  */
-int win32_wide_to_utf8(const wchar_t *wide, char *out, int count);
+int rb_win32_wide_to_utf8(const wchar_t *wide, char *out, int count);
 
 #endif /* RB_CORE_OS_WIN32_WIN32_UTF8_H */

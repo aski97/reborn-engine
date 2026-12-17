@@ -16,15 +16,15 @@ bool rb_vk_loader_open_library(rb_vk_loader *loader, const char *name) {
     RB_ASSERT(loader != NULL && name != NULL);
     memset(loader, 0, sizeof(*loader));
 
-    loader->library = rb_platform_library_open(name);
+    loader->library = rb_os_library_open(name);
     if (loader->library == NULL) {
         RB_LOG_ERROR("Vulkan is not available: install a GPU driver that supports it");
         return false;
     }
 
     /* The one function every loader exports by name: the rest come from it. */
-    loader->vkGetInstanceProcAddr = (PFN_vkGetInstanceProcAddr)rb_platform_library_symbol(
-        loader->library, "vkGetInstanceProcAddr");
+    loader->vkGetInstanceProcAddr =
+        (PFN_vkGetInstanceProcAddr)rb_os_library_symbol(loader->library, "vkGetInstanceProcAddr");
     if (loader->vkGetInstanceProcAddr == NULL) {
         RB_LOG_ERROR("\"%s\" does not export vkGetInstanceProcAddr: not a Vulkan loader", name);
         rb_vk_loader_close(loader);
@@ -38,14 +38,14 @@ bool rb_vk_loader_open_library(rb_vk_loader *loader, const char *name) {
      * is logged before failing, not only the first.
      */
     bool complete = true;
-#define RB_VK_LOAD_GLOBAL(fn)                                                                      \
+#define LOADER_LOAD_FUNCTION(fn)                                                                   \
     loader->global.fn = (PFN_##fn)loader->vkGetInstanceProcAddr(NULL, #fn);                        \
     if (loader->global.fn == NULL) {                                                               \
         RB_LOG_ERROR("Vulkan loader lacks " #fn);                                                  \
         complete = false;                                                                          \
     }
-    RB_VK_GLOBAL_FUNCTIONS(RB_VK_LOAD_GLOBAL)
-#undef RB_VK_LOAD_GLOBAL
+    RB_VK_GLOBAL_FUNCTIONS(LOADER_LOAD_FUNCTION)
+#undef LOADER_LOAD_FUNCTION
     if (!complete) {
         rb_vk_loader_close(loader);
         return false;
@@ -55,7 +55,7 @@ bool rb_vk_loader_open_library(rb_vk_loader *loader, const char *name) {
         (PFN_vkEnumerateInstanceVersion)loader->vkGetInstanceProcAddr(NULL,
                                                                       "vkEnumerateInstanceVersion");
 
-    u32 version = rb_vk_loader_instance_version(loader);
+    u32 version = rb_vk_loader_get_instance_version(loader);
     RB_LOG_INFO("Vulkan loader opened (%s): instance version %u.%u.%u", name,
                 VK_API_VERSION_MAJOR(version), VK_API_VERSION_MINOR(version),
                 VK_API_VERSION_PATCH(version));
@@ -65,12 +65,12 @@ bool rb_vk_loader_open_library(rb_vk_loader *loader, const char *name) {
 void rb_vk_loader_close(rb_vk_loader *loader) {
     RB_ASSERT(loader != NULL);
     if (loader->library != NULL) {
-        rb_platform_library_close(loader->library);
+        rb_os_library_close(loader->library);
     }
     memset(loader, 0, sizeof(*loader));
 }
 
-u32 rb_vk_loader_instance_version(const rb_vk_loader *loader) {
+u32 rb_vk_loader_get_instance_version(const rb_vk_loader *loader) {
     RB_ASSERT(loader != NULL && loader->library != NULL);
     PFN_vkEnumerateInstanceVersion enumerate = loader->global.vkEnumerateInstanceVersion;
     if (enumerate == NULL) {

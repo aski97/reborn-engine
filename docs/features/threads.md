@@ -31,9 +31,9 @@ the data they share, and a log queue per thread, so every thread logs with the u
   logged. JSON lines carry `"thread"`, console lines `[name]`; main-thread lines are unchanged.
 - A frozen main thread (the Win32 modal loop while dragging) drains nothing.
 - **Registry** (ADR 0040): the threads alive, started and not yet joined, in start order, at most
-  `RB_THREAD_MAX` (16, the log's queues as many): `rb_thread_count`, `rb_thread_at` (main thread
-  only, const: only the starter joins). `rb_thread_id`: 1 for the first thread, never reused. The
-  main thread is not listed.
+  `RB_THREAD_MAX_COUNT` (16, the log's queues as many): `rb_thread_get_count`, `rb_thread_at` (main
+  thread only, const: only the starter joins). `rb_thread_get_id`: 1 for the first thread, never
+  reused. The main thread is not listed.
 - **Stats** (`rb_thread_get_stats`, any thread): `running` (until the function returns, joined or
   not), the log queue (`log_queued`, `log_capacity`, `log_dropped`) and the cost of the log calls
   that queued a record, formatting included: `log_calls`, `log_ns_total`, `log_ns_avg`,
@@ -86,9 +86,9 @@ rb_thread_stats stats = rb_thread_get_stats(ticker);   /* running, log queue, lo
 atomic_store(&quit, true);
 rb_thread_join(ticker);
 
-for (u32 i = 0; i < rb_thread_count(); ++i) {           /* every thread alive, main thread only */
+for (u32 i = 0; i < rb_thread_get_count(); ++i) { /* every thread alive, main thread only */
     const rb_thread *thread = rb_thread_at(i);
-    RB_LOG_INFO("%u %s", rb_thread_id(thread), rb_thread_name(thread));
+    RB_LOG_INFO("%u %s", rb_thread_get_id(thread), rb_thread_get_name(thread));
 }
 ```
 ```json
@@ -132,3 +132,4 @@ The threads hall (5.2, [sandbox.md](sandbox.md)):
 | v0.3.0 | 2026-11-29 | First version: threads, atomics, the SPSC ring, logging from other threads, the sandbox's threads hall |
 | v0.3.0 | 2026-12-06 | The registry of live threads, ids, `running`, the log calls' cost measured by the engine, `thread.stats`; the hall lists every thread (ADR 0040) |
 | v0.4.0 | 2026-12-15 | The threads of `thread.stats` in an array, each with its `id` (ADR 0064) |
+| v0.4.0 | 2026-12-17 | Names by the rules (ADR 0057): `rb_thread_get_name`, `_get_id`, `_get_count`, `RB_THREAD_MAX_COUNT` |

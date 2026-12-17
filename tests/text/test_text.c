@@ -68,7 +68,7 @@ static collected layout(const rb_text_style *style, f32 x, f32 y, const char *te
  * ========================================================================== */
 
 RB_TEST(text, measure_one_line) {
-    rb_text_style style = style16(RB_TEXT_LEFT, RB_TEXT_TOP);
+    rb_text_style style = style16(RB_TEXT_ALIGN_LEFT, RB_TEXT_ALIGN_TOP);
     rb_vec2       size = rb_text_measure(&style, "AB");
     EXPECT_F32_NEAR(size.x, 32.0f);
     EXPECT_F32_NEAR(size.y, 16.0f);
@@ -76,20 +76,20 @@ RB_TEST(text, measure_one_line) {
 
 /* Spaces have no image but take their advance, trailing ones too. */
 RB_TEST(text, measure_counts_spaces) {
-    rb_text_style style = style16(RB_TEXT_LEFT, RB_TEXT_TOP);
+    rb_text_style style = style16(RB_TEXT_ALIGN_LEFT, RB_TEXT_ALIGN_TOP);
     EXPECT_F32_NEAR(rb_text_measure(&style, "A B ").x, 64.0f);
 }
 
 /* The widest line; two lines of 16 with a gap of 2x2 between them. */
 RB_TEST(text, measure_several_lines) {
-    rb_text_style style = style16(RB_TEXT_LEFT, RB_TEXT_TOP);
+    rb_text_style style = style16(RB_TEXT_ALIGN_LEFT, RB_TEXT_ALIGN_TOP);
     rb_vec2       size = rb_text_measure(&style, "A\nBCD");
     EXPECT_F32_NEAR(size.x, 48.0f);
     EXPECT_F32_NEAR(size.y, 36.0f);
 }
 
 RB_TEST(text, empty_string_is_one_empty_line) {
-    rb_text_style style = style16(RB_TEXT_LEFT, RB_TEXT_TOP);
+    rb_text_style style = style16(RB_TEXT_ALIGN_LEFT, RB_TEXT_ALIGN_TOP);
     rb_vec2       size = rb_text_measure(&style, "");
     EXPECT_F32_NEAR(size.x, 0.0f);
     EXPECT_F32_NEAR(size.y, 16.0f);
@@ -98,12 +98,12 @@ RB_TEST(text, empty_string_is_one_empty_line) {
 
 /* è is two bytes but one character: one advance, one box. */
 RB_TEST(text, measure_counts_characters_not_bytes) {
-    rb_text_style style = style16(RB_TEXT_LEFT, RB_TEXT_TOP);
+    rb_text_style style = style16(RB_TEXT_ALIGN_LEFT, RB_TEXT_ALIGN_TOP);
     EXPECT_F32_NEAR(rb_text_measure(&style, "\xC3\xA8").x, 16.0f);
 }
 
 RB_TEST(text, no_size_no_text) {
-    rb_text_style style = style16(RB_TEXT_LEFT, RB_TEXT_TOP);
+    rb_text_style style = style16(RB_TEXT_ALIGN_LEFT, RB_TEXT_ALIGN_TOP);
     style.size = 0.0f;
     rb_vec2 size = rb_text_measure(&style, "AB");
     EXPECT_F32_NEAR(size.x, 0.0f);
@@ -117,7 +117,7 @@ RB_TEST(text, no_size_no_text) {
 
 /* Top left at the anchor: the glyph's cell starts there, the baseline 14 below. */
 RB_TEST(text, glyphs_follow_the_pen) {
-    rb_text_style style = style16(RB_TEXT_LEFT, RB_TEXT_TOP);
+    rb_text_style style = style16(RB_TEXT_ALIGN_LEFT, RB_TEXT_ALIGN_TOP);
     collected     out = layout(&style, 10.0f, 20.0f, "AB");
     RB_REQUIRE_EQ_UINT(out.count, 2);
     EXPECT_F32_NEAR(out.dest[0].x, 10.0f);
@@ -129,7 +129,7 @@ RB_TEST(text, glyphs_follow_the_pen) {
 }
 
 RB_TEST(text, sources_are_the_glyphs_atlas_rectangles) {
-    rb_text_style style = style16(RB_TEXT_LEFT, RB_TEXT_TOP);
+    rb_text_style style = style16(RB_TEXT_ALIGN_LEFT, RB_TEXT_ALIGN_TOP);
     collected     out = layout(&style, 0.0f, 0.0f, "A\xC3\xA8");
     RB_REQUIRE_EQ_UINT(out.count, 2);
     rb_rect a = rb_font_get_glyph(test_font(), 'A').source;
@@ -142,22 +142,22 @@ RB_TEST(text, sources_are_the_glyphs_atlas_rectangles) {
 }
 
 RB_TEST(text, spaces_move_the_pen_without_a_glyph) {
-    rb_text_style style = style16(RB_TEXT_LEFT, RB_TEXT_TOP);
+    rb_text_style style = style16(RB_TEXT_ALIGN_LEFT, RB_TEXT_ALIGN_TOP);
     collected     out = layout(&style, 0.0f, 0.0f, "A  B");
     RB_REQUIRE_EQ_UINT(out.count, 2);
     EXPECT_F32_NEAR(out.dest[1].x, 48.0f);
 }
 
 RB_TEST(text, horizontal_alignment) {
-    rb_text_style center = style16(RB_TEXT_CENTER, RB_TEXT_TOP);
-    rb_text_style right = style16(RB_TEXT_RIGHT, RB_TEXT_TOP);
+    rb_text_style center = style16(RB_TEXT_ALIGN_CENTER, RB_TEXT_ALIGN_TOP);
+    rb_text_style right = style16(RB_TEXT_ALIGN_RIGHT, RB_TEXT_ALIGN_TOP);
     EXPECT_F32_NEAR(layout(&center, 100.0f, 0.0f, "AB").dest[0].x, 84.0f);
     EXPECT_F32_NEAR(layout(&right, 100.0f, 0.0f, "AB").dest[0].x, 68.0f);
 }
 
 /* Each line centered on its own width, the second one 20 below the first. */
 RB_TEST(text, each_line_is_aligned_on_its_own) {
-    rb_text_style style = style16(RB_TEXT_CENTER, RB_TEXT_TOP);
+    rb_text_style style = style16(RB_TEXT_ALIGN_CENTER, RB_TEXT_ALIGN_TOP);
     collected     out = layout(&style, 100.0f, 0.0f, "AB\nC");
     RB_REQUIRE_EQ_UINT(out.count, 3);
     EXPECT_F32_NEAR(out.dest[0].x, 84.0f);
@@ -166,9 +166,9 @@ RB_TEST(text, each_line_is_aligned_on_its_own) {
 }
 
 RB_TEST(text, vertical_alignment) {
-    rb_text_style middle = style16(RB_TEXT_LEFT, RB_TEXT_MIDDLE);
-    rb_text_style baseline = style16(RB_TEXT_LEFT, RB_TEXT_BASELINE);
-    rb_text_style bottom = style16(RB_TEXT_LEFT, RB_TEXT_BOTTOM);
+    rb_text_style middle = style16(RB_TEXT_ALIGN_LEFT, RB_TEXT_ALIGN_MIDDLE);
+    rb_text_style baseline = style16(RB_TEXT_ALIGN_LEFT, RB_TEXT_ALIGN_BASELINE);
+    rb_text_style bottom = style16(RB_TEXT_ALIGN_LEFT, RB_TEXT_ALIGN_BOTTOM);
     EXPECT_F32_NEAR(layout(&middle, 0.0f, 100.0f, "A").dest[0].y, 92.0f);
     EXPECT_F32_NEAR(layout(&baseline, 0.0f, 100.0f, "A").dest[0].y, 86.0f);
     EXPECT_F32_NEAR(layout(&bottom, 0.0f, 100.0f, "A").dest[0].y, 84.0f);
@@ -176,7 +176,7 @@ RB_TEST(text, vertical_alignment) {
 
 /* Middle centers the whole block: 36 high, so it starts 18 above the anchor. */
 RB_TEST(text, vertical_alignment_of_a_block) {
-    rb_text_style style = style16(RB_TEXT_LEFT, RB_TEXT_MIDDLE);
+    rb_text_style style = style16(RB_TEXT_ALIGN_LEFT, RB_TEXT_ALIGN_MIDDLE);
     collected     out = layout(&style, 0.0f, 100.0f, "A\nB");
     RB_REQUIRE_EQ_UINT(out.count, 2);
     EXPECT_F32_NEAR(out.dest[0].y, 82.0f);
@@ -185,7 +185,7 @@ RB_TEST(text, vertical_alignment_of_a_block) {
 
 /* World units: a line half a unit high, glyphs scaled by 1/16. */
 RB_TEST(text, any_space_any_size) {
-    rb_text_style style = style16(RB_TEXT_LEFT, RB_TEXT_TOP);
+    rb_text_style style = style16(RB_TEXT_ALIGN_LEFT, RB_TEXT_ALIGN_TOP);
     style.size = 0.5f;
     collected out = layout(&style, 1.0f, 2.0f, "AB");
     RB_REQUIRE_EQ_UINT(out.count, 2);

@@ -25,28 +25,28 @@ typedef struct gallery_area {
     u32                        count;
 } gallery_area;
 
-static const sandbox_hall *const graphics_halls[] = {&sandbox_hall_quads, &sandbox_hall_circles,
-                                                     &sandbox_hall_camera, &sandbox_hall_corners};
-static const sandbox_hall *const text_halls[] = {&sandbox_hall_text, &sandbox_hall_ui};
-static const sandbox_hall *const math_halls[] = {&sandbox_hall_vectors, &sandbox_hall_random};
-static const sandbox_hall *const outside_halls[] = {&sandbox_hall_commands, &sandbox_hall_capture};
-static const sandbox_hall *const system_halls[] = {
-    &sandbox_hall_files, &sandbox_hall_threads, &sandbox_hall_latency, &sandbox_hall_hashmap,
-    &sandbox_hall_vsync, &sandbox_hall_saves,   &sandbox_hall_json};
-static const sandbox_hall *const sound_halls[] = {&sandbox_hall_audio, &sandbox_hall_mixer,
-                                                  &sandbox_hall_wav};
+static const sandbox_hall *const GRAPHICS_HALLS[] = {&SANDBOX_HALL_QUADS, &SANDBOX_HALL_CIRCLES,
+                                                     &SANDBOX_HALL_CAMERA, &SANDBOX_HALL_CORNERS};
+static const sandbox_hall *const TEXT_HALLS[] = {&SANDBOX_HALL_TEXT, &SANDBOX_HALL_UI};
+static const sandbox_hall *const MATH_HALLS[] = {&SANDBOX_HALL_VECTORS, &SANDBOX_HALL_RANDOM};
+static const sandbox_hall *const OUTSIDE_HALLS[] = {&SANDBOX_HALL_COMMANDS, &SANDBOX_HALL_CAPTURE};
+static const sandbox_hall *const SYSTEM_HALLS[] = {
+    &SANDBOX_HALL_FILES, &SANDBOX_HALL_THREADS, &SANDBOX_HALL_LATENCY, &SANDBOX_HALL_HASH_MAP,
+    &SANDBOX_HALL_VSYNC, &SANDBOX_HALL_SAVES,   &SANDBOX_HALL_JSON};
+static const sandbox_hall *const SOUND_HALLS[] = {&SANDBOX_HALL_AUDIO, &SANDBOX_HALL_MIXER,
+                                                  &SANDBOX_HALL_WAV};
 
 /* A new hall: its file and a row here. A new area: a line below (keys 1-9). */
-static const gallery_area gallery_areas[] = {
-    {"graphics", "GRAPHICS", graphics_halls, RB_ARRAY_COUNT(graphics_halls)},
-    {"text", "TEXT AND\nINTERFACE", text_halls, RB_ARRAY_COUNT(text_halls)},
-    {"math", "MATH", math_halls, RB_ARRAY_COUNT(math_halls)},
-    {"outside", "DRIVING\nFROM OUTSIDE", outside_halls, RB_ARRAY_COUNT(outside_halls)},
-    {"system", "SYSTEM", system_halls, RB_ARRAY_COUNT(system_halls)},
-    {"sound", "SOUND", sound_halls, RB_ARRAY_COUNT(sound_halls)},
+static const gallery_area GALLERY_AREAS[] = {
+    {"graphics", "GRAPHICS", GRAPHICS_HALLS, RB_ARRAY_COUNT(GRAPHICS_HALLS)},
+    {"text", "TEXT AND\nINTERFACE", TEXT_HALLS, RB_ARRAY_COUNT(TEXT_HALLS)},
+    {"math", "MATH", MATH_HALLS, RB_ARRAY_COUNT(MATH_HALLS)},
+    {"outside", "DRIVING\nFROM OUTSIDE", OUTSIDE_HALLS, RB_ARRAY_COUNT(OUTSIDE_HALLS)},
+    {"system", "SYSTEM", SYSTEM_HALLS, RB_ARRAY_COUNT(SYSTEM_HALLS)},
+    {"sound", "SOUND", SOUND_HALLS, RB_ARRAY_COUNT(SOUND_HALLS)},
 };
 
-#define GALLERY_AREAS RB_ARRAY_COUNT(gallery_areas)
+#define GALLERY_AREA_COUNT RB_ARRAY_COUNT(GALLERY_AREAS)
 
 /* Between two halls, in world units: a neighbor peeks in at the edge of a wide window. */
 #define GALLERY_GAP 64.0f
@@ -72,19 +72,19 @@ typedef struct gallery_place {
 
 static u32 gallery_hall_count(void) {
     u32 count = 0;
-    for (u32 a = 0; a < GALLERY_AREAS; ++a) {
-        count += gallery_areas[a].count;
+    for (u32 a = 0; a < GALLERY_AREA_COUNT; ++a) {
+        count += GALLERY_AREAS[a].count;
     }
     return count;
 }
 
 /* Halls are numbered area by area: an index names one. */
 static gallery_place gallery_locate(u32 index) {
-    for (u32 a = 0; a < GALLERY_AREAS; ++a) {
-        if (index < gallery_areas[a].count) {
+    for (u32 a = 0; a < GALLERY_AREA_COUNT; ++a) {
+        if (index < GALLERY_AREAS[a].count) {
             return (gallery_place){a, index};
         }
-        index -= gallery_areas[a].count;
+        index -= GALLERY_AREAS[a].count;
     }
     return (gallery_place){0, 0};
 }
@@ -92,14 +92,14 @@ static gallery_place gallery_locate(u32 index) {
 static u32 gallery_index(gallery_place place) {
     u32 index = place.column;
     for (u32 a = 0; a < place.area; ++a) {
-        index += gallery_areas[a].count;
+        index += GALLERY_AREAS[a].count;
     }
     return index;
 }
 
 static const sandbox_hall *gallery_hall(u32 index) {
     gallery_place place = gallery_locate(index);
-    return gallery_areas[place.area].halls[place.column];
+    return GALLERY_AREAS[place.area].halls[place.column];
 }
 
 /* The hall's top-left corner in the world. */
@@ -126,12 +126,12 @@ static bool gallery_hall_at(rb_vec2 point, u32 *index) {
 /* Everything the overview shows: the labels, the header and the longest row. */
 static rb_rect gallery_bounds(void) {
     u32 longest = 0;
-    for (u32 a = 0; a < GALLERY_AREAS; ++a) {
-        longest = gallery_areas[a].count > longest ? gallery_areas[a].count : longest;
+    for (u32 a = 0; a < GALLERY_AREA_COUNT; ++a) {
+        longest = GALLERY_AREAS[a].count > longest ? GALLERY_AREAS[a].count : longest;
     }
     f32 left = GALLERY_LABEL_RIGHT - GALLERY_LABEL_WIDTH;
     f32 right = (f32)longest * (SANDBOX_HALL_WIDTH + GALLERY_GAP) - GALLERY_GAP;
-    f32 bottom = (f32)GALLERY_AREAS * (SANDBOX_HALL_HEIGHT + GALLERY_GAP) - GALLERY_GAP;
+    f32 bottom = (f32)GALLERY_AREA_COUNT * (SANDBOX_HALL_HEIGHT + GALLERY_GAP) - GALLERY_GAP;
     return (rb_rect){left, GALLERY_HEADER_TOP, right - left, bottom - GALLERY_HEADER_TOP};
 }
 
@@ -207,7 +207,7 @@ static void gallery_follow_flight(sandbox_gallery *gallery, const rb_camera2d *t
 }
 
 /* WASD: a steady speed on screen, so the world moves faster when zoomed out. */
-static void gallery_pan(sandbox_gallery *gallery, rb_platform_state *platform, f32 dt) {
+static void gallery_pan(sandbox_gallery *gallery, rb_platform *platform, f32 dt) {
     rb_vec2 direction = {0.0f, 0.0f};
     direction.x -= rb_key_is_down(platform, RB_KEY_A) ? 1.0f : 0.0f;
     direction.x += rb_key_is_down(platform, RB_KEY_D) ? 1.0f : 0.0f;
@@ -242,11 +242,11 @@ static void gallery_zoom_at(sandbox_gallery *gallery, rb_vec2 window, rb_vec2 cu
 static sandbox_view gallery_view(const sandbox_state *game, rb_app *app, const rb_camera2d *camera,
                                  rb_vec2 window, u32 index, f64 alpha) {
     rb_vec2           origin = gallery_origin(index);
-    rb_mouse_position mouse = rb_mouse_get_position(rb_app_platform(app));
+    rb_mouse_position mouse = rb_mouse_get_position(rb_app_get_platform(app));
     rb_vec2           world =
         rb_camera2d_screen_to_world(camera, window, (rb_vec2){(f32)mouse.x, (f32)mouse.y});
     sandbox_view view = {.app = app,
-                         .renderer = rb_app_renderer(app),
+                         .renderer = rb_app_get_renderer(app),
                          .font = game->font,
                          .alpha = alpha,
                          .zoom = camera->zoom,
@@ -291,14 +291,14 @@ static void gallery_draw_labels(const sandbox_state *game, rb_renderer *renderer
     }
     rb_text_style number = sandbox_style(game->font, 12.0f * SANDBOX_FONT_SIZE, SANDBOX_YELLOW);
     rb_text_style name = sandbox_style(game->font, 4.0f * SANDBOX_FONT_SIZE, SANDBOX_WHITE);
-    number.align_x = RB_TEXT_RIGHT;
-    name.align_x = RB_TEXT_RIGHT;
-    for (u32 a = 0; a < GALLERY_AREAS; ++a) {
+    number.align_x = RB_TEXT_ALIGN_RIGHT;
+    name.align_x = RB_TEXT_ALIGN_RIGHT;
+    for (u32 a = 0; a < GALLERY_AREA_COUNT; ++a) {
         f32  top = (f32)a * (SANDBOX_HALL_HEIGHT + GALLERY_GAP) + 96.0f;
         char digit[4];
         snprintf(digit, sizeof(digit), "%u", a + 1);
         rb_text_draw(renderer, GALLERY_LABEL_RIGHT, top, &number, digit);
-        rb_text_draw(renderer, GALLERY_LABEL_RIGHT, top + 120.0f, &name, gallery_areas[a].title);
+        rb_text_draw(renderer, GALLERY_LABEL_RIGHT, top + 120.0f, &name, GALLERY_AREAS[a].title);
     }
     rb_text_style title = sandbox_style(game->font, 8.0f * SANDBOX_FONT_SIZE, SANDBOX_WHITE);
     rb_text_style keys = sandbox_style(game->font, 4.0f * SANDBOX_FONT_SIZE, SANDBOX_BLUE);
@@ -340,7 +340,7 @@ static void gallery_draw_frame(const sandbox_state *game, const sandbox_view *vi
     rb_text_draw(renderer, SANDBOX_HALL_MARGIN, 8.0f, &big, title);
     if (hall->keys != NULL) {
         rb_text_style keys = sandbox_style(game->font, SANDBOX_FONT_SIZE, SANDBOX_BLUE);
-        keys.align_x = RB_TEXT_RIGHT;
+        keys.align_x = RB_TEXT_ALIGN_RIGHT;
         rb_text_draw(renderer, w - SANDBOX_HALL_MARGIN, 12.0f, &keys, hall->keys);
     }
     rb_text_style footer =
@@ -362,8 +362,8 @@ static void gallery_draw_plate(const sandbox_state *game, const sandbox_view *vi
     const sandbox_hall *hall = gallery_hall(index);
     gallery_place       place = gallery_locate(index);
     rb_text_style       style = sandbox_style(game->font, SANDBOX_FONT_SIZE, SANDBOX_WHITE);
-    style.align_x = RB_TEXT_CENTER;
-    style.align_y = RB_TEXT_MIDDLE;
+    style.align_x = RB_TEXT_ALIGN_CENTER;
+    style.align_y = RB_TEXT_ALIGN_MIDDLE;
     f32 width = rb_text_measure(&style, hall->title).x;
     f32 times = floorf((SANDBOX_HALL_WIDTH - 2.0f * SANDBOX_HALL_MARGIN) / width);
     style.size = SANDBOX_FONT_SIZE * rb_clamp(times, 1.0f, 8.0f);
@@ -391,7 +391,7 @@ void sandbox_gallery_render(sandbox_state *game, rb_app *app, f64 alpha) {
     dt = dt < 0.1f ? dt : 0.1f;
     gallery->last_frame = now;
 
-    gallery_pan(gallery, rb_app_platform(app), dt);
+    gallery_pan(gallery, rb_app_get_platform(app), dt);
     if (gallery->dock != SANDBOX_DOCK_FREE) {
         rb_camera2d target = gallery_target(gallery, window);
         if (gallery->flying) {
@@ -406,7 +406,7 @@ void sandbox_gallery_render(sandbox_state *game, rb_app *app, f64 alpha) {
         gallery_hall_at(gallery->center, &gallery->hall);
     }
 
-    rb_renderer *renderer = rb_app_renderer(app);
+    rb_renderer *renderer = rb_app_get_renderer(app);
     rb_camera2d  camera = gallery_camera(gallery, window);
     rb_renderer_set_camera(renderer, &camera);
     gallery_draw_labels(game, renderer);
@@ -453,7 +453,7 @@ static void gallery_move(sandbox_gallery *gallery, rb_key key) {
         --place.column;
         break;
     case RB_KEY_RIGHT:
-        if (place.column + 1 >= gallery_areas[place.area].count) {
+        if (place.column + 1 >= GALLERY_AREAS[place.area].count) {
             return;
         }
         ++place.column;
@@ -461,12 +461,12 @@ static void gallery_move(sandbox_gallery *gallery, rb_key key) {
     case RB_KEY_UP:
     case RB_KEY_DOWN:
         if ((key == RB_KEY_UP && place.area == 0) ||
-            (key == RB_KEY_DOWN && place.area + 1 >= GALLERY_AREAS)) {
+            (key == RB_KEY_DOWN && place.area + 1 >= GALLERY_AREA_COUNT)) {
             return;
         }
         place.area = key == RB_KEY_UP ? place.area - 1 : place.area + 1;
-        if (place.column >= gallery_areas[place.area].count) {
-            place.column = gallery_areas[place.area].count - 1;
+        if (place.column >= GALLERY_AREAS[place.area].count) {
+            place.column = GALLERY_AREAS[place.area].count - 1;
         }
         break;
     default:
@@ -519,7 +519,7 @@ void sandbox_gallery_on_event(sandbox_state *game, rb_app *app, const rb_event *
         }
         if (ev->key.key >= RB_KEY_1 && ev->key.key <= RB_KEY_9) {
             u32 area = (u32)(ev->key.key - RB_KEY_1);
-            if (area < GALLERY_AREAS) {
+            if (area < GALLERY_AREA_COUNT) {
                 gallery_fly(gallery, SANDBOX_DOCK_HALL, gallery_index((gallery_place){area, 0}));
             }
         } else if (ev->key.key == RB_KEY_0) {
@@ -539,7 +539,7 @@ void sandbox_gallery_on_event(sandbox_state *game, rb_app *app, const rb_event *
         }
         break;
     case RB_EVENT_MOUSE_WHEEL: {
-        rb_mouse_position mouse = rb_mouse_get_position(rb_app_platform(app));
+        rb_mouse_position mouse = rb_mouse_get_position(rb_app_get_platform(app));
         gallery_zoom_at(gallery, gallery_window(app), (rb_vec2){(f32)mouse.x, (f32)mouse.y},
                         ev->wheel.y);
         break;
@@ -582,17 +582,17 @@ static void cmd_goto(void *state, rb_app *app, const rb_command_args *args,
             index = i;
         }
     }
-    for (u32 a = 0; a < GALLERY_AREAS && index == count; ++a) {
+    for (u32 a = 0; a < GALLERY_AREA_COUNT && index == count; ++a) {
         char digit[4];
         snprintf(digit, sizeof(digit), "%u", a + 1);
-        if (strcmp(gallery_areas[a].name, name) == 0 || strcmp(digit, name) == 0) {
+        if (strcmp(GALLERY_AREAS[a].name, name) == 0 || strcmp(digit, name) == 0) {
             index = gallery_index((gallery_place){a, 0});
         }
     }
     bool all = strcmp(name, "all") == 0 || strcmp(name, "0") == 0;
     if (index == count && !all) {
         rb_command_reply_error(reply, "no hall or area '%s' (help: halls, areas, 1-%u, all)", name,
-                               (u32)GALLERY_AREAS);
+                               (u32)GALLERY_AREA_COUNT);
         return;
     }
 
@@ -605,7 +605,7 @@ static void cmd_goto(void *state, rb_app *app, const rb_command_args *args,
     gallery->zoom = target.zoom;
     RB_LOG_INFO("Gallery: %s (sandbox.goto)", all ? "overview" : gallery_hall(index)->name);
     rb_json_writer *json = rb_command_reply_get_json(reply);
-    rb_json_write_str(json, "hall", all ? "all" : gallery_hall(index)->name);
+    rb_json_write_string(json, "hall", all ? "all" : gallery_hall(index)->name);
     rb_json_write_f32(json, "zoom", gallery->zoom);
     if (!all) {
         gallery_reply_rect(json, gallery, window, index);
@@ -629,9 +629,9 @@ static void cmd_state(void *state, rb_app *app, const rb_command_args *args,
     const sandbox_gallery *gallery = &game->gallery;
     rb_vec2                window = gallery_window(app);
     rb_json_writer        *json = rb_command_reply_get_json(reply);
-    rb_json_write_str(json, "dock", GALLERY_DOCK_NAMES[gallery->dock]);
+    rb_json_write_string(json, "dock", GALLERY_DOCK_NAMES[gallery->dock]);
     rb_json_write_bool(json, "flying", gallery->flying);
-    rb_json_write_str(json, "hall", gallery_hall(gallery->hall)->name);
+    rb_json_write_string(json, "hall", gallery_hall(gallery->hall)->name);
     gallery_reply_rect(json, gallery, window, gallery->hall);
     rb_json_write_object_begin(json, "camera");
     rb_json_write_f32(json, "x", gallery->center.x);
@@ -644,13 +644,13 @@ static void cmd_state(void *state, rb_app *app, const rb_command_args *args,
         gallery_place place = gallery_locate(i);
         char          number[16];
         snprintf(number, sizeof(number), "%u.%u", place.area + 1, place.column + 1);
-        rb_json_write_str(json, gallery_hall(i)->name, number);
+        rb_json_write_string(json, gallery_hall(i)->name, number);
     }
     rb_json_write_object_end(json);
     rb_json_write_u64(json, "wav_plays", game->wav.plays);
 }
 
-static const rb_command_desc gallery_commands[] = {
+static const rb_command_desc GALLERY_COMMANDS[] = {
     {"sandbox.goto", "<hall|area|all>",
      "show a hall (sandbox.state lists them), an area's first (graphics, text, math, outside, "
      "system, sound or 1-6) or all of them",
@@ -670,7 +670,7 @@ void sandbox_gallery_init(sandbox_state *game, rb_app *app) {
     game->gallery.dock = SANDBOX_DOCK_ALL;
     game->gallery.zoom = 1.0f;
     /* A failure is logged; the sandbox goes on without the commands. */
-    rb_app_register_commands(app, gallery_commands, RB_ARRAY_COUNT(gallery_commands));
+    rb_app_register_commands(app, GALLERY_COMMANDS, RB_ARRAY_COUNT(GALLERY_COMMANDS));
     u32 count = gallery_hall_count();
     for (u32 i = 0; i < count; ++i) {
         const sandbox_hall *hall = gallery_hall(i);

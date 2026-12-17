@@ -145,18 +145,18 @@ RB_TEST(sprite, a_source_with_a_size_is_kept) {
  * Rounded corners and border
  * ========================================================================== */
 
-static const rb_rect  wide = {10.0f, 20.0f, 100.0f, 20.0f};
-static const rb_color blue = {0.0f, 0.0f, 1.0f, 0.5f};
+static const rb_rect  WIDE = {10.0f, 20.0f, 100.0f, 20.0f};
+static const rb_color BLUE = {0.0f, 0.0f, 1.0f, 0.5f};
 
 /* Left out, 0, negative or not a number: a plain quad, through the plain shader. */
 RB_TEST(sprite, without_corners_or_border_it_has_no_edges) {
     f32 none[] = {0.0f, -3.0f, NAN};
     for (usize i = 0; i < sizeof(none) / sizeof(none[0]); ++i) {
         rb_sprite_edges edges = {.corner_radius = 42.0f};
-        RB_EXPECT(!rb_sprite_edges_make(&(rb_sprite){.rect = wide,
+        RB_EXPECT(!rb_sprite_edges_make(&(rb_sprite){.rect = WIDE,
                                                      .corner_radius = none[i],
                                                      .border_width = none[i],
-                                                     .border_color = blue},
+                                                     .border_color = BLUE},
                                         &edges));
         /* Untouched. */
         RB_EXPECT(edges.corner_radius == 42.0f);
@@ -167,7 +167,7 @@ RB_TEST(sprite, corners_and_border_are_kept_as_given) {
     rb_sprite_edges edges;
     RB_REQUIRE(rb_sprite_edges_make(
         &(rb_sprite){
-            .rect = wide, .corner_radius = 4.0f, .border_width = 2.0f, .border_color = blue},
+            .rect = WIDE, .corner_radius = 4.0f, .border_width = 2.0f, .border_color = BLUE},
         &edges));
     EXPECT_VEC2_EXACT(edges.size, 100.0f, 20.0f);
     RB_EXPECT(edges.corner_radius == 4.0f);
@@ -181,7 +181,7 @@ RB_TEST(sprite, a_corner_radius_stops_at_half_the_shorter_side) {
     for (usize i = 0; i < sizeof(radii) / sizeof(radii[0]); ++i) {
         rb_sprite_edges edges;
         RB_REQUIRE(
-            rb_sprite_edges_make(&(rb_sprite){.rect = wide, .corner_radius = radii[i]}, &edges));
+            rb_sprite_edges_make(&(rb_sprite){.rect = WIDE, .corner_radius = radii[i]}, &edges));
         RB_EXPECT(edges.corner_radius == 10.0f);
     }
 }
@@ -191,7 +191,7 @@ RB_TEST(sprite, a_border_without_a_width_has_no_color) {
     rb_sprite_edges edges;
     RB_REQUIRE(rb_sprite_edges_make(
         &(rb_sprite){
-            .rect = wide, .corner_radius = 4.0f, .border_width = -1.0f, .border_color = blue},
+            .rect = WIDE, .corner_radius = 4.0f, .border_width = -1.0f, .border_color = BLUE},
         &edges));
     RB_EXPECT(edges.border_width == 0.0f);
     RB_EXPECT(edges.border_color.a == 0.0f);

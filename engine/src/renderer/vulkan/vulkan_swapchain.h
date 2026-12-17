@@ -48,15 +48,15 @@ typedef struct rb_vk_swapchain {
  * `allocator` serves the temporary lists of formats and modes. False (logged):
  * *swapchain is zeroed, the old one destroyed too.
  */
-bool rb_vk_swapchain_create(rb_vk_swapchain *swapchain, const rb_vk_instance *instance,
-                            const rb_vk_device *device, VkSurfaceKHR surface,
-                            rb_allocator allocator, u32 width, u32 height, rb_vsync vsync);
+bool rb_vk_swapchain_init(rb_vk_swapchain *swapchain, const rb_vk_instance *instance,
+                          const rb_vk_device *device, VkSurfaceKHR surface, rb_allocator allocator,
+                          u32 width, u32 height, rb_vsync vsync);
 
 /*
  * Waits for the device to go idle, then destroys semaphores, views and the
  * swapchain; zeroes *swapchain. A zeroed swapchain is ignored.
  */
-void rb_vk_swapchain_destroy(rb_vk_swapchain *swapchain, const rb_vk_device *device);
+void rb_vk_swapchain_deinit(rb_vk_swapchain *swapchain, const rb_vk_device *device);
 
 /* ============================================================================
  * Choices, split out so tests can feed them any driver's answers

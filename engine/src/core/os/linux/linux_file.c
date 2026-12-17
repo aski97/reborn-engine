@@ -25,7 +25,7 @@
  * Files
  * ========================================================================== */
 
-FILE *rb_platform_file_open(const char *path, const char *mode) {
+FILE *rb_os_file_open(const char *path, const char *mode) {
     RB_ASSERT(path != NULL && mode != NULL);
     /* The same limit as on Windows: a path that works here works there. */
     if (strlen(path) >= RB_FILE_PATH_MAX) {
@@ -35,7 +35,7 @@ FILE *rb_platform_file_open(const char *path, const char *mode) {
     return fopen(path, mode);
 }
 
-bool rb_platform_file_size(FILE *file, u64 *size) {
+bool rb_os_file_get_size(FILE *file, u64 *size) {
     RB_ASSERT(file != NULL && size != NULL);
     struct stat info;
     if (fstat(fileno(file), &info) != 0 || !S_ISREG(info.st_mode)) {
@@ -45,7 +45,7 @@ bool rb_platform_file_size(FILE *file, u64 *size) {
     return true;
 }
 
-bool rb_platform_file_sync(FILE *file) {
+bool rb_os_file_sync(FILE *file) {
     RB_ASSERT(file != NULL);
     return fflush(file) == 0 && fsync(fileno(file)) == 0;
 }
@@ -79,7 +79,7 @@ static void linux_sync_parent(const char *path) {
 }
 
 /* POSIX rename replaces an existing `to` atomically: the guarantee save files rely on. */
-bool rb_platform_file_replace(const char *from, const char *to) {
+bool rb_os_file_replace(const char *from, const char *to) {
     RB_ASSERT(from != NULL && to != NULL);
     /* The same limit as on Windows, and linux_sync_parent's buffer. */
     if (strlen(to) >= RB_FILE_PATH_MAX) {
@@ -93,12 +93,12 @@ bool rb_platform_file_replace(const char *from, const char *to) {
     return true;
 }
 
-bool rb_platform_file_remove(const char *path) {
+bool rb_os_file_remove(const char *path) {
     RB_ASSERT(path != NULL);
     return remove(path) == 0;
 }
 
-bool rb_platform_dir_create(const char *path) {
+bool rb_os_dir_create(const char *path) {
     RB_ASSERT(path != NULL);
     /* The same limit as on Windows: a path that works here works there. */
     if (strlen(path) >= RB_FILE_PATH_MAX) {
@@ -124,7 +124,7 @@ bool rb_platform_dir_create(const char *path) {
  * Paths
  * ========================================================================== */
 
-usize rb_platform_executable_path(char *out, usize size) {
+usize rb_os_get_executable_path(char *out, usize size) {
     RB_ASSERT(out != NULL && size > 0);
     /* A link the kernel keeps to the running executable; readlink adds no '\0'. */
     ssize_t length = readlink("/proc/self/exe", out, size - 1);
@@ -153,7 +153,7 @@ usize rb_platform_executable_path(char *out, usize size) {
     return (usize)length;
 }
 
-usize rb_platform_current_dir(char *out, usize size) {
+usize rb_os_get_current_dir(char *out, usize size) {
     RB_ASSERT(out != NULL && size > 0);
     if (getcwd(out, size) == NULL) {
         RB_LOG_ERROR("Current directory: getcwd failed (%s)", strerror(errno));
@@ -185,7 +185,7 @@ static usize linux_join(const char *base, const char *suffix, char *out, usize s
  * relative one is to be ignored), else $HOME/.local/share. $HOME is missing
  * in some service environments: the user database knows the home then.
  */
-usize rb_platform_user_data_dir(char *out, usize size) {
+usize rb_os_get_user_data_dir(char *out, usize size) {
     RB_ASSERT(out != NULL && size > 0);
     out[0] = '\0';
     const char *xdg = getenv("XDG_DATA_HOME");
@@ -222,13 +222,13 @@ usize rb_platform_user_data_dir(char *out, usize size) {
  * ========================================================================== */
 
 /* The arguments are the bytes the shell passed: UTF-8 already. */
-char **rb_platform_args_utf8(int argc, char **argv, int *utf8_argc) {
+char **rb_os_args_utf8(int argc, char **argv, int *utf8_argc) {
     RB_ASSERT(utf8_argc != NULL);
     *utf8_argc = argc;
     return argv;
 }
 
-void rb_platform_args_free(char **argv, char **utf8_argv) {
+void rb_os_args_free(char **argv, char **utf8_argv) {
     RB_UNUSED(argv);
     RB_UNUSED(utf8_argv);
 }

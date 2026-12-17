@@ -76,7 +76,7 @@ RB_TEST(thread, runs_its_function_with_the_user_pointer_and_join_waits_for_it) {
     rb_thread *thread =
         rb_thread_start(&(rb_thread_desc){.name = "worker", .fn = thread_job_run, .user = &job});
     RB_REQUIRE(thread != NULL);
-    RB_EXPECT_EQ_STR(rb_thread_name(thread), "worker");
+    RB_EXPECT_EQ_STR(rb_thread_get_name(thread), "worker");
     rb_thread_join(thread);
     RB_EXPECT_EQ_UINT(job.ran, 1);
     RB_EXPECT(job.seen_user == &job);
@@ -88,7 +88,7 @@ RB_TEST(thread, long_name_is_cut_to_the_maximum) {
     rb_thread  *thread =
         rb_thread_start(&(rb_thread_desc){.name = name, .fn = thread_job_run, .user = &job});
     RB_REQUIRE(thread != NULL);
-    RB_EXPECT_EQ_STR(rb_thread_name(thread), "abcdefghijklmnopqrstuvwxyz01234");
+    RB_EXPECT_EQ_STR(rb_thread_get_name(thread), "abcdefghijklmnopqrstuvwxyz01234");
     rb_thread_join(thread);
 }
 
@@ -202,26 +202,27 @@ static rb_thread *start_worker(const char *name, thread_job *job) {
 
 /* A join in the middle keeps the others' order; an id is never given twice. */
 RB_TEST(thread, live_threads_are_listed_in_start_order_until_joined) {
-    RB_REQUIRE(rb_thread_count() == 0);
+    RB_REQUIRE(rb_thread_get_count() == 0);
     thread_job jobs[3] = {0};
     rb_thread *a = start_worker("a", &jobs[0]);
     rb_thread *b = start_worker("b", &jobs[1]);
     rb_thread *c = start_worker("c", &jobs[2]);
     RB_REQUIRE(a != NULL && b != NULL && c != NULL);
-    RB_EXPECT_EQ_UINT(rb_thread_count(), 3);
+    RB_EXPECT_EQ_UINT(rb_thread_get_count(), 3);
     RB_EXPECT(rb_thread_at(0) == a && rb_thread_at(1) == b && rb_thread_at(2) == c);
-    RB_EXPECT(rb_thread_id(a) < rb_thread_id(b) && rb_thread_id(b) < rb_thread_id(c));
+    RB_EXPECT(rb_thread_get_id(a) < rb_thread_get_id(b) &&
+              rb_thread_get_id(b) < rb_thread_get_id(c));
 
     atomic_store(&jobs[1].leave, true);
     rb_thread_join(b);
-    RB_EXPECT_EQ_UINT(rb_thread_count(), 2);
+    RB_EXPECT_EQ_UINT(rb_thread_get_count(), 2);
     RB_EXPECT(rb_thread_at(0) == a && rb_thread_at(1) == c);
 
-    u32        last = rb_thread_id(c);
+    u32        last = rb_thread_get_id(c);
     thread_job job = {0};
     rb_thread *d = start_worker("d", &job);
     RB_REQUIRE(d != NULL);
-    RB_EXPECT(rb_thread_id(d) > last);
+    RB_EXPECT(rb_thread_get_id(d) > last);
     RB_EXPECT(rb_thread_at(2) == d);
 
     atomic_store(&jobs[0].leave, true);
@@ -230,24 +231,24 @@ RB_TEST(thread, live_threads_are_listed_in_start_order_until_joined) {
     rb_thread_join(a);
     rb_thread_join(c);
     rb_thread_join(d);
-    RB_EXPECT_EQ_UINT(rb_thread_count(), 0);
+    RB_EXPECT_EQ_UINT(rb_thread_get_count(), 0);
 }
 
 RB_TEST(thread, no_thread_starts_past_the_maximum) {
-    RB_REQUIRE(rb_thread_count() == 0);
+    RB_REQUIRE(rb_thread_get_count() == 0);
     thread_job job = {.leave = true};
-    rb_thread *threads[RB_THREAD_MAX];
+    rb_thread *threads[RB_THREAD_MAX_COUNT];
     u32        started = 0;
-    while (started < RB_THREAD_MAX) {
+    while (started < RB_THREAD_MAX_COUNT) {
         threads[started] = start_worker("full", &job);
         if (threads[started] == NULL) {
             break;
         }
         ++started;
     }
-    RB_EXPECT_EQ_UINT(started, RB_THREAD_MAX);
+    RB_EXPECT_EQ_UINT(started, RB_THREAD_MAX_COUNT);
     RB_EXPECT(start_worker("one more", &job) == NULL);
-    RB_EXPECT_EQ_UINT(rb_thread_count(), started);
+    RB_EXPECT_EQ_UINT(rb_thread_get_count(), started);
     for (u32 i = 0; i < started; ++i) {
         rb_thread_join(threads[i]);
     }
@@ -267,6 +268,6 @@ RB_TEST(thread, running_until_its_function_returns) {
         rb_time_sleep(RB_NS_PER_MS / 10);
     }
     RB_EXPECT(!rb_thread_get_stats(thread).running);
-    RB_EXPECT_EQ_UINT(rb_thread_count(), 1); /* ended, still listed until joined */
+    RB_EXPECT_EQ_UINT(rb_thread_get_count(), 1); /* ended, still listed until joined */
     rb_thread_join(thread);
 }

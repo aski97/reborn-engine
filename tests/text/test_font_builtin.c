@@ -75,13 +75,13 @@ RB_TEST(font_builtin, the_last_column_stays_empty) {
  * The source
  * ========================================================================== */
 
-static u8             coverage[RB_FONT_GLYPH_COUNT][RB_FONT_BUILTIN_CELL * RB_FONT_BUILTIN_CELL];
-static rb_font_source source;
+static u8             g_coverage[RB_FONT_GLYPH_COUNT][RB_FONT_BUILTIN_CELL * RB_FONT_BUILTIN_CELL];
+static rb_font_source g_source;
 
 RB_TEST(font_builtin, source_decodes_hashes_to_full_coverage) {
-    rb_font_builtin_source(&source, coverage);
+    rb_font_builtin_source(&g_source, g_coverage);
     u32                   a = rb_font_glyph_index('A');
-    const rb_glyph_image *image = &source.images[a];
+    const rb_glyph_image *image = &g_source.images[a];
     RB_REQUIRE_EQ_UINT(image->width, 8);
     RB_REQUIRE_EQ_UINT(image->height, 8);
     /* "..##....": the top of the A. */
@@ -95,34 +95,34 @@ RB_TEST(font_builtin, source_decodes_hashes_to_full_coverage) {
 }
 
 RB_TEST(font_builtin, source_gives_the_space_no_image) {
-    rb_font_builtin_source(&source, coverage);
+    rb_font_builtin_source(&g_source, g_coverage);
     u32 space = rb_font_glyph_index(' ');
-    RB_EXPECT_EQ_UINT(source.images[space].width, 0);
-    RB_EXPECT_EQ_UINT(source.images[space].height, 0);
-    RB_EXPECT_NEAR(source.glyphs[space].advance, 8.0, 0.0);
+    RB_EXPECT_EQ_UINT(g_source.images[space].width, 0);
+    RB_EXPECT_EQ_UINT(g_source.images[space].height, 0);
+    RB_EXPECT_NEAR(g_source.glyphs[space].advance, 8.0, 0.0);
 }
 
 /* Every glyph a cell wide, its top-left corner 7 pixels above the baseline. */
 RB_TEST(font_builtin, source_metrics_describe_the_cell) {
-    rb_font_builtin_source(&source, coverage);
+    rb_font_builtin_source(&g_source, g_coverage);
     for (u32 g = 0; g < RB_FONT_GLYPH_COUNT; ++g) {
-        RB_EXPECT_NEAR(source.glyphs[g].advance, 8.0, 0.0);
-        RB_EXPECT_NEAR(source.glyphs[g].offset.x, 0.0, 0.0);
-        RB_EXPECT_NEAR(source.glyphs[g].offset.y, -7.0, 0.0);
+        RB_EXPECT_NEAR(g_source.glyphs[g].advance, 8.0, 0.0);
+        RB_EXPECT_NEAR(g_source.glyphs[g].offset.x, 0.0, 0.0);
+        RB_EXPECT_NEAR(g_source.glyphs[g].offset.y, -7.0, 0.0);
     }
-    RB_EXPECT_NEAR(source.metrics.ascent, 7.0, 0.0);
-    RB_EXPECT_NEAR(source.metrics.descent, 1.0, 0.0);
-    RB_EXPECT_NEAR(source.metrics.line_gap, 2.0, 0.0);
-    RB_EXPECT(source.filter == RB_TEXTURE_FILTER_NEAREST);
+    RB_EXPECT_NEAR(g_source.metrics.ascent, 7.0, 0.0);
+    RB_EXPECT_NEAR(g_source.metrics.descent, 1.0, 0.0);
+    RB_EXPECT_NEAR(g_source.metrics.line_gap, 2.0, 0.0);
+    RB_EXPECT(g_source.filter == RB_TEXTURE_FILTER_NEAREST);
 }
 
 /* The real glyphs through the real packer: 95 images, 14 per row, 7 rows of 9 pixels less one. */
 RB_TEST(font_builtin, source_packs_into_its_atlas_width) {
-    rb_font_builtin_source(&source, coverage);
+    rb_font_builtin_source(&g_source, g_coverage);
     rb_rect rects[RB_FONT_GLYPH_COUNT];
     u32     height = 0;
-    RB_REQUIRE(rb_font_atlas_pack(source.images, RB_FONT_GLYPH_COUNT, source.atlas_width, 1, rects,
-                                  &height));
-    RB_EXPECT_EQ_UINT(source.atlas_width, 128);
+    RB_REQUIRE(rb_font_atlas_pack(g_source.images, RB_FONT_GLYPH_COUNT, g_source.atlas_width, 1,
+                                  rects, &height));
+    RB_EXPECT_EQ_UINT(g_source.atlas_width, 128);
     RB_EXPECT_EQ_UINT(height, 62);
 }

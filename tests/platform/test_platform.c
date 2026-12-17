@@ -28,7 +28,7 @@ RB_TEST(platform, common_starts_with_no_windows_and_no_events) {
 
     rb_event ev;
     RB_EXPECT(!rb_platform_common_poll_event(&common, &ev));
-    RB_EXPECT_EQ_UINT(rb_handle_pool_count(&common.window_pool), 0);
+    RB_EXPECT_EQ_UINT(rb_handle_pool_get_count(&common.window_pool), 0);
     RB_EXPECT_EQ_UINT(common.dropped_events, 0);
 }
 
@@ -106,7 +106,7 @@ RB_TEST(platform, opened_window_has_its_size_and_sends_nothing) {
     RB_REQUIRE(rb_platform_common_init(&common));
     u32 id = rb_test_common_open_window(&common, make_size(1280, 720));
 
-    const rb_window_state *ws = rb_platform_common_window_state(&common, id);
+    const rb_window_state *ws = rb_platform_common_get_window_state(&common, id);
     RB_REQUIRE(ws != NULL);
     RB_EXPECT_EQ_UINT(ws->size.width, 1280);
     RB_EXPECT_EQ_UINT(ws->size.pixel_height, 1440);
@@ -123,8 +123,8 @@ RB_TEST(platform, stale_handle_has_no_state) {
     u32 id = rb_test_common_open_window(&common, make_size(640, 480));
     RB_REQUIRE(rb_handle_pool_free(&common.window_pool, id));
 
-    RB_EXPECT(rb_platform_common_window_state(&common, id) == NULL);
-    RB_EXPECT(rb_platform_common_window_state(&common, RB_HANDLE_INVALID) == NULL);
+    RB_EXPECT(rb_platform_common_get_window_state(&common, id) == NULL);
+    RB_EXPECT(rb_platform_common_get_window_state(&common, RB_HANDLE_INVALID) == NULL);
 }
 
 RB_TEST(platform, resize_sends_event_with_new_size) {
@@ -139,7 +139,7 @@ RB_TEST(platform, resize_sends_event_with_new_size) {
     RB_EXPECT_EQ_UINT(ev.window.id, id);
     RB_EXPECT_EQ_UINT(ev.resize.width, 800);
     RB_EXPECT_EQ_UINT(ev.resize.pixel_height, 1200);
-    RB_EXPECT_EQ_UINT(rb_platform_common_window_state(&common, id)->size.height, 600);
+    RB_EXPECT_EQ_UINT(rb_platform_common_get_window_state(&common, id)->size.height, 600);
 }
 
 RB_TEST(platform, unchanged_size_sends_nothing) {
@@ -226,7 +226,7 @@ RB_TEST(platform, move_sends_event_only_on_change) {
     RB_EXPECT_EQ_UINT(ev.window.id, id);
     RB_EXPECT_EQ_INT(ev.position.x, -1200);
     RB_EXPECT_EQ_INT(ev.position.y, 30);
-    RB_EXPECT_EQ_INT(rb_platform_common_window_state(&common, id)->position.x, -1200);
+    RB_EXPECT_EQ_INT(rb_platform_common_get_window_state(&common, id)->position.x, -1200);
 }
 
 RB_TEST(platform, consecutive_moves_merge_into_the_newest) {
@@ -287,7 +287,7 @@ RB_TEST(platform, state_updates_even_when_queue_is_full) {
 
     /* The events were dropped, the state was not: queries stay right. */
     RB_EXPECT_EQ_UINT(common.dropped_events, 2);
-    const rb_window_state *ws = rb_platform_common_window_state(&common, id);
+    const rb_window_state *ws = rb_platform_common_get_window_state(&common, id);
     RB_EXPECT_EQ_UINT(ws->size.width, 800);
     RB_EXPECT(ws->focused);
 }
@@ -300,32 +300,32 @@ static const u8 ICON_PIXELS[4] = {0};
 
 RB_TEST(platform, icon_absent_is_not_set) {
     rb_window_desc desc = {.title = "Icon", .width = 320, .height = 240};
-    RB_EXPECT(!rb_platform_common_icon_usable(&desc));
+    RB_EXPECT(!rb_platform_common_is_icon_usable(&desc));
 }
 
 RB_TEST(platform, icon_within_the_limits_is_usable) {
     rb_image       images[] = {{16, 16, ICON_PIXELS}, {256, 256, ICON_PIXELS}};
     rb_window_desc desc = {
         .title = "Icon", .width = 320, .height = 240, .icons = images, .icon_count = 2};
-    RB_EXPECT(rb_platform_common_icon_usable(&desc));
+    RB_EXPECT(rb_platform_common_is_icon_usable(&desc));
 }
 
 /* Logged and ignored: the window still opens, with the system's icon. */
 RB_TEST(platform, icon_outside_the_limits_is_refused) {
     rb_image empty[] = {{0, 16, ICON_PIXELS}};
-    rb_image large[] = {{RB_WINDOW_ICON_MAX_SIDE + 1, 16, ICON_PIXELS}};
-    rb_image many[RB_WINDOW_ICON_MAX_COUNT + 1];
+    rb_image large[] = {{RB_WINDOW_ICON_SIDE_MAX + 1, 16, ICON_PIXELS}};
+    rb_image many[RB_WINDOW_MAX_ICONS + 1];
     for (u32 i = 0; i < RB_ARRAY_COUNT(many); ++i) {
         many[i] = (rb_image){16, 16, ICON_PIXELS};
     }
-    RB_EXPECT(!rb_platform_common_icon_usable(&(rb_window_desc){
+    RB_EXPECT(!rb_platform_common_is_icon_usable(&(rb_window_desc){
         .title = "Icon", .width = 320, .height = 240, .icons = empty, .icon_count = 1}));
-    RB_EXPECT(!rb_platform_common_icon_usable(&(rb_window_desc){
+    RB_EXPECT(!rb_platform_common_is_icon_usable(&(rb_window_desc){
         .title = "Icon", .width = 320, .height = 240, .icons = large, .icon_count = 1}));
     RB_EXPECT(
-        !rb_platform_common_icon_usable(&(rb_window_desc){.title = "Icon",
-                                                          .width = 320,
-                                                          .height = 240,
-                                                          .icons = many,
-                                                          .icon_count = RB_ARRAY_COUNT(many)}));
+        !rb_platform_common_is_icon_usable(&(rb_window_desc){.title = "Icon",
+                                                             .width = 320,
+                                                             .height = 240,
+                                                             .icons = many,
+                                                             .icon_count = RB_ARRAY_COUNT(many)}));
 }

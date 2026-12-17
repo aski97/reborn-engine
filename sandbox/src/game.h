@@ -4,6 +4,6 @@
 
 #include <reborn/app/app.h>
 
-extern const rb_app_callbacks sandbox_game;
+extern const rb_app_callbacks SANDBOX_GAME;
 
 #endif /* SANDBOX_GAME_H */

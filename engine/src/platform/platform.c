@@ -17,7 +17,7 @@
 
 bool rb_platform_common_init(rb_platform_common *common) {
     if (!rb_handle_pool_init(&common->window_pool, common->window_generations,
-                             common->window_free_slots, RB_MAX_WINDOWS)) {
+                             common->window_free_slots, RB_PLATFORM_MAX_WINDOWS)) {
         return false;
     }
     rb_ring_init(&common->event_ring, RB_EVENT_QUEUE_CAPACITY);
@@ -34,11 +34,11 @@ bool rb_platform_common_init(rb_platform_common *common) {
 /* The backend's struct is unknown here: the strictest alignment fits any. */
 #define PLATFORM_STATE_ALIGN _Alignof(max_align_t)
 
-rb_platform_state *rb_platform_startup(rb_allocator allocator) {
+rb_platform *rb_platform_startup(rb_allocator allocator) {
     RB_ASSERT(allocator.vtable != NULL);
     /* Zeroed: every window slot starts empty. Failure is logged by the allocator. */
-    rb_platform_state *state = rb_alloc(allocator, RB_PLATFORM_BACKEND_STATE_SIZE,
-                                        PLATFORM_STATE_ALIGN, RB_MEMORY_TAG_PLATFORM);
+    rb_platform *state = rb_alloc(allocator, RB_PLATFORM_BACKEND_STATE_SIZE, PLATFORM_STATE_ALIGN,
+                                  RB_MEMORY_TAG_PLATFORM);
     if (state == NULL) {
         return NULL;
     }
@@ -52,10 +52,10 @@ rb_platform_state *rb_platform_startup(rb_allocator allocator) {
     return state;
 }
 
-void rb_platform_shutdown(rb_platform_state *state) {
+void rb_platform_shutdown(rb_platform *state) {
     RB_ASSERT(state != NULL);
     const rb_platform_common *common = rb_platform_common_of(state);
-    for (u32 i = 0; i < RB_MAX_WINDOWS; ++i) {
+    for (u32 i = 0; i < RB_PLATFORM_MAX_WINDOWS; ++i) {
         /* A free slot has the zero handle, which is ignored. */
         rb_window_destroy(state, (rb_window){common->window_states[i].id});
     }
@@ -77,7 +77,7 @@ void rb_platform_shutdown(rb_platform_state *state) {
  * loses nothing). Only the newest is checked, so the order of different events
  * never changes.
  */
-static bool rb_platform_common_merge_event(rb_platform_common *common, const rb_event *event) {
+static bool platform_merge_event(rb_platform_common *common, const rb_event *event) {
     if (event->type != RB_EVENT_WINDOW_RESIZED && event->type != RB_EVENT_WINDOW_MOVED &&
         event->type != RB_EVENT_MOUSE_MOVED && event->type != RB_EVENT_MOUSE_WHEEL) {
         return false;
@@ -100,7 +100,7 @@ static bool rb_platform_common_merge_event(rb_platform_common *common, const rb_
 }
 
 void rb_platform_common_push_event(rb_platform_common *common, const rb_event *event) {
-    if (rb_platform_common_merge_event(common, event)) {
+    if (platform_merge_event(common, event)) {
         return;
     }
     u32 index;
@@ -134,7 +134,7 @@ bool rb_platform_common_poll_event(rb_platform_common *common, rb_event *out) {
  * Public entry points assert their required pointers: a NULL here is a bug in
  * the caller, and the assert names it instead of a crash deeper inside.
  */
-bool rb_platform_poll_event(rb_platform_state *state, rb_event *out) {
+bool rb_platform_poll_event(rb_platform *state, rb_event *out) {
     RB_ASSERT(state != NULL);
     RB_ASSERT(out != NULL);
     return rb_platform_common_poll_event(rb_platform_common_of(state), out);
@@ -144,7 +144,7 @@ bool rb_platform_poll_event(rb_platform_state *state, rb_event *out) {
  * Windows
  * ========================================================================== */
 
-rb_window rb_window_create(rb_platform_state *state, const rb_window_desc *desc) {
+rb_window rb_window_create(rb_platform *state, const rb_window_desc *desc) {
     RB_ASSERT(state != NULL);
     RB_ASSERT(desc != NULL);
     rb_window invalid = {RB_HANDLE_INVALID};
@@ -155,7 +155,7 @@ rb_window rb_window_create(rb_platform_state *state, const rb_window_desc *desc)
     rb_handle_pool *pool = &rb_platform_common_of(state)->window_pool;
     u32             id = rb_handle_pool_alloc(pool);
     if (id == RB_HANDLE_INVALID) {
-        RB_LOG_ERROR("No free window slot (at most %u windows)", RB_MAX_WINDOWS);
+        RB_LOG_ERROR("No free window slot (at most %u windows)", RB_PLATFORM_MAX_WINDOWS);
         return invalid;
     }
     if (!rb_platform_backend_open_window(state, id, desc)) {
@@ -165,10 +165,10 @@ rb_window rb_window_create(rb_platform_state *state, const rb_window_desc *desc)
     return (rb_window){id};
 }
 
-void rb_window_destroy(rb_platform_state *state, rb_window window) {
+void rb_window_destroy(rb_platform *state, rb_window window) {
     RB_ASSERT(state != NULL);
     rb_platform_common *common = rb_platform_common_of(state);
-    if (!rb_handle_pool_valid(&common->window_pool, window.id)) {
+    if (!rb_handle_pool_is_valid(&common->window_pool, window.id)) {
         return;
     }
     rb_platform_common_window_closed(common, window.id);
@@ -177,7 +177,7 @@ void rb_window_destroy(rb_platform_state *state, rb_window window) {
     RB_LOG_DEBUG("Window 0x%08x destroyed", window.id);
 }
 
-bool rb_window_get_native(const rb_platform_state *state, rb_window window, rb_window_native *out) {
+bool rb_window_get_native(const rb_platform *state, rb_window window, rb_window_native *out) {
     RB_ASSERT(state != NULL && out != NULL);
     *out = (rb_window_native){0};
     if (!rb_window_is_valid(state, window)) {
@@ -188,36 +188,36 @@ bool rb_window_get_native(const rb_platform_state *state, rb_window window, rb_w
     return true;
 }
 
-bool rb_window_is_valid(const rb_platform_state *state, rb_window window) {
+bool rb_window_is_valid(const rb_platform *state, rb_window window) {
     RB_ASSERT(state != NULL);
-    return rb_handle_pool_valid(&rb_platform_common_of_const(state)->window_pool, window.id);
+    return rb_handle_pool_is_valid(&rb_platform_common_of_const(state)->window_pool, window.id);
 }
 
-rb_window_size rb_window_get_size(const rb_platform_state *state, rb_window window) {
+rb_window_size rb_window_get_size(const rb_platform *state, rb_window window) {
     RB_ASSERT(state != NULL);
     const rb_window_state *ws =
-        rb_platform_common_window_state(rb_platform_common_of_const(state), window.id);
+        rb_platform_common_get_window_state(rb_platform_common_of_const(state), window.id);
     return ws != NULL ? ws->size : (rb_window_size){0};
 }
 
-rb_window_position rb_window_get_position(const rb_platform_state *state, rb_window window) {
+rb_window_position rb_window_get_position(const rb_platform *state, rb_window window) {
     RB_ASSERT(state != NULL);
     const rb_window_state *ws =
-        rb_platform_common_window_state(rb_platform_common_of_const(state), window.id);
+        rb_platform_common_get_window_state(rb_platform_common_of_const(state), window.id);
     return ws != NULL ? ws->position : (rb_window_position){0};
 }
 
-bool rb_window_is_focused(const rb_platform_state *state, rb_window window) {
+bool rb_window_is_focused(const rb_platform *state, rb_window window) {
     RB_ASSERT(state != NULL);
     const rb_window_state *ws =
-        rb_platform_common_window_state(rb_platform_common_of_const(state), window.id);
+        rb_platform_common_get_window_state(rb_platform_common_of_const(state), window.id);
     return ws != NULL && ws->focused;
 }
 
-bool rb_window_is_minimized(const rb_platform_state *state, rb_window window) {
+bool rb_window_is_minimized(const rb_platform *state, rb_window window) {
     RB_ASSERT(state != NULL);
     const rb_window_state *ws =
-        rb_platform_common_window_state(rb_platform_common_of_const(state), window.id);
+        rb_platform_common_get_window_state(rb_platform_common_of_const(state), window.id);
     return ws != NULL && ws->minimized;
 }
 
@@ -225,8 +225,9 @@ bool rb_window_is_minimized(const rb_platform_state *state, rb_window window) {
  * Window state
  * ========================================================================== */
 
-const rb_window_state *rb_platform_common_window_state(const rb_platform_common *common, u32 id) {
-    if (!rb_handle_pool_valid(&common->window_pool, id)) {
+const rb_window_state *rb_platform_common_get_window_state(const rb_platform_common *common,
+                                                           u32                       id) {
+    if (!rb_handle_pool_is_valid(&common->window_pool, id)) {
         return NULL;
     }
     return &common->window_states[rb_handle_index(id)];
@@ -236,35 +237,34 @@ const rb_window_state *rb_platform_common_window_state(const rb_platform_common 
  * Backends pass ids of their own live slots: a stale one here is a backend bug
  * that would write into the state of the window now using that slot.
  */
-static rb_window_state *rb_platform_common_live_state(rb_platform_common *common, u32 id) {
-    RB_ASSERT(rb_handle_pool_valid(&common->window_pool, id));
+static rb_window_state *platform_live_state(rb_platform_common *common, u32 id) {
+    RB_ASSERT(rb_handle_pool_is_valid(&common->window_pool, id));
     return &common->window_states[rb_handle_index(id)];
 }
 
-static void rb_platform_common_push_window_event(rb_platform_common *common, u32 id,
-                                                 rb_event_type type) {
+static void platform_push_window_event(rb_platform_common *common, u32 id, rb_event_type type) {
     rb_event event = {.type = type, .window = {id}};
     rb_platform_common_push_event(common, &event);
 }
 
-bool rb_platform_common_icon_usable(const rb_window_desc *desc) {
+bool rb_platform_common_is_icon_usable(const rb_window_desc *desc) {
     RB_ASSERT(desc->icons != NULL || desc->icon_count == 0);
     if (desc->icon_count == 0) {
         return false;
     }
-    if (desc->icon_count > RB_WINDOW_ICON_MAX_COUNT) {
+    if (desc->icon_count > RB_WINDOW_MAX_ICONS) {
         RB_LOG_ERROR("Window icon: %u images, at most %u: the system's icon is used",
-                     desc->icon_count, RB_WINDOW_ICON_MAX_COUNT);
+                     desc->icon_count, RB_WINDOW_MAX_ICONS);
         return false;
     }
     for (u32 i = 0; i < desc->icon_count; ++i) {
         const rb_image *image = &desc->icons[i];
         RB_ASSERT(image->pixels != NULL);
-        if (image->width == 0 || image->height == 0 || image->width > RB_WINDOW_ICON_MAX_SIDE ||
-            image->height > RB_WINDOW_ICON_MAX_SIDE) {
+        if (image->width == 0 || image->height == 0 || image->width > RB_WINDOW_ICON_SIDE_MAX ||
+            image->height > RB_WINDOW_ICON_SIDE_MAX) {
             RB_LOG_ERROR("Window icon: image %u is %ux%u, sides must be 1..%u: the system's icon "
                          "is used",
-                         i, image->width, image->height, RB_WINDOW_ICON_MAX_SIDE);
+                         i, image->width, image->height, RB_WINDOW_ICON_SIDE_MAX);
             return false;
         }
     }
@@ -273,12 +273,12 @@ bool rb_platform_common_icon_usable(const rb_window_desc *desc) {
 
 void rb_platform_common_window_opened(rb_platform_common *common, u32 id, rb_window_size size,
                                       rb_window_position position) {
-    *rb_platform_common_live_state(common, id) =
+    *platform_live_state(common, id) =
         (rb_window_state){.id = id, .size = size, .position = position};
 }
 
 void rb_platform_common_window_closed(rb_platform_common *common, u32 id) {
-    rb_window_state *ws = rb_platform_common_live_state(common, id);
+    rb_window_state *ws = platform_live_state(common, id);
     rb_input_state  *input = &common->input;
     /* Only the down state: the edges still tell what happened during the last pump. */
     if (ws->focused) {
@@ -298,11 +298,11 @@ void rb_platform_common_window_closed(rb_platform_common *common, u32 id) {
 }
 
 void rb_platform_common_window_close_requested(rb_platform_common *common, u32 id) {
-    rb_platform_common_push_window_event(common, id, RB_EVENT_WINDOW_CLOSE_REQUESTED);
+    platform_push_window_event(common, id, RB_EVENT_WINDOW_CLOSE_REQUESTED);
 }
 
 void rb_platform_common_window_resized(rb_platform_common *common, u32 id, rb_window_size size) {
-    rb_window_state *ws = rb_platform_common_live_state(common, id);
+    rb_window_state *ws = platform_live_state(common, id);
     /* Field by field, not memcmp: memcmp would also compare padding bytes. */
     if (ws->size.width == size.width && ws->size.height == size.height &&
         ws->size.pixel_width == size.pixel_width && ws->size.pixel_height == size.pixel_height) {
@@ -315,7 +315,7 @@ void rb_platform_common_window_resized(rb_platform_common *common, u32 id, rb_wi
 
 void rb_platform_common_window_moved(rb_platform_common *common, u32 id,
                                      rb_window_position position) {
-    rb_window_state *ws = rb_platform_common_live_state(common, id);
+    rb_window_state *ws = platform_live_state(common, id);
     if (ws->position.x == position.x && ws->position.y == position.y) {
         return;
     }
@@ -325,7 +325,7 @@ void rb_platform_common_window_moved(rb_platform_common *common, u32 id,
 }
 
 void rb_platform_common_window_focused(rb_platform_common *common, u32 id, bool focused) {
-    rb_window_state *ws = rb_platform_common_live_state(common, id);
+    rb_window_state *ws = platform_live_state(common, id);
     if (ws->focused == focused) {
         return;
     }
@@ -334,16 +334,16 @@ void rb_platform_common_window_focused(rb_platform_common *common, u32 id, bool 
         /* Before FOCUS_LOST: the releases of held keys will reach another window. */
         rb_platform_common_release_input(common, id);
     }
-    rb_platform_common_push_window_event(
-        common, id, focused ? RB_EVENT_WINDOW_FOCUS_GAINED : RB_EVENT_WINDOW_FOCUS_LOST);
+    platform_push_window_event(common, id,
+                               focused ? RB_EVENT_WINDOW_FOCUS_GAINED : RB_EVENT_WINDOW_FOCUS_LOST);
 }
 
 void rb_platform_common_window_minimized(rb_platform_common *common, u32 id, bool minimized) {
-    rb_window_state *ws = rb_platform_common_live_state(common, id);
+    rb_window_state *ws = platform_live_state(common, id);
     if (ws->minimized == minimized) {
         return;
     }
     ws->minimized = minimized;
-    rb_platform_common_push_window_event(
-        common, id, minimized ? RB_EVENT_WINDOW_MINIMIZED : RB_EVENT_WINDOW_RESTORED);
+    platform_push_window_event(common, id,
+                               minimized ? RB_EVENT_WINDOW_MINIMIZED : RB_EVENT_WINDOW_RESTORED);
 }

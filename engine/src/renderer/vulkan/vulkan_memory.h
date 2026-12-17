@@ -47,19 +47,19 @@ typedef struct rb_vk_buffer {
  * CPU writes it with rb_vk_buffer_write, and its writes reach the GPU without
  * a flush. False (logged): *buffer is zeroed.
  */
-bool rb_vk_buffer_create_host(rb_vk_buffer *buffer, const rb_vk_device *device, VkDeviceSize size,
-                              VkBufferUsageFlags usage);
+bool rb_vk_buffer_init_host(rb_vk_buffer *buffer, const rb_vk_device *device, VkDeviceSize size,
+                            VkBufferUsageFlags usage);
 
 /*
  * A buffer of `size` bytes the GPU copies into and the CPU reads
  * (TRANSFER_DST): host-visible and coherent, cached by the CPU when the device
  * offers such memory. False (logged): *buffer is zeroed.
  */
-bool rb_vk_buffer_create_readback(rb_vk_buffer *buffer, const rb_vk_device *device,
-                                  VkDeviceSize size);
+bool rb_vk_buffer_init_readback(rb_vk_buffer *buffer, const rb_vk_device *device,
+                                VkDeviceSize size);
 
 /* The GPU must be done with it. Zeroes *buffer; a zeroed buffer is ignored. */
-void rb_vk_buffer_destroy(rb_vk_buffer *buffer, const rb_vk_device *device);
+void rb_vk_buffer_deinit(rb_vk_buffer *buffer, const rb_vk_device *device);
 
 /*
  * Copies `size` bytes from `data` to the start of a host-visible buffer. False

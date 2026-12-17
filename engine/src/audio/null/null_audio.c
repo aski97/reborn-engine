@@ -26,7 +26,7 @@ static u64 null_ns_of(const audio_null_state *s, u64 frames) {
            frames % s->sample_rate * RB_NS_PER_S / s->sample_rate;
 }
 
-static bool null_open(void *state, const audio_open_desc *desc, audio_device_info *info) {
+static bool null_open(void *state, const rb_audio_open_desc *desc, rb_audio_device_info *info) {
     audio_null_state *s = state;
     s->sample_rate = desc->sample_rate;
     s->buffer_frames = desc->buffer_frames;
@@ -70,7 +70,7 @@ static void null_close(void *state) {
     (void)state;
 }
 
-const audio_backend audio_null_backend = {
+const rb_audio_backend RB_AUDIO_BACKEND_NULL = {
     .name = "null",
     .state_size = sizeof(audio_null_state),
     .open = null_open,

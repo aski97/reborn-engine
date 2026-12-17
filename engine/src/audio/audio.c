@@ -30,14 +30,14 @@
  * ========================================================================== */
 
 /* The backend named `name` in `list`, or NULL. */
-static const audio_backend *audio_find(const audio_backend *const *list, u32 count,
-                                       const char *name) {
+static const rb_audio_backend *audio_find(const rb_audio_backend *const *list, u32 count,
+                                          const char *name) {
     for (u32 i = 0; i < count; ++i) {
         if (strcmp(list[i]->name, name) == 0) {
             return list[i];
         }
     }
-    return strcmp(name, audio_null_backend.name) == 0 ? &audio_null_backend : NULL;
+    return strcmp(name, RB_AUDIO_BACKEND_NULL.name) == 0 ? &RB_AUDIO_BACKEND_NULL : NULL;
 }
 
 bool rb_audio_config_validate(const rb_audio_config *config) {
@@ -50,8 +50,8 @@ bool rb_audio_config_validate(const rb_audio_config *config) {
         ok = false;
     }
     if (config->backend != NULL) {
-        const audio_backend *const *list = NULL;
-        u32                         count = audio_platform_backends(&list);
+        const rb_audio_backend *const *list = NULL;
+        u32                            count = rb_audio_platform_backends(&list);
         if (audio_find(list, count, config->backend) == NULL) {
             RB_LOG_ERROR("Audio config: no backend \"%s\" on this platform", config->backend);
             ok = false;
@@ -74,13 +74,13 @@ typedef struct audio_playing {
 } audio_playing;
 
 static void audio_publish(rb_audio *audio, const audio_playing *playing,
-                          const audio_device_info *info) {
+                          const rb_audio_device_info *info) {
     u32 slot;
     /* Full only if the main thread has not drained for many seconds: the view stays stale. */
     if (!rb_spsc_ring_reserve(&audio->events, &slot)) {
         return;
     }
-    audio_event *event = &audio->event_slots[slot];
+    rb_audio_event *event = &audio->event_slots[slot];
     event->backend = playing->backend;
     event->buffer_frames = info->buffer_frames;
     event->retrying = playing->retrying;
@@ -89,7 +89,7 @@ static void audio_publish(rb_audio *audio, const audio_playing *playing,
 }
 
 static void audio_log_device(const rb_audio *audio, const audio_playing *playing,
-                             const audio_device_info *info, const char *what) {
+                             const rb_audio_device_info *info, const char *what) {
     RB_LOG_INFO("Audio %s: %s%s%s%s, %u Hz, %u channels, buffer %u frames (%.1f ms)", what,
                 audio->backends[playing->backend]->name, info->name[0] != '\0' ? " \"" : "",
                 info->name, info->name[0] != '\0' ? "\"" : "", RB_AUDIO_SAMPLE_RATE,
@@ -99,14 +99,14 @@ static void audio_log_device(const rb_audio *audio, const audio_playing *playing
 
 /* Opens backends[index] into the state block; on success it is the one playing. */
 static bool audio_play(rb_audio *audio, audio_playing *playing, u32 index, bool quiet,
-                       audio_device_info *info) {
+                       rb_audio_device_info *info) {
     memset(audio->device_state, 0, audio->device_state_size);
-    *info = (audio_device_info){0};
-    audio_open_desc desc = {.sample_rate = RB_AUDIO_SAMPLE_RATE,
-                            .channels = RB_AUDIO_CHANNELS,
-                            .buffer_frames = audio->latency_ms * RB_AUDIO_SAMPLE_RATE / 1000u,
-                            .period_frames = RB_AUDIO_SAMPLE_RATE / AUDIO_PERIODS_PER_SECOND,
-                            .quiet = quiet};
+    *info = (rb_audio_device_info){0};
+    rb_audio_open_desc desc = {.sample_rate = RB_AUDIO_SAMPLE_RATE,
+                               .channels = RB_AUDIO_CHANNELS,
+                               .buffer_frames = audio->latency_ms * RB_AUDIO_SAMPLE_RATE / 1000u,
+                               .period_frames = RB_AUDIO_SAMPLE_RATE / AUDIO_PERIODS_PER_SECOND,
+                               .quiet = quiet};
     if (!audio->backends[index]->open(audio->device_state, &desc, info)) {
         return false;
     }
@@ -119,7 +119,7 @@ static bool audio_play(rb_audio *audio, audio_playing *playing, u32 index, bool 
 
 /* The first backend that opens, in order: the null one, last, always does. */
 static void audio_play_first(rb_audio *audio, audio_playing *playing, bool quiet,
-                             audio_device_info *info) {
+                             rb_audio_device_info *info) {
     u32 null_index = audio->backend_count - 1;
     for (u32 i = 0; i < null_index; ++i) {
         if (audio_play(audio, playing, i, quiet, info)) {
@@ -139,22 +139,22 @@ static bool audio_is_silent(const rb_audio *audio, const audio_playing *playing)
 static void audio_take_commands(rb_audio *audio) {
     u32 slot;
     while (rb_spsc_ring_peek(&audio->commands, &slot)) {
-        const audio_command *command = &audio->command_slots[slot];
+        const rb_audio_command *command = &audio->command_slots[slot];
         switch (command->kind) {
-        case AUDIO_COMMAND_PLAY:
-            audio_mixer_play(&audio->mixer, &command->play);
+        case RB_AUDIO_COMMAND_PLAY:
+            rb_audio_mixer_play(&audio->mixer, &command->play);
             break;
-        case AUDIO_COMMAND_STOP:
-            audio_mixer_stop(&audio->mixer, command->voice);
+        case RB_AUDIO_COMMAND_STOP:
+            rb_audio_mixer_stop(&audio->mixer, command->voice);
             break;
-        case AUDIO_COMMAND_RELEASE:
-            audio_mixer_release(&audio->mixer, command->sound);
+        case RB_AUDIO_COMMAND_RELEASE:
+            rb_audio_mixer_release(&audio->mixer, command->sound);
             /* A sound is released once, and its slot is not reused before the answer. */
             RB_ASSERT(audio->pending_release_count < RB_AUDIO_MAX_SOUNDS);
             audio->pending_releases[audio->pending_release_count++] = command->sound;
             break;
-        case AUDIO_COMMAND_CAPTURE:
-            audio_capture_answer(audio, &command->capture);
+        case RB_AUDIO_COMMAND_CAPTURE:
+            rb_audio_capture_answer(audio, &command->capture);
             break;
         }
         rb_spsc_ring_pop(&audio->commands);
@@ -167,7 +167,7 @@ static void audio_answer_releases(rb_audio *audio) {
     while (i < audio->pending_release_count) {
         u32 sound = audio->pending_releases[i];
         u32 slot;
-        if (audio_mixer_uses(&audio->mixer, sound) ||
+        if (rb_audio_mixer_is_sound_used(&audio->mixer, sound) ||
             !rb_spsc_ring_reserve(&audio->release_answers, &slot)) {
             ++i;
             continue;
@@ -180,15 +180,16 @@ static void audio_answer_releases(rb_audio *audio) {
 
 /* What the mixer did, for the main thread's display. */
 static void audio_publish_mixer(rb_audio *audio) {
-    const audio_mixer *mixer = &audio->mixer;
+    const rb_audio_mixer *mixer = &audio->mixer;
     for (u32 i = 0; i < RB_AUDIO_MAX_VOICES; ++i) {
-        const audio_voice *voice = &mixer->voices[i];
+        const rb_audio_voice *voice = &mixer->voices[i];
         atomic_store_explicit(&audio->voice_sound[i], voice->id != 0 ? voice->sound : 0u,
                               memory_order_relaxed);
         atomic_store_explicit(&audio->voice_position[i], voice->position, memory_order_relaxed);
         atomic_store_explicit(&audio->voice_loop[i], voice->loop, memory_order_relaxed);
     }
-    atomic_store_explicit(&audio->voices, audio_mixer_voice_count(mixer), memory_order_relaxed);
+    atomic_store_explicit(&audio->voices, rb_audio_mixer_get_voice_count(mixer),
+                          memory_order_relaxed);
     atomic_store_explicit(&audio->voices_taken, mixer->taken, memory_order_relaxed);
     atomic_store_explicit(&audio->voices_dropped, mixer->dropped, memory_order_relaxed);
     atomic_store_explicit(&audio->clipped, mixer->clipped, memory_order_relaxed);
@@ -197,9 +198,10 @@ static void audio_publish_mixer(rb_audio *audio) {
 /* The next `count` frames into the chunk: the test tone, the voices added, the master. */
 static f32 audio_render(rb_audio *audio, u32 count) {
     f32 hz = atomic_load_explicit(&audio->tone_hz, memory_order_relaxed);
-    audio_tone_fill(&audio->tone, hz, RB_AUDIO_SAMPLE_RATE, RB_AUDIO_CHANNELS, audio->chunk, count);
+    rb_audio_tone_fill(&audio->tone, hz, RB_AUDIO_SAMPLE_RATE, RB_AUDIO_CHANNELS, audio->chunk,
+                       count);
     f32 master = atomic_load_explicit(&audio->master_gain, memory_order_relaxed);
-    return audio_mixer_mix(&audio->mixer, master, audio->chunk, count);
+    return rb_audio_mixer_mix(&audio->mixer, master, audio->chunk, count);
 }
 
 /* Only this thread writes the maximum: a load and a store are enough. */
@@ -221,8 +223,8 @@ static void audio_note_gap(rb_audio *audio, u64 gap, u64 buffer_ns) {
  * lost.
  */
 static bool audio_feed(rb_audio *audio, audio_playing *playing) {
-    const audio_backend *backend = audio->backends[playing->backend];
-    u32                  frames = 0;
+    const rb_audio_backend *backend = audio->backends[playing->backend];
+    u32                     frames = 0;
     if (!backend->wait(audio->device_state, &frames)) {
         return false;
     }
@@ -233,12 +235,12 @@ static bool audio_feed(rb_audio *audio, audio_playing *playing) {
     audio_take_commands(audio);
     f32 peak = 0.0f;
     while (frames > 0) {
-        u32 count = frames < AUDIO_CHUNK_FRAMES ? frames : AUDIO_CHUNK_FRAMES;
+        u32 count = frames < RB_AUDIO_CHUNK_FRAMES ? frames : RB_AUDIO_CHUNK_FRAMES;
         peak = fmaxf(peak, audio_render(audio, count));
         if (!backend->write(audio->device_state, audio->chunk, count)) {
             return false;
         }
-        audio_capture_record(audio, audio->chunk, count);
+        rb_audio_capture_record(audio, audio->chunk, count);
         atomic_fetch_add_explicit(&audio->frames, count, memory_order_relaxed);
         frames -= count;
     }
@@ -256,7 +258,7 @@ static bool audio_feed(rb_audio *audio, audio_playing *playing) {
  */
 static void audio_retry(rb_audio *audio, audio_playing *playing) {
     audio->backends[playing->backend]->close(audio->device_state);
-    audio_device_info info;
+    rb_audio_device_info info;
     audio_play_first(audio, playing, true, &info);
     if (audio_is_silent(audio, playing)) {
         playing->next_retry = rb_time_now() + audio->retry_ns;
@@ -269,13 +271,13 @@ static void audio_retry(rb_audio *audio, audio_playing *playing) {
 
 /* The device stopped answering: closed, and the null backend plays until a retry succeeds. */
 static void audio_lose(rb_audio *audio, audio_playing *playing) {
-    const audio_backend *backend = audio->backends[playing->backend];
+    const rb_audio_backend *backend = audio->backends[playing->backend];
     backend->close(audio->device_state);
     u32 lost = atomic_fetch_add_explicit(&audio->devices_lost, 1u, memory_order_relaxed) + 1u;
     RB_LOG_WARN("Audio: device lost (%s, %u so far): silent, retrying every %.0f s", backend->name,
                 lost, rb_time_to_seconds(audio->retry_ns));
-    audio_device_info info;
-    bool              opened = audio_play(audio, playing, audio->backend_count - 1, true, &info);
+    rb_audio_device_info info;
+    bool                 opened = audio_play(audio, playing, audio->backend_count - 1, true, &info);
     RB_ASSERT(opened);
     (void)opened;
     playing->retrying = true;
@@ -284,9 +286,9 @@ static void audio_lose(rb_audio *audio, audio_playing *playing) {
 }
 
 static void audio_thread_run(void *user) {
-    rb_audio         *audio = user;
-    audio_playing     playing = {0};
-    audio_device_info info;
+    rb_audio            *audio = user;
+    audio_playing        playing = {0};
+    rb_audio_device_info info;
     audio_play_first(audio, &playing, false, &info);
     /* Each backend that failed said why; a forced "null" is no failure. */
     if (audio_is_silent(audio, &playing) && audio->backend_count > 1) {
@@ -318,23 +320,23 @@ static void audio_thread_run(void *user) {
 
 /* The backends to try, in order: the forced one or all of the list, then the null one. */
 static bool audio_choose_backends(rb_audio *audio, const rb_audio_config *config,
-                                  const audio_backend *const *list, u32 count) {
+                                  const rb_audio_backend *const *list, u32 count) {
     u32 n = 0;
     if (config->backend != NULL) {
-        const audio_backend *forced = audio_find(list, count, config->backend);
+        const rb_audio_backend *forced = audio_find(list, count, config->backend);
         if (forced == NULL) {
             RB_LOG_ERROR("Audio: no backend \"%s\"", config->backend);
             return false;
         }
-        if (forced != &audio_null_backend) {
+        if (forced != &RB_AUDIO_BACKEND_NULL) {
             audio->backends[n++] = forced;
         }
     } else {
-        for (u32 i = 0; i < count && n < AUDIO_MAX_BACKENDS - 1; ++i) {
+        for (u32 i = 0; i < count && n < RB_AUDIO_MAX_BACKENDS - 1; ++i) {
             audio->backends[n++] = list[i];
         }
     }
-    audio->backends[n++] = &audio_null_backend;
+    audio->backends[n++] = &RB_AUDIO_BACKEND_NULL;
     audio->backend_count = n;
     return true;
 }
@@ -344,11 +346,11 @@ static void audio_free(rb_audio *audio) {
     rb_allocator allocator = audio->allocator;
     if (audio->capture_out != NULL) {
         RB_FREE_ARRAY(rb_heap_allocator(), audio->capture_out, f32,
-                      (usize)AUDIO_CAPTURE_FRAMES * RB_AUDIO_CHANNELS, RB_MEMORY_TAG_AUDIO);
+                      (usize)RB_AUDIO_CAPTURE_FRAMES * RB_AUDIO_CHANNELS, RB_MEMORY_TAG_AUDIO);
     }
     if (audio->capture_ring != NULL) {
         RB_FREE_ARRAY(allocator, audio->capture_ring, f32,
-                      (usize)AUDIO_CAPTURE_FRAMES * RB_AUDIO_CHANNELS, RB_MEMORY_TAG_AUDIO);
+                      (usize)RB_AUDIO_CAPTURE_FRAMES * RB_AUDIO_CHANNELS, RB_MEMORY_TAG_AUDIO);
     }
     if (audio->device_state != NULL) {
         rb_free(allocator, audio->device_state, audio->device_state_size, _Alignof(max_align_t),
@@ -358,16 +360,16 @@ static void audio_free(rb_audio *audio) {
 }
 
 rb_audio *rb_audio_startup(rb_allocator allocator, const rb_audio_config *config,
-                           const audio_startup_desc *desc) {
+                           const rb_audio_startup_desc *desc) {
     RB_ASSERT(config != NULL);
-    audio_startup_desc defaults = {0};
+    rb_audio_startup_desc defaults = {0};
     if (desc == NULL) {
         desc = &defaults;
     }
-    const audio_backend *const *list = desc->backends;
-    u32                         count = desc->backend_count;
+    const rb_audio_backend *const *list = desc->backends;
+    u32                            count = desc->backend_count;
     if (list == NULL) {
-        count = audio_platform_backends(&list);
+        count = rb_audio_platform_backends(&list);
     }
 
     rb_audio *audio = RB_ALLOC_TYPE(allocator, rb_audio, RB_MEMORY_TAG_AUDIO);
@@ -376,7 +378,7 @@ rb_audio *rb_audio_startup(rb_allocator allocator, const rb_audio_config *config
     }
     audio->allocator = allocator;
     audio->latency_ms = config->latency_ms != 0 ? config->latency_ms : RB_AUDIO_LATENCY_MS_DEFAULT;
-    audio->retry_ns = desc->retry_ns != 0 ? desc->retry_ns : AUDIO_RETRY_NS_DEFAULT;
+    audio->retry_ns = desc->retry_ns != 0 ? desc->retry_ns : RB_AUDIO_RETRY_NS_DEFAULT;
     if (!audio_choose_backends(audio, config, list, count)) {
         RB_FREE_TYPE(allocator, audio, rb_audio, RB_MEMORY_TAG_AUDIO);
         return NULL;
@@ -389,7 +391,7 @@ rb_audio *rb_audio_startup(rb_allocator allocator, const rb_audio_config *config
     audio->device_state =
         rb_alloc(allocator, audio->device_state_size, _Alignof(max_align_t), RB_MEMORY_TAG_AUDIO);
     audio->capture_ring = RB_ALLOC_ARRAY(
-        allocator, f32, (usize)AUDIO_CAPTURE_FRAMES * RB_AUDIO_CHANNELS, RB_MEMORY_TAG_AUDIO);
+        allocator, f32, (usize)RB_AUDIO_CAPTURE_FRAMES * RB_AUDIO_CHANNELS, RB_MEMORY_TAG_AUDIO);
     if (audio->device_state == NULL || audio->capture_ring == NULL) {
         audio_free(audio);
         return NULL;
@@ -416,11 +418,11 @@ rb_audio *rb_audio_startup(rb_allocator allocator, const rb_audio_config *config
         atomic_init(&audio->voice_position[i], 0u);
         atomic_init(&audio->voice_loop[i], false);
     }
-    rb_spsc_ring_init(&audio->events, AUDIO_EVENT_CAPACITY);
-    rb_spsc_ring_init(&audio->commands, AUDIO_COMMAND_CAPACITY);
+    rb_spsc_ring_init(&audio->events, RB_AUDIO_EVENT_CAPACITY);
+    rb_spsc_ring_init(&audio->commands, RB_AUDIO_COMMAND_CAPACITY);
     rb_spsc_ring_init(&audio->release_answers, RB_AUDIO_MAX_SOUNDS);
-    audio_mixer_init(&audio->mixer);
-    audio_sounds_init(audio);
+    rb_audio_mixer_init(&audio->mixer);
+    rb_audio_sounds_init(audio);
     audio->backend_name = "";
 
     audio->thread = rb_thread_start(&(rb_thread_desc){
@@ -438,14 +440,14 @@ void rb_audio_update(rb_audio *audio) {
     RB_ASSERT(audio != NULL);
     u32 slot;
     while (rb_spsc_ring_peek(&audio->events, &slot)) {
-        const audio_event *event = &audio->event_slots[slot];
+        const rb_audio_event *event = &audio->event_slots[slot];
         audio->backend_name = audio->backends[event->backend]->name;
         memcpy(audio->device, event->device, sizeof(audio->device));
         audio->buffer_frames = event->buffer_frames;
         audio->retrying = event->retrying;
         rb_spsc_ring_pop(&audio->events);
     }
-    audio_sounds_update(audio);
+    rb_audio_sounds_update(audio);
 }
 
 void rb_audio_shutdown(rb_audio *audio) {
@@ -458,7 +460,7 @@ void rb_audio_shutdown(rb_audio *audio) {
                 (unsigned long long)atomic_load(&audio->frames),
                 (unsigned long long)atomic_load(&audio->writes), atomic_load(&audio->underruns),
                 atomic_load(&audio->devices_lost));
-    audio_sounds_free_all(audio); /* the thread has stopped: nothing reads them */
+    rb_audio_sounds_free_all(audio); /* the thread has stopped: nothing reads them */
     audio_free(audio);
 }
 

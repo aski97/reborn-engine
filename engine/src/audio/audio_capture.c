@@ -31,13 +31,13 @@ static usize audio_capture_bytes(u32 frames) {
 
 /* How many of `count` frames from ring frame `at` come before the ring's end. */
 static u32 audio_capture_before_end(u32 at, u32 count) {
-    return count < AUDIO_CAPTURE_FRAMES - at ? count : AUDIO_CAPTURE_FRAMES - at;
+    return count < RB_AUDIO_CAPTURE_FRAMES - at ? count : RB_AUDIO_CAPTURE_FRAMES - at;
 }
 
-void audio_capture_record(rb_audio *audio, const f32 *samples, u32 count) {
+void rb_audio_capture_record(rb_audio *audio, const f32 *samples, u32 count) {
     /* A write is at most a chunk: far less than the ring. */
-    RB_ASSERT(count <= AUDIO_CAPTURE_FRAMES);
-    u32  at = (u32)(audio->capture_written % AUDIO_CAPTURE_FRAMES);
+    RB_ASSERT(count <= RB_AUDIO_CAPTURE_FRAMES);
+    u32  at = (u32)(audio->capture_written % RB_AUDIO_CAPTURE_FRAMES);
     u32  first = audio_capture_before_end(at, count);
     f32 *ring = audio->capture_ring;
     memcpy(ring + (usize)at * RB_AUDIO_CHANNELS, samples, audio_capture_bytes(first));
@@ -45,10 +45,10 @@ void audio_capture_record(rb_audio *audio, const f32 *samples, u32 count) {
     audio->capture_written += count;
 }
 
-void audio_capture_answer(rb_audio *audio, const audio_capture_request *request) {
+void rb_audio_capture_answer(rb_audio *audio, const rb_audio_capture_request *request) {
     u64        written = audio->capture_written;
     u32        frames = request->frames < written ? request->frames : (u32)written;
-    u32        at = (u32)((written - frames) % AUDIO_CAPTURE_FRAMES);
+    u32        at = (u32)((written - frames) % RB_AUDIO_CAPTURE_FRAMES);
     u32        first = audio_capture_before_end(at, frames);
     const f32 *ring = audio->capture_ring;
     memcpy(audio->capture_out, ring + (usize)at * RB_AUDIO_CHANNELS, audio_capture_bytes(first));
@@ -60,15 +60,15 @@ void audio_capture_answer(rb_audio *audio, const audio_capture_request *request)
 }
 
 const f32 *rb_audio_capture(rb_audio *audio, u32 frames, u32 *copied) {
-    RB_ASSERT(audio != NULL && copied != NULL && frames <= AUDIO_CAPTURE_FRAMES);
+    RB_ASSERT(audio != NULL && copied != NULL && frames <= RB_AUDIO_CAPTURE_FRAMES);
     *copied = 0;
     if (audio->capture_out == NULL) {
         /* The heap: freed apart from the allocator the app gave, after the thread stops. */
         audio->capture_out =
             RB_ALLOC_ARRAY(rb_heap_allocator(), f32,
-                           (usize)AUDIO_CAPTURE_FRAMES * RB_AUDIO_CHANNELS, RB_MEMORY_TAG_AUDIO);
+                           (usize)RB_AUDIO_CAPTURE_FRAMES * RB_AUDIO_CHANNELS, RB_MEMORY_TAG_AUDIO);
         if (audio->capture_out == NULL) {
-            RB_LOG_ERROR("Audio: out of memory for a capture (%u s)", AUDIO_CAPTURE_SECONDS);
+            RB_LOG_ERROR("Audio: out of memory for a capture (%u s)", RB_AUDIO_CAPTURE_SECONDS);
             return NULL;
         }
     }
@@ -76,10 +76,11 @@ const f32 *rb_audio_capture(rb_audio *audio, u32 frames, u32 *copied) {
     if (number == 0) {
         number = ++audio->capture_requests; /* 0 is "none answered yet" */
     }
-    audio_command command = {.kind = AUDIO_COMMAND_CAPTURE,
-                             .capture = {.frames = frames, .number = number}};
-    if (!audio_queue_push(audio, &command)) {
-        RB_LOG_ERROR("Audio: the command queue is full (%u), no capture", AUDIO_COMMAND_CAPACITY);
+    rb_audio_command command = {.kind = RB_AUDIO_COMMAND_CAPTURE,
+                                .capture = {.frames = frames, .number = number}};
+    if (!rb_audio_queue_push(audio, &command)) {
+        RB_LOG_ERROR("Audio: the command queue is full (%u), no capture",
+                     RB_AUDIO_COMMAND_CAPACITY);
         return NULL;
     }
     u64 start = rb_time_now();
@@ -95,9 +96,10 @@ const f32 *rb_audio_capture(rb_audio *audio, u32 frames, u32 *copied) {
     return audio->capture_out;
 }
 
-bool rb_audio_capture_save(rb_audio *audio, const char *path, u32 frames, audio_capture_file *out) {
+bool rb_audio_capture_save(rb_audio *audio, const char *path, u32 frames,
+                           rb_audio_capture_file *out) {
     RB_ASSERT(audio != NULL && path != NULL && out != NULL);
-    *out = (audio_capture_file){0};
+    *out = (rb_audio_capture_file){0};
     u32        copied = 0;
     const f32 *samples = rb_audio_capture(audio, frames, &copied);
     if (samples == NULL) {
@@ -123,6 +125,6 @@ bool rb_audio_capture_save(rb_audio *audio, const char *path, u32 frames, audio_
     for (usize i = 0; i < (usize)copied * RB_AUDIO_CHANNELS; ++i) {
         peak = fmaxf(peak, fabsf(samples[i]));
     }
-    *out = (audio_capture_file){.frames = copied, .peak = peak, .bytes = size};
+    *out = (rb_audio_capture_file){.frames = copied, .peak = peak, .bytes = size};
     return true;
 }

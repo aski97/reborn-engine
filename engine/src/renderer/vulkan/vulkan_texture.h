@@ -39,16 +39,16 @@ typedef struct rb_vk_textures {
 
 /*
  * The shared objects, every slot free. False (logged): *textures holds what was
- * created, for rb_vk_textures_destroy.
+ * created, for rb_vk_textures_deinit.
  */
-bool rb_vk_textures_create(rb_vk_textures *textures, const rb_vk_device *device);
+bool rb_vk_textures_init(rb_vk_textures *textures, const rb_vk_device *device);
 
 /*
  * The GPU must be done with every texture (device idle). Frees the textures
  * still alive, then the shared objects; zeroes *textures. A zeroed
  * *textures is ignored.
  */
-void rb_vk_textures_destroy(rb_vk_textures *textures, const rb_vk_device *device);
+void rb_vk_textures_deinit(rb_vk_textures *textures, const rb_vk_device *device);
 
 /*
  * Creates the texture of the free slot `slot` and uploads its pixels, waiting

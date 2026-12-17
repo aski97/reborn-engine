@@ -196,7 +196,7 @@ target's `pixels.center_x`, `pixels.center_y` takes it in the next step.
 
 | File | Layer (ADR 0014) |
 |---|---|
-| `src/blink_rules.c` | Rules: state (the targets, in spawn order), tuning (`blink_default_tuning`, a block per kind and per item), `blink_start`, `blink_step(actions, dt)` → the step's events, in order, with where they happened; `blink_chain`, `blink_target_rect`, `blink_multiplier`, `blink_max_lives`, `blink_item_status_of` |
+| `src/blink_rules.c` | Rules: state (the targets, in spawn order), tuning (`BLINK_DEFAULT_TUNING`, a block per kind and per item), `blink_start`, `blink_step(actions, dt)` → the step's events, in order, with where they happened; `blink_chain`, `blink_target_rect`, `blink_multiplier`, `blink_max_lives`, `blink_get_item_status` |
 | `src/blink_input.c` | Input: the buttons each state shows, laid out in window pixels (`blink_input_buttons`, the view draws the same list: the shop's labels and disabled ones from the rules), as widgets of the engine's (ADR 0052); left press → that button's action, or a click in world units; Space → start, Esc → pause or resume (back to the menu from a page or the game over), S, L and C → the title's pages, focus lost or minimized → pause |
 | `src/blink_sound.c` | Sound: per step, the events choose the sounds to play (`blink_sound_cues`, each sound once a step at most); the WAV files loaded at init and played through the engine (ADR 0036) |
 | `src/blink_save.c` | Save: the progress (`blink_progress`, what outlives a session: the best score, the coins, the items owned) to a JSON document and back (`blink_save_write`, `blink_save_read`), the events that ask for a write (`blink_save_wanted`); `save.json` read at launch and written when asked (`blink_save_load`, `blink_save_store`) |

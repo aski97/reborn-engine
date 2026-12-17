@@ -133,7 +133,7 @@ An agent plays it with injected input (ADR 0023): the mouse at `contact.pixel_x`
 
 | File | Layer (ADR 0014) |
 |---|---|
-| `src/orbit_rules.c` | Rules: state, tuning (`orbit_default_tuning`), `orbit_start`, `orbit_step(actions, controls, dt)` → the step's events, in order; the exact time to the ring and to a disc (`orbit_time_to_ring`, `orbit_time_to_disc`) and the next contact (`orbit_next_contact`) |
+| `src/orbit_rules.c` | Rules: state, tuning (`ORBIT_DEFAULT_TUNING`), `orbit_start`, `orbit_step(actions, controls, dt)` → the step's events, in order; the exact time to the ring and to a disc (`orbit_time_to_ring`, `orbit_time_to_disc`) and the next contact (`orbit_next_contact`) |
 | `src/orbit_input.c` | Input: the buttons each state shows (`orbit_input_buttons`), as widgets of the engine's (ADR 0052); keys and mouse → actions (start, click, page, pause) and, per step, the controls (turn or aim) |
 | `src/orbit_sound.c` | Sound: per step, the events choose the sounds to play (`orbit_sound_cues`, each sound once a step at most); the WAV files loaded at init and played through the engine (ADR 0036) |
 | `src/orbit_save.c` | Save: the progress to JSON and back, the events that ask for a write; then `save.json` read at init and written (ADR 0048) |

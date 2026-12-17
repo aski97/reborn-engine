@@ -53,7 +53,7 @@ RB_TEST(vulkan_swapchain, format_without_srgb_takes_the_first) {
  * Present mode
  * ========================================================================== */
 
-static const VkPresentModeKHR all_modes[] = {
+static const VkPresentModeKHR ALL_MODES[] = {
     VK_PRESENT_MODE_IMMEDIATE_KHR,
     VK_PRESENT_MODE_FIFO_RELAXED_KHR,
     VK_PRESENT_MODE_MAILBOX_KHR,
@@ -61,12 +61,12 @@ static const VkPresentModeKHR all_modes[] = {
 };
 
 RB_TEST(vulkan_swapchain, vsync_is_fifo_whatever_is_offered) {
-    RB_EXPECT_EQ_INT(rb_vk_swapchain_choose_present_mode(all_modes, 4, RB_VSYNC_ON),
+    RB_EXPECT_EQ_INT(rb_vk_swapchain_choose_present_mode(ALL_MODES, 4, RB_VSYNC_ON),
                      VK_PRESENT_MODE_FIFO_KHR);
 }
 
 RB_TEST(vulkan_swapchain, no_vsync_prefers_mailbox) {
-    RB_EXPECT_EQ_INT(rb_vk_swapchain_choose_present_mode(all_modes, 4, RB_VSYNC_OFF),
+    RB_EXPECT_EQ_INT(rb_vk_swapchain_choose_present_mode(ALL_MODES, 4, RB_VSYNC_OFF),
                      VK_PRESENT_MODE_MAILBOX_KHR);
 }
 

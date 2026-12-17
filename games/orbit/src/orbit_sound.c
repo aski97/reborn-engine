@@ -14,7 +14,7 @@ typedef struct orbit_sound_def {
     f32         volume_db;
 } orbit_sound_def;
 
-static const orbit_sound_def orbit_sound_defs[ORBIT_SOUND_COUNT] = {
+static const orbit_sound_def ORBIT_SOUND_DEFS[ORBIT_SOUND_COUNT] = {
     [ORBIT_SOUND_START] = {"sounds/start.wav", 2.0f},
     [ORBIT_SOUND_LAUNCH] = {"sounds/launch.wav", 4.0f},
     [ORBIT_SOUND_BOUNCE] = {"sounds/bounce.wav", 0.0f},
@@ -33,7 +33,7 @@ static const orbit_sound_def orbit_sound_defs[ORBIT_SOUND_COUNT] = {
 
 const char *orbit_sound_path(orbit_sound_id sound) {
     RB_ASSERT(sound < ORBIT_SOUND_COUNT);
-    return orbit_sound_defs[sound].path;
+    return ORBIT_SOUND_DEFS[sound].path;
 }
 
 /* ============================================================================
@@ -92,7 +92,7 @@ void orbit_sound_cues(const orbit_events *events, orbit_cues *cues) {
         }
         asked[sound] = true;
         cues->items[cues->count++] =
-            (orbit_cue){.sound = sound, .volume_db = orbit_sound_defs[sound].volume_db};
+            (orbit_cue){.sound = sound, .volume_db = ORBIT_SOUND_DEFS[sound].volume_db};
     }
 }
 
@@ -105,8 +105,8 @@ u32 orbit_sounds_load(orbit_sounds *sounds, rb_audio *audio) {
     RB_ASSERT(audio != NULL);
     u32 loaded = 0;
     for (u32 i = 0; i < ORBIT_SOUND_COUNT; ++i) {
-        sounds->sounds[i] = rb_audio_load_sound(audio, orbit_sound_defs[i].path,
-                                                &(rb_sound_load_desc){.root = RB_FILE_ROOT_ASSETS});
+        sounds->sounds[i] = rb_sound_load(audio, ORBIT_SOUND_DEFS[i].path,
+                                          &(rb_sound_load_desc){.root = RB_FILE_ROOT_ASSETS});
         loaded += sounds->sounds[i].id != 0 ? 1u : 0u;
     }
     return loaded;
@@ -119,8 +119,8 @@ void orbit_sounds_play(const orbit_sounds *sounds, rb_audio *audio, const orbit_
     for (u32 i = 0; i < cues->count; ++i) {
         const orbit_cue *cue = &cues->items[i];
         /* A sound that did not load has the zero handle: the engine ignores it. */
-        rb_audio_play_sound(audio, sounds->sounds[cue->sound],
-                            &(rb_sound_play_desc){.volume_db = cue->volume_db});
+        rb_sound_play(audio, sounds->sounds[cue->sound],
+                      &(rb_sound_play_desc){.volume_db = cue->volume_db});
     }
 }
 
@@ -128,7 +128,7 @@ void orbit_sounds_destroy(orbit_sounds *sounds, rb_audio *audio) {
     RB_ASSERT(sounds != NULL);
     RB_ASSERT(audio != NULL);
     for (u32 i = 0; i < ORBIT_SOUND_COUNT; ++i) {
-        rb_audio_destroy_sound(audio, sounds->sounds[i]);
+        rb_sound_destroy(audio, sounds->sounds[i]);
         sounds->sounds[i] = (rb_sound){0};
     }
 }

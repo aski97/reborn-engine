@@ -9,7 +9,7 @@
 #include "text/font_builtin.h"
 
 /* Space between glyphs in the atlas (C1): one pixel is all a linear filter reaches. */
-#define RB_FONT_ATLAS_PADDING 1u
+#define FONT_ATLAS_PADDING 1u
 
 void rb_font_set_glyphs(rb_font *font, const rb_font_source *source, const rb_rect *rects) {
     font->metrics = source->metrics;
@@ -24,8 +24,8 @@ rb_font *rb_font_create_from_source(rb_allocator allocator, rb_renderer *rendere
     rb_rect rects[RB_FONT_GLYPH_COUNT];
     u32     width = source->atlas_width;
     u32     height = 0;
-    if (!rb_font_atlas_pack(source->images, RB_FONT_GLYPH_COUNT, width, RB_FONT_ATLAS_PADDING,
-                            rects, &height)) {
+    if (!rb_font_atlas_pack(source->images, RB_FONT_GLYPH_COUNT, width, FONT_ATLAS_PADDING, rects,
+                            &height)) {
         return NULL;
     }
     if (height == 0) {
@@ -46,10 +46,10 @@ rb_font *rb_font_create_from_source(rb_allocator allocator, rb_renderer *rendere
         return NULL;
     }
     rb_font_atlas_fill(pixels, width, height, source->images, rects, RB_FONT_GLYPH_COUNT);
-    rb_texture atlas = rb_renderer_create_texture(
-        renderer,
-        &(rb_texture_desc){
-            .width = width, .height = height, .pixels = pixels, .filter = source->filter});
+    rb_texture atlas = rb_texture_create(renderer, &(rb_texture_desc){.width = width,
+                                                                      .height = height,
+                                                                      .pixels = pixels,
+                                                                      .filter = source->filter});
     RB_FREE_ARRAY(allocator, pixels, u8, size, RB_MEMORY_TAG_TEXT);
     if (atlas.id == 0) {
         /* The renderer logged why. */
@@ -79,7 +79,7 @@ void rb_font_destroy(rb_font *font) {
     if (font == NULL) {
         return;
     }
-    rb_renderer_destroy_texture(font->renderer, font->atlas);
+    rb_texture_destroy(font->renderer, font->atlas);
     /* Copied out first: the free ends the font's life, allocator field included. */
     rb_allocator allocator = font->allocator;
     RB_FREE_TYPE(allocator, font, rb_font, RB_MEMORY_TAG_TEXT);

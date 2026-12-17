@@ -50,7 +50,7 @@ static void cmd_clear(void *state, rb_app *app, const rb_command_args *args,
     rb_json_write_bool(rb_command_reply_get_json(reply), "fixed", true);
 }
 
-static const rb_command_desc commands_clear = {
+static const rb_command_desc COMMANDS_CLEAR = {
     "sandbox.clear",
     "[<r> <g> <b>]",
     "fix the clear color (sRGB, 0..1); nothing: turning hue",
@@ -61,7 +61,7 @@ static const rb_command_desc commands_clear = {
 static void commands_init(sandbox_state *game, rb_app *app) {
     snprintf(game->commands.last, sizeof(game->commands.last), "none yet");
     /* A failure is logged; the sandbox goes on without that command. */
-    rb_app_register_command(app, &commands_clear);
+    rb_app_register_command(app, &COMMANDS_CLEAR);
 }
 
 static void commands_draw_app(const sandbox_state *game, const sandbox_view *view) {
@@ -71,7 +71,7 @@ static void commands_draw_app(const sandbox_state *game, const sandbox_view *vie
     sandbox_draw_panel(renderer, left, top, COMMANDS_WIDTH, COMMANDS_HEIGHT);
 
     bool          paused = rb_app_is_paused(view->app);
-    u64           step = rb_app_step_index(view->app);
+    u64           step = rb_app_get_step_index(view->app);
     rb_color      state_color = paused ? SANDBOX_YELLOW : SANDBOX_GREEN;
     rb_text_style style = sandbox_style(view->font, 2.0f * SANDBOX_FONT_SIZE, SANDBOX_WHITE);
     char          line[48];
@@ -79,7 +79,7 @@ static void commands_draw_app(const sandbox_state *game, const sandbox_view *vie
     rb_text_draw(renderer, left + 8.0f, top + 8.0f, &style, line);
     rb_text_style state_style = style;
     state_style.color = state_color;
-    state_style.align_x = RB_TEXT_RIGHT;
+    state_style.align_x = RB_TEXT_ALIGN_RIGHT;
     rb_text_draw(renderer, left + COMMANDS_WIDTH - 8.0f, top + 8.0f, &state_style,
                  paused ? "PAUSED" : "RUNNING");
 
@@ -103,17 +103,17 @@ static void commands_draw_app(const sandbox_state *game, const sandbox_view *vie
 }
 
 static void commands_draw_input(const sandbox_view *view) {
-    rb_renderer       *renderer = view->renderer;
-    rb_platform_state *platform = rb_app_platform(view->app);
-    const f32          left = COMMANDS_INPUT_X;
-    const f32          top = COMMANDS_TOP;
+    rb_renderer *renderer = view->renderer;
+    rb_platform *platform = rb_app_get_platform(view->app);
+    const f32    left = COMMANDS_INPUT_X;
+    const f32    top = COMMANDS_TOP;
     sandbox_draw_panel(renderer, left, top, COMMANDS_WIDTH, COMMANDS_HEIGHT);
 
     rb_text_style style = sandbox_style(view->font, 2.0f * SANDBOX_FONT_SIZE, SANDBOX_WHITE);
     rb_text_draw(renderer, left + 8.0f, top + 8.0f, &style, "INPUT");
-    bool          real = rb_app_real_input(view->app);
+    bool          real = rb_app_is_real_input_enabled(view->app);
     rb_text_style real_style = style;
-    real_style.align_x = RB_TEXT_RIGHT;
+    real_style.align_x = RB_TEXT_ALIGN_RIGHT;
     real_style.color = real ? SANDBOX_GREEN : SANDBOX_YELLOW;
     rb_text_draw(renderer, left + COMMANDS_WIDTH - 8.0f, top + 8.0f, &real_style,
                  real ? "REAL ON" : "REAL OFF");
@@ -178,7 +178,7 @@ static void commands_draw(const sandbox_state *game, const sandbox_view *view) {
                  "everything on game time stands still; rendering and the gallery go on.");
 }
 
-const sandbox_hall sandbox_hall_commands = {
+const sandbox_hall SANDBOX_HALL_COMMANDS = {
     .name = "commands",
     .title = "COMMANDS AND INPUT",
     .init = commands_init,

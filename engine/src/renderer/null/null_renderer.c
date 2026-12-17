@@ -17,7 +17,7 @@
 #define NULL_REFRESH_NS (RB_NS_PER_S / 60)
 
 /* What desktop GPUs take. */
-#define NULL_MAX_TEXTURE_SIZE 16384
+#define NULL_TEXTURE_SIZE_MAX 16384
 
 typedef struct null_renderer {
     rb_vsync vsync;
@@ -32,7 +32,7 @@ static bool null_startup(void *state, const rb_renderer_backend_desc *desc, u32 
     renderer->next_refresh = rb_time_now();
     renderer->width = desc->window_width;
     renderer->height = desc->window_height;
-    *max_texture_size = NULL_MAX_TEXTURE_SIZE;
+    *max_texture_size = NULL_TEXTURE_SIZE_MAX;
     RB_LOG_INFO("Renderer: null backend, nothing is drawn");
     return true;
 }

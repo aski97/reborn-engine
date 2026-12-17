@@ -18,10 +18,10 @@
 /* File names, not paths: far below this. */
 #define WIN32_LIBRARY_NAME_MAX 512
 
-rb_platform_library *rb_platform_library_open(const char *name) {
+rb_os_library *rb_os_library_open(const char *name) {
     RB_ASSERT(name != NULL);
     wchar_t wide[WIN32_LIBRARY_NAME_MAX];
-    if (!win32_utf8_to_wide(name, wide, WIN32_LIBRARY_NAME_MAX)) {
+    if (!rb_win32_utf8_to_wide(name, wide, WIN32_LIBRARY_NAME_MAX)) {
         RB_LOG_ERROR("Library name \"%s\" is not valid UTF-8 or is too long", name);
         return NULL;
     }
@@ -35,24 +35,24 @@ rb_platform_library *rb_platform_library_open(const char *name) {
     if (module == NULL) {
         char what[WIN32_LIBRARY_NAME_MAX + 32];
         snprintf(what, sizeof(what), "LoadLibraryExW(\"%s\")", name);
-        WIN32_LOG_LAST_ERROR(what);
+        RB_WIN32_LOG_LAST_ERROR(what);
         return NULL;
     }
-    return (rb_platform_library *)module;
+    return (rb_os_library *)module;
 }
 
-rb_platform_proc rb_platform_library_symbol(rb_platform_library *library, const char *name) {
+rb_os_proc rb_os_library_symbol(rb_os_library *library, const char *name) {
     RB_ASSERT(library != NULL && name != NULL);
     /*
      * FARPROC is a function pointer, so a cast suffices. void (*)(void) is the
      * type compilers accept as "any function" without -Wcast-function-type.
      */
-    return (rb_platform_proc)GetProcAddress((HMODULE)library, name);
+    return (rb_os_proc)GetProcAddress((HMODULE)library, name);
 }
 
-void rb_platform_library_close(rb_platform_library *library) {
+void rb_os_library_close(rb_os_library *library) {
     RB_ASSERT(library != NULL);
     if (!FreeLibrary((HMODULE)library)) {
-        WIN32_LOG_LAST_ERROR("FreeLibrary");
+        RB_WIN32_LOG_LAST_ERROR("FreeLibrary");
     }
 }

@@ -29,14 +29,15 @@ static rb_ui_widget *add_button_in(orbit_buttons *out, rb_rect rect, const char 
                                    orbit_action action) {
     u32 index = out->list.count;
     out->actions[index] = action;
-    return rb_ui_add(&out->list, &(rb_ui_widget){.rect = rect, .name = name, .action = index});
+    return rb_ui_list_add(&out->list, &(rb_ui_widget){.rect = rect, .name = name, .action = index});
 }
 
 /* A labelled button, its top `top` HUD units below the window's center. */
 static void add_button(orbit_buttons *out, const rb_ui_layout *layout, f32 top, const char *label,
                        orbit_action action) {
-    rb_rect       rect = rb_ui_rect(layout, RB_UI_CENTER, 0.0f, top + ORBIT_BUTTON_HEIGHT * 0.5f,
-                                    ORBIT_BUTTON_WIDTH, ORBIT_BUTTON_HEIGHT);
+    rb_rect rect =
+        rb_ui_layout_rect(layout, RB_UI_ANCHOR_CENTER, 0.0f, top + ORBIT_BUTTON_HEIGHT * 0.5f,
+                          ORBIT_BUTTON_WIDTH, ORBIT_BUTTON_HEIGHT);
     rb_ui_widget *button = add_button_in(out, rect, label, action);
     snprintf(button->label, sizeof(button->label), "%s", label);
 }
@@ -62,13 +63,13 @@ void orbit_input_buttons(const orbit_state *state, rb_vec2 window, orbit_buttons
                    page_action(ORBIT_PAGE_CREDITS));
     } else if (state->phase == ORBIT_PHASE_TITLE) {
         add_button(out, &layout, ORBIT_BACK_TOP, "BACK", page_action(ORBIT_PAGE_MENU));
-    } else if (orbit_resumable(state)) {
+    } else if (orbit_is_resumable(state)) {
         add_button(out, &layout, ORBIT_RESUME_TOP, "RESUME",
                    (orbit_action){.type = ORBIT_ACTION_RESUME});
-    } else if (orbit_in_game(state)) {
+    } else if (orbit_is_in_game(state)) {
         add_button_in(out,
-                      rb_ui_rect(&layout, RB_UI_TOP_RIGHT, ORBIT_HUD_MARGIN, ORBIT_HUD_MARGIN,
-                                 ORBIT_PAUSE_SIDE, ORBIT_PAUSE_SIDE),
+                      rb_ui_layout_rect(&layout, RB_UI_ANCHOR_TOP_RIGHT, ORBIT_HUD_MARGIN,
+                                        ORBIT_HUD_MARGIN, ORBIT_PAUSE_SIDE, ORBIT_PAUSE_SIDE),
                       "pause", (orbit_action){.type = ORBIT_ACTION_PAUSE});
     } else if (orbit_has_restart_delay_passed(state)) {
         /* With CLICK OR SPACE: before it, a click meant for the game does nothing. */
@@ -128,7 +129,7 @@ static bool orbit_key_action(rb_key key, const orbit_state *state, orbit_action 
     }
     case RB_KEY_ESCAPE:
         /* Back: from a title's page or the game over to the menu, else the pause's. */
-        if (!orbit_in_game(state)) {
+        if (!orbit_is_in_game(state)) {
             *out = page_action(ORBIT_PAGE_MENU);
             return true;
         }
@@ -150,7 +151,7 @@ bool orbit_input_event(orbit_input *input, const rb_event *event, const orbit_st
     RB_ASSERT(out != NULL);
     orbit_buttons buttons;
     orbit_input_buttons(state, target, &buttons);
-    rb_ui_response response = rb_ui_event(&input->ui, &buttons.list, event);
+    rb_ui_response response = rb_ui_handle_event(&input->ui, &buttons.list, event);
     if (response.taken) {
         /* Not a direction for the arc: the press was for the button. */
         if (response.pressed != NULL) {

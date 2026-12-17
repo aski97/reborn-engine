@@ -145,20 +145,20 @@ static bool instance_surface_available(const rb_vk_loader *loader, rb_allocator 
 static bool instance_finish(rb_vk_instance *instance, const rb_vk_loader *loader, bool surface,
                             bool validation, rb_vk_debug *debug) {
     bool complete = true;
-#define RB_VK_LOAD_INSTANCE(fn)                                                                    \
+#define INSTANCE_LOAD_FUNCTION(fn)                                                                 \
     instance->vk.fn = (PFN_##fn)loader->vkGetInstanceProcAddr(instance->handle, #fn);              \
     if (instance->vk.fn == NULL) {                                                                 \
         RB_LOG_ERROR("Vulkan instance lacks " #fn);                                                \
         complete = false;                                                                          \
     }
-    RB_VK_INSTANCE_FUNCTIONS(RB_VK_LOAD_INSTANCE)
+    RB_VK_INSTANCE_FUNCTIONS(INSTANCE_LOAD_FUNCTION)
     if (surface) {
-        RB_VK_SURFACE_FUNCTIONS(RB_VK_LOAD_INSTANCE)
+        RB_VK_SURFACE_FUNCTIONS(INSTANCE_LOAD_FUNCTION)
     }
     if (validation) {
-        RB_VK_DEBUG_UTILS_FUNCTIONS(RB_VK_LOAD_INSTANCE)
+        RB_VK_DEBUG_UTILS_FUNCTIONS(INSTANCE_LOAD_FUNCTION)
     }
-#undef RB_VK_LOAD_INSTANCE
+#undef INSTANCE_LOAD_FUNCTION
     if (!complete) {
         return false;
     }
@@ -175,14 +175,14 @@ static bool instance_finish(rb_vk_instance *instance, const rb_vk_loader *loader
     return true;
 }
 
-bool rb_vk_instance_create(rb_vk_instance *instance, const rb_vk_loader *loader,
-                           rb_allocator allocator, const char *surface_extension, bool validation,
-                           rb_vk_debug *debug) {
+bool rb_vk_instance_init(rb_vk_instance *instance, const rb_vk_loader *loader,
+                         rb_allocator allocator, const char *surface_extension, bool validation,
+                         rb_vk_debug *debug) {
     RB_ASSERT(instance != NULL && loader != NULL && debug != NULL);
     memset(instance, 0, sizeof(*instance));
     debug->stats.enabled = false;
 
-    u32 version = rb_vk_loader_instance_version(loader);
+    u32 version = rb_vk_loader_get_instance_version(loader);
     if (version < VK_API_VERSION_1_3) {
         RB_LOG_ERROR("Vulkan 1.3 is required, the installed loader offers %u.%u: update the GPU "
                      "driver",
@@ -244,7 +244,7 @@ bool rb_vk_instance_create(rb_vk_instance *instance, const rb_vk_loader *loader,
         return false;
     }
     if (!instance_finish(instance, loader, surface_extension != NULL, use_validation, debug)) {
-        rb_vk_instance_destroy(instance);
+        rb_vk_instance_deinit(instance);
         return false;
     }
     debug->stats.enabled = use_validation;
@@ -254,7 +254,7 @@ bool rb_vk_instance_create(rb_vk_instance *instance, const rb_vk_loader *loader,
     return true;
 }
 
-void rb_vk_instance_destroy(rb_vk_instance *instance) {
+void rb_vk_instance_deinit(rb_vk_instance *instance) {
     RB_ASSERT(instance != NULL);
     if (instance->messenger != VK_NULL_HANDLE) {
         instance->vk.vkDestroyDebugUtilsMessengerEXT(instance->handle, instance->messenger, NULL);

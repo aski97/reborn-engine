@@ -447,8 +447,8 @@ static bool json_container(json_parser *p, u32 depth, rb_json_value *value, bool
 }
 
 static bool json_value(json_parser *p, u32 depth, rb_json_value **out) {
-    if (depth > RB_JSON_MAX_DEPTH) {
-        return json_fail(p, "nested deeper than %u", RB_JSON_MAX_DEPTH);
+    if (depth > RB_JSON_DEPTH_MAX) {
+        return json_fail(p, "nested deeper than %u", RB_JSON_DEPTH_MAX);
     }
     json_skip_space(p);
     char           c = json_peek(p);
@@ -570,15 +570,15 @@ void rb_json_free(rb_json_doc *doc) {
  * Reading values
  * ========================================================================== */
 
-const rb_json_value *rb_json_root(const rb_json_doc *doc) {
+const rb_json_value *rb_json_get_root(const rb_json_doc *doc) {
     return doc != NULL ? doc->root : NULL;
 }
 
-rb_json_type rb_json_type_of(const rb_json_value *value) {
+rb_json_type rb_json_get_type(const rb_json_value *value) {
     return value != NULL ? value->type : RB_JSON_NULL;
 }
 
-const rb_json_value *rb_json_get(const rb_json_value *object, const char *key) {
+const rb_json_value *rb_json_find(const rb_json_value *object, const char *key) {
     RB_ASSERT(key != NULL);
     if (object == NULL || object->type != RB_JSON_OBJECT) {
         return NULL;
@@ -601,11 +601,11 @@ const rb_json_value *rb_json_next(const rb_json_value *value) {
     return value != NULL ? value->next : NULL;
 }
 
-const char *rb_json_key(const rb_json_value *value) {
+const char *rb_json_get_key(const rb_json_value *value) {
     return value != NULL ? value->key : NULL;
 }
 
-u32 rb_json_count(const rb_json_value *value) {
+u32 rb_json_get_count(const rb_json_value *value) {
     if (value == NULL) {
         return 0;
     }
@@ -619,7 +619,7 @@ u32 rb_json_count(const rb_json_value *value) {
     }
 }
 
-bool rb_json_bool(const rb_json_value *value, bool fallback) {
+bool rb_json_get_bool(const rb_json_value *value, bool fallback) {
     return value != NULL && value->type == RB_JSON_BOOL ? value->boolean : fallback;
 }
 
@@ -639,17 +639,17 @@ static bool json_unsigned(const rb_json_value *value, u64 max, u64 *out) {
     return true;
 }
 
-u32 rb_json_u32(const rb_json_value *value, u32 fallback) {
+u32 rb_json_get_u32(const rb_json_value *value, u32 fallback) {
     u64 out;
     return json_unsigned(value, UINT32_MAX, &out) ? (u32)out : fallback;
 }
 
-u64 rb_json_u64(const rb_json_value *value, u64 fallback) {
+u64 rb_json_get_u64(const rb_json_value *value, u64 fallback) {
     u64 out;
     return json_unsigned(value, UINT64_MAX, &out) ? out : fallback;
 }
 
-i64 rb_json_i64(const rb_json_value *value, i64 fallback) {
+i64 rb_json_get_i64(const rb_json_value *value, i64 fallback) {
     if (value == NULL || value->type != RB_JSON_NUMBER || !value->integer) {
         return fallback;
     }
@@ -663,7 +663,7 @@ i64 rb_json_i64(const rb_json_value *value, i64 fallback) {
     return value->magnitude == (u64)INT64_MAX + 1 ? INT64_MIN : -(i64)value->magnitude;
 }
 
-f32 rb_json_f32(const rb_json_value *value, f32 fallback) {
+f32 rb_json_get_f32(const rb_json_value *value, f32 fallback) {
     if (value == NULL || value->type != RB_JSON_NUMBER) {
         return fallback;
     }
@@ -671,13 +671,13 @@ f32 rb_json_f32(const rb_json_value *value, f32 fallback) {
     return isfinite(number) ? number : fallback;
 }
 
-f64 rb_json_f64(const rb_json_value *value, f64 fallback) {
+f64 rb_json_get_f64(const rb_json_value *value, f64 fallback) {
     if (value == NULL || value->type != RB_JSON_NUMBER || !isfinite(value->number)) {
         return fallback;
     }
     return value->number;
 }
 
-const char *rb_json_string(const rb_json_value *value, const char *fallback) {
+const char *rb_json_get_string(const rb_json_value *value, const char *fallback) {
     return value != NULL && value->type == RB_JSON_STRING ? value->string : fallback;
 }

@@ -79,7 +79,7 @@ flowchart LR
 ## API
 ```c
 rb_file_data sound;
-rb_file_read_desc desc = {.root = RB_FILE_ROOT_ASSETS, .allocator = rb_app_allocator(app)};
+rb_file_read_desc desc = {.root = RB_FILE_ROOT_ASSETS, .allocator = rb_app_get_allocator(app)};
 if (rb_file_read("sounds/bounce.wav", &desc, &sound)) {
     /* sound.bytes, sound.size */
     rb_file_data_free(&sound);

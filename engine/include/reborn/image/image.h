@@ -10,7 +10,7 @@
  * Writers turn one into a file (ADR 0024), one function per format:
  *
  *   usize bytes;
- *   if (rb_image_write_png(&image, "shot.png", rb_app_allocator(app), &bytes)) { ... }
+ *   if (rb_image_write_png(&image, "shot.png", rb_app_get_allocator(app), &bytes)) { ... }
  */
 #ifndef RB_IMAGE_IMAGE_H
 #define RB_IMAGE_IMAGE_H

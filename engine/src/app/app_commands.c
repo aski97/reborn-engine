@@ -99,17 +99,17 @@ static void cmd_help(void *state, rb_app *app, const rb_command_args *args,
             rb_command_reply_error(reply, "unknown command \"%s\"", args->values[0]);
             return;
         }
-        rb_json_write_str(json, "name", desc->name);
-        rb_json_write_str(json, "usage", desc->usage != NULL ? desc->usage : "");
-        rb_json_write_str(json, "summary", desc->summary != NULL ? desc->summary : "");
+        rb_json_write_string(json, "name", desc->name);
+        rb_json_write_string(json, "usage", desc->usage != NULL ? desc->usage : "");
+        rb_json_write_string(json, "summary", desc->summary != NULL ? desc->summary : "");
         return;
     }
     rb_json_write_object_begin(json, "commands");
     for (u32 i = 0; i < commands->count; ++i) {
         const rb_command_desc *desc = &commands->table[i];
         rb_json_write_object_begin(json, desc->name);
-        rb_json_write_str(json, "usage", desc->usage != NULL ? desc->usage : "");
-        rb_json_write_str(json, "summary", desc->summary != NULL ? desc->summary : "");
+        rb_json_write_string(json, "usage", desc->usage != NULL ? desc->usage : "");
+        rb_json_write_string(json, "summary", desc->summary != NULL ? desc->summary : "");
         rb_json_write_object_end(json);
     }
     rb_json_write_object_end(json);
@@ -170,7 +170,7 @@ static void cmd_step(void *state, rb_app *app, const rb_command_args *args,
     }
     app_pause(app, true);
     u64 before = app->step_count;
-    for (u32 i = 0; i < count && !rb_app_quit_requested(app); ++i) {
+    for (u32 i = 0; i < count && !rb_app_is_quit_requested(app); ++i) {
         /*
          * Each step gets a fresh frame arena, as if it had a frame of its own:
          * thousands of steps in one frame must not pile up the game's scratch
@@ -190,7 +190,7 @@ static void cmd_quit(void *state, rb_app *app, const rb_command_args *args,
     (void)state;
     (void)args;
     (void)reply;
-    rb_app_request_quit(app, APP_QUIT_COMMAND);
+    rb_app_request_quit(app, RB_APP_QUIT_REASON_COMMAND);
 }
 
 static void cmd_wait(void *state, rb_app *app, const rb_command_args *args,
@@ -274,7 +274,7 @@ void rb_app_commands_stop(rb_app *app) {
     rb_command_script_unload(&app->script);
     app->has_script = false;
     if (app->commands != NULL) {
-        rb_commands_destroy(app->commands);
+        rb_commands_deinit(app->commands);
     }
 }
 
@@ -301,7 +301,7 @@ static void app_run_script(rb_app *app) {
         app->script_waiting = false;
     }
     const char *line;
-    while (!app->script_waiting && !rb_app_quit_requested(app) &&
+    while (!app->script_waiting && !rb_app_is_quit_requested(app) &&
            rb_command_script_next(&app->script, &line)) {
         char from[32];
         snprintf(from, sizeof(from), "script:%u", app->script.line_number);
@@ -324,10 +324,10 @@ static void app_run_server(rb_app *app) {
     char line[RB_COMMAND_LINE_MAX + 1];
     for (;;) {
         rb_command_server_next next = rb_command_server_next_line(&app->server, line);
-        if (next == RB_COMMAND_SERVER_NONE) {
+        if (next == RB_COMMAND_SERVER_NEXT_NONE) {
             return;
         }
-        const char *reply = next == RB_COMMAND_SERVER_LINE
+        const char *reply = next == RB_COMMAND_SERVER_NEXT_LINE
                                 ? rb_commands_run(app->commands, line, "socket", app->state, app)
                                 : rb_commands_reject_long_line(app->commands, "socket");
         if (reply != NULL) {
@@ -341,7 +341,7 @@ void rb_app_commands_run(rb_app *app) {
     if (app->has_script) {
         app_run_script(app);
     }
-    if (app->listening && !rb_app_quit_requested(app)) {
+    if (app->listening && !rb_app_is_quit_requested(app)) {
         app_run_server(app);
     }
 }

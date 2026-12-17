@@ -15,7 +15,7 @@
  * ========================================================================== */
 
 /* Designated initializers: every other entry is NULL, i.e. no key at that value. */
-static const char *const RB_KEY_NAMES[RB_KEY_COUNT] = {
+static const char *const KEY_NAMES[RB_KEY_COUNT] = {
     [RB_KEY_A] = "A",
     [RB_KEY_B] = "B",
     [RB_KEY_C] = "C",
@@ -123,7 +123,7 @@ static const char *const RB_KEY_NAMES[RB_KEY_COUNT] = {
     [RB_KEY_RIGHT_SUPER] = "Right Super",
 };
 
-static const char *const RB_MOUSE_BUTTON_NAMES[RB_MOUSE_BUTTON_COUNT] = {
+static const char *const MOUSE_BUTTON_NAMES[RB_MOUSE_BUTTON_COUNT] = {
     [RB_MOUSE_BUTTON_LEFT] = "Left",     [RB_MOUSE_BUTTON_RIGHT] = "Right",
     [RB_MOUSE_BUTTON_MIDDLE] = "Middle", [RB_MOUSE_BUTTON_X1] = "X1",
     [RB_MOUSE_BUTTON_X2] = "X2",
@@ -133,21 +133,21 @@ static const char *const RB_MOUSE_BUTTON_NAMES[RB_MOUSE_BUTTON_COUNT] = {
  * The cast to u32 also rejects negative values: an enum may hold any int, and
  * a negative index would read before the array.
  */
-static bool rb_key_in_range(rb_key key) {
+static bool key_in_range(rb_key key) {
     return (u32)key < RB_KEY_COUNT;
 }
 
-static bool rb_mouse_button_in_range(rb_mouse_button button) {
+static bool mouse_button_in_range(rb_mouse_button button) {
     return (u32)button < RB_MOUSE_BUTTON_COUNT;
 }
 
 const char *rb_key_name(rb_key key) {
-    const char *name = rb_key_in_range(key) ? RB_KEY_NAMES[key] : NULL;
+    const char *name = key_in_range(key) ? KEY_NAMES[key] : NULL;
     return name != NULL ? name : "Unknown";
 }
 
 const char *rb_mouse_button_name(rb_mouse_button button) {
-    return rb_mouse_button_in_range(button) ? RB_MOUSE_BUTTON_NAMES[button] : "Unknown";
+    return mouse_button_in_range(button) ? MOUSE_BUTTON_NAMES[button] : "Unknown";
 }
 
 /*
@@ -168,7 +168,7 @@ void rb_input_name_token(const char *name, char *out, usize size) {
 }
 
 /* Whether `text` names `name`: any case, a space or an '_' alike. */
-static bool rb_input_name_matches(const char *name, const char *text) {
+static bool input_name_matches(const char *name, const char *text) {
     for (; *name != '\0' && *text != '\0'; ++name, ++text) {
         if (input_name_char(*name) != input_name_char(*text)) {
             return false;
@@ -180,7 +180,7 @@ static bool rb_input_name_matches(const char *name, const char *text) {
 rb_key rb_key_from_name(const char *text) {
     RB_ASSERT(text != NULL);
     for (u32 key = 0; key < RB_KEY_COUNT; ++key) {
-        if (RB_KEY_NAMES[key] != NULL && rb_input_name_matches(RB_KEY_NAMES[key], text)) {
+        if (KEY_NAMES[key] != NULL && input_name_matches(KEY_NAMES[key], text)) {
             return (rb_key)key;
         }
     }
@@ -190,7 +190,7 @@ rb_key rb_key_from_name(const char *text) {
 bool rb_mouse_button_from_name(const char *text, rb_mouse_button *out) {
     RB_ASSERT(text != NULL && out != NULL);
     for (u32 button = 0; button < RB_MOUSE_BUTTON_COUNT; ++button) {
-        if (rb_input_name_matches(RB_MOUSE_BUTTON_NAMES[button], text)) {
+        if (input_name_matches(MOUSE_BUTTON_NAMES[button], text)) {
             *out = (rb_mouse_button)button;
             return true;
         }
@@ -206,7 +206,7 @@ bool rb_mouse_button_from_name(const char *text, rb_mouse_button *out) {
  * ========================================================================== */
 
 /* Either key of a pair sets the bit (ADR 0006, R1). */
-static u32 rb_input_mods(const rb_input_state *input) {
+static u32 input_mods(const rb_input_state *input) {
     const bool *down = input->keys_down;
     u32         mods = RB_KEY_MOD_NONE;
     if (down[RB_KEY_LEFT_SHIFT] || down[RB_KEY_RIGHT_SHIFT]) {
@@ -233,9 +233,9 @@ void rb_platform_common_begin_pump(rb_platform_common *common) {
     input->wheel = (rb_mouse_wheel){0};
 }
 
-static void rb_input_key(rb_platform_common *common, u32 id, rb_key key, bool down, bool injected) {
+static void input_key(rb_platform_common *common, u32 id, rb_key key, bool down, bool injected) {
     /* An out-of-range key would write outside the arrays: a mapping table bug. */
-    RB_ASSERT(key != RB_KEY_UNKNOWN && rb_key_in_range(key));
+    RB_ASSERT(key != RB_KEY_UNKNOWN && key_in_range(key));
     rb_input_state *input = &common->input;
     bool            repeat = down && input->keys_down[key];
     if (!down && !input->keys_down[key]) {
@@ -260,15 +260,15 @@ static void rb_input_key(rb_platform_common *common, u32 id, rb_key key, bool do
     rb_event event = {
         .type = down ? RB_EVENT_KEY_PRESSED : RB_EVENT_KEY_RELEASED,
         .window = {id},
-        .key = {.key = key, .mods = rb_input_mods(input), .repeat = repeat},
+        .key = {.key = key, .mods = input_mods(input), .repeat = repeat},
     };
     rb_platform_common_push_event(common, &event);
 }
 
-static void rb_input_mouse_button(rb_platform_common *common, u32 id, rb_mouse_button button,
-                                  bool down, rb_mouse_position position, bool injected,
-                                  bool canceled) {
-    RB_ASSERT(rb_mouse_button_in_range(button));
+static void input_mouse_button(rb_platform_common *common, u32 id, rb_mouse_button button,
+                               bool down, rb_mouse_position position, bool injected,
+                               bool canceled) {
+    RB_ASSERT(mouse_button_in_range(button));
     rb_input_state *input = &common->input;
     /* Buttons do not repeat: a second press or a stray release changes nothing. */
     if (input->buttons_down[button] == down) {
@@ -289,13 +289,13 @@ static void rb_input_mouse_button(rb_platform_common *common, u32 id, rb_mouse_b
         .button = {.button = button,
                    .x = position.x,
                    .y = position.y,
-                   .mods = rb_input_mods(input),
+                   .mods = input_mods(input),
                    .canceled = canceled},
     };
     rb_platform_common_push_event(common, &event);
 }
 
-static void rb_input_mouse_moved(rb_platform_common *common, u32 id, rb_mouse_position position) {
+static void input_mouse_moved(rb_platform_common *common, u32 id, rb_mouse_position position) {
     rb_input_state *input = &common->input;
     /* Win32 sends WM_MOUSEMOVE also when nothing moved (activation, cursor changes). */
     if (input->mouse_window == id && input->mouse_position.x == position.x &&
@@ -308,7 +308,7 @@ static void rb_input_mouse_moved(rb_platform_common *common, u32 id, rb_mouse_po
     rb_platform_common_push_event(common, &event);
 }
 
-static void rb_input_mouse_wheel(rb_platform_common *common, u32 id, rb_mouse_wheel delta) {
+static void input_mouse_wheel(rb_platform_common *common, u32 id, rb_mouse_wheel delta) {
     rb_input_state *input = &common->input;
     input->wheel.x += delta.x;
     input->wheel.y += delta.y;
@@ -320,27 +320,27 @@ static void rb_input_mouse_wheel(rb_platform_common *common, u32 id, rb_mouse_wh
 
 void rb_platform_common_key(rb_platform_common *common, u32 id, rb_key key, bool down) {
     if (!common->input.real_input_off) {
-        rb_input_key(common, id, key, down, false);
+        input_key(common, id, key, down, false);
     }
 }
 
 void rb_platform_common_mouse_button(rb_platform_common *common, u32 id, rb_mouse_button button,
                                      bool down, rb_mouse_position position) {
     if (!common->input.real_input_off) {
-        rb_input_mouse_button(common, id, button, down, position, false, false);
+        input_mouse_button(common, id, button, down, position, false, false);
     }
 }
 
 void rb_platform_common_mouse_moved(rb_platform_common *common, u32 id,
                                     rb_mouse_position position) {
     if (!common->input.real_input_off) {
-        rb_input_mouse_moved(common, id, position);
+        input_mouse_moved(common, id, position);
     }
 }
 
 void rb_platform_common_mouse_wheel(rb_platform_common *common, u32 id, rb_mouse_wheel delta) {
     if (!common->input.real_input_off) {
-        rb_input_mouse_wheel(common, id, delta);
+        input_mouse_wheel(common, id, delta);
     }
 }
 
@@ -352,13 +352,13 @@ void rb_platform_common_release_input(rb_platform_common *common, u32 id) {
     rb_input_state *input = &common->input;
     for (u32 key = 0; key < RB_KEY_COUNT; ++key) {
         if (input->keys_down[key] && !input->keys_injected[key]) {
-            rb_input_key(common, id, (rb_key)key, false, false);
+            input_key(common, id, (rb_key)key, false, false);
         }
     }
     for (u32 button = 0; button < RB_MOUSE_BUTTON_COUNT; ++button) {
         if (input->buttons_down[button] && !input->buttons_injected[button]) {
-            rb_input_mouse_button(common, id, (rb_mouse_button)button, false, input->mouse_position,
-                                  false, true);
+            input_mouse_button(common, id, (rb_mouse_button)button, false, input->mouse_position,
+                               false, true);
         }
     }
 }
@@ -366,23 +366,23 @@ void rb_platform_common_release_input(rb_platform_common *common, u32 id) {
 /* ---- Injections (ADR 0023) ---- */
 
 void rb_platform_common_inject_key(rb_platform_common *common, u32 id, rb_key key, bool down) {
-    rb_input_key(common, id, key, down, true);
+    input_key(common, id, key, down, true);
 }
 
 void rb_platform_common_inject_mouse_button(rb_platform_common *common, u32 id,
                                             rb_mouse_button button, bool down,
                                             rb_mouse_position position) {
-    rb_input_mouse_button(common, id, button, down, position, true, false);
+    input_mouse_button(common, id, button, down, position, true, false);
 }
 
 void rb_platform_common_inject_mouse_moved(rb_platform_common *common, u32 id,
                                            rb_mouse_position position) {
-    rb_input_mouse_moved(common, id, position);
+    input_mouse_moved(common, id, position);
 }
 
 void rb_platform_common_inject_mouse_wheel(rb_platform_common *common, u32 id,
                                            rb_mouse_wheel delta) {
-    rb_input_mouse_wheel(common, id, delta);
+    input_mouse_wheel(common, id, delta);
 }
 
 void rb_platform_common_set_real_input(rb_platform_common *common, u32 id, bool enabled) {
@@ -396,53 +396,53 @@ void rb_platform_common_set_real_input(rb_platform_common *common, u32 id, bool 
  * Queries
  * ========================================================================== */
 
-static const rb_input_state *rb_input_of(const rb_platform_state *state) {
+static const rb_input_state *input_of(const rb_platform *state) {
     RB_ASSERT(state != NULL);
     return &rb_platform_common_of_const(state)->input;
 }
 
-bool rb_key_is_down(const rb_platform_state *state, rb_key key) {
-    const rb_input_state *input = rb_input_of(state);
-    return rb_key_in_range(key) && input->keys_down[key];
+bool rb_key_is_down(const rb_platform *state, rb_key key) {
+    const rb_input_state *input = input_of(state);
+    return key_in_range(key) && input->keys_down[key];
 }
 
-bool rb_key_was_pressed(const rb_platform_state *state, rb_key key) {
-    const rb_input_state *input = rb_input_of(state);
-    return rb_key_in_range(key) && input->keys_pressed[key];
+bool rb_key_was_pressed(const rb_platform *state, rb_key key) {
+    const rb_input_state *input = input_of(state);
+    return key_in_range(key) && input->keys_pressed[key];
 }
 
-bool rb_key_was_released(const rb_platform_state *state, rb_key key) {
-    const rb_input_state *input = rb_input_of(state);
-    return rb_key_in_range(key) && input->keys_released[key];
+bool rb_key_was_released(const rb_platform *state, rb_key key) {
+    const rb_input_state *input = input_of(state);
+    return key_in_range(key) && input->keys_released[key];
 }
 
-u32 rb_key_mods(const rb_platform_state *state) {
-    return rb_input_mods(rb_input_of(state));
+u32 rb_key_get_mods(const rb_platform *state) {
+    return input_mods(input_of(state));
 }
 
-bool rb_mouse_button_is_down(const rb_platform_state *state, rb_mouse_button button) {
-    const rb_input_state *input = rb_input_of(state);
-    return rb_mouse_button_in_range(button) && input->buttons_down[button];
+bool rb_mouse_button_is_down(const rb_platform *state, rb_mouse_button button) {
+    const rb_input_state *input = input_of(state);
+    return mouse_button_in_range(button) && input->buttons_down[button];
 }
 
-bool rb_mouse_button_was_pressed(const rb_platform_state *state, rb_mouse_button button) {
-    const rb_input_state *input = rb_input_of(state);
-    return rb_mouse_button_in_range(button) && input->buttons_pressed[button];
+bool rb_mouse_button_was_pressed(const rb_platform *state, rb_mouse_button button) {
+    const rb_input_state *input = input_of(state);
+    return mouse_button_in_range(button) && input->buttons_pressed[button];
 }
 
-bool rb_mouse_button_was_released(const rb_platform_state *state, rb_mouse_button button) {
-    const rb_input_state *input = rb_input_of(state);
-    return rb_mouse_button_in_range(button) && input->buttons_released[button];
+bool rb_mouse_button_was_released(const rb_platform *state, rb_mouse_button button) {
+    const rb_input_state *input = input_of(state);
+    return mouse_button_in_range(button) && input->buttons_released[button];
 }
 
-rb_window rb_mouse_get_window(const rb_platform_state *state) {
-    return (rb_window){rb_input_of(state)->mouse_window};
+rb_window rb_mouse_get_window(const rb_platform *state) {
+    return (rb_window){input_of(state)->mouse_window};
 }
 
-rb_mouse_position rb_mouse_get_position(const rb_platform_state *state) {
-    return rb_input_of(state)->mouse_position;
+rb_mouse_position rb_mouse_get_position(const rb_platform *state) {
+    return input_of(state)->mouse_position;
 }
 
-rb_mouse_wheel rb_mouse_get_wheel(const rb_platform_state *state) {
-    return rb_input_of(state)->wheel;
+rb_mouse_wheel rb_mouse_get_wheel(const rb_platform *state) {
+    return input_of(state)->wheel;
 }

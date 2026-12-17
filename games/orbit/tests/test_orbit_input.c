@@ -13,8 +13,8 @@ static rb_camera2d camera(void) {
     return rb_camera2d_make((rb_vec2){8.0f, 4.5f}, (rb_vec2){16.0f, 9.0f});
 }
 
-static const rb_vec2 target = {1600.0f, 900.0f};
-static const rb_vec2 center = {8.0f, 4.5f};
+static const rb_vec2 TARGET = {1600.0f, 900.0f};
+static const rb_vec2 CENTER = {8.0f, 4.5f};
 
 static rb_event key(rb_event_type type, rb_key k, bool repeat) {
     return (rb_event){.type = type, .key = {.key = k, .repeat = repeat}};
@@ -22,19 +22,19 @@ static rb_event key(rb_event_type type, rb_key k, bool repeat) {
 
 static orbit_state title(void) {
     orbit_state state;
-    orbit_start(&state, &orbit_default_tuning, 1, NULL);
+    orbit_start(&state, &ORBIT_DEFAULT_TUNING, 1, NULL);
     return state;
 }
 
 /* Feeds one event in `state`; true when it was an action, which lands in `out`. */
 static bool feed_in(const orbit_state *state, orbit_input *input, rb_event event,
                     orbit_action *out) {
-    return orbit_input_event(input, &event, state, target, out);
+    return orbit_input_event(input, &event, state, TARGET, out);
 }
 
 static orbit_controls controls_of(const orbit_input *input) {
     rb_camera2d cam = camera();
-    return orbit_input_controls(input, &cam, target, center);
+    return orbit_input_controls(input, &cam, TARGET, CENTER);
 }
 
 /* The same while playing: the pause button is the only one. */
@@ -113,8 +113,8 @@ RB_TEST(orbit_input, the_left_button_is_a_click_and_any_button_moves_the_mouse) 
 /* A left click on the middle of the button called `name`; false when it is not there. */
 static bool press_button(const orbit_state *state, const char *name, orbit_action *out) {
     orbit_buttons buttons;
-    orbit_input_buttons(state, target, &buttons);
-    const rb_ui_widget *button = rb_ui_find(&buttons.list, name);
+    orbit_input_buttons(state, TARGET, &buttons);
+    const rb_ui_widget *button = rb_ui_list_find(&buttons.list, name);
     if (button == NULL) {
         return false;
     }
@@ -136,8 +136,8 @@ static bool press_button(const orbit_state *state, const char *name, orbit_actio
 RB_TEST(orbit_input, a_press_on_a_button_leaves_the_aim) {
     orbit_state   state = title();
     orbit_buttons buttons;
-    orbit_input_buttons(&state, target, &buttons);
-    const rb_ui_widget *play = rb_ui_find(&buttons.list, "PLAY");
+    orbit_input_buttons(&state, TARGET, &buttons);
+    const rb_ui_widget *play = rb_ui_list_find(&buttons.list, "PLAY");
     RB_REQUIRE(play != NULL);
     orbit_input input = {0};
     move_mouse(&input, 1200, 450);
@@ -153,7 +153,7 @@ RB_TEST(orbit_input, a_press_on_a_button_leaves_the_aim) {
 
 static u32 button_count(const orbit_state *state) {
     orbit_buttons buttons;
-    orbit_input_buttons(state, target, &buttons);
+    orbit_input_buttons(state, TARGET, &buttons);
     return buttons.list.count;
 }
 
@@ -290,11 +290,11 @@ RB_TEST(orbit_input, the_aim_follows_the_window_under_a_still_mouse) {
     rb_camera2d cam = camera();
     move_mouse(&input, 400, 850);
     orbit_controls controls =
-        orbit_input_controls(&input, &cam, rb_vec2_scale(target, 0.5f), center);
+        orbit_input_controls(&input, &cam, rb_vec2_scale(TARGET, 0.5f), CENTER);
     RB_EXPECT(controls.aiming);
     EXPECT_F32_NEAR(controls.aim, RB_PI * 0.5f);
     /* Shrunk to the title bar, no point is under the mouse: the arc holds still. */
-    RB_EXPECT(!orbit_input_controls(&input, &cam, (rb_vec2){1600.0f, 0.0f}, center).aiming);
+    RB_EXPECT(!orbit_input_controls(&input, &cam, (rb_vec2){1600.0f, 0.0f}, CENTER).aiming);
 }
 
 RB_TEST(orbit_input, near_the_center_the_mouse_gives_no_direction) {

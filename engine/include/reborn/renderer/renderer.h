@@ -1,7 +1,7 @@
 /*
  * Renderer (ADR 0013): draws through Vulkan 1.3. A game runs under the
  * application layer (reborn/app/app.h), which starts the renderer after the main
- * window and stops it before; the game reaches it through rb_app_renderer and
+ * window and stops it before; the game reaches it through rb_app_get_renderer and
  * configures it in rb_app_config.renderer. Driving it directly, as below, is
  * for tools and tests.
  *
@@ -79,7 +79,7 @@ typedef struct rb_renderer_config {
  * then.
  */
 RB_API rb_renderer *rb_renderer_startup(rb_allocator allocator, const rb_renderer_config *config,
-                                        const rb_platform_state *platform, rb_window window);
+                                        const rb_platform *platform, rb_window window);
 
 /* Logs the validation totals, frees everything the renderer holds, the textures too. */
 RB_API void rb_renderer_shutdown(rb_renderer *renderer);
@@ -123,14 +123,14 @@ RB_API void rb_renderer_draw_quad(rb_renderer *renderer, f32 x, f32 y, f32 width
  *
  * Images in GPU memory that quads are drawn with:
  *
- *   rb_texture checker = rb_renderer_create_texture(
+ *   rb_texture checker = rb_texture_create(
  *       renderer, &(rb_texture_desc){.width = 8, .height = 8, .pixels = rgba,
  *                                    .filter = RB_TEXTURE_FILTER_NEAREST});
  *   ...
  *   rb_renderer_draw_sprite(renderer, &(rb_sprite){.rect = {10, 10, 64, 64}, .texture = checker,
  *                                                  .color = rb_color_srgb(1, 1, 1, 1)});
  *   ...
- *   rb_renderer_destroy_texture(renderer, checker);
+ *   rb_texture_destroy(renderer, checker);
  * ========================================================================== */
 
 /* Textures alive at once. */
@@ -167,7 +167,7 @@ typedef struct rb_texture_desc {
  * Zero handle on failure (logged): a size of 0 or beyond the GPU's limit,
  * RB_RENDERER_MAX_TEXTURES already alive, out of GPU memory.
  */
-RB_API rb_texture rb_renderer_create_texture(rb_renderer *renderer, const rb_texture_desc *desc);
+RB_API rb_texture rb_texture_create(rb_renderer *renderer, const rb_texture_desc *desc);
 
 /*
  * Waits for the GPU to finish with every frame (ADR 0017, G1), then frees the
@@ -175,9 +175,9 @@ RB_API rb_texture rb_renderer_create_texture(rb_renderer *renderer, const rb_tex
  * frame may already use it (RB_ASSERT). Stale or zero handles are ignored.
  * Textures still alive at rb_renderer_shutdown are freed by it.
  */
-RB_API void rb_renderer_destroy_texture(rb_renderer *renderer, rb_texture texture);
+RB_API void rb_texture_destroy(rb_renderer *renderer, rb_texture texture);
 
-RB_API bool rb_renderer_texture_is_valid(const rb_renderer *renderer, rb_texture texture);
+RB_API bool rb_texture_is_valid(const rb_renderer *renderer, rb_texture texture);
 
 /* ============================================================================
  * Sprites
@@ -351,8 +351,8 @@ RB_API void rb_renderer_set_vsync(rb_renderer *renderer, rb_vsync vsync);
  *   // in render
  *   rb_renderer_capture_frame(renderer);
  *   // after the frame (the next update, say)
- *   const rb_image *shot = rb_renderer_captured_image(renderer);
- *   if (shot != NULL) rb_image_write_png(shot, "shot.png", rb_app_allocator(app), NULL);
+ *   const rb_image *shot = rb_renderer_get_captured_image(renderer);
+ *   if (shot != NULL) rb_image_write_png(shot, "shot.png", rb_app_get_allocator(app), NULL);
  * ========================================================================== */
 
 /*
@@ -370,6 +370,6 @@ RB_API void rb_renderer_capture_frame(rb_renderer *renderer);
  * shutdown. NULL when none was captured, or the last capture failed (logged:
  * no memory, a GPU whose window images cannot be copied, the null backend).
  */
-RB_API const rb_image *rb_renderer_captured_image(const rb_renderer *renderer);
+RB_API const rb_image *rb_renderer_get_captured_image(const rb_renderer *renderer);
 
 #endif /* RB_RENDERER_RENDERER_H */

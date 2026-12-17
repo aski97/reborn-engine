@@ -45,7 +45,7 @@ static void corners_caption(const sandbox_view *view, u32 column, f32 y, const c
         return;
     }
     rb_text_style style = sandbox_style(view->font, SANDBOX_FONT_SIZE, SANDBOX_GRAY);
-    style.align_x = RB_TEXT_CENTER;
+    style.align_x = RB_TEXT_ALIGN_CENTER;
     rb_text_draw(view->renderer, corners_place(column, 0.0f).x + CORNERS_WIDTH * 0.5f, y, &style,
                  text);
 }
@@ -143,7 +143,7 @@ static void corners_draw(const sandbox_state *game, const sandbox_view *view) {
     corners_draw_textured(game, view);
 }
 
-const sandbox_hall sandbox_hall_corners = {
+const sandbox_hall SANDBOX_HALL_CORNERS = {
     .name = "corners",
     .title = "CORNERS AND BORDERS",
     .keys = "wheel: zoom in",

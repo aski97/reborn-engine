@@ -124,7 +124,7 @@ static void cmd_fields(void *state, rb_app *app, const rb_command_args *args,
     rb_json_write_f32(json, "tenth", 0.1f);
     rb_json_write_f64(json, "half", 0.5);
     rb_json_write_f64(json, "nan", (f64)NAN);
-    rb_json_write_str(json, "quote", "a\"b\\c\n");
+    rb_json_write_string(json, "quote", "a\"b\\c\n");
     rb_json_write_object_begin(json, "inner");
     rb_json_write_u64(json, "x", 1);
     rb_json_write_object_begin(json, "deeper");
@@ -180,7 +180,7 @@ static void cmd_huge(void *state, rb_app *app, const rb_command_args *args,
     static char text[1024];
     memset(text, 'x', sizeof(text) - 1);
     for (u32 i = 0; i < 20; ++i) {
-        rb_json_write_str(rb_command_reply_get_json(reply), "x", text);
+        rb_json_write_string(rb_command_reply_get_json(reply), "x", text);
     }
 }
 
@@ -212,29 +212,29 @@ static void cmd_fail_inside(void *state, rb_app *app, const rb_command_args *arg
 }
 
 /* Large: static, like the arena the app takes it from. */
-static rb_commands commands;
+static rb_commands g_commands;
 
 /* The map of names from a static buffer, as the app's from its arena: nothing to free per test. */
-static u8       registry_memory[4096];
-static rb_arena registry_arena;
+static u8       g_registry_memory[4096];
+static rb_arena g_registry_arena;
 
 static void registry_reset(void) {
-    rb_arena_create_from_buffer(&registry_arena, registry_memory, sizeof(registry_memory));
-    RB_EXPECT(rb_commands_init(&commands, rb_arena_allocator(&registry_arena)));
+    rb_arena_init_from_buffer(&g_registry_arena, g_registry_memory, sizeof(g_registry_memory));
+    RB_EXPECT(rb_commands_init(&g_commands, rb_arena_allocator(&g_registry_arena)));
 }
 
 static void setup(void) {
     registry_reset();
     seen.calls = 0;
     RB_EXPECT(rb_commands_add(
-        &commands,
+        &g_commands,
         &(rb_command_desc){.name = "record", .usage = "[a] [b]", .max_args = 2, .fn = cmd_record},
         false));
-    RB_EXPECT(
-        rb_commands_add(&commands, &(rb_command_desc){.name = "fields", .fn = cmd_fields}, false));
+    RB_EXPECT(rb_commands_add(&g_commands, &(rb_command_desc){.name = "fields", .fn = cmd_fields},
+                              false));
     RB_EXPECT(rb_commands_add(
-        &commands, &(rb_command_desc){.name = "fail", .fn = cmd_fail_after_fields}, false));
-    RB_EXPECT(rb_commands_add(&commands,
+        &g_commands, &(rb_command_desc){.name = "fail", .fn = cmd_fail_after_fields}, false));
+    RB_EXPECT(rb_commands_add(&g_commands,
                               &(rb_command_desc){.name = "numbers",
                                                  .usage = "<a> <b> <c>",
                                                  .min_args = 3,
@@ -242,20 +242,20 @@ static void setup(void) {
                                                  .fn = cmd_numbers},
                               false));
     RB_EXPECT(
-        rb_commands_add(&commands, &(rb_command_desc){.name = "huge", .fn = cmd_huge}, false));
+        rb_commands_add(&g_commands, &(rb_command_desc){.name = "huge", .fn = cmd_huge}, false));
     RB_EXPECT(
-        rb_commands_add(&commands, &(rb_command_desc){.name = "list", .fn = cmd_list}, false));
+        rb_commands_add(&g_commands, &(rb_command_desc){.name = "list", .fn = cmd_list}, false));
     RB_EXPECT(rb_commands_add(
-        &commands, &(rb_command_desc){.name = "fail_inside", .fn = cmd_fail_inside}, false));
+        &g_commands, &(rb_command_desc){.name = "fail_inside", .fn = cmd_fail_inside}, false));
     RB_EXPECT(rb_commands_add(
-        &commands,
+        &g_commands,
         &(rb_command_desc){
             .name = "pick", .usage = "<size>", .min_args = 1, .max_args = 1, .fn = cmd_pick},
         false));
 }
 
 static const char *run(const char *line) {
-    return rb_commands_run(&commands, line, "test", NULL, NULL);
+    return rb_commands_run(&g_commands, line, "test", NULL, NULL);
 }
 
 /* ============================================================================
@@ -274,61 +274,61 @@ RB_TEST(command_registry, names_are_checked) {
                              "a_name_much_longer_than_thirty_one"};
     for (u32 i = 0; i < RB_ARRAY_COUNT(bad); ++i) {
         desc.name = bad[i];
-        RB_EXPECT(!rb_commands_add(&commands, &desc, false));
+        RB_EXPECT(!rb_commands_add(&g_commands, &desc, false));
     }
     desc.name = "record";
-    RB_EXPECT(!rb_commands_add(&commands, &desc, false)); /* taken */
+    RB_EXPECT(!rb_commands_add(&g_commands, &desc, false)); /* taken */
     desc.name = "noprefix";
-    RB_EXPECT(!rb_commands_add(&commands, &desc, true));
+    RB_EXPECT(!rb_commands_add(&g_commands, &desc, true));
     desc.name = "game.cmd_2";
-    RB_EXPECT(rb_commands_add(&commands, &desc, true));
-    RB_EXPECT(rb_commands_find(&commands, "game.cmd_2") != NULL);
-    RB_EXPECT(rb_commands_find(&commands, "game") == NULL);
+    RB_EXPECT(rb_commands_add(&g_commands, &desc, true));
+    RB_EXPECT(rb_commands_find(&g_commands, "game.cmd_2") != NULL);
+    RB_EXPECT(rb_commands_find(&g_commands, "game") == NULL);
 }
 
 RB_TEST(command_registry, a_table_is_added_whole) {
     setup();
     const rb_command_desc table[] = {{.name = "t.one", .fn = cmd_record},
                                      {.name = "t.two", .fn = cmd_record}};
-    RB_EXPECT(rb_commands_add_all(&commands, table, RB_ARRAY_COUNT(table), true));
-    RB_EXPECT(rb_commands_find(&commands, "t.one") != NULL);
-    RB_EXPECT(rb_commands_find(&commands, "t.two") != NULL);
-    RB_EXPECT(rb_commands_add_all(&commands, NULL, 0, true));
+    RB_EXPECT(rb_commands_add_all(&g_commands, table, RB_ARRAY_COUNT(table), true));
+    RB_EXPECT(rb_commands_find(&g_commands, "t.one") != NULL);
+    RB_EXPECT(rb_commands_find(&g_commands, "t.two") != NULL);
+    RB_EXPECT(rb_commands_add_all(&g_commands, NULL, 0, true));
 }
 
 RB_TEST(command_registry, a_table_with_a_bad_entry_adds_nothing) {
     setup();
-    u32                   before = commands.count;
+    u32                   before = g_commands.count;
     const rb_command_desc table[] = {{.name = "t.one", .fn = cmd_record},
                                      {.name = "Bad", .fn = cmd_record},
                                      {.name = "t.three", .fn = cmd_record}};
-    RB_EXPECT(!rb_commands_add_all(&commands, table, RB_ARRAY_COUNT(table), true));
-    RB_EXPECT_EQ_UINT(commands.count, before);
-    RB_EXPECT(rb_commands_find(&commands, "t.one") == NULL);
+    RB_EXPECT(!rb_commands_add_all(&g_commands, table, RB_ARRAY_COUNT(table), true));
+    RB_EXPECT_EQ_UINT(g_commands.count, before);
+    RB_EXPECT(rb_commands_find(&g_commands, "t.one") == NULL);
     /* Taking its names out of the map lost none of the others. */
     const char *kept[] = {"record", "fields", "fail", "numbers", "huge"};
     for (u32 i = 0; i < RB_ARRAY_COUNT(kept); ++i) {
-        RB_EXPECT(rb_commands_find(&commands, kept[i]) == &commands.table[i]);
+        RB_EXPECT(rb_commands_find(&g_commands, kept[i]) == &g_commands.table[i]);
     }
     /* The names it held are free again. */
-    RB_EXPECT(rb_commands_add_all(&commands, table, 1, true));
+    RB_EXPECT(rb_commands_add_all(&g_commands, table, 1, true));
 }
 
 RB_TEST(command_registry, init_fails_without_memory) {
     u8       tiny[64];
     rb_arena arena;
-    rb_arena_create_from_buffer(&arena, tiny, sizeof(tiny));
-    RB_EXPECT(!rb_commands_init(&commands, rb_arena_allocator(&arena)));
-    rb_commands_destroy(&commands); /* a failed init leaves nothing to free */
+    rb_arena_init_from_buffer(&arena, tiny, sizeof(tiny));
+    RB_EXPECT(!rb_commands_init(&g_commands, rb_arena_allocator(&arena)));
+    rb_commands_deinit(&g_commands); /* a failed init leaves nothing to free */
 }
 
 RB_TEST(command_registry, argument_bounds_are_checked) {
     setup();
     RB_EXPECT(!rb_commands_add(
-        &commands, &(rb_command_desc){.name = "a", .min_args = 2, .max_args = 1, .fn = cmd_record},
-        false));
+        &g_commands,
+        &(rb_command_desc){.name = "a", .min_args = 2, .max_args = 1, .fn = cmd_record}, false));
     RB_EXPECT(!rb_commands_add(
-        &commands,
+        &g_commands,
         &(rb_command_desc){.name = "b", .max_args = RB_COMMAND_MAX_WORDS, .fn = cmd_record},
         false));
 }
@@ -338,13 +338,13 @@ RB_TEST(command_registry, the_table_fills_up) {
     char names[RB_COMMAND_MAX_COMMANDS + 1][8];
     for (u32 i = 0; i <= RB_COMMAND_MAX_COMMANDS; ++i) {
         snprintf(names[i], sizeof(names[i]), "c%u", i);
-        bool added = rb_commands_add(&commands,
+        bool added = rb_commands_add(&g_commands,
                                      &(rb_command_desc){.name = names[i], .fn = cmd_record}, false);
         RB_EXPECT(added == (i < RB_COMMAND_MAX_COMMANDS));
     }
     /* Every one found through the map, which never had to grow. */
     for (u32 i = 0; i < RB_COMMAND_MAX_COMMANDS; ++i) {
-        RB_EXPECT(rb_commands_find(&commands, names[i]) == &commands.table[i]);
+        RB_EXPECT(rb_commands_find(&g_commands, names[i]) == &g_commands.table[i]);
     }
 }
 
@@ -356,7 +356,7 @@ RB_TEST(command_run, calls_the_handler_with_state_app_and_arguments) {
     setup();
     int         state = 0;
     rb_app     *app = (rb_app *)&state; /* never dereferenced: only passed through */
-    const char *reply = rb_commands_run(&commands, "record \"two words\"", "socket", &state, app);
+    const char *reply = rb_commands_run(&g_commands, "record \"two words\"", "socket", &state, app);
     RB_EXPECT_EQ_UINT(seen.calls, 1);
     RB_EXPECT(seen.state == &state);
     RB_EXPECT(seen.app == app);

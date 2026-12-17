@@ -121,7 +121,7 @@ static const u8 XLIB_KEYS[XLIB_EVDEV_COUNT] = {
     [127] = RB_KEY_APPLICATION, /* KEY_COMPOSE */
 };
 
-rb_key xlib_key_from_keycode(u32 keycode) {
+rb_key rb_xlib_key_from_keycode(u32 keycode) {
     if (keycode < XLIB_KEYCODE_OFFSET || keycode - XLIB_KEYCODE_OFFSET >= XLIB_EVDEV_COUNT) {
         return RB_KEY_UNKNOWN;
     }

@@ -69,11 +69,11 @@ flowchart LR
 
 RB_TEST(arena, push_returns_aligned_memory) {
     rb_arena arena;
-    RB_REQUIRE(rb_arena_create(&arena, RB_MIB(1)));
+    RB_REQUIRE(rb_arena_init(&arena, RB_MIB(1)));
     void *p = rb_arena_push(&arena, 24, 16);
     RB_REQUIRE(p != NULL);
     RB_EXPECT_EQ_UINT((usize)p % 16, 0);
-    rb_arena_destroy(&arena);
+    rb_arena_deinit(&arena);
 }
 ```
 

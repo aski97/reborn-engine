@@ -1,10 +1,10 @@
 /*
  * State and helpers shared by every platform backend (ADR 0006).
  *
- * Each backend defines its own `struct rb_platform_state` and must embed
+ * Each backend defines its own `struct rb_platform` and must embed
  * rb_platform_common as its FIRST member:
  *
- *   struct rb_platform_state {
+ *   struct rb_platform {
  *       rb_platform_common common;   // must stay first
  *       HINSTANCE          instance;  // backend fields
  *   };
@@ -67,9 +67,9 @@ typedef struct rb_platform_common {
     rb_allocator allocator;
 
     rb_handle_pool  window_pool;
-    u16             window_generations[RB_MAX_WINDOWS];
-    u32             window_free_slots[RB_MAX_WINDOWS];
-    rb_window_state window_states[RB_MAX_WINDOWS]; /* indexed by rb_handle_index */
+    u16             window_generations[RB_PLATFORM_MAX_WINDOWS];
+    u32             window_free_slots[RB_PLATFORM_MAX_WINDOWS];
+    rb_window_state window_states[RB_PLATFORM_MAX_WINDOWS]; /* indexed by rb_handle_index */
 
     rb_ring  event_ring;
     rb_event events[RB_EVENT_QUEUE_CAPACITY];
@@ -81,11 +81,11 @@ typedef struct rb_platform_common {
     rb_input_state input;
 } rb_platform_common;
 
-RB_INLINE rb_platform_common *rb_platform_common_of(rb_platform_state *state) {
+RB_INLINE rb_platform_common *rb_platform_common_of(rb_platform *state) {
     return (rb_platform_common *)(void *)state;
 }
 
-RB_INLINE const rb_platform_common *rb_platform_common_of_const(const rb_platform_state *state) {
+RB_INLINE const rb_platform_common *rb_platform_common_of_const(const rb_platform *state) {
     return (const rb_platform_common *)(const void *)state;
 }
 
@@ -111,7 +111,7 @@ bool rb_platform_common_poll_event(rb_platform_common *common, rb_event *out);
  * count outside the limits, and when there is no icon. A NULL `icons` with a
  * count, or an image without pixels, is a bug in the caller: RB_ASSERT.
  */
-bool rb_platform_common_icon_usable(const rb_window_desc *desc);
+bool rb_platform_common_is_icon_usable(const rb_window_desc *desc);
 
 /* Initial state of a new window: `size` and `position`, not focused, not minimized. No event. */
 void rb_platform_common_window_opened(rb_platform_common *common, u32 id, rb_window_size size,
@@ -134,7 +134,8 @@ void rb_platform_common_window_focused(rb_platform_common *common, u32 id, bool 
 void rb_platform_common_window_minimized(rb_platform_common *common, u32 id, bool minimized);
 
 /* NULL for stale or zero handles. */
-const rb_window_state *rb_platform_common_window_state(const rb_platform_common *common, u32 id);
+const rb_window_state *rb_platform_common_get_window_state(const rb_platform_common *common,
+                                                           u32                       id);
 
 /* ============================================================================
  * Input (platform/input.c)

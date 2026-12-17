@@ -28,8 +28,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 - Renderer: a null backend (`rb_renderer_config.backend`, `"null"`), which draws nothing and keeps
   the pace of a 60 Hz monitor, for tests and tools on machines without Vulkan; `renderer.info` says
   which backend runs (ADR 0065).
-- UI: `RB_UI_HELD`, a widget with the mouse's button down on it, which Blink, Orbit and the sandbox
-  draw their own way (ADR 0062).
+- UI: `RB_UI_STATE_HELD`, a widget with the mouse's button down on it, which Blink, Orbit and the
+  sandbox draw their own way (ADR 0062).
 - Commands: `rb_command_reply_get_json`, the JSON writer of a command's reply: arrays and nulls too
   (ADR 0064).
 - Sandbox: the corners and borders hall.
@@ -41,6 +41,22 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   tests': `<reborn/core/log.h>`, `<reborn/platform/input.h>`, `<reborn/renderer/camera2d.h>`... What
   the rest is written with (math, memory, containers, files, JSON, the system's services) is under
   `core/`, which uses nothing above it (ADR 0058, 0059).
+- Project: the names follow one set of rules (ADR 0057), so they can be guessed; games must follow:
+  - A function begins with the type it acts on: `rb_sound_play`, `rb_voice_stop`,
+    `rb_texture_create`, `rb_ui_list_add`, no longer `rb_audio_play_sound`,
+    `rb_renderer_create_texture`...
+  - `get_` reads an object's state: `rb_app_get_window`, `rb_thread_get_name`, `rb_json_get_u32`,
+    `rb_ui_get_state`. `rb_json_get`, a member by its key, is `rb_json_find`.
+  - `init` and `deinit` for a struct of the caller's: `rb_arena_init`, `rb_hash_map_deinit`.
+    `rb_rng_create` is `rb_rng_make`.
+  - `rb_platform_state` is `rb_platform`; `rb_audio_voice_info` is `rb_voice_info`.
+  - An enum's values begin with its type's name: `RB_TEXT_ALIGN_LEFT`, `RB_UI_ANCHOR_CENTER`,
+    `RB_UI_STATE_HOVERED`.
+  - Limits: `MAX_` before what is counted, `_MAX` after a measure: `RB_PLATFORM_MAX_WINDOWS`,
+    `RB_JSON_DEPTH_MAX`, `RB_UI_LABEL_MAX`.
+  - Not to be guessed from the rules: `rb_ui_event` is `rb_ui_handle_event`, `rb_ui_rect`
+    `rb_ui_layout_rect`, `rb_json_write_str` `rb_json_write_string`, `rb_app_real_input`
+    `rb_app_is_real_input_enabled`.
 - Build: `scripts/linux-build` takes compiler warnings as errors.
 - Build: Clang warns about a C file that does not end with a newline (`-Wnewline-eof`).
 - Build: a game is declared by one call, `reborn_add_game`, and its name is written once: the window's

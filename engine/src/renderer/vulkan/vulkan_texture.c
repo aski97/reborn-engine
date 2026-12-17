@@ -99,7 +99,7 @@ static bool texture_upload(const rb_vk_texture *texture, const rb_vk_device *dev
                            const u8 *pixels) {
     VkDeviceSize size = (VkDeviceSize)texture->width * texture->height * 4;
     rb_vk_buffer staging;
-    if (!rb_vk_buffer_create_host(&staging, device, size, VK_BUFFER_USAGE_TRANSFER_SRC_BIT)) {
+    if (!rb_vk_buffer_init_host(&staging, device, size, VK_BUFFER_USAGE_TRANSFER_SRC_BIT)) {
         return false;
     }
     bool ok = rb_vk_buffer_write(&staging, device, pixels, size);
@@ -154,7 +154,7 @@ static bool texture_upload(const rb_vk_texture *texture, const rb_vk_device *dev
     if (pool != VK_NULL_HANDLE) {
         device->vk.vkDestroyCommandPool(device->handle, pool, NULL);
     }
-    rb_vk_buffer_destroy(&staging, device);
+    rb_vk_buffer_deinit(&staging, device);
     return ok;
 }
 
@@ -357,7 +357,7 @@ static bool textures_create_sampler(VkSampler *sampler, const rb_vk_device *devi
     return true;
 }
 
-bool rb_vk_textures_create(rb_vk_textures *textures, const rb_vk_device *device) {
+bool rb_vk_textures_init(rb_vk_textures *textures, const rb_vk_device *device) {
     RB_ASSERT(textures != NULL && device != NULL && device->handle != VK_NULL_HANDLE);
     memset(textures, 0, sizeof(*textures));
     return textures_create_set_layout(textures, device) && textures_create_pool(textures, device) &&
@@ -367,7 +367,7 @@ bool rb_vk_textures_create(rb_vk_textures *textures, const rb_vk_device *device)
                                    VK_FILTER_LINEAR);
 }
 
-void rb_vk_textures_destroy(rb_vk_textures *textures, const rb_vk_device *device) {
+void rb_vk_textures_deinit(rb_vk_textures *textures, const rb_vk_device *device) {
     RB_ASSERT(textures != NULL && device != NULL);
     for (u32 i = 0; i < RB_RENDERER_TEXTURE_SLOTS; ++i) {
         if (textures->slots[i].image != VK_NULL_HANDLE) {

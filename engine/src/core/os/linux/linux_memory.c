@@ -28,17 +28,17 @@
 /* strerror is not thread-safe; fine until the engine has threads (TODO.md, thread safety). */
 #define LINUX_LOG_ERRNO(what) RB_LOG_ERROR("%s failed: %s", (what), strerror(errno))
 
-usize rb_platform_page_size(void) {
+usize rb_os_get_page_size(void) {
     /* Cannot fail for _SC_PAGESIZE. */
     return (usize)sysconf(_SC_PAGESIZE);
 }
 
-usize rb_platform_reserve_granularity(void) {
-    return rb_platform_page_size();
+usize rb_os_get_reserve_granularity(void) {
+    return rb_os_get_page_size();
 }
 
-void *rb_platform_memory_reserve(usize size) {
-    RB_ASSERT(size > 0 && size % rb_platform_page_size() == 0);
+void *rb_os_memory_reserve(usize size) {
+    RB_ASSERT(size > 0 && size % rb_os_get_page_size() == 0);
     /*
      * PROT_NONE: any access crashes until committed. Not MAP_NORESERVE: the
      * kernel counts a private mapping against the commit limit only once it
@@ -54,8 +54,8 @@ void *rb_platform_memory_reserve(usize size) {
     return ptr;
 }
 
-bool rb_platform_memory_commit(void *ptr, usize size) {
-    usize page = rb_platform_page_size();
+bool rb_os_memory_commit(void *ptr, usize size) {
+    usize page = rb_os_get_page_size();
     RB_ASSERT(ptr != NULL && (usize)ptr % page == 0);
     RB_ASSERT(size > 0 && size % page == 0);
     if (mprotect(ptr, size, PROT_READ | PROT_WRITE) != 0) {
@@ -65,8 +65,8 @@ bool rb_platform_memory_commit(void *ptr, usize size) {
     return true;
 }
 
-void rb_platform_memory_decommit(void *ptr, usize size) {
-    usize page = rb_platform_page_size();
+void rb_os_memory_decommit(void *ptr, usize size) {
+    usize page = rb_os_get_page_size();
     RB_ASSERT(ptr != NULL && (usize)ptr % page == 0);
     RB_ASSERT(size > 0 && size % page == 0);
     /*
@@ -79,7 +79,7 @@ void rb_platform_memory_decommit(void *ptr, usize size) {
     }
 }
 
-void rb_platform_memory_release(void *ptr, usize size) {
+void rb_os_memory_release(void *ptr, usize size) {
     RB_ASSERT(ptr != NULL && size > 0);
     if (munmap(ptr, size) != 0) {
         LINUX_LOG_ERRNO("munmap");
@@ -96,7 +96,7 @@ void rb_platform_memory_release(void *ptr, usize size) {
  * x64): above it, resize allocates, copies and frees by hand.
  * ========================================================================== */
 
-void *rb_platform_heap_alloc(usize size, usize align) {
+void *rb_os_heap_alloc(usize size, usize align) {
     RB_ASSERT(size > 0 && align > 0 && (align & (align - 1)) == 0);
     /* posix_memalign also wants a multiple of sizeof(void *): a stricter alignment is fine. */
     if (align < sizeof(void *)) {
@@ -110,12 +110,12 @@ void *rb_platform_heap_alloc(usize size, usize align) {
     return ptr;
 }
 
-void *rb_platform_heap_resize(void *ptr, usize old_size, usize new_size, usize align) {
+void *rb_os_heap_resize(void *ptr, usize old_size, usize new_size, usize align) {
     RB_ASSERT(ptr != NULL && new_size > 0 && align > 0 && (align & (align - 1)) == 0);
     if (align <= alignof(max_align_t)) {
         return realloc(ptr, new_size);
     }
-    void *moved = rb_platform_heap_alloc(new_size, align);
+    void *moved = rb_os_heap_alloc(new_size, align);
     if (moved == NULL) {
         return NULL;
     }
@@ -124,7 +124,7 @@ void *rb_platform_heap_resize(void *ptr, usize old_size, usize new_size, usize a
     return moved;
 }
 
-void rb_platform_heap_free(void *ptr) {
+void rb_os_heap_free(void *ptr) {
     RB_ASSERT(ptr != NULL);
     free(ptr);
 }

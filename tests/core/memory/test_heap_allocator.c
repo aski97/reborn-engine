@@ -7,7 +7,7 @@
 #include "core/memory/asan.h"
 
 /* Up to a page and beyond: GPU uploads and page-aligned buffers ask for that much. */
-static const usize heap_aligns[] = {1, 2, 4, 8, 16, 32, 64, 256, 4096, 65536};
+static const usize HEAP_ALIGNS[] = {1, 2, 4, 8, 16, 32, 64, 256, 4096, 65536};
 
 static bool bytes_equal(const u8 *bytes, usize count, u8 value) {
     for (usize i = 0; i < count; ++i) {
@@ -32,12 +32,12 @@ RB_TEST(heap_allocator, is_stateless) {
 
 RB_TEST(heap_allocator, alloc_respects_alignment) {
     rb_allocator heap = rb_heap_allocator();
-    for (usize i = 0; i < RB_ARRAY_COUNT(heap_aligns); ++i) {
-        u8 *ptr = rb_alloc(heap, 24, heap_aligns[i], RB_MEMORY_TAG_GENERAL);
+    for (usize i = 0; i < RB_ARRAY_COUNT(HEAP_ALIGNS); ++i) {
+        u8 *ptr = rb_alloc(heap, 24, HEAP_ALIGNS[i], RB_MEMORY_TAG_GENERAL);
         RB_REQUIRE(ptr != NULL);
-        RB_EXPECT_EQ_UINT((usize)ptr % heap_aligns[i], 0);
+        RB_EXPECT_EQ_UINT((usize)ptr % HEAP_ALIGNS[i], 0);
         RB_EXPECT(bytes_equal(ptr, 24, 0));
-        rb_free(heap, ptr, 24, heap_aligns[i], RB_MEMORY_TAG_GENERAL);
+        rb_free(heap, ptr, 24, HEAP_ALIGNS[i], RB_MEMORY_TAG_GENERAL);
     }
 }
 
@@ -74,8 +74,8 @@ RB_TEST(heap_allocator, zero_size_gives_a_freeable_pointer) {
 /* Large enough to move on every heap; aligned above 16 takes Linux's copy path. */
 RB_TEST(heap_allocator, resize_keeps_contents_and_alignment) {
     rb_allocator heap = rb_heap_allocator();
-    for (usize i = 0; i < RB_ARRAY_COUNT(heap_aligns); ++i) {
-        usize align = heap_aligns[i];
+    for (usize i = 0; i < RB_ARRAY_COUNT(HEAP_ALIGNS); ++i) {
+        usize align = HEAP_ALIGNS[i];
         u8   *ptr = rb_alloc(heap, 16, align, RB_MEMORY_TAG_GENERAL);
         RB_REQUIRE(ptr != NULL);
         memcpy(ptr, "0123456789abcdef", 16);

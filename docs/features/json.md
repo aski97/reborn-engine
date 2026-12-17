@@ -18,17 +18,17 @@ command replies are written with the same writer.
   order mark at the start is skipped. Refused, with the line and the column (in characters) of
   the mistake: comments, trailing commas, keys not in double quotes, numbers like `01`, `1.` or
   `.5`, control characters in strings, unknown escapes, a surrogate half without its pair,
-  `\u0000` (strings are C strings), invalid UTF-8, nesting deeper than `RB_JSON_MAX_DEPTH` (64).
+  `\u0000` (strings are C strings), invalid UTF-8, nesting deeper than `RB_JSON_DEPTH_MAX` (64).
 - **Document:** one allocation from the descriptor's allocator (the heap by default), under
   `RB_MEMORY_TAG_JSON` until `rb_json_free`; its strings are decoded, `'\0'`-terminated, and live
   as long as it. The text needs a `'\0'` after its `length` bytes, as `rb_file_data` has.
-- **Values:** members and items keep their order. `rb_json_get` finds the first member with a
+- **Values:** members and items keep their order. `rb_json_find` finds the first member with a
   key, walking the object (fine for the tens of keys of a save). Every function takes a NULL
   value: a missing key gives the getter's default.
 - **Numbers:** a whole number written without fraction or exponent is exact to 64 bits
-  (`rb_json_u64`, `rb_json_i64`); the integer getters refuse anything else (`3.0`, `3e0`, out of
-  range) with their default. Floats through `strtod`; a number past what a `double` holds gives
-  the float getters' default.
+  (`rb_json_get_u64`, `rb_json_get_i64`); the integer getters refuse anything else (`3.0`, `3e0`,
+  out of range) with their default. Floats through `strtod`; a number past what a `double` holds
+  gives the float getters' default.
 - **Writing:** one value per call, a key inside an object and NULL elsewhere (asserted; a misused
   writer refuses its document). Strings escaped; floats in the fewest digits that read back the
   same (`0.1f` is `0.1`), a whole one below 2^53 without an exponent (`160`, not `1.6e+02`); NaN
@@ -59,8 +59,8 @@ command replies are written with the same writer.
 rb_json_doc *doc;   /* NULL: no file yet, or not JSON (logged) */
 rb_json_read_file("save.json",
                   &(rb_file_read_desc){.root = RB_FILE_ROOT_SAVES, .optional = true}, NULL, &doc);
-const rb_json_value *root = rb_json_root(doc);           /* NULL for a NULL doc */
-u32 best = rb_json_u32(rb_json_get(root, "best"), 0);    /* 0: missing, or not a u32 */
+const rb_json_value *root = rb_json_get_root(doc);           /* NULL for a NULL doc */
+u32 best = rb_json_get_u32(rb_json_find(root, "best"), 0);    /* 0: missing, or not a u32 */
 rb_json_free(doc);
 
 rb_json_writer *w = rb_json_writer_create(&(rb_json_writer_desc){.pretty = true});
@@ -71,9 +71,9 @@ rb_json_write_object_end(w);
 rb_json_write_file(w, "save.json", &(rb_file_write_desc){.root = RB_FILE_ROOT_SAVES});
 rb_json_writer_destroy(w);
 ```
-`rb_json_first` / `rb_json_next` / `rb_json_key` / `rb_json_count` walk containers;
-`rb_json_type_of` tells a value's type; `rb_json_parse` and `rb_json_writer_text` work on text in
-memory, for documents that are not files (the command replies). `rb_json_parse_desc.error`
+`rb_json_first` / `rb_json_next` / `rb_json_get_key` / `rb_json_get_count` walk containers;
+`rb_json_get_type` tells a value's type; `rb_json_parse` and `rb_json_writer_get_text` work on text
+in memory, for documents that are not files (the command replies). `rb_json_parse_desc.error`
 receives the line, column and message of a refused text, for a game that shows it.
 
 ## Decisions
@@ -94,3 +94,4 @@ receives the line, column and message of a refused text, for a game that shows i
 | v0.3.2 | 2026-12-07 | First version: reader, writer, the command replies on it, the sandbox's JSON hall (ADR 0047) |
 | v0.3.2 | 2026-12-07 | `rb_json_read_file`, `rb_json_write_file`; the sandbox's saves hall uses them (ADR 0048) |
 | v0.4.0 | 2026-12-15 | The commands write their replies with the writer itself (ADR 0064) |
+| v0.4.0 | 2026-12-17 | Names by the rules (ADR 0057): `rb_json_find` (was `rb_json_get`), `rb_json_get_u32` and the other getters |

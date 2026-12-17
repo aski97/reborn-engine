@@ -21,7 +21,7 @@ bool rb_renderer_config_validate(const rb_renderer_config *config);
 /* rb_renderer_startup on a given backend, whatever the config names: for tests with their own. */
 rb_renderer *rb_renderer_startup_on(const struct rb_renderer_backend *backend,
                                     rb_allocator allocator, const rb_renderer_config *config,
-                                    const rb_platform_state *platform, rb_window window);
+                                    const rb_platform *platform, rb_window window);
 
 /*
  * Starts a frame: waits until the GPU is done with the frame that last used

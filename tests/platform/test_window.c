@@ -17,7 +17,7 @@
 static const rb_window_desc SMALL = {.title = "Reborn slots test", .width = 160, .height = 120};
 
 RB_TEST(window, a_size_of_zero_is_refused) {
-    rb_platform_state *platform = rb_platform_startup(rb_heap_allocator());
+    rb_platform *platform = rb_platform_startup(rb_heap_allocator());
     RB_REQUIRE(platform != NULL);
     rb_window_desc no_width = {.title = "", .width = 0, .height = 120};
     rb_window_desc no_height = {.title = "", .width = 160, .height = 0};
@@ -28,7 +28,7 @@ RB_TEST(window, a_size_of_zero_is_refused) {
 
 /* More failures than slots: were one kept, the last window would find none. */
 RB_TEST(window, one_the_backend_cannot_open_gives_its_slot_back) {
-    rb_platform_state *platform = rb_platform_startup(rb_heap_allocator());
+    rb_platform *platform = rb_platform_startup(rb_heap_allocator());
     RB_REQUIRE(platform != NULL);
     rb_window_desc refused = SMALL;
 #if defined(RB_PLATFORM_WINDOWS)
@@ -36,7 +36,7 @@ RB_TEST(window, one_the_backend_cannot_open_gives_its_slot_back) {
 #else
     refused.width = 40000; /* above the protocol's limit */
 #endif
-    for (u32 i = 0; i < RB_MAX_WINDOWS + 1; ++i) {
+    for (u32 i = 0; i < RB_PLATFORM_MAX_WINDOWS + 1; ++i) {
         RB_EXPECT_EQ_UINT(rb_window_create(platform, &refused).id, 0);
     }
     RB_EXPECT(rb_window_is_valid(platform, rb_window_create(platform, &SMALL)));
@@ -44,10 +44,10 @@ RB_TEST(window, one_the_backend_cannot_open_gives_its_slot_back) {
 }
 
 RB_TEST(window, slots_run_out_and_come_back) {
-    rb_platform_state *platform = rb_platform_startup(rb_heap_allocator());
+    rb_platform *platform = rb_platform_startup(rb_heap_allocator());
     RB_REQUIRE(platform != NULL);
-    rb_window windows[RB_MAX_WINDOWS];
-    for (u32 i = 0; i < RB_MAX_WINDOWS; ++i) {
+    rb_window windows[RB_PLATFORM_MAX_WINDOWS];
+    for (u32 i = 0; i < RB_PLATFORM_MAX_WINDOWS; ++i) {
         windows[i] = rb_window_create(platform, &SMALL);
         RB_EXPECT(rb_window_is_valid(platform, windows[i]));
     }
@@ -66,7 +66,7 @@ RB_TEST(window, slots_run_out_and_come_back) {
 RB_TEST(window, shutdown_closes_the_open_ones_and_frees_everything) {
     rb_failing_allocator counting;
     rb_failing_allocator_init(&counting, rb_heap_allocator(), 0);
-    rb_platform_state *platform = rb_platform_startup(rb_failing_allocator_get(&counting));
+    rb_platform *platform = rb_platform_startup(rb_failing_allocator_get(&counting));
     RB_REQUIRE(platform != NULL);
     rb_window first = rb_window_create(platform, &SMALL);
     rb_window second = rb_window_create(platform, &SMALL);

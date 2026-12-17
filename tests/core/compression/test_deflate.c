@@ -75,7 +75,7 @@ RB_TEST(deflate, repeated_pattern_compresses) {
 /* Random bytes have no matches: the output nears the 9/8 worst case and must stay in the bound. */
 RB_TEST(deflate, random_bytes_stay_within_the_bound) {
     static u8 data[50000];
-    rb_rng    rng = rb_rng_create(1234);
+    rb_rng    rng = rb_rng_make(1234);
     for (usize i = 0; i < sizeof(data); ++i) {
         data[i] = (u8)rb_rng_u32(&rng);
     }
@@ -85,7 +85,7 @@ RB_TEST(deflate, random_bytes_stay_within_the_bound) {
 /* Matches far back, beyond the window, and everything in between; every length class. */
 RB_TEST(deflate, mixed_data_with_far_matches_round_trips) {
     static u8 data[200000];
-    rb_rng    rng = rb_rng_create(99);
+    rb_rng    rng = rb_rng_make(99);
     for (usize i = 0; i < sizeof(data);) {
         u32 choice = rb_rng_u32(&rng) % 3;
         u32 count = 1 + rb_rng_u32(&rng) % 300;

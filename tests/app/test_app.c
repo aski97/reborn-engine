@@ -16,7 +16,7 @@
  * ========================================================================== */
 
 RB_TEST(app, default_config_is_valid) {
-    rb_app_config config = rb_app_default_config();
+    rb_app_config config = rb_app_config_make();
     RB_EXPECT(rb_app_config_validate(&config));
     RB_EXPECT_EQ_UINT(config.update_rate, 60);
     RB_EXPECT_EQ_UINT(config.max_fps, RB_APP_FPS_UNCAPPED);
@@ -37,7 +37,7 @@ RB_TEST(app, state_macro_takes_size_and_alignment_from_the_type) {
     typedef struct aligned_state {
         _Alignas(64) u8 bytes[100];
     } aligned_state;
-    rb_app_config config = rb_app_default_config();
+    rb_app_config config = rb_app_config_make();
     RB_APP_STATE(&config, aligned_state);
     RB_EXPECT_EQ_UINT(config.state_size, sizeof(aligned_state));
     RB_EXPECT_EQ_UINT(config.state_align, 64);
@@ -45,7 +45,7 @@ RB_TEST(app, state_macro_takes_size_and_alignment_from_the_type) {
 }
 
 RB_TEST(app, update_rate_must_be_in_range) {
-    rb_app_config config = rb_app_default_config();
+    rb_app_config config = rb_app_config_make();
     config.update_rate = 0;
     RB_EXPECT(!rb_app_config_validate(&config));
     config.update_rate = 1001;
@@ -55,7 +55,7 @@ RB_TEST(app, update_rate_must_be_in_range) {
 }
 
 RB_TEST(app, audio_latency_is_zero_or_in_range) {
-    rb_app_config config = rb_app_default_config();
+    rb_app_config config = rb_app_config_make();
     config.audio.latency_ms = 0;
     RB_EXPECT(rb_app_config_validate(&config));
     config.audio.latency_ms = RB_AUDIO_LATENCY_MS_MIN - 1;
@@ -67,7 +67,7 @@ RB_TEST(app, audio_latency_is_zero_or_in_range) {
 }
 
 RB_TEST(app, renderer_backend_must_exist) {
-    rb_app_config config = rb_app_default_config();
+    rb_app_config config = rb_app_config_make();
     RB_EXPECT(config.renderer.backend == NULL);
     config.renderer.backend = "null";
     RB_EXPECT(rb_app_config_validate(&config));
@@ -76,7 +76,7 @@ RB_TEST(app, renderer_backend_must_exist) {
 }
 
 RB_TEST(app, audio_backend_must_exist_on_the_platform) {
-    rb_app_config config = rb_app_default_config();
+    rb_app_config config = rb_app_config_make();
     config.audio.backend = "null";
     RB_EXPECT(rb_app_config_validate(&config));
     config.audio.backend = "no-such-backend";
@@ -85,7 +85,7 @@ RB_TEST(app, audio_backend_must_exist_on_the_platform) {
 
 /* A value from a game's config, not a bug: refused before the renderer would assert on it. */
 RB_TEST(app, vsync_must_be_an_rb_vsync) {
-    rb_app_config config = rb_app_default_config();
+    rb_app_config config = rb_app_config_make();
     config.renderer.vsync = RB_VSYNC_OFF;
     RB_EXPECT(rb_app_config_validate(&config));
     config.renderer.vsync = RB_VSYNC_COUNT;
@@ -93,7 +93,7 @@ RB_TEST(app, vsync_must_be_an_rb_vsync) {
 }
 
 RB_TEST(app, state_alignment_must_be_a_power_of_two) {
-    rb_app_config config = rb_app_default_config();
+    rb_app_config config = rb_app_config_make();
     config.state_align = 0;
     RB_EXPECT(!rb_app_config_validate(&config));
     config.state_align = 24;
@@ -101,21 +101,21 @@ RB_TEST(app, state_alignment_must_be_a_power_of_two) {
 }
 
 RB_TEST(app, arenas_and_window_need_sizes) {
-    rb_app_config config = rb_app_default_config();
+    rb_app_config config = rb_app_config_make();
     config.frame_reserve = 0;
     RB_EXPECT(!rb_app_config_validate(&config));
 
-    config = rb_app_default_config();
+    config = rb_app_config_make();
     config.window.title = NULL;
     RB_EXPECT(!rb_app_config_validate(&config));
 
-    config = rb_app_default_config();
+    config = rb_app_config_make();
     config.window.height = 0;
     RB_EXPECT(!rb_app_config_validate(&config));
 }
 
 RB_TEST(app, uncapped_frame_rate_is_valid) {
-    rb_app_config config = rb_app_default_config();
+    rb_app_config config = rb_app_config_make();
     config.max_fps = RB_APP_FPS_UNCAPPED;
     RB_EXPECT(rb_app_config_validate(&config));
 }
@@ -124,13 +124,13 @@ RB_TEST(app, uncapped_frame_rate_is_valid) {
  * Runs that stop before startup
  * ========================================================================== */
 
-static u32 configure_calls;
-static u32 init_calls;
+static u32 g_configure_calls;
+static u32 g_init_calls;
 
 static bool count_init(void *state, rb_app *app) {
     (void)state;
     (void)app;
-    ++init_calls;
+    ++g_init_calls;
     return true;
 }
 
@@ -142,7 +142,7 @@ static void no_update(void *state, rb_app *app, f64 dt) {
 
 static bool refuse_configure(rb_app_config *config) {
     (void)config;
-    ++configure_calls;
+    ++g_configure_calls;
     return false;
 }
 
@@ -152,31 +152,31 @@ static bool break_configure(rb_app_config *config) {
 }
 
 RB_TEST(app, failed_configure_stops_before_init) {
-    init_calls = 0;
+    g_init_calls = 0;
     int code = rb_app_run(
         &(rb_app_callbacks){.configure = refuse_configure, .init = count_init, .update = no_update},
         0, NULL);
     RB_EXPECT_EQ_INT(code, 1);
-    RB_EXPECT_EQ_UINT(init_calls, 0);
+    RB_EXPECT_EQ_UINT(g_init_calls, 0);
 }
 
 RB_TEST(app, invalid_config_stops_before_init) {
-    init_calls = 0;
+    g_init_calls = 0;
     int code = rb_app_run(
         &(rb_app_callbacks){.configure = break_configure, .init = count_init, .update = no_update},
         0, NULL);
     RB_EXPECT_EQ_INT(code, 1);
-    RB_EXPECT_EQ_UINT(init_calls, 0);
+    RB_EXPECT_EQ_UINT(g_init_calls, 0);
 }
 
 /* With other headers even the callbacks' layout may differ: nothing of the game may run. */
 RB_TEST(app, version_mismatch_stops_before_configure) {
-    configure_calls = 0;
+    g_configure_calls = 0;
     int code =
         rb_app_run_checked(&(rb_app_callbacks){.configure = refuse_configure, .update = no_update},
                            0, NULL, RB_VERSION_NUMBER + 1);
     RB_EXPECT_EQ_INT(code, 1);
-    RB_EXPECT_EQ_UINT(configure_calls, 0);
+    RB_EXPECT_EQ_UINT(g_configure_calls, 0);
 }
 
 #define TEST_LOG_FILE "logs/game.log.jsonl"
@@ -336,10 +336,10 @@ RB_TEST(app, save_dir_moves_the_saves_root_before_configure) {
 
 /* A bad option stops the run before configure: nothing of the game runs, exit code 1. */
 RB_TEST(app, unknown_option_stops_before_configure) {
-    configure_calls = 0;
+    g_configure_calls = 0;
     char *argv[] = {"game", "--nope"};
     int   code = rb_app_run(&(rb_app_callbacks){.configure = refuse_configure, .update = no_update},
                             2, argv);
     RB_EXPECT_EQ_INT(code, 1);
-    RB_EXPECT_EQ_UINT(configure_calls, 0);
+    RB_EXPECT_EQ_UINT(g_configure_calls, 0);
 }

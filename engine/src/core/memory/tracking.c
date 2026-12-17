@@ -16,7 +16,7 @@
  */
 static rb_memory_stats g_memory_stats[RB_MEMORY_TAG_COUNT];
 
-static const char *const g_memory_tag_names[RB_MEMORY_TAG_COUNT] = {
+static const char *const MEMORY_TAG_NAMES[RB_MEMORY_TAG_COUNT] = {
     [RB_MEMORY_TAG_GENERAL] = "general", [RB_MEMORY_TAG_PLATFORM] = "platform",
     [RB_MEMORY_TAG_GAME] = "game",       [RB_MEMORY_TAG_RENDERER] = "renderer",
     [RB_MEMORY_TAG_TEXT] = "text",       [RB_MEMORY_TAG_IMAGE] = "image",
@@ -38,7 +38,7 @@ static bool memory_tag_is_valid(rb_memory_tag tag) {
  * ========================================================================== */
 
 const char *rb_memory_tag_name(rb_memory_tag tag) {
-    return memory_tag_is_valid(tag) ? g_memory_tag_names[tag] : "unknown";
+    return memory_tag_is_valid(tag) ? MEMORY_TAG_NAMES[tag] : "unknown";
 }
 
 rb_memory_stats rb_memory_get_stats(rb_memory_tag tag) {
@@ -134,7 +134,7 @@ bool rb_memory_log_report(void) {
     bool clean = true;
     for (usize i = 0; i < RB_MEMORY_TAG_COUNT; ++i) {
         const rb_memory_stats *stats = &g_memory_stats[i];
-        const char            *name = g_memory_tag_names[i];
+        const char            *name = MEMORY_TAG_NAMES[i];
         /* A tag nothing used would be a line of zeros. */
         if (stats->alloc_count == 0) {
             continue;

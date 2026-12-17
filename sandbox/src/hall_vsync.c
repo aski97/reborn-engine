@@ -26,8 +26,8 @@
 static void vsync_update(sandbox_state *game, rb_app *app, f32 dt) {
     (void)game;
     (void)dt;
-    if (rb_key_was_pressed(rb_app_platform(app), RB_KEY_Y)) {
-        rb_renderer *renderer = rb_app_renderer(app);
+    if (rb_key_was_pressed(rb_app_get_platform(app), RB_KEY_Y)) {
+        rb_renderer *renderer = rb_app_get_renderer(app);
         bool         on = rb_renderer_get_info(renderer).vsync == RB_VSYNC_ON;
         rb_renderer_set_vsync(renderer, on ? RB_VSYNC_OFF : RB_VSYNC_ON);
     }
@@ -93,7 +93,7 @@ static void vsync_draw(const sandbox_state *game, const sandbox_view *view) {
                  "The bars tear where nothing composes the window (fullscreen).");
 }
 
-const sandbox_hall sandbox_hall_vsync = {
+const sandbox_hall SANDBOX_HALL_VSYNC = {
     .name = "vsync",
     .title = "VSYNC",
     .keys = "Y vsync on/off",

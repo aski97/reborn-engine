@@ -650,13 +650,13 @@ static rb_vec2 blink_hud_at(const blink_hud *hud, f32 x, f32 y) {
 /* A line centered `dy` HUD units below the window's middle. */
 static void blink_hud_line(const blink_hud *hud, f32 dy, f32 size, rb_color color,
                            const char *text) {
-    blink_hud_print(hud, blink_hud_at(hud, 0.0f, dy), size, RB_TEXT_CENTER, RB_TEXT_MIDDLE, color,
-                    text);
+    blink_hud_print(hud, blink_hud_at(hud, 0.0f, dy), size, RB_TEXT_ALIGN_CENTER,
+                    RB_TEXT_ALIGN_MIDDLE, color, text);
 }
 
 /* The logo's letters, 5x5 cells each: a square per '#'. */
 #define BLINK_LOGO_LETTERS 5u
-static const char blink_logo[BLINK_LOGO_LETTERS][5][6] = {
+static const char BLINK_LOGO[BLINK_LOGO_LETTERS][5][6] = {
     {"####.", "#...#", "####.", "#...#", "####."}, /* B */
     {"#....", "#....", "#....", "#....", "#####"}, /* L */
     {"#####", "..#..", "..#..", "..#..", "#####"}, /* I */
@@ -675,7 +675,7 @@ static void blink_draw_logo(const blink_hud *hud, rb_vec2 center) {
         rb_color color = blink_square_color(letter, 1.0f);
         for (u32 row = 0; row < 5; ++row) {
             for (u32 col = 0; col < 5; ++col) {
-                if (blink_logo[letter][row][col] == '#') {
+                if (BLINK_LOGO[letter][row][col] == '#') {
                     rb_renderer_draw_quad(hud->renderer, left + (f32)(letter * 6 + col) * cell,
                                           top + (f32)row * cell, cell - hud->layout.unit,
                                           cell - hud->layout.unit, color);
@@ -698,7 +698,7 @@ typedef struct blink_legend_entry {
     const char *does; /* the gold's after its points, the tuning's */
 } blink_legend_entry;
 
-static const blink_legend_entry blink_legend[] = {
+static const blink_legend_entry BLINK_LEGEND[] = {
     /* The square in the palette's orange, as on the icon. */
     {BLINK_KIND_CHAIN, 1, "SQUARE", "MISSED: -1 LIFE"},
     {BLINK_KIND_WAVE, 3, "WAVE", "ALL OR -1 LIFE"},
@@ -760,25 +760,26 @@ static void blink_draw_icon_look(const blink_state *state, const blink_hud *hud,
 static void blink_draw_legend(const blink_state *state, const blink_hud *hud) {
     rb_camera2d icons = blink_icon_camera(hud);
     rb_renderer_set_camera(hud->renderer, &icons);
-    for (u32 i = 0; i < RB_ARRAY_COUNT(blink_legend); ++i) {
-        const blink_legend_entry *entry = &blink_legend[i];
+    for (u32 i = 0; i < RB_ARRAY_COUNT(BLINK_LEGEND); ++i) {
+        const blink_legend_entry *entry = &BLINK_LEGEND[i];
         blink_draw_icon_look(state, hud, entry->kind, entry->color, BLINK_LEGEND_ICON,
                              BLINK_LEGEND_TOP + BLINK_LEGEND_ROW * (f32)i);
     }
     rb_renderer_set_camera(hud->renderer, NULL);
-    for (u32 i = 0; i < RB_ARRAY_COUNT(blink_legend); ++i) {
+    for (u32 i = 0; i < RB_ARRAY_COUNT(BLINK_LEGEND); ++i) {
         f32         y = BLINK_LEGEND_TOP + BLINK_LEGEND_ROW * (f32)i;
-        const char *does = blink_legend[i].does;
+        const char *does = BLINK_LEGEND[i].does;
         char        gold[32];
-        if (blink_legend[i].kind == BLINK_KIND_GOLD) {
+        if (BLINK_LEGEND[i].kind == BLINK_KIND_GOLD) {
             snprintf(gold, sizeof(gold), "%u %s", state->tuning.kinds[BLINK_KIND_GOLD].points,
                      does);
             does = gold;
         }
-        blink_hud_print(hud, blink_hud_at(hud, BLINK_LEGEND_NAME, y), BLINK_TEXT, RB_TEXT_LEFT,
-                        RB_TEXT_MIDDLE, blink_white(1.0f), blink_legend[i].name);
-        blink_hud_print(hud, blink_hud_at(hud, BLINK_LEGEND_DOES, y), BLINK_TEXT, RB_TEXT_LEFT,
-                        RB_TEXT_MIDDLE, blink_white(0.6f), does);
+        blink_hud_print(hud, blink_hud_at(hud, BLINK_LEGEND_NAME, y), BLINK_TEXT,
+                        RB_TEXT_ALIGN_LEFT, RB_TEXT_ALIGN_MIDDLE, blink_white(1.0f),
+                        BLINK_LEGEND[i].name);
+        blink_hud_print(hud, blink_hud_at(hud, BLINK_LEGEND_DOES, y), BLINK_TEXT,
+                        RB_TEXT_ALIGN_LEFT, RB_TEXT_ALIGN_MIDDLE, blink_white(0.6f), does);
     }
 }
 
@@ -792,7 +793,7 @@ typedef struct blink_credit {
     bool        heading;
 } blink_credit;
 
-static const blink_credit blink_credits[] = {
+static const blink_credit BLINK_CREDITS[] = {
     {"SOUNDS: CC0, FROM FREESOUND", true},
     {NULL, false},
     {"kianda, LilMati, Splashdust,", false},
@@ -806,8 +807,8 @@ static const blink_credit blink_credits[] = {
 };
 
 static void blink_draw_credits(const blink_hud *hud) {
-    for (u32 i = 0; i < RB_ARRAY_COUNT(blink_credits); ++i) {
-        const blink_credit *line = &blink_credits[i];
+    for (u32 i = 0; i < RB_ARRAY_COUNT(BLINK_CREDITS); ++i) {
+        const blink_credit *line = &BLINK_CREDITS[i];
         if (line->text != NULL) {
             blink_hud_line(hud, -44.0f + 10.0f * (f32)i, BLINK_TEXT,
                            blink_white(line->heading ? 1.0f : 0.6f), line->text);
@@ -831,7 +832,7 @@ typedef struct blink_shop_entry {
     const char *does;
 } blink_shop_entry;
 
-static const blink_shop_entry blink_shop[BLINK_ITEM_COUNT] = {
+static const blink_shop_entry BLINK_SHOP[BLINK_ITEM_COUNT] = {
     [BLINK_ITEM_LIFE] = {BLINK_KIND_HEART, "EXTRA LIFE", "ROOM FOR A LIFE"},
     [BLINK_ITEM_HOURGLASS] = {BLINK_KIND_HOURGLASS, "HOURGLASS", "SLOWS THE TIME"},
     [BLINK_ITEM_LIFE_2] = {BLINK_KIND_HEART, "EXTRA LIFE", "ROOM FOR ANOTHER"},
@@ -849,21 +850,21 @@ static void blink_draw_shop(const blink_state *state, const blink_hud *hud) {
     rb_renderer_set_camera(hud->renderer, &icons);
     for (u32 item = BLINK_ITEM_NONE + 1; item < BLINK_ITEM_COUNT; ++item) {
         f32 row = blink_shop_row((blink_item)item);
-        blink_draw_icon_look(state, hud, blink_shop[item].look, 0, BLINK_SHOP_ICON, row);
+        blink_draw_icon_look(state, hud, BLINK_SHOP[item].look, 0, BLINK_SHOP_ICON, row);
     }
     rb_renderer_set_camera(hud->renderer, NULL);
     for (u32 item = BLINK_ITEM_NONE + 1; item < BLINK_ITEM_COUNT; ++item) {
-        const blink_shop_entry *entry = &blink_shop[item];
+        const blink_shop_entry *entry = &BLINK_SHOP[item];
         f32                     row = blink_shop_row((blink_item)item);
-        bool locked = blink_item_status_of(state, (blink_item)item) == BLINK_ITEM_LOCKED;
+        bool locked = blink_get_item_status(state, (blink_item)item) == BLINK_ITEM_STATUS_LOCKED;
         char after[32];
         snprintf(after, sizeof(after), "AFTER %s",
-                 blink_shop[state->tuning.items[item].prerequisite].name);
+                 BLINK_SHOP[state->tuning.items[item].prerequisite].name);
         blink_hud_print(hud, blink_hud_at(hud, BLINK_SHOP_TEXT, row - 6.0f), BLINK_TEXT,
-                        RB_TEXT_LEFT, RB_TEXT_MIDDLE, blink_white(locked ? 0.4f : 1.0f),
+                        RB_TEXT_ALIGN_LEFT, RB_TEXT_ALIGN_MIDDLE, blink_white(locked ? 0.4f : 1.0f),
                         entry->name);
         blink_hud_print(hud, blink_hud_at(hud, BLINK_SHOP_TEXT, row + 6.0f), BLINK_TEXT,
-                        RB_TEXT_LEFT, RB_TEXT_MIDDLE, blink_white(locked ? 0.3f : 0.6f),
+                        RB_TEXT_ALIGN_LEFT, RB_TEXT_ALIGN_MIDDLE, blink_white(locked ? 0.3f : 0.6f),
                         locked ? after : entry->does);
     }
 }
@@ -929,9 +930,9 @@ static void blink_draw_buttons(const blink_state *state, const blink_hud *hud, c
     for (u32 i = 0; i < buttons.list.count; ++i) {
         const rb_ui_widget *button = &buttons.list.items[i];
         rb_rect             r = button->rect;
-        rb_ui_state         stands = rb_ui_state_of(ui, &buttons.list, button);
-        bool                held = stands == RB_UI_HELD;
-        bool                hover = stands == RB_UI_HOVERED;
+        rb_ui_state         stands = rb_ui_get_state(ui, &buttons.list, button);
+        bool                held = stands == RB_UI_STATE_HELD;
+        bool                hover = stands == RB_UI_STATE_HOVERED;
         rb_renderer_draw_sprite(
             hud->renderer,
             &(rb_sprite){.rect = r,
@@ -941,14 +942,14 @@ static void blink_draw_buttons(const blink_state *state, const blink_hud *hud, c
                          .border_width = u,
                          .border_color = blink_white(held || hover ? 1.0f : 0.45f)});
         rb_color ink = held ? rb_color_srgb(0.10f, 0.11f, 0.15f, 1.0f)
-                            : blink_white(hover                      ? 1.0f
-                                          : stands == RB_UI_DISABLED ? 0.35f
-                                                                     : 0.85f);
+                            : blink_white(hover                            ? 1.0f
+                                          : stands == RB_UI_STATE_DISABLED ? 0.35f
+                                                                           : 0.85f);
         if (button->label[0] == '\0') {
             blink_draw_pause_icon(hud, r, ink);
         } else {
-            blink_hud_print(hud, rb_rect_center(r), BLINK_TEXT, RB_TEXT_CENTER, RB_TEXT_MIDDLE, ink,
-                            button->label);
+            blink_hud_print(hud, rb_rect_center(r), BLINK_TEXT, RB_TEXT_ALIGN_CENTER,
+                            RB_TEXT_ALIGN_MIDDLE, ink, button->label);
         }
     }
 }
@@ -988,7 +989,7 @@ static void blink_draw_popups(const blink_view *view, const rb_camera2d *camera,
         at.y = floorf(rb_clamp(at.y, extent.y, hud->layout.window.y));
         rb_color color =
             combo ? blink_combo_color(alpha) : blink_kind_color(effect->kind, effect->color, alpha);
-        blink_hud_print(hud, at, size, RB_TEXT_CENTER, RB_TEXT_BOTTOM, color, text);
+        blink_hud_print(hud, at, size, RB_TEXT_ALIGN_CENTER, RB_TEXT_ALIGN_BOTTOM, color, text);
     }
 }
 
@@ -1002,17 +1003,17 @@ static void blink_draw_status(const blink_state *state, const blink_hud *hud) {
     f32  margin = BLINK_HUD_MARGIN * u;
     char line[32];
     snprintf(line, sizeof(line), "SCORE %u", state->score);
-    blink_hud_print(hud, (rb_vec2){margin, margin}, BLINK_TEXT, RB_TEXT_LEFT, RB_TEXT_TOP,
-                    blink_white(1.0f), line);
+    blink_hud_print(hud, (rb_vec2){margin, margin}, BLINK_TEXT, RB_TEXT_ALIGN_LEFT,
+                    RB_TEXT_ALIGN_TOP, blink_white(1.0f), line);
     u32 multiplier = blink_multiplier(state);
     if (multiplier > 1) {
         snprintf(line, sizeof(line), "x%u", multiplier);
         blink_hud_print(hud, (rb_vec2){margin, margin + 2.0f * BLINK_TEXT * u}, BLINK_TEXT,
-                        RB_TEXT_LEFT, RB_TEXT_TOP, blink_combo_color(1.0f), line);
+                        RB_TEXT_ALIGN_LEFT, RB_TEXT_ALIGN_TOP, blink_combo_color(1.0f), line);
     }
     snprintf(line, sizeof(line), "LEVEL %u", state->level);
-    blink_hud_print(hud, (rb_vec2){hud->layout.center.x, margin}, BLINK_TEXT, RB_TEXT_CENTER,
-                    RB_TEXT_TOP, blink_white(0.6f), line);
+    blink_hud_print(hud, (rb_vec2){hud->layout.center.x, margin}, BLINK_TEXT, RB_TEXT_ALIGN_CENTER,
+                    RB_TEXT_ALIGN_TOP, blink_white(0.6f), line);
 
     /* n pips and the n - 1 gaps between them, ending a margin left of the pause button. */
     u32 lives = blink_max_lives(state);
@@ -1063,7 +1064,7 @@ static void blink_draw_level(const blink_state *state, const blink_hud *hud) {
 
 /* Paused: PAUSED over the empty field and RESUME under it; after a resume, READY. */
 static void blink_draw_paused(const blink_state *state, const blink_hud *hud) {
-    if (!blink_resumable(state)) {
+    if (!blink_is_resumable(state)) {
         blink_draw_ready(hud);
         return;
     }

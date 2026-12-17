@@ -31,7 +31,7 @@ static rb_json_writer *saves_document(u32 count) {
 }
 
 static void saves_show(sandbox_saves *saves, rb_json_writer *writer) {
-    const char *text = writer != NULL ? rb_json_writer_text(writer, NULL) : NULL;
+    const char *text = writer != NULL ? rb_json_writer_get_text(writer, NULL) : NULL;
     snprintf(saves->text, sizeof(saves->text), "%s", text != NULL ? text : "");
 }
 
@@ -51,7 +51,7 @@ static void saves_init(sandbox_state *game, rb_app *app) {
     rb_file_read_desc desc = {.root = RB_FILE_ROOT_SAVES, .max_size = SAVES_MAX, .optional = true};
     rb_json_doc      *doc = NULL;
     saves->failed = !rb_json_read_file(SAVES_NAME, &desc, NULL, &doc);
-    saves->count = rb_json_u32(rb_json_get(rb_json_root(doc), "count"), 0);
+    saves->count = rb_json_get_u32(rb_json_find(rb_json_get_root(doc), "count"), 0);
     if (doc != NULL) {
         rb_json_writer *writer = saves_document(saves->count);
         saves_show(saves, writer);
@@ -143,7 +143,7 @@ static void saves_draw(const sandbox_state *game, const sandbox_view *view) {
                  "--save-dir <folder> moves both elsewhere for one run (tests, agents).");
 }
 
-const sandbox_hall sandbox_hall_saves = {
+const sandbox_hall SANDBOX_HALL_SAVES = {
     .name = "saves",
     .title = "SAVES",
     .keys = "click: save one more",

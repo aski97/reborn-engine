@@ -17,7 +17,7 @@ static blink_events one_event(blink_event event) {
     return events;
 }
 
-static const blink_events no_events = {0};
+static const blink_events NO_EVENTS = {0};
 
 static u32 effects_of(const blink_view *view, blink_effect_type type) {
     u32 count = 0;
@@ -30,7 +30,7 @@ static u32 effects_of(const blink_view *view, blink_effect_type type) {
 /* A state for the log lines: the view only reads it. */
 static blink_state any_state(void) {
     blink_state state;
-    blink_start(&state, &blink_default_tuning, 1, NULL);
+    blink_start(&state, &BLINK_DEFAULT_TUNING, 1, NULL);
     return state;
 }
 
@@ -120,7 +120,7 @@ RB_TEST(blink_view, a_bomb_shakes_the_camera_until_it_drains) {
     RB_EXPECT(view.trauma == 1.0f);
     u32 moved = 0, apart = 0;
     for (u32 i = 0; i < 10; ++i) {
-        blink_view_update(&view, &state, &no_events, 1.0f / 60.0f);
+        blink_view_update(&view, &state, &NO_EVENTS, 1.0f / 60.0f);
         rb_camera2d shaken = blink_view_camera(&view, &camera);
         moved += shaken.center.x != 8.0f || shaken.center.y != 4.5f;
         /* Each axis goes its own way, not back and forth along a diagonal. */
@@ -136,7 +136,7 @@ RB_TEST(blink_view, a_bomb_shakes_the_camera_until_it_drains) {
     RB_EXPECT(apart > 0);
     /* A second later the trauma is gone: the camera is still. */
     for (u32 i = 0; i < 60; ++i) {
-        blink_view_update(&view, &state, &no_events, 1.0f / 60.0f);
+        blink_view_update(&view, &state, &NO_EVENTS, 1.0f / 60.0f);
     }
     RB_EXPECT(view.trauma == 0.0f);
     rb_camera2d still = blink_view_camera(&view, &camera);
@@ -151,11 +151,11 @@ RB_TEST(blink_view, paused_the_effects_hold) {
     blink_view_update(&view, &state, &bomb, 0.0f);
     f32 trauma = view.trauma;
     state.paused = true;
-    blink_view_update(&view, &state, &no_events, 10.0f);
+    blink_view_update(&view, &state, &NO_EVENTS, 10.0f);
     RB_EXPECT_EQ_UINT(effects_of(&view, BLINK_EFFECT_POP), 1);
     RB_EXPECT_NEAR(view.trauma, trauma, 0.0);
     state.paused = false;
-    blink_view_update(&view, &state, &no_events, 10.0f);
+    blink_view_update(&view, &state, &NO_EVENTS, 10.0f);
     RB_EXPECT_EQ_UINT(effects_of(&view, BLINK_EFFECT_POP), 0);
     RB_EXPECT_NEAR(view.trauma, 0.0f, 0.0);
 }
@@ -178,10 +178,10 @@ RB_TEST(blink_view, effects_age_with_the_steps_and_end) {
     blink_state  state = any_state();
     blink_events hit = one_event((blink_event){.type = BLINK_EVENT_HIT});
     blink_view_update(&view, &state, &hit, 0.0f);
-    blink_view_update(&view, &state, &no_events, 0.1f);
+    blink_view_update(&view, &state, &NO_EVENTS, 0.1f);
     RB_EXPECT_NEAR(view.effects[0].age, 0.1f, 0.0);
     RB_EXPECT_EQ_UINT(effects_of(&view, BLINK_EFFECT_POP), 1);
-    blink_view_update(&view, &state, &no_events, 10.0f);
+    blink_view_update(&view, &state, &NO_EVENTS, 10.0f);
     RB_EXPECT_EQ_UINT(effects_of(&view, BLINK_EFFECT_NONE), BLINK_MAX_EFFECTS);
 }
 
@@ -191,7 +191,7 @@ RB_TEST(blink_view, a_full_view_replaces_the_effect_nearest_its_end) {
     blink_state  state = any_state();
     blink_events hit = one_event((blink_event){.type = BLINK_EVENT_HIT});
     blink_view_update(&view, &state, &hit, 0.0f);
-    blink_view_update(&view, &state, &no_events, 0.1f); /* the first one is now the oldest */
+    blink_view_update(&view, &state, &NO_EVENTS, 0.1f); /* the first one is now the oldest */
     for (u32 i = 1; i < BLINK_MAX_EFFECTS; ++i) {
         blink_view_update(&view, &state, &hit, 0.0f);
     }

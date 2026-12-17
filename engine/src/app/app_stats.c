@@ -85,7 +85,7 @@ static void cmd_thread_stats(void *state, rb_app *app, const rb_command_args *ar
     (void)state;
     (void)app;
     (void)args;
-    u32             count = rb_thread_count();
+    u32             count = rb_thread_get_count();
     rb_json_writer *json = rb_command_reply_get_json(reply);
     rb_json_write_u64(json, "count", count);
     rb_json_write_array_begin(json, "threads");
@@ -93,8 +93,8 @@ static void cmd_thread_stats(void *state, rb_app *app, const rb_command_args *ar
         const rb_thread *thread = rb_thread_at(i);
         rb_thread_stats  stats = rb_thread_get_stats(thread);
         rb_json_write_object_begin(json, NULL);
-        rb_json_write_u64(json, "id", rb_thread_id(thread));
-        rb_json_write_str(json, "name", rb_thread_name(thread));
+        rb_json_write_u64(json, "id", rb_thread_get_id(thread));
+        rb_json_write_string(json, "name", rb_thread_get_name(thread));
         rb_json_write_bool(json, "running", stats.running);
         rb_json_write_object_begin(json, "log");
         rb_json_write_u64(json, "queued", stats.log_queued);

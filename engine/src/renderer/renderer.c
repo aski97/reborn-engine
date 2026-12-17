@@ -96,8 +96,8 @@ static bool renderer_start_backend(rb_renderer *renderer, const rb_renderer_conf
 }
 
 rb_renderer *rb_renderer_startup_on(const rb_renderer_backend *backend, rb_allocator allocator,
-                                    const rb_renderer_config *config,
-                                    const rb_platform_state *platform, rb_window window) {
+                                    const rb_renderer_config *config, const rb_platform *platform,
+                                    rb_window window) {
     RB_ASSERT(backend != NULL);
     RB_ASSERT(allocator.vtable != NULL);
     RB_ASSERT(config != NULL);
@@ -127,7 +127,7 @@ rb_renderer *rb_renderer_startup_on(const rb_renderer_backend *backend, rb_alloc
 }
 
 rb_renderer *rb_renderer_startup(rb_allocator allocator, const rb_renderer_config *config,
-                                 const rb_platform_state *platform, rb_window window) {
+                                 const rb_platform *platform, rb_window window) {
     RB_ASSERT(config != NULL);
     const rb_renderer_backend *backend = renderer_find_backend(config->backend);
     if (backend == NULL) {
@@ -138,7 +138,7 @@ rb_renderer *rb_renderer_startup(rb_allocator allocator, const rb_renderer_confi
 
 void rb_renderer_shutdown(rb_renderer *renderer) {
     RB_ASSERT(renderer != NULL);
-    u32 alive = rb_handle_pool_count(&renderer->textures);
+    u32 alive = rb_handle_pool_get_count(&renderer->textures);
     if (alive > 0) {
         /* Not a leak: the game may leave its textures to the renderer's shutdown. */
         RB_LOG_DEBUG("Freeing %u textures still alive", alive);
@@ -268,7 +268,7 @@ void rb_renderer_capture_frame(rb_renderer *renderer) {
     renderer->backend->capture_frame(renderer->backend_state);
 }
 
-const rb_image *rb_renderer_captured_image(const rb_renderer *renderer) {
+const rb_image *rb_renderer_get_captured_image(const rb_renderer *renderer) {
     RB_ASSERT(renderer != NULL);
     return renderer->backend->get_captured_image(renderer->backend_state);
 }
@@ -287,7 +287,7 @@ void rb_renderer_draw_sprite(rb_renderer *renderer, const rb_sprite *sprite) {
      * leaves as it is: a plain quad, never a freed texture. A source lands
      * outside its single pixel, but past the edge that pixel repeats.
      */
-    u32                      slot = rb_handle_pool_valid(&renderer->textures, sprite->texture.id)
+    u32                      slot = rb_handle_pool_is_valid(&renderer->textures, sprite->texture.id)
                                         ? rb_handle_index(sprite->texture.id)
                                         : RENDERER_WHITE_SLOT;
     rb_renderer_texture_size texture = renderer->texture_sizes[slot];
@@ -325,7 +325,7 @@ void rb_renderer_draw_circle(rb_renderer *renderer, const rb_circle *circle) {
  * Textures
  * ========================================================================== */
 
-rb_texture rb_renderer_create_texture(rb_renderer *renderer, const rb_texture_desc *desc) {
+rb_texture rb_texture_create(rb_renderer *renderer, const rb_texture_desc *desc) {
     RB_ASSERT(renderer != NULL);
     RB_ASSERT(desc != NULL && desc->pixels != NULL);
     RB_ASSERT(desc->filter == RB_TEXTURE_FILTER_NEAREST ||
@@ -339,7 +339,7 @@ rb_texture rb_renderer_create_texture(rb_renderer *renderer, const rb_texture_de
     u32 id = rb_handle_pool_alloc(&renderer->textures);
     if (id == RB_HANDLE_INVALID) {
         RB_LOG_ERROR("No free texture slot: %u alive (RB_RENDERER_MAX_TEXTURES)",
-                     rb_handle_pool_count(&renderer->textures));
+                     rb_handle_pool_get_count(&renderer->textures));
         return (rb_texture){0};
     }
     if (!renderer_fill_slot(renderer, rb_handle_index(id), desc)) {
@@ -351,7 +351,7 @@ rb_texture rb_renderer_create_texture(rb_renderer *renderer, const rb_texture_de
     return (rb_texture){id};
 }
 
-void rb_renderer_destroy_texture(rb_renderer *renderer, rb_texture texture) {
+void rb_texture_destroy(rb_renderer *renderer, rb_texture texture) {
     RB_ASSERT(renderer != NULL);
     /*
      * Once the frame being recorded has drawn with a texture, it may be this
@@ -359,7 +359,7 @@ void rb_renderer_destroy_texture(rb_renderer *renderer, rb_texture texture) {
      * open: the app begins it ahead of the updates, which may destroy.
      */
     RB_ASSERT(!renderer->in_frame || !renderer->frame_has_quads);
-    if (!rb_handle_pool_valid(&renderer->textures, texture.id)) {
+    if (!rb_handle_pool_is_valid(&renderer->textures, texture.id)) {
         return;
     }
     renderer->backend->destroy_texture(renderer->backend_state, rb_handle_index(texture.id));
@@ -367,7 +367,7 @@ void rb_renderer_destroy_texture(rb_renderer *renderer, rb_texture texture) {
     RB_LOG_DEBUG("Texture 0x%08x destroyed", texture.id);
 }
 
-bool rb_renderer_texture_is_valid(const rb_renderer *renderer, rb_texture texture) {
+bool rb_texture_is_valid(const rb_renderer *renderer, rb_texture texture) {
     RB_ASSERT(renderer != NULL);
-    return rb_handle_pool_valid(&renderer->textures, texture.id);
+    return rb_handle_pool_is_valid(&renderer->textures, texture.id);
 }
