@@ -25,7 +25,7 @@
 | JSON | [json.md](json.md) | In progress | v0.3.2 | 2026-12-15 |
 | Threads | [threads.md](threads.md) | In progress | v0.3.0 | 2026-12-15 |
 | Audio | [audio.md](audio.md) | In progress | v0.3.0 | 2026-12-15 |
-| Unit testing | [unit-testing.md](unit-testing.md) | Stable | v0.1.0 | 2026-12-16 |
+| Unit testing | [unit-testing.md](unit-testing.md) | Stable | v0.1.0 | 2026-12-17 |
 | Replay tests | [replay-tests.md](replay-tests.md) | Stable | v0.4.0 | 2026-12-13 |
 | Sandbox | [sandbox.md](sandbox.md) | In progress | v0.1.0 | 2026-12-14 |
 

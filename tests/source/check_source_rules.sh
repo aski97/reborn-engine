@@ -1,0 +1,77 @@
+#!/bin/sh
+# The rules of the sources no compiler checks, read as text. One line for each place that breaks
+# one, "<file>:<line>: <what>"; fails when there are any.
+#
+#   sh check_source_rules.sh <project folder>
+#
+# - Every C file and shader opens with the two SPDX lines.
+# - In the engine, a file includes only its own folder and those of the layers below.
+set -eu
+
+# The engine's layers, from the lowest up. Folders separated by a space share one: neither may use
+# the other.
+layers='core, image, platform, renderer audio, text command, ui, app'
+
+cd "$1"
+
+# The whole project but what is built and the hidden folders: a new folder is checked without being
+# named here. Plain POSIX awk: the build container's is mawk, without gawk's additions.
+found=$(find . \( -path ./build -o -name '.?*' \) -prune -o -type f \
+    \( -name '*.c' -o -name '*.h' -o -name '*.h.in' \
+       -o -name '*.vert' -o -name '*.frag' -o -name '*.glsl' \) \
+    -exec awk -v layers="$layers" '
+BEGIN {
+    count = split(layers, rows, /, */)
+    for (row = 1; row <= count; row++) {
+        shared = split(rows[row], names, " ")
+        for (i = 1; i <= shared; i++) {
+            layer[names[i]] = row
+        }
+    }
+
+    license[1] = "^/[*]$"
+    license[2] = "^ [*] SPDX-FileCopyrightText: 20[0-9][0-9] [^ ]"
+    license[3] = "^ [*] SPDX-License-Identifier: MIT$"
+    license[4] = "^ [*]/$"
+}
+
+function report(line, what) {
+    print path ":" line ": " what
+}
+
+FNR == 1 {
+    path = FILENAME
+    sub(/^\.\//, "", path)
+    licensed = 1
+    folder = ""
+    if (path ~ /^engine\/(src|include\/reborn)\//) {
+        folder = path
+        sub(/^engine\/(src|include\/reborn)\//, "", folder)
+        sub(/\/.*/, "", folder)
+        if (!(folder in layer)) {
+            report(1, "\"" folder "\" is in no layer: give it one in check_source_rules.sh")
+            folder = ""
+        }
+    }
+}
+
+FNR <= 4 && licensed && $0 !~ license[FNR] {
+    licensed = 0
+    report(FNR, "the file does not open with the two SPDX lines")
+}
+
+folder != "" && /^[ \t]*#[ \t]*include[ \t]*[<"]/ {
+    used = $0
+    sub(/^[^<"]*[<"]/, "", used)
+    sub(/^reborn\//, "", used)
+    # What is in no layer is a system header, or one with no folder.
+    if (sub(/\/.*/, "", used) && used in layer && used != folder && layer[used] >= layer[folder]) {
+        report(FNR, folder " includes " used ", which is not in a layer below")
+    }
+}
+' {} +)
+
+if [ -n "$found" ]; then
+    echo "$found"
+    exit 1
+fi

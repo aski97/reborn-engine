@@ -134,6 +134,13 @@ if(LINUX)
     add_test(NAME toolchain.versions_agree
         COMMAND sh ${CMAKE_CURRENT_SOURCE_DIR}/package/test_toolchain_versions.sh
             ${PROJECT_SOURCE_DIR})
+    # What the compiler does not see in the sources, then the check itself on a small project.
+    add_test(NAME source_rules.followed
+        COMMAND sh ${CMAKE_CURRENT_SOURCE_DIR}/source/check_source_rules.sh
+            ${PROJECT_SOURCE_DIR})
+    add_test(NAME source_rules.check_finds_what_breaks_them
+        COMMAND sh ${CMAKE_CURRENT_SOURCE_DIR}/source/test_check_source_rules.sh
+            ${CMAKE_CURRENT_SOURCE_DIR}/source/check_source_rules.sh)
 endif()
 
 # -----------------------------------------------------------------------------

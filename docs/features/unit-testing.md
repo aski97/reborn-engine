@@ -4,9 +4,9 @@
 |---|---|
 | **Status** | Stable |
 | **Since** | v0.1.0 (2026-11-15) |
-| **Updated** | v0.4.0 (2026-12-16) |
+| **Updated** | v0.4.0 (2026-12-17) |
 | **Code** | `tests/`, `cmake/RebornTesting.cmake`, `cmake/RebornDiscoverTests.cmake`, `CMakePresets.json` (`testPresets`) |
-| **ADRs** | [0004](../adr/0004-unit-testing.md), [0054](../adr/0054-continuous-integration.md) |
+| **ADRs** | [0004](../adr/0004-unit-testing.md), [0054](../adr/0054-continuous-integration.md), [0056](../adr/0056-comments.md), [0058](../adr/0058-source-layout.md) |
 
 ## Summary
 A single-header test framework with no dependencies. Tests register themselves before `main`;
@@ -20,6 +20,10 @@ CTest runs each one in its own process, so a crash fails only that test.
 - Some tests are in shell, run on Linux only (`tests/package/`): a package's script that adds a game
   to the menu (ADR 0050, L1; added to CTest by `reborn_add_game_package`), the release notes, the
   toolchain's versions, the same in every file that names them.
+- The rules of the sources that Clang does not see are a test too (`source_rules.followed`, Linux
+  only): `sh tests/source/check_source_rules.sh .` lists each place that breaks one. Today: the SPDX
+  lines at the top of every C file and shader, and no `#include` of a layer above in the engine. A
+  new subsystem is given its layer there.
 - Clang and GCC only.
 - The tests that start the platform, the renderer or the whole app open a window: they need a
   display, and fail without it. On a Linux machine without one: `xvfb-run -a ctest ...`.
@@ -121,3 +125,4 @@ and teardown, ULP float comparisons, fuzzing (libFuzzer), coverage (`llvm-cov`).
 | v0.4.0 | 2026-12-14 | A test that the toolchain's versions agree |
 | v0.4.0 | 2026-12-16 | `_NEAR` takes `f32` without casts; vectors and rectangles; shared windows for the tests |
 | v0.4.0 | 2026-12-16 | The app's and the fonts' tests need no Vulkan; the renderer's common part tested on a backend that writes down what it gets |
+| v0.4.0 | 2026-12-17 | The sources' rules checked: SPDX lines, layers |

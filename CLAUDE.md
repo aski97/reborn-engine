@@ -75,6 +75,7 @@ window shows, to open and look at. Play a game with the `input.*` commands; a co
 missing gets added. Always add `--save-dir <scratch folder>`: the player's saves stay untouched,
 and the log is there too (`logs/<name>.log.jsonl`).
 New engine code gets tests in `tests/` (same path as in `engine/src/`), see `docs/features/unit-testing.md`.
+`sh tests/source/check_source_rules.sh .` checks rules the compiler does not see (a test on Linux).
 Run only the tests of what changed (`ctest --preset debug -R "^blink"`). The full suite and the
 Docker check run once at the end, and only when the engine changed: a change confined to a game
 runs that game's tests alone, and its replay: in the Linux container (`linux-build.ps1 release`). A

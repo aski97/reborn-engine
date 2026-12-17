@@ -119,9 +119,12 @@ the games behave as before.
         `audio_tone.h`, `clear_pause` and `blink_step` in `blink_rules.h`, a new effect's place in
         `blink_view.h`, the pause bars in `orbit_view.c`
   - [ ] `-Wdocumentation` among the warnings: tags that do not match the signature
-  - [ ] A check for what Clang does not see: an `RB_API` declaration with no comment, a file with no
-        SPDX lines, an ADR cited, an `#include` of a layer above (ADR 0058), a name against the
-        rules (ADR 0057) (a test or a script: to decide)
+  - [ ] A check for what Clang does not see, a script run by CTest, each rule added when the code
+        follows it
+    - [x] A file with no SPDX lines, an `#include` of a layer above (ADR 0058)
+    - [ ] An `RB_API` declaration with no comment, with the public headers
+    - [ ] An ADR cited, a TODO, with the comments inside the code
+    - [x] Dropped: a name against the rules (ADR 0057), which takes judgment, not a pattern
 - [ ] The ADRs reorganized: what to merge, shorten or rewrite, and whether *Accepted* stays
       immutable, to decide first
 - [ ] Documentation: feature pages, paths cited in ADRs (editorial fixes), READMEs, `CLAUDE.md`
