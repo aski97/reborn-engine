@@ -4,7 +4,7 @@
  */
 
 /*
- * Files (ADR 0032): whole files read into memory and written in one step.
+ * Files: whole files read into memory and written in one step.
  *
  *   rb_file_data sound;
  *   if (rb_file_read("sounds/bounce.wav", &(rb_file_read_desc){.root = RB_FILE_ROOT_ASSETS},
@@ -16,8 +16,8 @@
  *
  * Paths are UTF-8, on every system; '/' separates folders on both. A path is
  * relative to a root: the current directory by default (the user's paths, as
- * given), the game's asset folder, found from the executable's path
- * whatever folder the game was started from, or the player's saves (ADR 0046):
+ * given), the game's asset folder, found from the executable's path whatever
+ * folder the game was started from, or the player's saves:
  *
  *   rb_file_write("best.json", text, length,
  *                 &(rb_file_write_desc){.root = RB_FILE_ROOT_SAVES});
@@ -36,6 +36,7 @@
 /* Longest path in bytes, the root's folder included, its '\0' too. */
 #define RB_FILE_PATH_MAX 4096u
 
+/** The folder a path starts from. */
 typedef enum rb_file_root {
     /* The process's current directory: a relative path as given; an absolute one is used as is. */
     RB_FILE_ROOT_CURRENT,
@@ -45,12 +46,11 @@ typedef enum rb_file_root {
      */
     RB_FILE_ROOT_ASSETS,
     /*
-     * The game's saves for this user (ADR 0046): <user data>/reborn/<executable's
-     * name, without .exe>/, user data being %APPDATA% on Windows,
-     * $XDG_DATA_HOME or ~/.local/share on Linux. The engine's option
-     * --save-dir <folder> replaces it for a run (tests, agents). A write
-     * creates the folders it needs. Paths must be relative. The log goes here
-     * too, in logs/ (rb_app_config.log_root).
+     * The game's saves for this user: <user data>/reborn/<executable's name,
+     * without .exe>/, user data being %APPDATA% on Windows, $XDG_DATA_HOME or
+     * ~/.local/share on Linux. The engine's option --save-dir <folder> replaces
+     * it for a run (tests, agents). A write creates the folders it needs. Paths
+     * must be relative. The log goes here too, in logs/ (rb_app_config.log_root).
      */
     RB_FILE_ROOT_SAVES,
 } rb_file_root;
@@ -59,7 +59,7 @@ typedef enum rb_file_root {
  * Reading
  * ========================================================================== */
 
-/* Every field defaults to zero. */
+/** How to read a file. Every field defaults to zero. */
 typedef struct rb_file_read_desc {
     rb_file_root root;
     rb_allocator allocator; /* where the bytes go; zero: the heap */
@@ -72,7 +72,7 @@ typedef struct rb_file_read_desc {
     bool optional;
 } rb_file_read_desc;
 
-/*
+/**
  * A file's contents. `bytes` is aligned to 16 and followed by a '\0' that
  * `size` does not count, so text can be read as a C string. Counted under
  * RB_MEMORY_TAG_FILE until freed.
@@ -83,35 +83,42 @@ typedef struct rb_file_data {
     rb_allocator allocator; /* what rb_file_data_free gives the bytes back to */
 } rb_file_data;
 
-/*
- * The whole file at `path` into `*out`. `desc` may be NULL: every default.
- * False (logged), `*out` zeroed, when the file cannot be opened (unless it is
- * missing and `optional`) or read, is larger than `max_size`, the path is too
- * long or not UTF-8, or memory runs out.
+/**
+ * Reads the whole file at `path`.
+ *
+ * @param path from the root in `desc`: the current directory by default
+ * @param desc NULL: every default
+ * @param out to give back with rb_file_data_free; zeroed on failure
+ * @return false (logged) when the file cannot be opened or read, is larger than
+ *     `max_size`, or memory runs out. A missing one that is `optional` is true,
+ *     with `out->bytes` NULL
  */
 RB_API bool rb_file_read(const char *path, const rb_file_read_desc *desc, rb_file_data *out);
 
-/* Frees the bytes and zeroes `*data`. Zeroed data (never read, or freed) does nothing. */
+/** Frees the bytes and zeroes `*data`. Zeroed data (never read, or freed) does nothing. */
 RB_API void rb_file_data_free(rb_file_data *data);
 
 /* ============================================================================
  * Writing
  * ========================================================================== */
 
-/* Every field defaults to zero. */
+/** How to write a file. Every field defaults to zero. */
 typedef struct rb_file_write_desc {
     rb_file_root root;
 } rb_file_write_desc;
 
-/*
- * Creates or replaces the file at `path` with `size` bytes: they go to
- * "<path>.tmp", forced to the disk, which is then moved over the file in one
- * step, so the file is the old one whole or the new one whole, never half
- * written, even after a power cut (ADR 0046). The flush makes a write slow,
- * at times over 100 ms: not in the middle of play. The folder must exist,
- * except under the saves root, which creates it. `desc` may be NULL: every
- * default. False (logged) when the file cannot be written; the old one is
- * then untouched.
+/**
+ * Creates or replaces the file at `path` in one step: it is the old one whole
+ * or the new one whole, never half written, even after a power cut. The bytes
+ * go to "<path>.tmp", forced to the disk, which is then moved over the file.
+ *
+ * Slow, at times over 100 ms: not in the middle of play.
+ *
+ * @param path from the root in `desc`: the current directory by default. Its
+ *     folder must exist, except under the saves, which create it
+ * @param bytes NULL only when `size` is 0
+ * @param desc NULL: every default
+ * @return false (logged) when it cannot be written; the old file is untouched
  */
 RB_API bool rb_file_write(const char *path, const void *bytes, usize size,
                           const rb_file_write_desc *desc);
@@ -120,10 +127,13 @@ RB_API bool rb_file_write(const char *path, const void *bytes, usize size,
  * Roots
  * ========================================================================== */
 
-/*
- * The root's absolute folder into `out`, '/'-separated and ending with '/'
- * ("C:/games/bin/assets/orbit/"). Its length, or 0 (logged) when the OS does
- * not tell or it does not fit in `size` (RB_FILE_PATH_MAX always does).
+/**
+ * Writes a root's absolute folder into `out`, '/'-separated and ending with
+ * '/': "C:/games/bin/assets/orbit/".
+ *
+ * @param size RB_FILE_PATH_MAX is enough for every root
+ * @return its length, or 0 (logged), `out` empty, when the OS does not tell or
+ *     it does not fit
  */
 RB_API usize rb_file_root_path(rb_file_root root, char *out, usize size);
 

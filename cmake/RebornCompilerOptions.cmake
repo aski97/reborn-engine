@@ -20,9 +20,12 @@ function(reborn_set_compiler_options target)
             -Wimplicit-fallthrough
             -Wformat=2               # validates printf-style format strings, including our logger later
         )
-        # C wants a newline at the end of every source file; GCC has no such warning.
+        # GCC has no such warnings.
         if(CMAKE_C_COMPILER_ID MATCHES "Clang")
-            target_compile_options(${target} PRIVATE -Wnewline-eof)
+            target_compile_options(${target} PRIVATE
+                -Wnewline-eof        # C wants a newline at the end of every source file
+                -Wdocumentation      # a /** */ comment whose tags do not match the signature
+            )
         endif()
         if(REBORN_WARNINGS_AS_ERRORS)
             target_compile_options(${target} PRIVATE -Werror)

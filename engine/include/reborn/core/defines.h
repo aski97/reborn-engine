@@ -42,7 +42,7 @@ typedef ptrdiff_t isize;
 
 _Static_assert(sizeof(f32) == 4, "f32 must be 4 bytes");
 _Static_assert(sizeof(f64) == 8, "f64 must be 8 bytes");
-/* Memory code will rely on 64-bit pointers (e.g. large virtual reservations). */
+/* Arenas reserve address ranges far larger than the RAM they use. */
 _Static_assert(sizeof(void *) == 8, "Reborn only supports 64-bit targets");
 
 /* ============================================================================
@@ -106,7 +106,8 @@ _Static_assert(sizeof(void *) == 8, "Reborn only supports 64-bit targets");
 #endif
 
 #define RB_UNUSED(x) ((void)(x))
-/* Only valid on true arrays: on a pointer it silently yields a wrong count. */
+
+/** How many elements an array has. Not for a pointer: it compiles, and the count is wrong. */
 #define RB_ARRAY_COUNT(a) (sizeof(a) / sizeof((a)[0]))
 
 #define RB_KIB(n) ((u64)(n) << 10)

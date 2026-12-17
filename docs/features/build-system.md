@@ -4,7 +4,7 @@
 |---|---|
 | **Status** | Stable |
 | **Since** | v0.1.0 (2026-11-15) |
-| **Updated** | v0.4.0 (2026-12-16) |
+| **Updated** | v0.4.0 (2026-12-17) |
 | **Code** | `CMakeLists.txt`, `CMakePresets.json`, `cmake/`, `engine/CMakeLists.txt`, `engine/include/reborn/core/defines.h`, `docker/`, `scripts/linux-build.*`, `scripts/setup.*`, `.github/workflows/ci.yml` |
 | **ADRs** | [0001](../adr/0001-build-system-compiler-standard.md), [0002](../adr/0002-static-engine-library.md), [0003](../adr/0003-versioning-and-repo-layout.md), [0005](../adr/0005-linux-build-container.md), [0015](../adr/0015-shaders-and-graphics-pipeline.md), [0051](../adr/0051-setup-scripts.md), [0054](../adr/0054-continuous-integration.md), [0066](../adr/0066-no-shared-engine-option.md) |
 
@@ -14,7 +14,8 @@ executable. Provides the shared foundations (`defines.h`) and a single-source ve
 
 ## Spec
 - Same toolchain and flags on Windows and Linux.
-- C17 without compiler extensions; extended warnings on every target.
+- C17 without compiler extensions; extended warnings on every target, also for documentation
+  comments that do not match their function.
 - Presets: `debug`, `release`, `debug-asan` (AddressSanitizer + UBSan).
 - Version declared once, available at compile time and at runtime.
 - Consumers only see `<reborn/...>`, never engine internals.
@@ -159,3 +160,4 @@ at a time, `-j16` sixteen).
 | v0.4.0 | 2026-12-13 | `docker/build-and-test.sh` holds the container's steps; the replay tests (`REBORN_REPLAY_TESTS`, `build/linux-replay/`) |
 | v0.4.0 | 2026-12-13 | The CI builds the games' packages, and drafts a release for a tag |
 | v0.4.0 | 2026-12-16 | `REBORN_SHARED` removed; Windows' CI leaves out only the suites about Vulkan |
+| v0.4.0 | 2026-12-17 | `-Wdocumentation` |

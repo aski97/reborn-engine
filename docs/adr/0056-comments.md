@@ -83,6 +83,9 @@ a `void` function. It says nothing of a parameter left out, or of a function wit
     allowed, units, limits, who owns the memory, what a failure leaves. One sentence is enough when
     there is nothing of the kind;
   - the thread only when it is not the main one alone;
+  - none at all on a type or an inline function whose name already says everything (`rb_vec2_add`);
+    an `RB_API` function always has one;
+  - macros called like functions (`RB_ALLOC_TYPE`) follow the same rules;
   - declarations with no blank line between them share the comment above the first;
   - fields and enum values keep a plain comment, beside or above.
 - **Internal and `static` functions:** a plain comment, when the name is not enough.

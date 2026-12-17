@@ -4,15 +4,15 @@
  */
 
 /*
- * Assertions (ADR 0008): checks of conditions that can only be false because
- * of a bug in the code, never because of input or the environment.
+ * Assertions: checks of conditions that can only be false because of a bug in
+ * the code, never because of input or the environment.
  *
  *   RB_ASSERT(index < count);
  *   RB_ASSERT_MSG(window.id != 0, "window %u was never created", slot);
  *
- * On failure: FATAL log with the condition's text, then a breakpoint if a
- * debugger is attached, otherwise abort(). Disabled in release: the condition
- * is NOT evaluated there, so it must have no side effects.
+ * On failure: a FATAL log with the condition's text, a breakpoint if a debugger
+ * is attached, then abort(). Disabled in release: the condition is NOT
+ * evaluated there, so it must have no side effects.
  */
 #ifndef RB_CORE_ASSERT_H
 #define RB_CORE_ASSERT_H
@@ -28,17 +28,16 @@
     #endif
 #endif
 
-/* Called by the macros; never return. */
+/** Called by the macros below, not directly. */
 RB_API _Noreturn void rb_assert_fail(const char *expr, const char *file, u32 line,
                                      const char *func);
 RB_API _Noreturn void rb_assert_fail_msg(const char *expr, const char *file, u32 line,
                                          const char *func, const char *fmt, ...)
     RB_PRINTF_FORMAT(5, 6);
 
-/*
- * `#cond` turns the condition into a string literal ("index < count").
- * With RB_ASSERT_ENABLED 0, `&&` never evaluates `cond`, but it still has to
- * compile, so a broken assert is noticed in release too.
+/**
+ * Stops the program when `cond` is false. In release `cond` still has to
+ * compile, so a broken assert is noticed there too, but it is never evaluated.
  */
 #define RB_ASSERT(cond)                                                                            \
     do {                                                                                           \
@@ -47,6 +46,7 @@ RB_API _Noreturn void rb_assert_fail_msg(const char *expr, const char *file, u32
         }                                                                                          \
     } while (0)
 
+/** As RB_ASSERT, with a printf-style message: the values that explain the failure. */
 #define RB_ASSERT_MSG(cond, ...)                                                                   \
     do {                                                                                           \
         if (RB_ASSERT_ENABLED && !(cond)) {                                                        \

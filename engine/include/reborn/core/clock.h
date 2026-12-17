@@ -4,7 +4,7 @@
  */
 
 /*
- * Monotonic clock and sleep (ADR 0009).
+ * Monotonic clock and sleep.
  *
  *   u64 start = rb_time_now();
  *   ...
@@ -24,17 +24,19 @@
 #define RB_NS_PER_MS UINT64_C(1000000)
 #define RB_NS_PER_S  UINT64_C(1000000000)
 
-/* Nanoseconds from the OS origin. Resolution is below a microsecond on both platforms. */
+/** Nanoseconds from the OS's origin, in steps below a microsecond on every platform. */
 RB_API u64 rb_time_now(void);
 
-/*
+/**
  * Blocks the calling thread for at least `ns` nanoseconds; 0 returns at once.
- * The OS may wake it later than asked (typically tens of microseconds, more
- * on a loaded machine): measure the time that really passed, never assume it.
+ *
+ * The OS wakes it later than asked, typically by up to half a millisecond and
+ * by more on a loaded machine: measure the time that really passed, never
+ * assume it.
  */
 RB_API void rb_time_sleep(u64 ns);
 
-/* Nanoseconds to seconds, for durations used in arithmetic (frame delta, rates). */
+/** Nanoseconds to seconds, for durations used in arithmetic (frame delta, rates). */
 RB_API f64 rb_time_to_seconds(u64 ns);
 
 #endif /* RB_CORE_CLOCK_H */

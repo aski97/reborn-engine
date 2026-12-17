@@ -110,7 +110,11 @@ the games behave as before.
   - [x] The renames: engine, games, sandbox and tests together
 - [ ] Comments, by their rules, last: they describe the final names and shapes
   - [x] The SPDX lines in every C file and shader, by a script, in a commit of their own
-  - [ ] Every public header and function documented (the contract first)
+  - [ ] Every public header and function documented (the contract first), no ADR cited
+    - [x] `core`
+    - [ ] `image`, `platform`
+    - [ ] `renderer`, `audio`
+    - [ ] `text`, `command`, `ui`, `app`
   - [ ] Inside the code (`.c`, games, sandbox, tests, CMake): comments that restate it dropped, the
         rest brought to the rules; no ADR cited, the reason in words
   - [ ] The two TODOs in the code, both written before threads: `strerror` in `linux_memory.c` (used
@@ -118,7 +122,7 @@ the games behave as before.
   - [ ] Comments found wrong: `whole_pixels` in `camera2d.h`, the top of `png_write.c` and of
         `audio_tone.h`, `clear_pause` and `blink_step` in `blink_rules.h`, a new effect's place in
         `blink_view.h`, the pause bars in `orbit_view.c`
-  - [ ] `-Wdocumentation` among the warnings: tags that do not match the signature
+  - [x] `-Wdocumentation` among the warnings: tags that do not match the signature
   - [ ] A check for what Clang does not see, a script run by CTest, each rule added when the code
         follows it
     - [x] A file with no SPDX lines, an `#include` of a layer above (ADR 0058)

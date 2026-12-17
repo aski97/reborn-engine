@@ -4,7 +4,7 @@
  */
 
 /*
- * Threads (ADR 0033).
+ * Threads.
  *
  *   static atomic_bool quit;
  *   static void mix(void *user) {
@@ -28,8 +28,10 @@
 #include <reborn/core/defines.h>
 #include <reborn/core/memory.h>
 
+/** A thread started here, until it is joined. */
 typedef struct rb_thread rb_thread;
 
+/** What a thread runs. `user` is the descriptor's. */
 typedef void (*rb_thread_fn)(void *user);
 
 /* Longer names are cut (at a UTF-8 character boundary). Linux shows its debuggers 15 bytes. */
@@ -38,10 +40,10 @@ typedef void (*rb_thread_fn)(void *user);
 /* Log messages a thread can queue between two drains when its descriptor says 0. */
 #define RB_THREAD_LOG_CAPACITY_DEFAULT 64u
 
-/* Threads alive at the same time (ADR 0040): rb_thread_start fails past it. */
+/* Threads alive at the same time: rb_thread_start fails past it. */
 #define RB_THREAD_MAX_COUNT 16u
 
-/* Fields added later default to zero. */
+/** A thread to start. Fields added later default to zero. */
 typedef struct rb_thread_desc {
     const char  *name; /* required: in debuggers, profilers and the thread's log records */
     rb_thread_fn fn;   /* required: runs on the new thread; the thread ends when it returns */
@@ -50,26 +52,33 @@ typedef struct rb_thread_desc {
     rb_allocator allocator;    /* the thread's bookkeeping and log queue; zero: the heap */
 } rb_thread_desc;
 
-/* Main thread only. NULL on failure (logged): out of memory, or the OS refused. */
+/**
+ * Starts a thread. Main thread only.
+ *
+ * @return the thread, to be joined with rb_thread_join. NULL (logged) when
+ *     RB_THREAD_MAX_COUNT are alive, memory runs out or the OS refuses
+ */
 RB_API rb_thread *rb_thread_start(const rb_thread_desc *desc);
 
-/*
- * Main thread only. Waits until the thread's function returns, delivers the
- * log records it left queued and frees the thread. NULL does nothing.
+/**
+ * Waits until the thread's function returns, delivers the log records it left
+ * queued and frees the thread. Main thread only.
+ *
+ * @param thread NULL does nothing
  */
 RB_API void rb_thread_join(rb_thread *thread);
 
-/* The name as stored: cut to RB_THREAD_NAME_MAX - 1 bytes. */
+/** The name as stored: cut to RB_THREAD_NAME_MAX - 1 bytes. */
 RB_API const char *rb_thread_get_name(const rb_thread *thread);
 
-/* 1 for the first thread started, then 2...: never reused, unlike the OS's ids. */
+/** 1 for the first thread started, then 2...: never reused, unlike the OS's ids. */
 RB_API u32 rb_thread_get_id(const rb_thread *thread);
 
-/*
- * The counters move while they are read: each is whole, together they may not
- * match (a call counted, its time not yet). Times are of the log calls that
- * queued a record, formatting included; a dropped call formats nothing and is
- * only counted (ADR 0040).
+/**
+ * What a thread did. The counters move while they are read: each is whole,
+ * together they may not match (a call counted, its time not yet). Times are of
+ * the log calls that queued a record, formatting included; a dropped call
+ * formats nothing and is only counted.
  */
 typedef struct rb_thread_stats {
     bool running;      /* from the start until its function returns, joined or not */
@@ -83,13 +92,13 @@ typedef struct rb_thread_stats {
     u64  log_ns_max; /* since the start, the first call's cold caches included */
 } rb_thread_stats;
 
-/* From any thread. */
+/** The thread's counters as they are now. From any thread. */
 RB_API rb_thread_stats rb_thread_get_stats(const rb_thread *thread);
 
-/*
- * The threads alive (ADR 0040): started and not yet joined, in the order they
- * started; the main thread is not one of them. Main thread only. A thread is
- * joined by whoever started it, so readers get it const.
+/**
+ * The threads alive: started and not yet joined, in the order they started; the
+ * main thread is not one of them. Main thread only. A thread is joined by
+ * whoever started it, so readers get it const.
  *
  *   for (u32 i = 0; i < rb_thread_get_count(); ++i) {
  *       const rb_thread *thread = rb_thread_at(i);

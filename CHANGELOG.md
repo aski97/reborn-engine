@@ -62,9 +62,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
     `rb_ui_layout_rect`, `rb_json_write_str` `rb_json_write_string`, `rb_app_real_input`
     `rb_app_is_real_input_enabled`.
 - Build: `scripts/linux-build` takes compiler warnings as errors.
-- Build: Clang warns about a C file that does not end with a newline (`-Wnewline-eof`).
+- Build: Clang warns about a C file that does not end with a newline (`-Wnewline-eof`), and about a
+  documentation comment that does not match its function (`-Wdocumentation`).
 - Build: a game is declared by one call, `reborn_add_game`, and its name is written once: the window's
   title (`RB_GAME_NAME`), Windows' version block and Linux's menu take it from there (ADR 0060).
+- Core: the public headers state each function's contract in one form, `@param` and `@return` for
+  what the signature does not say: NULL, limits, ownership, what a failure leaves (ADR 0056).
 - Platform: startup, shutdown and the window slots are written once, over the Win32 and Xlib backends
   (ADR 0059).
 - Platform: a mouse button released because the window lost the focus, not by the player, says so
