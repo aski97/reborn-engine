@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Orbit's input layer (ADR 0014, ADR 0030): platform events to the game's
  * actions, and what is held to its controls.
  */

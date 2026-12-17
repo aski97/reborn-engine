@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Commands (ADR 0022): named actions with arguments, run by the engine from a
  * script given at startup (--script) or from a local connection (--listen),
  * each answering with one JSON line. The engine has its own (help, status,

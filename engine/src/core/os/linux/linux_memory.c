@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Virtual memory and aligned heap, Linux (ADR 0010, A1, J1). POSIX mmap and
  * posix_memalign, not X11-specific.
  */

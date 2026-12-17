@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Application configuration (ADR 0011): defaults, validation, and runs that
  * stop before any system starts, so no window is needed.
  */

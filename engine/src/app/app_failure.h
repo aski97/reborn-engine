@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Why a run could not start, for a player who sees no console (ADR 0050): the
  * first failure's reason, kept from the log, and the text that tells it.
  */

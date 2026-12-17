@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Frame capture without a GPU (ADR 0024): the pixel conversion. Captures on a
  * real window are in test_vulkan_renderer.c.
  */

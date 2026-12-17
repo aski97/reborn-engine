@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * UTF-8 and UTF-16, the two encodings to translate between on Windows
  * (ADR 0006): engine strings are UTF-8, the -W functions take and give UTF-16.
  * Strict both ways and NUL-terminated: a string the other encoding cannot carry

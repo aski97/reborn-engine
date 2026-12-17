@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * WAV decoding and writing (ADR 0036), apart from files and the mixer so tests
  * feed it bytes built in code:
  *

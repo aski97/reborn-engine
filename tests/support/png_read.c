@@ -1,3 +1,8 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
 /* A PNG reader for tests: see png_read.h. */
 #include "png_read.h"
 

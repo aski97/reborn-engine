@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Clock and sleep, Linux (ADR 0009). POSIX only, not X11-specific.
  */
 

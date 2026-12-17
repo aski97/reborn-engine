@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Arena over a virtual memory reservation or a caller's buffer (ADR 0010, B2, B1),
  * and its rb_allocator adapter (C1).
  */

@@ -1,3 +1,8 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
 /* The interface's layout, widgets and behavior (ADR 0052): nothing here draws. */
 #include <reborn/ui/ui.h>
 

@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Orbit's input layer (ADR 0014, ADR 0030): platform events become the game's
  * actions (instants: start, pause) and, once per step, its controls (what is
  * held: a turn key, the mouse's direction). The rules never see a key or a

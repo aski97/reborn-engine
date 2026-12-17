@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Text (ADR 0021): implements reborn/text/text.h and text/text_internal.h. A layer
  * on the font's glyphs and the renderer's public draws.
  */

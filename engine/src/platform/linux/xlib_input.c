@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * X11 keycode to rb_key. Every current Linux X server (Xorg with libinput or
  * evdev, XWayland, Xvfb) numbers keys as the kernel's evdev codes plus 8:
  * X reserves keycodes 0-7. The evdev codes are those of

@@ -1,3 +1,8 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
 /* The JSON writer (ADR 0047): values appended in order to a fixed buffer. */
 #include <reborn/core/json.h>
 

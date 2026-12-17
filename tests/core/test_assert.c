@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * A failing assert stops the process, so only passing ones are tested here.
  * Testing failures needs a replaceable handler (backlog).
  */

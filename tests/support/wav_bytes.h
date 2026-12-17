@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * WAV files built in memory, for the decoder's and the loader's tests: every
  * format the decoder reads, and the odd shapes real files take, without files
  * in the repository.

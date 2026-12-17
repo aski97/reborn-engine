@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Assertion failures (ADR 0008): log, then stop where the bug is.
  */
 #include <reborn/core/assert.h>

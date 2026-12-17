@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Virtual memory and aligned heap, Win32 (ADR 0010, A1, J1).
  */
 #include "core/os/os_memory.h"

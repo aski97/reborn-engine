@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Single-producer single-consumer ring, lock-free (ADR 0033).
  *
  * The index logic of rb_ring (ADR 0007) shared by two threads: one thread only

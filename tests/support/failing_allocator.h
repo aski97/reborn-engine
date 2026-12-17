@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Failing allocator (ADR 0010, G1): an rb_allocator that forwards to a parent
  * and fails one chosen allocation, so a test can walk every error path.
  *

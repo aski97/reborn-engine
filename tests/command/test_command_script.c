@@ -1,3 +1,8 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
 /* Command scripts (ADR 0022): lines out of a text, loaded from a file. */
 #include "rb_test.h"
 

@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * The command server (--listen, ADR 0022): a TCP listener on 127.0.0.1, one
  * client at a time, lines in and reply lines out. Never blocks the game loop
  * while reading: polled once per frame.

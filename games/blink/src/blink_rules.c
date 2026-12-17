@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Blink's rules (ADR 0014, 0041): pure, deterministic for a seed and a
  * sequence of actions and steps.
  */

@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Console, debugger and error box, Win32 (ADR 0008).
  */
 #include "core/os/os_console.h"

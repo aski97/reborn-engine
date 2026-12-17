@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Injected input waiting for its step (ADR 0023). Commands run before the
  * steps, and each step's pump first clears the edges: input applied by a
  * command would be gone before the update reads rb_key_was_pressed. So the

@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Fonts through the public API (ADR 0018): the builtin font's atlas, glyphs
  * and metrics, and its memory. On the null renderer: the atlas's pixels are
  * test_font_atlas.c's.

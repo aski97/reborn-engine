@@ -1,3 +1,8 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
 /* Orbit's presentation layer (ADR 0014, 0030, 0053). */
 #include "orbit_view.h"
 

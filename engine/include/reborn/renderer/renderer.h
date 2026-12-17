@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Renderer (ADR 0013): draws through Vulkan 1.3. A game runs under the
  * application layer (reborn/app/app.h), which starts the renderer after the main
  * window and stops it before; the game reaches it through rb_app_get_renderer and

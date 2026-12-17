@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Threads (ADR 0033): an OS thread plus the queue its log records wait in;
  * the registry of those alive (ADR 0040).
  */

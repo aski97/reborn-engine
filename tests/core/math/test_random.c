@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Random number generator (ADR 0019). Expected values come from O'Neill's
  * reference algorithm (pcg32_srandom_r with the default increment, then
  * pcg32_random_r), run outside the engine; it reproduces the reference's own

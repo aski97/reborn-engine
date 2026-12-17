@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Vulkan instance internals (ADR 0013): the instance table, the surface
  * extensions, and a real validation error travelling from the layer to our
  * counters. The instance is created directly, without a window, so these run

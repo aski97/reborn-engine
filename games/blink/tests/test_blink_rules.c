@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Blink's rules (ADR 0014, 0041): actions in, state and events out, no window.
  * Time is fed in whole steps chosen by the test, so every case is exact.
  */

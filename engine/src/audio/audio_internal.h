@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * The audio system's engine-side entry points (ADR 0036): the app starts it,
  * feeds it once a frame and stops it; tests start it with backends of their own.
  */

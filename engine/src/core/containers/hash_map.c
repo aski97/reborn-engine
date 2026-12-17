@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Hash map (ADR 0038): open addressing, linear probing, removal by backward
  * shift, slots a power of two filled to three quarters at most.
  */

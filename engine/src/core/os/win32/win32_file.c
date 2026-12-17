@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Files and paths, Win32 (ADR 0032). The C runtime's narrow functions (fopen,
  * remove) read a path in the ANSI code page, not UTF-8: every path goes to the
  * -W functions as UTF-16 instead, as window titles do (ADR 0006).

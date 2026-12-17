@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Files and paths, Linux (ADR 0032). The kernel takes a path as bytes, UTF-8
  * by convention: C's stdio is enough, nothing is converted.
  */

@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * The application's side of the command system (ADR 0022): the engine's own
  * options and commands, and the script and server run once per frame.
  */

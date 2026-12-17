@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Generational handle pool (ADR 0007).
  *
  * Hands out u32 ids that name a slot and detect stale use: every slot has a

@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * PNG writing (ADR 0024): the PNG container over the zlib stream.
  *
  * A PNG file is an 8-byte signature followed by chunks, each one

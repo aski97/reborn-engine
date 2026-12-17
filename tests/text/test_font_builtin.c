@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * The builtin bitmap font (ADR 0018, E1): the drawings' shape and what the
  * source hands to the font. No GPU.
  */

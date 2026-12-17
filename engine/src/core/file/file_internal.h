@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Files (ADR 0032): the part of the reader the tests drive directly, the saves
  * folder the app sets from --save-dir (ADR 0046), and the full path of a file
  * written as it goes (the log's).

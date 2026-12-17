@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * What the device was given, for audio.capture (ADR 0036, S1, T1). The audio
  * thread copies every block it writes into a ring of the last 10 s. A capture
  * is a request on the command ring: the audio thread copies the last frames

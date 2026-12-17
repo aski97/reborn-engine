@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * OS-independent part of the platform layer: startup and shutdown, windows,
  * their state and the event queue. Input state is in input.c. The OS is behind
  * platform_backend.h: no OS header here.

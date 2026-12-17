@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * The zlib format (RFC 1950, ADR 0024): a DEFLATE stream between a 2-byte
  * header and an Adler-32 of the uncompressed bytes. PNG stores its pixels this
  * way; so can any file of ours that wants compression.

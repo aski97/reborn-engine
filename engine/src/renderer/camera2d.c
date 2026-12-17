@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * 2D camera (ADR 0016): pure math on the CPU, shared by every backend and by
  * the game's mouse conversion, so both agree on where the field is.
  */

@@ -1,3 +1,8 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
 // The push constants. Must match rb_vk_quad_push in vulkan_pipeline.h byte for byte: push constant
 // blocks use the std430 layout, where a vec4 starts on a 16-byte boundary and a vec2 on an 8-byte
 // one. `view` is pushed when the space changes, the rest with each draw, down to `uv_size` for a

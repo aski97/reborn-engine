@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * AddressSanitizer hooks for custom allocators (ADR 0010, I2).
  *
  * ASan knows which bytes are valid only for memory from malloc. An arena is

@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Memory from the OS: pages of the address space, and the C runtime's heap
  * with any alignment. Stateless, implemented by win32/win32_memory.c and
  * linux/linux_memory.c.

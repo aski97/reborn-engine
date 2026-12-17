@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Hall 2.1, font and text (ADR 0018, 0021): two lines at twice the font's
  * size, the second with characters the font lacks (one box each: UTF-8 is
  * decoded); the whole atlas, glyphs white on transparent, the padding between

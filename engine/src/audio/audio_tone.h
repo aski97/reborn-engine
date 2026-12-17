@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * The test tone (ADR 0036): a sine wave, what the audio thread plays until the
  * mixer exists. Pure: frames in, frames out, so tests check it sample by sample.
  */

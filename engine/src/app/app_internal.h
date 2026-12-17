@@ -1,3 +1,8 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
 /* Application layer internals exposed to tests (ADR 0011). */
 #ifndef RB_APP_APP_INTERNAL_H
 #define RB_APP_APP_INTERNAL_H

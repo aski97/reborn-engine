@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * The audio system (ADR 0036): the audio thread and the backend it drives.
  * The sounds, and the requests the game makes, are in audio_sounds.c.
  *

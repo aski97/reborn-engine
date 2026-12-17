@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Hall 6.3, WAV files (ADR 0036): sounds loaded from sandbox/assets/sounds/,
  * each in another format or at another rate. A row per file: the format the
  * engine read, its length once at 48 kHz, how long the load took (the rate

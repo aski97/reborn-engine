@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * OS-independent input state (ADR 0006, Q1-U1): what the common code does with
  * the keys, buttons and mouse moves the backends report.
  */

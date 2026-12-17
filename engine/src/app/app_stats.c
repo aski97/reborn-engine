@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * The engine's statistics commands (ADR 0025): the numbers the sandbox's
  * overlay shows, as JSON for agents; the threads' (ADR 0040).
  */

@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * UTF-8 and UTF-16 conversions on Windows (ADR 0006, ADR 0032).
  */
 #include "core/os/win32/win32_utf8.h"

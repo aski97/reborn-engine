@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * The engine's screen commands (ADR 0024): what the window shows, as a PNG
  * file an agent can open.
  */

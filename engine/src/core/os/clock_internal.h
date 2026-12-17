@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Portable helpers of the clock (ADR 0009), exposed for the backends and for
  * tests, which feed them values no real clock reaches in a test run.
  */

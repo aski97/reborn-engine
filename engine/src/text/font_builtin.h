@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * The engine's own bitmap font (ADR 0018, E1): one of the glyph sources a font
  * is made from. 8x8 pixels per glyph, drawn in font_builtin.c as rows of '.'
  * (empty) and '#' (covered).

@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Vulkan instance (ADR 0013, D3, E2 and J1).
  */
 #include "renderer/vulkan/vulkan_instance.h"

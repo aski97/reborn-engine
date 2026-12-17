@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * reborn_replay_check <reference folder> <results folder> <file>...
  *
  * Compares each file of a replayed session with its reference (ADR 0055), run

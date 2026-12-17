@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Frame capture (ADR 0024).
  */
 #include "renderer/vulkan/vulkan_capture.h"

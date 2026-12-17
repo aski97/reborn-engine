@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * The Vulkan backend's state (ADR 0013), behind renderer/renderer_backend.h.
  * Tests reach the Vulkan objects through it.
  */

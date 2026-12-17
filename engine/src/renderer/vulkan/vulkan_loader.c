@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Vulkan loader, opened at run time (ADR 0013, B2).
  */
 #include "renderer/vulkan/vulkan_loader.h"

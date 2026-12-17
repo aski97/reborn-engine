@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Blink's sound layer without a device (ADR 0036): which sounds a step's
  * events ask for.
  */

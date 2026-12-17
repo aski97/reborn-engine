@@ -1,3 +1,8 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
 // The circle's push constants. Must match rb_vk_circle_push in vulkan_pipeline.h byte for byte
 // (std430, see quad.glsl). The circle pipeline shares the quad's layout: `view` and `color` sit
 // where quad.glsl has them, so the view pushed at a change of space serves every pipeline, and only

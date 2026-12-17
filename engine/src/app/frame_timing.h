@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Game loop timing (ADR 0011, C2, G1): the fixed-step accumulator and the
  * frame pacer. Pure arithmetic on times passed in, so tests drive them with
  * made-up clocks instead of sleeping.

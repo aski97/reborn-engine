@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Hall 5.7, JSON (ADR 0047): two documents read from the asset folder. The
  * first is walked value by value, as a game reads a level: each key, its
  * type and its value, containers indented. The second has a mistake: the

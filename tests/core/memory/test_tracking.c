@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Allocation tracking by tag (ADR 0012). Each test runs in its own process
  * (ADR 0004) but resets the table anyway: exact counters must not depend on
  * what ran before in the same process.

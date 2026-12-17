@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Graphics pipelines (ADR 0015): the shaders and the fixed-function state the
  * GPU runs a draw with, each baked into one immutable object at startup. Three,
  * sharing one layout: quads, colored and textured; quads with rounded corners

@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Checksums (ADR 0024): short fingerprints of a byte stream, stored next to
  * the data so a reader can tell it arrived intact. Not hashes for tables, not
  * protection against tampering.

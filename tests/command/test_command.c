@@ -1,3 +1,8 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
 /* Commands (ADR 0022, 0038): line splitting, the registry, running lines into replies. */
 #include "rb_test.h"
 

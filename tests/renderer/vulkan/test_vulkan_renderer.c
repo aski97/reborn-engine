@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Startup, device, swapchain, frames and the quad and circle pipelines on a real
  * window (ADR 0013, J–W; ADR 0015; ADR 0029): they need a display, a Vulkan 1.3
  * driver and its validation layers.

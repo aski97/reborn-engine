@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * PNG encoding into memory (ADR 0024): what rb_image_write_png puts in the
  * file, apart from the file, so tests can read it back without touching disk.
  */

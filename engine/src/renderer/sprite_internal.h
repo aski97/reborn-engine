@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * What the renderer works out for a sprite before the GPU sees it: the quad as
  * a corner and two edges, the region of the texture it shows, its rounded
  * corners and border.

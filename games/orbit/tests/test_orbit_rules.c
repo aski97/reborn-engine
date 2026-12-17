@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Orbit's rules (ADR 0014, ADR 0030): actions and controls in, state and
  * events out, no window. Time is fed in steps chosen by the test, so every
  * case is exact; most use a tuning without the shrink and the launch's

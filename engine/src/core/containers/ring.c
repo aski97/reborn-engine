@@ -1,3 +1,8 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
 #include "core/containers/ring.h"
 
 void rb_ring_init(rb_ring *ring, u32 capacity) {

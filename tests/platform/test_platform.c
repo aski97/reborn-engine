@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * OS-independent part of the platform layer: event queue and window state,
  * without a window. Real ones are in test_window.c and in the backends' tests.
  */

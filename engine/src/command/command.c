@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Command registry, line splitting and replies (ADR 0022, 0038). Single-threaded:
  * commands run on the main thread, one at a time, sharing one reply buffer.
  */

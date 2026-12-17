@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Asserts as release builds see them, in any build: the override must come
  * before the header, which only defines RB_ASSERT_ENABLED when it is missing.
  */

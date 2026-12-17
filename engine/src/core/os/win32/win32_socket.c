@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Local TCP sockets, Win32 (ADR 0022): Winsock 2, the Berkeley sockets API
  * with a startup call and its own error codes.
  */

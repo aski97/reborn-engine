@@ -1,3 +1,8 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
 #include "core/containers/handle_pool.h"
 
 /* Stored in place of a generation: never equal to the 12-bit generation of any id. */

@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * 2D camera (ADR 0016): the field, the projection, the size of a pixel
  * (ADR 0029), the mouse conversion. Pure math, no window: runs on every
  * platform.

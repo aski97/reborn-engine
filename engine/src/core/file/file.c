@@ -1,3 +1,8 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
 /* Whole files read and written, relative to a root (ADR 0032, 0046). */
 #include <reborn/core/file.h>
 

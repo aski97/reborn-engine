@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Local TCP sockets, Linux (ADR 0022). POSIX sockets, not X11-specific.
  */
 

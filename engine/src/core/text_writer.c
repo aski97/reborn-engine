@@ -1,3 +1,8 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
 /* Fixed-buffer text writer, shared by the logger and the command replies. */
 #include "core/text_writer.h"
 

@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Frame statistics (ADR 0025): per-frame times summed over a window, published
  * when the window closes. Pure arithmetic on times passed in, so tests drive
  * it with made-up clocks, as with the step clock.

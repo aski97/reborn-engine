@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Hash map (ADR 0038): u64 keys to u64 values, found in a probe or two
  * whatever the count.
  *

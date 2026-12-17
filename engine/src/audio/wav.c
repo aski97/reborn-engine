@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * WAV decoding (ADR 0036, O1) and writing (U1). A RIFF file is chunks, each a four-letter id,
  * a little-endian u32 size and its bytes (plus one of padding when the size is
  * odd). Tools add chunks of their own (LIST, fact, cue...) wherever they like,

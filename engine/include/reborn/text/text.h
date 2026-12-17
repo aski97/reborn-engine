@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Text (ADR 0021): strings drawn with a font, measured and aligned to a point.
  *
  *   rb_text_style title = {.font = font, .size = 32, .color = white,

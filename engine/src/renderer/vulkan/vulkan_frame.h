@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Frames in flight (ADR 0013, S2, T2 and U1).
  *
  * While the GPU draws one frame, the CPU records the next: each frame being

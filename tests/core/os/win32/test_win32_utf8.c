@@ -1,3 +1,8 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
 /* UTF-8 and UTF-16 on Windows: strict both ways (ADR 0006, ADR 0032). */
 #include "rb_test.h"
 

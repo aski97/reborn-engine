@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Keys, mouse buttons and modifiers (ADR 0006, F1 and O1). Included by
  * reborn/platform/platform.h, which has the input events and queries.
  *

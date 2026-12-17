@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Dynamic libraries, Win32 (ADR 0013).
  */
 #include "core/os/os_library.h"

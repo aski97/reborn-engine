@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Images in memory (ADR 0020): a view of pixels owned by someone else.
  *
  *   static u8 pixels[16 * 16 * 4];

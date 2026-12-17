@@ -1,3 +1,8 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
 /* _NET_WM_ICON data (ADR 0020). */
 #include "platform/linux/xlib_icon.h"
 

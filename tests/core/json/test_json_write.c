@@ -1,3 +1,8 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
 /* The JSON writer (ADR 0047): compact and pretty text, numbers that read back, whole documents. */
 #include "rb_test.h"
 

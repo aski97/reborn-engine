@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * The mixer (ADR 0036): the voices, owned by the audio thread, summed into a
  * block. Pure: requests and frames in, frames out, so tests check it sample by
  * sample without a thread or a device.

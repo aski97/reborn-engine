@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Blink's rules (the simulation layer, ADR 0014): what a click does, how time
  * runs out, when the game ends. No window, no GPU, no clock: actions come in,
  * the state and the step's events come out, so the rules run the same in the

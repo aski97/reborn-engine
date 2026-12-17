@@ -1,3 +1,8 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
 /* Frame statistics (ADR 0025, B4). */
 #include "app/frame_stats.h"
 

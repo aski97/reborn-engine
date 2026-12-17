@@ -1,3 +1,8 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
 /* Xlib platform startup (ADR 0010, K1). Built on Linux only. */
 
 /* unsetenv is POSIX, hidden by -std=c17 unless asked. Before any header. */

@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Vulkan loader, opened at run time (ADR 0013, B2).
  *
  * The loader (vulkan-1.dll, libvulkan.so.1) comes with the GPU driver: it

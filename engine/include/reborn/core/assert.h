@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Assertions (ADR 0008): checks of conditions that can only be false because
  * of a bug in the code, never because of input or the environment.
  *

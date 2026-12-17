@@ -1,3 +1,8 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
 /* Window icon helpers for Win32 (ADR 0020). Built on Windows only. */
 #include "rb_test.h"
 

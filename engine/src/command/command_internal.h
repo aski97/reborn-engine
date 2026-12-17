@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Command system internals (ADR 0022): line splitting, the registry, running a
  * line into its JSON reply. No app, no socket, no file: the app feeds it lines
  * from the script and the server, tests feed it strings.

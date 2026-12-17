@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Orbit's save layer (ADR 0048, 0053): what outlives a session, the best
  * score, in the player's saves folder. The progress becomes a JSON document
  * and back (orbit_save_write, orbit_save_read: pure, tested without a disk),

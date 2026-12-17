@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * GPU ranking (ADR 0013, L2 and M1). Pure: no GPU needed. Choosing a real
  * device needs a window, see test_vulkan_renderer.c.
  */

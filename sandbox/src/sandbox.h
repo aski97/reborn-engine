@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * The sandbox's shared state and the shape of a hall (ADR 0034). The sandbox
  * is a gallery: every engine feature in a hall of a world the camera visits,
  * halls in rows by area. A hall is a file (`hall_<name>.c`) exporting one

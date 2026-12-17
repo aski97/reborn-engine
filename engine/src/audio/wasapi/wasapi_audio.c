@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * The WASAPI backend (ADR 0036, A1): the default output device in shared mode,
  * driven by its event. Windows mixes every program's sound itself; shared mode
  * hands it our stream, and AUTOCONVERTPCM has it convert our format (stereo

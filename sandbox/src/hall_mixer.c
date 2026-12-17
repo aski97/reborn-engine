@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Hall 6.2, the mixer (ADR 0036). Sounds made in code, each on a key: a blip,
  * a burst of noise, a chord of three notes (three voices at once), a hum in
  * stereo that loops until K again, and X, 40 blips at once: more than the 32

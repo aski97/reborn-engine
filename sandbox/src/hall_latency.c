@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Hall 5.3, input latency (ADR 0037). A square drawn every frame where the
  * last pump saw the mouse, its corner on the system cursor's tip. The OS draws
  * its cursor as the monitor reads the image, outside any game's queue: moved

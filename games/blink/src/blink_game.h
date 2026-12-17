@@ -1,3 +1,8 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
 /* Blink's callbacks for the application layer (ADR 0011). */
 #ifndef BLINK_GAME_H
 #define BLINK_GAME_H

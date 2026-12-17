@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Hall 4.2, screen capture (ADR 0024): P captures the next frame, saves it as
  * a PNG and shows it here, shrunk, with its number and file size. The hall is
  * in the next capture too: a picture of a picture, one level deeper each time.

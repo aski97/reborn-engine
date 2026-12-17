@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Stops in the debugger as if a breakpoint were set on this line. Without a
  * debugger it would kill the process with a breakpoint exception: check
  * rb_os_is_debugger_attached() first. Used by asserts and by the Vulkan

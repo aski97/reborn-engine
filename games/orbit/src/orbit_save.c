@@ -1,3 +1,8 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
 /* Orbit's save layer (ADR 0048, 0053): the progress to a JSON file and back. */
 #include "orbit_save.h"
 

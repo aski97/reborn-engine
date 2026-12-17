@@ -1,3 +1,8 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
 /* Files and paths, Linux (ADR 0032, 0046): a path's bytes reach the kernel as they are. */
 
 /* setenv and unsetenv are POSIX, not C17. */

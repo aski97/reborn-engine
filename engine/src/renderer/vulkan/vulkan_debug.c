@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Validation messages (ADR 0013, F3).
  */
 #include "renderer/vulkan/vulkan_debug.h"

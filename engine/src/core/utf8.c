@@ -1,3 +1,8 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
 /* UTF-8 decoding (ADR 0021): implements core/utf8.h. */
 #include "core/utf8.h"
 

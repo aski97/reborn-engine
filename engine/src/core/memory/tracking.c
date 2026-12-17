@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Allocation tracking by tag (ADR 0012, A2, B1). The allocator helpers call
  * in here after every successful operation, so any allocator is counted, once.
  */

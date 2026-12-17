@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Sounds and the requests the game makes (ADR 0036), on the main thread: the
  * sounds' samples, the voices' numbers, the master volume. Nothing here waits
  * for the audio thread: requests are queued, and a full queue drops them.

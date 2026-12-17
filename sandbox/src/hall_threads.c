@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Hall 5.2, threads (ADR 0033, 0040). Left, the ticker: a thread that wakes
  * every millisecond, as an audio thread refills its buffer, and logs once a
  * second; what its log calls cost, its log queue and the records it dropped

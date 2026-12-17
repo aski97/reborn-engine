@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Hall 5.4, the hash map (ADR 0038): a live map whose keys are names
  * ("item42") through their hash. Every slot is a cell, colored by how far the
  * key sits past its home slot: runs of collisions show as warm streaks. E adds

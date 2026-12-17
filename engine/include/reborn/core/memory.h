@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Memory (ADR 0010, 0012): the allocator interface and its tags, arenas, the heap
  * allocator.
  *

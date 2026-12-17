@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Full application runs (ADR 0011): each opens the main window for a few
  * milliseconds, so they need a display; not a GPU, the renderer is the null one.
  */

@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * The only way engine code includes Vulkan (ADR 0013, A1 and B2).
  *
  * VK_NO_PROTOTYPES makes the header declare types and PFN_vk* function

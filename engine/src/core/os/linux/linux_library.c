@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Dynamic libraries, Linux (ADR 0013). POSIX dlopen, not X11-specific.
  */
 #include "core/os/os_library.h"

@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Logging (ADR 0008).
  *
  *   rb_log_startup(&(rb_log_config){.console_level = RB_LOG_LEVEL_INFO,

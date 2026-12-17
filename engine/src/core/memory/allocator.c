@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Allocator interface helpers (ADR 0010, C1, D2, H1): what every allocator
  * would otherwise repeat (zeroing, overflow checks, the NULL cases) is done
  * once here, so a vtable only implements the three raw operations. Tracking by

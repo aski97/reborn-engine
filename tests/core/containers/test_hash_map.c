@@ -1,3 +1,8 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
 /* Hash map (ADR 0038): probing, removal by backward shift, growth, failures. */
 #include "rb_test.h"
 

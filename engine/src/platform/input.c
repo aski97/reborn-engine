@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * OS-independent input: keyboard and mouse state derived from what the
  * backends report, the events queued for it, the public queries and the key
  * names. Must not include any OS header (ADR 0006).

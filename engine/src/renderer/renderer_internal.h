@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Renderer functions for the application layer (ADR 0013, Q1 and V1), not for
  * games: the app checks the config and drives the frame, the game only renders
  * inside it.

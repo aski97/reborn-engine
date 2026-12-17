@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Hall 3.2, random numbers (ADR 0019, 0042): the seed, points at random spots
  * in random hues; a histogram of integers in [0, 16), bars about level since
  * every value is equally likely; below it, draws by weights 1, 2, 4 and 8,

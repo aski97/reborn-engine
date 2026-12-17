@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Ring buffer index logic (ADR 0007).
  *
  * A FIFO that never touches elements: push tells where to write, pop where to

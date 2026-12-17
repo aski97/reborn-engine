@@ -1,3 +1,8 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
 /* Icon files against the drawn icon: see icon_files.h. */
 #include "icon_files.h"
 

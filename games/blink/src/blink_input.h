@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Blink's input layer (ADR 0014): platform events become the game's actions,
  * so the rules never see a mouse or a key, and a test or a replay can feed
  * them the same actions. Pure: the state (which buttons show), the camera and

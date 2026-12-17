@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * JSON (ADR 0047): the writer's layout, so the command replies can embed one
  * without an allocation.
  */

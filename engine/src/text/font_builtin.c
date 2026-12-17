@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * The engine's own bitmap font (ADR 0018, E1): implements text/font_builtin.h.
  *
  * Drawn for this engine. Capitals and digits fill rows 0-6 and columns 0-5

@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Hall 1.1, quads and sprites (ADR 0015, 0017, 0027): a row of squares around
  * the hue wheel; a checkerboard texture turning on its center, sharp or
  * blurred by its filter (T); a square rolling across the hall by fractions of

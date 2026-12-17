@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * PCG32 (ADR 0019), as `pcg32_random_r` and `pcg32_srandom_r` in O'Neill's
  * reference implementation (pcg-random.org): the tests check its sequences.
  * Value noise (ADR 0043) beside it: random values without a generator.

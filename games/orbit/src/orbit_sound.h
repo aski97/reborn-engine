@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Orbit's sound layer (ADR 0036): what a step sounds like. The rules' events
  * choose the sounds (orbit_sound_cues, pure: tested without a device), then
  * the engine plays them. Like the view, it reads the rules and never changes

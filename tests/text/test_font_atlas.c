@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Glyph atlas packing and filling (ADR 0018, C1). No GPU: byte arrays only.
  */
 #include "rb_test.h"

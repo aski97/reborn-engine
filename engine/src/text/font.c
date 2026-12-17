@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Fonts (ADR 0018): implements reborn/text/font.h and text/font_internal.h.
  */
 #include "text/font_internal.h"

@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * What a program says outside a window of ours, and whether a debugger listens
  * (ADR 0008). Stateless: usable before any startup, because the logger and
  * asserts need them from the first line of main(). Implemented by

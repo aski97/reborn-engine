@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * JSON (ADR 0047): documents read into a tree and written by one writer, for
  * saves and the commands' replies today, levels and settings later. Strict
  * RFC 8259, UTF-8.

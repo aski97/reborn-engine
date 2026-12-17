@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Graphics pipelines (ADR 0015; circles, ADR 0029).
  */
 #include "renderer/vulkan/vulkan_pipeline.h"

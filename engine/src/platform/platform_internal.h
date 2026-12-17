@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * State and helpers shared by every platform backend (ADR 0006).
  *
  * Each backend defines its own `struct rb_platform` and must embed

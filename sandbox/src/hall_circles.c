@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Hall 1.2, circles (ADR 0029): every kind, two rows of three, animated on
  * game time. Top: a disc, a ring, a sector filling clockwise from the top like
  * a timer. Bottom: an arc turning along a faint ring (Orbit's paddle), a ring

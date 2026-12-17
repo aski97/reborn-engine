@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * User interface (ADR 0052): how widgets behave, never how they look. The
  * engine knows where each one is, which one the mouse is on or holds down,
  * whether an event presses it and what that press stands for; drawing is the

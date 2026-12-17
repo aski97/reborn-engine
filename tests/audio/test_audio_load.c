@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Sounds loaded from WAV files (ADR 0036): converted to 48 kHz, described by
  * rb_sound_get_info with the file's format; failures logged and
  * returned. On the null backend: no device needed. The files' shapes and

@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Counting validation messages and choosing when to stop (ADR 0013, F3). The
  * callback itself is exercised end to end in test_vulkan_instance.c.
  */

@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Blink's presentation layer (ADR 0014): reads the rules' state, never changes
  * it (`const`), and draws it or reports it. What it keeps of its own are the
  * effects still playing, started by the rules' events and timed by the steps,

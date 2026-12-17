@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Vulkan instance (ADR 0013, D3, E2 and J1): the connection between the engine
  * and the Vulkan installation, with the layers and extensions it enables.
  */

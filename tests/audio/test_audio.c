@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * The audio system (ADR 0036) on the null backend and on fake ones, so the
  * results do not depend on the machine having a device: the thread's loop,
  * underruns, the test tone, a lost device handed to the null backend and back,

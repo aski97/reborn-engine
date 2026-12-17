@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Sandbox game: the engine's callbacks. Every engine feature is on show in a
  * hall of the gallery (gallery.c, ADR 0034), the overlay is in hud.c. Here:
  * the window and its icon, the log of every event, the font the halls share,

@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * The gallery (ADR 0034): halls in rows by area, a camera that visits them.
  * 1-9 fly to an area's first hall, the arrows along a row or between rows, 0
  * to the overview, a click to the hall clicked; WASD and the wheel move

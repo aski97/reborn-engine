@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * The engine's input commands (ADR 0023): keys and mouse injected into the
  * next step, real input turned on or off, when the loop reads the input
  * (ADR 0037), and what the engine sees.

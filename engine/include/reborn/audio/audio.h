@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Audio output (ADR 0036).
  *
  *   rb_audio *audio = rb_app_get_audio(app);

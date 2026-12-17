@@ -1,3 +1,8 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
 /* Name hashes (ADR 0038): FNV-1a 64, frozen by its published test vectors. */
 #include "rb_test.h"
 

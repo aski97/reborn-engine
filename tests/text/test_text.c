@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Text layout and measuring (ADR 0021), without a GPU: a builtin font built
  * on the stack (no atlas texture), its glyphs collected instead of drawn.
  * Then the HUD's pixel scale (ADR 0031).

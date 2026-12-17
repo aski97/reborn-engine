@@ -1,3 +1,8 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
 /* Win32 platform startup and shutdown (ADR 0010, K1). Built on Windows only. */
 #include "rb_test.h"
 

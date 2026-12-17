@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Name hashes (ADR 0038): a 64-bit number for a name or any bytes, the same
  * on every platform, build and run. A name can then be stored or compared as
  * its hash, and used as a key of rb_hash_map.

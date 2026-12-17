@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * What the renderer works out for a circle before the GPU sees it (ADR 0029):
  * the shape as the shader measures it, and the square drawn around it.
  * Backend-independent and pure, like the sprite's geometry: tested without a GPU.

@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Sounds from WAV files (ADR 0036), on the main thread: the file read whole,
  * its samples decoded to floats, their rate converted to the engine's, the
  * result adopted by a new sound without a copy.

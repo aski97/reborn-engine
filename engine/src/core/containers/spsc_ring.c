@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Single-producer single-consumer ring (ADR 0033).
  *
  * Each position has one writer, so no read-modify-write is ever needed: plain

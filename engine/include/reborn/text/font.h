@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Fonts (ADR 0018): the images of the characters (glyphs) in one texture, the
  * atlas, and the metrics that place them.
  *

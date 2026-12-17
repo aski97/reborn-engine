@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Monotonic clock and sleep (ADR 0009).
  *
  *   u64 start = rb_time_now();

@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Platform layer: windows and OS events (ADR 0006). A game runs under the
  * application layer (reborn/app/app.h), which owns the platform and the main
  * window and pumps them; the game reaches them through rb_app_get_platform. Driving

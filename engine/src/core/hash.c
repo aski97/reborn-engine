@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Name hashes (ADR 0038): FNV-1a 64, by Fowler, Noll and Vo.
  */
 #include <reborn/core/assert.h>

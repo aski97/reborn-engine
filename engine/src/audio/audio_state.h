@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * The audio system's state (ADR 0036), shared by its two halves: audio.c, the
  * audio thread and its device, and audio_sounds.c, the sounds and the requests
  * the main thread makes. Each field says which thread writes it; what both

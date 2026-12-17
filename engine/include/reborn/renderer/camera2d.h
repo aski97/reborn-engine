@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * 2D camera (ADR 0016): which part of the world the game shows, in world
  * units of its own choice, independent of the window's resolution.
  *

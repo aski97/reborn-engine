@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * The logger's internals: the formats of the built-in outputs (ADR 0008),
  * exposed for the tests because the exact text is a contract (LLMs and scripts
  * parse the JSON lines), and the queues of other threads (ADR 0033).

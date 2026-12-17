@@ -1,3 +1,8 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
 /* Files (ADR 0032): whole files read and written, relative to a root. */
 #include "rb_test.h"
 

@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Test runner: owns main() for the test executable.
  *
  *   reborn_tests                  run every test in this process

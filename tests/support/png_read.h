@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * A small PNG reader for tests (ADR 0024): enough for what the engine's
  * writer produces, 8-bit RGB or RGBA with one IDAT chunk.
  *

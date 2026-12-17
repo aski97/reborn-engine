@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Logger (ADR 0008).
  *
  * The state is one file-local global, zero-initialized before main(): a log

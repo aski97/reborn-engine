@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Win32 error reporting, shared by every file that calls Windows.
  */
 #ifndef RB_CORE_OS_WIN32_WIN32_ERROR_H

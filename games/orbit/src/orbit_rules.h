@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Orbit's rules (the simulation layer, ADR 0014, 0053): the balls, the ring,
  * the arc, the stars and power-ups, the bumpers, the levels, the phases. No
  * window, no GPU, no clock: actions and the controls come in, the state and

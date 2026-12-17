@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Orbit's callbacks for the application layer (ADR 0011): the glue between
  * the engine and the game's layers (ADR 0014). Events become actions and
  * held input, each fixed step runs the rules on them and plays what their

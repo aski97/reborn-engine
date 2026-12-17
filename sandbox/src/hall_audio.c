@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Hall 6.1, audio (ADR 0036). Left, the device: the backend and device that
  * play, the format, the buffer the device granted, how often the audio thread
  * writes and how much, the underruns and the longest time the buffer went

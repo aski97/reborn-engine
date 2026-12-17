@@ -1,3 +1,8 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
 /* UTF-8 decoding (ADR 0021, E1): valid sequences of every length, and each kind of invalid one. */
 #include "rb_test.h"
 

@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Hall 4.1, commands and input (ADR 0022, 0023): driving the sandbox from
  * outside. Left, the step count and the pause, a ticker that advances one
  * cell per step, the last sandbox.clear: paused, the ticker stops with

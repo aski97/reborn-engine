@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Sprite geometry: the CPU turns the quad, the shader only places corners along
  * two edges. Pivot, flipping or scale, when a game needs them, change this file
  * and nothing on the GPU side.

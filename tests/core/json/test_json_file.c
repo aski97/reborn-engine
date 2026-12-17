@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * JSON files (ADR 0048). Each test moves the saves root under the current
  * directory first, as --save-dir does: the user's own folder is never touched.
  */

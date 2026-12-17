@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * The application's state, shared by the loop (app.c) and the engine's
  * commands (app_commands.c). Engine code only: games see rb_app as opaque.
  */

@@ -1,3 +1,8 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
 /* Blink's input layer (ADR 0014): platform events to the game's actions. */
 #include "rb_test.h"
 

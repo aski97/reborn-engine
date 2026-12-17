@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Win32 platform backend (ADR 0006).
  *
  * Windows delivers messages by calling win32_window_proc from inside

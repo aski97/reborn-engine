@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Foundational types and macros shared by the whole engine.
  * Must stay free of platform headers: it is included everywhere, including
  * by game code, and pulling in <windows.h> here would leak into all of it.

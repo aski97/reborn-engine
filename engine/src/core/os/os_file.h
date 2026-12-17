@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Files and paths (ADR 0032).
  *
  * Paths are UTF-8. On Windows they go to the -W functions as UTF-16, and the

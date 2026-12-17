@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Frames in flight (ADR 0013, S2 and U1).
  */
 #include "renderer/vulkan/vulkan_frame.h"

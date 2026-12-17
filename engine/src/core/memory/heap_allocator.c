@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Heap allocator (ADR 0010, J1): the rb_allocator interface over the
  * platform's aligned heap. Stateless: `ctx` is unused, and every call to
  * rb_heap_allocator returns the same value.

@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Hall 5.6, saves (ADR 0046, 0047, 0048): the saves folder and a count the
  * sandbox keeps there across runs, in a JSON file, as a game keeps its best
  * score. A click adds one and writes it: the file goes to a temporary one,

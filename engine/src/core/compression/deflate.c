@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * DEFLATE compression (RFC 1951, ADR 0024): LZ77 over hash chains, one block
  * with the fixed Huffman codes.
  */

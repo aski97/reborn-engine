@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * The JSON reader (ADR 0047): a recursive descent over RFC 8259's grammar,
  * one function per kind of value. It runs twice over the text: the first
  * pass checks it and counts the values and the bytes of their strings, the

@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Sprite geometry: the quad turned about its center as a corner and two edges,
  * the region a sprite shows, its rounded corners and border. Pure math, no window: runs on
  * every platform.

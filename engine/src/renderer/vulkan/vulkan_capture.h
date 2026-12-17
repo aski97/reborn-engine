@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Frame capture (ADR 0024): the image of a frame copied back to the CPU.
  *
  * The swapchain image is copied at the end of the frame, before the present

@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Hall 2.2, user interface (ADR 0052): a small window with a HUD in it. The
  * engine says where each widget is, which one the mouse is on or holds and what
  * a press does: it acts at the release, and letting go elsewhere takes it back;

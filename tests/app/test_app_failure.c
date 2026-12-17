@@ -1,3 +1,8 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
 /* What a player without a console is told when the game does not start (ADR 0050). */
 #include "rb_test.h"
 

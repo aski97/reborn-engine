@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Vulkan swapchain (ADR 0013, O2, P1 and Q1): the images the window shows.
  *
  * The presentation engine owns a small ring of images: the renderer acquires

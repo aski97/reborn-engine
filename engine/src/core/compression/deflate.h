@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * DEFLATE compression (RFC 1951, ADR 0024): the format inside zlib, gzip, zip
  * and PNG. Two ideas together: LZ77 replaces a run of bytes seen shortly before
  * with a (length, distance) pair, "copy 258 bytes from 3 bytes back"; Huffman

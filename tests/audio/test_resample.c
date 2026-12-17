@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Sample rate conversion (ADR 0036, P3): the length, a constant kept exact, a
  * sine at the same pitch, and what going down in rate must remove. Checked
  * away from the ends, where the kernel reaches past the sound into silence.

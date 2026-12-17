@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Dynamic libraries (ADR 0013).
  *
  * Loading a DLL / shared object while running, instead of linking it: a

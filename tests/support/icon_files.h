@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * An application's icon files against the icon its code draws (ADR 0050).
  * The same picture lives twice, in <name>.ico and <name>.png (what the systems
  * show while the game is not running) and in the function that draws the window

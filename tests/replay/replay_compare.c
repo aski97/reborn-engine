@@ -1,3 +1,8 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
 /* The comparison behind the replay tests: see replay_compare.h. */
 #include "replay_compare.h"
 

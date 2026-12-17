@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Device memory (ADR 0017, B1): one vkAllocateMemory per resource.
  *
  * A GPU offers a few memory types (device-local, host-visible...) on top of

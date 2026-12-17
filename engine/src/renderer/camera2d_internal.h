@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * What the renderer needs from a camera (ADR 0016): where its field lands in
  * the image and the projection that puts the world there. Backend-independent.
  */

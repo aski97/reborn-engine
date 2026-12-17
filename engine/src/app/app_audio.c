@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * The engine's audio commands (ADR 0036): what plays and how well, and what
  * was heard as a file, for agents that cannot hear; the master volume; the
  * test tone and a stall to provoke an underrun.

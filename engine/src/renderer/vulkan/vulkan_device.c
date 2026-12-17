@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Vulkan device (ADR 0013, L2, M1 and N1).
  */
 #include "renderer/vulkan/vulkan_device.h"

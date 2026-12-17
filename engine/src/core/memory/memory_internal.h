@@ -1,3 +1,8 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
 /* Allocation tracking internals (ADR 0012): called by the allocator helpers and the app. */
 #ifndef RB_CORE_MEMORY_MEMORY_INTERNAL_H
 #define RB_CORE_MEMORY_MEMORY_INTERNAL_H

@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Files (ADR 0032): whole files read into memory and written in one step.
  *
  *   rb_file_data sound;

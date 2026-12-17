@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Linux's audio backends, best first (ADR 0036, H2). A second backend (ALSA,
  * for systems without a sound server) is a file of its own and a line here;
  * the null one is added by the audio system.

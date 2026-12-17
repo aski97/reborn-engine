@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Fonts, the engine side (ADR 0018): what a glyph source hands to the font.
  *
  * A source (the builtin bitmap font; a TrueType rasterizer later) fills an

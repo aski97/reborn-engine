@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * reborn-cmd: sends command lines to a game started with --listen and prints
  * each reply (ADR 0022). Made for agents and scripts: one process per call,
  * replies on stdout as JSON lines, the outcome in the exit code.

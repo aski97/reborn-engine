@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Circle geometry (ADR 0029): a circle's defaults resolved into the shape the
  * shader measures. Pure math, no window: runs on every platform.
  */

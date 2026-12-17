@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * What an audio backend is (ADR 0036, H2): a table of functions the audio
  * thread calls, the same for every OS API. The thread does not know which
  * backend runs: a new one is a file with its table and a line in the list

@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Orbit's save layer without a file (ADR 0048): the progress to a JSON
  * document and back, and the events that ask for a write.
  */

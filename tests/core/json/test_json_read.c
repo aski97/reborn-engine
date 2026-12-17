@@ -1,3 +1,8 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
 /* The JSON reader (ADR 0047): values, defaults, strictness and where an error is. */
 #include "rb_test.h"
 

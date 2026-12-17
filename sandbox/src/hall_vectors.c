@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Hall 3.1, vectors and bounces (ADR 0026, 0030). A ball moves each step and
  * reflects off the inside of a ring; its trail draws the path. A needle turns
  * toward the mouse the shorter way, at most half a turn per second, so

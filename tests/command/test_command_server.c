@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * The command server (ADR 0022) over real loopback sockets: no window, so it
  * runs in the Linux container too. Port 0: the system picks a free one, so
  * tests never collide with a game or with each other.

@@ -1,3 +1,8 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
 /* Fixed-step accumulator and frame pacer (ADR 0011, C2, G1), on made-up times. */
 #include "rb_test.h"
 

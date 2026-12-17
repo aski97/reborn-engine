@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * The overlay (ADR 0025, 0031, 0034), in window pixels over the gallery: what
  * belongs to the screen, not to a hall. L turns it on and off. Bottom left the
  * engine's numbers above a frame-time graph, top right the HUD scale a game

@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Textures (ADR 0017).
  */
 #include "renderer/vulkan/vulkan_texture.h"

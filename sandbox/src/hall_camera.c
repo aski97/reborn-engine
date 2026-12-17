@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Hall 1.3, the 2D camera (ADR 0016, 0034, 0043): a field of 16x9 world
  * units, its grid at every unit, drawn through a camera of its own whose
  * viewport is a box in the hall. The box's width breathes on game time: wide,

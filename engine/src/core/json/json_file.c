@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * JSON files (ADR 0048): the read, the parse and the write of a document in
  * one call each, so a game's save is its fields and nothing around them.
  */

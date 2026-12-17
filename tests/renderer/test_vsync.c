@@ -1,3 +1,8 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
 /* Vsync's names (ADR 0039): what logs, commands and the sandbox show. */
 #include "rb_test.h"
 

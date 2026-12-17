@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * The mixer (ADR 0036) without a thread: voices summed sample by sample, their
  * ends, loops and fades, the master's glide, the clamp, and where a new voice
  * goes when all 32 play.

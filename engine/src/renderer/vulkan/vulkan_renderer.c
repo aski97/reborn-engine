@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Renderer, Vulkan backend (ADR 0013): the table renderer/renderer_backend.h
  * describes.
  */

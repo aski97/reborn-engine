@@ -1,3 +1,8 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
 /* Orbit's callbacks for the application layer (ADR 0011). */
 #ifndef ORBIT_GAME_H
 #define ORBIT_GAME_H

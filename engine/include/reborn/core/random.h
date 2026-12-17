@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Random number generator (ADR 0019): PCG32, seeded explicitly.
  *
  *   rb_rng rng = rb_rng_make(seed);

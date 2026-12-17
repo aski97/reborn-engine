@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Blink's save layer (ADR 0048): what outlives a session, in the player's
  * saves folder. The progress becomes a JSON document and back
  * (blink_save_write, blink_save_read: pure, tested without a disk), and the

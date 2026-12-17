@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Vsync's names (ADR 0039): the same on every backend.
  */
 #include <reborn/renderer/renderer.h>

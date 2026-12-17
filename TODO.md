@@ -109,7 +109,7 @@ the games behave as before.
         (`rb_angle_lerp`)
   - [x] The renames: engine, games, sandbox and tests together
 - [ ] Comments, by their rules, last: they describe the final names and shapes
-  - [ ] The SPDX lines in every C file and shader, by a script, in a commit of their own
+  - [x] The SPDX lines in every C file and shader, by a script, in a commit of their own
   - [ ] Every public header and function documented (the contract first)
   - [ ] Inside the code (`.c`, games, sandbox, tests, CMake): comments that restate it dropped, the
         rest brought to the rules; no ADR cited, the reason in words

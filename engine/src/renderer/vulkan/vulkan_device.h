@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Vulkan device (ADR 0013, L2, M1 and N1): the GPU the renderer works with.
  *
  * A physical device is a GPU as the installation lists it (a CPU

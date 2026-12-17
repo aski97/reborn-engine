@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Xlib platform backend (ADR 0006).
  *
  * X11 is client/server: Xlib buffers our requests and sends them to the X

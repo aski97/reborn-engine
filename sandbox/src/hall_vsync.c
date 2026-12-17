@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Hall 5.5, vsync (ADR 0039). Y asks the renderer for the other vsync while
  * the sandbox runs; the hall shows what was asked for, the present mode the
  * surface gave, and the frame rate. With vsync on the frames last a refresh

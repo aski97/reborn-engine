@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Memory type choice (ADR 0017, B1): pure, no GPU needed.
  */
 #include "rb_test.h"

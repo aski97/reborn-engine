@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Orbit's presentation layer (ADR 0014): reads the rules' state, never changes
  * it (`const`), and draws it or reports it. It draws between the last two
  * states (ADR 0030), `alpha` of the way, so motion is smooth at any frame

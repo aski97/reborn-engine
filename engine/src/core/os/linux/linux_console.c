@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Console, debugger and error box, Linux (ADR 0008). Not X11-specific, hence the
  * `linux_` prefix rather than `xlib_`.
  */

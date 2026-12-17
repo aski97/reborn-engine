@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Minimal unit test framework (ADR 0004).
  *
  *   RB_TEST(suite, name) {

@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Textures (ADR 0017): images in device memory that the quad shader samples.
  *
  * A texture is an image (the pixels, in the GPU's own tiling), its memory, a

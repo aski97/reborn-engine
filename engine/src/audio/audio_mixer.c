@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * The mixer (ADR 0036): a sum, sample by sample, each voice times its gain,
  * the sum times the master, then the clamp.
  */

@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Swapchain choices (ADR 0013, O2 and P1), fed with made-up driver answers.
  * Pure: no GPU needed. A real swapchain needs a window, see
  * test_vulkan_renderer.c.

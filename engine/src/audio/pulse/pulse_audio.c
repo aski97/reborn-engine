@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * The PulseAudio backend (ADR 0036, B1 and C2), through its simple API:
  * connect, write (blocking while the server's buffer is full), free. PipeWire
  * servers speak the same protocol (pipewire-pulse), and so does WSLg. The

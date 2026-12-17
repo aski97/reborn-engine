@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * TCP sockets on the local machine only (ADR 0022): what the command server
  * and the reborn-cmd client need, nothing more. Stateless, implemented by
  * win32/win32_socket.c and linux/linux_socket.c.

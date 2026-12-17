@@ -1,3 +1,8 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
 /* The interface (ADR 0052): the layout, the widgets, their behavior, the reply. */
 #include <string.h>
 

@@ -1,3 +1,8 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
 /* Application layer: startup, game loop, shutdown (ADR 0011). */
 #include <reborn/app/app.h>
 

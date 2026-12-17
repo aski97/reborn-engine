@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * The null backend (ADR 0036, F1): a device simulated on the clock. It plays
  * `sample_rate` frames a second from a buffer as long as the config asks, so
  * the audio thread waits, writes and counts underruns exactly as with a real

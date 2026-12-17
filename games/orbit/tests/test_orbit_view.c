@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Orbit's view layer without a window: drawing between two states
  * (ADR 0030), the effects and the window icon (ADR 0020).
  */

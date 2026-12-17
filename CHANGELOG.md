@@ -5,6 +5,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 ## [Unreleased]
 
 ### Added
+- Project: every C file and shader opens with its copyright and license, in the two SPDX lines tools
+  read (ADR 0056).
 - Build: continuous integration on GitHub Actions (ADR 0054): each push to `main` and each pull
   request builds and tests `debug`, `release` and `debug-asan` on Windows and Linux, and builds the
   games' packages; a tag `v*` drafts a GitHub release with them and the changelog's section

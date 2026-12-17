@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Validation messages (ADR 0013, F3): the debug messenger's callback logs
  * every message, counts the validation ones and stops in an attached debugger
  * on the first error of each kind.

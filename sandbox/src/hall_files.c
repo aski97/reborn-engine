@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Hall 5.1, files (ADR 0032): where the asset folder and the current
  * directory are, the file read from the first (its name, size and how many
  * times F read it) and its first lines; red when it could not be read. Its

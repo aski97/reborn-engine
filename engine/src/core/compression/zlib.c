@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * The zlib format (RFC 1950, ADR 0024).
  */
 #include "core/compression/zlib.h"

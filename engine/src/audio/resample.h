@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Sample rate conversion (ADR 0036, P3): a sound recorded at one rate made to
  * play at another, at the same pitch and length.
  *

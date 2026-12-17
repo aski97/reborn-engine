@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Application layer (ADR 0011): the engine owns the game loop and calls the
  * game back at each phase of its life.
  *

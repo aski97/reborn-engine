@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Files and paths, Win32 (ADR 0032): what the tests reach besides os_file.h.
  */
 #ifndef RB_CORE_OS_WIN32_WIN32_FILE_H

@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Win32 scancode to rb_key. Scancodes are "set 1", the numbering of the
  * original IBM PC keyboard that Windows still reports; keys added later (arrows
  * block, right Ctrl/Alt, Windows keys) reuse old codes with an E0 prefix, which

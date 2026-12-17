@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Colors (ADR 0013, Y3 and Z2).
  *
  *   rb_color orange = rb_color_srgb(1.0f, 0.5f, 0.0f, 1.0f); // as a color picker shows it

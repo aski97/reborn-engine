@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Circle geometry (ADR 0029): the defaults resolved and the angles turned into
  * cosines and sines on the CPU, so the shader only measures distances. Round
  * caps or an outline, when a game needs them, start here.

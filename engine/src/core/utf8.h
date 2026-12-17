@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * UTF-8 decoding (ADR 0021, E1): the bytes of a string to the characters
  * (codepoints) they encode. Pure.
  *

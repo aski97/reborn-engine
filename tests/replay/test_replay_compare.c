@@ -1,3 +1,8 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
 /* The comparison behind the replay tests (ADR 0055): that it sees what changed, and says it. */
 #include "rb_test.h"
 

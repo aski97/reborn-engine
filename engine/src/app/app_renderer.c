@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * The engine's renderer commands: what the renderer runs on (ADR 0025) and
  * the vsync asked for while running (ADR 0039).
  */

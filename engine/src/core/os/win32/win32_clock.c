@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Clock and sleep, Win32 (ADR 0009).
  */
 #include <reborn/core/clock.h>

@@ -1,3 +1,8 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
 /* Command scripts given with --script (ADR 0022): read whole, then line by line. */
 #include "command/command_internal.h"
 

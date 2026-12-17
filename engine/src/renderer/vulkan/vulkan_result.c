@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * VkResult names for logs.
  */
 #include "renderer/vulkan/vulkan_api.h"

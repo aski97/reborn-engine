@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Glyph atlas (ADR 0018, C1): implements text/font_atlas.h.
  */
 #include "text/font_atlas.h"

@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Glyph atlas (ADR 0018, C1): glyph images of any size placed side by side in
  * one image, which becomes the font's texture. Independent of where the images
  * come from (a bitmap font now, a TrueType rasterizer later) and of the GPU:

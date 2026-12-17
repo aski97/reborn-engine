@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Helpers the halls, the gallery and the HUD share: colors, clocks, text
  * styles, shortened paths, panels, tables and level meters.
  */

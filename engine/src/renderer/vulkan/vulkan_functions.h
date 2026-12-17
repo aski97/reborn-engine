@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Vulkan function tables (ADR 0013, B2 and C2).
  *
  * Each list is an X-macro: it takes the name of another macro, X, and applies

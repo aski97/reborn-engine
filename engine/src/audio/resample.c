@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Sample rate conversion by windowed sinc (ADR 0036, P3).
  *
  * Shannon: a signal holding no frequency above half its rate (the Nyquist

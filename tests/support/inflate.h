@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * DEFLATE decompression for tests (ADR 0024): reads what the engine's encoder
  * writes, so tests check the encoders by a round trip. Stored and
  * fixed-Huffman blocks only; dynamic codes (what zlib writes) come with the
