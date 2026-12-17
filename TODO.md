@@ -112,7 +112,7 @@ the games behave as before.
   - [x] The SPDX lines in every C file and shader, by a script, in a commit of their own
   - [ ] Every public header and function documented (the contract first), no ADR cited
     - [x] `core`
-    - [ ] `image`, `platform`
+    - [x] `image`, `platform`
     - [ ] `renderer`, `audio`
     - [ ] `text`, `command`, `ui`, `app`
   - [ ] Inside the code (`.c`, games, sandbox, tests, CMake): comments that restate it dropped, the

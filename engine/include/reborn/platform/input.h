@@ -4,13 +4,13 @@
  */
 
 /*
- * Keys, mouse buttons and modifiers (ADR 0006, F1 and O1). Included by
- * reborn/platform/platform.h, which has the input events and queries.
+ * Keys, mouse buttons and modifiers. Included by reborn/platform/platform.h,
+ * which has the input events and queries.
  *
- * A key is a physical position, not a character: RB_KEY_W is the key where a
- * US QWERTY keyboard prints W, wherever the current layout puts that letter
- * (on AZERTY it prints Z). WASD bindings stay in place on every layout. Text
- * input is a separate concern (not yet available).
+ * A key is a physical position, not a character: RB_KEY_W is the key where a US
+ * QWERTY keyboard prints W, wherever the current layout puts that letter (on
+ * AZERTY it prints Z). WASD bindings stay in place on every layout, but keys
+ * cannot tell what text was typed.
  */
 #ifndef RB_PLATFORM_INPUT_H
 #define RB_PLATFORM_INPUT_H
@@ -21,9 +21,9 @@
  * Keys
  * ========================================================================== */
 
-/*
- * Values are USB HID usage IDs (keyboard page): a published standard, so the
- * list is not ours to invent. They are sparse and all below RB_KEY_COUNT.
+/**
+ * The keys. Values are USB HID usage IDs (keyboard page), a published standard:
+ * sparse, and all below RB_KEY_COUNT.
  */
 typedef enum rb_key {
     RB_KEY_UNKNOWN = 0,
@@ -154,10 +154,9 @@ typedef enum rb_key {
 /* Every rb_key is below this: arrays indexed by rb_key have this many entries. */
 #define RB_KEY_COUNT 256
 
-/*
- * The enum's name for the position, as on US QWERTY ("W", "Left Shift"), for
- * logs: not the label printed on the user's keyboard. "Unknown" for values
- * that name no key.
+/**
+ * The position's name as on US QWERTY ("W", "Left Shift"), for logs: not the
+ * label printed on the user's keyboard. "Unknown" for values that name no key.
  */
 RB_API const char *rb_key_name(rb_key key);
 
@@ -165,7 +164,7 @@ RB_API const char *rb_key_name(rb_key key);
  * Modifiers
  * ========================================================================== */
 
-/* Bit flags: either key of a pair sets the bit (Left or Right Shift both give SHIFT). */
+/** Bit flags: either key of a pair sets the bit (Left or Right Shift both give SHIFT). */
 typedef enum rb_key_mod {
     RB_KEY_MOD_NONE = 0,
     RB_KEY_MOD_SHIFT = 1u << 0,
@@ -187,7 +186,7 @@ typedef enum rb_mouse_button {
     RB_MOUSE_BUTTON_COUNT,
 } rb_mouse_button;
 
-/* "Left", "Right"...; "Unknown" for values that name no button. */
+/** The button's name, for logs: "Left", "Right"...; "Unknown" for values that name no button. */
 RB_API const char *rb_mouse_button_name(rb_mouse_button button);
 
 #endif /* RB_PLATFORM_INPUT_H */

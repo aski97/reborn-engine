@@ -32,10 +32,12 @@ header; each OS has its own backend, chosen by CMake.
   primary. Sent only on a real change; consecutive moves of a window merge; kept while minimized.
   Windows delivers a drag's moves when the drag ends; X11 during the drag.
 - Queries `rb_window_get_size`, `rb_window_get_position`, `rb_window_is_focused`,
-  `rb_window_is_minimized` answer as of the last pump; stale handles give zero / false. A new
-  window starts with its created size and position (Linux: the requested position; the window
-  manager's placement follows as `MOVED`), not focused, not minimized; focus usually follows as an
-  event.
+  `rb_window_is_minimized` answer as of the last pump; stale handles give zero / false.
+- A new window may not have the size asked. Windows limits it to about the screen's before
+  `rb_window_create` returns, with no event, and gives it the focus at once (`FOCUS_GAINED` is in the
+  queue). On Linux it has the size asked at (0, 0) until the window manager sizes, places and focuses
+  it: `RESIZED`, `MOVED`, `FOCUS_GAINED`.
+- Destroying a window sends no event; those already queued still arrive, with its stale handle.
 - **Icon** (ADR 0020): `rb_window_desc.icons` / `icon_count`, one icon as `rb_image`s at several
   sizes (RGBA, straight alpha, rows from the top; `reborn/image/image.h`), set before the window is
   shown, so the system's default never flashes. Win32 picks, for the small (title bar) and the big

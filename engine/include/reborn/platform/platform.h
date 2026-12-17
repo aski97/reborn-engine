@@ -4,10 +4,10 @@
  */
 
 /*
- * Platform layer: windows and OS events (ADR 0006). A game runs under the
- * application layer (reborn/app/app.h), which owns the platform and the main
- * window and pumps them; the game reaches them through rb_app_get_platform. Driving
- * the platform directly, as below, is for tools and tests.
+ * Platform layer: windows and OS events. A game runs under the application
+ * layer (reborn/app/app.h), which owns the platform and the main window and
+ * pumps them; the game reaches them through rb_app_get_platform. Driving the
+ * platform directly, as below, is for tools and tests.
  *
  *   rb_platform *platform = rb_platform_startup(rb_arena_allocator(&engine_arena));
  *   rb_window win = rb_window_create(
@@ -25,8 +25,8 @@
  *   rb_window_destroy(platform, win);
  *   rb_platform_shutdown(platform);   // frees the state through the same allocator
  *
- * No OS header may ever be included here: this file reaches game code.
- * Pointer parameters must not be NULL unless documented (RB_ASSERT in debug builds).
+ * No OS header may ever be included here: this file reaches game code. Pointer
+ * parameters must not be NULL unless documented (RB_ASSERT in debug builds).
  */
 #ifndef RB_PLATFORM_PLATFORM_H
 #define RB_PLATFORM_PLATFORM_H
@@ -40,64 +40,85 @@
  * System
  * ========================================================================== */
 
-/* Opaque: its fields differ per backend and only the backend knows them. */
+/** The platform's state: its windows, the events not yet read, the input. */
 typedef struct rb_platform rb_platform;
 
-/*
- * Takes its state from `allocator` and keeps a copy of it, so the state behind
- * the allocator (an arena) must outlive the platform (ADR 0010, K1). NULL on
- * failure (logged), with nothing left allocated: no allocator memory, no X
- * display, no window class.
+/**
+ * Connects to the system's windows and input.
+ *
+ * @param allocator kept until the shutdown: the state behind it (an arena) must
+ *     outlive the platform
+ * @return NULL on failure (logged), with nothing left allocated: out of memory,
+ *     or the system refuses (on Linux, no X display)
  */
 RB_API rb_platform *rb_platform_startup(rb_allocator allocator);
 
-/* Destroys any window still open, then frees `state` through the startup allocator. */
+/** Destroys any window still open and frees the platform. */
 RB_API void rb_platform_shutdown(rb_platform *state);
 
 /* ============================================================================
  * Windows
  * ========================================================================== */
 
+/* Windows open at the same time: rb_window_create fails past it. */
 #define RB_PLATFORM_MAX_WINDOWS 8
 
-/* Generational handle (ADR 0007). A zero-initialized rb_window is never valid. */
+/**
+ * A window, by a handle that stops being valid when the window is destroyed and
+ * is never given to another. A zero-initialized one is never valid.
+ */
 typedef struct rb_window {
     u32 id;
 } rb_window;
 
-/* Limits of an icon's images (ADR 0020): 256 is the largest Windows icon. */
+/* Limits of an icon's images: 256 is the largest Windows icon. */
 #define RB_WINDOW_ICON_SIDE_MAX 256u
 #define RB_WINDOW_MAX_ICONS     8u
 
 typedef struct rb_window_desc {
-    const char *title; /* UTF-8 */
+    const char *title; /* UTF-8; NULL: empty */
     u32         width; /* client area, without borders and title bar */
     u32         height;
     /*
-     * The window's icon (ADR 0020): one icon at several sizes (square, as the
-     * systems show them), in any order; the system shows the closest one (title bar 16+, Alt+Tab
-     * and taskbar 32+). NULL / 0: the system's icon. Read by rb_window_create only, which sets it
-     * before the window appears. Images of a zero size or larger than RB_WINDOW_ICON_SIDE_MAX, or
-     * more than RB_WINDOW_MAX_ICONS of them, are logged and ignored: the window still opens,
-     * with the system's icon.
+     * The window's icon at several sizes, square, in any order: the system shows
+     * the closest one (title bar 16 and up, Alt+Tab and taskbar 32 and up). NULL
+     * and 0: the system's icon. Not needed after rb_window_create.
+     *
+     * With an image of no size or above RB_WINDOW_ICON_SIDE_MAX, or more than
+     * RB_WINDOW_MAX_ICONS of them, the window opens with the system's icon
+     * (logged).
      */
     const rb_image *icons;
     u32             icon_count;
 } rb_window_desc;
 
-/* Returns a zero handle on failure (no free slot, OS error). The window is shown at once. */
+/**
+ * Opens a window and shows it.
+ *
+ * The system may not give it the size asked: rb_window_get_size tells. Windows
+ * limits it to about the screen's, at once and with no event; on Linux the
+ * window manager sizes and places it shortly after, with the events for it.
+ *
+ * @return a zero handle on failure (logged): a side of 0 or above 32767
+ *     (Linux), a title that is not UTF-8 or is above 255 characters (Windows),
+ *     RB_PLATFORM_MAX_WINDOWS open already, an OS error
+ */
 RB_API rb_window rb_window_create(rb_platform *state, const rb_window_desc *desc);
 
-/* Stale or zero handles are ignored. */
+/**
+ * Closes a window, with no event about it. Events already in the queue still
+ * arrive, with a handle no longer valid. Stale or zero handles are ignored.
+ */
 RB_API void rb_window_destroy(rb_platform *state, rb_window window);
 
+/** Whether the handle names a window still open. */
 RB_API bool rb_window_is_valid(const rb_platform *state, rb_window window);
 
-/*
- * Client area size. Logical units are what rb_window_desc uses; pixels are what
- * the renderer draws to (equal on Linux, scaled by the monitor's DPI on Windows).
- * While the window is minimized the size keeps its last value, it never drops to
- * zero. Windows can still report 0 pixels for a window shrunk to its title bar.
+/**
+ * A window's client area. Logical units are what rb_window_desc uses; pixels
+ * are what the renderer draws to (equal on Linux, scaled by the monitor's DPI
+ * on Windows). A minimized window keeps the size it had. On Windows a side can
+ * be 0: a window shrunk to its title bar.
  */
 typedef struct rb_window_size {
     u32 width; /* logical units */
@@ -106,7 +127,7 @@ typedef struct rb_window_size {
     u32 pixel_height;
 } rb_window_size;
 
-/*
+/**
  * Top-left corner of the client area on the virtual screen (every monitor on
  * one plane, origin at the primary monitor's top left), in pixels: negative on
  * a monitor left of or above the primary. Kept while the window is minimized.
@@ -116,9 +137,10 @@ typedef struct rb_window_position {
     i32 y;
 } rb_window_position;
 
-/*
- * State as of the last rb_platform_pump, which may be newer than the event being
- * handled. Stale or zero handles give a zero size and position, and false.
+/**
+ * A window's state as of the last rb_platform_pump, which may be newer than the
+ * event being handled. Stale or zero handles give a zero size and position, and
+ * false.
  */
 RB_API rb_window_size     rb_window_get_size(const rb_platform *state, rb_window window);
 RB_API rb_window_position rb_window_get_position(const rb_platform *state, rb_window window);
@@ -129,6 +151,7 @@ RB_API bool               rb_window_is_minimized(const rb_platform *state, rb_wi
  * Events
  * ========================================================================== */
 
+/** What happened. Beside each, the member of rb_event it fills. */
 typedef enum rb_event_type {
     RB_EVENT_NONE = 0,
     /*
@@ -156,8 +179,8 @@ typedef enum rb_event_type {
     RB_EVENT_WINDOW_RESTORED,
     /*
      * A key went down or up (`key`). Held keys are re-sent as KEY_PRESSED with
-     * `repeat` set. When the window loses focus, every held key and button gets
-     * a release before RB_EVENT_WINDOW_FOCUS_LOST: nothing stays stuck.
+     * `repeat` set. When the window loses focus, every key and button the user
+     * holds gets a release before RB_EVENT_WINDOW_FOCUS_LOST: nothing stays stuck.
      */
     RB_EVENT_KEY_PRESSED,
     RB_EVENT_KEY_RELEASED,
@@ -176,10 +199,10 @@ typedef struct rb_key_event {
     bool   repeat; /* auto-repeat of a held key: games usually skip these */
 } rb_key_event;
 
-/*
+/**
  * Client area pixels (what the renderer draws, not logical units), origin top
- * left. Negative or beyond the size while a held button keeps the mouse
- * outside the window.
+ * left. Negative or beyond the size while a held button keeps the mouse outside
+ * the window.
  */
 typedef struct rb_mouse_position {
     i32 x;
@@ -193,22 +216,24 @@ typedef struct rb_mouse_button_event {
     u32             mods; /* rb_key_mod bits */
     /*
      * Only on a release: the player did not let go, the window lost the focus
-     * (or real input was turned off) while the button was held. What the press
-     * had begun is not to be done.
+     * (or a command turned the real input off) while the button was held. What
+     * the press had begun is not to be done.
      */
     bool canceled;
 } rb_mouse_button_event;
 
-/* In notches: one click of a classic wheel is 1; high-resolution wheels give fractions. */
+/**
+ * How far the wheel turned, in notches: one click of a classic wheel is 1;
+ * high-resolution wheels give fractions on Windows, whole notches on Linux.
+ */
 typedef struct rb_mouse_wheel {
     f32 x; /* positive: right */
     f32 y; /* positive: up, away from the user */
 } rb_mouse_wheel;
 
-/*
- * Every event names its window: the OS delivers one stream for all windows
- * (per thread on Win32, per connection on X11). Only the union member named
- * after `type` is meaningful; types without one carry no payload.
+/**
+ * Something that happened to a window. Only the union member named after `type`
+ * is meaningful; types without one carry nothing more.
  */
 typedef struct rb_event {
     rb_event_type type;
@@ -223,50 +248,58 @@ typedef struct rb_event {
     };
 } rb_event;
 
-/*
- * A new window starts with its created size and position, not focused, not
- * minimized (Linux: the requested position; the window manager's placement
- * follows as RB_EVENT_WINDOW_MOVED); events
- * report real changes from there (the OS's redundant messages are filtered out).
- * Focus usually arrives right after creation as RB_EVENT_WINDOW_FOCUS_GAINED.
+/**
+ * Reads what the OS has sent: the events go into the queue, the windows' and
+ * the input's state are updated.
+ *
+ * It does not wait for messages, but on Windows it returns only at the end of a
+ * drag or a resize by the user. When the queue is full the newest events are
+ * dropped (logged).
  */
-
-/* Reads pending OS messages into the event queue and updates window state. Never blocks. */
 RB_API void rb_platform_pump(rb_platform *state);
 
-/* Pops the oldest queued event into *out. False when the queue is empty. */
+/**
+ * Takes the oldest event out of the queue.
+ *
+ * @return false when the queue is empty, `*out` untouched
+ */
 RB_API bool rb_platform_poll_event(rb_platform *state, rb_event *out);
 
 /* ============================================================================
  * Input state
  *
  * Derived from the events, as of the last rb_platform_pump. Under the
- * application layer the pump runs once per update step (ADR 0011, D1), so the
- * edges cover exactly the time since the previous step. One keyboard and one
- * mouse for all windows. `was_pressed` and `was_released` count transitions
- * during the last pump, so a key pressed and released within it reports both
- * while `is_down` is already false. Repeats are not presses. Values outside the
- * enums give false.
+ * application layer the pump runs once per update step, so `was_pressed` and
+ * `was_released` cover exactly the time since the previous step. One keyboard
+ * and one mouse for all windows. Values outside the enums give false.
  * ========================================================================== */
 
+/**
+ * Whether a key is down now, went down during the last pump, came up during it.
+ * One pressed and released within the same pump gives both, and is no longer
+ * down. Repeats are not presses.
+ */
 RB_API bool rb_key_is_down(const rb_platform *state, rb_key key);
 RB_API bool rb_key_was_pressed(const rb_platform *state, rb_key key);
 RB_API bool rb_key_was_released(const rb_platform *state, rb_key key);
-/* rb_key_mod bits of the modifier keys down now. */
+
+/** The modifier keys down now, as rb_key_mod bits. */
 RB_API u32 rb_key_get_mods(const rb_platform *state);
 
+/** Whether a button is down now, went down during the last pump, came up during it. */
 RB_API bool rb_mouse_button_is_down(const rb_platform *state, rb_mouse_button button);
 RB_API bool rb_mouse_button_was_pressed(const rb_platform *state, rb_mouse_button button);
 RB_API bool rb_mouse_button_was_released(const rb_platform *state, rb_mouse_button button);
 
-/*
- * Window of the last mouse event, and the position inside it. The mouse
- * leaving a window sends nothing: both keep their last value. A zero handle
- * and (0, 0) before the first mouse event or after that window is destroyed.
+/**
+ * The window the mouse last moved or clicked in, and where in it. The mouse
+ * leaving a window sends nothing: both keep their last value. A zero handle and
+ * (0, 0) before the first time, and after that window is destroyed.
  */
 RB_API rb_window         rb_mouse_get_window(const rb_platform *state);
 RB_API rb_mouse_position rb_mouse_get_position(const rb_platform *state);
-/* Sum of the wheel events during the last pump. */
+
+/** How far the wheel turned during the last pump. */
 RB_API rb_mouse_wheel rb_mouse_get_wheel(const rb_platform *state);
 
 #endif /* RB_PLATFORM_PLATFORM_H */

@@ -66,8 +66,6 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   documentation comment that does not match its function (`-Wdocumentation`).
 - Build: a game is declared by one call, `reborn_add_game`, and its name is written once: the window's
   title (`RB_GAME_NAME`), Windows' version block and Linux's menu take it from there (ADR 0060).
-- Core: the public headers state each function's contract in one form, `@param` and `@return` for
-  what the signature does not say: NULL, limits, ownership, what a failure leaves (ADR 0056).
 - Platform: startup, shutdown and the window slots are written once, over the Win32 and Xlib backends
   (ADR 0059).
 - Platform: a mouse button released because the window lost the focus, not by the player, says so
@@ -82,6 +80,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 - Commands: lists in the replies are arrays, no longer objects with numbers for keys, each item with
   its `id`: `targets` of `blink.state`, `balls`, `pickups` and `bumpers` (no `id`, their place) of
   `orbit.state`, `audio.sounds`, `thread.stats` (ADR 0064).
+- Docs: the public headers of `core`, `image` and `platform` state each function's contract in one
+  form, `@param` and `@return` for what the signature does not say: NULL, limits, ownership, what a
+  failure leaves (ADR 0056).
 - Blink: the outlines of targets and effects end with a soft edge, no longer cut at a whole pixel.
 
 ### Removed
