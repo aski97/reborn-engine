@@ -5,9 +5,9 @@
 
 /*
  * Win32 scancode to rb_key. Scancodes are "set 1", the numbering of the
- * original IBM PC keyboard that Windows still reports; keys added later (arrows
- * block, right Ctrl/Alt, Windows keys) reuse old codes with an E0 prefix, which
- * Windows reports as the extended flag.
+ * original IBM PC keyboard that Windows still reports; keys added later (the
+ * arrows, right Ctrl and Alt, the Windows keys) reuse old codes with an E0
+ * prefix, which Windows reports as the extended flag.
  */
 #include "platform/win32/win32_input.h"
 

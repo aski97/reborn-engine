@@ -4,8 +4,8 @@
  */
 
 /*
- * X11 keycode to rb_key (ADR 0006, P1). No OS header: the table is pure data
- * and is unit-tested without an X server.
+ * X11 keycode to rb_key. No OS header: the table is pure data and is
+ * unit-tested without an X server.
  */
 #ifndef RB_PLATFORM_LINUX_XLIB_INPUT_H
 #define RB_PLATFORM_LINUX_XLIB_INPUT_H

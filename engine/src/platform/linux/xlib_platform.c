@@ -4,7 +4,7 @@
  */
 
 /*
- * Xlib platform backend (ADR 0006).
+ * Xlib platform backend.
  *
  * X11 is client/server: Xlib buffers our requests and sends them to the X
  * server, which answers with events on the same connection. rb_platform_pump
@@ -13,8 +13,8 @@
  *
  * Errors: Xlib reports protocol errors asynchronously, and its default
  * handlers print a message and terminate the process (exit), also when the
- * connection to the server is lost. No handlers are installed yet: how the
- * engine reacts to them is still to be decided.
+ * connection to the server is lost. We install none, so any error ends the
+ * game without passing through its shutdown.
  */
 #include "platform/platform_backend.h"
 #include "core/file/file_internal.h"
@@ -62,18 +62,19 @@ _Static_assert(offsetof(struct rb_platform, common) == 0,
 const usize RB_PLATFORM_BACKEND_STATE_SIZE = sizeof(struct rb_platform);
 
 /*
- * The protocol carries sizes as 16-bit values and servers cap drawables at
- * 32767: a larger size would be truncated or rejected with an error, which the
- * default handler turns into exit.
+ * The protocol carries sizes in 16 bits and coordinates in 16 with the sign:
+ * past 32767 a window has points no event can name, past 65535 the size wraps
+ * (65537 opens a window one pixel wide).
  */
 #define XLIB_SIZE_MAX 32767u
 
 /*
  * Events each window subscribes to; XSelectInput replaces the whole mask, so it
- * is set once here. StructureNotify: ConfigureNotify (size). FocusChange:
- * FocusIn/FocusOut. PropertyChange: PropertyNotify, for WM_STATE (minimized).
- * KeyPress/KeyRelease, ButtonPress/ButtonRelease (the wheel too), and
- * PointerMotion: MotionNotify, with or without a button held.
+ * is set once here. StructureNotify: ConfigureNotify (size and position) and
+ * ReparentNotify (position). FocusChange: FocusIn/FocusOut. PropertyChange:
+ * PropertyNotify, for WM_STATE (minimized). KeyPress/KeyRelease,
+ * ButtonPress/ButtonRelease (the wheel too), and PointerMotion: MotionNotify,
+ * with or without a button held.
  */
 #define XLIB_EVENT_MASK                                                                            \
     (StructureNotifyMask | FocusChangeMask | PropertyChangeMask | KeyPressMask | KeyReleaseMask |  \
@@ -123,7 +124,7 @@ static void xlib_set_title(rb_platform *state, Window xid, const char *title) {
 /*
  * WM_CLASS (ICCCM): the application a window belongs to. Desktops match it with
  * a menu entry's StartupWMClass to show that entry's name and icon for the
- * running window (ADR 0050). The executable's name, as toolkits do: "blink".
+ * running window. The executable's name, as toolkits do: "blink".
  * Both its parts, the instance and the class, are the same: desktops differ
  * on which one they compare.
  */
@@ -137,7 +138,7 @@ static void xlib_set_class(rb_platform *state, Window xid) {
 }
 
 static rb_window_size xlib_window_size(u32 width, u32 height) {
-    /* No per-monitor scale in the core protocol: logical units are pixels (ADR 0006). */
+    /* No per-monitor scale in the core protocol: logical units are pixels. */
     return (rb_window_size){width, height, width, height};
 }
 
@@ -148,8 +149,8 @@ static void xlib_handle_configure(rb_platform *state, const XConfigureEvent *ev)
     }
     /*
      * Also sent for moves and restacking: the common state drops those, since
-     * the size is unchanged. Its x/y are relative to the parent, which is the
-     * window manager's frame, not the screen: the position is translated later.
+     * the size is unchanged. Its x/y may be relative to the window manager's
+     * frame, not the screen: the position is translated later.
      */
     rb_platform_common_window_resized(&state->common, id,
                                       xlib_window_size((u32)ev->width, (u32)ev->height));
@@ -160,7 +161,7 @@ static void xlib_handle_configure(rb_platform *state, const XConfigureEvent *ev)
  * The window manager moves its frame, not our window: our window only gets a
  * synthetic ConfigureNotify (ICCCM), whose coordinates are as right as the
  * window manager makes them. Asking the server is always right; doing it once
- * per window per pump keeps a drag's many events to one round trip (ADR 0006, X1).
+ * per window per pump keeps a drag's many events to one round trip.
  */
 static void xlib_update_positions(rb_platform *state) {
     for (u32 i = 0; i < RB_PLATFORM_MAX_WINDOWS; ++i) {
@@ -190,7 +191,7 @@ static void xlib_handle_focus(rb_platform *state, const XFocusChangeEvent *ev) {
      * focus away and back without the user changing window: those come with mode
      * NotifyGrab / NotifyUngrab and are not focus changes. While the grab lasts,
      * key releases go to the grabbing client, so held keys are released now or
-     * they would stay stuck (ADR 0006, T1).
+     * they would stay stuck.
      */
     if (ev->mode == NotifyGrab || ev->mode == NotifyUngrab) {
         if (ev->type == FocusOut && ev->mode == NotifyGrab) {
@@ -328,7 +329,7 @@ static void xlib_handle_client_message(rb_platform *state, const XClientMessageE
     }
     u32 id = xlib_window_id(state, msg->window);
     if (id == RB_HANDLE_INVALID) {
-        return; /* queued before rb_window_destroy: the window no longer exists for us */
+        return;
     }
     RB_LOG_TRACE("WM_DELETE_WINDOW: close requested");
     rb_platform_common_window_close_requested(&state->common, id);
@@ -363,7 +364,7 @@ bool rb_platform_backend_startup(rb_platform *state) {
     /*
      * By default a held key repeats as a fake KeyRelease + KeyPress pair, which
      * would look like the user tapping it. Detectable auto-repeat sends only
-     * KeyPress events, which the common code reports as repeats (ADR 0006, Q1).
+     * KeyPress events, which the common code reports as repeats.
      */
     Bool detectable = False;
     XkbSetDetectableAutoRepeat(state->display, True, &detectable);
@@ -381,7 +382,7 @@ void rb_platform_backend_shutdown(rb_platform *state) {
 }
 
 /* ============================================================================
- * Icons (ADR 0020)
+ * Icons
  * ========================================================================== */
 
 /*
@@ -417,13 +418,11 @@ bool rb_platform_backend_open_window(rb_platform *state, u32 id, const rb_window
     }
 
     /*
-     * The core protocol has no per-monitor scale, so logical units are pixels
-     * (ADR 0006). An X window is only the client area: the window manager draws
-     * borders and title bar around it, so no adjustment is needed. The position
-     * is a hint the window manager usually overrides.
-     * Requests are asynchronous: Xlib picks the id before sending the request,
-     * so a server-side failure arrives later as an error (see the top of the
-     * file). None here only means Xlib ran out of ids.
+     * An X window is only the client area: the window manager draws borders and
+     * title bar around it, so the size needs no adjustment. The position is a
+     * hint the window manager usually overrides. Requests are asynchronous: Xlib
+     * picks the id before sending the request, so a failure on the server
+     * arrives later, as an error (see the top of the file).
      */
     int           screen = DefaultScreen(state->display);
     unsigned long black = BlackPixel(state->display, screen);

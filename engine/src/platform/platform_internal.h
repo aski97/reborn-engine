@@ -4,7 +4,7 @@
  */
 
 /*
- * State and helpers shared by every platform backend (ADR 0006).
+ * State and helpers shared by every platform backend.
  *
  * Each backend defines its own `struct rb_platform` and must embed
  * rb_platform_common as its FIRST member:
@@ -26,12 +26,12 @@
 #include "core/containers/handle_pool.h"
 #include "core/containers/ring.h"
 
-/* Sized so that it never fills in practice: a full queue means a stalled frame (ADR 0006). */
+/* Sized so that it never fills in practice: a full queue means a stalled frame. */
 #define RB_EVENT_QUEUE_CAPACITY 256u
 
 /*
- * What the engine knows about a window, updated from OS messages. Not a cache
- * with expiry: the OS reports every change, so it is current as of the last pump.
+ * What the engine knows about a window. The OS reports every change, so it is
+ * current as of the last pump.
  */
 typedef struct rb_window_state {
     u32                id; /* the window in this slot; 0: none */
@@ -42,9 +42,9 @@ typedef struct rb_window_state {
 } rb_window_state;
 
 /*
- * Keyboard and mouse as of the last pump (ADR 0006, U1). Global: one keyboard
- * and one mouse, whichever window has them. The edge arrays and the wheel are
- * cleared at the start of every pump.
+ * Keyboard and mouse as of the last pump. Global: one keyboard and one mouse,
+ * whichever window has them. The edge arrays (pressed, released) and the wheel
+ * are cleared at the start of every pump.
  */
 typedef struct rb_input_state {
     bool              keys_down[RB_KEY_COUNT];
@@ -57,18 +57,17 @@ typedef struct rb_input_state {
     rb_mouse_position mouse_position;
     rb_mouse_wheel    wheel; /* sum of the last pump */
     /*
-     * Held because of an injection (ADR 0023): the OS does not know about
-     * them, so focus loss and the OS's own corrections must not release them.
+     * Held because of an injection: the OS does not know about them, so focus
+     * loss and the OS's own corrections must not release them.
      */
     bool keys_injected[RB_KEY_COUNT];
     bool buttons_injected[RB_MOUSE_BUTTON_COUNT];
-    /* Real input turned off: the backends' reports of keys, buttons, moves and wheel are dropped.
-     */
+    /* The backends' reports of keys, buttons, moves and wheel are dropped. */
     bool real_input_off;
 } rb_input_state;
 
 typedef struct rb_platform_common {
-    /* Where the state came from: shutdown frees it there (ADR 0010, K1). */
+    /* Where the state came from: shutdown frees it there. */
     rb_allocator allocator;
 
     rb_handle_pool  window_pool;
@@ -112,7 +111,7 @@ bool rb_platform_common_poll_event(rb_platform_common *common, rb_event *out);
  * ========================================================================== */
 
 /*
- * Whether `desc`'s icon can be set (ADR 0020): false, logged, for sizes or a
+ * Whether `desc`'s icon can be set: false, logged, for sizes or a
  * count outside the limits, and when there is no icon. A NULL `icons` with a
  * count, or an image without pixels, is a bug in the caller: RB_ASSERT.
  */
@@ -147,7 +146,7 @@ const rb_window_state *rb_platform_common_get_window_state(const rb_platform_com
  *
  * Backends report what the OS says, already mapped to engine values; the
  * common code keeps the state, decides what is a repeat and which events to
- * queue (ADR 0006, Q1-U1). `id` must be a live window handle.
+ * queue. `id` must be a live window handle.
  * ========================================================================== */
 
 /* Start of a pump: clears the edges (pressed / released) and the wheel sum. */
@@ -170,16 +169,17 @@ void rb_platform_common_mouse_wheel(rb_platform_common *common, u32 id, rb_mouse
 /*
  * Releases every key and button held by the devices, with events to window
  * `id`: the releases will reach another window or client, never this one.
- * Injected ones stay down: only an injection releases them (ADR 0023).
+ * Injected ones stay down: focus has nothing to do with them.
  */
 void rb_platform_common_release_input(rb_platform_common *common, u32 id);
 
 /* ============================================================================
- * Injected input (ADR 0023)
+ * Injected input
  *
  * The same state changes and events as the backends' reports, whatever real
- * input does. Injected keys and buttons are marked until they go up; a real
- * press or release of one takes it over.
+ * input does. Injected keys and buttons are marked until they go up. The
+ * devices can act on a marked one too: a real release lets it go, and a real
+ * press of a key makes it a real one.
  * ========================================================================== */
 
 void rb_platform_common_inject_key(rb_platform_common *common, u32 id, rb_key key, bool down);

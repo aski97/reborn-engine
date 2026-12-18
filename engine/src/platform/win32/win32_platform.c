@@ -4,7 +4,7 @@
  */
 
 /*
- * Win32 platform backend (ADR 0006).
+ * Win32 platform backend.
  *
  * Windows delivers messages by calling win32_window_proc from inside
  * DispatchMessageW; the procedure turns the ones we care about into rb_event
@@ -23,7 +23,7 @@
 #define WIN32_LEAN_AND_MEAN
 /*
  * Makes generic names and macros (CreateWindowEx, IDC_ARROW...) resolve to the
- * UTF-16 -W versions, so an accidental -A call fails to compile (ADR 0006).
+ * UTF-16 -W versions: a char string passed to one fails to compile.
  */
 #define UNICODE
 #define _UNICODE
@@ -36,8 +36,7 @@
 
 typedef struct win32_window {
     HWND hwnd; /* NULL when the slot is free */
-    /* Set with WM_SETICON (ADR 0020); the window does not own them: destroyed with it. NULL: none.
-     */
+    /* Set with WM_SETICON, which leaves them ours to destroy. NULL: none. */
     HICON icon_small;
     HICON icon_big;
 } win32_window;
@@ -75,7 +74,7 @@ static u32 win32_window_id(const rb_platform *state, HWND hwnd) {
     return RB_HANDLE_INVALID;
 }
 
-/* Client area in pixels to rb_window_size; logical units at 96 DPI (ADR 0006). */
+/* Client area in pixels to rb_window_size; logical units at 96 DPI. */
 static rb_window_size win32_window_size(HWND hwnd, u32 pixel_width, u32 pixel_height) {
     int dpi = (int)GetDpiForWindow(hwnd);
     return (rb_window_size){
@@ -178,7 +177,7 @@ static void win32_release_stuck_shifts(rb_platform *state) {
     for (u32 i = 0; i < RB_ARRAY_COUNT(shifts); ++i) {
         /*
          * The high bit of GetKeyState's result is set while the key is down.
-         * An injected Shift is down only for us: Windows never saw it (ADR 0023).
+         * An injected Shift is down only for us: Windows never saw it.
          */
         const rb_input_state *input = &state->common.input;
         if (input->keys_down[shifts[i].key] && !input->keys_injected[shifts[i].key] &&
@@ -204,8 +203,8 @@ static void win32_handle_button(rb_platform *state, u32 id, HWND hwnd, rb_mouse_
                                 bool down, WPARAM wparam, LPARAM lparam) {
     /*
      * The capture keeps the mouse messages coming while a button is held
-     * outside the window, so the release is never lost (ADR 0006). The low
-     * word of wparam lists the buttons still down after this message.
+     * outside the window, so the release is never lost. The low word of wparam
+     * lists the buttons still down after this message.
      */
     const WPARAM all_buttons = MK_LBUTTON | MK_RBUTTON | MK_MBUTTON | MK_XBUTTON1 | MK_XBUTTON2;
     if (down) {
@@ -418,7 +417,7 @@ void rb_platform_backend_shutdown(rb_platform *state) {
 }
 
 /* ============================================================================
- * Icons (ADR 0020)
+ * Icons
  * ========================================================================== */
 
 /*
@@ -498,7 +497,7 @@ static void win32_set_icons(win32_window *slot, u32 id, const rb_window_desc *de
  * ========================================================================== */
 
 bool rb_platform_backend_open_window(rb_platform *state, u32 id, const rb_window_desc *desc) {
-    /* Engine strings are UTF-8, the -W API wants UTF-16 (ADR 0006). No title: an empty one. */
+    /* Engine strings are UTF-8, the -W API wants UTF-16. No title: an empty one. */
     wchar_t title[WIN32_TITLE_MAX];
     if (!rb_win32_utf8_to_wide(desc->title != NULL ? desc->title : "", title, WIN32_TITLE_MAX)) {
         RB_LOG_ERROR("Window title is not valid UTF-8 or longer than %d UTF-16 units",
@@ -518,9 +517,9 @@ bool rb_platform_backend_open_window(rb_platform *state, u32 id, const rb_window
     }
 
     /*
-     * desc sizes are logical units (ADR 0006); 96 DPI is 100%. The DPI must be
-     * the one of the monitor the window landed on: GetDpiForSystem is fixed at
-     * logon and is wrong after a scale change or on a secondary monitor.
+     * desc sizes are logical units; 96 DPI is 100%. The DPI must be the one of
+     * the monitor the window landed on: GetDpiForSystem is fixed at logon and is
+     * wrong after a scale change or on a secondary monitor.
      */
     UINT dpi = GetDpiForWindow(hwnd);
     RECT rect = {0, 0, MulDiv((int)desc->width, (int)dpi, USER_DEFAULT_SCREEN_DPI),
@@ -533,7 +532,7 @@ bool rb_platform_backend_open_window(rb_platform *state, u32 id, const rb_window
     /*
      * Measured, not computed: the state and the log hold what the sizing above
      * really produced. Recorded before the slot learns its HWND, so the WM_SIZE
-     * sent by ShowWindow finds it and is filtered as unchanged.
+     * that ShowWindow sends brings nothing new and queues no event.
      */
     RECT client;
     GetClientRect(hwnd, &client);

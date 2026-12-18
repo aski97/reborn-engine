@@ -4,16 +4,17 @@
  */
 
 /*
- * PNG writing (ADR 0024): the PNG container over the zlib stream.
+ * PNG writing: the PNG container over the zlib stream.
  *
  * A PNG file is an 8-byte signature followed by chunks, each one
  *
  *   length (4 bytes, big-endian) | type (4 letters) | data | CRC-32 of type and data
  *
  * Ours are IHDR (size and pixel format), one IDAT (the pixels, compressed) and
- * IEND. Before compression each row of pixels goes through a filter that turns
- * it into differences from its neighbors: smooth images become runs of small
- * values, which DEFLATE compresses far better than the pixels themselves.
+ * IEND. Before compression each row goes through one of five filters, the one
+ * that suits it best. All but "none" turn the pixels into differences from
+ * their neighbors: smooth images become runs of small values, which DEFLATE
+ * compresses far better than the pixels themselves.
  */
 #include "image/png_write.h"
 
@@ -237,10 +238,6 @@ void rb_png_data_free(rb_png_data *data, rb_allocator allocator) {
  * Files
  * ========================================================================== */
 
-/*
- * C's stdio, not a file system layer (none exists yet). "wb": Windows would
- * otherwise turn every 0x0A byte into 0x0D 0x0A and break the file.
- */
 bool rb_image_write_png(const rb_image *image, const char *path, rb_allocator scratch,
                         usize *bytes) {
     RB_ASSERT(image != NULL && path != NULL);
@@ -256,8 +253,8 @@ bool rb_image_write_png(const rb_image *image, const char *path, rb_allocator sc
         return false;
     }
     /*
-     * Written whole or not at all (ADR 0032): a truncated image is worse than
-     * none, an agent would read it as the frame. The file layer logs why.
+     * Written whole or not at all: a truncated image is worse than none, an
+     * agent would read it as the frame. rb_file_write logs why it fails.
      */
     bool ok = rb_file_write(path, data.bytes, data.size, NULL);
     if (ok && bytes != NULL) {

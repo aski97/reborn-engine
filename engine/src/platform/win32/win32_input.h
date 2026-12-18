@@ -4,8 +4,8 @@
  */
 
 /*
- * Win32 scancode to rb_key (ADR 0006, F1). No OS header: the table is pure
- * data and is unit-tested without windows.
+ * Win32 scancode to rb_key. No OS header: the table is pure data and is
+ * unit-tested without windows.
  */
 #ifndef RB_PLATFORM_WIN32_WIN32_INPUT_H
 #define RB_PLATFORM_WIN32_WIN32_INPUT_H

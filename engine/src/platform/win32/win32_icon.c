@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-/* Window icon helpers for Win32 (ADR 0020). */
+/* Window icon helpers for Win32: which image to show, and its bytes as a DIB wants them. */
 #include "platform/win32/win32_icon.h"
 
 #include <reborn/core/assert.h>
@@ -21,8 +21,8 @@ u32 rb_win32_icon_pick(const rb_image *images, u32 count, u32 size) {
         u32  best_side = icon_side(&images[best]);
         bool fits = side >= size;
         bool best_fits = best_side >= size;
-        /* Large enough beats too small; then the smaller of two that fit, the larger of two that do
-         * not. */
+        /* Large enough beats too small; then the smaller of two that fit, the larger of two
+         * that do not. */
         if ((fits && !best_fits) || (fits && side < best_side) ||
             (!fits && !best_fits && side > best_side)) {
             best = i;

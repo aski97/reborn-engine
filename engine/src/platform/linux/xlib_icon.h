@@ -4,8 +4,8 @@
  */
 
 /*
- * _NET_WM_ICON data (ADR 0020). No OS header: pure functions, unit-tested
- * without an X server.
+ * _NET_WM_ICON data. No OS header: pure functions, unit-tested without an X
+ * server.
  *
  * The property is a list of 32-bit values: width, height, then each pixel as
  * 0xAARRGGBB, for every image one after the other. Xlib takes format-32

@@ -6,7 +6,7 @@
 /*
  * OS-independent input: keyboard and mouse state derived from what the
  * backends report, the events queued for it, the public queries and the key
- * names. Must not include any OS header (ADR 0006).
+ * names. No OS header here.
  */
 #include "platform/platform_internal.h"
 
@@ -207,10 +207,10 @@ bool rb_mouse_button_from_name(const char *text, rb_mouse_button *out) {
  * State updates
  *
  * One function per kind of input serves both sources: the backends' reports
- * (dropped while real input is off) and the engine's injections (ADR 0023).
+ * (dropped while real input is off) and the engine's injections.
  * ========================================================================== */
 
-/* Either key of a pair sets the bit (ADR 0006, R1). */
+/* Either key of a pair sets the bit. */
 static u32 input_mods(const rb_input_state *input) {
     const bool *down = input->keys_down;
     u32         mods = RB_KEY_MOD_NONE;
@@ -350,8 +350,8 @@ void rb_platform_common_mouse_wheel(rb_platform_common *common, u32 id, rb_mouse
 }
 
 /*
- * Not through the reporting functions above: they drop everything while real
- * input is off, and turning it off calls this first.
+ * Not through the reporting functions above: it is not the player who lets go,
+ * and a button's release says so (`canceled`).
  */
 void rb_platform_common_release_input(rb_platform_common *common, u32 id) {
     rb_input_state *input = &common->input;
@@ -368,7 +368,7 @@ void rb_platform_common_release_input(rb_platform_common *common, u32 id) {
     }
 }
 
-/* ---- Injections (ADR 0023) ---- */
+/* ---- Injections ---- */
 
 void rb_platform_common_inject_key(rb_platform_common *common, u32 id, rb_key key, bool down) {
     input_key(common, id, key, down, true);

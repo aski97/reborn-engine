@@ -9,7 +9,7 @@
  * X reserves keycodes 0-7. The evdev codes are those of
  * <linux/input-event-codes.h>; for the keys of the original PC keyboard they
  * equal the PC "set 1" scancodes Win32 reports. A server with another
- * numbering needs XKB key names instead (ADR 0006, P2).
+ * numbering needs XKB key names instead.
  */
 #include "platform/linux/xlib_input.h"
 

@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-/* _NET_WM_ICON data (ADR 0020). */
+/* _NET_WM_ICON data: the images as one list of values. */
 #include "platform/linux/xlib_icon.h"
 
 #include <reborn/core/assert.h>

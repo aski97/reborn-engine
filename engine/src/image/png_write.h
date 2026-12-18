@@ -4,8 +4,8 @@
  */
 
 /*
- * PNG encoding into memory (ADR 0024): what rb_image_write_png puts in the
- * file, apart from the file, so tests can read it back without touching disk.
+ * PNG encoding into memory: what rb_image_write_png puts in the file, apart
+ * from the file, so tests can read it back without touching disk.
  */
 #ifndef RB_IMAGE_PNG_WRITE_H
 #define RB_IMAGE_PNG_WRITE_H

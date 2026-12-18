@@ -4,7 +4,7 @@
  */
 
 /*
- * Window icon helpers for Win32 (ADR 0020). No OS header: pure functions,
+ * Window icon helpers for Win32. No OS header: pure functions,
  * unit-tested without a window. The HICON itself is made in win32_platform.c.
  */
 #ifndef RB_PLATFORM_WIN32_WIN32_ICON_H

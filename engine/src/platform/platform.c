@@ -65,7 +65,6 @@ void rb_platform_shutdown(rb_platform *state) {
         rb_window_destroy(state, (rb_window){common->window_states[i].id});
     }
     rb_platform_backend_shutdown(state);
-    /* Copied out first: the free ends the state's life, allocator field included. */
     rb_allocator allocator = common->allocator;
     rb_free(allocator, state, RB_PLATFORM_BACKEND_STATE_SIZE, PLATFORM_STATE_ALIGN,
             RB_MEMORY_TAG_PLATFORM);
@@ -78,9 +77,9 @@ void rb_platform_shutdown(rb_platform *state) {
 /*
  * Merges `event` into the newest queued event when that has the same type and
  * window: a resize, a window move or a mouse move replaces it (a drag sends one
- * per mouse move and only the final value matters), a wheel event adds to it (summing
- * loses nothing). Only the newest is checked, so the order of different events
- * never changes.
+ * per mouse move and only the final value matters), a wheel event adds to it
+ * (summing loses nothing). Only the newest is checked, so the order of
+ * different events never changes.
  */
 static bool platform_merge_event(rb_platform_common *common, const rb_event *event) {
     if (event->type != RB_EVENT_WINDOW_RESIZED && event->type != RB_EVENT_WINDOW_MOVED &&
@@ -111,8 +110,8 @@ void rb_platform_common_push_event(rb_platform_common *common, const rb_event *e
     u32 index;
     if (!rb_ring_push_index(&common->event_ring, &index)) {
         /*
-         * Dropping the newest keeps the order of what is already queued.
-         * Any drop can leave a key stuck: revisit if this is ever non-zero.
+         * Dropping the newest keeps the order of what is already queued. Who
+         * follows keys by their events may miss a release: hence the warning.
          */
         ++common->dropped_events;
         if (!common->dropping_events) {
@@ -135,10 +134,6 @@ bool rb_platform_common_poll_event(rb_platform_common *common, rb_event *out) {
     return true;
 }
 
-/*
- * Public entry points assert their required pointers: a NULL here is a bug in
- * the caller, and the assert names it instead of a crash deeper inside.
- */
 bool rb_platform_poll_event(rb_platform *state, rb_event *out) {
     RB_ASSERT(state != NULL);
     RB_ASSERT(out != NULL);
@@ -308,7 +303,6 @@ void rb_platform_common_window_close_requested(rb_platform_common *common, u32 i
 
 void rb_platform_common_window_resized(rb_platform_common *common, u32 id, rb_window_size size) {
     rb_window_state *ws = platform_live_state(common, id);
-    /* Field by field, not memcmp: memcmp would also compare padding bytes. */
     if (ws->size.width == size.width && ws->size.height == size.height &&
         ws->size.pixel_width == size.pixel_width && ws->size.pixel_height == size.pixel_height) {
         return;
