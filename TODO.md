@@ -131,6 +131,8 @@ the games behave as before.
     - [ ] `rb_renderer_startup` is public, but only the application layer can begin a frame
     - [ ] `rb_command_arg_f32` refuses a number too small for an f32 (1e-50) saying it "is not a
           finite number"
+    - [ ] Started with a double click on Windows, a game whose `configure` fails ends without a word:
+          the error box covers only what fails once the logger has started
   - [x] `-Wdocumentation` among the warnings: tags that do not match the signature
   - [ ] A check for what Clang does not see, a script run by CTest, each rule added when the code
         follows it

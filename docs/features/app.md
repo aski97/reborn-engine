@@ -41,8 +41,8 @@ and shuts everything down. Timing, frame memory and event handling are written o
   invalid config, or a failed startup (Vulkan missing, script missing, port in use included) make
   `rb_app_run` return 1 (logged). `shutdown` is not called when `init`
   failed. A log file that cannot be opened is only a warning. When nobody can read the console (a
-  Windows release build started with a double click) an error box shows the reason and the log's
-  path.
+  Windows release build started with a double click) an error box shows why the config, the startup
+  or `init` failed, and the log's path; a failure before the logger starts shows nothing.
 - **Fixed step:** `update(dt)` runs `update_rate` times per second (1..1000, default 60), with
   `dt = 1 / update_rate`. The first frame runs one step at once. Frame deltas are clamped to
   250 ms, which bounds the steps per frame (15 at 60 Hz).

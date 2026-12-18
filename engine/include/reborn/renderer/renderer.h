@@ -15,8 +15,9 @@
  *   rb_renderer_set_camera(renderer, NULL);      // back to pixels, for the HUD
  *   rb_renderer_draw_quad(renderer, 16, 16, 200, 24, white);
  *
- * Each frame starts cleared to the clear color, in window pixels. Every draw
- * goes on top of the ones before it, blending by alpha.
+ * Each frame starts filled with the clear color, its draws in window pixels
+ * until a camera is set. Every draw goes on top of the ones before it, blending
+ * by alpha.
  *
  * A GPU error while drawing (device lost, out of memory) is logged once; from
  * then on `render` is not called and the rest of the game goes on. Pointer

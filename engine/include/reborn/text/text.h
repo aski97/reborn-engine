@@ -14,10 +14,9 @@
  *   snprintf(score, sizeof(score), "SCORE %u", points);       // numbers: formatted by the caller
  *   rb_text_draw(renderer, 24, 24, &hud, score);
  *
- * Strings are UTF-8; a character the font lacks, or a broken sequence, shows
- * the font's missing glyph. '\n' starts a new line; every other character is a
- * glyph, '\t' too. One glyph per character, left to right: no kerning, no
- * wrapping.
+ * Strings are UTF-8; a character the font lacks (a tab, say), or a broken
+ * sequence, shows the font's missing glyph. Only '\n' is special: it starts a
+ * new line. One glyph per character, left to right: no kerning, no wrapping.
  *
  * Sizes and positions are in the current space (rb_renderer_set_camera): window
  * pixels by default, world units through a camera. A bitmap font stays sharp in
@@ -56,9 +55,9 @@ typedef enum rb_text_align_y {
 } rb_text_align_y;
 
 /**
- * How text looks: one per kind of text, reused. The fields left out of its
- * initializer are zero: left and top aligned, but also a transparent color, so
- * `color` is always given.
+ * How text looks: one per kind of text, reused. `font` and `color` are always
+ * given: left out of the initializer, the color is transparent. The alignment
+ * left out is left and top.
  */
 typedef struct rb_text_style {
     const rb_font *font;

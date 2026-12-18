@@ -155,8 +155,8 @@ RB_API int rb_app_run_checked(const rb_app_callbacks *callbacks, int argc, char 
  *     paths keep every character. Any other is taken as UTF-8
  * @return the exit code for main: 0, or 1 when the versions differ, an option
  *     is unknown or wrong, or configure, startup or init failed (logged). On
- *     Windows a failure is also shown in a message box when no console is
- *     attached (a double click)
+ *     Windows, started with a double click, a failed startup or init also shows
+ *     an error box
  */
 static inline int rb_app_run(const rb_app_callbacks *callbacks, int argc, char **argv) {
     return rb_app_run_checked(callbacks, argc, argv, RB_VERSION_NUMBER);
@@ -198,7 +198,7 @@ RB_API rb_arena *rb_app_get_frame_arena(rb_app *app);
 RB_API rb_allocator rb_app_get_allocator(rb_app *app);
 
 /**
- * Ends the run: no update runs after it, the frame already begun is still
+ * Ends the run: no update runs after it, the current frame may still be
  * rendered, then shutdown is called. From on_event, the step's other events
  * still arrive; from init, the loop never starts.
  */
@@ -231,10 +231,9 @@ typedef enum rb_app_input_sampling {
 } rb_app_input_sampling;
 
 /**
- * Chooses when frames read their input; the command `input.sampling
- * [late|early]` does the same. It applies when a frame next begins: a command's
- * change, run before its frame begins, applies to that frame; an update's, to
- * the next.
+ * Chooses when frames read their input, as the command `input.sampling
+ * [late|early]` does. Set by a command it applies to the frame about to begin,
+ * set by an update to the next one.
  */
 RB_API void rb_app_set_input_sampling(rb_app *app, rb_app_input_sampling sampling);
 

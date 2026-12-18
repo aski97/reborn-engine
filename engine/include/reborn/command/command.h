@@ -46,15 +46,15 @@ typedef struct rb_app rb_app;
 #define RB_COMMAND_MAX_WORDS 16u
 /* Longest command name. */
 #define RB_COMMAND_NAME_MAX 31u
-/* Commands the engine and the game can register together: the engine's take about half. */
+/* Most commands registered, the engine's own included. */
 #define RB_COMMAND_MAX_COMMANDS 64u
 /* Longest reply line in bytes, the '\n' included: a longer result becomes an error. */
 #define RB_COMMAND_REPLY_MAX 16384u
 
 /**
- * The words after the command's name. Words are split at spaces and tabs; a
- * quoted one keeps its spaces, without the quotes (\" and \\ inside them for a
- * quote and a backslash).
+ * The words after the command's name, valid until the handler returns. Words
+ * are split at spaces and tabs; a quoted one keeps its spaces, without the
+ * quotes (\" and \\ inside them for a quote and a backslash).
  */
 typedef struct rb_command_args {
     u32                count;
