@@ -80,9 +80,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 - Commands: lists in the replies are arrays, no longer objects with numbers for keys, each item with
   its `id`: `targets` of `blink.state`, `balls`, `pickups` and `bumpers` (no `id`, their place) of
   `orbit.state`, `audio.sounds`, `thread.stats` (ADR 0064).
-- Docs: the public headers of `core`, `image` and `platform` state each function's contract in one
-  form, `@param` and `@return` for what the signature does not say: NULL, limits, ownership, what a
-  failure leaves (ADR 0056).
+- Docs: every public header states each function's contract in one form, `@param` and `@return`
+  for what the signature does not say: NULL, limits, ownership, what a failure leaves (ADR 0056).
 - Blink: the outlines of targets and effects end with a soft edge, no longer cut at a whole pixel.
 
 ### Removed

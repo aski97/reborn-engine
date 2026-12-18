@@ -31,14 +31,15 @@ the engine runs silent, and the game never has to check.
   are retried every 2 s, quietly. Without a device at startup the null backend plays for the whole
   run, without retries.
 - **Sounds:** samples in the engine's format (mono or stereo), copied when created; at most 256
-  alive. A destroyed sound's samples are freed once the audio thread no longer reads them.
+  in memory. A destroyed sound's samples are freed, and its place with them, once the audio thread
+  no longer reads them.
 - **WAV files** (`rb_sound_load`): PCM at 8, 16, 24 or 32 bits or 32-bit float, mono or
   stereo, 8 to 384 kHz, in the classic or the extensible header. Compressed formats, 64-bit float
   and more than 2 channels are refused, logged. Chunks are walked whatever their order; a wrong
   RIFF size is ignored, a data chunk longer than the file cut to whole frames (a warning).
 - **Rates** other than 48 kHz are converted at load by a windowed sinc (32 zero crossings a side,
-  Blackman window, cutoff at 0.95 of the lower Nyquist limit): about 10 ms a second of sound from
-  44.1 kHz in a release build, 30 ms from 96 kHz stereo, three to four times more in debug.
+  Blackman window, cutoff at 0.95 of the lower Nyquist limit): about 10 ms a second of mono sound
+  from 44.1 kHz in a release build, 30 ms from 96 kHz stereo, three to four times more in debug.
 - **Voices:** 32. A voice starts at full volume, a stop fades it over 5 ms, a loop starts over
   until stopped. With all 32 playing, a new voice takes the place of one fading out, else of the
   oldest that does not loop (cut: a click); if every voice loops, it is dropped. Both counted.
@@ -46,8 +47,8 @@ the engine runs silent, and the game never has to check.
   silent. The master glides to a new volume (no click). The sum is clamped to -1..1, and the
   clamped samples counted (`clipped`): a loud mix distorts.
 - **Requests never wait:** plays, stops and releases are queued (256) and play from the audio
-  thread's next block. A full queue (the audio thread stalled for seconds) drops plays and stops,
-  counted and logged; releases are sent again the next frame.
+  thread's next block. A full queue (more than 256 within a block, or the audio thread stalled)
+  drops plays and stops, counted and logged; releases are sent again the next frame.
 - **Capture** (`audio.capture [path] [seconds]`, for agents): the last 5 s played (at most 10)
   saved as a WAV of 32-bit float, 48 kHz, stereo: the mixer's numbers exactly. The command waits a
   block or two for the audio thread's copy; fewer frames come back when audio has not run that

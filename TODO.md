@@ -113,15 +113,24 @@ the games behave as before.
   - [ ] Every public header and function documented (the contract first), no ADR cited
     - [x] `core`
     - [x] `image`, `platform`
-    - [ ] `renderer`, `audio`
-    - [ ] `text`, `command`, `ui`, `app`
+    - [x] `renderer`, `audio`
+    - [x] `text`, `command`, `ui`, `app`
   - [ ] Inside the code (`.c`, games, sandbox, tests, CMake): comments that restate it dropped, the
         rest brought to the rules; no ADR cited, the reason in words
   - [ ] The two TODOs in the code, both written before threads: `strerror` in `linux_memory.c` (used
         in seven more files), the CRC table built on the first call in `checksum.c`
-  - [ ] Comments found wrong: `whole_pixels` in `camera2d.h`, the top of `png_write.c` and of
-        `audio_tone.h`, `clear_pause` and `blink_step` in `blink_rules.h`, a new effect's place in
-        `blink_view.h`, the pause bars in `orbit_view.c`
+  - [ ] Comments found wrong: the top of `png_write.c` and of `audio_tone.h`, `clear_pause` and
+        `blink_step` in `blink_rules.h`, a new effect's place in `blink_view.h`, the pause bars in
+        `orbit_view.c`
+  - [ ] Code found wrong while documenting it, each fixed after the comments, with a test
+    - [ ] The null audio backend at the shortest latency (10 ms): its buffer is one block long, so
+          every write counts as an underrun and logs a warning
+    - [ ] `rb_camera2d_fit` with `whole_pixels`: exact on one axis only, the design area's size
+          already rounded (16x9 in 1366x768: 85 x 85.02 pixels a unit)
+    - [ ] A border half the shorter side wide leaves a middle line of `color` one pixel wide
+    - [ ] `rb_renderer_startup` is public, but only the application layer can begin a frame
+    - [ ] `rb_command_arg_f32` refuses a number too small for an f32 (1e-50) saying it "is not a
+          finite number"
   - [x] `-Wdocumentation` among the warnings: tags that do not match the signature
   - [ ] A check for what Clang does not see, a script run by CTest, each rule added when the code
         follows it

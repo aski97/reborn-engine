@@ -43,13 +43,14 @@ back into world units.
   - `rb_camera2d_fit(camera, target, &(rb_camera2d_fit_desc){rect, margin, whole_pixels})`: the
     camera centered on `rect`, its zoom the largest that shows it whole in its field (viewport
     included), `margin` window pixels free on each side. `whole_pixels` rounds the pixels a world
-    unit covers down to a whole number, at least 1: a 640x360 rectangle in 1600x900, through a
-    camera as large as the window, fits at 2.5, whole at 2. No area, no pixels, or a margin that
-    leaves none: only the center moves.
+    unit covers down to a whole number (below 1 it rounds nothing): a 640x360 rectangle in 1600x900,
+    through a camera as large as the window, fits at 2.5, whole at 2. No area, no pixels, or a
+    margin that leaves none: only the center moves.
   - `rb_camera2d_zoom_at(camera, target, point, zoom)`: zoom positive (`RB_ASSERT`; the caller
     clamps), the world point under `point` stays there.
   - `rb_camera2d_blend(a, b, t)`: center, size and viewport in a line, the zoom geometric (0.5 to
-    2 is 1 halfway). Not clamped: beyond 0..1 the lines go on.
+    2 is 1 halfway). Not clamped: beyond 0..1 the lines go on. A viewport with no area is
+    blended as it is, not as the whole window: both cameras need one, or neither.
 - **Shaking** is the game's (ADR 0062): there are many good ways. It moves the center of a copy of
   the camera, by `rb_noise_1d` ([random.md](random.md)) for a smooth motion, draws through the copy
   and turns the clicks into world units through it too.

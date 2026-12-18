@@ -4,10 +4,10 @@
  */
 
 /*
- * Commands (ADR 0022): named actions with arguments, run by the engine from a
- * script given at startup (--script) or from a local connection (--listen),
- * each answering with one JSON line. The engine has its own (help, status,
- * pause, resume, step, quit, wait); a game registers more in init:
+ * Commands: named actions with arguments, run by the engine from a script given
+ * at startup (--script) or from a local connection (--listen), each answering
+ * with one JSON line. The engine has its own, which `help` lists; a game
+ * registers more in init:
  *
  *   static void cmd_score(void *state, rb_app *app, const rb_command_args *args,
  *                         rb_command_reply *reply) {
@@ -46,35 +46,43 @@ typedef struct rb_app rb_app;
 #define RB_COMMAND_MAX_WORDS 16u
 /* Longest command name. */
 #define RB_COMMAND_NAME_MAX 31u
-/* Commands the engine and the game can register together. */
+/* Commands the engine and the game can register together: the engine's take about half. */
 #define RB_COMMAND_MAX_COMMANDS 64u
 /* Longest reply line in bytes, the '\n' included: a longer result becomes an error. */
 #define RB_COMMAND_REPLY_MAX 16384u
 
-/* The words after the command's name, as typed; quotes removed. */
+/**
+ * The words after the command's name. Words are split at spaces and tabs; a
+ * quoted one keeps its spaces, without the quotes (\" and \\ inside them for a
+ * quote and a backslash).
+ */
 typedef struct rb_command_args {
     u32                count;
     const char *const *values;
 } rb_command_args;
 
-/* Where a handler writes its result (or its error). Opaque: only through the functions below. */
+/** Where a handler writes its result, or its error. */
 typedef struct rb_command_reply rb_command_reply;
 
-/*
- * Runs on the main thread, at the start of a frame, before its steps.
- * `state` is the game's, as in the other callbacks. Reply nothing and the
- * command succeeds with an empty result.
+/**
+ * A command's handler. It runs on the main thread, at the start of a frame,
+ * before its steps; `state` is the game's, as in the other callbacks. A handler
+ * that writes nothing succeeds with an empty result.
  */
 typedef void (*rb_command_fn)(void *state, rb_app *app, const rb_command_args *args,
                               rb_command_reply *reply);
 
+/** A command, for rb_app_register_command. */
 typedef struct rb_command_desc {
-    /* Lowercase letters, digits, '_' and '.'; a game's carry its prefix: "blink.state". */
+    /*
+     * Lowercase letters, digits, '_' and '.', up to RB_COMMAND_NAME_MAX; a
+     * game's carry its prefix: "blink.state".
+     */
     const char   *name;
-    const char   *usage;   /* the arguments, for help: "<count>"; NULL for none */
-    const char   *summary; /* one line, for help */
-    u32           min_args;
-    u32           max_args; /* checked by the engine before the call */
+    const char   *usage;    /* the arguments, for help: "<count>"; NULL for none */
+    const char   *summary;  /* one line, for help */
+    u32           min_args; /* checked by the engine before the call */
+    u32           max_args; /* at most RB_COMMAND_MAX_WORDS - 1 */
     rb_command_fn fn;
 } rb_command_desc;
 
@@ -83,17 +91,21 @@ typedef struct rb_command_desc {
  *
  * Each parses args->values[index] whole ("12x" is refused). On failure it
  * writes the error into `reply` and returns false: the handler just returns.
- * `index` must be below args->count (the engine checked min_args).
+ * `index` must be below args->count, which min_args guarantees (RB_ASSERT).
  * ========================================================================== */
 
+/** A whole number written in digits only: no sign, no spaces, within the type. */
 RB_API bool rb_command_arg_u32(const rb_command_args *args, u32 index, u32 *out,
                                rb_command_reply *reply);
 RB_API bool rb_command_arg_u64(const rb_command_args *args, u32 index, u64 *out,
                                rb_command_reply *reply);
-/* A finite number: "nan" and "inf" are refused. */
+/**
+ * A finite number, '.' as the decimal point: "nan", "inf" and numbers too large
+ * or too small for an f32 (1e39, 1e-50) are refused.
+ */
 RB_API bool rb_command_arg_f32(const rb_command_args *args, u32 index, f32 *out,
                                rb_command_reply *reply);
-/*
+/**
  * One of `count` words, spelled exactly: `*out` is its index in `names`, which
  * an array indexed by an enum's values maps straight back to the value. The
  * error lists the words.
@@ -109,10 +121,10 @@ RB_API bool rb_command_arg_choice(const rb_command_args *args, u32 index, const 
  * Reply
  * ========================================================================== */
 
-/*
- * The writer of the "result" object, already open and closed by the engine:
+/**
+ * The writer of the "result" object, already opened and closed by the engine:
  * the handler writes its fields, each with a key, and every begin has its end.
- * Not to be destroyed, nor kept after the handler returns.
+ * Valid until the handler returns.
  *
  *   rb_json_writer *json = rb_command_reply_get_json(reply);
  *   rb_json_write_u64(json, "score", game->score);
@@ -129,9 +141,10 @@ RB_API bool rb_command_arg_choice(const rb_command_args *args, u32 index, const 
  */
 RB_API rb_json_writer *rb_command_reply_get_json(rb_command_reply *reply);
 
-/*
- * The command failed: "ok":false and this message instead of the result, whatever
- * was written of it. The first error wins.
+/**
+ * Fails the command: "ok":false and this message instead of the result,
+ * whatever was written of it. The first error wins; past 511 bytes the message
+ * is cut, ending in "...".
  */
 RB_API void rb_command_reply_error(rb_command_reply *reply, const char *fmt, ...)
     RB_PRINTF_FORMAT(2, 3);

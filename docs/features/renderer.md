@@ -79,11 +79,12 @@ backend, chosen by name, draws nothing: for tests and tools on machines without 
   zero is transparent, so it is left out only to draw a border alone.
 - **Rounded corners and border** (ADR 0063): `corner_radius` rounds the four corners, the texture's
   too; half the shorter side or more gives round ends, a disc when the sides are equal.
-  `border_width` is a border inward from the edge, so the sprite stays inside `rect`; half the
-  shorter side or more is all border. `border_color` lies over `color`, which shows through a
-  translucent one. 0, negative or NaN: square corners, no border. With either, every edge fades over
-  one pixel of the current space, at any size or angle, and stays sharp on whole pixels; with
-  neither, the edges end at a whole pixel, in steps when turned.
+  `border_width` is a border inward from the edge, so the sprite stays inside `rect`; the shorter
+  side or more is all border (at half of it, a middle line one pixel wide may still show `color`).
+  `border_color` lies over `color`, which shows through a translucent one. 0, negative or NaN:
+  square corners, no border. With either, every edge fades over one pixel of the current space, at
+  any size or angle, and stays sharp on whole pixels; with neither, the edges end at a whole pixel,
+  in steps when turned.
 - **Texture regions:** `source` is a rectangle of the texture, in its pixels, origin at the top
   left, fractions allowed: a glyph out of a font's atlas (ADR 0018). Outside the texture its edge
   pixels repeat; a negative size mirrors.
