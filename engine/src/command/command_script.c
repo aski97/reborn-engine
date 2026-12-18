@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-/* Command scripts given with --script (ADR 0022): read whole, then line by line. */
+/* Command scripts given with --script: read whole, then line by line. */
 #include "command/command_internal.h"
 
 #include <reborn/core/assert.h>

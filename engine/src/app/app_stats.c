@@ -4,8 +4,8 @@
  */
 
 /*
- * The engine's statistics commands (ADR 0025): the numbers the sandbox's
- * overlay shows, as JSON for agents; the threads' (ADR 0040).
+ * The engine's statistics commands: the frames, the memory and the threads in
+ * numbers, as JSON for agents.
  */
 #include <reborn/core/assert.h>
 #include <reborn/core/memory.h>

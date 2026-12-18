@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-/* Fixed-step accumulator and frame pacer (ADR 0011, C2, G1). */
+/* Fixed-step accumulator and frame pacer. */
 #include "app/frame_timing.h"
 
 #include <reborn/core/assert.h>
@@ -25,7 +25,7 @@ void rb_step_clock_init(rb_step_clock *clock, u64 step_ns, u64 max_delta_ns, u64
 
 void rb_step_clock_advance(rb_step_clock *clock, u64 now_ns) {
     RB_ASSERT(clock != NULL);
-    /* The clock is monotonic (ADR 0009): now_ns never goes below last_ns. */
+    /* The clock is monotonic: now_ns never goes below last_ns. */
     u64 delta = now_ns - clock->last_ns;
     clock->last_ns = now_ns;
     if (delta > clock->max_delta_ns) {

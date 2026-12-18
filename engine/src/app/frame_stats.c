@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-/* Frame statistics (ADR 0025, B4). */
+/* Frame statistics: what each frame adds to the open window, what a closed one publishes. */
 #include "app/frame_stats.h"
 
 #include <reborn/core/assert.h>
@@ -83,7 +83,7 @@ static void frame_stats_track(u64 *sum, u64 *max, u64 value) {
 bool rb_frame_stats_add(rb_frame_stats *stats, const rb_frame_sample *sample, u64 now_ns) {
     RB_ASSERT(stats != NULL);
     RB_ASSERT(sample != NULL);
-    /* A wait longer than its frame comes from clock granularity: no negative work. */
+    /* Unsigned: a wait longer than its frame would wrap to centuries of work. */
     u64 work = sample->interval_ns > sample->wait_ns ? sample->interval_ns - sample->wait_ns : 0;
     ++stats->frames;
     stats->steps += sample->steps;

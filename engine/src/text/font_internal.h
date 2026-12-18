@@ -4,12 +4,12 @@
  */
 
 /*
- * Fonts, the engine side (ADR 0018): what a glyph source hands to the font.
+ * Fonts, the engine side: what a glyph source hands to the font.
  *
- * A source (the builtin bitmap font; a TrueType rasterizer later) fills an
- * rb_font_source: per glyph an image and its metrics, plus the font's metrics.
- * rb_font_create_from_source does the rest, the same for every source: packs
- * the images into an atlas, uploads it, keeps the glyph table.
+ * A source (the builtin bitmap font is one) fills an rb_font_source: per glyph
+ * an image and its metrics, plus the font's metrics. The rest is the same for
+ * every source, in rb_font_create_from_source: it packs the images into an
+ * atlas, uploads it, keeps the glyph table.
  */
 #ifndef RB_TEXT_FONT_INTERNAL_H
 #define RB_TEXT_FONT_INTERNAL_H
@@ -46,8 +46,7 @@ typedef struct rb_font_source {
 
 /*
  * Here rather than in font.c so tests can build a font on the stack, without a
- * GPU, and lay out text with it (ADR 0021): rb_font_set_glyphs fills all but
- * the atlas, which stays a zero handle.
+ * GPU, and lay out text with it: rb_font_set_glyphs fills all the layout reads.
  */
 struct rb_font {
     rb_allocator    allocator; /* the font came from it and goes back to it */

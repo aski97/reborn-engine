@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-/* Injected input waiting for its step (ADR 0023). */
+/* Injected input: queued by the commands, applied by the steps. */
 #include "app/input_queue.h"
 
 #include <reborn/core/assert.h>

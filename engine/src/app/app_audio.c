@@ -4,9 +4,9 @@
  */
 
 /*
- * The engine's audio commands (ADR 0036): what plays and how well, and what
- * was heard as a file, for agents that cannot hear; the master volume; the
- * test tone and a stall to provoke an underrun.
+ * The engine's audio commands: what plays and how well, and what was heard as a
+ * file, for agents that cannot hear; the master volume; the test tone and a
+ * stall to provoke an underrun.
  */
 #include <reborn/core/assert.h>
 #include <reborn/audio/audio.h>
@@ -126,7 +126,7 @@ static void cmd_audio_stall(void *state, rb_app *app, const rb_command_args *arg
                       ms < RB_AUDIO_STALL_MS_MAX ? ms : RB_AUDIO_STALL_MS_MAX);
 }
 
-/* The past, not the future (S1): the agent acts, then asks what was heard. */
+/* The past, not the future: the agent acts, then asks what was heard. */
 static void cmd_audio_capture(void *state, rb_app *app, const rb_command_args *args,
                               rb_command_reply *reply) {
     (void)state;

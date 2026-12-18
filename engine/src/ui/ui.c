@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-/* The interface's layout, widgets and behavior (ADR 0052): nothing here draws. */
+/* The interface's layout, widgets and behavior: nothing here draws. */
 #include <reborn/ui/ui.h>
 
 #include <string.h>

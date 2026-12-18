@@ -4,9 +4,9 @@
  */
 
 /*
- * The engine's own bitmap font (ADR 0018, E1): one of the glyph sources a font
- * is made from. 8x8 pixels per glyph, drawn in font_builtin.c as rows of '.'
- * (empty) and '#' (covered).
+ * The engine's own bitmap font, a glyph source (text/font_internal.h): 8x8
+ * pixels per glyph, drawn in font_builtin.c as rows of '.' (empty) and '#'
+ * (covered).
  */
 #ifndef RB_TEXT_FONT_BUILTIN_H
 #define RB_TEXT_FONT_BUILTIN_H

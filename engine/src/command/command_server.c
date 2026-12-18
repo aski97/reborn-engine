@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-/* Command server over local TCP (ADR 0022). */
+/* The command server: lines put together from the socket's bytes, replies sent back. */
 #include "command/command_server.h"
 
 #include <reborn/core/assert.h>
@@ -89,7 +89,7 @@ rb_command_server_next rb_command_server_next_line(rb_command_server *server, ch
         if (server_take_line(server, line)) {
             return RB_COMMAND_SERVER_NEXT_LINE;
         }
-        /* Not a single line fits in the buffer: report it once, then skip it. */
+        /* Full and without a '\n': a line too long, reported once, then skipped. */
         if (server->input_length == sizeof(server->input)) {
             bool first = !server->discarding;
             server->input_length = 0;

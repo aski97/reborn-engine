@@ -4,9 +4,9 @@
  */
 
 /*
- * Frame statistics (ADR 0025): per-frame times summed over a window, published
- * when the window closes. Pure arithmetic on times passed in, so tests drive
- * it with made-up clocks, as with the step clock.
+ * Frame statistics: per-frame times summed over a window, published when the
+ * window closes. Pure arithmetic on times passed in, so tests drive it with
+ * made-up clocks.
  *
  *   rb_frame_stats_init(&stats, RB_NS_PER_S, rb_time_now());
  *   // at the end of every frame
@@ -30,7 +30,7 @@ typedef struct rb_frame_sample {
     u64 update_ns;   /* the steps: pump, events, update */
     u64 render_ns;   /* the game's render callback */
     u32 steps;       /* steps run in the frame */
-    /* Rendered frames only: from the last pump to the end of render (ADR 0037). */
+    /* Rendered frames only: from the last pump to the end of render. */
     bool rendered;
     u64  input_age_ns;
 } rb_frame_sample;

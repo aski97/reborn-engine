@@ -4,17 +4,17 @@
  */
 
 /*
- * Injected input waiting for its step (ADR 0023). Commands run before the
- * steps, and each step's pump first clears the edges: input applied by a
- * command would be gone before the update reads rb_key_was_pressed. So the
- * commands queue it, and the step applies it right after its pump.
+ * Injected input waiting for its step. Commands run before the steps, and each
+ * step's pump first clears the edges: input applied by a command would be gone
+ * before the update reads rb_key_was_pressed. So the commands queue it, and the
+ * step applies it right after its pump.
  */
 #ifndef RB_APP_INPUT_QUEUE_H
 #define RB_APP_INPUT_QUEUE_H
 
 #include "platform/platform_internal.h"
 
-/* A few commands' worth per step: an agent steps between them (ADR 0023, D1). */
+/* Some twenty clicks, three entries each: an agent steps before it queues more. */
 #define RB_INPUT_QUEUE_CAPACITY 64u
 
 typedef enum rb_injected_type {

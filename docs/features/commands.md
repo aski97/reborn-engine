@@ -46,7 +46,7 @@ script can pause a game, advance it step by step and read its state, on Windows 
   buttons down (real or injected), the mouse, real input and what waits. Details in
   [input.md](input.md).
 - **Screen commands** (ADR 0024): `screen.capture [path]` renders a frame at once (the game's
-  render with alpha 0, the state of the last step) and saves it as PNG, by default
+  render with alpha 0: the same steps, the same image) and saves it as PNG, by default
   `screenshot-<frame>.png` in the working directory; replies `path`, `width`, `height`, `bytes`,
   `frame`, `step`. Fails while the window is minimized. Details in
   [screen-capture.md](screen-capture.md).

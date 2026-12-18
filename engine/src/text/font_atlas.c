@@ -3,9 +3,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-/*
- * Glyph atlas (ADR 0018, C1): implements text/font_atlas.h.
- */
+/* Glyph atlas: the images placed on shelves, then their pixels written. */
 #include "text/font_atlas.h"
 
 #include <reborn/core/log.h>

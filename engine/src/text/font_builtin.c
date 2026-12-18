@@ -4,12 +4,13 @@
  */
 
 /*
- * The engine's own bitmap font (ADR 0018, E1): implements text/font_builtin.h.
+ * The engine's own bitmap font, drawn for it: the pictures of its glyphs.
  *
- * Drawn for this engine. Capitals and digits fill rows 0-6 and columns 0-5
- * (0-6 for the widest: M, W, m, w); row 7 holds only the tails of g, j, p, q,
- * y and Q; column 7 is always empty, the gap before the next glyph. Vertical
- * strokes are two pixels wide, so letters stay readable drawn small.
+ * Capitals and digits stand on rows 0-6, in columns 0-5 (0-6 for M and W, as
+ * for m, w and some symbols). Row 7 holds only what goes below the baseline:
+ * the tails of g, j, p, q, y, Q and the comma, and the underscore. Column 7 is
+ * always empty, the gap before the next glyph. Vertical strokes are two pixels
+ * wide, so letters stay readable drawn small.
  */
 #include "text/font_builtin.h"
 

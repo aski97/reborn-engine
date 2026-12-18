@@ -4,8 +4,8 @@
  */
 
 /*
- * The engine's renderer commands: what the renderer runs on (ADR 0025) and
- * the vsync asked for while running (ADR 0039).
+ * The engine's renderer commands: what the renderer runs on, and the vsync
+ * asked for while running.
  */
 #include <reborn/core/assert.h>
 #include <reborn/renderer/renderer.h>

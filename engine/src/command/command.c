@@ -4,8 +4,8 @@
  */
 
 /*
- * Command registry, line splitting and replies (ADR 0022, 0038). Single-threaded:
- * commands run on the main thread, one at a time, sharing one reply buffer.
+ * Command registry, line splitting and replies. Single-threaded: commands run
+ * on the main thread, one at a time, sharing one reply buffer.
  */
 #include "command/command_internal.h"
 #include "core/utf8.h"
@@ -82,7 +82,6 @@ rb_command_split_result rb_command_split(char *line, char **words, u32 capacity,
  * Registry
  * ========================================================================== */
 
-/* Sized for the whole table at init: adding a command never allocates, so it never fails there. */
 bool rb_commands_init(rb_commands *commands, rb_allocator allocator) {
     RB_ASSERT(commands != NULL);
     memset(commands, 0, sizeof(*commands));
@@ -143,7 +142,7 @@ bool rb_commands_add(rb_commands *commands, const rb_command_desc *desc, bool ne
         if (strcmp(other, desc->name) == 0) {
             RB_LOG_ERROR("Command \"%s\" is already registered", desc->name);
         } else {
-            /* Practically never (ADR 0038): one name per hash, so rename one of them. */
+            /* Two names with one hash, which the map cannot hold: one has to change. */
             RB_LOG_ERROR("Command \"%s\" has the same hash as \"%s\"", desc->name, other);
         }
         return false;
@@ -179,7 +178,7 @@ bool rb_commands_add_all(rb_commands *commands, const rb_command_desc *descs, u3
     return true;
 }
 
-/* The map gives the only candidate; the name compared settles a shared hash (ADR 0038). */
+/* The name is compared too: an unknown one may share a command's hash. */
 const rb_command_desc *rb_commands_find(const rb_commands *commands, const char *name) {
     RB_ASSERT(commands != NULL && name != NULL);
     u64 index = 0;
@@ -317,7 +316,7 @@ bool rb_command_arg_choice(const rb_command_args *args, u32 index, const char *c
             return true;
         }
     }
-    /* Cut short past the buffer: the reply stays one line, the first words are the useful ones. */
+    /* Cut when longer than the buffer: the first words are enough to see what is wanted. */
     char  list[128] = "";
     usize used = 0;
     for (u32 i = 0; i < count && used < sizeof(list); ++i) {
@@ -385,7 +384,7 @@ static bool run_format(rb_commands *commands, const char *line, const char *from
         rb_text_writer_bytes(&w, reply->result.text.data, reply->result.text.length);
     }
     rb_text_writer_str(&w, "}\n");
-    /* Fields too long that an error drops take no room. */
+    /* Fields that did not fit matter only when they are sent: an error replaces them. */
     return !w.overflow && (reply->failed || !reply->result.text.overflow);
 }
 

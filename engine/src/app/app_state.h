@@ -5,7 +5,7 @@
 
 /*
  * The application's state, shared by the loop (app.c) and the engine's
- * commands (app_commands.c). Engine code only: games see rb_app as opaque.
+ * commands (the other app_*.c). Engine code only: games see rb_app as opaque.
  */
 #ifndef RB_APP_APP_STATE_H
 #define RB_APP_APP_STATE_H
@@ -18,10 +18,7 @@
 #include "command/command_internal.h"
 #include "command/command_server.h"
 
-/*
- * Why the loop ends. A value, not the log text: code can branch on it (a close
- * veto, a debug API), and the compiler checks every name.
- */
+/* Why the loop ends. */
 typedef enum rb_app_quit_reason {
     RB_APP_QUIT_REASON_NONE,           /* still running */
     RB_APP_QUIT_REASON_WINDOW_CLOSED,  /* close requested on the main window */
@@ -44,7 +41,7 @@ struct rb_app {
     u64 frame_count;
     u64 step_count;
 
-    /* Commands (ADR 0022). */
+    /* Commands. */
     bool              paused;
     rb_commands      *commands; /* from the persistent arena: large */
     bool              listening;
@@ -55,13 +52,12 @@ struct rb_app {
     u64               script_wait_until; /* the step count that ends the wait */
     bool              running_script;    /* the command running came from the script */
 
-    /* Input injection (ADR 0023). */
     rb_input_queue input_queue;
 
-    /* Frame statistics (ADR 0025), fed by the loop. */
+    /* Frame statistics, fed by the loop. */
     rb_frame_stats frame_stats;
 
-    /* Input latency (ADR 0037): when the loop pumps, and when it last did. */
+    /* Input latency: when the loop pumps, and when it last did. */
     rb_app_input_sampling input_sampling;
     u64                   last_pump_ns;
 };
@@ -73,7 +69,7 @@ RB_INLINE bool rb_app_is_quit_requested(const rb_app *app) {
 /* Only the first request counts: it is the one that ends the loop. */
 void rb_app_request_quit(rb_app *app, rb_app_quit_reason reason);
 
-/* Pump the platform, deliver the events to the game and the engine: a step without update. */
+/* A step without its injected input and its update: the pump, then the events delivered. */
 void rb_app_pump_events(rb_app *app);
 
 /* One fixed step: pump, events, update. */
@@ -95,19 +91,19 @@ void rb_app_commands_run(rb_app *app);
  */
 void rb_app_commands_add(rb_app *app, const rb_command_desc *descs, u32 count);
 
-/* The screen.* commands (app_screen.c, ADR 0024), into the registry. */
+/* The screen.* commands (app_screen.c), into the registry. */
 void rb_app_screen_commands_add(rb_app *app);
 
-/* stats, memory.stats, thread.stats (app_stats.c, ADR 0025, 0040), into the registry. */
+/* stats, memory.stats, thread.stats (app_stats.c), into the registry. */
 void rb_app_stats_commands_add(rb_app *app);
 
-/* renderer.info, renderer.vsync (app_renderer.c, ADR 0025, 0039), into the registry. */
+/* renderer.info, renderer.vsync (app_renderer.c), into the registry. */
 void rb_app_renderer_commands_add(rb_app *app);
 
-/* The audio.* commands (app_audio.c, ADR 0036), into the registry. */
+/* The audio.* commands (app_audio.c), into the registry. */
 void rb_app_audio_commands_add(rb_app *app);
 
-/* The input.* commands (app_input.c, ADR 0023), into the registry. */
+/* The input.* commands (app_input.c), into the registry. */
 void rb_app_input_commands_add(rb_app *app);
 
 /* Right after a step's pump: the injections due by this step. */

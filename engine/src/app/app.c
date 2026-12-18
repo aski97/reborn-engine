@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-/* Application layer: startup, game loop, shutdown (ADR 0011). */
+/* Application layer: startup, game loop, shutdown. */
 #include <reborn/app/app.h>
 
 #include <reborn/core/assert.h>
@@ -30,7 +30,7 @@
  * Longest frame delta the simulation sees. Longer gaps (suspend, a debugger
  * break, the Win32 modal loop while dragging) are dropped instead of being
  * replayed as a burst of steps; it also bounds the steps per frame, so an
- * update slower than its step slows the game down instead of spiralling.
+ * update slower than its step slows the game down instead of spiraling.
  */
 #define APP_FRAME_DELTA_NS_MAX (250 * RB_NS_PER_MS)
 
@@ -52,7 +52,7 @@ rb_app_config rb_app_config_make(void) {
 #endif
         .audio = {.backend = NULL, .latency_ms = RB_AUDIO_LATENCY_MS_DEFAULT},
         .update_rate = 60,
-        /* The present paces frames with vsync (ADR 0013, X2). */
+        /* Vsync, on by default, already paces the frames. */
         .max_fps = RB_APP_FPS_UNCAPPED,
         .state_size = 0,
         .state_align = _Alignof(max_align_t),
@@ -63,7 +63,7 @@ rb_app_config rb_app_config_make(void) {
 
 /*
  * Every field as configure left it, before validation: whatever happens next,
- * the log shows what the engine received (one day from a file).
+ * the log shows what the engine received.
  */
 static void app_log_config(const rb_app_config *config) {
     char cap[16] = "uncapped";
@@ -98,11 +98,11 @@ static void app_log_config(const rb_app_config *config) {
     }
 }
 
-/* Values may one day come from a file: logged and refused, not asserted. */
+/* Logged and refused, not asserted: a game may have read the values from a file. */
 bool rb_app_config_validate(const rb_app_config *config) {
     RB_ASSERT(config != NULL);
     bool ok = true;
-    /* Above the bound a step would round to under a microsecond, or to 0 ns. */
+    /* At 0 the step's length divides by zero; a huge rate would round it to 0 ns. */
     if (config->update_rate == 0 || config->update_rate > APP_UPDATE_RATE_MAX) {
         RB_LOG_ERROR("App config: update_rate %u is outside 1..%u", config->update_rate,
                      APP_UPDATE_RATE_MAX);
@@ -178,8 +178,8 @@ static void app_log_arena(const char *name, const rb_arena *arena) {
 
 /*
  * Once every system has given its memory back, and while the arenas still
- * exist to read their peaks (ADR 0012). A leak is logged, not fatal: the run
- * itself went fine.
+ * exist to read their peaks. A leak is logged, not fatal: the run itself went
+ * fine.
  */
 static void app_log_memory(const rb_app *app) {
     rb_memory_log_report();
@@ -245,27 +245,27 @@ static void app_deliver_events(rb_app *app) {
     }
 }
 
-/* The input as of now: the input's age in the frame statistics counts from here (ADR 0037). */
+/* The input as of now: the input's age in the frame statistics counts from here. */
 static void app_pump(rb_app *app) {
     rb_platform_pump(app->platform);
     app->last_pump_ns = rb_time_now();
 }
 
-/* Without the injected input: that waits for a step (ADR 0023). */
+/* Without the injected input: that waits for a step. */
 void rb_app_pump_events(rb_app *app) {
     app_pump(app);
     app_deliver_events(app);
 }
 
 /*
- * One fixed step: pump, events, update (ADR 0011, D1). Pumping per step, not
- * per frame, makes rb_key_was_pressed cover exactly the time since the
- * previous update: a frame with two steps does not report a press twice, a
- * frame with none does not lose it.
+ * One fixed step: pump, events, update. Pumping per step, not per frame, makes
+ * rb_key_was_pressed cover exactly the time since the previous update: a frame
+ * with two steps does not report a press twice, a frame with none does not lose
+ * it.
  */
 void rb_app_step(rb_app *app) {
     app_pump(app);
-    /* After the pump, which clears the edges, and before the events go out (ADR 0023, B1). */
+    /* After the pump, which clears the edges, and before the events go out. */
     rb_app_input_apply(app);
     app_deliver_events(app);
     /* Every event of the step was still delivered; only the update is skipped. */
@@ -304,13 +304,12 @@ static void app_loop(rb_app *app, const rb_app_config *config) {
     RB_LOG_DEBUG("Loop started");
 
     while (!rb_app_is_quit_requested(app)) {
-        /* What the frame statistics need (ADR 0025): a few clock reads per frame. */
         rb_frame_sample sample = {0};
         u64             steps_before = app->step_count;
         rb_arena_reset(&app->frame);
-        /* Other threads' log records (ADR 0033): at most a frame late. */
+        /* Other threads' log records: at most a frame late. */
         rb_log_drain();
-        /* What the audio thread reported: the device that plays (ADR 0036). */
+        /* What the audio thread reported: the device that plays. */
         rb_audio_update(app->audio);
         /* Before the steps: a pause, a step or a quit takes effect in this very frame. */
         rb_app_commands_run(app);
@@ -319,10 +318,10 @@ static void app_loop(rb_app *app, const rb_app_config *config) {
         }
 
         /*
-         * Late sampling (ADR 0037): the frame's waits (the GPU, a free image)
-         * before the pump, so no wait ages the input the frame draws. The
-         * swapchain is then sized from the previous pump: a resize this pump
-         * sees is applied at the next begin.
+         * Late sampling: the frame's waits (the GPU, a free image) before the
+         * pump, so no wait ages the input the frame draws. The swapchain is
+         * then sized from the previous pump: a resize this pump sees is applied
+         * at the next begin.
          */
         bool late = app->input_sampling == RB_APP_INPUT_SAMPLING_LATE;
         bool visible = late && app_begin_frame(app, &sample);
@@ -437,10 +436,10 @@ static int app_run_logged(const rb_app_callbacks *callbacks, const rb_app_config
 }
 
 /*
- * Where relative paths go (ADR 0032, 0046): the user's from the current
- * directory, the game's assets from the folder next to the executable, the
- * saves from the player's folder. A failure logs itself and is no reason to
- * stop: a game without assets or saves never needs them; it shows as "?".
+ * Where relative paths go: the user's from the current directory, the game's
+ * assets from the folder next to the executable, the saves from the player's
+ * folder. A failure logs itself and is no reason to stop: a game without assets
+ * or saves never needs them; it shows as "?".
  */
 static void app_log_folders(void) {
     static const rb_file_root roots[] = {RB_FILE_ROOT_CURRENT, RB_FILE_ROOT_ASSETS,
@@ -486,7 +485,7 @@ static int app_run_args(const rb_app_callbacks *callbacks, int argc, char **argv
     /* A file that cannot be opened is no reason to stop: the console is added anyway. */
     if (!rb_log_startup(&config.log)) {
         RB_LOG_WARN("Logger startup failed: continuing with the console only");
-        /* Nobody is sent to read a file that is not there. */
+        /* The error box must not send anyone to a file that is not there. */
         config.log.file_path = NULL;
     }
     rb_app_failure failure = {0};
@@ -535,8 +534,7 @@ int rb_app_run_checked(const rb_app_callbacks *callbacks, int argc, char **argv,
 
     /*
      * On Windows main's argv is in the ANSI code page: a path in it would not be
-     * UTF-8 (ADR 0032, E1). The copy lives until the run ends: the options point
-     * into it.
+     * UTF-8. The copy lives until the run ends: the options point into it.
      */
     int    utf8_argc = argc;
     char **utf8_argv = rb_os_args_utf8(argc, argv, &utf8_argc);
@@ -585,7 +583,7 @@ rb_arena *rb_app_get_frame_arena(rb_app *app) {
     return &app->frame;
 }
 
-/* The heap today; the game does not depend on it, so the source can change (ADR 0012, D1). */
+/* The heap, which the header leaves unsaid: games do not depend on it, so it can change. */
 rb_allocator rb_app_get_allocator(rb_app *app) {
     RB_ASSERT(app != NULL);
     return rb_heap_allocator();

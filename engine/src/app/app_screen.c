@@ -4,8 +4,8 @@
  */
 
 /*
- * The engine's screen commands (ADR 0024): what the window shows, as a PNG
- * file an agent can open.
+ * The engine's screen commands: what the window shows, as a PNG file an agent
+ * can open.
  */
 #include <reborn/core/assert.h>
 #include <reborn/core/log.h>
@@ -18,9 +18,9 @@
 #include "renderer/renderer_internal.h"
 
 /*
- * Renders a frame of its own, as `step` runs steps of its own: the image shows
- * the game exactly as the command finds it, paused or not, and the reply can
- * say which step that is. The extra frame reaches the window like any other.
+ * Renders a frame of its own, as `step` runs steps of its own: the image is
+ * there when the command replies, paused or not, and the reply can say at which
+ * step. The extra frame reaches the window like any other.
  */
 static void cmd_screen_capture(void *state, rb_app *app, const rb_command_args *args,
                                rb_command_reply *reply) {
@@ -38,7 +38,10 @@ static void cmd_screen_capture(void *state, rb_app *app, const rb_command_args *
         return;
     }
     if (app->callbacks->render != NULL) {
-        /* Alpha 0: the state exactly as the last step left it, the step the reply names. */
+        /*
+         * Alpha 0, not the time since the last step: the same steps always give
+         * the same image. A game that interpolates draws the step before.
+         */
         app->callbacks->render(state, app, 0.0);
     }
     rb_renderer_capture_frame(app->renderer);

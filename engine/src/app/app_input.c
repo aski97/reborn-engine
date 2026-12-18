@@ -4,9 +4,9 @@
  */
 
 /*
- * The engine's input commands (ADR 0023): keys and mouse injected into the
- * next step, real input turned on or off, when the loop reads the input
- * (ADR 0037), and what the engine sees.
+ * The engine's input commands: keys and mouse injected into the next step, real
+ * input turned on or off, when the loop reads the input, and what the engine
+ * sees.
  */
 #include <reborn/core/assert.h>
 #include <reborn/core/log.h>
@@ -17,7 +17,7 @@
 
 /*
  * Real positions go beyond the window only while a button is held outside it,
- * by at most a screen: a coordinate this large is a typo.
+ * by a few screens at most: a coordinate this large is a typo.
  */
 #define APP_INPUT_COORD_MAX 1000000.0f
 
@@ -66,7 +66,7 @@ static bool input_arg_down(const rb_command_args *args, u32 index, bool *down,
     return true;
 }
 
-/* Window pixels; decimals, as blink.state gives them, round to the nearest pixel. */
+/* Window pixels; decimals, as a game's command may give them, round to the nearest one. */
 static bool input_arg_position(const rb_command_args *args, u32 index, rb_mouse_position *out,
                                rb_command_reply *reply) {
     f32 x;
@@ -254,7 +254,7 @@ static void cmd_real(void *state, rb_app *app, const rb_command_args *args,
     rb_json_write_bool(rb_command_reply_get_json(reply), "real", !common->input.real_input_off);
 }
 
-/* Commands run before the frame begins: the change applies to this very frame (ADR 0037, D2). */
+/* Commands run before the frame begins: the change applies to this very frame. */
 static void cmd_sampling(void *state, rb_app *app, const rb_command_args *args,
                          rb_command_reply *reply) {
     (void)state;

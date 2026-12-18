@@ -118,17 +118,16 @@ the games behave as before.
   - [ ] Inside the code (`.c`, games, sandbox, tests, CMake): comments that restate it dropped, the
         rest brought to the rules; no ADR cited, the reason in words
     - [x] `core`
-    - [ ] `image`, `platform`
-    - [ ] `renderer`, `audio`
-    - [ ] `text`, `command`, `ui`, `app`
+    - [x] `image`, `platform`
+    - [x] `renderer`, `audio`
+    - [x] `text`, `command`, `ui`, `app`
     - [ ] The games and the sandbox
     - [ ] The tests, `tools/`, CMake, the scripts
   - [x] The two TODOs in the code, both written before threads: the CRC table is a constant, no
         longer built on the first call; `strerror` was safe already, a buffer per thread on both
         systems
-  - [ ] Comments found wrong: the top of `png_write.c` and of `audio_tone.h`, `clear_pause` and
-        `blink_step` in `blink_rules.h`, a new effect's place in `blink_view.h`, the pause bars in
-        `orbit_view.c`
+  - [ ] Comments found wrong: `clear_pause` and `blink_step` in `blink_rules.h`, a new effect's
+        place in `blink_view.h`, the pause bars in `orbit_view.c`
   - [ ] Code found wrong while documenting it, each fixed after the comments, with a test
     - [ ] The null audio backend at the shortest latency (10 ms): its buffer is one block long, so
           every write counts as an underrun and logs a warning
@@ -140,6 +139,17 @@ the games behave as before.
           finite number"
     - [ ] Started with a double click on Windows, a game whose `configure` fails ends without a word:
           the error box covers only what fails once the logger has started
+    - [ ] A real press of a mouse button an agent holds down does not take it over, as a key's
+          does and the input page says of both
+    - [ ] `render` can receive an alpha of 1 or more, promised below 1: paused from the first frame,
+          and in the frame a quit leaves with steps still due
+    - [ ] The command server refuses a line of 1023 bytes, the most allowed, when it ends in `\r\n`
+    - [ ] PulseAudio: a server alive but no longer playing would hold the audio thread in its write,
+          and the shutdown with it. Read in its sources: to reproduce first
+    - [ ] Xlib: a check for a window id that Xlib never returns
+    - [ ] Vulkan: a lost surface and the swapchain's other errors are logged as `VK_UNKNOWN_RESULT`
+    - [ ] Vulkan: when the wait for a capture or a texture's upload fails, what the GPU may still be
+          using is destroyed
   - [x] `-Wdocumentation` among the warnings: tags that do not match the signature
   - [ ] A check for what Clang does not see, a script run by CTest, each rule added when the code
         follows it

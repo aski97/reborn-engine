@@ -4,9 +4,9 @@
  */
 
 /*
- * Game loop timing (ADR 0011, C2, G1): the fixed-step accumulator and the
- * frame pacer. Pure arithmetic on times passed in, so tests drive them with
- * made-up clocks instead of sleeping.
+ * Game loop timing: the fixed-step accumulator and the frame pacer. Pure
+ * arithmetic on times passed in, so tests drive them with made-up clocks
+ * instead of sleeping.
  */
 #ifndef RB_APP_FRAME_TIMING_H
 #define RB_APP_FRAME_TIMING_H
@@ -35,16 +35,19 @@ void rb_step_clock_init(rb_step_clock *clock, u64 step_ns, u64 max_delta_ns, u64
 void rb_step_clock_advance(rb_step_clock *clock, u64 now_ns);
 
 /*
- * Lets the time since the last advance pass unsimulated (the pause, ADR 0022):
- * the clock moves on to `now_ns`, the accumulator and the alpha stay. The next
- * advance then adds only what follows, not a burst of the paused time.
+ * Lets the time since the last advance pass unsimulated (the pause): the clock
+ * moves on to `now_ns`, the accumulator and the alpha stay. The next advance
+ * then adds only what follows, not a burst of the paused time.
  */
 void rb_step_clock_hold(rb_step_clock *clock, u64 now_ns);
 
 /* Takes one step from the accumulator; false when less than a step is left. */
 bool rb_step_clock_consume(rb_step_clock *clock);
 
-/* Leftover as a fraction of a step, in [0, 1): how far render is past the last step. */
+/*
+ * Leftover as a fraction of a step: how far render is past the last step. In
+ * [0, 1) once consume has returned false, 1 or more while steps are still due.
+ */
 f64 rb_step_clock_alpha(const rb_step_clock *clock);
 
 /* When the accumulator will hold a full step again, on the clock passed to advance. */

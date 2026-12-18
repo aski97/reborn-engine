@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-/* Application layer internals exposed to tests (ADR 0011). */
+/* Application layer internals exposed to tests. */
 #ifndef RB_APP_APP_INTERNAL_H
 #define RB_APP_APP_INTERNAL_H
 
@@ -16,7 +16,7 @@ rb_app_config rb_app_config_make(void);
 bool rb_app_config_validate(const rb_app_config *config);
 
 /* ============================================================================
- * Command line (ADR 0022)
+ * Command line
  * ========================================================================== */
 
 /* What the engine's own options asked for. */
@@ -24,12 +24,12 @@ typedef struct rb_app_options {
     const char *script_path; /* --script <file>; NULL if not given */
     bool        listen;      /* --listen <port> given */
     u16         port;        /* 0: the system chooses */
-    const char *save_dir;    /* --save-dir <folder>; NULL: the player's (ADR 0046) */
+    const char *save_dir;    /* --save-dir <folder>; NULL: the player's */
 } rb_app_options;
 
 typedef enum rb_app_args_result {
     RB_APP_ARGS_RUN,     /* parsed: start the game */
-    RB_APP_ARGS_HELP,    /* --help: print the usage, exit with 0 */
+    RB_APP_ARGS_HELP,    /* --help: the usage is printed, exit with 0 */
     RB_APP_ARGS_INVALID, /* logged: exit with 1 */
 } rb_app_args_result;
 

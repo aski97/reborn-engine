@@ -3,9 +3,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-/*
- * Fonts (ADR 0018): implements reborn/text/font.h and text/font_internal.h.
- */
+/* Fonts: a glyph source made into an atlas in GPU memory and a table of glyphs. */
 #include "text/font_internal.h"
 
 #include <reborn/core/assert.h>
@@ -13,7 +11,7 @@
 
 #include "text/font_builtin.h"
 
-/* Space between glyphs in the atlas (C1): one pixel is all a linear filter reaches. */
+/* Space between glyphs in the atlas: one pixel is all a linear filter reaches. */
 #define FONT_ATLAS_PADDING 1u
 
 void rb_font_set_glyphs(rb_font *font, const rb_font_source *source, const rb_rect *rects) {
@@ -38,7 +36,6 @@ rb_font *rb_font_create_from_source(rb_allocator allocator, rb_renderer *rendere
         return NULL;
     }
 
-    /* Zeroed (ADR 0010, H1): a zero atlas handle until the upload succeeds. */
     rb_font *font = RB_ALLOC_TYPE(allocator, rb_font, RB_MEMORY_TAG_TEXT);
     if (font == NULL) {
         return NULL;
@@ -85,7 +82,6 @@ void rb_font_destroy(rb_font *font) {
         return;
     }
     rb_texture_destroy(font->renderer, font->atlas);
-    /* Copied out first: the free ends the font's life, allocator field included. */
     rb_allocator allocator = font->allocator;
     RB_FREE_TYPE(allocator, font, rb_font, RB_MEMORY_TAG_TEXT);
 }

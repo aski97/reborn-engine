@@ -4,8 +4,8 @@
  */
 
 /*
- * Why a run could not start, for a player who sees no console (ADR 0050): the
- * first failure's reason, kept from the log, and the text that tells it.
+ * Why a run could not start, for a player who sees no console: the first
+ * failure's reason, kept from the log, and the text that tells it.
  */
 #ifndef RB_APP_APP_FAILURE_H
 #define RB_APP_APP_FAILURE_H

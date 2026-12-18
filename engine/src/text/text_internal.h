@@ -4,8 +4,8 @@
  */
 
 /*
- * Text layout (ADR 0021): where each glyph of a string goes, apart from the
- * drawing, so it can be tested without a GPU.
+ * Text layout: where each glyph of a string goes, apart from the drawing, so it
+ * can be tested without a GPU.
  */
 #ifndef RB_TEXT_TEXT_INTERNAL_H
 #define RB_TEXT_TEXT_INTERNAL_H

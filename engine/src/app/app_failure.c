@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-/* Why a run could not start: see app_failure.h. */
+/* Why a run could not start: the log's sink that keeps it, the text that tells it. */
 #include "app/app_failure.h"
 
 #include <stdio.h>

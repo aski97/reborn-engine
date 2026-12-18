@@ -4,9 +4,9 @@
  */
 
 /*
- * Command system internals (ADR 0022): line splitting, the registry, running a
- * line into its JSON reply. No app, no socket, no file: the app feeds it lines
- * from the script and the server, tests feed it strings.
+ * Command system internals: line splitting, the registry, running a line into
+ * its JSON reply, the lines of a script. Nothing here knows where a line comes
+ * from: the app takes them from the script and the server, tests from strings.
  */
 #ifndef RB_COMMAND_COMMAND_INTERNAL_H
 #define RB_COMMAND_COMMAND_INTERNAL_H
@@ -57,7 +57,7 @@ struct rb_command_reply {
 typedef struct rb_commands {
     rb_command_desc  table[RB_COMMAND_MAX_COMMANDS]; /* in registration order, as help lists them */
     u32              count;
-    rb_hash_map      by_name; /* rb_hash_cstr(name) -> index in table (ADR 0038) */
+    rb_hash_map      by_name; /* rb_hash_cstr(name) -> index in table */
     u64              last_id; /* of the last command run; 0 before the first */
     rb_command_reply reply;
     char             words_data[RB_COMMAND_LINE_MAX + 1]; /* the line being split */
@@ -66,7 +66,7 @@ typedef struct rb_commands {
 
 /*
  * The map of names takes its memory from `allocator`, for the whole table at
- * once: false (logged) when it cannot. Empty it with rb_commands_deinit.
+ * once, so adding one never fails for memory. False (logged) when it cannot.
  */
 bool rb_commands_init(rb_commands *commands, rb_allocator allocator);
 
@@ -75,10 +75,10 @@ void rb_commands_deinit(rb_commands *commands);
 
 /*
  * False, logged, for a bad name (lowercase letters, digits, '_', '.', at most
- * RB_COMMAND_NAME_MAX), a name already taken (or whose hash another name has,
- * ADR 0038), min_args above max_args or above RB_COMMAND_MAX_WORDS - 1, or a
- * full table. With `needs_prefix` (games' commands)
- * the name must contain a '.'. NULL desc, name or fn: RB_ASSERT.
+ * RB_COMMAND_NAME_MAX), a name already taken (or whose hash another name has),
+ * min_args above max_args, max_args above RB_COMMAND_MAX_WORDS - 1, or a full
+ * table. With `needs_prefix` (games' commands) the name must contain a '.'.
+ * NULL desc, name or fn: RB_ASSERT.
  */
 bool rb_commands_add(rb_commands *commands, const rb_command_desc *desc, bool needs_prefix);
 
@@ -103,8 +103,9 @@ const char *rb_commands_run(rb_commands *commands, const char *line, const char 
                             rb_app *app);
 
 /*
- * The reply to a line longer than RB_COMMAND_LINE_MAX, which is not run: for
- * the server, which never holds such a line whole. Takes an id like any other.
+ * The reply to a line longer than RB_COMMAND_LINE_MAX, which is not run. The
+ * server calls it itself: it never holds such a line whole. Takes an id like
+ * any other.
  */
 const char *rb_commands_reject_long_line(rb_commands *commands, const char *from);
 
@@ -113,7 +114,7 @@ const char *rb_commands_reject_long_line(rb_commands *commands, const char *from
  * ========================================================================== */
 
 typedef struct rb_command_script {
-    char        *text; /* modified in place: each '\n' becomes a NUL as lines are read */
+    char        *text; /* modified in place: each line's end becomes a NUL as it is read */
     usize        size;
     usize        position;
     u32          line_number; /* of the last line returned, from 1 */
@@ -130,8 +131,8 @@ void rb_command_script_init(rb_command_script *script, char *text, usize size);
 #define RB_COMMAND_SCRIPT_MAX RB_MIB(1)
 
 /*
- * Reads the whole file (ADR 0032), its path as the user gave it, into memory
- * from `allocator`, kept until rb_command_script_unload. False, logged, when it
+ * Reads the whole file, its path as the user gave it, into memory from
+ * `allocator`, kept until rb_command_script_unload. False, logged, when it
  * cannot be read or is larger than RB_COMMAND_SCRIPT_MAX.
  */
 bool rb_command_script_load(rb_command_script *script, rb_allocator allocator, const char *path);

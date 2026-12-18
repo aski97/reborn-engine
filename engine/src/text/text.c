@@ -3,10 +3,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-/*
- * Text (ADR 0021): implements reborn/text/text.h and text/text_internal.h. A layer
- * on the font's glyphs and the renderer's public draws.
- */
+/* Text: laid out from the font's glyphs, drawn with the renderer's public functions. */
 #include "text/text_internal.h"
 
 #include <math.h>
@@ -39,7 +36,7 @@ static f32 text_line_width(const rb_font *font, const char *line, const char **e
     return width;
 }
 
-/* Lines and widest line in the font's pixels: what measuring and vertical alignment share. */
+/* The text's size in the font's pixels, and its lines: for measuring and vertical alignment. */
 static rb_vec2 text_block(const rb_font *font, const char *text, u32 *lines) {
     rb_font_metrics metrics = rb_font_get_metrics(font);
     f32             widest = 0.0f;
@@ -158,7 +155,7 @@ void rb_text_draw(rb_renderer *renderer, f32 x, f32 y, const rb_text_style *styl
 }
 
 /* ============================================================================
- * HUD scale (ADR 0031)
+ * HUD scale
  * ========================================================================== */
 
 f32 rb_text_pixel_scale(f32 pixel_height, f32 design_height) {

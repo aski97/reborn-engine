@@ -4,9 +4,9 @@
  */
 
 /*
- * The command server (--listen, ADR 0022): a TCP listener on 127.0.0.1, one
- * client at a time, lines in and reply lines out. Never blocks the game loop
- * while reading: polled once per frame.
+ * The command server (--listen): a TCP listener on 127.0.0.1, one client at a
+ * time, lines in and reply lines out. Never blocks the game loop while reading:
+ * polled once per frame.
  *
  *   rb_command_server_start(&server, port);
  *   char line[RB_COMMAND_LINE_MAX + 1];
@@ -38,7 +38,7 @@ typedef struct rb_command_server {
 /* Starts the sockets and listens; port 0 lets the system choose. False on failure (logged). */
 bool rb_command_server_start(rb_command_server *server, u16 port);
 
-/* Closes the connection and the listener. Safe on a server that did not start. */
+/* Closes the connection and the listener. Safe after a start that failed. */
 void rb_command_server_stop(rb_command_server *server);
 
 typedef enum rb_command_server_next {
