@@ -27,6 +27,19 @@ RB_TEST(checksum, crc32_of_png_iend) {
     RB_EXPECT_EQ_UINT(rb_crc32(0, "IEND", 4), 0xAE426082u);
 }
 
+/* By the definition, one bit at a time: each byte value checks its own entry of the table. */
+RB_TEST(checksum, crc32_of_every_byte_matches_the_polynomial) {
+    for (u32 value = 0; value < 256; ++value) {
+        u32 crc = 0xFFFFFFFFu ^ value;
+        for (int bit = 0; bit < 8; ++bit) {
+            /* 0xEDB88320: the polynomial with its bits reversed, as the stream is LSB first. */
+            crc = (crc & 1u) != 0 ? 0xEDB88320u ^ (crc >> 1) : crc >> 1;
+        }
+        u8 byte = (u8)value;
+        RB_EXPECT_EQ_UINT(rb_crc32(0, &byte, 1), ~crc);
+    }
+}
+
 RB_TEST(checksum, crc32_in_pieces_matches_one_call) {
     const char *text = "The quick brown fox jumps over the lazy dog";
     usize       size = strlen(text);

@@ -4,9 +4,9 @@
  */
 
 /*
- * Checksums (ADR 0024): short fingerprints of a byte stream, stored next to
- * the data so a reader can tell it arrived intact. Not hashes for tables, not
- * protection against tampering.
+ * Checksums: short fingerprints of a byte stream, stored next to the data so a
+ * reader can tell it arrived intact. Not hashes for tables, not protection
+ * against tampering. From any thread.
  *
  * Both continue from a previous value, so data can be fed in pieces:
  *
