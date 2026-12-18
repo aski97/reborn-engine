@@ -4,14 +4,14 @@
  */
 
 /*
- * Logger (ADR 0008).
+ * Logger.
  *
  * The state is one file-local global, zero-initialized before main(): a log
  * call works at any time, with no setup. Every record is formatted once into
  * a static buffer and handed to each registered sink; with no sink, it goes
  * straight to the console. The state and buffers belong to the main thread:
- * other threads format into their own queue (ADR 0033), which only rb_log_drain
- * reads, on the main thread.
+ * other threads format into their own queue, which only the main thread reads
+ * (rb_log_drain).
  */
 #include <reborn/core/log.h>
 
@@ -62,7 +62,7 @@ typedef struct log_queued_record {
 struct rb_log_queue {
     rb_spsc_ring       ring;
     _Atomic(u64)       dropped;
-    _Atomic(u64)       calls; /* that queued a record (ADR 0040) */
+    _Atomic(u64)       calls; /* that queued a record */
     _Atomic(u64)       ns_total;
     _Atomic(u64)       ns_last;
     _Atomic(u64)       ns_max;
@@ -81,8 +81,8 @@ typedef struct log_state {
 
     /*
      * The clock starts at the first log call, not at startup: earlier calls
-     * need a time too. `t` is measured on the monotonic clock (ADR 0009), so it
-     * never jumps; the wall clock taken at the same instant dates t = 0.
+     * need a time too. `t` is measured on the monotonic clock, so it never
+     * jumps; the wall clock taken at the same instant dates t = 0.
      */
     bool            clock_started;
     u64             clock_start;
@@ -116,7 +116,7 @@ static log_state g_log;
  */
 static _Thread_local rb_log_queue *t_log_queue;
 
-#define LOG_ASSERT_MAIN_THREAD() RB_ASSERT_MSG(t_log_queue == NULL, "main thread only (ADR 0033)")
+#define LOG_ASSERT_MAIN_THREAD() RB_ASSERT_MSG(t_log_queue == NULL, "main thread only")
 
 /* ============================================================================
  * Levels
@@ -206,7 +206,7 @@ usize rb_log_format_console(const rb_log_record *record, bool color, char *out, 
 static void json_record(rb_text_writer *w, const rb_log_record *record, const char *message) {
     rb_text_writer_fmt(w, "{\"t\":%.6f,\"ts\":%" PRId64 ",\"level\":\"%s\",", record->time,
                        record->unix_ms, rb_log_level_name(record->level));
-    /* Only on other threads: the main thread's lines stay as they were before threads. */
+    /* Left out for the main thread, which logs most of the lines: they stay shorter. */
     if (record->thread != NULL) {
         rb_text_writer_str(w, "\"thread\":");
         rb_text_writer_json_string(w, record->thread, false);
@@ -310,8 +310,7 @@ static void log_file_sink(const rb_log_record *record, void *user) {
     FILE *file = user;
     usize length = rb_log_format_json(record, g_log.line, RB_LOG_LINE_MAX);
     fwrite(g_log.line, 1, length, file);
-    /* Costs a system call per line, but a crash right after cannot lose the line that explains it.
-     */
+    /* A system call per line, but a crash right after cannot lose the line that explains it. */
     fflush(file);
 }
 
@@ -366,9 +365,9 @@ static void log_clock_start(void) {
 
 /*
  * One line with the absolute date and time of t = 0: any record's absolute
- * time is that plus its `t`, so console lines can stay short (ADR 0008). If
- * the wall clock is changed while running, `ts` follows it and the anchor
- * does not: `t` keeps measuring real durations.
+ * time is that plus its `t`, so console lines can stay short. If the wall
+ * clock is changed while running, `ts` follows it and the anchor does not: `t`
+ * keeps measuring real durations.
  */
 static void log_announce_clock(void) {
     char stamp[RB_LOG_TIMESTAMP_LENGTH + 1] = "unknown time";
@@ -390,7 +389,7 @@ static bool log_open_file(const rb_log_config *cfg) {
     }
     /*
      * "b": no "\n" -> "\r\n" translation on Windows; the file has the same bytes
-     * everywhere. Not fopen: the path is UTF-8 (ADR 0032).
+     * everywhere. Not fopen, which on Windows does not read the path as UTF-8.
      */
     FILE *file = rb_os_file_open(cfg->file_path, "wb");
     if (file == NULL) {
@@ -417,7 +416,7 @@ bool rb_log_startup(const rb_log_config *config) {
     }
     g_log.started = true;
     bool file_ok = log_open_file(&cfg);
-    /* After the file sink: the anchor is the file's first line unless something logged earlier. */
+    /* After the file sink: the anchor is the file's first line. */
     log_announce_clock();
     return file_ok;
 }
@@ -495,9 +494,8 @@ static void log_deliver(const rb_log_record *record) {
 }
 
 /*
- * On the queue's thread (ADR 0040). Relaxed: counters, nothing else is
- * published with them. Only this thread writes the maximum: a load and a store
- * are enough.
+ * On the queue's thread. Relaxed: counters, nothing else is published with
+ * them. Only this thread writes the maximum: a load and a store are enough.
  */
 static void log_queue_time_call(rb_log_queue *queue, u64 ns) {
     atomic_fetch_add_explicit(&queue->calls, 1u, memory_order_relaxed);
@@ -567,7 +565,7 @@ void rb_log_write(rb_log_level level, const char *file, u32 line, const char *fu
 }
 
 /* ============================================================================
- * Queues of other threads (ADR 0033)
+ * Queues of other threads
  * ========================================================================== */
 
 /* Counted as the thread's memory: the queue lives and dies with it. */

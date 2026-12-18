@@ -4,10 +4,10 @@
  */
 
 /*
- * DEFLATE compression (RFC 1951, ADR 0024): the format inside zlib, gzip, zip
- * and PNG. Two ideas together: LZ77 replaces a run of bytes seen shortly before
- * with a (length, distance) pair, "copy 258 bytes from 3 bytes back"; Huffman
- * codes then write frequent symbols in fewer bits.
+ * DEFLATE compression (RFC 1951): the format inside zlib, gzip, zip and PNG.
+ * Two ideas together: LZ77 replaces a run of bytes seen shortly before with a
+ * (length, distance) pair, "copy 258 bytes from 3 bytes back"; Huffman codes
+ * then write frequent symbols in fewer bits.
  *
  * This encoder writes one block with the fixed Huffman codes of the standard:
  * no code tables to build or send, a little less compression than the dynamic

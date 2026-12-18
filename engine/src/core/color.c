@@ -4,7 +4,7 @@
  */
 
 /*
- * Colors (ADR 0013, Y3).
+ * Colors: from sRGB, as design tools write them, to linear light.
  */
 #include <reborn/core/color.h>
 

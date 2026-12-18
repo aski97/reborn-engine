@@ -4,7 +4,7 @@
  */
 
 /*
- * Generational handle pool (ADR 0007).
+ * Generational handle pool.
  *
  * Hands out u32 ids that name a slot and detect stale use: every slot has a
  * generation that changes when it is freed, and an id is valid only while its
@@ -21,9 +21,9 @@
  * ========================================================================== */
 
 /*
- * id = generation << 20 | index. 20 index bits are enough for entities;
- * 12 generation bits wrap after 4095 reuses, which is why exhausted slots are
- * retired instead of wrapping.
+ * id = generation << 20 | index. 20 index bits name a million slots, enough
+ * for entities; 12 generation bits run out after 4095 uses of a slot, which is
+ * then retired: wrapping would make old ids valid again.
  */
 #define RB_HANDLE_INDEX_BITS      20u
 #define RB_HANDLE_GENERATION_BITS 12u
@@ -58,8 +58,8 @@ typedef struct rb_handle_pool {
 
 /*
  * Both arrays must hold `capacity` elements and outlive the pool: the caller
- * owns the memory (ADR 0006, B2). Fails if capacity is 0 or above
- * RB_HANDLE_CAPACITY_MAX. Slots are handed out from index 0 upwards.
+ * owns the memory. Fails if capacity is 0 or above RB_HANDLE_CAPACITY_MAX.
+ * Slots are handed out from index 0 upwards.
  */
 bool rb_handle_pool_init(rb_handle_pool *pool, u16 *generations, u32 *free_slots, u32 capacity);
 

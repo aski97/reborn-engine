@@ -4,9 +4,9 @@
  */
 
 /*
- * Files and paths, Win32 (ADR 0032). The C runtime's narrow functions (fopen,
- * remove) read a path in the ANSI code page, not UTF-8: every path goes to the
- * -W functions as UTF-16 instead, as window titles do (ADR 0006).
+ * Files and paths, Win32. The C runtime's narrow functions (fopen, remove)
+ * read a path in the ANSI code page, not UTF-8: every path goes to the -W
+ * functions as UTF-16 instead.
  */
 #include "core/os/os_file.h"
 #include "core/os/os_library.h"
@@ -177,7 +177,7 @@ bool rb_os_file_replace(const char *from, const char *to) {
      * C's rename refuses a target that exists on Windows. MoveFileExW with
      * REPLACE_EXISTING, within one volume, changes the directory entry in one
      * step. WRITE_THROUGH returns once the move is on the disk, not only in the
-     * cache (ADR 0046).
+     * cache.
      *
      * It fails while another process holds either file open without sharing
      * deletion. Most let go at once, so it is tried again for a while: giving

@@ -4,8 +4,8 @@
  */
 
 /*
- * Local TCP sockets, Win32 (ADR 0022): Winsock 2, the Berkeley sockets API
- * with a startup call and its own error codes.
+ * Local TCP sockets, Win32: Winsock 2, the Berkeley sockets API with a startup
+ * call and its own error codes.
  */
 #include "core/os/os_socket.h"
 #include "core/os/win32/win32_error.h"
@@ -13,8 +13,7 @@
 #include <reborn/core/assert.h>
 #include <reborn/core/log.h>
 
-/* winsock2.h before windows.h: without WIN32_LEAN_AND_MEAN, windows.h pulls in the old winsock.h.
- */
+/* windows.h comes with winsock2.h. */
 #define WIN32_LEAN_AND_MEAN
 #include <winsock2.h>
 #include <ws2tcpip.h>

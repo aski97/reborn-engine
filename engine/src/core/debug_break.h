@@ -7,7 +7,7 @@
  * Stops in the debugger as if a breakpoint were set on this line. Without a
  * debugger it would kill the process with a breakpoint exception: check
  * rb_os_is_debugger_attached() first. Used by asserts and by the Vulkan
- * validation callback (ADR 0008, ADR 0013).
+ * validation callback.
  */
 #ifndef RB_CORE_DEBUG_BREAK_H
 #define RB_CORE_DEBUG_BREAK_H

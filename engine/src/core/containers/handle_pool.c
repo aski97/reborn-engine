@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: MIT
  */
 
+/* Generational handle pool: a generation per slot, and a stack of the free ones. */
 #include "core/containers/handle_pool.h"
 
 /* Stored in place of a generation: never equal to the 12-bit generation of any id. */
@@ -21,7 +22,7 @@ bool rb_handle_pool_init(rb_handle_pool *pool, u16 *generations, u32 *free_slots
 
     /*
      * Filled in reverse so that popping from the top yields 0, 1, 2...: the
-     * first window gets slot 0, which keeps behaviour predictable in tests.
+     * first window gets slot 0, which keeps behavior predictable in tests.
      */
     for (u32 i = 0; i < capacity; ++i) {
         generations[i] = 1;
@@ -55,7 +56,7 @@ bool rb_handle_pool_free(rb_handle_pool *pool, u32 id) {
     pool->generations[index] = (u16)next;
 
     if (next == HANDLE_RETIRED) {
-        /* Reusing it would restart at generation 1 and revive ids from 4095 reuses ago. */
+        /* Reusing it would restart at generation 1 and revive ids from 4095 uses ago. */
         ++pool->retired_count;
     } else {
         pool->free_slots[pool->free_count++] = index;

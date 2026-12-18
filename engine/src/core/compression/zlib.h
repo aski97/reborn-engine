@@ -4,9 +4,9 @@
  */
 
 /*
- * The zlib format (RFC 1950, ADR 0024): a DEFLATE stream between a 2-byte
- * header and an Adler-32 of the uncompressed bytes. PNG stores its pixels this
- * way; so can any file of ours that wants compression.
+ * The zlib format (RFC 1950): a DEFLATE stream between a 2-byte header and an
+ * Adler-32 of the uncompressed bytes. PNG stores its pixels this way; so can
+ * any file of ours that wants compression.
  */
 #ifndef RB_CORE_COMPRESSION_ZLIB_H
 #define RB_CORE_COMPRESSION_ZLIB_H

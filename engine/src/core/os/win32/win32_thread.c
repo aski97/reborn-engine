@@ -4,7 +4,7 @@
  */
 
 /*
- * Threads, Win32 (ADR 0033).
+ * Threads, Win32.
  */
 #include "core/os/os_thread.h"
 #include "core/os/win32/win32_error.h"
@@ -47,10 +47,8 @@ static void win32_thread_name(HANDLE handle, const char *name) {
     if (kernel32 == NULL) {
         return;
     }
-    /* Through a void pointer: ISO C does not convert between function pointer types directly. */
-    FARPROC                         proc = GetProcAddress(kernel32, "SetThreadDescription");
-    win32_set_thread_description_fn set_description;
-    memcpy(&set_description, &proc, sizeof(set_description));
+    win32_set_thread_description_fn set_description =
+        (win32_set_thread_description_fn)GetProcAddress(kernel32, "SetThreadDescription");
     if (set_description != NULL) {
         set_description(handle, wide);
     }

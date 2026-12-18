@@ -4,10 +4,10 @@
  */
 
 /*
- * Allocator interface helpers (ADR 0010, C1, D2, H1): what every allocator
- * would otherwise repeat (zeroing, overflow checks, the NULL cases) is done
- * once here, so a vtable only implements the three raw operations. Tracking by
- * tag (ADR 0012) happens here too, so every allocator is counted.
+ * Allocator interface helpers: what every allocator would otherwise repeat
+ * (zeroing, overflow checks, the NULL cases) is done once here, so a vtable
+ * only implements the three raw operations. Tracking by tag happens here too,
+ * so every allocator is counted.
  */
 #include <reborn/core/memory.h>
 
@@ -18,7 +18,6 @@
 
 #include "core/memory/memory_internal.h"
 
-/* Bugs in the caller, not failures: asserted, never logged. */
 #define ALLOCATOR_CHECK(allocator, align, tag)                                                     \
     do {                                                                                           \
         RB_ASSERT((allocator).vtable != NULL);                                                     \
@@ -41,7 +40,6 @@ void *rb_alloc_uninit(rb_allocator allocator, usize size, usize align, rb_memory
 
 void *rb_alloc(rb_allocator allocator, usize size, usize align, rb_memory_tag tag) {
     void *ptr = rb_alloc_uninit(allocator, size, align, tag);
-    /* Zeroing here, not in each allocator: one memset whatever the source. */
     if (ptr != NULL) {
         memset(ptr, 0, size);
     }

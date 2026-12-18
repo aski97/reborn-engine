@@ -4,7 +4,7 @@
  */
 
 /*
- * Single-producer single-consumer ring (ADR 0033).
+ * Single-producer single-consumer ring.
  *
  * Each position has one writer, so no read-modify-write is ever needed: plain
  * atomic loads and stores, whose order does the synchronizing. A thread loads
@@ -15,8 +15,8 @@
  * (so the producer never overwrites a slot still being read).
  *
  * head and tail share a cache line, so every store by one side makes the other
- * side's core fetch the line again (false sharing). Padding them apart pays
- * off only at millions of elements a second.
+ * side's core fetch the line again (false sharing). Padding them apart is not
+ * worth it for the few elements a frame the engine's queues carry.
  */
 #include "core/containers/spsc_ring.h"
 

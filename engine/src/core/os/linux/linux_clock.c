@@ -4,7 +4,7 @@
  */
 
 /*
- * Clock and sleep, Linux (ADR 0009). POSIX only, not X11-specific.
+ * Clock and sleep, Linux.
  */
 
 /* clock_gettime and clock_nanosleep are POSIX, hidden by -std=c17 unless asked. */
@@ -18,8 +18,9 @@
 u64 rb_time_now(void) {
     /*
      * Cannot fail: CLOCK_MONOTONIC always exists and the pointer is valid. Not
-     * CLOCK_MONOTONIC_RAW: NTP only nudges the rate by parts per million (ADR 0009).
-     * Served from user space by the vDSO, without entering the kernel.
+     * CLOCK_MONOTONIC_RAW, which nothing can sleep on: NTP only nudges this
+     * one's rate, by parts per million. Served from user space by the vDSO,
+     * without entering the kernel.
      */
     struct timespec now = {0};
     clock_gettime(CLOCK_MONOTONIC, &now);

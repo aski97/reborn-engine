@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-/* Whole files read and written, relative to a root (ADR 0032, 0046). */
+/* Whole files read and written, relative to a root. */
 #include <reborn/core/file.h>
 
 #include <reborn/core/assert.h>
@@ -403,7 +403,7 @@ bool rb_file_write(const char *path, const void *bytes, usize size,
      * rename, not a copy. The old file is untouched until then.
      */
     FILE *file = rb_os_file_open(temp, "wb");
-    /* The saves' folders are the engine's to make (ADR 0046); the user's must exist. */
+    /* The saves' folders are the engine's to make; the user's must exist. */
     if (file == NULL && errno == ENOENT && filled.root == RB_FILE_ROOT_SAVES) {
         file_create_folders(temp);
         file = rb_os_file_open(temp, "wb");
@@ -415,8 +415,8 @@ bool rb_file_write(const char *path, const void *bytes, usize size,
     bool ok = size == 0 || fwrite(bytes, 1, size, file) == size;
     int  error = ok ? 0 : errno;
     /*
-     * On the disk before the move (ADR 0046): otherwise the move may reach it
-     * first, and a power cut leaves the name pointing at an empty file.
+     * On the disk before the move: otherwise the move may reach it first, and a
+     * power cut leaves the name pointing at an empty file.
      */
     if (ok && !rb_os_file_sync(file)) {
         ok = false;

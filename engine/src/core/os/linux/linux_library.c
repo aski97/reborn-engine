@@ -4,7 +4,7 @@
  */
 
 /*
- * Dynamic libraries, Linux (ADR 0013). POSIX dlopen, not X11-specific.
+ * Dynamic libraries, Linux: dlopen.
  */
 #include "core/os/os_library.h"
 

@@ -4,8 +4,8 @@
  */
 
 /*
- * UTF-8 decoding (ADR 0021, E1): the bytes of a string to the characters
- * (codepoints) they encode. Pure.
+ * UTF-8: the bytes of a string to the characters (codepoints) they encode, and
+ * a string cut without breaking one. Pure.
  *
  * UTF-8 writes a codepoint in 1 to 4 bytes. The first (the lead) says how
  * many follow; each following one (a continuation) starts with the bits 10:

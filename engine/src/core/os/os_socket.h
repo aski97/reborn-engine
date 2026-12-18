@@ -4,8 +4,8 @@
  */
 
 /*
- * TCP sockets on the local machine only (ADR 0022): what the command server
- * and the reborn-cmd client need, nothing more. Stateless, implemented by
+ * TCP sockets on the local machine only: what the command server and the
+ * reborn-cmd client need, nothing more. Stateless, implemented by
  * win32/win32_socket.c and linux/linux_socket.c.
  *
  * A socket is one end of a byte stream between two programs, named by an
@@ -35,7 +35,7 @@ void rb_os_socket_shutdown(void);
  */
 rb_os_socket rb_os_socket_listen(u16 port);
 
-/* The port `socket` is bound to; 0 on failure. */
+/* The port `socket` is bound to; 0 on failure (logged). */
 u16 rb_os_socket_get_local_port(rb_os_socket socket);
 
 /* A waiting connection, made non-blocking; RB_OS_SOCKET_INVALID when none is waiting. */

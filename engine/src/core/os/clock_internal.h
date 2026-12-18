@@ -4,8 +4,8 @@
  */
 
 /*
- * Portable helpers of the clock (ADR 0009), exposed for the backends and for
- * tests, which feed them values no real clock reaches in a test run.
+ * A counter's ticks to nanoseconds, for the Win32 clock and for the tests,
+ * which feed it values no real clock reaches in a test run.
  */
 #ifndef RB_CORE_OS_CLOCK_INTERNAL_H
 #define RB_CORE_OS_CLOCK_INTERNAL_H

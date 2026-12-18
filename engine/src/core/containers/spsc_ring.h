@@ -4,11 +4,11 @@
  */
 
 /*
- * Single-producer single-consumer ring, lock-free (ADR 0033).
+ * Single-producer single-consumer ring, lock-free.
  *
- * The index logic of rb_ring (ADR 0007) shared by two threads: one thread only
- * pushes, one other thread only pops, neither ever waits. Like rb_ring it never
- * touches elements: the caller owns a typed array of `capacity` slots.
+ * The index logic of rb_ring shared by two threads: one thread only pushes,
+ * one other thread only pops, neither ever waits. Like rb_ring it never touches
+ * elements: the caller owns a typed array of `capacity` slots.
  *
  *   producer                                consumer
  *   u32 i;                                  u32 i;

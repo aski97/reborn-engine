@@ -4,9 +4,9 @@
  */
 
 /*
- * Files (ADR 0032): the part of the reader the tests drive directly, the saves
- * folder the app sets from --save-dir (ADR 0046), and the full path of a file
- * written as it goes (the log's).
+ * Files: the part of the reader the tests drive directly, the saves folder the
+ * app sets from --save-dir, the full path of a file written as it goes (the
+ * log's), and the running program's name.
  */
 #ifndef RB_CORE_FILE_FILE_INTERNAL_H
 #define RB_CORE_FILE_FILE_INTERNAL_H

@@ -4,7 +4,7 @@
  */
 
 /*
- * Assertion failures (ADR 0008): log, then stop where the bug is.
+ * Assertion failures: log, then stop where the bug is.
  */
 #include <reborn/core/assert.h>
 

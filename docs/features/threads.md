@@ -20,7 +20,8 @@ the data they share, and a log queue per thread, so every thread logs with the u
 - **Confinement:** the engine belongs to the main thread unless a function's documentation says
   otherwise. From any thread today: the clock, the stateless math (`math.h`, `color.h`,
   `camera2d.h`), `rb_thread_get_stats` and, on threads of `rb_thread_start`, the `RB_LOG_*`
-  macros. Allocators (and their tracking) are main-thread only.
+  macros. Allocators (and their tracking) are main-thread only. `strerror` is safe from any thread:
+  both C runtimes (the UCRT, glibc from 2.32) give each its own buffer.
 - **Logging:** on a thread of `rb_thread_start`, a log call formats the record (with
   `vsnprintf`) into the thread's queue (64 records by default) with its own time and returns; the
   main thread delivers queued records to the sinks in `rb_log_drain` (every frame in

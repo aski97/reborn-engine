@@ -4,9 +4,9 @@
  */
 
 /*
- * PCG32 (ADR 0019), as `pcg32_random_r` and `pcg32_srandom_r` in O'Neill's
- * reference implementation (pcg-random.org): the tests check its sequences.
- * Value noise (ADR 0043) beside it: random values without a generator.
+ * PCG32, as `pcg32_random_r` and `pcg32_srandom_r` in O'Neill's reference
+ * implementation (pcg-random.org): the tests check its sequences. Value noise
+ * beside it: random values without a generator.
  */
 #include <reborn/core/assert.h>
 #include <reborn/core/math.h>
@@ -107,8 +107,8 @@ u32 rb_rng_pick_weighted(rb_rng *rng, const u32 *weights, u32 count) {
 
 /*
  * A whole x and the seed mixed into 32 bits that look random: two multiplies
- * by odd constants and xorshifts (murmur3's finalizer), so neighbouring
- * integers land far apart. Unsigned arithmetic: the same bits everywhere.
+ * by odd constants and xorshifts (murmur3's finalizer), so integers in a row
+ * land far apart. Unsigned arithmetic: the same bits everywhere.
  */
 static u32 noise_hash(u32 seed, i32 x) {
     u32 h = (u32)x * 0x9E3779B1u ^ seed * 0x85EBCA77u;

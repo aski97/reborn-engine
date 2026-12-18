@@ -4,7 +4,7 @@
  */
 
 /*
- * Threads, Linux: POSIX threads (ADR 0033).
+ * Threads, Linux: POSIX threads.
  */
 
 /*

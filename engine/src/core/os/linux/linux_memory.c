@@ -4,8 +4,8 @@
  */
 
 /*
- * Virtual memory and aligned heap, Linux (ADR 0010, A1, J1). POSIX mmap and
- * posix_memalign, not X11-specific.
+ * Virtual memory (mmap), aligned heap (posix_memalign) and the memory the
+ * process uses, Linux.
  */
 
 /*
@@ -30,7 +30,6 @@
 #include <sys/mman.h>
 #include <unistd.h>
 
-/* strerror is not thread-safe; fine until the engine has threads (TODO.md, thread safety). */
 #define LINUX_LOG_ERRNO(what) RB_LOG_ERROR("%s failed: %s", (what), strerror(errno))
 
 usize rb_os_get_page_size(void) {
@@ -135,7 +134,7 @@ void rb_os_heap_free(void *ptr) {
 }
 
 /* ============================================================================
- * Process memory (ADR 0025, M2)
+ * Process memory
  * ========================================================================== */
 
 /*

@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-/* UTF-8 decoding (ADR 0021): implements core/utf8.h. */
+/* UTF-8: decoding, and cutting a text between two characters. */
 #include "core/utf8.h"
 
 #include <reborn/core/assert.h>

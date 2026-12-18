@@ -4,8 +4,8 @@
  */
 
 /*
- * JSON (ADR 0047): the writer's layout, so the command replies can embed one
- * without an allocation.
+ * JSON: the writer's layout, so the command replies can embed one without an
+ * allocation.
  */
 #ifndef RB_CORE_JSON_JSON_INTERNAL_H
 #define RB_CORE_JSON_JSON_INTERNAL_H

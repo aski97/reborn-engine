@@ -4,8 +4,8 @@
  */
 
 /*
- * What a program says outside a window of ours, and whether a debugger listens
- * (ADR 0008). Stateless: usable before any startup, because the logger and
+ * What a program says outside a window of ours, and whether a debugger
+ * listens. Stateless: usable before any startup, because the logger and
  * asserts need them from the first line of main(). Implemented by
  * win32/win32_console.c and linux/linux_console.c.
  */
@@ -15,11 +15,11 @@
 #include <reborn/core/defines.h>
 
 /*
- * A process without a console of its own (a Windows release build, ADR 0050)
- * joins the one of the terminal it was started from, so stdout and stderr show
- * there; redirected ones stay as they are. False when nobody can read them: it
- * was started with a double click. Before anything is written to either. On
- * Linux there is nothing to join: always true.
+ * A process without a console of its own (a Windows release build) joins the
+ * one of the terminal it was started from, so stdout and stderr show there;
+ * redirected ones stay as they are. False when nobody can read them: it was
+ * started with a double click. Before anything is written to either. On Linux
+ * there is nothing to join: always true.
  */
 bool rb_os_console_attach(void);
 

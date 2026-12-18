@@ -4,12 +4,12 @@
  */
 
 /*
- * AddressSanitizer hooks for custom allocators (ADR 0010, I2).
+ * AddressSanitizer hooks for custom allocators.
  *
  * ASan knows which bytes are valid only for memory from malloc. An arena is
  * one big block to it, all valid, so an overflow from one allocation into the
  * next goes unnoticed. The arena marks its free and red zone bytes as poisoned
- * itself: any access to them is then reported like a heap overflow.
+ * itself: any access to them is then reported.
  *
  * Outside ASan builds the macros evaluate their arguments and do nothing.
  */

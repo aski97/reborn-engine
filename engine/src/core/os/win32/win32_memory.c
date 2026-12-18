@@ -4,7 +4,7 @@
  */
 
 /*
- * Virtual memory and aligned heap, Win32 (ADR 0010, A1, J1).
+ * Virtual memory, aligned heap and the memory the process uses, Win32.
  */
 #include "core/os/os_memory.h"
 #include "core/os/win32/win32_error.h"
@@ -21,7 +21,7 @@
 
 #include <malloc.h>
 
-/* Read on every call, as the clock does (ADR 0009, C1): stateless and cheap. */
+/* Asked on every call: cheap, and it needs no state. */
 usize rb_os_get_page_size(void) {
     SYSTEM_INFO info;
     GetSystemInfo(&info);
@@ -112,7 +112,7 @@ void rb_os_heap_free(void *ptr) {
 }
 
 /* ============================================================================
- * Process memory (ADR 0025, M2)
+ * Process memory
  * ========================================================================== */
 
 /*

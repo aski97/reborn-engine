@@ -14,7 +14,7 @@
 #include <reborn/core/defines.h>
 
 /* ============================================================================
- * Virtual memory (ADR 0010, A1)
+ * Virtual memory
  *
  * Reserving claims a range of addresses and costs no RAM; committing backs
  * pages of a reserved range with memory, zero-filled on first touch. Touching
@@ -49,7 +49,7 @@ void rb_os_memory_decommit(void *ptr, usize size);
 void rb_os_memory_release(void *ptr, usize size);
 
 /* ============================================================================
- * Aligned heap (ADR 0010, J1)
+ * Aligned heap
  *
  * The C runtime's heap with any power-of-two alignment: _aligned_malloc on
  * Windows (the UCRT lacks C11 aligned_alloc, as its aligned blocks cannot be

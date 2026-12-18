@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-/* The JSON writer (ADR 0047): values appended in order to a fixed buffer. */
+/* The JSON writer: values appended in order to a fixed buffer. */
 #include <reborn/core/json.h>
 
 #include <reborn/core/assert.h>

@@ -4,7 +4,7 @@
  */
 
 /*
- * UTF-8 and UTF-16 conversions on Windows (ADR 0006, ADR 0032).
+ * UTF-8 and UTF-16 conversions on Windows.
  */
 #include "core/os/win32/win32_utf8.h"
 

@@ -4,8 +4,8 @@
  */
 
 /*
- * Arena over a virtual memory reservation or a caller's buffer (ADR 0010, B2, B1),
- * and its rb_allocator adapter (C1).
+ * Arena over a virtual memory reservation or a caller's buffer, and its
+ * rb_allocator adapter.
  */
 #include <reborn/core/memory.h>
 
@@ -25,9 +25,9 @@
 
 /*
  * ASan builds only: a poisoned gap before every allocation catches overflows
- * into the neighbour (ADR 0010, I2), and allocations start on ASan's 8-byte
- * granule, the unit its shadow memory tracks: a granule shared by two
- * allocations could not be poisoned for one and valid for the other.
+ * from the one before it, and allocations start on ASan's 8-byte granule, the
+ * unit its shadow memory tracks: a granule shared by two allocations could not
+ * be poisoned for one and valid for the other.
  */
 #if RB_ASAN_ENABLED
     #define ARENA_RED_ZONE  ((usize)16)
@@ -108,7 +108,7 @@ static bool arena_commit(rb_arena *arena, usize end) {
     return true;
 }
 
-/* Every forward move goes through here, so the high-water mark (ADR 0012, C1) misses none. */
+/* Every forward move goes through here, so the high-water mark misses none. */
 static void arena_advance(rb_arena *arena, usize end) {
     arena->pos = end;
     if (end > arena->peak) {

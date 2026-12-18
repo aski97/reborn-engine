@@ -4,8 +4,8 @@
  */
 
 /*
- * Portable part of the clock (ADR 0009). Reading the clock and sleeping are
- * per OS: core/os/win32/win32_clock.c, core/os/linux/linux_clock.c.
+ * Portable part of the clock. Reading it and sleeping are per OS:
+ * win32/win32_clock.c, linux/linux_clock.c.
  */
 #include <reborn/core/clock.h>
 

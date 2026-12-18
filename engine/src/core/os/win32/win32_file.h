@@ -4,7 +4,7 @@
  */
 
 /*
- * Files and paths, Win32 (ADR 0032): what the tests reach besides os_file.h.
+ * Files and paths, Win32: what the tests reach besides os_file.h.
  */
 #ifndef RB_CORE_OS_WIN32_WIN32_FILE_H
 #define RB_CORE_OS_WIN32_WIN32_FILE_H
@@ -13,7 +13,7 @@
 
 /*
  * A UTF-16 command line split into arguments (CommandLineToArgvW's rules, the
- * C runtime's), each converted to UTF-8: one block of the platform heap, the
+ * C runtime's), each converted to UTF-8: one block of rb_os_heap_alloc, the
  * pointer table first, NULL after the last. NULL when the line cannot be split
  * (shell32 cannot be opened, logged) or holds text that UTF-8 cannot carry (an
  * unpaired surrogate).

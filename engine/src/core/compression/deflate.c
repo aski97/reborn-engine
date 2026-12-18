@@ -4,8 +4,8 @@
  */
 
 /*
- * DEFLATE compression (RFC 1951, ADR 0024): LZ77 over hash chains, one block
- * with the fixed Huffman codes.
+ * DEFLATE compression (RFC 1951): LZ77 over hash chains, one block with the
+ * fixed Huffman codes.
  */
 #include "core/compression/deflate.h"
 
@@ -21,8 +21,8 @@
 #define DEFLATE_HASH_SIZE (1u << DEFLATE_HASH_BITS)
 /*
  * Candidates tried per position, newest first. More finds longer matches on
- * repetitive data and costs time on data that has none; 32 is about zlib's
- * default level.
+ * repetitive data and costs time on data that has none: on captures of our
+ * games 128, zlib's default, gives files only 1 to 4% smaller.
  */
 #define DEFLATE_CHAIN_MAX 32u
 /*

@@ -4,11 +4,11 @@
  */
 
 /*
- * The JSON reader (ADR 0047): a recursive descent over RFC 8259's grammar,
- * one function per kind of value. It runs twice over the text: the first
- * pass checks it and counts the values and the bytes of their strings, the
- * second fills one block of exactly that size. Values are linked to the next
- * one in their container, so a container's members need not sit together.
+ * The JSON reader: a recursive descent over RFC 8259's grammar, one function
+ * per kind of value. It runs twice over the text: the first pass checks it and
+ * counts the values and the bytes of their strings, the second fills one block
+ * of exactly that size. Values are linked to the next one in their container,
+ * so a container's members need not sit together.
  */
 #include <reborn/core/json.h>
 
@@ -387,8 +387,7 @@ static bool json_word(json_parser *p, const char *word) {
 
 static bool json_value(json_parser *p, u32 depth, rb_json_value **out);
 
-/* `value`'s members (`object`) or items, from after its opening bracket to after its closing one.
- */
+/* `value`'s members (`object`) or items: from its opening bracket to after its closing one. */
 static bool json_container(json_parser *p, u32 depth, rb_json_value *value, bool object) {
     char close = object ? '}' : ']';
     ++p->at;

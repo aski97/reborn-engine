@@ -4,10 +4,10 @@
  */
 
 /*
- * Text appended to a fixed buffer: the logger's lines (ADR 0008) and the
- * command replies (ADR 0022). Always NUL-terminated. When the text does not
- * fit, it keeps what does and sets `overflow`, so callers check once at the
- * end instead of after every append.
+ * Text appended to a fixed buffer: the logger's lines, the JSON writer's
+ * documents. Always NUL-terminated. When the text does not fit, it keeps what
+ * does and sets `overflow`, so callers check once at the end instead of after
+ * every append.
  */
 #ifndef RB_CORE_TEXT_WRITER_H
 #define RB_CORE_TEXT_WRITER_H

@@ -4,8 +4,7 @@
  */
 
 /*
- * Console, debugger and error box, Linux (ADR 0008). Not X11-specific, hence the
- * `linux_` prefix rather than `xlib_`.
+ * Console, debugger and error box, Linux.
  */
 
 /*

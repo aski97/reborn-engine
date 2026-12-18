@@ -4,8 +4,8 @@
  */
 
 /*
- * UTF-8 and UTF-16, the two encodings to translate between on Windows
- * (ADR 0006): engine strings are UTF-8, the -W functions take and give UTF-16.
+ * UTF-8 and UTF-16, the two encodings to translate between on Windows: engine
+ * strings are UTF-8, the -W functions take and give UTF-16.
  * Strict both ways and NUL-terminated: a string the other encoding cannot carry
  * fails instead of becoming U+FFFD, so a name never silently turns into another.
  * The console and the system's error messages convert leniently, on their own:

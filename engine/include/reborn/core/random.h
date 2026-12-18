@@ -64,7 +64,7 @@ RB_API u32 rb_rng_pick_weighted(rb_rng *rng, const u32 *weights, u32 count);
 
 /**
  * Smooth noise along a line (value noise): a value in [-1, 1] at each whole
- * `x`, hashed from `seed` and that integer, blended between neighbours with
+ * `x`, hashed from `seed` and that integer, blended between neighbors with
  * rb_smoothstep's curve.
  *
  *   f32 wobble = rb_noise_1d(seed, seconds * 15.0f);   // about 15 turns a second

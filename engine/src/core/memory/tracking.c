@@ -4,8 +4,8 @@
  */
 
 /*
- * Allocation tracking by tag (ADR 0012, A2, B1). The allocator helpers call
- * in here after every successful operation, so any allocator is counted, once.
+ * Allocation tracking by tag. The allocator helpers call in here for every
+ * operation that succeeds, so any allocator is counted, once.
  */
 #include "core/memory/memory_internal.h"
 
@@ -16,8 +16,8 @@
 
 /*
  * Global, like the logger: every allocator value, whatever its source, counts
- * into the same table. Main thread only (ADR 0033): a thread that allocates
- * will need atomics or per-thread tables.
+ * into the same table. Main thread only, as the allocators: the counters are
+ * not atomic, and two threads counting at once would lose some.
  */
 static rb_memory_stats g_memory_stats[RB_MEMORY_TAG_COUNT];
 
@@ -130,7 +130,6 @@ const char *rb_memory_format_size(char *buf, usize buf_size, usize bytes) {
     return buf;
 }
 
-/* "1 block", "2 blocks": the report reads as a sentence. */
 static const char *memory_plural(u64 count, const char *one, const char *many) {
     return count == 1 ? one : many;
 }

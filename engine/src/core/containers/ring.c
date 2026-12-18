@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: MIT
  */
 
+/* Ring buffer index logic: the oldest slot and a count, never the elements. */
 #include "core/containers/ring.h"
 
 void rb_ring_init(rb_ring *ring, u32 capacity) {

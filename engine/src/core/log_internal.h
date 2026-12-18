@@ -4,9 +4,9 @@
  */
 
 /*
- * The logger's internals: the formats of the built-in outputs (ADR 0008),
- * exposed for the tests because the exact text is a contract (LLMs and scripts
- * parse the JSON lines), and the queues of other threads (ADR 0033).
+ * The logger's internals: the formats of the built-in outputs, exposed for the
+ * tests because the exact text is a contract (LLMs and scripts parse the JSON
+ * lines), and the queues of other threads.
  */
 #ifndef RB_CORE_LOG_INTERNAL_H
 #define RB_CORE_LOG_INTERNAL_H
@@ -17,7 +17,7 @@
 
 #include <time.h>
 
-/* Large enough for any record in both formats; longer lines are handled, not overflowed. */
+/* Room for the longest message in both formats, even with every byte escaped (6 for 1). */
 #define RB_LOG_LINE_MAX 16384u
 
 /*
@@ -46,7 +46,7 @@ usize rb_log_format_json(const rb_log_record *record, char *out, usize capacity)
 bool rb_log_format_timestamp(const struct timespec *instant, char *out, usize capacity);
 
 /* ============================================================================
- * Queues of other threads (ADR 0033), for the threads module
+ * Queues of other threads, for core/thread.c
  *
  * A thread's records wait in a single-producer single-consumer ring: the
  * thread fills it, the main thread empties it in rb_log_drain.
@@ -54,7 +54,7 @@ bool rb_log_format_timestamp(const struct timespec *instant, char *out, usize ca
 
 typedef struct rb_log_queue rb_log_queue;
 
-/* Threads with a queue at the same time: every thread has one (ADR 0040). */
+/* Threads with a queue at the same time: every thread has one. */
 #define RB_LOG_MAX_QUEUES RB_THREAD_MAX_COUNT
 
 /*
@@ -74,7 +74,7 @@ void rb_log_queue_destroy(rb_log_queue *queue);
 /* On the thread itself: its log calls go to `queue` until the thread ends. */
 void rb_log_queue_attach(rb_log_queue *queue);
 
-/* From any thread: rb_thread_stats' log counters (all but `running`). */
+/* From any thread: fills the counters kept by the queue, all but `running` and `log_ns_avg`. */
 void rb_log_queue_get_stats(rb_log_queue *queue, rb_thread_stats *stats);
 
 #endif /* RB_CORE_LOG_INTERNAL_H */

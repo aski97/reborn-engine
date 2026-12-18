@@ -4,7 +4,7 @@
  */
 
 /*
- * Clock and sleep, Win32 (ADR 0009).
+ * Clock and sleep, Win32.
  */
 #include <reborn/core/clock.h>
 
@@ -23,7 +23,7 @@
 u64 rb_time_now(void) {
     /*
      * Both calls cannot fail since Windows XP. The frequency is fixed at boot:
-     * asking every time costs a few nanoseconds and needs no state (ADR 0009, C1).
+     * asking every time costs about 10 nanoseconds and needs no state.
      */
     LARGE_INTEGER counter;
     LARGE_INTEGER frequency;
@@ -53,7 +53,7 @@ void rb_time_sleep(u64 ns) {
     /*
      * Sleep() wakes on the system timer tick, every 15.6 ms by default: Sleep(1)
      * can last a whole 60 Hz frame. A high-resolution waitable timer wakes
-     * within about half a millisecond without timeBeginPeriod, which changes
+     * typically within half a millisecond without timeBeginPeriod, which changes
      * the tick for the whole process. Created per call to keep the function
      * stateless (a few microseconds).
      */

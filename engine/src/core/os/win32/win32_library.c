@@ -4,7 +4,7 @@
  */
 
 /*
- * Dynamic libraries, Win32 (ADR 0013).
+ * Dynamic libraries, Win32.
  */
 #include "core/os/os_library.h"
 #include "core/os/win32/win32_error.h"

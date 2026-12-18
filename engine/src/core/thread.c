@@ -4,8 +4,8 @@
  */
 
 /*
- * Threads (ADR 0033): an OS thread plus the queue its log records wait in;
- * the registry of those alive (ADR 0040).
+ * Threads: an OS thread plus the queue its log records wait in; the registry
+ * of those alive.
  */
 #include <reborn/core/thread.h>
 
@@ -31,10 +31,7 @@ struct rb_thread {
     char          name[RB_THREAD_NAME_MAX];
 };
 
-/*
- * Main thread only: start adds, join removes, readers list. No thread could
- * be started past it anyway: each needs one of the log's queues, as many.
- */
+/* The threads started and not yet joined, in start order. Main thread only. */
 static struct {
     rb_thread *alive[RB_THREAD_MAX_COUNT];
     u32        count;
@@ -77,7 +74,7 @@ rb_thread *rb_thread_start(const rb_thread_desc *desc) {
         RB_FREE_TYPE(allocator, thread, rb_thread, RB_MEMORY_TAG_THREAD);
         return NULL;
     }
-    /* A free place is certain: the log's queue above was one of as many. */
+    /* A free place is certain: the thread has one of the log's queues, and there are as many. */
     RB_ASSERT(g_threads.count < RB_THREAD_MAX_COUNT);
     g_threads.alive[g_threads.count++] = thread;
     RB_LOG_DEBUG("Thread '%s' started, id %u (log queue: %u records)", thread->name, thread->id,
@@ -99,7 +96,7 @@ void rb_thread_join(rb_thread *thread) {
             break;
         }
     }
-    /* The thread has ended: nothing writes the queue any more. */
+    /* The thread has ended: nothing writes to the queue. */
     rb_log_queue_destroy(thread->log);
     RB_LOG_DEBUG("Thread '%s' joined", thread->name);
     RB_FREE_TYPE(thread->allocator, thread, rb_thread, RB_MEMORY_TAG_THREAD);

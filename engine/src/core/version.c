@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: MIT
  */
 
+/* The version the library was built with. */
 #include <reborn/core/version.h>
 
 const char *rb_version_string(void) {

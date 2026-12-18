@@ -4,8 +4,8 @@
  */
 
 /*
- * Heap allocator (ADR 0010, J1): the rb_allocator interface over the
- * platform's aligned heap. Stateless: `ctx` is unused, and every call to
+ * Heap allocator: the rb_allocator interface over the C runtime's heap
+ * (os_memory.h). Stateless: `ctx` is unused, and every call to
  * rb_heap_allocator returns the same value.
  */
 #include <reborn/core/memory.h>
@@ -15,7 +15,7 @@
 #include "core/os/os_memory.h"
 
 /*
- * Size 0 is a valid allocation for the interface but not for the platform
+ * Size 0 is a valid allocation for the interface but not for the heap below
  * (runtimes disagree on malloc(0), and _aligned_realloc(p, 0) frees p): one
  * byte keeps it a real block, freed like any other.
  */

@@ -4,7 +4,7 @@
  */
 
 /*
- * The zlib format (RFC 1950, ADR 0024).
+ * The zlib format (RFC 1950): the header and the checksum around DEFLATE.
  */
 #include "core/compression/zlib.h"
 

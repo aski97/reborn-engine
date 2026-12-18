@@ -4,7 +4,7 @@
  */
 
 /*
- * Ring buffer index logic (ADR 0007).
+ * Ring buffer index logic.
  *
  * A FIFO that never touches elements: push tells where to write, pop where to
  * read, and the caller owns a typed array of `capacity` elements. One ring can

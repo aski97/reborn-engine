@@ -4,8 +4,8 @@
  */
 
 /*
- * Files and paths, Linux (ADR 0032). The kernel takes a path as bytes, UTF-8
- * by convention: C's stdio is enough, nothing is converted.
+ * Files and paths, Linux. The kernel takes a path as bytes, UTF-8 by
+ * convention: C's stdio is enough, nothing is converted.
  */
 
 /* fileno, fsync, readlink, getcwd and getpwuid_r are POSIX, not C17 (see linux_console.c). */
@@ -57,9 +57,9 @@ bool rb_os_file_sync(FILE *file) {
 
 /*
  * A rename is a change of the folder: until the folder reaches the disk, a
- * power cut may bring back the old name (ADR 0046). Some file systems refuse
- * to flush a folder (EINVAL on WSL's drvfs, some network ones): the file's
- * bytes are on the disk already, so that is logged at debug, not a failure.
+ * power cut may bring back the old name. A file system may refuse to flush a
+ * folder: the file's bytes are on the disk already, so that is logged at debug,
+ * not a failure.
  */
 static void linux_sync_parent(const char *path) {
     char        folder[RB_FILE_PATH_MAX];

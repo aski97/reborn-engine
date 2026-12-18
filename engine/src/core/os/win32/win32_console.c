@@ -4,7 +4,7 @@
  */
 
 /*
- * Console, debugger and error box, Win32 (ADR 0008).
+ * Console, debugger and error box, Win32.
  */
 #include "core/os/os_console.h"
 

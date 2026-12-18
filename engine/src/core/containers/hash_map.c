@@ -4,8 +4,8 @@
  */
 
 /*
- * Hash map (ADR 0038): open addressing, linear probing, removal by backward
- * shift, slots a power of two filled to three quarters at most.
+ * Hash map: open addressing, linear probing, removal by backward shift, slots
+ * a power of two filled to three quarters at most.
  */
 #include <reborn/core/assert.h>
 #include <reborn/core/hash_map.h>
@@ -25,8 +25,8 @@
  * MurmurHash3's finalizer: every input bit flips about half the output bits.
  * The home slot keeps only the low bits, so without it keys in a pattern would
  * crowd together: numbers in a row fill one long run, coordinates packed in the
- * high bits share a slot, and FNV-1a's low bits are its weakest. Internal:
- * stored IDs are the raw keys, so this can change with the map's algorithm.
+ * high bits share a slot, and FNV-1a's low bits are its weakest. The
+ * mixed value never leaves the map, which keeps the keys as they came.
  */
 static u64 hash_map_mix(u64 key) {
     key ^= key >> 33;
@@ -67,7 +67,7 @@ static u32 hash_map_slots_for(u32 count) {
     return (u32)slots;
 }
 
-/* The slot holding `key`, or the empty slot that ends its probe: the only probe loop. */
+/* The slot holding `key`, or false and the empty slot that ends its probe. */
 static bool hash_map_find(const rb_hash_map *map, u64 key, u32 *slot) {
     if (map->slot_count == 0) {
         return false;
@@ -118,7 +118,6 @@ static bool hash_map_resize(rb_hash_map *map, u32 slot_count) {
     map->used = (u8 *)(map->values + slot_count);
     map->slot_count = slot_count;
     map->count = 0;
-    /* In slot order: the new layout depends only on the old one, as determinism asks. */
     for (u32 i = 0; i < old.slot_count; ++i) {
         if (old.used[i] != 0) {
             hash_map_insert_new(map, old.keys[i], old.values[i]);

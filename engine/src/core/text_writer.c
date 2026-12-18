@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-/* Fixed-buffer text writer, shared by the logger and the command replies. */
+/* Text appended to a fixed buffer, and strings escaped for JSON. */
 #include "core/text_writer.h"
 
 #include <reborn/core/assert.h>

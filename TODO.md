@@ -117,8 +117,15 @@ the games behave as before.
     - [x] `text`, `command`, `ui`, `app`
   - [ ] Inside the code (`.c`, games, sandbox, tests, CMake): comments that restate it dropped, the
         rest brought to the rules; no ADR cited, the reason in words
-  - [ ] The two TODOs in the code, both written before threads: `strerror` in `linux_memory.c` (used
-        in seven more files), the CRC table built on the first call in `checksum.c`
+    - [x] `core`
+    - [ ] `image`, `platform`
+    - [ ] `renderer`, `audio`
+    - [ ] `text`, `command`, `ui`, `app`
+    - [ ] The games and the sandbox
+    - [ ] The tests, `tools/`, CMake, the scripts
+  - [x] The two TODOs in the code, both written before threads: the CRC table is a constant, no
+        longer built on the first call; `strerror` was safe already, a buffer per thread on both
+        systems
   - [ ] Comments found wrong: the top of `png_write.c` and of `audio_tone.h`, `clear_pause` and
         `blink_step` in `blink_rules.h`, a new effect's place in `blink_view.h`, the pause bars in
         `orbit_view.c`

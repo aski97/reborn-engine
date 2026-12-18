@@ -4,7 +4,7 @@
  */
 
 /*
- * Local TCP sockets, Linux (ADR 0022). POSIX sockets, not X11-specific.
+ * Local TCP sockets, Linux.
  */
 
 /* Sockets, poll and fcntl are POSIX, hidden by -std=c17 unless asked. */

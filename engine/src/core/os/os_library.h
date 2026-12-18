@@ -4,7 +4,7 @@
  */
 
 /*
- * Dynamic libraries (ADR 0013).
+ * Dynamic libraries.
  *
  * Loading a DLL / shared object while running, instead of linking it: a
  * missing library is then an error the engine reports, not an executable the
@@ -21,7 +21,7 @@ typedef struct rb_os_library rb_os_library;
 
 /*
  * Any function's address. Cast it to the real type before calling: calling
- * through a different type is undefined behaviour.
+ * through a different type is undefined behavior.
  */
 typedef void (*rb_os_proc)(void);
 

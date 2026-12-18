@@ -4,7 +4,7 @@
  */
 
 /*
- * OS threads (ADR 0033): start one with a name, wait for it to end. Stateless,
+ * OS threads: start one with a name, wait for it to end. Stateless,
  * implemented by win32/win32_thread.c and linux/linux_thread.c. The engine's
  * threads go through core/thread.c, which adds the per-thread log queue; this
  * layer only talks to the OS.
