@@ -4,9 +4,8 @@
  */
 
 /*
- * Circle geometry (ADR 0029): the defaults resolved and the angles turned into
- * cosines and sines on the CPU, so the shader only measures distances. Round
- * caps or an outline, when a game needs them, start here.
+ * Circle geometry: the defaults resolved and the angles turned into cosines and
+ * sines on the CPU, so the shader only measures distances.
  */
 #include "renderer/circle_internal.h"
 
@@ -37,7 +36,7 @@ bool rb_circle_shape_make(const rb_circle *circle, f32 pixel_size, rb_circle_sha
         .center = circle->center,
         .outer = circle->radius,
         .inner = inner,
-        /* The C library's, accurate at any angle the float holds (ADR 0027). */
+        /* Not in the shader: GPU sine and cosine are guaranteed only within [-pi, pi]. */
         .middle = rb_vec2_from_angle(circle->rotation),
         .half_sweep = half_sweep,
         .extent = circle->radius + pixel_size,

@@ -4,7 +4,7 @@
  */
 
 /*
- * Frames in flight (ADR 0013, S2 and U1).
+ * Frames in flight: the objects of one copy, created and destroyed.
  */
 #include "renderer/vulkan/vulkan_frame.h"
 
@@ -18,7 +18,7 @@ static bool frame_create_commands(rb_vk_frame *frame, const rb_vk_device *device
         .sType = VK_STRUCTURE_TYPE_COMMAND_POOL_CREATE_INFO,
         /*
          * TRANSIENT: buffers live one frame, a hint for the driver's memory.
-         * No RESET_COMMAND_BUFFER_BIT: the pool is reset whole (U1).
+         * No RESET_COMMAND_BUFFER_BIT: the pool is reset whole.
          */
         .flags = VK_COMMAND_POOL_CREATE_TRANSIENT_BIT,
         .queueFamilyIndex = device->queue_family,

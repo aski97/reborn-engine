@@ -4,7 +4,7 @@
  */
 
 /*
- * Frames in flight (ADR 0013, S2, T2 and U1).
+ * Frames in flight.
  *
  * While the GPU draws one frame, the CPU records the next: each frame being
  * recorded or drawn needs its own command buffer and synchronization objects,
@@ -18,11 +18,11 @@
 
 #include "renderer/vulkan/vulkan_device.h"
 
-/* Two: the CPU records one frame while the GPU draws the previous one. */
+/* Enough for the CPU and the GPU to work at once: one more could add a frame of delay. */
 #define RB_VK_FRAMES_IN_FLIGHT 2u
 
 typedef struct rb_vk_frame {
-    /* Reset whole at the start of the frame (U1): it frees what the last use recorded. */
+    /* Reset whole at the start of the frame: it frees what the last use recorded. */
     VkCommandPool   command_pool;
     VkCommandBuffer commands; /* allocated from command_pool, freed with it */
     /* Acquire signals it when the image is ready; the submit waits on it. */

@@ -4,7 +4,7 @@
  */
 
 /*
- * Textures (ADR 0017): images in device memory that the quad shader samples.
+ * Textures: images in device memory that the quads' shaders sample.
  *
  * A texture is an image (the pixels, in the GPU's own tiling), its memory, a
  * view (how shaders see it: 2D, RGBA) and a descriptor set (binding 0: the
@@ -21,12 +21,12 @@
 #include "renderer/renderer_backend.h"
 #include "renderer/vulkan/vulkan_device.h"
 
-/* sRGB: the sampler decodes the color to linear, alpha stays linear (F1). */
+/* sRGB: the sampler decodes the color to linear, alpha stays linear. */
 #define RB_VK_TEXTURE_FORMAT VK_FORMAT_R8G8B8A8_SRGB
 
 typedef struct rb_vk_texture {
     VkImage         image;
-    VkDeviceMemory  memory; /* one allocation per texture (B1) */
+    VkDeviceMemory  memory; /* one allocation per texture */
     VkImageView     view;
     VkDescriptorSet set; /* from rb_vk_textures.pool, written once at creation */
     u32             width;

@@ -3,12 +3,13 @@
  * SPDX-License-Identifier: MIT
  */
 
+// A circle: the square around it, where circle.frag measures each pixel.
 #version 450
 
 #include "circle.glsl"
 
 // Two triangles covering the square around the center, as fractions of its half side: no vertex
-// buffer, gl_VertexIndex picks the corner (ADR 0015, F1).
+// buffer, gl_VertexIndex picks the corner.
 const vec2 corners[6] = vec2[](vec2(-1.0, -1.0), vec2(1.0, -1.0), vec2(1.0, 1.0),
                                vec2(1.0, 1.0), vec2(-1.0, 1.0), vec2(-1.0, -1.0));
 

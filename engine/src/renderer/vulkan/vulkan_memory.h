@@ -4,13 +4,12 @@
  */
 
 /*
- * Device memory (ADR 0017, B1): one vkAllocateMemory per resource.
+ * Device memory: one vkAllocateMemory per resource.
  *
  * A GPU offers a few memory types (device-local, host-visible...) on top of
  * its heaps; each buffer or image says which types it can live in, as a bit
  * mask. Allocations are slow and capped in number (4096 guaranteed): fine for
- * the tens of resources a small game has, not for thousands (block allocator
- * in the backlog).
+ * the tens of resources a small game has, not for thousands.
  */
 #ifndef RB_RENDERER_VULKAN_VULKAN_MEMORY_H
 #define RB_RENDERER_VULKAN_VULKAN_MEMORY_H
@@ -25,8 +24,9 @@
 /*
  * The first memory type allowed by `allowed_types` (bit i set: type i
  * allowed, VkMemoryRequirements.memoryTypeBits) that has every flag in
- * `required`. Vulkan lists the faster types first, so the first fit is the
- * one to take. RB_VK_MEMORY_TYPE_NONE when none fits.
+ * `required`. The first fit is the one to take: Vulkan lists a type before
+ * those that only add flags to it and, with the same flags, the faster first.
+ * RB_VK_MEMORY_TYPE_NONE when none fits.
  */
 u32 rb_vk_memory_find_type(const VkPhysicalDeviceMemoryProperties *memory, u32 allowed_types,
                            VkMemoryPropertyFlags required);

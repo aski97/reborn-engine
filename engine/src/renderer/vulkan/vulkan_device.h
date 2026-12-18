@@ -4,7 +4,7 @@
  */
 
 /*
- * Vulkan device (ADR 0013, L2, M1 and N1): the GPU the renderer works with.
+ * Vulkan device: the GPU the renderer works with.
  *
  * A physical device is a GPU as the installation lists it (a CPU
  * implementation such as lavapipe included): it is chosen, not created. The
@@ -23,11 +23,11 @@
 typedef struct rb_vk_device {
     VkPhysicalDevice           physical;
     VkPhysicalDeviceProperties properties; /* name, type, version, limits */
-    /* Heaps and memory types, for rb_vk_memory_find_type (ADR 0017). */
+    /* Heaps and memory types, for rb_vk_memory_find_type. */
     VkPhysicalDeviceMemoryProperties memory;
     VkDevice                         handle;
     rb_vk_device_functions           vk;
-    /* One family does graphics and presents to the surface (N1): one queue for both. */
+    /* One family does graphics and presents to the surface: one queue for both. */
     u32     queue_family;
     VkQueue queue;
 } rb_vk_device;
@@ -45,7 +45,7 @@ bool rb_vk_device_init(rb_vk_device *device, const rb_vk_instance *instance, rb_
 void rb_vk_device_deinit(rb_vk_device *device);
 
 /*
- * Preference among suitable GPUs (L2), higher is better: discrete, integrated,
+ * Preference among suitable GPUs, higher is better: discrete, integrated,
  * virtual, CPU, then anything else. Ties keep the loader's order.
  */
 u32 rb_vk_device_type_rank(VkPhysicalDeviceType type);

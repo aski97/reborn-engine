@@ -4,7 +4,7 @@
  */
 
 /*
- * Vulkan swapchain (ADR 0013, O2, P1 and Q1).
+ * Vulkan swapchain: what the surface offers, the choices among it, the images.
  */
 #include "renderer/vulkan/vulkan_swapchain.h"
 
@@ -62,7 +62,7 @@ const char *rb_vk_present_mode_name(VkPresentModeKHR mode) {
 
 /*
  * The 8-bit formats whose writes the GPU encodes to sRGB, as the colors expect.
- * BGRA first: it is what Windows drivers list, and the usual scan-out order.
+ * BGRA first: the order displays usually take pixels in.
  */
 static const VkFormat SWAPCHAIN_SRGB_FORMATS[] = {VK_FORMAT_B8G8R8A8_SRGB, VK_FORMAT_R8G8B8A8_SRGB};
 
@@ -158,8 +158,9 @@ static VkCompositeAlphaFlagBitsKHR swapchain_composite_alpha(VkCompositeAlphaFla
 /* ============================================================================
  * What the surface offers
  *
- * Two-call pattern again; each query keeps the list only long enough to
- * choose. False when the list cannot be read or is empty (logged).
+ * Vulkan's two-call pattern (the count, then the items); each list is kept only
+ * long enough to choose. False (logged) when it cannot be read, or offers no
+ * format.
  * ========================================================================== */
 
 static bool swapchain_pick_format(const rb_vk_instance *instance, const rb_vk_device *device,
@@ -242,7 +243,6 @@ static bool swapchain_pick_present_mode(const rb_vk_instance *instance, const rb
  * Creation and destruction
  * ========================================================================== */
 
-/* One 2D color view per image: what rendering will target. */
 static bool swapchain_create_views(rb_vk_swapchain *swapchain, const rb_vk_device *device) {
     for (u32 i = 0; i < swapchain->image_count; ++i) {
         if (!rb_vk_image_view_create(device, swapchain->images[i], swapchain->format.format,
@@ -253,7 +253,6 @@ static bool swapchain_create_views(rb_vk_swapchain *swapchain, const rb_vk_devic
     return true;
 }
 
-/* One per image (ADR 0013, T2). */
 static bool swapchain_create_semaphores(rb_vk_swapchain *swapchain, const rb_vk_device *device) {
     VkSemaphoreCreateInfo info = {.sType = VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO};
     for (u32 i = 0; i < swapchain->image_count; ++i) {
@@ -277,7 +276,6 @@ static bool swapchain_finish(rb_vk_swapchain *swapchain, const rb_vk_device *dev
         RB_LOG_ERROR("vkGetSwapchainImagesKHR failed: %s", rb_vk_result_name(result));
         return false;
     }
-    /* Drivers may create more images than asked: the array has room for every sane answer. */
     if (count > RB_VK_SWAPCHAIN_MAX_IMAGES) {
         RB_LOG_ERROR("The swapchain has %u images, the engine handles up to %u", count,
                      RB_VK_SWAPCHAIN_MAX_IMAGES);
@@ -326,9 +324,9 @@ bool rb_vk_swapchain_init(rb_vk_swapchain *swapchain, const rb_vk_instance *inst
     if (ok) {
         swapchain->extent = extent;
         /*
-         * Copying out of the images is what frame captures need (ADR 0024).
-         * Asked only where offered: a surface without it still gets a
-         * swapchain, captures then fail with an error.
+         * Copying out of the images is what frame captures need. Asked only
+         * where offered: a surface without it still gets a swapchain, captures
+         * then fail with an error.
          */
         swapchain->capturable =
             (capabilities.supportedUsageFlags & VK_IMAGE_USAGE_TRANSFER_SRC_BIT) != 0;
@@ -345,7 +343,7 @@ bool rb_vk_swapchain_init(rb_vk_swapchain *swapchain, const rb_vk_instance *inst
             .imageExtent = extent,
             .imageArrayLayers = 1,
             .imageUsage = usage,
-            /* One queue family draws and presents (N1): no sharing between families. */
+            /* One queue family draws and presents: no sharing between families. */
             .imageSharingMode = VK_SHARING_MODE_EXCLUSIVE,
             /* The rotation the display already applies (phones): none on a desktop. */
             .preTransform = capabilities.currentTransform,
@@ -396,7 +394,7 @@ bool rb_vk_swapchain_init(rb_vk_swapchain *swapchain, const rb_vk_instance *inst
             RB_LOG_WARN("The window's images cannot be copied: no frame captures on this GPU");
         }
     } else if (swapchain->present_mode != old_mode) {
-        /* Asked for (vsync, ADR 0039) or not, a new present mode is worth seeing. */
+        /* Asked for (vsync) or not, a new present mode is worth seeing. */
         const char *old_name = rb_vk_present_mode_name(old_mode);
         RB_LOG_INFO("Swapchain recreated: %ux%u, present mode %s (was %s)", extent.width,
                     extent.height, mode_name != NULL ? mode_name : "other",

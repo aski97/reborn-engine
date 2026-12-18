@@ -4,7 +4,7 @@
  */
 
 /*
- * The only way engine code includes Vulkan (ADR 0013, A1 and B2).
+ * How engine code includes Vulkan: this file, never <vulkan/vulkan.h>.
  *
  * VK_NO_PROTOTYPES makes the header declare types and PFN_vk* function
  * pointer types only, not the functions: the engine never links the loader,
@@ -19,7 +19,7 @@
 #endif
 #include <vulkan/vulkan.h>
 
-/* "VK_ERROR_OUT_OF_HOST_MEMORY", for logs; "VK_UNKNOWN_RESULT" for codes not listed. */
+/* "VK_ERROR_OUT_OF_HOST_MEMORY", for logs; "VK_UNKNOWN_RESULT" for the codes of extensions. */
 const char *rb_vk_result_name(VkResult result);
 
 #endif /* RB_RENDERER_VULKAN_VULKAN_API_H */

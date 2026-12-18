@@ -16,7 +16,7 @@
 /* The refresh vsync waits for: the most common one. */
 #define NULL_REFRESH_NS (RB_NS_PER_S / 60)
 
-/* What desktop GPUs take. */
+/* A common limit of desktop GPUs. */
 #define NULL_TEXTURE_SIZE_MAX 16384
 
 typedef struct null_renderer {

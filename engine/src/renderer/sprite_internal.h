@@ -29,8 +29,8 @@ typedef struct rb_sprite_quad {
 
 /*
  * `rect` turned by `radians` about its center, clockwise on screen for a
- * positive angle (ADR 0026). At 0 the result is exactly (x, y), (width, 0),
- * (0, height): upright quads land on the same pixels as before rotation.
+ * positive angle. At 0 the result is exactly (x, y), (width, 0), (0, height):
+ * no rounding moves an upright quad to other pixels.
  */
 rb_sprite_quad rb_sprite_quad_make(rb_rect rect, f32 radians);
 

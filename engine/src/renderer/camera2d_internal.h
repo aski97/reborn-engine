@@ -4,8 +4,8 @@
  */
 
 /*
- * What the renderer needs from a camera (ADR 0016): where its field lands in
- * the image and the projection that puts the world there. Backend-independent.
+ * What the renderer needs from a camera: where its field lands in the image and
+ * the projection that puts the world there. Backend-independent.
  */
 #ifndef RB_RENDERER_CAMERA2D_INTERNAL_H
 #define RB_RENDERER_CAMERA2D_INTERNAL_H
@@ -15,7 +15,7 @@
 
 /*
  * A rectangle of whole pixels, origin at the image's top left. Signed: a
- * viewport partly off the image (ADR 0034) puts its field there too.
+ * viewport partly off the image puts its field there too.
  */
 typedef struct rb_camera2d_field {
     i32 x, y;
@@ -34,9 +34,9 @@ rb_camera2d_field rb_camera2d_field_rect(const rb_camera2d *camera, u32 width, u
 /*
  * World to normalized coordinates over the whole target of `width` x `height`
  * pixels, such that the area shown (size / zoom around center) lands on
- * `field`: the renderer's viewport stays the whole image (ADR 0034), so a
- * field larger than the device's viewport limit or partly off the image needs
- * no special case. Any finite view for an empty field or target.
+ * `field`: the renderer's viewport stays the whole image, so a field larger
+ * than the device's viewport limit or partly off the image needs no special
+ * case. Any finite view for an empty field or target.
  */
 rb_mat4 rb_camera2d_projection(const rb_camera2d *camera, rb_camera2d_field field, u32 width,
                                u32 height);

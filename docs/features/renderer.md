@@ -109,10 +109,11 @@ backend, chosen by name, draws nothing: for tests and tools on machines without 
   takes color-picker values and converts them with the exact sRGB curve (clamped to [0, 1], alpha
   untouched); `rb_color_linear` takes linear values as they are (above 1 allowed).
 - **Resize:** at the start of every frame (begin), when the window's pixel size changed, or
-  acquire or present reported the swapchain out of date or suboptimal, the swapchain is rebuilt (the old one passed as
-  `oldSwapchain`). Not while minimized; with zero pixels there is no swapchain until the window has
-  some again. A failed rebuild is logged once and leaves no swapchain until the size changes.
-  Out of date at acquire skips the frame; suboptimal still shows it.
+  acquire or present reported the swapchain out of date or suboptimal, the swapchain is rebuilt
+  (the old one passed as `oldSwapchain`). Not while minimized; with zero pixels there is no
+  swapchain until the window has some again. A failed rebuild is logged once and leaves no
+  swapchain until the size or vsync changes. Out of date at acquire skips the frame; suboptimal
+  still shows it.
 - **Errors:** any other Vulkan failure while drawing (device lost, out of memory) is logged once;
   the renderer then shows nothing more, and the run goes on.
 - The executable never links the Vulkan loader: it opens `vulkan-1.dll` / `libvulkan.so.1` while
@@ -266,8 +267,8 @@ sequenceDiagram
 - The CPU turns the quad (`renderer/sprite.c`, backend-independent and pure, like `camera2d.c`):
   `rb_sprite_quad_make` gives the corner and the edges `(w cos, w sin)`, `(-h sin, h cos)`, with
   the C library's sine and cosine, accurate at any angle (Vulkan guarantees the GPU's only within
-  [-π, π]). Written so that 0 gives exactly `(x, y)`, `(w, 0)`, `(0, h)`: upright quads land on
-  the pixels they did before rotation. A pivot, flipping or scale later change only that file.
+  [-π, π]). Written so that 0 gives exactly `(x, y)`, `(w, 0)`, `(0, h)`: no rounding moves an
+  upright quad to other pixels.
 - A texture is an image (optimal tiling, `R8G8B8A8_SRGB`), its memory, a view and a descriptor
   set (binding 0: combined image sampler, read by the fragment shader) written once at creation
   with the sampler of its filter. The set layout is set 0 of the pipeline layout; the pool holds

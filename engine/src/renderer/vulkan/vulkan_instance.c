@@ -4,7 +4,7 @@
  */
 
 /*
- * Vulkan instance (ADR 0013, D3, E2 and J1).
+ * Vulkan instance: what is installed is checked first, then enabled.
  */
 #include "renderer/vulkan/vulkan_instance.h"
 
@@ -206,13 +206,13 @@ bool rb_vk_instance_init(rb_vk_instance *instance, const rb_vk_loader *loader,
         return false;
     }
 
-    /* Drivers may tune themselves for known engines; the game's name will come with its config. */
+    /* Drivers may tune themselves for the engines they know. */
     VkApplicationInfo app_info = {
         .sType = VK_STRUCTURE_TYPE_APPLICATION_INFO,
         .pEngineName = "Reborn",
         .engineVersion =
             VK_MAKE_API_VERSION(0, RB_VERSION_MAJOR, RB_VERSION_MINOR, RB_VERSION_PATCH),
-        /* The highest version the engine uses: device functions above it are unavailable. */
+        /* The highest version the engine uses: device functions above it must not be called. */
         .apiVersion = VK_API_VERSION_1_3,
     };
     const char *layers[] = {RB_VK_VALIDATION_LAYER};

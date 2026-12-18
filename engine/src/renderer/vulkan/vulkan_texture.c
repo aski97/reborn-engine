@@ -4,7 +4,7 @@
  */
 
 /*
- * Textures (ADR 0017).
+ * Textures: the objects of one, the upload of its pixels, what all share.
  */
 #include "renderer/vulkan/vulkan_texture.h"
 
@@ -17,13 +17,9 @@
 #include "renderer/vulkan/vulkan_memory.h"
 
 /* ============================================================================
- * Upload (C1): staging buffer, one-time command buffer, wait on a fence
+ * Upload: staging buffer, one-time command buffer, wait on a fence
  * ========================================================================== */
 
-/*
- * The staging buffer into the image: the GPU's copy engine rearranges the rows
- * into its own tiling, which the CPU does not know.
- */
 static bool texture_record_upload(const rb_vk_texture *texture, const rb_vk_device *device,
                                   VkCommandBuffer commands, VkBuffer staging) {
     VkCommandBufferBeginInfo begin = {
@@ -85,7 +81,7 @@ static bool texture_submit_and_wait(const rb_vk_device *device, VkCommandBuffer 
         .commandBufferInfoCount = 1,
         .pCommandBufferInfos = &buffer_info,
     };
-    /* The frames' queue (ADR 0013, N1): the upload runs after the frames submitted before it. */
+    /* The frames' queue: the image needs no transfer between queue families. */
     VkResult result = device->vk.vkQueueSubmit2(device->queue, 1, &submit, fence);
     if (result != VK_SUCCESS) {
         RB_LOG_ERROR("vkQueueSubmit2 (upload) failed: %s", rb_vk_result_name(result));
@@ -177,7 +173,6 @@ static void texture_destroy(rb_vk_texture *texture, const rb_vk_textures *textur
     if (texture->view != VK_NULL_HANDLE) {
         device->vk.vkDestroyImageView(device->handle, texture->view, NULL);
     }
-    /* The image before its memory: memory must not be freed under a bound resource. */
     if (texture->image != VK_NULL_HANDLE) {
         device->vk.vkDestroyImage(device->handle, texture->image, NULL);
     }
@@ -194,7 +189,7 @@ static bool texture_create_image(rb_vk_texture *texture, const rb_vk_device *dev
         .imageType = VK_IMAGE_TYPE_2D,
         .format = RB_VK_TEXTURE_FORMAT,
         .extent = {texture->width, texture->height, 1},
-        .mipLevels = 1, /* no smaller copies: no mipmaps (E) */
+        .mipLevels = 1, /* no smaller copies: no mipmaps */
         .arrayLayers = 1,
         .samples = VK_SAMPLE_COUNT_1_BIT,
         /* The GPU's own arrangement: fast to sample, unknown to the CPU, hence the staging copy. */
@@ -339,9 +334,9 @@ static bool textures_create_sampler(VkSampler *sampler, const rb_vk_device *devi
         .minFilter = filter, /* texture shrunk */
         .mipmapMode = VK_SAMPLER_MIPMAP_MODE_NEAREST,
         /*
-         * Linear filtering at an edge blends with the pixel beyond it: with
-         * repeat, the opposite edge; in an atlas, the neighbor. Clamp repeats
-         * the edge itself.
+         * Past the texture its edge pixels repeat. Linear filtering blends an
+         * edge with the pixel beyond it, which the repeat mode would take from
+         * the opposite edge.
          */
         .addressModeU = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE,
         .addressModeV = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE,

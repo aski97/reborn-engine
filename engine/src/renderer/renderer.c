@@ -52,7 +52,6 @@ bool rb_renderer_config_validate(const rb_renderer_config *config) {
 }
 
 static void renderer_free(rb_renderer *renderer) {
-    /* Copied out first: the free ends the state's life, allocator field included. */
     rb_allocator allocator = renderer->allocator;
     if (renderer->backend_state != NULL) {
         rb_free(allocator, renderer->backend_state, renderer->backend->state_size,
@@ -186,8 +185,8 @@ void rb_renderer_set_clear_color(rb_renderer *renderer, rb_color color) {
  * ========================================================================== */
 
 /*
- * One axis of `*field` cut to an image `limit` pixels long: a scissor may not
- * begin before it. An axis wholly outside is left with no pixels.
+ * One axis of a rectangle cut to an image `limit` pixels long: a scissor may
+ * not begin before it. An axis wholly outside is left with no pixels.
  */
 static void renderer_clip_axis(i32 *start, u32 *size, u32 limit) {
     i64 from = *start > 0 ? *start : 0;
@@ -221,7 +220,6 @@ static void renderer_use_space(rb_renderer *renderer, const rb_camera2d *camera)
 
 void rb_renderer_set_camera(rb_renderer *renderer, const rb_camera2d *camera) {
     RB_ASSERT(renderer != NULL);
-    /* Outside a frame there is nothing to draw into: a bug in the caller. */
     RB_ASSERT(renderer->in_frame);
     renderer_use_space(renderer, camera);
 }
@@ -356,7 +354,7 @@ void rb_texture_destroy(rb_renderer *renderer, rb_texture texture) {
     /*
      * Once the frame being recorded has drawn with a texture, it may be this
      * one, and no wait covers unsubmitted work. Before that a frame may be
-     * open: the app begins it ahead of the updates, which may destroy.
+     * open: the app can begin it ahead of the updates, which may destroy.
      */
     RB_ASSERT(!renderer->in_frame || !renderer->frame_has_quads);
     if (!rb_handle_pool_is_valid(&renderer->textures, texture.id)) {

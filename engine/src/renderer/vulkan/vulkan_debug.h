@@ -4,9 +4,9 @@
  */
 
 /*
- * Validation messages (ADR 0013, F3): the debug messenger's callback logs
- * every message, counts the validation ones and stops in an attached debugger
- * on the first error of each kind.
+ * Validation messages: the debug messenger's callback logs every message, counts
+ * the validation ones and stops in an attached debugger on the first error of
+ * each kind.
  */
 #ifndef RB_RENDERER_VULKAN_VULKAN_DEBUG_H
 #define RB_RENDERER_VULKAN_VULKAN_DEBUG_H

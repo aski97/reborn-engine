@@ -82,13 +82,13 @@ flowchart LR
   a zoomed-in part of the window easily exceeds it) needs no case of its own. The scissor is the field clipped to the image; it
   may be empty, a viewport may not.
 - The field is `rb_camera2d_field`, signed (`i32 x, y`): a viewport off the image puts it there.
-  Viewport edges are clamped to ±2^24 pixels before the cast, which a far-off float would make
-  undefined.
+  Viewport edges are clamped to ±2^24 pixels before they are rounded: beyond the integer's range
+  the result could be any value.
 - A field squeezed to no pixels (extreme aspect, a viewport thinner than half a pixel) has an
   empty scissor: nothing is drawn, the projection stays finite.
 - **Whole fits** divide in pixels per world unit, which is what must be whole, and convert back:
   zoom = pixels per unit / what zoom 1 gives (the field does not depend on the zoom). A hair is
-  added before rounding down: 1280 / 640 in floats may be 1.9999999.
+  added before rounding down: 13 pixels over 26 tiles of 0.1 units give 4.9999995 in floats, not 5.
 - **Zoom at a point:** the point's distance from the center scales by z / z' as the zoom goes from
   z to z', so in pixels it stays: `center' = p - (p - center) * z / z'`.
 - **Blend:** the zoom through `exp(lerp(log a, log b, t))`. The eye reads zoom by ratios; a

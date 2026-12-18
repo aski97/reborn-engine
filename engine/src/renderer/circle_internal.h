@@ -4,8 +4,8 @@
  */
 
 /*
- * What the renderer works out for a circle before the GPU sees it (ADR 0029):
- * the shape as the shader measures it, and the square drawn around it.
+ * What the renderer works out for a circle before the GPU sees it: the shape as
+ * the shader measures it, and the square drawn around it.
  * Backend-independent and pure, like the sprite's geometry: tested without a GPU.
  */
 #ifndef RB_RENDERER_CIRCLE_INTERNAL_H

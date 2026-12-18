@@ -4,7 +4,7 @@
  */
 
 /*
- * Renderer, Vulkan backend (ADR 0013): the table renderer/renderer_backend.h
+ * The Vulkan backend: the functions of the table that renderer/renderer_backend.h
  * describes.
  */
 #include "renderer/vulkan/vulkan_renderer.h"
@@ -69,8 +69,7 @@ static bool renderer_startup(void *state, const rb_renderer_backend_desc *desc,
     renderer->built_width = desc->window_width;
     renderer->built_height = desc->window_height;
 
-    /* Each step runs only if the previous ones succeeded; each failure is logged where it happens.
-     */
+    /* Each step needs the ones before it; a failure is logged where it happens. */
     bool ok = rb_vk_loader_open(&renderer->loader);
     ok = ok && rb_vk_instance_init(&renderer->instance, &renderer->loader, allocator,
                                    rb_vk_surface_extension(), desc->validation, &renderer->debug);
@@ -156,8 +155,8 @@ static void renderer_set_space(void *state, const rb_renderer_space *space) {
     VkCommandBuffer               commands = renderer->frames[renderer->frame_index].commands;
     VkExtent2D                    extent = renderer->swapchain.extent;
     /*
-     * The viewport is always the whole image (ADR 0034): the projection puts
-     * the field where it belongs, so a field partly off the image, larger than
+     * The viewport is always the whole image: the projection puts the field
+     * where it belongs, so a field partly off the image, larger than
      * maxViewportDimensions or with no pixels needs no viewport of its own. The
      * scissor, which may be empty, keeps the draws inside the field.
      */
@@ -196,10 +195,9 @@ static void renderer_use_pipeline(rb_vk_renderer *renderer, VkCommandBuffer comm
 }
 
 /*
- * Binds the texture's set if the last draw used another, pushes the quad, draws
- * six vertices. Only a quad with rounded corners or a border goes through the
- * shader that measures its edges: text and plain sprites, most of a frame, do
- * not pay for it.
+ * Only a quad with rounded corners or a border goes through the shader that
+ * measures its edges: text and plain sprites, most of a frame, do not pay for
+ * it.
  */
 static void renderer_draw_quad(void *state, const rb_renderer_quad *quad) {
     rb_vk_renderer               *renderer = state;
@@ -211,7 +209,6 @@ static void renderer_draw_quad(void *state, const rb_renderer_quad *quad) {
                                         : renderer->pipelines.quad);
     VkDescriptorSet set = renderer->textures.slots[quad->texture].set;
     if (set != renderer->bound_set) {
-        /* Set 0 of the pipeline layout (ADR 0017, D1); it stays bound across draws. */
         vk->vkCmdBindDescriptorSets(commands, VK_PIPELINE_BIND_POINT_GRAPHICS,
                                     renderer->pipelines.layout, 0, 1, &set, 0, NULL);
         renderer->bound_set = set;
@@ -242,7 +239,7 @@ static void renderer_draw_quad(void *state, const rb_renderer_quad *quad) {
     /* From `color` on: the view pushed by the last change of space stays. */
     vk->vkCmdPushConstants(commands, renderer->pipelines.layout, RB_VK_PUSH_STAGES,
                            RB_VK_QUAD_PUSH_OFFSET, push_size, push.color);
-    /* Six vertices, two triangles: the vertex shader builds them from the quad (F1). */
+    /* Six vertices, two triangles: the vertex shader builds them from the quad. */
     vk->vkCmdDraw(commands, 6, 1, 0, 0);
 }
 
@@ -268,7 +265,7 @@ static void renderer_draw_circle(void *state, const rb_circle_shape *shape, rb_c
 }
 
 /* ============================================================================
- * Textures (ADR 0017)
+ * Textures
  * ========================================================================== */
 
 /*
@@ -282,7 +279,7 @@ static bool renderer_create_texture(void *state, u32 slot, const rb_texture_desc
 
 static void renderer_destroy_texture(void *state, u32 slot) {
     rb_vk_renderer *renderer = state;
-    /* Frames still on the GPU may use it (G1: a stall, fine for rare destructions). */
+    /* Frames still on the GPU may use it (a stall, fine for rare destructions). */
     renderer->device.vk.vkDeviceWaitIdle(renderer->device.handle);
     rb_vk_textures_remove(&renderer->textures, &renderer->device, slot);
 }
@@ -323,7 +320,7 @@ static bool renderer_fit_swapchain(rb_vk_renderer *renderer, u32 width, u32 heig
     return renderer->swapchain.handle != VK_NULL_HANDLE;
 }
 
-/* The image is acquired: from here on the frame must reach the present (ADR 0013, V1). */
+/* The image is acquired: from here on the frame must reach the present. */
 static bool renderer_record_begin(rb_vk_renderer *renderer, const rb_vk_frame *frame,
                                   rb_color clear) {
     const rb_vk_device_functions *vk = &renderer->device.vk;
@@ -359,7 +356,7 @@ static bool renderer_record_begin(rb_vk_renderer *renderer, const rb_vk_frame *f
         .imageLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
         .loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR,
         .storeOp = VK_ATTACHMENT_STORE_OP_STORE,
-        /* Linear values: the sRGB image encodes them on write (ADR 0013, P1). */
+        /* Linear values: the sRGB image encodes them on write. */
         .clearValue = {.color = {.float32 = {clear.r, clear.g, clear.b, clear.a}}},
     };
     VkRenderingInfo rendering = {
@@ -440,7 +437,7 @@ static bool renderer_begin_frame(void *state, const rb_renderer_frame_desc *desc
 }
 
 /* ============================================================================
- * Frame capture (ADR 0024)
+ * Frame capture
  * ========================================================================== */
 
 static void renderer_capture_frame(void *state) {

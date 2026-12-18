@@ -4,7 +4,7 @@
  */
 
 /*
- * Validation messages (ADR 0013, F3).
+ * The debug messenger's callback, and the counts it keeps.
  */
 #include "renderer/vulkan/vulkan_debug.h"
 
@@ -15,7 +15,7 @@
 
 bool rb_vk_debug_record(rb_vk_debug *debug, VkDebugUtilsMessageSeverityFlagBitsEXT severity,
                         VkDebugUtilsMessageTypeFlagsEXT types, i32 message_id) {
-    /* General messages are the loader's and driver's notes, not mistakes of ours. */
+    /* The other types are notes of the loader, the driver and the layers, not mistakes of ours. */
     if ((types & VK_DEBUG_UTILS_MESSAGE_TYPE_VALIDATION_BIT_EXT) == 0) {
         return false;
     }
@@ -49,8 +49,8 @@ static rb_log_level debug_log_level(VkDebugUtilsMessageSeverityFlagBitsEXT sever
         return RB_LOG_LEVEL_WARN;
     case VK_DEBUG_UTILS_MESSAGE_SEVERITY_INFO_BIT_EXT:
         /*
-         * The loader's info narrates its search for layers and drivers, about a
-         * hundred lines per instance: TRACE, or it would bury a DEBUG log.
+         * The loader's info narrates its search for layers and drivers, dozens of
+         * lines per instance: TRACE, or it would bury a DEBUG log.
          */
         return (types & VK_DEBUG_UTILS_MESSAGE_TYPE_GENERAL_BIT_EXT) ? RB_LOG_LEVEL_TRACE
                                                                      : RB_LOG_LEVEL_DEBUG;
@@ -71,9 +71,8 @@ static const char *debug_type_name(VkDebugUtilsMessageTypeFlagsEXT types) {
 
 /*
  * Called by the layers inside the Vulkan call that triggered the message,
- * before it returns: a stop here leaves that call, and our line that made it,
- * on the debugger's call stack. VKAPI_ATTR / VKAPI_CALL give it the calling
- * convention Vulkan expects of function pointers.
+ * before it returns: a stop here still has that call on the stack. VKAPI_ATTR and
+ * VKAPI_CALL give it the calling convention Vulkan expects of function pointers.
  */
 static VKAPI_ATTR VkBool32 VKAPI_CALL debug_callback(
     VkDebugUtilsMessageSeverityFlagBitsEXT severity, VkDebugUtilsMessageTypeFlagsEXT types,
@@ -85,7 +84,7 @@ static VKAPI_ATTR VkBool32 VKAPI_CALL debug_callback(
                  debug_type_name(types), message);
     if (rb_vk_debug_record(debug, severity, types, data->messageIdNumber) &&
         rb_os_is_debugger_attached()) {
-        /* Look one frame up for the Vulkan call, and up from there for ours. Continue to resume. */
+        /* The wrong call is up the call stack, past the layer's frames. Continue to resume. */
         RB_DEBUG_BREAK();
     }
     /* VK_FALSE: the call goes on. VK_TRUE would abort it, which only layer tests should ask. */

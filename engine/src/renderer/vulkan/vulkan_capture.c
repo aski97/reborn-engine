@@ -4,7 +4,8 @@
  */
 
 /*
- * Frame capture (ADR 0024).
+ * Frame capture: the copy recorded among the frame's commands, then its pixels
+ * turned into RGBA.
  */
 #include "renderer/vulkan/vulkan_capture.h"
 

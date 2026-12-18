@@ -4,8 +4,8 @@
  */
 
 /*
- * 2D camera (ADR 0016): pure math on the CPU, shared by every backend and by
- * the game's mouse conversion, so both agree on where the field is.
+ * 2D camera: pure math on the CPU, shared by every backend and by the game's
+ * mouse conversion, so both agree on where the field is.
  */
 #include "renderer/camera2d_internal.h"
 
@@ -36,8 +36,8 @@ rb_camera2d rb_camera2d_make(rb_vec2 center, rb_vec2 size) {
 }
 
 /*
- * A viewport's edge, rounded to a whole pixel. Clamped first: a float beyond
- * i32's range would make the cast undefined, and 2^24 pixels is past any window.
+ * A viewport's edge, rounded to a whole pixel. Clamped first: rounding a float
+ * beyond the integer's range gives any value, and 2^24 pixels is past any window.
  */
 #define CAMERA_EDGE_LIMIT 16777216.0f
 
@@ -45,16 +45,15 @@ static i32 camera_edge(f32 v) {
     return (i32)lroundf(rb_clamp(v, -CAMERA_EDGE_LIMIT, CAMERA_EDGE_LIMIT));
 }
 
-/* Where the field may go (ADR 0034): the viewport in whole pixels, or the whole target. */
+/* Where the field may go: the viewport in whole pixels, or the whole target. */
 static rb_camera2d_field camera_area(const rb_camera2d *camera, u32 width, u32 height) {
     rb_rect v = camera->viewport;
-    /* NaN fails every comparison: no area, like the zero default. */
-    bool has_area = v.width > 0.0f && v.height > 0.0f && isfinite(v.x) && isfinite(v.y) &&
-                    isfinite(v.width) && isfinite(v.height);
+    bool    has_area = v.width > 0.0f && v.height > 0.0f && isfinite(v.x) && isfinite(v.y) &&
+                       isfinite(v.width) && isfinite(v.height);
     if (!has_area) {
         return (rb_camera2d_field){0, 0, width, height};
     }
-    /* Each edge rounded, not the size: neighboring viewports then share their border pixel. */
+    /* Each edge rounded, not the size: neighboring viewports meet without a gap or an overlap. */
     i32 left = camera_edge(v.x);
     i32 top = camera_edge(v.y);
     i32 right = camera_edge(v.x + v.width);
@@ -156,12 +155,12 @@ rb_vec2 rb_camera2d_world_to_screen(const rb_camera2d *camera, rb_vec2 target, r
 }
 
 /* ============================================================================
- * Moving a camera (ADR 0035)
+ * Moving a camera
  * ========================================================================== */
 
 /*
- * A hair over the pixels per unit before rounding down: 1280 / 640 computed in
- * floats may come out as 1.9999999, which must still be 2.
+ * A hair over the pixels per unit before rounding down: 13 pixels over 26 tiles
+ * of 0.1 units come out of floats as 4.9999995, which must still be 5.
  */
 #define CAMERA_WHOLE_EPSILON 0.001f
 
@@ -216,8 +215,7 @@ rb_camera2d rb_camera2d_zoom_at(const rb_camera2d *camera, rb_vec2 target, rb_ve
     return out;
 }
 
-/* exp and log turn ratios into differences: a straight line between logarithms is a steady factor.
- */
+/* A straight line between the zooms' logarithms grows by equal factors in equal times. */
 rb_camera2d rb_camera2d_blend(const rb_camera2d *a, const rb_camera2d *b, f32 t) {
     RB_ASSERT(a != NULL && b != NULL);
     RB_ASSERT(CAMERA_IS_VALID(a) && CAMERA_IS_VALID(b));

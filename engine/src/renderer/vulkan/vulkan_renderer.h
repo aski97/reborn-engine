@@ -4,7 +4,7 @@
  */
 
 /*
- * The Vulkan backend's state (ADR 0013), behind renderer/renderer_backend.h.
+ * The Vulkan backend's state, behind renderer/renderer_backend.h.
  * Tests reach the Vulkan objects through it.
  */
 #ifndef RB_RENDERER_VULKAN_VULKAN_RENDERER_H
@@ -25,7 +25,7 @@
 
 typedef struct rb_vk_renderer {
     rb_allocator allocator; /* for temporary query lists */
-    rb_vsync     vsync;     /* as last asked for (ADR 0039) */
+    rb_vsync     vsync;     /* as last asked for */
 
     rb_vk_loader    loader;
     rb_vk_instance  instance;
@@ -34,17 +34,17 @@ typedef struct rb_vk_renderer {
     rb_vk_swapchain swapchain;
     /*
      * The window's pixel size the swapchain was last built for, even when that
-     * failed or gave none: it is rebuilt only when the size changes again, so a
-     * failure is logged once, not every frame.
+     * failed or gave none: without a swapchain only another size, or another
+     * vsync, tries again, so a failure is logged once, not every frame.
      */
     u32 built_width;
     u32 built_height;
-    /* Acquire or present said out of date or suboptimal: rebuild at the next begin. */
+    /* Out of date or suboptimal, or another vsync was asked for: rebuild at the next begin. */
     bool swapchain_stale;
 
-    /* Textures and what they share (ADR 0017): the pipelines are built with their set layout. */
+    /* Textures and what they share: the pipelines are built with their set layout. */
     rb_vk_textures textures;
-    /* Quads and circles, built for the swapchain's format once a swapchain exists (ADR 0015). */
+    /* Quads and circles, built for the swapchain's format once a swapchain exists. */
     rb_vk_pipelines pipelines;
 
     rb_vk_frame frames[RB_VK_FRAMES_IN_FLIGHT];
@@ -59,7 +59,7 @@ typedef struct rb_vk_renderer {
      * memory): logged once, nothing is drawn any more.
      */
     bool failed;
-    /* Frame capture (ADR 0024): a booked capture and the last one's pixels. */
+    /* A booked capture, and the last one's pixels. */
     rb_vk_capture capture;
 
     /* The messenger's user data: its address must not change while the instance lives. */

@@ -5,8 +5,7 @@
 
 /*
  * Sprite geometry: the CPU turns the quad, the shader only places corners along
- * two edges. Pivot, flipping or scale, when a game needs them, change this file
- * and nothing on the GPU side.
+ * two edges.
  */
 #include "renderer/sprite_internal.h"
 

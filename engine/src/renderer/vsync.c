@@ -4,7 +4,7 @@
  */
 
 /*
- * Vsync's names (ADR 0039): the same on every backend.
+ * Vsync's names: the same on every backend.
  */
 #include <reborn/renderer/renderer.h>
 

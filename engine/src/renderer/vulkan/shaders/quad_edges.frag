@@ -26,7 +26,7 @@ void main() {
     float dist = length(max(beyond, 0.0)) + min(max(beyond.x, beyond.y), 0.0) - quad.corner_radius;
 
     // Full half a pixel inside an edge, none half a pixel outside, a straight fade in between. The
-    // border's inner edge is the same shape, `border_width` further in.
+    // border's inner edge is where the distance is `border_width` further in.
     float coverage = clamp(0.5 - dist / quad.pixel, 0.0, 1.0);
     float border = clamp(0.5 + (dist + quad.border_width) / quad.pixel, 0.0, 1.0);
 

@@ -4,7 +4,7 @@
  */
 
 /*
- * Graphics pipelines (ADR 0015; circles, ADR 0029).
+ * Graphics pipelines: one fixed-function state, three pairs of shaders.
  */
 #include "renderer/vulkan/vulkan_pipeline.h"
 
@@ -14,9 +14,9 @@
 #include <string.h>
 
 /*
- * SPIR-V compiled at build time by glslc (ADR 0015, D1 and E1): each file is
- * a brace-enclosed list of 32-bit words, `{0x07230203, ...}`, generated into
- * the build folder from engine/src/renderer/vulkan/shaders/.
+ * SPIR-V compiled at build time by glslc: each file is a brace-enclosed list of
+ * 32-bit words, `{0x07230203, ...}`, generated into the build folder from
+ * engine/src/renderer/vulkan/shaders/.
  */
 static const u32 QUAD_VERTEX_SPIRV[] =
 #include "quad.vert.inc"
@@ -56,11 +56,7 @@ static VkShaderModule pipeline_create_module(const rb_vk_device *device, const u
 
 static bool pipeline_create_layout(rb_vk_pipelines *pipelines, const rb_vk_device *device,
                                    VkDescriptorSetLayout texture_layout) {
-    /*
-     * Both stages read the push constants: the vertex shader where the shape
-     * goes, the fragment shader its color. The quads' block is the larger one:
-     * its range covers the circle's too.
-     */
+    /* The quads' block is the larger one: its range covers the circle's too. */
     VkPushConstantRange push = {
         .stageFlags = RB_VK_PUSH_STAGES,
         .offset = 0,
@@ -68,7 +64,7 @@ static bool pipeline_create_layout(rb_vk_pipelines *pipelines, const rb_vk_devic
     };
     VkPipelineLayoutCreateInfo info = {
         .sType = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO,
-        /* Set 0: the texture the quad's fragment shader samples (ADR 0017); circles sample none. */
+        /* Set 0: the texture the quad's fragment shader samples; circles sample none. */
         .setLayoutCount = 1,
         .pSetLayouts = &texture_layout,
         .pushConstantRangeCount = 1,
@@ -106,7 +102,7 @@ static bool pipeline_create_handle(const rb_vk_pipelines *pipelines, const rb_vk
             .pName = "main",
         },
     };
-    /* No vertex buffers: the vertex shader makes its vertices from gl_VertexIndex (F1). */
+    /* No vertex buffers: the vertex shader makes its vertices from gl_VertexIndex. */
     VkPipelineVertexInputStateCreateInfo vertex_input = {
         .sType = VK_STRUCTURE_TYPE_PIPELINE_VERTEX_INPUT_STATE_CREATE_INFO,
     };
@@ -115,7 +111,7 @@ static bool pipeline_create_handle(const rb_vk_pipelines *pipelines, const rb_vk
         /* Every 3 vertices make one triangle, none shared. */
         .topology = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST,
     };
-    /* Counts only: the rectangles are dynamic state, set every frame (G1). */
+    /* Counts only: the rectangles are dynamic state. */
     VkPipelineViewportStateCreateInfo viewport = {
         .sType = VK_STRUCTURE_TYPE_PIPELINE_VIEWPORT_STATE_CREATE_INFO,
         .viewportCount = 1,
@@ -129,16 +125,13 @@ static bool pipeline_create_handle(const rb_vk_pipelines *pipelines, const rb_vk
         .frontFace = VK_FRONT_FACE_CLOCKWISE,
         .lineWidth = 1.0f,
     };
-    /*
-     * One sample per pixel: no antialiasing; circles and quads with edges
-     * compute their own coverage.
-     */
+    /* No antialiasing: circles and quads with edges compute their own coverage. */
     VkPipelineMultisampleStateCreateInfo multisample = {
         .sType = VK_STRUCTURE_TYPE_PIPELINE_MULTISAMPLE_STATE_CREATE_INFO,
         .rasterizationSamples = VK_SAMPLE_COUNT_1_BIT,
     };
     /*
-     * Straight alpha (H2, rb_color): new * a + old * (1 - a). The image's own
+     * Straight alpha (rb_color): new * a + old * (1 - a). The image's own
      * alpha is not shown by the window, so its blend only needs to be sane.
      */
     VkPipelineColorBlendAttachmentState blend_attachment = {
@@ -157,14 +150,14 @@ static bool pipeline_create_handle(const rb_vk_pipelines *pipelines, const rb_vk
         .attachmentCount = 1,
         .pAttachments = &blend_attachment,
     };
-    /* The window's size changes: set per frame instead of rebuilding the pipeline (G1). */
+    /* The window and the space change: set among the commands, not by a new pipeline. */
     VkDynamicState dynamic_states[] = {VK_DYNAMIC_STATE_VIEWPORT, VK_DYNAMIC_STATE_SCISSOR};
     VkPipelineDynamicStateCreateInfo dynamic = {
         .sType = VK_STRUCTURE_TYPE_PIPELINE_DYNAMIC_STATE_CREATE_INFO,
         .dynamicStateCount = RB_ARRAY_COUNT(dynamic_states),
         .pDynamicStates = dynamic_states,
     };
-    /* Dynamic rendering (ADR 0013, D3): the formats replace a render pass. */
+    /* Dynamic rendering: the formats replace a render pass. */
     VkPipelineRenderingCreateInfo rendering = {
         .sType = VK_STRUCTURE_TYPE_PIPELINE_RENDERING_CREATE_INFO,
         .colorAttachmentCount = 1,
@@ -184,7 +177,7 @@ static bool pipeline_create_handle(const rb_vk_pipelines *pipelines, const rb_vk
         .pDynamicState = &dynamic,
         .layout = pipelines->layout,
     };
-    /* No pipeline cache: drivers keep their own between runs. */
+    /* No pipeline cache: three pipelines, and desktop drivers usually keep one of their own. */
     VkResult result = device->vk.vkCreateGraphicsPipelines(device->handle, VK_NULL_HANDLE, 1, &info,
                                                            NULL, handle);
     if (result != VK_SUCCESS) {

@@ -4,15 +4,15 @@
  */
 
 /*
- * Vulkan function tables (ADR 0013, B2 and C2).
+ * Vulkan function tables.
  *
  * Each list is an X-macro: it takes the name of another macro, X, and applies
  * it to every function, so a function is named once and X decides what the
  * name becomes (a table field, a loading statement). Tables keep the full
  * Vulkan names: `loader->global.vkCreateInstance(...)`.
  *
- * A function missing from its list does not exist for the engine: using it is
- * a compile error (VK_NO_PROTOTYPES, vulkan_api.h).
+ * A function missing from its list is missing from the table: using it is a
+ * compile error, as calling it directly is (vulkan_api.h).
  */
 #ifndef RB_RENDERER_VULKAN_VULKAN_FUNCTIONS_H
 #define RB_RENDERER_VULKAN_VULKAN_FUNCTIONS_H
@@ -78,7 +78,8 @@ typedef struct rb_vk_instance_functions {
 
 /* ============================================================================
  * Device level: loaded with vkGetDeviceProcAddr(device, name). They belong to
- * one device and call its driver directly, without the loader's dispatch.
+ * one device and skip the loader's dispatch: the driver, or the layers enabled
+ * over it, gets the call directly.
  * ========================================================================== */
 
 /* Core 1.0–1.3: required. */
@@ -140,7 +141,7 @@ typedef struct rb_vk_instance_functions {
     X(vkUpdateDescriptorSets)                                                                      \
     X(vkCmdBindDescriptorSets)
 
-/* VK_KHR_swapchain: always enabled, the renderer always presents to a window (ADR 0013, K2). */
+/* VK_KHR_swapchain: always enabled, the renderer always presents to a window. */
 #define RB_VK_SWAPCHAIN_FUNCTIONS(X)                                                               \
     X(vkCreateSwapchainKHR)                                                                        \
     X(vkDestroySwapchainKHR)                                                                       \

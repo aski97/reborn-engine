@@ -4,7 +4,7 @@
  */
 
 /*
- * Vulkan swapchain (ADR 0013, O2, P1 and Q1): the images the window shows.
+ * Vulkan swapchain: the images the window shows.
  *
  * The presentation engine owns a small ring of images: the renderer acquires
  * one, draws into it and hands it back to be shown. Size, format and present
@@ -20,7 +20,7 @@
 #include "renderer/vulkan/vulkan_device.h"
 #include "renderer/vulkan/vulkan_instance.h"
 
-/* Room for every image: drivers give 2 to 4, the request is the minimum + 1. */
+/* Room for the minimum + 1 asked for, and for the drivers that make more. */
 #define RB_VK_SWAPCHAIN_MAX_IMAGES 8u
 
 typedef struct rb_vk_swapchain {
@@ -33,14 +33,14 @@ typedef struct rb_vk_swapchain {
     VkImageView        views[RB_VK_SWAPCHAIN_MAX_IMAGES];  /* ours: one per image */
     /*
      * Signaled when drawing into image i is done; its present waits on it. One
-     * per image, not per frame in flight (ADR 0013, T2): present signals
-     * nothing back, and the image coming back from acquire is the only proof
-     * that the present waiting on this semaphore is over.
+     * per image, not per frame in flight: present signals nothing back, and
+     * short of waiting for an idle device only the image coming back from
+     * acquire proves that the present waiting on this semaphore is over.
      */
     VkSemaphore rendered[RB_VK_SWAPCHAIN_MAX_IMAGES];
     /*
-     * The images can be copied from (TRANSFER_SRC), which frame captures need
-     * (ADR 0024). Reading the copy also takes a known format, checked then.
+     * The images can be copied from (TRANSFER_SRC), which frame captures need.
+     * Reading the copy also takes a known format, checked then.
      */
     bool capturable;
 } rb_vk_swapchain;
@@ -68,15 +68,12 @@ void rb_vk_swapchain_deinit(rb_vk_swapchain *swapchain, const rb_vk_device *devi
  * ========================================================================== */
 
 /*
- * B8G8R8A8_SRGB, then R8G8B8A8_SRGB, with the sRGB nonlinear color space (P1);
+ * B8G8R8A8_SRGB, then R8G8B8A8_SRGB, with the sRGB nonlinear color space;
  * otherwise the first offered. `count` > 0.
  */
 VkSurfaceFormatKHR rb_vk_swapchain_choose_format(const VkSurfaceFormatKHR *formats, u32 count);
 
-/*
- * On: FIFO. Off: MAILBOX, then IMMEDIATE, then FIFO, always available
- * (ADR 0013, O2's order; ADR 0039).
- */
+/* On: FIFO. Off: MAILBOX, then IMMEDIATE, then FIFO, always available. */
 VkPresentModeKHR rb_vk_swapchain_choose_present_mode(const VkPresentModeKHR *modes, u32 count,
                                                      rb_vsync vsync);
 
@@ -89,8 +86,9 @@ VkExtent2D rb_vk_swapchain_choose_extent(const VkSurfaceCapabilitiesKHR *capabil
                                          u32 height);
 
 /*
- * The minimum + 1, so the renderer never waits for the driver to release an
- * image, within the surface's maximum (0: none) and RB_VK_SWAPCHAIN_MAX_IMAGES.
+ * The minimum + 1, within the surface's maximum (0: none) and
+ * RB_VK_SWAPCHAIN_MAX_IMAGES: with the minimum alone, acquire may also wait on
+ * the driver's own work, not only on the monitor.
  */
 u32 rb_vk_swapchain_choose_image_count(const VkSurfaceCapabilitiesKHR *capabilities);
 

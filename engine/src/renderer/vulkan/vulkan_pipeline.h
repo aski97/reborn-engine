@@ -4,10 +4,10 @@
  */
 
 /*
- * Graphics pipelines (ADR 0015): the shaders and the fixed-function state the
- * GPU runs a draw with, each baked into one immutable object at startup. Three,
- * sharing one layout: quads, colored and textured; quads with rounded corners
- * or a border; circles.
+ * Graphics pipelines: the shaders and the fixed-function state the GPU runs a
+ * draw with, baked into one immutable object before any drawing. Three, sharing
+ * one layout: quads, colored and textured; quads with rounded corners or a
+ * border; circles.
  */
 #ifndef RB_RENDERER_VULKAN_VULKAN_PIPELINE_H
 #define RB_RENDERER_VULKAN_VULKAN_PIPELINE_H
@@ -32,7 +32,7 @@ typedef struct rb_vk_quad_push {
     f32 origin[2];    /* the quad's top-left corner, turned (rb_sprite_quad) */
     f32 axis_x[2];    /* its top edge, turned */
     f32 axis_y[2];    /* its left edge, turned */
-    f32 uv_offset[2]; /* the region's top-left corner, as fractions of the texture (ADR 0018) */
+    f32 uv_offset[2]; /* the region's top-left corner, as fractions of the texture */
     f32 uv_size[2];   /* the region's size, as fractions of the texture */
     /* The edges: rb_sprite_edges, and the size of a pixel of the current space. */
     f32 size[2];
@@ -62,10 +62,10 @@ _Static_assert(sizeof(rb_vk_quad_push) <= 128, "beyond what every device guarant
 #define RB_VK_QUAD_EDGES_PUSH_SIZE (sizeof(rb_vk_quad_push) - RB_VK_QUAD_PUSH_OFFSET)
 
 /*
- * The circle's push constants (ADR 0029). Mirrors the block in
- * shaders/circle.glsl. It shares the quad's layout and range: `view` and
- * `color` where rb_vk_quad_push has them, so the view pushed at a change of
- * space serves every pipeline; the rest means something else in each.
+ * The circle's push constants. Mirrors the block in shaders/circle.glsl. It
+ * shares the quad's layout and range: `view` and `color` where rb_vk_quad_push
+ * has them, so the view pushed at a change of space serves every pipeline; the
+ * rest means something else in each.
  */
 typedef struct rb_vk_circle_push {
     f32 view[4];       /* as rb_vk_quad_push's */
@@ -95,7 +95,7 @@ _Static_assert(sizeof(rb_vk_circle_push) <= sizeof(rb_vk_quad_push), "beyond the
 #define RB_VK_CIRCLE_PUSH_OFFSET offsetof(rb_vk_circle_push, color)
 #define RB_VK_CIRCLE_PUSH_SIZE   (sizeof(rb_vk_circle_push) - RB_VK_CIRCLE_PUSH_OFFSET)
 
-/* Both stages of every pipeline read the push constants. */
+/* The vertex shader reads where the shape goes, the fragment shader its color and edges. */
 #define RB_VK_PUSH_STAGES (VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT)
 
 typedef struct rb_vk_pipelines {

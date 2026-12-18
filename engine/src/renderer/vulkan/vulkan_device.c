@@ -4,7 +4,7 @@
  */
 
 /*
- * Vulkan device (ADR 0013, L2, M1 and N1).
+ * Vulkan device: every GPU asked what it offers, the best one opened.
  */
 #include "renderer/vulkan/vulkan_device.h"
 
@@ -25,7 +25,7 @@ u32 rb_vk_device_type_rank(VkPhysicalDeviceType type) {
         return 3;
     case VK_PHYSICAL_DEVICE_TYPE_VIRTUAL_GPU:
         return 2;
-    /* Last resort (M1): it runs, slowly, where nothing else does. */
+    /* Vulkan in software: slow, but it runs where no GPU does. */
     case VK_PHYSICAL_DEVICE_TYPE_CPU:
         return 1;
     default:
@@ -51,8 +51,9 @@ const char *rb_vk_device_type_name(VkPhysicalDeviceType type) {
 /* ============================================================================
  * What a GPU offers
  *
- * Same two-call pattern as the instance queries. False only when a list
- * cannot be read (no memory, a Vulkan error: logged).
+ * Vulkan's two-call pattern: ask for the count, allocate, ask again for the
+ * items. False only when a list cannot be read (no memory, a Vulkan error:
+ * logged).
  * ========================================================================== */
 
 static bool device_has_extension(const rb_vk_instance *instance, rb_allocator allocator,
@@ -90,8 +91,8 @@ static bool device_has_extension(const rb_vk_instance *instance, rb_allocator al
 }
 
 /*
- * The first family that does graphics and presents to `surface` (N1), or
- * UINT32_MAX. Graphics families can also run compute and transfer work.
+ * The first family that does graphics and presents to `surface`, or UINT32_MAX.
+ * A graphics family takes copies too, whether or not it lists them.
  */
 static bool device_find_queue_family(const rb_vk_instance *instance, rb_allocator allocator,
                                      VkPhysicalDevice physical, VkSurfaceKHR surface, u32 *family) {
@@ -169,9 +170,9 @@ static bool device_evaluate(const rb_vk_instance *instance, rb_allocator allocat
  * ========================================================================== */
 
 /*
- * The heaps and the memory types on top of them (ADR 0017): a discrete GPU
- * shows its own memory and the part of system memory it can reach; integrated
- * GPUs and lavapipe often one heap that is both.
+ * The heaps and the memory types on top of them: a discrete GPU shows its own
+ * memory and the part of system memory it can reach; integrated GPUs and
+ * lavapipe often one heap that is both.
  */
 static void device_log_memory(const VkPhysicalDeviceMemoryProperties *memory) {
     for (u32 h = 0; h < memory->memoryHeapCount; ++h) {
@@ -191,8 +192,8 @@ static void device_log_memory(const VkPhysicalDeviceMemoryProperties *memory) {
 
 /*
  * Fills device->physical, ->properties, ->memory and ->queue_family with the best
- * suitable GPU (L2). Every GPU is logged with its verdict: when none fits,
- * the lines above the error say why.
+ * suitable GPU. Every GPU is logged with its verdict: when none fits, the lines
+ * above the error say why.
  */
 static bool device_pick(rb_vk_device *device, const rb_vk_instance *instance,
                         rb_allocator allocator, VkSurfaceKHR surface) {
@@ -277,8 +278,8 @@ static bool device_open(rb_vk_device *device, const rb_vk_instance *instance) {
         .pQueuePriorities = &priority,
     };
     /*
-     * Supported by every 1.3 device, but off until enabled: the next steps
-     * draw without render passes and synchronize with the 1.3 barriers.
+     * Supported by every 1.3 device, but off until enabled: the renderer draws
+     * without render passes and synchronizes with the 1.3 barriers.
      */
     VkPhysicalDeviceVulkan13Features features13 = {
         .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_3_FEATURES,

@@ -9,7 +9,7 @@
 #include "renderer/vulkan/vulkan_api.h"
 
 const char *rb_vk_result_name(VkResult result) {
-    /* The codes a 1.3 instance and device can return; extension codes come with their extension. */
+    /* The codes of core 1.3; those of extensions (a lost surface) come out as unknown. */
     switch (result) {
     case VK_SUCCESS:
         return "VK_SUCCESS";

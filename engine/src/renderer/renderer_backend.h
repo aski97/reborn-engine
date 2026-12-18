@@ -10,7 +10,7 @@
  * the geometry of the shapes. A backend gets shapes ready to draw, and never a
  * stale handle, a call outside a frame or a minimized window.
  *
- * A new backend is a file with its table and a line in renderer.c's list.
+ * A new backend is a file with its table, declared below and listed in renderer.c.
  */
 #ifndef RB_RENDERER_RENDERER_BACKEND_H
 #define RB_RENDERER_RENDERER_BACKEND_H

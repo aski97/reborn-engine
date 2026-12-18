@@ -4,7 +4,8 @@
  */
 
 /*
- * Vulkan loader, opened at run time (ADR 0013, B2).
+ * Vulkan loader, opened at run time: a machine without Vulkan gets a logged
+ * error, where a linked loader would keep the program from starting.
  */
 #include "renderer/vulkan/vulkan_loader.h"
 
@@ -27,7 +28,7 @@ bool rb_vk_loader_open_library(rb_vk_loader *loader, const char *name) {
         return false;
     }
 
-    /* The one function every loader exports by name: the rest come from it. */
+    /* The only function taken from the library by name: the rest come from it. */
     loader->vkGetInstanceProcAddr =
         (PFN_vkGetInstanceProcAddr)rb_os_library_symbol(loader->library, "vkGetInstanceProcAddr");
     if (loader->vkGetInstanceProcAddr == NULL) {

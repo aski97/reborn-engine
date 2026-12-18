@@ -4,12 +4,12 @@
  */
 
 /*
- * Vulkan loader, opened at run time (ADR 0013, B2).
+ * Vulkan loader, opened at run time.
  *
- * The loader (vulkan-1.dll, libvulkan.so.1) comes with the GPU driver: it
- * finds the drivers and layers installed on the machine and dispatches calls
- * to them. Opening it is the first step of the renderer; every other Vulkan
- * function comes from its vkGetInstanceProcAddr.
+ * The loader (vulkan-1.dll, installed by the GPU driver; libvulkan.so.1, a
+ * package of the Linux distribution) finds the drivers and layers installed on
+ * the machine and dispatches calls to them. Opening it is the first step of the
+ * renderer; every other Vulkan function comes from its vkGetInstanceProcAddr.
  */
 #ifndef RB_RENDERER_VULKAN_VULKAN_LOADER_H
 #define RB_RENDERER_VULKAN_VULKAN_LOADER_H

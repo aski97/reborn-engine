@@ -4,7 +4,8 @@
  */
 
 /*
- * Device memory (ADR 0017, B1).
+ * Device memory: the choice of a type, the allocations, the buffers the CPU
+ * writes and reads.
  */
 #include "renderer/vulkan/vulkan_memory.h"
 
@@ -70,7 +71,7 @@ static bool buffer_create(rb_vk_buffer *buffer, const rb_vk_device *device, VkDe
         .sType = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO,
         .size = size,
         .usage = usage,
-        /* One queue family (ADR 0013, N1). */
+        /* Used by one queue family. */
         .sharingMode = VK_SHARING_MODE_EXCLUSIVE,
     };
     VkResult result = device->vk.vkCreateBuffer(device->handle, &info, NULL, &buffer->handle);
@@ -121,7 +122,6 @@ bool rb_vk_buffer_init_readback(rb_vk_buffer *buffer, const rb_vk_device *device
 
 void rb_vk_buffer_deinit(rb_vk_buffer *buffer, const rb_vk_device *device) {
     RB_ASSERT(buffer != NULL && device != NULL);
-    /* The buffer first: memory must not be freed while a resource is bound to it. */
     if (buffer->handle != VK_NULL_HANDLE) {
         device->vk.vkDestroyBuffer(device->handle, buffer->handle, NULL);
     }

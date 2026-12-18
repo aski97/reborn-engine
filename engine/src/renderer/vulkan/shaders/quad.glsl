@@ -10,11 +10,11 @@
 // offsets.
 layout(push_constant) uniform Quad {
     vec4 view;      // the current space to normalized coordinates: scale in xy, offset in zw
-    vec4 color;     // linear, straight alpha (rb_color); multiplies the texture (ADR 0017)
+    vec4 color;     // linear, straight alpha (rb_color); multiplies the texture
     vec2 origin;    // the quad's top-left corner, already turned by the CPU, in the current space
     vec2 axis_x;    // its top edge, left to right, turned
     vec2 axis_y;    // its left edge, top to bottom, turned
-    vec2 uv_offset; // the texture region's top-left corner, as fractions of the texture (ADR 0018)
+    vec2 uv_offset; // the texture region's top-left corner, as fractions of the texture
     vec2 uv_size;   // the region's size, as fractions of the texture
     // Only for a quad with rounded corners or a border (quad_edges.vert, quad_edges.frag).
     vec2  size;          // its sides' lengths, in the current space

@@ -4,7 +4,7 @@
  */
 
 /*
- * Frame capture (ADR 0024): the image of a frame copied back to the CPU.
+ * Frame capture: the image of a frame copied back to the CPU.
  *
  * The swapchain image is copied at the end of the frame, before the present
  * hands it to the presentation engine (after that it must not be read), into
