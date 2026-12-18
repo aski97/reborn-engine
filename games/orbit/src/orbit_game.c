@@ -4,11 +4,10 @@
  */
 
 /*
- * Orbit's callbacks for the application layer (ADR 0011): the glue between
- * the engine and the game's layers (ADR 0014). Events become actions and
- * held input, each fixed step runs the rules on them and plays what their
- * events ask for (ADR 0036), saves when they say so (ADR 0048), and each frame
- * draws the state between the last two steps (ADR 0030).
+ * The glue between the engine and the game's layers: events become actions and
+ * held input, each fixed step runs the rules on them, plays what their events
+ * ask for and saves when they ask, each frame draws between the last two steps.
+ * And the game's commands.
  */
 #include "orbit_game.h"
 
@@ -24,12 +23,9 @@
 
 typedef struct orbit_game {
     orbit_state rules;
-    /*
-     * The rules before the last step: render draws `alpha` of the way from it
-     * to `rules`.
-     */
+    /* The rules before the last step: render draws `alpha` of the way from it to `rules`. */
     orbit_state  previous;
-    orbit_view   view; /* the effects still playing */
+    orbit_view   view; /* the effects still playing, the trails, the shake */
     orbit_sounds sounds;
     orbit_input  input;
     rb_camera2d  camera;
@@ -39,9 +35,9 @@ typedef struct orbit_game {
 } orbit_game;
 
 /*
- * The icon's sizes (ADR 0020): the title bar at 100% and 200% scale, Alt+Tab
- * and the taskbar. Static: the pixels must outlive configure, until the engine
- * creates the window.
+ * The icon's sizes: the title bar at 100% and 200% scale, Alt+Tab and the
+ * taskbar. Static: the pixels must outlive configure, until the engine creates
+ * the window.
  */
 static u8             g_icon_16[16 * 16 * 4];
 static u8             g_icon_32[32 * 32 * 4];
@@ -64,7 +60,7 @@ static bool game_configure(rb_app_config *config) {
 }
 
 /* ============================================================================
- * Commands (ADR 0022): what an agent needs to play and check the game
+ * Commands: what an agent needs to play and check the game
  * ========================================================================== */
 
 static const char *orbit_phase_name(orbit_phase phase) {
@@ -297,7 +293,10 @@ static void game_update(void *state, rb_app *app, f64 dt) {
     orbit_cues cues;
     orbit_sound_cues(&events, &cues);
     orbit_sounds_play(&game->sounds, rb_app_get_audio(app), &cues);
-    /* At game over: the screen stands still, the write's milliseconds go unseen (ADR 0046). */
+    /*
+     * The write holds the game still, up to over 100 ms: unnoticed, since it
+     * comes at game over, with nothing to play.
+     */
     if (orbit_save_wanted(&events)) {
         orbit_save_store(&game->rules.progress);
     }

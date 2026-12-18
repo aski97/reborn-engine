@@ -4,9 +4,9 @@
  */
 
 /*
- * Hall 4.2, screen capture (ADR 0024): P captures the next frame, saves it as
- * a PNG and shows it here, shrunk, with its number and file size. The hall is
- * in the next capture too: a picture of a picture, one level deeper each time.
+ * Hall 4.2, screen capture: P captures the next frame, saves it as a PNG and
+ * shows it here, shrunk, with its number and file size. The hall is in the next
+ * capture too: a picture of a picture, one level deeper each time.
  */
 #include "sandbox.h"
 
@@ -15,7 +15,7 @@
 #include <reborn/core/log.h>
 #include <reborn/image/image.h>
 
-/* In the working directory (the repository root when run as in CLAUDE.md), ignored by git. */
+/* In the current directory; git ignores it in the repository's root. */
 #define CAPTURE_PATH "sandbox-capture.png"
 
 #define CAPTURE_BOX_WIDTH  384.0f

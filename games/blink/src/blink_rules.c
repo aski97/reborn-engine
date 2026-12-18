@@ -3,10 +3,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-/*
- * Blink's rules (ADR 0014, 0041): pure, deterministic for a seed and a
- * sequence of actions and steps.
- */
+/* The rules of Blink: the same seed, actions and steps give the same game. */
 #include "blink_rules.h"
 
 #include <math.h>
@@ -45,9 +42,9 @@ const blink_tuning BLINK_DEFAULT_TUNING = {
                                   .early_weight = 3,
                                   .from_level = 5},
             /*
-             * Bought (ADR 0049): about one chain hit in 25 at level 1, a little
-             * rarer as the bomb and the trap join, so a level or two between
-             * them; from the first level, since it was paid for.
+             * About one chain hit in 25 at level 1, a little rarer as the other
+             * bonuses join: two or three levels between them. From the first
+             * level, since it was paid for.
              */
             [BLINK_KIND_HOURGLASS] = {.side = 1.1f,
                                       .lifetime = 2.5f,
@@ -57,8 +54,8 @@ const blink_tuning BLINK_DEFAULT_TUNING = {
         },
     .end_scale = 0.4f,
     /*
-     * Fitts's constants fitted on a real session's logged hit times: about
-     * 0.45 s plus 0.12 s per bit, from 0.5 s at 1 bit to 0.85 s at 3.
+     * Fitts's law fitted on a real session's logged hit times: about 0.5 s at
+     * 1 bit, 0.85 s at 3.
      */
     .reaction = 0.25f,
     .reach_base = 0.2f,
@@ -68,8 +65,8 @@ const blink_tuning BLINK_DEFAULT_TUNING = {
     .margin_factor = 0.98f,
     .min_margin = 1.15f,
     /*
-     * What the frame takes to reach the screen: the queued image, the compositor and the monitor,
-     * the input read after the frame's waits (ADR 0037).
+     * What a frame takes to reach the screen (the queued image, the compositor,
+     * the monitor), with the input read after the frame's waits.
      */
     .hit_grace = 0.035f,
     .late_grace = 0.1f,
@@ -77,7 +74,7 @@ const blink_tuning BLINK_DEFAULT_TUNING = {
     .hit_margin = 0.1f,
     .ready_time = 0.6f,
     .lives = 3,
-    /* The shop sells room for two more (ADR 0049): today's 5 is the most it sells. */
+    /* The shop sells room for two more: 5 at most. */
     .max_lives = 3,
     .restart_delay = 1.0f,
     .level_hits = 10,
@@ -99,8 +96,8 @@ const blink_tuning BLINK_DEFAULT_TUNING = {
     .group_reach = 2.4f,
     .combo_steps = {5, 10},
     /*
-     * About 150 coins for everything: twenty games of 75 points. The first
-     * life after two or three, the hourglass, then the second life.
+     * 120 coins for everything: about seventeen games of 75 points, the first
+     * extra life after three.
      */
     .coin_points = 10,
     .slow_factor = 0.5f,
@@ -279,10 +276,9 @@ static bool overlaps_a_target(const blink_state *state, rb_vec2 center, f32 side
 }
 
 /*
- * The time to reach a target `distance` away (Fitts's law), plus the detours
- * for the targets around it worth a click, times the margin. log2f, as the
- * rules' other libm calls, may differ by an ulp between platforms, which no
- * step at 60 per second can see.
+ * Seconds from the hand's start to a target `distance` away, by Fitts's law.
+ * log2f, like the rules' other libm calls, may differ in its last bit between
+ * platforms: far less than a step at 60 per second can tell.
  */
 static f32 reach_time(const blink_tuning *t, f32 distance, f32 side) {
     return t->reach_base + t->reach_per_bit * log2f(distance / side + 1.0f);
@@ -352,8 +348,7 @@ static rb_vec2 find_spot(blink_state *state, f32 side, const rb_vec2 *around, f3
         } else {
             /*
              * Clamped into the field: `around` lies inside it too, so the
-             * clamp only brings the spot nearer. cosf and sinf, like log2f,
-             * may differ by an ulp between libms: no step can see it.
+             * clamp only brings the spot nearer.
              */
             f32 angle = rb_rng_range_f32(&state->rng, 0.0f, 2.0f * RB_PI);
             f32 distance = rb_rng_range_f32(&state->rng, near, reach);
@@ -449,9 +444,8 @@ static u32 caught_by_blast(const blink_state *state, rb_vec2 at) {
 }
 
 /*
- * A bonus bomb (ADR 0045): a help that brings nothing of its own, it lands
- * where its blast catches the most of what is on the field; on an empty
- * field, anywhere.
+ * A bonus bomb: a help that brings no targets of its own, it lands where its
+ * blast catches the most of what is on the field; on an empty field, anywhere.
  */
 static void spawn_aimed_bomb(blink_state *state) {
     if (!has_room(state, BLINK_KIND_BOMB)) {
@@ -510,9 +504,9 @@ static void time_wave(blink_state *state) {
 }
 
 /*
- * A wave in place of the chain's next square (ADR 0045), spread or around a
- * bomb (drawn by weight). False on a field without room for two of its
- * squares, a bomb and the chain's place: the square comes instead.
+ * A wave in place of the chain's next square, spread or around a bomb (drawn
+ * by weight). False on a field without room for two of its squares, a bomb and
+ * the chain's place: the square comes instead.
  */
 static bool spawn_wave(blink_state *state) {
     const blink_tuning *t = &state->tuning;
@@ -535,8 +529,8 @@ static void remove_at(blink_state *state, u32 index) {
 
 /*
  * A level's targets: from swarm_level a swarm, spread or around a bomb (drawn
- * by weight, ADR 0042), then the chain's square, last so its time counts them
- * and it is drawn on top.
+ * by weight), then the chain's square, last so its time counts them and it is
+ * drawn on top.
  */
 static void begin_level(blink_state *state) {
     const blink_tuning *t = &state->tuning;
@@ -551,8 +545,8 @@ static void begin_level(blink_state *state) {
 }
 
 /*
- * After a chain hit: no bonus, or one kind, drawn by weight (ADR 0042). True
- * when a wave came: it takes the next square's place.
+ * After a chain hit: no bonus, or one kind, drawn by weight. True when a wave
+ * came: it takes the next square's place.
  */
 static bool spawn_bonus_or_wave(blink_state *state) {
     const blink_tuning *t = &state->tuning;
@@ -637,7 +631,7 @@ static bool lose_life(blink_state *state, blink_events *events) {
     if (state->new_best) {
         state->progress.best = state->score;
     }
-    /* Practice earns nothing either (ADR 0049): coins would come cheaper from a late level. */
+    /* Practice earns nothing either: coins would come cheaper from a late level. */
     state->earned = state->tuning.start_level == 1 ? state->score / state->tuning.coin_points : 0;
     state->progress.coins += state->earned;
     emit(events, (blink_event){.type = BLINK_EVENT_GAME_OVER,
@@ -828,7 +822,7 @@ static void click(blink_state *state, rb_vec2 point, blink_events *events) {
 }
 
 /* ============================================================================
- * Shop (ADR 0049)
+ * Shop
  * ========================================================================== */
 
 const char *blink_item_name(blink_item item) {
@@ -910,7 +904,7 @@ bool blink_is_pausable(const blink_state *state) {
 static void apply(blink_state *state, const blink_action *action, blink_events *events) {
     switch (action->type) {
     case BLINK_ACTION_PAGE:
-        /* At game over: back to the title, where the shop is (ADR 0049). */
+        /* At game over: back to the title, where the shop is. */
         if (state->phase == BLINK_PHASE_GAME_OVER) {
             state->phase = BLINK_PHASE_TITLE;
             state->phase_time = 0.0f;
@@ -1034,7 +1028,7 @@ static void advance(blink_state *state, f32 dt, blink_events *events) {
         return;
     }
     state->phase_time += dt;
-    /* At full time even if the step ran past the wait: less than a step at 60 per second. */
+    /* What the step ran past the wait is not given to play: less than a step. */
     if (state->phase == BLINK_PHASE_READY && state->phase_time >= state->tuning.ready_time) {
         begin_level(state);
         return;

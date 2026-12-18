@@ -4,13 +4,13 @@
  */
 
 /*
- * Hall 5.2, threads (ADR 0033, 0040). Left, the ticker: a thread that wakes
- * every millisecond, as an audio thread refills its buffer, and logs once a
- * second; what its log calls cost, its log queue and the records it dropped
- * (Q floods it), all measured by the engine; the last record another thread
- * logged, as it reached the main thread. Right, the race (C): two threads
- * adding to an atomic counter and to one read then written, which loses
- * additions; below it, every thread alive, from the engine's registry.
+ * Hall 5.2, threads. Left, the ticker: a thread that wakes every millisecond,
+ * on its own deadlines as an audio thread does, and logs once a second; what
+ * its log calls cost, its log queue and the records it dropped (Q floods it),
+ * all measured by the engine; the last record another thread logged, as it
+ * reached the main thread. Right, the race (C): two threads adding to an atomic
+ * counter and to one read then written, which loses additions; below it, every
+ * thread alive, from the engine's registry.
  */
 #include "sandbox.h"
 
@@ -24,7 +24,7 @@
 #define THREADS_FLOOD_RECORDS  200u     /* Q: three times what the queue holds */
 #define THREADS_RACE_ADDS      1000000u /* per thread */
 
-/* The tables: 26 glyphs of 8 units a column, 10 units a row. */
+/* The tables: 26 glyphs of 8 units a column, 12 units a row. */
 #define THREADS_LINE      12.0f
 #define THREADS_COLUMN    208.0f
 #define THREADS_VALUE     40.0f
@@ -163,7 +163,7 @@ static void threads_init(sandbox_state *game, rb_app *app) {
     threads_race_start(threads);
 }
 
-/* First of all the halls: the threads point into the state, their last records reach the sink. */
+/* The threads end before the state they point into; their last records still reach the sink. */
 static void threads_shutdown(sandbox_state *game, rb_app *app) {
     (void)app;
     sandbox_threads *threads = &game->threads;
@@ -251,8 +251,7 @@ static void threads_draw_ticker(const sandbox_threads *threads, const sandbox_ta
     sandbox_table_text(table, 9, &table->value, false, c);
 }
 
-/* Every addition of the atomic counter counts; the other one loses those between a load and a
- * store. */
+/* The atomic counter's total is exact; the other loses what came between a load and its store. */
 static void threads_draw_race(const sandbox_threads *threads, const sandbox_table *table) {
     char line[32];
     sandbox_table_text(table, 0, &table->title, false, "RACE (C)");
@@ -282,9 +281,9 @@ static void threads_draw_race(const sandbox_threads *threads, const sandbox_tabl
 }
 
 /*
- * The engine's registry (ADR 0040), as thread.stats gives it: each thread's id
- * and name, its log queue, its records dropped, its log call's average. An
- * ended thread not yet joined shows in red.
+ * The engine's registry, as thread.stats gives it: each thread's id and name,
+ * its log queue, its records dropped, its log call's average. An ended thread
+ * not yet joined shows in red.
  */
 static void threads_draw_alive(const sandbox_table *table, u32 first_row, u32 rows) {
     char label[RB_THREAD_NAME_MAX + 16];

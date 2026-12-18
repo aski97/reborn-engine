@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-/* Orbit's sound layer (ADR 0036). */
+/* The sounds of Orbit: their files and volumes, which event plays which. */
 #include "orbit_sound.h"
 
 #include <reborn/core/assert.h>

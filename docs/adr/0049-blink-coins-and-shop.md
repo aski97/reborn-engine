@@ -58,7 +58,7 @@ for 5 becomes the most the shop sells.
   games end it. Drawn as two bulbs of glass whose sand runs down with its own time; the field
   tinted while the time is slow.
 - **Prices:** 20 coins for the first extra life, 40 for the hourglass, 60 for the second extra
-  life: about 150 coins, twenty games of 75 points.
+  life: 120 coins, about seventeen games of 75 points.
 - **Save:** `coins` and an `items` object, one key per item owned, `"on"` or `"off"`; written also
   when coins are earned, bought or switched. Older files read as no coins and nothing owned: the
   `version` stays 1.

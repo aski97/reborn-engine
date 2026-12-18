@@ -4,10 +4,10 @@
  */
 
 /*
- * Orbit's presentation layer (ADR 0014): reads the rules' state, never changes
- * it (`const`), and draws it or reports it. It draws between the last two
- * states (ADR 0030), `alpha` of the way, so motion is smooth at any frame
- * rate. What it keeps of its own are the effects still playing, started by
+ * Orbit's presentation layer: reads the rules' state, never changes it, and
+ * draws it or reports it. It draws between the last two states, `alpha` of the
+ * way, so motion is smooth at any frame rate. What it keeps of its own are the
+ * effects still playing, the balls' trails and the camera's shake, started by
  * the rules' events and timed by the steps, so a replay shows them the same.
  */
 #ifndef ORBIT_VIEW_H
@@ -49,15 +49,14 @@ typedef struct orbit_trail {
     rb_vec2 points[ORBIT_TRAIL_POINTS]; /* world units, the newest last */
 } orbit_trail;
 
-/* Zeroed, it is ready: no effects. */
+/* Zeroed, it is ready: no effects, no trails, a still camera. */
 typedef struct orbit_view {
     orbit_effect effects[ORBIT_MAX_EFFECTS];
     orbit_trail  trails[ORBIT_MAX_BALLS];
     f32          arc_flash; /* seconds left of the arc's flash after a bounce */
     /*
-     * The camera's shake (ADR 0043): blows add to the trauma, every step
-     * drains it; `shake_time` is the steps' seconds, where the shake is read,
-     * so a replay shakes the same.
+     * The camera's shake: blows add to the trauma (0 to 1), every step drains
+     * it; `shake_time`, the steps' seconds, is where its noise is read.
      */
     f32 trauma;
     f32 shake_time;
@@ -72,23 +71,23 @@ typedef struct orbit_pose {
 } orbit_pose;
 
 /*
- * `alpha` of the way from `previous` to `current` (ADR 0011): the balls and
- * the ring along a straight line, the arc along the shorter turn, so crossing
- * +-pi does not swing it round the ring. A ball is matched by its id: one that
- * was not there before is where it is now, not on its way from another's place.
+ * `alpha` of the way from `previous` to `current`: the balls and the ring along
+ * a straight line, the arc along the shorter turn, so crossing +-pi does not
+ * swing it round the ring. A ball is matched by its id: one that was not there
+ * before is where it is now, not on its way from another's place.
  */
 orbit_pose orbit_view_blend(const orbit_state *previous, const orbit_state *current, f32 alpha);
 
 /*
- * Once per step, after orbit_step: the effects age by `dt` and end, the
- * balls' trails follow them (not while the game is paused), the step's events
- * start new effects and log a line each: what an agent reads.
+ * Once per step, after orbit_step: the effects age by `dt` and end, the trauma
+ * drains, the trails follow the balls (none of it while the game is paused),
+ * the step's events start new effects and blows and log a line each: what an
+ * agent reads.
  */
 void orbit_view_update(orbit_view *view, const orbit_state *state, const orbit_events *events,
                        f32 dt);
 
-/* `camera` shaken by the view's trauma: what to draw through. The mouse aims through the still one.
- */
+/* `camera` shaken by the view's trauma: what to draw through; the mouse aims through `camera`. */
 rb_camera2d orbit_view_camera(const orbit_view *view, const rb_camera2d *camera);
 
 /*
@@ -108,9 +107,9 @@ void orbit_view_draw(const orbit_view *view, const orbit_state *previous,
 const char *orbit_pickup_name(orbit_pickup_kind kind);
 
 /*
- * The window icon at `side` pixels (ADR 0020): a dark rounded tile with a
- * light border, a faint ring, a blue arc along its top and a yellow ball: the
- * game in miniature. Writes side * side RGBA pixels into `pixels`.
+ * The window icon at `side` pixels: a dark rounded tile with a light border, a
+ * faint ring, a blue arc along its top and a yellow ball: the game in
+ * miniature. Writes side * side RGBA pixels into `pixels`.
  */
 void orbit_view_draw_icon(u32 side, u8 *pixels);
 

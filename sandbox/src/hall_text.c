@@ -4,12 +4,12 @@
  */
 
 /*
- * Hall 2.1, font and text (ADR 0018, 0021): two lines at twice the font's
- * size, the second with characters the font lacks (one box each: UTF-8 is
- * decoded); the whole atlas, glyphs white on transparent, the padding between
- * them visible; the three horizontal and four vertical alignments around red
- * anchors; the same words at a whole multiple of the font and at a fraction,
- * with the screen pixels a font pixel covers at the current zoom.
+ * Hall 2.1, font and text: two lines at twice the font's size, the second with
+ * characters the font lacks (one box each: UTF-8 is decoded); the whole atlas,
+ * glyphs white on transparent, the padding between them visible; the three
+ * horizontal and four vertical alignments around red anchors; a line at a whole
+ * multiple of the font and one at a fraction, with the screen pixels a font
+ * pixel covers at the current zoom.
  */
 #include "sandbox.h"
 
@@ -28,7 +28,7 @@ static void text_draw_anchor(rb_renderer *renderer, f32 x, f32 y) {
 }
 
 static void text_draw_atlas(const sandbox_view *view) {
-    /* The atlas's size from its last glyph: 14 per row, '~' ends the last one. */
+    /* The atlas is 128 pixels wide; its height comes from '~', in the last row. */
     rb_glyph  last = rb_font_get_glyph(view->font, '~');
     f32       width = 128.0f * TEXT_ATLAS_SCALE;
     f32       height = (last.source.y + last.source.height) * TEXT_ATLAS_SCALE;

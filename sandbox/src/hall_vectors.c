@@ -4,12 +4,12 @@
  */
 
 /*
- * Hall 3.1, vectors and bounces (ADR 0026, 0030). A ball moves each step and
- * reflects off the inside of a ring; its trail draws the path. A needle turns
- * toward the mouse the shorter way, at most half a turn per second, so
- * crossing the left side (where the angle jumps from +pi to -pi) shows. A bar
- * orbits the ring, turned by the angle that places it. The ball and the
- * needle are drawn between their last two steps (ADR 0011).
+ * Hall 3.1, vectors and bounces. A ball moves each step and reflects off the
+ * inside of a ring; its trail draws the path. A needle turns toward the mouse
+ * the shorter way, at most half a turn per second: slow enough to see it cross
+ * the left side, where the angle jumps from +pi to -pi, without going round. A
+ * bar orbits the ring, turned by the angle that places it. The ball and the
+ * needle are drawn between their last two steps.
  */
 #include "sandbox.h"
 

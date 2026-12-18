@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-/* Blink's save layer (ADR 0048): the progress to a JSON file and back. */
+/* The progress of Blink to a JSON file and back. */
 #include "blink_save.h"
 
 #include <string.h>

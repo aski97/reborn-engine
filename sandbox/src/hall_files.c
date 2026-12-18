@@ -4,10 +4,10 @@
  */
 
 /*
- * Hall 5.1, files (ADR 0032): where the asset folder and the current
- * directory are, the file read from the first (its name, size and how many
- * times F read it) and its first lines; red when it could not be read. Its
- * name is not ASCII: reading it shows that UTF-8 paths work.
+ * Hall 5.1, files: where the asset folder and the current directory are, the
+ * file read from the first (its name, size and how many times it was read) and
+ * its first lines; red when it could not be read. Its name is not ASCII:
+ * reading it shows that UTF-8 paths work.
  */
 #include "sandbox.h"
 
@@ -15,7 +15,7 @@
 
 #include <reborn/core/log.h>
 
-/* In sandbox/assets/, copied next to the executable by reborn_add_assets (ADR 0032). */
+/* In sandbox/assets/, copied next to the executable by reborn_add_assets. */
 #define FILES_NAME   "città.txt"
 #define FILES_MAX    RB_KIB(4) /* a text for a hall: more is a mistake */
 #define FILES_LINES  10u       /* of the file's text, at most */
@@ -46,7 +46,7 @@ static void files_init(sandbox_state *game, rb_app *app) {
     files_read(files, app);
 }
 
-/* Not the renderer's: left here, the end of the run would report it as a leak (ADR 0012). */
+/* No system frees it at its shutdown: left here, the end of the run would report a leak. */
 static void files_shutdown(sandbox_state *game, rb_app *app) {
     (void)app;
     rb_file_data_free(&game->files.text);

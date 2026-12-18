@@ -4,10 +4,9 @@
  */
 
 /*
- * Sandbox game: the engine's callbacks. Every engine feature is on show in a
- * hall of the gallery (gallery.c, ADR 0034), the overlay is in hud.c. Here:
- * the window and its icon, the log of every event, the font the halls share,
- * the clear color and the frame capture's booking.
+ * The glue between the engine and the sandbox: the window and its icon, the log
+ * of every event, the font the halls share, the clear color and the frame
+ * capture's booking. The halls are in gallery.c, the overlay in hud.c.
  */
 #include "game.h"
 
@@ -94,7 +93,7 @@ static void game_log_event(const sandbox_state *game, rb_app *app, const rb_even
         break;
     }
     case RB_EVENT_MOUSE_MOVED:
-        /* TRACE: one per step while the mouse moves. */
+        /* TRACE: one per frame while the mouse moves. */
         RB_LOG_TRACE("Window 0x%08x: mouse moved to %d,%d", id, ev->move.x, ev->move.y);
         break;
     case RB_EVENT_MOUSE_WHEEL:
@@ -118,9 +117,8 @@ static void game_on_event(void *state, rb_app *app, const rb_event *ev) {
  * ========================================================================== */
 
 /*
- * The window icon (ADR 0020): four squares in the hues of the quads hall's row,
- * with transparent gaps. Static: the pixels must outlive configure, until the
- * engine creates the window.
+ * The window icon: four colored squares with transparent gaps. Static: the
+ * pixels must outlive configure, until the engine creates the window.
  */
 static u8             g_icon_16[16 * 16 * 4];
 static u8             g_icon_32[32 * 32 * 4];
@@ -195,7 +193,7 @@ static void game_update(void *state, rb_app *app, f64 dt) {
                      rb_key_is_down(platform, RB_KEY_SPACE));
     }
 
-    /* The engine's last window, which closes about once a second too (ADR 0025). */
+    /* Once a second, about as often as the engine's numbers change. */
     u64 now = rb_time_now();
     if (now - game->last_stats_log >= RB_NS_PER_S) {
         game->last_stats_log = now;
@@ -215,11 +213,11 @@ static void game_update(void *state, rb_app *app, f64 dt) {
 #define GAME_HUE_PERIOD_NS (12 * RB_NS_PER_S)
 
 /*
- * Two clocks on screen (ADR 0022). The clear color, the wall between the
- * halls, turns around the hue wheel on the wall clock: it shows that frames
- * keep reaching the screen, paused or not. Muted (low saturation and value)
- * so it stays easy on the eyes. The halls' animations move on game time, as a
- * game's would: the pause freezes them. The camera moves on the wall clock.
+ * Two clocks on screen. The clear color, the wall between the halls, turns
+ * around the hue wheel on the wall clock: it shows that frames keep reaching
+ * the screen, paused or not. Muted (low saturation and value) so it stays easy
+ * on the eyes. The halls' animations move on game time, as a game's would: the
+ * pause freezes them. The camera moves on the wall clock.
  */
 static void game_render(void *state, rb_app *app, f64 alpha) {
     sandbox_state *game = state;

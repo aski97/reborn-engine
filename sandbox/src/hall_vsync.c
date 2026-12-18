@@ -4,10 +4,10 @@
  */
 
 /*
- * Hall 5.5, vsync (ADR 0039). Y asks the renderer for the other vsync while
- * the sandbox runs; the hall shows what was asked for, the present mode the
- * surface gave, and the frame rate. With vsync on the frames last a refresh
- * period; off, they last what they cost.
+ * Hall 5.5, vsync. Y turns it on and off while the sandbox runs; the hall shows
+ * what was asked for, the present mode the surface gave, and the frame rate.
+ * With vsync on the frames last a refresh period; off, they last what they
+ * cost.
  *
  * The bars sweep across on the wall clock, fast: a frame shown while the
  * monitor is halfway through reading the image cuts them in two, offset (the

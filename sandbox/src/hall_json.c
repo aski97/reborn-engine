@@ -4,10 +4,10 @@
  */
 
 /*
- * Hall 5.7, JSON (ADR 0047): two documents read from the asset folder. The
- * first is walked value by value, as a game reads a level: each key, its
- * type and its value, containers indented. The second has a mistake: the
- * reader refuses it and says where, which the hall marks on its text.
+ * Hall 5.7, JSON: two documents read from the asset folder. The first is walked
+ * value by value: a line each, its key and what it holds, indented by depth.
+ * The second has a mistake: the reader refuses it and says where, which the
+ * hall marks on its text.
  */
 #include "sandbox.h"
 
@@ -15,7 +15,7 @@
 #include <stdio.h>
 #include <string.h>
 
-/* In sandbox/assets/, copied next to the executable by reborn_add_assets (ADR 0032). */
+/* In sandbox/assets/, copied next to the executable by reborn_add_assets. */
 #define JSON_LEVEL  "level.json"
 #define JSON_BROKEN "broken.json"
 #define JSON_MAX    RB_KIB(4) /* a sample for a hall: more is a mistake */

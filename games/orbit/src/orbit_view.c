@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-/* Orbit's presentation layer (ADR 0014, 0030, 0053). */
+/* The look of Orbit: its effects and shake, the field, the HUD and the title's pages, the icon. */
 #include "orbit_view.h"
 
 #include <stdio.h>
@@ -408,10 +408,10 @@ static void orbit_draw_star(rb_renderer *renderer, rb_vec2 center, f32 radius, f
 }
 
 /*
- * A pickup `radius` wide in the current space, `time` seconds of its
- * animation in, with `left` (0 to 1) of its time before it goes, the frame
- * around it running out. A star is the only one without a dark face: the one
- * to look for.
+ * A pickup of `radius`, in world units or window pixels as the camera is set,
+ * `time` seconds into its animation. The frame around it shows `left`, the
+ * share (0 to 1) of its time still to go. A star is the only one without a dark
+ * face: the one to look for.
  */
 static void orbit_draw_pickup(rb_renderer *renderer, orbit_pickup_kind kind, rb_vec2 center,
                               f32 radius, f32 time, f32 left) {
@@ -590,7 +590,7 @@ static void orbit_draw_field(const orbit_view *view, const orbit_state *state,
 }
 
 /* ============================================================================
- * HUD (ADR 0021, G1)
+ * HUD
  *
  * Window pixels, anchored to the window's edges and center (orbit_hud_layout).
  * Every size below is in pixels of the builtin font, times the HUD's unit:
@@ -871,7 +871,7 @@ static void orbit_draw_game_over(const orbit_state *state, const orbit_hud *hud)
 }
 
 /* ----------------------------------------------------------------------------
- * Buttons: the engine says where and how they stand (ADR 0052), this is their look
+ * Buttons: the engine says where and how they stand, this is their look
  * -------------------------------------------------------------------------- */
 
 static void orbit_draw_buttons(const orbit_state *state, const orbit_hud *hud, const rb_ui *ui) {
@@ -899,7 +899,7 @@ static void orbit_draw_buttons(const orbit_state *state, const orbit_hud *hud, c
         rb_color ink = filled ? dark : orbit_white(1.0f);
         rb_vec2  middle = rb_rect_center(r);
         if (button->label[0] == '\0') {
-            /* The pause button's two bars, a gap of two between them. */
+            /* The pause button's two bars, two units wide, with one between them. */
             rb_renderer_draw_quad(hud->renderer, middle.x - 2.5f * u, middle.y - 2.5f * u, 2.0f * u,
                                   5.0f * u, ink);
             rb_renderer_draw_quad(hud->renderer, middle.x + 0.5f * u, middle.y - 2.5f * u, 2.0f * u,

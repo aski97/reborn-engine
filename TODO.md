@@ -121,12 +121,12 @@ the games behave as before.
     - [x] `image`, `platform`
     - [x] `renderer`, `audio`
     - [x] `text`, `command`, `ui`, `app`
-    - [ ] The games and the sandbox
+    - [x] The games and the sandbox
     - [ ] The tests, `tools/`, CMake, the scripts
   - [x] The two TODOs in the code, both written before threads: the CRC table is a constant, no
         longer built on the first call; `strerror` was safe already, a buffer per thread on both
         systems
-  - [ ] Comments found wrong: `clear_pause` and `blink_step` in `blink_rules.h`, a new effect's
+  - [x] Comments found wrong: `clear_pause` and `blink_step` in `blink_rules.h`, a new effect's
         place in `blink_view.h`, the pause bars in `orbit_view.c`
   - [ ] Code found wrong while documenting it, each fixed after the comments, with a test
     - [ ] The null audio backend at the shortest latency (10 ms): its buffer is one block long, so

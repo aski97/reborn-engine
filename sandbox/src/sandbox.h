@@ -4,11 +4,10 @@
  */
 
 /*
- * The sandbox's shared state and the shape of a hall (ADR 0034). The sandbox
- * is a gallery: every engine feature in a hall of a world the camera visits,
- * halls in rows by area. A hall is a file (`hall_<name>.c`) exporting one
- * `sandbox_hall`, listed in gallery.c's table; its state is a struct here, in
- * `sandbox_state`.
+ * The sandbox's shared state and the shape of a hall. The sandbox is a gallery:
+ * every engine feature in a hall of a world the camera visits, halls in rows by
+ * area. A hall is a file (`hall_<name>.c`) exporting one `sandbox_hall`, listed
+ * in gallery.c's table; its state is a struct here, in `sandbox_state`.
  */
 #ifndef SANDBOX_H
 #define SANDBOX_H
@@ -33,27 +32,27 @@
 /* Steps per second, set in configure: the animations on game time count in steps. */
 #define SANDBOX_UPDATE_RATE 60u
 
-/* In the player's folder, beside the saves (ADR 0050); the saves hall shows it. */
+/* In the player's folder, beside the saves; the saves hall shows it. */
 #define SANDBOX_LOG_FILE "logs/sandbox.log.jsonl"
 
 /*
- * A hall, in world units, which are pixels at zoom 1 (ADR 0034, A1): the
- * default 1280x720 window shows one at zoom 2, sharp. The gallery draws its
- * title bar (the top 32 units) and its footer (the bottom 20); the hall draws
- * in between, SANDBOX_HALL_MARGIN from the sides.
+ * A hall, in world units, which are pixels at zoom 1: the default 1280x720
+ * window shows one at zoom 2, sharp. The gallery draws its title bar (the top
+ * 32 units) and its footer (the bottom 20); the hall draws in between,
+ * SANDBOX_HALL_MARGIN from the sides.
  */
 #define SANDBOX_HALL_WIDTH  640.0f
 #define SANDBOX_HALL_HEIGHT 360.0f
 #define SANDBOX_HALL_MARGIN 16.0f
 
-/* The builtin font's own height (ADR 0018): text in halls is this or a whole multiple. */
+/* The builtin font's own height: text in the halls is sharp at it and at its whole multiples. */
 #define SANDBOX_FONT_SIZE 8.0f
 
 /* ============================================================================
  * Halls' state
  * ========================================================================== */
 
-/* Quads and sprites (ADR 0015, 0017, 0027): textures made in code. */
+/* Quads and sprites: textures made in code. */
 typedef struct sandbox_quads {
     rb_texture        checker; /* nearest or linear: T swaps it (a destroy and a create) */
     rb_texture_filter checker_filter;
@@ -61,8 +60,8 @@ typedef struct sandbox_quads {
 } sandbox_quads;
 
 /*
- * The camera hall's field (ADR 0016, 0034, 0043): the last click's marker, in
- * the field's units, and the shake its clicks start.
+ * The camera hall's field: the last click's marker, in the field's units, and
+ * the shake its clicks start.
  */
 typedef struct sandbox_field {
     rb_vec2 marker;
@@ -75,10 +74,10 @@ typedef struct sandbox_field {
 #define SANDBOX_TRAIL_DOTS 96u
 
 /*
- * Vectors and bounces (ADR 0026, 0030): a ball moved by each step and
- * reflected off a ring, its trail, and a needle turning toward the mouse.
- * Every bounce leaves at the angle it came in, so the trail's chords stay
- * tangent to one inner circle and the speed stays the same.
+ * Vectors and bounces: a ball moved by each step and reflected off a ring, its
+ * trail, and a needle turning toward the mouse. Every bounce leaves at the
+ * angle it came in, so the trail's chords stay tangent to one inner circle and
+ * the speed stays the same.
  */
 typedef struct sandbox_vectors {
     rb_vec2 ball;
@@ -93,9 +92,9 @@ typedef struct sandbox_vectors {
 } sandbox_vectors;
 
 /*
- * Random numbers (ADR 0019): every frame redraws the same picture from `seed`,
- * which shows that a seed fixes the sequence. R takes a new seed from the
- * clock, B goes back to the previous one.
+ * Random numbers: every frame redraws the same picture from `seed`, which shows
+ * that a seed fixes the sequence. R takes a new seed from the clock, B goes
+ * back to the previous one.
  */
 typedef struct sandbox_random {
     u64 seed;
@@ -103,8 +102,8 @@ typedef struct sandbox_random {
 } sandbox_random;
 
 /*
- * Commands (ADR 0022): sandbox.clear fixes the clear color (no arguments: back
- * to the turning hue); the hall shows its last call.
+ * Commands: sandbox.clear fixes the clear color (no arguments: back to the
+ * turning hue); the hall shows its last call.
  */
 typedef struct sandbox_commands {
     bool     clear_fixed;
@@ -113,8 +112,8 @@ typedef struct sandbox_commands {
 } sandbox_commands;
 
 /*
- * Frame capture (ADR 0024): P books a capture of the next frame; the step
- * after it saves the PNG and shows the pixels as a texture.
+ * Frame capture: P books a capture of the next frame; the step after it saves
+ * the PNG and shows the pixels as a texture.
  */
 typedef struct sandbox_capture {
     bool       wanted; /* P pressed: the next render books it */
@@ -126,8 +125,8 @@ typedef struct sandbox_capture {
 } sandbox_capture;
 
 /*
- * Files (ADR 0032): a text file read from the asset folder at init and again
- * with F. Its name is not ASCII: reading it shows that UTF-8 paths work.
+ * Files: a text file read from the asset folder at init and again with F. Its
+ * name is not ASCII: reading it shows that UTF-8 paths work.
  */
 typedef struct sandbox_files {
     rb_file_data text; /* zeroed when the last read failed */
@@ -137,9 +136,8 @@ typedef struct sandbox_files {
 } sandbox_files;
 
 /*
- * Saves (ADR 0046, 0047): a count kept in the saves folder across runs, in a
- * JSON file, one more at each click on the hall, and how long its last write
- * took.
+ * Saves: a count kept in the saves folder across runs, in a JSON file, one more
+ * at each click on the hall, and how long its last write took.
  */
 typedef struct sandbox_saves {
     char folder[64]; /* shortened to what fits after the label */
@@ -152,8 +150,8 @@ typedef struct sandbox_saves {
 } sandbox_saves;
 
 /*
- * JSON (ADR 0047): a level walked value by value, and a document with a
- * mistake, refused with where it is. Both read again at each click.
+ * JSON: a level walked value by value, and a document with a mistake, refused
+ * with where it is. Both read again at each click.
  */
 typedef struct sandbox_json {
     char          tree[1024]; /* the level, one value per line */
@@ -163,7 +161,7 @@ typedef struct sandbox_json {
     u32           reads;
 } sandbox_json;
 
-/* The user interface hall (ADR 0052): its own state, the widgets are made from it each time. */
+/* The user interface hall: its own state, the widgets are made from it each time. */
 typedef struct sandbox_ui {
     u32         count;   /* ADD's presses since the last CLEAR */
     u32         size;    /* which of the small window's sizes */
@@ -173,10 +171,9 @@ typedef struct sandbox_ui {
 } sandbox_ui;
 
 /*
- * Threads (ADR 0033). The ticker wakes every millisecond, as an audio thread
- * refills its buffer, and logs once a second; the engine times its log calls
- * (ADR 0040). Its fields are atomics: the ticker writes them, the main thread
- * reads them.
+ * Threads. The ticker wakes every millisecond, on its own deadlines as an audio
+ * thread does, and logs once a second; the engine times its log calls. Its
+ * fields are atomics: the main thread sets the flags and reads the ticks.
  */
 typedef struct sandbox_ticker {
     atomic_bool  quit;
@@ -215,8 +212,8 @@ typedef struct sandbox_threads {
 } sandbox_threads;
 
 /*
- * Audio (ADR 0036): the test tone the hall asks for, the meter (the last
- * block's peak, falling slowly), and the audio thread's rate once a second.
+ * Audio: the test tone the hall asks for, the meter (the last block's peak,
+ * falling slowly), and the audio thread's rate once a second.
  */
 typedef struct sandbox_audio {
     bool tone_on;
@@ -241,8 +238,8 @@ typedef enum sandbox_sound {
 } sandbox_sound;
 
 /*
- * The mixer (ADR 0036): sounds made in code, played by keys, the master
- * volume, and a level meter.
+ * The mixer: sounds made in code, played by keys, the master volume, and a
+ * level meter.
  */
 typedef struct sandbox_mixer {
     rb_sound sounds[SANDBOX_SOUND_COUNT];
@@ -253,7 +250,7 @@ typedef struct sandbox_mixer {
 
 #define SANDBOX_WAV_FILES 4u
 
-/* WAV files (ADR 0036): the sounds loaded from them, how long each load took, the loads so far. */
+/* WAV files: the sounds loaded from them, how long each load took, the loads so far. */
 typedef struct sandbox_wav {
     rb_sound sounds[SANDBOX_WAV_FILES];
     f64      load_ms[SANDBOX_WAV_FILES];
@@ -267,8 +264,8 @@ typedef struct sandbox_wav {
 #define SANDBOX_HASH_MAP_SLOTS 256u
 
 /*
- * The hash map (ADR 0038): keys are the hashes of names "item<id>"; `ids` is
- * the packed array of the ids in, the map's value a name's index in it.
+ * The hash map: keys are the hashes of names "item<id>"; `ids` is the packed
+ * array of the ids in, the map's value a name's index in it.
  */
 typedef struct sandbox_hash_map {
     rb_hash_map map;
@@ -294,9 +291,9 @@ typedef enum sandbox_dock {
 } sandbox_dock;
 
 /*
- * The camera over the gallery (ADR 0034). Its size is the window's in pixels,
- * so `zoom` is screen pixels per world unit. A flight runs on the wall clock
- * from where the camera was to where its dock puts it now.
+ * The camera over the gallery. Its size is the window's in pixels, so `zoom` is
+ * screen pixels per world unit. A flight runs on the wall clock from where the
+ * camera was to where its dock puts it now.
  */
 typedef struct sandbox_gallery {
     rb_vec2      center;
@@ -314,10 +311,10 @@ typedef struct sandbox_gallery {
 #define SANDBOX_GRAPH_FRAMES 120u
 
 /*
- * The overlay, turned by L (ADR 0025, 0034): the engine's numbers, a
- * frame-time graph and the HUD scale, in window pixels over the gallery. The
- * graph keeps the time between the starts of the last frames, in
- * milliseconds, in a ring (the oldest is overwritten; 0: not measured yet).
+ * The overlay, turned on and off by L: the engine's numbers, a frame-time graph
+ * and the HUD scale, in window pixels over the gallery. The graph keeps the
+ * time between the starts of the last frames, in milliseconds, in a ring (the
+ * oldest is overwritten; 0: not measured yet).
  */
 typedef struct sandbox_hud {
     bool overlay;
@@ -329,7 +326,7 @@ typedef struct sandbox_hud {
 typedef struct sandbox_state {
     u64      start;          /* the clear color's animation runs from here */
     u64      last_stats_log; /* the engine's frame statistics are logged once per second */
-    rb_font *font;           /* the builtin font (ADR 0018); NULL on failure, text skipped */
+    rb_font *font;           /* the builtin font; NULL on failure, text skipped */
 
     sandbox_gallery gallery;
     sandbox_hud     hud;
@@ -360,7 +357,7 @@ typedef struct sandbox_view {
     rb_app        *app;
     rb_renderer   *renderer;
     const rb_font *font;  /* NULL: the font failed, skip the text */
-    f64            alpha; /* render's fraction of the next step (ADR 0011) */
+    f64            alpha; /* render's fraction of the next step */
     f32            zoom;  /* screen pixels per hall unit */
     /* The gallery's camera, shifted so (0, 0) is the hall's top-left corner: set while drawing. */
     rb_camera2d camera;
@@ -447,7 +444,7 @@ f32 sandbox_game_phase(rb_app *app, f64 alpha, u32 seconds);
 rb_text_style sandbox_style(const rb_font *font, f32 size, rb_color color);
 /* A level meter, the audio halls': a new peak shows at once, then falls slowly to be seen. */
 f32 sandbox_meter_update(f32 meter, f32 peak, f32 dt);
-/* The meter as a bar: red at full scale, where the mix is clamped (ADR 0036). */
+/* The meter as a bar: red at full scale, where the mix is clamped. */
 void sandbox_draw_meter(rb_renderer *renderer, f32 x, f32 y, f32 width, f32 meter);
 /*
  * The end of `path` that fits in `size` - 1 bytes, cut after a '/' and marked
@@ -456,7 +453,7 @@ void sandbox_draw_meter(rb_renderer *renderer, f32 x, f32 y, f32 width, f32 mete
 void sandbox_path_tail(const char *path, char *out, usize size);
 /* A translucent dark panel behind a group of things. */
 void sandbox_draw_panel(rb_renderer *renderer, f32 x, f32 y, f32 width, f32 height);
-/* The world point under `point` (window pixels) and back, through the view's camera. */
+/* A point of the hall, in its units, to window pixels. */
 rb_vec2 sandbox_view_to_screen(const sandbox_view *view, rb_vec2 point);
 
 /* Colors shared by the halls: titles, labels, values, emphasis. */

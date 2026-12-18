@@ -4,10 +4,9 @@
  */
 
 /*
- * Blink's callbacks for the application layer (ADR 0011): the glue between
- * the engine and the game's layers (ADR 0014). Events become actions, each
- * fixed step runs the rules on them, plays what their events ask for
- * (ADR 0036) and saves when they ask (ADR 0048), each frame draws the state.
+ * The glue between the engine and the game's layers: events become actions,
+ * each fixed step runs the rules on them, plays what their events ask for and
+ * saves when they ask, each frame draws the state. And the game's commands.
  */
 #include "blink_game.h"
 
@@ -23,7 +22,7 @@
 
 typedef struct blink_game {
     blink_state  rules;
-    blink_view   view; /* the effects still playing */
+    blink_view   view; /* the effects still playing, the shake */
     blink_sounds sounds;
     rb_ui        ui; /* the mouse, for the buttons */
     rb_camera2d  camera;
@@ -33,9 +32,9 @@ typedef struct blink_game {
 } blink_game;
 
 /*
- * The icon's sizes (ADR 0020): the title bar at 100% and 200% scale, Alt+Tab
- * and the taskbar. Static: the pixels must outlive configure, until the engine
- * creates the window.
+ * The icon's sizes: the title bar at 100% and 200% scale, Alt+Tab and the
+ * taskbar. Static: the pixels must outlive configure, until the engine creates
+ * the window.
  */
 static u8             g_icon_16[16 * 16 * 4];
 static u8             g_icon_32[32 * 32 * 4];
@@ -58,7 +57,7 @@ static bool game_configure(rb_app_config *config) {
 }
 
 /* ============================================================================
- * Commands (ADR 0022): what an agent needs to play and check the game
+ * Commands: what an agent needs to play and check the game
  * ========================================================================== */
 
 static const char *blink_phase_name(blink_phase phase) {
@@ -78,8 +77,9 @@ static const char *blink_phase_name(blink_phase phase) {
 }
 
 /*
- * A target, under `key` unless in an array (NULL): in world units, and in window pixels too, where
- * a click must land without the agent knowing the camera. As drawn now, shrunk by the time left.
+ * A target, under `key` unless in an array (NULL): in world units, and in
+ * window pixels too, where a click must land without the agent knowing the
+ * camera. As drawn now, shrunk by the time left.
  */
 static void reply_target(rb_json_writer *json, const char *key, const rb_camera2d *camera,
                          const blink_state *rules, rb_vec2 window, const blink_target *target) {
@@ -135,7 +135,7 @@ static const char *blink_item_status_name(blink_item_status status) {
     return "unknown";
 }
 
-/* The shop's items by name (ADR 0049): where each stands, and its price. */
+/* The shop's items by name: where each stands, and its price. */
 static void reply_items(rb_json_writer *json, const blink_state *rules) {
     rb_json_write_object_begin(json, "items");
     for (u32 item = BLINK_ITEM_NONE + 1; item < BLINK_ITEM_COUNT; ++item) {
@@ -288,7 +288,10 @@ static void game_update(void *state, rb_app *app, f64 dt) {
     blink_cues cues;
     blink_sound_cues(&events, &cues);
     blink_sounds_play(&game->sounds, rb_app_get_audio(app), &cues);
-    /* At game over: the screen stands still, the write's milliseconds go unseen (ADR 0046). */
+    /*
+     * The write holds the game still, up to over 100 ms: unnoticed, since it
+     * comes at game over or in the shop, with nothing to play.
+     */
     if (blink_save_wanted(&events)) {
         blink_save_store(&game->rules.progress);
     }

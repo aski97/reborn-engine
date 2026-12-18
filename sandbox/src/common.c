@@ -46,10 +46,9 @@ f32 sandbox_phase(u64 start, u64 period) {
 }
 
 /*
- * The steps run so far, plus `alpha`, render's fraction of the next one
- * (ADR 0011, C2), so the motion stays smooth between steps on any monitor.
- * Paused, neither the steps nor alpha change (ADR 0022): what moves on game
- * time stands still.
+ * The steps run so far, plus `alpha`, render's fraction of the next one, so the
+ * motion stays smooth between steps on any monitor. Paused, neither the steps
+ * nor alpha change: what moves on game time stands still.
  */
 f32 sandbox_game_phase(rb_app *app, f64 alpha, u32 seconds) {
     u64 period = (u64)seconds * SANDBOX_UPDATE_RATE;
@@ -110,7 +109,7 @@ void sandbox_table_text(const sandbox_table *table, u32 row, const rb_text_style
     rb_text_draw(table->renderer, x, table->top + (f32)row * table->line, &aligned, text);
 }
 
-/* Full scale a second: a peak stays in sight for a moment. */
+/* In full scales a second: a peak stays in sight for a moment. */
 #define SANDBOX_METER_FALL   1.5f
 #define SANDBOX_METER_HEIGHT 6.0f
 

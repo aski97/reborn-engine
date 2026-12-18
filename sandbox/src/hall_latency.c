@@ -4,12 +4,12 @@
  */
 
 /*
- * Hall 5.3, input latency (ADR 0037). A square drawn every frame where the
- * last pump saw the mouse, its corner on the system cursor's tip. The OS draws
- * its cursor as the monitor reads the image, outside any game's queue: moved
- * fast, the square trails it by what the frame's journey costs. I switches
- * the loop between reading the input after the frame's waits (late, the
- * default) and before them (early): the gap and the input's age grow.
+ * Hall 5.3, input latency. A square drawn every frame where the last pump saw
+ * the mouse, its corner on the system cursor's tip. The OS draws its cursor as
+ * the monitor reads the image, outside any game's queue: moved fast, the square
+ * trails it by what the frame's journey costs. I switches the loop between
+ * reading the input after the frame's waits (late, the default) and before them
+ * (early), when the gap and the input's age grow.
  */
 #include "sandbox.h"
 

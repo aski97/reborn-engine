@@ -4,11 +4,10 @@
  */
 
 /*
- * Orbit's rules (the simulation layer, ADR 0014, 0053): the balls, the ring,
- * the arc, the stars and power-ups, the bumpers, the levels, the phases. No
- * window, no GPU, no clock: actions and the controls come in, the state and
- * the step's events come out, so the rules run the same in the game, in tests
- * and in a replay.
+ * Orbit's rules: the balls, the ring, the arc, the stars and power-ups, the
+ * bumpers, the levels, the phases. No window, no GPU, no clock: actions and the
+ * controls come in, the state and the step's events come out, so the rules run
+ * the same in the game, in tests and in a replay.
  *
  *   orbit_start(&state, &ORBIT_DEFAULT_TUNING, seed, &progress);
  *   orbit_events events;
@@ -41,8 +40,8 @@
 
 /*
  * Two per action at most (a start is STARTED then READY), three per contact
- * (a star is TAKEN, then COMBO, then APPEARED or LEVEL), then the time's: a
- * pickup gone, one come, two powers ended, the phase's two. Always enough.
+ * (a star is TAKEN, then COMBO, then APPEARED or LEVEL), then the time's: every
+ * pickup gone, one come, two powers ended, the phase's. Always enough.
  */
 #define ORBIT_MAX_EVENTS                                                                           \
     (2u * ORBIT_MAX_ACTIONS + 3u * ORBIT_MAX_CONTACTS * ORBIT_MAX_BALLS + ORBIT_MAX_PICKUPS + 5u)
@@ -70,7 +69,7 @@ typedef struct orbit_power_tuning {
     u32 from_level; /* never before it */
 } orbit_power_tuning;
 
-/* Balance numbers, kept out of the logic: tests use their own, a file may set them later. */
+/* Balance numbers, kept out of the logic: tests use their own. */
 typedef struct orbit_tuning {
     rb_vec2 field;           /* world units, origin top left: the ring at its middle */
     f32     ring_radius;     /* a level's ring: the arc's inner edge, where the ball bounces */
@@ -135,8 +134,8 @@ typedef struct orbit_tuning {
  * 16x9 field; ring 3.8 shrinking at 0.04 per second to 2.4; arc 70 degrees
  * turning 1.25 turns per second; ball 0.12, from 3.5 to 6.5 units per second,
  * 4% faster per bounce, sent up to 60 degrees off the center; launched within
- * 45 degrees of the arc after 0.8 s of READY; 3 lives; 1 s before a click
- * restarts.
+ * 45 degrees of the arc's middle after 0.8 s of READY; 3 lives; 1 s before a
+ * click restarts.
  *
  * A level is 5 stars. Each one makes the ball half a unit per second faster (9
  * at most), the ring shrink by 0.01 per second more and the arc 2 degrees
@@ -182,7 +181,7 @@ typedef struct orbit_pickup {
     f32               remaining; /* seconds before it goes */
 } orbit_pickup;
 
-/* What outlives a session (ADR 0048): the save layer keeps it. Zeroed: a first run. */
+/* What outlives a session: the save layer keeps it. Zeroed: a first run. */
 typedef struct orbit_progress {
     u32 best; /* the best score of every run, practice left out */
 } orbit_progress;
@@ -271,7 +270,7 @@ typedef enum orbit_event_type {
     ORBIT_EVENT_BUMPED,      /* a ball bounced off a bumper */
     ORBIT_EVENT_SHIELDED,    /* the shield sent a ball back, and is gone */
     ORBIT_EVENT_MISSED,      /* the last ball reached the ring beside the arc: a life lost */
-    ORBIT_EVENT_BALL_LOST,   /* so did one of several: it costs nothing */
+    ORBIT_EVENT_BALL_LOST,   /* one of several balls did: it costs nothing */
     ORBIT_EVENT_APPEARED,    /* a pickup came */
     ORBIT_EVENT_EXPIRED,     /* a pickup went, not taken */
     ORBIT_EVENT_TAKEN,       /* a ball took a pickup */
@@ -338,7 +337,7 @@ bool orbit_is_in_game(const orbit_state *state);
 /* Paused and not resuming yet: a toggle resumes it. */
 bool orbit_is_resumable(const orbit_state *state);
 
-/* Over for restart_delay: now a click starts a new game too, as a start does at once. */
+/* Over for restart_delay: a click starts a new game from now on; a start action never waited. */
 bool orbit_has_restart_delay_passed(const orbit_state *state);
 
 /* What a star's points are multiplied by now: 1, 2 or 3 (ORBIT_COMBO_STEPS + 1). */
@@ -367,8 +366,9 @@ f32 orbit_time_to_disc(rb_vec2 offset, rb_vec2 velocity, f32 radius);
 /*
  * Where the arc is needed next: the first of the balls in play to reach the
  * ring, off the bumpers on its way, as an angle about the ring's center, and
- * in how many seconds at the speed of now; the ring's shrinking meanwhile is
- * left out (a degree at most). False when no ball is in play.
+ * in how many seconds at the speed of now. The ring's shrinking meanwhile is
+ * left out: it moves the point by a few degrees at most. False when no ball is
+ * in play.
  */
 bool orbit_next_contact(const orbit_state *state, f32 *angle, f32 *seconds);
 

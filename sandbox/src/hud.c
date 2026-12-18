@@ -4,10 +4,10 @@
  */
 
 /*
- * The overlay (ADR 0025, 0031, 0034), in window pixels over the gallery: what
- * belongs to the screen, not to a hall. L turns it on and off. Bottom left the
- * engine's numbers above a frame-time graph, top right the HUD scale a game
- * would use for the window's height.
+ * The overlay, in window pixels over the gallery: what belongs to the screen,
+ * not to a hall. L turns it on and off. Bottom left the engine's numbers above
+ * a frame-time graph, top right the HUD scale a game would use for the window's
+ * height.
  */
 #include "sandbox.h"
 
@@ -45,7 +45,7 @@ static void hud_record_frame_time(sandbox_hud *hud) {
     hud->last_render = now;
 }
 
-/* A frame within the budget of a 60 Hz monitor is green; up to two frames' time, yellow; red. */
+/* Green within the budget of a 60 Hz monitor, yellow up to twice it, red beyond; a ms of slack. */
 static rb_color hud_frame_color(f32 ms) {
     if (ms <= 1000.0f / 60.0f + 1.0f) {
         return SANDBOX_GREEN;
@@ -149,11 +149,11 @@ static void hud_bytes_row(const sandbox_table *table, u32 row, const char *label
 }
 
 /*
- * Left half: the frame (ADR 0025). Times run from a frame's start to the next
- * one's, waits included: with vsync they sit at the refresh period. Work is
- * what the frame costs without its waits; update and render are parts of it.
- * Input: the age of the input a frame shows when it is handed over (ADR 0037).
- * Then the GPU, the swapchain and the validation counts.
+ * Left half: the frame. Times run from a frame's start to the next one's, waits
+ * included: with vsync they sit at the refresh period. Work is what the frame
+ * costs without its waits; update and render are parts of it. Input: the age of
+ * the input a frame shows when it is handed over. Then the GPU, the swapchain
+ * and the validation counts.
  */
 static void hud_draw_stats_frame(rb_app *app, const sandbox_table *table) {
     rb_app_frame_stats stats = rb_app_get_frame_stats(app);
@@ -200,10 +200,9 @@ static void hud_draw_stats_frame(rb_app *app, const sandbox_table *table) {
 }
 
 /*
- * Right half: memory (ADR 0012, 0025). Tags count the bytes asked for, by
- * subsystem; arenas also show the pages committed for them; the process is
- * the RAM the OS gives the whole program, the GPU driver's share included,
- * which no tag sees.
+ * Right half: memory. Tags count the bytes asked for, by subsystem; arenas also
+ * show the pages committed for them; the process is the RAM the OS gives the
+ * whole program, the GPU driver's share included, which no tag sees.
  */
 static void hud_draw_stats_memory(rb_app *app, const sandbox_table *table) {
     sandbox_table_text(table, 0, &table->title, false, "MEMORY");
@@ -266,10 +265,10 @@ static void hud_draw_stats(const sandbox_state *game, rb_app *app, f32 window_he
 #define HUD_DESIGN_HEIGHT 180.0f /* Blink's and Orbit's: x4 in a 1280x720 window */
 
 /*
- * Top right (ADR 0031): "HUD x4" in the builtin font at the scale
- * rb_text_pixel_scale gives the window's height, as a game's HUD draws its
- * text, and under it the division the scale comes from. Resized, the window
- * changes it in whole steps only: 899 pixels high is still x4.
+ * Top right: "HUD x4" in the builtin font at the scale rb_text_pixel_scale
+ * gives the window's height, as a game's HUD draws its text, and under it the
+ * division the scale comes from. Resized, the window changes it in whole steps
+ * only: 899 pixels high is still x4.
  */
 static void hud_draw_scale(const sandbox_state *game, rb_renderer *renderer, rb_vec2 window) {
     f32  scale = rb_text_pixel_scale(window.y, HUD_DESIGN_HEIGHT);

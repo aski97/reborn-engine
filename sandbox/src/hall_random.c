@@ -4,12 +4,11 @@
  */
 
 /*
- * Hall 3.2, random numbers (ADR 0019, 0042): the seed, points at random spots
- * in random hues; a histogram of integers in [0, 16), bars about level since
- * every value is equally likely; below it, draws by weights 1, 2, 4 and 8,
- * each bar beside a line at the share it should get. Drawn again each frame
- * from the seed alone: if the sequence changed between frames, the points
- * would flicker.
+ * Hall 3.2, random numbers: the seed, points at random spots in random hues; a
+ * histogram of integers in [0, 16), bars about level since every value is
+ * equally likely; below it, draws by weights 1, 2, 4 and 8; a line across each
+ * bar where it should reach. Drawn again each frame from the seed alone: if the
+ * sequence changed between frames, the points would flicker.
  */
 #include "sandbox.h"
 
@@ -28,7 +27,7 @@
 #define RANDOM_DRAWS   16384u /* 1024 per bin on average */
 #define RANDOM_BARS_X  304.0f
 #define RANDOM_PANEL   120.0f /* each histogram's height: two in the scatter's */
-#define RANDOM_BAR_MAX 96.0f  /* units for the tallest bar expected, times 1.25 */
+#define RANDOM_BAR_MAX 96.0f  /* units for 1.25 times the tallest bar expected */
 #define RANDOM_LABEL   12.0f  /* a histogram's caption, inside its panel */
 
 /* The weighted histogram: 15000 draws, 1000 for each unit of weight. */
@@ -80,8 +79,8 @@ static void random_update(sandbox_state *game, rb_app *app, f32 dt) {
 
 /*
  * Bars of `counts` in a panel at `top`, scaled so the largest expected one
- * fills four fifths of it; a yellow line across each bar at what it should
- * reach. Bars too tall for the panel stop at its top.
+ * takes about two thirds of it; a yellow line across each bar at what it should
+ * reach. Bars too tall stop under the panel's label.
  */
 static void random_draw_histogram(const sandbox_view *view, f32 top, const u32 *counts,
                                   const u32 *expected, u32 bins, const char *label) {

@@ -4,11 +4,11 @@
  */
 
 /*
- * The gallery (ADR 0034): halls in rows by area, a camera that visits them.
- * 1-9 fly to an area's first hall, the arrows along a row or between rows, 0
- * to the overview, a click to the hall clicked; WASD and the wheel move
- * freely. The camera's size is the window's in pixels, so its zoom is screen
- * pixels per world unit, and a whole zoom keeps the bitmap text sharp.
+ * The gallery: halls in rows by area, a camera that visits them. 1-9 fly to an
+ * area's first hall, the arrows along a row or between rows, 0 to the overview,
+ * a click to the hall clicked; WASD and the wheel move freely. The camera's
+ * size is the window's in pixels, so its zoom is screen pixels per world unit,
+ * and a whole zoom keeps the bitmap text sharp.
  */
 #include "sandbox.h"
 
@@ -161,9 +161,9 @@ static rb_camera2d gallery_camera(const sandbox_gallery *gallery, rb_vec2 window
 #define GALLERY_OVERVIEW_MARGIN 24.0f
 
 /*
- * Where the dock puts the camera for this window (ADR 0035, B1). A hall at
- * whole pixels a unit (sharp text), or a fraction when even one is too many;
- * the overview at whatever fits, with a margin.
+ * Where the dock puts the camera for this window. A hall at whole pixels a unit
+ * (sharp text), or a fraction when even one is too many; the overview at
+ * whatever fits, with a margin.
  */
 static rb_camera2d gallery_target(const sandbox_gallery *gallery, rb_vec2 window) {
     rb_camera2d camera = gallery_camera(gallery, window);
@@ -194,9 +194,9 @@ static void gallery_fly(sandbox_gallery *gallery, sandbox_dock dock, u32 hall) {
 }
 
 /*
- * The flight (ADR 0034, D1): from the camera it started at to the target,
- * which a resized window may move, eased by smoothstep; the blend moves the
- * zoom by a steady factor (ADR 0035).
+ * The flight: from the camera it started at to the target, which a resized
+ * window may move, eased by smoothstep; the blend changes the zoom by equal
+ * factors, so it looks as fast far out as close in.
  */
 static void gallery_follow_flight(sandbox_gallery *gallery, const rb_camera2d *target,
                                   rb_vec2 window, u64 now) {
@@ -229,7 +229,7 @@ static void gallery_pan(sandbox_gallery *gallery, rb_platform *platform, f32 dt)
         rb_vec2_add(gallery->center, rb_vec2_scale(rb_vec2_normalize(direction), step));
 }
 
-/* The wheel zooms about the cursor (ADR 0035), a tenth per notch, by factors. */
+/* The wheel zooms about the cursor, 1.1 times a notch: as many notches back undo it. */
 static void gallery_zoom_at(sandbox_gallery *gallery, rb_vec2 window, rb_vec2 cursor, f32 notches) {
     rb_camera2d camera = gallery_camera(gallery, window);
     f32 zoom = rb_clamp(gallery->zoom * powf(1.1f, notches), GALLERY_ZOOM_MIN, GALLERY_ZOOM_MAX);
@@ -354,10 +354,9 @@ static void gallery_draw_frame(const sandbox_state *game, const sandbox_view *vi
 }
 
 /*
- * Zoomed far out, the hall's own text is a blur: its number and title in the
- * largest whole multiple of the font that fits the frame, instead of its
- * contents. Their thousands of draws (a glyph is one) would cost more than
- * the frame has (ADR 0034).
+ * Zoomed far out, the hall's own text is a blur: in place of its contents, its
+ * number and title in the largest whole multiple of the font that fits the
+ * frame. It also saves thousands of draws (a glyph is one) in the overview.
  */
 static void gallery_draw_plate(const sandbox_state *game, const sandbox_view *view, u32 index) {
     if (game->font == NULL) {
@@ -480,8 +479,7 @@ static void gallery_move(sandbox_gallery *gallery, rb_key key) {
     gallery_fly(gallery, SANDBOX_DOCK_HALL, gallery_index(place));
 }
 
-/* A left click: on another hall (or in the overview) it flies there; on the current hall, the
- * hall's. */
+/* A left click: on another hall, or in the overview, it flies there; the current hall takes it. */
 static void gallery_click(sandbox_state *game, rb_app *app, i32 x, i32 y) {
     sandbox_gallery *gallery = &game->gallery;
     rb_vec2          window = gallery_window(app);
@@ -572,8 +570,8 @@ static void gallery_reply_rect(rb_json_writer *json, const sandbox_gallery *gall
 }
 
 /*
- * Without a flight (ADR 0034): an agent's next capture shows the hall. The
- * reply says where the hall is in window pixels, for clicks.
+ * Without a flight: an agent's next capture shows the hall. The reply says
+ * where the hall is in window pixels, for clicks.
  */
 static void cmd_goto(void *state, rb_app *app, const rb_command_args *args,
                      rb_command_reply *reply) {
@@ -625,7 +623,8 @@ static const char *const GALLERY_DOCK_NAMES[] = {
 
 /*
  * Where the camera is, every hall by name with its number (what sandbox.goto
- * takes), and the files the WAV hall played: no other reply tells a sound played.
+ * takes), and the files the WAV hall played: no other reply tells a sound
+ * played.
  */
 static void cmd_state(void *state, rb_app *app, const rb_command_args *args,
                       rb_command_reply *reply) {
@@ -685,7 +684,6 @@ void sandbox_gallery_init(sandbox_state *game, rb_app *app) {
     }
 }
 
-/* In reverse: the threads, last in the table, stop first; they point into the state. */
 void sandbox_gallery_shutdown(sandbox_state *game, rb_app *app) {
     for (u32 i = gallery_hall_count(); i-- > 0;) {
         const sandbox_hall *hall = gallery_hall(i);

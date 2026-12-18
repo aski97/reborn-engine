@@ -3,10 +3,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-/*
- * Orbit's rules (ADR 0014, 0030, 0053): pure, deterministic for a seed and a
- * sequence of actions, controls and steps.
- */
+/* The rules of Orbit: the same seed, actions, controls and steps give the same game. */
 #include "orbit_rules.h"
 
 #include <reborn/core/assert.h>
@@ -369,7 +366,7 @@ void orbit_start(orbit_state *state, const orbit_tuning *tuning, u64 seed,
         .rng = rb_rng_make(seed),
         .phase = ORBIT_PHASE_TITLE,
         .center = rb_vec2_scale(tuning->field, 0.5f),
-        /* At the top: the first ball leaves upward, away from the HUD's middle. */
+        /* At the top: the first ball leaves upward. */
         .arc_angle = -RB_PI * 0.5f,
         .next_id = 1,
     };
@@ -434,8 +431,8 @@ static void game_over(orbit_state *state, orbit_events *events) {
 }
 
 /*
- * Toward the arc, a little off its middle at random: a player who has not
- * moved still has to, but never half a turn with the ball already fast.
+ * Toward the arc, off its middle at random: unless a bumper turns the ball, the
+ * first catch asks for a small turn, never for half a ring.
  */
 static void launch(orbit_state *state, orbit_events *events) {
     const orbit_tuning *tuning = &state->tuning;
@@ -550,7 +547,7 @@ static void break_combo(orbit_state *state, orbit_events *events) {
  * Pickups
  * ========================================================================== */
 
-/* Tries for a free place: a field so full that all fail waits for the next step. */
+/* Tries for a free place. All failed, a star waits for the next step, a power-up is skipped. */
 #define ORBIT_PLACE_TRIES 16u
 
 static bool apart(rb_vec2 a, rb_vec2 b, f32 distance) {
@@ -639,8 +636,9 @@ static void draw_power(orbit_state *state, orbit_events *events) {
 }
 
 /*
- * Two more balls where `ball` is, its path between theirs. It becomes the
- * first: the only one in play, and those on their way out give their room.
+ * Two more balls where `ball` is, its path between theirs. SPLIT comes only
+ * with one ball in play, so `ball` takes the first place and the others, on
+ * their way out, give up theirs.
  */
 static void split(orbit_state *state, orbit_ball ball) {
     f32 angle = state->tuning.split_angle;
@@ -901,7 +899,7 @@ static void move_out_balls(orbit_state *state, f32 dt) {
 
 /*
  * The wall first, then the balls against it: within one step the ring moves a
- * thousandth of a unit, far below anything the eye can tell.
+ * thousandth or two of a unit, far below anything the eye can tell.
  */
 static void play(orbit_state *state, f32 dt, orbit_events *events) {
     state->ring_radius = ring_after(state, dt);
@@ -926,7 +924,7 @@ static void advance(orbit_state *state, f32 dt, orbit_events *events) {
     case ORBIT_PHASE_GAME_OVER:
         return;
     case ORBIT_PHASE_READY:
-        /* At full time even if the step ran past ready_time: less than a step at 60 per second. */
+        /* What the step ran past the wait is not given to play: less than a step. */
         if (state->phase_time >= tuning->ready_time) {
             launch(state, events);
         }

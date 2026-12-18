@@ -52,7 +52,7 @@ The log goes to the console and to `logs/blink.log.jsonl` in the player's folder
   Their times follow the hand's path from the last click, each to the nearest one left: the first
   on it runs out first. Taken whole, by clicks or a blast, it counts as a square; one missed costs
   one life, the rest of the wave goes and the square comes back.
-- **Bonuses**, now and then after a square hit (about one time in six at first, one in four from
+- **Bonuses**, now and then after a square hit (about one time in eight at first, one in four from
   level 5), each with its own timer and a glow of its color; letting one vanish costs nothing.
   Some wait for their level and before it come only rarely, a surprise:
 
@@ -101,7 +101,7 @@ The log goes to the console and to `logs/blink.log.jsonl` in the player's folder
   | Hourglass | 40 | the hourglass among the bonuses (above) |
   | Extra life | 60, after the first | room for a 5th |
 
-  Everything costs 150 coins, about twenty games of 75 points. The best score stays one: the
+  Everything costs 120 coins, about seventeen games of 75 points. The best score stays one: the
   only power for sale is two lives of room, and it counts only when hearts are caught.
 - **Pause** (ADR 0044): the field empties (no aiming while time stands still), PAUSED and RESUME
   show; resuming shows READY first. No target ever spawns in the top right corner, under the

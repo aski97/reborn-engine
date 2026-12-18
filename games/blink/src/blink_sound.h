@@ -4,10 +4,9 @@
  */
 
 /*
- * Blink's sound layer (ADR 0036): what a step sounds like. The rules' events
- * choose the sounds (blink_sound_cues, pure: tested without a device), then
- * the engine plays them. Like the view, it reads the rules and never changes
- * them.
+ * Blink's sound layer: what a step sounds like. The rules' events choose the
+ * sounds (blink_sound_cues, pure: tested without a device), then the engine
+ * plays them. Like the view, it reads the rules and never changes them.
  *
  *   blink_sounds_load(&sounds, audio);              // init: the game's WAV files
  *   blink_cues cues;
@@ -28,7 +27,7 @@ typedef enum blink_sound_id {
     BLINK_SOUND_HIT,       /* a square hit: the chain's, a wave's, a swarm's */
     BLINK_SOUND_CLICK,     /* a click on nothing: it costs only the combo, so it stays discreet */
     BLINK_SOUND_EXPIRED,   /* a square lost */
-    BLINK_SOUND_GAME_OVER, /* the last one */
+    BLINK_SOUND_GAME_OVER, /* the last life lost */
     BLINK_SOUND_GOLD,      /* a bonus hit, in place of HIT: what it gives says itself */
     BLINK_SOUND_HEART,
     BLINK_SOUND_BOMB,
@@ -58,9 +57,9 @@ typedef struct blink_cues {
  * as one, twice as loud (two clicks beside the square between two steps). A
  * hit sounds by its kind, a bonus by its own sound instead of the square's (a
  * bomb's blast: the boom, then one pop for what it caught); a raised
- * multiplier adds its chime. In the shop, an item bought rings the gold's
- * coin, one switched the click's. The last life lost and the game over come in the
- * same step: the game over plays alone, it already says a life went.
+ * multiplier adds its chime. In the shop, an item bought rings the gold's coin,
+ * one switched the click. The last life lost and the game over come in the same
+ * step: the game over plays alone, it already says a life went.
  */
 void blink_sound_cues(const blink_events *events, blink_cues *cues);
 

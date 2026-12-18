@@ -4,12 +4,12 @@
  */
 
 /*
- * Orbit's save layer (ADR 0048, 0053): what outlives a session, the best
- * score, in the player's saves folder. The progress becomes a JSON document
- * and back (orbit_save_write, orbit_save_read: pure, tested without a disk),
- * and the step's events say when it must be written (orbit_save_wanted); then
- * the engine reads and writes the file. Like the view, it reads the rules and
- * never changes them.
+ * Orbit's save layer: what outlives a session, the best score, in the player's
+ * saves folder. The progress becomes a JSON document and back
+ * (orbit_save_write, orbit_save_read: pure, tested without a disk), and the
+ * step's events say when it must be written (orbit_save_wanted); then the
+ * engine reads and writes the file. Like the view, it reads the rules and never
+ * changes them.
  *
  *   orbit_progress progress = orbit_save_load();      // init, before orbit_start
  *   if (orbit_save_wanted(&events)) {                 // once per step, after orbit_step

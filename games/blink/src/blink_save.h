@@ -4,12 +4,11 @@
  */
 
 /*
- * Blink's save layer (ADR 0048): what outlives a session, in the player's
- * saves folder. The progress becomes a JSON document and back
- * (blink_save_write, blink_save_read: pure, tested without a disk), and the
- * step's events say when it must be written (blink_save_wanted); then the
- * engine reads and writes the file. Like the view, it reads the rules and
- * never changes them.
+ * Blink's save layer: what outlives a session, in the player's saves folder.
+ * The progress becomes a JSON document and back (blink_save_write,
+ * blink_save_read: pure, tested without a disk), and the step's events say when
+ * it must be written (blink_save_wanted); then the engine reads and writes the
+ * file. Like the view, it reads the rules and never changes them.
  *
  *   blink_progress progress = blink_save_load();      // init, before blink_start
  *   if (blink_save_wanted(&events)) {                 // once per step, after blink_step
@@ -25,8 +24,8 @@
 
 /*
  * The progress as an object, its version first, into a writer that has
- * nothing yet: the best score, the coins, and the items owned by name, "on"
- * or "off" (ADR 0049).
+ * nothing yet: the best score, the coins, and the items owned by name, "on" or
+ * "off".
  */
 void blink_save_write(const blink_progress *progress, rb_json_writer *writer);
 

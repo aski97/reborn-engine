@@ -4,10 +4,10 @@
  */
 
 /*
- * Hall 1.1, quads and sprites (ADR 0015, 0017, 0027): a row of squares around
- * the hue wheel; a checkerboard texture turning on its center, sharp or
- * blurred by its filter (T); a square rolling across the hall by fractions of
- * a unit; a soft glow under the mouse, blending with what it covers.
+ * Hall 1.1, quads and sprites: a row of squares around the hue wheel; a
+ * checkerboard texture turning on its center, sharp or blurred by its filter
+ * (T); a square rolling across the hall; a soft glow under the mouse, blending
+ * with what it covers.
  */
 #include "sandbox.h"
 

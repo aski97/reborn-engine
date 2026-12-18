@@ -4,10 +4,10 @@
  */
 
 /*
- * Blink's input layer (ADR 0014): platform events become the game's actions,
- * so the rules never see a mouse or a key, and a test or a replay can feed
- * them the same actions. Pure: the state (which buttons show), the camera and
- * the window's size come in.
+ * Blink's input layer: platform events become the game's actions, so the rules
+ * never see a mouse or a key, and a test or a replay can feed them the same
+ * actions. Pure: the state (which buttons show), the camera and the window's
+ * size come in.
  */
 #ifndef BLINK_INPUT_H
 #define BLINK_INPUT_H
@@ -29,17 +29,17 @@
 rb_ui_layout blink_hud_layout(rb_vec2 window);
 
 /*
- * The middle of an item's row in the shop (ADR 0049), in HUD units below the
- * window's center. The view draws the item's look, name and use there, the
- * input lays its button there.
+ * The middle of an item's row in the shop, in HUD units below the window's
+ * center. The view draws the item's look, name and use there, the input lays
+ * its button there.
  */
 f32 blink_shop_row(blink_item item);
 
 /*
- * The buttons on screen (ADR 0044), widgets of the engine's (ADR 0052): the
- * pause button has no label, the view draws its two bars; a disabled one is an
- * item locked or too dear. Each one's `action` is an index into `actions`,
- * what a press stands for.
+ * The buttons on screen, widgets of the engine's: the pause button has no
+ * label, the view draws its two bars; a disabled one is an item locked or too
+ * dear. Each one's `action` is an index into `actions`, what a press stands
+ * for.
  */
 typedef struct blink_buttons {
     rb_ui_list   list;
@@ -59,12 +59,12 @@ void blink_input_buttons(const blink_state *state, rb_vec2 window, blink_buttons
 
 /*
  * The action `event` stands for, if any. `ui` follows the mouse and takes the
- * presses on a button, its action if it is not disabled; a left press
- * elsewhere is a click at its world point (through `camera`, for a window of
- * `target` pixels). Space starts a game, Esc pauses and resumes (on
- * a title's page and at game over: the menu), S, L and C show the shop, the
- * legend and the credits on the title (again: the menu). The
- * window losing its focus or minimized pauses. False for every other event.
+ * presses on a button, its action if it is not disabled; a left press elsewhere
+ * is a click at its world point (through `camera`, for a window of `target`
+ * pixels). Space starts a game; Esc pauses and resumes (on a title's page and
+ * at game over: the menu); S, L and C show the shop, the legend and the credits
+ * on the title (again: the menu); the window losing its focus or minimized
+ * pauses. False for every other event.
  */
 bool blink_input_translate(rb_ui *ui, const rb_event *event, const blink_state *state,
                            const rb_camera2d *camera, rb_vec2 target, blink_action *out);

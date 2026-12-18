@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-/* Blink's presentation layer (ADR 0014). */
+/* The look of Blink: its effects and shake, the field, the HUD and the title's pages, the icon. */
 #include "blink_view.h"
 
 #include "blink_input.h"
@@ -392,7 +392,10 @@ static void blink_draw_bar(rb_renderer *renderer, rb_vec2 center, f32 length, f3
                                                    .color = color});
 }
 
-/* Bulbs drawn as strips: enough for a smooth slope from 13 pixels a bulb at 720p. */
+/*
+ * Strips a bulb is drawn in: few draws, and small steps on a bulb of 12 pixels
+ * (the legend's) to 35 (the field's) at 720p.
+ */
 #define BLINK_HOURGLASS_STRIPS 6u
 
 /*
@@ -442,15 +445,15 @@ typedef struct blink_look {
 } blink_look;
 
 /*
- * A kind as it looks now, each by its shape, not by color alone: the
- * chain's square, the one that costs a life, is the only solid square; a swarm
- * square a frame. The bonuses glow in their color, a halo breathing behind
- * them: gold a diamond inscribed in its square with a twinkling core; a heart
- * pink with a white cross, beating; a bomb dark, a faint ring at its blast's
- * reach and a core blinking faster as its time runs out, a fuse; a clear a
- * spinning white star; an hourglass lavender, its sand running down with its
- * time. A trap black, a red X, its border throbbing. Animated
- * by the age, the rules' time: a replay shows them the same.
+ * A kind as it looks now, each told by its shape, not by color alone. Solid
+ * squares cost a life when missed: the chain's and a wave's; a swarm's square
+ * is a frame. The bonuses glow in their color, a halo breathing behind them:
+ * gold a diamond inscribed in its square with a twinkling core; a heart pink
+ * with a white cross, beating; a bomb dark, a faint ring at its blast's reach
+ * and a core blinking faster as its time runs out, a fuse; a clear a spinning
+ * star; an hourglass lavender, its sand running down with its time. A trap is
+ * black, with a red X and a throbbing border. Animated by the age, the rules'
+ * time: a replay shows them the same.
  */
 static void blink_draw_look(rb_renderer *renderer, const blink_look *look) {
     rb_rect r = look->rect;
@@ -500,7 +503,7 @@ static void blink_draw_look(rb_renderer *renderer, const blink_look *look) {
         break;
     }
     case BLINK_KIND_HEART: {
-        /* A beat, once and a half a second: a quick swell, then rest; within the click margin. */
+        /* Three beats every two seconds: a quick swell, then rest; within the click margin. */
         f32 beat = blink_pulse(age, 1.5f);
         f32 b = s * (1.0f + 0.08f * beat * beat * beat);
         rb_renderer_draw_quad(renderer, center.x - b * 0.5f, center.y - b * 0.5f, b, b, color);
@@ -585,7 +588,7 @@ static void blink_draw_field(const blink_view *view, const blink_state *state,
     rb_renderer_draw_quad(renderer, 0.0f, 0.0f, state->tuning.field.x, state->tuning.field.y,
                           over ? rb_color_srgb(0.25f, 0.05f, 0.06f, 1.0f)
                                : rb_color_srgb(0.07f, 0.08f, 0.11f, 1.0f));
-    /* Paused, the field is empty: a player must not aim while time stands still (ADR 0044). */
+    /* Paused, the field is empty: a player must not aim while time stands still. */
     if (state->paused) {
         rb_renderer_set_camera(renderer, NULL);
         return;
@@ -604,9 +607,9 @@ static void blink_draw_field(const blink_view *view, const blink_state *state,
         blink_draw_effect(renderer, &view->effects[i]);
     }
     /*
-     * Drawn as the last step left them: alpha would let them shrink between
-     * steps, but at 60 steps per second the difference is below a pixel. In
-     * spawn order: the one a click takes is on top.
+     * As the last step left them, not blended toward the next by alpha: at 60
+     * steps per second an edge moves about a pixel a step at most. In spawn
+     * order: the one a click takes is on top.
      */
     for (u32 i = 0; i < state->target_count; ++i) {
         blink_draw_target(state, &state->targets[i], renderer);
@@ -615,7 +618,7 @@ static void blink_draw_field(const blink_view *view, const blink_state *state,
 }
 
 /* ============================================================================
- * HUD (ADR 0021, G1)
+ * HUD
  *
  * Window pixels, anchored to the window's edges and center (blink_hud_layout).
  * Every size below is in pixels of the builtin font, times the HUD's unit:
@@ -827,9 +830,9 @@ static rb_color blink_coin_color(f32 alpha) {
 }
 
 /*
- * The shop (ADR 0049): what each item looks like in play (a heart for the
- * lives' room), its name and what it does; the buttons, on the same rows, come
- * from the input layer. An item locked says which one it waits for.
+ * The shop: what each item looks like in play (a heart for the lives' room),
+ * its name and what it does; the buttons, on the same rows, come from the input
+ * layer. An item locked says which one it waits for.
  */
 typedef struct blink_shop_entry {
     blink_kind  look;
@@ -875,9 +878,9 @@ static void blink_draw_shop(const blink_state *state, const blink_hud *hud) {
 }
 
 /*
- * The title's page (ADR 0044): the logo over the menu's buttons, or the
- * legend or the credits under their heading, BACK under them. The buttons
- * themselves are drawn with every phase's (blink_draw_buttons).
+ * The title's page: the logo over the menu's buttons, or the shop, the legend
+ * or the credits under their heading. The buttons themselves, BACK too, are
+ * drawn with every phase's (blink_draw_buttons).
  */
 static void blink_draw_title(const blink_state *state, const blink_hud *hud) {
     switch (state->page) {

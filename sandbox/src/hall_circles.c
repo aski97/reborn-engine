@@ -4,11 +4,11 @@
  */
 
 /*
- * Hall 1.2, circles (ADR 0029): every kind, two rows of three, animated on
- * game time. Top: a disc, a ring, a sector filling clockwise from the top like
- * a timer. Bottom: an arc turning along a faint ring (Orbit's paddle), a ring
- * shrinking and growing (Orbit's ring), thin concentric rings. Their edges
- * stay smooth at any size: the wheel zooms.
+ * Hall 1.2, circles: every kind, two rows of three, animated on game time. Top:
+ * a disc, a ring, a sector filling clockwise from the top like a timer. Bottom:
+ * an arc turning along a faint ring and a ring changing size, as Orbit's do,
+ * then thin concentric rings. Their edges stay smooth at any size: the wheel
+ * zooms.
  */
 #include "sandbox.h"
 
@@ -53,9 +53,9 @@ static void circles_draw(const sandbox_state *game, const sandbox_view *view) {
         &(rb_circle){.center = {x1, CIRCLES_TOP}, .radius = r, .thickness = 6.0f, .color = white});
     circles_caption(view, x1, CIRCLES_TOP, "RING");
     /*
-     * The timer: up (-pi/2) is where it starts; its middle trails the start by
-     * half of what it has filled. A sweep of 0 is the whole circle, so the
-     * empty timer is not drawn.
+     * The timer starts from the top (-pi/2); a sector is placed by its middle,
+     * half of what it has filled further on. A sweep of 0 is the whole circle,
+     * so the empty timer is not drawn.
      */
     rb_vec2 timer = {x2, CIRCLES_TOP};
     rb_renderer_draw_circle(renderer, &(rb_circle){.center = timer, .radius = r, .color = faint});

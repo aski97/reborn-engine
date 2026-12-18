@@ -3,14 +3,14 @@
  * SPDX-License-Identifier: MIT
  */
 
-/* Blink's input layer (ADR 0014, 0044). */
+/* Where Blink's buttons are in each state, and what keys and clicks ask for. */
 #include "blink_input.h"
 
 #include <stdio.h>
 
 #include <reborn/core/assert.h>
 
-#define BLINK_HUD_DESIGN_HEIGHT 180.0f /* window pixels per step of scale (ADR 0031) */
+#define BLINK_HUD_DESIGN_HEIGHT 180.0f /* window pixels per step of scale */
 
 /* The labelled buttons, in HUD units: their size, and from one top to the next. */
 #define BLINK_BUTTON_WIDTH       80.0f
@@ -119,8 +119,7 @@ void blink_input_buttons(const blink_state *state, rb_vec2 window, blink_buttons
     } else if (blink_is_resumable(state)) {
         add_button(out, &layout, 4.0f, "RESUME", (blink_action){.type = BLINK_ACTION_RESUME});
     } else if (blink_has_restart_delay_passed(state)) {
-        /* With CLICK OR SPACE: before it, a click still meant for the last square stays harmless.
-         */
+        /* Not before a click may restart: one still meant for the last square would press it. */
         add_button(out, &layout, BLINK_GAME_OVER_MENU_TOP, "MENU",
                    (blink_action){.type = BLINK_ACTION_PAGE, .page = BLINK_PAGE_MENU});
     }

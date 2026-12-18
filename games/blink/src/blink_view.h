@@ -4,10 +4,10 @@
  */
 
 /*
- * Blink's presentation layer (ADR 0014): reads the rules' state, never changes
- * it (`const`), and draws it or reports it. What it keeps of its own are the
- * effects still playing, started by the rules' events and timed by the steps,
- * so a replay shows them the same.
+ * Blink's presentation layer: reads the rules' state, never changes it, and
+ * draws it or reports it. What it keeps of its own are the effects still
+ * playing and the camera's shake, started by the rules' events and timed by the
+ * steps, so a replay shows them the same.
  */
 #ifndef BLINK_VIEW_H
 #define BLINK_VIEW_H
@@ -19,7 +19,10 @@
 
 #include "blink_rules.h"
 
-/* More than a step can start: when full, a new effect takes the oldest one's place. */
+/*
+ * More than one click starts, a clear's included; when full, a new effect takes
+ * the place of the one nearest its end.
+ */
 #define BLINK_MAX_EFFECTS 64u
 
 typedef enum blink_effect_type {
@@ -45,9 +48,8 @@ typedef struct blink_effect {
 typedef struct blink_view {
     blink_effect effects[BLINK_MAX_EFFECTS];
     /*
-     * The camera's shake (ADR 0043): blows add to the trauma, every step
-     * drains it; `shake_time` is the steps' seconds, where the shake is read,
-     * so a replay shakes the same.
+     * The camera's shake: blows add to the trauma (0 to 1), every step drains
+     * it; `shake_time`, the steps' seconds, is where its noise is read.
      */
     f32 trauma;
     f32 shake_time;
@@ -65,12 +67,12 @@ void blink_view_update(blink_view *view, const blink_state *state, const blink_e
 /*
  * The field, the effects and the targets through `camera`, the field dark red
  * once the game is over, empty while paused; then the HUD in window pixels
- * for a window of `target` pixels: the title's page (the logo, the legend,
- * the credits), the score, the multiplier, the level and a pip per life while
- * playing, the points and the multiplier rising from the targets hit, READY
- * before a game's first square and after a resume, LEVEL N between levels,
- * PAUSED, the final score over the field after the game; last, the buttons
- * (blink_input_buttons) as they stand in `ui`. Only inside the game's
+ * for a window of `target` pixels: the title's page (the menu, the shop, the
+ * legend, the credits), the score, the multiplier, the level and a pip per life
+ * while playing, the points and the multiplier rising from the targets hit,
+ * READY before a game's first square and after a resume, LEVEL N between
+ * levels, PAUSED, the final score over the field after the game; last, the
+ * buttons (blink_input_buttons) as they stand in `ui`. Only inside the game's
  * `render`.
  */
 void blink_view_draw(const blink_view *view, const blink_state *state, const rb_camera2d *camera,
@@ -86,9 +88,9 @@ rb_camera2d blink_view_camera(const blink_view *view, const rb_camera2d *camera)
 const char *blink_kind_name(blink_kind kind);
 
 /*
- * The window icon at `side` pixels (ADR 0020): a dark rounded tile with a light
- * border and an orange square in the middle, the game in miniature. Writes
- * side * side RGBA pixels into `pixels`.
+ * The window icon at `side` pixels: a dark rounded tile with a light border and
+ * an orange square in the middle, the game in miniature. Writes side * side
+ * RGBA pixels into `pixels`.
  */
 void blink_view_draw_icon(u32 side, u8 *pixels);
 

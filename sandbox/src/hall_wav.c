@@ -4,12 +4,12 @@
  */
 
 /*
- * Hall 6.3, WAV files (ADR 0036): sounds loaded from sandbox/assets/sounds/,
- * each in another format or at another rate. A row per file: the format the
- * engine read, its length once at 48 kHz, how long the load took (the rate
- * conversion is most of it), and a bar while it plays. A click on a row plays
- * the file, V loads them all again. Below, the kernel the rate conversion
- * weighs the file's samples with.
+ * Hall 6.3, WAV files: sounds loaded from sandbox/assets/sounds/, each in
+ * another format or at another rate. A row per file: the format the engine
+ * read, its length once at 48 kHz, how long the load took (the rate conversion
+ * included), and a bar while it plays. A click on a row plays the file, V loads
+ * them all again. Below, the kernel the rate conversion weighs the file's
+ * samples with.
  */
 #include "sandbox.h"
 
@@ -186,8 +186,8 @@ static void wav_draw_files(const sandbox_wav *wav, const sandbox_view *view) {
 }
 
 /*
- * The engine's kernel (audio/resample.c), computed here to be drawn:
- * sinc(u) times a Blackman window 32 zero crossings wide.
+ * The engine's kernel (audio/resample.c), computed here to be drawn: sinc(u)
+ * times a Blackman window that ends 32 zero crossings from the center.
  */
 static f32 wav_kernel(f32 u) {
     if (u == 0.0f) {

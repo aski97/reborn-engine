@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-/* The sandbox's game: its callbacks for the application layer (ADR 0011). */
+/* The sandbox's callbacks for the application layer. */
 #ifndef SANDBOX_GAME_H
 #define SANDBOX_GAME_H
 

@@ -4,13 +4,12 @@
  */
 
 /*
- * Hall 5.6, saves (ADR 0046, 0047, 0048): the saves folder and a count the
- * sandbox keeps there across runs, in a JSON file, as a game keeps its best
- * score. A click adds one and writes it: the file goes to a temporary one,
- * forced to the disk, which then replaces the old one; the hall shows how long
- * the last write and the slowest took, the flush being most of it. Started
- * with --save-dir <folder>, the sandbox saves there instead. The log is in the
- * same folder (ADR 0050).
+ * Hall 5.6, saves: the saves folder and a count the sandbox keeps there across
+ * runs, in a JSON file, as a game keeps its best score. A click adds one and
+ * writes it to a temporary file, forced to the disk, which then replaces the
+ * old one; the hall shows how long the last write and the slowest took, most of
+ * it the wait for the disk. Started with --save-dir <folder>, the sandbox saves
+ * there instead. The log is in the same folder.
  */
 #include "sandbox.h"
 

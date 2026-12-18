@@ -4,10 +4,10 @@
  */
 
 /*
- * Hall 1.3, the 2D camera (ADR 0016, 0034, 0043): a field of 16x9 world
- * units, its grid at every unit, drawn through a camera of its own whose
- * viewport is a box in the hall. The box's width breathes on game time: wide,
- * the field keeps its shape with bars at the sides; narrow, above and below.
+ * Hall 1.3, the 2D camera: a field of 16x9 world units, its grid at every unit,
+ * drawn through a camera of its own whose viewport is a box in the hall. The
+ * box's width breathes on game time: wide, the field keeps its shape with bars
+ * at the sides; narrow, above and below.
  * A click in the field drops a marker where it lands in the field's units,
  * through the same camera: the mouse conversion follows the viewport. Each
  * click is also a blow: trauma piles up and drains, the field shakes by its
@@ -30,9 +30,8 @@
 #define CAMERA_BOX_WIDTH  (SANDBOX_HALL_WIDTH - 2.0f * SANDBOX_HALL_MARGIN)
 #define CAMERA_BOX_HEIGHT 216.0f
 
-/* The shake, the sandbox's own over rb_noise_1d: a click's blow, how fast it drains, how far it
- * reaches. */
-#define CAMERA_BLOW       0.4f
+/* The shake, the sandbox's own over rb_noise_1d. */
+#define CAMERA_BLOW       0.4f  /* trauma a click adds */
 #define CAMERA_DRAIN      0.8f  /* trauma a second */
 #define CAMERA_OFFSET_MAX 0.6f  /* field units at full trauma */
 #define CAMERA_FREQUENCY  15.0f /* noise values a second */
@@ -157,8 +156,8 @@ static void camera_draw(const sandbox_state *game, const sandbox_view *view) {
                               0.5f, 0.5f, SANDBOX_YELLOW);
     }
     /*
-     * Text in world units (ADR 0021): lines half a unit high, so a font pixel
-     * covers whatever the field's scale gives: uneven, unlike the halls' text.
+     * Text in world units: lines half a unit high, so a font pixel covers
+     * whatever the field's scale gives: uneven, unlike the halls' text.
      */
     if (view->font != NULL) {
         rb_text_style style =

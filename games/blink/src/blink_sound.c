@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-/* Blink's sound layer (ADR 0036). */
+/* The sounds of Blink: their files and volumes, which event plays which. */
 #include "blink_sound.h"
 
 #include <reborn/core/assert.h>
@@ -12,8 +12,8 @@
  * Each sound's file and volume. The volumes even out files recorded at
  * different levels (their RMS, measured on the files): the game's events near
  * -24 dBFS, the click beside the square, which only confirms, about 5 dB under
- * them. The hit's peak reaches full scale as recorded: every peak stays below
- * -3 dBFS, which holds the combo's chime a dB short of the others.
+ * them. The peaks stay within -3 dBFS, room for sounds that add up: that holds
+ * the combo's chime a dB short of the others.
  */
 typedef struct blink_sound_def {
     const char *path;
@@ -90,7 +90,7 @@ static blink_sound_id blink_sound_for(const blink_event *event) {
     case BLINK_EVENT_SWITCHED:
         return BLINK_SOUND_CLICK;
     case BLINK_EVENT_VANISHED:
-        /* No life lost: silence says so (ADR 0045: a lost combo too, for now). */
+        /* No life lost: silence says so, even when the combo goes. */
     case BLINK_EVENT_PAUSED:
     case BLINK_EVENT_RESUMED:
         break;

@@ -4,10 +4,9 @@
  */
 
 /*
- * Blink's rules (the simulation layer, ADR 0014): what a click does, how time
- * runs out, when the game ends. No window, no GPU, no clock: actions come in,
- * the state and the step's events come out, so the rules run the same in the
- * game, in tests and in a replay.
+ * Blink's rules: what a click does, how time runs out, when the game ends. No
+ * window, no GPU, no clock: actions come in, the state and the step's events
+ * come out, so the rules run the same in the game, in tests and in a replay.
  *
  *   blink_start(&state, &BLINK_DEFAULT_TUNING, seed, &progress);   // NULL: a first run
  *   blink_events events;
@@ -26,7 +25,9 @@
 /* Actions in one step: far more than a player can click in 1/60 s. */
 #define BLINK_MAX_ACTIONS 16u
 
-/* Targets on the field at once: a swarm and its bomb, the chain's square or a wave, a few bonuses.
+/*
+ * Targets on the field at once: a swarm and its bomb, the chain's square or a
+ * wave, a few bonuses.
  */
 #define BLINK_MAX_TARGETS 16u
 
@@ -36,8 +37,8 @@
 /*
  * Every target ends at most once in a step (hit, trap clicked, lost or
  * vanished): the ones on the field, plus what each action can bring (the next
- * square and a bonus, or a wave and its bomb). An action that ends none is a
- * click outside. Then a start, a level and a game over.
+ * square and a bonus, or a wave and its bomb). An action that ends none brings
+ * one event at most. Then a start, a level and a game over.
  */
 #define BLINK_MAX_EVENTS (BLINK_MAX_TARGETS + (2u + BLINK_WAVE_MAX) * BLINK_MAX_ACTIONS + 3u)
 
@@ -45,9 +46,9 @@
  * Data
  * ========================================================================== */
 
-/* What a target is; its look is the view's (ADR 0041). */
+/* What a target is; its look is the view's. */
 typedef enum blink_kind {
-    BLINK_KIND_CHAIN, /* the square that must not vanish: one while playing, but after a clear */
+    BLINK_KIND_CHAIN, /* the square that must not vanish; see blink_chain for when there is one */
     BLINK_KIND_SWARM, /* small square frames, a level's swarm: missed, the combo */
     BLINK_KIND_GOLD,  /* small and quick, worth more */
     BLINK_KIND_TRAP,  /* clicked, a life goes; left alone, nothing */
@@ -60,14 +61,14 @@ typedef enum blink_kind {
 } blink_kind;
 
 /*
- * What the shop sells (ADR 0049), in the shop's order. NONE is 0, so a kind's
- * `needs` and an item's `prerequisite` default to nothing.
+ * What the shop sells, in the shop's order. NONE is 0, so a kind's `needs` and
+ * an item's `prerequisite` default to nothing.
  */
 typedef enum blink_item {
     BLINK_ITEM_NONE,
     BLINK_ITEM_LIFE,      /* room for one more life */
     BLINK_ITEM_HOURGLASS, /* the hourglass among the bonuses */
-    BLINK_ITEM_LIFE_2,    /* room for one more again: after the first */
+    BLINK_ITEM_LIFE_2,    /* room for another, once the first is owned */
     BLINK_ITEM_COUNT,
 } blink_item;
 
@@ -90,29 +91,29 @@ typedef struct blink_kind_tuning {
     u32 weight;
     u32 early_weight;
     u32 from_level;
-    /* Left to vanish (ADR 0045): a life, and the combo with it; or only the combo. */
+    /* What it takes when left to vanish: a life, and the combo with it; or only the combo. */
     bool costs_life;
     bool costs_combo;
-    /* Drawn only while this item is owned and on (ADR 0049); NONE: always. */
+    /* Drawn only while this item is owned and on; NONE: always. */
     blink_item needs;
 } blink_kind_tuning;
 
 /* How many combo steps raise the multiplier: x2, then x3. */
 #define BLINK_COMBO_STEPS 2u
 
-/* Balance numbers, kept out of the logic: tests use their own, a file may set them later. */
+/* Balance numbers, kept out of the logic: tests use their own. */
 typedef struct blink_tuning {
     rb_vec2 field; /* the playing field in world units, origin top left */
     /*
-     * Where no target spawns (ADR 0044): the pause button's corner. World
-     * units; no area, none.
+     * Where no target spawns: the pause button's corner. World units; with no
+     * area, targets spawn everywhere.
      */
     rb_rect           keep_out;
     blink_kind_tuning kinds[BLINK_KIND_COUNT];
     f32               end_scale; /* the side left as a target's time runs out, a share of it */
     /*
-     * The chain square's time (ADR 0041, Fitts's law): margin times what a
-     * player needs to reach it from the last click, reaction + reach_base +
+     * The chain square's time: margin times what a player needs to reach it
+     * from the last click, which Fitts's law gives as reaction + reach_base +
      * reach_per_bit * log2(distance / side + 1), plus crowd_time for every
      * other target on the field worth a click (a trap is not): the detours a
      * player takes for them. The margin shrinks with every chain hit, toward
@@ -190,7 +191,7 @@ typedef struct blink_tuning {
      */
     f32 group_reach;
     u32 combo_steps[BLINK_COMBO_STEPS]; /* the combo at which the multiplier becomes 2, then 3 */
-    /* At game over, a coin for every coin_points of the score (ADR 0049). */
+    /* At game over, a coin for every coin_points of the score. */
     u32 coin_points;
     /*
      * An hourglass hit: the targets' time runs at slow_factor of the real one
@@ -202,17 +203,17 @@ typedef struct blink_tuning {
 } blink_tuning;
 
 /*
- * A 16x9 field; the chain's square 1.5 wide, its time from a margin of 2 down
- * to 1.15, half a second more for each target around it; clicks taken 0.1
- * around a target and 0.1 s after it vanished; bonuses after a chain hit
- * one time in six at first, four from level 5 (a bomb from 3, a clear from
- * 5, rarely before), a bomb with 3 squares around it; half a second of empty
- * field after a clear; 3 lives, up to 3 and one more for each extra life
- * bought; levels of 10 chain hits, from the
- * third starting with a swarm of 5, one time in three around a bomb; x2 from
- * a combo of 5, x3 from 10; a coin every 10 points; an hourglass, once
- * bought, halves the targets' time for 4 s; extra lives for 20 and 60 coins,
- * the hourglass for 40.
+ * A 16x9 field; the chain's square 1.5 wide, lasting 2 times what a player
+ * needs, down to 1.15, with half a second counted for each other target worth a
+ * click; clicks taken 0.1 around a target and 0.1 s after it vanished; a bonus
+ * after one chain hit in eight at first, in four from level 5 (a bomb from
+ * level 3, a clear from 5, rarely before), and from level 4 a wave of 4 after
+ * one in 16; a second of empty field after a clear; 3 lives, the most a game
+ * holds before the shop's; levels of 10 chain hits, from the third starting
+ * with a swarm of 5, one time in three around a bomb; x2 from a combo of 5, x3
+ * from 10; a coin every 10 points; an hourglass, once bought, halves the speed
+ * of the targets' time for 4 s; extra lives for 20 and 60 coins, the hourglass
+ * for 40.
  */
 extern const blink_tuning BLINK_DEFAULT_TUNING;
 
@@ -221,7 +222,7 @@ extern const blink_tuning BLINK_DEFAULT_TUNING;
  * ========================================================================== */
 
 typedef enum blink_phase {
-    BLINK_PHASE_TITLE, /* before the first game: a start action begins it */
+    BLINK_PHASE_TITLE, /* the menu and its pages: a start action begins a game */
     BLINK_PHASE_READY, /* a game has started, its first square not yet: clicks do nothing */
     BLINK_PHASE_PLAYING,
     BLINK_PHASE_LEVEL, /* between two levels: LEVEL N over an empty field, clicks do nothing */
@@ -239,21 +240,21 @@ typedef struct blink_target {
     f32 travel;          /* the chain's square: the distance from the last click it was timed for */
 } blink_target;
 
-/* The title's pages (ADR 0044): the menu's buttons lead to the others, BACK to the menu. */
+/* The title's pages: the menu's buttons lead to the others, BACK to the menu. */
 typedef enum blink_page {
     BLINK_PAGE_MENU,
     BLINK_PAGE_LEGEND,
     BLINK_PAGE_CREDITS,
-    BLINK_PAGE_SHOP, /* the items for sale, and those owned to switch on or off (ADR 0049) */
+    BLINK_PAGE_SHOP, /* the items for sale, and those owned to switch on or off */
 } blink_page;
 
 /*
- * What outlives a session, kept in the player's save between runs (ADR 0048).
- * A new field defaults to zero: an older save, without it, reads as such.
+ * What outlives a session, kept in the player's save between runs. In every
+ * field zero means nothing yet: a field an older save lacks reads as that.
  */
 typedef struct blink_progress {
     u32 best;  /* the best score of every game begun at level 1 */
-    u32 coins; /* earned at game over, spent in the shop (ADR 0049) */
+    u32 coins; /* earned at game over, spent in the shop */
     /* Per item: bought; and switched off in the shop since (zero: on once bought). */
     bool owned[BLINK_ITEM_COUNT];
     bool off[BLINK_ITEM_COUNT];
@@ -287,8 +288,8 @@ typedef struct blink_state {
     f32            chain_wait; /* seconds before the next square while PLAYING, after a clear */
     blink_page     page;       /* TITLE: what it shows */
     /*
-     * Time stands still and the field hides (ADR 0044); resume_wait counts
-     * the READY down after a resume, 0 while waiting for one.
+     * Time stands still and the field hides; resume_wait counts the READY down
+     * after a resume, 0 while waiting for one.
      */
     bool paused;
     f32  resume_wait;
@@ -382,20 +383,25 @@ void blink_start(blink_state *state, const blink_tuning *tuning, u64 seed,
 
 /*
  * One fixed step: the actions in order (at most BLINK_MAX_ACTIONS), then `dt`
- * seconds pass; `events` receives what happened. On the title, a start
- * action starts the first game, which waits ready_time before its first
- * square, and a page action shows that page. READY, PLAYING and LEVEL pause;
- * paused, time stands still and only a resume counts, which waits ready_time
- * before the time runs again. While playing, a click takes the topmost target under it (as seen
- * hit_grace earlier): it scores, times the combo's multiplier; the chain's
- * square brings the next one (clear_pause later, after a clear), maybe a
- * bonus, and every level_hits of them a new level. A click on nothing resets
- * the combo. After the game over, a
- * start action, or a click once restart_delay has passed, starts a new game,
- * and a page action goes back to the title. At game over a game begun at
- * level 1 earns a coin every coin_points; on the shop page a shop action buys
- * an item, or switches one owned on or off.
+ * seconds pass; `events` receives what happened.
+ *
+ * - On the title, a start action starts a game, which waits ready_time before
+ *   its first square; a page action shows that page; on the shop page a shop
+ *   action buys an item, or switches one owned on or off.
+ * - While playing, a click takes the topmost target under it, as seen
+ *   hit_grace earlier: it scores, times the combo's multiplier. The chain's
+ *   square brings the next one (clear_pause later, after a clear), maybe a
+ *   bonus, and every level_hits of them a new level. A click on nothing resets
+ *   the combo.
+ * - READY, PLAYING and LEVEL pause: time stands still until a resume, which
+ *   waits ready_time before it runs again.
+ * - At game over a game begun at level 1 earns a coin every coin_points. Then a
+ *   start action, or a click once restart_delay has passed, starts a new game,
+ *   and a page action goes back to the title.
  */
+void blink_step(blink_state *state, const blink_action *actions, u32 count, f32 dt,
+                blink_events *events);
+
 /*
  * A game under way (READY, PLAYING, LEVEL) that a pause action stops: running,
  * or counting the READY down after a resume. Resumable: paused, waiting for a
@@ -404,11 +410,8 @@ void blink_start(blink_state *state, const blink_tuning *tuning, u64 seed,
 bool blink_is_pausable(const blink_state *state);
 bool blink_is_resumable(const blink_state *state);
 
-/* Over for restart_delay: now a click starts a new game too, as a start does at once. */
+/* Over for restart_delay: a click starts a new game from now on; a start action never waited. */
 bool blink_has_restart_delay_passed(const blink_state *state);
-
-void blink_step(blink_state *state, const blink_action *actions, u32 count, f32 dt,
-                blink_events *events);
 
 /*
  * The chain's square while playing; NULL in the other phases, in the pause

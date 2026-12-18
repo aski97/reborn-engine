@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-/* Orbit's input layer (ADR 0014, ADR 0030). */
+/* Where Orbit's buttons are in each state, what keys and clicks ask for, what turns the arc. */
 #include "orbit_input.h"
 
 #include <stdio.h>
@@ -14,7 +14,7 @@
  * Buttons
  * ========================================================================== */
 
-#define ORBIT_HUD_DESIGN_HEIGHT 180.0f /* window pixels per step of scale (ADR 0031) */
+#define ORBIT_HUD_DESIGN_HEIGHT 180.0f /* window pixels per step of scale */
 
 /* The labelled buttons, in HUD units: their size, and their tops from the window's center. */
 #define ORBIT_BUTTON_WIDTH  72.0f
@@ -77,7 +77,7 @@ void orbit_input_buttons(const orbit_state *state, rb_vec2 window, orbit_buttons
                                         ORBIT_HUD_MARGIN, ORBIT_PAUSE_SIDE, ORBIT_PAUSE_SIDE),
                       "pause", (orbit_action){.type = ORBIT_ACTION_PAUSE});
     } else if (orbit_has_restart_delay_passed(state)) {
-        /* With CLICK OR SPACE: before it, a click meant for the game does nothing. */
+        /* Not before a click may restart: one still meant for the game would press it. */
         add_button(out, &layout, ORBIT_OVER_TOP, "MENU", page_action(ORBIT_PAGE_MENU));
     }
 }

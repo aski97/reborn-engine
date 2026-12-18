@@ -4,11 +4,11 @@
  */
 
 /*
- * Hall 5.4, the hash map (ADR 0038): a live map whose keys are names
- * ("item42") through their hash. Every slot is a cell, colored by how far the
- * key sits past its home slot: runs of collisions show as warm streaks. E adds
- * a key (held: ten a second), O removes one at random and shows the keys the
- * backward shift moved, Z starts over to watch the map double again.
+ * Hall 5.4, the hash map: a live map whose keys are names ("item42") through
+ * their hash. Every slot is a cell, colored by how far the key sits past its
+ * home slot: runs of collisions show as warm streaks. E adds a key (held: ten a
+ * second), O removes one at random and says how many keys the backward shift
+ * moved, Z starts over to watch the map double again.
  *
  * The names' numbers sit in a packed array; the map holds each name's index
  * in it. Removing swaps the last name into the hole, so the moved name's value
@@ -208,7 +208,7 @@ static void hash_map_draw(const sandbox_state *game, const sandbox_view *view) {
             total += slot.distance;
             if (slot.distance > 0 && view->font != NULL) {
                 char number[8];
-                /* One glyph fits a cell: "+" from 10 on. */
+                /* One glyph a cell, clear of its edges: "+" from 10 on. */
                 snprintf(number, sizeof(number), slot.distance < 10 ? "%u" : "+", slot.distance);
                 rb_text_draw(renderer, x + HASH_MAP_CELL * 0.5f - 0.5f, y + HASH_MAP_CELL * 0.5f,
                              &digit, number);

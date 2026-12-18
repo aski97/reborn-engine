@@ -4,12 +4,12 @@
  */
 
 /*
- * Hall 6.2, the mixer (ADR 0036). Sounds made in code, each on a key: a blip,
- * a burst of noise, a chord of three notes (three voices at once), a hum in
- * stereo that loops until K again, and X, 40 blips at once: more than the 32
- * voices, so 8 take the place of others, and a sum loud enough to be clamped.
- * - and = move the master volume. Right, what the mixer counts; below, its 32
- * voices, each a bar that fills as it plays.
+ * Hall 6.2, the mixer. Sounds made in code, each on a key: a blip, a burst of
+ * noise, a chord of three notes (three voices at once), a hum in stereo that
+ * loops until K again, and X, 40 blips at once: more than the 32 voices, so at
+ * least 8 take the place of others, and a sum loud enough to be clamped. The
+ * keys - and = move the master volume. Right, what the mixer counts; below, its
+ * 32 voices, each a bar that fills as it plays.
  */
 #include "sandbox.h"
 

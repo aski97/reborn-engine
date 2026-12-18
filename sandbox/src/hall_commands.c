@@ -4,13 +4,12 @@
  */
 
 /*
- * Hall 4.1, commands and input (ADR 0022, 0023): driving the sandbox from
- * outside. Left, the step count and the pause, a ticker that advances one
- * cell per step, the last sandbox.clear: paused, the ticker stops with
- * everything on game time while the clear color, on the wall clock, keeps
- * turning; `step 1` moves it one cell. Right, the keys and buttons down and
- * the mouse as the engine sees them, injected or not, and whether real input
- * is on.
+ * Hall 4.1, commands and input: driving the sandbox from outside. Left, the
+ * step count and the pause, a ticker that advances one cell per step, the last
+ * sandbox.clear: paused, the ticker stops with everything on game time while
+ * the clear color, on the wall clock, keeps turning; `step 1` moves it one
+ * cell. Right, the keys and buttons down and the mouse as the engine sees them,
+ * injected or not, and whether real input is on.
  */
 #include "sandbox.h"
 

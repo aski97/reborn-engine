@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-/* Orbit's callbacks for the application layer (ADR 0011). */
+/* Orbit's callbacks for the application layer. */
 #ifndef ORBIT_GAME_H
 #define ORBIT_GAME_H
 

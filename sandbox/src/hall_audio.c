@@ -4,13 +4,12 @@
  */
 
 /*
- * Hall 6.1, audio (ADR 0036). Left, the device: the backend and device that
- * play, the format, the buffer the device granted, how often the audio thread
- * writes and how much, the underruns and the longest time the buffer went
- * unfed. Right, the test tone (N on and off, M its pitch), a level meter, and
- * one 10 ms block as the audio thread computes it: 480 numbers, the "bucket"
- * that refills the device's buffer. U stalls the audio thread for 100 ms: the
- * click is heard, and the underrun counted.
+ * Hall 6.1, audio. Left, the device: the backend and device that play, the
+ * format, the buffer the device granted, how often the audio thread writes and
+ * how much, the underruns and the longest time the buffer went unfed. Right,
+ * the test tone (N on and off, M its pitch), a level meter, and 10 ms of the
+ * tone, 480 frames, as the audio thread computes them. U stalls the audio
+ * thread for 100 ms: the click is heard, and the underrun counted.
  */
 #include "sandbox.h"
 
@@ -134,7 +133,7 @@ static void audio_draw_block(const sandbox_audio *audio, const sandbox_view *vie
                           rb_color_srgb(1.0f, 1.0f, 1.0f, 0.2f));
     const u32 frames = RB_AUDIO_SAMPLE_RATE / 100u;
     f32       hz = AUDIO_PITCHES[audio->pitch];
-    /* The meter reads the peak, a fifth of full scale at most: scaled back to the full height. */
+    /* The tone peaks at a fifth of full scale: five times the meter fills the height. */
     f32 amplitude = fminf(audio->meter * 5.0f, 1.0f) * height * 0.5f;
     for (u32 i = 0; i < frames; i += 2) {
         f32 t = (f32)i / (f32)RB_AUDIO_SAMPLE_RATE;
