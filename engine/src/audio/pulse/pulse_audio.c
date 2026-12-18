@@ -4,11 +4,11 @@
  */
 
 /*
- * The PulseAudio backend (ADR 0036, B1 and C2), through its simple API:
- * connect, write (blocking while the server's buffer is full), free. PipeWire
- * servers speak the same protocol (pipewire-pulse), and so does WSLg. The
- * library is opened at run time: without it, or without a server, the engine
- * runs silent instead of refusing to start.
+ * The PulseAudio backend, through its simple API: connect, write (blocking
+ * while the server's buffer is full), free. PipeWire servers speak the same
+ * protocol (pipewire-pulse), and so does WSLg. The library is opened at run
+ * time: without it, or without a server, the engine runs silent instead of
+ * refusing to start.
  */
 #include "audio/audio_backend.h"
 #include "core/os/os_library.h"
@@ -42,7 +42,7 @@ typedef struct pulse_state {
     u32               period_frames;
 } pulse_state;
 
-/* Through a rb_os_proc: ISO C converts between function pointer types only by a cast. */
+/* False when the library lacks one of the functions. */
 static bool pulse_load(pulse_state *s) {
     rb_os_proc procs[4] = {
         rb_os_library_symbol(s->library, "pa_simple_new"),
@@ -64,7 +64,7 @@ static bool pulse_load(pulse_state *s) {
 
 static bool pulse_open(void *state, const rb_audio_open_desc *desc, rb_audio_device_info *info) {
     pulse_state *s = state;
-    /* A missing library is logged by the platform. Retries only follow an open that worked. */
+    /* Logs a missing library, `quiet` or not: a retry follows an open that found it. */
     s->library = rb_os_library_open(PULSE_LIBRARY);
     if (s->library == NULL) {
         return false;
@@ -101,8 +101,8 @@ static bool pulse_open(void *state, const rb_audio_open_desc *desc, rb_audio_dev
         return false;
     }
     /*
-     * Primed with a buffer of silence, as the other backends: playback starts
-     * once the server holds prebuf (by default the whole tlength).
+     * Primed with a buffer of silence: playback starts once the server holds
+     * prebuf, by default tlength less one minreq.
      */
     static const f32 silence[1024] = {0};
     usize            left = (usize)buffer_frames * frame_bytes;

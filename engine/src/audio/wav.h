@@ -4,8 +4,8 @@
  */
 
 /*
- * WAV decoding and writing (ADR 0036), apart from files and the mixer so tests
- * feed it bytes built in code:
+ * WAV decoding and writing, apart from files and the mixer so tests feed it
+ * bytes built in code:
  *
  *   rb_wav_info info;
  *   if (rb_wav_parse(bytes, size, "bounce.wav", &info)) {
@@ -34,7 +34,7 @@ typedef struct rb_wav_info {
 /*
  * Reads the chunks of a WAV file held in `bytes` into *out; `name` is for the
  * log. False (logged), *out zeroed, when it is not a WAV file, its format is
- * not one we read (O1) or it holds no samples. `out->data` points into
+ * not one of rb_wav_info's or it holds no samples. `out->data` points into
  * `bytes`, which must outlive it.
  */
 bool rb_wav_parse(const u8 *bytes, usize size, const char *name, rb_wav_info *out);

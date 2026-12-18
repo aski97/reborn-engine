@@ -4,10 +4,10 @@
  */
 
 /*
- * The audio system's state (ADR 0036), shared by its two halves: audio.c, the
- * audio thread and its device, and audio_sounds.c, the sounds and the requests
- * the main thread makes. Each field says which thread writes it; what both
- * threads touch is an atomic or a ring.
+ * The audio system's state, shared by its two halves: audio.c, the audio thread
+ * and its device, and audio_sounds.c, the sounds and the requests the main
+ * thread makes. Each field says which thread writes it; what both threads touch
+ * is an atomic or a ring.
  *
  * The requests' protocol: the main thread queues plays, stops, releases and
  * captures on `commands`; the audio thread takes them before each block. A
@@ -31,13 +31,13 @@
 #include "core/containers/handle_pool.h"
 #include "core/containers/spsc_ring.h"
 
-/* The platform's backends, the forced one, and the null one last. */
+/* The platform's backends, or the forced one, then the null one. */
 #define RB_AUDIO_MAX_BACKENDS 8u
 /* Frames computed at once: a write larger than this goes in pieces. 8 KiB in stereo float. */
 #define RB_AUDIO_CHUNK_FRAMES 1024u
-/* Openings and losses waiting for the main thread: a few a minute at most. */
+/* Openings and losses waiting for the main thread, which takes them every frame. */
 #define RB_AUDIO_EVENT_CAPACITY 8u
-/* Plays, stops and releases waiting for the audio thread: it takes them every 10 ms. */
+/* Requests waiting for the audio thread, which takes them about every 10 ms. */
 #define RB_AUDIO_COMMAND_CAPACITY 256u
 
 /* What the audio thread tells the main thread: the device that plays now. */
@@ -163,10 +163,10 @@ void rb_audio_sounds_init(rb_audio *audio);
 void rb_audio_sounds_update(rb_audio *audio);
 void rb_audio_sounds_free_all(rb_audio *audio);
 
-/* False when the queue is full: the audio thread has not taken a block for seconds. */
+/* False when the queue is full: too many requests within a block, or a stuck audio thread. */
 bool rb_audio_queue_push(rb_audio *audio, const rb_audio_command *command);
 
-/* audio_capture.c, on the audio thread: each block written, and a capture asked for. */
+/* audio_capture.c, on the audio thread: after each write, and for each capture asked for. */
 void rb_audio_capture_record(rb_audio *audio, const f32 *samples, u32 count);
 void rb_audio_capture_answer(rb_audio *audio, const rb_audio_capture_request *request);
 

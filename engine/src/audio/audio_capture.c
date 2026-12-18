@@ -4,11 +4,11 @@
  */
 
 /*
- * What the device was given, for audio.capture (ADR 0036, S1, T1). The audio
- * thread copies every block it writes into a ring of the last 10 s. A capture
- * is a request on the command ring: the audio thread copies the last frames
- * into `capture_out` before its next block and publishes the request's number;
- * the main thread waits for it. The main thread waits, never the audio thread.
+ * What the device was given, for audio.capture. The audio thread copies every
+ * block it writes into a ring of the last 10 s. A capture is a request on the
+ * command ring: the audio thread copies the last frames into `capture_out`
+ * before its next block and publishes the request's number; the main thread
+ * waits for it, never the reverse.
  *
  * A request the main thread gave up on is still answered later, before any
  * newer one (the ring keeps their order), into the same buffer: so the buffer
@@ -68,7 +68,7 @@ const f32 *rb_audio_capture(rb_audio *audio, u32 frames, u32 *copied) {
     RB_ASSERT(audio != NULL && copied != NULL && frames <= RB_AUDIO_CAPTURE_FRAMES);
     *copied = 0;
     if (audio->capture_out == NULL) {
-        /* The heap: freed apart from the allocator the app gave, after the thread stops. */
+        /* The heap, as the sounds' samples: see rb_audio_samples_alloc. */
         audio->capture_out =
             RB_ALLOC_ARRAY(rb_heap_allocator(), f32,
                            (usize)RB_AUDIO_CAPTURE_FRAMES * RB_AUDIO_CHANNELS, RB_MEMORY_TAG_AUDIO);

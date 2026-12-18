@@ -4,9 +4,9 @@
  */
 
 /*
- * The mixer (ADR 0036): the voices, owned by the audio thread, summed into a
- * block. Pure: requests and frames in, frames out, so tests check it sample by
- * sample without a thread or a device.
+ * The mixer: the voices, owned by the audio thread, summed into a block. Pure:
+ * requests and frames in, frames out, so tests check it sample by sample
+ * without a thread or a device.
  */
 #ifndef RB_AUDIO_AUDIO_MIXER_H
 #define RB_AUDIO_AUDIO_MIXER_H
@@ -15,8 +15,8 @@
 #include <reborn/core/defines.h>
 
 /*
- * Frames over which what starts or stops fades, the voices, the master and the
- * test tone: 5 ms, as a jump in the wave is heard as a click.
+ * Frames a gain takes from 1 to 0: 5 ms, as a jump in the wave is heard as a
+ * click. The pace of a stopped voice, of the master and of the test tone.
  */
 #define RB_AUDIO_FADE_FRAMES (RB_AUDIO_SAMPLE_RATE / 200u)
 
@@ -44,7 +44,7 @@ typedef struct rb_audio_mixer {
     u64 clipped;
 } rb_audio_mixer;
 
-/* What a play asks for; the samples belong to the main thread's sound, alive until released. */
+/* What a play asks for. The samples stay the sound's: freed once its release is answered. */
 typedef struct rb_audio_mixer_play_desc {
     u32        voice; /* never 0 */
     u32        sound;

@@ -4,7 +4,7 @@
  */
 
 /*
- * The audio system (ADR 0036): the audio thread and the backend it drives.
+ * The audio system: the audio thread and the backend it drives.
  * The sounds, and the requests the game makes, are in audio_sounds.c.
  *
  * The thread's loop is the same for every backend: wait until the device has
@@ -81,7 +81,7 @@ typedef struct audio_playing {
 static void audio_publish(rb_audio *audio, const audio_playing *playing,
                           const rb_audio_device_info *info) {
     u32 slot;
-    /* Full only if the main thread has not drained for many seconds: the view stays stale. */
+    /* Full only after seconds without rb_audio_update: the stats then name an older device. */
     if (!rb_spsc_ring_reserve(&audio->events, &slot)) {
         return;
     }
@@ -258,7 +258,7 @@ static bool audio_feed(rb_audio *audio, audio_playing *playing) {
 }
 
 /*
- * G2, every retry interval: the null backend is closed to free the state block
+ * Every retry interval: the null backend is closed to free the state block
  * for a real one, and opened again if none opens.
  */
 static void audio_retry(rb_audio *audio, audio_playing *playing) {

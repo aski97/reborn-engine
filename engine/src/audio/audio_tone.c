@@ -4,7 +4,7 @@
  */
 
 /*
- * The test tone (ADR 0036).
+ * The test tone: the phase and the gain moved frame by frame.
  */
 #include "audio/audio_tone.h"
 

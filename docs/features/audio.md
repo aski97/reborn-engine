@@ -38,8 +38,8 @@ the engine runs silent, and the game never has to check.
   and more than 2 channels are refused, logged. Chunks are walked whatever their order; a wrong
   RIFF size is ignored, a data chunk longer than the file cut to whole frames (a warning).
 - **Rates** other than 48 kHz are converted at load by a windowed sinc (32 zero crossings a side,
-  Blackman window, cutoff at 0.95 of the lower Nyquist limit): about 10 ms a second of mono sound
-  from 44.1 kHz in a release build, 30 ms from 96 kHz stereo, three to four times more in debug.
+  Blackman window, cutoff at 0.95 of the lower Nyquist limit): 3 to 6 ms a second of mono sound
+  from 44.1 kHz in a release build, about 12 ms from 96 kHz stereo, three times more in debug.
 - **Voices:** 32. A voice starts at full volume, a stop fades it over 5 ms, a loop starts over
   until stopped. With all 32 playing, a new voice takes the place of one fading out, else of the
   oldest that does not loop (cut: a click); if every voice loops, it is dropped. Both counted.

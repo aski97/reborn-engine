@@ -4,23 +4,23 @@
  */
 
 /*
- * Sample rate conversion (ADR 0036, P3): a sound recorded at one rate made to
- * play at another, at the same pitch and length.
+ * Sample rate conversion: a sound recorded at one rate made to play at another,
+ * at the same pitch and length.
  *
  *   u64 frames = rb_resample_frames(44100, 44100, RB_AUDIO_SAMPLE_RATE);   // 48000
  *   rb_resample(&(rb_resample_desc){.in = samples, .frames = 44100, .channels = 1,
  *                                   .in_rate = 44100, .out_rate = 48000},
  *               out, heap);
  *
- * Done once, when a sound is loaded: about 10 ms a second of sound from
- * 44.1 kHz in a release build.
+ * Done once, when a sound is loaded: a few milliseconds for each second of mono
+ * sound from 44.1 kHz, in a release build.
  */
 #ifndef RB_AUDIO_RESAMPLE_H
 #define RB_AUDIO_RESAMPLE_H
 
 #include <reborn/core/memory.h>
 
-/* Zero crossings of the windowed sinc on each side of a sample, at the input rate when going up. */
+/* Zero crossings of the sinc kept on each side of a sample: more cut sharper, and cost more. */
 #define RB_RESAMPLE_ZEROS 32u
 
 typedef struct rb_resample_desc {

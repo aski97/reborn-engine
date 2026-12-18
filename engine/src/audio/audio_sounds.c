@@ -4,9 +4,9 @@
  */
 
 /*
- * Sounds and the requests the game makes (ADR 0036), on the main thread: the
- * sounds' samples, the voices' numbers, the master volume. Nothing here waits
- * for the audio thread: requests are queued, and a full queue drops them.
+ * Sounds and the requests the game makes, on the main thread: the sounds'
+ * samples, the voices' numbers, the master volume. Nothing here waits for the
+ * audio thread: requests are queued, and a full queue drops plays and stops.
  * audio_state.h describes the protocol between the two threads.
  */
 #include <reborn/core/assert.h>
@@ -18,7 +18,7 @@
 #include "audio/audio_state.h"
 #include "core/utf8.h"
 
-/* Samples are copied into blocks of this alignment: a whole SIMD register. */
+/* Of the samples' blocks: a whole SIMD register. */
 #define AUDIO_SAMPLES_ALIGN 16u
 
 void rb_audio_sounds_init(rb_audio *audio) {
@@ -33,7 +33,7 @@ static usize audio_samples_bytes(u32 frames, u32 channels) {
     return (usize)frames * channels * sizeof(f32);
 }
 
-/* Sounds come and go: the heap, not the app's persistent arena, which never frees. */
+/* Sounds come and go: the heap, as the app's arena takes back only its last block. */
 f32 *rb_audio_samples_alloc(u32 frames, u32 channels) {
     return rb_alloc_uninit(rb_heap_allocator(), audio_samples_bytes(frames, channels),
                            AUDIO_SAMPLES_ALIGN, RB_MEMORY_TAG_AUDIO);
@@ -119,7 +119,7 @@ void rb_audio_sounds_free_all(rb_audio *audio) {
  * Volumes
  * ========================================================================== */
 
-/* NaN is silence: a volume read from a file must not reach the mix. */
+/* NaN gives silence, so it never reaches the mix. */
 static f32 audio_clamp_db(f32 db) {
     return db > RB_AUDIO_VOLUME_DB_MIN ? fminf(db, RB_AUDIO_VOLUME_DB_MAX) : RB_AUDIO_VOLUME_DB_MIN;
 }

@@ -4,15 +4,14 @@
  */
 
 /*
- * What an audio backend is (ADR 0036, H2): a table of functions the audio
- * thread calls, the same for every OS API. The thread does not know which
- * backend runs: a new one is a file with its table and a line in the list
- * (rb_audio_platform_backends).
+ * What an audio backend is: a table of functions the audio thread calls, the
+ * same for every OS API. The thread does not know which backend runs: a new one
+ * is a file with its table and a line in the list (rb_audio_platform_backends).
  *
  * Every function runs on the audio thread. A backend may not allocate from the
- * engine's allocators (main thread only, ADR 0033): its state lives in
- * `state_size` bytes the main thread set aside at startup, zeroed before each
- * open. The OS libraries allocate for themselves.
+ * engine's allocators (main thread only): its state lives in `state_size` bytes
+ * the main thread set aside at startup, zeroed before each open. The OS libraries
+ * allocate for themselves.
  */
 #ifndef RB_AUDIO_AUDIO_BACKEND_H
 #define RB_AUDIO_AUDIO_BACKEND_H
@@ -29,7 +28,7 @@ typedef struct rb_audio_open_desc {
 
 /* What open reports back. */
 typedef struct rb_audio_device_info {
-    u32  buffer_frames; /* granted; every write fills it (the underrun check counts on it) */
+    u32  buffer_frames; /* granted, or asked for if the API does not tell; every write fills it */
     char name[RB_AUDIO_DEVICE_NAME_MAX];
 } rb_audio_device_info;
 
@@ -44,11 +43,12 @@ typedef struct rb_audio_backend {
     bool (*open)(void *state, const rb_audio_open_desc *desc, rb_audio_device_info *info);
     /*
      * Blocks until frames can be written, at most about 100 ms (the thread must
-     * notice a quit), and stores how many in *frames (0 after a timeout).
-     * False: the device is lost (logged); close follows.
+     * notice a quit), and stores how many in *frames (0 after a timeout). Or
+     * returns at once, where it is the API's write that blocks. False: the
+     * device is lost (logged); close follows.
      */
     bool (*wait)(void *state, u32 *frames);
-    /* `count` interleaved frames, at most what wait offered. False: the device is lost. */
+    /* `count` interleaved frames, at most what wait offered. False: as wait's. */
     bool (*write)(void *state, const f32 *samples, u32 count);
     /* Stops and releases the device, after a successful open only. */
     void (*close)(void *state);
@@ -57,7 +57,7 @@ typedef struct rb_audio_backend {
 /* Always there, on every platform: the device simulated on the clock (null/null_audio.c). */
 extern const rb_audio_backend RB_AUDIO_BACKEND_NULL;
 
-/* The OS's backends, best first, without the null one: platform/<os>/<api>_audio.c. */
+/* The OS's backends, best first, without the null one: each in its folder here. */
 u32 rb_audio_platform_backends(const rb_audio_backend *const **out);
 
 #endif /* RB_AUDIO_AUDIO_BACKEND_H */

@@ -4,8 +4,8 @@
  */
 
 /*
- * The test tone (ADR 0036): a sine wave, what the audio thread plays until the
- * mixer exists. Pure: frames in, frames out, so tests check it sample by sample.
+ * The test tone: a sine wave, which the mixer adds the voices to. Pure: numbers
+ * in, frames out, so tests check it sample by sample.
  */
 #ifndef RB_AUDIO_AUDIO_TONE_H
 #define RB_AUDIO_AUDIO_TONE_H
@@ -21,7 +21,7 @@ typedef struct rb_audio_tone {
     /*
      * Where the wave is within its cycle, in [0, 1). Carried from one block to
      * the next: restarting each block at 0 would break the wave, a click every
-     * 10 ms. f64: a f32 phase stepped 48 000 times a second drifts audibly.
+     * 10 ms. f64, as the rounding of each step adds to the one before.
      */
     f64 phase;
     f32 hz;   /* the last frequency heard: kept while fading out */

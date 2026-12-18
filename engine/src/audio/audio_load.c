@@ -4,9 +4,9 @@
  */
 
 /*
- * Sounds from WAV files (ADR 0036), on the main thread: the file read whole,
- * its samples decoded to floats, their rate converted to the engine's, the
- * result adopted by a new sound without a copy.
+ * Sounds from WAV files, on the main thread: the file read whole, its samples
+ * decoded to floats, their rate converted to the engine's, the result adopted
+ * by a new sound without a copy.
  */
 #include <reborn/core/assert.h>
 #include <reborn/audio/audio.h>
@@ -43,8 +43,7 @@ static f32 *audio_load_convert(const f32 *decoded, const rb_wav_info *wav, const
     return converted;
 }
 
-/* The file's samples at the engine's rate, in a block a sound can adopt; NULL (logged) on failure.
- */
+/* The file's samples at the engine's rate, for a sound to adopt; NULL (logged) on failure. */
 static f32 *audio_load_samples(const rb_wav_info *wav, const char *name, u32 *frames) {
     f32 *decoded = rb_audio_samples_alloc(wav->frames, wav->channels);
     if (decoded == NULL) {

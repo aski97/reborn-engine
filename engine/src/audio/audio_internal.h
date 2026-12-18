@@ -4,8 +4,9 @@
  */
 
 /*
- * The audio system's engine-side entry points (ADR 0036): the app starts it,
- * feeds it once a frame and stops it; tests start it with backends of their own.
+ * The audio system's engine-side entry points, main thread only: the app starts
+ * it, updates it once a frame and stops it; tests start it with backends of
+ * their own.
  */
 #ifndef RB_AUDIO_AUDIO_INTERNAL_H
 #define RB_AUDIO_AUDIO_INTERNAL_H
@@ -16,11 +17,11 @@
 
 #include "audio/audio_backend.h"
 
-/* What the device was given, kept for audio.capture (S1): the last 10 s, 3.8 MB. */
+/* What the device was given, kept for audio.capture: the last 10 s, 3.8 MB. */
 #define RB_AUDIO_CAPTURE_SECONDS 10u
 #define RB_AUDIO_CAPTURE_FRAMES  (RB_AUDIO_CAPTURE_SECONDS * RB_AUDIO_SAMPLE_RATE)
 
-/* How long a lost device waits between two attempts to open a real one again (G2). */
+/* After a lost device, how long until the real ones are tried again, each time. */
 #define RB_AUDIO_RETRY_NS_DEFAULT (2u * RB_NS_PER_S)
 
 /* What the app never changes and tests do. Fields added later default to zero. */
@@ -32,8 +33,9 @@ typedef struct rb_audio_startup_desc {
 } rb_audio_startup_desc;
 
 /*
- * Values may one day come from a file: logged and refused, not asserted. The
- * backend's name is checked against the platform's list and "null".
+ * False (logged) for a latency out of range or a backend's name that is neither
+ * in the platform's list nor "null". Not asserted: the values may come from a
+ * settings file.
  */
 bool rb_audio_config_validate(const rb_audio_config *config);
 
@@ -66,9 +68,9 @@ typedef struct rb_audio_capture_file {
 } rb_audio_capture_file;
 
 /*
- * rb_audio_capture's frames saved at `path` as a WAV of 32-bit float (U1),
- * written whole or not at all. False (logged) when the capture fails, nothing
- * has played yet or the file cannot be written.
+ * rb_audio_capture's frames saved at `path` as a WAV of 32-bit float, written
+ * whole or not at all. False (logged) when the capture fails, nothing has
+ * played yet or the file cannot be written.
  */
 bool rb_audio_capture_save(rb_audio *audio, const char *path, u32 frames,
                            rb_audio_capture_file *out);

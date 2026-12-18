@@ -4,11 +4,11 @@
  */
 
 /*
- * Sample rate conversion by windowed sinc (ADR 0036, P3).
+ * Sample rate conversion by windowed sinc.
  *
  * Shannon: a signal holding no frequency above half its rate (the Nyquist
  * limit) is, between its samples, exactly the sum of one sinc per sample,
- * sinc(x) = sin(pi x) / (pi x), centred on the sample and scaled by it. That sum
+ * sinc(x) = sin(pi x) / (pi x), centered on the sample and scaled by it. That sum
  * is infinite: it is cut at RB_RESAMPLE_ZEROS zero crossings on each side, and
  * a Blackman window brings the sinc to zero there smoothly, since a hard cut
  * would ring. Going down in rate, the sinc is stretched (its cutoff lowered to
@@ -30,14 +30,15 @@
 #include <string.h>
 
 /*
- * The cutoff as a fraction of the lower Nyquist limit: the window's slope from
- * pass to stop takes the remaining 5%, so it ends near the limit, not past it.
+ * The cutoff as a fraction of the lower Nyquist limit. The cut is a slope around
+ * it: nothing lost up to 0.9 of the limit (-0.3 dB), -30 dB at the limit, below
+ * -60 from 1.03.
  */
 #define RESAMPLE_CUTOFF 0.95
 
 /*
  * Beyond these the weights are computed for each frame instead (a rate like
- * 47 999 Hz has 48 000 phases): correct, about a hundred times slower.
+ * 47 999 Hz has 48 000 phases): as correct, over twenty times slower.
  */
 #define RESAMPLE_MAX_PHASES  4096u
 #define RESAMPLE_MAX_WEIGHTS (1u << 20)
@@ -56,7 +57,7 @@ static u64 resample_gcd(u64 a, u64 b) {
     return a;
 }
 
-/* The windowed sinc at `u` zero crossings from its centre. */
+/* The windowed sinc at `u` zero crossings from its center. */
 static f64 resample_kernel(f64 u) {
     const f64 pi = 3.14159265358979323846;
     u = fabs(u);
@@ -74,7 +75,7 @@ static f64 resample_kernel(f64 u) {
 /*
  * The `taps` weights of an output frame `frac` (0..1) past input frame
  * `reach`, for input frames 0..taps-1. Divided by their sum, so a constant
- * stays exactly constant; frames beyond the sound's ends count as silence.
+ * stays constant; frames beyond the sound's ends count as silence.
  */
 static void resample_weights(f64 frac, f64 cutoff, u32 reach, u32 taps, f32 *weights) {
     f64 sum = 0.0;

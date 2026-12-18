@@ -4,8 +4,8 @@
  */
 
 /*
- * The mixer (ADR 0036): a sum, sample by sample, each voice times its gain,
- * the sum times the master, then the clamp.
+ * The mixer: a sum, sample by sample, each voice times its gain, the sum times
+ * the master, then the clamp.
  */
 #include "audio/audio_mixer.h"
 
@@ -16,7 +16,7 @@
 /* The block is interleaved stereo: left, right, left... */
 _Static_assert(RB_AUDIO_CHANNELS == 2, "the mixer writes stereo frames");
 
-/* A frame's part of a fade: the master crosses its whole range, 0 to 1, in one. */
+/* What a gain changes by in a frame: the master, up to about 4 (+12 dB), glides in 20 ms. */
 #define AUDIO_MIXER_FADE_STEP (1.0f / (f32)RB_AUDIO_FADE_FRAMES)
 
 void rb_audio_mixer_init(rb_audio_mixer *mixer) {

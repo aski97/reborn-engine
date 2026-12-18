@@ -4,8 +4,8 @@
  */
 
 /*
- * WAV decoding (ADR 0036, O1) and writing (U1). A RIFF file is chunks, each a four-letter id,
- * a little-endian u32 size and its bytes (plus one of padding when the size is
+ * WAV decoding and writing. A RIFF file is chunks, each a four-letter id, a
+ * little-endian u32 size and its bytes (plus one of padding when the size is
  * odd). Tools add chunks of their own (LIST, fact, cue...) wherever they like,
  * so the chunks are walked one by one, never read at fixed offsets.
  */
@@ -166,7 +166,7 @@ bool rb_wav_parse(const u8 *bytes, usize size, const char *name, rb_wav_info *ou
 /*
  * A two's complement integer of `bits` (16, 24 or 32) held in the low bits of
  * `v`, as a signed value: its top bit is worth minus its weight. Done in i64
- * arithmetic, without shifting a negative value (undefined in C).
+ * arithmetic, without shifting a negative value left (undefined in C).
  */
 static i64 wav_signed(u32 v, u32 bits) {
     u64 top = (u64)1 << (bits - 1);

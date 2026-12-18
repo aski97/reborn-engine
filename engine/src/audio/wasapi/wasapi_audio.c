@@ -4,10 +4,10 @@
  */
 
 /*
- * The WASAPI backend (ADR 0036, A1): the default output device in shared mode,
- * driven by its event. Windows mixes every program's sound itself; shared mode
- * hands it our stream, and AUTOCONVERTPCM has it convert our format (stereo
- * float at 48 kHz) to the device's.
+ * The WASAPI backend: the default output device in shared mode, driven by its
+ * event. Windows mixes every program's sound itself; shared mode hands it our
+ * stream, and AUTOCONVERTPCM has it convert our format (stereo float at 48 kHz)
+ * to the device's.
  *
  * WASAPI is COM: objects are pointers to a table of functions (`lpVtbl`), each
  * taking the object first, as `this`. Every object we get must be released.
@@ -148,7 +148,7 @@ static REFERENCE_TIME wasapi_duration(u32 frames, u32 sample_rate) {
     return (REFERENCE_TIME)frames * WASAPI_UNITS_PER_SECOND / sample_rate;
 }
 
-/* Our format: interleaved 32-bit floats. EXTENSIBLE is how WAVEFORMATEX says "float". */
+/* Our format: interleaved 32-bit floats. The extensible form also names the speakers. */
 static WAVEFORMATEXTENSIBLE wasapi_format(const rb_audio_open_desc *desc) {
     WAVEFORMATEXTENSIBLE format = {0};
     format.Format.wFormatTag = WAVE_FORMAT_EXTENSIBLE;
@@ -234,7 +234,7 @@ static HRESULT wasapi_start(wasapi_state *s, const rb_audio_open_desc *desc, con
 static bool wasapi_open(void *state, const rb_audio_open_desc *desc, rb_audio_device_info *info) {
     wasapi_state *s = state;
     s->channels = desc->channels;
-    /* Multithreaded: our objects are called from this thread only, no message loop needed. */
+    /* Multithreaded: the other mode needs a message loop, which this thread does not run. */
     HRESULT hr = CoInitializeEx(NULL, COINIT_MULTITHREADED);
     if (SUCCEEDED(hr)) {
         s->com = true;

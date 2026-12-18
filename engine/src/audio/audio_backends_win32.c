@@ -4,8 +4,7 @@
  */
 
 /*
- * Windows' audio backends, best first (ADR 0036, H2). A second backend is a
- * file of its own and a line here; the null one is added by the audio system.
+ * Windows' audio backends, best first. The audio system adds the null one.
  */
 #include "audio/audio_backend.h"
 

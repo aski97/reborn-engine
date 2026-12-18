@@ -4,10 +4,10 @@
  */
 
 /*
- * The null backend (ADR 0036, F1): a device simulated on the clock. It plays
- * `sample_rate` frames a second from a buffer as long as the config asks, so
- * the audio thread waits, writes and counts underruns exactly as with a real
- * device; the frames are dropped. Clock and sleep only: the same on every OS.
+ * The null backend: a device simulated on the clock. It plays `sample_rate`
+ * frames a second from a buffer as long as the config asks, so the audio thread
+ * waits, writes and counts underruns exactly as with a real device; the frames
+ * are dropped. Clock and sleep only: the same on every OS.
  */
 #include "audio/audio_backend.h"
 
