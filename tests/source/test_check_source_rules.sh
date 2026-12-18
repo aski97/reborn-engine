@@ -10,6 +10,7 @@ work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 mkdir -p "$work/engine/src/core" "$work/engine/src/audio" "$work/engine/src/text" \
     "$work/engine/src/physics" "$work/engine/include/reborn/platform" \
+    "$work/engine/include/reborn/core" \
     "$work/games" "$work/new_folder" "$work/build" "$work/.hidden"
 
 fail() {
@@ -35,6 +36,22 @@ END
 write games/good.c <<'END'
 #include <reborn/app/app.h>
 END
+write engine/include/reborn/core/good.h <<'END'
+/** In one line. */
+RB_API void one(void);
+
+/**
+ * In several, for two declarations, one of them on two lines:
+ *
+ *   RB_API void an_example(void);
+ */
+RB_API void two(int a,
+                int b);
+RB_API void three(void);
+
+/* Not public: a plain comment, or none. */
+static inline void four(void) {}
+END
 
 # Not ours: what is built, and the tools' own folders.
 echo 'int a;' > "$work/build/generated.c"
@@ -57,8 +74,35 @@ END
 write engine/src/physics/new.c <<'END'
 int a;
 END
+write engine/include/reborn/core/undocumented.h <<'END'
+RB_API void none(void);
+
+/* A plain comment. */
+RB_API void plain(void);
+
+/** Detached by a blank line. */
+
+RB_API void detached(void);
+
+/** Of the type. */
+typedef struct type type;
+RB_API void after_a_type(void);
+
+/** Of the first one only. */
+RB_API void first(void);
+
+RB_API void second(void);
+/* Plain again. */
+RB_API void third(void);
+END
 
 cat > "$work/expected" <<'END'
+engine/include/reborn/core/undocumented.h:12: a public declaration with no /** */ comment right above
+engine/include/reborn/core/undocumented.h:16: a public declaration with no /** */ comment right above
+engine/include/reborn/core/undocumented.h:21: a public declaration with no /** */ comment right above
+engine/include/reborn/core/undocumented.h:23: a public declaration with no /** */ comment right above
+engine/include/reborn/core/undocumented.h:5: a public declaration with no /** */ comment right above
+engine/include/reborn/core/undocumented.h:8: a public declaration with no /** */ comment right above
 engine/include/reborn/platform/up.h.in:5: platform includes ui, which is not in a layer below
 engine/src/audio/beside.c:5: audio includes renderer, which is not in a layer below
 engine/src/core/up.c:6: core includes platform, which is not in a layer below

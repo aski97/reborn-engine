@@ -18,8 +18,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   every state, the save and the images must be those of the reference (ADR 0055).
 - Tests: the versions of Clang and of the Vulkan SDK, written in the CI, in `setup.sh` and in the
   packages' image, are checked to agree.
-- Tests: rules of the sources that Clang does not see are checked: the SPDX lines, and no `#include`
-  of a layer above in the engine (`tests/source/check_source_rules.sh`).
+- Tests: rules of the sources that Clang does not see are checked: the SPDX lines, no `#include` of a
+  layer above in the engine, a comment on every public function
+  (`tests/source/check_source_rules.sh`).
 - Tests: `RB_EXPECT_NEAR` takes `f32` values without casts; `RB_EXPECT_VEC2_NEAR` and
   `RB_EXPECT_RECT_NEAR` compare a vector and a rectangle.
 - App: `rb_app_get_window_pixels`, the main window's size in pixels, which the games and the sandbox

@@ -110,7 +110,7 @@ the games behave as before.
   - [x] The renames: engine, games, sandbox and tests together
 - [ ] Comments, by their rules, last: they describe the final names and shapes
   - [x] The SPDX lines in every C file and shader, by a script, in a commit of their own
-  - [ ] Every public header and function documented (the contract first), no ADR cited
+  - [x] Every public header and function documented (the contract first), no ADR cited
     - [x] `core`
     - [x] `image`, `platform`
     - [x] `renderer`, `audio`
@@ -137,7 +137,7 @@ the games behave as before.
   - [ ] A check for what Clang does not see, a script run by CTest, each rule added when the code
         follows it
     - [x] A file with no SPDX lines, an `#include` of a layer above (ADR 0058)
-    - [ ] An `RB_API` declaration with no comment, with the public headers
+    - [x] An `RB_API` declaration with no comment, with the public headers
     - [ ] An ADR cited, a TODO, with the comments inside the code
     - [x] Dropped: a name against the rules (ADR 0057), which takes judgment, not a pattern
 - [ ] The ADRs reorganized: what to merge, shorten or rewrite, and whether *Accepted* stays

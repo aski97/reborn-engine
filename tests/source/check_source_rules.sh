@@ -6,6 +6,8 @@
 #
 # - Every C file and shader opens with the two SPDX lines.
 # - In the engine, a file includes only its own folder and those of the layers below.
+# - Every RB_API declaration has a /** */ comment right above. Declarations with no blank line
+#   between them share one.
 set -eu
 
 # The engine's layers, from the lowest up. Folders separated by a space share one: neither may use
@@ -43,6 +45,9 @@ FNR == 1 {
     path = FILENAME
     sub(/^\.\//, "", path)
     licensed = 1
+    in_comment = 0
+    documented = 0
+    declaring = 0
     folder = ""
     if (path ~ /^engine\/(src|include\/reborn)\//) {
         folder = path
@@ -68,6 +73,35 @@ folder != "" && /^[ \t]*#[ \t]*include[ \t]*[<"]/ {
     if (sub(/\/.*/, "", used) && used in layer && used != folder && layer[used] >= layer[folder]) {
         report(FNR, folder " includes " used ", which is not in a layer below")
     }
+}
+
+# `documented`: the last comment is a /** */ one, with no blank line or other code after it.
+in_comment {
+    in_comment = !/[*]\//
+    next
+}
+
+/^[ \t]*\/[*]/ {
+    documented = /^[ \t]*\/[*][*]([^*\/]|$)/
+    in_comment = !/[*]\//
+    next
+}
+
+/^RB_API/ {
+    if (!documented) {
+        report(FNR, "a public declaration with no /** */ comment right above")
+    }
+    declaring = 1
+}
+
+# To the end of the declaration, on several lines at times: the next one shares its comment.
+declaring {
+    declaring = !/;/
+    next
+}
+
+{
+    documented = 0
 }
 ' {} +)
 

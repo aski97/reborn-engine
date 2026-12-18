@@ -22,8 +22,9 @@ CTest runs each one in its own process, so a crash fails only that test.
   toolchain's versions, the same in every file that names them.
 - The rules of the sources that Clang does not see are a test too (`source_rules.followed`, Linux
   only): `sh tests/source/check_source_rules.sh .` lists each place that breaks one. Today: the SPDX
-  lines at the top of every C file and shader, and no `#include` of a layer above in the engine. A
-  new subsystem is given its layer there.
+  lines at the top of every C file and shader; no `#include` of a layer above in the engine (a new
+  subsystem is given its layer there); a `/** */` comment right above every `RB_API` declaration,
+  shared by those with no blank line between them.
 - Clang and GCC only.
 - The tests that start the platform, the renderer or the whole app open a window: they need a
   display, and fail without it. On a Linux machine without one: `xvfb-run -a ctest ...`.
