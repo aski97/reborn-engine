@@ -45,10 +45,10 @@ set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/lib)
 # C runtime (Windows)
 # -----------------------------------------------------------------------------
 
-# Release builds carry Microsoft's C runtime inside the executable (ADR 0050): a player's PC
-# needs no Visual C++ Redistributable. Debug builds keep the DLL: they never reach a player,
-# and the debug runtime may not be given away anyway. Only compilers targeting Microsoft's ABI
-# read this; Linux builds ignore it.
+# Release builds carry Microsoft's C runtime inside the executable: a player's PC needs no Visual
+# C++ Redistributable. Debug builds keep the DLL: they never reach a player, and the debug runtime
+# may not be given away anyway. Only compilers targeting Microsoft's ABI read this; Linux builds
+# ignore it.
 set(CMAKE_MSVC_RUNTIME_LIBRARY "$<IF:$<CONFIG:Debug>,MultiThreadedDebugDLL,MultiThreaded>")
 
 # -----------------------------------------------------------------------------
@@ -78,12 +78,12 @@ if(REBORN_BUILD_SANDBOX)
     add_subdirectory(sandbox)
 endif()
 
-# Each game builds its executable and, with REBORN_BUILD_TESTS, its tests (ADR 0014).
+# Each game builds its executable and, with REBORN_BUILD_TESTS, its tests.
 if(REBORN_BUILD_GAMES)
     add_subdirectory(games)
 endif()
 
-# Programs that work with the games from outside: reborn-cmd sends them commands (ADR 0022).
+# Programs that work with the games from outside: reborn-cmd sends them commands.
 if(REBORN_BUILD_TOOLS)
     add_subdirectory(tools)
 endif()
@@ -96,5 +96,5 @@ endif()
 # Packages
 # -----------------------------------------------------------------------------
 
-# One archive per game, for players (ADR 0050): `cpack --preset release`, after a release build.
+# One archive per game, for players: `cpack --preset release`, after a release build.
 reborn_configure_packages()

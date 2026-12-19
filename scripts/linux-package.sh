@@ -1,5 +1,5 @@
 #!/bin/sh
-# Builds the games' Linux packages inside Docker, on Ubuntu 22.04 (see ADR 0050).
+# Builds the games' Linux packages inside Docker, on Ubuntu 22.04 (see docs/features/packaging.md).
 #
 #   scripts/linux-package.sh            # build/linux-packages/blink-<version>-linux-x64.tar.gz...
 #   scripts/linux-package.sh --shell    # interactive bash in the packaging container

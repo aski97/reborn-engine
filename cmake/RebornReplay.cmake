@@ -1,6 +1,6 @@
 # =============================================================================
 # Script mode (cmake -P): plays again the recorded session of a game, or of the sandbox, and compares
-# what comes out with its reference (ADR 0055). Run by reborn_add_replay_test.
+# what comes out with its reference. Run by reborn_add_replay_test.
 #
 #   -D GAME=<path>       the game's executable
 #   -D CHECK=<path>      reborn_replay_check

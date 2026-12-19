@@ -18,7 +18,7 @@ function(reborn_set_compiler_options target)
             -Wmissing-prototypes     # non-static functions must be declared in a header (or made static)
             -Wdouble-promotion       # catches float -> double promotions that cost performance
             -Wimplicit-fallthrough
-            -Wformat=2               # validates printf-style format strings, including our logger later
+            -Wformat=2               # validates printf-style format strings, our logger's too
         )
         # GCC has no such warnings.
         if(CMAKE_C_COMPILER_ID MATCHES "Clang")
@@ -30,9 +30,9 @@ function(reborn_set_compiler_options target)
         if(REBORN_WARNINGS_AS_ERRORS)
             target_compile_options(${target} PRIVATE -Werror)
         endif()
-        # __FILE__ (used by logs and asserts) would otherwise be the absolute path:
-        # long, and it leaks the user's home directory into every log (ADR 0008).
-        # Only macros are remapped: debug info keeps full paths for the debugger.
+        # __FILE__ (used by logs and asserts) would otherwise be the absolute path: long, and it
+        # leaks the user's home directory into every log. Only macros are remapped: debug info keeps
+        # full paths for the debugger.
         target_compile_options(${target} PRIVATE "-fmacro-prefix-map=${PROJECT_SOURCE_DIR}/=")
     elseif(MSVC)
         target_compile_options(${target} PRIVATE /W4)

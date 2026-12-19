@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Installs what building the engine needs on Windows, with winget (ADR 0051).
+    Installs what building the engine needs on Windows, with winget.
 .DESCRIPTION
     Clang, CMake, Ninja, the Vulkan SDK, and Microsoft's Build Tools for the Windows SDK and the
     C runtime. What is there already is left alone, so it can be run again. Adds LLVM to the

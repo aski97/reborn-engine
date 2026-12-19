@@ -1,6 +1,6 @@
 #!/bin/sh
 # Installs what building the engine needs on Ubuntu (24.04 or later) and Debian (12 or later):
-# see ADR 0051 and the README's Requirements.
+# see the README's Requirements.
 #
 #   scripts/setup.sh           # what is missing, from the distribution's packages
 #   scripts/setup.sh --llvm    # Clang from LLVM's own repository, apt.llvm.org, added to the system
@@ -10,16 +10,16 @@
 set -eu
 
 # With --llvm. The Clang major used on Windows, so that warnings and sanitizers match on both
-# (ADR 0005); docker/linux-package.Dockerfile and .github/workflows/ci.yml have the same.
+# systems; docker/linux-package.Dockerfile and .github/workflows/ci.yml have the same.
 llvm_version=23
 
 # Below these the presets do not configure, or the compiler lacks a flag we use.
 clang_min=17
 cmake_min=3.25
 
-# Headers and libraries. libc6-dev and binutils: the C library and the linker, which Clang only
-# recommends. Xlib for the windows (ADR 0006), Vulkan's headers and loader (ADR 0013) with the
-# validation layers, PulseAudio's headers (ADR 0036). mesa-vulkan-drivers: the drivers for AMD and
+# Headers and libraries. libc6-dev and binutils: the C library and the linker, named because we use
+# them, though Clang's package brings them too. Xlib for the windows, Vulkan's headers and loader
+# with the validation layers, PulseAudio's headers. mesa-vulkan-drivers: the drivers for AMD and
 # Intel, and lavapipe, on the CPU, for the tests.
 libraries='libc6-dev binutils libx11-dev libvulkan-dev vulkan-validationlayers
     mesa-vulkan-drivers libpulse-dev'

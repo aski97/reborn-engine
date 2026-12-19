@@ -1,7 +1,7 @@
 # =============================================================================
 # reborn_add_test_executable(<target> <sources>...)
 #
-# A test executable built on rb_test.h (ADR 0004): the framework's runner plus
+# A test executable built on rb_test.h: the framework's runner plus
 # <sources>, the project's compiler options, and one CTest entry per test,
 # discovered after every build. Used by the engine's tests and by each game's.
 #
@@ -65,7 +65,7 @@ endfunction()
 # reborn_add_icon_test(<target> <folder>)
 #
 # What a test executable needs to check an application's icon files against the
-# icon its code draws (tests/support/icon_files.h, ADR 0050): the helper's
+# icon its code draws (tests/support/icon_files.h): the helper's
 # sources, and the files of <folder>, copied where the test reads them.
 # =============================================================================
 function(reborn_add_icon_test target folder)
@@ -79,9 +79,9 @@ endfunction()
 #
 # The test <game>_replay.session: the game plays the session recorded in
 # tests/replay/ of its folder and must give the replies, the captures and the
-# save kept there (ADR 0055). Only with REBORN_REPLAY_TESTS: the reference is
-# what the Linux container gives, its math library and its software Vulkan
-# driver included, and another machine rounds differently.
+# save kept there. Only with REBORN_REPLAY_TESTS: the reference is what the
+# Linux container gives, its math library and its software Vulkan driver
+# included, and another machine rounds differently.
 # =============================================================================
 function(reborn_add_replay_test game)
     if(NOT REBORN_REPLAY_TESTS)

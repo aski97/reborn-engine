@@ -89,7 +89,7 @@ set(REBORN_SOURCES
     src/ui/ui.c
 )
 
-# One backend per OS, chosen here rather than with #ifdef in the sources (ADR 0006).
+# One backend per OS, chosen here rather than with #ifdef in the sources.
 if(WIN32)
     list(APPEND REBORN_SOURCES
         src/audio/audio_backends_win32.c
@@ -130,8 +130,8 @@ endif()
 # Shaders
 # -----------------------------------------------------------------------------
 
-# GLSL compiled to SPIR-V at build time by glslc (ADR 0015, C1 and D1): from the Vulkan SDK on
-# Windows, from the `glslc` package on Linux. REQUIRED stops at configure time when it is missing.
+# GLSL compiled to SPIR-V at build time by glslc: from the Vulkan SDK on Windows, from the `glslc`
+# package on Linux. REQUIRED stops at configure time when it is missing.
 find_package(Vulkan REQUIRED COMPONENTS glslc)
 
 set(REBORN_SHADERS
@@ -144,7 +144,7 @@ set(REBORN_SHADERS
 )
 
 # Each shader becomes `<name>.inc`, the SPIR-V words as a C initializer list (-mfmt=c), included
-# by the renderer (E1): no file to find at run time. The depfile lists the files a shader
+# by the renderer: no file to find at run time. The depfile lists the files a shader
 # #includes (quad.glsl, circle.glsl), so editing one recompiles every shader that includes it.
 set(REBORN_SHADER_DIR ${CMAKE_CURRENT_BINARY_DIR}/generated/shaders)
 set(REBORN_SHADER_OUTPUTS)
@@ -183,35 +183,35 @@ target_include_directories(reborn
 )
 
 if(WIN32)
-    # CMake's default library list already contains these, but it is a toolchain
-    # convenience: linking them explicitly keeps the dependency visible (ADR 0006).
-    # ws2_32 is Winsock, for the command server (ADR 0022); not in the default list.
-    # shell32 (CommandLineToArgvW, ADR 0032) is opened at run time, only when it is needed.
-    # ole32 is COM, through which WASAPI is reached (ADR 0036).
+    # CMake's default library list already contains these, but it is a toolchain convenience:
+    # linking them explicitly keeps the dependency visible.
+    # ws2_32 is Winsock, for the command server; not in the default list.
+    # shell32 (CommandLineToArgvW) is opened at run time, only when it is needed.
+    # ole32 is COM, through which WASAPI is reached.
     target_link_libraries(reborn PRIVATE user32 gdi32 ws2_32 ole32)
 elseif(LINUX)
-    # Xlib is the only Linux system dependency (ADR 0006, `libx11-dev`). REQUIRED stops at
+    # Xlib (`libx11-dev`), the only library linked besides the C library's own. REQUIRED stops at
     # configure time with a clear message when it is missing, instead of a compile error later.
     find_package(X11 REQUIRED)
-    # dlopen lives in libc since glibc 2.34; CMAKE_DL_LIBS names libdl for older ones (ADR 0013).
+    # dlopen lives in libc since glibc 2.34; CMAKE_DL_LIBS names libdl for older ones.
     target_link_libraries(reborn PRIVATE X11::X11 ${CMAKE_DL_LIBS})
     # glibc keeps the C math functions in a separate libm. PUBLIC: reborn/core/math.h's inline
-    # functions call sqrtf, sinf and cosf from the code that includes it (ADR 0026).
+    # functions call sqrtf, sinf and cosf from the code that includes it.
     target_link_libraries(reborn PUBLIC m)
-    # POSIX threads (ADR 0033). In libc since glibc 2.34; Threads::Threads adds -pthread,
+    # POSIX threads. In libc since glibc 2.34; Threads::Threads adds -pthread,
     # which older ones need, and works either way.
     set(THREADS_PREFER_PTHREAD_FLAG ON)
     find_package(Threads REQUIRED)
     target_link_libraries(reborn PRIVATE Threads::Threads)
-    # PulseAudio's headers only (ADR 0036, C2, `libpulse-dev`): libpulse-simple is opened at
-    # run time, so a machine without it runs silent instead of refusing to start.
+    # PulseAudio's headers only (`libpulse-dev`): libpulse-simple is opened at run time, so a
+    # machine without it runs silent instead of refusing to start.
     find_path(REBORN_PULSE_INCLUDE_DIR pulse/simple.h REQUIRED)
     target_include_directories(reborn PRIVATE ${REBORN_PULSE_INCLUDE_DIR})
 endif()
 
-# Headers only (ADR 0013, A1): from the Vulkan SDK on Windows (VULKAN_SDK), from
-# `libvulkan-dev` on Linux. Not Vulkan::Vulkan: the loader is opened at run time
-# (B2), so the executable starts and reports a missing Vulkan itself.
+# Headers only: from the Vulkan SDK on Windows (VULKAN_SDK), from `libvulkan-dev` on Linux. Not
+# Vulkan::Vulkan: the loader is opened at run time, so the executable starts and reports a missing
+# Vulkan itself.
 find_package(Vulkan REQUIRED)
 target_link_libraries(reborn PRIVATE Vulkan::Headers)
 

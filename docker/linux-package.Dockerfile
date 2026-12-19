@@ -1,4 +1,4 @@
-# Linux packaging environment: builds the games' packages for players (ADR 0050).
+# Linux packaging environment: builds the games' packages for players.
 #
 #   docker build -f docker/linux-package.Dockerfile -t reborn-linux-package docker
 #
@@ -15,8 +15,8 @@ ARG VULKAN_SDK_VERSION=1.4.363.1
 
 # 22.04 ships CMake 3.22 (we need 3.25): Kitware's APT repository provides a current one.
 # LLVM's APT repository provides the Clang we use, as in setup.sh.
-# libvulkan-dev (1.3.204) brings the Vulkan headers; the loader is opened at run time
-# (ADR 0013), so the package depends on the player's, not on this one. libx11-dev and
+# libvulkan-dev (1.3.204) brings the Vulkan headers; the loader is opened at run time,
+# so the package depends on the player's, not on this one. libx11-dev and
 # libpulse-dev as in setup.sh. No GPU driver nor X server: packages are built here,
 # not played.
 RUN apt-get update \
@@ -43,9 +43,9 @@ RUN apt-get update \
 # The presets ask for plain `clang`; the LLVM packages only install clang-NN.
 RUN ln -s /usr/bin/clang-${LLVM_VERSION} /usr/local/bin/clang
 
-# glslc compiles the shaders, which end up inside the executable (ADR 0015). LunarG builds the
-# SDK on Ubuntu 22.04 and its glslc carries shaderc inside: only that file is kept from the
-# archive (about 350 MB downloaded once, when the image is built).
+# glslc compiles the shaders, which end up inside the executable. LunarG builds the SDK on Ubuntu
+# 22.04 and its glslc carries shaderc inside: only that file is kept from the archive (about 350 MB
+# downloaded once, when the image is built).
 RUN apt-get update \
     && apt-get install -y --no-install-recommends curl \
     && curl -fsSL "https://sdk.lunarg.com/sdk/download/${VULKAN_SDK_VERSION}/linux/vulkan_sdk.tar.xz" \

@@ -24,9 +24,9 @@ endfunction()
 # reborn_add_game_package(<target> NAME <name> COMMENT <text> ICON <file.png>
 #                         README <file> [FILES <file>...])
 #
-# Puts a game into a package a player downloads (ADR 0050): one CPack
-# component named after <target>, which becomes one archive,
-# <target>-<version>-<platform>.zip on Windows (.tar.gz on Linux):
+# Puts a game into a package a player downloads: one CPack component named after
+# <target>, which becomes one archive, <target>-<version>-<platform>.zip on
+# Windows (.tar.gz on Linux):
 #
 #   <target>-<version>-<platform>/
 #       <target>(.exe)
@@ -38,8 +38,8 @@ endfunction()
 #       ...                   every file after FILES (credits, release notes...)
 #
 # The layout is the build's (bin/): the executable finds its assets the same way
-# in both (ADR 0032). A file after FILES that lies in the assets folder goes to
-# the top only, not twice. Paths are relative to the calling CMakeLists.txt, or
+# in both. A file after FILES that lies in the assets folder goes to the top
+# only, not twice. Paths are relative to the calling CMakeLists.txt, or
 # absolute. Call it after reborn_add_assets.
 #
 # NAME and COMMENT are what the applications menu shows. add-to-menu.sh writes the
@@ -122,7 +122,7 @@ function(reborn_configure_packages)
     endif()
 
     # Archives, the format each system opens without extra tools (the executable bit kept on
-    # Linux). Installers are another generator, later.
+    # Linux).
     if(WIN32)
         set(CPACK_GENERATOR ZIP)
     else()

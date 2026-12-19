@@ -1,5 +1,5 @@
 #!/bin/sh
-# Prints the changelog's section of a version, as the text of its GitHub release (ADR 0054).
+# Prints the changelog's section of a version, as the text of its GitHub release.
 #
 #   scripts/release-notes.sh v0.4.0
 #

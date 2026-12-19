@@ -5,7 +5,7 @@ set -eu
 
 for preset in "$@"; do
     # Warnings are errors: the compiler is the container's, the same for everyone. The replays'
-    # reference is what this container gives (ADR 0055).
+    # reference is what this container gives.
     cmake --preset "$preset" -DREBORN_WARNINGS_AS_ERRORS=ON -DREBORN_REPLAY_TESTS=ON
     cmake --build --preset "$preset"
 

@@ -5,13 +5,13 @@
 
 /*
  * reborn-cmd: sends command lines to a game started with --listen and prints
- * each reply (ADR 0022). Made for agents and scripts: one process per call,
+ * each reply. Made for agents and scripts: one process per call,
  * replies on stdout as JSON lines, the outcome in the exit code.
  *
  *   reborn-cmd 7777 "pause" "blink.state"
  *
  * Exit code: 0 when every command succeeded, 1 when one failed, 2 when the
- * game cannot be reached or stops answering.
+ * game cannot be reached or stops answering, or the arguments are wrong.
  */
 #include <reborn/command/command.h>
 #include <reborn/core/log.h>
@@ -55,15 +55,15 @@ static bool cmd_parse_port(const char *text, u16 *port) {
     return true;
 }
 
-/*
- * Reads up to the reply's '\n' into `reply`. Replies arrive in order, one per
- * line sent: what follows the '\n' belongs to the next one and stays in `pending`.
- */
 typedef struct cmd_reader {
     char  pending[RB_COMMAND_REPLY_MAX];
     usize pending_length;
 } cmd_reader;
 
+/*
+ * Reads up to the reply's '\n' into `reply`. Replies arrive in order, one per line sent: what
+ * follows the '\n' belongs to the next one and stays in `pending`.
+ */
 static bool cmd_read_reply(rb_os_socket socket, cmd_reader *reader, char *reply) {
     for (;;) {
         char *newline = memchr(reader->pending, '\n', reader->pending_length);
@@ -95,7 +95,7 @@ static bool cmd_read_reply(rb_os_socket socket, cmd_reader *reader, char *reply)
     }
 }
 
-/* The engine writes "ok" second, after the id, always: no JSON parser needed (ADR 0022). */
+/* The engine writes "ok" second, after the id, always: no JSON parser needed. */
 static bool cmd_reply_succeeded(const char *reply) {
     const char *ok = strstr(reply, ",\"ok\":");
     return ok != NULL && strncmp(ok + 6, "true", 4) == 0;

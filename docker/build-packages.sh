@@ -1,5 +1,5 @@
 #!/bin/sh
-# Inside the packaging container: builds the games' Linux packages (ADR 0050). Started by
+# Inside the packaging container: builds the games' Linux packages. Started by
 # scripts/linux-package.ps1 and .sh, which mount /src, /src/build and /out.
 set -eu
 

@@ -3,11 +3,11 @@
 #
 # Copies every file under <folder> (relative to the calling CMakeLists.txt, or
 # absolute), sub-folders kept, to <target's runtime output directory>/assets/
-# <target's output name>/ (ADR 0032): the folder RB_FILE_ROOT_ASSETS names for
-# that executable. A file is copied again when it changes, before <target>
-# builds; nothing is recompiled. CONFIGURE_DEPENDS re-runs the listing at every
-# build, so an added file is picked up without re-running CMake by hand. A file
-# deleted from <folder> stays in the output until a clean build.
+# <target's output name>/: the folder RB_FILE_ROOT_ASSETS names for that
+# executable. A file is copied again when it changes, before <target> builds;
+# nothing is recompiled. CONFIGURE_DEPENDS re-runs the listing at every build,
+# so an added file is picked up without re-running CMake by hand. A file deleted
+# from <folder> stays in the output until a clean build.
 # =============================================================================
 function(reborn_add_assets target folder)
     get_filename_component(source_dir "${folder}" ABSOLUTE)

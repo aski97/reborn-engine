@@ -1,5 +1,5 @@
-// What Windows shows of an executable without running it (ADR 0050): its icon and its version.
-// Filled in by reborn_add_windows_resources (cmake/RebornWindowsResources.cmake).
+// What Windows shows of an executable without running it: its icon and its version. Filled in by
+// reborn_add_windows_resources (cmake/RebornWindowsResources.cmake).
 #include <winver.h>
 
 // Explorer shows the executable's first icon: the lowest id.

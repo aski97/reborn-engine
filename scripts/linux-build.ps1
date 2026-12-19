@@ -32,10 +32,10 @@ if (-not $env:REBORN_LINUX_IMAGE) {
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 }
 
-# Sources are read-only: the container can never touch the Windows tree.
-# build/ is a named volume, so the Windows build/ stays untouched and Linux
-# rebuilds are incremental. Only what the replays gave (ADR 0055) is
-# copied out, to build/linux-replay/.
+# Sources are read-only: the container can never touch the Windows tree. build/
+# is a named volume, so the Windows build/ stays untouched and Linux rebuilds
+# are incremental. Only what the replays gave is copied out, to
+# build/linux-replay/.
 $mounts = @('-v', "${root}:/src:ro", '-v', "${volume}:/src/build", '-v', "${root}/build/linux-replay:/out")
 
 # Docker cannot create the volume's mount point inside a read-only mount, so

@@ -30,13 +30,13 @@ target_link_libraries(sandbox PRIVATE Reborn::Engine)
 
 reborn_set_compiler_options(sandbox)
 
-# The icon and the version Explorer shows (ADR 0050).
+# The icon and the version Explorer shows.
 reborn_add_windows_resources(sandbox NAME "Reborn Sandbox" ICON icon/sandbox.ico)
 
-# sandbox/assets/ next to the executable, in bin/assets/sandbox/ (ADR 0032).
+# sandbox/assets/ next to the executable, in bin/assets/sandbox/.
 reborn_add_assets(sandbox assets)
 
-# A recorded session must show every hall as it did (ADR 0055).
+# A recorded session must show every hall as it did.
 if(REBORN_BUILD_TESTS)
     reborn_add_replay_test(sandbox)
 endif()

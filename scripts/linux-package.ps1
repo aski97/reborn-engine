@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Builds the games' Linux packages inside Docker, on Ubuntu 22.04 (see ADR 0050).
+    Builds the games' Linux packages inside Docker, on Ubuntu 22.04 (see docs/features/packaging.md).
 .DESCRIPTION
     A program built against a newer glibc does not start on an older one, so the packages are
     built on the oldest distribution we support. The archives land in build/linux-packages/.

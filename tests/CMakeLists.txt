@@ -73,7 +73,7 @@ reborn_add_test_executable(reborn_tests
     text/test_font_builtin.c
     text/test_text.c
     ui/test_ui.c
-    # Test helpers (ADR 0004) and their own tests.
+    # Test helpers and their own tests.
     support/common_fixture.c
     support/failing_allocator.c
     support/inflate.c
@@ -83,7 +83,7 @@ reborn_add_test_executable(reborn_tests
     support/window_fixture.c
 )
 
-# Backend tests: only the backend of the target OS is in the engine (ADR 0006).
+# Backend tests: only the backend of the target OS is in the engine.
 if(WIN32)
     target_sources(reborn_tests PRIVATE
         core/os/win32/test_win32_file.c
@@ -107,18 +107,18 @@ elseif(LINUX)
     )
 endif()
 
-# Files the tests read from their asset folder, bin/assets/reborn_tests/ (ADR 0032).
+# Files the tests read from their asset folder, bin/assets/reborn_tests/.
 reborn_add_assets(reborn_tests assets)
 
 target_include_directories(reborn_tests PRIVATE
     support
-    # Tests may exercise internal headers, not just the public API (ADR 0004).
+    # Tests may exercise internal headers, not just the public API.
     ${PROJECT_SOURCE_DIR}/engine/src
 )
 
-# Vulkan::Headers: the renderer's internal headers include vulkan.h (ADR 0013, A1).
-# Found again here because imported targets are visible only in the directory that
-# found them and its subdirectories, and tests/ is a sibling of engine/.
+# Vulkan::Headers: the renderer's internal headers include vulkan.h. Found again here because
+# imported targets are visible only in the directory that found them and its subdirectories, and
+# tests/ is a sibling of engine/.
 find_package(Vulkan REQUIRED)
 target_link_libraries(reborn_tests PRIVATE Vulkan::Headers)
 
@@ -126,7 +126,7 @@ target_link_libraries(reborn_tests PRIVATE Vulkan::Headers)
 # Scripts
 # -----------------------------------------------------------------------------
 
-# In shell, like the scripts they check (ADR 0050, L1): run on Linux, the CI's included.
+# In shell, like the scripts they check: run on Linux, the CI's included.
 if(LINUX)
     add_test(NAME release_notes.section
         COMMAND sh ${CMAKE_CURRENT_SOURCE_DIR}/package/test_release_notes.sh
@@ -144,7 +144,7 @@ if(LINUX)
 endif()
 
 # -----------------------------------------------------------------------------
-# Replays (ADR 0055)
+# Replays
 # -----------------------------------------------------------------------------
 
 # Compares a replayed session with its reference: run by each game's replay test.

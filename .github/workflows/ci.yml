@@ -1,6 +1,6 @@
 # Builds everything and runs the tests on Windows and Linux, starting from empty machines: what is
-# not in the repository is missed here (ADR 0054). Only GitHub's own actions, pinned to a commit:
-# they run with this repository's permissions.
+# not in the repository is missed here. Only GitHub's own actions, pinned to a commit: they run with
+# this repository's permissions.
 #
 # On each system a first job prepares the tools, kept in GitHub's cache until what defines them
 # changes; then one job per preset builds and tests. The games' packages are built each time, so
@@ -84,7 +84,7 @@ jobs:
         run: scripts/linux-build.sh ${{ matrix.preset }}
         env:
           REBORN_LINUX_IMAGE: reborn-linux
-      # A game that no longer plays as its reference (ADR 0055): its images are worth a look.
+      # A game that no longer plays as its reference: its images are worth a look.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
@@ -92,7 +92,7 @@ jobs:
           path: build/linux-replay
           if-no-files-found: ignore
 
-  # The games' packages are built on an older Ubuntu, so that they start there too (ADR 0050).
+  # The games' packages are built on an older Ubuntu, so that they start there too.
   linux-package:
     name: Linux packages
     runs-on: ubuntu-26.04

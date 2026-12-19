@@ -1,5 +1,5 @@
 # -----------------------------------------------------------------------------
-# reborn-cmd: sends command lines to a game started with --listen (ADR 0022)
+# reborn-cmd: sends command lines to a game started with --listen
 # -----------------------------------------------------------------------------
 
 add_executable(reborn-cmd reborn-cmd/reborn_cmd.c)
