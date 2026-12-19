@@ -3,7 +3,7 @@
 A ladder of small games of our own, simplest first (ADR 0014): engine tasks come from what the
 current game needs, and wait in the backlog until one does. "Likely needs" are guesses, not tasks.
 Details are in the [ADRs](docs/adr/README.md), the [feature pages](docs/features/README.md) and the
-[changelog](CHANGELOG.md).
+[changelog](CHANGELOG.md). The versions released are at the end.
 
 ## v0.4.0 (current)
 
@@ -162,8 +162,9 @@ the games behave as before.
   - [x] Dropped: merging them (their numbers are in the changelog and in the commits), shortening
         the long ones, today's names and paths in the old ones: *Accepted* stays immutable
 - [ ] Documentation
-  - [x] READMEs: each with one reader; the conventions in a page of their own
-  - [ ] `CLAUDE.md`
+  - [x] READMEs and `CLAUDE.md`: each with one reader; the conventions in a page of their own
+  - [x] For agents: the rules of the C code loaded with the first C file, hooks for formatting and
+        for the sources' rules
   - [ ] Feature pages
 
 ## v0.5.0

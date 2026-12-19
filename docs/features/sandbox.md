@@ -9,7 +9,7 @@
 | **ADRs** | [0014](../adr/0014-games-and-sandbox.md), [0034](../adr/0034-sandbox-gallery.md), [0035](../adr/0035-camera-motion.md), [0037](../adr/0037-input-latency.md), [0038](../adr/0038-hash-map-and-name-hashes.md), [0039](../adr/0039-vsync-at-run-time.md), [0040](../adr/0040-threads-readable-by-agents.md), [0042](../adr/0042-weighted-draw.md), [0043](../adr/0043-camera-shake.md), [0046](../adr/0046-saves-folder-and-durable-writes.md), [0047](../adr/0047-json.md), [0052](../adr/0052-user-interface.md), [0055](../adr/0055-replay-tests.md), [0062](../adr/0062-public-functions-read-again.md), [0063](../adr/0063-rounded-corners-and-borders.md) |
 
 ## Summary
-The engine's showcase (ADR 0014, B1): every engine feature on show, each in a hall of a gallery
+The engine's showcase (ADR 0014, B1): every engine feature worth seeing, each in a hall of a gallery
 that a camera visits. Not a game: what it shows is the engine, and a feature a game brought gets
 a hall too.
 

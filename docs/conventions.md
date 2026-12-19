@@ -145,8 +145,10 @@ engine from the lowest layer up (`Project`, `Build`, `Tests`, `Core`, `Container
 
 ## Checked by tools
 
+The hooks are Claude Code's, in `.claude/settings.json`.
+
 | What | By |
 |---|---|
-| Formatting | `.clang-format` (not for `*.in` templates: it breaks their `@VAR@`) |
+| Formatting | `.clang-format` (not for `*.in` templates: it breaks their `@VAR@`); for agents, a hook after each file written |
 | A tag that does not match the signature | `-Wdocumentation`, an error in the CI |
-| SPDX lines, layers, a comment on every `RB_API`, no ADR and no TODO in the code | `sh tests/source/check_source_rules.sh .`, a test on Linux |
+| SPDX lines, layers, a comment on every `RB_API`, no ADR and no TODO in the code | `sh tests/source/check_source_rules.sh .`, a test on Linux; for agents, a hook at the end of a turn |

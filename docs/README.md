@@ -11,7 +11,7 @@ Each document has one reader and one job. What belongs to another is linked, not
 | [`features/`](features/README.md) | Who uses or changes a feature | **How it is**: what it guarantees, its design, its API. Updated with the code; each change is in its *History* |
 | [`adr/`](adr/README.md) | Who asks why | **Why**: one decision per file, with the alternatives. Not edited once implemented |
 | [`conventions.md`](conventions.md) | Who writes code | Names, comments, where a file goes |
-| [`CLAUDE.md`](../CLAUDE.md) | LLM agents | The rules of the work, read at every session |
+| [`CLAUDE.md`](../CLAUDE.md) | LLM agents | The rules of the work, read at every session. What serves only at times is in `.claude/`: the rules for C code, the hooks |
 | [`TODO.md`](../TODO.md), [`CHANGELOG.md`](../CHANGELOG.md) | Everyone | What comes next and what was done; what changed, version by version |
 
 The READMEs and `CLAUDE.md` do not cite single ADRs: they say how things are. The reasons are
