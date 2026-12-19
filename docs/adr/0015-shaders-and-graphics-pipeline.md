@@ -1,6 +1,10 @@
 # 0015 — Shaders and graphics pipeline
 
 - **Status:** Accepted
+- **Changed by:** [0016](0016-math-and-2d-camera.md), [0027](0027-sprites-and-rotation.md),
+  [0063](0063-rounded-corners-and-borders.md) (the push constants hold other fields);
+  [0029](0029-circles-and-arcs.md), [0063](0063-rounded-corners-and-borders.md) (more than one
+  pipeline)
 - **Date:** 2026-11-17
 
 ## Context

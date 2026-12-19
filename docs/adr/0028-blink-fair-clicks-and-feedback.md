@@ -1,6 +1,8 @@
 # 0028 — Blink: fair clicks and feedback
 
 - **Status:** Accepted
+- **Changed by:** [0041](0041-blink-livelier.md) (B1: a click just outside the target counts too;
+  how long a target lasts depends on its distance)
 - **Date:** 2026-11-28
 
 ## Context

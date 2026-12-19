@@ -1,6 +1,7 @@
 # 0021 — Text rendering
 
 - **Status:** Accepted
+- **Changed by:** [0031](0031-hud-scale-and-clamp.md) (G1: the engine computes the HUD's scale)
 - **Date:** 2026-11-24
 
 ## Context

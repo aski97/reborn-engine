@@ -1,6 +1,9 @@
 # 0008 — Logging and asserts
 
 - **Status:** Accepted
+- **Changed by:** [0009](0009-monotonic-clock-and-sleep.md) (H1: `t` comes from the monotonic
+  clock);
+  [0033](0033-threads-and-atomics.md) (other threads log too, through a queue)
 - **Date:** 2026-11-15
 
 ## Context

@@ -83,6 +83,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   `orbit.state`, `audio.sounds`, `thread.stats` (ADR 0064).
 - Docs: every public header states each function's contract in one form, `@param` and `@return`
   for what the signature does not say: NULL, limits, ownership, what a failure leaves (ADR 0056).
+- Docs: an ADR changed in part by a later one says so in its header, and the index of the ADRs is
+  by subject.
 - Blink: the outlines of targets and effects end with a soft edge, no longer cut at a whole pixel.
 
 ### Removed

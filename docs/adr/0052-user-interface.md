@@ -1,6 +1,8 @@
 # 0052 — User interface: the engine's behavior, each game's look
 
 - **Status:** Accepted
+- **Changed by:** [0062](0062-public-functions-read-again.md) (D1: a button acts when the mouse's
+  button comes up over it)
 - **Date:** 2026-12-13
 
 ## Context

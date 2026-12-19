@@ -1,6 +1,8 @@
 # 0006 — Platform layer
 
 - **Status:** Accepted
+- **Changed by:** [0054](0054-continuous-integration.md) (the Linux container has Xvfb);
+  [0059](0059-os-services-and-native-handles.md) (the renderer creates the Vulkan surface)
 - **Date:** 2026-11-15
 
 ## Context

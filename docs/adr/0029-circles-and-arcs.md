@@ -1,6 +1,7 @@
 # 0029 — Circles and arcs
 
 - **Status:** Accepted
+- **Changed by:** [0063](0063-rounded-corners-and-borders.md) (the push constants hold other fields)
 - **Date:** 2026-11-28
 
 ## Context

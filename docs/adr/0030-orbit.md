@@ -1,6 +1,8 @@
 # 0030 — Orbit: held controls, swept bounces, drawing between steps
 
 - **Status:** Accepted
+- **Changed by:** [0053](0053-orbit-livelier.md) (stars give points too; a miss resets the speed; a
+  click on the title starts a game only on PLAY; resuming shows READY first)
 - **Date:** 2026-11-28
 
 ## Context

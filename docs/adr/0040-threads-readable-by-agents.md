@@ -1,6 +1,7 @@
 # 0040 — Threads readable by agents
 
 - **Status:** Accepted
+- **Changed by:** [0064](0064-replies-written-in-json.md) (D1: `threads` is an array)
 - **Date:** 2026-12-06
 
 ## Context

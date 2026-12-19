@@ -1,6 +1,11 @@
 # 0013 — Vulkan renderer
 
 - **Status:** Accepted
+- **Changed by:** [0039](0039-vsync-at-run-time.md) (O2: vsync can change while the game runs);
+  [0059](0059-os-services-and-native-handles.md) (J1: the renderer creates the surface, from the
+  window's native handles);
+  [0065](0065-renderer-backends.md) (Vulkan is one of two backends, picked at startup);
+  [v0.4.0](../../CHANGELOG.md) (startup and shutdown are internal)
 - **Date:** 2026-11-17
 
 ## Context

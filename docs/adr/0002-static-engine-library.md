@@ -1,6 +1,7 @@
 # 0002 — Static engine library
 
 - **Status:** Accepted
+- **Changed by:** [0066](0066-no-shared-engine-option.md) (the `REBORN_SHARED` option is gone)
 - **Date:** 2026-11-15
 
 ## Context

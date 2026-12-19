@@ -1,6 +1,8 @@
 # 0017 — GPU memory and textures
 
 - **Status:** Accepted
+- **Changed by:** [0062](0062-public-functions-read-again.md) (A2: `rb_renderer_draw_sprite` draws
+  the textures, `rb_renderer_draw_texture` is gone)
 - **Date:** 2026-11-23
 
 ## Context

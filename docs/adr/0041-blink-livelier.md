@@ -1,6 +1,11 @@
 # 0041 — Blink: a fair curve, targets of several kinds, combos
 
 - **Status:** Accepted
+- **Changed by:** [0045](0045-blink-waves-swarm-and-bomb.md) (H1: a bonus bomb comes alone; a
+  swarm's square missed ends the combo);
+  [0049](0049-blink-coins-and-shop.md) (3 lives at most, up to 5 bought in the shop);
+  [0062](0062-public-functions-read-again.md) (the shake is Blink's, not the engine's);
+  [0064](0064-replies-written-in-json.md) (`targets` is an array)
 - **Date:** 2026-12-06
 
 ## Context

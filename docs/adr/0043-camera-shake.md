@@ -1,6 +1,8 @@
 # 0043 — Camera shake: trauma and smooth noise
 
 - **Status:** Accepted
+- **Changed by:** [0062](0062-public-functions-read-again.md) (C1: the shake is each game's, the
+  engine keeps the noise)
 - **Date:** 2026-12-06
 
 ## Context

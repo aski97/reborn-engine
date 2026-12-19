@@ -1,6 +1,9 @@
 # 0014 — Games and sandbox
 
 - **Status:** Accepted
+- **Changed by:** [0032](0032-files-and-assets.md) (D1: a game's assets are in
+  `games/<name>/assets/`);
+  [0050](0050-game-packages.md) (F1: the log goes beside the saves)
 - **Date:** 2026-11-17
 
 ## Context

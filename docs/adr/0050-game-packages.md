@@ -1,6 +1,9 @@
 # 0050 — A game to take home: packages for players
 
 - **Status:** Accepted
+- **Changed by:** [0060](0060-a-game-declared-once.md) (F1: a game has no `.desktop` file of its
+  own);
+  [v0.4.0](../../CHANGELOG.md) (K1: the error box shows for a wrong option too)
 - **Date:** 2026-12-08
 
 ## Context

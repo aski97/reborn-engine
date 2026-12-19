@@ -1,6 +1,10 @@
 # 0022 — Command system
 
 - **Status:** Accepted
+- **Changed by:** [0023](0023-input-injection.md) (the engine's commands have a prefix too, but for
+  those that drive the run);
+  [0038](0038-hash-map-and-name-hashes.md) (F1: a hash map finds a command by its name);
+  [0064](0064-replies-written-in-json.md) (E1: a reply is written with the JSON writer)
 - **Date:** 2026-11-24
 
 ## Context

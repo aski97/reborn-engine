@@ -1,6 +1,8 @@
 # 0004 — Unit testing
 
 - **Status:** Accepted
+- **Changed by:** [0054](0054-continuous-integration.md) (window and renderer tests are in
+  `reborn_tests` too, with no folder or executable of their own)
 - **Date:** 2026-11-15
 
 ## Context

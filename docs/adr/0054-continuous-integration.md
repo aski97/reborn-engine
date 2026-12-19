@@ -1,6 +1,8 @@
 # 0054 — Continuous integration
 
 - **Status:** Accepted
+- **Changed by:** [0065](0065-renderer-backends.md) (B2: Windows leaves out only the suites that
+  test Vulkan itself)
 - **Date:** 2026-12-13
 
 ## Context

@@ -1,6 +1,9 @@
 # 0027 — Sprites and rotation
 
 - **Status:** Accepted
+- **Changed by:** [0062](0062-public-functions-read-again.md) (A2: `rb_renderer_draw_quad` is the
+  only shorthand left);
+  [0063](0063-rounded-corners-and-borders.md) (the push constants hold other fields)
 - **Date:** 2026-11-28
 
 ## Context

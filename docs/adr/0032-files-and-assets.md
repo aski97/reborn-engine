@@ -1,6 +1,8 @@
 # 0032 — Files and the games' assets
 
 - **Status:** Accepted
+- **Changed by:** [0046](0046-saves-folder-and-durable-writes.md) (writes are forced to the disk);
+  [0050](0050-game-packages.md) (the log goes beside the saves)
 - **Date:** 2026-11-28
 
 ## Context

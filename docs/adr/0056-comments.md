@@ -1,6 +1,6 @@
 # 0056 — Comments: what they say, and in what form
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-14
 
 ## Context
@@ -95,14 +95,14 @@ a `void` function. It says nothing of a parameter left out, or of a function wit
 - **Dividers** in files with several sections.
 - **No TODOs:** they live in `TODO.md`.
 
-New files follow these rules at once. The existing ones are brought to them in the refactoring's
-last pass over the code, when names and shapes are final.
+The files that existed were brought to these rules in one pass, once names and shapes were final;
+new ones follow them from the start.
 
 ## Consequences
 - A caller finds the contract in one place, and editors show it at the call.
 - `-Wdocumentation` joins the warnings: a parameter renamed without its comment stops the build.
 - What Clang does not see (a public function with no comment, a file with no SPDX lines, an ADR
-  cited) needs a check of our own.
+  cited) has a check of our own, `tests/source/check_source_rules.sh`.
 - Removing a citation means making sure the reason is in the comment: a reading, not a replacement.
 - From a line of code to its decision there is one more step: the feature's page. Each ADR must be
   reachable from a feature's page or a game's README.

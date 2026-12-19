@@ -1,6 +1,9 @@
 # 0011 — Application layer and game loop
 
 - **Status:** Accepted
+- **Changed by:** [0013](0013-vulkan-renderer.md) (no frame cap by default);
+  [0022](0022-command-system.md) (`rb_app_run` takes `argc` and `argv` too);
+  [0037](0037-input-latency.md) (the renderer's waits come before the steps, not after)
 - **Date:** 2026-11-16
 
 ## Context

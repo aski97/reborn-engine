@@ -1,6 +1,8 @@
 # 0049 — Blink: coins and a shop, variety more than power
 
 - **Status:** Accepted
+- **Changed by:** [0052](0052-user-interface.md) (`blink.state` says `widgets` and `disabled`, not
+  `buttons` and `dim`)
 - **Date:** 2026-12-08
 
 ## Context

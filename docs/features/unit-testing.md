@@ -102,12 +102,13 @@ Runner exit codes: `0` passed, `1` failed, `2` usage error / unknown test / dupl
 CMake option: `REBORN_BUILD_TESTS` (default `ON`).
 
 ## Decisions
-All in [ADR 0004](../adr/0004-unit-testing.md):
+In [ADR 0004](../adr/0004-unit-testing.md), the window tests in
+[ADR 0054](../adr/0054-continuous-integration.md):
 - Own framework with auto-registration, run through CTest.
 - One CTest entry per test, `return`-based `REQUIRE`, no automatic setup and teardown: a test calls
   the fixtures of `tests/support/` itself.
-- Tests in `tests/` mirroring `engine/src/`; integration tests, fuzz targets, benchmarks and test
-  helpers each get their own folder (`tests/integration/`, `fuzz/`, `bench/`, `tests/support/`).
+- Tests in `tests/` mirroring `engine/src/`, those that open a window too; test helpers in
+  `tests/support/`. Fuzz targets and benchmarks, when there are any, in `fuzz/` and `bench/`.
 - Typed macros (`_INT`, `_UINT`...) instead of `_Generic`: explicit, and `u64`/`usize` are the same
   type on Linux, which would make a `_Generic` list fail to compile.
 

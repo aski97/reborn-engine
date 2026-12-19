@@ -1,6 +1,8 @@
 # 0036 — Audio
 
 - **Status:** Accepted
+- **Changed by:** [0067](0067-pulseaudio-without-blocking.md) (B1: PulseAudio through its
+  asynchronous API, which tells the buffer granted)
 - **Date:** 2026-11-29
 
 ## Context

@@ -7,7 +7,8 @@ every architectural choice is approved by the owner.
 - Before introducing a new architectural choice, present the alternatives with pros/cons
   and let the owner decide. Record the decision in `docs/adr/`: one ADR per topic, *Proposed*
   (editable) until implemented, then *Accepted* (immutable decision; editorial fixes allowed).
-  See `docs/adr/README.md`.
+  When a change touches a part of an accepted ADR, the same commit adds it to that ADR's header,
+  under *Changed by*, and leaves its text alone, old names and paths too: `docs/adr/README.md`.
 - Docs and code never cite roadmap sections by number: name the work ("the game loop").
 - Build supporting pieces (data structures, threading, interfaces, abstractions) only when the
   feature being implemented needs them, as part of that feature: built ahead of a concrete use,
@@ -132,8 +133,7 @@ them too, and drafts a release when a tag `v*` is pushed (*Releasing*, same page
   invariants whose violation would silently corrupt state. Failures caused by input or the
   environment (missing file, no X server, bad title) are logged and returned, never asserted.
   Conditions must have no side effects (not evaluated in release).
-- Comments (`docs/adr/0056-comments.md`, with an example). New files follow these rules; the
-  existing ones wait for the refactoring's pass over the comments.
+- Comments (`docs/adr/0056-comments.md`, with an example).
   - Every C file and shader opens with the two SPDX lines (copyright, license), then its
     description. No `@author`, `@date` or the like.
   - Public functions and types: `/** */`, what it does first, then `@param` and `@return` only for

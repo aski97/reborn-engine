@@ -1,6 +1,8 @@
 # 0044 — Blink: buttons on screen, title pages, a pause
 
 - **Status:** Accepted
+- **Changed by:** [0052](0052-user-interface.md) (A1: how the buttons work is the engine's;
+  `blink.state` calls them `widgets`)
 - **Date:** 2026-12-06
 
 ## Context

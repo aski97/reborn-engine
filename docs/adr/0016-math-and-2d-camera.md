@@ -1,6 +1,10 @@
 # 0016 — Math library and 2D camera
 
 - **Status:** Accepted
+- **Changed by:** [0034](0034-sandbox-gallery.md) (only the scissor is the field's, the viewport is
+  the whole window);
+  [0063](0063-rounded-corners-and-borders.md) (A1: the shader gets a scale and an offset, not the
+  matrix)
 - **Date:** 2026-11-23
 
 ## Context

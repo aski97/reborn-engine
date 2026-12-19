@@ -108,7 +108,7 @@ the games behave as before.
         things (`rb_camera2d`), not where the type tells (`rb_vec2`) or both share it
         (`rb_angle_lerp`)
   - [x] The renames: engine, games, sandbox and tests together
-- [ ] Comments, by their rules, last: they describe the final names and shapes
+- [x] Comments, by their rules, last: they describe the final names and shapes
   - [x] The SPDX lines in every C file and shader, by a script, in a commit of their own
   - [x] Every public header and function documented (the contract first), no ADR cited
     - [x] `core`
@@ -158,9 +158,10 @@ the games behave as before.
     - [x] An `RB_API` declaration with no comment, with the public headers
     - [x] An ADR cited, a TODO, with the comments inside the code
     - [x] Dropped: a name against the rules (ADR 0057), which takes judgment, not a pattern
-- [ ] The ADRs reorganized: what to merge, shorten or rewrite, and whether *Accepted* stays
-      immutable, to decide first
-- [ ] Documentation: feature pages, paths cited in ADRs (editorial fixes), READMEs, `CLAUDE.md`
+- [x] The ADRs reorganized: one changed in part says so in its header; the index by subject
+  - [x] Dropped: merging them (their numbers are in the changelog and in the commits), shortening
+        the long ones, today's names and paths in the old ones: *Accepted* stays immutable
+- [ ] Documentation: feature pages, READMEs, `CLAUDE.md`
 
 ## v0.5.0
 
@@ -765,8 +766,6 @@ capture are in v0.2.0 (driving Blink from an agent); these build on them.
 - [ ] CTest labels
   - [ ] `unit` / `window` on discovered tests (the runner reports them in `--list`):
         `ctest -LE window` is the quick loop
-  - [ ] Reconcile with ADR 0004, which placed the window tests in `tests/integration/` with their
-        own executable: today they live in `reborn_tests`
 - [ ] Find why `vulkan_renderer.textures_fill_every_slot` is slow: 5 s on 2026-11-24 (each other
       Vulkan test ~1.2 s); on 2026-11-26, on Windows, 0.9 s serial but 7.4 s with `-j8`; on
       2026-11-27, 10 to 15 s in a full run, and once past the 60 s timeout in

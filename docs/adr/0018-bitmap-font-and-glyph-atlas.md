@@ -1,6 +1,8 @@
 # 0018 — Bitmap font and glyph atlas
 
 - **Status:** Accepted
+- **Changed by:** [0062](0062-public-functions-read-again.md) (A1: `rb_renderer_draw_sprite` draws a
+  region, `rb_renderer_draw_texture_region` is gone)
 - **Date:** 2026-11-24
 
 ## Context
