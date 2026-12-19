@@ -275,8 +275,15 @@ static void input_mouse_button(rb_platform_common *common, u32 id, rb_mouse_butt
                                bool canceled) {
     RB_ASSERT(mouse_button_in_range(button));
     rb_input_state *input = &common->input;
-    /* Buttons do not repeat: a second press or a stray release changes nothing. */
+    /*
+     * Buttons do not repeat: a second press or a stray release is no news for
+     * the game. But a real press takes over a button held by an injection, as
+     * with keys: focus loss then releases it.
+     */
     if (input->buttons_down[button] == down) {
+        if (down && !injected) {
+            input->buttons_injected[button] = false;
+        }
         return;
     }
     input->buttons_down[button] = down;

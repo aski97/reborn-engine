@@ -50,6 +50,57 @@ RB_TEST(app_failure, a_reason_too_long_is_cut_at_a_character) {
     RB_EXPECT_EQ_INT(failure.reason[sizeof(failure.reason) - 3], 'a');
 }
 
+/* What configure logs, before the logger starts: the game's own words, not only "failed". */
+RB_TEST(app_failure, a_failure_before_the_logger_is_kept) {
+    rb_app_failure failure = {0};
+    rb_app_failure_watch(&failure);
+    RB_LOG_ERROR("levels.json: not found");
+    RB_LOG_FATAL("App configure failed");
+    rb_app_failure_unwatch(&failure);
+    RB_EXPECT_EQ_STR(failure.reason, "levels.json: not found");
+}
+
+/* The run goes on without its log file: what stops it later is the reason, not that. */
+RB_TEST(app_failure, what_did_not_stop_the_run_is_forgotten) {
+    rb_app_failure failure = {0};
+    rb_app_failure_watch(&failure);
+    RB_LOG_ERROR("a warning of configure's, logged as an error");
+    RB_EXPECT(!rb_app_failure_start_logger(
+        &failure, &(rb_log_config){.file_path = "no/such/folder/game.log.jsonl"}));
+    RB_LOG_FATAL("App init failed");
+    rb_log_shutdown();
+    rb_app_failure_unwatch(&failure);
+    RB_EXPECT_EQ_STR(failure.reason, "App init failed");
+}
+
+static void count_records(const rb_log_record *record, void *user) {
+    (void)record;
+    ++*(u32 *)user;
+}
+
+/* Nothing of the watch is left behind, started logger or not: every output is free again. */
+RB_TEST(app_failure, the_watch_leaves_no_output_behind) {
+    for (u32 started = 0; started < 2; ++started) {
+        rb_app_failure failure = {0};
+        rb_app_failure_watch(&failure);
+        if (started == 1) {
+            RB_EXPECT(rb_app_failure_start_logger(&failure, NULL));
+            rb_log_shutdown();
+        }
+        rb_app_failure_unwatch(&failure);
+        u32 counts[RB_LOG_MAX_SINKS] = {0};
+        for (u32 i = 0; i < RB_LOG_MAX_SINKS; ++i) {
+            RB_EXPECT(rb_log_add_sink(count_records, &counts[i], RB_LOG_LEVEL_ERROR));
+        }
+        RB_LOG_ERROR("to the counters");
+        for (u32 i = 0; i < RB_LOG_MAX_SINKS; ++i) {
+            rb_log_remove_sink(count_records, &counts[i]);
+            RB_EXPECT_EQ_UINT(counts[i], 1);
+        }
+        RB_EXPECT_EQ_STR(failure.reason, "");
+    }
+}
+
 RB_TEST(app_failure, text_names_the_game_the_reason_and_the_log) {
     rb_app_failure failure = {.reason = "No GPU"};
     char           text[256];

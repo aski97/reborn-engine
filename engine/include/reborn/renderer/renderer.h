@@ -80,27 +80,6 @@ typedef struct rb_renderer_config {
 } rb_renderer_config;
 
 /**
- * Starts the renderer on a window. The application layer calls it: it alone
- * begins the frames to draw in.
- *
- * @param allocator kept until the shutdown: the state behind it (an arena) must
- *     outlive the renderer
- * @param platform must outlive the renderer
- * @param window must outlive the renderer
- * @return NULL on failure (logged), with nothing left allocated or open: an
- *     unknown backend, no Vulkan 1.3, no GPU that can present to the window, a
- *     stale window, out of memory
- */
-RB_API rb_renderer *rb_renderer_startup(rb_allocator allocator, const rb_renderer_config *config,
-                                        const rb_platform *platform, rb_window window);
-
-/**
- * Frees the renderer with all it holds, the textures still alive and the last
- * capture included, and logs the validation totals.
- */
-RB_API void rb_renderer_shutdown(rb_renderer *renderer);
-
-/**
  * What every frame starts from, before anything is drawn: dark gray until set.
  * Used from the next frame begun: set inside `render`, it shows one frame
  * later.
@@ -267,7 +246,7 @@ typedef struct rb_sprite {
     f32 corner_radius;
     /*
      * A border this wide, inward from the edge: the sprite never reaches beyond
-     * `rect`. 0 or less: none. The shorter side or more: all border.
+     * `rect`. 0 or less: none. Half the shorter side or more: all border.
      */
     f32 border_width;
     /* Linear (rb_color). Drawn over `color`, which shows through a translucent one. */

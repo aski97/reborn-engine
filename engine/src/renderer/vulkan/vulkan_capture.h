@@ -63,7 +63,10 @@ bool rb_vk_capture_record(rb_vk_capture *capture, const rb_vk_device *device,
  */
 bool rb_vk_capture_finish(rb_vk_capture *capture, const rb_vk_device *device);
 
-/* Drops a recorded copy that will never run (a failed submit): the GPU must not use it. */
+/*
+ * Drops a recorded copy that will not be read: the frame was not submitted, or
+ * could not be waited for. The GPU must not be using it.
+ */
 void rb_vk_capture_cancel(rb_vk_capture *capture, const rb_vk_device *device);
 
 /* Frees everything; zeroes *capture. The GPU must be done with any recorded copy. */

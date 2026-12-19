@@ -19,7 +19,10 @@
 #endif
 #include <vulkan/vulkan.h>
 
-/* "VK_ERROR_OUT_OF_HOST_MEMORY", for logs; "VK_UNKNOWN_RESULT" for the codes of extensions. */
+/*
+ * "VK_ERROR_OUT_OF_HOST_MEMORY", for logs; "VK_UNKNOWN_RESULT" for the codes of
+ * extensions the engine does not use.
+ */
 const char *rb_vk_result_name(VkResult result);
 
 #endif /* RB_RENDERER_VULKAN_VULKAN_API_H */

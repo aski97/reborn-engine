@@ -429,10 +429,6 @@ bool rb_platform_backend_open_window(rb_platform *state, u32 id, const rb_window
     /* Border width 0 (the window manager draws its own); black until the renderer draws. */
     Window xid = XCreateSimpleWindow(state->display, state->root, 0, 0, desc->width, desc->height,
                                      0, black, black);
-    if (xid == None) {
-        RB_LOG_ERROR("XCreateSimpleWindow failed: Xlib ran out of resource ids");
-        return false;
-    }
 
     /*
      * Without WM_DELETE_WINDOW the window manager closes a window by killing

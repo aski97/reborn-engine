@@ -28,8 +28,8 @@ typedef struct rb_command_server {
     rb_os_socket listener;
     rb_os_socket client; /* RB_OS_SOCKET_INVALID while nobody is connected */
     u16          port;
-    /* Bytes received and not yet returned as lines. */
-    char  input[RB_COMMAND_LINE_MAX + 1];
+    /* Bytes received and not yet returned as lines: room for the longest one and its "\r\n". */
+    char  input[RB_COMMAND_LINE_MAX + 2];
     usize input_length;
     /* A line was too long: the rest of it is skipped up to its '\n'. */
     bool discarding;

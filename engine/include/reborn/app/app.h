@@ -155,8 +155,7 @@ RB_API int rb_app_run_checked(const rb_app_callbacks *callbacks, int argc, char 
  *     paths keep every character. Any other is taken as UTF-8
  * @return the exit code for main: 0, or 1 when the versions differ, an option
  *     is unknown or wrong, or configure, startup or init failed (logged). On
- *     Windows, started with a double click, a failed startup or init also shows
- *     an error box
+ *     Windows, started with a double click, any of them also shows an error box
  */
 static inline int rb_app_run(const rb_app_callbacks *callbacks, int argc, char **argv) {
     return rb_app_run_checked(callbacks, argc, argv, RB_VERSION_NUMBER);

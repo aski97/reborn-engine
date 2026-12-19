@@ -29,6 +29,10 @@ void main() {
     // border's inner edge is where the distance is `border_width` further in.
     float coverage = clamp(0.5 - dist / quad.pixel, 0.0, 1.0);
     float border = clamp(0.5 + (dist + quad.border_width) / quad.pixel, 0.0, 1.0);
+    // That sees one inner edge, the nearest. Where less than a pixel is left between two opposite
+    // ones, the fill covers no more than that: none, when the borders meet.
+    float remaining = min(quad.size.x, quad.size.y) - 2.0 * quad.border_width;
+    border = max(border, 1.0 - clamp(remaining / quad.pixel, 0.0, 1.0));
 
     // The pixels at the edge, centered up to half a pixel outside the quad, read the last pixel
     // inside it: further out is another glyph of the atlas, another frame of the sheet.

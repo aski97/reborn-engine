@@ -9,7 +9,7 @@
 #include "renderer/vulkan/vulkan_api.h"
 
 const char *rb_vk_result_name(VkResult result) {
-    /* The codes of core 1.3; those of extensions (a lost surface) come out as unknown. */
+    /* The codes of core 1.3, then those of the extensions the engine turns on. */
     switch (result) {
     case VK_SUCCESS:
         return "VK_SUCCESS";
@@ -59,6 +59,14 @@ const char *rb_vk_result_name(VkResult result) {
         return "VK_ERROR_INVALID_OPAQUE_CAPTURE_ADDRESS";
     case VK_PIPELINE_COMPILE_REQUIRED:
         return "VK_PIPELINE_COMPILE_REQUIRED";
+    case VK_ERROR_SURFACE_LOST_KHR:
+        return "VK_ERROR_SURFACE_LOST_KHR";
+    case VK_ERROR_NATIVE_WINDOW_IN_USE_KHR:
+        return "VK_ERROR_NATIVE_WINDOW_IN_USE_KHR";
+    case VK_SUBOPTIMAL_KHR:
+        return "VK_SUBOPTIMAL_KHR";
+    case VK_ERROR_OUT_OF_DATE_KHR:
+        return "VK_ERROR_OUT_OF_DATE_KHR";
     default:
         return "VK_UNKNOWN_RESULT";
     }

@@ -45,6 +45,13 @@ usize rb_log_format_json(const rb_log_record *record, char *out, usize capacity)
  */
 bool rb_log_format_timestamp(const struct timespec *instant, char *out, usize capacity);
 
+/*
+ * The console output that rb_log_startup adds; `user` is unused. For a sink
+ * added before it: with any sink there, records no longer go to the console by
+ * themselves.
+ */
+void rb_log_console_sink(const rb_log_record *record, void *user);
+
 /* ============================================================================
  * Queues of other threads, for core/thread.c
  *

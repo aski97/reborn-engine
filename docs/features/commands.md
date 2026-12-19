@@ -4,7 +4,7 @@
 |---|---|
 | **Status** | In progress |
 | **Since** | v0.2.0 (2026-11-24) |
-| **Updated** | v0.4.0 (2026-12-16) |
+| **Updated** | v0.4.0 (2026-12-19) |
 | **Code** | `engine/include/reborn/command/command.h`, `engine/src/command/`, `engine/src/app/app_commands.c`, `engine/src/app/app_input.c`, `engine/src/app/app_screen.c`, `engine/src/app/app_stats.c`, `engine/src/core/os/*/…_socket.c`, `tools/reborn-cmd/` |
 | **ADRs** | [0022](../adr/0022-command-system.md), [0023](../adr/0023-input-injection.md), [0024](../adr/0024-screen-capture-and-png.md), [0025](../adr/0025-frame-statistics.md), [0038](../adr/0038-hash-map-and-name-hashes.md), [0064](../adr/0064-replies-written-in-json.md) |
 
@@ -23,8 +23,8 @@ script can pause a game, advance it step by step and read its state, on Windows 
   `wait`, its end or a quit; the server runs every complete line received. At the script's end the
   game keeps running.
 - **Line:** words split by spaces and tabs, `"..."` groups words (`\"` and `\\` inside), a word
-  starting with `#` starts a comment. Empty lines and comments get no reply. At most 1023 bytes
-  and 16 words; a line ends at `\n` (a `\r` before it is dropped).
+  starting with `#` starts a comment. Empty lines and comments get no reply. At most 1023 bytes,
+  its ending not counted, and 16 words; a line ends at `\n` (a `\r` before it is dropped).
 - **Reply:** `{"id":N,"ok":true,"from":"socket","line":"...","result":{...}}` or `"ok":false` with
   `"error":"..."` (at most 511 bytes: a longer one ends with `...`). `id` and `ok` always come
   first. `from` is `socket` or `script:<line>`. At most 16 KiB. Floats in the fewest digits that
@@ -170,3 +170,4 @@ was written. Pause state: `rb_app_is_paused`, `rb_app_get_step_index`.
 | v0.4.0 | 2026-12-14 | `reborn-cmd` on Windows sends its lines in UTF-8 |
 | v0.4.0 | 2026-12-15 | Replies written with the JSON writer (`rb_command_reply_get_json`), their own functions gone; `targets`, `balls`, `pickups`, `bumpers`, `sounds`, `threads` are arrays (ADR 0064) |
 | v0.4.0 | 2026-12-16 | `renderer.info` replies `backend` (ADR 0065) |
+| v0.4.0 | 2026-12-19 | The longest line also when it ends in `\r\n`; a number too small for an `f32` is the nearest one, 0 |

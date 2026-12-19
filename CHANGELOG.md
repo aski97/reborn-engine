@@ -88,6 +88,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 ### Removed
 - Build: `REBORN_SHARED`, the engine as a DLL: nobody used it, and it no longer linked the tests and
   `reborn-cmd`. `RB_API` stays on the public functions (ADR 0066).
+- Renderer: `rb_renderer_startup` and `rb_renderer_shutdown` from the public header: only the
+  application layer can begin a frame, so a game had no use for them.
 - Renderer: `rb_renderer_draw_texture` and `rb_renderer_draw_texture_region`: `rb_renderer_draw_sprite`
   does both (ADR 0062).
 - Camera: `rb_camera2d_shake`: how the screen shakes is each game's choice, made with `rb_noise_1d`
@@ -106,12 +108,30 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   once, and slow tests could pass their timeout.
 - Tests: the audio capture's test failed now and then: it could look before the whole sound had
   played.
+- Platform: a real press of a mouse button that an agent held down did not take it over, as a key's
+  does: losing the focus then left it down.
 - Files: on Windows a write failed when another program, such as an antivirus, held the file for a
   moment, and a save could be lost. The replace is now tried again for up to 250 ms.
 - Core: a command's error, a sound's name and the reason in the error box, when too long, could be
   cut in the middle of a character: the first two made a command's reply invalid JSON.
+- App: on Windows a game started with a double click ended without a word when an option was wrong
+  or its `configure` failed: the error box says why there too.
+- App: `render` could receive an `alpha` of 1 or more: paused before the first step, or in the last
+  frame of a run.
+- Renderer: when waiting for a texture's upload or a capture failed, out of memory, what the GPU was
+  still using was destroyed, which could crash the driver.
+- Renderer: a lost surface and the other errors of the window's images are logged by their names, no
+  longer as `VK_UNKNOWN_RESULT`.
 - Renderer: in debug, destroying a texture in `update` stopped the program on an assertion, as the
   sandbox's P in the capture hall and T in the quads hall did.
+- Camera: where the window's size made the bars round to whole pixels, the world was stretched by a
+  hair on one axis: `rb_camera2d_fit` with `whole_pixels` was exact on the other only.
+- Audio: at the shortest latency, 10 ms, the null backend counted an underrun, and logged a warning,
+  at every write.
+- Commands: the server refused a line of 1023 bytes, the most allowed, when it ended in `\r\n`, and
+  lost the line after one too long if the client left at once.
+- Commands: a number too small for an `f32` (`1e-50`) was refused as "not a finite number": it is 0,
+  the nearest one.
 - Tools: on Windows `reborn-cmd` sent accented letters in the system's encoding: `città` reached the
   game as another word.
 - Blink: paused, the effects and the shake hold and go on at the resume, as in Orbit: they ran out

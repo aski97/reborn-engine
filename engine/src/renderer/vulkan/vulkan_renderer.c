@@ -487,12 +487,9 @@ static bool renderer_record_end(rb_vk_renderer *renderer, VkCommandBuffer comman
  * of a capture), then reads the copy back.
  */
 static void renderer_finish_capture(rb_vk_renderer *renderer, const rb_vk_frame *frame) {
-    const rb_vk_device_functions *vk = &renderer->device.vk;
-    VkResult                      result =
-        vk->vkWaitForFences(renderer->device.handle, 1, &frame->done, VK_TRUE, UINT64_MAX);
+    VkResult result = rb_vk_device_wait_fence(&renderer->device, frame->done);
     if (result != VK_SUCCESS) {
         renderer_fail(renderer, "vkWaitForFences", result);
-        /* The device is lost or out of memory: the copy will never be read. */
         rb_vk_capture_cancel(&renderer->capture, &renderer->device);
         return;
     }

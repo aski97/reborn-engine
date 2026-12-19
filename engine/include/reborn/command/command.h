@@ -100,8 +100,8 @@ RB_API bool rb_command_arg_u32(const rb_command_args *args, u32 index, u32 *out,
 RB_API bool rb_command_arg_u64(const rb_command_args *args, u32 index, u64 *out,
                                rb_command_reply *reply);
 /**
- * A finite number, '.' as the decimal point: "nan", "inf" and numbers too large
- * or too small for an f32 (1e39, 1e-50) are refused.
+ * A finite number, '.' as the decimal point, as the nearest f32 (1e-50 is 0):
+ * "nan", "inf" and numbers too large for an f32 (1e39) are refused.
  */
 RB_API bool rb_command_arg_f32(const rb_command_args *args, u32 index, f32 *out,
                                rb_command_reply *reply);

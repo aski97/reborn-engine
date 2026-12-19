@@ -4,7 +4,7 @@
 |---|---|
 | **Status** | In progress |
 | **Since** | v0.3.0 (2026-11-29) |
-| **Updated** | v0.4.0 (2026-12-15) |
+| **Updated** | v0.4.0 (2026-12-19) |
 | **Code** | `engine/include/reborn/audio/audio.h`, `engine/src/audio/`, `engine/src/app/app_audio.c` (commands), `sandbox/src/hall_audio.c`, `sandbox/src/hall_mixer.c`, `sandbox/src/hall_wav.c` (halls) |
 | **ADRs** | [0036](../adr/0036-audio.md), [0064](../adr/0064-replies-written-in-json.md) |
 
@@ -173,3 +173,4 @@ Commands: `audio.state`, `audio.sounds`, `audio.capture [path] [seconds]`, `audi
 | v0.3.0 | 2026-12-06 | The games' sounds: Orbit's and Blink's sound layers |
 | v0.4.0 | 2026-12-15 | The sounds of `audio.sounds` in an array, each with its `id` (ADR 0064) |
 | v0.4.0 | 2026-12-17 | Names by the rules (ADR 0057): `rb_sound_`, `rb_voice_` (were `rb_audio_play_sound`...) |
+| v0.4.0 | 2026-12-19 | The null backend keeps up at the shortest latency: it waits for half its buffer at most |

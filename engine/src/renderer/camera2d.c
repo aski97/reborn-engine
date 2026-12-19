@@ -17,20 +17,6 @@
 #define CAMERA_IS_VALID(camera)                                                                    \
     ((camera)->size.x > 0.0f && (camera)->size.y > 0.0f && (camera)->zoom > 0.0f)
 
-/*
- * The area shown, in world units: the design size over the zoom. One
- * expression for every user, so the projection, the pixel size and the mouse
- * conversions round it the same way.
- */
-static rb_vec2 camera_shown(const rb_camera2d *camera) {
-    return rb_vec2_scale(camera->size, 1.0f / camera->zoom);
-}
-
-/* The corner of that area, for the same reason. */
-static rb_vec2 camera_top_left(const rb_camera2d *camera) {
-    return rb_vec2_sub(camera->center, rb_vec2_scale(camera_shown(camera), 0.5f));
-}
-
 rb_camera2d rb_camera2d_make(rb_vec2 center, rb_vec2 size) {
     return (rb_camera2d){.center = center, .size = size, .zoom = 1.0f};
 }
@@ -62,14 +48,19 @@ static rb_camera2d_field camera_area(const rb_camera2d *camera, u32 width, u32 h
     return (rb_camera2d_field){left, top, (u32)(right - left), (u32)(bottom - top)};
 }
 
+/* Pixels per world unit at zoom 1: the axis that runs out of room first sets it. */
+static f32 camera_base_scale(const rb_camera2d *camera, rb_camera2d_field area) {
+    f32 per_x = (f32)area.width / camera->size.x;
+    f32 per_y = (f32)area.height / camera->size.y;
+    return per_x < per_y ? per_x : per_y;
+}
+
 rb_camera2d_field rb_camera2d_field_rect(const rb_camera2d *camera, u32 width, u32 height) {
     RB_ASSERT(camera != NULL);
     RB_ASSERT(CAMERA_IS_VALID(camera));
     rb_camera2d_field area = camera_area(camera, width, height);
-    /* Pixels per world unit: the axis that runs out of room first sets it, the other gets bars. */
-    f32 per_x = (f32)area.width / camera->size.x;
-    f32 per_y = (f32)area.height / camera->size.y;
-    f32 scale = per_x < per_y ? per_x : per_y;
+    /* The other axis gets bars. */
+    f32 scale = camera_base_scale(camera, area);
 
     /* Never negative here: the cast to unsigned is defined (a negative float would not be). */
     rb_camera2d_field field;
@@ -84,12 +75,40 @@ rb_camera2d_field rb_camera2d_field_rect(const rb_camera2d *camera, u32 width, u
     return field;
 }
 
-rb_mat4 rb_camera2d_projection(const rb_camera2d *camera, rb_camera2d_field field, u32 width,
-                               u32 height) {
+/*
+ * The field and the world inside it: one for every user, so that the
+ * projection and the mouse's conversions agree.
+ */
+typedef struct camera_view {
+    rb_camera2d_field field;
+    rb_vec2           shown; /* the world the field covers, in world units */
+    rb_vec2           top_left;
+} camera_view;
+
+static camera_view camera_view_of(const rb_camera2d *camera, u32 width, u32 height) {
+    camera_view view = {.field = rb_camera2d_field_rect(camera, width, height)};
+    view.shown = rb_vec2_scale(camera->size, 1.0f / camera->zoom);
+    if (view.field.width > 0 && view.field.height > 0) {
+        /*
+         * The field's sides were rounded, each on its own: the world shown grows
+         * or shrinks with them, by a fraction of a pixel, or it would be
+         * stretched. Exactly 1 where nothing was rounded.
+         */
+        f32 scale = camera_base_scale(camera, camera_area(camera, width, height));
+        view.shown.x *= (f32)view.field.width / (camera->size.x * scale);
+        view.shown.y *= (f32)view.field.height / (camera->size.y * scale);
+    }
+    view.top_left = rb_vec2_sub(camera->center, rb_vec2_scale(view.shown, 0.5f));
+    return view;
+}
+
+rb_mat4 rb_camera2d_projection(const rb_camera2d *camera, u32 width, u32 height) {
     RB_ASSERT(camera != NULL);
     RB_ASSERT(CAMERA_IS_VALID(camera));
-    rb_vec2 shown = camera_shown(camera);
-    rb_vec2 top_left = camera_top_left(camera);
+    camera_view       view = camera_view_of(camera, width, height);
+    rb_camera2d_field field = view.field;
+    rb_vec2           shown = view.shown;
+    rb_vec2           top_left = view.top_left;
     if (field.width == 0 || field.height == 0 || width == 0 || height == 0) {
         /* Nothing is drawn (the scissor is empty): the area shown keeps the view finite. */
         return rb_mat4_ortho(top_left.x, top_left.x + shown.x, top_left.y, top_left.y + shown.y);
@@ -105,16 +124,14 @@ rb_mat4 rb_camera2d_projection(const rb_camera2d *camera, rb_camera2d_field fiel
     return rb_mat4_ortho(left, left + (f32)width * per_x, top, top + (f32)height * per_y);
 }
 
-f32 rb_camera2d_pixel_size(const rb_camera2d *camera, rb_camera2d_field field) {
+f32 rb_camera2d_pixel_size(const rb_camera2d *camera, u32 width, u32 height) {
     RB_ASSERT(camera != NULL);
     RB_ASSERT(CAMERA_IS_VALID(camera));
-    if (field.width == 0 || field.height == 0) {
+    camera_view view = camera_view_of(camera, width, height);
+    if (view.field.width == 0 || view.field.height == 0) {
         return 0.0f;
     }
-    rb_vec2 shown = camera_shown(camera);
-    f32     across = shown.x / (f32)field.width;
-    f32     down = shown.y / (f32)field.height;
-    return across > down ? across : down;
+    return view.shown.x / (f32)view.field.width;
 }
 
 rb_vec2 rb_camera2d_screen_to_world(const rb_camera2d *camera, rb_vec2 target, rb_vec2 point) {
@@ -125,18 +142,17 @@ rb_vec2 rb_camera2d_screen_to_world(const rb_camera2d *camera, rb_vec2 target, r
         return camera->center;
     }
     /* The same whole-pixel rectangle the renderer draws into, so a click lands where it looks. */
-    rb_camera2d_field field = rb_camera2d_field_rect(camera, (u32)target.x, (u32)target.y);
+    camera_view       view = camera_view_of(camera, (u32)target.x, (u32)target.y);
+    rb_camera2d_field field = view.field;
     if (field.width == 0 || field.height == 0) {
         return camera->center;
     }
-    rb_vec2 shown = camera_shown(camera);
-    rb_vec2 top_left = camera_top_left(camera);
     /* Where the point is across the field, 0 at its top-left corner and 1 at the opposite one. */
     rb_vec2 across = {
         (point.x - (f32)field.x) / (f32)field.width,
         (point.y - (f32)field.y) / (f32)field.height,
     };
-    return rb_vec2_add(top_left, rb_vec2_mul(across, shown));
+    return rb_vec2_add(view.top_left, rb_vec2_mul(across, view.shown));
 }
 
 rb_vec2 rb_camera2d_world_to_screen(const rb_camera2d *camera, rb_vec2 target, rb_vec2 point) {
@@ -145,11 +161,11 @@ rb_vec2 rb_camera2d_world_to_screen(const rb_camera2d *camera, rb_vec2 target, r
     if (!(target.x >= 1.0f && target.y >= 1.0f)) {
         return (rb_vec2){0.0f, 0.0f};
     }
-    /* The same field as screen_to_world, run backwards: both must agree to the pixel. */
-    rb_camera2d_field field = rb_camera2d_field_rect(camera, (u32)target.x, (u32)target.y);
-    rb_vec2           shown = camera_shown(camera);
-    rb_vec2           top_left = camera_top_left(camera);
-    rb_vec2           across = {(point.x - top_left.x) / shown.x, (point.y - top_left.y) / shown.y};
+    /* The same view as screen_to_world, run backwards: both must agree to the pixel. */
+    camera_view       view = camera_view_of(camera, (u32)target.x, (u32)target.y);
+    rb_camera2d_field field = view.field;
+    rb_vec2           across = {(point.x - view.top_left.x) / view.shown.x,
+                                (point.y - view.top_left.y) / view.shown.y};
     return (rb_vec2){(f32)field.x + across.x * (f32)field.width,
                      (f32)field.y + across.y * (f32)field.height};
 }
@@ -192,9 +208,7 @@ rb_camera2d rb_camera2d_fit(const rb_camera2d *camera, rb_vec2 target,
     if (desc->whole_pixels && fit >= 1.0f) {
         fit = floorf(fit + CAMERA_WHOLE_EPSILON);
     }
-    f32 base_x = (f32)field.width / camera->size.x;
-    f32 base_y = (f32)field.height / camera->size.y;
-    out.zoom = fit / (base_x < base_y ? base_x : base_y);
+    out.zoom = fit / camera_base_scale(camera, camera_area(camera, (u32)target.x, (u32)target.y));
     return out;
 }
 

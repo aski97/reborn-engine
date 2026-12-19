@@ -423,6 +423,28 @@ RB_TEST(input, real_press_or_repeat_takes_an_injected_key_over) {
     RB_EXPECT(!common.input.keys_down[RB_KEY_B]);
 }
 
+RB_TEST(input, real_press_takes_an_injected_button_over) {
+    rb_platform_common common;
+    RB_REQUIRE(rb_platform_common_init(&common));
+    u32 id = rb_test_common_open_focused_window(&common);
+
+    rb_platform_common_inject_mouse_button(&common, id, RB_MOUSE_BUTTON_LEFT, true, at(1, 1));
+    rb_test_common_drain(&common);
+    rb_platform_common_mouse_button(&common, id, RB_MOUSE_BUTTON_LEFT, true, at(1, 1));
+    RB_EXPECT(!common.input.buttons_injected[RB_MOUSE_BUTTON_LEFT]);
+    /* Down already: no second press for the game. */
+    RB_EXPECT_EQ_UINT(rb_test_common_drain(&common), 0);
+
+    /* An injected press of a real button leaves it real. */
+    rb_platform_common_mouse_button(&common, id, RB_MOUSE_BUTTON_RIGHT, true, at(1, 1));
+    rb_platform_common_inject_mouse_button(&common, id, RB_MOUSE_BUTTON_RIGHT, true, at(1, 1));
+    RB_EXPECT(!common.input.buttons_injected[RB_MOUSE_BUTTON_RIGHT]);
+
+    rb_platform_common_window_focused(&common, id, false);
+    RB_EXPECT(!common.input.buttons_down[RB_MOUSE_BUTTON_LEFT]);
+    RB_EXPECT(!common.input.buttons_down[RB_MOUSE_BUTTON_RIGHT]);
+}
+
 RB_TEST(input, real_input_off_drops_reports_but_not_injections_or_window_events) {
     rb_platform_common common;
     RB_REQUIRE(rb_platform_common_init(&common));

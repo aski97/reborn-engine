@@ -299,7 +299,7 @@ static void log_console_prepare(void) {
     g_log.console_color = terminal && (no_color == NULL || no_color[0] == '\0');
 }
 
-static void log_console_sink(const rb_log_record *record, void *user) {
+void rb_log_console_sink(const rb_log_record *record, void *user) {
     RB_UNUSED(user);
     log_console_prepare();
     usize length = rb_log_format_console(record, g_log.console_color, g_log.line, RB_LOG_LINE_MAX);
@@ -411,7 +411,7 @@ bool rb_log_startup(const rb_log_config *config) {
         return false;
     }
     rb_log_config cfg = config != NULL ? *config : (rb_log_config){0};
-    if (!rb_log_add_sink(log_console_sink, NULL, cfg.console_level)) {
+    if (!rb_log_add_sink(rb_log_console_sink, NULL, cfg.console_level)) {
         return false;
     }
     g_log.started = true;
@@ -426,7 +426,7 @@ void rb_log_shutdown(void) {
     if (!g_log.started) {
         return;
     }
-    rb_log_remove_sink(log_console_sink, NULL);
+    rb_log_remove_sink(rb_log_console_sink, NULL);
     if (g_log.file != NULL) {
         rb_log_remove_sink(log_file_sink, g_log.file);
         fclose(g_log.file);
@@ -482,7 +482,7 @@ static rb_log_record log_record_begin(rb_log_level level, const char *file, u32 
 /* Main thread, with `writing` set by the caller. */
 static void log_deliver(const rb_log_record *record) {
     if (g_log.sink_count == 0) {
-        log_console_sink(record, NULL);
+        rb_log_console_sink(record, NULL);
         return;
     }
     for (u32 i = 0; i < g_log.sink_count; ++i) {

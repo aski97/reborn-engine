@@ -205,9 +205,9 @@ static void renderer_use_space(rb_renderer *renderer, const rb_camera2d *camera)
     renderer->pixel_size = 1.0f;
     if (camera != NULL) {
         field = rb_camera2d_field_rect(camera, width, height);
-        view = rb_camera2d_projection(camera, field, width, height);
+        view = rb_camera2d_projection(camera, width, height);
         /* 0 for a field with no pixels: the empty clip draws nothing anyway. */
-        renderer->pixel_size = rb_camera2d_pixel_size(camera, field);
+        renderer->pixel_size = rb_camera2d_pixel_size(camera, width, height);
     }
     renderer_clip_axis(&field.x, &field.width, width);
     renderer_clip_axis(&field.y, &field.height, height);

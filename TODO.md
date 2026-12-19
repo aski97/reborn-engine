@@ -130,26 +130,27 @@ the games behave as before.
   - [x] Comments found wrong: `clear_pause` and `blink_step` in `blink_rules.h`, a new effect's
         place in `blink_view.h`, the pause bars in `orbit_view.c`
   - [ ] Code found wrong while documenting it, each fixed after the comments, with a test
-    - [ ] The null audio backend at the shortest latency (10 ms): its buffer is one block long, so
+    - [x] The null audio backend at the shortest latency (10 ms): its buffer is one block long, so
           every write counts as an underrun and logs a warning
-    - [ ] `rb_camera2d_fit` with `whole_pixels`: exact on one axis only, the design area's size
+    - [x] `rb_camera2d_fit` with `whole_pixels`: exact on one axis only, the design area's size
           already rounded (16x9 in 1366x768: 85 x 85.02 pixels a unit)
-    - [ ] A border half the shorter side wide leaves a middle line of `color` one pixel wide
-    - [ ] `rb_renderer_startup` is public, but only the application layer can begin a frame
-    - [ ] `rb_command_arg_f32` refuses a number too small for an f32 (1e-50) saying it "is not a
+    - [x] A border half the shorter side wide leaves a middle line of `color` one pixel wide
+    - [x] `rb_renderer_startup` is public, but only the application layer can begin a frame
+    - [x] `rb_command_arg_f32` refuses a number too small for an f32 (1e-50) saying it "is not a
           finite number"
-    - [ ] Started with a double click on Windows, a game whose `configure` fails ends without a word:
+    - [x] Started with a double click on Windows, a game whose `configure` fails ends without a word:
           the error box covers only what fails once the logger has started
-    - [ ] A real press of a mouse button an agent holds down does not take it over, as a key's
+    - [x] A real press of a mouse button an agent holds down does not take it over, as a key's
           does and the input page says of both
-    - [ ] `render` can receive an alpha of 1 or more, promised below 1: paused from the first frame,
+    - [x] `render` can receive an alpha of 1 or more, promised below 1: paused from the first frame,
           and in the frame a quit leaves with steps still due
-    - [ ] The command server refuses a line of 1023 bytes, the most allowed, when it ends in `\r\n`
+    - [x] The command server refuses a line of 1023 bytes, the most allowed, when it ends in `\r\n`
     - [ ] PulseAudio: a server alive but no longer playing would hold the audio thread in its write,
-          and the shutdown with it. Read in its sources: to reproduce first
-    - [ ] Xlib: a check for a window id that Xlib never returns
-    - [ ] Vulkan: a lost surface and the swapchain's other errors are logged as `VK_UNKNOWN_RESULT`
-    - [ ] Vulkan: when the wait for a capture or a texture's upload fails, what the GPU may still be
+          and the shutdown with it. Reproduced, with the server stopped and with its sink
+          suspended: a game then never ends. How to write to it without blocking, to decide
+    - [x] Xlib: a check for a window id that Xlib never returns
+    - [x] Vulkan: a lost surface and the swapchain's other errors are logged as `VK_UNKNOWN_RESULT`
+    - [x] Vulkan: when the wait for a capture or a texture's upload fails, what the GPU may still be
           using is destroyed
   - [x] `-Wdocumentation` among the warnings: tags that do not match the signature
   - [x] A check for what Clang does not see, a script run by CTest, each rule added when the code

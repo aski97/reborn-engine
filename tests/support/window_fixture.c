@@ -7,6 +7,7 @@
 #include "window_fixture.h"
 
 #include "rb_test.h"
+#include "renderer/renderer_internal.h"
 
 bool rb_test_window_open(rb_test_window *test) {
     *test = (rb_test_window){.platform = rb_platform_startup(rb_heap_allocator())};

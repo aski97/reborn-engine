@@ -4,7 +4,7 @@
 |---|---|
 | **Status** | In progress |
 | **Since** | v0.2.0 (2026-11-23) |
-| **Updated** | v0.4.0 (2026-12-16) |
+| **Updated** | v0.4.0 (2026-12-19) |
 | **Code** | `engine/include/reborn/renderer/camera2d.h`, `engine/src/renderer/camera2d.c`, `engine/src/renderer/camera2d_internal.h` |
 | **ADRs** | [0016](../adr/0016-math-and-2d-camera.md), [0029](../adr/0029-circles-and-arcs.md), [0034](../adr/0034-sandbox-gallery.md), [0035](../adr/0035-camera-motion.md), [0043](../adr/0043-camera-shake.md), [0062](../adr/0062-public-functions-read-again.md), [0063](../adr/0063-rounded-corners-and-borders.md) |
 
@@ -22,7 +22,8 @@ back into world units.
   large as the window allows; `zoom` shows `size / zoom` around `center`. Size or zoom not positive:
   `RB_ASSERT`. World y points down, like window pixels.
 - **Field:** the largest rectangle with the aspect of `size` that fits the window, centered, in
-  whole pixels; the rest are bars. 1280x1024 with a 16x9 size: 1280x720 at y 152.
+  whole pixels; the rest are bars. 1280x1024 with a 16x9 size: 1280x720 at y 152. The rounding
+  moves only the field's edges: a world unit covers as many pixels across as down.
 - **Viewport** (ADR 0034): `camera.viewport`, an `rb_rect` in window pixels, origin top left like
   `rb_mouse_position`. The field fits inside it instead of the whole window, bars inside it too.
   No area (zero, the default; not positive or not finite): the whole window. Each edge rounds to a
@@ -75,7 +76,7 @@ flowchart LR
   it (push constants persist across draws). In pixels the view
   is `rb_mat4_ortho(0, width, 0, height)`.
 - **The Vulkan viewport is always the whole image** (ADR 0034). `rb_camera2d_projection(camera,
-  field, width, height)` maps the world onto the whole image so that the area shown lands on the
+  width, height)` maps the world onto the whole image so that the area shown lands on the
   field: the image's left edge is `field.x` pixels left of the area shown, at the field's pixels
   per unit. So a field partly off the image (negative coordinates, which a scissor may not have)
   or larger than `maxViewportDimensions` (Vulkan only guarantees 4096 pixels; a viewport around
@@ -93,9 +94,10 @@ flowchart LR
   z to z', so in pixels it stays: `center' = p - (p - center) * z / z'`.
 - **Blend:** the zoom through `exp(lerp(log a, log b, t))`. The eye reads zoom by ratios; a
   straight line in logarithms is a steady ratio per unit of time.
-- `rb_camera2d_pixel_size` (internal) gives the world size of one pixel of the field, the larger
-  of its two sides: what fades at its edges (circles, sprites with rounded corners or a border) is
-  drawn that far past them, so the fade fits (ADR 0029, ADR 0063). Set with each change of space; 1 in window pixels, 0 for a field with no pixels.
+- `rb_camera2d_pixel_size` (internal) gives the world size of one pixel: what fades at its edges
+  (circles, sprites with rounded corners or a border) is drawn that far past them, so the fade fits
+  (ADR 0029, ADR 0063). Set with each change of space; 1 in window pixels, 0 for a field with no
+  pixels.
 
 ## API
 ```c
@@ -165,3 +167,4 @@ rb_vec2 world = rb_camera2d_screen_to_world(&camera, rb_app_get_window_pixels(ap
 | v0.3.1 | 2026-12-06 | `rb_camera2d_shake`: a trauma's shake from smooth noise, for Blink's blows (ADR 0043) |
 | v0.4.0 | 2026-12-14 | `rb_camera2d_shake` removed: the shake is each game's (ADR 0062) |
 | v0.4.0 | 2026-12-15 | The view pushed as scale and offset (internal, ADR 0063) |
+| v0.4.0 | 2026-12-19 | One scale for both axes, not from the rounded field: `whole_pixels` exact on both, squares stay square |

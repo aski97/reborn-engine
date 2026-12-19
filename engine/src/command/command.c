@@ -14,7 +14,6 @@
 #include <reborn/core/hash.h>
 #include <reborn/core/log.h>
 
-#include <errno.h>
 #include <inttypes.h>
 #include <math.h>
 #include <stdarg.h>
@@ -292,10 +291,13 @@ bool rb_command_arg_f32(const rb_command_args *args, u32 index, f32 *out, rb_com
     RB_ASSERT(index < args->count);
     const char *text = args->values[index];
     char       *end = NULL;
-    errno = 0;
-    /* The C locale, which nothing in the engine changes: '.' as the decimal point. */
+    /*
+     * The C locale, which nothing in the engine changes: '.' as the decimal
+     * point. Too large gives infinity; too small gives 0 or close to it, the
+     * nearest f32 as for any other number.
+     */
     f32 value = strtof(text, &end);
-    if (*text == '\0' || *end != '\0' || errno == ERANGE || !isfinite(value)) {
+    if (*text == '\0' || *end != '\0' || !isfinite(value)) {
         reply_fail(reply, "argument %u of %s: \"%s\" is not a finite number", index + 1,
                    reply->command, text);
         return false;

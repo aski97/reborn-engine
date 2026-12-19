@@ -35,7 +35,12 @@ static bool null_open(void *state, const rb_audio_open_desc *desc, rb_audio_devi
     audio_null_state *s = state;
     s->sample_rate = desc->sample_rate;
     s->buffer_frames = desc->buffer_frames;
-    s->period_frames = desc->period_frames;
+    /*
+     * At most half the buffer: at the shortest latency a period is as long as the
+     * whole buffer, and waiting for all of it to be free means running dry.
+     */
+    u32 half = s->buffer_frames / 2;
+    s->period_frames = desc->period_frames < half ? desc->period_frames : half;
     s->start = rb_time_now();
     s->written = s->buffer_frames; /* primed with silence, as the real devices are */
     info->buffer_frames = s->buffer_frames;

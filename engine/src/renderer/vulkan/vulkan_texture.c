@@ -87,7 +87,7 @@ static bool texture_submit_and_wait(const rb_vk_device *device, VkCommandBuffer 
         RB_LOG_ERROR("vkQueueSubmit2 (upload) failed: %s", rb_vk_result_name(result));
         return false;
     }
-    result = device->vk.vkWaitForFences(device->handle, 1, &fence, VK_TRUE, UINT64_MAX);
+    result = rb_vk_device_wait_fence(device, fence);
     if (result != VK_SUCCESS) {
         RB_LOG_ERROR("vkWaitForFences (upload) failed: %s", rb_vk_result_name(result));
         return false;
@@ -148,7 +148,7 @@ static bool texture_upload(const rb_vk_texture *texture, const rb_vk_device *dev
     ok = ok && texture_record_upload(texture, device, commands, staging.handle);
     ok = ok && texture_submit_and_wait(device, commands, fence);
 
-    /* After the wait: the GPU no longer reads the staging buffer. */
+    /* After the wait, failed or not: the GPU no longer reads the staging buffer. */
     if (fence != VK_NULL_HANDLE) {
         device->vk.vkDestroyFence(device->handle, fence, NULL);
     }

@@ -4,8 +4,8 @@
  */
 
 /*
- * GPU ranking. Pure: no GPU needed. Choosing a real device needs a window, see
- * test_vulkan_renderer.c.
+ * GPU ranking, and the names for logs. Pure: no GPU needed. Choosing a real
+ * device needs a window, see test_vulkan_renderer.c.
  */
 #include "rb_test.h"
 
@@ -27,4 +27,14 @@ RB_TEST(vulkan_device, type_names) {
     RB_EXPECT_EQ_STR(rb_vk_device_type_name(VK_PHYSICAL_DEVICE_TYPE_INTEGRATED_GPU), "integrated");
     RB_EXPECT_EQ_STR(rb_vk_device_type_name(VK_PHYSICAL_DEVICE_TYPE_CPU), "CPU");
     RB_EXPECT_EQ_STR(rb_vk_device_type_name(VK_PHYSICAL_DEVICE_TYPE_OTHER), "other");
+}
+
+/* What acquiring, presenting and creating a swapchain can fail with, besides the core's codes. */
+RB_TEST(vulkan_device, result_names_cover_the_windows_errors) {
+    RB_EXPECT_EQ_STR(rb_vk_result_name(VK_ERROR_DEVICE_LOST), "VK_ERROR_DEVICE_LOST");
+    RB_EXPECT_EQ_STR(rb_vk_result_name(VK_ERROR_SURFACE_LOST_KHR), "VK_ERROR_SURFACE_LOST_KHR");
+    RB_EXPECT_EQ_STR(rb_vk_result_name(VK_ERROR_NATIVE_WINDOW_IN_USE_KHR),
+                     "VK_ERROR_NATIVE_WINDOW_IN_USE_KHR");
+    RB_EXPECT_EQ_STR(rb_vk_result_name(VK_ERROR_OUT_OF_DATE_KHR), "VK_ERROR_OUT_OF_DATE_KHR");
+    RB_EXPECT_EQ_STR(rb_vk_result_name(VK_SUBOPTIMAL_KHR), "VK_SUBOPTIMAL_KHR");
 }

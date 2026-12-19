@@ -26,6 +26,24 @@ typedef struct rb_app_failure {
 void rb_app_failure_sink(const rb_log_record *record, void *user);
 
 /*
+ * Watches the log with the sink above, from before the logger starts: a wrong
+ * option or a configure that fails is a reason too. Until
+ * rb_app_failure_start_logger the records go to the console as well, as they
+ * would without a sink.
+ */
+void rb_app_failure_watch(rb_app_failure *failure);
+
+/*
+ * rb_log_startup while watching: its console takes the place of the one above.
+ * The run got this far, so the errors until now, a log file that cannot be
+ * opened included, stopped nothing: they are forgotten.
+ */
+bool rb_app_failure_start_logger(rb_app_failure *failure, const rb_log_config *config);
+
+/* Ends the watch, whether the logger started or not. */
+void rb_app_failure_unwatch(rb_app_failure *failure);
+
+/*
  * What to tell the player, into `out`: the game's `title`, the reason, where
  * the log is. `title` and `log_path` may be NULL: unknown, no log file. A path
  * too long for `size` is cut.

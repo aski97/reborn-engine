@@ -436,6 +436,9 @@ RB_TEST(command_run, number_arguments) {
                                              "number") != NULL);
     RB_EXPECT(strstr(run("numbers 1 2 1e99"), "argument 3 of numbers") != NULL);
     RB_EXPECT(strstr(run("numbers 1 2 3x"), "argument 3 of numbers") != NULL);
+    RB_EXPECT(strstr(run("numbers 1 2 -1e99"), "argument 3 of numbers") != NULL);
+    /* Too small for an f32: the nearest one is 0, as 0.1 is the nearest to a tenth. */
+    RB_EXPECT(strstr(run("numbers 1 2 1e-50"), "\"c\":0}") != NULL);
 }
 
 /* The index of the word; spelled exactly, or an error that lists the words. */

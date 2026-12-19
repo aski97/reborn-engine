@@ -33,19 +33,18 @@ rb_camera2d_field rb_camera2d_field_rect(const rb_camera2d *camera, u32 width, u
 
 /*
  * World to normalized coordinates over the whole target of `width` x `height`
- * pixels, such that the area shown (size / zoom around center) lands on
- * `field`: the renderer's viewport stays the whole image, so a field larger
- * than the device's viewport limit or partly off the image needs no special
- * case. Any finite view for an empty field or target.
+ * pixels, such that the area shown (size / zoom around center) lands on the
+ * camera's field: the renderer's viewport stays the whole image, so a field
+ * larger than the device's viewport limit or partly off the image needs no
+ * special case. Any finite view for an empty field or target.
+ *
+ * A world unit covers as many pixels across as down: the field's rounding to
+ * whole pixels shows or hides a fraction of a pixel at its edges, it does not
+ * stretch the world.
  */
-rb_mat4 rb_camera2d_projection(const rb_camera2d *camera, rb_camera2d_field field, u32 width,
-                               u32 height);
+rb_mat4 rb_camera2d_projection(const rb_camera2d *camera, u32 width, u32 height);
 
-/*
- * How much of the world one pixel of `field` covers, in world units: the
- * larger of its width and height, which whole pixels may make differ by a
- * hair. 0 for a field with no pixels.
- */
-f32 rb_camera2d_pixel_size(const rb_camera2d *camera, rb_camera2d_field field);
+/* How much of the world one pixel covers, in world units. 0 for a field with no pixels. */
+f32 rb_camera2d_pixel_size(const rb_camera2d *camera, u32 width, u32 height);
 
 #endif /* RB_RENDERER_CAMERA2D_INTERNAL_H */

@@ -116,6 +116,49 @@ RB_TEST(command_server, a_line_too_long_is_reported_once_then_skipped) {
     fixture_stop(&f);
 }
 
+/* The longest line allowed, however it ends; one byte more is refused however it ends. */
+RB_TEST(command_server, the_limit_does_not_count_the_line_ending) {
+    server_fixture f;
+    RB_REQUIRE(fixture_start(&f));
+    static const char *const endings[] = {"\n", "\r\n"};
+    char                     line[RB_COMMAND_LINE_MAX + 1];
+    char                     text[RB_COMMAND_LINE_MAX + 2] = {0};
+    for (u32 i = 0; i < RB_ARRAY_COUNT(endings); ++i) {
+        memset(text, 'x', sizeof(text) - 1);
+        text[RB_COMMAND_LINE_MAX] = '\0';
+        RB_REQUIRE(client_send(&f, text));
+        RB_REQUIRE(client_send(&f, endings[i]));
+        RB_REQUIRE_EQ_INT(server_wait_line(&f, line), RB_COMMAND_SERVER_NEXT_LINE);
+        RB_EXPECT_EQ_STR(line, text);
+
+        text[RB_COMMAND_LINE_MAX] = 'x';
+        RB_REQUIRE(client_send(&f, text));
+        RB_REQUIRE(client_send(&f, endings[i]));
+        RB_REQUIRE(client_send(&f, "status\n"));
+        RB_REQUIRE_EQ_INT(server_wait_line(&f, line), RB_COMMAND_SERVER_NEXT_TOO_LONG);
+        RB_REQUIRE_EQ_INT(server_wait_line(&f, line), RB_COMMAND_SERVER_NEXT_LINE);
+        RB_EXPECT_EQ_STR(line, "status");
+    }
+    fixture_stop(&f);
+}
+
+/* What follows a line too long is read before the server notices that the client left. */
+RB_TEST(command_server, a_line_after_one_too_long_outlives_the_client) {
+    server_fixture f;
+    RB_REQUIRE(fixture_start(&f));
+    char text[RB_COMMAND_LINE_MAX + 100];
+    memset(text, 'x', sizeof(text));
+    memcpy(text + sizeof(text) - 9, "\nstatus\n", 9);
+    char line[RB_COMMAND_LINE_MAX + 1];
+    RB_REQUIRE(rb_os_socket_send_all(f.client, text, sizeof(text), TEST_WAIT_MS));
+    rb_os_socket_close(f.client);
+    f.client = RB_OS_SOCKET_INVALID;
+    RB_REQUIRE_EQ_INT(server_wait_line(&f, line), RB_COMMAND_SERVER_NEXT_TOO_LONG);
+    RB_REQUIRE_EQ_INT(server_wait_line(&f, line), RB_COMMAND_SERVER_NEXT_LINE);
+    RB_EXPECT_EQ_STR(line, "status");
+    fixture_stop(&f);
+}
+
 /* After a client leaves, its half line is dropped and the next client is served. */
 RB_TEST(command_server, serves_the_next_client_after_a_disconnect) {
     server_fixture f;

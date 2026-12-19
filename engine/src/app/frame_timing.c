@@ -50,7 +50,14 @@ bool rb_step_clock_consume(rb_step_clock *clock) {
 
 f64 rb_step_clock_alpha(const rb_step_clock *clock) {
     RB_ASSERT(clock != NULL);
-    return (f64)clock->accumulator_ns / (f64)clock->step_ns;
+    /*
+     * With steps still due (a pause before the first one, a quit between two)
+     * the last moment before the next step: at 1 or more the game would draw
+     * past the states it has.
+     */
+    u64 last = clock->step_ns - 1;
+    u64 leftover = clock->accumulator_ns < last ? clock->accumulator_ns : last;
+    return (f64)leftover / (f64)clock->step_ns;
 }
 
 u64 rb_step_clock_next_step_at(const rb_step_clock *clock) {

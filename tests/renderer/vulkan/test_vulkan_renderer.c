@@ -1177,6 +1177,92 @@ RB_TEST(vulkan_renderer, captured_borders_follow_the_camera) {
     rb_test_window_close(&test);
 }
 
+/*
+ * 21 pixels high, so one row has its center on the middle line. A border of 10.5 leaves nothing
+ * inside; one of 10.25 half a pixel, so that row is half border and half fill.
+ */
+RB_TEST(vulkan_renderer, captured_borders_meet_in_the_middle) {
+    rb_test_window test;
+    rb_renderer   *renderer = rb_test_window_open_renderer(&test, "vulkan");
+    RB_REQUIRE(renderer != NULL);
+    RB_REQUIRE(rb_renderer_begin_frame(renderer));
+    rb_renderer_capture_frame(renderer);
+    const rb_color   red = rb_color_srgb(1.0f, 0.0f, 0.0f, 1.0f);
+    const rb_color   white = rb_color_srgb(1.0f, 1.0f, 1.0f, 1.0f);
+    static const f32 widths[] = {10.5f, 10.25f, 30.0f};
+    for (u32 i = 0; i < RB_ARRAY_COUNT(widths); ++i) {
+        rb_renderer_draw_sprite(renderer,
+                                &(rb_sprite){.rect = {10.0f, 10.0f + 30.0f * (f32)i, 60.0f, 21.0f},
+                                             .color = red,
+                                             .border_width = widths[i],
+                                             .border_color = white});
+    }
+    rb_renderer_end_frame(renderer);
+
+    const rb_image *image = rb_renderer_get_captured_image(renderer);
+    RB_REQUIRE(image != NULL);
+    static const u8 all_white[4] = {255, 255, 255, 255};
+    static const u8 half_red[4] = {255, 188, 188, 255};
+    for (u32 y = 10; y < 31; ++y) {
+        RB_EXPECT(pixel_near(image, 40, y, all_white, 0));
+        RB_EXPECT(pixel_near(image, 40, y + 60, all_white, 0));
+    }
+    RB_EXPECT(pixel_near(image, 40, 49, all_white, 0));
+    RB_EXPECT(pixel_near(image, 40, 50, half_red, 1));
+    RB_EXPECT(pixel_near(image, 40, 51, all_white, 0));
+    rb_test_window_close(&test);
+}
+
+/* ============================================================================
+ * A wait that fails
+ *
+ * Out of memory, not a lost device: the GPU goes on, and what it uses must not
+ * be destroyed. The validation layers see it when it is, at the latest when the
+ * window closes.
+ * ========================================================================== */
+
+static VkResult VKAPI_CALL wait_out_of_memory(VkDevice device, u32 count, const VkFence *fences,
+                                              VkBool32 all, u64 timeout) {
+    (void)device;
+    (void)count;
+    (void)fences;
+    (void)all;
+    (void)timeout;
+    return VK_ERROR_OUT_OF_HOST_MEMORY;
+}
+
+RB_TEST(vulkan_renderer, an_upload_whose_wait_fails_destroys_nothing_in_use) {
+    rb_test_window test;
+    rb_renderer   *renderer = rb_test_window_open_renderer(&test, "vulkan");
+    RB_REQUIRE(renderer != NULL);
+    PFN_vkWaitForFences wait = vk(renderer)->device.vk.vkWaitForFences;
+    vk(renderer)->device.vk.vkWaitForFences = wait_out_of_memory;
+    static const u8 pixels[4] = {255, 255, 255, 255};
+    rb_texture      texture =
+        rb_texture_create(renderer, &(rb_texture_desc){.width = 1, .height = 1, .pixels = pixels});
+    vk(renderer)->device.vk.vkWaitForFences = wait;
+    RB_EXPECT(!rb_texture_is_valid(renderer, texture));
+    /* One texture lost, not the renderer. */
+    RB_EXPECT(rb_renderer_begin_frame(renderer));
+    rb_renderer_end_frame(renderer);
+    rb_test_window_close(&test); /* which expects no errors */
+}
+
+RB_TEST(vulkan_renderer, a_capture_whose_wait_fails_destroys_nothing_in_use) {
+    rb_test_window test;
+    rb_renderer   *renderer = rb_test_window_open_renderer(&test, "vulkan");
+    RB_REQUIRE(renderer != NULL);
+    PFN_vkWaitForFences wait = vk(renderer)->device.vk.vkWaitForFences;
+    RB_REQUIRE(rb_renderer_begin_frame(renderer));
+    rb_renderer_capture_frame(renderer);
+    vk(renderer)->device.vk.vkWaitForFences = wait_out_of_memory;
+    rb_renderer_end_frame(renderer);
+    vk(renderer)->device.vk.vkWaitForFences = wait;
+    RB_EXPECT(rb_renderer_get_captured_image(renderer) == NULL);
+    RB_EXPECT(!rb_renderer_begin_frame(renderer)); /* stopped, as after any error of its own */
+    rb_test_window_close(&test);                   /* which expects no errors */
+}
+
 /* A booking is for one frame: the next frame is not captured, the last capture stays. */
 RB_TEST(vulkan_renderer, a_capture_is_for_one_frame) {
     rb_test_window test;

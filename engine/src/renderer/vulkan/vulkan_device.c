@@ -346,3 +346,13 @@ void rb_vk_device_deinit(rb_vk_device *device) {
     }
     memset(device, 0, sizeof(*device));
 }
+
+VkResult rb_vk_device_wait_fence(const rb_vk_device *device, VkFence fence) {
+    RB_ASSERT(device != NULL && fence != VK_NULL_HANDLE);
+    VkResult result = device->vk.vkWaitForFences(device->handle, 1, &fence, VK_TRUE, UINT64_MAX);
+    if (result != VK_SUCCESS) {
+        /* On a lost device it returns at once: nothing runs there any more. */
+        device->vk.vkDeviceWaitIdle(device->handle);
+    }
+    return result;
+}

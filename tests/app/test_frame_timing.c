@@ -6,6 +6,8 @@
 /* Fixed-step accumulator and frame pacer, on made-up times. */
 #include "rb_test.h"
 
+#include <reborn/core/clock.h>
+
 #include "app/frame_timing.h"
 
 /* ============================================================================
@@ -58,6 +60,19 @@ RB_TEST(step_clock, long_gaps_are_clamped) {
         ++steps;
     }
     RB_EXPECT_EQ_UINT(steps, 10);
+}
+
+/* Paused before the first step, or a quit with steps left: render still gets less than 1. */
+RB_TEST(step_clock, alpha_stays_below_one_with_steps_still_due) {
+    rb_step_clock clock;
+    rb_step_clock_init(&clock, 10, 1000, 0);
+    RB_EXPECT_NEAR(rb_step_clock_alpha(&clock), 0.9, 1e-12);
+    rb_step_clock_advance(&clock, 35);
+    RB_EXPECT_NEAR(rb_step_clock_alpha(&clock), 0.9, 1e-12);
+
+    /* At a real rate, and still below 1 as the f32 a game turns it into. */
+    rb_step_clock_init(&clock, RB_NS_PER_S / 60, RB_NS_PER_S, 0);
+    RB_EXPECT((f32)rb_step_clock_alpha(&clock) < 1.0f);
 }
 
 RB_TEST(step_clock, next_step_is_due_when_the_leftover_fills_a_step) {

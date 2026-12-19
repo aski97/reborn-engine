@@ -4,7 +4,7 @@
 |---|---|
 | **Status** | In progress |
 | **Since** | v0.1.0 (2026-11-17) |
-| **Updated** | v0.4.0 (2026-12-16) |
+| **Updated** | v0.4.0 (2026-12-19) |
 | **Code** | `engine/include/reborn/renderer/renderer.h`, `engine/include/reborn/core/color.h`, `engine/src/core/color.c`, `engine/src/renderer/`, `engine/src/core/os/*/…_library.c` |
 | **ADRs** | [0013](../adr/0013-vulkan-renderer.md), [0015](../adr/0015-shaders-and-graphics-pipeline.md), [0016](../adr/0016-math-and-2d-camera.md), [0017](../adr/0017-gpu-memory-and-textures.md), [0018](../adr/0018-bitmap-font-and-glyph-atlas.md), [0024](../adr/0024-screen-capture-and-png.md), [0025](../adr/0025-frame-statistics.md), [0027](../adr/0027-sprites-and-rotation.md), [0029](../adr/0029-circles-and-arcs.md), [0034](../adr/0034-sandbox-gallery.md), [0039](../adr/0039-vsync-at-run-time.md), [0059](../adr/0059-os-services-and-native-handles.md), [0062](../adr/0062-public-functions-read-again.md), [0063](../adr/0063-rounded-corners-and-borders.md), [0065](../adr/0065-renderer-backends.md) |
 
@@ -20,10 +20,11 @@ shaders compiled at build time, in window pixels or in world units through a 2D 
 backend, chosen by name, draws nothing: for tests and tools on machines without Vulkan.
 
 ## Spec
-- `rb_renderer_startup(allocator, config, platform, window)` returns an opaque `rb_renderer`, or
-  NULL (logged) when Vulkan is missing, offers less than 1.3, no GPU can present to the window, the
-  window is stale, or memory runs out; nothing is left allocated or open then. The state is tagged
-  `RB_MEMORY_TAG_RENDERER`. The platform and the window must outlive the renderer.
+- `rb_renderer_startup(allocator, config, platform, window)`, internal, returns an opaque
+  `rb_renderer`, or NULL (logged) when Vulkan is missing, offers less than 1.3, no GPU can present
+  to the window, the window is stale, or memory runs out; nothing is left allocated or open then.
+  The state is tagged `RB_MEMORY_TAG_RENDERER`. The platform and the window must outlive the
+  renderer.
 - **Backend** (ADR 0065): `config.backend`, NULL or `"vulkan"`, or `"null"`. A name that does not
   exist is refused. The null one runs only when asked for: a missing Vulkan fails the startup. On it
   frames, textures and their handles work as usual, the limits are a desktop GPU's (16384 pixels a
@@ -79,12 +80,11 @@ backend, chosen by name, draws nothing: for tests and tools on machines without 
   zero is transparent, so it is left out only to draw a border alone.
 - **Rounded corners and border** (ADR 0063): `corner_radius` rounds the four corners, the texture's
   too; half the shorter side or more gives round ends, a disc when the sides are equal.
-  `border_width` is a border inward from the edge, so the sprite stays inside `rect`; the shorter
-  side or more is all border (at half of it, a middle line one pixel wide may still show `color`).
-  `border_color` lies over `color`, which shows through a translucent one. 0, negative or NaN:
-  square corners, no border. With either, every edge fades over one pixel of the current space, at
-  any size or angle, and stays sharp on whole pixels; with neither, the edges end at a whole pixel,
-  in steps when turned.
+  `border_width` is a border inward from the edge, so the sprite stays inside `rect`; half the
+  shorter side or more is all border. `border_color` lies over `color`, which shows through a
+  translucent one. 0, negative or NaN: square corners, no border. With either, every edge fades over
+  one pixel of the current space, at any size or angle, and stays sharp on whole pixels; with
+  neither, the edges end at a whole pixel, in steps when turned.
 - **Texture regions:** `source` is a rectangle of the texture, in its pixels, origin at the top
   left, fractions allowed: a glyph out of a font's atlas (ADR 0018). Outside the texture its edge
   pixels repeat; a negative size mirrors.
@@ -241,10 +241,10 @@ sequenceDiagram
   halfway uses it too, so each step only has to leave its own object zeroed on failure.
 - The swapchain's images and views live in fixed arrays (8): a rebuild allocates nothing that
   outlives it.
-- `rb_renderer_begin_frame` / `_end_frame` (`renderer/renderer_internal.h`) are for the app only:
-  the app drives the frame. The Vulkan begin compares the window's pixel size, as of the last pump,
-  with the size the swapchain was built for, so a resize event dropped from the queue still triggers
-  the rebuild.
+- `rb_renderer_startup` / `_shutdown` and `rb_renderer_begin_frame` / `_end_frame`
+  (`renderer/renderer_internal.h`) are for the app only: it drives the frame. The Vulkan begin
+  compares the window's pixel size, as of the last pump, with the size the swapchain was built for,
+  so a resize event dropped from the queue still triggers the rebuild.
 - Begin checks everything that can fail before acquiring: once an image is acquired, the frame
   always reaches the present. The fence is reset only after a successful acquire, otherwise a
   skipped frame would leave a fence nobody signals.
@@ -337,7 +337,7 @@ static void game_shutdown(void *state, rb_app *app) {
     rb_texture_destroy(rb_app_get_renderer(app), game->checker);
 }
 
-/* Tools and tests drive it directly. */
+/* The app and the tests drive it directly (renderer/renderer_internal.h). */
 rb_renderer *renderer = rb_renderer_startup(rb_heap_allocator(),
                                             &(rb_renderer_config){.validation = true}, /* vsync on */
                                             platform, window);
@@ -426,3 +426,5 @@ rb_renderer_shutdown(renderer); /* "Vulkan validation: no errors or warnings" */
 | v0.4.0 | 2026-12-15 | Sprites: `corner_radius`, `border_width`, `border_color`; a third pipeline; the view pushed as scale and offset (ADR 0063) |
 | v0.4.0 | 2026-12-16 | Backends: `config.backend`, the null one; `renderer.c` over a table of functions, the Vulkan one below it; `renderer.info` says which runs (ADR 0065) |
 | v0.4.0 | 2026-12-17 | Names by the rules (ADR 0057): `rb_texture_create`, `_destroy`, `_is_valid`; `rb_renderer_get_captured_image` |
+| v0.4.0 | 2026-12-19 | `rb_renderer_startup` and `rb_renderer_shutdown` internal: only the app can begin a frame |
+| v0.4.0 | 2026-12-19 | Borders that meet leave no line of `color`; a failed wait for an upload or a capture no longer destroys what the GPU uses |

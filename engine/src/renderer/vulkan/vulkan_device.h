@@ -45,6 +45,14 @@ bool rb_vk_device_init(rb_vk_device *device, const rb_vk_instance *instance, rb_
 void rb_vk_device_deinit(rb_vk_device *device);
 
 /*
+ * Blocks until `fence` is signaled, that is until the GPU is done with the
+ * submit it came with. Whatever it returns, what that submit used may then be
+ * destroyed: a wait that fails, out of memory, leaves the GPU at work, so the
+ * whole device is waited for instead. The result is the fence's own.
+ */
+VkResult rb_vk_device_wait_fence(const rb_vk_device *device, VkFence fence);
+
+/*
  * Preference among suitable GPUs, higher is better: discrete, integrated,
  * virtual, CPU, then anything else. Ties keep the loader's order.
  */

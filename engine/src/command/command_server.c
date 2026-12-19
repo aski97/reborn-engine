@@ -47,30 +47,33 @@ void rb_command_server_stop(rb_command_server *server) {
     rb_os_socket_shutdown();
 }
 
-/*
- * The first line in `input` into `line`, shifted out of the buffer. A line is
- * at most RB_COMMAND_LINE_MAX bytes: the buffer holds one plus its '\n'.
- */
-static bool server_take_line(rb_command_server *server, char *line) {
-    char *newline = memchr(server->input, '\n', server->input_length);
-    if (newline == NULL) {
-        return false;
-    }
-    usize length = (usize)(newline - server->input);
-    usize rest = server->input_length - length - 1;
-    bool  discarded = server->discarding;
-    if (!discarded) {
-        memcpy(line, server->input, length);
-        if (length > 0 && line[length - 1] == '\r') {
+/* The first line in `input` into `line`, shifted out of the buffer. NONE: no whole line there. */
+static rb_command_server_next server_take_line(rb_command_server *server, char *line) {
+    for (;;) {
+        char *newline = memchr(server->input, '\n', server->input_length);
+        if (newline == NULL) {
+            return RB_COMMAND_SERVER_NEXT_NONE;
+        }
+        usize taken = (usize)(newline - server->input) + 1;
+        usize length = taken - 1;
+        if (length > 0 && server->input[length - 1] == '\r') {
             --length;
         }
-        line[length] = '\0';
+        /* The limit is the line's, its ending not counted: only now is the length known. */
+        bool fits = length <= RB_COMMAND_LINE_MAX;
+        bool discarded = server->discarding;
+        if (fits && !discarded) {
+            memcpy(line, server->input, length);
+            line[length] = '\0';
+        }
+        server->input_length -= taken;
+        memmove(server->input, newline + 1, server->input_length);
+        server->discarding = false;
+        /* The tail of a line already reported as too long is no line: the next one is. */
+        if (!discarded) {
+            return fits ? RB_COMMAND_SERVER_NEXT_LINE : RB_COMMAND_SERVER_NEXT_TOO_LONG;
+        }
     }
-    memmove(server->input, newline + 1, rest);
-    server->input_length = rest;
-    server->discarding = false;
-    /* The tail of a line already reported as too long: not a line of its own. */
-    return !discarded;
 }
 
 rb_command_server_next rb_command_server_next_line(rb_command_server *server, char *line) {
@@ -86,8 +89,9 @@ rb_command_server_next rb_command_server_next_line(rb_command_server *server, ch
         RB_LOG_DEBUG("Commands: client connected");
     }
     for (;;) {
-        if (server_take_line(server, line)) {
-            return RB_COMMAND_SERVER_NEXT_LINE;
+        rb_command_server_next next = server_take_line(server, line);
+        if (next != RB_COMMAND_SERVER_NEXT_NONE) {
+            return next;
         }
         /* Full and without a '\n': a line too long, reported once, then skipped. */
         if (server->input_length == sizeof(server->input)) {

@@ -84,8 +84,7 @@ typedef struct rb_camera2d_fit_desc {
     /*
      * The pixels a world unit covers are rounded down to a whole number: bitmap
      * text and pixel art drawn at whole multiples stay sharp. Below one pixel a
-     * unit nothing is rounded: the rectangle is still shown whole. Exact on one
-     * axis only: the other can be a hair off (85.02 pixels a unit for 85).
+     * unit nothing is rounded: the rectangle is still shown whole.
      */
     bool whole_pixels;
 } rb_camera2d_fit_desc;

@@ -4,7 +4,7 @@
 |---|---|
 | **Status** | In progress |
 | **Since** | v0.1.0 (2026-11-16) |
-| **Updated** | v0.4.0 (2026-12-14) |
+| **Updated** | v0.4.0 (2026-12-19) |
 | **Code** | `engine/include/reborn/platform/input.h`, `engine/include/reborn/platform/platform.h`, `engine/src/platform/input.c`, `engine/src/platform/*/` `*_input.c`, `engine/src/app/input_queue.c`, `engine/src/app/app_input.c` |
 | **ADRs** | [0006](../adr/0006-platform-layer.md) (F1, O–U), [0023](../adr/0023-input-injection.md), [0037](../adr/0037-input-latency.md), [0062](../adr/0062-public-functions-read-again.md) |
 
@@ -129,3 +129,4 @@ if (rb_mouse_button_was_pressed(platform, RB_MOUSE_BUTTON_LEFT)) {
 | v0.3.0 | 2026-12-06 | The input read after the frame's waits; `input.sampling` (ADR 0037) |
 | v0.4.0 | 2026-12-14 | `canceled` on a mouse button released by the platform, not by the player (ADR 0062) |
 | v0.4.0 | 2026-12-17 | Names by the rules (ADR 0057): `rb_key_get_mods` |
+| v0.4.0 | 2026-12-19 | A real press takes over a mouse button an agent holds down, as a key's did |

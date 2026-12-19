@@ -45,8 +45,8 @@ void rb_step_clock_hold(rb_step_clock *clock, u64 now_ns);
 bool rb_step_clock_consume(rb_step_clock *clock);
 
 /*
- * Leftover as a fraction of a step: how far render is past the last step. In
- * [0, 1) once consume has returned false, 1 or more while steps are still due.
+ * Leftover as a fraction of a step: how far render is past the last step, in
+ * [0, 1). While steps are still due, just below 1.
  */
 f64 rb_step_clock_alpha(const rb_step_clock *clock);
 

@@ -103,6 +103,25 @@ RB_TEST(audio, null_backend_takes_frames_at_the_device_pace) {
     rb_audio_shutdown(audio);
 }
 
+static bool audio_test_was_on_time(const rb_audio_stats *stats, const void *arg) {
+    /* No subtraction: an underrun is counted before its write, and would take it below 0. */
+    return stats->writes >= stats->underruns + *(const u64 *)arg;
+}
+
+/*
+ * 10 ms, as long as a period: waiting for a whole one, the device would have run dry at every
+ * write. Writes on time are counted, not late ones: a busy machine adds those of its own.
+ */
+RB_TEST(audio, null_backend_keeps_up_at_the_shortest_latency) {
+    rb_audio *audio = audio_test_start_null(RB_AUDIO_LATENCY_MS_MIN);
+    RB_REQUIRE(audio != NULL);
+    u64 writes = 20;
+    RB_EXPECT(audio_test_wait(audio, audio_test_was_on_time, &writes));
+    RB_EXPECT_EQ_UINT(rb_audio_get_stats(audio).buffer_frames,
+                      RB_AUDIO_SAMPLE_RATE * RB_AUDIO_LATENCY_MS_MIN / 1000);
+    rb_audio_shutdown(audio);
+}
+
 RB_TEST(audio, test_tone_reaches_the_written_blocks) {
     rb_audio *audio = audio_test_start_null(0);
     RB_REQUIRE(audio != NULL);

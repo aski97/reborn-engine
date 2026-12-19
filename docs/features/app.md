@@ -4,7 +4,7 @@
 |---|---|
 | **Status** | In progress |
 | **Since** | v0.1.0 (2026-11-16) |
-| **Updated** | v0.4.0 (2026-12-16) |
+| **Updated** | v0.4.0 (2026-12-19) |
 | **Code** | `engine/include/reborn/app/app.h`, `engine/src/app/` |
 | **ADRs** | [0011](../adr/0011-application-layer-and-game-loop.md), [0012](../adr/0012-allocation-tracking.md), [0013](../adr/0013-vulkan-renderer.md), [0022](../adr/0022-command-system.md), [0025](../adr/0025-frame-statistics.md), [0037](../adr/0037-input-latency.md), [0046](../adr/0046-saves-folder-and-durable-writes.md), [0050](../adr/0050-game-packages.md) |
 
@@ -41,15 +41,16 @@ and shuts everything down. Timing, frame memory and event handling are written o
   invalid config, or a failed startup (Vulkan missing, script missing, port in use included) make
   `rb_app_run` return 1 (logged). `shutdown` is not called when `init`
   failed. A log file that cannot be opened is only a warning. When nobody can read the console (a
-  Windows release build started with a double click) an error box shows why the config, the startup
-  or `init` failed, and the log's path; a failure before the logger starts shows nothing.
+  Windows release build started with a double click) an error box shows why, whichever it was, and
+  the log's path once there is a log.
 - **Fixed step:** `update(dt)` runs `update_rate` times per second (1..1000, default 60), with
   `dt = 1 / update_rate`. The first frame runs one step at once. Frame deltas are clamped to
   250 ms, which bounds the steps per frame (15 at 60 Hz).
 - **Step = pump + events + update:** each step pumps the platform, gives every event to
   `on_event`, then updates. `rb_key_was_pressed` covers exactly the time since the previous step.
   Events and input reach the game only at step boundaries.
-- **Render:** once per frame, with `alpha` in [0, 1) = leftover time / step, inside a renderer
+- **Render:** once per frame, with `alpha` in [0, 1) = leftover time / step (just below 1 while
+  steps are still due: paused before the first, a quit between two), inside a renderer
   frame: `rb_renderer_begin_frame` (which waits for the GPU and a free swapchain image, and
   rebuilds the swapchain after a resize), then render, then `rb_renderer_end_frame` (submit and
   present). When begin says nothing can be shown (main window minimized or without pixels), render
@@ -176,3 +177,4 @@ RB_FREE_TYPE(rb_app_get_allocator(app), enemy, rb_enemy, RB_MEMORY_TAG_GAME);
 | v0.4.0 | 2026-12-14 | `rb_app_get_window_pixels` |
 | v0.4.0 | 2026-12-16 | One shutdown, after a run and after a startup that stopped halfway |
 | v0.4.0 | 2026-12-17 | Names by the rules (ADR 0057): `rb_app_get_window` and the other getters |
+| v0.4.0 | 2026-12-19 | The error box also when an option is wrong or `configure` fails; `alpha` below 1 always |
