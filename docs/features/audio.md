@@ -152,14 +152,7 @@ flowchart LR
   frame, much slower.
 
 ## History
-| Version | Date | Change |
-|---|---|---|
-| v0.3.0 | 2026-11-29 | First version: the device, backends, the null backend, the test tone |
-| v0.3.0 | 2026-12-05 | The mixer: sounds, 32 voices, volumes in dB, the clamp; `audio.volume` |
-| v0.3.0 | 2026-12-05 | WAV files, rates converted at load by a windowed sinc; `audio.sounds` |
-| v0.3.0 | 2026-12-06 | `audio.capture`: the last seconds played, as a float WAV |
-| v0.3.0 | 2026-12-06 | The games' sounds: Orbit's and Blink's sound layers |
-| v0.4.0 | 2026-12-15 | The sounds of `audio.sounds` in an array, each with its `id` (ADR 0064) |
-| v0.4.0 | 2026-12-17 | Names by the rules (ADR 0057): `rb_sound_`, `rb_voice_` (were `rb_audio_play_sound`...) |
-| v0.4.0 | 2026-12-19 | The null backend keeps up at the shortest latency: it waits for half its buffer at most |
-| v0.4.0 | 2026-12-19 | PulseAudio through its asynchronous API: a server that no longer plays is a lost device (ADR 0067) |
+| Version | What it brought |
+|---|---|
+| v0.3.0 | The device and its backends, the mixer, WAV files, the capture, the `audio.*` commands |
+| v0.4.0 | `rb_sound_`, `rb_voice_` names; a PulseAudio server that stops playing is a lost device |

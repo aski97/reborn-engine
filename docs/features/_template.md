@@ -26,6 +26,8 @@ flowchart LR
 ```
 
 ## History
-| Version | Date | Change |
-|---|---|---|
-| vX.Y.Z | YYYY-MM-DD | First version |
+One row per version that changed what its users see, written at the release.
+
+| Version | What it brought |
+|---|---|
+| vX.Y.Z | First version |

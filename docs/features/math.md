@@ -71,14 +71,9 @@ f32 eased = rb_smoothstep(0.0f, 0.4f, seconds_since_start);
   plus a turn.
 
 ## History
-| Version | Date | Change |
-|---|---|---|
-| v0.2.0 | 2026-11-23 | First version (on the 2D camera's page): `rb_vec2`, `rb_mat4`, ortho |
-| v0.2.0 | 2026-11-24 | `rb_rect`, for texture regions (ADR 0018) |
-| v0.3.0 | 2026-11-27 | Page of its own; dot, length, normalize, reflect, from-angle, rotate, `RB_PI` (ADR 0026) |
-| v0.3.0 | 2026-11-28 | `rb_lerp`, `rb_vec2_lerp`, `rb_vec2_angle`, `rb_angle_wrap` (ADR 0030) |
-| v0.3.0 | 2026-11-28 | `rb_clamp` (ADR 0031) |
-| v0.3.0 | 2026-11-29 | `rb_smoothstep` (ADR 0035) |
-| v0.3.3 | 2026-12-13 | `rb_rect_contains` (ADR 0052) |
-| v0.4.0 | 2026-12-14 | `rb_rect_center` |
-| v0.4.0 | 2026-12-16 | `rb_angle_lerp` |
+| Version | What it brought |
+|---|---|
+| v0.2.0 | Vectors, matrices, rectangles |
+| v0.3.0 | Dot, length, normalize, reflect, rotate, angles, `rb_lerp`, `rb_clamp`, `rb_smoothstep` |
+| v0.3.3 | `rb_rect_contains` |
+| v0.4.0 | `rb_rect_center`, `rb_angle_lerp` |

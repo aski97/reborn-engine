@@ -198,10 +198,9 @@ flowchart LR
   on the queue.
 
 ## History
-Part of the [renderer](renderer.md)'s page before v0.4.0: the changes a game sees are there.
-
-| Version | Date | Change |
-|---|---|---|
-| v0.1.0 | 2026-11-17 | Vulkan loader opened at run time, global function table |
-| v0.3.0 | 2026-11-29 | A camera's viewport: the Vulkan viewport stays the whole image, the projection places the field, the scissor is clipped to the image (ADR 0034) |
-| v0.4.0 | 2026-12-14 | The Vulkan backend creates its surface, from the window's native handles (internal, ADR 0059) |
+| Version | What it brought |
+|---|---|
+| v0.1.0 | The loader opened at run time, the device, the swapchain, the quad's pipeline |
+| v0.2.0 | Textures, frame capture |
+| v0.3.0 | Circles; a camera's viewport; a present mode changed while running |
+| v0.4.0 | A third pipeline, for corners and borders; the surface from the window's native handles |

@@ -174,24 +174,9 @@ rb_renderer_shutdown(renderer); /* "Vulkan validation: no errors or warnings" */
 ```
 
 ## History
-| Version | Date | Change |
-|---|---|---|
-| v0.1.0 | 2026-11-17 | Public `rb_renderer`, Vulkan 1.3 instance, validation with log, counters and debugger stop; started by the app |
-| v0.1.0 | 2026-11-17 | Surface from the platform, GPU choice, device, swapchain rebuilt on resize; startup takes the window |
-| v0.1.0 | 2026-11-17 | Frames: two in flight, cleared and presented each loop iteration; `rb_renderer_set_clear_color`, `reborn/color.h` |
-| v0.1.0 | 2026-11-17 | Shaders compiled at build time and embedded, quad pipeline, `rb_renderer_draw_quad` |
-| v0.2.0 | 2026-11-23 | `rb_renderer_set_camera`: world units through a 2D camera, letterboxed; a view matrix in the push constants |
-| v0.2.0 | 2026-11-23 | Textures: device memory, staging upload, samplers, descriptor sets; `rb_texture`, `rb_renderer_draw_texture`; plain quads sample a white texture |
-| v0.2.0 | 2026-11-24 | `rb_renderer_draw_texture_region`: a source rectangle per draw; UV offset and size in the push constants (112 bytes) |
-| v0.2.0 | 2026-11-26 | Frame capture: `rb_renderer_capture_frame`, `rb_renderer_captured_image`; swapchain images copyable where the GPU allows (ADR 0024) |
-| v0.2.0 | 2026-11-27 | `rb_renderer_get_info`: GPU, present mode, vsync, swapchain (ADR 0025) |
-| v0.3.0 | 2026-11-28 | Sprites: `rb_sprite`, `rb_renderer_draw_sprite`, turned about their center; the CPU builds each quad as a corner and two edges, push constants 120 bytes (ADR 0027) |
-| v0.3.0 | 2026-11-28 | Circles: `rb_circle`, `rb_renderer_draw_circle` (discs, rings, arcs, sectors), coverage from a signed distance; a second pipeline sharing the quad's layout (ADR 0029) |
-| v0.3.0 | 2026-12-06 | Vsync at run time: `rb_vsync` instead of a `bool`, `rb_renderer_set_vsync`, a new present mode logged (ADR 0039) |
-| v0.4.0 | 2026-12-14 | `rb_renderer_draw_texture` and `rb_renderer_draw_texture_region` removed: `rb_renderer_draw_sprite` does both (ADR 0062) |
-| v0.4.0 | 2026-12-14 | `rb_texture_destroy` allowed in `update` again, where late sampling has already begun the frame |
-| v0.4.0 | 2026-12-15 | Sprites: `corner_radius`, `border_width`, `border_color`; a third pipeline; the view pushed as scale and offset (ADR 0063) |
-| v0.4.0 | 2026-12-16 | Backends: `config.backend`, the null one; `renderer.c` over a table of functions, the Vulkan one below it; `renderer.info` says which runs (ADR 0065) |
-| v0.4.0 | 2026-12-17 | Names by the rules (ADR 0057): `rb_texture_create`, `_destroy`, `_is_valid`; `rb_renderer_get_captured_image` |
-| v0.4.0 | 2026-12-19 | `rb_renderer_startup` and `rb_renderer_shutdown` internal: only the app can begin a frame |
-| v0.4.0 | 2026-12-19 | Borders that meet leave no line of `color`; a failed wait for an upload or a capture no longer destroys what the GPU uses |
+| Version | What it brought |
+|---|---|
+| v0.1.0 | Vulkan 1.3: frames, the clear color, quads |
+| v0.2.0 | The camera, textures, frame capture, `rb_renderer_get_info` |
+| v0.3.0 | Sprites that turn, circles and arcs, vsync switched while running |
+| v0.4.0 | Rounded corners and borders; a null backend; `rb_renderer_draw_sprite` alone draws textures |

@@ -70,14 +70,14 @@ capture to see the game. Always pass `--save-dir`: the player's saves stay untou
 there too (`logs/<name>.log.jsonl`).
 
 ## Finishing
-The same change updates:
+The same change updates only:
 - `CHANGELOG.md`, under `[Unreleased]`: the difference from the last release. A change to something
   added since then edits its entry. Labels and order: `docs/conventions.md`.
 - `TODO.md`: the task checked, its parts as sub-tasks. It holds concepts, not details; a task that
   waits says for what ("when...", "with...").
-- The feature's page in `docs/features/` and its *History*; a new major feature gets one from
-  `_template.md`, listed in the index.
-- The lists of commands: the engine's in `docs/features/commands.md`, a game's in its README.
+
+Feature pages, READMEs and lists of commands are brought up to date at each release, not with the
+change: until then the public headers and `[Unreleased]` say what is new.
 
 Everything in the repository is in English, and concise. READMEs and this file cite no ADR. Commits
 follow Conventional Commits.

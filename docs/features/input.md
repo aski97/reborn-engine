@@ -103,12 +103,9 @@ mouse through `SetCapture` on Windows; X11 grabs it by itself. On Linux keycodes
 warning if the server lacks it).
 
 ## History
-| Version | Date | Change |
-|---|---|---|
-| v0.1.0 | 2026-11-16 | First version: keys, mouse buttons, moves, wheel; state queries; Win32 and Xlib |
-| v0.1.0 | 2026-11-16 | Under the application layer the pump, hence the edges, follow the update step |
-| v0.2.0 | 2026-11-26 | Injected input (`input.*` commands), marked while held; real input can be turned off |
-| v0.3.0 | 2026-12-06 | The input read after the frame's waits; `input.sampling` (ADR 0037) |
-| v0.4.0 | 2026-12-14 | `canceled` on a mouse button released by the platform, not by the player (ADR 0062) |
-| v0.4.0 | 2026-12-17 | Names by the rules (ADR 0057): `rb_key_get_mods` |
-| v0.4.0 | 2026-12-19 | A real press takes over a mouse button an agent holds down, as a key's did |
+| Version | What it brought |
+|---|---|
+| v0.1.0 | Keys, mouse buttons, moves and wheel: events and queries |
+| v0.2.0 | Input injected by commands; the real one can be turned off |
+| v0.3.0 | Read after the frame's waits, a refresh less of latency |
+| v0.4.0 | `canceled` on a button released by the system; `rb_key_get_mods`: new name |

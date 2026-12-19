@@ -79,9 +79,7 @@ receives the line, column and message of a refused text, for a game that shows i
   (`rb_command_reply_get_json`).
 
 ## History
-| Version | Date | Change |
-|---|---|---|
-| v0.3.2 | 2026-12-07 | First version: reader, writer, the command replies on it, the sandbox's JSON hall (ADR 0047) |
-| v0.3.2 | 2026-12-07 | `rb_json_read_file`, `rb_json_write_file`; the sandbox's saves hall uses them (ADR 0048) |
-| v0.4.0 | 2026-12-15 | The commands write their replies with the writer itself (ADR 0064) |
-| v0.4.0 | 2026-12-17 | Names by the rules (ADR 0057): `rb_json_find` (was `rb_json_get`), `rb_json_get_u32` and the other getters |
+| Version | What it brought |
+|---|---|
+| v0.3.2 | Reader, writer, whole files |
+| v0.4.0 | `rb_json_find` and the `rb_json_get_` functions: new names |

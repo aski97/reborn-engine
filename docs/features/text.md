@@ -79,9 +79,8 @@ flowchart LR
   maximal invalid subpart and returns U+FFFD. Never reads past the `'\0'`.
 
 ## History
-| Version | Date | Change |
-|---|---|---|
-| v0.2.0 | 2026-11-24 | First version: `rb_text_draw`, `rb_text_measure`, alignment, lines, UTF-8 |
-| v0.3.0 | 2026-11-28 | `rb_text_pixel_scale`, from Blink and Orbit (ADR 0031) |
-| v0.4.0 | 2026-12-14 | Glyphs drawn with `rb_renderer_draw_sprite` (ADR 0062) |
-| v0.4.0 | 2026-12-17 | Names by the rules (ADR 0057): `RB_TEXT_ALIGN_` |
+| Version | What it brought |
+|---|---|
+| v0.2.0 | Drawing, measuring, alignment, lines, UTF-8 |
+| v0.3.0 | `rb_text_pixel_scale` |
+| v0.4.0 | `RB_TEXT_ALIGN_`: new names |

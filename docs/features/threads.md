@@ -97,9 +97,7 @@ flowchart LR
   and no slot is wasted.
 
 ## History
-| Version | Date | Change |
-|---|---|---|
-| v0.3.0 | 2026-11-29 | First version: threads, atomics, the SPSC ring, logging from other threads, the sandbox's threads hall |
-| v0.3.0 | 2026-12-06 | The registry of live threads, ids, `running`, the log calls' cost measured by the engine, `thread.stats`; the hall lists every thread (ADR 0040) |
-| v0.4.0 | 2026-12-15 | The threads of `thread.stats` in an array, each with its `id` (ADR 0064) |
-| v0.4.0 | 2026-12-17 | Names by the rules (ADR 0057): `rb_thread_get_name`, `_get_id`, `_get_count`, `RB_THREAD_MAX_COUNT` |
+| Version | What it brought |
+|---|---|
+| v0.3.0 | Threads, atomics, the ring between two threads, logging from any thread, `thread.stats` |
+| v0.4.0 | `rb_thread_get_` functions, `RB_THREAD_MAX_COUNT`: new names |

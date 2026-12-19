@@ -158,22 +158,9 @@ OS code mapping in `win32_input.c` / `xlib_input.c`: see [input.md](input.md).
   and `reborn-cmd` ([commands.md](commands.md)).
 
 ## History
-| Version | Date | Change |
-|---|---|---|
-| v0.1.0 | 2026-11-15 | Public API, shared event queue, Win32 backend (create, close, DPI) |
-| v0.1.0 | 2026-11-15 | Xlib backend (create, close request, UTF-8 titles); sandbox opens a window on Linux |
-| v0.1.0 | 2026-11-15 | Logging of failures, window creation/destruction and queue overflow; NULL pointers asserted |
-| v0.1.0 | 2026-11-15 | Window lifecycle: resize, focus, minimize events and queries; merged resizes |
-| v0.1.0 | 2026-11-16 | Keyboard and mouse events and state ([input.md](input.md)) |
-| v0.1.0 | 2026-11-16 | Owned by the application layer; `platform.h` stays public ([app.md](app.md)) |
-| v0.1.0 | 2026-11-16 | Window position: `RB_EVENT_WINDOW_MOVED`, `rb_window_get_position` |
-| v0.1.0 | 2026-11-16 | Startup takes an `rb_allocator` and returns the state; `rb_platform_state_size` removed |
-| v0.1.0 | 2026-11-17 | Internal dynamic library loading (`rb_platform_library_*`, [renderer.md](renderer.md)) |
-| v0.1.0 | 2026-11-17 | Vulkan surface creation for the renderer (internal) |
-| v0.2.0 | 2026-11-24 | Window icon at creation (`rb_window_desc.icons`, `rb_image`) |
-| v0.2.0 | 2026-11-24 | Internal sockets for the command server ([commands.md](commands.md)) |
-| v0.3.0 | 2026-11-28 | Internal files and paths ([files.md](files.md)); one strict UTF-8 ↔ UTF-16 conversion for the Win32 backend (`win32_utf8.c`), shared by titles, library names and paths |
-| v0.3.2 | 2026-12-12 | X11: `WM_CLASS`, the executable's name |
-| v0.4.0 | 2026-12-14 | Native handles for the renderer, instead of creating Vulkan surfaces (internal, ADR 0059) |
-| v0.4.0 | 2026-12-14 | Startup, shutdown and window slots written once, over the backends (internal, ADR 0059) |
-| v0.4.0 | 2026-12-17 | Names by the rules (ADR 0057): `rb_platform` (was `rb_platform_state`), `RB_PLATFORM_MAX_WINDOWS`; the system's services `rb_os_` |
+| Version | What it brought |
+|---|---|
+| v0.1.0 | Windows and their events on Win32 and Xlib; keyboard and mouse |
+| v0.2.0 | The window's icon |
+| v0.3.2 | X11: `WM_CLASS`, the executable's name |
+| v0.4.0 | `rb_platform` (was `rb_platform_state`); `RB_PLATFORM_MAX_WINDOWS`: new name |

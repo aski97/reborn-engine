@@ -76,8 +76,6 @@ flowchart LR
   `rb_font_set_glyphs`, so tests can build a font without a GPU (ADR 0021).
 
 ## History
-| Version | Date | Change |
-|---|---|---|
-| v0.2.0 | 2026-11-24 | First version: builtin 8x8 font, glyph atlas, `rb_font` API |
-| v0.2.0 | 2026-11-24 | `struct rb_font` in the internal header, `rb_font_set_glyphs` (ADR 0021) |
-| v0.4.0 | 2026-12-14 | Glyphs drawn with `rb_renderer_draw_sprite` (ADR 0062) |
+| Version | What it brought |
+|---|---|
+| v0.2.0 | The builtin 8x8 font, the glyph atlas |

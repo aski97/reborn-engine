@@ -142,21 +142,10 @@ real clock, the platform and the arenas.
   `Game shutdown`.
 
 ## History
-| Version | Date | Change |
-|---|---|---|
-| v0.1.0 | 2026-11-16 | First version: callbacks, fixed step, frame cap, persistent and frame arenas |
-| v0.1.0 | 2026-11-16 | `rb_app_allocator`; memory report (leaks, arena peaks) at the end of the run |
-| v0.1.0 | 2026-11-17 | Starts the renderer (`config.renderer`, `rb_app_renderer`) |
-| v0.1.0 | 2026-11-17 | The renderer gets the main window; render skipped when the renderer cannot show a frame |
-| v0.1.0 | 2026-11-17 | Render inside a renderer frame (begin / end); no frame cap by default, vsync paces |
-| v0.2.0 | 2026-11-24 | `rb_app_run` takes `argc`/`argv`; commands each frame, pause and step (ADR 0022) |
-| v0.2.0 | 2026-11-27 | Frame statistics: `rb_app_get_frame_stats` (ADR 0025) |
-| v0.3.0 | 2026-11-28 | `argv` in UTF-8 on Windows; the current and asset folders logged at startup (ADR 0032) |
-| v0.3.0 | 2026-11-29 | Starts audio (`config.audio`, `rb_app_audio`, ADR 0036) |
-| v0.3.0 | 2026-12-06 | The input read after the frame's waits; `rb_app_set_input_sampling` (ADR 0037) |
-| v0.3.2 | 2026-12-07 | `--save-dir <folder>`: a run's saves out of the player's folder; the saves folder in the startup log (ADR 0046) |
-| v0.3.2 | 2026-12-12 | `config.log_root`: the log beside the saves; an error box when a start fails without a console (ADR 0050) |
-| v0.4.0 | 2026-12-14 | `rb_app_get_window_pixels` |
-| v0.4.0 | 2026-12-16 | One shutdown, after a run and after a startup that stopped halfway |
-| v0.4.0 | 2026-12-17 | Names by the rules (ADR 0057): `rb_app_get_window` and the other getters |
-| v0.4.0 | 2026-12-19 | The error box also when an option is wrong or `configure` fails; `alpha` below 1 always |
+| Version | What it brought |
+|---|---|
+| v0.1.0 | Callbacks, fixed step, frame cap, the two arenas; starts the window and the renderer; a memory report at the end |
+| v0.2.0 | The engine's command-line options, commands with pause and step, frame statistics |
+| v0.3.0 | Starts audio; the input read after the frame's waits; `argv` in UTF-8 on Windows |
+| v0.3.2 | `--save-dir`; the log beside the saves; an error box when a start fails without a console |
+| v0.4.0 | `rb_app_get_window_pixels`; the error box for a wrong option or a failed `configure` too |

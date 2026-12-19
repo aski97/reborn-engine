@@ -115,9 +115,9 @@ flowchart LR
 ## Releasing
 
 1. In one commit: the changelog's `[Unreleased]` becomes `[X.Y.Z] - date` (with its link at the
-   bottom), `project(VERSION)` in `CMakeLists.txt` is raised, the README's *What it does today*
-   follows, and so does the roadmap. `sh scripts/release-notes.sh vX.Y.Z` (in Git Bash on Windows)
-   prints what the release will say, or what is missing.
+   bottom), `project(VERSION)` in `CMakeLists.txt` is raised, the READMEs and the feature pages
+   follow, and the version's tasks leave the roadmap. `sh scripts/release-notes.sh vX.Y.Z` (in Git
+   Bash on Windows) prints what the release will say, or what is missing.
 2. Once the CI has passed on that commit, the tag: its message is the release's title.
    ```sh
    git tag -a vX.Y.Z -m "vX.Y.Z — Title"
@@ -130,10 +130,7 @@ When the run fails there is no draft: delete the tag (`git push --delete origin 
 `git tag -d vX.Y.Z`), fix, tag again.
 
 ## History
-| Version | Date | Change |
-|---|---|---|
-| v0.3.2 | 2026-12-08 | First version: archives for Blink and Orbit, static C runtime, Linux on Ubuntu 22.04 |
-| v0.3.2 | 2026-12-12 | Icon and version in the Windows executables; `add-to-menu.sh` and the icon in the Linux packages |
-| v0.3.2 | 2026-12-12 | No console window in Windows release builds, an error box when the start fails; the menu script tested |
-| v0.4.0 | 2026-12-13 | Built by the CI on every push; a tag drafts a release; `linux-package.sh` |
-| v0.4.0 | 2026-12-14 | `reborn_add_game` declares a game, its name written once; `add-to-menu.sh` takes the menu's texts from there, not from a file per game |
+| Version | What it brought |
+|---|---|
+| v0.3.2 | Archives for Windows and Linux, icon and version, the menu script |
+| v0.4.0 | Built by the CI, a release drafted by a tag; `reborn_add_game` declares a game |

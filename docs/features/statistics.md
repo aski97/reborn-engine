@@ -76,10 +76,8 @@ flowchart LR
   `committed` and `reserved` are their public fields.
 
 ## History
-| Version | Date | Change |
-|---|---|---|
-| v0.2.0 | 2026-11-27 | First version: frame statistics, renderer info, process memory, commands, the sandbox's stats panel |
-| v0.3.0 | 2026-11-29 | The sandbox's overlay over the gallery, L on and off; the threads in a hall of their own (ADR 0034) |
-| v0.3.0 | 2026-12-06 | Vsync switched while running, to measure without the refresh's pace; `renderer.info` names it `on` or `off` (ADR 0039) |
-| v0.3.0 | 2026-12-06 | The input's age, average and maximum, in the statistics, `stats` and the overlay (ADR 0037) |
-| v0.4.0 | 2026-12-16 | `rb_renderer_info` names the backend (ADR 0065) |
+| Version | What it brought |
+|---|---|
+| v0.2.0 | Frame, renderer and process statistics, with their commands |
+| v0.3.0 | The input's age |
+| v0.4.0 | The renderer's backend |

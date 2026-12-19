@@ -42,6 +42,6 @@ Windows counts in ticks: their conversion is split into seconds and remainder, a
 overflows after 30 minutes of uptime.
 
 ## History
-| Version | Date | Change |
-|---|---|---|
-| v0.1.0 | 2026-11-16 | First version: `rb_time_now`, `rb_time_sleep`, `rb_time_to_seconds` |
+| Version | What it brought |
+|---|---|
+| v0.1.0 | `rb_time_now`, `rb_time_sleep`, `rb_time_to_seconds` |

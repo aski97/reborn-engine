@@ -63,10 +63,8 @@ f32 wobble = rb_noise_1d(7, seconds * 15.0f);   /* in [-1, 1], about 15 turns a 
   can grow (OS entropy needs platform code) without touching games.
 
 ## History
-| Version | Date | Change |
-|---|---|---|
-| v0.2.0 | 2026-11-24 | First version: PCG32, integers and floats in a range |
-| v0.3.1 | 2026-12-06 | `rb_rng_pick_weighted`: a draw by integer weights (ADR 0042) |
-| v0.3.1 | 2026-12-06 | `rb_noise_1d`: smooth value noise, for the camera's shake (ADR 0043) |
-| v0.4.0 | 2026-12-14 | The shake itself is each game's; the noise stays (ADR 0062) |
-| v0.4.0 | 2026-12-17 | Names by the rules (ADR 0057): `rb_rng_make` |
+| Version | What it brought |
+|---|---|
+| v0.2.0 | PCG32, integers and floats in a range |
+| v0.3.1 | `rb_rng_pick_weighted`, `rb_noise_1d` |
+| v0.4.0 | `rb_rng_make`: new name |

@@ -197,20 +197,10 @@ gets the same address again.
 `_free`, sizes > 0, `NULL` on failure (not logged: the allocator does it).
 
 ## History
-| Version | Date | Change |
-|---|---|---|
-| v0.1.0 | 2026-11-16 | Virtual memory: reserve, commit, decommit, release |
-| v0.1.0 | 2026-11-16 | Arena over a reservation or a buffer, temp scopes, ASan poisoning |
-| v0.1.0 | 2026-11-16 | Allocator interface, arena adapter, heap allocator, failing test allocator |
-| v0.1.0 | 2026-11-16 | Platform startup takes an allocator; the sandbox uses an engine arena |
-| v0.1.0 | 2026-11-16 | Tracking by tag, leak report, arena high-water mark |
-| v0.1.0 | 2026-11-17 | `RB_MEMORY_TAG_RENDERER` |
-| v0.2.0 | 2026-11-24 | `RB_MEMORY_TAG_TEXT` (fonts) |
-| v0.2.0 | 2026-11-26 | `RB_MEMORY_TAG_IMAGE` (image encoding, captured frames) |
-| v0.2.0 | 2026-11-27 | `rb_process_get_memory`: resident memory and its peak from the OS (ADR 0025) |
-| v0.3.0 | 2026-11-28 | `RB_MEMORY_TAG_FILE` (files read whole, ADR 0032) |
-| v0.3.0 | 2026-11-29 | `RB_MEMORY_TAG_THREAD` (threads and their log queues, ADR 0033) |
-| v0.3.0 | 2026-11-29 | `RB_MEMORY_TAG_AUDIO` (the audio system and its device state, ADR 0036) |
-| v0.3.0 | 2026-12-06 | `RB_MEMORY_TAG_COMMAND` (the command registry's map, ADR 0038) |
-| v0.3.2 | 2026-12-07 | `RB_MEMORY_TAG_JSON` (JSON documents and writers, ADR 0047) |
-| v0.4.0 | 2026-12-17 | Names by the rules (ADR 0057): `rb_arena_init`, `rb_arena_deinit` |
+| Version | What it brought |
+|---|---|
+| v0.1.0 | Virtual memory, arenas, the allocator interface, the heap, tracking by tag with a leak report |
+| v0.2.0 | `rb_process_get_memory`; tags for text and images |
+| v0.3.0 | Tags for files, threads, audio and commands |
+| v0.3.2 | A tag for JSON |
+| v0.4.0 | `rb_arena_init`, `rb_arena_deinit`: new names |

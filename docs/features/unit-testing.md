@@ -104,16 +104,9 @@ flowchart LR
   same type on Linux, which `_Generic` refuses in one list.
 
 ## History
-| Version | Date | Change |
-|---|---|---|
-| v0.1.0 | 2026-11-15 | First version |
-| v0.1.0 | 2026-11-16 | `tests/support/`: failing allocator |
-| v0.2.0 | 2026-11-24 | `reborn_add_test_executable`, shared with the games' tests |
-| v0.2.0 | 2026-11-26 | Test presets run the tests in parallel on every core |
-| v0.3.2 | 2026-12-12 | Test helpers for icons: a PNG reader, the icon files check |
-| v0.4.0 | 2026-12-13 | The window tests run on Linux too, under Xvfb; eight tests at a time |
-| v0.4.0 | 2026-12-14 | A test that the toolchain's versions agree |
-| v0.4.0 | 2026-12-16 | `_NEAR` takes `f32` without casts; vectors and rectangles; shared windows for the tests |
-| v0.4.0 | 2026-12-16 | The app's and the fonts' tests need no Vulkan; the renderer's common part tested on a backend that writes down what it gets |
-| v0.4.0 | 2026-12-17 | The sources' rules checked: SPDX lines, layers |
-| v0.4.0 | 2026-12-19 | The sources' rules checked: no ADR cited, no TODO |
+| Version | What it brought |
+|---|---|
+| v0.1.0 | The framework, a test a process, the failing allocator |
+| v0.2.0 | `reborn_add_test_executable`, shared with the games; tests in parallel |
+| v0.3.2 | Checks of the games' icons |
+| v0.4.0 | Window tests on Linux; `_NEAR` for floats, vectors and rectangles; the sources' rules checked |

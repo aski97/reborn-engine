@@ -85,8 +85,7 @@ draws it, the glue replies with it.
 `name` is apart from `label` because a label changes: "BUY 20" becomes "ON", the lamp stays `lamp`.
 
 ## History
-| Version | Date | Change |
-|---|---|---|
-| v0.3.3 | 2026-12-13 | First version: layout, buttons, hover, press, the reply (ADR 0052) |
-| v0.4.0 | 2026-12-14 | A press acts at the release, over the same widget; `RB_UI_STATE_HELD` (ADR 0062) |
-| v0.4.0 | 2026-12-17 | Names by the rules (ADR 0057): `rb_ui_list_`, `rb_ui_get_state`; the enums' values `RB_UI_ANCHOR_`, `RB_UI_STATE_` |
+| Version | What it brought |
+|---|---|
+| v0.3.3 | Layout, buttons, hover, press, the command reply |
+| v0.4.0 | A press acts at the release, over the same widget; `RB_UI_STATE_HELD`; `rb_ui_list_`, `rb_ui_get_state`: new names |

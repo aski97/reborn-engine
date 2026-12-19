@@ -136,22 +136,9 @@ as no DLL is built, and stays on the public functions: it tells them apart, and 
 check their comments by it.
 
 ## History
-| Version | Date | Change |
-|---|---|---|
-| v0.1.0 | 2026-11-15 | First version |
-| v0.1.0 | 2026-11-15 | Linux build container; all presets verified on Linux |
-| v0.1.0 | 2026-11-15 | `tests/` target, test presets; Linux scripts also run `ctest` |
-| v0.1.0 | 2026-11-15 | `libx11-dev` in the Linux container; the sandbox there needs an X server |
-| v0.1.0 | 2026-11-15 | Linux scripts gate on `ctest` only; the sandbox runs on a Linux desktop |
-| v0.1.0 | 2026-11-17 | Shaders compiled by `glslc` at build time and embedded; `glslc` in the Linux container |
-| v0.2.0 | 2026-11-24 | `REBORN_BUILD_GAMES`: the games under `games/` |
-| v0.2.0 | 2026-11-24 | `REBORN_BUILD_TOOLS`: `reborn-cmd` under `tools/` |
-| v0.2.0 | 2026-11-26 | Test presets run in parallel on every core |
-| v0.3.2 | 2026-12-08 | Static C runtime in Windows release builds; package preset and packaging ([packaging.md](packaging.md)) |
-| v0.3.2 | 2026-12-13 | Setup scripts for Windows and Linux; the Linux container runs `setup.sh` |
-| v0.4.0 | 2026-12-13 | Xvfb in the Linux container: the window tests run there; eight tests at a time instead of no limit |
-| v0.4.0 | 2026-12-13 | CI on GitHub Actions; `linux-build` takes warnings as errors and stops at a preset that does not build |
-| v0.4.0 | 2026-12-13 | `docker/build-and-test.sh` holds the container's steps; the replay tests (`REBORN_REPLAY_TESTS`, `build/linux-replay/`) |
-| v0.4.0 | 2026-12-13 | The CI builds the games' packages, and drafts a release for a tag |
-| v0.4.0 | 2026-12-16 | `REBORN_SHARED` removed; Windows' CI leaves out only the suites about Vulkan |
-| v0.4.0 | 2026-12-17 | `-Wdocumentation` |
+| Version | What it brought |
+|---|---|
+| v0.1.0 | Presets, the Linux container, the tests, shaders compiled and embedded |
+| v0.2.0 | The games and the tools; tests in parallel |
+| v0.3.2 | Setup scripts; packages; static C runtime in Windows release builds |
+| v0.4.0 | CI on GitHub Actions; window and replay tests in the container; `REBORN_SHARED` removed |

@@ -102,10 +102,8 @@ slot:    0     1     2      3     ...     the key goes to the first free slot fr
   SPSC ring cannot, both threads would write it: it stores two positions modulo twice the capacity.
 
 ## History
-| Version | Date | Change |
-|---|---|---|
-| v0.1.0 | 2026-11-15 | Handle pool and ring buffer |
-| v0.1.0 | 2026-11-15 | `rb_ring_newest_index`, used to merge consecutive resize events |
-| v0.3.0 | 2026-11-29 | Single-producer single-consumer ring (ADR 0033) |
-| v0.3.0 | 2026-12-06 | Hash map and name hashes, public; the command registry uses them (ADR 0038) |
-| v0.4.0 | 2026-12-17 | Names by the rules (ADR 0057): `rb_hash_map_deinit`, `rb_hash_map_get_count` |
+| Version | What it brought |
+|---|---|
+| v0.1.0 | Handle pool, ring buffer |
+| v0.3.0 | Ring between two threads, hash map, name hashes |
+| v0.4.0 | `rb_hash_map_deinit`, `rb_hash_map_get_count`: new names |

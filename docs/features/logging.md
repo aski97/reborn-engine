@@ -87,10 +87,8 @@ terminal's code page. `file` is relative because the build maps the repository's
 (`-fmacro-prefix-map`).
 
 ## History
-| Version | Date | Change |
-|---|---|---|
-| v0.1.0 | 2026-11-15 | First version: levels, sinks, console, JSON lines file, `RB_ASSERT` |
-| v0.1.0 | 2026-11-16 | `t` measured on the monotonic clock (ADR 0009) |
-| v0.3.0 | 2026-11-28 | The file opened through the platform layer: a UTF-8 path on Windows too (ADR 0032) |
-| v0.3.0 | 2026-11-29 | Records from other threads through a queue per thread, `rb_log_drain`, `rb_log_record.thread` (ADR 0033) |
-| v0.3.2 | 2026-12-12 | The log in the player's folder when run by the app; the console of the starting terminal joined (ADR 0050) |
+| Version | What it brought |
+|---|---|
+| v0.1.0 | Levels, sinks, console, JSON lines file, `RB_ASSERT` |
+| v0.3.0 | Records from other threads; UTF-8 paths on Windows |
+| v0.3.2 | The log in the player's folder when the app runs it |

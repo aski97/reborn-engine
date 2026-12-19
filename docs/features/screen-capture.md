@@ -74,8 +74,7 @@ flowchart LR
   chains of at most 32 candidates. Any decoder reads it; zlib's dynamic codes would be smaller.
 
 ## History
-| Version | Date | Change |
-|---|---|---|
-| v0.2.0 | 2026-11-26 | First version: frame capture, `screen.capture`, PNG writer on checksums, DEFLATE and zlib; the sandbox's capture panel |
-| v0.3.0 | 2026-11-28 | Written through the file layer (ADR 0032): UTF-8 paths on Windows, a temporary file moved over the old one |
-| v0.3.0 | 2026-11-29 | The sandbox's capture panel becomes a hall of the gallery (ADR 0034) |
+| Version | What it brought |
+|---|---|
+| v0.2.0 | Frame capture, `screen.capture`, the PNG writer |
+| v0.3.0 | UTF-8 paths on Windows; a capture replaces an old file only when whole |

@@ -103,10 +103,8 @@ flowchart LR
   own `argv`, so `--script` takes any path; another `argv` (a test's) is taken as UTF-8.
 
 ## History
-| Version | Date | Change |
-|---|---|---|
-| v0.3.0 | 2026-11-28 | First version: read and write whole files, roots, UTF-8 paths and `argv` on Windows, `reborn_add_assets`; the log, `--script` and the PNG writer moved to it; the sandbox's files panel |
-| v0.3.0 | 2026-11-29 | The sandbox's files panel becomes a hall of the gallery (ADR 0034) |
-| v0.3.2 | 2026-12-07 | The saves root and `--save-dir`, every write forced to the disk, a save's folders created, `optional` reads; the sandbox's saves hall (ADR 0046) |
-| v0.3.2 | 2026-12-12 | The log in `logs/` under the saves root (ADR 0050) |
-| v0.4.0 | 2026-12-14 | Windows: a write waits for a program that holds the file for a moment |
+| Version | What it brought |
+|---|---|
+| v0.3.0 | Whole files read and written, the roots, UTF-8 paths, `reborn_add_assets` |
+| v0.3.2 | The saves' folder, `--save-dir`, writes forced to the disk, `optional` reads |
+| v0.4.0 | Windows: a write waits for a program that holds the file for a moment |

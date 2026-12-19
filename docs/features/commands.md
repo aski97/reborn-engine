@@ -149,27 +149,9 @@ flowchart LR
 - `core/os/os_socket.h`: Winsock / POSIX sockets behind one interface, shared with `reborn-cmd`.
 
 ## History
-| Version | Date | Change |
-|---|---|---|
-| v0.2.0 | 2026-11-24 | First version: registry, script, local server, `reborn-cmd`, pause and step; Blink's and the sandbox's commands |
-| v0.2.0 | 2026-11-26 | `input.*` commands (ADR 0023); engine commands outside the run's control grouped by subsystem |
-| v0.2.0 | 2026-11-26 | `screen.capture` (ADR 0024) |
-| v0.2.0 | 2026-11-27 | `stats`, `memory.stats`, `renderer.info` (ADR 0025) |
-| v0.3.0 | 2026-11-28 | `--script` and `screen.capture` paths in UTF-8 on Windows, the command line's too (ADR 0032) |
-| v0.3.0 | 2026-11-29 | The sandbox's `sandbox.goto` (ADR 0034) |
-| v0.3.0 | 2026-11-29 | `audio.state`, `audio.tone`, `audio.stall` (ADR 0036) |
-| v0.3.0 | 2026-11-29 | `rb_app_register_commands`: a game's table at once, all or none; Blink and Orbit use it |
-| v0.3.0 | 2026-12-06 | The registry finds names through a hash map (ADR 0038) |
-| v0.3.0 | 2026-12-05 | `audio.volume`, `audio.sounds` (ADR 0036) |
-| v0.3.0 | 2026-12-06 | `input.sampling`; `stats` reports the input's age (ADR 0037) |
-| v0.3.0 | 2026-12-06 | `audio.capture` (ADR 0036) |
-| v0.3.0 | 2026-12-06 | `renderer.vsync`; `renderer.info` replies `vsync` as `on` or `off` (ADR 0039) |
-| v0.3.0 | 2026-12-06 | `rb_command_arg_choice`: a word from a list; the `input.*` commands use it |
-| v0.3.0 | 2026-12-06 | `thread.stats` (ADR 0040) |
-| v0.3.2 | 2026-12-07 | Replies written by the engine's JSON writer; whole floats without an exponent (`160`, not `1.6e+02`) (ADR 0047) |
-| v0.4.0 | 2026-12-14 | A long error is cut at a character, with `...`: the reply stays valid JSON |
-| v0.4.0 | 2026-12-14 | `reborn-cmd` on Windows sends its lines in UTF-8 |
-| v0.4.0 | 2026-12-15 | Replies written with the JSON writer (`rb_command_reply_get_json`), their own functions gone; `targets`, `balls`, `pickups`, `bumpers`, `sounds`, `threads` are arrays (ADR 0064) |
-| v0.4.0 | 2026-12-16 | `renderer.info` replies `backend` (ADR 0065) |
-| v0.4.0 | 2026-12-19 | The longest line also when it ends in `\r\n`; a number too small for an `f32` is the nearest one, 0 |
-| v0.4.0 | 2026-12-19 | The engine's commands listed here, no longer in the main README |
+| Version | What it brought |
+|---|---|
+| v0.2.0 | Registry, scripts, local server, `reborn-cmd`; `input.*`, `screen.capture`, the statistics |
+| v0.3.0 | `audio.*`, `thread.stats`, `renderer.vsync`, `input.sampling`; `rb_app_register_commands`, `rb_command_arg_choice` |
+| v0.3.2 | Replies written by the engine's JSON writer |
+| v0.4.0 | `rb_command_reply_get_json`; lists are arrays; `renderer.info` says the backend |

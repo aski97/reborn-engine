@@ -133,16 +133,9 @@ flowchart LR
   pixels.
 
 ## History
-| Version | Date | Change |
-|---|---|---|
-| v0.2.0 | 2026-11-23 | First version: `rb_vec2`, `rb_mat4`, ortho; `rb_camera2d` with letterbox, zoom, screen-to-world; `rb_renderer_set_camera` |
-| v0.2.0 | 2026-11-24 | `rb_rect`, for texture regions (ADR 0018) |
-| v0.2.0 | 2026-11-24 | `rb_camera2d_world_to_screen`, for Blink's state command (ADR 0022) |
-| v0.3.0 | 2026-11-27 | The math moves to a page of its own, [math.md](math.md) |
-| v0.3.0 | 2026-11-28 | `rb_camera2d_pixel_size` (internal), for the edges of circles (ADR 0029) |
-| v0.3.0 | 2026-11-29 | `rb_camera2d.viewport`: a camera in part of the window, for the sandbox's camera hall (ADR 0034) |
-| v0.3.0 | 2026-11-29 | `rb_camera2d_fit`, `rb_camera2d_zoom_at`, `rb_camera2d_blend`, out of the sandbox's gallery (ADR 0035) |
-| v0.3.1 | 2026-12-06 | `rb_camera2d_shake`: a trauma's shake from smooth noise, for Blink's blows (ADR 0043) |
-| v0.4.0 | 2026-12-14 | `rb_camera2d_shake` removed: the shake is each game's (ADR 0062) |
-| v0.4.0 | 2026-12-15 | The view pushed as scale and offset (internal, ADR 0063) |
-| v0.4.0 | 2026-12-19 | One scale for both axes, not from the rounded field: `whole_pixels` exact on both, squares stay square |
+| Version | What it brought |
+|---|---|
+| v0.2.0 | Letterbox, zoom, from the screen to the world and back |
+| v0.3.0 | A viewport, so a camera in part of the window; `rb_camera2d_fit`, `_zoom_at`, `_blend` |
+| v0.3.1 | `rb_camera2d_shake` |
+| v0.4.0 | The shake removed, each game's own; `whole_pixels` exact on both axes |

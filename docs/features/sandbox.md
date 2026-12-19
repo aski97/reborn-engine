@@ -111,26 +111,11 @@ flowchart LR
 - **What moves in a hall** follows game time, so the replay's images are the same at each run.
 
 ## History
-| Version | Date | Change |
-|---|---|---|
-| v0.1.0 | 2026-11-15 | First version: a window, every event logged |
-| v0.3.0 | 2026-11-29 | A gallery of halls visited by a camera, a file per hall; `sandbox.goto` (ADR 0034) |
-| v0.3.0 | 2026-11-29 | The gallery moves its camera with the engine's fit, zoom at a point and blend (ADR 0035) |
-| v0.3.0 | 2026-11-29 | A sound area with the audio hall (ADR 0036) |
-| v0.3.0 | 2026-12-05 | The mixer hall: sounds made in code, the voices, the master volume (ADR 0036) |
-| v0.3.0 | 2026-12-05 | The WAV hall: files in several formats, their load times, the resampler's kernel (ADR 0036) |
-| v0.3.0 | 2026-12-06 | The input latency hall: a square on the mouse next to the system cursor, the input's age, I early or late (ADR 0037) |
-| v0.3.0 | 2026-12-06 | The hash map hall: a live map's slots colored by distance from home, keys added and removed by hand (ADR 0038) |
-| v0.3.0 | 2026-12-06 | The vsync hall: Y switches vsync, the present mode obtained, the frame rate, bars that tear (ADR 0039) |
-| v0.3.0 | 2026-12-06 | `sandbox.state`; the threads hall reads the engine's numbers and lists every thread alive (ADR 0040) |
-| v0.3.1 | 2026-12-06 | The random hall adds draws by weight (ADR 0042) |
-| v0.3.1 | 2026-12-06 | The camera hall shakes: each click a blow, the trauma's bar, the noise it reads (ADR 0043) |
-| v0.3.2 | 2026-12-07 | The saves hall: the saves folder, a count kept there across runs, a click saves one more, the last and slowest write's time (ADR 0046) |
-| v0.3.2 | 2026-12-07 | The JSON hall: a level walked value by value, a broken document with its error marked; the saves hall keeps its count in JSON and shows the file (ADR 0047) |
-| v0.3.2 | 2026-12-12 | Icon and version in `sandbox.exe` (ADR 0050) |
-| v0.3.2 | 2026-12-12 | The log beside the saves, shown in the saves hall (ADR 0050) |
-| v0.3.3 | 2026-12-13 | The user interface hall: a small window with widgets in it, drawn in two looks (ADR 0052) |
-| v0.4.0 | 2026-12-13 | `sandbox.seed`; a replay test visits every hall (ADR 0055) |
-| v0.4.0 | 2026-12-14 | The interface hall's widgets and the WAV hall's files act at the release; a held widget shows (ADR 0062) |
-| v0.4.0 | 2026-12-15 | The corners and borders hall: radii, translucent borders, a texture cut and turned (ADR 0063) |
-| v0.4.0 | 2026-12-19 | Only what is worth seeing or hearing: the files, threads, hash map, saves and JSON halls removed; vsync with input latency, commands with screen capture, the mixer with the WAV files: from 20 halls to 12. Keys for the current hall only; the needle on the mouse, the noise in the random hall, no shake in the camera's, no HUD scale on the overlay |
+| Version | What it brought |
+|---|---|
+| v0.1.0 | A window, every event logged |
+| v0.3.0 | A gallery of halls visited by a camera, with sound; `sandbox.goto`, `sandbox.state` |
+| v0.3.1 | Draws by weight and the camera's shake |
+| v0.3.2 | The halls of saves and JSON; icon and version |
+| v0.3.3 | The hall of the user interface |
+| v0.4.0 | From 20 halls to 12, corners and borders among them; `sandbox.seed`; keys for the current hall only |

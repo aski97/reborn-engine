@@ -71,6 +71,6 @@ nothing. Real input is off. A picture is the same at each run only if what it sh
 steps, not the clock, and any random numbers come from a seed in the session.
 
 ## History
-| Version | Date | Change |
-|---|---|---|
-| v0.4.0 | 2026-12-13 | First version: Blink, Orbit and the sandbox |
+| Version | What it brought |
+|---|---|
+| v0.4.0 | Blink, Orbit and the sandbox |
