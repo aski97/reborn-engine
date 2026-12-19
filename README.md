@@ -4,20 +4,25 @@
 [![Version](https://img.shields.io/github/v/tag/aski97/reborn-engine?label=version&sort=semver)](CHANGELOG.md)
 [![Status: pre-alpha](https://img.shields.io/badge/status-pre--alpha-orange)](#what-it-does-today)
 
-A game engine written in C17 with Vulkan, built step by step as a learning project.
-2D first, 3D later. Platforms: Windows and Linux.
+A game engine designed for AI agents: you describe the game, the agent builds it, with the engine as
+its framework. Written in C17 with Vulkan, for Windows and Linux. 2D first, 3D later.
 
-It provides the minimal, general features games need, built with care: what has one right way to
-work, whatever the game.
+To build a game an agent needs more than functions to call:
+
+- **To know how things are done.** What has one right way to work is in the engine, and every public
+  function says what it promises. Each decision is in [`docs/`](docs/README.md) with its reasons.
+- **To try what it wrote.** A running game takes [commands](#commands): pause it, advance it step by
+  step, press its keys, read its state as JSON, save what it shows.
+- **To know what it broke.** Recorded sessions of each game are played again, and their states and
+  images compared with the reference.
+
+It is at an early stage, and it grows step by step with its own games. It is also a learning
+project: no external libraries, except where writing them makes no sense (e.g. the Vulkan loader).
 
 | Blink | Orbit |
 |---|---|
 | [![Blink: a square to click, a trap, a gold bonus](games/blink/tests/replay/bonuses.png)](games/blink/README.md) | [![Orbit: three balls inside the ring, the arc, a star](games/orbit/tests/replay/balls.png)](games/orbit/README.md) |
 | Click the square before it vanishes | Turn the arc to keep the ball in |
-
-- **No external libraries**, except where building them makes no sense (e.g. the Vulkan loader).
-- **Every decision is documented** in [`docs/`](docs/README.md).
-- **LLM-friendly**: engine state and logs are designed to be inspected and driven by agents.
 
 ## What it does today
 

@@ -183,7 +183,7 @@ behave as before, the sandbox too until its own step.
 - [ ] The architecture in SVG diagrams, from the top down: the engine between game and system, its
       layers and what each is responsible for, a frame of the loop with who takes part and on which
       thread; from there to the feature pages. Once the code above is done
-- [ ] The repository's description and topics on GitHub
+- [x] The repository's description and topics on GitHub
 
 ## v0.5.0
 
@@ -201,6 +201,10 @@ and writing `save.json` around the game's document.
 - The art is drawn, not shapes in code: free images from the web (CC0), or generated. To choose when
   the game starts, pixel art or smooth with it: pixel art may want the low-resolution rendering (see
   Rendering).
+
+**A guide for the agent that makes a game from nothing**, written while making this one: how a new
+game is created, in what order it is built, how each step is tried. `games/README.md` says what a
+game is made of, for who already works in this repository.
 
 **Interface**, for screens more complex than a column of buttons:
 - Anchors at every corner and side of the window, widgets placed in rows, columns and grids
