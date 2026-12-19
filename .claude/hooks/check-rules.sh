@@ -19,6 +19,11 @@ if [ -z "$changed" ]; then
 fi
 
 if ! broken=$(sh tests/source/check_source_rules.sh .); then
+    # Nothing listed: the check itself failed, the sources may be right. Only the user is told.
+    if [ -z "$broken" ]; then
+        echo 'tests/source/check_source_rules.sh could not check the sources' >&2
+        exit 1
+    fi
     printf 'The rules of the sources are broken (docs/conventions.md):\n%s\n' "$broken" >&2
     exit 2
 fi

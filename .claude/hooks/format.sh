@@ -14,5 +14,11 @@ case $file in
 *) exit 0 ;;
 esac
 
+# Exit code 2 tells the agent, which otherwise counts on the file being formatted.
+if ! command -v clang-format >/dev/null; then
+    printf 'Not formatted, clang-format is not on PATH (README.md, Requirements): %s\n' "$file" >&2
+    exit 2
+fi
+
 # No fallback: a file with no .clang-format above it, outside the project, stays as it is.
 clang-format -i --style=file --fallback-style=none "$file"

@@ -49,7 +49,8 @@ cmake --preset debug && cmake --build --preset debug     # also release, debug-a
 ctest --preset debug -R "^blink"                         # only the tests of what changed
 ./scripts/linux-build.ps1 release debug-asan             # Linux in Docker: build, tests, replays
 ```
-- **A game changed:** its tests, and its replay in the Linux container (`release` is enough).
+- **A game or the sandbox changed:** its tests (the sandbox has none), and its replay in the Linux
+  container (`release` is enough).
 - **The engine changed:** once at the end, the full suite and the container's `release` and
   `debug-asan`. The CI runs every preset on both systems at each push.
 - **`platform/linux/`, focus, minimizing or closing a window changed:** also a check on a Linux

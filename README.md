@@ -49,8 +49,10 @@ Each feature has [its page](docs/features/README.md), and a hall of the
 | Vulkan     | ≥ 1.3   | headers, loader, validation layers, `glslc`, a GPU driver |
 | Windows    | 10, 11  | the Windows SDK and C runtime, from Visual Studio or its Build Tools |
 | Linux      |         | the headers of Xlib and PulseAudio |
+| clang-format | the CI's | only to change the code, called `clang-format`: other versions than `LLVM_VERSION` in `.github/workflows/ci.yml` format some lines differently |
 
-A script installs what is missing and leaves alone what is there.
+A script installs what is missing and leaves alone what is there. Only clang-format is left to you on
+Linux; on Windows it comes with Clang.
 
 ### Windows
 

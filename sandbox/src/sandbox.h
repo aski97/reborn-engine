@@ -5,9 +5,10 @@
 
 /*
  * The sandbox's shared state and the shape of a hall. The sandbox is a gallery:
- * every engine feature in a hall of a world the camera visits, halls in rows by
- * area. A hall is a file (`hall_<name>.c`) exporting one `sandbox_hall`, listed
- * in gallery.c's table; its state is a struct here, in `sandbox_state`.
+ * every engine feature worth seeing or hearing in a hall of a world the camera
+ * visits, halls in rows by area. A hall is a file (`hall_<name>.c`) exporting
+ * one `sandbox_hall`, listed in gallery.c's table; its state is a struct here,
+ * in `sandbox_state`.
  */
 #ifndef SANDBOX_H
 #define SANDBOX_H

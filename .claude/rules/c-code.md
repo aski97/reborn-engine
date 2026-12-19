@@ -26,5 +26,6 @@ with examples. Here is what is needed at every line.
   whose violation would silently corrupt state. What input or the environment can cause (missing
   file, no X server) is logged and returned. Conditions have no side effects: release drops them.
 
-Hooks format a file after Edit and Write, and check the sources' rules at the end of the turn. A C
-file changed from the shell is not formatted: `clang-format -i` on it.
+Hooks format a `.c` or `.h` file after Edit and Write, and check the sources' rules at the end of the
+turn. One changed from the shell is not formatted: `clang-format -i` on it. Shaders are formatted by
+hand, and so are `*.in` templates: clang-format breaks their `@VAR@`.
