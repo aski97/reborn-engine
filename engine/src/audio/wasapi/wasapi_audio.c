@@ -239,7 +239,7 @@ static bool wasapi_open(void *state, const rb_audio_open_desc *desc, rb_audio_de
     if (SUCCEEDED(hr)) {
         s->com = true;
     } else if (hr != RPC_E_CHANGED_MODE) {
-        if (!desc->quiet) {
+        if (!desc->retry) {
             wasapi_log(hr, "CoInitializeEx");
         }
         return false;
@@ -247,7 +247,7 @@ static bool wasapi_open(void *state, const rb_audio_open_desc *desc, rb_audio_de
     const char *what = "";
     hr = wasapi_start(s, desc, &what);
     if (FAILED(hr)) {
-        if (!desc->quiet) {
+        if (!desc->retry) {
             wasapi_log(hr, what);
         }
         wasapi_release(s);

@@ -103,7 +103,7 @@ static void audio_log_device(const rb_audio *audio, const audio_playing *playing
 }
 
 /* Opens backends[index] into the state block; on success it is the one playing. */
-static bool audio_play(rb_audio *audio, audio_playing *playing, u32 index, bool quiet,
+static bool audio_play(rb_audio *audio, audio_playing *playing, u32 index, bool retry,
                        rb_audio_device_info *info) {
     memset(audio->device_state, 0, audio->device_state_size);
     *info = (rb_audio_device_info){0};
@@ -111,7 +111,8 @@ static bool audio_play(rb_audio *audio, audio_playing *playing, u32 index, bool 
                                .channels = RB_AUDIO_CHANNELS,
                                .buffer_frames = audio->latency_ms * RB_AUDIO_SAMPLE_RATE / 1000u,
                                .period_frames = RB_AUDIO_SAMPLE_RATE / AUDIO_PERIODS_PER_SECOND,
-                               .quiet = quiet};
+                               .retry = retry,
+                               .quit = &audio->quit};
     if (!audio->backends[index]->open(audio->device_state, &desc, info)) {
         return false;
     }
@@ -123,15 +124,15 @@ static bool audio_play(rb_audio *audio, audio_playing *playing, u32 index, bool 
 }
 
 /* The first backend that opens, in order: the null one, last, always does. */
-static void audio_play_first(rb_audio *audio, audio_playing *playing, bool quiet,
+static void audio_play_first(rb_audio *audio, audio_playing *playing, bool retry,
                              rb_audio_device_info *info) {
     u32 null_index = audio->backend_count - 1;
     for (u32 i = 0; i < null_index; ++i) {
-        if (audio_play(audio, playing, i, quiet, info)) {
+        if (audio_play(audio, playing, i, retry, info)) {
             return;
         }
     }
-    bool opened = audio_play(audio, playing, null_index, quiet, info);
+    bool opened = audio_play(audio, playing, null_index, retry, info);
     RB_ASSERT(opened);
     (void)opened;
 }
@@ -295,8 +296,12 @@ static void audio_thread_run(void *user) {
     audio_playing        playing = {0};
     rb_audio_device_info info;
     audio_play_first(audio, &playing, false, &info);
-    /* Each backend that failed said why; a forced "null" is no failure. */
-    if (audio_is_silent(audio, &playing) && audio->backend_count > 1) {
+    /*
+     * Each backend that failed said why. No failure: a forced "null", and a quit
+     * that cut the open short.
+     */
+    if (audio_is_silent(audio, &playing) && audio->backend_count > 1 &&
+        !atomic_load_explicit(&audio->quit, memory_order_relaxed)) {
         RB_LOG_WARN("Audio: no device opened, running silent");
     }
     audio_log_device(audio, &playing, &info, "opened");

@@ -64,13 +64,16 @@ typedef struct rb_audio_config {
 typedef struct rb_audio_stats {
     /* "wasapi", "pulse" or "null"; "" until one has opened, shortly after startup. */
     const char *backend;
-    /* As the system names it; always "default sink" for "pulse", "" for "null". */
+    /*
+     * As the system names it, "" for "null". The one opened: with "pulse" the
+     * user may have moved the sound to another since.
+     */
     char device[RB_AUDIO_DEVICE_NAME_MAX];
     u32  sample_rate; /* the engine's, as `channels`, whatever the device's */
     u32  channels;
-    u32  buffer_frames;  /* the latency the device adds; for "pulse", the one asked for */
+    u32  buffer_frames;  /* the device's buffer, as granted at the opening: the latency it adds */
     u64  frames;         /* written to the device, or dropped by "null" */
-    u64  writes;         /* blocks written, about 100 a second */
+    u64  writes;         /* blocks written: up to 100 a second, as the device asks */
     u32  underruns;      /* writes that came too late, the buffer empty: heard as gaps */
     f64  longest_gap_ms; /* the longest time from the end of a write to the next one */
     u32  devices_lost;

@@ -18,17 +18,25 @@
 
 #include <reborn/audio/audio.h>
 
+#include <stdatomic.h>
+
 typedef struct rb_audio_open_desc {
-    u32  sample_rate; /* the engine's: RB_AUDIO_SAMPLE_RATE */
-    u32  channels;
-    u32  buffer_frames; /* to ask for: the latency */
-    u32  period_frames; /* how much a write takes, where the API lets us choose */
-    bool quiet;         /* a retry after a lost device: failures are expected, not logged */
+    u32 sample_rate; /* the engine's: RB_AUDIO_SAMPLE_RATE */
+    u32 channels;
+    u32 buffer_frames; /* to ask for: the latency */
+    u32 period_frames; /* how much a write takes, where the API lets us choose */
+    /*
+     * After a lost device: failures are expected, not logged, and one is a device
+     * that opens but does not play yet.
+     */
+    bool retry;
+    /* Set when the thread must end: an open that waits for an answer gives up. */
+    const atomic_bool *quit;
 } rb_audio_open_desc;
 
 /* What open reports back. */
 typedef struct rb_audio_device_info {
-    u32  buffer_frames; /* granted, or asked for if the API does not tell; every write fills it */
+    u32  buffer_frames; /* granted, as of the open; every write fills it */
     char name[RB_AUDIO_DEVICE_NAME_MAX];
 } rb_audio_device_info;
 
@@ -38,17 +46,17 @@ typedef struct rb_audio_backend {
     /*
      * Opens the default device into `state` (zeroed, state_size bytes) and
      * starts it, primed with silence. False when there is no device or it
-     * refused the format: logged unless `desc->quiet`; `state` is then unused.
+     * refused the format: logged unless `desc->retry`; `state` is then unused.
+     * Each answer it needs is waited for a couple of seconds at most.
      */
     bool (*open)(void *state, const rb_audio_open_desc *desc, rb_audio_device_info *info);
     /*
      * Blocks until frames can be written, at most about 100 ms (the thread must
-     * notice a quit), and stores how many in *frames (0 after a timeout). Or
-     * returns at once, where it is the API's write that blocks. False: the
-     * device is lost (logged); close follows.
+     * notice a quit), and stores how many in *frames (0 after a timeout). False:
+     * the device is lost (logged); close follows.
      */
     bool (*wait)(void *state, u32 *frames);
-    /* `count` interleaved frames, at most what wait offered. False: as wait's. */
+    /* `count` interleaved frames, at most what wait offered, without blocking. False: as wait's. */
     bool (*write)(void *state, const f32 *samples, u32 count);
     /* Stops and releases the device, after a successful open only. */
     void (*close)(void *state);

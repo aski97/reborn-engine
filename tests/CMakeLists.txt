@@ -100,6 +100,7 @@ if(WIN32)
     )
 elseif(LINUX)
     target_sources(reborn_tests PRIVATE
+        audio/pulse/test_pulse_audio.c
         core/os/linux/test_linux_file.c
         platform/linux/test_xlib_icon.c
         platform/linux/test_xlib_input.c

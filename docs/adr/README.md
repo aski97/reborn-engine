@@ -82,5 +82,6 @@ its implementation.
 | 0064 | [A command's reply is written with the JSON writer, and its lists are arrays](0064-replies-written-in-json.md) | Accepted |
 | 0065 | [Renderer backends: a table of functions, and one that draws nothing](0065-renderer-backends.md) | Accepted |
 | 0066 | [The engine is static only: no option to build it as a DLL](0066-no-shared-engine-option.md) | Accepted |
+| 0067 | [PulseAudio through its asynchronous API](0067-pulseaudio-without-blocking.md) | Accepted |
 
 Template: [`template.md`](template.md).

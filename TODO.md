@@ -129,7 +129,7 @@ the games behave as before.
         systems
   - [x] Comments found wrong: `clear_pause` and `blink_step` in `blink_rules.h`, a new effect's
         place in `blink_view.h`, the pause bars in `orbit_view.c`
-  - [ ] Code found wrong while documenting it, each fixed after the comments, with a test
+  - [x] Code found wrong while documenting it, each fixed after the comments, with a test
     - [x] The null audio backend at the shortest latency (10 ms): its buffer is one block long, so
           every write counts as an underrun and logs a warning
     - [x] `rb_camera2d_fit` with `whole_pixels`: exact on one axis only, the design area's size
@@ -145,9 +145,8 @@ the games behave as before.
     - [x] `render` can receive an alpha of 1 or more, promised below 1: paused from the first frame,
           and in the frame a quit leaves with steps still due
     - [x] The command server refuses a line of 1023 bytes, the most allowed, when it ends in `\r\n`
-    - [ ] PulseAudio: a server alive but no longer playing would hold the audio thread in its write,
-          and the shutdown with it. Reproduced, with the server stopped and with its sink
-          suspended: a game then never ends. How to write to it without blocking, to decide
+    - [x] PulseAudio: a server alive but no longer playing held the audio thread in its write,
+          and the shutdown with it: a game never ended (ADR 0067)
     - [x] Xlib: a check for a window id that Xlib never returns
     - [x] Vulkan: a lost surface and the swapchain's other errors are logged as `VK_UNKNOWN_RESULT`
     - [x] Vulkan: when the wait for a capture or a texture's upload fails, what the GPU may still be
@@ -534,6 +533,12 @@ The device, the mixer, WAV files and sound effects come with Orbit (v0.3.0, ADR 
       or with device selection
 - [ ] Choosing the output device (a list, a name in the config), with a game's settings menu
 - [ ] ALSA backend, for Linux systems without a sound server, if a user needs one
+- [ ] PulseAudio: the name and the buffer of the device the sound was moved to (headphones plugged
+      in): `audio.state` and the underruns keep those of the opening. A backend cannot tell of a
+      change while it plays: with the default device followed on Windows, which needs the same
+- [ ] A test of a sound server that stops while playing, by hand until then: a PulseAudio server of
+      its own with a null sink, its process stopped (`SIGSTOP`) or its sink suspended, then resumed;
+      when the build container has a sound server
 - [ ] Volume per group (music, effects), with the first game that has music
 - [ ] A playing voice's volume changed (fades, music lowered under speech), with music
 - [ ] Pan: where a mono voice sits between the speakers, when a game places its sounds

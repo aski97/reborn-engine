@@ -6,7 +6,7 @@
 | **Since** | v0.3.0 (2026-11-29) |
 | **Updated** | v0.4.0 (2026-12-19) |
 | **Code** | `engine/include/reborn/audio/audio.h`, `engine/src/audio/`, `engine/src/app/app_audio.c` (commands), `sandbox/src/hall_audio.c`, `sandbox/src/hall_mixer.c`, `sandbox/src/hall_wav.c` (halls) |
-| **ADRs** | [0036](../adr/0036-audio.md), [0064](../adr/0064-replies-written-in-json.md) |
+| **ADRs** | [0036](../adr/0036-audio.md), [0064](../adr/0064-replies-written-in-json.md), [0067](../adr/0067-pulseaudio-without-blocking.md) |
 
 ## Summary
 Sound output. The sound card reads 48 000 frames a second and never waits, so a thread of the
@@ -20,14 +20,15 @@ the engine runs silent, and the game never has to check.
   (WASAPI's `AUTOCONVERTPCM`, the PulseAudio server).
 - **Latency:** the device's buffer, 30 ms by default (`rb_app_config.audio.latency_ms`,
   10..500). Every sound waits behind what the buffer holds.
-- **Backends,** tried in order: WASAPI (Windows), PulseAudio's simple API (Linux: PulseAudio,
-  PipeWire and WSLg servers), then the null backend. `backend = "null"` forces silence, a name
+- **Backends,** tried in order: WASAPI (Windows), PulseAudio (Linux: PulseAudio, PipeWire
+  and WSLg servers), then the null backend. `backend = "null"` forces silence, a name
   forces that backend (then null).
 - **Underruns:** every write fills the device's buffer, so a write starting more than the
   buffer's length after the previous one ended found it empty. Counted and logged as warnings.
-  With PulseAudio the length is the one asked for: a server that grants more can make a long
-  stall look like an underrun.
-- **Lost device** (unplugged, server gone): the null backend plays at once, and the real ones
+  The length is the one granted at the opening, which a PulseAudio server may choose other than
+  asked; so is the device's name in `audio.state`, even if the sound is then moved elsewhere.
+- **Lost device** (unplugged, server gone, or a PulseAudio server that takes nothing for 2 s:
+  stopped, its sink suspended): the null backend plays at once, and the real ones
   are retried every 2 s, quietly. Without a device at startup the null backend plays for the whole
   run, without retries.
 - **Sounds:** samples in the engine's format (mono or stereo), copied when created; at most 256
@@ -98,6 +99,11 @@ flowchart LR
   `rb_audio_update` drains once a frame (the app does it).
 - **Null backend** (`null/null_audio.c`): a device simulated on the clock, playing 48 000 frames a
   second from a buffer of the latency asked for, skipping what it missed after a stall.
+- **PulseAudio** (`pulse/pulse_audio.c`): the asynchronous API of `libpulse`, its main loop run by
+  the audio thread while it waits, so every wait has a limit and the shutdown does not hang on a
+  server that no longer answers (ADR 0067). The one exception: where the system lets clients start
+  the server, the library blocks until it has. `open` ends when the server has played some of the
+  first silence; on a retry, a device that does not is a failure.
 - **Loading** (`audio_load.c`): the file read whole (`rb_file_read`), parsed and decoded to floats
   (`wav.c`), converted to 48 kHz (`resample.c`) into the block the new sound adopts, without a
   copy after the conversion. The decoder and the resampler are pure, tested on bytes built in
@@ -145,7 +151,9 @@ Blink's (`games/<name>/src/<name>_sound.c`).
 Commands: `audio.state`, `audio.sounds`, `audio.capture [path] [seconds]`, `audio.volume <db>`, `audio.tone <hz|off>`, `audio.stall <ms>` (README).
 
 ## Decisions
-- WASAPI, PulseAudio's simple API opened at run time, float stereo 48 kHz, 30 ms: [ADR 0036](../adr/0036-audio.md).
+- WASAPI, PulseAudio opened at run time, float stereo 48 kHz, 30 ms: [ADR 0036](../adr/0036-audio.md).
+- PulseAudio's asynchronous API, not the simple one, whose calls may never return:
+  [ADR 0067](../adr/0067-pulseaudio-without-blocking.md).
 - Backends as tables of functions, chosen and swapped at run time; the null backend always last.
 - Underruns measured by the engine on the clock, the same way for every backend.
 - Sounds copied, freed when the audio thread answers; 32 voices, the oldest effect giving way;
@@ -160,7 +168,8 @@ Commands: `audio.state`, `audio.sounds`, `audio.capture [path] [seconds]`, `audi
   when a game asks (`TODO.md`).
 - Each step's sounds starting at that step's time (so `step N` sounds as if played), when an
   agent's check needs it.
-- Following the default device on Windows (device notifications); ALSA for systems without a
+- Following the default device on Windows (device notifications); the new device's name and buffer
+  when PulseAudio moves the sound; ALSA for systems without a
   server; a higher priority for the audio thread if measurements call for it.
 
 ## History
@@ -174,3 +183,4 @@ Commands: `audio.state`, `audio.sounds`, `audio.capture [path] [seconds]`, `audi
 | v0.4.0 | 2026-12-15 | The sounds of `audio.sounds` in an array, each with its `id` (ADR 0064) |
 | v0.4.0 | 2026-12-17 | Names by the rules (ADR 0057): `rb_sound_`, `rb_voice_` (were `rb_audio_play_sound`...) |
 | v0.4.0 | 2026-12-19 | The null backend keeps up at the shortest latency: it waits for half its buffer at most |
+| v0.4.0 | 2026-12-19 | PulseAudio through its asynchronous API: a server that no longer plays is a lost device (ADR 0067) |

@@ -186,7 +186,7 @@ static bool fake_open(void *state, const rb_audio_open_desc *desc, rb_audio_devi
         return false;
     }
     atomic_fetch_add(&g_fake_opens, 1u);
-    if (desc->quiet) {
+    if (desc->retry) {
         atomic_fetch_add(&g_fake_quiet_opens, 1u);
     }
     if (atomic_load(&g_fake_refuse)) {

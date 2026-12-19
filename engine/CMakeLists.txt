@@ -203,9 +203,9 @@ elseif(LINUX)
     set(THREADS_PREFER_PTHREAD_FLAG ON)
     find_package(Threads REQUIRED)
     target_link_libraries(reborn PRIVATE Threads::Threads)
-    # PulseAudio's headers only (`libpulse-dev`): libpulse-simple is opened at run time, so a
+    # PulseAudio's headers only (`libpulse-dev`): libpulse is opened at run time, so a
     # machine without it runs silent instead of refusing to start.
-    find_path(REBORN_PULSE_INCLUDE_DIR pulse/simple.h REQUIRED)
+    find_path(REBORN_PULSE_INCLUDE_DIR pulse/stream.h REQUIRED)
     target_include_directories(reborn PRIVATE ${REBORN_PULSE_INCLUDE_DIR})
 endif()
 

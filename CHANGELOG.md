@@ -126,6 +126,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   sandbox's P in the capture hall and T in the quads hall did.
 - Camera: where the window's size made the bars round to whole pixels, the world was stretched by a
   hair on one axis: `rb_camera2d_fit` with `whole_pixels` was exact on the other only.
+- Audio: on Linux a game never ended when the PulseAudio server was alive but no longer played
+  (stopped, or its sink suspended). After 2 s it is now a lost device, and the null backend plays
+  until it is back (ADR 0067).
+- Audio: on PulseAudio underruns were not counted. `audio.state` now also names the sink and tells
+  the buffer the server granted.
 - Audio: at the shortest latency, 10 ms, the null backend counted an underrun, and logged a warning,
   at every write.
 - Commands: the server refused a line of 1023 bytes, the most allowed, when it ended in `\r\n`, and
