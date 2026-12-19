@@ -12,6 +12,23 @@ Strings drawn with a font (see [Fonts](font.md)): measured before drawing, align
 several lines, at a size in the current space (window pixels or world units). UTF-8 input. A HUD
 in window pixels gets the whole-number scale that keeps bitmap text sharp.
 
+## API
+```c
+rb_text_style title = {.font = font, .size = 32, .color = white,
+                       .align_x = RB_TEXT_ALIGN_CENTER, .align_y = RB_TEXT_ALIGN_MIDDLE};
+rb_text_draw(renderer, 640, 360, &title, "GAME OVER");     /* centered on (640, 360) */
+
+char score[32];
+snprintf(score, sizeof(score), "SCORE %u", points);         /* numbers: the caller formats */
+rb_text_style hud = {.font = font, .size = 32, .color = white};
+rb_text_draw(renderer, 24, 24, &hud, score);                /* top left at (24, 24) */
+
+rb_vec2 size = rb_text_measure(&title, "GAME OVER");        /* 288 x 32: a panel behind it */
+
+f32 unit = rb_text_pixel_scale(target.y, 180.0f);           /* 5 in a window 900 pixels high */
+rb_text_style line = {.font = font, .size = 8.0f * unit, .color = white};
+```
+
 ## Spec
 - **Style:** `rb_text_style {font, size, color, align_x, align_y}`, reused across calls. `size` is
   the height of a line (ascent + descent) in the current space: 32 in pixels draws the builtin
@@ -60,39 +77,6 @@ flowchart LR
   continuation byte (Unicode's table of well-formed sequences), which rejects overlong forms,
   surrogates and values past U+10FFFF without decoding them; an invalid sequence consumes its
   maximal invalid subpart and returns U+FFFD. Never reads past the `'\0'`.
-
-## API
-```c
-rb_text_style title = {.font = font, .size = 32, .color = white,
-                       .align_x = RB_TEXT_ALIGN_CENTER, .align_y = RB_TEXT_ALIGN_MIDDLE};
-rb_text_draw(renderer, 640, 360, &title, "GAME OVER");     /* centered on (640, 360) */
-
-char score[32];
-snprintf(score, sizeof(score), "SCORE %u", points);         /* numbers: the caller formats */
-rb_text_style hud = {.font = font, .size = 32, .color = white};
-rb_text_draw(renderer, 24, 24, &hud, score);                /* top left at (24, 24) */
-
-rb_vec2 size = rb_text_measure(&title, "GAME OVER");        /* 288 x 32: a panel behind it */
-
-f32 unit = rb_text_pixel_scale(target.y, 180.0f);           /* 5 in a window 900 pixels high */
-rb_text_style line = {.font = font, .size = 8.0f * unit, .color = white};
-```
-
-## Decisions
-- `size` as the line height in the current space (ADR 0021, A1); a reusable style struct (B1).
-- Anchors with horizontal and vertical alignment on the font's metrics (C1); `\n` lines aligned
-  one by one (D1); UTF-8 decoded now (E1); the caller formats numbers with `snprintf` (F1).
-- HUD in window pixels at an integer scale, chosen by the game (G1); a virtual resolution waits for
-  smooth fonts or a low-resolution pixel-art game.
-- The HUD scale in the engine once Orbit computed it too, its design height the game's (ADR 0031:
-  A1); only the scale, the games keep their HUD helpers (B1).
-- Layout apart from drawing, tested without a GPU (H1).
-
-## Future work
-- Word wrapping to a width, kerning (with TrueType), `rb_text_drawf` if formatting repeats.
-- A HUD context (renderer, font, scale, anchors) when a game needs a UI layer (likely Hollow's
-  menus).
-- A UI scaled from a reference resolution with anchors, once TrueType text is smooth.
 
 ## History
 | Version | Date | Change |

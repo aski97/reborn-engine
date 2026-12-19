@@ -11,6 +11,34 @@
 Buttons for menus and HUDs. The engine knows how they behave (where each one is, which the mouse is
 on, what a press does); each game draws them its own way.
 
+## API
+```c
+/* Input: the list, from the state. */
+static void my_widgets(const my_state *state, rb_vec2 window, rb_ui_list *out) {
+    rb_ui_layout layout = rb_ui_layout_make(window, 180.0f);
+    out->count = 0;
+    rb_rect rect = rb_ui_layout_rect(&layout, RB_UI_ANCHOR_CENTER, 0, 0, 80, 14);
+    rb_ui_list_add(out, &(rb_ui_widget){.rect = rect,
+                                        .label = "BUY 20", .name = "lamp",
+                                        .disabled = state->coins < 20, .action = MY_BUY_LAMP});
+}
+
+/* on_event: the interface first. */
+rb_ui_response response = rb_ui_handle_event(&game->ui, &list, event);
+if (response.pressed != NULL) {
+    my_do(response.pressed->action);
+} else if (!response.taken) {
+    my_game_event(event);
+}
+
+/* render: this game's look. */
+for (u32 i = 0; i < list.count; ++i) {
+    my_draw_button(&list.items[i], rb_ui_get_state(&game->ui, &list, &list.items[i]));
+}
+```
+Examples: Blink (square, framed), Orbit (pills that fill under the mouse), the
+[sandbox](sandbox.md)'s hall, which changes look with a button.
+
 ## Spec
 - **Never draws:** a widget has no color, font or texture. The game goes through the list and draws
   each widget by its state.
@@ -54,44 +82,7 @@ flowchart LR
 In a game's layers (ADR 0014): the input layer makes the list and gives it the events, the view
 draws it, the glue replies with it.
 
-## API
-```c
-/* Input: the list, from the state. */
-static void my_widgets(const my_state *state, rb_vec2 window, rb_ui_list *out) {
-    rb_ui_layout layout = rb_ui_layout_make(window, 180.0f);
-    out->count = 0;
-    rb_rect rect = rb_ui_layout_rect(&layout, RB_UI_ANCHOR_CENTER, 0, 0, 80, 14);
-    rb_ui_list_add(out, &(rb_ui_widget){.rect = rect,
-                                        .label = "BUY 20", .name = "lamp",
-                                        .disabled = state->coins < 20, .action = MY_BUY_LAMP});
-}
-
-/* on_event: the interface first. */
-rb_ui_response response = rb_ui_handle_event(&game->ui, &list, event);
-if (response.pressed != NULL) {
-    my_do(response.pressed->action);
-} else if (!response.taken) {
-    my_game_event(event);
-}
-
-/* render: this game's look. */
-for (u32 i = 0; i < list.count; ++i) {
-    my_draw_button(&list.items[i], rb_ui_get_state(&game->ui, &list, &list.items[i]));
-}
-```
-Examples: Blink (square, framed), Orbit (pills that fill under the mouse), the sandbox's hall 2.2,
-which changes look with a button.
-
-## Decisions
-- The engine's behavior, the game's look; a list made from the state, not objects kept; events to
-  the interface first (ADR 0052: A1, B1, C1). A press acts at the release (ADR 0062: C1, D1, which
-  replaces D1 of ADR 0052).
-- `name` apart from `label`: "BUY 20" becomes "ON", the lamp stays `lamp`.
-
-## Future work
-- The debug UI and the console (sliders, panels, text) and the editor's windows, on this behavior,
-  with a look of their own shared among the tools.
-- Keyboard and pad navigation.
+`name` is apart from `label` because a label changes: "BUY 20" becomes "ON", the lamp stays `lamp`.
 
 ## History
 | Version | Date | Change |

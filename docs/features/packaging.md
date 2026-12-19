@@ -12,9 +12,34 @@ Each game becomes one archive a player downloads, extracts anywhere and runs, wi
 install: the executable with its icon, its assets, a README for the player, the credits and the
 license. Built by CMake's install rules and CPack.
 
+## API
+
+```sh
+cmake --preset release && cmake --build --preset release
+cpack --preset release              # build/release/packages/<game>-<version>-<platform>.zip
+./scripts/linux-package.ps1         # build/linux-packages/<game>-<version>-linux-x64.tar.gz
+                                    # (linux-package.sh on Linux)
+```
+
+A game's `CMakeLists.txt`:
+
+```cmake
+reborn_add_game(blink
+    NAME "Blink"                                  # RB_GAME_NAME in the code
+    COMMENT "Click the square before it vanishes" # Linux's menu
+    LAYERS src/blink_input.c ...                  # shared with the tests
+    SOURCES src/blink_game.c src/main.c
+    TESTS tests/test_blink_input.c ...            # rb_test_icon_files_check in one of them
+)
+```
+
+The other files have a fixed place in the game's folder
+([games/README.md](../../games/README.md#declaring-a-game)). CMake stops when a parameter or one of
+the package's files is missing.
+
 ## Spec
 - One archive per game: `<game>-<version>-windows-x64.zip`, `<game>-<version>-linux-x64.tar.gz`,
-  holding one folder of the same name laid out as `bin/` (ADR 0032 finds the assets the same way):
+  holding one folder of the same name laid out as `bin/`, so the game finds its assets the same way:
   ```
   blink-0.3.2-windows-x64/
       blink.exe
@@ -87,38 +112,12 @@ flowchart LR
   Vulkan SDK (`VULKAN_SDK_VERSION`), Vulkan headers 1.3.204. It builds only the games, without
   tests, sandbox or tools.
 
-## API
-
-```sh
-cmake --preset release && cmake --build --preset release
-cpack --preset release              # build/release/packages/<game>-<version>-<platform>.zip
-./scripts/linux-package.ps1         # build/linux-packages/<game>-<version>-linux-x64.tar.gz
-                                    # (linux-package.sh on Linux)
-```
-
-A game's `CMakeLists.txt`:
-
-```cmake
-reborn_add_game(blink
-    NAME "Blink"                                  # RB_GAME_NAME in the code
-    COMMENT "Click the square before it vanishes" # Linux's menu
-    LAYERS src/blink_input.c ...                  # shared with the tests
-    SOURCES src/blink_game.c src/main.c
-    TESTS tests/test_blink_input.c ...            # rb_test_icon_files_check in one of them
-)
-```
-
-The other files have a fixed place in the game's folder
-([games/README.md](../../games/README.md#declaring-a-game)). CMake stops when a parameter or one of
-the package's files is missing.
-
 ## Releasing
 
 1. In one commit: the changelog's `[Unreleased]` becomes `[X.Y.Z] - date` (with its link at the
-   bottom), `project(VERSION)` in `CMakeLists.txt` is raised, the README's *What it does
-   today* follows, and so does the roadmap.
-   `sh scripts/release-notes.sh vX.Y.Z` (in Git Bash on Windows) prints what the release will say, or
-   what is missing.
+   bottom), `project(VERSION)` in `CMakeLists.txt` is raised, the README's *What it does today*
+   follows, and so does the roadmap. `sh scripts/release-notes.sh vX.Y.Z` (in Git Bash on Windows)
+   prints what the release will say, or what is missing.
 2. Once the CI has passed on that commit, the tag: its message is the release's title.
    ```sh
    git tag -a vX.Y.Z -m "vX.Y.Z — Title"
@@ -129,21 +128,6 @@ the package's files is missing.
 
 When the run fails there is no draft: delete the tag (`git push --delete origin vX.Y.Z`,
 `git tag -d vX.Y.Z`), fix, tag again.
-
-## Decisions
-- `install()` and CPack, one archive per game → [ADR 0050](../adr/0050-game-packages.md) (A1, B1).
-- Microsoft's C runtime linked statically in release builds → ADR 0050 (C1).
-- Linux packages built on Ubuntu 22.04, in a container of their own → ADR 0050 (D1).
-- The icon as files in the repository, a menu script on Linux, a version block on Windows →
-  ADR 0050 (E2, F1, G1).
-- One call declares a game, its name written once → [ADR 0060](../adr/0060-a-game-declared-once.md).
-- The log beside the saves, no console window, an error box when the start fails → ADR 0050
-  (H–K); the menu script tested in shell (L1).
-- The player's README is plain text, 72 columns: Notepad and any terminal read it.
-
-## Future work
-- The window icon read from the icon's file, once the engine decodes images: one copy.
-- An installer (an external tool, to approve).
 
 ## History
 | Version | Date | Change |

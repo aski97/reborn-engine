@@ -13,6 +13,24 @@ glyph) in one texture, the atlas, and the metrics that place them along a line. 
 its own 8x8 bitmap font; the code is split so that a TrueType source can be added without touching
 the rest.
 
+## API
+```c
+rb_font *font = rb_font_create_builtin(rb_app_get_allocator(app), rb_app_get_renderer(app));
+
+/* Strings: through reborn/text/text.h (text.md). */
+rb_text_style style = {.font = font, .size = 24, .color = white};
+rb_text_draw(renderer, 32, 32, &style, "Hi");
+
+/* One glyph by hand, three times larger, pen on the baseline at (32, 53). */
+rb_glyph glyph = rb_font_get_glyph(font, 'H');
+rb_renderer_draw_sprite(renderer, &(rb_sprite){
+    .rect = {32 + glyph.offset.x * 3, 53 + glyph.offset.y * 3,
+             glyph.source.width * 3, glyph.source.height * 3},
+    .texture = rb_font_get_atlas(font), .source = glyph.source, .color = white});
+
+rb_font_destroy(font);   /* in shutdown, not in render */
+```
+
 ## Spec
 - **Builtin font:** `rb_font_create_builtin(allocator, renderer)`: 8x8 cells drawn for the engine,
   ASCII 32–126 plus a missing glyph (an empty box) for any other codepoint. Ascent 7, descent 1,
@@ -56,38 +74,6 @@ flowchart LR
   `rb_font_get_glyph`, so more glyphs change the storage without touching callers.
 - **Internal struct:** `struct rb_font` is defined in `text/font_internal.h`, with
   `rb_font_set_glyphs`, so tests can build a font without a GPU (ADR 0021).
-
-## API
-```c
-rb_font *font = rb_font_create_builtin(rb_app_get_allocator(app), rb_app_get_renderer(app));
-
-/* Strings: through reborn/text/text.h (text.md). */
-rb_text_style style = {.font = font, .size = 24, .color = white};
-rb_text_draw(renderer, 32, 32, &style, "Hi");
-
-/* One glyph by hand, three times larger, pen on the baseline at (32, 53). */
-rb_glyph glyph = rb_font_get_glyph(font, 'H');
-rb_renderer_draw_sprite(renderer, &(rb_sprite){
-    .rect = {32 + glyph.offset.x * 3, 53 + glyph.offset.y * 3,
-             glyph.source.width * 3, glyph.source.height * 3},
-    .texture = rb_font_get_atlas(font), .source = glyph.source, .color = white});
-
-rb_font_destroy(font);   /* in shutdown, not in render */
-```
-
-## Decisions
-- Bitmap font now, own TrueType rasterizer later (ADR 0018); a source rectangle per textured draw
-  in texture pixels (A1).
-- General per-glyph metrics even for a monospace font (B1); a generic shelf packer (C1); a fixed
-  ASCII table behind a lookup function (D1).
-- 8x8 glyphs drawn for the engine, in the source as rows of `.` and `#` (E1); RGBA atlas (F1);
-  opaque `rb_font` from an allocator (G1); `engine/src/text/` (H1).
-
-## Future work
-- TrueType source: parser and rasterizer of our own, for text at several sizes.
-- Glyphs beyond ASCII: a codepoint → glyph map behind `rb_font_get_glyph` (strings are already
-  decoded as UTF-8 by the text layer).
-- Packing sorted by height, single-channel atlases (ADR 0017, F3), kerning.
 
 ## History
 | Version | Date | Change |

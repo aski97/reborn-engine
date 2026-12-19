@@ -165,11 +165,14 @@ behave as before, the sandbox too until its own step.
   - [x] Five halls with only text to show removed, similar ones merged: from 20 to 12
   - [x] A hall's keys work in that hall only
   - [x] Less text in the halls; the HUD scale off the overlay
-- [ ] Documentation
+- [x] Documentation
   - [x] READMEs and `CLAUDE.md`: each with one reader; the conventions in a page of their own
   - [x] For agents: the rules of the C code loaded with the first C file, hooks for formatting and
         for the sources' rules
-  - [ ] Feature pages
+  - [x] Feature pages: one form, the example first, then what a user sees, then how it is made;
+        the decisions left to the ADRs, the future to this file; the Vulkan backend on its own
+- [ ] A draw outside `render` always stops on an assert: today one in `update` passes, as with input
+      read late the frame has already begun
 
 ## v0.5.0
 
@@ -557,7 +560,7 @@ The device, the mixer, WAV files and sound effects come with Orbit (v0.3.0, ADR 
 - [ ] Music, streamed from disk (likely Hollow)
 - [ ] Compressed formats, later
 - [ ] A faster resampler, if loading shows up at a game's startup: four partial sums in the inner
-      loop (each addition waits for the one before), or SIMD; about 10 ms a second of sound from
+      loop (each addition waits for the one before), or SIMD; about 5 ms a second of mono sound from
       44.1 kHz in release today
 - [ ] A public WAV decoder (`rb_wav_decode`), for sounds from memory, when a game has one
 - [ ] Sounds started at their step's time: `step N` runs N steps at once, so their sounds start in
@@ -585,6 +588,8 @@ The device, the mixer, WAV files and sound effects come with Orbit (v0.3.0, ADR 
   - [ ] The unit from the window's width too: it comes from the height alone, so Blink counts its
         legend's letters to fit 4:3 and a narrower window cuts it. A game could rather rearrange
         what does not fit: to decide
+- [ ] A HUD's context (renderer, font, scale, anchors) in one struct, when a game's menus need a
+      layer of UI (ADR 0031, likely Hollow)
 - [ ] TrueType fonts, own parser and rasterizer (ADR 0018): a new glyph source feeding the
       existing packer (`rb_font_create_ttf`, a size in pixels). With the first game showing text
       at several sizes or smooth text (menus: likely Hollow)
@@ -608,7 +613,7 @@ The device, the mixer, WAV files and sound effects come with Orbit (v0.3.0, ADR 
         lists that scroll
   - [ ] Keyboard and pad navigation, when a game is played without a mouse
   - [ ] A look of their own for the engine's tools (debug UI, console, editor), in a module above
-        `reborn/ui.h`
+        `reborn/ui/ui.h`
   - [ ] Value inspection
   - [ ] In-game console: a command line with the replies next to it (ADR 0022), its input and
         history shared with the editor's

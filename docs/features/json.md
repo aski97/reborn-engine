@@ -12,6 +12,28 @@ Documents read into a tree and written by one writer: the format of the saves, a
 levels and settings. A key added in a later version reads as its default from older files. The
 command replies are written with the same writer.
 
+## API
+```c
+rb_json_doc *doc;   /* NULL: no file yet, or not JSON (logged) */
+rb_json_read_file("save.json",
+                  &(rb_file_read_desc){.root = RB_FILE_ROOT_SAVES, .optional = true}, NULL, &doc);
+const rb_json_value *root = rb_json_get_root(doc);           /* NULL for a NULL doc */
+u32 best = rb_json_get_u32(rb_json_find(root, "best"), 0);    /* 0: missing, or not a u32 */
+rb_json_free(doc);
+
+rb_json_writer *w = rb_json_writer_create(&(rb_json_writer_desc){.pretty = true});
+rb_json_write_object_begin(w, NULL);
+rb_json_write_u64(w, "version", 1);
+rb_json_write_u64(w, "best", best);
+rb_json_write_object_end(w);
+rb_json_write_file(w, "save.json", &(rb_file_write_desc){.root = RB_FILE_ROOT_SAVES});
+rb_json_writer_destroy(w);
+```
+`rb_json_first` / `rb_json_next` / `rb_json_get_key` / `rb_json_get_count` walk containers;
+`rb_json_get_type` tells a value's type; `rb_json_parse` and `rb_json_writer_get_text` work on text
+in memory, for documents that are not files (the command replies). `rb_json_parse_desc.error`
+receives the line, column and message of a refused text, for a game that shows it.
+
 ## Spec
 - **Reading:** strict RFC 8259. Any value at the top, only whitespace after it; a UTF-8 byte
   order mark at the start is skipped. Refused, with the line and the column (in characters) of
@@ -38,6 +60,9 @@ command replies are written with the same writer.
   an optional file not there yet, false (logged) when it cannot be read or is not JSON.
   `rb_json_write_file` writes a whole writer's document with `rb_file_write`: durably, in the
   saves folder or anywhere a root allows.
+- **Versions** are a convention, not an API: a saved document starts with `"version": 1`.
+- **Not yet:** comments and trailing commas, for files written by hand; a writer that grows past its
+  capacity.
 
 ## Design
 - `json_read.c`: a recursive descent, one function per kind of value. It runs twice over the
@@ -52,40 +77,6 @@ command replies are written with the same writer.
 - `json_internal.h`: the writer's layout, so a command reply embeds one without an allocation
   (`rb_json_writer_init` over its own buffer, 16 KiB) and hands it to the command
   (`rb_command_reply_get_json`).
-
-## API
-```c
-rb_json_doc *doc;   /* NULL: no file yet, or not JSON (logged) */
-rb_json_read_file("save.json",
-                  &(rb_file_read_desc){.root = RB_FILE_ROOT_SAVES, .optional = true}, NULL, &doc);
-const rb_json_value *root = rb_json_get_root(doc);           /* NULL for a NULL doc */
-u32 best = rb_json_get_u32(rb_json_find(root, "best"), 0);    /* 0: missing, or not a u32 */
-rb_json_free(doc);
-
-rb_json_writer *w = rb_json_writer_create(&(rb_json_writer_desc){.pretty = true});
-rb_json_write_object_begin(w, NULL);
-rb_json_write_u64(w, "version", 1);
-rb_json_write_u64(w, "best", best);
-rb_json_write_object_end(w);
-rb_json_write_file(w, "save.json", &(rb_file_write_desc){.root = RB_FILE_ROOT_SAVES});
-rb_json_writer_destroy(w);
-```
-`rb_json_first` / `rb_json_next` / `rb_json_get_key` / `rb_json_get_count` walk containers;
-`rb_json_get_type` tells a value's type; `rb_json_parse` and `rb_json_writer_get_text` work on text
-in memory, for documents that are not files (the command replies). `rb_json_parse_desc.error`
-receives the line, column and message of a refused text, for a game that shows it.
-
-## Decisions
-- JSON over key = value lines, YAML and tagged binary: it nests, and agents read it (ADR 0047 A).
-- A tree in memory over tokens or a pull parser: the game asks by key (ADR 0047 B).
-- One writer, shared with the command replies (ADR 0047 C).
-- Strict from the start; comments when a file is written by hand (ADR 0047 D).
-- A version in each saved document is a convention, not an API: `"version": 1` first.
-
-## Future work
-- Comments and trailing commas (JSONC), for settings written by hand.
-- A writer that grows, when a document passes a fixed capacity (a level editor's).
-- Members found through a hash map, if objects with hundreds of keys appear.
 
 ## History
 | Version | Date | Change |

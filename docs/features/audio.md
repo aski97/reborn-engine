@@ -4,7 +4,7 @@
 |---|---|
 | **Status** | In progress |
 | **Since** | v0.3.0 (2026-11-29) |
-| **Code** | `engine/include/reborn/audio/audio.h`, `engine/src/audio/`, `engine/src/app/app_audio.c` (commands), `sandbox/src/hall_audio.c`, `sandbox/src/hall_mixer.c`, `sandbox/src/hall_wav.c` (halls) |
+| **Code** | `engine/include/reborn/audio/audio.h`, `engine/src/audio/`, `engine/src/app/app_audio.c` (commands) |
 | **ADRs** | [0036](../adr/0036-audio.md), [0064](../adr/0064-replies-written-in-json.md), [0067](../adr/0067-pulseaudio-without-blocking.md) |
 
 ## Summary
@@ -13,6 +13,37 @@ engine's own keeps its buffer full, whatever the game loop is doing. What it pla
 sound playing (a voice) times its volume, summed, times the master volume. Sounds come from WAV
 files, brought to the engine's format at load, or from samples the game makes. Without a device
 the engine runs silent, and the game never has to check.
+
+## API
+```c
+rb_audio *audio = rb_app_get_audio(app);
+rb_sound  bounce = rb_sound_create(audio, &(rb_sound_desc){
+    .samples = samples, .frames = 4800, .channels = 1, .name = "bounce"});  /* copied */
+rb_sound_play(audio, bounce, NULL);                               /* once, as recorded */
+rb_voice hum = rb_sound_play(audio, hum_sound,
+                             &(rb_sound_play_desc){.volume_db = -12.0f, .loop = true});
+rb_voice_stop(audio, hum);                                        /* fades out, 5 ms */
+rb_audio_set_volume(audio, -6.0f);                                /* the master */
+rb_sound_destroy(audio, bounce);
+
+rb_sound click = rb_sound_load(audio, "sounds/click.wav",
+                               &(rb_sound_load_desc){.root = RB_FILE_ROOT_ASSETS});
+rb_sound_info info;
+rb_sound_get_info(audio, click, &info);  /* info.source_rate 44100, info.frames at 48 kHz */
+
+rb_audio_set_test_tone(audio, 440.0f);     /* 0 turns it off */
+rb_audio_stats stats = rb_audio_get_stats(audio);
+/* stats.backend "wasapi", stats.buffer_frames 1440, stats.underruns 0, stats.voices 1 */
+```
+In `configure`: `config->audio.backend = "null";` for a game without sound.
+
+A game plays its sounds from a layer of its own, `<game>_sound`: the step's events choose the
+sounds, a pure function its tests check, then the layer plays them:
+`games/<name>/src/<name>_sound.c` in Orbit and Blink.
+
+Commands: the `audio.*` group ([commands.md](commands.md#engine-commands)).
+
+Downloaded sounds are CC0 only, credited in their assets folder's `CREDITS.md`.
 
 ## Spec
 - **Format:** 32-bit float, stereo, 48 kHz inside the engine; the OS converts to the device
@@ -107,69 +138,18 @@ flowchart LR
   (`wav.c`), converted to 48 kHz (`resample.c`) into the block the new sound adopts, without a
   copy after the conversion. The decoder and the resampler are pure, tested on bytes built in
   memory (`tests/support/wav_bytes.c`).
-- **Capture** (`audio_capture.c`): after each write the audio thread copies the block into a ring
-  of the last 10 s (3.8 MB, allocated at startup). A capture is a request on the command ring,
-  numbered: the audio thread copies the last frames into a buffer `rb_audio` owns (allocated at
-  the first capture, freed at shutdown) and publishes the number with release ordering; the main
-  thread waits for it, at most 2 s. A request given up on is still answered, in order, into the
-  same buffer, so it is never freed under the audio thread. The file is written by `wav.c`
-  (`fmt ` of 18 bytes and `fact`, as non-PCM formats ask) and `rb_file_write`. Internal
-  (`audio_internal.h`): the command is its only user, and it has no sandbox hall.
+- **Capture** (`audio_capture.c`): after each write the audio thread copies the block into a ring of
+  the last 10 s (3.8 MB, allocated at startup). A capture is a request on the command ring,
+  numbered: the audio thread copies the last frames into a buffer `rb_audio` owns (allocated at the
+  first capture, freed at shutdown) and publishes the number with release ordering; the main thread
+  waits for it, at most 2 s. A request given up on is still answered, in order, into the same
+  buffer, so it is never freed under the audio thread. The file is written by `wav.c` (`fmt ` of 18
+  bytes and `fact`, as non-PCM formats ask) and `rb_file_write`. Internal (`audio_internal.h`): the
+  command is its only user.
 - **Polyphase resampling:** an output frame's weights depend only on where it falls between two
   input frames, its phase: one of `out_rate / gcd(in_rate, out_rate)` (160 from 44.1 kHz, one from
   96), whose weights are computed once. Rates with more than 4 096 phases compute them frame by
   frame, much slower.
-
-## API
-```c
-rb_audio *audio = rb_app_get_audio(app);
-rb_sound  bounce = rb_sound_create(audio, &(rb_sound_desc){
-    .samples = samples, .frames = 4800, .channels = 1, .name = "bounce"});  /* copied */
-rb_sound_play(audio, bounce, NULL);                               /* once, as recorded */
-rb_voice hum = rb_sound_play(audio, hum_sound,
-                                   &(rb_sound_play_desc){.volume_db = -12.0f, .loop = true});
-rb_voice_stop(audio, hum);                                        /* fades out, 5 ms */
-rb_audio_set_volume(audio, -6.0f);                                      /* the master */
-rb_sound_destroy(audio, bounce);
-
-rb_sound click = rb_sound_load(audio, "sounds/click.wav",
-                                     &(rb_sound_load_desc){.root = RB_FILE_ROOT_ASSETS});
-rb_sound_info info;
-rb_sound_get_info(audio, click, &info);  /* info.source_rate 44100, info.frames at 48 kHz */
-
-rb_audio_set_test_tone(audio, 440.0f);     /* 0 turns it off */
-rb_audio_stats stats = rb_audio_get_stats(audio);
-/* stats.backend "wasapi", stats.buffer_frames 1440, stats.underruns 0, stats.voices 1 */
-```
-In `configure`: `config->audio.backend = "null";` for a game without sound.
-
-A game plays its sounds from a layer of its own, `<game>_sound` (ADR 0036): the step's events
-choose the sounds, a pure function its tests check, then the layer plays them: Orbit's and
-Blink's (`games/<name>/src/<name>_sound.c`).
-
-Commands: the `audio.*` group ([commands.md](commands.md#engine-commands)).
-
-## Decisions
-- WASAPI, PulseAudio opened at run time, float stereo 48 kHz, 30 ms: [ADR 0036](../adr/0036-audio.md).
-- PulseAudio's asynchronous API, not the simple one, whose calls may never return:
-  [ADR 0067](../adr/0067-pulseaudio-without-blocking.md).
-- Backends as tables of functions, chosen and swapped at run time; the null backend always last.
-- Underruns measured by the engine on the clock, the same way for every backend.
-- Sounds copied, freed when the audio thread answers; 32 voices, the oldest effect giving way;
-  volumes in dB; the hard clamp, counted; the tone kept as a diagnostic.
-- Our own WAV decoder; rates converted once at load by a windowed sinc, not while playing.
-- Downloaded sounds CC0 only, credited in their assets folder's `CREDITS.md`.
-- Capture of the last seconds, copied by the audio thread on request, saved as float WAV, for
-  agents only.
-
-## Future work
-- Pan, pitch, a playing voice's volume, a limiter, voice priorities:
-  when a game asks (`TODO.md`).
-- Each step's sounds starting at that step's time (so `step N` sounds as if played), when an
-  agent's check needs it.
-- Following the default device on Windows (device notifications); the new device's name and buffer
-  when PulseAudio moves the sound; ALSA for systems without a
-  server; a higher priority for the audio thread if measurements call for it.
 
 ## History
 | Version | Date | Change |

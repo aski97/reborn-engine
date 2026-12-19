@@ -89,6 +89,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   engine does today, the engine's commands are listed in `docs/features/commands.md`, names, layout
   and comments in `docs/conventions.md`; the games' READMEs have the same sections, with images from
   their replay tests.
+- Docs: the feature pages have one form: the example first, then what who uses the feature sees, then
+  how it is made. Decisions are left to the ADRs, what is missing to the roadmap. The Vulkan backend
+  has a page of its own, `docs/features/vulkan.md`, apart from the renderer's.
 - Docs: an ADR changed in part by a later one says so in its header, and the index of the ADRs is
   by subject.
 - Blink: the outlines of targets and effects end with a soft edge, no longer cut at a whole pixel.

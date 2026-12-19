@@ -213,8 +213,8 @@ typedef struct rb_sound_load_desc {
  * floats, mono or stereo, at 8 to 384 kHz, not compressed.
  *
  * Slow at any rate other than RB_AUDIO_SAMPLE_RATE, as the samples are
- * converted to it: about 10 ms for each second of mono sound at 44.1 kHz,
- * several times more at higher rates or in a debug build. Load at startup or
+ * converted to it: about 5 ms for each second of mono sound at 44.1 kHz, more
+ * at higher rates, three times as much in a debug build. Load at startup or
  * between levels, not in the middle of play.
  *
  * @param path from the root in `desc`: the current directory by default

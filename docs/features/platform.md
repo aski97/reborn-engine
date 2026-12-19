@@ -11,6 +11,33 @@
 Windows and OS events behind one OS-independent API. Game and engine code never include an OS
 header; each OS has its own backend, chosen by CMake.
 
+## API
+```c
+rb_arena engine;
+rb_arena_init(&engine, RB_MIB(64));                /* lives as long as the engine */
+rb_platform *platform = rb_platform_startup(rb_arena_allocator(&engine));
+if (platform == NULL) { /* logged */ }
+rb_window win = rb_window_create(
+    platform, &(rb_window_desc){.title = "Reborn", .width = 1280, .height = 720});
+
+for (bool running = true; running;) {
+    rb_platform_pump(platform);
+    rb_event ev;
+    while (rb_platform_poll_event(platform, &ev)) {
+        switch (ev.type) {
+        case RB_EVENT_WINDOW_CLOSE_REQUESTED: running = false; break;
+        case RB_EVENT_WINDOW_RESIZED: /* ev.resize.pixel_width, ... */ break;
+        default: break;
+        }
+    }
+    if (rb_window_is_minimized(platform, win)) continue; /* nothing to draw */
+}
+
+rb_window_destroy(platform, win);
+rb_platform_shutdown(platform);                      /* frees the state through the arena */
+rb_arena_deinit(&engine);
+```
+
 ## Spec
 - Up to `RB_PLATFORM_MAX_WINDOWS` (8) windows, referred to by generational handles: a destroyed
   window's handle is rejected, never undefined behaviour.
@@ -33,20 +60,20 @@ header; each OS has its own backend, chosen by CMake.
 - Queries `rb_window_get_size`, `rb_window_get_position`, `rb_window_is_focused`,
   `rb_window_is_minimized` answer as of the last pump; stale handles give zero / false.
 - A new window may not have the size asked. Windows limits it to about the screen's before
-  `rb_window_create` returns, with no event, and gives it the focus at once (`FOCUS_GAINED` is in the
-  queue). On Linux it has the size asked at (0, 0) until the window manager sizes, places and focuses
-  it: `RESIZED`, `MOVED`, `FOCUS_GAINED`.
+  `rb_window_create` returns, with no event, and gives it the focus at once (`FOCUS_GAINED` is in
+  the queue). On Linux it has the size asked at (0, 0) until the window manager sizes, places and
+  focuses it: `RESIZED`, `MOVED`, `FOCUS_GAINED`.
 - Destroying a window sends no event; those already queued still arrive, with its stale handle.
-- **Icon** (ADR 0020): `rb_window_desc.icons` / `icon_count`, one icon as `rb_image`s at several
-  sizes (RGBA, straight alpha, rows from the top; `reborn/image/image.h`), set before the window is
-  shown, so the system's default never flashes. Win32 picks, for the small (title bar) and the big
-  icon (Alt+Tab, taskbar) at the window's DPI, the smallest image at least that large, else the
-  largest; X11 passes every image in `_NET_WM_ICON` and the window manager picks. At most 8
-  images of 1..256 pixels per side: beyond, logged, and the window opens with the system's icon.
-  The pixels are read by `rb_window_create` only. Not yet: changing the icon later, icons from
-  image files. The executable's icon: [packaging.md](packaging.md).
-- **Class** (X11, ADR 0050): every window's `WM_CLASS` is the executable's name, so a desktop shows
-  the matching menu entry's name and icon for it.
+- **Icon:** `rb_window_desc.icons` / `icon_count`, one icon as `rb_image`s at several sizes (RGBA,
+  straight alpha, rows from the top; `reborn/image/image.h`), set before the window is shown, so the
+  system's default never flashes. Win32 picks, for the small (title bar) and the big icon (Alt+Tab,
+  taskbar) at the window's DPI, the smallest image at least that large, else the largest; X11 passes
+  every image in `_NET_WM_ICON` and the window manager picks. At most 8 images of 1..256 pixels per
+  side: beyond, logged, and the window opens with the system's icon. The pixels are read by
+  `rb_window_create` only. Not yet: changing the icon later, icons from image files. The
+  executable's icon: [packaging.md](packaging.md).
+- **Class** (X11): every window's `WM_CLASS` is the executable's name, so a desktop shows the
+  matching menu entry's name and icon for it.
 - A minimized window keeps its size (Win32's 0×0 is not reported). Windows can report 0 pixels for
   a window shrunk to its title bar.
 - Backends: **Win32** (Windows), **Xlib** (Linux; X11 or XWayland). Startup fails without an X
@@ -55,11 +82,8 @@ header; each OS has its own backend, chosen by CMake.
 - Failures are logged with their reason (Win32: `GetLastError` text); startup, window creation
   (with the measured pixel size and DPI) and destruction are logged too.
 - Keyboard and mouse events and state: see [input.md](input.md).
-- The system's services without a window are in `core/os/` (ADR 0059), internal. Dynamic libraries
-  opened at run time (`os_library.h`: `rb_os_library_open` / `_symbol` / `_close`); Windows
-  searches only the application folder and System32. Sockets (`os_socket.h`: Winsock, POSIX) for the
-  command server and `reborn-cmd` ([commands.md](commands.md)).
-- Not yet: window commands (set size, minimize, fullscreen).
+- Not yet: window commands (set size, minimize, fullscreen), maximized as a state; a native Wayland
+  backend.
 - Known limits: while a window is dragged or resized, Windows runs its own loop and
   `rb_platform_pump` does not return. On Linux, an X protocol error or a lost connection ends the
   process (Xlib's default error handlers).
@@ -117,67 +141,21 @@ and after reading the events the pump asks the server once per marked window
 Input (keys, buttons, mouse moves, wheel) follows the same pattern in `platform/input.c`, with the
 OS code mapping in `win32_input.c` / `xlib_input.c`: see [input.md](input.md).
 
-## API
-```c
-rb_arena engine;
-rb_arena_init(&engine, RB_MIB(64));                /* lives as long as the engine */
-rb_platform *platform = rb_platform_startup(rb_arena_allocator(&engine));
-if (platform == NULL) { /* logged */ }
-rb_window win = rb_window_create(
-    platform, &(rb_window_desc){.title = "Reborn", .width = 1280, .height = 720});
-
-for (bool running = true; running;) {
-    rb_platform_pump(platform);
-    rb_event ev;
-    while (rb_platform_poll_event(platform, &ev)) {
-        switch (ev.type) {
-        case RB_EVENT_WINDOW_CLOSE_REQUESTED: running = false; break;
-        case RB_EVENT_WINDOW_RESIZED: /* ev.resize.pixel_width, ... */ break;
-        default: break;
-        }
-    }
-    if (rb_window_is_minimized(platform, win)) continue; /* nothing to draw */
-}
-
-rb_window_destroy(platform, win);
-rb_platform_shutdown(platform);                      /* frees the state through the arena */
-rb_arena_deinit(&engine);
-```
-
-## Decisions
-- One backend per OS chosen by CMake; state taken from an allocator given at startup (ADR 0006,
-  B3; ADR 0010, K1); generational window handles;
-  polled event queue; Xlib on Linux; physical key codes; UTF-8 strings (ADR 0006).
-- State passed explicitly to every call; close is a request; sizes in logical units (ADR 0006).
-- Window lifecycle: events + queries, one event type per transition, logical and pixel size in one
-  resize, size kept while minimized, common state filters redundant OS messages, consecutive
-  resizes merged, ICCCM `WM_STATE` for minimized on X11 (ADR 0006, G–N).
-- Window position: client area origin in virtual screen pixels; on X11 translated by the server
-  once per window per pump (ADR 0006, V–X).
-- Messages sent while a window is created or destroyed produce no events (Win32 clears the slot
-  before `DestroyWindow`).
-- `UNICODE` is defined in the Win32 backend, so an accidental `-A` call fails to compile.
-- The window is created hidden, sized with the DPI of the monitor it landed on
-  (`GetDpiForWindow`, not `GetDpiForSystem`, which is fixed at logon), then shown.
-- Icon at creation, several sizes, RGBA, drawn by each game in code (ADR 0020). Win32 builds each
-  `HICON` from a 32-bit top-down DIB with an alpha mask and an empty AND mask; X11 converts the
-  pixels to `unsigned long` values (64 bits on 64-bit Linux, as Xlib wants format 32), in a block
-  freed right after `XChangeProperty`.
+- Native handles (internal, `platform/window_native.h`): `rb_window_get_native` gives a window's
+  display and window (`HINSTANCE` and `HWND`, `Display *` and `Window`) to the code that hands them
+  to another system API. The Vulkan backend makes its surface from them; the platform knows no
+  graphics API.
+- Win32: the window is created hidden, sized with the DPI of the monitor it landed on
+  (`GetDpiForWindow`; `GetDpiForSystem` is fixed at logon), then shown. The messages sent while one
+  is created or destroyed produce no events: its slot is cleared before `DestroyWindow`. Each
+  `HICON` is a 32-bit top-down DIB with an alpha mask.
 - Xlib: each window registers `WM_DELETE_WINDOW`, so the close button becomes a `ClientMessage`
-  instead of the window manager killing the connection. Titles go to `_NET_WM_NAME` and `WM_NAME`
-  as `UTF8_STRING` (`XStoreName` would type them Latin-1). No custom X error handlers yet.
-- Native handles (internal `platform/window_native.h`, ADR 0059): `rb_window_get_native` gives a
-  window's display and window (`HINSTANCE` and `HWND`, `Display *` and `Window`) to the code that
-  hands them to another system API. The Vulkan backend makes its surface from them; the
-  platform knows no graphics API.
-
-## Future work
-- A native Wayland backend would have no window position (Wayland hides global coordinates).
-- Window commands (set size, minimize, fullscreen); maximized as a state.
-- Changing a window's icon after creation; icon sizes for a new DPI when a window moves monitor.
-- Win32 modal loop: the game freezes while a window is dragged. The game loop clamps the frozen
-  time ([app.md](app.md)); running during the drag still needs a solution (backlog).
-- Linux: X error handling, UTF-8 title validation (parity with Windows), HiDPI via `Xft.dpi`.
+  instead of the window manager killing the connection. An icon's pixels are converted to `unsigned
+  long`, 64 bits on 64-bit Linux, as Xlib wants format 32.
+- The system's services without a window are in `core/os/`, internal. Dynamic libraries opened at
+  run time (`os_library.h`: `rb_os_library_open` / `_symbol` / `_close`); Windows searches only the
+  application folder and System32. Sockets (`os_socket.h`: Winsock, POSIX) for the command server
+  and `reborn-cmd` ([commands.md](commands.md)).
 
 ## History
 | Version | Date | Change |

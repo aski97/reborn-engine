@@ -12,8 +12,30 @@ Vectors and matrices for games and the engine: positions and sizes, the camera's
 geometry of moving things (distances, directions, bounces, angles), and blending between two
 states to draw motion between steps.
 
+## API
+```c
+/* A ball inside a ring: bounce when it reaches the wall going outward. */
+rb_vec2 offset = rb_vec2_sub(ball, center);
+rb_vec2 normal = rb_vec2_normalize(offset);
+if (rb_vec2_length(offset) >= radius && rb_vec2_dot(velocity, normal) > 0.0f) {
+    velocity = rb_vec2_reflect(velocity, normal); /* same speed, new direction */
+}
+
+/* A point on the ring at an angle; a direction turned by a quarter turn. */
+rb_vec2 at = rb_vec2_add(center, rb_vec2_scale(rb_vec2_from_angle(angle), radius));
+rb_vec2 turned = rb_vec2_rotate(direction, RB_PI * 0.5f);
+
+/* Drawing between two steps: positions straight, angles the shorter way. */
+rb_vec2 ball = rb_vec2_lerp(previous.ball, current.ball, alpha);
+f32     arc = rb_angle_lerp(previous.arc, current.arc, alpha);
+f32     toward_mouse = rb_vec2_angle(rb_vec2_sub(mouse, center));
+
+/* A 0.4 s motion, eased: slow out of the start, slow into the end. */
+f32 eased = rb_smoothstep(0.0f, 0.4f, seconds_since_start);
+```
+
 ## Spec
-- Header-only, `static inline`, structs by value (ADR 0016); stateless, callable from any thread.
+- Header-only, `static inline`, structs by value; stateless, callable from any thread.
 - `rb_clamp(value, lo, hi)`: lo below the range, hi above it; NaN comes back NaN. `lo > hi` is a
   bug in the caller (`RB_ASSERT`).
 - `rb_vec2 {x, y}`: add, sub, scale, component-wise mul; dot, length, normalize, reflect;
@@ -35,6 +57,7 @@ states to draw motion between steps.
 - `rb_vec2_normalize` of the zero vector is the zero vector, never NaN; its `rb_vec2_angle` is 0.
 - `rb_vec2_reflect` needs a unit normal: `RB_ASSERT` in debug builds, within 1e-3 on the squared
   length.
+- Not yet: matrix multiplication, rotation matrices, 3D types.
 
 ## Design
 - Inline functions are compiled into the code that includes the header, with that code's flags:
@@ -46,43 +69,6 @@ states to draw motion between steps.
 - `rb_lerp` between two angles sweeps the long way across +-pi (3.10 to -3.10 passes through 0):
   `rb_angle_lerp` blends by the wrapped difference, and wraps the result: at 1 it gives b, not b
   plus a turn.
-
-## API
-```c
-/* A ball inside a ring: bounce when it reaches the wall going outward. */
-rb_vec2 offset = rb_vec2_sub(ball, center);
-rb_vec2 normal = rb_vec2_normalize(offset);
-if (rb_vec2_length(offset) >= radius && rb_vec2_dot(velocity, normal) > 0.0f) {
-    velocity = rb_vec2_reflect(velocity, normal); /* same speed, new direction */
-}
-
-/* A point on the ring at an angle; a direction turned by a quarter turn. */
-rb_vec2 at = rb_vec2_add(center, rb_vec2_scale(rb_vec2_from_angle(angle), radius));
-rb_vec2 turned = rb_vec2_rotate(direction, RB_PI * 0.5f);
-
-/* Drawing between two steps (ADR 0011): positions straight, angles the shorter way. */
-rb_vec2 ball = rb_vec2_lerp(previous.ball, current.ball, alpha);
-f32     arc = rb_angle_lerp(previous.arc, current.arc, alpha);
-f32     toward_mouse = rb_vec2_angle(rb_vec2_sub(mouse, center));
-
-/* A 0.4 s motion, eased: slow out of the start, slow into the end. */
-f32 eased = rb_smoothstep(0.0f, 0.4f, seconds_since_start);
-```
-
-## Decisions
-- `rb_vec2` + `rb_mat4`, by value, header-only, column-major (ADR 0016: A1, B1, C1, D1).
-- Radians; standard formulas, clockwise on screen; zero normalizes to zero; reflect asserts a unit
-  normal; libm `PUBLIC` (ADR 0026).
-- Lerp, the angle of a vector and angle wrapping with Orbit, their first user; `lerp`, not `mix`
-  (ADR 0030).
-- Clamp once Orbit, the sandbox and both icons wrote their own; NaN passes, as in C++ and Java:
-  code that must never pass one on (colors for the GPU) checks for it itself (ADR 0031: C1).
-- Smoothstep with the gallery's flight, GLSL's signature and clamping (ADR 0035: D1).
-
-## Future work
-- Matrix multiplication and rotation matrices, if camera rotation or 3D need them (sprites turn
-  without them: ADR 0027).
-- 3D types with the first 3D game (Gallery); squared length and the rest with their first user.
 
 ## History
 | Version | Date | Change |

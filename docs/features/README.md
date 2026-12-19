@@ -11,7 +11,8 @@
 | Application lifecycle | [app.md](app.md) | In progress | v0.1.0 |
 | Logging & asserts | [logging.md](logging.md) | Stable | v0.1.0 |
 | Memory | [memory.md](memory.md) | Stable | v0.1.0 |
-| Vulkan renderer | [renderer.md](renderer.md) | In progress | v0.1.0 |
+| Renderer | [renderer.md](renderer.md) | In progress | v0.1.0 |
+| Vulkan backend | [vulkan.md](vulkan.md) | In progress | v0.1.0 |
 | Math | [math.md](math.md) | In progress | v0.2.0 |
 | 2D camera | [camera2d.md](camera2d.md) | In progress | v0.2.0 |
 | Fonts | [font.md](font.md) | In progress | v0.2.0 |
@@ -29,4 +30,6 @@
 | Replay tests | [replay-tests.md](replay-tests.md) | Stable | v0.4.0 |
 | Sandbox | [sandbox.md](sandbox.md) | In progress | v0.1.0 |
 
-Status: Planned → In progress → Stable → Deprecated. When a page last changed is in its *History*. New pages start from [`_template.md`](_template.md).
+Status: Planned → In progress → Stable → Deprecated. When a page last changed is in its *History*.
+New pages start from [`_template.md`](_template.md). Why a feature is as it is: the ADRs at the top of
+its page. What comes next: the [roadmap](../../TODO.md).

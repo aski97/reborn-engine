@@ -12,6 +12,22 @@ A frame as the window shows it, back in CPU memory and saved as PNG: an agent op
 sees what the player sees (`screen.capture`), a game saves screenshots or makes thumbnails. The
 PNG writer stands on reusable layers: checksums, DEFLATE and zlib, the PNG container.
 
+## API
+```c
+/* In render: */
+rb_renderer_capture_frame(rb_app_get_renderer(app));
+
+/* After the frame (the next update): */
+const rb_image *shot = rb_renderer_get_captured_image(rb_app_get_renderer(app));
+usize           bytes;
+if (shot != NULL && rb_image_write_png(shot, "shot.png", rb_app_get_allocator(app), &bytes)) {
+    /* shot->pixels can also become a texture: rb_texture_create */
+}
+```
+```sh
+./build/debug/bin/reborn-cmd 7777 "step 30" "screen.capture after.png"
+```
+
 ## Spec
 - **Capture:** `rb_renderer_capture_frame` inside a frame books it; when the frame ends its
   swapchain image is copied to a host-visible buffer, presented as usual, and read back after the
@@ -27,8 +43,6 @@ PNG writer stands on reusable layers: checksums, DEFLATE and zlib, the PNG conta
 - **PNG:** 8-bit RGB when every pixel is opaque, RGBA otherwise; one `IDAT`; per row the filter
   (None, Sub, Up, Average, Paeth) with the smallest sum of absolute values. Blink's 1600x900
   frames take about 30 KB (4.3 MB raw).
-- **DEFLATE:** one block with the fixed Huffman codes; LZ77 over a 32 KiB window, 3-byte hash
-  chains of at most 32 candidates. Any decoder reads it; zlib's dynamic codes would be smaller.
 - **Limits:** swapchain formats B8G8R8A8 and R8G8B8A8 (sRGB or UNORM); a GPU whose window images
   cannot be copied (`TRANSFER_SRC`) has no captures (warned at startup). No PNG reading yet.
 - **File:** written whole through `rb_file_write` ([files.md](files.md)): a UTF-8 path relative
@@ -56,36 +70,8 @@ flowchart LR
   conversion.
 - `tests/support/inflate.c`, `png_read.c`: a decoder for stored and fixed-Huffman blocks, and a
   reader for the PNGs we write; tests check every layer by a round trip.
-
-## API
-```c
-/* In render: */
-rb_renderer_capture_frame(rb_app_get_renderer(app));
-
-/* After the frame (the next update): */
-const rb_image *shot = rb_renderer_get_captured_image(rb_app_get_renderer(app));
-usize           bytes;
-if (shot != NULL && rb_image_write_png(shot, "shot.png", rb_app_get_allocator(app), &bytes)) {
-    /* shot->pixels can also become a texture: rb_texture_create */
-}
-```
-```sh
-./build/debug/bin/reborn-cmd 7777 "step 30" "screen.capture after.png"
-```
-The sandbox's P key captures the next frame, saves `sandbox-capture.png` and shows it, shrunk,
-in the screen capture hall (4.2).
-
-## Decisions
-- The command renders its own frame and replies at once (ADR 0024, A1).
-- The swapchain image, created with `TRANSFER_SRC` where offered (B1).
-- Own encoder: LZ77 and fixed Huffman codes, a filter per row (C2).
-- Layers by concern, no generic encoder interface until a second encoder (D2).
-
-## Future work
-- Golden-image tests: captures compared with reference images (needs a PNG decoder).
-- PNG decoding for textures and icons, growing from the tests' inflate (dynamic Huffman codes).
-- Dynamic Huffman codes, if file sizes matter; encoding on a thread if captures get frequent.
-- Captures without `TRANSFER_SRC` and without a window: an offscreen render target (B2).
+- **DEFLATE:** one block with the fixed Huffman codes; LZ77 over a 32 KiB window, 3-byte hash
+  chains of at most 32 candidates. Any decoder reads it; zlib's dynamic codes would be smaller.
 
 ## History
 | Version | Date | Change |

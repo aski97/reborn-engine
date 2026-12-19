@@ -11,14 +11,48 @@
 A single-header test framework with no dependencies. Tests register themselves before `main`;
 CTest runs each one in its own process, so a crash fails only that test.
 
+## API
+
+```c
+#include "rb_test.h"
+
+RB_TEST(arena, push_returns_aligned_memory) {
+    rb_arena arena;
+    RB_REQUIRE(rb_arena_init(&arena, RB_MIB(1)));
+    void *p = rb_arena_push(&arena, 24, 16);
+    RB_REQUIRE(p != NULL);
+    RB_EXPECT_EQ_UINT((usize)p % 16, 0);
+    rb_arena_deinit(&arena);
+}
+```
+
+| Macro (`RB_EXPECT_*` / `RB_REQUIRE_*`) | Check |
+|---|---|
+| `(cond)` | condition is true |
+| `_EQ_INT(a, b)` / `_EQ_UINT(a, b)` | integers equal (as `i64` / `u64`) |
+| `_EQ_STR(a, b)` | strings equal, `NULL`-safe |
+| `_NEAR(a, b, eps)` | `fabs(a - b) <= eps`, `f32` or `f64`; NaN fails |
+| `_VEC2_NEAR(v, x, y, eps)` / `_RECT_NEAR(r, x, y, w, h, eps)` | the same, field by field (`RB_EXPECT_*` only) |
+
+```sh
+ctest --preset debug                # all tests, in parallel (debug-asan for sanitizers)
+ctest --preset debug -R arena -j1   # filter, one at a time
+./build/debug/bin/reborn_tests      # all tests in one process, quickest to debug
+./build/debug/bin/reborn_tests --list | --run suite.name
+```
+
+Runner exit codes: `0` passed, `1` failed, `2` usage error / unknown test / duplicate name.
+CMake option: `REBORN_BUILD_TESTS` (default `ON`).
+
 ## Spec
 - `RB_EXPECT_*` records a failure and continues; `RB_REQUIRE_*` stops the test (test body only).
 - Failures print `file:line: error: ...` plus the values of both operands.
-- Each test is a separate CTest entry named `suite.name`; JUnit written to `build/<preset>/junit.xml`.
+- Each test is a separate CTest entry named `suite.name`; JUnit written to
+  `build/<preset>/junit.xml`.
 - Duplicate `suite.name` across files fails the build.
 - Some tests are in shell, run on Linux only (`tests/package/`): a package's script that adds a game
-  to the menu (ADR 0050, L1; added to CTest by `reborn_add_game_package`), the release notes, the
-  toolchain's versions, the same in every file that names them.
+  to the menu (added to CTest by `reborn_add_game_package`), the release notes, the toolchain's
+  versions, the same in every file that names them.
 - The rules of the sources that Clang does not see are a test too (`source_rules.followed`, Linux
   only): `sh tests/source/check_source_rules.sh .` lists each place that breaks one. Today: the SPDX
   lines at the top of every C file and shader; no `#include` of a layer above in the engine (a new
@@ -30,7 +64,7 @@ CTest runs each one in its own process, so a crash fails only that test.
   display, and fail without it. On a Linux machine without one: `xvfb-run -a ctest ...`.
 - Only the suites about Vulkan itself (`vulkan_renderer`, `vulkan_instance`, `vulkan_loader`) need a
   Vulkan 1.3 driver (lavapipe is enough) and fail without it. The app's and the fonts' tests run on
-  the null renderer (ADR 0065).
+  the null renderer.
 - Whole games played again and compared with a reference: [replay-tests.md](replay-tests.md).
 - Not yet: automatic setup and teardown, testing that `RB_ASSERT` fires, fuzzing, coverage.
 
@@ -66,54 +100,8 @@ flowchart LR
   it draws ([packaging.md](packaging.md)); `window_fixture.h` opens a real window, with a renderer
   when asked, and fails the test if the validation layers complained; `common_fixture.h` puts
   windows and events in the platform's common state, without a display.
-
-## API
-
-```c
-#include "rb_test.h"
-
-RB_TEST(arena, push_returns_aligned_memory) {
-    rb_arena arena;
-    RB_REQUIRE(rb_arena_init(&arena, RB_MIB(1)));
-    void *p = rb_arena_push(&arena, 24, 16);
-    RB_REQUIRE(p != NULL);
-    RB_EXPECT_EQ_UINT((usize)p % 16, 0);
-    rb_arena_deinit(&arena);
-}
-```
-
-| Macro (`RB_EXPECT_*` / `RB_REQUIRE_*`) | Check |
-|---|---|
-| `(cond)` | condition is true |
-| `_EQ_INT(a, b)` / `_EQ_UINT(a, b)` | integers equal (as `i64` / `u64`) |
-| `_EQ_STR(a, b)` | strings equal, `NULL`-safe |
-| `_NEAR(a, b, eps)` | `fabs(a - b) <= eps`, `f32` or `f64`; NaN fails |
-| `_VEC2_NEAR(v, x, y, eps)` / `_RECT_NEAR(r, x, y, w, h, eps)` | the same, field by field (`RB_EXPECT_*` only) |
-
-```sh
-ctest --preset debug                # all tests, in parallel (debug-asan for sanitizers)
-ctest --preset debug -R arena -j1   # filter, one at a time
-./build/debug/bin/reborn_tests      # all tests in one process, quickest to debug
-./build/debug/bin/reborn_tests --list | --run suite.name
-```
-
-Runner exit codes: `0` passed, `1` failed, `2` usage error / unknown test / duplicate name.
-CMake option: `REBORN_BUILD_TESTS` (default `ON`).
-
-## Decisions
-In [ADR 0004](../adr/0004-unit-testing.md), the window tests in
-[ADR 0054](../adr/0054-continuous-integration.md):
-- Own framework with auto-registration, run through CTest.
-- One CTest entry per test, `return`-based `REQUIRE`, no automatic setup and teardown: a test calls
-  the fixtures of `tests/support/` itself.
-- Tests in `tests/` mirroring `engine/src/`, those that open a window too; test helpers in
-  `tests/support/`. Fuzz targets and benchmarks, when there are any, in `fuzz/` and `bench/`.
-- Typed macros (`_INT`, `_UINT`...) instead of `_Generic`: explicit, and `u64`/`usize` are the same
-  type on Linux, which would make a `_Generic` list fail to compile.
-
-## Future work
-`longjmp`-based `REQUIRE` and an `RB_ASSERT` handler hook (death tests), automatic setup
-and teardown, ULP float comparisons, fuzzing (libFuzzer), coverage (`llvm-cov`).
+- The macros are typed (`_INT`, `_UINT`...) instead of one `_Generic`: `u64` and `usize` are the
+  same type on Linux, which `_Generic` refuses in one list.
 
 ## History
 | Version | Date | Change |

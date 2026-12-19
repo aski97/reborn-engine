@@ -5,11 +5,28 @@
 | **Status** | In progress |
 | **Since** | v0.1.0 (2026-11-16) |
 | **Code** | `engine/include/reborn/platform/input.h`, `engine/include/reborn/platform/platform.h`, `engine/src/platform/input.c`, `engine/src/platform/*/` `*_input.c`, `engine/src/app/input_queue.c`, `engine/src/app/app_input.c` |
-| **ADRs** | [0006](../adr/0006-platform-layer.md) (F1, O–U), [0023](../adr/0023-input-injection.md), [0037](../adr/0037-input-latency.md), [0062](../adr/0062-public-functions-read-again.md) |
+| **ADRs** | [0006](../adr/0006-platform-layer.md), [0023](../adr/0023-input-injection.md), [0037](../adr/0037-input-latency.md), [0062](../adr/0062-public-functions-read-again.md) |
 
 ## Summary
 Keys by physical position and the mouse, as events in the platform queue and as a per-pump state
 for game code. Same behaviour on Win32 and Xlib.
+
+## API
+```c
+rb_platform_pump(platform);
+rb_event ev;
+while (rb_platform_poll_event(platform, &ev)) {
+    if (ev.type == RB_EVENT_KEY_PRESSED && !ev.key.repeat && ev.key.key == RB_KEY_S &&
+        (ev.key.mods & RB_KEY_MOD_CTRL)) {
+        save();
+    }
+}
+if (rb_key_is_down(platform, RB_KEY_W)) move_forward();
+if (rb_key_was_pressed(platform, RB_KEY_SPACE)) jump();
+if (rb_mouse_button_was_pressed(platform, RB_MOUSE_BUTTON_LEFT)) {
+    rb_mouse_position p = rb_mouse_get_position(platform); /* pixels */
+}
+```
 
 ## Spec
 - **Keys** are positions (`rb_key`, USB HID usage values below 256), named after the US QWERTY
@@ -40,22 +57,20 @@ for game code. Same behaviour on Win32 and Xlib.
 - **Win32:** AltGr's fake Left Ctrl is dropped; a Shift stuck by releasing one of two held Shifts
   is released after the pump; Print Screen (release only) gets a press first; Alt or F10 alone do
   not enter the window menu mode (Alt+Space opens no system menu). Alt+F4 still closes.
-- **Linux:** keycodes are read as evdev + 8 (Xorg, XWayland, Xvfb, WSLg); detectable auto-repeat
-  is requested at startup (a warning if the server lacks it).
-- **Injected input** (ADR 0023): the `input.*` commands ([commands.md](commands.md)) queue keys,
-  buttons, moves and wheel for the next step, which applies them right after its pump: the same
-  state changes and events as real input, on every platform, without a display. A paused frame
-  applies nothing. Injected keys and buttons are marked while down: focus loss, an X keyboard grab
-  and Win32's stuck-Shift fix release only real ones; a real press, repeat or release of a marked
-  key takes it over.
+- **Injected input:** the `input.*` commands ([commands.md](commands.md)) queue keys, buttons, moves
+  and wheel for the next step, which applies them right after its pump: the same state changes and
+  events as real input, on every platform, without a display. A paused frame applies nothing.
+  Injected keys and buttons are marked while down: focus loss, an X keyboard grab and Win32's
+  stuck-Shift fix release only real ones; a real press, repeat or release of a marked key takes it
+  over.
 - **Real input off** (`input.real off`): the backends' keys, buttons, moves and wheel are dropped;
   window events and the OS's shortcuts (Alt+F4) still work. Turning it off first releases what
   the devices hold. `rb_app_is_real_input_enabled` tells a game.
-- **When it is read** (ADR 0037): under `rb_app_run` the pump comes after the frame's waits (the
-  GPU, a free swapchain image), so no wait ages the input before it is drawn; `input.sampling
-  early` brings back the old order to compare. See [app.md](app.md).
+- **When it is read:** under `rb_app_run` the pump comes after the frame's waits (the GPU, a free
+  swapchain image), so no wait ages the input before it is drawn; `input.sampling early` brings back
+  the old order to compare. See [app.md](app.md).
 - Not yet: text input, relative mouse motion and cursor lock, key labels of the current layout,
-  mouse enter/leave, cursor shape, gamepads.
+  mouse enter/leave, cursor shape, gamepads, actions bound to keys.
 
 ## Design
 ```mermaid
@@ -79,45 +94,13 @@ Backends map OS codes to `rb_key` / `rb_mouse_button` and report them; the commo
 state, decides repeats and modifiers, and queues the events, so both backends behave the same and
 the logic is unit-tested without windows. `rb_platform_pump` clears the edges and the wheel sum
 first: the pump is the frame. The application layer pumps once per update step ([app.md](app.md)),
-so a game's `update` sees each press exactly once. The mapping tables include no OS header, so they are tested on their
-own OS.
+so a game's `update` sees each press exactly once. The mapping tables include no OS header, so they
+are tested on their own OS.
 
-## API
-```c
-rb_platform_pump(platform);
-rb_event ev;
-while (rb_platform_poll_event(platform, &ev)) {
-    if (ev.type == RB_EVENT_KEY_PRESSED && !ev.key.repeat && ev.key.key == RB_KEY_S &&
-        (ev.key.mods & RB_KEY_MOD_CTRL)) {
-        save();
-    }
-}
-if (rb_key_is_down(platform, RB_KEY_W)) move_forward();
-if (rb_key_was_pressed(platform, RB_KEY_SPACE)) jump();
-if (rb_mouse_button_was_pressed(platform, RB_MOUSE_BUTTON_LEFT)) {
-    rb_mouse_position p = rb_mouse_get_position(platform); /* pixels */
-}
-```
-
-## Decisions
-- Physical keys, HID values, US QWERTY names (ADR 0006, F1, O1).
-- Linux keycodes through a fixed evdev table; XKB names if a server ever differs (P1).
-- Repeats flagged, modifiers in events, pixels, releases on focus loss, edges per pump (Q1–U1).
-- Repeats and modifiers come from the engine's own key state, not the OS: identical on both
-  backends and testable.
-- Mouse capture while a button is held (`SetCapture`; implicit grab on X11).
-- Input code in its own files (`input.c`, `*_input.c`) rather than growing `platform.c` and the
-  backends.
-- Injection at the common code, applied after the step's pump; injected keys marked; real input
-  can be turned off (ADR 0023, A1, B1, F2).
-
-## Future work
-- Text input events (Unicode), separate from keys.
-- Relative mouse motion with a locked, hidden cursor (raw input / XInput2).
-- Key labels of the current layout for prompts.
-- Mouse enter/leave, cursor shape, gamepads.
-- Action mapping (bindings).
-- Recorded input played back through the injection queue, with real input off (record and replay).
+Repeats and modifiers come from the engine's own key state, not from the OS. A held button keeps the
+mouse through `SetCapture` on Windows; X11 grabs it by itself. On Linux keycodes are read as evdev +
+8, true of Xorg, XWayland, Xvfb and WSLg, and detectable auto-repeat is asked for at startup (a
+warning if the server lacks it).
 
 ## History
 | Version | Date | Change |

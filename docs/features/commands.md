@@ -12,6 +12,43 @@ Named actions with arguments (`step 10`, `blink.state`), each answering with one
 reach a running game from a script given at startup or from a local connection, so an agent or a
 script can pause a game, advance it step by step and read its state, on Windows and Linux alike.
 
+## API
+```c
+static void cmd_score(void *state, rb_app *app, const rb_command_args *args,
+                      rb_command_reply *reply) {
+    my_game *game = state;
+    rb_json_writer *json = rb_command_reply_get_json(reply);   /* inside "result" */
+    rb_json_write_u64(json, "score", game->score);
+    rb_json_write_array_begin(json, "balls");                  /* a list: no key per item */
+    for (u32 i = 0; i < game->ball_count; ++i) {
+        rb_json_write_object_begin(json, NULL);
+        rb_json_write_u64(json, "id", game->balls[i].id);
+        rb_json_write_object_end(json);
+    }
+    rb_json_write_array_end(json);
+}
+
+static bool game_init(void *state, rb_app *app) {
+    return rb_app_register_command(app, &(rb_command_desc){
+        .name = "game.score", .summary = "the current score", .fn = cmd_score});
+}
+
+int main(int argc, char **argv) {
+    return rb_app_run(&game, argc, argv);
+}
+```
+```sh
+./build/debug/bin/blink --listen 7777 &
+./build/debug/bin/reborn-cmd 7777 pause "blink.state" "step 10" "blink.state"
+./build/debug/bin/reborn-cmd 7777 "step 30" "screen.capture after.png"
+printf 'pause\nstep 60\nblink.state\nquit\n' > test.txt      # or a file, one command per line
+./build/debug/bin/blink --script test.txt > replies.jsonl
+```
+Arguments: `rb_command_arg_u32` / `_u64` / `_f32`, and `rb_command_arg_choice` for one of a list
+of words (its index); each writes the error and returns false. Reply: `rb_command_reply_get_json`,
+then the writer's functions ([json.md](json.md)), or `rb_command_reply_error`, which drops what
+was written. Pause state: `rb_app_is_paused`, `rb_app_get_step_index`.
+
 ## Spec
 - **Sources:** `--script <file>` runs the file's lines, replies on stdout (the log is on stderr);
   `--listen <port>` accepts lines on `127.0.0.1:<port>`, one client at a time, replies on the
@@ -37,12 +74,10 @@ script can pause a game, advance it step by step and read its state, on Windows 
 - **Names:** the commands that drive the run, and `stats`, which reports on it, have none
   (`help`, `step`...); every other engine command lives in its subsystem's group (`input.*`,
   `screen.*`, `memory.*`, `renderer.*`); game commands carry the game's prefix.
-- **Game commands:** registered in `init`, a table at once with `rb_app_register_commands` (all
-  or none) or one with `rb_app_register_command`; names lowercase with
-  the game's prefix (`blink.state`). At most 64 commands in all. Each game's README lists its
-  own. The sandbox has `sandbox.clear [<r> <g> <b>]`,
-  `sandbox.seed <n>`, `sandbox.goto <hall|area|all>` and `sandbox.state`
-  ([sandbox.md](sandbox.md)).
+- **Game commands:** registered in `init`, a table at once with `rb_app_register_commands` (all or
+  none) or one with `rb_app_register_command`; names lowercase with the game's prefix
+  (`blink.state`). At most 64 commands in all. Each game's README lists its own. The sandbox's are
+  on [its page](sandbox.md).
 - **Client:** `reborn-cmd <port> <line>...` prints each reply; exit code 0 all succeeded, 1 one
   failed, 2 no game or no reply within 60 s.
 - **Not yet:** the in-game console, console variables, several clients at once.
@@ -89,8 +124,8 @@ script can pause a game, advance it step by step and read its state, on Windows 
   the same steps give the same image. Relative paths start at the working directory. It fails while
   the window is minimized.
 
-More on each group: [input](input.md), [screen](screen-capture.md), [stats and memory](statistics.md),
-[threads](threads.md), [audio](audio.md), [renderer](renderer.md).
+More on each group: [input](input.md), [screen](screen-capture.md), [stats and
+memory](statistics.md), [threads](threads.md), [audio](audio.md), [renderer](renderer.md).
 
 ## Design
 ```mermaid
@@ -108,60 +143,10 @@ flowchart LR
   registration order (what `help` lists) and a hash map from the name's hash to its index
   (ADR 0038), sized for the whole table once; a name whose hash another name already has is refused.
   No app, file or socket: tests feed it strings.
-- `command_script.c`: the file read whole with `rb_file_read` (ADR 0032; any UTF-8 path, pipes
-  too), freed when the commands stop, then line by line.
+- `command_script.c`: the file read whole with `rb_file_read` (any UTF-8 path, pipes too), freed
+  when the commands stop, then line by line.
 - `command_server.c`: non-blocking listener and client, a line buffer; never blocks the loop.
 - `core/os/os_socket.h`: Winsock / POSIX sockets behind one interface, shared with `reborn-cmd`.
-
-## API
-```c
-static void cmd_score(void *state, rb_app *app, const rb_command_args *args,
-                      rb_command_reply *reply) {
-    my_game *game = state;
-    rb_json_writer *json = rb_command_reply_get_json(reply);   /* inside "result" */
-    rb_json_write_u64(json, "score", game->score);
-    rb_json_write_array_begin(json, "balls");                  /* a list: no key per item */
-    for (u32 i = 0; i < game->ball_count; ++i) {
-        rb_json_write_object_begin(json, NULL);
-        rb_json_write_u64(json, "id", game->balls[i].id);
-        rb_json_write_object_end(json);
-    }
-    rb_json_write_array_end(json);
-}
-
-static bool game_init(void *state, rb_app *app) {
-    return rb_app_register_command(app, &(rb_command_desc){
-        .name = "game.score", .summary = "the current score", .fn = cmd_score});
-}
-
-int main(int argc, char **argv) {
-    return rb_app_run(&game, argc, argv);
-}
-```
-```sh
-./build/debug/bin/blink --listen 7777 &
-./build/debug/bin/reborn-cmd 7777 pause "blink.state" "step 10" "blink.state"
-./build/debug/bin/reborn-cmd 7777 "step 30" "screen.capture after.png"
-printf 'pause\nstep 60\nblink.state\nquit\n' > test.txt      # or a file, one command per line
-./build/debug/bin/blink --script test.txt > replies.jsonl
-```
-Arguments: `rb_command_arg_u32` / `_u64` / `_f32`, and `rb_command_arg_choice` for one of a list
-of words (its index); each writes the error and returns false. Reply: `rb_command_reply_get_json`,
-then the writer's functions ([json.md](json.md)), or `rb_command_reply_error`, which drops what
-was written. Pause state: `rb_app_is_paused`, `rb_app_get_step_index`.
-
-## Decisions
-- TCP on loopback polled once per frame, no thread; a client executable (ADR 0022, A1).
-- Command-line options passed through `rb_app_run` (B1); text lines in, JSON lines out (C1).
-- `argc`/`argv`-style arguments with parsing helpers (D1).
-- Replies written with the JSON writer itself; arrays for what has no name (ADR 0064, A2, B1).
-- Fixed table (F1); commands at the start of the frame, pause in the engine (G1).
-- Engine commands grouped by subsystem, input queued for the next step (ADR 0023, E2, B1).
-- `screen.capture` renders its own frame and replies at once (ADR 0024, A1).
-
-## Future work
-- The in-game console with the debug UI; console variables; state inspection commands.
-- Several clients at once, if agents need it; more than 64 commands with the dynamic array.
 
 ## History
 | Version | Date | Change |
