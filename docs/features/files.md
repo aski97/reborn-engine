@@ -4,7 +4,6 @@
 |---|---|
 | **Status** | In progress |
 | **Since** | v0.3.0 (2026-11-28) |
-| **Updated** | v0.4.0 (2026-12-14) |
 | **Code** | `engine/include/reborn/core/file.h`, `engine/src/core/file/`, `engine/src/core/os/*/…_file.c`, `cmake/RebornAssets.cmake` |
 | **ADRs** | [0032](../adr/0032-files-and-assets.md), [0046](../adr/0046-saves-folder-and-durable-writes.md) |
 

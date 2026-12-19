@@ -4,7 +4,6 @@
 |---|---|
 | **Status** | In progress |
 | **Since** | v0.3.0 (2026-11-29) |
-| **Updated** | v0.4.0 (2026-12-15) |
 | **Code** | `engine/include/reborn/core/thread.h`, `engine/src/core/thread.c`, `engine/src/core/os/os_thread.h`, `engine/src/core/os/*/…_thread.c`, `engine/src/core/containers/spsc_ring.c`, `engine/src/core/log.c` (queues), `sandbox/src/hall_threads.c` (threads hall) |
 | **ADRs** | [0033](../adr/0033-threads-and-atomics.md), [0040](../adr/0040-threads-readable-by-agents.md), [0064](../adr/0064-replies-written-in-json.md) |
 

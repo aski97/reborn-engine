@@ -4,7 +4,6 @@
 |---|---|
 | **Status** | In progress |
 | **Since** | v0.2.0 (2026-11-24) |
-| **Updated** | v0.4.0 (2026-12-14) |
 | **Code** | `engine/include/reborn/text/font.h`, `engine/src/text/` |
 | **ADRs** | [0018](../adr/0018-bitmap-font-and-glyph-atlas.md) |
 

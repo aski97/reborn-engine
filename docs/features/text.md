@@ -4,7 +4,6 @@
 |---|---|
 | **Status** | In progress |
 | **Since** | v0.2.0 (2026-11-24) |
-| **Updated** | v0.4.0 (2026-12-14) |
 | **Code** | `engine/include/reborn/text/text.h`, `engine/src/text/text.c`, `engine/src/core/utf8.c` |
 | **ADRs** | [0021](../adr/0021-text-rendering.md), [0031](../adr/0031-hud-scale-and-clamp.md) |
 

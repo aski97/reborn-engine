@@ -4,7 +4,6 @@
 |---|---|
 | **Status** | In progress |
 | **Since** | v0.1.0 (2026-11-15) |
-| **Updated** | v0.4.0 (2026-12-14) |
 | **Code** | `engine/include/reborn/platform/platform.h`, `engine/src/platform/`; the system's other services: `engine/src/core/os/` |
 | **ADRs** | [0006](../adr/0006-platform-layer.md), [0007](../adr/0007-index-only-containers.md), [0013](../adr/0013-vulkan-renderer.md), [0020](../adr/0020-window-icon.md), [0050](../adr/0050-game-packages.md), [0059](../adr/0059-os-services-and-native-handles.md) |
 

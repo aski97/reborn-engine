@@ -4,7 +4,6 @@
 |---|---|
 | **Status** | In progress |
 | **Since** | v0.2.0 (2026-11-27) |
-| **Updated** | v0.4.0 (2026-12-16) |
 | **Code** | `engine/src/app/frame_stats.c`, `engine/src/app/app.c` (loop), `engine/src/app/app_stats.c`, `engine/src/renderer/renderer.c` (`rb_renderer_get_info`), `engine/src/core/os/*/…_memory.c` (`rb_process_get_memory`), `sandbox/src/hud.c` (overlay) |
 | **ADRs** | [0025](../adr/0025-frame-statistics.md), [0012](../adr/0012-allocation-tracking.md), [0037](../adr/0037-input-latency.md), [0039](../adr/0039-vsync-at-run-time.md) |
 

@@ -4,7 +4,6 @@
 |---|---|
 | **Status** | Stable |
 | **Since** | v0.1.0 (2026-11-16) |
-| **Updated** | v0.1.0 (2026-11-16) |
 | **Code** | `engine/include/reborn/core/clock.h`, `engine/src/core/os/clock.c`, `engine/src/core/os/*/…_clock.c` |
 | **ADRs** | [0009](../adr/0009-monotonic-clock-and-sleep.md) |
 

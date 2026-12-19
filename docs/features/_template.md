@@ -4,7 +4,6 @@
 |---|---|
 | **Status** | Planned / In progress / Stable / Deprecated |
 | **Since** | vX.Y.Z (YYYY-MM-DD) |
-| **Updated** | vX.Y.Z (YYYY-MM-DD) |
 | **Code** | `engine/...` |
 | **ADRs** | [NNNN](../adr/NNNN-....md) |
 

@@ -4,7 +4,6 @@
 |---|---|
 | **Status** | Stable |
 | **Since** | v0.4.0 (2026-12-13) |
-| **Updated** | v0.4.0 (2026-12-13) |
 | **Code** | `tests/replay/`, `cmake/RebornReplay.cmake`, `cmake/RebornTesting.cmake` (`reborn_add_replay_test`), `docker/build-and-test.sh`, `games/*/tests/replay/`, `sandbox/tests/replay/` |
 | **ADRs** | [0055](../adr/0055-replay-tests.md) |
 

@@ -4,7 +4,6 @@
 |---|---|
 | **Status** | Stable |
 | **Since** | v0.1.0 (2026-11-15) |
-| **Updated** | v0.3.2 (2026-12-12) |
 | **Code** | `engine/include/reborn/core/log.h`, `engine/include/reborn/core/assert.h`, `engine/src/core/log.c`, `engine/src/core/assert.c`, `engine/src/core/os/*/…_console.c` |
 | **ADRs** | [0008](../adr/0008-logging-and-asserts.md), [0009](../adr/0009-monotonic-clock-and-sleep.md), [0033](../adr/0033-threads-and-atomics.md) |
 

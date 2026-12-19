@@ -4,7 +4,6 @@
 |---|---|
 | **Status** | In progress |
 | **Since** | v0.3.3 (2026-12-13) |
-| **Updated** | v0.4.0 (2026-12-14) |
 | **Code** | `engine/include/reborn/ui/ui.h`, `engine/src/ui/ui.c` |
 | **ADRs** | [0052](../adr/0052-user-interface.md), [0031](../adr/0031-hud-scale-and-clamp.md), [0044](../adr/0044-blink-buttons-and-pause.md), [0062](../adr/0062-public-functions-read-again.md) |
 

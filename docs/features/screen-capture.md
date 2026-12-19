@@ -4,7 +4,6 @@
 |---|---|
 | **Status** | In progress |
 | **Since** | v0.2.0 (2026-11-26) |
-| **Updated** | v0.3.0 (2026-11-29) |
 | **Code** | `engine/include/reborn/image/image.h`, `engine/src/image/`, `engine/src/core/compression/`, `engine/src/core/checksum.c`, `engine/src/renderer/vulkan/vulkan_capture.c`, `engine/src/app/app_screen.c` |
 | **ADRs** | [0024](../adr/0024-screen-capture-and-png.md) |
 

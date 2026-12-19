@@ -4,7 +4,6 @@
 |---|---|
 | **Status** | Stable |
 | **Since** | v0.1.0 (2026-11-16) |
-| **Updated** | v0.3.0 (2026-12-06) |
 | **Code** | `engine/include/reborn/core/memory.h`, `engine/src/core/memory/`, `engine/src/core/os/os_memory.h`, `engine/src/core/os/*/…_memory.c`, `tests/support/failing_allocator.*` |
 | **ADRs** | [0010](../adr/0010-memory-allocation.md), [0012](../adr/0012-allocation-tracking.md), [0025](../adr/0025-frame-statistics.md) |
 

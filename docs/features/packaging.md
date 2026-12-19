@@ -4,7 +4,6 @@
 |---|---|
 | **Status** | In progress |
 | **Since** | v0.3.2 (2026-12-08) |
-| **Updated** | v0.4.0 (2026-12-14) |
 | **Code** | `cmake/RebornGame.cmake`, `cmake/RebornPackage.cmake`, `cmake/RebornWindowsResources.cmake`, `cmake/RebornWindowsConsole.cmake`, `cmake/app.rc.in`, `cmake/add-to-menu.sh.in`, `CMakeLists.txt` (C runtime, packages), `CMakePresets.json`, `games/<name>/package/`, `games/<name>/icon/`, `docker/linux-package.Dockerfile`, `docker/build-packages.sh`, `scripts/linux-package.*`, `scripts/release-notes.sh`, `.github/workflows/ci.yml` |
 | **ADRs** | [0050](../adr/0050-game-packages.md), [0054](../adr/0054-continuous-integration.md) (releases), [0060](../adr/0060-a-game-declared-once.md) (the game's declaration) |
 

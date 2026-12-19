@@ -4,7 +4,6 @@
 |---|---|
 | **Status** | In progress |
 | **Since** | v0.1.0 (2026-11-15) |
-| **Updated** | v0.3.0 (2026-12-06) |
 | **Code** | `engine/src/core/containers/`, `engine/include/reborn/core/hash_map.h`, `engine/include/reborn/core/hash.h`, `engine/src/core/hash.c` |
 | **ADRs** | [0007](../adr/0007-index-only-containers.md), [0033](../adr/0033-threads-and-atomics.md), [0038](../adr/0038-hash-map-and-name-hashes.md) |
 

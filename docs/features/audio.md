@@ -4,7 +4,6 @@
 |---|---|
 | **Status** | In progress |
 | **Since** | v0.3.0 (2026-11-29) |
-| **Updated** | v0.4.0 (2026-12-19) |
 | **Code** | `engine/include/reborn/audio/audio.h`, `engine/src/audio/`, `engine/src/app/app_audio.c` (commands), `sandbox/src/hall_audio.c`, `sandbox/src/hall_mixer.c`, `sandbox/src/hall_wav.c` (halls) |
 | **ADRs** | [0036](../adr/0036-audio.md), [0064](../adr/0064-replies-written-in-json.md), [0067](../adr/0067-pulseaudio-without-blocking.md) |
 

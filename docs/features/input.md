@@ -4,7 +4,6 @@
 |---|---|
 | **Status** | In progress |
 | **Since** | v0.1.0 (2026-11-16) |
-| **Updated** | v0.4.0 (2026-12-19) |
 | **Code** | `engine/include/reborn/platform/input.h`, `engine/include/reborn/platform/platform.h`, `engine/src/platform/input.c`, `engine/src/platform/*/` `*_input.c`, `engine/src/app/input_queue.c`, `engine/src/app/app_input.c` |
 | **ADRs** | [0006](../adr/0006-platform-layer.md) (F1, O–U), [0023](../adr/0023-input-injection.md), [0037](../adr/0037-input-latency.md), [0062](../adr/0062-public-functions-read-again.md) |
 

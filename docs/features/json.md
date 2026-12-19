@@ -4,7 +4,6 @@
 |---|---|
 | **Status** | In progress |
 | **Since** | v0.3.2 (2026-12-07) |
-| **Updated** | v0.4.0 (2026-12-15) |
 | **Code** | `engine/include/reborn/core/json.h`, `engine/src/core/json/` |
 | **ADRs** | [0047](../adr/0047-json.md), [0048](../adr/0048-blink-best-score-saved.md), [0064](../adr/0064-replies-written-in-json.md) |
 
