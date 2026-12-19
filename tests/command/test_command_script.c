@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-/* Command scripts (ADR 0022): lines out of a text, loaded from a file. */
+/* Command scripts: lines out of a text, loaded from a file. */
 #include "rb_test.h"
 
 #include <stdio.h>

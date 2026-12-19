@@ -3,17 +3,15 @@
  * SPDX-License-Identifier: MIT
  */
 
+/*
+ * Opening the Vulkan loader. The success tests need it installed: on Windows the GPU's driver
+ * brings it, on Linux its own package. No GPU is needed: these functions are the loader's own.
+ */
 #include "rb_test.h"
 
 #include "renderer/vulkan/vulkan_loader.h"
 
 #include <string.h>
-
-/*
- * The success tests need the Vulkan loader installed: it comes with every GPU
- * driver that supports Vulkan and, in the Linux build container, with
- * `libvulkan-dev`. No GPU is needed: these functions are the loader's own.
- */
 
 static bool loader_is_zero(const rb_vk_loader *loader) {
     static const rb_vk_loader zero;

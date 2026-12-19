@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-/* UTF-8 and UTF-16 on Windows: strict both ways (ADR 0006, ADR 0032). */
+/* UTF-8 and UTF-16 on Windows: strict both ways. */
 #include "rb_test.h"
 
 #include <string.h>

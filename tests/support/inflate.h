@@ -4,10 +4,9 @@
  */
 
 /*
- * DEFLATE decompression for tests (ADR 0024): reads what the engine's encoder
- * writes, so tests check the encoders by a round trip. Stored and
- * fixed-Huffman blocks only; dynamic codes (what zlib writes) come with the
- * engine's own PNG decoder, which can grow from this.
+ * DEFLATE decompression for tests: reads what the engine's encoder writes, so
+ * tests check the encoders by a round trip. Stored and fixed-Huffman blocks
+ * only: not the dynamic codes other encoders write.
  *
  *   u8    out[1024];
  *   usize size;

@@ -4,9 +4,9 @@
  */
 
 /*
- * Startup, device, swapchain, frames and the quad and circle pipelines on a real
- * window (ADR 0013, J–W; ADR 0015; ADR 0029): they need a display, a Vulkan 1.3
- * driver and its validation layers.
+ * The Vulkan backend on a real window: startup, frames, textures, every kind of
+ * draw, and the pixels it gives, read back from captures. Needs a display, a
+ * Vulkan 1.3 driver and the validation layers.
  */
 #include "rb_test.h"
 
@@ -35,7 +35,7 @@ static rb_renderer *start(const rb_test_window *test, rb_allocator allocator, bo
                                test->platform, test->window);
 }
 
-/* ADR 0025: the default backend; vsync asks for FIFO, which every driver offers. */
+/* The default backend; vsync asks for FIFO, which every driver offers. */
 RB_TEST(vulkan_renderer, info_describes_gpu_and_swapchain) {
     rb_test_window test;
     RB_REQUIRE(rb_test_window_open(&test));
@@ -235,7 +235,7 @@ RB_TEST(vulkan_renderer, begin_frame_rebuilds_a_stale_swapchain) {
     rb_test_window_close(&test);
 }
 
-/* ADR 0039: the request waits for the next frame, whose begin builds the swapchain for it. */
+/* The request waits for the next frame, whose begin builds the swapchain for it. */
 RB_TEST(vulkan_renderer, set_vsync_rebuilds_at_the_next_frame) {
     rb_test_window test;
     rb_renderer   *renderer = rb_test_window_open_renderer(&test, "vulkan");
@@ -267,7 +267,7 @@ RB_TEST(vulkan_renderer, a_failed_renderer_shows_nothing) {
 }
 
 /* ============================================================================
- * Pipeline and quads (ADR 0015)
+ * Pipeline and quads
  * ========================================================================== */
 
 RB_TEST(vulkan_renderer, pipelines_are_built_for_the_swapchain_format) {
@@ -328,7 +328,7 @@ RB_TEST(vulkan_renderer, quads_are_drawn_without_validation_messages) {
 }
 
 /* ============================================================================
- * 2D camera (ADR 0016)
+ * 2D camera
  * ========================================================================== */
 
 /*
@@ -379,10 +379,10 @@ RB_TEST(vulkan_renderer, an_empty_field_draws_nothing_without_validation_message
 }
 
 /*
- * Viewports (ADR 0034) partly off the window, larger than any device's
- * viewport limit, wholly off it and empty: the viewport stays the whole image,
- * the scissor is clipped to it. Validation would report a negative scissor
- * offset or a viewport beyond maxViewportDimensions.
+ * Viewports partly off the window, larger than any device's viewport limit,
+ * wholly off it and empty: the viewport stays the whole image, the scissor is
+ * clipped to it. Validation would report a negative scissor offset or a
+ * viewport beyond maxViewportDimensions.
  */
 RB_TEST(vulkan_renderer, camera_viewports_anywhere_without_validation_messages) {
     rb_test_window test;
@@ -409,7 +409,7 @@ RB_TEST(vulkan_renderer, camera_viewports_anywhere_without_validation_messages) 
 }
 
 /* ============================================================================
- * Textures (ADR 0017)
+ * Textures
  * ========================================================================== */
 
 /* 2x2: red, green / blue, half-transparent white. */
@@ -453,7 +453,9 @@ RB_TEST(vulkan_renderer, a_texture_has_its_objects_until_destroyed) {
     rb_test_window_close(&test);
 }
 
-/* The previous frame drew with it and may still be on the GPU: validation would report it in use.
+/*
+ * The previous frame drew with it and may still be on the GPU: validation would
+ * report it in use.
  */
 RB_TEST(vulkan_renderer, a_begun_frame_destroys_a_texture_before_it_draws) {
     rb_test_window test;
@@ -547,9 +549,9 @@ RB_TEST(vulkan_renderer, textured_quads_are_drawn_without_validation_messages) {
 }
 
 /*
- * Regions (ADR 0018): one texel, the whole texture, past its edge, mirrored
- * by a negative size, on a zero and a stale handle, in pixels and through a
- * camera. Validation would report the push constants overflowing their range.
+ * Regions: one texel, the whole texture, past its edge, mirrored by a negative
+ * size, on a zero and a stale handle, in pixels and through a camera.
+ * Validation would report the push constants overflowing their range.
  */
 RB_TEST(vulkan_renderer, texture_regions_are_drawn_without_validation_messages) {
     rb_test_window test;
@@ -596,7 +598,7 @@ RB_TEST(vulkan_renderer, texture_regions_are_drawn_without_validation_messages) 
 }
 
 /* ============================================================================
- * Sprites (ADR 0027)
+ * Sprites
  * ========================================================================== */
 
 /*
@@ -704,7 +706,7 @@ RB_TEST(vulkan_renderer, destroying_the_textures_frees_those_alive) {
 }
 
 /* ============================================================================
- * Circles (ADR 0029)
+ * Circles
  * ========================================================================== */
 
 /*
@@ -821,7 +823,7 @@ RB_TEST(vulkan_renderer, sprites_with_edges_are_drawn_without_validation_message
 }
 
 /* ============================================================================
- * Frame capture (ADR 0024)
+ * Frame capture
  * ========================================================================== */
 
 /* Channel `c` of pixel (x, y) in a captured image, within `eps` of `expected`. */
@@ -885,9 +887,9 @@ RB_TEST(vulkan_renderer, a_captured_frame_holds_what_was_drawn) {
 }
 
 /*
- * A camera with a viewport (ADR 0034): a 16x9 field in a 32x18 viewport at
- * (40, 20), so 2 pixels per unit. The quad covering the field fills x 40..71,
- * y 20..37; the one at (-2, -2), outside the area shown, is clipped away.
+ * A camera with a viewport: a 16x9 field in a 32x18 viewport at (40, 20), so 2
+ * pixels per unit. The quad covering the field fills x 40..71, y 20..37; the
+ * one at (-2, -2), outside the area shown, is clipped away.
  */
 RB_TEST(vulkan_renderer, a_captured_viewport_holds_its_field) {
     rb_test_window test;
@@ -919,7 +921,7 @@ RB_TEST(vulkan_renderer, a_captured_viewport_holds_its_field) {
 }
 
 /*
- * Sprites turned a quarter, clockwise, about their centers (ADR 0027), as the
+ * Sprites turned a quarter, clockwise, about their centers, as the
  * window shows them. A 40 x 10 bar centered on (30, 30) stands up: x 25..35,
  * y 10..50. The 2x2 test texture (red, green / blue, white), 40 x 40 centered
  * on (220, 120), turns with its quad: red moves from the top left to the top
@@ -963,11 +965,11 @@ RB_TEST(vulkan_renderer, a_captured_sprite_turns_about_its_center) {
 }
 
 /*
- * Circles as the window shows them (ADR 0029). Centers on (x.5, y.5), so the
+ * Circles as the window shows them. Centers on (x.5, y.5), so the
  * pixel centers of row y sit level with them. A red disc of radius 30 at
  * (60.5, 60.5): in its row, pixel 89's center is a pixel inside the edge
  * (covered), 90's on it (half covered), 91's a pixel outside (empty). Half of
- * red over the clear color, mixed in linear light (ADR 0013, P1): red
+ * red over the clear color, mixed in linear light: red
  * 0.5 * 1 + 0.5 * 0.033 = 0.517, green 0.5 * 0.133, blue 0.5 * 0.318, which
  * the sRGB image stores as 191, 73, 111. A white ring of radius 30, 6 thick,
  * at (160.5, 60.5): empty in the middle. A white arc of radius 30, 10 thick,

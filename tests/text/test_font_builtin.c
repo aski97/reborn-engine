@@ -4,8 +4,8 @@
  */
 
 /*
- * The builtin bitmap font (ADR 0018, E1): the drawings' shape and what the
- * source hands to the font. No GPU.
+ * The builtin bitmap font: the drawings' shape and what the source hands to the
+ * font. No GPU.
  */
 #include "rb_test.h"
 

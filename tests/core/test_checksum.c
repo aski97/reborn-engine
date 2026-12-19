@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: MIT
  */
 
+/* CRC-32 and Adler-32: published values, the definitions, a sum taken in pieces. */
 #include "rb_test.h"
 
 #include <string.h>

@@ -3,10 +3,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-/*
- * Blink's sound layer without a device (ADR 0036): which sounds a step's
- * events ask for.
- */
+/* Blink's sound layer without a device: which sounds a step's events ask for. */
 #include <string.h>
 
 #include "rb_test.h"
@@ -131,7 +128,9 @@ RB_TEST(blink_sound, a_sound_plays_once_per_step) {
     RB_EXPECT_EQ_UINT(cues.items[0].sound, BLINK_SOUND_CLICK);
 }
 
-/* The last life lost, to a square or a trap: its step ends the game, and the game over plays alone.
+/*
+ * The last life lost, to a square or a trap: its step ends the game, and the
+ * game over plays alone.
  */
 RB_TEST(blink_sound, the_game_over_silences_the_last_life_lost) {
     static const blink_event_type lost[] = {BLINK_EVENT_EXPIRED, BLINK_EVENT_TRAP};

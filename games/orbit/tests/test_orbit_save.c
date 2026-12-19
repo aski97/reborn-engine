@@ -4,8 +4,8 @@
  */
 
 /*
- * Orbit's save layer without a file (ADR 0048): the progress to a JSON
- * document and back, and the events that ask for a write.
+ * Orbit's save layer without a file: the progress to a JSON document and back,
+ * and the events that ask for a write.
  */
 #include <string.h>
 

@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-/* Files and paths, Linux (ADR 0032, 0046): a path's bytes reach the kernel as they are. */
+/* Files and paths, Linux: a path's bytes reach the kernel as they are. */
 
 /* setenv and unsetenv are POSIX, not C17. */
 #define _POSIX_C_SOURCE 200809L

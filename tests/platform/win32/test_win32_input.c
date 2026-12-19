@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-/* Win32 scancode to rb_key (ADR 0006, F1). Built on Windows only. */
+/* Win32 scancode to rb_key. Built on Windows only. */
 #include "rb_test.h"
 
 #include <string.h>

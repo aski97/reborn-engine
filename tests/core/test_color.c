@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: MIT
  */
 
+/* Colors: sRGB to linear light, and the constructors. */
 #include "rb_test.h"
 
 #include <math.h>

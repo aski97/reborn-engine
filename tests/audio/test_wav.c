@@ -4,9 +4,9 @@
  */
 
 /*
- * WAV decoding (ADR 0036, O1): every sample format scaled to -1..1, the chunk
- * shapes real files take, and the files refused, from bytes built in memory.
- * Writing (U1): float files read back unchanged.
+ * WAV decoding: every sample format scaled to -1..1, the chunk shapes real
+ * files take, and the files refused, from bytes built in memory. Writing: float
+ * files read back unchanged.
  */
 #include "rb_test.h"
 

@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: MIT
  */
 
+/* WAV files built in memory: see wav_bytes.h. */
 #include "wav_bytes.h"
 
 #include <string.h>

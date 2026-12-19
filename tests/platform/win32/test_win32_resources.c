@@ -20,8 +20,10 @@ RB_TEST(win32_resources, the_name_keeps_its_accents) {
     const u8 *block = LockResource(LoadResource(NULL, found));
     RB_REQUIRE(block != NULL);
 
-    /* The name's end in UTF-16, spelled as numbers: the test does not depend on the source's
-     * encoding. */
+    /*
+     * The name's end in UTF-16, spelled as numbers: the test does not depend on the
+     * source's encoding.
+     */
     static const wchar_t citta[] = {0x63, 0x69, 0x74, 0x74, 0xE0, 0};
     const usize          size = SizeofResource(NULL, found);
     u32                  count = 0;

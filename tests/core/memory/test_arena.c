@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: MIT
  */
 
+/* Arenas: pushes, commits, failures, temp scopes, the allocator over one, ASan's poisoning. */
 #include "rb_test.h"
 
 #include <reborn/core/memory.h>
@@ -156,7 +157,7 @@ RB_TEST(arena, reset_keeps_memory_committed) {
     rb_arena_deinit(&arena);
 }
 
-/* The high-water mark (ADR 0012, C1): what the reservation had to hold, whatever came after. */
+/* The high-water mark: what the reservation had to hold, whatever came after. */
 RB_TEST(arena, peak_survives_reset_and_temp_end) {
     rb_arena arena;
     RB_REQUIRE(rb_arena_init(&arena, RB_MIB(1)));

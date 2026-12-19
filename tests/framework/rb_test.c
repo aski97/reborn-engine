@@ -43,7 +43,7 @@ void rb_test_register(rb_test_case *test) {
     while (*link && compare_tests(*link, test) < 0) {
         link = &(*link)->next;
     }
-    /* Same name in two files: CTest would reject the second add_test(). */
+    /* Same name in two files: --run would only ever reach the first. */
     if (*link && compare_tests(*link, test) == 0 && !g_duplicate) {
         g_duplicate = test;
     }

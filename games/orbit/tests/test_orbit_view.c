@@ -4,8 +4,8 @@
  */
 
 /*
- * Orbit's view layer without a window: drawing between two states
- * (ADR 0030), the effects and the window icon (ADR 0020).
+ * Orbit's view layer without a window: drawing between two states, the effects
+ * and the window icon.
  */
 #include "rb_test.h"
 
@@ -241,7 +241,7 @@ RB_TEST(orbit_view, icon_scales_with_its_side) {
     RB_EXPECT(pixel(small, 16, 9, 9)[0] > 200);
 }
 
-/* The picture lives in two places (ADR 0050): changing one of them fails here. */
+/* The picture lives in two places: changing one of them fails here. */
 RB_TEST(orbit_view, icon_files_show_the_drawn_icon) {
     rb_test_icon_files_check("orbit", orbit_view_draw_icon);
 }

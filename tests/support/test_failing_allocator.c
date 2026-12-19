@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: MIT
  */
 
+/* The failing allocator: which allocation fails, what is counted, the loop over error paths. */
 #include "rb_test.h"
 
 #include "failing_allocator.h"

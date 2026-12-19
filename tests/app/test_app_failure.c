@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-/* What a player without a console is told when the game does not start (ADR 0050). */
+/* What a player without a console is told when the game does not start. */
 #include "rb_test.h"
 
 #include <string.h>

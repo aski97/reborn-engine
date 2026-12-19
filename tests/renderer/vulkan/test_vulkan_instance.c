@@ -4,10 +4,9 @@
  */
 
 /*
- * Vulkan instance internals (ADR 0013): the instance table, the surface
- * extensions, and a real validation error travelling from the layer to our
- * counters. The instance is created directly, without a window, so these run
- * in the Linux container too.
+ * Vulkan instance internals: the instance table, the surface extensions, and a real validation
+ * error travelling from the layer to our counters. The instance is created directly: no window, but
+ * a Vulkan driver and the validation layers.
  */
 #include "rb_test.h"
 

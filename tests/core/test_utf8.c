@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-/* UTF-8 decoding (ADR 0021, E1): valid sequences of every length, and each kind of invalid one. */
+/* UTF-8 decoding: valid sequences of every length, and each kind of invalid one. */
 #include "rb_test.h"
 
 #include "core/utf8.h"

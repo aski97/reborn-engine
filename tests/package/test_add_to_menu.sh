@@ -1,10 +1,10 @@
 #!/bin/sh
-# The add-to-menu.sh of a Linux package (ADR 0050), run as a player does, from a folder with a
+# The add-to-menu.sh of a Linux package, run as a player does, from a folder with a
 # difficult name and with a data folder of the test's own.
 #
 #   test_add_to_menu.sh <the configured add-to-menu.sh> <game> <its name> <its comment>
 #
-# In shell, not C (ADR 0004): what is tested is a shell script and the file it writes.
+# In shell, not C: what is tested is a shell script and the file it writes.
 set -u
 
 script=$1

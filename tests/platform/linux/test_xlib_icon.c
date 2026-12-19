@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-/* _NET_WM_ICON data (ADR 0020). Built on Linux only, no X server needed. */
+/* _NET_WM_ICON data. Built on Linux only, no X server needed. */
 #include "rb_test.h"
 
 #include "platform/linux/xlib_icon.h"

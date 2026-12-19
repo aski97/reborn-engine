@@ -1,5 +1,5 @@
 #!/bin/sh
-# The text of a release (scripts/release-notes.sh, ADR 0054), from a small project written here: the
+# The text of a release (scripts/release-notes.sh), from a small project written here: the
 # script finds the changelog beside its own folder.
 #
 #   sh test_release_notes.sh <release-notes.sh>

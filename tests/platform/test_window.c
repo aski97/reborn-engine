@@ -34,7 +34,7 @@ RB_TEST(window, one_the_backend_cannot_open_gives_its_slot_back) {
 #if defined(RB_PLATFORM_WINDOWS)
     refused.title = "\xff"; /* not UTF-8 */
 #else
-    refused.width = 40000; /* above the protocol's limit */
+    refused.width = 40000; /* past 32767, where X11's coordinates end */
 #endif
     for (u32 i = 0; i < RB_PLATFORM_MAX_WINDOWS + 1; ++i) {
         RB_EXPECT_EQ_UINT(rb_window_create(platform, &refused).id, 0);

@@ -4,7 +4,7 @@
  */
 
 /*
- * Random number generator (ADR 0019). Expected values come from O'Neill's
+ * Random number generator. Expected values come from O'Neill's
  * reference algorithm (pcg32_srandom_r with the default increment, then
  * pcg32_random_r), run outside the engine; it reproduces the reference's own
  * published sequence for seed 42, stream 54.
@@ -145,7 +145,7 @@ RB_TEST(random, range_f32_of_an_empty_range_returns_min) {
 }
 
 /* ============================================================================
- * Weighted (ADR 0042)
+ * Weighted
  * ========================================================================== */
 
 /* The ticket rb_rng_range_u32 gives, walked through the weights: the same draw, the same state. */
@@ -185,7 +185,7 @@ RB_TEST(random, pick_weighted_of_one_option_returns_it) {
 }
 
 /* ============================================================================
- * Noise (ADR 0043)
+ * Noise
  * ========================================================================== */
 
 /* Within [-1, 1], and both signs show up: it wanders around 0. */

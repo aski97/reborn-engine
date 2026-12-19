@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-/* Vsync's names (ADR 0039): what logs, commands and the sandbox show. */
+/* Vsync's names: what logs, commands and the sandbox show. */
 #include "rb_test.h"
 
 #include <reborn/renderer/renderer.h>

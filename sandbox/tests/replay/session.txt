@@ -1,5 +1,5 @@
 # A visit to every hall of the sandbox: the sandbox_replay.session test plays it again and compares
-# what comes out with the files beside this one (ADR 0055). Window 1280x720.
+# what comes out with the files beside this one. Window 1280x720.
 #
 # No capture of the halls that show measured times (threads, audio, WAV files), the folders of this
 # run (files, saves) or the wall clock (vsync's bars): their keys and clicks are used all the same.

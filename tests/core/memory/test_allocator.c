@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: MIT
  */
 
+/* The allocation helpers: what they ask of an allocator, what they zero, what they refuse. */
 #include "rb_test.h"
 
 #include <reborn/core/memory.h>

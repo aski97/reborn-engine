@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: MIT
  */
 
+/* The zlib stream: the header and the checksum around the DEFLATE data. */
 #include "rb_test.h"
 
 #include <string.h>

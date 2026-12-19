@@ -298,7 +298,7 @@ RB_TEST(platform, state_updates_even_when_queue_is_full) {
 }
 
 /* ============================================================================
- * Window icon (ADR 0020)
+ * Window icon
  * ========================================================================== */
 
 static const u8 ICON_PIXELS[4] = {0};

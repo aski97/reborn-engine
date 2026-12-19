@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: MIT
  */
 
+/* The handle pool: ids handed out, stale ones refused, slots reused and retired. */
 #include "rb_test.h"
 
 #include "core/containers/handle_pool.h"

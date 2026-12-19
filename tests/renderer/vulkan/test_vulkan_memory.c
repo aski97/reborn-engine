@@ -3,9 +3,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-/*
- * Memory type choice (ADR 0017, B1): pure, no GPU needed.
- */
+/* Memory type choice: pure, no GPU needed. */
 #include "rb_test.h"
 
 #include "renderer/vulkan/vulkan_memory.h"

@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-/* Injected input waiting for its step (ADR 0023). */
+/* Injected input waiting for its step. */
 #include "rb_test.h"
 
 #include "app/input_queue.h"

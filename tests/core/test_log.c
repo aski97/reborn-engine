@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: MIT
  */
 
+/* The log: delivery to the sinks, cut messages, the console's and the JSON lines, startup. */
 #include "rb_test.h"
 
 #include <stdio.h>

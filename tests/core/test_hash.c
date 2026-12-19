@@ -3,14 +3,14 @@
  * SPDX-License-Identifier: MIT
  */
 
-/* Name hashes (ADR 0038): FNV-1a 64, frozen by its published test vectors. */
+/* Name hashes: FNV-1a 64, frozen by its published test vectors. */
 #include "rb_test.h"
 
 #include <reborn/core/hash.h>
 
 /*
- * From the FNV authors' test suite. A change here means every hash stored in
- * a file is wrong: it needs a new ADR, not a new expected value.
+ * From the FNV authors' test suite. Never to be changed to make the test pass:
+ * hashes kept in files would no longer match.
  */
 RB_TEST(hash, matches_the_published_fnv1a_64_vectors) {
     RB_EXPECT_EQ_UINT(rb_hash_bytes(NULL, 0), 0xcbf29ce484222325ull);

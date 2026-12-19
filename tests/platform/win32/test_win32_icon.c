@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-/* Window icon helpers for Win32 (ADR 0020). Built on Windows only. */
+/* Window icon helpers for Win32. Built on Windows only. */
 #include "rb_test.h"
 
 #include "platform/win32/win32_icon.h"

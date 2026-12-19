@@ -3,9 +3,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-/*
- * DEFLATE decompression for tests (ADR 0024).
- */
+/* DEFLATE decompression for tests: see inflate.h. */
 #include "inflate.h"
 
 #include "core/checksum.h"

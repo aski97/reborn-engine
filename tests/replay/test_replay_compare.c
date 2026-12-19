@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-/* The comparison behind the replay tests (ADR 0055): that it sees what changed, and says it. */
+/* The comparison behind the replay tests: that it sees what changed, and says it. */
 #include "rb_test.h"
 
 #include <reborn/core/file.h>

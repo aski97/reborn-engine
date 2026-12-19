@@ -4,8 +4,8 @@
  */
 
 /*
- * Circle geometry (ADR 0029): a circle's defaults resolved into the shape the
- * shader measures. Pure math, no window: runs on every platform.
+ * Circle geometry: a circle's defaults resolved into the shape the shader
+ * measures. Pure math, no window.
  */
 #include "rb_test.h"
 
@@ -124,7 +124,7 @@ RB_TEST(circle, just_under_a_whole_turn_keeps_a_gap) {
     RB_EXPECT(shape.half_sweep.y > 0.0f);
 }
 
-/* A quarter turn clockwise: the middle points down the screen (y down, ADR 0026). */
+/* A quarter turn clockwise: the middle points down the screen (y down). */
 RB_TEST(circle, the_rotation_points_the_middle_clockwise) {
     rb_circle_shape shape =
         make((rb_circle){.radius = 1.0f, .rotation = RB_PI * 0.5f, .sweep = 1.0f});

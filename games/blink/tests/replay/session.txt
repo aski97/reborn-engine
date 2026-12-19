@@ -1,5 +1,5 @@
 # A session of Blink, recorded by playing: the blink_replay.session test plays it again and compares
-# what comes out with the files beside this one (ADR 0055). Window 1280x720.
+# what comes out with the files beside this one. Window 1280x720.
 # The title's pages
 input.real off
 pause

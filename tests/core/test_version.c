@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: MIT
  */
 
+/* The version: what the library answers against the header's macros. */
 #include "rb_test.h"
 
 #include <stdio.h>
@@ -18,7 +19,7 @@ RB_TEST(version, number_matches_header) {
     RB_EXPECT_EQ_UINT(rb_version_number(), RB_VERSION_NUMBER);
 }
 
-/* Same 10.10.12 layout as VK_MAKE_API_VERSION: Vulkan will decode it this way. */
+/* As Vulkan packs its versions: 12 bits of patch, 10 of minor, the major above them. */
 RB_TEST(version, number_unpacks_to_components) {
     u32 number = rb_version_number();
     RB_EXPECT_EQ_UINT(number >> 22, RB_VERSION_MAJOR);

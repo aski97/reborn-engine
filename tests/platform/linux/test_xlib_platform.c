@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-/* Xlib platform startup (ADR 0010, K1). Built on Linux only. */
+/* Xlib platform startup. Built on Linux only. */
 
 /* unsetenv is POSIX, hidden by -std=c17 unless asked. Before any header. */
 #define _POSIX_C_SOURCE 200809L

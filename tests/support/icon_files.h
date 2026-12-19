@@ -4,10 +4,10 @@
  */
 
 /*
- * An application's icon files against the icon its code draws (ADR 0050).
- * The same picture lives twice, in <name>.ico and <name>.png (what the systems
- * show while the game is not running) and in the function that draws the window
- * icon: a change to one of them must reach the other.
+ * An application's icon files against the icon its code draws. The same picture
+ * lives twice, in <name>.ico and <name>.png (what the systems show while the
+ * game is not running) and in the function that draws the window icon: a change
+ * to one of them must reach the other.
  *
  *   RB_TEST(blink_view, icon_files_show_the_drawn_icon) {
  *       rb_test_icon_files_check("blink", blink_view_draw_icon);

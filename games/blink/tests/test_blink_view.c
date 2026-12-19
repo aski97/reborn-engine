@@ -3,10 +3,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-/*
- * Blink's view layer without a window: the effects and the window icon
- * (ADR 0020).
- */
+/* Blink's view layer without a window: the effects and the window icon. */
 #include "rb_test.h"
 
 #include "blink_view.h"
@@ -246,7 +243,7 @@ RB_TEST(blink_view, icon_scales_with_its_side) {
     RB_EXPECT_EQ_UINT(pixel(large, 64, 0, 0)[3], 0);
 }
 
-/* The picture lives in two places (ADR 0050): changing one of them fails here. */
+/* The picture lives in two places: changing one of them fails here. */
 RB_TEST(blink_view, icon_files_show_the_drawn_icon) {
     rb_test_icon_files_check("blink", blink_view_draw_icon);
 }

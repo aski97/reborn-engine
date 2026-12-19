@@ -4,9 +4,8 @@
  */
 
 /*
- * Swapchain choices (ADR 0013, O2 and P1), fed with made-up driver answers.
- * Pure: no GPU needed. A real swapchain needs a window, see
- * test_vulkan_renderer.c.
+ * Swapchain choices, fed with made-up driver answers. Pure: no GPU needed. A
+ * real swapchain needs a window, see test_vulkan_renderer.c.
  */
 #include "rb_test.h"
 

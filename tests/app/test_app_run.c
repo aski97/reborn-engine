@@ -4,8 +4,8 @@
  */
 
 /*
- * Full application runs (ADR 0011): each opens the main window for a few
- * milliseconds, so they need a display; not a GPU, the renderer is the null one.
+ * Full application runs: each opens the main window for a few milliseconds, so they need a display;
+ * not a GPU, the renderer is the null one.
  */
 #include "rb_test.h"
 
@@ -44,8 +44,10 @@ typedef struct recorder {
     /* Only render pushes: the position it finds is 0 if the arena is reset per frame. */
     usize max_frame_pos_at_render;
     bool  alpha_in_range;
-    /* init allocates this many bytes with rb_app_get_allocator (0: none); shutdown
-     * frees them if asked. */
+    /*
+     * init allocates this many bytes with rb_app_get_allocator (0: none); shutdown frees them if
+     * asked.
+     */
     usize          game_block_size;
     bool           free_game_block;
     void          *game_block;
@@ -178,10 +180,10 @@ RB_TEST(app_run, window_pixels_are_the_main_windows) {
 }
 
 /*
- * Ends after a number of renders, not of updates: one slow frame (the first
- * one takes hundreds of milliseconds under load) holds the time of every
- * update of a short run, and the loop then quits before a second render. The
- * update count only stops a run that never renders: 10 s of game time.
+ * Ends after a number of renders, not of updates: on a loaded machine one slow
+ * frame may hold the time of every update of a short run, and the loop then
+ * quits before a second render. The update count only stops a run that never
+ * renders.
  */
 RB_TEST(app_run, frame_arena_is_reset_every_frame) {
     reset_recorder(true, 10000);
@@ -277,7 +279,7 @@ RB_TEST(app_run, quit_from_init_is_logged_before_any_loop) {
 }
 
 /* ============================================================================
- * Memory report (ADR 0012)
+ * Memory report
  * ========================================================================== */
 
 typedef struct memory_log {
@@ -329,7 +331,7 @@ RB_TEST(app_run, game_memory_left_at_shutdown_is_reported) {
 }
 
 /* ============================================================================
- * Commands (ADR 0022)
+ * Commands
  * ========================================================================== */
 
 /*
@@ -416,7 +418,7 @@ RB_TEST(app_run, game_commands_run_from_the_script) {
 }
 
 /* ============================================================================
- * Input injection (ADR 0023)
+ * Input injection
  * ========================================================================== */
 
 /* What the updates saw of Space, step by step. */
@@ -461,7 +463,7 @@ RB_TEST(app_run, injected_key_stays_down_until_released) {
 }
 
 /* ============================================================================
- * Input sampling (ADR 0037)
+ * Input sampling
  * ========================================================================== */
 
 /* The sampling at init, and the renders seen with each. */
@@ -504,7 +506,9 @@ RB_TEST(app_run, input_sampling_starts_late_and_the_command_switches_it) {
     RB_EXPECT(g_early_renders > 0);
 }
 
-/* The script runs before the first frame begins: every render is early, a bad word changes nothing.
+/*
+ * The script runs before the first frame begins: every render is early, a bad
+ * word changes nothing.
  */
 RB_TEST(app_run, input_sampling_keeps_its_value_on_a_bad_word) {
     reset_recorder(true, 1000000);
@@ -583,7 +587,7 @@ RB_TEST(app_run, renderer_info_replies_what_the_renderer_runs_on) {
 }
 
 /* ============================================================================
- * Vsync at run time (ADR 0039)
+ * Vsync at run time
  * ========================================================================== */
 
 /* The vsync each render saw asked for. */

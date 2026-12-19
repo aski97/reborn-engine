@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-/* The JSON writer (ADR 0047): compact and pretty text, numbers that read back, whole documents. */
+/* The JSON writer: compact and pretty text, numbers that read back, whole documents. */
 #include "rb_test.h"
 
 #include <reborn/core/json.h>

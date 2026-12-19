@@ -4,7 +4,7 @@
  */
 
 /*
- * Sounds loaded from WAV files (ADR 0036): converted to 48 kHz, described by
+ * Sounds loaded from WAV files: converted to 48 kHz, described by
  * rb_sound_get_info with the file's format; failures logged and
  * returned. On the null backend: no device needed. The files' shapes and
  * formats are test_wav.c's.

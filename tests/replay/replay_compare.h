@@ -4,7 +4,7 @@
  */
 
 /*
- * What a replayed session gave, against its reference (ADR 0055): replies and
+ * What a replayed session gave, against its reference: replies and
  * saves field by field, captures pixel by pixel. Each difference is a line of
  * the report, so that a failed replay says what changed and where.
  *

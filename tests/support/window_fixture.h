@@ -5,7 +5,7 @@
 
 /*
  * A real window for a test, with a renderer on it when asked. Needs a display
- * and, on the "vulkan" backend, a Vulkan 1.3 driver with its validation layers.
+ * and, on the "vulkan" backend, a Vulkan 1.3 driver and the validation layers.
  *
  *   rb_test_window test;
  *   rb_renderer   *renderer = rb_test_window_open_renderer(&test, "null");

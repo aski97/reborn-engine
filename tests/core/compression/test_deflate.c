@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: MIT
  */
 
+/* DEFLATE compression: the tests' decoder reads it back, and its size stays within the bound. */
 #include "rb_test.h"
 
 #include <string.h>

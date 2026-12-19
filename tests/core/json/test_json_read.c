@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-/* The JSON reader (ADR 0047): values, defaults, strictness and where an error is. */
+/* The JSON reader: values, defaults, strictness and where an error is. */
 #include "rb_test.h"
 
 #include <reborn/core/json.h>
@@ -202,7 +202,7 @@ RB_TEST(json_read, errors_say_where_and_what_was_expected) {
         {"\"\xED\xA0\x80\"", 1, 2, "UTF-8"},
         /* Columns count characters: "è" is one, though two bytes. */
         {"[\"\xC3\xA8\", x]", 1, 7, "expected a value"},
-        /* Nor is a byte order mark. */
+        /* A byte order mark takes no column. */
         {"\xEF\xBB\xBF[1,]", 1, 4, "expected a value"},
         {"{\n  \"a\": 1,\n  \"b\" 2\n}", 3, 7, "expected ':'"},
     };

@@ -4,8 +4,8 @@
  */
 
 /*
- * Counting validation messages and choosing when to stop (ADR 0013, F3). The
- * callback itself is exercised end to end in test_vulkan_instance.c.
+ * Counting validation messages and choosing when to stop. The callback itself
+ * is exercised end to end in test_vulkan_instance.c.
  */
 #include "rb_test.h"
 

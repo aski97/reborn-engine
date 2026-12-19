@@ -4,9 +4,9 @@
  */
 
 /*
- * Allocation tracking by tag (ADR 0012). Each test runs in its own process
- * (ADR 0004) but resets the table anyway: exact counters must not depend on
- * what ran before in the same process.
+ * Allocation tracking by tag. CTest gives each test a process of its own, but
+ * they reset the table anyway: the executable can also run them all in one, and
+ * exact counters must not depend on what ran before.
  */
 #include "rb_test.h"
 

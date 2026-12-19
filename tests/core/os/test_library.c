@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: MIT
  */
 
+/* Libraries opened at run time: a function found and called, a missing one, a missing library. */
 #include "rb_test.h"
 
 #include "core/os/os_library.h"

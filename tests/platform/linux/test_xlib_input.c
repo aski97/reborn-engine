@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-/* X11 keycode to rb_key (ADR 0006, P1). Built on Linux only. */
+/* X11 keycode to rb_key. Built on Linux only. */
 #include "rb_test.h"
 
 #include <string.h>

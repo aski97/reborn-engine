@@ -3,9 +3,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-/*
- * Glyph atlas packing and filling (ADR 0018, C1). No GPU: byte arrays only.
- */
+/* Glyph atlas packing and filling. No GPU: byte arrays only. */
 #include "rb_test.h"
 
 #include "text/font_atlas.h"

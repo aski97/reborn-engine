@@ -3,9 +3,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-/*
- * The test tone (ADR 0036): a sine faded in and out, continuous across blocks.
- */
+/* The test tone: a sine faded in and out, continuous across blocks. */
 #include "rb_test.h"
 
 #include <math.h>

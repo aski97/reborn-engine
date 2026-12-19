@@ -6,9 +6,9 @@
 /*
  * reborn_replay_check <reference folder> <results folder> <file>...
  *
- * Compares each file of a replayed session with its reference (ADR 0055), run
- * by cmake/RebornReplay.cmake. Exit code: 0 all the same, 1 some differ, 2 a
- * file cannot be read or the arguments are wrong.
+ * Compares each file of a replayed session with its reference, run by
+ * cmake/RebornReplay.cmake. Exit code: 0 all the same, 1 some differ, 2 a file
+ * cannot be read or the arguments are wrong.
  */
 #include <reborn/core/file.h>
 

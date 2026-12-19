@@ -4,9 +4,8 @@
  */
 
 /*
- * 2D camera (ADR 0016): the field, the projection, the size of a pixel
- * (ADR 0029), the mouse conversion. Pure math, no window: runs on every
- * platform.
+ * 2D camera: the field, the projection, the size of a pixel, from screen to
+ * world and back, fitting, zooming, blending. Pure math, no window.
  */
 #include "rb_test.h"
 
@@ -92,7 +91,7 @@ RB_TEST(camera2d, field_of_an_empty_target_is_empty) {
 }
 
 /* ============================================================================
- * Pixel size (ADR 0029)
+ * Pixel size
  * ========================================================================== */
 
 /* 16 units over 1600 pixels: a pixel is a hundredth of a unit. */
@@ -244,7 +243,7 @@ RB_TEST(camera2d, world_to_screen_without_pixels_returns_the_origin) {
 }
 
 /* ============================================================================
- * Viewport (ADR 0034)
+ * Viewport
  * ========================================================================== */
 
 /* A 16:9 field inside a 640x360 viewport at (100, 50): it fills it, wherever the window is. */
@@ -350,7 +349,7 @@ RB_TEST(camera2d, screen_to_world_follows_the_viewport) {
 }
 
 /* ============================================================================
- * Fit (ADR 0035)
+ * Fit
  * ========================================================================== */
 
 /* A camera as large as the window: its zoom is pixels per unit. */
@@ -442,7 +441,7 @@ RB_TEST(camera2d, fit_without_area_only_moves_the_center) {
 }
 
 /* ============================================================================
- * Zoom at a point (ADR 0035)
+ * Zoom at a point
  * ========================================================================== */
 
 /* Center 0, the cursor 100 pixels right of it at zoom 1: zoom 2 moves the center to 50. */
@@ -469,7 +468,7 @@ RB_TEST(camera2d, zoom_at_holds_through_a_viewport) {
 }
 
 /* ============================================================================
- * Blend (ADR 0035)
+ * Blend
  * ========================================================================== */
 
 /* From zoom 0.5 to 2: 1 halfway (twice each half), the center halfway in a line. */

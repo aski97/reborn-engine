@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-/* Commands (ADR 0022, 0038): line splitting, the registry, running lines into replies. */
+/* Commands: line splitting, the registry, running lines into replies. */
 #include "rb_test.h"
 
 #include <math.h>

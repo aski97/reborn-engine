@@ -4,8 +4,8 @@
  */
 
 /*
- * Application configuration (ADR 0011): defaults, validation, and runs that
- * stop before any system starts, so no window is needed.
+ * Application configuration: defaults, validation, and runs that stop before
+ * any system starts, so no window is needed.
  */
 #include "rb_test.h"
 
@@ -195,7 +195,7 @@ static bool log_to_file_then_break(rb_app_config *config) {
 /*
  * The logger starts after configure, with its outputs; the configuration as
  * received is logged before validation, then the failure: all in the file,
- * which is beside the saves unless configure says otherwise (ADR 0050).
+ * which is beside the saves unless configure says otherwise.
  */
 RB_TEST(app, run_logs_beside_the_saves) {
     static const char path[] = "test_app_log/" TEST_LOG_FILE;
@@ -262,7 +262,7 @@ RB_TEST(app, log_root_moves_the_log) {
 }
 
 /* ============================================================================
- * Command line (ADR 0022)
+ * Command line
  * ========================================================================== */
 
 static rb_app_args_result parse(int argc, char **argv, rb_app_options *options) {

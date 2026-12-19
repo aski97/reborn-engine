@@ -3,10 +3,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-/*
- * Orbit's sound layer without a device (ADR 0036): which sounds a step's
- * events ask for.
- */
+/* Orbit's sound layer without a device: which sounds a step's events ask for. */
 #include <string.h>
 
 #include "rb_test.h"

@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-/* Blink's input layer (ADR 0014): platform events to the game's actions. */
+/* Blink's input layer: platform events to the game's actions. */
 #include "rb_test.h"
 
 #include "blink_input.h"

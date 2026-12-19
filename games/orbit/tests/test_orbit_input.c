@@ -4,8 +4,8 @@
  */
 
 /*
- * Orbit's input layer (ADR 0014, ADR 0030): platform events to the game's
- * actions, and what is held to its controls.
+ * Orbit's input layer: platform events to the game's actions, and what is held
+ * to its controls.
  */
 #include "rb_test.h"
 

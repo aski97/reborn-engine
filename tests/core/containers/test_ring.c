@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: MIT
  */
 
+/* The index-only ring: empty and full, the order across the array's end, the newest element. */
 #include "rb_test.h"
 
 #include "core/containers/ring.h"

@@ -4,8 +4,8 @@
  */
 
 /*
- * A small PNG reader for tests (ADR 0024): enough for what the engine's
- * writer produces, 8-bit RGB or RGBA with one IDAT chunk.
+ * A small PNG reader for tests: enough for what the engine's writer produces,
+ * 8-bit RGB or RGBA with one IDAT chunk.
  *
  *   rb_test_png png;
  *   if (rb_test_png_decode(bytes, size, &png)) {

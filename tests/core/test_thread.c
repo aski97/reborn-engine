@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: MIT
  */
 
+/* Threads: start and join, what they log, the registry of the live ones. */
 #include "rb_test.h"
 
 #include <reborn/core/clock.h>
@@ -169,7 +170,7 @@ RB_TEST(thread, full_queue_drops_counts_and_the_drain_warns) {
     RB_EXPECT_EQ_UINT(stats.log_capacity, 4);
     RB_EXPECT_EQ_UINT(stats.log_queued, 4);
     RB_EXPECT_EQ_UINT(stats.log_dropped, 6);
-    /* Timed only when a record was queued (ADR 0040). */
+    /* Timed only when a record was queued. */
     RB_EXPECT_EQ_UINT(stats.log_calls, 4);
     RB_EXPECT(stats.log_ns_total >= stats.log_ns_max && stats.log_ns_max >= stats.log_ns_last);
 
@@ -198,7 +199,7 @@ RB_TEST(thread, default_log_capacity_applies_when_zero) {
 }
 
 /* ============================================================================
- * The registry of live threads (ADR 0040)
+ * The registry of live threads
  * ========================================================================== */
 
 static rb_thread *start_worker(const char *name, thread_job *job) {

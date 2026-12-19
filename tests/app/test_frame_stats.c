@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-/* Frame statistics (ADR 0025, B4), on made-up times. */
+/* Frame statistics, on made-up times. */
 #include "rb_test.h"
 
 #include <reborn/core/clock.h>
@@ -57,7 +57,7 @@ RB_TEST(frame_stats, a_window_of_even_frames) {
     RB_EXPECT_NEAR(out->render_avg_ms, 1.0, 1e-9);
 }
 
-/* The example of the ADR: an average of about 16.7 ms hides a 33 ms frame; the maximum does not. */
+/* An average of about 16.7 ms hides a 33 ms frame; the maximum does not. */
 RB_TEST(frame_stats, one_stutter_shows_in_the_maximum_and_at_60_frames_in_p99) {
     rb_frame_stats stats;
     u64            now = 0;

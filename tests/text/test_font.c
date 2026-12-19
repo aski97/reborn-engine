@@ -4,8 +4,8 @@
  */
 
 /*
- * Fonts through the public API (ADR 0018): the builtin font's atlas, glyphs
- * and metrics, and its memory. On the null renderer: the atlas's pixels are
+ * Fonts through the public API: the builtin font's atlas, glyphs and metrics,
+ * and its memory. On the null renderer: the atlas's pixels are
  * test_font_atlas.c's.
  */
 #include "rb_test.h"

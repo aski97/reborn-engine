@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-/* Fixed-step accumulator and frame pacer (ADR 0011, C2, G1), on made-up times. */
+/* Fixed-step accumulator and frame pacer, on made-up times. */
 #include "rb_test.h"
 
 #include "app/frame_timing.h"
@@ -113,7 +113,7 @@ RB_TEST(frame_pacer, very_late_frame_restarts_the_schedule) {
     RB_EXPECT_EQ_UINT(pacer.deadline_ns, 65);
 }
 
-/* The pause (ADR 0022): paused time is dropped, the leftover and the alpha kept. */
+/* The pause: paused time is dropped, the leftover and the alpha kept. */
 RB_TEST(step_clock, hold_lets_time_pass_unsimulated) {
     rb_step_clock clock;
     rb_step_clock_init(&clock, 10, 1000, 0);

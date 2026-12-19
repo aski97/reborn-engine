@@ -4,9 +4,8 @@
  */
 
 /*
- * Sprite geometry: the quad turned about its center as a corner and two edges,
- * the region a sprite shows, its rounded corners and border. Pure math, no window: runs on
- * every platform.
+ * Sprite geometry: the quad turned about its center as a corner and two edges, the region a sprite
+ * shows, its rounded corners and border. Pure math, no window.
  */
 #include "rb_test.h"
 
@@ -19,7 +18,7 @@
 
 #define EXPECT_VEC2_NEAR(v, ex, ey) RB_EXPECT_VEC2_NEAR(v, ex, ey, 1e-5)
 
-/* Bit for bit: what the shader drew before rotation existed. */
+/* Bit for bit: upright, a sprite is exactly the rectangle given. */
 #define EXPECT_VEC2_EXACT(v, ex, ey)                                                               \
     do {                                                                                           \
         RB_EXPECT((v).x == (ex));                                                                  \

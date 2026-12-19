@@ -3,10 +3,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-/*
- * A failing assert stops the process, so only passing ones are tested here.
- * Testing failures needs a replaceable handler (backlog).
- */
+/* Asserts that pass: one that fails stops the process, and the test with it. */
 #include "rb_test.h"
 
 #include <reborn/core/assert.h>

@@ -4,8 +4,8 @@
  */
 
 /*
- * Blink's save layer without a file (ADR 0048): the progress to a JSON
- * document and back, and the events that ask for a write.
+ * Blink's save layer without a file: the progress to a JSON document and back,
+ * and the events that ask for a write.
  */
 #include <string.h>
 
@@ -58,7 +58,7 @@ RB_TEST(blink_save, the_file_holds_its_version_then_the_progress) {
     RB_EXPECT(!read.owned[BLINK_ITEM_LIFE_2]);
 }
 
-/* A save from before the shop (ADR 0048's): no coins, nothing owned. */
+/* A save from before the shop: no coins, nothing owned. */
 RB_TEST(blink_save, a_save_before_the_shop_owns_nothing) {
     blink_progress read = read_text("{\"version\": 1, \"best\": 40}");
     RB_EXPECT_EQ_UINT(read.best, 40);

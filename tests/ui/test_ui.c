@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-/* The interface (ADR 0052): the layout, the widgets, their behavior, the reply. */
+/* The interface: the layout, the widgets, their behavior, the reply. */
 #include <string.h>
 
 #include "rb_test.h"

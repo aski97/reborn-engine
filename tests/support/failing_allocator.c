@@ -3,16 +3,17 @@
  * SPDX-License-Identifier: MIT
  */
 
+/*
+ * The failing allocator: see failing_allocator.h.
+ *
+ * The parent is called through its vtable, not through rb_alloc and friends:
+ * the helpers that called us already counted the allocation under its tag, and
+ * calling them again would count it twice.
+ */
 #include "failing_allocator.h"
 
 #include <reborn/core/assert.h>
 #include <reborn/core/log.h>
-
-/*
- * The parent is called through its vtable, not through rb_alloc and friends:
- * the helpers that called us already counted the allocation under its tag
- * (ADR 0012), and calling them again would count it twice.
- */
 
 /* Counts one allocation and says whether it is the one to fail. */
 static bool failing_should_fail(rb_failing_allocator *failing) {
@@ -21,7 +22,7 @@ static bool failing_should_fail(rb_failing_allocator *failing) {
         return false;
     }
     ++failing->failure_count;
-    /* As a real allocator would (G1): the log shows where the error path started. */
+    /* As a real allocator would: the log shows where the error path started. */
     RB_LOG_ERROR("Allocation %u failed on purpose (failing allocator)", failing->allocation_count);
     return true;
 }

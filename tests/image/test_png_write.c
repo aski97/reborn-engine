@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: MIT
  */
 
+/* PNG writing: the tests' decoder reads back the same pixels; failures leave nothing behind. */
 #include "rb_test.h"
 
 #include <stdio.h>

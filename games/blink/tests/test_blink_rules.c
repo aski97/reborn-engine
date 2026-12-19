@@ -4,8 +4,8 @@
  */
 
 /*
- * Blink's rules (ADR 0014, 0041): actions in, state and events out, no window.
- * Time is fed in whole steps chosen by the test, so every case is exact.
+ * Blink's rules: actions in, state and events out, no window. Time is fed in
+ * whole steps chosen by the test, so every case is exact.
  */
 #include <math.h>
 
@@ -152,13 +152,13 @@ static blink_tuning exact(void) {
     return tuning;
 }
 
-/* The curve as ADR 0041 writes it, for the default numbers, `crowd` targets around. */
+/* How long a square lives, from the default numbers written out: `crowd` targets around it. */
 static f32 expected_lifetime(f32 margin, f32 travel, u32 crowd) {
     return margin * (0.25f + 0.2f + 0.12f * log2f(travel / 1.5f + 1.0f) + 0.5f * (f32)crowd);
 }
 
 /* ============================================================================
- * Pause (ADR 0044)
+ * Pause
  * ========================================================================== */
 
 static const blink_action PAUSE_ACTION = {.type = BLINK_ACTION_PAUSE};
@@ -437,7 +437,7 @@ RB_TEST(blink_rules, a_hit_scores_and_brings_the_next_square) {
     blink_events events = hit(&state);
     RB_EXPECT(only(&events, BLINK_EVENT_HIT));
     const blink_event *e = &events.items[0];
-    /* Where it happened, for the view; how long it took, for the curve's constants. */
+    /* Where it happened, for the view; how long it took, to tune the curve. */
     RB_EXPECT(e->kind == BLINK_KIND_CHAIN);
     RB_EXPECT_EQ_UINT(e->id, first.id);
     RB_EXPECT(e->point.x == first.center.x && e->point.y == first.center.y);
@@ -750,7 +750,7 @@ static bool group_around_its_bomb(const blink_state *state, blink_kind kind) {
     return around;
 }
 /*
- * A bonus bomb brings nothing of its own (ADR 0045): it lands where its blast
+ * A bonus bomb brings nothing of its own: it lands where its blast
  * catches the most. Three frames close together: it almost always catches
  * two of them at least (all three only from a few spots, off their squares).
  */
@@ -975,7 +975,7 @@ RB_TEST(blink_rules, swarms_start_the_levels_from_theirs) {
 }
 
 /* ============================================================================
- * Waves (ADR 0045)
+ * Waves
  * ========================================================================== */
 
 /* After the first hit, a wave in place of the next square, spread or around a bomb. */
@@ -1174,7 +1174,7 @@ RB_TEST(blink_rules, restart_starts_a_fresh_game_and_keeps_the_best) {
 }
 
 /* ============================================================================
- * The best score across runs (ADR 0048)
+ * The best score across runs
  * ========================================================================== */
 
 /* Ends the game begun by `begin` after `hits` squares: the score is `hits`. */
@@ -1243,7 +1243,7 @@ RB_TEST(blink_rules, restart_is_ignored_while_playing) {
 }
 
 /* ============================================================================
- * Coins and the shop (ADR 0049)
+ * Coins and the shop
  * ========================================================================== */
 
 /* The coins a game's GAME_OVER says it earned. */

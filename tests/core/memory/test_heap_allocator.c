@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: MIT
  */
 
+/* The heap as an allocator: alignment, contents kept across a resize, failure. */
 #include "rb_test.h"
 
 #include <reborn/core/memory.h>

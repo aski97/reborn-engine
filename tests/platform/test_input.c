@@ -4,8 +4,8 @@
  */
 
 /*
- * OS-independent input state (ADR 0006, Q1-U1): what the common code does with
- * the keys, buttons and mouse moves the backends report.
+ * OS-independent input state: what the common code does with the keys, buttons
+ * and mouse moves the backends report.
  */
 #include "rb_test.h"
 
@@ -64,7 +64,7 @@ RB_TEST(input, press_and_release_in_one_pump_report_both_edges) {
     RB_REQUIRE(rb_platform_common_init(&common));
     u32 id = rb_test_common_open_focused_window(&common);
 
-    /* The flaw of a state-only API (ADR 0006, D3): a quick tap must not vanish. */
+    /* The flaw of a state-only API: a quick tap must not vanish. */
     rb_platform_common_begin_pump(&common);
     rb_platform_common_key(&common, id, RB_KEY_SPACE, true);
     rb_platform_common_key(&common, id, RB_KEY_SPACE, false);
@@ -357,7 +357,7 @@ RB_TEST(input, every_name_reads_back_as_the_commands_spell_it) {
 }
 
 /* ============================================================================
- * Injected input (ADR 0023)
+ * Injected input
  * ========================================================================== */
 
 RB_TEST(input, injected_input_updates_state_and_sends_events_like_real_input) {

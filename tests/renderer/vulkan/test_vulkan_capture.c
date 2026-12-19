@@ -4,8 +4,8 @@
  */
 
 /*
- * Frame capture without a GPU (ADR 0024): the pixel conversion. Captures on a
- * real window are in test_vulkan_renderer.c.
+ * Frame capture without a GPU: the pixel conversion. Captures on a real window
+ * are in test_vulkan_renderer.c.
  */
 #include "rb_test.h"
 

@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-/* Win32 platform startup and shutdown (ADR 0010, K1). Built on Windows only. */
+/* Win32 platform startup and shutdown. Built on Windows only. */
 #include "rb_test.h"
 
 #include <reborn/platform/platform.h>
@@ -20,7 +20,7 @@ RB_TEST(win32_platform, starts_again_after_shutdown) {
 }
 
 /* ============================================================================
- * Window icon (ADR 0020)
+ * Window icon
  * ========================================================================== */
 
 #define WIN32_LEAN_AND_MEAN

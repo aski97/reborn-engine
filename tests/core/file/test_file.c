@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-/* Files (ADR 0032): whole files read and written, relative to a root. */
+/* Files: whole files read and written, relative to a root. */
 #include "rb_test.h"
 
 #include <reborn/core/file.h>
@@ -321,7 +321,7 @@ RB_TEST(file, a_path_under_the_assets_or_the_saves_must_be_relative) {
 }
 
 /* ============================================================================
- * Saves (ADR 0046)
+ * Saves
  *
  * Every test that writes a save first moves the root under the current
  * directory, as --save-dir does: the user's own folder is never touched. Each

@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: MIT
  */
 
+/* The ring between two threads: its index logic on one thread, then a producer and a consumer. */
 #include "rb_test.h"
 
 #include <reborn/core/thread.h>

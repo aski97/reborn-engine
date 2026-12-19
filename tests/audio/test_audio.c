@@ -4,10 +4,10 @@
  */
 
 /*
- * The audio system (ADR 0036) on the null backend and on fake ones, so the
- * results do not depend on the machine having a device: the thread's loop,
- * underruns, the test tone, a lost device handed to the null backend and back,
- * sounds and voices, and the capture of what was played.
+ * The audio system on the null backend and on fake ones, so the results do not
+ * depend on the machine having a device: the thread's loop, underruns, the test
+ * tone, a lost device handed to the null backend and back, sounds and voices,
+ * and the capture of what was played.
  */
 #include "rb_test.h"
 

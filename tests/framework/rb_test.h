@@ -4,7 +4,7 @@
  */
 
 /*
- * Minimal unit test framework (ADR 0004).
+ * Minimal unit test framework.
  *
  *   RB_TEST(suite, name) {
  *       RB_REQUIRE(ptr != NULL);           // stops the test on failure
@@ -37,8 +37,8 @@ void rb_test_register(rb_test_case *test);
 /*
  * Runs `fn` before main(). Clang targeting MSVC also honours the attribute
  * (it emits the pointer into .CRT$XCU itself), so one branch covers both of
- * our platforms. MSVC cl.exe would need the .CRT$XCU section written by hand:
- * not supported until the engine supports that compiler.
+ * our platforms. MSVC's cl.exe would need the .CRT$XCU section written by
+ * hand: the engine does not support that compiler.
  */
 #if defined(RB_COMPILER_CLANG) || defined(RB_COMPILER_GCC)
     #define RB_TEST_CONSTRUCTOR_(fn)                                                               \
@@ -69,7 +69,7 @@ void rb_test_register(rb_test_case *test);
  * Each check reports its own failure and returns whether it passed; the
  * macros only decide what happens next. RB_REQUIRE_* stops the test with a
  * plain `return`, so it only works in the test body itself, not in helper
- * functions (ADR 0004).
+ * functions.
  */
 bool rb_test_check(bool ok, const char *expr, const char *file, int line);
 bool rb_test_check_int(i64 a, i64 b, const char *ea, const char *eb, const char *file, int line);
@@ -94,7 +94,7 @@ bool rb_test_check_near(f64 a, f64 b, f64 eps, const char *ea, const char *eb, c
 #define RB_TEST_NEAR_(a, b, eps)                                                                   \
     rb_test_check_near((f64)(a), (f64)(b), (f64)(eps), #a, #b, __FILE__, __LINE__)
 
-/* Floats, f32 or f64, must never be compared with ==: use RB_EXPECT_NEAR with a tolerance. */
+/* For floats, f32 or f64, RB_EXPECT_NEAR: == only where the result must be exact. */
 #define RB_EXPECT(cond)           RB_TEST_CHECK_(RB_TEST_IF_(cond), (void)0)
 #define RB_EXPECT_EQ_INT(a, b)    RB_TEST_CHECK_(RB_TEST_EQ_INT_(a, b), (void)0)
 #define RB_EXPECT_EQ_UINT(a, b)   RB_TEST_CHECK_(RB_TEST_EQ_UINT_(a, b), (void)0)

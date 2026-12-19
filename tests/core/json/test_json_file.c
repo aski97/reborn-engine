@@ -4,7 +4,7 @@
  */
 
 /*
- * JSON files (ADR 0048). Each test moves the saves root under the current
+ * JSON files. Each test moves the saves root under the current
  * directory first, as --save-dir does: the user's own folder is never touched.
  */
 #include "rb_test.h"

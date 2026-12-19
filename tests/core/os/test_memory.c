@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: MIT
  */
 
+/* The system's memory: pages reserved and committed, the aligned heap, the process's usage. */
 #include "rb_test.h"
 
 #include <reborn/core/memory.h>
@@ -95,7 +96,7 @@ RB_TEST(memory, decommit_then_commit_reads_zero) {
     rb_os_memory_release(base, 2 * page);
 }
 
-/* What the arena relies on (ADR 0010): a huge reservation is just addresses, no RAM. */
+/* What the arena relies on: a huge reservation is just addresses, no RAM. */
 RB_TEST(memory, huge_reservation_commits_only_what_is_used) {
     usize page = rb_os_get_page_size();
     usize size = (usize)RB_GIB(64);
@@ -151,7 +152,7 @@ RB_TEST(memory, heap_resize_keeps_contents_and_alignment) {
 }
 
 /* ============================================================================
- * Process memory (ADR 0025, M2)
+ * Process memory
  * ========================================================================== */
 
 RB_TEST(memory, process_memory_is_known) {

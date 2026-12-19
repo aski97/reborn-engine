@@ -4,10 +4,8 @@
  */
 
 /*
- * Orbit's rules (ADR 0014, ADR 0030): actions and controls in, state and
- * events out, no window. Time is fed in steps chosen by the test, so every
- * case is exact; most use a tuning without the shrink and the launch's
- * randomness, so the ball's path is known in advance.
+ * Orbit's rules: actions and controls in, state and events out, no window. Time
+ * is fed in steps chosen by the test, so every case is exact.
  */
 #include "rb_test.h"
 
@@ -202,7 +200,7 @@ RB_TEST(orbit_rules, the_arc_turned_during_ready_aims_the_launch) {
  * Time to the ring
  * ========================================================================== */
 
-/* The worked example of ADR 0030: 0.08 to go at 9 units per second. */
+/* 0.08 to go at 9 units per second. */
 RB_TEST(orbit_rules, time_to_ring_solves_the_contact) {
     RB_EXPECT_NEAR(orbit_time_to_ring((rb_vec2){3.6f, 0.0f}, (rb_vec2){9.0f, 0.0f}, 3.68f),
                    0.08f / 9.0f, 1e-6f);
@@ -268,7 +266,7 @@ RB_TEST(orbit_rules, a_bounce_at_the_middle_sends_the_ball_back_through_the_cent
  */
 RB_TEST(orbit_rules, the_contact_is_exact_and_the_ball_never_sinks_into_the_arc) {
     orbit_tuning tuning = fixed_tuning();
-    tuning.first_speed = tuning.max_speed; /* 0.15 units a step */
+    tuning.first_speed = tuning.max_speed; /* 0.11 units a step */
     orbit_state state;
     begin(&state, &tuning, 1);
     f32 contact = tuning.ring_radius - tuning.ball_radius;
@@ -329,8 +327,8 @@ RB_TEST(orbit_rules, a_ball_grazing_the_arcs_end_is_caught_one_beyond_it_is_not)
 }
 
 /*
- * Arriving at a slant, a step's end lies about 2 degrees past the contact at
- * top speed: the prediction and the contact agree to a ten-thousandth.
+ * Arriving at a slant, the end of a step can be more than a degree past the
+ * contact: the prediction and the contact still agree to a ten-thousandth.
  */
 RB_TEST(orbit_rules, a_slanted_contact_lands_where_it_was_predicted) {
     orbit_tuning tuning = fixed_tuning();

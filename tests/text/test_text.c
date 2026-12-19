@@ -4,9 +4,9 @@
  */
 
 /*
- * Text layout and measuring (ADR 0021), without a GPU: a builtin font built
- * on the stack (no atlas texture), its glyphs collected instead of drawn.
- * Then the HUD's pixel scale (ADR 0031).
+ * Text layout and measuring, without a GPU: a builtin font built on the stack
+ * (no atlas texture), its glyphs collected instead of drawn. Then the HUD's
+ * pixel scale.
  *
  * The builtin font: 8x8 cells, advance 8, ascent 7, descent 1, line gap 2.
  * At size 16 everything doubles: glyphs 16x16, advance 16, lines 20 apart.
@@ -200,7 +200,7 @@ RB_TEST(text, any_space_any_size) {
 }
 
 /* ============================================================================
- * HUD scale (ADR 0031)
+ * HUD scale
  * ========================================================================== */
 
 /* One step per 180 pixels of height: the common heights are multiples. */
