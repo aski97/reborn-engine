@@ -116,9 +116,10 @@ the package's files is missing.
 ## Releasing
 
 1. In one commit: the changelog's `[Unreleased]` becomes `[X.Y.Z] - date` (with its link at the
-   bottom), `project(VERSION)` in `CMakeLists.txt` is raised, the README's status and the roadmap
-   follow. `sh scripts/release-notes.sh vX.Y.Z` (in Git Bash on Windows) prints what the release
-   will say, or what is missing.
+   bottom), `project(VERSION)` in `CMakeLists.txt` is raised, the README's *What it does
+   today* follows, and so does the roadmap.
+   `sh scripts/release-notes.sh vX.Y.Z` (in Git Bash on Windows) prints what the release will say, or
+   what is missing.
 2. Once the CI has passed on that commit, the tag: its message is the release's title.
    ```sh
    git tag -a vX.Y.Z -m "vX.Y.Z — Title"

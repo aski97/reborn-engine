@@ -1,10 +1,20 @@
 # Documentation
 
-| Folder | Contents | Lifecycle |
-|---|---|---|
-| [`features/`](features/README.md) | One page per major feature: what it does, spec, design, diagrams. | Living: updated as the feature evolves; each change is logged in its *History* table. |
-| [`adr/`](adr/README.md) | One architectural decision per file: context, alternatives, choice. | Editable while *Proposed*; immutable once *Accepted* (implemented): a change gets a new ADR, which the old one names in its header. |
+Each document has one reader and one job. What belongs to another is linked, not repeated.
 
-Feature pages describe **how things are**; ADRs explain **why**.
+| Document | For | Says |
+|---|---|---|
+| [`README.md`](../README.md) | Who arrives | What the engine is and does today, how to build and try it |
+| [`games/README.md`](../games/README.md) | Who makes a game | What a game is made of, its files and its layers |
+| `games/<name>/README.md` | Who plays, changes or drives that game | Its rules in full, its saves, commands and code |
+| `games/<name>/package/README.txt` | The player | How to start and play it; plain text |
+| [`features/`](features/README.md) | Who uses or changes a feature | **How it is**: what it guarantees, its design, its API. Updated with the code; each change is in its *History* |
+| [`adr/`](adr/README.md) | Who asks why | **Why**: one decision per file, with the alternatives. Not edited once implemented |
+| [`conventions.md`](conventions.md) | Who writes code | Names, comments, where a file goes |
+| [`CLAUDE.md`](../CLAUDE.md) | LLM agents | The rules of the work, read at every session |
+| [`TODO.md`](../TODO.md), [`CHANGELOG.md`](../CHANGELOG.md) | Everyone | What comes next and what was done; what changed, version by version |
+
+The READMEs and `CLAUDE.md` do not cite single ADRs: they say how things are. The reasons are
+reached from the feature pages, from the conventions and from the [index by subject](adr/README.md).
 
 Diagrams use [Mermaid](https://mermaid.js.org/): plain text, diffable, rendered by GitHub.

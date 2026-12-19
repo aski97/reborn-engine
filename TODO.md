@@ -161,7 +161,10 @@ the games behave as before.
 - [x] The ADRs reorganized: one changed in part says so in its header; the index by subject
   - [x] Dropped: merging them (their numbers are in the changelog and in the commits), shortening
         the long ones, today's names and paths in the old ones: *Accepted* stays immutable
-- [ ] Documentation: feature pages, READMEs, `CLAUDE.md`
+- [ ] Documentation
+  - [x] READMEs: each with one reader; the conventions in a page of their own
+  - [ ] `CLAUDE.md`
+  - [ ] Feature pages
 
 ## v0.5.0
 
@@ -679,8 +682,7 @@ commands they pause and step a running game, ask it for its state and play it wi
 With `screen.capture` they see what it draws. The command system, input injection and screen
 capture are in v0.2.0 (driving Blink from an agent); these build on them.
 - [ ] A page for agents listing commands, variables and output formats, linked from `CLAUDE.md`
-  - [x] Commands and their replies: README's *Commands*, `docs/features/commands.md`, linked from
-        `CLAUDE.md`
+  - [x] Commands and their replies: `docs/features/commands.md`, linked from `CLAUDE.md`
   - [ ] Console variables, when they exist
 - [ ] Command server (ADR 0022)
   - [ ] Several clients at once, if agents need them (one at a time today)

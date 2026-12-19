@@ -148,7 +148,7 @@ A game plays its sounds from a layer of its own, `<game>_sound` (ADR 0036): the 
 choose the sounds, a pure function its tests check, then the layer plays them: Orbit's and
 Blink's (`games/<name>/src/<name>_sound.c`).
 
-Commands: `audio.state`, `audio.sounds`, `audio.capture [path] [seconds]`, `audio.volume <db>`, `audio.tone <hz|off>`, `audio.stall <ms>` (README).
+Commands: the `audio.*` group ([commands.md](commands.md#engine-commands)).
 
 ## Decisions
 - WASAPI, PulseAudio opened at run time, float stereo 48 kHz, 30 ms: [ADR 0036](../adr/0036-audio.md).

@@ -34,49 +34,64 @@ script can pause a game, advance it step by step and read its state, on Windows 
   not promised.
 - **Pause:** owned by the engine. Paused, each frame pumps the window and delivers events to
   `on_event`, runs no `update`, and still renders. The step clock drops the paused time.
-- **Engine commands:** `help [name]`, `status`, `pause`, `resume`, `step [count]` (pauses, runs
-  1..100000 steps at once, each with a fresh frame arena), `quit`, `wait <steps>` (scripts only,
-  refused while paused).
-- **Input commands** (ADR 0023): `input.key <key> <down|up>`, `input.tap <key>`,
-  `input.button <button> <down|up> [<x> <y>]`, `input.click <x> <y> [button]`,
-  `input.mouse <x> <y>`, `input.wheel <dy> [dx]` queue input for the next step and reply with it
-  (`step`, plus `release_step` for a tap or a click, the step after); at most 64 wait at once.
-  `input.real [on|off]` ignores keyboard and mouse at once; `input.sampling [late|early]` reads
-  the input after the frame's waits or before them (ADR 0037); `input.state` shows the keys and
-  buttons down (real or injected), the mouse, real input and what waits. Details in
-  [input.md](input.md).
-- **Screen commands** (ADR 0024): `screen.capture [path]` renders a frame at once (the game's
-  render with alpha 0: the same steps, the same image) and saves it as PNG, by default
-  `screenshot-<frame>.png` in the working directory; replies `path`, `width`, `height`, `bytes`,
-  `frame`, `step`. Fails while the window is minimized. Details in
-  [screen-capture.md](screen-capture.md).
-- **Statistics commands** (ADR 0025): `stats` (frames and steps per second, frame, work, update
-  and render times and the input's age of the last second), `memory.stats` (tags, arenas, the
-  process). Details in [statistics.md](statistics.md). `thread.stats` (ADR 0040): every thread
-  alive with its id, whether it runs, its log queue, what its log calls cost; details in
-  [threads.md](threads.md).
-- **Renderer commands:** `renderer.info` (backend, GPU, present mode, vsync, swapchain, validation
-  counts; ADR 0025), `renderer.vsync [on|off]` (ADR 0039: the vsync asked for and the present mode in
-  use; with an argument it asks for that vsync, and the present mode follows at the next frame).
-  Details in [renderer.md](renderer.md).
-- **Audio commands** (ADR 0036): `audio.state` (backend, device, buffer, frames and writes,
-  underruns, devices lost, peak, the mixer's counts), `audio.sounds` (the sounds alive and the
-  files' formats), `audio.capture [path] [seconds]` (the last seconds played as a WAV, by
-  default 5 s to `capture-<frame>.wav`), `audio.volume <db>` (the master), `audio.tone <hz|off>` (the test tone),
-  `audio.stall <ms>` (an underrun on purpose). Details in [audio.md](audio.md).
+- **Engine commands:** [below](#engine-commands), in every game.
 - **Names:** the commands that drive the run, and `stats`, which reports on it, have none
   (`help`, `step`...); every other engine command lives in its subsystem's group (`input.*`,
   `screen.*`, `memory.*`, `renderer.*`); game commands carry the game's prefix.
 - **Game commands:** registered in `init`, a table at once with `rb_app_register_commands` (all
   or none) or one with `rb_app_register_command`; names lowercase with
   the game's prefix (`blink.state`). At most 64 commands in all. Each game's README lists its
-  own; the main README lists the engine's. The sandbox has `sandbox.clear [<r> <g> <b>]`,
+  own. The sandbox has `sandbox.clear [<r> <g> <b>]`,
   `sandbox.seed <n>`, `sandbox.goto <hall|area|all>` and `sandbox.state`
   ([sandbox.md](sandbox.md)).
 - **Client:** `reborn-cmd <port> <line>...` prints each reply; exit code 0 all succeeded, 1 one
   failed, 2 no game or no reply within 60 s.
-- **Not yet:** the in-game console, console variables, several
-  clients at once, a hash map for the names.
+- **Not yet:** the in-game console, console variables, several clients at once.
+
+## Engine commands
+
+| Command | What it does | Result |
+|---|---|---|
+| `help [name]` | every command, or one | `commands`: name → `usage`, `summary` |
+| `status` | the state of the run | `frame`, `step`, `paused`, `game_time`, `step_seconds`, `window` (`width`, `height`, `minimized`) |
+| `pause` | stops the updates; events and rendering go on | `step` |
+| `resume` | starts the updates again | `step` |
+| `step [count]` | pauses, then runs `count` steps (1 by default, at most 100000) at once | `ran`, `step` |
+| `quit` | ends the run | — |
+| `wait <steps>` | scripts only: runs the next line after this many steps; refused while paused | `until_step` |
+| `input.key <key> <down\|up>` | presses or releases a key in the next step | `step` |
+| `input.tap <key>` | presses a key in the next step, releases it in the one after | `step`, `release_step` |
+| `input.button <button> <down\|up> [<x> <y>]` | presses or releases a mouse button in the next step, at a point if given | `step` |
+| `input.click <x> <y> [button]` | moves there and presses (left) in the next step, releases in the one after | `step`, `release_step` |
+| `input.mouse <x> <y>` | moves the mouse in the next step | `step` |
+| `input.wheel <dy> [dx]` | turns the wheel in the next step (notches, positive up and right) | `step` |
+| `input.real [on\|off]` | turns keyboard and mouse on or off at once; no argument: as now | `real` |
+| `input.sampling [late\|early]` | reads the input after the frame's waits (late, the default) or before them, to compare; no argument: as now | `sampling` |
+| `input.state` | what the engine sees | `keys` and `buttons` down (`real` or `injected`), `mouse` (`x`, `y`, `in_window`), `real`, `waiting`, `next_step` |
+| `screen.capture [path]` | renders a frame now and saves it as PNG (`screenshot-<frame>.png` by default) | `path`, `width`, `height`, `bytes`, `frame`, `step` |
+| `stats` | frame statistics of the last second | `seconds`, `frames`, `steps`, `fps`, `steps_per_second`, `frame_ms` (`avg`, `p99`, `max`), `work_ms`, `update_ms`, `render_ms`, `input_age_ms` (`avg`, `max`) |
+| `memory.stats` | memory by tag, the arenas, the process | `tags` (name → `live`, `peak`, `blocks`), `arenas` (`persistent`, `frame` → `used`, `peak`, `committed`, `reserved`), `process` (`resident`, `peak_resident`) |
+| `thread.stats` | the threads alive (not the main thread) | `count`, `threads` (each: `id`, `name`, `running`, `log` (`queued`, `capacity`, `dropped`), `log_call_us` (`calls`, `last`, `avg`, `max`)) |
+| `audio.state` | what plays and how well | `backend`, `device`, `sample_rate`, `channels`, `buffer_frames`, `buffer_ms`, `frames`, `writes`, `underruns`, `longest_gap_ms`, `devices_lost`, `retrying`, `peak`, `tone_hz`, `sounds`, `voices`, `voices_taken`, `voices_dropped`, `commands_dropped`, `clipped`, `volume_db` |
+| `audio.sounds` | the sounds alive | `count`, `sounds` (each: `id`, `name`, `frames`, `seconds`, `channels`; loaded from a file: `source_rate`, `source_bits`, `source_float`) |
+| `audio.capture [path] [seconds]` | saves the last seconds played (5, at most 10) as a 32-bit float WAV, by default `capture-<frame>.wav` | `path`, `frames`, `seconds`, `peak`, `bytes`, `frame`, `step` |
+| `audio.volume <db>` | sets the master volume: 0 as recorded, -80 silent, at most +12 | `volume_db` |
+| `audio.tone <hz\|off>` | plays the test tone, a sine (20..20000 Hz), or stops it | `tone_hz` |
+| `audio.stall <ms>` | the audio thread sleeps once (at most 1000 ms): an underrun when longer than the buffer | `stall_ms` |
+| `renderer.info` | what the renderer runs on | `backend` (`vulkan`, `null`), `gpu` (`name`, `type`), `present_mode`, `vsync` (`on`, `off`), `swapchain` (`width`, `height`, `images`), `validation` (`enabled`, `errors`, `warnings`) |
+| `renderer.vsync [on\|off]` | asks for vsync on or off; the swapchain follows at the next frame; no argument: as now | `vsync`, `present_mode` (still the old one right after a change) |
+
+- **Keys** are named as `rb_key_name` spells them, any case, `_` for a space (`space`, `a`, `f1`,
+  `left_ctrl`, `keypad_1`); **buttons** `left`, `right`, `middle`, `x1`, `x2`; **positions** in
+  window pixels.
+- **Injected input** waits for the next step, at most 64 at once: a paused game sees it at the next
+  `step`.
+- **`screen.capture`** shows the game as the player sees it, rendered at the moment of the command:
+  the same steps give the same image. Relative paths start at the working directory. It fails while
+  the window is minimized.
+
+More on each group: [input](input.md), [screen](screen-capture.md), [stats and memory](statistics.md),
+[threads](threads.md), [audio](audio.md), [renderer](renderer.md).
 
 ## Design
 ```mermaid
@@ -127,6 +142,8 @@ int main(int argc, char **argv) {
 ```sh
 ./build/debug/bin/blink --listen 7777 &
 ./build/debug/bin/reborn-cmd 7777 pause "blink.state" "step 10" "blink.state"
+./build/debug/bin/reborn-cmd 7777 "step 30" "screen.capture after.png"
+printf 'pause\nstep 60\nblink.state\nquit\n' > test.txt      # or a file, one command per line
 ./build/debug/bin/blink --script test.txt > replies.jsonl
 ```
 Arguments: `rb_command_arg_u32` / `_u64` / `_f32`, and `rb_command_arg_choice` for one of a list
@@ -171,3 +188,4 @@ was written. Pause state: `rb_app_is_paused`, `rb_app_get_step_index`.
 | v0.4.0 | 2026-12-15 | Replies written with the JSON writer (`rb_command_reply_get_json`), their own functions gone; `targets`, `balls`, `pickups`, `bumpers`, `sounds`, `threads` are arrays (ADR 0064) |
 | v0.4.0 | 2026-12-16 | `renderer.info` replies `backend` (ADR 0065) |
 | v0.4.0 | 2026-12-19 | The longest line also when it ends in `\r\n`; a number too small for an `f32` is the nearest one, 0 |
+| v0.4.0 | 2026-12-19 | The engine's commands listed here, no longer in the main README |

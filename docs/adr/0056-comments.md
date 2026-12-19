@@ -1,6 +1,7 @@
 # 0056 — Comments: what they say, and in what form
 
 - **Status:** Accepted
+- **Changed by:** v0.4.0 (the games' READMEs cite no ADR: those of a game are reached from the index)
 - **Date:** 2026-12-14
 
 ## Context

@@ -83,6 +83,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   `orbit.state`, `audio.sounds`, `thread.stats` (ADR 0064).
 - Docs: every public header states each function's contract in one form, `@param` and `@return`
   for what the signature does not say: NULL, limits, ownership, what a failure leaves (ADR 0056).
+- Docs: each document has one reader and one job (`docs/README.md`): the main README says what the
+  engine does today, the engine's commands are listed in `docs/features/commands.md`, names, layout
+  and comments in `docs/conventions.md`; the games' READMEs have the same sections, with images from
+  their replay tests.
 - Docs: an ADR changed in part by a later one says so in its header, and the index of the ADRs is
   by subject.
 - Blink: the outlines of targets and effects end with a soft edge, no longer cut at a whole pixel.
