@@ -11,8 +11,8 @@ the ring that the player turns. The GPU rasterizes triangles only, and the rende
 along the pixel grid comes out as steps (aliasing). The pipeline has one sample per pixel, no
 antialiasing. The sandbox's bounce demo draws its ring as 32 turned sprites (ADR 0027): enlarged,
 every segment shows its steps, and a shrinking ring would move them every frame.
-The quad's push constants use 120 of the 128 bytes every device guarantees. The owner prefers
-shapes that generalize now when later changes would be costly (ADR 0027).
+The quad's push constants use 120 of the 128 bytes every device guarantees. Shapes
+generalize now when later changes would be costly (ADR 0027).
 
 ## Options
 **A. How round shapes are drawn**

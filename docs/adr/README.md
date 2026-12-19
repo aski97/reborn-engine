@@ -1,5 +1,8 @@
 # Architecture Decision Records
 
+An ADR records a choice that is hard to change later: a public interface, data in files, a dependency,
+how subsystems are split. Others need none.
+
 One decision per file (a topic, with all its sub-decisions). The status says whether it may still change:
 
 | Status | Meaning | Editable |

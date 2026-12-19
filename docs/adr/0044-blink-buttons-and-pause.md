@@ -7,8 +7,8 @@
 
 ## Context
 Blink's title shows the logo and waits for Space; what each kind does and who made the sounds have
-nowhere to go, and a player who must step away loses the game. The owner asked for buttons a
-mouse can press: a legend and the credits behind them, and a pause and resume on screen.
+nowhere to go, and a player who must step away loses the game. What is missing are
+buttons a mouse can press: a legend and the credits behind them, and a pause and resume on screen.
 
 The field fills the window and targets may spawn anywhere, under the HUD too: a button over the
 field and a target under it would compete for the same click. A pause in a reflex game must stay

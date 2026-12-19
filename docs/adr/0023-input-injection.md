@@ -6,8 +6,8 @@
 ## Context
 With the command system (ADR 0022) an agent can read Blink's state and step it, but not play it:
 the only way to click is `xdotool`, Linux only, which needs a display and a focused window, moves
-the real cursor, and lands at no particular step. Agents on Windows run on the owner's desktop,
-where the owner keeps using mouse and keyboard.
+the real cursor, and lands at no particular step. Agents on Windows often run on
+a desktop where someone keeps using mouse and keyboard.
 
 Input injection is synthetic input: key and mouse events the engine treats as if a device had sent
 them, the same on every platform and without a display.
@@ -53,8 +53,8 @@ Constraints:
 
 **F. Real and injected input together**
 1. Always mixed.
-2. Real input can be turned off — an agent on the owner's desktop is not disturbed by the owner's
-   mouse and clicks; the first piece of "where input comes from", which record and replay will
+2. Real input can be turned off — an agent on a desktop in use is not disturbed by the mouse and clicks
+   of who is working there; the first piece of "where input comes from", which record and replay will
    need. Window events still pass (the window can be closed).
 
 ## Decision

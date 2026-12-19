@@ -94,6 +94,6 @@ Constraints:
   vertical blank instead of before the wait.
 - After a resize the frame drawn by the pump that saw it still uses the old swapchain size.
 - Blink's latency grace (ADR 0028, 50 ms) compensates the old latency: whether it shrinks, and by
-  how much, is proposed to the owner after measuring.
+  how much, is decided after measuring.
 - Under Xvfb and WSLg FIFO does not wait for a monitor (lavapipe): the gain shows only on a real
   display; there the input age measures the switch.

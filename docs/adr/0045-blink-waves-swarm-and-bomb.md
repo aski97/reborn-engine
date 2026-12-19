@@ -6,8 +6,8 @@
 ## Context
 ADR 0041 left one target that costs a life when missed, the solid square; the trap costs one when
 clicked, the rest are gifts. Its swarm of small frames was free to lose, and a bomb came with three
-small frames of its own (option H1), so that its blast always caught something. Playing it, the
-owner found two gaps: the swarm costs nothing at all, though it is squares like the others; and
+small frames of its own (option H1), so that its blast always caught something. Playing it
+showed two gaps: the swarm costs nothing at all, though it is squares like the others; and
 with a single square to click, a bomb has nothing worth cleaning, its own frames aside. A bomb is
 meant as a help that clears what the player must or wants to click, not a bonus that brings its
 own work.

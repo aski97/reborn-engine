@@ -14,7 +14,7 @@ vertex shader builds each corner as `position + corner * size` from push constan
 ADR 0016): 112 of the 128 bytes every device guarantees. ADR 0026 fixed the angle convention:
 radians, clockwise on screen for a positive angle (y down).
 
-The owner asked for choices that make later improvements easy: the shapes that would be costly to
+Choices should make later improvements easy: the shapes that would be costly to
 change later (public interfaces, data paths) are generalized now; features without a user
 (a pivot, flipping) still wait, and the general shape makes adding them non-breaking.
 

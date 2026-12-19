@@ -534,7 +534,7 @@ The device, the mixer, WAV files and sound effects come with Orbit (v0.3.0, ADR 
 - [ ] Follow the default device on Windows (WASAPI's device notifications): today a stream stays
       on the device it opened until that one is lost (headphones plugged in, or another output
       picked in Windows' volume menu, are not followed: the game stays silent until restarted).
-      Met on the owner's PC, whose default output was the monitor's: when it gets in the way again,
+      Met on a PC whose default output was the monitor's: when it gets in the way again,
       or with device selection
 - [ ] Choosing the output device (a list, a name in the config), with a game's settings menu
 - [ ] ALSA backend, for Linux systems without a sound server, if a user needs one
@@ -981,7 +981,7 @@ over) stay in its rules.
         polyphase; `audio.sounds`; the sandbox's WAV hall
   - [x] Where the WAV files come from: CC0 downloads (approved), credited in `CREDITS.md`
     - [x] The sandbox's: four from Freesound, one per sample format, in `sandbox/assets/sounds/`
-    - [x] Orbit's: six from Freesound, chosen by the owner by listening, in
+    - [x] Orbit's: six from Freesound, chosen by listening, in
           `games/orbit/assets/sounds/`
   - [x] `audio.capture [path] [seconds]`: the last seconds played (a ring of 10 s the audio
         thread fills, copied on request), saved as a float WAV, so agents check what plays

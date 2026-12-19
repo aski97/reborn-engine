@@ -86,8 +86,8 @@ underneath: where the files go and how they are written.
 ## Consequences
 - A game saves with `rb_file_write("best.json", ..., &(rb_file_write_desc){.root =
   RB_FILE_ROOT_SAVES})` and reads with `.optional = true`; the folder exists when needed.
-- Every write is slower by the flush, and by more than expected. Measured on the owner's Windows
-  PC (an SSD), a few bytes: 7–10 ms most of the time, the flush about 7 of them; in some runs every
+- Every write is slower by the flush, and by more than expected. Measured on a Windows PC
+  (an SSD), a few bytes: 7–10 ms most of the time, the flush about 7 of them; in some runs every
   write took 60–170 ms, the flush and the written-through move tens of ms each (the cause was not
   found: other work on the disk, an antivirus scanning new files). A save during play could hold a
   frame for that long: games save between games (a game over, a menu); writes on another thread

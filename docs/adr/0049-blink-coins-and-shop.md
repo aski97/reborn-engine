@@ -44,7 +44,7 @@ variety more than power, and the power it sells is small and can be turned off.
 2. One per set of purchases: fairer, harder to show and to save.
 
 ## Decision
-**A1, B1, C1, D2, E1, F1**, with the owner's change to B1: a game holds **3 lives at most**,
+**A1, B1, C1, D2, E1, F1**, with a change to B1: a game holds **3 lives at most**,
 as many as it starts with; the 4th and the 5th are bought (two EXTRA LIFE items). Today's room
 for 5 becomes the most the shop sells.
 - **Rules:** `blink_progress` gains `coins` and, per item, `owned` and `off` (zero: not owned, on
@@ -76,6 +76,6 @@ for 5 becomes the most the shop sells.
 ## Consequences
 - Every game leaves something; the record still measures skill, with at most two lives of room.
 - A player who loses lives early now has less room for hearts than before (3, not 5) until the
-  shop sells it: the start of the game is harder than in v0.3.1, by the owner's choice.
+  shop sells it: the start of the game is harder than in v0.3.1, on purpose.
 - More kinds for the shop are a row in the item table and a `needs` on the kind; the items read
   from and written to the save by name, so their order may change.
