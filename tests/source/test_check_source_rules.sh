@@ -11,7 +11,8 @@ trap 'rm -rf "$work"' EXIT
 mkdir -p "$work/engine/src/core" "$work/engine/src/audio" "$work/engine/src/text" \
     "$work/engine/src/physics" "$work/engine/include/reborn/platform" \
     "$work/engine/include/reborn/core" \
-    "$work/games" "$work/new_folder" "$work/build" "$work/.hidden"
+    "$work/games" "$work/new_folder" "$work/build" "$work/.hidden" "$work/.github/workflows" \
+    "$work/games/one/tests/replay"
 
 fail() {
     echo "FAILED: $1"
@@ -53,9 +54,13 @@ RB_API void three(void);
 static inline void four(void) {}
 END
 
+# Longer words, and the documents, which are there to cite.
+echo '# ADRIFT, TODOS' > "$work/CMakeLists.txt"
+echo 'ADR 0001, a TODO' > "$work/README.md"
+
 # Not ours: what is built, and the tools' own folders.
 echo 'int a;' > "$work/build/generated.c"
-echo 'int a;' > "$work/.hidden/tool.c"
+echo 'int a; /* ADR 0001 */' > "$work/.hidden/tool.c"
 
 sh "$1" "$work" > "$work/found" || fail "files that follow the rules: $(cat "$work/found")"
 
@@ -96,7 +101,17 @@ RB_API void second(void);
 RB_API void third(void);
 END
 
+write games/cites.c <<'END'
+/* As decided (ADR 0001). */
+int a; /* TODO: less */
+END
+echo '# See ADR 0001.' > "$work/new_folder/CMakeLists.txt"
+echo '# TODO' > "$work/new_folder/new.Dockerfile"
+echo '# ADR 0001' > "$work/.github/workflows/ci.yml"
+echo '# ADR 0001' > "$work/games/one/tests/replay/session.txt"
+
 cat > "$work/expected" <<'END'
+.github/workflows/ci.yml:1: an ADR is cited: give the reason in words
 engine/include/reborn/core/undocumented.h:12: a public declaration with no /** */ comment right above
 engine/include/reborn/core/undocumented.h:16: a public declaration with no /** */ comment right above
 engine/include/reborn/core/undocumented.h:21: a public declaration with no /** */ comment right above
@@ -107,8 +122,13 @@ engine/include/reborn/platform/up.h.in:5: platform includes ui, which is not in 
 engine/src/audio/beside.c:5: audio includes renderer, which is not in a layer below
 engine/src/core/up.c:6: core includes platform, which is not in a layer below
 engine/src/physics/new.c:1: "physics" is in no layer: give it one in check_source_rules.sh
+games/cites.c:5: an ADR is cited: give the reason in words
+games/cites.c:6: a TODO: it goes in TODO.md
 games/no_license.c:1: the file does not open with the two SPDX lines
+games/one/tests/replay/session.txt:1: an ADR is cited: give the reason in words
+new_folder/CMakeLists.txt:1: an ADR is cited: give the reason in words
 new_folder/half_license.frag:3: the file does not open with the two SPDX lines
+new_folder/new.Dockerfile:1: a TODO: it goes in TODO.md
 END
 
 if sh "$1" "$work" > "$work/found"; then

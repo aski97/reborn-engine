@@ -115,14 +115,15 @@ the games behave as before.
     - [x] `image`, `platform`
     - [x] `renderer`, `audio`
     - [x] `text`, `command`, `ui`, `app`
-  - [ ] Inside the code (`.c`, games, sandbox, tests, CMake): comments that restate it dropped, the
+  - [x] Inside the code (`.c`, games, sandbox, tests, CMake): comments that restate it dropped, the
         rest brought to the rules; no ADR cited, the reason in words
     - [x] `core`
     - [x] `image`, `platform`
     - [x] `renderer`, `audio`
     - [x] `text`, `command`, `ui`, `app`
     - [x] The games and the sandbox
-    - [ ] The tests, `tools/`, CMake, the scripts
+    - [x] `tools/`, CMake, the scripts, the containers, the CI
+    - [x] The tests, the recorded sessions too
   - [x] The two TODOs in the code, both written before threads: the CRC table is a constant, no
         longer built on the first call; `strerror` was safe already, a buffer per thread on both
         systems
@@ -151,11 +152,11 @@ the games behave as before.
     - [ ] Vulkan: when the wait for a capture or a texture's upload fails, what the GPU may still be
           using is destroyed
   - [x] `-Wdocumentation` among the warnings: tags that do not match the signature
-  - [ ] A check for what Clang does not see, a script run by CTest, each rule added when the code
+  - [x] A check for what Clang does not see, a script run by CTest, each rule added when the code
         follows it
     - [x] A file with no SPDX lines, an `#include` of a layer above (ADR 0058)
     - [x] An `RB_API` declaration with no comment, with the public headers
-    - [ ] An ADR cited, a TODO, with the comments inside the code
+    - [x] An ADR cited, a TODO, with the comments inside the code
     - [x] Dropped: a name against the rules (ADR 0057), which takes judgment, not a pattern
 - [ ] The ADRs reorganized: what to merge, shorten or rewrite, and whether *Accepted* stays
       immutable, to decide first

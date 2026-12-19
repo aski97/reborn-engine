@@ -24,7 +24,8 @@ CTest runs each one in its own process, so a crash fails only that test.
   only): `sh tests/source/check_source_rules.sh .` lists each place that breaks one. Today: the SPDX
   lines at the top of every C file and shader; no `#include` of a layer above in the engine (a new
   subsystem is given its layer there); a `/** */` comment right above every `RB_API` declaration,
-  shared by those with no blank line between them.
+  shared by those with no blank line between them; no ADR cited and no TODO in the code, the build
+  files and the scripts.
 - Clang and GCC only.
 - The tests that start the platform, the renderer or the whole app open a window: they need a
   display, and fail without it. On a Linux machine without one: `xvfb-run -a ctest ...`.
@@ -127,3 +128,4 @@ and teardown, ULP float comparisons, fuzzing (libFuzzer), coverage (`llvm-cov`).
 | v0.4.0 | 2026-12-16 | `_NEAR` takes `f32` without casts; vectors and rectangles; shared windows for the tests |
 | v0.4.0 | 2026-12-16 | The app's and the fonts' tests need no Vulkan; the renderer's common part tested on a backend that writes down what it gets |
 | v0.4.0 | 2026-12-17 | The sources' rules checked: SPDX lines, layers |
+| v0.4.0 | 2026-12-19 | The sources' rules checked: no ADR cited, no TODO |

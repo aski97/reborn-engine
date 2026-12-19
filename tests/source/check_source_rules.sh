@@ -8,6 +8,8 @@
 # - In the engine, a file includes only its own folder and those of the layers below.
 # - Every RB_API declaration has a /** */ comment right above. Declarations with no blank line
 #   between them share one.
+# - No ADR cited and no TODO, build files and scripts included: a comment gives the reason in words,
+#   the work to do is in TODO.md.
 set -eu
 
 # The engine's layers, from the lowest up. Folders separated by a space share one: neither may use
@@ -105,7 +107,30 @@ declaring {
 }
 ' {} +)
 
-if [ -n "$found" ]; then
-    echo "$found"
+# Not in tests/source/: this file and its test name what they look for.
+cited=$(find . \( -path ./build -o -path ./tests/source -o -name '.?*' ! -name .github \) -prune \
+    -o -type f \
+    \( -name '*.c' -o -name '*.h' -o -name '*.in' \
+       -o -name '*.vert' -o -name '*.frag' -o -name '*.glsl' \
+       -o -name CMakeLists.txt -o -name '*.cmake' -o -name '*.sh' -o -name '*.ps1' \
+       -o -name '*Dockerfile' -o -name '*.yml' -o -path '*/tests/replay/session.txt' \) \
+    -exec awk '
+function report(what) {
+    path = FILENAME
+    sub(/^\.\//, "", path)
+    print path ":" FNR ": " what
+}
+
+/(^|[^A-Za-z0-9_])ADR([^A-Za-z0-9_]|$)/ {
+    report("an ADR is cited: give the reason in words")
+}
+
+/(^|[^A-Za-z0-9_])TODO([^A-Za-z0-9_]|$)/ {
+    report("a TODO: it goes in TODO.md")
+}
+' {} +)
+
+if [ -n "$found$cited" ]; then
+    printf '%s\n' "$found" "$cited" | sed '/^$/d'
     exit 1
 fi

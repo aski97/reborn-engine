@@ -19,7 +19,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 - Tests: the versions of Clang and of the Vulkan SDK, written in the CI, in `setup.sh` and in the
   packages' image, are checked to agree.
 - Tests: rules of the sources that Clang does not see are checked: the SPDX lines, no `#include` of a
-  layer above in the engine, a comment on every public function
+  layer above in the engine, a comment on every public function, no ADR cited and no TODO
   (`tests/source/check_source_rules.sh`).
 - Tests: `RB_EXPECT_NEAR` takes `f32` values without casts; `RB_EXPECT_VEC2_NEAR` and
   `RB_EXPECT_RECT_NEAR` compare a vector and a rectangle.
