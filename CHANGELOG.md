@@ -41,7 +41,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   (ADR 0064).
 - Sandbox: the corners and borders hall.
 - Sandbox: `sandbox.seed <n>`, the random hall's numbers from a seed.
-- Sandbox: `sandbox.state` counts the files clicks played in the WAV hall (`wav_plays`).
+- Sandbox: `sandbox.state` counts the sounds clicks played in the sounds hall (`sound_plays`).
 
 ### Changed
 - Project: the public headers are in their subsystems' folders, the same as the sources' and the
@@ -92,6 +92,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 - Docs: an ADR changed in part by a later one says so in its header, and the index of the ADRs is
   by subject.
 - Blink: the outlines of targets and effects end with a soft edge, no longer cut at a whole pixel.
+- Sandbox: from 20 halls to 12, in five areas, only what is worth seeing or hearing. Vsync and input
+  latency are one hall, so are commands and screen capture, and the mixer and the WAV files, where a
+  click on a row plays any sound. The noise is plotted in the random hall.
+- Sandbox: a hall's keys work in that hall only, also while paused; its hum and the test tone stop
+  when it is left.
 
 ### Removed
 - Build: `REBORN_SHARED`, the engine as a DLL: nobody used it, and it no longer linked the tests and
@@ -104,6 +109,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   (ADR 0062). Blink and Orbit shake as before.
 - Commands: `rb_command_reply_bool`, `_i64`, `_u64`, `_f32`, `_f64`, `_str`, `_begin_object` and
   `_end_object`: the functions of `<reborn/core/json.h>` do it (ADR 0064).
+- Sandbox: the files, threads, hash map, saves and JSON halls, which had only text to show; the shake
+  in the camera hall, each game's own; the HUD scale on the overlay, which the interface hall shows.
 
 ### Fixed
 - Build: `scripts/linux-build` with several presets reported success when one did not build and a
@@ -154,8 +161,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 - Orbit: with the window resized under a still mouse, the arc aimed at where the mouse had been.
 - Sandbox: after a resize the capture hall drew the captured picture in the window's new shape.
 - Sandbox: WASD moved the camera faster along a diagonal.
-- Sandbox: three lines of text ran out of their space: the last `sandbox.clear` in the commands
-  hall, the hash map hall's caption, the JSON hall's last line.
+- Sandbox: the last `sandbox.clear` ran out of its space.
+- Sandbox: in the overview any key flew to the last hall, L for the overlay too.
+- Sandbox: the needle of the vectors hall lagged behind the mouse: now it points at it, and a bead on
+  the ring runs after it the shorter way.
 
 ## [0.3.3] - 2026-12-13
 

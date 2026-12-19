@@ -152,7 +152,7 @@ by the same `ctest`. Macros and design:
 ```
 engine/include/reborn/   public API   → #include <reborn/...>
 engine/src/              implementation
-sandbox/                 the engine's showcase, a hall per feature
+sandbox/                 the engine's showcase, hall by hall
 games/                   our games, one folder each
 tools/                   programs that work with the games (reborn-cmd)
 tests/                   unit tests (mirrors engine/src/) and the rb_test framework

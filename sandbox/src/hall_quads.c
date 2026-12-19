@@ -84,10 +84,8 @@ static void quads_shutdown(sandbox_state *game, rb_app *app) {
     rb_texture_destroy(rb_app_get_renderer(app), game->quads.glow);
 }
 
-/* In update, not render: a texture cannot be destroyed while a frame is being recorded. */
-static void quads_update(sandbox_state *game, rb_app *app, f32 dt) {
-    (void)dt;
-    if (!rb_key_was_pressed(rb_app_get_platform(app), RB_KEY_T)) {
+static void quads_key(sandbox_state *game, rb_app *app, rb_key key) {
+    if (key != RB_KEY_T) {
         return;
     }
     rb_renderer   *renderer = rb_app_get_renderer(app);
@@ -174,6 +172,6 @@ const sandbox_hall SANDBOX_HALL_QUADS = {
     .keys = "T checker filter",
     .init = quads_init,
     .shutdown = quads_shutdown,
-    .update = quads_update,
     .draw = quads_draw,
+    .key = quads_key,
 };

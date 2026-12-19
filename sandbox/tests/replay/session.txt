@@ -1,8 +1,7 @@
 # A visit to every hall of the sandbox: the sandbox_replay.session test plays it again and compares
 # what comes out with the files beside this one. Window 1280x720.
 #
-# No capture of the halls that show measured times (threads, audio, WAV files), the folders of this
-# run (files, saves) or the wall clock (vsync's bars): their keys and clicks are used all the same.
+# No capture of the audio device's hall, which shows measured times: its keys are used all the same.
 # The camera goes by sandbox.goto alone: flights and WASD follow the wall clock.
 input.real off
 pause
@@ -12,8 +11,12 @@ step 30
 status
 screen.capture overview.png
 sandbox.state
-# 1 Graphics: the filter, the glow under the mouse; a zoom on the circles' edges; the shake; corners
-# and borders
+# The overview has no keys of its own: the camera stays
+input.tap t
+step 2
+sandbox.state
+# 1 Graphics: the filter, the glow under the mouse; a zoom on the circles' edges; corners and
+# borders; a click through the camera
 sandbox.goto quads
 step 30
 screen.capture quads.png
@@ -21,6 +24,13 @@ input.mouse 700 420
 input.tap t
 step 15
 screen.capture quads_linear.png
+# A key is the current hall's alone: T leaves the filter as it is
+sandbox.goto circles
+input.tap t
+step 2
+sandbox.goto quads
+step 2
+screen.capture quads_still_linear.png
 sandbox.goto circles
 step 30
 screen.capture circles.png
@@ -29,15 +39,15 @@ input.wheel 12
 step 2
 sandbox.state
 screen.capture circles_near.png
+sandbox.goto corners
+step 30
+screen.capture corners.png
 sandbox.goto camera
 step 60
 screen.capture camera.png
 input.click 600 300
 step 8
-screen.capture camera_shake.png
-sandbox.goto corners
-step 30
-screen.capture corners.png
+screen.capture camera_marker.png
 # 2 Text and interface: both looks, a widget under the mouse, the small window's other sizes
 sandbox.goto text
 step 5
@@ -66,13 +76,13 @@ step 2
 input.click 720 144
 step 2
 screen.capture ui_narrow.png
-# 3 Math: the needle follows the mouse
+# 3 Math: the needle points at the mouse at once, the bead runs after it; a seed and the one before
 sandbox.goto vectors
 input.mouse 700 200
 step 120
 screen.capture vectors.png
 input.mouse 100 500
-step 40
+step 20
 screen.capture vectors_needle.png
 sandbox.goto random
 input.tap r
@@ -80,102 +90,43 @@ step 2
 input.tap b
 step 2
 screen.capture random.png
-# 4 Driving from outside: keys and buttons held; a picture of a picture
-sandbox.goto commands
-input.key space down
-input.key left_shift down
-input.button right down 900 300
-step 20
-input.state
-screen.capture commands.png
-input.key space up
-input.key left_shift up
-input.button right up 900 300
+# 4 Sound: every row, a press taken back, the master; what plays follows the wall clock, so the
+# capture comes first
+sandbox.goto sounds
+input.mouse 800 146
 step 2
-input.state
-sandbox.goto capture
-input.tap p
-step 2
-screen.capture capture.png
-step 2
-screen.capture capture_taken.png
-# 5 System
-sandbox.goto files
-input.tap f
-step 2
-sandbox.goto threads
-input.tap q
-input.tap c
-step 30
-sandbox.goto latency
-input.mouse 600 400
-step 2
-screen.capture latency.png
-input.tap i
-step 2
-input.sampling
-screen.capture latency_early.png
-input.tap i
-step 2
-input.sampling
-# Vsync off for the hash map's capture: the swapchain follows at the next frame
-sandbox.goto vsync
-renderer.vsync
-input.tap y
-step 2
-sandbox.goto hashmap
-input.key e down
-step 250
-input.key e up
-input.tap o
-step 2
-input.tap o
-step 2
-input.tap o
-step 2
-screen.capture hashmap.png
-renderer.vsync
-input.tap y
-input.tap z
-step 2
-screen.capture hashmap_empty.png
-sandbox.goto saves
-input.click 640 400
-step 2
-input.click 640 400
-step 2
-sandbox.goto json
-input.click 640 400
-step 2
-screen.capture json.png
-renderer.vsync
-# 6 Sound, last: what plays follows the wall clock
-sandbox.goto mixer
+screen.capture sounds.png
 input.tap minus
 step 2
-screen.capture mixer.png
-input.tap g
-input.tap h
-input.tap j
-input.tap k
-step 5
-input.tap x
-step 5
-input.tap k
-step 5
-sandbox.goto wav
-input.click 200 180
+input.click 200 146
 step 2
-input.click 200 236
+input.click 200 174
 step 2
-input.button left down 200 180
+input.click 200 202
+step 2
+input.click 200 230
+step 5
+input.click 200 258
+step 5
+input.click 200 230
+step 5
+input.click 800 146
+step 2
+input.click 800 174
+step 2
+input.click 800 202
+step 2
+input.click 800 230
+step 2
+input.button left down 800 146
 step
-input.button left up 200 600
+input.button left up 800 600
 step
 sandbox.state
-input.tap v
-step 2
 audio.sounds
+# The hum again, then away: leaving the hall stops it, and the tone after it
+input.click 200 230
+step 2
 sandbox.goto audio
 input.tap n
 step 5
@@ -183,8 +134,38 @@ input.tap m
 step 5
 input.tap u
 step 5
-input.tap n
-step 5
+# 5 Frame and control: vsync and the input's time, there and back
+sandbox.goto frame
+input.mouse 900 500
+step 2
+screen.capture frame.png
+renderer.vsync
+input.tap y
+input.tap i
+step 2
+renderer.vsync
+input.sampling
+screen.capture frame_changed.png
+input.tap y
+input.tap i
+step 2
+renderer.vsync
+input.sampling
+# Keys and buttons held; P keeps the frame of the first capture, the second shows it
+sandbox.goto outside
+input.key space down
+input.key left_shift down
+input.button right down 900 300
+input.tap p
+step 20
+input.state
+screen.capture outside.png
+input.key space up
+input.key left_shift up
+input.button right up 900 300
+step 2
+input.state
+screen.capture outside_captured.png
 sandbox.goto all
 step 2
 sandbox.state

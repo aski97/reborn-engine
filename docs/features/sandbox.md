@@ -8,84 +8,17 @@
 | **ADRs** | [0014](../adr/0014-games-and-sandbox.md), [0034](../adr/0034-sandbox-gallery.md), [0035](../adr/0035-camera-motion.md), [0037](../adr/0037-input-latency.md), [0038](../adr/0038-hash-map-and-name-hashes.md), [0039](../adr/0039-vsync-at-run-time.md), [0040](../adr/0040-threads-readable-by-agents.md), [0042](../adr/0042-weighted-draw.md), [0043](../adr/0043-camera-shake.md), [0046](../adr/0046-saves-folder-and-durable-writes.md), [0047](../adr/0047-json.md), [0052](../adr/0052-user-interface.md), [0055](../adr/0055-replay-tests.md), [0062](../adr/0062-public-functions-read-again.md), [0063](../adr/0063-rounded-corners-and-borders.md) |
 
 ## Summary
-The engine's showcase (ADR 0014, B1): every engine feature worth seeing, each in a hall of a gallery
-that a camera visits. Not a game: what it shows is the engine, and a feature a game brought gets
-a hall too.
-
-## Spec
-- **Halls:** 640x360 world units, a world unit a pixel at zoom 1, so a 1280x720 window shows a
-  hall at zoom 2 and 1920x1080 at zoom 3, bitmap text sharp. Each has its number and title, its
-  own keys (top right) and the gallery's (bottom).
-- **Areas:** halls in rows by area, the number of the row to the left:
-
-  | Key | Area | Halls (`sandbox.goto` name) |
-  |---|---|---|
-  | 1 | Graphics | 1.1 Quads and sprites (`quads`) · 1.2 Circles (`circles`) · 1.3 Camera (`camera`) · 1.4 Corners and borders (`corners`) |
-  | 2 | Text and interface | 2.1 Font and text (`text`) · 2.2 User interface (`ui`) |
-  | 3 | Math | 3.1 Vectors and bounces (`vectors`) · 3.2 Random numbers (`random`) |
-  | 4 | Driving from outside | 4.1 Commands and input (`commands`) · 4.2 Screen capture (`capture`) |
-  | 5 | System | 5.1 Files (`files`) · 5.2 Threads (`threads`) · 5.3 Input latency (`latency`) · 5.4 Hash map (`hashmap`) · 5.5 Vsync (`vsync`) · 5.6 Saves (`saves`) · 5.7 JSON (`json`) |
-  | 6 | Sound | 6.1 Audio (`audio`) · 6.2 Mixer (`mixer`) · 6.3 WAV files (`wav`) |
-
-- **Moving:** 1–9 fly to an area's first hall, ← → along the row, ↑ ↓ to the row above or below
-  (same column, or its last hall), 0 to the overview (the start), a left click on another hall
-  flies there. A flight lasts 0.4 s on the wall clock and ends at the largest whole zoom the hall
-  fits at (a fraction in a window smaller than the hall); docked, a resized window refits it.
-  WASD pans at 900 window pixels a second, the wheel zooms about the cursor (0.1 to 16): both stop
-  a flight and undock. Below zoom 0.5 each hall shows only its number and title.
-- **Keys of the halls:** T (checkerboard filter), R and B (seed), P (capture), F (read the file
-  again), Q (flood the ticker's log queue), C (the race again), I (the input read early or late),
-  E O Z (the hash map: add, held ten a second, remove, start over), N M U (tone, pitch, stall),
-  G H J K X (the mixer's sounds, the loop, 40 at once), - = (master volume), V (load the WAV files
-  again); a click on the current hall goes to it (the camera hall drops a marker and shakes, the
-  interface hall presses what is under it, its LOOK drawing the same widgets another way, the
-  WAV hall plays the file under it, the saves hall saves one more, the JSON hall reads its files
-  again). Global, in `update`: they wait while paused.
-- **Overlay:** L on and off (off at start): the frame-time graph and the engine's numbers bottom
-  left, the HUD scale top right ([statistics.md](statistics.md)), in window pixels.
-- **The rest:** the clear color turns around the hue wheel on the wall clock, the wall between the
-  halls; the window icon is drawn in code, the same picture as the executable's
-  (`icon/sandbox.ico`, ADR 0050); every event is logged (TRACE to the console and to
-  `logs/sandbox.log.jsonl`, beside the saves).
-- **Commands:** `sandbox.goto <hall|area|all>` (a hall's name, an area's name or number, `all`
-  or `0`) jumps without a flight, so the next capture shows the hall, and replies with the zoom
-  and the hall's rectangle in window pixels; `sandbox.state` replies where the camera is (`dock`:
-  `hall`, `all` or `free`; `flying`; the `hall` docked at or under the view's center and its
-  `rect`; `camera` center and zoom), every hall's name with its number (`halls`) and how many files
-  clicks played in the WAV hall (`wav_plays`);
-  `sandbox.clear [<r> <g> <b>]` fixes the clear color; `sandbox.seed <n>` gives the random hall a
-  seed (B goes back).
-- **Test:** a scripted visit to every hall, played again and compared with its reference
-  ([replay-tests.md](replay-tests.md)). A new hall goes in it.
-- **Not yet:** the halls' contents at the overview's zoom (one draw call a glyph is too many until
-  the batched renderer).
-
-## Design
-```mermaid
-flowchart LR
-    M["main.c"] --> G["game.c<br/>callbacks, event log,<br/>clear color, capture booking"]
-    G --> GA["gallery.c<br/>table of areas and halls,<br/>camera, flight, input, sandbox.goto"]
-    G --> H["hud.c<br/>overlay (L)"]
-    GA --> HALLS["hall_*.c<br/>init, shutdown, update,<br/>draw, click"]
-    HALLS --> C["common.c<br/>colors, clocks, styles, tables"]
-    H --> C
-```
-
-- **A hall** is a `sandbox_hall` (`sandbox.h`): a name, a title, its keys, and optional `init`,
-  `shutdown`, `update` (every step, seen or not), `draw` (in view only) and `click`. Its state is
-  a struct in `sandbox_state`. `init` runs in the table's order, `shutdown` in reverse.
-- **The gallery's camera** has the window's pixel size, so its zoom is screen pixels per world
-  unit. Each hall draws through a copy shifted by its corner: its own coordinates start at (0, 0).
-  A hall may set a camera of its own (the camera hall, with a viewport); the gallery sets the
-  hall's back after it.
-- **The camera's moves** are the engine's (ADR 0035, [camera2d.md](camera2d.md)): a dock's
-  target is `rb_camera2d_fit` (whole pixels for a hall, a margin for the overview), the flight
-  `rb_camera2d_blend` with `rb_smoothstep`, toward the target recomputed each frame; the wheel
-  `rb_camera2d_zoom_at`. Navigation runs in `on_event` and the camera in `render`, so both work
-  while paused.
+The engine's showcase (ADR 0014, B1): the features worth seeing or hearing, each in a hall of a
+gallery that a camera visits. Not a game: what it shows is the engine. What has nothing to show
+(files, JSON, the hash map, threads) has tests, not a hall.
 
 ## API
-Adding a hall: a file with its functions, a struct in `sandbox.h`, a row in `gallery.c`.
+```sh
+./build/debug/bin/sandbox --listen 7777
+./build/debug/bin/reborn-cmd 7777 "sandbox.goto circles" "screen.capture circles.png"
+```
+Adding a hall: a file with its functions, its state in `sandbox.h`, a row in `gallery.c`, a visit in
+the [replay session](replay-tests.md).
 ```c
 /* hall_example.c */
 static void example_draw(const sandbox_state *game, const sandbox_view *view) {
@@ -99,20 +32,83 @@ const sandbox_hall SANDBOX_HALL_EXAMPLE = {
 static const sandbox_hall *const MATH_HALLS[] = {&SANDBOX_HALL_VECTORS, &SANDBOX_HALL_RANDOM,
                                                  &SANDBOX_HALL_EXAMPLE};
 ```
-```sh
-./build/debug/bin/sandbox --listen 7777
-./build/debug/bin/reborn-cmd 7777 "sandbox.goto circles" "screen.capture circles.png"
+
+## Spec
+**The halls,** in rows by area (`sandbox.goto` takes the names in code):
+
+| Area | Hall | What to look at | Keys |
+|---|---|---|---|
+| 1 `graphics` | 1.1 `quads` | Colors, a texture turning, a glow blending under the mouse | T: sharp or smooth texture |
+| | 1.2 `circles` | Disc, ring, sector, arc: smooth edges at any zoom | |
+| | 1.3 `corners` | Rounded corners and borders, translucent, on a texture, turned | |
+| | 1.4 `camera` | A 16x9 field in a viewport that changes shape: it keeps its own, with bars | Click: a marker, in the field's units |
+| 2 `text` | 2.1 `text` | The font's whole atlas, alignments, sharp and uneven sizes | |
+| | 2.2 `ui` | Widgets in a small window of its own, whose size sets the HUD's scale | Click the widgets: LOOK draws them another way, SIZE changes the window |
+| 3 `math` | 3.1 `vectors` | A ball bouncing in a ring; a needle on the mouse, a bead running after it the shorter way | Move the mouse |
+| | 3.2 `random` | Points, level and weighted draws, smooth noise, all from one seed | R: a new seed, B: the one before |
+| 4 `sound` | 4.1 `sounds` | Sounds made in code and from WAV files, the 32 voices, what the mixer counts | Click a row: play; - =: master volume |
+| | 4.2 `audio` | The device, its buffer and underruns, a test tone | N: tone, M: pitch, U: stall |
+| 5 `control` | 5.1 `frame` | Vsync and the input's age: bars that can tear, a square that trails the cursor | Y: vsync, I: input early or late |
+| | 5.2 `outside` | Steps, pause and injected input as the engine sees them; the last capture | P: capture |
+
+- **Moving:** 1–9 fly to an area's first hall, ← → along the row, ↑ ↓ to the row above or below
+  (same column, or its last hall), 0 to the overview (the start), a left click on another hall
+  flies there. WASD pans, the wheel zooms about the cursor (0.1 to 16).
+- **Keys of the halls:** the current hall's alone, the one with the yellow border; they work while
+  paused, but P's picture waits for the next step (`screen.capture` does not). The overview has
+  none. The hum and the test tone stop when their hall is left.
+- **Overlay:** L turns it on and off (off at start), over any hall: the engine's numbers
+  ([statistics.md](statistics.md)) above the graph of the last 120 frame times, with lines at 60 and
+  30 fps.
+  - Left: fps and steps per second; frame, work, update and render times and the input's age
+    (average, 1% for frames, maximum); the GPU, the present mode and vsync, the swapchain's size and
+    images; validation errors (red from the first) and warnings.
+  - Right: memory used and peak per tag, the two arenas with their committed pages (`comm`), the
+    process's resident memory and its peak.
+- **Clear color:** the wall between the halls turns around the hue wheel on the wall clock, so it
+  moves while paused too: frames keep reaching the screen.
+- **Log:** every event (at DEBUG, the mouse's moves at TRACE), to the console and to
+  `logs/sandbox.log.jsonl` in the player's folder.
+- **Commands:**
+  - `sandbox.goto <hall|area|all>` (a hall's or an area's name, an area's number, `all` or `0`)
+    jumps without a flight, so the next capture shows the hall; replies with the zoom and the
+    hall's rectangle in window pixels.
+  - `sandbox.state`: where the camera is (`dock`: `hall`, `all` or `free`; `flying`; the `hall`
+    docked at or under the view's center and its `rect`; `camera`), every hall's number (`halls`),
+    how many rows clicks played in the sounds hall (`sound_plays`).
+  - `sandbox.clear [<r> <g> <b>]` fixes the clear color; without arguments it turns again.
+  - `sandbox.seed <n>` gives the random hall a seed.
+- **Not yet:** the halls' contents in the overview, where each shows its number and title.
+
+## Design
+```mermaid
+flowchart LR
+    M["main.c"] --> G["game.c<br/>callbacks, event log,<br/>clear color, capture booking"]
+    G --> GA["gallery.c<br/>table of areas and halls,<br/>camera, flight, input, sandbox.goto"]
+    G --> H["hud.c<br/>overlay (L)"]
+    GA --> HALLS["hall_*.c<br/>init, shutdown, update,<br/>draw, key, click, release, leave"]
+    HALLS --> C["common.c<br/>colors, clocks, styles, tables"]
+    H --> C
 ```
 
-## Decisions
-- A gallery of halls in a world, not panels in window pixels (ADR 0034).
-- World units are pixels at zoom 1; halls 640x360; rows by area, 1–9 per area (ADR 0034, A1, B2).
-- A camera in part of the window in the engine, for the camera hall (ADR 0034, C1).
-- A flight of fixed length, eased, zoom in logarithms; `sandbox.goto` without one (D1).
-- A file per hall, a table in `gallery.c` (F1).
-
-## Future work
-- The halls' contents in the overview, with the batched renderer.
+- **A hall** is a `sandbox_hall` (`sandbox.h`): a name, a title, its keys, and optional functions.
+  `init` runs in the table's order, `shutdown` in reverse; `update` every step, seen or not; `draw`
+  in view only; `key` and `click` on the current hall only, so two halls may use the same letter;
+  `leave` when it stops being the current one.
+- **Size:** 640x360 world units, a unit a pixel at zoom 1: a hall fills a 1280x720 window at zoom 2
+  and 1920x1080 at zoom 3, bitmap text sharp.
+- **The gallery's camera** has the window's pixel size, so its zoom is screen pixels per world
+  unit. Each hall draws through a copy shifted by its corner: its own coordinates start at (0, 0).
+  A hall may set a camera of its own (the camera hall, with a viewport); the gallery sets the
+  hall's back after it.
+- **The camera's moves** are the engine's ([camera2d.md](camera2d.md)): a dock's target is
+  `rb_camera2d_fit` (whole pixels for a hall, a margin for the overview), the flight, 0.4 s on the
+  wall clock, `rb_camera2d_blend` toward the target recomputed each frame; the wheel
+  `rb_camera2d_zoom_at`. Navigation runs in `on_event` and the camera in `render`, so both work
+  while paused.
+- **Below zoom 0.5** a hall shows only its number and title: its text would be a blur, at a draw
+  call a glyph.
+- **What moves in a hall** follows game time, so the replay's images are the same at each run.
 
 ## History
 | Version | Date | Change |
@@ -137,3 +133,4 @@ static const sandbox_hall *const MATH_HALLS[] = {&SANDBOX_HALL_VECTORS, &SANDBOX
 | v0.4.0 | 2026-12-13 | `sandbox.seed`; a replay test visits every hall (ADR 0055) |
 | v0.4.0 | 2026-12-14 | The interface hall's widgets and the WAV hall's files act at the release; a held widget shows (ADR 0062) |
 | v0.4.0 | 2026-12-15 | The corners and borders hall: radii, translucent borders, a texture cut and turned (ADR 0063) |
+| v0.4.0 | 2026-12-19 | Only what is worth seeing or hearing: the files, threads, hash map, saves and JSON halls removed; vsync with input latency, commands with screen capture, the mixer with the WAV files: from 20 halls to 12. Keys for the current hall only; the needle on the mouse, the noise in the random hall, no shake in the camera's, no HUD scale on the overlay |

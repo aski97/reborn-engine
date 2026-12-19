@@ -13,17 +13,10 @@
 #ifndef SANDBOX_H
 #define SANDBOX_H
 
-#include <stdatomic.h>
-
 #include <reborn/app/app.h>
 #include <reborn/audio/audio.h>
 #include <reborn/core/color.h>
-#include <reborn/core/file.h>
-#include <reborn/core/hash_map.h>
-#include <reborn/core/json.h>
 #include <reborn/core/math.h>
-#include <reborn/core/random.h>
-#include <reborn/core/thread.h>
 #include <reborn/renderer/camera2d.h>
 #include <reborn/renderer/renderer.h>
 #include <reborn/text/font.h>
@@ -33,7 +26,7 @@
 /* Steps per second, set in configure: the animations on game time count in steps. */
 #define SANDBOX_UPDATE_RATE 60u
 
-/* In the player's folder, beside the saves; the saves hall shows it. */
+/* In the player's folder, where a game has its saves. */
 #define SANDBOX_LOG_FILE "logs/sandbox.log.jsonl"
 
 /*
@@ -60,15 +53,10 @@ typedef struct sandbox_quads {
     rb_texture        glow; /* a soft disc whose alpha fades to its edge */
 } sandbox_quads;
 
-/*
- * The camera hall's field: the last click's marker, in the field's units, and
- * the shake its clicks start.
- */
+/* The camera hall's field: the last click's marker, in the field's units. */
 typedef struct sandbox_field {
     rb_vec2 marker;
     bool    has_marker;
-    f32     trauma;     /* 0 to 1: each click adds a blow, every step drains it */
-    f32     shake_time; /* seconds of steps: the noise is read here */
 } sandbox_field;
 
 /* The ball's last positions, one every few steps: about five seconds of its path. */
@@ -76,7 +64,7 @@ typedef struct sandbox_field {
 
 /*
  * Vectors and bounces: a ball moved by each step and reflected off a ring, its
- * trail, and a needle turning toward the mouse. Every bounce leaves at the
+ * trail, and a bead running after the mouse's direction. Every bounce leaves at the
  * angle it came in, so the trail's chords stay tangent to one inner circle and
  * the speed stays the same.
  */
@@ -88,8 +76,8 @@ typedef struct sandbox_vectors {
     rb_vec2 trail[SANDBOX_TRAIL_DOTS]; /* a ring: the oldest dot is overwritten */
     u32     trail_next;
     u32     trail_count;
-    f32     needle; /* its direction in (-pi, pi], and before the last step */
-    f32     needle_previous;
+    f32     bead; /* its direction in (-pi, pi], and before the last step */
+    f32     bead_previous;
 } sandbox_vectors;
 
 /*
@@ -103,64 +91,21 @@ typedef struct sandbox_random {
 } sandbox_random;
 
 /*
- * Commands: sandbox.clear fixes the clear color (no arguments: back to the
- * turning hue); the hall shows its last call.
+ * Driving from outside. sandbox.clear fixes the clear color (no arguments: back
+ * to the turning hue); the hall shows its last call. P books a capture of the
+ * next frame; the step after it saves the PNG and shows the pixels as a texture.
  */
-typedef struct sandbox_commands {
-    bool     clear_fixed;
-    rb_color clear_color;
-    char     last[64];
-} sandbox_commands;
-
-/*
- * Frame capture: P books a capture of the next frame; the step after it saves
- * the PNG and shows the pixels as a texture.
- */
-typedef struct sandbox_capture {
-    bool       wanted; /* P pressed: the next render books it */
-    bool       booked; /* booked: the next update collects it */
-    rb_texture texture;
-    rb_vec2    size; /* the texture's, in pixels */
-    u32        count;
-    char       info[48];
-} sandbox_capture;
-
-/*
- * Files: a text file read from the asset folder at init and again with F. Its
- * name is not ASCII: reading it shows that UTF-8 paths work.
- */
-typedef struct sandbox_files {
-    rb_file_data text; /* zeroed when the last read failed */
-    u32          reads;
-    char         asset_folder[64]; /* shortened to what fits after the label */
-    char         current_folder[64];
-} sandbox_files;
-
-/*
- * Saves: a count kept in the saves folder across runs, in a JSON file, one more
- * at each click on the hall, and how long its last write took.
- */
-typedef struct sandbox_saves {
-    char folder[64]; /* shortened to what fits after the label */
-    char text[96];   /* the file's document for the count read or written */
-    u32  count;      /* saved so far, every run */
-    u32  writes;     /* in this run */
-    bool failed;     /* the last read or write failed: the log says why */
-    f64  write_ms;   /* the last write; below 0: none yet */
-    f64  slowest_ms; /* the slowest write of this run */
-} sandbox_saves;
-
-/*
- * JSON: a level walked value by value, and a document with a mistake, refused
- * with where it is. Both read again at each click.
- */
-typedef struct sandbox_json {
-    char          tree[1024]; /* the level, one value per line */
-    bool          level_failed;
-    char          broken[256]; /* the broken document's text */
-    rb_json_error error;       /* where the reader refused it */
-    u32           reads;
-} sandbox_json;
+typedef struct sandbox_outside {
+    bool       clear_fixed;
+    rb_color   clear_color;
+    char       last_clear[64];
+    bool       capture_wanted; /* P pressed: the next render books it */
+    bool       capture_booked; /* booked: the next update collects it */
+    rb_texture capture;
+    rb_vec2    capture_size; /* the texture's, in pixels */
+    u32        captures;
+    char       capture_info[48];
+} sandbox_outside;
 
 /* The user interface hall: its own state, the widgets are made from it each time. */
 typedef struct sandbox_ui {
@@ -170,47 +115,6 @@ typedef struct sandbox_ui {
     const char *last;    /* what the last press did; NULL: none yet */
     rb_ui       ui;      /* the widget held; the mouse comes from the view */
 } sandbox_ui;
-
-/*
- * Threads. The ticker wakes every millisecond, on its own deadlines as an audio
- * thread does, and logs once a second; the engine times its log calls. Its
- * fields are atomics: the main thread sets the flags and reads the ticks.
- */
-typedef struct sandbox_ticker {
-    atomic_bool  quit;
-    atomic_bool  flood; /* Q pressed: the ticker logs a burst at its next tick */
-    _Atomic(u64) ticks;
-} sandbox_ticker;
-
-#define SANDBOX_RACE_THREADS 2u
-
-/*
- * The race: two threads add 1 to two counters, a million times each. One
- * counter takes atomic_fetch_add, a single indivisible step; the other an
- * atomic load and then an atomic store, two steps another thread can come
- * between, so increments get lost. Each step atomic: lossy, but no data race
- * (which would be undefined behavior).
- */
-typedef struct sandbox_race {
-    _Atomic(u32) atomic_total;     /* atomic_fetch_add */
-    _Atomic(u32) load_store_total; /* atomic_load, then atomic_store */
-    _Atomic(u32) finished;         /* threads done: the main thread joins them when all are */
-} sandbox_race;
-
-typedef struct sandbox_threads {
-    sandbox_ticker ticker;
-    rb_thread     *ticker_thread;
-    u64            ticks_at_last_second;
-    u64            ticks_per_second;
-    u64            last_second;
-    sandbox_race   race;
-    rb_thread     *race_threads[SANDBOX_RACE_THREADS];
-    bool           race_running;
-    u32            race_runs;
-    u32            race_atomic; /* the totals of the last finished run */
-    u32            race_load_store;
-    char           record[64]; /* the last record another thread logged, from our sink */
-} sandbox_threads;
 
 /*
  * Audio: the test tone the hall asks for, the meter (the last block's peak,
@@ -227,7 +131,7 @@ typedef struct sandbox_audio {
     u64  frames_per_second;
 } sandbox_audio;
 
-/* The mixer's sounds, made in code: what each key plays. */
+/* The sounds hall's: made in code, then loaded from WAV files. */
 typedef enum sandbox_sound {
     SANDBOX_SOUND_BLIP,
     SANDBOX_SOUND_NOISE,
@@ -235,50 +139,22 @@ typedef enum sandbox_sound {
     SANDBOX_SOUND_NOTE_E,
     SANDBOX_SOUND_NOTE_G,
     SANDBOX_SOUND_HUM,
+    SANDBOX_SOUND_FILE_BUZZ,
+    SANDBOX_SOUND_FILE_BLIP,
+    SANDBOX_SOUND_FILE_POP,
+    SANDBOX_SOUND_FILE_COINS,
     SANDBOX_SOUND_COUNT,
 } sandbox_sound;
 
-/*
- * The mixer: sounds made in code, played by keys, the master volume, and a
- * level meter.
- */
-typedef struct sandbox_mixer {
+/* Sounds and mixer: the sounds played by clicks, the master volume, a level meter. */
+typedef struct sandbox_sounds {
     rb_sound sounds[SANDBOX_SOUND_COUNT];
     rb_voice hum;    /* the loop playing; zero: off */
-    u32      volume; /* index in hall_mixer.c's volumes */
+    u32      volume; /* index in hall_sounds.c's volumes */
     f32      meter;
-} sandbox_mixer;
-
-#define SANDBOX_WAV_FILES 4u
-
-/* WAV files: the sounds loaded from them, how long each load took, the loads so far. */
-typedef struct sandbox_wav {
-    rb_sound sounds[SANDBOX_WAV_FILES];
-    f64      load_ms[SANDBOX_WAV_FILES];
-    u32      loads;
     rb_ui    ui;    /* the row held */
-    u32      plays; /* files played by a click */
-} sandbox_wav;
-
-/* The hash map hall's limit: 192 keys fill 256 slots to three quarters, 8 rows of 32 cells. */
-#define SANDBOX_HASH_MAP_KEYS  192u
-#define SANDBOX_HASH_MAP_SLOTS 256u
-
-/*
- * The hash map: keys are the hashes of names "item<id>"; `ids` is the packed
- * array of the ids in, the map's value a name's index in it.
- */
-typedef struct sandbox_hash_map {
-    rb_hash_map map;
-    u32         ids[SANDBOX_HASH_MAP_KEYS];
-    u32         count;
-    u32         next_id;
-    u32         doublings;
-    u32         held_steps; /* since E went down: a key every few while held */
-    u32         last_slot;  /* outlined; UINT32_MAX: none */
-    rb_rng      rng;        /* which key O removes: fixed seed, the same run every time */
-    char        last[96];   /* the last operation, as the hall shows it */
-} sandbox_hash_map;
+    u32      plays; /* rows played by a click */
+} sandbox_sounds;
 
 /* ============================================================================
  * Gallery and HUD
@@ -306,14 +182,16 @@ typedef struct sandbox_gallery {
     f32          from_zoom;
     u64          flight_start;
     u64          last_frame; /* for WASD: 0 before the first frame */
+    /* The current hall when last looked at, to tell it when it is left; NULL: the overview. */
+    const struct sandbox_hall *visited;
 } sandbox_gallery;
 
 /* Frames shown by the frame-time graph: two seconds at 60 fps. */
 #define SANDBOX_GRAPH_FRAMES 120u
 
 /*
- * The overlay, turned on and off by L: the engine's numbers, a frame-time graph
- * and the HUD scale, in window pixels over the gallery. The graph keeps the
+ * The overlay, turned on and off by L: the engine's numbers and a
+ * frame-time graph, in window pixels over the gallery. The graph keeps the
  * time between the starts of the last frames, in milliseconds, in a ring (the
  * oldest is overwritten; 0: not measured yet).
  */
@@ -332,21 +210,14 @@ typedef struct sandbox_state {
     sandbox_gallery gallery;
     sandbox_hud     hud;
 
-    sandbox_quads    quads;
-    sandbox_field    field;
-    sandbox_ui       ui;
-    sandbox_vectors  vectors;
-    sandbox_random   random;
-    sandbox_commands commands;
-    sandbox_capture  capture;
-    sandbox_files    files;
-    sandbox_saves    saves;
-    sandbox_json     json;
-    sandbox_threads  threads;
-    sandbox_hash_map hash_map;
-    sandbox_audio    audio;
-    sandbox_mixer    mixer;
-    sandbox_wav      wav;
+    sandbox_quads   quads;
+    sandbox_field   field;
+    sandbox_ui      ui;
+    sandbox_vectors vectors;
+    sandbox_random  random;
+    sandbox_sounds  sounds;
+    sandbox_audio   audio;
+    sandbox_outside outside;
 } sandbox_state;
 
 /* ============================================================================
@@ -370,9 +241,12 @@ typedef struct sandbox_view {
 /*
  * A hall: every function optional. `init` and `shutdown` run once, in the
  * table's order and the reverse; `update` every step whether the hall is seen
- * or not; `draw` when it is in view, in hall units; `click` for the left button
- * going down on the current hall; `release` for it coming up, wherever: the
- * gallery may have left the hall meanwhile.
+ * or not; `draw` when it is in view, in hall units; `key` for a key going down
+ * on the current hall, once (no repeats), digits and arrows excepted: the
+ * gallery's, as WASD and L are, which no hall should use; `click` for the left
+ * button going down on the current hall; `release` for it coming up, wherever:
+ * the gallery may have left the hall meanwhile; `leave` when the hall stops
+ * being the current one, paused or not.
  */
 typedef struct sandbox_hall {
     const char *name;  /* for sandbox.goto and the log: lowercase, one word */
@@ -382,30 +256,24 @@ typedef struct sandbox_hall {
     void (*shutdown)(sandbox_state *game, rb_app *app);
     void (*update)(sandbox_state *game, rb_app *app, f32 dt);
     void (*draw)(const sandbox_state *game, const sandbox_view *view);
+    void (*key)(sandbox_state *game, rb_app *app, rb_key key);
     void (*click)(sandbox_state *game, const sandbox_view *view);
     void (*release)(sandbox_state *game, const sandbox_view *view, bool canceled);
+    void (*leave)(sandbox_state *game, rb_app *app);
 } sandbox_hall;
 
 extern const sandbox_hall SANDBOX_HALL_QUADS;
 extern const sandbox_hall SANDBOX_HALL_CIRCLES;
-extern const sandbox_hall SANDBOX_HALL_CAMERA;
 extern const sandbox_hall SANDBOX_HALL_CORNERS;
+extern const sandbox_hall SANDBOX_HALL_CAMERA;
 extern const sandbox_hall SANDBOX_HALL_TEXT;
 extern const sandbox_hall SANDBOX_HALL_UI;
 extern const sandbox_hall SANDBOX_HALL_VECTORS;
 extern const sandbox_hall SANDBOX_HALL_RANDOM;
-extern const sandbox_hall SANDBOX_HALL_COMMANDS;
-extern const sandbox_hall SANDBOX_HALL_CAPTURE;
-extern const sandbox_hall SANDBOX_HALL_FILES;
-extern const sandbox_hall SANDBOX_HALL_THREADS;
-extern const sandbox_hall SANDBOX_HALL_LATENCY;
-extern const sandbox_hall SANDBOX_HALL_HASH_MAP;
-extern const sandbox_hall SANDBOX_HALL_VSYNC;
-extern const sandbox_hall SANDBOX_HALL_SAVES;
-extern const sandbox_hall SANDBOX_HALL_JSON;
+extern const sandbox_hall SANDBOX_HALL_SOUNDS;
 extern const sandbox_hall SANDBOX_HALL_AUDIO;
-extern const sandbox_hall SANDBOX_HALL_MIXER;
-extern const sandbox_hall SANDBOX_HALL_WAV;
+extern const sandbox_hall SANDBOX_HALL_FRAME;
+extern const sandbox_hall SANDBOX_HALL_OUTSIDE;
 
 /* ============================================================================
  * Gallery (gallery.c)
@@ -447,11 +315,6 @@ rb_text_style sandbox_style(const rb_font *font, f32 size, rb_color color);
 f32 sandbox_meter_update(f32 meter, f32 peak, f32 dt);
 /* The meter as a bar: red at full scale, where the mix is clamped. */
 void sandbox_draw_meter(rb_renderer *renderer, f32 x, f32 y, f32 width, f32 meter);
-/*
- * The end of `path` that fits in `size` - 1 bytes, cut after a '/' and marked
- * with "...": ".../bin/assets/sandbox/". The whole path when it fits.
- */
-void sandbox_path_tail(const char *path, char *out, usize size);
 /* A translucent dark panel behind a group of things. */
 void sandbox_draw_panel(rb_renderer *renderer, f32 x, f32 y, f32 width, f32 height);
 /* A point of the hall, in its units, to window pixels. */

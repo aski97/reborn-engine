@@ -222,15 +222,15 @@ static void game_update(void *state, rb_app *app, f64 dt) {
 static void game_render(void *state, rb_app *app, f64 alpha) {
     sandbox_state *game = state;
     f32            hue = sandbox_phase(game->start, GAME_HUE_PERIOD_NS);
-    rb_renderer_set_clear_color(rb_app_get_renderer(app), game->commands.clear_fixed
-                                                              ? game->commands.clear_color
+    rb_renderer_set_clear_color(rb_app_get_renderer(app), game->outside.clear_fixed
+                                                              ? game->outside.clear_color
                                                               : sandbox_hsv(hue, 0.5f, 0.45f));
     sandbox_gallery_render(game, app, alpha);
     sandbox_hud_render(game, app);
     /* Anywhere in the frame: the capture is taken when the frame ends, with every draw in it. */
-    if (game->capture.wanted) {
-        game->capture.wanted = false;
-        game->capture.booked = true;
+    if (game->outside.capture_wanted) {
+        game->outside.capture_wanted = false;
+        game->outside.capture_booked = true;
         rb_renderer_capture_frame(rb_app_get_renderer(app));
     }
 }

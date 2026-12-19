@@ -3,25 +3,17 @@ add_executable(sandbox
     src/gallery.c
     src/game.c
     src/hall_audio.c
-    src/hall_mixer.c
     src/hall_camera.c
-    src/hall_capture.c
     src/hall_circles.c
-    src/hall_commands.c
     src/hall_corners.c
-    src/hall_files.c
-    src/hall_hash_map.c
-    src/hall_json.c
-    src/hall_latency.c
+    src/hall_frame.c
+    src/hall_outside.c
     src/hall_quads.c
     src/hall_random.c
-    src/hall_saves.c
+    src/hall_sounds.c
     src/hall_text.c
-    src/hall_threads.c
     src/hall_ui.c
-    src/hall_vsync.c
     src/hall_vectors.c
-    src/hall_wav.c
     src/hud.c
     src/main.c
 )

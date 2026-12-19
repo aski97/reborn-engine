@@ -4,7 +4,7 @@
  */
 
 /*
- * Hall 1.4, rounded corners and borders: what a sprite's two fields make of a
+ * Hall 1.3, rounded corners and borders: what a sprite's two fields make of a
  * rectangle, three rows of four. Top: the radius, from square corners to round
  * ends. Middle, over a colored band: a thin border, a translucent shape of one
  * even color, a translucent border with the fill under it, a border alone.

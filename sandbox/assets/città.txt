@@ -1,3 +1,0 @@
-Read from disk.
-Edit the copy in
-bin/ and press F.

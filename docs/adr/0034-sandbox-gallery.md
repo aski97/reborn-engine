@@ -1,6 +1,8 @@
 # 0034 — The sandbox as a gallery
 
 - **Status:** Accepted
+- **Changed by:** v0.4.0 (B2: other areas and halls, in `docs/features/sandbox.md`; F1: a hall's keys
+  work in that hall only, the overlay has no HUD scale)
 - **Date:** 2026-11-29
 
 ## Context

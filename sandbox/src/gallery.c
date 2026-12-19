@@ -6,7 +6,8 @@
 /*
  * The gallery: halls in rows by area, a camera that visits them. 1-9 fly to an
  * area's first hall, the arrows along a row or between rows, 0 to the overview,
- * a click to the hall clicked; WASD and the wheel move freely. The camera's
+ * a click to the hall clicked; WASD and the wheel move freely. Every other key
+ * goes to the current hall alone, so two halls may use the same. The camera's
  * size is the window's in pixels, so its zoom is screen pixels per world unit,
  * and a whole zoom keeps the bitmap text sharp.
  */
@@ -31,24 +32,19 @@ typedef struct gallery_area {
 } gallery_area;
 
 static const sandbox_hall *const GRAPHICS_HALLS[] = {&SANDBOX_HALL_QUADS, &SANDBOX_HALL_CIRCLES,
-                                                     &SANDBOX_HALL_CAMERA, &SANDBOX_HALL_CORNERS};
+                                                     &SANDBOX_HALL_CORNERS, &SANDBOX_HALL_CAMERA};
 static const sandbox_hall *const TEXT_HALLS[] = {&SANDBOX_HALL_TEXT, &SANDBOX_HALL_UI};
 static const sandbox_hall *const MATH_HALLS[] = {&SANDBOX_HALL_VECTORS, &SANDBOX_HALL_RANDOM};
-static const sandbox_hall *const OUTSIDE_HALLS[] = {&SANDBOX_HALL_COMMANDS, &SANDBOX_HALL_CAPTURE};
-static const sandbox_hall *const SYSTEM_HALLS[] = {
-    &SANDBOX_HALL_FILES, &SANDBOX_HALL_THREADS, &SANDBOX_HALL_LATENCY, &SANDBOX_HALL_HASH_MAP,
-    &SANDBOX_HALL_VSYNC, &SANDBOX_HALL_SAVES,   &SANDBOX_HALL_JSON};
-static const sandbox_hall *const SOUND_HALLS[] = {&SANDBOX_HALL_AUDIO, &SANDBOX_HALL_MIXER,
-                                                  &SANDBOX_HALL_WAV};
+static const sandbox_hall *const SOUND_HALLS[] = {&SANDBOX_HALL_SOUNDS, &SANDBOX_HALL_AUDIO};
+static const sandbox_hall *const CONTROL_HALLS[] = {&SANDBOX_HALL_FRAME, &SANDBOX_HALL_OUTSIDE};
 
 /* A new hall: its file and a row here. A new area: a line below (keys 1-9). */
 static const gallery_area GALLERY_AREAS[] = {
     {"graphics", "GRAPHICS", GRAPHICS_HALLS, RB_ARRAY_COUNT(GRAPHICS_HALLS)},
     {"text", "TEXT AND\nINTERFACE", TEXT_HALLS, RB_ARRAY_COUNT(TEXT_HALLS)},
     {"math", "MATH", MATH_HALLS, RB_ARRAY_COUNT(MATH_HALLS)},
-    {"outside", "DRIVING\nFROM OUTSIDE", OUTSIDE_HALLS, RB_ARRAY_COUNT(OUTSIDE_HALLS)},
-    {"system", "SYSTEM", SYSTEM_HALLS, RB_ARRAY_COUNT(SYSTEM_HALLS)},
     {"sound", "SOUND", SOUND_HALLS, RB_ARRAY_COUNT(SOUND_HALLS)},
+    {"control", "FRAME AND\nCONTROL", CONTROL_HALLS, RB_ARRAY_COUNT(CONTROL_HALLS)},
 };
 
 #define GALLERY_AREA_COUNT RB_ARRAY_COUNT(GALLERY_AREAS)
@@ -177,6 +173,26 @@ static rb_camera2d gallery_target(const sandbox_gallery *gallery, rb_vec2 window
                            &(rb_camera2d_fit_desc){.rect = {origin.x, origin.y, SANDBOX_HALL_WIDTH,
                                                             SANDBOX_HALL_HEIGHT},
                                                    .whole_pixels = true});
+}
+
+/* The hall the keys go to, with the yellow border; NULL in the overview. */
+static const sandbox_hall *gallery_current(const sandbox_gallery *gallery) {
+    return gallery->dock != SANDBOX_DOCK_ALL ? gallery_hall(gallery->hall) : NULL;
+}
+
+/*
+ * Tells a hall that it is no longer the current one. Every frame, since the
+ * camera moves while paused too, and every step: a command may run many of them
+ * within a frame.
+ */
+static void gallery_check_left(sandbox_state *game, rb_app *app) {
+    sandbox_gallery    *gallery = &game->gallery;
+    const sandbox_hall *left = gallery->visited;
+    const sandbox_hall *current = gallery_current(gallery);
+    gallery->visited = current;
+    if (left != NULL && left != current && left->leave != NULL) {
+        left->leave(game, app);
+    }
 }
 
 static void gallery_fly(sandbox_gallery *gallery, sandbox_dock dock, u32 hall) {
@@ -409,6 +425,7 @@ void sandbox_gallery_render(sandbox_state *game, rb_app *app, f64 alpha) {
         /* Free: the hall under the middle of the screen is the current one, for the arrows. */
         gallery_hall_at(gallery->center, &gallery->hall);
     }
+    gallery_check_left(game, app);
 
     rb_renderer *renderer = rb_app_get_renderer(app);
     rb_camera2d  camera = gallery_camera(gallery, window);
@@ -423,10 +440,9 @@ void sandbox_gallery_render(sandbox_state *game, rb_app *app, f64 alpha) {
         }
         sandbox_view view = gallery_view(game, app, &camera, window, i, alpha);
         rb_renderer_set_camera(renderer, &view.camera);
-        bool current = gallery->dock != SANDBOX_DOCK_ALL && i == gallery->hall;
-        bool plate = gallery->zoom < GALLERY_PLATE_ZOOM;
-        gallery_draw_frame(game, &view, i, current, plate);
         const sandbox_hall *hall = gallery_hall(i);
+        bool                plate = gallery->zoom < GALLERY_PLATE_ZOOM;
+        gallery_draw_frame(game, &view, i, hall == gallery_current(gallery), plate);
         if (plate) {
             gallery_draw_plate(game, &view, i);
         } else if (hall->draw != NULL) {
@@ -479,6 +495,14 @@ static void gallery_move(sandbox_gallery *gallery, rb_key key) {
     gallery_fly(gallery, SANDBOX_DOCK_HALL, gallery_index(place));
 }
 
+/* A key the gallery does not use: the current hall's; the overview has none. */
+static void gallery_key(sandbox_state *game, rb_app *app, rb_key key) {
+    const sandbox_hall *hall = gallery_current(&game->gallery);
+    if (hall != NULL && hall->key != NULL) {
+        hall->key(game, app, key);
+    }
+}
+
 /* A left click: on another hall, or in the overview, it flies there; the current hall takes it. */
 static void gallery_click(sandbox_state *game, rb_app *app, i32 x, i32 y) {
     sandbox_gallery *gallery = &game->gallery;
@@ -527,8 +551,11 @@ void sandbox_gallery_on_event(sandbox_state *game, rb_app *app, const rb_event *
             }
         } else if (ev->key.key == RB_KEY_0) {
             gallery_fly(gallery, SANDBOX_DOCK_ALL, gallery->hall);
-        } else {
+        } else if (ev->key.key == RB_KEY_LEFT || ev->key.key == RB_KEY_RIGHT ||
+                   ev->key.key == RB_KEY_UP || ev->key.key == RB_KEY_DOWN) {
             gallery_move(gallery, ev->key.key);
+        } else {
+            gallery_key(game, app, ev->key.key);
         }
         break;
     case RB_EVENT_MOUSE_BUTTON_PRESSED:
@@ -623,7 +650,7 @@ static const char *const GALLERY_DOCK_NAMES[] = {
 
 /*
  * Where the camera is, every hall by name with its number (what sandbox.goto
- * takes), and the files the WAV hall played: no other reply tells a sound
+ * takes), and the rows the sounds hall played: no other reply tells a sound
  * played.
  */
 static void cmd_state(void *state, rb_app *app, const rb_command_args *args,
@@ -651,17 +678,17 @@ static void cmd_state(void *state, rb_app *app, const rb_command_args *args,
         rb_json_write_string(json, gallery_hall(i)->name, number);
     }
     rb_json_write_object_end(json);
-    rb_json_write_u64(json, "wav_plays", game->wav.plays);
+    rb_json_write_u64(json, "sound_plays", game->sounds.plays);
 }
 
 static const rb_command_desc GALLERY_COMMANDS[] = {
     {"sandbox.goto", "<hall|area|all>",
-     "show a hall (sandbox.state lists them), an area's first (graphics, text, math, outside, "
-     "system, sound or 1-6) or all of them",
+     "show a hall (sandbox.state lists them), an area's first (graphics, text, math, sound, "
+     "control or 1-5) or all of them",
      1, 1, cmd_goto},
     {"sandbox.state", NULL,
      "the hall shown or under the view's center, its place on screen, the camera, every hall, the "
-     "files the WAV hall played",
+     "rows the sounds hall played",
      0, 0, cmd_state},
 };
 
@@ -694,6 +721,7 @@ void sandbox_gallery_shutdown(sandbox_state *game, rb_app *app) {
 }
 
 void sandbox_gallery_update(sandbox_state *game, rb_app *app, f32 dt) {
+    gallery_check_left(game, app);
     u32 count = gallery_hall_count();
     for (u32 i = 0; i < count; ++i) {
         const sandbox_hall *hall = gallery_hall(i);

@@ -20,8 +20,8 @@ Details are in the [ADRs](docs/adr/README.md), the [feature pages](docs/features
 
 **Refactoring** (after Blink and Orbit, threading included)
 In order: decisions first, then the large changes, the fine ones last, so no step undoes the one
-before. Throughout: no new features; tests green after every commit, Linux checked; the sandbox and
-the games behave as before.
+before. Throughout: no new features; tests green after every commit, Linux checked; the games
+behave as before, the sandbox too until its own step.
 - [x] The rules, in ADRs and in `CLAUDE.md`, before any code changes: every later step applies one
   - [x] Comments and their format: the top of a file, public functions, inside the code (ADR 0056)
   - [x] Names: functions, types, constants, files (ADR 0057)
@@ -161,6 +161,10 @@ the games behave as before.
 - [x] The ADRs reorganized: one changed in part says so in its header; the index by subject
   - [x] Dropped: merging them (their numbers are in the changelog and in the commits), shortening
         the long ones, today's names and paths in the old ones: *Accepted* stays immutable
+- [x] The sandbox, changed on purpose: only what is worth seeing or hearing
+  - [x] Five halls with only text to show removed, similar ones merged: from 20 to 12
+  - [x] A hall's keys work in that hall only
+  - [x] Less text in the halls; the HUD scale off the overlay
 - [ ] Documentation
   - [x] READMEs and `CLAUDE.md`: each with one reader; the conventions in a page of their own
   - [x] For agents: the rules of the C code loaded with the first C file, hooks for formatting and
@@ -219,8 +223,7 @@ In order; each gets a version when it starts.
   - [ ] Dense map (a sparse set): a packed array's indices and the hash map kept in step, on top of
         the map (ADR 0038): add, find, and remove that moves the last element into the hole and
         says which one moved, so its user moves only its typed data. When a third user repeats
-        that glue, likely the asset manager (today: the command registry, the sandbox's hash map
-        hall)
+        that glue, likely the asset manager (today: the command registry)
   - [ ] String library, grown piece by piece. Starts by extracting what exists: unsigned integer
         parsing (`args_parse_port` in `app_commands.c` and `cmd_parse_port` in `reborn-cmd` repeat
         `command.c`'s), case-insensitive comparison (key names in `platform/input.c` and
@@ -390,8 +393,8 @@ In order; each gets a version when it starts.
       polygon, thick lines, polylines (ADR 0029, A3). With the batched renderer's vertex buffer.
       Their edges come out in steps until turned sprites get antialiasing (below). Who goes without:
       Blink's hourglass, its slopes a staircase of strips; Orbit's star, two squares that overlap,
-      right only while opaque (not convex: its points as triangles); the sandbox's curves, a quad a
-      column
+      right only while opaque (not convex: its points as triangles); the sandbox's curves, rows
+      of dots
 - [ ] Antialiased edges for turned sprites and polygons: one sample per pixel turns every edge off
       the pixel grid into steps (ADR 0029). Multisampling (several samples per pixel, then a
       resolve) vs coverage computed at a quad's edges in its shader, as circles do and sprites with
@@ -403,9 +406,9 @@ In order; each gets a version when it starts.
       middle and no sweep is the whole circle, so Orbit's pickups stop just short of zero and the
       circles hall skips the draw. How to say it, zero being the whole circle: to decide
 - [ ] A texture's size asked of the renderer: the text hall works out the font atlas's from the
-      font's insides, the capture hall keeps its own. With the first sprite sheets (Seedling)
+      font's insides, the sandbox's capture keeps its own. With the first sprite sheets (Seedling)
 - [ ] Draws cut to a rectangle (a clip): only a camera's viewport cuts today. With lists that
-      scroll; the vsync hall cuts its bars by hand
+      scroll; the sandbox's frame hall cuts its bars by hand
 - [ ] Several draws faded as one: each fades alone, so what overlaps shows through (Blink's targets
       as they go), and Orbit fades its ring by painting the background over it. Needs the offscreen
       images above; whether the flaw is worth their cost: to decide
@@ -520,8 +523,7 @@ with Orbit (v0.3.0, ADR 0032).
   - [ ] The inflate moves into the engine, with dynamic Huffman codes (what other encoders write)
   - [ ] PNG chunks read and the writer's filters run backwards
 - [ ] Asynchronous loading on the job system (see Threading)
-- [ ] Hot reload: watch asset files and reload them while the game runs (the sandbox's F reads its
-      text again by hand)
+- [ ] Hot reload: watch asset files and reload them while the game runs
   - [ ] Shaders first: embedded in the engine today, they become `.spv` files next to the
         executable (ADR 0015, E2)
   - [ ] The other assets
@@ -572,8 +574,7 @@ The device, the mixer, WAV files and sound effects come with Orbit (v0.3.0, ADR 
         and of the audio device and the last log line at 26 bytes, which can split an accented
         letter
   - [ ] Word wrapping to a width
-  - [ ] Where a character of a drawn text is, with text fields (the cursor): the JSON hall marks an
-        error by assuming every glyph as wide as an x
+  - [ ] Where a character of a drawn text is, with text fields (the cursor)
   - [ ] Colors per character
   - [ ] `rb_text_drawf`, if formatting numbers repeats everywhere
 - [ ] Turned text: a rotation in `rb_text_style`, each glyph's center turned about the anchor and

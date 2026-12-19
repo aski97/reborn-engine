@@ -1,6 +1,7 @@
 # 0039 — Vsync at run time
 
 - **Status:** Accepted
+- **Changed by:** v0.4.0 (C2: the sandbox shows it in one hall with the input's latency, 5.1)
 - **Date:** 2026-12-06
 
 ## Context

@@ -1,6 +1,7 @@
 # 0037 — Input latency: input read after the frame's waits
 
 - **Status:** Accepted
+- **Changed by:** v0.4.0 (D2: the sandbox shows it in one hall with vsync, 5.1)
 - **Date:** 2026-12-06
 
 ## Context

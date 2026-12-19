@@ -5,9 +5,8 @@
 
 /*
  * The overlay, in window pixels over the gallery: what belongs to the screen,
- * not to a hall. L turns it on and off. Bottom left the engine's numbers above
- * a frame-time graph, top right the HUD scale a game would use for the window's
- * height.
+ * not to a hall. L turns it on and off. Bottom left, the engine's numbers above
+ * a frame-time graph.
  */
 #include "sandbox.h"
 
@@ -259,40 +258,6 @@ static void hud_draw_stats(const sandbox_state *game, rb_app *app, f32 window_he
 }
 
 /* ============================================================================
- * HUD scale
- * ========================================================================== */
-
-#define HUD_DESIGN_HEIGHT 180.0f /* Blink's and Orbit's: x4 in a 1280x720 window */
-
-/*
- * Top right: "HUD x4" in the builtin font at the scale rb_text_pixel_scale
- * gives the window's height, as a game's HUD draws its text, and under it the
- * division the scale comes from. Resized, the window changes it in whole steps
- * only: 899 pixels high is still x4.
- */
-static void hud_draw_scale(const sandbox_state *game, rb_renderer *renderer, rb_vec2 window) {
-    f32  scale = rb_text_pixel_scale(window.y, HUD_DESIGN_HEIGHT);
-    char title[16];
-    char division[48];
-    snprintf(title, sizeof(title), "HUD x%.0f", (double)scale);
-    snprintf(division, sizeof(division), "%.0f / %.0f = %.2f", (double)window.y,
-             (double)HUD_DESIGN_HEIGHT, (double)(window.y / HUD_DESIGN_HEIGHT));
-
-    /* The font's own height times the scale: each font pixel a square of whole pixels. */
-    rb_text_style big = sandbox_style(game->font, SANDBOX_FONT_SIZE * scale, SANDBOX_YELLOW);
-    rb_text_style small = sandbox_style(game->font, HUD_TEXT, SANDBOX_BLUE);
-    rb_vec2       title_size = rb_text_measure(&big, title);
-    rb_vec2       division_size = rb_text_measure(&small, division);
-    f32           width = title_size.x > division_size.x ? title_size.x : division_size.x;
-    f32           left = window.x - HUD_MARGIN - 8.0f - width - 8.0f;
-    rb_renderer_draw_quad(renderer, left, HUD_MARGIN, 8.0f + width + 8.0f,
-                          8.0f + title_size.y + 8.0f + division_size.y + 8.0f,
-                          rb_color_srgb(0.0f, 0.0f, 0.0f, 0.85f));
-    rb_text_draw(renderer, left + 8.0f, HUD_MARGIN + 8.0f, &big, title);
-    rb_text_draw(renderer, left + 8.0f, HUD_MARGIN + 8.0f + title_size.y + 8.0f, &small, division);
-}
-
-/* ============================================================================
  * Entry points
  * ========================================================================== */
 
@@ -314,5 +279,4 @@ void sandbox_hud_render(sandbox_state *game, rb_app *app) {
     rb_renderer_set_camera(renderer, NULL);
     hud_draw_frame_graph(&game->hud, renderer, window.y);
     hud_draw_stats(game, app, window.y);
-    hud_draw_scale(game, renderer, window);
 }

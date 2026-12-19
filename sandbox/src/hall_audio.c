@@ -4,12 +4,13 @@
  */
 
 /*
- * Hall 6.1, audio. Left, the device: the backend and device that play, the
+ * Hall 4.2, the audio device. Left, the device: the backend and device that play, the
  * format, the buffer the device granted, how often the audio thread writes and
  * how much, the underruns and the longest time the buffer went unfed. Right,
  * the test tone (N on and off, M its pitch), a level meter, and 10 ms of the
- * tone, 480 frames, as the audio thread computes them. U stalls the audio
- * thread for 100 ms: the click is heard, and the underrun counted.
+ * tone, 480 frames, as the audio thread computes them; it stops when the hall
+ * is left. U stalls the audio thread for 100 ms: the click is heard, and the
+ * underrun counted.
  */
 #include "sandbox.h"
 
@@ -44,28 +45,35 @@ static void audio_apply_tone(const sandbox_audio *audio, rb_app *app) {
     if (audio->tone_on) {
         RB_LOG_INFO("Audio hall: test tone %.0f Hz (N, M)", (f64)hz);
     } else {
-        RB_LOG_INFO("Audio hall: test tone off (N)");
+        RB_LOG_INFO("Audio hall: test tone off");
+    }
+}
+
+static void audio_key(sandbox_state *game, rb_app *app, rb_key key) {
+    sandbox_audio *audio = &game->audio;
+    if (key == RB_KEY_N) {
+        audio->tone_on = !audio->tone_on;
+        audio_apply_tone(audio, app);
+    } else if (key == RB_KEY_M) {
+        audio->pitch = (audio->pitch + 1) % (u32)RB_ARRAY_COUNT(AUDIO_PITCHES);
+        if (audio->tone_on) {
+            audio_apply_tone(audio, app);
+        }
+    } else if (key == RB_KEY_U) {
+        rb_audio_stall(rb_app_get_audio(app), AUDIO_STALL_MS);
+        RB_LOG_INFO("Audio hall: the audio thread stalls %u ms (U)", AUDIO_STALL_MS);
+    }
+}
+
+static void audio_leave(sandbox_state *game, rb_app *app) {
+    if (game->audio.tone_on) {
+        game->audio.tone_on = false;
+        audio_apply_tone(&game->audio, app);
     }
 }
 
 static void audio_update(sandbox_state *game, rb_app *app, f32 dt) {
     sandbox_audio *audio = &game->audio;
-    rb_platform   *platform = rb_app_get_platform(app);
-    if (rb_key_was_pressed(platform, RB_KEY_N)) {
-        audio->tone_on = !audio->tone_on;
-        audio_apply_tone(audio, app);
-    }
-    if (rb_key_was_pressed(platform, RB_KEY_M)) {
-        audio->pitch = (audio->pitch + 1) % (u32)RB_ARRAY_COUNT(AUDIO_PITCHES);
-        if (audio->tone_on) {
-            audio_apply_tone(audio, app);
-        }
-    }
-    if (rb_key_was_pressed(platform, RB_KEY_U)) {
-        rb_audio_stall(rb_app_get_audio(app), AUDIO_STALL_MS);
-        RB_LOG_INFO("Audio hall: the audio thread stalls %u ms (U)", AUDIO_STALL_MS);
-    }
-
     rb_audio_stats stats = rb_audio_get_stats(rb_app_get_audio(app));
     audio->meter = sandbox_meter_update(audio->meter, stats.peak, dt);
 
@@ -182,20 +190,20 @@ static void audio_draw(const sandbox_state *game, const sandbox_view *view) {
 
     rb_text_style caption = sandbox_style(view->font, SANDBOX_FONT_SIZE, SANDBOX_GRAY);
     rb_text_draw(view->renderer, SANDBOX_HALL_MARGIN, 200.0f, &caption,
-                 "The sound card reads 48 000 frames a second and never waits. The audio\n"
-                 "thread keeps its buffer full: it sleeps until there is room for a block\n"
-                 "(10 ms, about 100 writes a second), computes it and writes it. Every\n"
-                 "sound waits behind what the buffer already holds: that is the latency.\n"
+                 "The sound card never waits: the audio thread keeps its buffer full, a\n"
+                 "block of 10 ms at a time. What the buffer holds is the latency.\n"
                  "\n"
-                 "U stalls the thread for 100 ms, longer than the buffer: the device runs\n"
-                 "dry, a click is heard and the underrun counted.");
+                 "U stalls the thread for longer than the buffer lasts: a click is heard\n"
+                 "and the underrun counted.");
 }
 
 const sandbox_hall SANDBOX_HALL_AUDIO = {
     .name = "audio",
-    .title = "AUDIO",
+    .title = "AUDIO DEVICE",
     .keys = "N tone  M pitch  U stall 100 ms",
     .init = audio_init,
     .update = audio_update,
     .draw = audio_draw,
+    .key = audio_key,
+    .leave = audio_leave,
 };
