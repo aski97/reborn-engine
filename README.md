@@ -163,10 +163,11 @@ tools/                   programs that work with the games (reborn-cmd)
 tests/                   unit tests (mirrors engine/src/) and the rb_test framework
 cmake/                   CMake modules
 docker/, scripts/        development tooling, not needed to build
-docs/                    feature pages, decisions, conventions
+docs/                    architecture, feature pages, decisions, conventions
 ```
 
-Names, comments and where a file goes: [docs/conventions.md](docs/conventions.md). Versions follow
+How it fits together, in three figures: [docs/architecture.md](docs/architecture.md). Names, comments
+and where a file goes: [docs/conventions.md](docs/conventions.md). Versions follow
 [SemVer](https://semver.org/).
 
 ## License

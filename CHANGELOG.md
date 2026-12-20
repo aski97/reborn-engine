@@ -43,6 +43,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   sandbox draw their own way (ADR 0062).
 - Commands: `rb_command_reply_get_json`, the JSON writer of a command's reply: arrays and nulls too
   (ADR 0064).
+- Docs: the architecture in three figures (`docs/architecture.md`): the engine between the game and
+  the system, its layers, a frame on the threads that work on it, animated.
 - Sandbox: the corners and borders hall.
 - Sandbox: `sandbox.seed <n>`, the random hall's numbers from a seed.
 - Sandbox: `sandbox.state` counts the sounds clicks played in the sounds hall (`sound_plays`).

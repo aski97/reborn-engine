@@ -1,0 +1,119 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 560" role="img" aria-labelledby="title desc">
+  <title id="title">The engine between the game and the system</title>
+  <desc id="desc">The engine's app layer calls the game's callbacks; the game calls any public function
+    of the engine. An agent, a script or a test sends commands and reads replies in JSON. The engine
+    reaches the system from four places only: core/os for its services, platform for windows and
+    input, the renderer's Vulkan backend, the audio backends for WASAPI and PulseAudio.</desc>
+  <style>
+    :root {
+      --bg: #ffffff; --ink: #1f2328; --muted: #59636e; --line: #d1d9e0;
+      --game: #fff1e0; --game-line: #d9822b;
+      --engine: #e6f0fd; --engine-line: #3b7dd8; --inner: #ffffff;
+      --system: #eef1f3; --system-line: #818b98;
+      --agent: #f1eafc; --agent-line: #8250df;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0d1117; --ink: #e6edf3; --muted: #9198a1; --line: #3d444d;
+        --game: #33210f; --game-line: #e0913c;
+        --engine: #10233f; --engine-line: #4c8fe8; --inner: #0d1117;
+        --system: #1c2128; --system-line: #7d8590;
+        --agent: #231a38; --agent-line: #a475f9;
+      }
+    }
+    text { font: 14px system-ui, -apple-system, "Segoe UI", "Noto Sans", sans-serif; fill: var(--ink); }
+    .band { font-size: 17px; font-weight: 600; }
+    .name { font-weight: 600; }
+    .code { font-family: ui-monospace, Consolas, "Liberation Mono", monospace; font-size: 13px; }
+    .note { fill: var(--muted); font-size: 13px; }
+    .mid { text-anchor: middle; }
+    .game { fill: var(--game); stroke: var(--game-line); }
+    .engine { fill: var(--engine); stroke: var(--engine-line); }
+    .system { fill: var(--system); stroke: var(--system-line); }
+    .agent { fill: var(--agent); stroke: var(--agent-line); }
+    .inner { fill: var(--inner); }
+    .arrow { fill: none; stroke: var(--ink); stroke-width: 1.5; marker-end: url(#head); }
+    #head path { fill: var(--ink); }
+  </style>
+  <defs>
+    <marker id="head" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8"
+            markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+      <path d="M0 0 L8 4 L0 8 Z"/>
+    </marker>
+  </defs>
+  <rect x="0.5" y="0.5" width="999" height="559" rx="10" fill="var(--bg)" stroke="var(--line)"/>
+
+  <!-- The game -->
+  <rect class="game" x="212" y="20" width="768" height="112" rx="8"/>
+  <text class="band" x="228" y="45">The game</text>
+  <rect class="game inner" x="228" y="58" width="360" height="60" rx="6"/>
+  <text class="name" x="244" y="82">Its callbacks</text>
+  <text class="code" x="244" y="104">init, on_event, update, render...</text>
+  <rect class="game inner" x="604" y="58" width="360" height="60" rx="6"/>
+  <text class="name" x="620" y="82">The rest of its code</text>
+  <text class="note" x="620" y="104">rules, look, sounds, saves</text>
+
+  <!-- The engine -->
+  <rect class="engine" x="212" y="200" width="768" height="192" rx="8"/>
+  <text class="band" x="228" y="225">The engine</text>
+  <rect class="engine inner" x="228" y="238" width="360" height="60" rx="6"/>
+  <text class="name code" x="244" y="262">app</text>
+  <text class="note" x="244" y="284">owns the loop, starts and stops the systems</text>
+  <rect class="engine inner" x="604" y="238" width="360" height="60" rx="6"/>
+  <text class="name" x="620" y="262">The other layers</text>
+  <text class="note" x="620" y="284">from drawing and sound down to memory</text>
+
+  <g class="mid">
+    <rect class="engine inner" x="228" y="322" width="172" height="54" rx="6"/>
+    <text class="code" x="314" y="354">core/os</text>
+    <rect class="engine inner" x="416" y="322" width="172" height="54" rx="6"/>
+    <text class="code" x="502" y="354">platform/&lt;os&gt;</text>
+    <rect class="engine inner" x="604" y="322" width="172" height="54" rx="6"/>
+    <text class="code" x="690" y="354">renderer/vulkan</text>
+    <rect class="engine inner" x="792" y="322" width="172" height="54" rx="6"/>
+    <text class="code" x="878" y="346">audio/wasapi</text>
+    <text class="code" x="878" y="364">audio/pulse</text>
+  </g>
+
+  <!-- Between the game and the engine -->
+  <path class="arrow" d="M408 236 V122"/>
+  <text class="note" x="420" y="164">calls the game</text>
+  <text class="note" x="420" y="181">when it is time</text>
+  <path class="arrow" d="M784 118 V232"/>
+  <text class="note" x="796" y="164">calls any public</text>
+  <text class="note" x="796" y="181">function it needs</text>
+
+  <!-- Who drives a running game -->
+  <rect class="agent" x="16" y="238" width="116" height="60" rx="8"/>
+  <text class="name mid" x="74" y="263">An agent,</text>
+  <text class="name mid" x="74" y="282">a script, a test</text>
+  <path class="arrow" d="M132 256 H210"/>
+  <text class="note mid" x="172" y="247">commands</text>
+  <path class="arrow" d="M212 282 H134"/>
+  <text class="note mid" x="172" y="301">JSON</text>
+
+  <!-- The system -->
+  <text class="note" x="20" y="418">The only four</text>
+  <text class="note" x="20" y="435">places that call</text>
+  <text class="note" x="20" y="452">the system</text>
+  <rect class="system" x="212" y="432" width="768" height="108" rx="8"/>
+  <text class="band" x="228" y="457">The system</text>
+  <g class="mid">
+    <rect class="system inner" x="228" y="472" width="172" height="54" rx="6"/>
+    <text class="name" x="314" y="494">Its services</text>
+    <text class="note" x="314" y="513">files, memory, threads</text>
+    <rect class="system inner" x="416" y="472" width="172" height="54" rx="6"/>
+    <text class="name" x="502" y="494">Windows and input</text>
+    <text class="note" x="502" y="513">Win32, Xlib</text>
+    <rect class="system inner" x="604" y="472" width="172" height="54" rx="6"/>
+    <text class="name" x="690" y="494">The GPU</text>
+    <text class="note" x="690" y="513">Vulkan</text>
+    <rect class="system inner" x="792" y="472" width="172" height="54" rx="6"/>
+    <text class="name" x="878" y="494">The sound device</text>
+    <text class="note" x="878" y="513">WASAPI, PulseAudio</text>
+  </g>
+  <path class="arrow" d="M350 376 V470"/>
+  <path class="arrow" d="M502 376 V470"/>
+  <path class="arrow" d="M690 376 V470"/>
+  <path class="arrow" d="M878 376 V470"/>
+</svg>

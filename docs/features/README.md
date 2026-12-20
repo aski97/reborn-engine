@@ -1,6 +1,7 @@
 # Features
 
-Who reads them for the first time starts from the [application](app.md).
+Who reads them for the first time starts from the [architecture](../architecture.md), then the
+[application](app.md).
 
 ## Game, window and loop
 

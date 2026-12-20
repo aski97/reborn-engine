@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 560" role="img" aria-labelledby="title desc">
+  <title id="title">The engine's layers</title>
+  <desc id="desc">From the top: app; ui; text and command; renderer and audio; platform; image; core.
+    Each uses only those below it, and two on the same row do not use each other. The game may call
+    any of them.</desc>
+  <style>
+    :root {
+      --bg: #ffffff; --ink: #1f2328; --muted: #59636e; --line: #d1d9e0;
+      --game: #fff1e0; --game-line: #d9822b;
+      --engine: #e6f0fd; --engine-line: #3b7dd8;
+      --system: #eef1f3; --system-line: #818b98;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0d1117; --ink: #e6edf3; --muted: #9198a1; --line: #3d444d;
+        --game: #33210f; --game-line: #e0913c;
+        --engine: #10233f; --engine-line: #4c8fe8;
+        --system: #1c2128; --system-line: #7d8590;
+      }
+    }
+    text { font: 14px system-ui, -apple-system, "Segoe UI", "Noto Sans", sans-serif; fill: var(--ink); }
+    .name { font: 600 16px ui-monospace, Consolas, "Liberation Mono", monospace; }
+    .note { fill: var(--muted); font-size: 13px; }
+    .mid { text-anchor: middle; }
+    .game { fill: var(--game); stroke: var(--game-line); }
+    .engine { fill: var(--engine); stroke: var(--engine-line); }
+    .system { fill: var(--system); stroke: var(--system-line); }
+    .arrow { fill: none; stroke: var(--ink); stroke-width: 1.5; marker-end: url(#head); }
+    #head path { fill: var(--ink); }
+  </style>
+  <defs>
+    <marker id="head" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8"
+            markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+      <path d="M0 0 L8 4 L0 8 Z"/>
+    </marker>
+  </defs>
+  <rect x="0.5" y="0.5" width="999" height="559" rx="10" fill="var(--bg)" stroke="var(--line)"/>
+
+  <!-- How to read it -->
+  <rect class="game" x="130" y="20" width="850" height="34" rx="6"/>
+  <text class="mid" x="555" y="42">The game calls any layer, and is called by <tspan font-family="ui-monospace, Consolas, monospace">app</tspan></text>
+  <path class="arrow" d="M106 76 V492"/>
+  <text class="note" x="20" y="270">each uses</text>
+  <text class="note" x="20" y="288">only those</text>
+  <text class="note" x="20" y="306">below it</text>
+
+  <!-- The layers -->
+  <rect class="engine" x="130" y="68" width="850" height="54" rx="6"/>
+  <text class="name" x="146" y="100">app</text>
+  <text x="250" y="100">The game loop: starts the systems, calls the game, stops them</text>
+
+  <rect class="engine" x="130" y="130" width="850" height="54" rx="6"/>
+  <text class="name" x="146" y="162">ui</text>
+  <text x="250" y="162">Buttons: how they are laid out and pressed; each game draws its own</text>
+
+  <rect class="engine" x="130" y="192" width="421" height="62" rx="6"/>
+  <text class="name" x="146" y="218">text</text>
+  <text x="146" y="240">Fonts, and text measured and drawn</text>
+  <rect class="engine" x="559" y="192" width="421" height="62" rx="6"/>
+  <text class="name" x="575" y="218">command</text>
+  <text x="575" y="240">Commands by name, from a script or a connection</text>
+
+  <rect class="engine" x="130" y="262" width="421" height="62" rx="6"/>
+  <text class="name" x="146" y="288">renderer</text>
+  <text x="146" y="310">Sprites, circles, textures, the camera</text>
+  <rect class="system" x="451" y="270" width="92" height="24" rx="12"/>
+  <text class="note mid" x="497" y="287">Vulkan</text>
+  <rect class="engine" x="559" y="262" width="421" height="62" rx="6"/>
+  <text class="name" x="575" y="288">audio</text>
+  <text x="575" y="310">Sounds, mixed on a thread of their own</text>
+  <rect class="system" x="812" y="270" width="160" height="24" rx="12"/>
+  <text class="note mid" x="892" y="287">WASAPI, PulseAudio</text>
+
+  <rect class="engine" x="130" y="332" width="850" height="54" rx="6"/>
+  <text class="name" x="146" y="364">platform</text>
+  <text x="250" y="364">Windows, keyboard and mouse</text>
+  <rect class="system" x="812" y="347" width="160" height="24" rx="12"/>
+  <text class="note mid" x="892" y="364">Win32, Xlib</text>
+
+  <rect class="engine" x="130" y="394" width="850" height="54" rx="6"/>
+  <text class="name" x="146" y="426">image</text>
+  <text x="250" y="426">Pixels in memory, written as PNG</text>
+
+  <rect class="engine" x="130" y="456" width="850" height="54" rx="6"/>
+  <text class="name" x="146" y="488">core</text>
+  <text x="250" y="488">Memory, containers, math, strings, files, JSON, log, threads, clock</text>
+  <rect class="system" x="812" y="471" width="160" height="24" rx="12"/>
+  <text class="note mid" x="892" y="488">system services</text>
+
+  <!-- Legend -->
+  <rect class="system" x="130" y="523" width="28" height="18" rx="9"/>
+  <text class="note" x="166" y="537">the part of the system that layer calls</text>
+</svg>

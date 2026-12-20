@@ -3,9 +3,10 @@
 C17 + Vulkan game engine for Windows and Linux, built step by step as a learning project. The
 roadmap is a ladder of our own games: engine tasks come from what the current game needs.
 
-Where things are: features and how to use them in `docs/features/`, decisions by subject in
-`docs/adr/README.md`, names, layout and comments in `docs/conventions.md`, how a game is made in
-`games/README.md`. What each document is for: `docs/README.md`.
+Where things are: the whole in `docs/architecture.md`, features and how to use them in
+`docs/features/`, decisions by subject in `docs/adr/README.md`, names, layout and comments in
+`docs/conventions.md`, how a game is made in `games/README.md`. What each document is for:
+`docs/README.md`.
 
 ## Decisions
 What is hard to change later (public interfaces, data in files, dependencies, how subsystems are
@@ -76,8 +77,8 @@ The same change updates only:
 - `TODO.md`: the task checked, its parts as sub-tasks. It holds concepts, not details; a task that
   waits says for what ("when...", "with...").
 
-Feature pages, READMEs and lists of commands are brought up to date at each release, not with the
-change: until then the public headers and `[Unreleased]` say what is new.
+The architecture, feature pages, READMEs and lists of commands are brought up to date at each
+release, not with the change: until then the public headers and `[Unreleased]` say what is new.
 
 Everything in the repository is in English, and concise. READMEs and this file cite no ADR. Commits
 follow Conventional Commits.

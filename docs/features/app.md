@@ -116,10 +116,13 @@ RB_FREE_TYPE(rb_app_get_allocator(app), enemy, rb_enemy, RB_MEMORY_TAG_GAME);
   between steps.
 
 ## Design
+Who works on a frame, and on which thread: [architecture](../architecture.md#a-frame). Here the
+branches of the loop:
+
 ```mermaid
 flowchart TD
-    V[version check] --> C[configure] --> LG[logger] --> S[arenas, platform, main window, renderer, state] --> I[init]
-    I --> F[frame: reset frame arena, run commands]
+    V[version check] --> C[configure] --> LG[logger] --> S[arenas, platform, main window, renderer, audio, state, commands] --> I[init]
+    I --> F["frame: reset frame arena, other threads' logs, audio's reports, run commands"]
     F --> B["begin frame: wait for the GPU and an image (late sampling)"] --> PA{paused?}
     PA -- yes --> PE[hold clock, pump, on_event] --> R
     PA -- no --> AC[advance clock] --> Q{full step in accumulator?}

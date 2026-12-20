@@ -180,9 +180,9 @@ behave as before, the sandbox too until its own step.
   - [x] The engine's functions and structs take and return it, from `core` up, with their callers
   - [x] The whole numbers read from digits, written three times, and the executable's name on it
   - [x] Blink, Orbit and the sandbox compose the texts they draw in the frame arena
-- [ ] The architecture in SVG diagrams, from the top down: the engine between game and system, its
+- [x] The architecture in SVG diagrams, from the top down: the engine between game and system, its
       layers and what each is responsible for, a frame of the loop with who takes part and on which
-      thread; from there to the feature pages. Once the code above is done
+      thread; from there to the feature pages
 - [x] The repository's description and topics on GitHub
 
 ## v0.5.0

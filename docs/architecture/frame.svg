@@ -1,0 +1,224 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 490" role="img" aria-labelledby="title desc">
+  <title id="title">A frame, and who works on it</title>
+  <desc id="desc">Time goes from left to right, over more than two refreshes of a 60 Hz monitor, with vsync
+    and three images.
+    On the main thread, frame F: takes the log and the audio reports of the audio thread and runs the
+    commands; waits for the GPU and for a free image; runs the fixed steps, each one reading the
+    input, giving the events to the game and updating it; renders; ends the frame, handing it to the
+    GPU. The GPU draws F while the main thread starts F+1. The screen shows F two refreshes after its
+    input was read, since F-1 is queued before it. The audio thread mixes at its own pace and gets
+    the sounds to play from a queue. A key pressed during the wait is read right after it, so it
+    does not age while the loop waits. The numbers, 1 to 7, follow frame F from its start to the
+    screen.</desc>
+  <!--
+    One number gives a block its place and its moment: x, 60 units a second from x = 120, in a cycle
+    of 16 s. So `x` and the style's x of a block are the same, and x is at (x - 120) / 9.6 % of the cycle.
+    A refresh period, 16.7 ms, is 320 units: 320 times slower. Without motion nothing is missing.
+  -->
+  <style>
+    :root {
+      --bg: #ffffff; --ink: #1f2328; --muted: #59636e; --line: #d1d9e0;
+      --game: #fff1e0; --game-line: #d9822b; --game-lit: #ffc98a;
+      --engine: #e6f0fd; --engine-line: #3b7dd8; --engine-lit: #a9cdfb;
+      --system: #eef1f3; --system-line: #818b98; --system-lit: #c5ced6;
+      --wait: #ffffff; --wait-lit: #e3e8ec;
+      --key: #cf2257;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0d1117; --ink: #e6edf3; --muted: #9198a1; --line: #3d444d;
+        --game: #33210f; --game-line: #e0913c; --game-lit: #7a4a16;
+        --engine: #10233f; --engine-line: #4c8fe8; --engine-lit: #1f4f92;
+        --system: #1c2128; --system-line: #7d8590; --system-lit: #49525d;
+        --wait: #0d1117; --wait-lit: #2b323b;
+        --key: #ff6b94;
+      }
+    }
+    text { font: 13px system-ui, -apple-system, "Segoe UI", "Noto Sans", sans-serif; fill: var(--ink); }
+    .lane { font-size: 14px; font-weight: 600; }
+    .note { fill: var(--muted); }
+    .mid { text-anchor: middle; }
+    .end { text-anchor: end; }
+    .game { --fill: var(--game); --lit: var(--game-lit); fill: var(--fill); stroke: var(--game-line); }
+    .engine { --fill: var(--engine); --lit: var(--engine-lit); fill: var(--fill); stroke: var(--engine-line); }
+    .system { --fill: var(--system); --lit: var(--system-lit); fill: var(--fill); stroke: var(--system-line); }
+    .wait { --fill: var(--wait); --lit: var(--wait-lit); fill: var(--fill); stroke: var(--system-line); stroke-dasharray: 4 3; }
+    .arrow { fill: none; stroke: var(--ink); stroke-width: 1.3; marker-end: url(#head); }
+    #head path { fill: var(--ink); }
+    .refresh { stroke: var(--system-line); stroke-dasharray: 2 4; }
+    .key { fill: none; stroke: var(--key); stroke-width: 2; }
+    .key-text { fill: var(--key); font-weight: 600; }
+    .key-end { fill: var(--key); }
+    .number circle { fill: var(--ink); stroke: var(--bg); }
+    .number text { font-size: 11px; font-weight: 700; fill: var(--bg); text-anchor: middle; }
+    .now, .dot { opacity: 0; }
+    .slower { display: none; }
+
+    @media (prefers-reduced-motion: no-preference) {
+      .slower { display: inline; }
+      .now { animation: now 16s linear infinite; }
+      .dot { animation: dot 16s linear infinite; }
+      .w34 { animation: w34 16s linear infinite; }
+      .w45 { animation: w45 16s linear infinite; }
+      .w60 { animation: w60 16s linear infinite; }
+      .w70 { animation: w70 16s linear infinite; }
+      .w80 { animation: w80 16s linear infinite; }
+      .w100 { animation: w100 16s linear infinite; }
+      .w130 { animation: w130 16s linear infinite; }
+      .w320 { animation: w320 16s linear infinite; }
+      [class*=" w"] { animation-delay: calc((var(--x) - 120) * 1s / 60); }
+    }
+    @keyframes now {
+      0% { transform: translateX(120px); opacity: 1; }
+      89.58% { transform: translateX(980px); opacity: 1; }
+      96%, 100% { transform: translateX(980px); opacity: 0; }
+    }
+    @keyframes dot {
+      0%, 10.8% { transform: translate(225px, 184px); opacity: 0; }
+      10.94% { transform: translate(225px, 184px); opacity: 1; }
+      34.9% { transform: translate(455px, 184px); }
+      35.7% { transform: translate(456px, 276px); }
+      43.23% { transform: translate(535px, 276px); }
+      44% { transform: translate(536px, 362px); }
+      80.21% { transform: translate(890px, 362px); }
+      81.77% { transform: translate(905px, 362px); }
+      92% { transform: translate(905px, 362px); opacity: 1; }
+      96%, 100% { transform: translate(905px, 362px); opacity: 0; }
+    }
+    /* A block lit for as long as its width takes. */
+    @keyframes w34 { 0%, 3.54% { fill: var(--lit); } 4.2%, 100% { fill: var(--fill); } }
+    @keyframes w45 { 0%, 4.69% { fill: var(--lit); } 5.4%, 100% { fill: var(--fill); } }
+    @keyframes w60 { 0%, 6.25% { fill: var(--lit); } 6.9%, 100% { fill: var(--fill); } }
+    @keyframes w70 { 0%, 7.29% { fill: var(--lit); } 8%, 100% { fill: var(--fill); } }
+    @keyframes w80 { 0%, 8.33% { fill: var(--lit); } 9%, 100% { fill: var(--fill); } }
+    @keyframes w100 { 0%, 10.42% { fill: var(--lit); } 11.1%, 100% { fill: var(--fill); } }
+    @keyframes w130 { 0%, 13.54% { fill: var(--lit); } 14.2%, 100% { fill: var(--fill); } }
+    @keyframes w320 { 0%, 33.33% { fill: var(--lit); } 34%, 100% { fill: var(--fill); } }
+  </style>
+  <defs>
+    <marker id="head" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8"
+            markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+      <path d="M0 0 L8 4 L0 8 Z"/>
+    </marker>
+  </defs>
+  <rect x="0.5" y="0.5" width="999" height="489" rx="10" fill="var(--bg)" stroke="var(--line)"/>
+
+  <!-- The monitor's refreshes -->
+  <path class="refresh" d="M250 128 V404 M570 128 V404 M890 128 V404"/>
+
+  <!-- The audio thread -->
+  <text class="lane" x="16" y="48">Audio</text>
+  <text class="lane" x="16" y="65">thread</text>
+  <path stroke="var(--line)" d="M120 54 H980"/>
+  <rect class="engine w34" style="--x:168" x="168" y="36" width="34" height="36" rx="4"/>
+  <rect class="engine w34" style="--x:360" x="360" y="36" width="34" height="36" rx="4"/>
+  <rect class="engine w34" style="--x:552" x="552" y="36" width="34" height="36" rx="4"/>
+  <rect class="engine w34" style="--x:744" x="744" y="36" width="34" height="36" rx="4"/>
+  <rect class="engine w34" style="--x:936" x="936" y="36" width="34" height="36" rx="4"/>
+  <g class="mid">
+    <text x="185" y="58">mix</text>
+    <text x="377" y="58">mix</text>
+    <text x="569" y="58">mix</text>
+    <text x="761" y="58">mix</text>
+    <text x="953" y="58">mix</text>
+  </g>
+  <text class="note" x="120" y="26">At its own pace: whenever the sound device has room</text>
+  <path class="arrow" d="M335 126 V98 H371 V74"/>
+  <text class="note end" x="328" y="102">a sound to play</text>
+  <path class="arrow" d="M385 72 V98 H490 V124"/>
+  <text class="note" x="498" y="102">what it logged, its device</text>
+
+  <!-- The main thread -->
+  <text class="lane" x="16" y="158">Main</text>
+  <text class="lane" x="16" y="175">thread</text>
+  <rect class="engine w70" style="--x:135" x="135" y="126" width="70" height="70"/>
+  <rect class="wait w45" style="--x:205" x="205" y="126" width="45" height="70"/>
+  <rect class="game w100" style="--x:250" x="250" y="126" width="100" height="70"/>
+  <rect class="game w60" style="--x:350" x="350" y="126" width="60" height="70"/>
+  <rect class="engine w45" style="--x:410" x="410" y="126" width="45" height="70"/>
+  <g class="mid">
+    <text x="170" y="147">log, audio,</text>
+    <text x="170" y="164">commands</text>
+    <text x="227" y="147">wait</text>
+    <text x="300" y="147">input, events,</text>
+    <text x="300" y="164">update × N</text>
+    <text x="380" y="147">render</text>
+    <text x="432" y="147">end</text>
+  </g>
+  <rect class="engine w70" style="--x:455" x="455" y="126" width="70" height="70"/>
+  <rect class="wait w45" style="--x:525" x="525" y="126" width="45" height="70"/>
+  <rect class="game w100" style="--x:570" x="570" y="126" width="100" height="70"/>
+  <rect class="game w60" style="--x:670" x="670" y="126" width="60" height="70"/>
+  <rect class="engine w45" style="--x:730" x="730" y="126" width="45" height="70"/>
+  <rect class="engine w70" style="--x:775" x="775" y="126" width="70" height="70"/>
+  <rect class="wait w45" style="--x:845" x="845" y="126" width="45" height="70"/>
+  <rect class="game w100" style="--x:890" x="890" y="126" width="90" height="70"/>
+  <g class="mid">
+    <text class="lane" x="345" y="214">frame F</text>
+    <text class="lane" x="665" y="214">frame F+1</text>
+    <text class="lane" x="937" y="214">frame F+2</text>
+  </g>
+
+  <!-- The GPU -->
+  <text class="lane" x="16" y="269">GPU</text>
+  <path stroke="var(--line)" d="M120 264 H980"/>
+  <rect class="system w80" style="--x:135" x="135" y="244" width="80" height="40" rx="4"/>
+  <rect class="system w80" style="--x:455" x="455" y="244" width="80" height="40" rx="4"/>
+  <rect class="system w80" style="--x:775" x="775" y="244" width="80" height="40" rx="4"/>
+  <g class="mid">
+    <text x="175" y="262">draws F−1</text>
+    <text x="495" y="262">draws F</text>
+    <text x="815" y="262">draws F+1</text>
+  </g>
+
+  <!-- The screen -->
+  <text class="lane" x="16" y="355">Screen</text>
+  <rect class="system w130" style="--x:120" x="120" y="330" width="130" height="40"/>
+  <rect class="system w320" style="--x:250" x="250" y="330" width="320" height="40"/>
+  <rect class="system w320" style="--x:570" x="570" y="330" width="320" height="40"/>
+  <rect class="system w100" style="--x:890" x="890" y="330" width="90" height="40"/>
+  <g class="mid">
+    <text x="185" y="349">shows F−3</text>
+    <text x="410" y="349">shows F−2</text>
+    <text x="730" y="349">shows F−1</text>
+    <text x="935" y="349">shows F</text>
+  </g>
+  <path class="arrow" d="M250 328 V199"/>
+  <text class="note" x="258" y="312">an image is free: the wait ends</text>
+
+  <!-- A key, from the press to the screen -->
+  <path class="key" d="M225 184 H455 V276 H535 V362 H905"/>
+  <circle class="key-end" cx="225" cy="184" r="4"/>
+  <circle class="key-end" cx="905" cy="362" r="4"/>
+  <text class="key-text end" x="240" y="214">a key is pressed</text>
+  <text class="key-text mid" x="712" y="388">F waits for its turn</text>
+  <text class="key-text end" x="980" y="388">it is seen</text>
+
+  <!-- The order, as in the table of architecture.md -->
+  <g class="number">
+    <circle cx="147" cy="124" r="9"/><text x="147" y="128">1</text>
+    <circle cx="217" cy="124" r="9"/><text x="217" y="128">2</text>
+    <circle cx="262" cy="124" r="9"/><text x="262" y="128">3</text>
+    <circle cx="362" cy="124" r="9"/><text x="362" y="128">4</text>
+    <circle cx="422" cy="124" r="9"/><text x="422" y="128">5</text>
+    <circle cx="467" cy="241" r="9"/><text x="467" y="245">6</text>
+    <circle cx="902" cy="328" r="9"/><text x="902" y="332">7</text>
+  </g>
+
+  <!-- Time -->
+  <path class="arrow" marker-start="url(#head)" d="M252 412 H568"/>
+  <text class="note mid" x="410" y="430">a refresh: 16.7 ms at 60 Hz</text>
+
+  <!-- Legend -->
+  <rect class="engine" x="120" y="452" width="16" height="16" rx="3"/>
+  <text class="note" x="142" y="465">the engine</text>
+  <rect class="game" x="222" y="452" width="16" height="16" rx="3"/>
+  <text class="note" x="244" y="465">calls the game</text>
+  <rect class="wait" x="346" y="452" width="16" height="16" rx="3"/>
+  <text class="note" x="368" y="465">waits</text>
+  <text class="note end" x="980" y="465">Widths are not to scale.<tspan class="slower"> 320 times slower than real.</tspan></text>
+
+  <!-- What moves -->
+  <path class="now" stroke="var(--ink)" stroke-width="1.5" d="M0 32 V404"/>
+  <circle class="dot" r="7" fill="var(--key)" stroke="var(--bg)" stroke-width="2"/>
+</svg>
