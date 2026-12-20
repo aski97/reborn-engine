@@ -21,7 +21,8 @@ the sandbox.
 - [x] The rules, on paper (ADR seedling-0001): played only once the engine's pieces are there, they
       are thought through first
 - [x] The style: pixel art, tiles of 16x16, the camera at a whole zoom (ADR seedling-0001)
-- [ ] The art, drawn and not shapes in code: free images from the web (CC0), or generated
+- [x] The art, drawn and not shapes in code: two of Kenney's sheets (CC0) and one of our own in their
+      style, in `games/seedling/assets/`. A dying plant is a tint until it proves hard to tell
 - [ ] A first map of the garden, made with Tiled, an external editor
 
 **Engine**
@@ -32,7 +33,7 @@ the sandbox.
   - [x] CRC-32 and Adler-32 (`core/checksum`), zlib framing (`compression/`), with the PNG writer
   - [x] An inflate for stored and fixed-Huffman blocks, in `tests/support/`
   - [ ] The inflate moves into the engine, with dynamic Huffman codes (what other encoders write)
-  - [ ] PNG chunks read and the writer's filters run backwards
+  - [ ] PNG chunks read, palettes included (Kenney's sheets), and the writer's filters run backwards
   - [ ] Byte readers and writers shared by the file formats (little-endian for WAV, big-endian for
         PNG)
   - [ ] Fuzzing of the decoder with libFuzzer (`-fsanitize=fuzzer`)
