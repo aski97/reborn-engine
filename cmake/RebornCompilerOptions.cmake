@@ -65,6 +65,14 @@ function(reborn_set_compiler_options target)
         endif()
     endif()
 
+    # The fuzzer follows which code each input reaches: the code must report it. A little optimized,
+    # or most of the time would go into running it.
+    if(REBORN_BUILD_FUZZERS)
+        target_compile_options(${target} PRIVATE -fsanitize=fuzzer-no-link -O1)
+        # Nearly every input is refused: one line each would be most of the work.
+        target_compile_definitions(${target} PRIVATE RB_LOG_MIN_LEVEL=RB_LOG_LEVEL_FATAL)
+    endif()
+
     # -------------------------------------------------------------------------
     # Configuration defines
     # -------------------------------------------------------------------------

@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-/* DEFLATE compression: the tests' decoder reads it back, and its size stays within the bound. */
+/* DEFLATE compression: the decoder reads it back, and its size stays within the bound. */
 #include "rb_test.h"
 
 #include <string.h>
@@ -13,7 +13,6 @@
 
 #include "core/compression/deflate.h"
 #include "failing_allocator.h"
-#include "inflate.h"
 
 /*
  * Compresses `in`, checks the output fits the bound, inflates it back and
@@ -29,10 +28,11 @@ static usize round_trip(const u8 *in, usize size) {
         written = rb_deflate_compress(in, size, packed, capacity, rb_heap_allocator());
         usize unpacked_size = 0;
         usize consumed = 0;
-        ok = written > 0 && written <= capacity &&
-             rb_test_inflate(packed, written, unpacked, size + 1, &unpacked_size, &consumed) &&
-             unpacked_size == size && consumed == written &&
-             (size == 0 || memcmp(unpacked, in, size) == 0);
+        ok =
+            written > 0 && written <= capacity &&
+            rb_deflate_decompress(packed, written, unpacked, size + 1, &unpacked_size, &consumed) &&
+            unpacked_size == size && consumed == written &&
+            (size == 0 || memcmp(unpacked, in, size) == 0);
     }
     RB_EXPECT(ok);
     RB_FREE_ARRAY(rb_heap_allocator(), packed, u8, capacity, RB_MEMORY_TAG_GENERAL);

@@ -22,6 +22,7 @@ reborn_add_test_executable(reborn_tests
     command/test_command_script.c
     command/test_command_server.c
     core/compression/test_deflate.c
+    core/compression/test_inflate.c
     core/compression/test_zlib.c
     core/containers/test_handle_pool.c
     core/containers/test_hash_map.c
@@ -42,6 +43,7 @@ reborn_add_test_executable(reborn_tests
     core/os/test_memory.c
     core/test_assert.c
     core/test_assert_disabled.c
+    core/test_bytes.c
     core/test_checksum.c
     core/test_color.c
     core/test_hash.c
@@ -50,12 +52,15 @@ reborn_add_test_executable(reborn_tests
     core/test_thread.c
     core/test_utf8.c
     core/test_version.c
+    image/test_image.c
+    image/test_png_read.c
     image/test_png_write.c
     platform/test_input.c
     platform/test_platform.c
     platform/test_window.c
     renderer/test_camera2d.c
     renderer/test_circle.c
+    renderer/test_premultiply.c
     renderer/test_renderer.c
     renderer/test_sprite.c
     renderer/test_vsync.c
@@ -77,8 +82,7 @@ reborn_add_test_executable(reborn_tests
     # Test helpers and their own tests.
     support/common_fixture.c
     support/failing_allocator.c
-    support/inflate.c
-    support/png_read.c
+    support/png_bytes.c
     support/test_failing_allocator.c
     support/wav_bytes.c
     support/window_fixture.c
@@ -155,7 +159,8 @@ if(REBORN_REPLAY_TESTS)
         replay/replay_check.c
         replay/replay_compare.c
     )
-    reborn_add_png_reader(reborn_replay_check)
+    # It decodes PNG images from memory: an internal header of the engine.
+    target_include_directories(reborn_replay_check PRIVATE ${PROJECT_SOURCE_DIR}/engine/src)
     target_link_libraries(reborn_replay_check PRIVATE Reborn::Engine)
     reborn_set_compiler_options(reborn_replay_check)
 endif()

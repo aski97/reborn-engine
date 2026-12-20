@@ -39,6 +39,7 @@ set(REBORN_SOURCES
     src/core/checksum.c
     src/core/color.c
     src/core/compression/deflate.c
+    src/core/compression/inflate.c
     src/core/compression/zlib.c
     src/core/containers/handle_pool.c
     src/core/containers/hash_map.c
@@ -61,12 +62,15 @@ set(REBORN_SOURCES
     src/core/thread.c
     src/core/utf8.c
     src/core/version.c
+    src/image/image.c
+    src/image/png_read.c
     src/image/png_write.c
     src/platform/input.c
     src/platform/platform.c
     src/renderer/camera2d.c
     src/renderer/circle.c
     src/renderer/null/null_renderer.c
+    src/renderer/premultiply.c
     src/renderer/renderer.c
     src/renderer/sprite.c
     src/renderer/vsync.c

@@ -5,19 +5,23 @@
 
 /*
  * Hall 1.1, quads and sprites: a row of squares around the hue wheel; a
- * checkerboard texture turning on its center, sharp or blurred by its filter
- * (T); a square rolling across the hall; a soft glow under the mouse, blending
- * with what it covers.
+ * checkerboard texture turning on its center and a village from an image file,
+ * sharp or blurred by their filter (T); a square rolling across the hall; a
+ * soft glow under the mouse, blending with what it covers.
  */
 #include "sandbox.h"
 
 #include <reborn/core/log.h>
+#include <reborn/image/image.h>
 
 #define QUADS_SIDE         32.0f
 #define QUADS_CHECKER_SIDE 8u    /* texels */
 #define QUADS_CHECKER_SIZE 96.0f /* 12 units a texel */
-#define QUADS_GLOW_SIDE    32u
-#define QUADS_GLOW_SIZE    64.0f
+/* Two pieces of the sheet, in its pixels: houses, and trees with mushrooms. */
+#define QUADS_HOUSES    ((rb_rect){0.0f, 64.0f, 128.0f, 64.0f})
+#define QUADS_TREES     ((rb_rect){64.0f, 0.0f, 32.0f, 48.0f})
+#define QUADS_GLOW_SIDE 32u
+#define QUADS_GLOW_SIZE 64.0f
 
 /* One turn of the row around the hue wheel, in seconds of game time. */
 #define QUADS_ROW_PERIOD_S 12u
@@ -44,6 +48,22 @@ static rb_texture quads_create_checker(rb_renderer *renderer, rb_texture_filter 
                                                           .height = QUADS_CHECKER_SIDE,
                                                           .pixels = pixels,
                                                           .filter = filter});
+}
+
+/* A sheet of pixel art, from its PNG file. */
+static rb_texture quads_load_sheet(rb_renderer *renderer, rb_texture_filter filter) {
+    rb_image_data sheet;
+    if (!rb_image_load(RB_STRING("images/tiny_town.png"),
+                       &(rb_image_load_desc){.root = RB_FILE_ROOT_ASSETS}, &sheet)) {
+        return (rb_texture){0};
+    }
+    rb_texture texture =
+        rb_texture_create(renderer, &(rb_texture_desc){.width = sheet.image.width,
+                                                       .height = sheet.image.height,
+                                                       .pixels = sheet.image.pixels,
+                                                       .filter = filter});
+    rb_image_data_free(&sheet);
+    return texture;
 }
 
 /*
@@ -73,14 +93,15 @@ static rb_texture quads_create_glow(rb_renderer *renderer) {
 
 /* A failure is logged; a zero handle draws a plain quad, so the sandbox goes on. */
 static void quads_init(sandbox_state *game, rb_app *app) {
-    game->quads.checker_filter = RB_TEXTURE_FILTER_NEAREST;
-    game->quads.checker =
-        quads_create_checker(rb_app_get_renderer(app), game->quads.checker_filter);
+    game->quads.filter = RB_TEXTURE_FILTER_NEAREST;
+    game->quads.checker = quads_create_checker(rb_app_get_renderer(app), game->quads.filter);
+    game->quads.sheet = quads_load_sheet(rb_app_get_renderer(app), game->quads.filter);
     game->quads.glow = quads_create_glow(rb_app_get_renderer(app));
 }
 
 static void quads_shutdown(sandbox_state *game, rb_app *app) {
     rb_texture_destroy(rb_app_get_renderer(app), game->quads.checker);
+    rb_texture_destroy(rb_app_get_renderer(app), game->quads.sheet);
     rb_texture_destroy(rb_app_get_renderer(app), game->quads.glow);
 }
 
@@ -90,13 +111,14 @@ static void quads_key(sandbox_state *game, rb_app *app, rb_key key) {
     }
     rb_renderer   *renderer = rb_app_get_renderer(app);
     sandbox_quads *quads = &game->quads;
-    quads->checker_filter = quads->checker_filter == RB_TEXTURE_FILTER_NEAREST
-                                ? RB_TEXTURE_FILTER_LINEAR
-                                : RB_TEXTURE_FILTER_NEAREST;
+    quads->filter = quads->filter == RB_TEXTURE_FILTER_NEAREST ? RB_TEXTURE_FILTER_LINEAR
+                                                               : RB_TEXTURE_FILTER_NEAREST;
     rb_texture_destroy(renderer, quads->checker);
-    quads->checker = quads_create_checker(renderer, quads->checker_filter);
-    RB_LOG_INFO("Checkerboard filter: %s (T)",
-                quads->checker_filter == RB_TEXTURE_FILTER_NEAREST ? "nearest" : "linear");
+    quads->checker = quads_create_checker(renderer, quads->filter);
+    rb_texture_destroy(renderer, quads->sheet);
+    quads->sheet = quads_load_sheet(renderer, quads->filter);
+    RB_LOG_INFO("Textures' filter: %s (T)",
+                quads->filter == RB_TEXTURE_FILTER_NEAREST ? "nearest" : "linear");
 }
 
 static void quads_caption(const sandbox_view *view, f32 x, f32 y, rb_text_align_x align,
@@ -137,9 +159,26 @@ static void quads_draw(const sandbox_state *game, const sandbox_view *view) {
                                                    .texture = game->quads.checker,
                                                    .color = SANDBOX_WHITE});
     quads_caption(view, checker.x, 196.0f, RB_TEXT_ALIGN_CENTER,
-                  game->quads.checker_filter == RB_TEXTURE_FILTER_NEAREST
+                  game->quads.filter == RB_TEXTURE_FILTER_NEAREST
                       ? RB_STRING("TEXTURE: nearest (T)")
                       : RB_STRING("TEXTURE: linear (T)"));
+
+    /* One texture, two of its images; enlarged so that their pixels stay whole on the window. */
+    rb_rect houses = {left, 118.0f, QUADS_HOUSES.width * 1.5f, QUADS_HOUSES.height * 1.5f};
+    rb_rect trees = {left + houses.width, 118.0f, QUADS_TREES.width * 2.0f,
+                     QUADS_TREES.height * 2.0f};
+    rb_renderer_draw_quad(renderer, left, 118.0f, houses.width + trees.width, houses.height,
+                          rb_color_srgb(0.75f, 0.9f, 0.6f, 1.0f));
+    rb_renderer_draw_sprite(renderer, &(rb_sprite){.rect = houses,
+                                                   .texture = game->quads.sheet,
+                                                   .source = QUADS_HOUSES,
+                                                   .color = SANDBOX_WHITE});
+    rb_renderer_draw_sprite(renderer, &(rb_sprite){.rect = trees,
+                                                   .texture = game->quads.sheet,
+                                                   .source = QUADS_TREES,
+                                                   .color = SANDBOX_WHITE});
+    quads_caption(view, left, 218.0f, RB_TEXT_ALIGN_LEFT,
+                  RB_STRING("IMAGE: from a PNG file, the same filter (T)"));
 
     /*
      * Rolling like a wheel on the floor: there and back across the hall, the
@@ -171,7 +210,7 @@ static void quads_draw(const sandbox_state *game, const sandbox_view *view) {
 const sandbox_hall SANDBOX_HALL_QUADS = {
     .name = RB_STRING("quads"),
     .title = RB_STRING("QUADS AND SPRITES"),
-    .keys = RB_STRING("T checker filter"),
+    .keys = RB_STRING("T texture filter"),
     .init = quads_init,
     .shutdown = quads_shutdown,
     .draw = quads_draw,

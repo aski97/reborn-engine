@@ -4,7 +4,14 @@
  */
 
 /*
- * Images in memory, and the files written from them.
+ * Images in memory, read from files and written to them.
+ *
+ *   rb_image_data sheet;
+ *   if (rb_image_load(RB_STRING("images/town.png"),
+ *                     &(rb_image_load_desc){.root = RB_FILE_ROOT_ASSETS}, &sheet)) {
+ *       ... sheet.image.width, sheet.image.pixels ...
+ *       rb_image_data_free(&sheet);
+ *   }
  *
  *   static u8 pixels[16 * 16 * 4];
  *   rb_image image = {.width = 16, .height = 16, .pixels = pixels};
@@ -16,7 +23,9 @@
 #define RB_IMAGE_IMAGE_H
 
 #include <reborn/core/defines.h>
+#include <reborn/core/file.h>
 #include <reborn/core/memory.h>
+#include <reborn/core/string.h>
 
 /**
  * A view of pixels owned by someone else.
@@ -29,6 +38,44 @@ typedef struct rb_image {
     u32       height;
     const u8 *pixels; /* width * height * 4 bytes */
 } rb_image;
+
+/* ============================================================================
+ * Reading
+ * ========================================================================== */
+
+/** How to load an image. Every field defaults to zero. */
+typedef struct rb_image_load_desc {
+    rb_file_root root;
+    rb_allocator allocator; /* where the pixels go; zero: the heap */
+} rb_image_load_desc;
+
+/** An image and the memory of its pixels, counted under RB_MEMORY_TAG_IMAGE until freed. */
+typedef struct rb_image_data {
+    rb_image     image;
+    rb_allocator allocator; /* what rb_image_data_free gives the pixels back to */
+} rb_image_data;
+
+/**
+ * Loads an image from a PNG file, recognized by its contents, not by its name.
+ *
+ * Grays, RGB and palettes, with alpha or without, at up to 8 bits per channel,
+ * each side up to 16384 pixels. Not 16 bits per channel, not interlaced. Every
+ * image is taken as sRGB: gamma and color profiles in the file are ignored.
+ *
+ * @param path from the root in `desc`: the current directory by default
+ * @param desc NULL: every default
+ * @param out to give back with rb_image_data_free; zeroed on failure
+ * @return false (logged) when the file cannot be read, is not such a PNG, is
+ *     damaged, or memory runs out
+ */
+RB_API bool rb_image_load(rb_string path, const rb_image_load_desc *desc, rb_image_data *out);
+
+/** Frees the pixels and zeroes `*data`. Zeroed data (never loaded, or freed) does nothing. */
+RB_API void rb_image_data_free(rb_image_data *data);
+
+/* ============================================================================
+ * Writing
+ * ========================================================================== */
 
 /**
  * Writes an image to a PNG file: 8-bit RGB when every pixel is opaque, RGBA

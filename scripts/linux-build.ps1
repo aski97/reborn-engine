@@ -4,10 +4,14 @@
 .EXAMPLE
     ./scripts/linux-build.ps1                          # debug preset: configure, build, ctest
     ./scripts/linux-build.ps1 debug release debug-asan
+    ./scripts/linux-build.ps1 -Fuzz 60                 # the fuzzers, 60 seconds each
     ./scripts/linux-build.ps1 -Shell                   # interactive bash in the container
 #>
+# Only the presets go without a name: `release` must not end up in -Fuzz.
+[CmdletBinding(PositionalBinding = $false)]
 param(
     [switch]$Shell,
+    [int]$Fuzz,
     [Parameter(ValueFromRemainingArguments)][string[]]$Presets
 )
 
@@ -44,6 +48,13 @@ New-Item -ItemType Directory -Force "$root/build/linux-replay" | Out-Null
 
 if ($Shell) {
     docker run --rm -it @mounts $image bash
+    exit $LASTEXITCODE
+}
+
+if ($Fuzz) {
+    New-Item -ItemType Directory -Force "$root/build/linux-fuzz" | Out-Null
+    docker run --rm -v "${root}:/src:ro" -v "${volume}:/src/build" -v "${root}/build/linux-fuzz:/out" `
+        $image sh docker/fuzz.sh $Fuzz
     exit $LASTEXITCODE
 }
 

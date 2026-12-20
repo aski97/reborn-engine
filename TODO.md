@@ -29,15 +29,15 @@ the sandbox.
 **Engine**
 - [x] Vulkan's synchronization validation, on wherever validation is: a missing barrier is an error in
       the tests and in debug builds, on any GPU
-- [ ] Images read from PNG files, for textures and icons (ADR 0024)
+- [ ] Images read from PNG files, for textures and icons (ADR 0024, 0069)
   - [x] CRC-32 and Adler-32 (`core/checksum`), zlib framing (`compression/`), with the PNG writer
   - [x] An inflate for stored and fixed-Huffman blocks, in `tests/support/`
-  - [ ] The inflate moves into the engine, with dynamic Huffman codes (what other encoders write)
-  - [ ] PNG chunks read, palettes included (Kenney's sheets), and the writer's filters run backwards
-  - [ ] Byte readers and writers shared by the file formats (little-endian for WAV, big-endian for
+  - [x] The inflate moves into the engine, with dynamic Huffman codes (what other encoders write)
+  - [x] PNG chunks read, palettes included (Kenney's sheets), and the writer's filters run backwards
+  - [x] Byte readers and writers shared by the file formats (little-endian for WAV, big-endian for
         PNG)
-  - [ ] Fuzzing of the decoder with libFuzzer (`-fsanitize=fuzzer`)
-  - [ ] Premultiplied alpha for textures: with straight alpha, linear filtering blends the color of
+  - [x] Fuzzing of the decoder with libFuzzer (`-fsanitize=fuzzer`)
+  - [x] Premultiplied alpha for textures: with straight alpha, linear filtering blends the color of
         transparent pixels into a sprite's edge (dark fringes)
   - [ ] Window icons loaded from image files: Blink, Orbit and the sandbox draw theirs in code
         (ADR 0020, D1), with the same sampling copied, and have the same picture in `icon/`
@@ -429,6 +429,8 @@ with Orbit (v0.3.0, ADR 0032).
         for streamed music and asynchronous loading (below)
   - [ ] Assets deleted from `assets/` removed from `bin/` too (a clean build does it today), if a
         stale file ever misleads
+- [ ] PNG files of 16 bits a channel, reduced to 8, and interlaced ones (ADR 0069, B3): refused with a
+      reason today. When a game's art comes that way and cannot be saved again
 - [ ] JSON beyond saves (ADR 0047), each when its feature comes
   - [ ] Comments and trailing commas (JSONC), with the first file written by hand (settings)
   - [ ] A writer that grows, when a document passes a fixed capacity (a level editor's)

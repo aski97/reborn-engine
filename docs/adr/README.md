@@ -109,6 +109,7 @@ names and paths included: how things are today is in the [feature pages](../feat
 | 0043 | [Camera shake: trauma and smooth noise](0043-camera-shake.md) | Accepted |
 | 0063 | [Rounded corners and borders, and when a draw gets a struct of its own](0063-rounded-corners-and-borders.md) | Accepted |
 | 0065 | [Renderer backends: a table of functions, and one that draws nothing](0065-renderer-backends.md) | Accepted |
+| 0069 | [Images from PNG files, textures with premultiplied alpha](0069-images-from-png-files.md) | Accepted |
 
 ## Text and user interface
 

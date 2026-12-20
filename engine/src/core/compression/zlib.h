@@ -24,4 +24,10 @@ usize rb_zlib_bound(usize size);
  */
 usize rb_zlib_compress(const u8 *in, usize size, u8 *out, usize capacity, rb_allocator scratch);
 
+/*
+ * As rb_deflate_decompress, the header and the checksum verified too; bytes
+ * after the stream are ignored. False is not logged.
+ */
+bool rb_zlib_decompress(const u8 *in, usize size, u8 *out, usize capacity, usize *written);
+
 #endif /* RB_CORE_COMPRESSION_ZLIB_H */

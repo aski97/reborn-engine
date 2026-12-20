@@ -17,7 +17,8 @@ layout(location = 0) in vec2 uv;
 layout(location = 0) out vec4 out_color;
 
 void main() {
-    // The sRGB texture is decoded to linear when sampled; the tint is linear (rb_color). The sRGB
-    // image encodes the result on write, after blending by alpha.
-    out_color = texture(tex, uv) * quad.color;
+    // The sRGB texture is decoded to linear when sampled; the tint is linear (rb_color). The colors of
+    // the texture are already multiplied by their alpha, the tint's here: the blending adds the result
+    // as it is, and the sRGB image encodes it on write.
+    out_color = texture(tex, uv) * vec4(quad.color.rgb * quad.color.a, quad.color.a);
 }

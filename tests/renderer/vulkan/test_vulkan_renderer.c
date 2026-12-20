@@ -956,6 +956,63 @@ RB_TEST(vulkan_renderer, a_captured_frame_holds_what_was_drawn) {
     rb_test_window_close(&test);
 }
 
+/* Half of the quad's light and half of the white under it. */
+RB_TEST(vulkan_renderer, a_translucent_quad_lets_the_background_through) {
+    rb_test_window test;
+    rb_renderer   *renderer = rb_test_window_open_renderer(&test, "vulkan");
+    RB_REQUIRE(renderer != NULL);
+    rb_renderer_set_clear_color(renderer, rb_color_srgb(1.0f, 1.0f, 1.0f, 1.0f));
+    RB_REQUIRE(rb_renderer_begin_frame(renderer));
+    rb_renderer_capture_frame(renderer);
+    rb_renderer_draw_quad(renderer, 8.0f, 8.0f, 16.0f, 16.0f,
+                          rb_color_linear(0.5f, 0.0f, 0.0f, 0.5f));
+    rb_renderer_end_frame(renderer);
+
+    const rb_image *image = rb_renderer_get_captured_image(renderer);
+    RB_REQUIRE(image != NULL);
+    /* In light: red 0.75, green and blue 0.5. */
+    static const u8 mixed[4] = {225, 188, 188, 255};
+    RB_EXPECT(pixel_near(image, 16, 16, mixed, 1));
+    rb_test_window_close(&test);
+}
+
+/*
+ * The middle between an opaque orange pixel and a transparent one, enlarged with
+ * the linear filter over white: half orange and half white. The transparent one
+ * holds green, which must not show: not black, whose light is zero anyway.
+ */
+RB_TEST(vulkan_renderer, transparent_pixels_do_not_color_an_edge) {
+    rb_test_window test;
+    rb_renderer   *renderer = rb_test_window_open_renderer(&test, "vulkan");
+    RB_REQUIRE(renderer != NULL);
+    static const u8 pixels[] = {255, 128, 0, 255, 0, 255, 0, 0};
+    rb_sprite       sprite = {.rect = {0.0f, 0.0f, 200.0f, 100.0f},
+                              .texture = rb_texture_create(
+                                  renderer, &(rb_texture_desc){.width = 2,
+                                                               .height = 1,
+                                                               .pixels = pixels,
+                                                               .filter = RB_TEXTURE_FILTER_LINEAR}),
+                              .color = rb_color_srgb(1.0f, 1.0f, 1.0f, 1.0f)};
+    rb_renderer_set_clear_color(renderer, rb_color_srgb(1.0f, 1.0f, 1.0f, 1.0f));
+    RB_REQUIRE(rb_renderer_begin_frame(renderer));
+    rb_renderer_capture_frame(renderer);
+    rb_renderer_draw_sprite(renderer, &sprite);
+    /* The shader of the rounded corners blends by itself: it must agree. */
+    sprite.rect.y = 120.0f;
+    sprite.corner_radius = 4.0f;
+    rb_renderer_draw_sprite(renderer, &sprite);
+    rb_renderer_end_frame(renderer);
+
+    const rb_image *image = rb_renderer_get_captured_image(renderer);
+    RB_REQUIRE(image != NULL);
+    /* In light: red 1, green (0.216 + 1) / 2, blue 1 / 2. */
+    static const u8 middle[4] = {255, 205, 188, 255};
+    RB_EXPECT(pixel_near(image, 100, 50, middle, 3));
+    RB_EXPECT(pixel_near(image, 100, 170, middle, 3));
+    rb_texture_destroy(renderer, sprite.texture);
+    rb_test_window_close(&test);
+}
+
 /*
  * A camera with a viewport: a 16x9 field in a 32x18 viewport at (40, 20), so 2
  * pixels per unit. The quad covering the field fills x 40..71, y 20..37; the

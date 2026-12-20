@@ -10,6 +10,7 @@
 
 #include <reborn/core/assert.h>
 
+#include "core/bytes.h"
 #include "core/checksum.h"
 #include "core/compression/deflate.h"
 
@@ -34,11 +35,24 @@ usize rb_zlib_compress(const u8 *in, usize size, u8 *out, usize capacity, rb_all
         return 0;
     }
     /* Big-endian, unlike DEFLATE's bits: zlib's own fields follow network order. */
-    u32   adler = rb_adler32(1, in, size);
-    usize end = 2 + written;
-    out[end + 0] = (u8)(adler >> 24);
-    out[end + 1] = (u8)(adler >> 16);
-    out[end + 2] = (u8)(adler >> 8);
-    out[end + 3] = (u8)adler;
-    return end + 4;
+    rb_bytes_write_u32_be(out + 2 + written, rb_adler32(1, in, size));
+    return written + ZLIB_OVERHEAD;
+}
+
+bool rb_zlib_decompress(const u8 *in, usize size, u8 *out, usize capacity, usize *written) {
+    RB_ASSERT((in != NULL || size == 0) && written != NULL);
+    *written = 0;
+    /* Method 8, a window within DEFLATE's, the check bits, no preset dictionary. */
+    if (size < ZLIB_OVERHEAD || (in[0] & 0x0Fu) != 8 || in[0] >> 4 > 7 ||
+        rb_bytes_read_u16_be(in) % 31 != 0 || (in[1] & 0x20u) != 0) {
+        return false;
+    }
+    usize size_out;
+    usize consumed;
+    if (!rb_deflate_decompress(in + 2, size - ZLIB_OVERHEAD, out, capacity, &size_out, &consumed) ||
+        rb_bytes_read_u32_be(in + 2 + consumed) != rb_adler32(1, out, size_out)) {
+        return false;
+    }
+    *written = size_out;
+    return true;
 }

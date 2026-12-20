@@ -4,7 +4,8 @@
 - **Changed by:** [0016](0016-math-and-2d-camera.md), [0027](0027-sprites-and-rotation.md),
   [0063](0063-rounded-corners-and-borders.md) (the push constants hold other fields);
   [0029](0029-circles-and-arcs.md), [0063](0063-rounded-corners-and-borders.md) (more than one
-  pipeline)
+  pipeline); [0069](0069-images-from-png-files.md) (H2: the blending takes colors already multiplied
+  by their alpha)
 - **Date:** 2026-11-17
 
 ## Context

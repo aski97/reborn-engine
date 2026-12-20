@@ -46,11 +46,12 @@
  * Halls' state
  * ========================================================================== */
 
-/* Quads and sprites: textures made in code. */
+/* Quads and sprites: textures made in code, and one from a file. */
 typedef struct sandbox_quads {
-    rb_texture        checker; /* nearest or linear: T swaps it (a destroy and a create) */
-    rb_texture_filter checker_filter;
-    rb_texture        glow; /* a soft disc whose alpha fades to its edge */
+    rb_texture        checker;
+    rb_texture        sheet;  /* pixel art */
+    rb_texture_filter filter; /* of those two: T swaps it (a destroy and a create) */
+    rb_texture        glow;   /* a soft disc whose alpha fades to its edge */
 } sandbox_quads;
 
 /* The camera hall's field: the last click's marker, in the field's units. */

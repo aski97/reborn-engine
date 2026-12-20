@@ -21,7 +21,10 @@
 #include "renderer/renderer_backend.h"
 #include "renderer/vulkan/vulkan_device.h"
 
-/* sRGB: the sampler decodes the color to linear, alpha stays linear. */
+/*
+ * sRGB: the sampler decodes the color to linear, alpha stays linear. The colors
+ * are multiplied by their alpha (rb_premultiply_pixels).
+ */
 #define RB_VK_TEXTURE_FORMAT VK_FORMAT_R8G8B8A8_SRGB
 
 typedef struct rb_vk_texture {

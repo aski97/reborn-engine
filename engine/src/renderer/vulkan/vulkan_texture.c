@@ -13,6 +13,7 @@
 
 #include <string.h>
 
+#include "renderer/premultiply.h"
 #include "renderer/vulkan/vulkan_image.h"
 #include "renderer/vulkan/vulkan_memory.h"
 
@@ -95,7 +96,10 @@ static bool texture_submit_and_wait(const rb_vk_device *device, VkCommandBuffer 
     return true;
 }
 
-/* Copies `pixels` into the texture's image and leaves it ready for shaders. Blocks until done. */
+/*
+ * Copies `pixels`, with premultiplied alpha, into the texture's image and leaves
+ * it ready for shaders. Blocks until done.
+ */
 static bool texture_upload(const rb_vk_texture *texture, const rb_vk_device *device,
                            const u8 *pixels) {
     VkDeviceSize size = (VkDeviceSize)texture->width * texture->height * 4;
@@ -103,7 +107,12 @@ static bool texture_upload(const rb_vk_texture *texture, const rb_vk_device *dev
     if (!rb_vk_buffer_init_host(&staging, device, size, VK_BUFFER_USAGE_TRANSFER_SRC_BIT)) {
         return false;
     }
-    bool ok = rb_vk_buffer_write(&staging, device, pixels, size);
+    u8  *staged = rb_vk_buffer_map(&staging, device);
+    bool ok = staged != NULL;
+    if (ok) {
+        rb_premultiply_pixels(pixels, (usize)texture->width * texture->height, staged);
+        rb_vk_buffer_unmap(&staging, device);
+    }
 
     /* Made and freed per upload: uploads are rare (loading), the objects cheap. */
     VkCommandPool           pool = VK_NULL_HANDLE;

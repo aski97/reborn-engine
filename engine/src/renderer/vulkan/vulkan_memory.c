@@ -131,34 +131,32 @@ void rb_vk_buffer_deinit(rb_vk_buffer *buffer, const rb_vk_device *device) {
     memset(buffer, 0, sizeof(*buffer));
 }
 
-bool rb_vk_buffer_write(const rb_vk_buffer *buffer, const rb_vk_device *device, const void *data,
-                        VkDeviceSize size) {
-    RB_ASSERT(buffer != NULL && device != NULL && data != NULL);
-    RB_ASSERT(buffer->memory != VK_NULL_HANDLE && size <= buffer->size);
+void *rb_vk_buffer_map(const rb_vk_buffer *buffer, const rb_vk_device *device) {
+    RB_ASSERT(buffer != NULL && device != NULL && buffer->memory != VK_NULL_HANDLE);
     void    *mapped = NULL;
     VkResult result =
         device->vk.vkMapMemory(device->handle, buffer->memory, 0, VK_WHOLE_SIZE, 0, &mapped);
     if (result != VK_SUCCESS) {
         RB_LOG_ERROR("vkMapMemory failed: %s", rb_vk_result_name(result));
-        return false;
+        return NULL;
     }
-    memcpy(mapped, data, (usize)size);
+    return mapped;
+}
+
+void rb_vk_buffer_unmap(const rb_vk_buffer *buffer, const rb_vk_device *device) {
+    RB_ASSERT(buffer != NULL && device != NULL && buffer->memory != VK_NULL_HANDLE);
     device->vk.vkUnmapMemory(device->handle, buffer->memory);
-    return true;
 }
 
 bool rb_vk_buffer_read(const rb_vk_buffer *buffer, const rb_vk_device *device, void *data,
                        VkDeviceSize size) {
     RB_ASSERT(buffer != NULL && device != NULL && data != NULL);
-    RB_ASSERT(buffer->memory != VK_NULL_HANDLE && size <= buffer->size);
-    void    *mapped = NULL;
-    VkResult result =
-        device->vk.vkMapMemory(device->handle, buffer->memory, 0, VK_WHOLE_SIZE, 0, &mapped);
-    if (result != VK_SUCCESS) {
-        RB_LOG_ERROR("vkMapMemory failed: %s", rb_vk_result_name(result));
+    RB_ASSERT(size <= buffer->size);
+    const void *mapped = rb_vk_buffer_map(buffer, device);
+    if (mapped == NULL) {
         return false;
     }
     memcpy(data, mapped, (usize)size);
-    device->vk.vkUnmapMemory(device->handle, buffer->memory);
+    rb_vk_buffer_unmap(buffer, device);
     return true;
 }

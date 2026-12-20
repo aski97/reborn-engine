@@ -43,25 +43,6 @@ endif()
 endfunction()
 
 # =============================================================================
-# reborn_add_png_reader(<target>)
-#
-# Compiles the tests' PNG reader (tests/support/png_read.h) into <target>, which
-# links the engine. It needs the engine's checksums, which are internal: only
-# these files see the internal headers.
-# =============================================================================
-function(reborn_add_png_reader target)
-    set(support ${PROJECT_SOURCE_DIR}/tests/support)
-    set(engine_src ${PROJECT_SOURCE_DIR}/engine/src)
-    set(sources
-        ${support}/inflate.c
-        ${support}/png_read.c
-    )
-    set_source_files_properties(${sources} PROPERTIES INCLUDE_DIRECTORIES ${engine_src})
-    target_sources(${target} PRIVATE ${sources})
-    target_include_directories(${target} PRIVATE ${support})
-endfunction()
-
-# =============================================================================
 # reborn_add_icon_test(<target> <folder>)
 #
 # What a test executable needs to check an application's icon files against the
@@ -69,8 +50,13 @@ endfunction()
 # sources, and the files of <folder>, copied where the test reads them.
 # =============================================================================
 function(reborn_add_icon_test target folder)
-    target_sources(${target} PRIVATE ${PROJECT_SOURCE_DIR}/tests/support/icon_files.c)
-    reborn_add_png_reader(${target})
+    set(support ${PROJECT_SOURCE_DIR}/tests/support)
+    # It decodes PNG images from memory, with an internal header of the engine: only this file sees
+    # those.
+    set_source_files_properties(${support}/icon_files.c PROPERTIES
+        INCLUDE_DIRECTORIES ${PROJECT_SOURCE_DIR}/engine/src)
+    target_sources(${target} PRIVATE ${support}/icon_files.c)
+    target_include_directories(${target} PRIVATE ${support})
     reborn_add_assets(${target} ${folder})
 endfunction()
 

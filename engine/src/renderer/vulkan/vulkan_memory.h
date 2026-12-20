@@ -49,7 +49,7 @@ typedef struct rb_vk_buffer {
 
 /*
  * A buffer of `size` bytes for `usage`, in host-visible, coherent memory: the
- * CPU writes it with rb_vk_buffer_write, and its writes reach the GPU without
+ * CPU writes it through rb_vk_buffer_map, and its writes reach the GPU without
  * a flush. False (logged): *buffer is zeroed.
  */
 bool rb_vk_buffer_init_host(rb_vk_buffer *buffer, const rb_vk_device *device, VkDeviceSize size,
@@ -67,11 +67,11 @@ bool rb_vk_buffer_init_readback(rb_vk_buffer *buffer, const rb_vk_device *device
 void rb_vk_buffer_deinit(rb_vk_buffer *buffer, const rb_vk_device *device);
 
 /*
- * Copies `size` bytes from `data` to the start of a host-visible buffer. False
- * (logged) when the memory cannot be mapped.
+ * The memory of a host-visible buffer, to write into until rb_vk_buffer_unmap.
+ * Reading it may be very slow. NULL (logged) when it cannot be mapped.
  */
-bool rb_vk_buffer_write(const rb_vk_buffer *buffer, const rb_vk_device *device, const void *data,
-                        VkDeviceSize size);
+void *rb_vk_buffer_map(const rb_vk_buffer *buffer, const rb_vk_device *device);
+void  rb_vk_buffer_unmap(const rb_vk_buffer *buffer, const rb_vk_device *device);
 
 /*
  * Copies the first `size` bytes of a host-visible buffer into `data`. The GPU's

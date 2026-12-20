@@ -4,17 +4,8 @@
  */
 
 /*
- * PNG writing: the PNG container over the zlib stream.
- *
- * A PNG file is an 8-byte signature followed by chunks, each one
- *
- *   length (4 bytes, big-endian) | type (4 letters) | data | CRC-32 of type and data
- *
- * Ours are IHDR (size and pixel format), one IDAT (the pixels, compressed) and
- * IEND. Before compression each row goes through one of five filters, the one
- * that suits it best. All but "none" turn the pixels into differences from
- * their neighbors: smooth images become runs of small values, which DEFLATE
- * compresses far better than the pixels themselves.
+ * PNG writing: each row through the filter that suits it best, then the chunks
+ * around the zlib stream. Ours are three: IHDR, one IDAT, IEND.
  */
 #include "image/png_write.h"
 
@@ -24,43 +15,20 @@
 
 #include <string.h>
 
+#include "core/bytes.h"
 #include "core/checksum.h"
 #include "core/compression/deflate.h"
 #include "core/compression/zlib.h"
+#include "image/png_format.h"
 
 /* The format's limit on width and height. */
 #define PNG_SIDE_MAX 0x7FFFFFFFu
 /* 8-byte signature, IHDR (12 + 13), IDAT's own 12, IEND (12). */
 #define PNG_OVERHEAD (8u + 25u + 12u + 12u)
 
-/* The filters, by the number PNG stores at the start of each row. */
-enum {
-    PNG_FILTER_NONE,
-    PNG_FILTER_SUB,     /* minus the pixel to the left */
-    PNG_FILTER_UP,      /* minus the pixel above */
-    PNG_FILTER_AVERAGE, /* minus the mean of left and above */
-    PNG_FILTER_PAETH,   /* minus whichever of left, above, above-left best predicts it */
-    PNG_FILTER_COUNT
-};
-
 /* ============================================================================
  * Filters
  * ========================================================================== */
-
-/*
- * Paeth's predictor: estimate the byte as left + above - above_left (a plane
- * through the three neighbors), then take the neighbor closest to the estimate.
- */
-static u8 paeth(u8 left, u8 above, u8 above_left) {
-    int estimate = (int)left + above - above_left;
-    int to_left = estimate > left ? estimate - left : left - estimate;
-    int to_above = estimate > above ? estimate - above : above - estimate;
-    int to_corner = estimate > above_left ? estimate - above_left : above_left - estimate;
-    if (to_left <= to_above && to_left <= to_corner) {
-        return left;
-    }
-    return to_above <= to_corner ? above : above_left;
-}
 
 /*
  * Byte `i` of `row` filtered with `filter`. `above` is the previous row (zeros
@@ -73,14 +41,14 @@ static u8 filter_byte(int filter, const u8 *row, const u8 *above, usize i, usize
     u8 up = above[i];
     u8 corner = i >= channels ? above[i - channels] : 0;
     switch (filter) {
-    case PNG_FILTER_SUB:
+    case RB_PNG_FILTER_SUB:
         return (u8)(row[i] - left);
-    case PNG_FILTER_UP:
+    case RB_PNG_FILTER_UP:
         return (u8)(row[i] - up);
-    case PNG_FILTER_AVERAGE:
+    case RB_PNG_FILTER_AVERAGE:
         return (u8)(row[i] - (u8)(((u32)left + up) / 2));
-    case PNG_FILTER_PAETH:
-        return (u8)(row[i] - paeth(left, up, corner));
+    case RB_PNG_FILTER_PAETH:
+        return (u8)(row[i] - rb_png_paeth(left, up, corner));
     default:
         return row[i];
     }
@@ -92,9 +60,9 @@ static u8 filter_byte(int filter, const u8 *row, const u8 *above, usize i, usize
  * values. Small values (0, 1, -1...) are what DEFLATE compresses well.
  */
 static int filter_choose(const u8 *row, const u8 *above, usize row_bytes, usize channels) {
-    int best = PNG_FILTER_NONE;
+    int best = RB_PNG_FILTER_NONE;
     u64 best_score = UINT64_MAX;
-    for (int filter = 0; filter < PNG_FILTER_COUNT; ++filter) {
+    for (int filter = 0; filter < RB_PNG_FILTER_COUNT; ++filter) {
         u64 score = 0;
         for (usize i = 0; i < row_bytes && score < best_score; ++i) {
             i8 value = (i8)filter_byte(filter, row, above, i, channels);
@@ -112,21 +80,14 @@ static int filter_choose(const u8 *row, const u8 *above, usize row_bytes, usize 
  * Encoding
  * ========================================================================== */
 
-static void put_u32_be(u8 *at, u32 value) {
-    at[0] = (u8)(value >> 24);
-    at[1] = (u8)(value >> 16);
-    at[2] = (u8)(value >> 8);
-    at[3] = (u8)value;
-}
-
 /*
  * Writes the chunk header at `at` (length, type); the data must already be at
  * at + 8. Appends the CRC; returns the chunk's total size.
  */
 static usize put_chunk(u8 *at, const char type[4], u32 length) {
-    put_u32_be(at, length);
+    rb_bytes_write_u32_be(at, length);
     memcpy(at + 4, type, 4);
-    put_u32_be(at + 8 + length, rb_crc32(0, at + 4, 4 + (usize)length));
+    rb_bytes_write_u32_be(at + 8 + length, rb_crc32(0, at + 4, 4 + (usize)length));
     return 12 + (usize)length;
 }
 
@@ -193,19 +154,18 @@ bool rb_png_encode(const rb_image *image, rb_allocator allocator, rb_png_data *o
     } else {
         filter_image(image, channels, rows, filtered);
 
-        static const u8 signature[8] = {0x89, 'P', 'N', 'G', '\r', '\n', 0x1A, '\n'};
-        memcpy(bytes, signature, sizeof(signature));
-        size = sizeof(signature);
+        memcpy(bytes, RB_PNG_SIGNATURE, RB_PNG_SIGNATURE_SIZE);
+        size = RB_PNG_SIGNATURE_SIZE;
 
         u8 *header = bytes + size + 8;
-        put_u32_be(header, image->width);
-        put_u32_be(header + 4, image->height);
-        header[8] = 8;                     /* bits per channel */
-        header[9] = channels == 3 ? 2 : 6; /* color type: RGB, or RGB with alpha */
-        header[10] = 0;                    /* compression: zlib, the only one defined */
-        header[11] = 0;                    /* filtering: per row, the only one defined */
-        header[12] = 0;                    /* no interlacing */
-        size += put_chunk(bytes + size, "IHDR", 13);
+        rb_bytes_write_u32_be(header, image->width);
+        rb_bytes_write_u32_be(header + 4, image->height);
+        header[8] = 8; /* bits per channel */
+        header[9] = channels == 3 ? RB_PNG_COLOR_RGB : RB_PNG_COLOR_RGBA;
+        header[10] = 0; /* compression: zlib, the only one defined */
+        header[11] = 0; /* filtering: per row, the only one defined */
+        header[12] = 0; /* no interlacing */
+        size += put_chunk(bytes + size, "IHDR", RB_PNG_HEADER_SIZE);
 
         /* Compressed straight into its place in the file: no copy. */
         usize compressed = rb_zlib_compress(filtered, (usize)filtered_size, bytes + size + 8,

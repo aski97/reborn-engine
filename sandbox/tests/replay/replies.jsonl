@@ -11,17 +11,17 @@
 {"id":11,"ok":true,"from":"script:17","line":"sandbox.state","result":{"dock":"all","flying":false,"hall":"quads","rect":{"x":301.61703,"y":83.57446,"width":190.63829,"height":107.23404},"camera":{"x":1136,"y":928,"zoom":0.29787233},"halls":{"quads":"1.1","circles":"1.2","corners":"1.3","camera":"1.4","text":"2.1","ui":"2.2","vectors":"3.1","random":"3.2","sounds":"4.1","audio":"4.2","frame":"5.1","outside":"5.2"},"sound_plays":0}}
 {"id":12,"ok":true,"from":"script:20","line":"sandbox.goto quads","result":{"hall":"quads","zoom":2,"rect":{"x":0,"y":0,"width":1280,"height":720}}}
 {"id":13,"ok":true,"from":"script:21","line":"step 30","result":{"ran":30,"step":62}}
-{"id":14,"ok":true,"from":"script:22","line":"screen.capture quads.png","result":{"path":"quads.png","width":1280,"height":720,"bytes":30610,"frame":0,"step":62}}
+{"id":14,"ok":true,"from":"script:22","line":"screen.capture quads.png","result":{"path":"quads.png","width":1280,"height":720,"bytes":35708,"frame":0,"step":62}}
 {"id":15,"ok":true,"from":"script:23","line":"input.mouse 700 420","result":{"step":63}}
 {"id":16,"ok":true,"from":"script:24","line":"input.tap t","result":{"step":63,"release_step":64}}
 {"id":17,"ok":true,"from":"script:25","line":"step 15","result":{"ran":15,"step":77}}
-{"id":18,"ok":true,"from":"script:26","line":"screen.capture quads_linear.png","result":{"path":"quads_linear.png","width":1280,"height":720,"bytes":64452,"frame":0,"step":77}}
+{"id":18,"ok":true,"from":"script:26","line":"screen.capture quads_linear.png","result":{"path":"quads_linear.png","width":1280,"height":720,"bytes":98796,"frame":0,"step":77}}
 {"id":19,"ok":true,"from":"script:28","line":"sandbox.goto circles","result":{"hall":"circles","zoom":2,"rect":{"x":0,"y":0,"width":1280,"height":720}}}
 {"id":20,"ok":true,"from":"script:29","line":"input.tap t","result":{"step":78,"release_step":79}}
 {"id":21,"ok":true,"from":"script:30","line":"step 2","result":{"ran":2,"step":79}}
 {"id":22,"ok":true,"from":"script:31","line":"sandbox.goto quads","result":{"hall":"quads","zoom":2,"rect":{"x":0,"y":0,"width":1280,"height":720}}}
 {"id":23,"ok":true,"from":"script:32","line":"step 2","result":{"ran":2,"step":81}}
-{"id":24,"ok":true,"from":"script:33","line":"screen.capture quads_still_linear.png","result":{"path":"quads_still_linear.png","width":1280,"height":720,"bytes":67308,"frame":0,"step":81}}
+{"id":24,"ok":true,"from":"script:33","line":"screen.capture quads_still_linear.png","result":{"path":"quads_still_linear.png","width":1280,"height":720,"bytes":101745,"frame":0,"step":81}}
 {"id":25,"ok":true,"from":"script:34","line":"sandbox.goto circles","result":{"hall":"circles","zoom":2,"rect":{"x":0,"y":0,"width":1280,"height":720}}}
 {"id":26,"ok":true,"from":"script:35","line":"step 30","result":{"ran":30,"step":111}}
 {"id":27,"ok":true,"from":"script:36","line":"screen.capture circles.png","result":{"path":"circles.png","width":1280,"height":720,"bytes":60550,"frame":0,"step":111}}

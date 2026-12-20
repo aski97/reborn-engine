@@ -28,12 +28,25 @@
       "displayName": "Clang Debug + ASan/UBSan",
       "inherits": "debug",
       "cacheVariables": { "REBORN_ENABLE_SANITIZERS": "ON" }
+    },
+    {
+      "name": "fuzz",
+      "displayName": "Clang Debug + ASan/UBSan + libFuzzer: the fuzzers alone, in the Linux container",
+      "inherits": "debug-asan",
+      "cacheVariables": {
+        "REBORN_BUILD_FUZZERS": "ON",
+        "REBORN_BUILD_SANDBOX": "OFF",
+        "REBORN_BUILD_GAMES": "OFF",
+        "REBORN_BUILD_TOOLS": "OFF",
+        "REBORN_BUILD_TESTS": "OFF"
+      }
     }
   ],
   "buildPresets": [
     { "name": "debug",      "configurePreset": "debug" },
     { "name": "release",    "configurePreset": "release" },
-    { "name": "debug-asan", "configurePreset": "debug-asan" }
+    { "name": "debug-asan", "configurePreset": "debug-asan" },
+    { "name": "fuzz",       "configurePreset": "fuzz" }
   ],
   "testPresets": [
     {

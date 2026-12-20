@@ -12,7 +12,6 @@
 
 #include "core/checksum.h"
 #include "core/compression/zlib.h"
-#include "inflate.h"
 
 RB_TEST(zlib, header_body_and_checksum) {
     const char *text = "hello hello hello hello";
@@ -30,7 +29,7 @@ RB_TEST(zlib, header_body_and_checksum) {
 
     u8    back[64];
     usize back_size = 0;
-    RB_REQUIRE(rb_test_zlib_decompress(out, written, back, sizeof(back), &back_size));
+    RB_REQUIRE(rb_zlib_decompress(out, written, back, sizeof(back), &back_size));
     RB_REQUIRE_EQ_UINT(back_size, size);
     RB_EXPECT(memcmp(back, text, size) == 0);
 }
@@ -43,7 +42,7 @@ RB_TEST(zlib, empty_input) {
     RB_EXPECT_EQ_UINT(out[7], 1u);
     u8    back[1];
     usize back_size = 99;
-    RB_EXPECT(rb_test_zlib_decompress(out, written, back, sizeof(back), &back_size));
+    RB_EXPECT(rb_zlib_decompress(out, written, back, sizeof(back), &back_size));
     RB_EXPECT_EQ_UINT(back_size, 0u);
 }
 
@@ -57,5 +56,5 @@ RB_TEST(zlib, corrupted_stream_is_rejected) {
     out[written - 1] ^= 0x01u;
     u8    back[64];
     usize back_size = 0;
-    RB_EXPECT(!rb_test_zlib_decompress(out, written, back, sizeof(back), &back_size));
+    RB_EXPECT(!rb_zlib_decompress(out, written, back, sizeof(back), &back_size));
 }

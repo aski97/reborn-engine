@@ -17,6 +17,8 @@
 #include <math.h>
 #include <string.h>
 
+#include "core/bytes.h"
+
 #define WAV_FORMAT_PCM        1u
 #define WAV_FORMAT_FLOAT      3u
 #define WAV_FORMAT_EXTENSIBLE 0xFFFEu
@@ -27,15 +29,6 @@
  */
 static const u8 WAV_GUID_TAIL[14] = {0x00, 0x00, 0x00, 0x00, 0x10, 0x00, 0x80,
                                      0x00, 0x00, 0xAA, 0x00, 0x38, 0x9B, 0x71};
-
-/* Assembled byte by byte: the file is little-endian whatever the host is. */
-static u32 wav_u16(const u8 *p) {
-    return (u32)p[0] | (u32)p[1] << 8;
-}
-
-static u32 wav_u32(const u8 *p) {
-    return (u32)p[0] | (u32)p[1] << 8 | (u32)p[2] << 16 | (u32)p[3] << 24;
-}
 
 /* ============================================================================
  * Chunks
@@ -49,19 +42,19 @@ static bool wav_read_format(const u8 *chunk, u32 size, rb_string name, rb_wav_in
                      RB_STRING_ARG(name), size);
         return false;
     }
-    u32 format = wav_u16(chunk);
-    u32 channels = wav_u16(chunk + 2);
-    u32 rate = wav_u32(chunk + 4);
-    u32 block = wav_u16(chunk + 12);
-    u32 bits = wav_u16(chunk + 14);
+    u32 format = rb_bytes_read_u16_le(chunk);
+    u32 channels = rb_bytes_read_u16_le(chunk + 2);
+    u32 rate = rb_bytes_read_u32_le(chunk + 4);
+    u32 block = rb_bytes_read_u16_le(chunk + 12);
+    u32 bits = rb_bytes_read_u16_le(chunk + 14);
     if (format == WAV_FORMAT_EXTENSIBLE) {
         /* 16 classic bytes, the extension's size (22), valid bits, channel mask, the GUID. */
-        if (size < 40 || wav_u16(chunk + 16) < 22) {
+        if (size < 40 || rb_bytes_read_u16_le(chunk + 16) < 22) {
             RB_LOG_ERROR("WAV \"" RB_STRING_FMT "\": its extensible format chunk is too short",
                          RB_STRING_ARG(name));
             return false;
         }
-        format = wav_u16(chunk + 24);
+        format = rb_bytes_read_u16_le(chunk + 24);
         if (memcmp(chunk + 26, WAV_GUID_TAIL, sizeof(WAV_GUID_TAIL)) != 0) {
             RB_LOG_ERROR("WAV \"" RB_STRING_FMT "\": an extensible format of unknown kind",
                          RB_STRING_ARG(name));
@@ -120,7 +113,7 @@ bool rb_wav_parse(const u8 *bytes, usize size, rb_string name, rb_wav_info *out)
     usize at = 12;
     while (size - at >= 8) {
         const u8 *chunk = bytes + at;
-        u32       chunk_size = wav_u32(chunk + 4);
+        u32       chunk_size = rb_bytes_read_u32_le(chunk + 4);
         usize     left = size - at - 8;
         if (memcmp(chunk, "fmt ", 4) == 0) {
             if (chunk_size > left) {
@@ -188,7 +181,7 @@ bool rb_wav_decode(const rb_wav_info *info, rb_string name, f32 *out) {
     const u8 *p = info->data;
     if (info->is_float) {
         for (usize i = 0; i < count; ++i) {
-            u32 v = wav_u32(p + 4 * i);
+            u32 v = rb_bytes_read_u32_le(p + 4 * i);
             f32 sample;
             memcpy(&sample, &v, sizeof(sample));
             if (!isfinite(sample)) {
@@ -233,16 +226,12 @@ bool rb_wav_decode(const rb_wav_info *info, rb_string name, f32 *out) {
 #define WAV_FLOAT_HEADER (12u + 8u + 18u + 8u + 4u + 8u)
 
 static u8 *wav_put_u16(u8 *p, u32 v) {
-    p[0] = (u8)v;
-    p[1] = (u8)(v >> 8);
+    rb_bytes_write_u16_le(p, (u16)v);
     return p + 2;
 }
 
 static u8 *wav_put_u32(u8 *p, u32 v) {
-    p[0] = (u8)v;
-    p[1] = (u8)(v >> 8);
-    p[2] = (u8)(v >> 16);
-    p[3] = (u8)(v >> 24);
+    rb_bytes_write_u32_le(p, v);
     return p + 4;
 }
 

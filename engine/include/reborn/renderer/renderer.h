@@ -145,6 +145,7 @@ typedef enum rb_texture_filter {
     RB_TEXTURE_FILTER_NEAREST,
     /*
      * The four nearest, blended: smooth when scaled, blurred when enlarged a lot.
+     * Transparent pixels count for nothing, whatever color they hold.
      * The edges of a scaled region (rb_sprite.source) take in the pixels around it:
      * leave a margin between the images of a sheet.
      */

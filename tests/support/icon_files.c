@@ -10,21 +10,14 @@
 
 #include <reborn/core/file.h>
 
-#include "png_read.h"
+#include "core/bytes.h"
+#include "image/png_read.h"
 #include "rb_test.h"
 
 /* The sizes Windows asks for: 16 and 32 at 100% to 200% scale, large icons, the largest. */
 static const u32 ICO_SIDES[] = {16, 20, 24, 32, 40, 48, 64, 256};
 
 #define SIDE_MAX 256u
-
-static u32 read_u16_le(const u8 *at) {
-    return (u32)at[0] | ((u32)at[1] << 8);
-}
-
-static u32 read_u32_le(const u8 *at) {
-    return read_u16_le(at) | (read_u16_le(at + 2) << 16);
-}
 
 /*
  * Nearly the same picture. Not to the byte: the files were drawn on one
@@ -52,10 +45,12 @@ static bool same_picture(const u8 *rgba, u32 side, rb_test_icon_draw draw) {
 }
 
 static bool png_matches(const u8 *bytes, usize size, u32 side, rb_test_icon_draw draw) {
-    rb_test_png png;
-    bool ok = rb_test_png_decode(bytes, size, &png) && png.width == side && png.height == side &&
-              same_picture(png.rgba, side, draw);
-    rb_test_png_free(&png);
+    rb_image_data png;
+    bool          ok = rb_png_decode(bytes, size, RB_STRING("icon"), rb_heap_allocator(),
+                                     rb_heap_allocator(), &png) &&
+                       png.image.width == side && png.image.height == side &&
+                       same_picture(png.image.pixels, side, draw);
+    rb_image_data_free(&png);
     return ok;
 }
 
@@ -67,8 +62,9 @@ static bool bitmap_matches(const u8 *bytes, usize size, u32 side, rb_test_icon_d
     static u8 rgba[SIDE_MAX * SIDE_MAX * 4];
     usize     pixels = (usize)side * side * 4;
     usize     mask = (usize)(side + 31) / 32 * 4 * side; /* a bit a pixel, rows of 32 bits */
-    if (size != 40 + pixels + mask || read_u32_le(bytes) != 40 || read_u32_le(bytes + 4) != side ||
-        read_u32_le(bytes + 8) != side * 2 || read_u16_le(bytes + 14) != 32) {
+    if (size != 40 + pixels + mask || rb_bytes_read_u32_le(bytes) != 40 ||
+        rb_bytes_read_u32_le(bytes + 4) != side || rb_bytes_read_u32_le(bytes + 8) != side * 2 ||
+        rb_bytes_read_u16_le(bytes + 14) != 32) {
         return false;
     }
     for (u32 y = 0; y < side; ++y) {
@@ -87,15 +83,16 @@ static bool bitmap_matches(const u8 *bytes, usize size, u32 side, rb_test_icon_d
 /* A 6-byte header, then 16 bytes per image: its side (0 for 256), its size, where it starts. */
 static bool ico_matches(const rb_file_data *file, rb_test_icon_draw draw) {
     const u32 count = RB_ARRAY_COUNT(ICO_SIDES);
-    if (file->size < 6 + count * 16 || read_u16_le(file->bytes) != 0 ||
-        read_u16_le(file->bytes + 2) != 1 || read_u16_le(file->bytes + 4) != count) {
+    if (file->size < 6 + count * 16 || rb_bytes_read_u16_le(file->bytes) != 0 ||
+        rb_bytes_read_u16_le(file->bytes + 2) != 1 ||
+        rb_bytes_read_u16_le(file->bytes + 4) != count) {
         return false;
     }
     for (u32 i = 0; i < count; ++i) {
         const u8 *entry = file->bytes + 6 + (usize)i * 16;
         u32       side = entry[0] == 0 ? 256 : entry[0];
-        usize     size = read_u32_le(entry + 8);
-        usize     offset = read_u32_le(entry + 12);
+        usize     size = rb_bytes_read_u32_le(entry + 8);
+        usize     offset = rb_bytes_read_u32_le(entry + 12);
         if (side != ICO_SIDES[i] || size < 40 || offset > file->size ||
             size > file->size - offset) {
             return false;

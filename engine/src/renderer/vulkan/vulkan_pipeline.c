@@ -82,7 +82,7 @@ static bool pipeline_create_layout(rb_vk_pipelines *pipelines, const rb_vk_devic
 
 /*
  * One pipeline: the same fixed-function state for every kind of draw
- * (triangles from gl_VertexIndex, straight alpha, dynamic viewport and
+ * (triangles from gl_VertexIndex, premultiplied alpha, dynamic viewport and
  * scissor); only the shaders differ.
  */
 static bool pipeline_create_handle(const rb_vk_pipelines *pipelines, const rb_vk_device *device,
@@ -131,12 +131,13 @@ static bool pipeline_create_handle(const rb_vk_pipelines *pipelines, const rb_vk
         .rasterizationSamples = VK_SAMPLE_COUNT_1_BIT,
     };
     /*
-     * Straight alpha (rb_color): new * a + old * (1 - a). The image's own
-     * alpha is not shown by the window, so its blend only needs to be sane.
+     * Premultiplied alpha: new + old * (1 - a), the shaders giving colors
+     * already multiplied by their alpha. The image's own alpha is not shown by
+     * the window, so its blend only needs to be sane.
      */
     VkPipelineColorBlendAttachmentState blend_attachment = {
         .blendEnable = VK_TRUE,
-        .srcColorBlendFactor = VK_BLEND_FACTOR_SRC_ALPHA,
+        .srcColorBlendFactor = VK_BLEND_FACTOR_ONE,
         .dstColorBlendFactor = VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA,
         .colorBlendOp = VK_BLEND_OP_ADD,
         .srcAlphaBlendFactor = VK_BLEND_FACTOR_ONE,

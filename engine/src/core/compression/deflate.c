@@ -12,6 +12,8 @@
 #include <reborn/core/assert.h>
 #include <reborn/core/log.h>
 
+#include "core/compression/deflate_ranges.h"
+
 /* How far back a match may start: the format's limit. */
 #define DEFLATE_WINDOW    32768u
 #define DEFLATE_MATCH_MIN 3u
@@ -107,22 +109,6 @@ static void put_symbol(deflate_writer *w, u32 symbol) {
     writer_put(w, reverse_bits(code, length), length);
 }
 
-/*
- * A length is a symbol for its range plus extra bits for the place inside it:
- * 3 to 10 have a symbol each, then ranges double every four symbols. 258, the
- * longest, has its own (285).
- */
-static const u16 LENGTH_BASE[29] = {3,  4,  5,  6,  7,  8,  9,  10, 11,  13,  15,  17,  19,  23, 27,
-                                    31, 35, 43, 51, 59, 67, 83, 99, 115, 131, 163, 195, 227, 258};
-static const u8  LENGTH_EXTRA[29] = {0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2,
-                                     2, 3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 0};
-/* Distances the same way, 1 to 32768, in 30 codes of 5 bits each. */
-static const u16 DISTANCE_BASE[30] = {
-    1,   2,   3,   4,   5,   7,    9,    13,   17,   25,   33,   49,   65,    97,    129,
-    193, 257, 385, 513, 769, 1025, 1537, 2049, 3073, 4097, 6145, 8193, 12289, 16385, 24577};
-static const u8 DISTANCE_EXTRA[30] = {0, 0, 0, 0, 1, 1, 2, 2,  3,  3,  4,  4,  5,  5,  6,
-                                      6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 11, 12, 12, 13, 13};
-
 /* The last range whose base is not above `value`. */
 static u32 find_range(const u16 *bases, u32 count, u32 value) {
     u32 index = count - 1;
@@ -133,13 +119,13 @@ static u32 find_range(const u16 *bases, u32 count, u32 value) {
 }
 
 static void put_match(deflate_writer *w, u32 length, u32 distance) {
-    u32 l = find_range(LENGTH_BASE, 29, length);
+    u32 l = find_range(RB_DEFLATE_LENGTH_BASE, RB_DEFLATE_LENGTH_COUNT, length);
     put_symbol(w, 257 + l);
-    writer_put(w, length - LENGTH_BASE[l], LENGTH_EXTRA[l]);
-    u32 d = find_range(DISTANCE_BASE, 30, distance);
+    writer_put(w, length - RB_DEFLATE_LENGTH_BASE[l], RB_DEFLATE_LENGTH_EXTRA[l]);
+    u32 d = find_range(RB_DEFLATE_DISTANCE_BASE, RB_DEFLATE_DISTANCE_COUNT, distance);
     /* Distance codes are all 5 bits: the code is the index, reversed like any Huffman code. */
     writer_put(w, reverse_bits(d, 5), 5);
-    writer_put(w, distance - DISTANCE_BASE[d], DISTANCE_EXTRA[d]);
+    writer_put(w, distance - RB_DEFLATE_DISTANCE_BASE[d], RB_DEFLATE_DISTANCE_EXTRA[d]);
 }
 
 /* ============================================================================

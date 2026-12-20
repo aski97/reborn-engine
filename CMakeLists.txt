@@ -32,6 +32,7 @@ option(REBORN_BUILD_SANDBOX       "Build the sandbox application"               
 option(REBORN_BUILD_GAMES         "Build the games under games/"                   ON)
 option(REBORN_BUILD_TOOLS         "Build the tools under tools/ (reborn-cmd)"      ON)
 option(REBORN_BUILD_TESTS         "Build the unit tests, registered in CTest"       ON)
+option(REBORN_BUILD_FUZZERS       "Build the fuzzers, with libFuzzer: the Linux container only" OFF)
 option(REBORN_REPLAY_TESTS        "Replay the recorded sessions: the Linux container only" OFF)
 
 # -----------------------------------------------------------------------------
@@ -90,6 +91,10 @@ endif()
 
 if(REBORN_BUILD_TESTS)
     add_subdirectory(tests)
+endif()
+
+if(REBORN_BUILD_FUZZERS)
+    add_subdirectory(tests/fuzz)
 endif()
 
 # -----------------------------------------------------------------------------

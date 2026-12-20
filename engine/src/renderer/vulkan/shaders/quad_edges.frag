@@ -38,14 +38,12 @@ void main() {
     // inside it: further out is another glyph of the atlas, another frame of the sheet.
     vec2 half_pixel = min(0.5 * quad.pixel / quad.size, 0.5);
     vec2 inside = clamp(corner, half_pixel, 1.0 - half_pixel);
-    vec4 fill = texture(tex, quad.uv_offset + inside * quad.uv_size) * quad.color;
+    vec4 tint = vec4(quad.color.rgb * quad.color.a, quad.color.a);
+    vec4 fill = texture(tex, quad.uv_offset + inside * quad.uv_size) * tint;
 
     // The border over the fill, then both over the image, in one blend: two draws would each fade at
-    // the outer edge, and the fill would show through the border there. Straight alpha, so the sum
-    // is divided by its alpha.
+    // the outer edge, and the fill would show through the border there. Colors multiplied by their
+    // alpha, so one covers the other by a sum, and the coverage fades both together.
     float over = quad.border_color.a * border;
-    float under = fill.a * (1.0 - over);
-    float alpha = over + under;
-    vec3  mixed = quad.border_color.rgb * over + fill.rgb * under;
-    out_color = vec4(alpha > 0.0 ? mixed / alpha : vec3(0.0), alpha * coverage);
+    out_color = (vec4(quad.border_color.rgb * over, over) + fill * (1.0 - over)) * coverage;
 }

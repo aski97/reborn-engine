@@ -1,6 +1,8 @@
 # 0024 — Screen capture and PNG writing
 
 - **Status:** Accepted
+- **Changed by:** [0069](0069-images-from-png-files.md) (D2: the tests decode with the engine's PNG
+  reader, not one of their own)
 - **Date:** 2026-11-26
 
 ## Context

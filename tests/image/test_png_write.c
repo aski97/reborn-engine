@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-/* PNG writing: the tests' decoder reads back the same pixels; failures leave nothing behind. */
+/* PNG writing: the decoder reads back the same pixels; failures leave nothing behind. */
 #include "rb_test.h"
 
 #include <stdio.h>
@@ -14,8 +14,8 @@
 #include <reborn/image/image.h>
 
 #include "failing_allocator.h"
+#include "image/png_read.h"
 #include "image/png_write.h"
-#include "png_read.h"
 
 /* Encodes, decodes, compares. Returns the encoded size (0 on failure, already reported). */
 static usize round_trip(const rb_image *image, u32 expected_color_type) {
@@ -24,14 +24,16 @@ static usize round_trip(const rb_image *image, u32 expected_color_type) {
         RB_EXPECT(!"rb_png_encode failed");
         return 0;
     }
-    rb_test_png d;
-    bool        ok = rb_test_png_decode(data.bytes, data.size, &d) && d.width == image->width &&
-                     d.height == image->height && d.color_type == expected_color_type &&
-                     d.chunk_count == 3 &&
-                     memcmp(d.rgba, image->pixels, (usize)image->width * image->height * 4) == 0;
+    /* The color type is in the header, the first chunk. */
+    rb_image_data d;
+    bool ok = rb_png_decode(data.bytes, data.size, RB_STRING("test"), rb_heap_allocator(),
+                            rb_heap_allocator(), &d) &&
+              d.image.width == image->width && d.image.height == image->height &&
+              data.bytes[25] == expected_color_type &&
+              memcmp(d.image.pixels, image->pixels, (usize)image->width * image->height * 4) == 0;
     RB_EXPECT(ok);
     usize size = data.size;
-    rb_test_png_free(&d);
+    rb_image_data_free(&d);
     rb_png_data_free(&data, rb_heap_allocator());
     return ok ? size : 0;
 }

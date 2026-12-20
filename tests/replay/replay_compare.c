@@ -14,7 +14,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "png_read.h"
+#include "image/png_read.h"
 
 /* One difference: a line of the report, as long as there is room for it. */
 static void report_difference(rb_replay_report *report, const char *format, ...)
@@ -237,7 +237,7 @@ static bool pixels_near(const u8 *a, const u8 *b) {
 }
 
 /* How many pixels differ, the box around them, the first one's colors. */
-static void compare_pixels(const char *name, const rb_test_png *expected, const rb_test_png *actual,
+static void compare_pixels(const char *name, const rb_image *expected, const rb_image *actual,
                            rb_replay_report *report) {
     u32   count = 0;
     u32   left = expected->width, top = 0, right = 0, bottom = 0;
@@ -245,7 +245,7 @@ static void compare_pixels(const char *name, const rb_test_png *expected, const 
     for (u32 y = 0; y < expected->height; ++y) {
         for (u32 x = 0; x < expected->width; ++x) {
             usize at = ((usize)y * expected->width + x) * 4;
-            if (pixels_near(expected->rgba + at, actual->rgba + at)) {
+            if (pixels_near(expected->pixels + at, actual->pixels + at)) {
                 continue;
             }
             if (count++ == 0) {
@@ -258,8 +258,8 @@ static void compare_pixels(const char *name, const rb_test_png *expected, const 
         }
     }
     if (count > 0) {
-        const u8 *e = expected->rgba + first;
-        const u8 *a = actual->rgba + first;
+        const u8 *e = expected->pixels + first;
+        const u8 *a = actual->pixels + first;
         report_difference(report,
                           "%s: %u pixels differ, from (%u, %u) to (%u, %u); the first: expected "
                           "#%02x%02x%02x, got #%02x%02x%02x",
@@ -273,19 +273,21 @@ void rb_replay_compare_images(const char *name, const u8 *expected, usize expect
     if (expected_size == actual_size && memcmp(expected, actual, expected_size) == 0) {
         return;
     }
-    rb_test_png e;
-    rb_test_png a;
-    bool        e_read = rb_test_png_decode(expected, expected_size, &e);
-    bool        a_read = rb_test_png_decode(actual, actual_size, &a);
+    const rb_string    title = rb_string_from_cstr(name);
+    const rb_allocator heap = rb_heap_allocator();
+    rb_image_data      e;
+    rb_image_data      a;
+    bool               e_read = rb_png_decode(expected, expected_size, title, heap, heap, &e);
+    bool               a_read = rb_png_decode(actual, actual_size, title, heap, heap, &a);
     if (!e_read || !a_read) {
         report_difference(report, "%s: %s is not a PNG we read", name,
                           !e_read ? "the reference" : "the result");
-    } else if (e.width != a.width || e.height != a.height) {
-        report_difference(report, "%s: expected %ux%u pixels, got %ux%u", name, e.width, e.height,
-                          a.width, a.height);
+    } else if (e.image.width != a.image.width || e.image.height != a.image.height) {
+        report_difference(report, "%s: expected %ux%u pixels, got %ux%u", name, e.image.width,
+                          e.image.height, a.image.width, a.image.height);
     } else {
-        compare_pixels(name, &e, &a, report);
+        compare_pixels(name, &e.image, &a.image, report);
     }
-    rb_test_png_free(&e);
-    rb_test_png_free(&a);
+    rb_image_data_free(&e);
+    rb_image_data_free(&a);
 }

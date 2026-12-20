@@ -2,7 +2,8 @@
 
 - **Status:** Accepted
 - **Changed by:** [0062](0062-public-functions-read-again.md) (A2: `rb_renderer_draw_sprite` draws
-  the textures, `rb_renderer_draw_texture` is gone)
+  the textures, `rb_renderer_draw_texture` is gone);
+  [0069](0069-images-from-png-files.md) (a texture's pixels are uploaded with premultiplied alpha)
 - **Date:** 2026-11-23
 
 ## Context

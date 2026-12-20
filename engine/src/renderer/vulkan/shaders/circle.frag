@@ -44,7 +44,9 @@ void main() {
     }
 
     // Covered where the edge is half a pixel away or more inside, empty half a pixel outside, a
-    // straight fade in between: the antialiasing. Blended by alpha, like every draw.
+    // straight fade in between: the antialiasing. The color is multiplied by its alpha, as in every
+    // draw.
     float coverage = clamp(0.5 - d / pixel, 0.0, 1.0);
-    out_color = vec4(circle.color.rgb, circle.color.a * coverage);
+    float alpha = circle.color.a * coverage;
+    out_color = vec4(circle.color.rgb * alpha, alpha);
 }

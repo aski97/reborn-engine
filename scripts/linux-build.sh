@@ -3,6 +3,7 @@
 #
 #   scripts/linux-build.sh                          # debug preset: configure, build, ctest
 #   scripts/linux-build.sh debug release debug-asan
+#   scripts/linux-build.sh --fuzz 60                # the fuzzers, 60 seconds each
 #   scripts/linux-build.sh --shell                  # interactive bash in the container
 #
 # Mirror of linux-build.ps1 for Linux/macOS hosts: keep the two in sync.
@@ -29,6 +30,12 @@ mkdir -p "$root/build/linux-replay"
 if [ "${1:-}" = "--shell" ]; then
     exec docker run --rm -it -v "$root:/src:ro" -v "$volume:/src/build" \
         -v "$root/build/linux-replay:/out" "$image" bash
+fi
+
+if [ "${1:-}" = "--fuzz" ]; then
+    mkdir -p "$root/build/linux-fuzz"
+    exec docker run --rm -v "$root:/src:ro" -v "$volume:/src/build" \
+        -v "$root/build/linux-fuzz:/out" "$image" sh docker/fuzz.sh "${2:-60}"
 fi
 
 [ $# -eq 0 ] && set -- debug
