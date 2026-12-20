@@ -23,7 +23,8 @@ the sandbox.
 - [x] The style: pixel art, tiles of 16x16, the camera at a whole zoom (ADR seedling-0001)
 - [x] The art, drawn and not shapes in code: two of Kenney's sheets (CC0) and one of our own in their
       style, in `games/seedling/assets/`. A dying plant is a tint until it proves hard to tell
-- [ ] A first map of the garden, made with Tiled, an external editor
+- [x] A first map of the garden, `maps/garden.tmj`, for Tiled, an external editor: the ground, what is
+      solid, what covers the character, the named places
 
 **Engine**
 - [ ] Vulkan's synchronization validation on in the tests, before the renderer changes: a barrier
