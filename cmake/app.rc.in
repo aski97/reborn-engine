@@ -2,7 +2,8 @@
 // reborn_add_windows_resources (cmake/RebornWindowsResources.cmake).
 #include <winver.h>
 
-// Explorer shows the executable's first icon: the lowest id.
+// Explorer shows the executable's first icon: the lowest id. The engine asks for this one, 1, for
+// the windows (WIN32_ICON_ID in win32_platform.c).
 1 ICON "@resource_icon@"
 
 1 VERSIONINFO

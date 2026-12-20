@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-/* The look of Orbit: its effects and shake, the field, the HUD and the title's pages, the icon. */
+/* The look of Orbit: its effects and shake, the field, the HUD and the title's pages. */
 #include "orbit_view.h"
 
 #include <reborn/core/assert.h>
@@ -947,86 +947,4 @@ void orbit_view_draw(const orbit_view *view, const orbit_state *previous,
         orbit_draw_game_over(current, &hud);
     }
     orbit_draw_buttons(current, &hud, ui);
-}
-
-/* ============================================================================
- * Icon
- * ========================================================================== */
-
-/* Inside the square [lo, hi] x [lo, hi] with corners rounded by `radius`. */
-static bool in_rounded_square(f32 x, f32 y, f32 lo, f32 hi, f32 radius) {
-    /* The nearest point of the square shrunk by the radius: within it, the distance is 0. */
-    f32 cx = rb_clamp(x, lo + radius, hi - radius);
-    f32 cy = rb_clamp(y, lo + radius, hi - radius);
-    f32 dx = x - cx;
-    f32 dy = y - cy;
-    return dx * dx + dy * dy <= radius * radius;
-}
-
-/*
- * Each pixel is sampled 4x4 times: the share of samples inside the tile is
- * its alpha, so curves fade instead of stepping, even at 16 pixels. Colors are
- * sRGB bytes, as rb_image wants them.
- */
-#define ICON_SAMPLES 4u
-
-/* What covers a sample of the tile, the topmost first: the ball, the arc, the ring, the tile. */
-static const u8 *orbit_icon_color(f32 px, f32 py, f32 s) {
-    static const u8 tile[3] = {24, 27, 38};
-    static const u8 border[3] = {96, 104, 132};
-    static const u8 ring[3] = {70, 78, 104};
-    static const u8 arc[3] = {77, 199, 255};
-    static const u8 ball[3] = {255, 217, 77}; /* the ball's yellow */
-    rb_vec2         from_center = {px - s * 0.5f, py - s * 0.5f};
-    f32             distance = rb_vec2_length(from_center);
-    rb_vec2         ball_offset = {px - s * 0.60f, py - s * 0.58f};
-    if (rb_vec2_length(ball_offset) <= s * 0.11f) {
-        return ball;
-    }
-    /* Along the top, 100 degrees wide: the angle from straight up within 50 degrees. */
-    f32 from_top = rb_angle_wrap(rb_vec2_angle(from_center) + RB_PI * 0.5f);
-    if (distance >= s * 0.27f && distance <= s * 0.39f &&
-        fabsf(from_top) <= RB_PI * 50.0f / 180.0f) {
-        return arc;
-    }
-    if (distance >= s * 0.27f && distance <= s * 0.31f) {
-        return ring;
-    }
-    const f32 edge = s / 16.0f; /* the border: 1 pixel at 16, 4 at 64 */
-    if (in_rounded_square(px, py, edge, s - edge, s * 0.2f - edge)) {
-        return tile;
-    }
-    return border;
-}
-
-void orbit_view_draw_icon(u32 side, u8 *pixels) {
-    RB_ASSERT(side > 0 && pixels != NULL);
-    const f32 s = (f32)side;
-    for (u32 y = 0; y < side; ++y) {
-        for (u32 x = 0; x < side; ++x) {
-            u32 sum[3] = {0};
-            u32 covered = 0;
-            for (u32 sy = 0; sy < ICON_SAMPLES; ++sy) {
-                for (u32 sx = 0; sx < ICON_SAMPLES; ++sx) {
-                    /* The sample's center inside the pixel. */
-                    f32 px = (f32)x + ((f32)sx + 0.5f) / (f32)ICON_SAMPLES;
-                    f32 py = (f32)y + ((f32)sy + 0.5f) / (f32)ICON_SAMPLES;
-                    if (!in_rounded_square(px, py, 0.0f, s, s * 0.2f)) {
-                        continue;
-                    }
-                    const u8 *color = orbit_icon_color(px, py, s);
-                    sum[0] += color[0];
-                    sum[1] += color[1];
-                    sum[2] += color[2];
-                    ++covered;
-                }
-            }
-            u8 *p = &pixels[(y * side + x) * 4];
-            /* Straight alpha: the color of the covered samples, their share as alpha. */
-            for (u32 c = 0; c < 3; ++c) {
-                p[c] = covered > 0 ? (u8)(sum[c] / covered) : 0;
-            }
-            p[3] = (u8)(covered * 255u / (ICON_SAMPLES * ICON_SAMPLES));
-        }
-    }
 }

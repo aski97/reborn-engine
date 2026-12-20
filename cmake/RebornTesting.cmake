@@ -43,24 +43,6 @@ endif()
 endfunction()
 
 # =============================================================================
-# reborn_add_icon_test(<target> <folder>)
-#
-# What a test executable needs to check an application's icon files against the
-# icon its code draws (tests/support/icon_files.h): the helper's
-# sources, and the files of <folder>, copied where the test reads them.
-# =============================================================================
-function(reborn_add_icon_test target folder)
-    set(support ${PROJECT_SOURCE_DIR}/tests/support)
-    # It decodes PNG images from memory, with an internal header of the engine: only this file sees
-    # those.
-    set_source_files_properties(${support}/icon_files.c PROPERTIES
-        INCLUDE_DIRECTORIES ${PROJECT_SOURCE_DIR}/engine/src)
-    target_sources(${target} PRIVATE ${support}/icon_files.c)
-    target_include_directories(${target} PRIVATE ${support})
-    reborn_add_assets(${target} ${folder})
-endfunction()
-
-# =============================================================================
 # reborn_add_replay_test(<game>)
 #
 # The test <game>_replay.session: the game plays the session recorded in

@@ -29,7 +29,7 @@ the sandbox.
 **Engine**
 - [x] Vulkan's synchronization validation, on wherever validation is: a missing barrier is an error in
       the tests and in debug builds, on any GPU
-- [ ] Images read from PNG files, for textures and icons (ADR 0024, 0069)
+- [x] Images read from PNG files, for textures and icons (ADR 0024, 0069, 0070)
   - [x] CRC-32 and Adler-32 (`core/checksum`), zlib framing (`compression/`), with the PNG writer
   - [x] An inflate for stored and fixed-Huffman blocks, in `tests/support/`
   - [x] The inflate moves into the engine, with dynamic Huffman codes (what other encoders write)
@@ -39,9 +39,7 @@ the sandbox.
   - [x] Fuzzing of the decoder with libFuzzer (`-fsanitize=fuzzer`)
   - [x] Premultiplied alpha for textures: with straight alpha, linear filtering blends the color of
         transparent pixels into a sprite's edge (dark fringes)
-  - [ ] Window icons loaded from image files: Blink, Orbit and the sandbox draw theirs in code
-        (ADR 0020, D1), with the same sampling copied, and have the same picture in `icon/`
-        (ADR 0050): the files as the only copy, to propose
+  - [x] A window's icon from the program's files, no longer drawn in code (ADR 0070)
 - [ ] Sprites from sheets (ADR 0027): each field new in `rb_sprite`, its zero keeping a sprite as it
       was
   - [ ] A texture's size asked of the renderer: the text hall works out the font atlas's from the
@@ -298,9 +296,9 @@ In order; each gets a version when it starts.
   - [ ] Set size
   - [ ] Minimize
   - [ ] Maximized as a state
-- [ ] Window icon beyond creation (ADR 0020). When a game needs it
+- [ ] Window icon beyond creation (ADR 0070). When a game needs it
   - [x] Icon at creation, at several sizes (v0.2.0)
-  - [ ] Changing it after creation (`rb_window_set_icon`, the same code as at creation)
+  - [ ] Changing it after creation (`rb_window_set_icon`)
   - [ ] New sizes when a window moves to a monitor with another scale
 - [ ] Win32 modal loop: the game freezes while a window is dragged or resized (the loop clamps
       the frozen time, ADR 0011; running during the drag needs a timer or a window thread)

@@ -15,7 +15,8 @@
 #
 # The other files have the same place in every game, under the calling folder:
 #
-#   icon/<target>.ico, .png   the icon, for Windows and for Linux
+#   icon/<target>.ico         the icon on Windows, put into the executable
+#   assets/icon.png           the same icon on Linux, 256x256
 #   assets/                   what the game reads; CREDITS.md says who made it
 #   package/README.txt        for the player
 #   tests/replay/             the recorded session
@@ -35,7 +36,7 @@ function(reborn_add_game target)
     endforeach()
     # Checked here: the package's files would be missed only by cpack, long after.
     foreach(file IN ITEMS
-            icon/${target}.ico icon/${target}.png assets/CREDITS.md package/README.txt)
+            icon/${target}.ico assets/icon.png assets/CREDITS.md package/README.txt)
         if(NOT EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/${file}")
             message(FATAL_ERROR
                 "reborn_add_game(${target}): no file ${CMAKE_CURRENT_SOURCE_DIR}/${file}")
@@ -52,7 +53,6 @@ function(reborn_add_game target)
     reborn_add_game_package(${target}
         NAME "${arg_NAME}"
         COMMENT "${arg_COMMENT}"
-        ICON icon/${target}.png
         README package/README.txt
         FILES assets/CREDITS.md
     )
@@ -60,7 +60,6 @@ function(reborn_add_game target)
     if(REBORN_BUILD_TESTS)
         reborn_add_test_executable(${target}_tests ${arg_LAYERS} ${arg_TESTS})
         target_include_directories(${target}_tests PRIVATE src)
-        reborn_add_icon_test(${target}_tests icon)
         reborn_add_replay_test(${target})
     endif()
 endfunction()

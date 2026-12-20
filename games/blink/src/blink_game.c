@@ -31,24 +31,9 @@ typedef struct blink_game {
     u32          action_count;
 } blink_game;
 
-/*
- * The icon's sizes: the title bar at 100% and 200% scale, Alt+Tab and the
- * taskbar. Static: the pixels must outlive configure, until the engine creates
- * the window.
- */
-static u8             g_icon_16[16 * 16 * 4];
-static u8             g_icon_32[32 * 32 * 4];
-static u8             g_icon_64[64 * 64 * 4];
-static const rb_image ICONS[] = {{16, 16, g_icon_16}, {32, 32, g_icon_32}, {64, 64, g_icon_64}};
-
 static bool game_configure(rb_app_config *config) {
     /* The game's name, written once: NAME in games/blink/CMakeLists.txt. */
     config->window.title = RB_STRING(RB_GAME_NAME);
-    blink_view_draw_icon(16, g_icon_16);
-    blink_view_draw_icon(32, g_icon_32);
-    blink_view_draw_icon(64, g_icon_64);
-    config->window.icons = ICONS;
-    config->window.icon_count = RB_ARRAY_COUNT(ICONS);
     /* In the player's folder, beside the saves: config->log_root. */
     config->log.file_path = RB_STRING("logs/blink.log.jsonl");
     config->log.file_level = RB_LOG_LEVEL_DEBUG;

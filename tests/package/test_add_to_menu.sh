@@ -38,7 +38,7 @@ expect_line '[Desktop Entry]'
 expect_line "Name=$name"
 expect_line "Comment=$comment"
 expect_line "Exec=\"$work/My \\\\\$Games \\\\\"a\\\\\\\\b\\\\\" \\\\\`x/$game\""
-expect_line "Icon=$work/My \$Games \"a\\\\b\" \`x/$game.png"
+expect_line "Icon=$work/My \$Games \"a\\\\b\" \`x/assets/$game/icon.png"
 expect_line "StartupWMClass=$game"
 
 # Again from another folder, the game moved: the entry follows.

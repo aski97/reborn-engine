@@ -1,6 +1,6 @@
 # 0020 — Window icon
 
-- **Status:** Accepted
+- **Status:** Superseded by [0070](0070-the-programs-icon.md)
 - **Date:** 2026-11-24
 
 ## Context

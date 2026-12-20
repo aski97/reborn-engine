@@ -17,6 +17,7 @@
 #include "failing_allocator.h"
 #include "platform/window_native.h"
 
+#include <X11/Xatom.h>
 #include <X11/Xlib.h>
 #include <X11/Xutil.h>
 
@@ -72,6 +73,34 @@ RB_TEST(xlib_platform, the_window_class_is_the_executable_name) {
     RB_EXPECT_EQ_STR(hint.res_class, "reborn_tests");
     XFree(hint.res_name);
     XFree(hint.res_class);
+    rb_platform_shutdown(platform);
+}
+
+/* tests/assets/icon.png, the sandbox's: red at the top left. */
+RB_TEST(xlib_platform, the_window_has_the_icon_in_the_assets) {
+    rb_platform *platform = rb_platform_startup(rb_heap_allocator());
+    RB_REQUIRE(platform != NULL);
+    rb_window window = rb_window_create(
+        platform,
+        &(rb_window_desc){.title = RB_STRING("Reborn icon test"), .width = 320, .height = 240});
+    rb_window_native native;
+    RB_REQUIRE(rb_window_get_native(platform, window, &native));
+    Display       *display = native.display;
+    Atom           type;
+    int            format;
+    unsigned long  count;
+    unsigned long  left;
+    unsigned char *bytes = NULL;
+    RB_REQUIRE(XGetWindowProperty(display, (Window)native.window,
+                                  XInternAtom(display, "_NET_WM_ICON", False), 0, 2 + 256 * 256,
+                                  False, XA_CARDINAL, &type, &format, &count, &left,
+                                  &bytes) == Success);
+    RB_REQUIRE(format == 32 && count == 2 + 256 * 256 && left == 0);
+    const unsigned long *values = (const unsigned long *)(const void *)bytes;
+    RB_EXPECT_EQ_UINT(values[0], 256);
+    RB_EXPECT_EQ_UINT(values[1], 256);
+    RB_EXPECT_EQ_UINT(values[2 + 64 * 256 + 64] & 0xFFFFFFFFu, 0xFFEB5050u);
+    XFree(bytes);
     rb_platform_shutdown(platform);
 }
 

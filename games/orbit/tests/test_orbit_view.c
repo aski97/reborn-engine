@@ -3,14 +3,10 @@
  * SPDX-License-Identifier: MIT
  */
 
-/*
- * Orbit's view layer without a window: drawing between two states, the effects
- * and the window icon.
- */
+/* Orbit's view layer without a window: drawing between two states, the effects. */
 #include "rb_test.h"
 
 #include "orbit_view.h"
-#include "icon_files.h"
 
 static orbit_state any_state(void) {
     orbit_state state;
@@ -196,52 +192,4 @@ RB_TEST(orbit_view, a_full_view_gives_up_the_oldest_effect) {
     orbit_view_update(&view, &state, &events, 0.0f);
     RB_EXPECT_EQ_UINT(effects_of(&view, ORBIT_EFFECT_BURST), 1);
     RB_EXPECT_EQ_UINT(effects_of(&view, ORBIT_EFFECT_SPARK), ORBIT_MAX_EFFECTS - 1);
-}
-
-/* ============================================================================
- * Icon
- * ========================================================================== */
-
-static const u8 *pixel(const u8 *pixels, u32 side, u32 x, u32 y) {
-    return &pixels[(y * side + x) * 4];
-}
-
-RB_TEST(orbit_view, icon_shows_a_ball_an_arc_and_a_ring_on_a_rounded_tile) {
-    static u8 pixels[32 * 32 * 4];
-    orbit_view_draw_icon(32, pixels);
-    /* Outside the rounded corner: transparent. */
-    RB_EXPECT_EQ_UINT(pixel(pixels, 32, 0, 0)[3], 0);
-    /* The ball, right of and below the middle: yellow, opaque. */
-    const u8 *ball = pixel(pixels, 32, 19, 18);
-    RB_EXPECT_EQ_UINT(ball[0], 255);
-    RB_EXPECT_EQ_UINT(ball[1], 217);
-    RB_EXPECT_EQ_UINT(ball[3], 255);
-    /* The arc, along the top. */
-    const u8 *arc = pixel(pixels, 32, 16, 5);
-    RB_EXPECT_EQ_UINT(arc[0], 77);
-    RB_EXPECT_EQ_UINT(arc[2], 255);
-    /* The ring, at the bottom: lighter than the tile, darker than the border. */
-    const u8 *ring = pixel(pixels, 32, 16, 25);
-    RB_EXPECT(ring[0] > 50 && ring[0] < 90);
-    /* The middle of the left edge: the light border. */
-    RB_EXPECT_EQ_UINT(pixel(pixels, 32, 0, 16)[0], 96);
-}
-
-/* Same picture at every size: the small one is not a crop of the large one. */
-RB_TEST(orbit_view, icon_scales_with_its_side) {
-    static u8 small[16 * 16 * 4];
-    static u8 large[64 * 64 * 4];
-    orbit_view_draw_icon(16, small);
-    orbit_view_draw_icon(64, large);
-    RB_EXPECT_EQ_UINT(pixel(large, 64, 38, 37)[0], 255);
-    RB_EXPECT_EQ_UINT(pixel(large, 64, 32, 10)[0], 77);
-    RB_EXPECT_EQ_UINT(pixel(small, 16, 0, 0)[3], 0);
-    RB_EXPECT_EQ_UINT(pixel(large, 64, 0, 0)[3], 0);
-    /* At 16 pixels the ball still shows: its middle pixel is mostly yellow. */
-    RB_EXPECT(pixel(small, 16, 9, 9)[0] > 200);
-}
-
-/* The picture lives in two places: changing one of them fails here. */
-RB_TEST(orbit_view, icon_files_show_the_drawn_icon) {
-    rb_test_icon_files_check("orbit", orbit_view_draw_icon);
 }

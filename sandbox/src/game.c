@@ -4,15 +4,14 @@
  */
 
 /*
- * The glue between the engine and the sandbox: the window and its icon, the log
- * of every event, the font the halls share, the clear color and the frame
- * capture's booking. The halls are in gallery.c, the overlay in hud.c.
+ * The glue between the engine and the sandbox: the window, the log of every
+ * event, the font the halls share, the clear color and the frame capture's
+ * booking. The halls are in gallery.c, the overlay in hud.c.
  */
 #include "game.h"
 
 #include <reborn/core/clock.h>
 #include <reborn/core/log.h>
-#include <reborn/image/image.h>
 
 #include "sandbox.h"
 
@@ -113,46 +112,12 @@ static void game_on_event(void *state, rb_app *app, const rb_event *ev) {
  * Lifecycle
  * ========================================================================== */
 
-/*
- * The window icon: four colored squares with transparent gaps. Static: the
- * pixels must outlive configure, until the engine creates the window.
- */
-static u8             g_icon_16[16 * 16 * 4];
-static u8             g_icon_32[32 * 32 * 4];
-static u8             g_icon_64[64 * 64 * 4];
-static const rb_image ICONS[] = {{16, 16, g_icon_16}, {32, 32, g_icon_32}, {64, 64, g_icon_64}};
-
-static void game_draw_icon(u32 side, u8 *pixels) {
-    static const u8 colors[4][3] = {{235, 80, 80}, {240, 210, 70}, {80, 200, 110}, {80, 140, 240}};
-    const u32       gap = side / 16; /* 1 pixel at 16 */
-    const u32       half = side / 2;
-    for (u32 y = 0; y < side; ++y) {
-        for (u32 x = 0; x < side; ++x) {
-            u8 *p = &pixels[(y * side + x) * 4];
-            /* Quadrant 0 top left, 1 top right, 2 bottom left, 3 bottom right. */
-            const u8 *color = colors[(y >= half ? 2u : 0u) + (x >= half ? 1u : 0u)];
-            u32       qx = x % half;
-            u32       qy = y % half;
-            bool      in_gap = qx < gap || qx >= half - gap || qy < gap || qy >= half - gap;
-            p[0] = color[0];
-            p[1] = color[1];
-            p[2] = color[2];
-            p[3] = in_gap ? 0 : 255;
-        }
-    }
-}
-
 static bool game_configure(rb_app_config *config) {
     /* Everything, to check events by hand. The file is beside the saves: config->log_root. */
     config->log.console_level = RB_LOG_LEVEL_TRACE;
     config->log.file_path = RB_STRING(SANDBOX_LOG_FILE);
     config->log.file_level = RB_LOG_LEVEL_TRACE;
     config->window.title = RB_STRING("Reborn Sandbox — città");
-    game_draw_icon(16, g_icon_16);
-    game_draw_icon(32, g_icon_32);
-    game_draw_icon(64, g_icon_64);
-    config->window.icons = ICONS;
-    config->window.icon_count = RB_ARRAY_COUNT(ICONS);
     config->update_rate = SANDBOX_UPDATE_RATE;
     RB_APP_STATE(config, sandbox_state);
     return true;

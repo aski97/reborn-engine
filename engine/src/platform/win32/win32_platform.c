@@ -13,7 +13,6 @@
 #include "platform/platform_backend.h"
 #include "core/os/win32/win32_error.h"
 #include "core/os/win32/win32_utf8.h"
-#include "platform/win32/win32_icon.h"
 #include "platform/win32/win32_input.h"
 
 #include <reborn/core/assert.h>
@@ -53,6 +52,9 @@ _Static_assert(offsetof(struct rb_platform, common) == 0,
 const usize RB_PLATFORM_BACKEND_STATE_SIZE = sizeof(struct rb_platform);
 
 static const wchar_t WIN32_CLASS_NAME[] = L"RebornWindow";
+
+/* The icon's resource in the executable: the id cmake/app.rc.in gives it. */
+#define WIN32_ICON_ID 1
 
 /* Longer titles are rejected rather than silently cut. */
 #define WIN32_TITLE_MAX 256
@@ -420,76 +422,37 @@ void rb_platform_backend_shutdown(rb_platform *state) {
  * Icons
  * ========================================================================== */
 
-/*
- * The AND mask of a monochrome icon, all zeros. A 32-bit icon with alpha
- * ignores it, but CreateIconIndirect requires one, and CreateBitmap without
- * bits leaves its contents undefined. Rows are padded to 16 bits.
- */
-static const u8 WIN32_EMPTY_MASK[(RB_WINDOW_ICON_SIDE_MAX / 8) * RB_WINDOW_ICON_SIDE_MAX];
-
-/*
- * A colored icon with transparency: a 32-bit DIB with an alpha mask in its
- * header (BITMAPV5HEADER), top-down (negative height) like rb_image, plus the
- * empty mask. CreateIconIndirect copies both bitmaps. NULL on failure (logged).
- */
-static HICON win32_create_icon(const rb_image *image) {
-    BITMAPV5HEADER header = {
-        .bV5Size = sizeof(header),
-        .bV5Width = (LONG)image->width,
-        .bV5Height = -(LONG)image->height,
-        .bV5Planes = 1,
-        .bV5BitCount = 32,
-        .bV5Compression = BI_BITFIELDS,
-        .bV5RedMask = 0x00FF0000,
-        .bV5GreenMask = 0x0000FF00,
-        .bV5BlueMask = 0x000000FF,
-        .bV5AlphaMask = 0xFF000000,
-    };
-    void   *bits = NULL;
-    HBITMAP color =
-        CreateDIBSection(NULL, (const BITMAPINFO *)&header, DIB_RGB_COLORS, &bits, NULL, 0);
-    if (color == NULL) {
-        RB_WIN32_LOG_LAST_ERROR("CreateDIBSection");
-        return NULL;
-    }
-    rb_win32_icon_to_bgra(image, bits);
-    HBITMAP mask = CreateBitmap((int)image->width, (int)image->height, 1, 1, WIN32_EMPTY_MASK);
-    if (mask == NULL) {
-        RB_WIN32_LOG_LAST_ERROR("CreateBitmap");
-        DeleteObject(color);
-        return NULL;
-    }
-    ICONINFO info = {.fIcon = TRUE, .hbmMask = mask, .hbmColor = color};
-    HICON    icon = CreateIconIndirect(&info);
+/* The icon's image closest to `side` pixels, scaled to it. NULL on failure (logged). */
+static HICON win32_load_icon(HINSTANCE instance, int side) {
+    HICON icon = LoadImageW(instance, MAKEINTRESOURCEW(WIN32_ICON_ID), IMAGE_ICON, side, side,
+                            LR_DEFAULTCOLOR);
     if (icon == NULL) {
-        RB_WIN32_LOG_LAST_ERROR("CreateIconIndirect");
+        RB_WIN32_LOG_LAST_ERROR("LoadImageW");
     }
-    DeleteObject(mask);
-    DeleteObject(color);
     return icon;
 }
 
 /*
- * The small icon (title bar) and the big one (Alt+Tab, taskbar), each from the
- * image closest to its size at the window's DPI. A failed one is left to the
- * system's default.
+ * The executable's icon, small (title bar) and big (Alt+Tab, taskbar), at the
+ * sizes of the window's DPI. Without one, or for an image that fails, the
+ * system's default stays.
  */
-static void win32_set_icons(win32_window *slot, u32 id, const rb_window_desc *desc, UINT dpi) {
-    u32             small_side = (u32)GetSystemMetricsForDpi(SM_CXSMICON, dpi);
-    u32             big_side = (u32)GetSystemMetricsForDpi(SM_CXICON, dpi);
-    const rb_image *small =
-        &desc->icons[rb_win32_icon_pick(desc->icons, desc->icon_count, small_side)];
-    const rb_image *big = &desc->icons[rb_win32_icon_pick(desc->icons, desc->icon_count, big_side)];
-    slot->icon_small = win32_create_icon(small);
-    slot->icon_big = win32_create_icon(big);
+static void win32_set_icons(win32_window *slot, u32 id, HINSTANCE instance, UINT dpi) {
+    if (FindResourceW(instance, MAKEINTRESOURCEW(WIN32_ICON_ID), (LPCWSTR)RT_GROUP_ICON) == NULL) {
+        RB_LOG_DEBUG("Window 0x%08x icon: none in the executable", id);
+        return;
+    }
+    int small_side = GetSystemMetricsForDpi(SM_CXSMICON, dpi);
+    int big_side = GetSystemMetricsForDpi(SM_CXICON, dpi);
+    slot->icon_small = win32_load_icon(instance, small_side);
+    slot->icon_big = win32_load_icon(instance, big_side);
     if (slot->icon_small != NULL) {
         SendMessageW(slot->hwnd, WM_SETICON, ICON_SMALL, (LPARAM)slot->icon_small);
     }
     if (slot->icon_big != NULL) {
         SendMessageW(slot->hwnd, WM_SETICON, ICON_BIG, (LPARAM)slot->icon_big);
     }
-    RB_LOG_DEBUG("Window 0x%08x icon: %ux%u for the small %u, %ux%u for the big %u", id,
-                 small->width, small->height, small_side, big->width, big->height, big_side);
+    RB_LOG_DEBUG("Window 0x%08x icon: small %d, big %d", id, small_side, big_side);
 }
 
 /* ============================================================================
@@ -546,9 +509,7 @@ bool rb_platform_backend_open_window(rb_platform *state, u32 id, const rb_window
     win32_window *slot = &state->windows[rb_handle_index(id)];
     slot->hwnd = hwnd;
     /* Before showing: the system's default icon never appears, not even for a frame. */
-    if (rb_platform_common_is_icon_usable(desc)) {
-        win32_set_icons(slot, id, desc, dpi);
-    }
+    win32_set_icons(slot, id, state->instance, dpi);
     /* Also activates the window: WM_SETFOCUS becomes RB_EVENT_WINDOW_FOCUS_GAINED. */
     ShowWindow(hwnd, SW_SHOW);
 

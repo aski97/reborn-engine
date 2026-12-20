@@ -88,11 +88,4 @@ rb_camera2d blink_view_camera(const blink_view *view, const rb_camera2d *camera)
 /* "chain", "gold"...: for the log and blink.state. */
 rb_string blink_kind_name(blink_kind kind);
 
-/*
- * The window icon at `side` pixels: a dark rounded tile with a light border and
- * an orange square in the middle, the game in miniature. Writes side * side
- * RGBA pixels into `pixels`.
- */
-void blink_view_draw_icon(u32 side, u8 *pixels);
-
 #endif /* BLINK_VIEW_H */

@@ -21,8 +21,8 @@ function(reborn_package_platform out_var)
 endfunction()
 
 # =============================================================================
-# reborn_add_game_package(<target> NAME <name> COMMENT <text> ICON <file.png>
-#                         README <file> [FILES <file>...])
+# reborn_add_game_package(<target> NAME <name> COMMENT <text> README <file>
+#                         [FILES <file>...])
 #
 # Puts a game into a package a player downloads: one CPack component named after
 # <target>, which becomes one archive, <target>-<version>-<platform>.zip on
@@ -34,7 +34,6 @@ endfunction()
 #       README.txt            <file> after README: for the player, not the developer
 #       LICENSE               the repository's
 #       add-to-menu.sh        Linux: puts the game in the applications menu
-#       <target>.png          Linux: <file.png>, the icon shown there
 #       ...                   every file after FILES (credits, release notes...)
 #
 # The layout is the build's (bin/): the executable finds its assets the same way
@@ -44,11 +43,12 @@ endfunction()
 #
 # NAME and COMMENT are what the applications menu shows. add-to-menu.sh writes the
 # menu entry (.desktop, a freedesktop.org standard) where the archive is
-# extracted: the entry holds the folder's path, known only there.
+# extracted: the entry holds the folder's path, known only there. Its icon is the
+# assets' icon.png, the one of the game's window.
 # =============================================================================
 function(reborn_add_game_package target)
-    cmake_parse_arguments(PARSE_ARGV 1 arg "" "NAME;COMMENT;ICON;README" "FILES")
-    foreach(parameter IN ITEMS NAME COMMENT ICON README)
+    cmake_parse_arguments(PARSE_ARGV 1 arg "" "NAME;COMMENT;README" "FILES")
+    foreach(parameter IN ITEMS NAME COMMENT README)
         if(NOT arg_${parameter})
             message(FATAL_ERROR "reborn_add_game_package(${target}): ${parameter} is required")
         endif()
@@ -65,15 +65,14 @@ function(reborn_add_game_package target)
     install(FILES "${readme}" DESTINATION ${package} RENAME README.txt COMPONENT ${target})
     install(FILES "${PROJECT_SOURCE_DIR}/LICENSE" DESTINATION ${package} COMPONENT ${target})
 
-    # Windows finds the icon in the executable (reborn_add_windows_resources).
+    # Windows needs no menu entry to show the name and the icon: both are in the executable
+    # (reborn_add_windows_resources).
     if(LINUX)
         set(name "${arg_NAME}")
         set(comment "${arg_COMMENT}")
         set(script ${CMAKE_CURRENT_BINARY_DIR}/add-to-menu.sh)
         configure_file(${PROJECT_SOURCE_DIR}/cmake/add-to-menu.sh.in ${script} @ONLY)
         install(PROGRAMS ${script} DESTINATION ${package} COMPONENT ${target})
-        get_filename_component(icon "${arg_ICON}" ABSOLUTE)
-        install(FILES "${icon}" DESTINATION ${package} RENAME ${target}.png COMPONENT ${target})
         if(REBORN_BUILD_TESTS)
             add_test(NAME ${target}_package.add_to_menu
                 COMMAND sh ${PROJECT_SOURCE_DIR}/tests/package/test_add_to_menu.sh

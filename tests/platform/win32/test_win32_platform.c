@@ -27,52 +27,52 @@ RB_TEST(win32_platform, starts_again_after_shutdown) {
 #define UNICODE
 #include <windows.h>
 
-/* 16 and 32 pixels, opaque orange: the small and the big icon at 100% scale. */
-static u8 g_icon_16[16 * 16 * 4];
-static u8 g_icon_32[32 * 32 * 4];
-
 static HWND find_window(const wchar_t *title) {
     return FindWindowW(NULL, title);
 }
 
-static void fill_orange(u8 *pixels, usize size) {
-    for (usize i = 0; i < size; i += 4) {
-        pixels[i] = 250;
-        pixels[i + 1] = 150;
-        pixels[i + 2] = 30;
-        pixels[i + 3] = 255;
+/* The color in the middle of the icon's top left quarter, and its side in `*side`. */
+static COLORREF icon_top_left_color(HICON icon, u32 *side) {
+    ICONINFO info = {0};
+    BITMAP   bitmap = {0};
+    COLORREF color = CLR_INVALID;
+    if (GetIconInfo(icon, &info)) {
+        GetObjectW(info.hbmColor, sizeof(bitmap), &bitmap);
+        HDC     dc = CreateCompatibleDC(NULL);
+        HGDIOBJ previous = SelectObject(dc, info.hbmColor);
+        color = GetPixel(dc, bitmap.bmWidth / 4, bitmap.bmHeight / 4);
+        SelectObject(dc, previous);
+        DeleteDC(dc);
+        DeleteObject(info.hbmColor);
+        DeleteObject(info.hbmMask);
     }
+    *side = (u32)bitmap.bmWidth;
+    return color;
 }
 
-RB_TEST(win32_platform, icon_is_set_before_the_window_shows) {
-    fill_orange(g_icon_16, sizeof(g_icon_16));
-    fill_orange(g_icon_32, sizeof(g_icon_32));
-    rb_image     images[] = {{32, 32, g_icon_32}, {16, 16, g_icon_16}};
+/* The tests have the sandbox's icon (tests/CMakeLists.txt): red at the top left. */
+RB_TEST(win32_platform, the_window_has_the_executable_icon) {
     rb_platform *platform = rb_platform_startup(rb_heap_allocator());
     RB_REQUIRE(platform != NULL);
-    rb_window window =
-        rb_window_create(platform, &(rb_window_desc){.title = RB_STRING("Reborn icon test"),
-                                                     .width = 320,
-                                                     .height = 240,
-                                                     .icons = images,
-                                                     .icon_count = RB_ARRAY_COUNT(images)});
-    rb_window plain = rb_window_create(
+    rb_window window = rb_window_create(
         platform,
-        &(rb_window_desc){.title = RB_STRING("Reborn no icon test"), .width = 320, .height = 240});
+        &(rb_window_desc){.title = RB_STRING("Reborn icon test"), .width = 320, .height = 240});
     RB_EXPECT(rb_window_is_valid(platform, window));
 
     HWND hwnd = find_window(L"Reborn icon test");
-    RB_EXPECT(hwnd != NULL);
-    RB_EXPECT(SendMessageW(hwnd, WM_GETICON, ICON_SMALL, 0) != 0);
-    RB_EXPECT(SendMessageW(hwnd, WM_GETICON, ICON_BIG, 0) != 0);
-    /* WM_GETICON answers only for icons set with WM_SETICON: none for the plain window. */
-    HWND plain_hwnd = find_window(L"Reborn no icon test");
-    RB_EXPECT(plain_hwnd != NULL);
-    RB_EXPECT(SendMessageW(plain_hwnd, WM_GETICON, ICON_SMALL, 0) == 0);
-    RB_EXPECT(SendMessageW(plain_hwnd, WM_GETICON, ICON_BIG, 0) == 0);
+    RB_REQUIRE(hwnd != NULL);
+    /* WM_GETICON answers only for icons set with WM_SETICON. */
+    HICON small = (HICON)SendMessageW(hwnd, WM_GETICON, ICON_SMALL, 0);
+    HICON big = (HICON)SendMessageW(hwnd, WM_GETICON, ICON_BIG, 0);
+    RB_REQUIRE(small != NULL && big != NULL);
+    UINT dpi = GetDpiForWindow(hwnd);
+    u32  side;
+    RB_EXPECT_EQ_UINT(icon_top_left_color(small, &side), RGB(235, 80, 80));
+    RB_EXPECT_EQ_UINT(side, (u32)GetSystemMetricsForDpi(SM_CXSMICON, dpi));
+    RB_EXPECT_EQ_UINT(icon_top_left_color(big, &side), RGB(235, 80, 80));
+    RB_EXPECT_EQ_UINT(side, (u32)GetSystemMetricsForDpi(SM_CXICON, dpi));
 
     rb_window_destroy(platform, window);
-    rb_window_destroy(platform, plain);
     rb_platform_shutdown(platform);
 }
 

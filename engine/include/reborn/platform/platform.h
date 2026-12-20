@@ -33,7 +33,6 @@
 
 #include <reborn/core/defines.h>
 #include <reborn/core/memory.h>
-#include <reborn/image/image.h>
 #include <reborn/platform/input.h>
 
 /* ============================================================================
@@ -71,25 +70,10 @@ typedef struct rb_window {
     u32 id;
 } rb_window;
 
-/* Limits of an icon's images: 256 is the largest Windows icon. */
-#define RB_WINDOW_ICON_SIDE_MAX 256u
-#define RB_WINDOW_MAX_ICONS     8u
-
 typedef struct rb_window_desc {
     rb_string title; /* UTF-8; none: empty */
     u32       width; /* client area, without borders and title bar */
     u32       height;
-    /*
-     * The window's icon at several sizes, square, in any order: the system shows
-     * the closest one (title bar 16 and up, Alt+Tab and taskbar 32 and up). NULL
-     * and 0: the system's icon. Not needed after rb_window_create.
-     *
-     * With an image of no size or above RB_WINDOW_ICON_SIDE_MAX, or more than
-     * RB_WINDOW_MAX_ICONS of them, the window opens with the system's icon
-     * (logged).
-     */
-    const rb_image *icons;
-    u32             icon_count;
 } rb_window_desc;
 
 /**
@@ -98,6 +82,11 @@ typedef struct rb_window_desc {
  * The system may not give it the size asked: rb_window_get_size tells. Windows
  * limits it to about the screen's, at once and with no event; on Linux the
  * window manager sizes and places it shortly after, with the events for it.
+ *
+ * Its icon is the program's. Windows: the one in the executable, put there by
+ * reborn_add_windows_resources. Linux: `icon.png` in the assets
+ * (RB_FILE_ROOT_ASSETS), up to 256x256, shrunk by the desktop. Without one the
+ * window has the system's icon.
  *
  * @return a zero handle on failure (logged): a side of 0 or above 32767
  *     (Linux), a title that is not UTF-8 or is above 255 characters (Windows),

@@ -18,6 +18,7 @@
  */
 #include "platform/platform_backend.h"
 #include "core/file/file_internal.h"
+#include "image/png_read.h"
 #include "platform/linux/xlib_icon.h"
 #include "platform/linux/xlib_input.h"
 
@@ -388,24 +389,50 @@ void rb_platform_backend_shutdown(rb_platform *state) {
  * ========================================================================== */
 
 /*
- * Every image in _NET_WM_ICON (EWMH): the window manager picks the size it
- * shows. The values are built in a temporary block, freed right after:
- * XChangeProperty copies them into Xlib's request buffer. Allocated and freed
- * on top of an arena, it costs nothing once freed.
+ * The program's icon.png in _NET_WM_ICON (EWMH): the window manager shrinks it to
+ * the size it shows. Without the file the window has none. Everything is
+ * temporary, from the heap: over 750 KB at its peak, too much to leave in the
+ * memory the platform was given. XChangeProperty copies the values into Xlib's
+ * request buffer.
  */
-static void xlib_set_icon(rb_platform *state, Window xid, const rb_window_desc *desc) {
-    usize          length = rb_xlib_icon_length(desc->icons, desc->icon_count);
-    unsigned long *data =
-        RB_ALLOC_ARRAY(state->common.allocator, unsigned long, length, RB_MEMORY_TAG_PLATFORM);
-    if (data == NULL) {
-        RB_LOG_WARN("Window icon skipped: no memory for its %zu values", length);
+static void xlib_set_icon(rb_platform *state, Window xid) {
+    const rb_string path = RB_STRING("icon.png");
+    rb_file_data    file;
+    if (!rb_file_read(path, &(rb_file_read_desc){.root = RB_FILE_ROOT_ASSETS, .optional = true},
+                      &file)) {
         return;
     }
-    rb_xlib_icon_fill(desc->icons, desc->icon_count, data);
-    XChangeProperty(state->display, xid, state->net_wm_icon, XA_CARDINAL, 32, PropModeReplace,
-                    (const unsigned char *)data, (int)length);
-    RB_FREE_ARRAY(state->common.allocator, data, unsigned long, length, RB_MEMORY_TAG_PLATFORM);
-    RB_LOG_DEBUG("Window icon: %u images, %zu values", desc->icon_count, length);
+    if (file.bytes == NULL) {
+        RB_LOG_DEBUG("Window icon: no " RB_STRING_FMT " in the assets", RB_STRING_ARG(path));
+        return;
+    }
+    rb_allocator  heap = rb_heap_allocator();
+    rb_image_data icon;
+    bool          decoded = rb_png_decode(file.bytes, file.size, path, heap, heap, &icon);
+    rb_file_data_free(&file);
+    if (!decoded) {
+        return;
+    }
+    u32 width = icon.image.width;
+    u32 height = icon.image.height;
+    if (width > RB_XLIB_ICON_SIDE_MAX || height > RB_XLIB_ICON_SIDE_MAX) {
+        RB_LOG_ERROR("Window icon skipped: %ux%u, at most %u a side", width, height,
+                     RB_XLIB_ICON_SIDE_MAX);
+        rb_image_data_free(&icon);
+        return;
+    }
+    usize          length = rb_xlib_icon_length(&icon.image);
+    unsigned long *data = RB_ALLOC_ARRAY(heap, unsigned long, length, RB_MEMORY_TAG_PLATFORM);
+    if (data == NULL) {
+        RB_LOG_WARN("Window icon skipped: no memory for its %zu values", length);
+    } else {
+        rb_xlib_icon_fill(&icon.image, data);
+        XChangeProperty(state->display, xid, state->net_wm_icon, XA_CARDINAL, 32, PropModeReplace,
+                        (const unsigned char *)data, (int)length);
+        RB_FREE_ARRAY(heap, data, unsigned long, length, RB_MEMORY_TAG_PLATFORM);
+        RB_LOG_DEBUG("Window icon: %ux%u", width, height);
+    }
+    rb_image_data_free(&icon);
 }
 
 /* ============================================================================
@@ -445,9 +472,7 @@ bool rb_platform_backend_open_window(rb_platform *state, u32 id, const rb_window
     }
     xlib_set_title(state, xid, desc->title);
     xlib_set_class(state, xid);
-    if (rb_platform_common_is_icon_usable(desc)) {
-        xlib_set_icon(state, xid, desc);
-    }
+    xlib_set_icon(state, xid);
     XSelectInput(state->display, xid, XLIB_EVENT_MASK);
 
     /*

@@ -108,7 +108,6 @@ if(WIN32)
         src/core/os/win32/win32_socket.c
         src/core/os/win32/win32_thread.c
         src/core/os/win32/win32_utf8.c
-        src/platform/win32/win32_icon.c
         src/platform/win32/win32_input.c
         src/platform/win32/win32_platform.c
         src/renderer/vulkan/vulkan_surface_win32.c

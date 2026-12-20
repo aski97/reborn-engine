@@ -55,7 +55,7 @@ Comment=@comment@
 Categories=Game;ArcadeGame;
 ENTRY
     printf 'Exec="%s/@target@"\n' "$quoted"
-    printf 'Icon=%s/@target@.png\n' "$plain"
+    printf 'Icon=%s/assets/@target@/icon.png\n' "$plain"
     # The class the engine gives the game's windows: the executable's name.
     printf 'StartupWMClass=%s\n' '@target@'
 } >"$entry"

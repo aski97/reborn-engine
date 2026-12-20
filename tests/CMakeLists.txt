@@ -93,7 +93,6 @@ if(WIN32)
     target_sources(reborn_tests PRIVATE
         core/os/win32/test_win32_file.c
         core/os/win32/test_win32_utf8.c
-        platform/win32/test_win32_icon.c
         platform/win32/test_win32_input.c
         platform/win32/test_win32_platform.c
         platform/win32/test_win32_resources.c

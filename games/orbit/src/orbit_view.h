@@ -107,11 +107,4 @@ void orbit_view_draw(const orbit_view *view, const orbit_state *previous,
 /* A pickup's name, for the log and the commands: "star", "wide"... */
 rb_string orbit_pickup_name(orbit_pickup_kind kind);
 
-/*
- * The window icon at `side` pixels: a dark rounded tile with a light border, a
- * faint ring, a blue arc along its top and a yellow ball: the game in
- * miniature. Writes side * side RGBA pixels into `pixels`.
- */
-void orbit_view_draw_icon(u32 side, u8 *pixels);
-
 #endif /* ORBIT_VIEW_H */

@@ -89,10 +89,11 @@ names and paths included: how things are today is in the [feature pages](../feat
 |---|---|---|
 | 0006 | [Platform layer](0006-platform-layer.md) | Accepted |
 | 0011 | [Application layer and game loop](0011-application-layer-and-game-loop.md) | Accepted |
-| 0020 | [Window icon](0020-window-icon.md) | Accepted |
+| 0020 | [Window icon](0020-window-icon.md) | Superseded by 0070 |
 | 0025 | [Frame statistics and the stats overlay](0025-frame-statistics.md) | Accepted |
 | 0037 | [Input latency: input read after the frame's waits](0037-input-latency.md) | Accepted |
 | 0059 | [What the platform is: windows and input, over the system's services in `core`](0059-os-services-and-native-handles.md) | Accepted |
+| 0070 | [A window has its program's icon](0070-the-programs-icon.md) | Accepted |
 
 ## Renderer and camera
 

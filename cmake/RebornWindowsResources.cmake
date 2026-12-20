@@ -2,13 +2,14 @@
 # reborn_add_windows_resources(<target> NAME <name> ICON <file.ico>)
 #
 # Puts into <target>'s .exe what Windows shows of it without running it:
-# the icon (Explorer, shortcuts, a pinned taskbar button) and the
-# version block (Properties > Details, Task Manager's name). <name> is the one
-# people read ("Blink"); the version is the project's. The icon's path is
-# relative to the calling CMakeLists.txt, or absolute.
+# the icon (Explorer, shortcuts, a pinned taskbar button), which the engine gives
+# to the program's windows too, and the version block (Properties > Details,
+# Task Manager's name). <name> is the one people read ("Blink"); the version is
+# the project's. The icon's path is relative to the calling CMakeLists.txt, or
+# absolute.
 #
-# Nothing on other systems: their executables carry no icon
-# (reborn_add_game_package covers Linux's menus).
+# Nothing on other systems: their executables carry no icon. On Linux the engine
+# and the applications menu read icon.png in the program's assets.
 # =============================================================================
 function(reborn_add_windows_resources target)
     cmake_parse_arguments(PARSE_ARGV 1 arg "" "NAME;ICON" "")

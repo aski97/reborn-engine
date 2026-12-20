@@ -3,7 +3,8 @@
 - **Status:** Accepted
 - **Changed by:** [0060](0060-a-game-declared-once.md) (F1: a game has no `.desktop` file of its
   own);
-  [v0.4.0](../../CHANGELOG.md) (K1: the error box shows for a wrong option too)
+  [v0.4.0](../../CHANGELOG.md) (K1: the error box shows for a wrong option too);
+  [0070](0070-the-programs-icon.md) (E2: the PNG file is `assets/icon.png`, and the window's icon too)
 - **Date:** 2026-12-08
 
 ## Context
