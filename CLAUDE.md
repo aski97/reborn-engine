@@ -54,6 +54,8 @@ ctest --preset debug -R "^blink"                         # only the tests of wha
   container (`release` is enough).
 - **The engine changed:** once at the end, the full suite and the container's `release` and
   `debug-asan`. The CI runs every preset on both systems at each push.
+- **Calls to Vulkan or to the system changed:** also the Linux packages, `./scripts/linux-package.ps1`:
+  they are built on the oldest system supported, whose headers are older.
 - **`platform/linux/`, focus, minimizing or closing a window changed:** also a check on a Linux
   desktop: the container has no window manager.
 - **What a game does or shows changed on purpose:** new references for its replay, after looking at

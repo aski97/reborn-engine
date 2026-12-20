@@ -69,8 +69,10 @@ typedef struct rb_renderer_config {
      */
     rb_string backend;
     /*
-     * Vulkan validation layers: every call is checked and problems are logged
-     * and counted (rb_renderer_get_validation_stats). Slow: for development.
+     * Vulkan validation layers: they check every call, and look for missing
+     * barriers between what the GPU writes and what it reads. Problems are
+     * logged and counted (rb_renderer_get_validation_stats). Slow: for
+     * development.
      * Needs the layers installed (Vulkan SDK, `vulkan-validationlayers`);
      * without them a warning is logged and the renderer runs unchecked.
      */

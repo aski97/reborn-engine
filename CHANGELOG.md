@@ -4,6 +4,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 
 ## [Unreleased]
 
+### Added
+- Renderer: validation also checks the barriers, the order between what the GPU writes and what it
+  reads: one that is missing is an error in debug builds and in the tests. It costs some time there
+  (the sandbox's first view from 2.7 to 4.4 ms a frame), nothing in release.
+
 ### Changed
 - Project: a game's ADRs are in its folder, `games/<name>/adr/`, numbered on their own with
   its name in front (ADR blink-0002) and listed in the same index.

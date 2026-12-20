@@ -17,6 +17,7 @@
 #include "failing_allocator.h"
 #include "renderer/renderer_internal.h"
 #include "renderer/renderer_state.h"
+#include "renderer/vulkan/vulkan_image.h"
 #include "renderer/vulkan/vulkan_renderer.h"
 #include "window_fixture.h"
 
@@ -65,6 +66,72 @@ RB_TEST(vulkan_renderer, starts_with_validation_and_no_errors) {
     RB_REQUIRE(renderer != NULL);
     RB_EXPECT(rb_renderer_get_validation_stats(renderer).enabled);
     rb_test_window_close(&test); /* which expects no errors */
+}
+
+/*
+ * A texture's upload, its last barrier waiting for the copy and then not: the
+ * layer must see the difference, or it would miss a barrier forgotten in the
+ * renderer. Recorded, never submitted. Under a debugger this stops in the
+ * callback, as designed.
+ */
+RB_TEST(vulkan_renderer, a_missing_barrier_is_a_validation_error) {
+    rb_test_window test;
+    rb_renderer   *renderer = rb_test_window_open_renderer(&test, "vulkan");
+    RB_REQUIRE(renderer != NULL);
+    const rb_vk_device  *device = &vk(renderer)->device;
+    const rb_vk_texture *white = &vk(renderer)->textures.slots[RB_RENDERER_MAX_TEXTURES];
+    VkDeviceSize         size = (VkDeviceSize)white->width * white->height * 4;
+    rb_vk_buffer         staging;
+    RB_REQUIRE(rb_vk_buffer_init_host(&staging, device, size, VK_BUFFER_USAGE_TRANSFER_SRC_BIT));
+    VkCommandPoolCreateInfo pool_info = {
+        .sType = VK_STRUCTURE_TYPE_COMMAND_POOL_CREATE_INFO,
+        .queueFamilyIndex = device->queue_family,
+    };
+    VkCommandPool pool = VK_NULL_HANDLE;
+    RB_REQUIRE(device->vk.vkCreateCommandPool(device->handle, &pool_info, NULL, &pool) ==
+               VK_SUCCESS);
+    for (u32 missing = 0; missing < 2; ++missing) {
+        VkCommandBufferAllocateInfo buffer_info = {
+            .sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO,
+            .commandPool = pool,
+            .level = VK_COMMAND_BUFFER_LEVEL_PRIMARY,
+            .commandBufferCount = 1,
+        };
+        VkCommandBuffer commands = VK_NULL_HANDLE;
+        RB_REQUIRE(device->vk.vkAllocateCommandBuffers(device->handle, &buffer_info, &commands) ==
+                   VK_SUCCESS);
+        VkCommandBufferBeginInfo begin = {.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO};
+        RB_REQUIRE(device->vk.vkBeginCommandBuffer(commands, &begin) == VK_SUCCESS);
+        rb_vk_image_transition(device, commands, white->image,
+                               &(rb_vk_image_transition_desc){
+                                   .new_layout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
+                                   .dst_stage = VK_PIPELINE_STAGE_2_COPY_BIT,
+                                   .dst_access = VK_ACCESS_2_TRANSFER_WRITE_BIT,
+                               });
+        VkBufferImageCopy region = {
+            .imageSubresource = {.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT, .layerCount = 1},
+            .imageExtent = {white->width, white->height, 1},
+        };
+        device->vk.vkCmdCopyBufferToImage(commands, staging.handle, white->image,
+                                          VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &region);
+        rb_vk_image_transition_desc next = {
+            .old_layout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
+            .new_layout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
+            .dst_stage = VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT,
+            .dst_access = VK_ACCESS_2_SHADER_SAMPLED_READ_BIT,
+        };
+        if (!missing) {
+            next.src_stage = VK_PIPELINE_STAGE_2_COPY_BIT;
+            next.src_access = VK_ACCESS_2_TRANSFER_WRITE_BIT;
+        }
+        rb_vk_image_transition(device, commands, white->image, &next);
+        RB_EXPECT_EQ_UINT(rb_renderer_get_validation_stats(renderer).errors, missing);
+        RB_EXPECT(device->vk.vkEndCommandBuffer(commands) == VK_SUCCESS);
+    }
+    device->vk.vkDestroyCommandPool(device->handle, pool, NULL);
+    rb_vk_buffer_deinit(&staging, device);
+    vk(renderer)->debug.stats.errors = 0; /* the one made on purpose: the close expects none */
+    rb_test_window_close(&test);
 }
 
 /*

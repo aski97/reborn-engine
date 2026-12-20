@@ -27,9 +27,8 @@ the sandbox.
       solid, what covers the character, the named places
 
 **Engine**
-- [ ] Vulkan's synchronization validation on in the tests, before the renderer changes: a barrier
-      that forgets an access passes them all today, and only that check sees it (on 2026-12-14 the
-      engine has no warning from it)
+- [x] Vulkan's synchronization validation, on wherever validation is: a missing barrier is an error in
+      the tests and in debug builds, on any GPU
 - [ ] Images read from PNG files, for textures and icons (ADR 0024)
   - [x] CRC-32 and Adler-32 (`core/checksum`), zlib framing (`compression/`), with the PNG writer
   - [x] An inflate for stored and fixed-Huffman blocks, in `tests/support/`
@@ -633,8 +632,6 @@ capture are in v0.2.0 (driving Blink from an agent); these build on them.
   - [x] Captures (`screen.capture`, `rb_renderer_get_captured_image`, ADR 0024)
   - [x] Comparison with a tolerance, since drivers may round differently
   - [x] A session of the sandbox too, for the engine's parts no game uses (ADR 0055)
-  - [ ] A longer time limit for the replay tests alone, when one fails in the CI for being slow: the
-        sandbox's session takes 34 of its 50 seconds there in `debug-asan`
 - [ ] Faster captures, if agents take many: the PNG filter choice and DEFLATE are about 0.1 s for a
       1600x900 frame in release, up to 1 s in debug, on the main thread (`screen-capture.md`)
   - [ ] Encoding on a thread

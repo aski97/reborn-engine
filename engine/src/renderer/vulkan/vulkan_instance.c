@@ -56,12 +56,15 @@ static bool instance_has_layer(const rb_vk_loader *loader, rb_allocator allocato
     return ok;
 }
 
-/* Extensions of the loader and of the implicit layers, not those of optional layers. */
+/*
+ * Extensions of `layer`; with NULL those of the loader and of the implicit
+ * layers, not those of optional layers.
+ */
 static bool instance_has_extension(const rb_vk_loader *loader, rb_allocator allocator,
-                                   const char *name, bool *found) {
+                                   const char *layer, const char *name, bool *found) {
     *found = false;
     u32      count = 0;
-    VkResult result = loader->global.vkEnumerateInstanceExtensionProperties(NULL, &count, NULL);
+    VkResult result = loader->global.vkEnumerateInstanceExtensionProperties(layer, &count, NULL);
     if (result != VK_SUCCESS) {
         RB_LOG_ERROR("vkEnumerateInstanceExtensionProperties failed: %s",
                      rb_vk_result_name(result));
@@ -76,7 +79,7 @@ static bool instance_has_extension(const rb_vk_loader *loader, rb_allocator allo
         return false;
     }
     u32 listed = count;
-    result = loader->global.vkEnumerateInstanceExtensionProperties(NULL, &listed, extensions);
+    result = loader->global.vkEnumerateInstanceExtensionProperties(layer, &listed, extensions);
     bool ok = result == VK_SUCCESS || result == VK_INCOMPLETE;
     if (!ok) {
         RB_LOG_ERROR("vkEnumerateInstanceExtensionProperties failed: %s",
@@ -92,18 +95,24 @@ static bool instance_has_extension(const rb_vk_loader *loader, rb_allocator allo
     return ok;
 }
 
+/* What of validation is installed. */
+typedef struct instance_validation {
+    bool available;
+    bool barriers; /* the layer can look for missing barriers */
+} instance_validation;
+
 /*
  * Whether validation can run: the layer checks, VK_EXT_debug_utils delivers
  * its messages to us. Without the extension the layer would print to stdout,
  * outside the log and the counters. False only when a list cannot be read.
  */
-static bool instance_validation_available(const rb_vk_loader *loader, rb_allocator allocator,
-                                          bool *available) {
-    *available = false;
+static bool instance_validation_find(const rb_vk_loader *loader, rb_allocator allocator,
+                                     instance_validation *validation) {
+    *validation = (instance_validation){0};
     bool has_layer;
     bool has_extension;
     if (!instance_has_layer(loader, allocator, RB_VK_VALIDATION_LAYER, &has_layer) ||
-        !instance_has_extension(loader, allocator, VK_EXT_DEBUG_UTILS_EXTENSION_NAME,
+        !instance_has_extension(loader, allocator, NULL, VK_EXT_DEBUG_UTILS_EXTENSION_NAME,
                                 &has_extension)) {
         return false;
     }
@@ -114,7 +123,18 @@ static bool instance_validation_available(const rb_vk_loader *loader, rb_allocat
         RB_LOG_WARN("Vulkan validation requested but " VK_EXT_DEBUG_UTILS_EXTENSION_NAME
                     " is missing: running without");
     }
-    *available = has_layer && has_extension;
+    validation->available = has_layer && has_extension;
+    if (!validation->available) {
+        return true;
+    }
+    if (!instance_has_extension(loader, allocator, RB_VK_VALIDATION_LAYER,
+                                VK_EXT_VALIDATION_FEATURES_EXTENSION_NAME, &validation->barriers)) {
+        return false;
+    }
+    if (!validation->barriers) {
+        RB_LOG_WARN("Vulkan validation will not see missing barriers: the installed layer "
+                    "lacks " VK_EXT_VALIDATION_FEATURES_EXTENSION_NAME);
+    }
     return true;
 }
 
@@ -129,7 +149,7 @@ static bool instance_surface_available(const rb_vk_loader *loader, rb_allocator 
     const char *names[] = {VK_KHR_SURFACE_EXTENSION_NAME, extension};
     for (usize i = 0; i < RB_ARRAY_COUNT(names); ++i) {
         bool found;
-        if (!instance_has_extension(loader, allocator, names[i], &found)) {
+        if (!instance_has_extension(loader, allocator, NULL, names[i], &found)) {
             return false;
         }
         if (!found) {
@@ -201,8 +221,8 @@ bool rb_vk_instance_init(rb_vk_instance *instance, const rb_vk_loader *loader,
     }
 
     /* Requested, and installed. */
-    bool use_validation = false;
-    if (validation && !instance_validation_available(loader, allocator, &use_validation)) {
+    instance_validation use = {0};
+    if (validation && !instance_validation_find(loader, allocator, &use)) {
         return false;
     }
 
@@ -216,25 +236,44 @@ bool rb_vk_instance_init(rb_vk_instance *instance, const rb_vk_loader *loader,
         .apiVersion = VK_API_VERSION_1_3,
     };
     const char *layers[] = {RB_VK_VALIDATION_LAYER};
-    const char *extensions[3];
+    const char *extensions[4];
     u32         extension_count = 0;
     if (surface_extension != NULL) {
         extensions[extension_count++] = VK_KHR_SURFACE_EXTENSION_NAME;
         extensions[extension_count++] = surface_extension;
     }
-    if (use_validation) {
+    if (use.available) {
         extensions[extension_count++] = VK_EXT_DEBUG_UTILS_EXTENSION_NAME;
+    }
+    if (use.barriers) {
+        extensions[extension_count++] = VK_EXT_VALIDATION_FEATURES_EXTENSION_NAME;
     }
     /*
      * The messenger needs an instance to exist; chained here, the same callback
      * also checks vkCreateInstance and vkDestroyInstance themselves.
      */
     VkDebugUtilsMessengerCreateInfoEXT messenger_info = rb_vk_debug_messenger_info(debug);
-    VkInstanceCreateInfo               info = {
+    /*
+     * The layer looks for missing barriers only when asked: two accesses to the
+     * same memory that nothing keeps in order, right on the GPUs that happen to
+     * run them so and wrong now and then on the others. Asked through the older
+     * of the two extensions that can: the headers of every Vulkan 1.3 have it.
+     */
+    const VkValidationFeatureEnableEXT barriers =
+        VK_VALIDATION_FEATURE_ENABLE_SYNCHRONIZATION_VALIDATION_EXT;
+    VkValidationFeaturesEXT features_info = {
+        .sType = VK_STRUCTURE_TYPE_VALIDATION_FEATURES_EXT,
+        .enabledValidationFeatureCount = 1,
+        .pEnabledValidationFeatures = &barriers,
+    };
+    if (use.barriers) {
+        messenger_info.pNext = &features_info;
+    }
+    VkInstanceCreateInfo info = {
         .sType = VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO,
-        .pNext = use_validation ? &messenger_info : NULL,
+        .pNext = use.available ? &messenger_info : NULL,
         .pApplicationInfo = &app_info,
-        .enabledLayerCount = use_validation ? (u32)RB_ARRAY_COUNT(layers) : 0,
+        .enabledLayerCount = use.available ? (u32)RB_ARRAY_COUNT(layers) : 0,
         .ppEnabledLayerNames = layers,
         .enabledExtensionCount = extension_count,
         .ppEnabledExtensionNames = extensions,
@@ -248,14 +287,14 @@ bool rb_vk_instance_init(rb_vk_instance *instance, const rb_vk_loader *loader,
         memset(instance, 0, sizeof(*instance));
         return false;
     }
-    if (!instance_finish(instance, loader, surface_extension != NULL, use_validation, debug)) {
+    if (!instance_finish(instance, loader, surface_extension != NULL, use.available, debug)) {
         rb_vk_instance_deinit(instance);
         return false;
     }
-    debug->stats.enabled = use_validation;
+    debug->stats.enabled = use.available;
     RB_LOG_INFO("Vulkan instance created: API 1.3, %s, validation %s",
                 surface_extension != NULL ? surface_extension : "no surface",
-                use_validation ? "on" : "off");
+                use.available ? "on" : "off");
     return true;
 }
 
