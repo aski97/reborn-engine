@@ -9,17 +9,18 @@ Details are in the [ADRs](docs/adr/README.md), the [feature pages](docs/features
 
 - [x] The first release drafted by the CI, v0.4.0: read, published, linked from the README
 
-**Seedling** (2D, top-down): walk a character around a tiled garden, collect seeds, plant and water
-them before they wither. One garden: no scenes to go between.
-In order: the engine's pieces first, then the game, from its first step with its own art and map; the
-interface before the game's screens. So nothing is made to be replaced. What is decided before the
-code gives the engine Seedling's real files to work on; each piece is tried in the sandbox.
+**Seedling** (2D, top-down; ADR seedling-0001): a relaxed simulator. Walk a character around a tiled
+garden, plant, water, harvest and sell; the money buys better tools, more land, sprinklers. One
+garden: no scenes to go between.
+In order: the engine's pieces first, then the game, from its first step with its own art and map;
+the interface before the shop and the game's screens. So nothing is made to be replaced. What is
+decided before the code gives the engine Seedling's real files to work on; each piece is tried in
+the sandbox.
 
 **Before the code**
-- [ ] The rules, on paper: played only once the engine's pieces are there, they are thought through
-      first
-- [ ] Pixel art or smooth: pixel art may want the low-resolution rendering, smooth art drawn small
-      the mipmaps (see Rendering)
+- [x] The rules, on paper (ADR seedling-0001): played only once the engine's pieces are there, they
+      are thought through first
+- [x] The style: pixel art, tiles of 16x16, the camera at a whole zoom (ADR seedling-0001)
 - [ ] The art, drawn and not shapes in code: free images from the web (CC0), or generated
 - [ ] A first map of the garden, made with Tiled, an external editor
 
@@ -73,13 +74,16 @@ code gives the engine Seedling's real files to work on; each piece is tried in t
 - [ ] Maps made with Tiled, read from its JSON
   - [ ] Layers of tiles; only what the camera shows is drawn
     - [ ] The area of the world a camera shows, which the gallery works out by itself
-  - [ ] The map's objects (a position, a name): where the character starts, where a seed lies. What
-        each one means is the game's
+  - [ ] The map's objects (a position, a name): where the character starts, the well, the
+        stall, the plots for sale. What each one means is the game's
 - [ ] The log, for who reads it after
   - [ ] The frame number on every line, to match it with commands and screenshots (their replies
         already carry frame and step)
   - [ ] Earlier runs kept instead of overwritten: a player who starts the game again after a crash
         loses the log of the crash; two copies at once share one file
+- [ ] Files written on another thread: a write may take over 100 ms (ADR 0046), and Seedling saves
+      while it is played. Blink and Orbit save at game over, while the last effects still move, and
+      Blink in the shop, whose icons do
 
 **The garden**
 - [ ] Walking in the garden: the character animated, stopped by what is solid, followed by the camera
@@ -88,10 +92,11 @@ code gives the engine Seedling's real files to work on; each piece is tried in t
   - [ ] A camera that follows: a controller over ADR 0035's moves, with damping that does not depend
         on the frame rate (`1 - exp(-k dt)`), dead zone, look-ahead, world bounds, each off at zero;
         the shake is the game's (ADR 0062)
-- [ ] Playing: seeds collected, planted, watered; plants that grow and wither
+- [ ] Growing: tiles hoed, planted, watered, harvested; plants that grow, thirst and die; the well,
+      the wild seeds
 
-**Interface**, for screens more complex than a column of buttons; what asks for it is a settings page
-in each game
+**Interface**, for screens more complex than a column of buttons; what asks for it is
+Seedling's shop and a settings page in each game
 - [ ] Layout: anchors at every corner and side of the window, widgets placed in rows, columns and
       grids
   - [ ] How much of a text fits a width, cut at a character: the sandbox cuts the names of the GPU
@@ -107,6 +112,13 @@ in each game
       engine's tools (debug UI, console, editor), in a module above `reborn/ui/ui.h`
 - [ ] Fullscreen, in the settings page: last, it may wait for another version
 
+**The shop and the growth**
+- [ ] The stall: the harvest sold, seeds bought
+- [ ] Better tools: a larger can, several tiles worked at once
+- [ ] Plots of land for sale
+- [ ] Sprinklers
+- [ ] Prices and times tuned, with a whole economy played in a test
+
 **The rest of the game**
 - [ ] Title, pause, settings, sounds, save, commands, icon, README, replay session, package
 - [ ] To weigh when it has them, as Blink and Orbit each write their own: the effects' slots, and
@@ -121,7 +133,7 @@ in each game
 
 The three games better in how they play, from playing them; what each one gets is chosen when it
 starts.
-- [ ] Seedling, from its first games
+- [ ] Seedling, ideas to choose from: helpers, orders, a greenhouse, seasons, day and night, animals
 - [ ] Orbit, ideas to gather
 - [ ] Blink, ideas to choose from
   - [ ] The clear from a higher level
@@ -355,8 +367,8 @@ In order; each gets a version when it starts.
       streaming
 - [ ] Deferred texture destruction (ADR 0017, G2): queued until the frames in flight that may use
       it are done, instead of waiting for the whole GPU. With streaming
-- [ ] Mipmaps, when sprites are drawn much smaller than their pixels (ADR 0017: none today);
-      Seedling, if its art is smooth
+- [ ] Mipmaps, when sprites are drawn much smaller than their pixels (ADR 0017: none today).
+      With the first game whose art is smooth
 - [ ] Texture formats other than RGBA8 sRGB (single-channel font atlases, linear data): when
       memory or a feature needs them (ADR 0017, F3)
 - [ ] Layers: today the call order is the layer order, enough for a map, characters and an interface.
@@ -368,7 +380,7 @@ In order; each gets a version when it starts.
   - [ ] Our own sort (e.g. radix on layer and depth keys) instead of `qsort`, which calls a
         function through a pointer on every comparison; benchmarked against it
 - [ ] Low-resolution pixel-art rendering: every game pixel a perfect square (ADR 0021). When a
-      game wants that look (Seedling, if its art is pixel art)
+      game wants that look; Seedling does without (ADR seedling-0001, F)
   - [ ] The whole frame (world, HUD, text) drawn into an offscreen image (e.g. 320x180), shared
         with rendering without a window
   - [ ] Enlarged by a whole factor onto the window
@@ -410,8 +422,6 @@ with Orbit (v0.3.0, ADR 0032).
   - [x] Writes forced to the disk (`fsync`, `FlushFileBuffers`) (v0.3.2, ADR 0046)
   - [ ] Writes that skip the flush, when a tool writes many files: a descriptor field whose zero
         keeps the flush (ADR 0046)
-  - [ ] Writes on another thread: a write may take over 100 ms (ADR 0046). Blink and Orbit save at
-        game over, while the last effects still move, and Blink in the shop, whose icons do
   - [x] A root for the saves (`%APPDATA%`, `~/.local/share`) (v0.3.2, ADR 0046); the settings' with
         v0.5.0
   - [ ] Reads on the OS's own calls (`CreateFileW`/`ReadFile`, `open`/`read`) instead of stdio,

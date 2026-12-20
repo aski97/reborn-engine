@@ -160,4 +160,10 @@ names and paths included: how things are today is in the [feature pages](../feat
 | orbit-0001 | [Orbit: held controls, swept bounces, drawing between steps](../../games/orbit/adr/orbit-0001-held-controls-and-bounces.md) | Accepted |
 | orbit-0002 | [Orbit: stars, combos, levels, power-ups](../../games/orbit/adr/orbit-0002-livelier.md) | Accepted |
 
+## Seedling
+
+| # | Title | Status |
+|---|---|---|
+| seedling-0001 | [Seedling: a garden that grows](../../games/seedling/adr/seedling-0001-a-garden-that-grows.md) | Proposed |
+
 Template: [`template.md`](template.md).
