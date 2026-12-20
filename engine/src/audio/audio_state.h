@@ -80,7 +80,8 @@ typedef struct rb_audio_sound {
     u32  channels;
     bool destroyed;      /* its handle is invalid; the audio thread may still read the samples */
     bool release_queued; /* false after a destroy that met a full queue: rb_audio_update retries */
-    char name[RB_SOUND_NAME_MAX];
+    rb_string name;      /* in name_data */
+    char      name_data[RB_SOUND_NAME_MAX];
     /* The file it was loaded from: rate, bits, float. Zero for samples the game made. */
     u32  source_rate;
     u32  source_bits;
@@ -133,8 +134,9 @@ struct rb_audio {
     f32 *capture_out;
 
     /* The main thread's own: the device it last heard of, the sounds, the requests. */
-    const char    *backend_name;
-    char           device[RB_AUDIO_DEVICE_NAME_MAX];
+    rb_string      backend_name;
+    rb_string      device; /* in device_data */
+    char           device_data[RB_AUDIO_DEVICE_NAME_MAX];
     u32            buffer_frames;
     bool           retrying;
     rb_handle_pool sound_pool;
@@ -187,6 +189,6 @@ typedef struct rb_audio_sound_source {
  * are freed and the handle is zero.
  */
 rb_sound rb_audio_sound_adopt(rb_audio *audio, f32 *samples, u32 frames, u32 channels,
-                              const char *name, rb_audio_sound_source source);
+                              rb_string name, rb_audio_sound_source source);
 
 #endif /* RB_AUDIO_AUDIO_STATE_H */

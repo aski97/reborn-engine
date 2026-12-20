@@ -70,7 +70,7 @@ typedef struct rb_log_queue rb_log_queue;
  * outlive the queue. NULL on failure (logged): out of memory, or
  * RB_LOG_MAX_QUEUES queues already exist.
  */
-rb_log_queue *rb_log_queue_create(rb_allocator allocator, u32 capacity, const char *thread_name);
+rb_log_queue *rb_log_queue_create(rb_allocator allocator, u32 capacity, rb_string thread_name);
 
 /*
  * Main thread, once the thread has ended, never from inside a sink: delivers

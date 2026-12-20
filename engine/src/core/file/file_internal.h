@@ -30,27 +30,35 @@ bool rb_file_read_stream(FILE *file, const char *name, const u64 *size,
                          const rb_file_read_desc *desc, rb_file_data *out);
 
 /*
+ * `path` with the '\0' the system wants into `out` (RB_FILE_PATH_MAX bytes).
+ * False (logged) when it is too long, or holds a '\0' itself: the system would
+ * stop there and open another file.
+ */
+bool rb_file_path_to_cstr(rb_string path, char *out);
+
+/*
  * RB_FILE_ROOT_SAVES becomes `folder` (--save-dir), made absolute against the
  * current directory now, so a later change of directory does not move it; it
- * need not exist yet. NULL goes back to the user's folder. False (logged) when
+ * need not exist yet. None goes back to the user's folder. False (logged) when
  * the folder is empty, the path too long or the current directory unknown:
  * the root is then unchanged. Main thread, before any read or write under it.
  */
-bool rb_file_set_saves_dir(const char *folder);
+bool rb_file_set_saves_dir(rb_string folder);
 
 /*
  * `path` under `root` into `out` (RB_FILE_PATH_MAX bytes), for a file its
  * owner keeps open and appends to, which rb_file_write cannot do. Under the
- * saves root the folders it needs are created, as by a write. False (logged)
+ * saves root the folders it needs are created, as by a write. None (logged)
  * when the path cannot be built.
  */
-bool rb_file_prepare_path(rb_file_root root, const char *path, char *out);
+rb_string rb_file_prepare_path(rb_file_root root, rb_string path, char *out);
 
 /*
  * The running program's name, without its folder and ".exe": "orbit". It names
  * the folders of its assets and saves, and the application its windows belong
- * to. False (logged) when the OS does not tell or it does not fit.
+ * to. In `exe` (RB_FILE_PATH_MAX bytes), which holds the whole path. None
+ * (logged) when the OS does not tell.
  */
-bool rb_file_executable_name(char *out, usize size);
+rb_string rb_file_executable_name(char *exe);
 
 #endif /* RB_CORE_FILE_FILE_INTERNAL_H */

@@ -56,6 +56,7 @@ set(REBORN_SOURCES
     src/core/memory/heap_allocator.c
     src/core/memory/tracking.c
     src/core/os/clock.c
+    src/core/string.c
     src/core/text_writer.c
     src/core/thread.c
     src/core/utf8.c

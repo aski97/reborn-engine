@@ -77,7 +77,7 @@ names and paths included: how things are today is in the [feature pages](../feat
 | 0042 | [A draw by weight](0042-weighted-draw.md) | Accepted |
 | 0046 | [The saves folder and writes that survive a power cut](0046-saves-folder-and-durable-writes.md) | Accepted |
 | 0047 | [JSON: one format for saves, read into a tree, written by one writer](0047-json.md) | Accepted |
-| 0068 | [Strings: a view of a text, composed in an arena](0068-strings.md) | Proposed |
+| 0068 | [Strings: a view of a text, composed in an arena](0068-strings.md) | Accepted |
 
 ## Platform and application
 

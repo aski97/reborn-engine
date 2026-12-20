@@ -16,27 +16,27 @@
  * the combo's chime a dB short of the others.
  */
 typedef struct blink_sound_def {
-    const char *path;
-    f32         volume_db;
+    rb_string path;
+    f32       volume_db;
 } blink_sound_def;
 
 static const blink_sound_def BLINK_SOUND_DEFS[BLINK_SOUND_COUNT] = {
-    [BLINK_SOUND_START] = {"sounds/start.wav", -8.0f},
-    [BLINK_SOUND_HIT] = {"sounds/hit.wav", -3.0f},
-    [BLINK_SOUND_CLICK] = {"sounds/click.wav", -12.0f},
-    [BLINK_SOUND_EXPIRED] = {"sounds/expired.wav", -22.0f},
-    [BLINK_SOUND_GAME_OVER] = {"sounds/game_over.wav", -3.5f},
-    [BLINK_SOUND_GOLD] = {"sounds/gold.wav", -9.5f},
-    [BLINK_SOUND_HEART] = {"sounds/heart.wav", -14.0f},
-    [BLINK_SOUND_BOMB] = {"sounds/bomb.wav", -15.5f},
-    [BLINK_SOUND_CLEAR] = {"sounds/clear.wav", -5.5f},
-    [BLINK_SOUND_TRAP] = {"sounds/trap.wav", -22.0f},
-    [BLINK_SOUND_LEVEL] = {"sounds/level.wav", -5.5f},
-    [BLINK_SOUND_COMBO] = {"sounds/combo.wav", 2.0f},
-    [BLINK_SOUND_HOURGLASS] = {"sounds/hourglass.wav", 7.5f},
+    [BLINK_SOUND_START] = {RB_STRING("sounds/start.wav"), -8.0f},
+    [BLINK_SOUND_HIT] = {RB_STRING("sounds/hit.wav"), -3.0f},
+    [BLINK_SOUND_CLICK] = {RB_STRING("sounds/click.wav"), -12.0f},
+    [BLINK_SOUND_EXPIRED] = {RB_STRING("sounds/expired.wav"), -22.0f},
+    [BLINK_SOUND_GAME_OVER] = {RB_STRING("sounds/game_over.wav"), -3.5f},
+    [BLINK_SOUND_GOLD] = {RB_STRING("sounds/gold.wav"), -9.5f},
+    [BLINK_SOUND_HEART] = {RB_STRING("sounds/heart.wav"), -14.0f},
+    [BLINK_SOUND_BOMB] = {RB_STRING("sounds/bomb.wav"), -15.5f},
+    [BLINK_SOUND_CLEAR] = {RB_STRING("sounds/clear.wav"), -5.5f},
+    [BLINK_SOUND_TRAP] = {RB_STRING("sounds/trap.wav"), -22.0f},
+    [BLINK_SOUND_LEVEL] = {RB_STRING("sounds/level.wav"), -5.5f},
+    [BLINK_SOUND_COMBO] = {RB_STRING("sounds/combo.wav"), 2.0f},
+    [BLINK_SOUND_HOURGLASS] = {RB_STRING("sounds/hourglass.wav"), 7.5f},
 };
 
-const char *blink_sound_path(blink_sound_id sound) {
+rb_string blink_sound_path(blink_sound_id sound) {
     RB_ASSERT(sound < BLINK_SOUND_COUNT);
     return BLINK_SOUND_DEFS[sound].path;
 }

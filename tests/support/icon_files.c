@@ -117,7 +117,7 @@ void rb_test_icon_files_check(const char *name, rb_test_icon_draw draw) {
     rb_file_data            file;
 
     snprintf(path, sizeof(path), "%s.ico", name);
-    bool read = rb_file_read(path, &desc, &file);
+    bool read = rb_file_read(rb_string_from_cstr(path), &desc, &file);
     RB_EXPECT(read);
     if (read) {
         bool ico_is_the_drawn_icon = ico_matches(&file, draw);
@@ -126,7 +126,7 @@ void rb_test_icon_files_check(const char *name, rb_test_icon_draw draw) {
     }
 
     snprintf(path, sizeof(path), "%s.png", name);
-    read = rb_file_read(path, &desc, &file);
+    read = rb_file_read(rb_string_from_cstr(path), &desc, &file);
     RB_EXPECT(read);
     if (read) {
         bool png_is_the_drawn_icon = png_matches(file.bytes, file.size, SIDE_MAX, draw);

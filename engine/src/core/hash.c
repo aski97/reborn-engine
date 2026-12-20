@@ -9,8 +9,6 @@
 #include <reborn/core/assert.h>
 #include <reborn/core/hash.h>
 
-#include <string.h>
-
 /*
  * The published 64-bit FNV parameters: the offset basis is the starting value,
  * the prime spreads every byte over the high bits. XOR first, then multiply
@@ -30,7 +28,6 @@ u64 rb_hash_bytes(const void *data, usize size) {
     return hash;
 }
 
-u64 rb_hash_cstr(const char *text) {
-    RB_ASSERT(text != NULL);
-    return rb_hash_bytes(text, strlen(text));
+u64 rb_hash_string(rb_string text) {
+    return rb_hash_bytes(text.data, text.length);
 }

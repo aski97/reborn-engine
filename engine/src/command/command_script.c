@@ -11,27 +11,26 @@
 
 #include <string.h>
 
-void rb_command_script_init(rb_command_script *script, char *text, usize size) {
-    RB_ASSERT(script != NULL && text != NULL);
-    RB_ASSERT(text[size] == '\0');
-    *script = (rb_command_script){.text = text, .size = size};
+void rb_command_script_init(rb_command_script *script, rb_string text) {
+    RB_ASSERT(script != NULL && text.data != NULL);
+    *script = (rb_command_script){.text = text};
 }
 
 /*
  * The bytes as they are, '\r' included: the reader drops it itself, the same
- * on every OS. The file layer reads pipes too, and adds the NUL after the text.
+ * on every OS. The file layer reads pipes too.
  */
-bool rb_command_script_load(rb_command_script *script, rb_allocator allocator, const char *path) {
-    RB_ASSERT(script != NULL && path != NULL);
+bool rb_command_script_load(rb_command_script *script, rb_allocator allocator, rb_string path) {
+    RB_ASSERT(script != NULL && path.data != NULL);
     rb_file_data      file;
     rb_file_read_desc desc = {.allocator = allocator, .max_size = RB_COMMAND_SCRIPT_MAX};
     if (!rb_file_read(path, &desc, &file)) {
-        RB_LOG_ERROR("Script \"%s\": not loaded", path);
+        RB_LOG_ERROR("Script \"" RB_STRING_FMT "\": not loaded", RB_STRING_ARG(path));
         return false;
     }
-    rb_command_script_init(script, (char *)file.bytes, file.size);
+    rb_command_script_init(script, rb_file_data_get_text(&file));
     script->file = file;
-    RB_LOG_INFO("Script \"%s\": %zu bytes", path, file.size);
+    RB_LOG_INFO("Script \"" RB_STRING_FMT "\": %zu bytes", RB_STRING_ARG(path), file.size);
     return true;
 }
 
@@ -41,24 +40,20 @@ void rb_command_script_unload(rb_command_script *script) {
     *script = (rb_command_script){0};
 }
 
-bool rb_command_script_next(rb_command_script *script, const char **line) {
+bool rb_command_script_next(rb_command_script *script, rb_string *line) {
     RB_ASSERT(script != NULL && line != NULL);
-    if (script->position >= script->size) {
+    if (script->position >= script->text.length) {
         return false;
     }
-    char *start = script->text + script->position;
-    char *end = memchr(start, '\n', script->size - script->position);
-    if (end == NULL) {
-        end = script->text + script->size;
-        script->position = script->size;
-    } else {
-        script->position = (usize)(end - script->text) + 1;
-    }
-    *end = '\0';
-    if (end > start && end[-1] == '\r') {
-        end[-1] = '\0';
+    usize       left = script->text.length - script->position;
+    const char *start = script->text.data + script->position;
+    const char *newline = memchr(start, '\n', left);
+    usize       length = newline != NULL ? (usize)(newline - start) : left;
+    *line = (rb_string){start, length};
+    script->position += newline != NULL ? length + 1 : length;
+    if (length > 0 && start[length - 1] == '\r') {
+        --line->length;
     }
     ++script->line_number;
-    *line = start;
     return true;
 }

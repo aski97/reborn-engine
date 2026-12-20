@@ -13,7 +13,6 @@
 
 #include <stdatomic.h>
 #include <stdio.h>
-#include <string.h>
 
 /* ============================================================================
  * Helpers
@@ -32,17 +31,17 @@ typedef struct thread_capture {
 
 static void thread_capture_sink(const rb_log_record *record, void *user) {
     thread_capture *c = user;
-    if (record->thread == NULL) {
+    if (record->thread.data == NULL) {
         ++c->from_main;
         c->main_time = record->time;
-        snprintf(c->message, sizeof(c->message), "%s", record->message);
+        snprintf(c->message, sizeof(c->message), RB_STRING_FMT, RB_STRING_ARG(record->message));
         return;
     }
     ++c->from_threads;
     c->level = record->level;
     c->time = record->time;
-    snprintf(c->thread, sizeof(c->thread), "%s", record->thread);
-    snprintf(c->message, sizeof(c->message), "%s", record->message);
+    snprintf(c->thread, sizeof(c->thread), RB_STRING_FMT, RB_STRING_ARG(record->thread));
+    snprintf(c->message, sizeof(c->message), RB_STRING_FMT, RB_STRING_ARG(record->message));
 }
 
 /* The thread's side of a test: what to do, and a flag it raises when done. */
@@ -79,8 +78,8 @@ static void thread_job_wait(thread_job *job) {
 
 RB_TEST(thread, runs_its_function_with_the_user_pointer_and_join_waits_for_it) {
     thread_job job = {.leave = true};
-    rb_thread *thread =
-        rb_thread_start(&(rb_thread_desc){.name = "worker", .fn = thread_job_run, .user = &job});
+    rb_thread *thread = rb_thread_start(
+        &(rb_thread_desc){.name = RB_STRING("worker"), .fn = thread_job_run, .user = &job});
     RB_REQUIRE(thread != NULL);
     RB_EXPECT_EQ_STR(rb_thread_get_name(thread), "worker");
     rb_thread_join(thread);
@@ -91,8 +90,8 @@ RB_TEST(thread, runs_its_function_with_the_user_pointer_and_join_waits_for_it) {
 RB_TEST(thread, long_name_is_cut_to_the_maximum) {
     const char *name = "abcdefghijklmnopqrstuvwxyz0123456789"; /* 36 bytes */
     thread_job  job = {.leave = true};
-    rb_thread  *thread =
-        rb_thread_start(&(rb_thread_desc){.name = name, .fn = thread_job_run, .user = &job});
+    rb_thread  *thread = rb_thread_start(
+        &(rb_thread_desc){.name = rb_string_from_cstr(name), .fn = thread_job_run, .user = &job});
     RB_REQUIRE(thread != NULL);
     RB_EXPECT_EQ_STR(rb_thread_get_name(thread), "abcdefghijklmnopqrstuvwxyz01234");
     rb_thread_join(thread);
@@ -101,8 +100,8 @@ RB_TEST(thread, long_name_is_cut_to_the_maximum) {
 RB_TEST(thread, gives_its_memory_back_on_join) {
     rb_memory_stats before = rb_memory_get_stats(RB_MEMORY_TAG_THREAD);
     thread_job      job = {.leave = true};
-    rb_thread      *thread =
-        rb_thread_start(&(rb_thread_desc){.name = "worker", .fn = thread_job_run, .user = &job});
+    rb_thread      *thread = rb_thread_start(
+        &(rb_thread_desc){.name = RB_STRING("worker"), .fn = thread_job_run, .user = &job});
     RB_REQUIRE(thread != NULL);
     RB_EXPECT(rb_memory_get_stats(RB_MEMORY_TAG_THREAD).live_bytes > before.live_bytes);
     rb_thread_join(thread);
@@ -121,8 +120,8 @@ RB_TEST(thread, log_waits_in_the_queue_until_the_main_thread_drains_it) {
     thread_capture c = {0};
     RB_REQUIRE(rb_log_add_sink(thread_capture_sink, &c, RB_LOG_LEVEL_INFO));
     thread_job job = {.logs = 1};
-    rb_thread *thread =
-        rb_thread_start(&(rb_thread_desc){.name = "worker", .fn = thread_job_run, .user = &job});
+    rb_thread *thread = rb_thread_start(
+        &(rb_thread_desc){.name = RB_STRING("worker"), .fn = thread_job_run, .user = &job});
     RB_REQUIRE(thread != NULL);
     thread_job_wait(&job);
 
@@ -148,8 +147,8 @@ RB_TEST(thread, join_delivers_what_is_still_queued) {
     thread_capture c = {0};
     RB_REQUIRE(rb_log_add_sink(thread_capture_sink, &c, RB_LOG_LEVEL_INFO));
     thread_job job = {.logs = 3, .leave = true};
-    rb_thread *thread =
-        rb_thread_start(&(rb_thread_desc){.name = "worker", .fn = thread_job_run, .user = &job});
+    rb_thread *thread = rb_thread_start(
+        &(rb_thread_desc){.name = RB_STRING("worker"), .fn = thread_job_run, .user = &job});
     RB_REQUIRE(thread != NULL);
     rb_thread_join(thread);
     RB_EXPECT_EQ_UINT(c.from_threads, 3);
@@ -161,8 +160,8 @@ RB_TEST(thread, full_queue_drops_counts_and_the_drain_warns) {
     thread_capture c = {0};
     RB_REQUIRE(rb_log_add_sink(thread_capture_sink, &c, RB_LOG_LEVEL_INFO));
     thread_job job = {.logs = 10};
-    rb_thread *thread = rb_thread_start(
-        &(rb_thread_desc){.name = "chatty", .fn = thread_job_run, .user = &job, .log_capacity = 4});
+    rb_thread *thread = rb_thread_start(&(rb_thread_desc){
+        .name = RB_STRING("chatty"), .fn = thread_job_run, .user = &job, .log_capacity = 4});
     RB_REQUIRE(thread != NULL);
     thread_job_wait(&job);
 
@@ -191,8 +190,8 @@ RB_TEST(thread, full_queue_drops_counts_and_the_drain_warns) {
 
 RB_TEST(thread, default_log_capacity_applies_when_zero) {
     thread_job job = {.leave = true};
-    rb_thread *thread =
-        rb_thread_start(&(rb_thread_desc){.name = "worker", .fn = thread_job_run, .user = &job});
+    rb_thread *thread = rb_thread_start(
+        &(rb_thread_desc){.name = RB_STRING("worker"), .fn = thread_job_run, .user = &job});
     RB_REQUIRE(thread != NULL);
     RB_EXPECT_EQ_UINT(rb_thread_get_stats(thread).log_capacity, RB_THREAD_LOG_CAPACITY_DEFAULT);
     rb_thread_join(thread);
@@ -203,7 +202,8 @@ RB_TEST(thread, default_log_capacity_applies_when_zero) {
  * ========================================================================== */
 
 static rb_thread *start_worker(const char *name, thread_job *job) {
-    return rb_thread_start(&(rb_thread_desc){.name = name, .fn = thread_job_run, .user = job});
+    return rb_thread_start(
+        &(rb_thread_desc){.name = rb_string_from_cstr(name), .fn = thread_job_run, .user = job});
 }
 
 /* A join in the middle keeps the others' order; an id is never given twice. */

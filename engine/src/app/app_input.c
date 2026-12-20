@@ -29,8 +29,9 @@ static bool input_arg_key(const rb_command_args *args, u32 index, rb_key *out,
                           rb_command_reply *reply) {
     *out = rb_key_from_name(args->values[index]);
     if (*out == RB_KEY_UNKNOWN) {
-        rb_command_reply_error(reply, "unknown key \"%s\" (e.g. a, 1, space, f1, left_ctrl)",
-                               args->values[index]);
+        rb_command_reply_error(
+            reply, "unknown key \"" RB_STRING_FMT "\" (e.g. a, 1, space, f1, left_ctrl)",
+            RB_STRING_ARG(args->values[index]));
         return false;
     }
     return true;
@@ -39,20 +40,21 @@ static bool input_arg_key(const rb_command_args *args, u32 index, rb_key *out,
 static bool input_arg_button(const rb_command_args *args, u32 index, rb_mouse_button *out,
                              rb_command_reply *reply) {
     if (!rb_mouse_button_from_name(args->values[index], out)) {
-        rb_command_reply_error(reply, "unknown button \"%s\" (left, right, middle, x1, x2)",
-                               args->values[index]);
+        rb_command_reply_error(reply,
+                               "unknown button \"" RB_STRING_FMT "\" (left, right, middle, x1, x2)",
+                               RB_STRING_ARG(args->values[index]));
         return false;
     }
     return true;
 }
 
 /* In the usage's order, which the error repeats; the first word sets the flag. */
-static const char *const DOWN_UP[] = {"down", "up"};
-static const char *const ON_OFF[] = {"on", "off"};
+static const rb_string DOWN_UP[] = {RB_STRING("down"), RB_STRING("up")};
+static const rb_string ON_OFF[] = {RB_STRING("on"), RB_STRING("off")};
 
-static const char *const SAMPLING_NAMES[] = {
-    [RB_APP_INPUT_SAMPLING_LATE] = "late",
-    [RB_APP_INPUT_SAMPLING_EARLY] = "early",
+static const rb_string SAMPLING_NAMES[] = {
+    [RB_APP_INPUT_SAMPLING_LATE] = RB_STRING("late"),
+    [RB_APP_INPUT_SAMPLING_EARLY] = RB_STRING("early"),
 };
 
 /* "down" or "up", as a key's or a button's new state. */
@@ -121,7 +123,7 @@ static void cmd_key(void *state, rb_app *app, const rb_command_args *args,
     u64 step = input_next_step(app);
     input_push(
         app, (rb_injected_input){.step = step, .type = RB_INJECTED_KEY, .key = key, .down = down});
-    rb_json_write_u64(rb_command_reply_get_json(reply), "step", step);
+    rb_json_write_u64(rb_command_reply_get_json(reply), RB_STRING("step"), step);
 }
 
 /* Held for one step, so a game reading rb_key_is_down sees it down at least once. */
@@ -138,8 +140,8 @@ static void cmd_tap(void *state, rb_app *app, const rb_command_args *args,
     input_push(app, (rb_injected_input){
                         .step = step + 1, .type = RB_INJECTED_KEY, .key = key, .down = false});
     rb_json_writer *json = rb_command_reply_get_json(reply);
-    rb_json_write_u64(json, "step", step);
-    rb_json_write_u64(json, "release_step", step + 1);
+    rb_json_write_u64(json, RB_STRING("step"), step);
+    rb_json_write_u64(json, RB_STRING("release_step"), step + 1);
 }
 
 static void cmd_button(void *state, rb_app *app, const rb_command_args *args,
@@ -170,7 +172,7 @@ static void cmd_button(void *state, rb_app *app, const rb_command_args *args,
                                         .down = down,
                                         .has_position = has_position,
                                         .position = position});
-    rb_json_write_u64(rb_command_reply_get_json(reply), "step", step);
+    rb_json_write_u64(rb_command_reply_get_json(reply), RB_STRING("step"), step);
 }
 
 static void cmd_click(void *state, rb_app *app, const rb_command_args *args,
@@ -199,8 +201,8 @@ static void cmd_click(void *state, rb_app *app, const rb_command_args *args,
                                         .has_position = true,
                                         .position = position});
     rb_json_writer *json = rb_command_reply_get_json(reply);
-    rb_json_write_u64(json, "step", step);
-    rb_json_write_u64(json, "release_step", step + 1);
+    rb_json_write_u64(json, RB_STRING("step"), step);
+    rb_json_write_u64(json, RB_STRING("release_step"), step + 1);
 }
 
 static void cmd_mouse(void *state, rb_app *app, const rb_command_args *args,
@@ -213,7 +215,7 @@ static void cmd_mouse(void *state, rb_app *app, const rb_command_args *args,
     u64 step = input_next_step(app);
     input_push(app,
                (rb_injected_input){.step = step, .type = RB_INJECTED_MOVE, .position = position});
-    rb_json_write_u64(rb_command_reply_get_json(reply), "step", step);
+    rb_json_write_u64(rb_command_reply_get_json(reply), RB_STRING("step"), step);
 }
 
 static void cmd_wheel(void *state, rb_app *app, const rb_command_args *args,
@@ -227,7 +229,7 @@ static void cmd_wheel(void *state, rb_app *app, const rb_command_args *args,
     }
     u64 step = input_next_step(app);
     input_push(app, (rb_injected_input){.step = step, .type = RB_INJECTED_WHEEL, .wheel = wheel});
-    rb_json_write_u64(rb_command_reply_get_json(reply), "step", step);
+    rb_json_write_u64(rb_command_reply_get_json(reply), RB_STRING("step"), step);
 }
 
 /* At once, not at the next step: the pumps of a paused frame read the devices too. */
@@ -251,7 +253,8 @@ static void cmd_real(void *state, rb_app *app, const rb_command_args *args,
             }
         }
     }
-    rb_json_write_bool(rb_command_reply_get_json(reply), "real", !common->input.real_input_off);
+    rb_json_write_bool(rb_command_reply_get_json(reply), RB_STRING("real"),
+                       !common->input.real_input_off);
 }
 
 /* Commands run before the frame begins: the change applies to this very frame. */
@@ -266,8 +269,13 @@ static void cmd_sampling(void *state, rb_app *app, const rb_command_args *args,
         }
         rb_app_set_input_sampling(app, (rb_app_input_sampling)sampling);
     }
-    rb_json_write_string(rb_command_reply_get_json(reply), "sampling",
+    rb_json_write_string(rb_command_reply_get_json(reply), RB_STRING("sampling"),
                          SAMPLING_NAMES[rb_app_get_input_sampling(app)]);
+}
+
+/* Who holds a key or a button: an agent can tell its own from the ones someone presses. */
+static rb_string input_holder(bool injected) {
+    return injected ? RB_STRING("injected") : RB_STRING("real");
 }
 
 static void cmd_state(void *state, rb_app *app, const rb_command_args *args,
@@ -275,55 +283,59 @@ static void cmd_state(void *state, rb_app *app, const rb_command_args *args,
     (void)state;
     (void)args;
     const rb_input_state *input = &rb_platform_common_of(app->platform)->input;
-    char                  token[32];
-    /* Who holds each: an agent can tell its own keys from the ones someone presses. */
-    rb_json_writer *json = rb_command_reply_get_json(reply);
-    rb_json_write_object_begin(json, "keys");
+    char                  token_data[32];
+    rb_json_writer       *json = rb_command_reply_get_json(reply);
+    rb_json_write_object_begin(json, RB_STRING("keys"));
     for (u32 key = 0; key < RB_KEY_COUNT; ++key) {
         if (input->keys_down[key]) {
-            rb_input_name_token(rb_key_name((rb_key)key), token, sizeof(token));
-            rb_json_write_string(json, token, input->keys_injected[key] ? "injected" : "real");
+            rb_string token =
+                rb_input_name_token(rb_key_name((rb_key)key), token_data, sizeof(token_data));
+            rb_json_write_string(json, token, input_holder(input->keys_injected[key]));
         }
     }
     rb_json_write_object_end(json);
-    rb_json_write_object_begin(json, "buttons");
+    rb_json_write_object_begin(json, RB_STRING("buttons"));
     for (u32 button = 0; button < RB_MOUSE_BUTTON_COUNT; ++button) {
         if (input->buttons_down[button]) {
-            rb_input_name_token(rb_mouse_button_name((rb_mouse_button)button), token,
-                                sizeof(token));
-            rb_json_write_string(json, token,
-                                 input->buttons_injected[button] ? "injected" : "real");
+            rb_string token = rb_input_name_token(rb_mouse_button_name((rb_mouse_button)button),
+                                                  token_data, sizeof(token_data));
+            rb_json_write_string(json, token, input_holder(input->buttons_injected[button]));
         }
     }
     rb_json_write_object_end(json);
-    rb_json_write_object_begin(json, "mouse");
-    rb_json_write_i64(json, "x", input->mouse_position.x);
-    rb_json_write_i64(json, "y", input->mouse_position.y);
-    rb_json_write_bool(json, "in_window", input->mouse_window == app->window.id);
+    rb_json_write_object_begin(json, RB_STRING("mouse"));
+    rb_json_write_i64(json, RB_STRING("x"), input->mouse_position.x);
+    rb_json_write_i64(json, RB_STRING("y"), input->mouse_position.y);
+    rb_json_write_bool(json, RB_STRING("in_window"), input->mouse_window == app->window.id);
     rb_json_write_object_end(json);
-    rb_json_write_bool(json, "real", !input->real_input_off);
-    rb_json_write_u64(json, "waiting", app->input_queue.count);
-    rb_json_write_u64(json, "next_step", input_next_step(app));
+    rb_json_write_bool(json, RB_STRING("real"), !input->real_input_off);
+    rb_json_write_u64(json, RB_STRING("waiting"), app->input_queue.count);
+    rb_json_write_u64(json, RB_STRING("next_step"), input_next_step(app));
 }
 
 static const rb_command_desc APP_INPUT_COMMANDS[] = {
-    {"input.key", "<key> <down|up>", "press or release a key in the next step", 2, 2, cmd_key},
-    {"input.tap", "<key>", "press a key in the next step, release it in the one after", 1, 1,
-     cmd_tap},
-    {"input.button", "<button> <down|up> [<x> <y>]",
-     "press or release a mouse button in the next step, at a point if given", 2, 4, cmd_button},
-    {"input.click", "<x> <y> [button]",
-     "move there and press (left) in the next step, release in the one after", 2, 3, cmd_click},
-    {"input.mouse", "<x> <y>", "move the mouse in the next step (window pixels)", 2, 2, cmd_mouse},
-    {"input.wheel", "<dy> [dx]", "turn the wheel in the next step (notches, + up and right)", 1, 2,
-     cmd_wheel},
-    {"input.real", "[on|off]", "turn keyboard and mouse on or off at once (no argument: as now)", 0,
-     1, cmd_real},
-    {"input.sampling", "[late|early]",
-     "read the input after the frame's waits (late) or before them (no argument: as now)", 0, 1,
-     cmd_sampling},
-    {"input.state", NULL, "keys and buttons down, mouse, real input, injections waiting", 0, 0,
-     cmd_state},
+    {RB_STRING("input.key"), RB_STRING("<key> <down|up>"),
+     RB_STRING("press or release a key in the next step"), 2, 2, cmd_key},
+    {RB_STRING("input.tap"), RB_STRING("<key>"),
+     RB_STRING("press a key in the next step, release it in the one after"), 1, 1, cmd_tap},
+    {RB_STRING("input.button"), RB_STRING("<button> <down|up> [<x> <y>]"),
+     RB_STRING("press or release a mouse button in the next step, at a point if given"), 2, 4,
+     cmd_button},
+    {RB_STRING("input.click"), RB_STRING("<x> <y> [button]"),
+     RB_STRING("move there and press (left) in the next step, release in the one after"), 2, 3,
+     cmd_click},
+    {RB_STRING("input.mouse"), RB_STRING("<x> <y>"),
+     RB_STRING("move the mouse in the next step (window pixels)"), 2, 2, cmd_mouse},
+    {RB_STRING("input.wheel"), RB_STRING("<dy> [dx]"),
+     RB_STRING("turn the wheel in the next step (notches, + up and right)"), 1, 2, cmd_wheel},
+    {RB_STRING("input.real"), RB_STRING("[on|off]"),
+     RB_STRING("turn keyboard and mouse on or off at once (no argument: as now)"), 0, 1, cmd_real},
+    {RB_STRING("input.sampling"), RB_STRING("[late|early]"),
+     RB_STRING(
+         "read the input after the frame's waits (late) or before them (no argument: as now)"),
+     0, 1, cmd_sampling},
+    {RB_STRING("input.state"), RB_STRING_NONE,
+     RB_STRING("keys and buttons down, mouse, real input, injections waiting"), 0, 0, cmd_state},
 };
 
 /* ============================================================================

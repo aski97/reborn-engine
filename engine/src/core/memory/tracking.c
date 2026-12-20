@@ -21,13 +21,18 @@
  */
 static rb_memory_stats g_memory_stats[RB_MEMORY_TAG_COUNT];
 
-static const char *const MEMORY_TAG_NAMES[RB_MEMORY_TAG_COUNT] = {
-    [RB_MEMORY_TAG_GENERAL] = "general", [RB_MEMORY_TAG_PLATFORM] = "platform",
-    [RB_MEMORY_TAG_GAME] = "game",       [RB_MEMORY_TAG_RENDERER] = "renderer",
-    [RB_MEMORY_TAG_TEXT] = "text",       [RB_MEMORY_TAG_IMAGE] = "image",
-    [RB_MEMORY_TAG_FILE] = "file",       [RB_MEMORY_TAG_THREAD] = "thread",
-    [RB_MEMORY_TAG_AUDIO] = "audio",     [RB_MEMORY_TAG_COMMAND] = "command",
-    [RB_MEMORY_TAG_JSON] = "json",
+static const rb_string MEMORY_TAG_NAMES[RB_MEMORY_TAG_COUNT] = {
+    [RB_MEMORY_TAG_GENERAL] = RB_STRING("general"),
+    [RB_MEMORY_TAG_PLATFORM] = RB_STRING("platform"),
+    [RB_MEMORY_TAG_GAME] = RB_STRING("game"),
+    [RB_MEMORY_TAG_RENDERER] = RB_STRING("renderer"),
+    [RB_MEMORY_TAG_TEXT] = RB_STRING("text"),
+    [RB_MEMORY_TAG_IMAGE] = RB_STRING("image"),
+    [RB_MEMORY_TAG_FILE] = RB_STRING("file"),
+    [RB_MEMORY_TAG_THREAD] = RB_STRING("thread"),
+    [RB_MEMORY_TAG_AUDIO] = RB_STRING("audio"),
+    [RB_MEMORY_TAG_COMMAND] = RB_STRING("command"),
+    [RB_MEMORY_TAG_JSON] = RB_STRING("json"),
 };
 
 /*
@@ -42,8 +47,8 @@ static bool memory_tag_is_valid(rb_memory_tag tag) {
  * Queries
  * ========================================================================== */
 
-const char *rb_memory_tag_name(rb_memory_tag tag) {
-    return memory_tag_is_valid(tag) ? MEMORY_TAG_NAMES[tag] : "unknown";
+rb_string rb_memory_tag_name(rb_memory_tag tag) {
+    return memory_tag_is_valid(tag) ? MEMORY_TAG_NAMES[tag] : RB_STRING("unknown");
 }
 
 rb_memory_stats rb_memory_get_stats(rb_memory_tag tag) {
@@ -67,8 +72,8 @@ static void memory_add_bytes(rb_memory_stats *stats, usize size) {
  * passed back: the unsigned counters would wrap to huge values instead.
  */
 static void memory_remove_bytes(rb_memory_tag tag, rb_memory_stats *stats, usize size) {
-    RB_ASSERT_MSG(size <= stats->live_bytes, "%s frees %zu bytes, only %zu allocated",
-                  rb_memory_tag_name(tag), size, stats->live_bytes);
+    RB_ASSERT_MSG(size <= stats->live_bytes, RB_STRING_FMT " frees %zu bytes, only %zu allocated",
+                  RB_STRING_ARG(rb_memory_tag_name(tag)), size, stats->live_bytes);
     stats->live_bytes -= size;
 }
 
@@ -90,8 +95,8 @@ void rb_memory_track_resize(rb_memory_tag tag, usize old_size, usize new_size) {
 
 void rb_memory_track_free(rb_memory_tag tag, usize size) {
     rb_memory_stats *stats = &g_memory_stats[tag];
-    RB_ASSERT_MSG(stats->live_blocks > 0, "%s frees a block, none allocated",
-                  rb_memory_tag_name(tag));
+    RB_ASSERT_MSG(stats->live_blocks > 0, RB_STRING_FMT " frees a block, none allocated",
+                  RB_STRING_ARG(rb_memory_tag_name(tag)));
     memory_remove_bytes(tag, stats, size);
     --stats->live_blocks;
     ++stats->free_count;
@@ -138,13 +143,13 @@ bool rb_memory_log_report(void) {
     bool clean = true;
     for (usize i = 0; i < RB_MEMORY_TAG_COUNT; ++i) {
         const rb_memory_stats *stats = &g_memory_stats[i];
-        const char            *name = MEMORY_TAG_NAMES[i];
+        rb_string              name = MEMORY_TAG_NAMES[i];
         /* A tag nothing used would be a line of zeros. */
         if (stats->alloc_count == 0) {
             continue;
         }
         char peak[32];
-        RB_LOG_INFO("Memory %s: peak %s, %llu %s, %llu %s", name,
+        RB_LOG_INFO("Memory " RB_STRING_FMT ": peak %s, %llu %s, %llu %s", RB_STRING_ARG(name),
                     rb_memory_format_size(peak, sizeof(peak), stats->peak_bytes),
                     (unsigned long long)stats->alloc_count,
                     memory_plural(stats->alloc_count, "allocation", "allocations"),
@@ -152,7 +157,8 @@ bool rb_memory_log_report(void) {
                     memory_plural(stats->free_count, "free", "frees"));
         if (stats->live_blocks > 0) {
             char live[32];
-            RB_LOG_ERROR("Memory leak (%s): %zu %s, %s never freed", name, stats->live_blocks,
+            RB_LOG_ERROR("Memory leak (" RB_STRING_FMT "): %zu %s, %s never freed",
+                         RB_STRING_ARG(name), stats->live_blocks,
                          memory_plural(stats->live_blocks, "block", "blocks"),
                          rb_memory_format_size(live, sizeof(live), stats->live_bytes));
             clean = false;

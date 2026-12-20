@@ -26,6 +26,7 @@
 #include <string.h>
 
 #include "audio/audio_state.h"
+#include "core/utf8.h"
 
 /* How often the backends are asked to take a block, where they let us choose: 10 ms. */
 #define AUDIO_PERIODS_PER_SECOND 100u
@@ -36,13 +37,13 @@
 
 /* The backend named `name` in `list`, or NULL. */
 static const rb_audio_backend *audio_find(const rb_audio_backend *const *list, u32 count,
-                                          const char *name) {
+                                          rb_string name) {
     for (u32 i = 0; i < count; ++i) {
-        if (strcmp(list[i]->name, name) == 0) {
+        if (rb_string_equals(list[i]->name, name)) {
             return list[i];
         }
     }
-    return strcmp(name, RB_AUDIO_BACKEND_NULL.name) == 0 ? &RB_AUDIO_BACKEND_NULL : NULL;
+    return rb_string_equals(name, RB_AUDIO_BACKEND_NULL.name) ? &RB_AUDIO_BACKEND_NULL : NULL;
 }
 
 bool rb_audio_config_validate(const rb_audio_config *config) {
@@ -54,11 +55,12 @@ bool rb_audio_config_validate(const rb_audio_config *config) {
                      RB_AUDIO_LATENCY_MS_MIN, RB_AUDIO_LATENCY_MS_MAX);
         ok = false;
     }
-    if (config->backend != NULL) {
+    if (config->backend.data != NULL) {
         const rb_audio_backend *const *list = NULL;
         u32                            count = rb_audio_platform_backends(&list);
         if (audio_find(list, count, config->backend) == NULL) {
-            RB_LOG_ERROR("Audio config: no backend \"%s\" on this platform", config->backend);
+            RB_LOG_ERROR("Audio config: no backend \"" RB_STRING_FMT "\" on this platform",
+                         RB_STRING_ARG(config->backend));
             ok = false;
         }
     }
@@ -95,10 +97,10 @@ static void audio_publish(rb_audio *audio, const audio_playing *playing,
 
 static void audio_log_device(const rb_audio *audio, const audio_playing *playing,
                              const rb_audio_device_info *info, const char *what) {
-    RB_LOG_INFO("Audio %s: %s%s%s%s, %u Hz, %u channels, buffer %u frames (%.1f ms)", what,
-                audio->backends[playing->backend]->name, info->name[0] != '\0' ? " \"" : "",
-                info->name, info->name[0] != '\0' ? "\"" : "", RB_AUDIO_SAMPLE_RATE,
-                RB_AUDIO_CHANNELS, info->buffer_frames,
+    RB_LOG_INFO("Audio %s: " RB_STRING_FMT "%s%s%s, %u Hz, %u channels, buffer %u frames (%.1f ms)",
+                what, RB_STRING_ARG(audio->backends[playing->backend]->name),
+                info->name[0] != '\0' ? " \"" : "", info->name, info->name[0] != '\0' ? "\"" : "",
+                RB_AUDIO_SAMPLE_RATE, RB_AUDIO_CHANNELS, info->buffer_frames,
                 (f64)playing->buffer_ns / (f64)RB_NS_PER_MS);
 }
 
@@ -280,8 +282,8 @@ static void audio_lose(rb_audio *audio, audio_playing *playing) {
     const rb_audio_backend *backend = audio->backends[playing->backend];
     backend->close(audio->device_state);
     u32 lost = atomic_fetch_add_explicit(&audio->devices_lost, 1u, memory_order_relaxed) + 1u;
-    RB_LOG_WARN("Audio: device lost (%s, %u so far): silent, retrying every %.0f s", backend->name,
-                lost, rb_time_to_seconds(audio->retry_ns));
+    RB_LOG_WARN("Audio: device lost (" RB_STRING_FMT ", %u so far): silent, retrying every %.0f s",
+                RB_STRING_ARG(backend->name), lost, rb_time_to_seconds(audio->retry_ns));
     rb_audio_device_info info;
     bool                 opened = audio_play(audio, playing, audio->backend_count - 1, true, &info);
     RB_ASSERT(opened);
@@ -321,7 +323,8 @@ static void audio_thread_run(void *user) {
         }
     }
     audio->backends[playing.backend]->close(audio->device_state);
-    RB_LOG_DEBUG("Audio: closed %s", audio->backends[playing.backend]->name);
+    RB_LOG_DEBUG("Audio: closed " RB_STRING_FMT,
+                 RB_STRING_ARG(audio->backends[playing.backend]->name));
 }
 
 /* ============================================================================
@@ -332,10 +335,10 @@ static void audio_thread_run(void *user) {
 static bool audio_choose_backends(rb_audio *audio, const rb_audio_config *config,
                                   const rb_audio_backend *const *list, u32 count) {
     u32 n = 0;
-    if (config->backend != NULL) {
+    if (config->backend.data != NULL) {
         const rb_audio_backend *forced = audio_find(list, count, config->backend);
         if (forced == NULL) {
-            RB_LOG_ERROR("Audio: no backend \"%s\"", config->backend);
+            RB_LOG_ERROR("Audio: no backend \"" RB_STRING_FMT "\"", RB_STRING_ARG(config->backend));
             return false;
         }
         if (forced != &RB_AUDIO_BACKEND_NULL) {
@@ -433,10 +436,11 @@ rb_audio *rb_audio_startup(rb_allocator allocator, const rb_audio_config *config
     rb_spsc_ring_init(&audio->release_answers, RB_AUDIO_MAX_SOUNDS);
     rb_audio_mixer_init(&audio->mixer);
     rb_audio_sounds_init(audio);
-    audio->backend_name = "";
+    audio->backend_name = RB_STRING("");
+    audio->device = RB_STRING("");
 
     audio->thread = rb_thread_start(&(rb_thread_desc){
-        .name = "audio", .fn = audio_thread_run, .user = audio, .allocator = allocator});
+        .name = RB_STRING("audio"), .fn = audio_thread_run, .user = audio, .allocator = allocator});
     if (audio->thread == NULL) {
         audio_free(audio);
         return NULL;
@@ -452,7 +456,8 @@ void rb_audio_update(rb_audio *audio) {
     while (rb_spsc_ring_peek(&audio->events, &slot)) {
         const rb_audio_event *event = &audio->event_slots[slot];
         audio->backend_name = audio->backends[event->backend]->name;
-        memcpy(audio->device, event->device, sizeof(audio->device));
+        audio->device = rb_utf8_copy(audio->device_data, sizeof(audio->device_data),
+                                     rb_string_from_cstr(event->device));
         audio->buffer_frames = event->buffer_frames;
         audio->retrying = event->retrying;
         rb_spsc_ring_pop(&audio->events);
@@ -484,6 +489,7 @@ rb_audio_stats rb_audio_get_stats(const rb_audio *audio) {
         .backend = audio->backend_name,
         .sample_rate = RB_AUDIO_SAMPLE_RATE,
         .channels = RB_AUDIO_CHANNELS,
+        .device = audio->device,
         .buffer_frames = audio->buffer_frames,
         .frames = atomic_load_explicit(&audio->frames, memory_order_relaxed),
         .writes = atomic_load_explicit(&audio->writes, memory_order_relaxed),
@@ -502,7 +508,6 @@ rb_audio_stats rb_audio_get_stats(const rb_audio *audio) {
         .clipped = atomic_load_explicit(&audio->clipped, memory_order_relaxed),
         .volume_db = audio->volume_db,
     };
-    memcpy(stats.device, audio->device, sizeof(stats.device));
     return stats;
 }
 

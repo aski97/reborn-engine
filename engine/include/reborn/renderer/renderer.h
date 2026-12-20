@@ -57,17 +57,17 @@ typedef enum rb_vsync {
 } rb_vsync;
 
 /** The name, for logs: "on" or "off"; "unknown" out of range. */
-RB_API const char *rb_vsync_name(rb_vsync vsync);
+RB_API rb_string rb_vsync_name(rb_vsync vsync);
 
 /** How the renderer starts. Every field defaults to zero: the GPU, unchecked, vsync on. */
 typedef struct rb_renderer_config {
     /*
-     * Who draws. NULL or "vulkan": the GPU. "null": nobody, for tests and tools
+     * Who draws. None or "vulkan": the GPU. "null": nobody, for tests and tools
      * on machines without Vulkan: frames, textures and the waits of vsync (60 a
      * second) go on as usual, the window stays empty, captures fail. Only when
      * asked for: a missing Vulkan fails the startup.
      */
-    const char *backend;
+    rb_string backend;
     /*
      * Vulkan validation layers: every call is checked and problems are logged
      * and counted (rb_renderer_get_validation_stats). Slow: for development.
@@ -322,11 +322,11 @@ RB_API rb_renderer_validation_stats rb_renderer_get_validation_stats(const rb_re
 
 /** What the renderer runs on. Strings live until the shutdown. */
 typedef struct rb_renderer_info {
-    const char *backend;      /* "vulkan"; or "null", whose next three say "none" */
-    const char *gpu_name;     /* as the driver names it */
-    const char *gpu_type;     /* "discrete", "integrated", "virtual", "CPU" or "other" */
-    const char *present_mode; /* "FIFO" (waits), "MAILBOX", "IMMEDIATE" or "other"; "none" */
-    rb_vsync    vsync;        /* as last asked for, at once */
+    rb_string backend;      /* "vulkan"; or "null", whose next three say "none" */
+    rb_string gpu_name;     /* as the driver names it */
+    rb_string gpu_type;     /* "discrete", "integrated", "virtual", "CPU" or "other" */
+    rb_string present_mode; /* "FIFO" (waits), "MAILBOX", "IMMEDIATE" or "other"; "none" */
+    rb_vsync  vsync;        /* as last asked for, at once */
     /*
      * The size of the frames, in pixels: kept while the window is minimized, a side
      * of 0 while it has no pixels (then there are no images, the mode is "none").
@@ -358,7 +358,9 @@ RB_API void rb_renderer_set_vsync(rb_renderer *renderer, rb_vsync vsync);
  *   rb_renderer_capture_frame(renderer);
  *   // after the frame (the next update, say)
  *   const rb_image *shot = rb_renderer_get_captured_image(renderer);
- *   if (shot != NULL) rb_image_write_png(shot, "shot.png", rb_app_get_allocator(app), NULL);
+ *   if (shot != NULL) {
+ *       rb_image_write_png(shot, RB_STRING("shot.png"), rb_app_get_allocator(app), NULL);
+ *   }
  * ========================================================================== */
 
 /**

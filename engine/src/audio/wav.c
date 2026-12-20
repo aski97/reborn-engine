@@ -42,9 +42,11 @@ static u32 wav_u32(const u8 *p) {
  * ========================================================================== */
 
 /* The `fmt ` chunk's `size` bytes at `chunk` into *info: false (logged) if we do not read it. */
-static bool wav_read_format(const u8 *chunk, u32 size, const char *name, rb_wav_info *info) {
+static bool wav_read_format(const u8 *chunk, u32 size, rb_string name, rb_wav_info *info) {
     if (size < 16) {
-        RB_LOG_ERROR("WAV \"%s\": its format chunk is %u bytes, at least 16 expected", name, size);
+        RB_LOG_ERROR("WAV \"" RB_STRING_FMT
+                     "\": its format chunk is %u bytes, at least 16 expected",
+                     RB_STRING_ARG(name), size);
         return false;
     }
     u32 format = wav_u16(chunk);
@@ -55,40 +57,44 @@ static bool wav_read_format(const u8 *chunk, u32 size, const char *name, rb_wav_
     if (format == WAV_FORMAT_EXTENSIBLE) {
         /* 16 classic bytes, the extension's size (22), valid bits, channel mask, the GUID. */
         if (size < 40 || wav_u16(chunk + 16) < 22) {
-            RB_LOG_ERROR("WAV \"%s\": its extensible format chunk is too short", name);
+            RB_LOG_ERROR("WAV \"" RB_STRING_FMT "\": its extensible format chunk is too short",
+                         RB_STRING_ARG(name));
             return false;
         }
         format = wav_u16(chunk + 24);
         if (memcmp(chunk + 26, WAV_GUID_TAIL, sizeof(WAV_GUID_TAIL)) != 0) {
-            RB_LOG_ERROR("WAV \"%s\": an extensible format of unknown kind", name);
+            RB_LOG_ERROR("WAV \"" RB_STRING_FMT "\": an extensible format of unknown kind",
+                         RB_STRING_ARG(name));
             return false;
         }
     }
     bool is_float = format == WAV_FORMAT_FLOAT;
     if (format != WAV_FORMAT_PCM && !is_float) {
-        RB_LOG_ERROR("WAV \"%s\": format %u, only PCM (1) and float (3) are read: compressed "
+        RB_LOG_ERROR("WAV \"" RB_STRING_FMT
+                     "\": format %u, only PCM (1) and float (3) are read: compressed "
                      "files are not",
-                     name, format);
+                     RB_STRING_ARG(name), format);
         return false;
     }
     bool bits_read = is_float ? bits == 32 : bits == 8 || bits == 16 || bits == 24 || bits == 32;
     if (!bits_read) {
-        RB_LOG_ERROR("WAV \"%s\": %u-bit %s samples, not read", name, bits,
-                     is_float ? "float" : "integer");
+        RB_LOG_ERROR("WAV \"" RB_STRING_FMT "\": %u-bit %s samples, not read", RB_STRING_ARG(name),
+                     bits, is_float ? "float" : "integer");
         return false;
     }
     if (channels != 1 && channels != 2) {
-        RB_LOG_ERROR("WAV \"%s\": %u channels, 1 or 2 are read", name, channels);
+        RB_LOG_ERROR("WAV \"" RB_STRING_FMT "\": %u channels, 1 or 2 are read", RB_STRING_ARG(name),
+                     channels);
         return false;
     }
     if (rate < RB_WAV_RATE_MIN || rate > RB_WAV_RATE_MAX) {
-        RB_LOG_ERROR("WAV \"%s\": %u Hz, %u to %u are read", name, rate, RB_WAV_RATE_MIN,
-                     RB_WAV_RATE_MAX);
+        RB_LOG_ERROR("WAV \"" RB_STRING_FMT "\": %u Hz, %u to %u are read", RB_STRING_ARG(name),
+                     rate, RB_WAV_RATE_MIN, RB_WAV_RATE_MAX);
         return false;
     }
     if (block != channels * bits / 8) {
-        RB_LOG_ERROR("WAV \"%s\": frames of %u bytes, %u expected", name, block,
-                     channels * bits / 8);
+        RB_LOG_ERROR("WAV \"" RB_STRING_FMT "\": frames of %u bytes, %u expected",
+                     RB_STRING_ARG(name), block, channels * bits / 8);
         return false;
     }
     info->sample_rate = rate;
@@ -98,11 +104,12 @@ static bool wav_read_format(const u8 *chunk, u32 size, const char *name, rb_wav_
     return true;
 }
 
-bool rb_wav_parse(const u8 *bytes, usize size, const char *name, rb_wav_info *out) {
-    RB_ASSERT((bytes != NULL || size == 0) && name != NULL && out != NULL);
+bool rb_wav_parse(const u8 *bytes, usize size, rb_string name, rb_wav_info *out) {
+    RB_ASSERT((bytes != NULL || size == 0) && name.data != NULL && out != NULL);
     *out = (rb_wav_info){0};
     if (size < 12 || memcmp(bytes, "RIFF", 4) != 0 || memcmp(bytes + 8, "WAVE", 4) != 0) {
-        RB_LOG_ERROR("WAV \"%s\": not a WAV file (no RIFF/WAVE header)", name);
+        RB_LOG_ERROR("WAV \"" RB_STRING_FMT "\": not a WAV file (no RIFF/WAVE header)",
+                     RB_STRING_ARG(name));
         return false;
     }
     rb_wav_info info = {0};
@@ -117,7 +124,8 @@ bool rb_wav_parse(const u8 *bytes, usize size, const char *name, rb_wav_info *ou
         usize     left = size - at - 8;
         if (memcmp(chunk, "fmt ", 4) == 0) {
             if (chunk_size > left) {
-                RB_LOG_ERROR("WAV \"%s\": its format chunk is cut short", name);
+                RB_LOG_ERROR("WAV \"" RB_STRING_FMT "\": its format chunk is cut short",
+                             RB_STRING_ARG(name));
                 return false;
             }
             if (!wav_read_format(chunk + 8, chunk_size, name, &info)) {
@@ -128,8 +136,9 @@ bool rb_wav_parse(const u8 *bytes, usize size, const char *name, rb_wav_info *ou
             data = chunk + 8;
             data_size = chunk_size;
             if (data_size > left) {
-                RB_LOG_WARN("WAV \"%s\": its data chunk says %u bytes, the file holds %zu: cut",
-                            name, chunk_size, left);
+                RB_LOG_WARN("WAV \"" RB_STRING_FMT
+                            "\": its data chunk says %u bytes, the file holds %zu: cut",
+                            RB_STRING_ARG(name), chunk_size, left);
                 data_size = left;
             }
         }
@@ -140,17 +149,17 @@ bool rb_wav_parse(const u8 *bytes, usize size, const char *name, rb_wav_info *ou
         at += 8 + padded;
     }
     if (!have_format) {
-        RB_LOG_ERROR("WAV \"%s\": no format chunk", name);
+        RB_LOG_ERROR("WAV \"" RB_STRING_FMT "\": no format chunk", RB_STRING_ARG(name));
         return false;
     }
     if (data == NULL) {
-        RB_LOG_ERROR("WAV \"%s\": no data chunk", name);
+        RB_LOG_ERROR("WAV \"" RB_STRING_FMT "\": no data chunk", RB_STRING_ARG(name));
         return false;
     }
     /* A last frame cut short by a truncated file is dropped. */
     usize frames = data_size / (info.channels * info.bits / 8);
     if (frames == 0) {
-        RB_LOG_ERROR("WAV \"%s\": no samples", name);
+        RB_LOG_ERROR("WAV \"" RB_STRING_FMT "\": no samples", RB_STRING_ARG(name));
         return false;
     }
     info.frames = (u32)frames; /* data_size is a u32: the frames fit */
@@ -173,8 +182,8 @@ static i64 wav_signed(u32 v, u32 bits) {
     return (i64)v - (i64)(((u64)v & top) << 1);
 }
 
-bool rb_wav_decode(const rb_wav_info *info, const char *name, f32 *out) {
-    RB_ASSERT(info != NULL && info->data != NULL && name != NULL && out != NULL);
+bool rb_wav_decode(const rb_wav_info *info, rb_string name, f32 *out) {
+    RB_ASSERT(info != NULL && info->data != NULL && name.data != NULL && out != NULL);
     usize     count = (usize)info->frames * info->channels;
     const u8 *p = info->data;
     if (info->is_float) {
@@ -183,7 +192,8 @@ bool rb_wav_decode(const rb_wav_info *info, const char *name, f32 *out) {
             f32 sample;
             memcpy(&sample, &v, sizeof(sample));
             if (!isfinite(sample)) {
-                RB_LOG_ERROR("WAV \"%s\": sample %zu is not a number", name, i);
+                RB_LOG_ERROR("WAV \"" RB_STRING_FMT "\": sample %zu is not a number",
+                             RB_STRING_ARG(name), i);
                 return false;
             }
             out[i] = sample;

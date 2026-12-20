@@ -499,7 +499,7 @@ static void win32_set_icons(win32_window *slot, u32 id, const rb_window_desc *de
 bool rb_platform_backend_open_window(rb_platform *state, u32 id, const rb_window_desc *desc) {
     /* Engine strings are UTF-8, the -W API wants UTF-16. No title: an empty one. */
     wchar_t title[WIN32_TITLE_MAX];
-    if (!rb_win32_utf8_to_wide(desc->title != NULL ? desc->title : "", title, WIN32_TITLE_MAX)) {
+    if (!rb_win32_utf8_to_wide(desc->title, title, WIN32_TITLE_MAX)) {
         RB_LOG_ERROR("Window title is not valid UTF-8 or longer than %d UTF-16 units",
                      WIN32_TITLE_MAX - 1);
         return false;

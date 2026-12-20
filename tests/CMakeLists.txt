@@ -46,6 +46,7 @@ reborn_add_test_executable(reborn_tests
     core/test_color.c
     core/test_hash.c
     core/test_log.c
+    core/test_string.c
     core/test_thread.c
     core/test_utf8.c
     core/test_version.c

@@ -46,14 +46,14 @@ static const rb_image ICONS[] = {{16, 16, g_icon_16}, {32, 32, g_icon_32}, {64, 
 
 static bool game_configure(rb_app_config *config) {
     /* The game's name, written once: NAME in games/orbit/CMakeLists.txt. */
-    config->window.title = RB_GAME_NAME;
+    config->window.title = RB_STRING(RB_GAME_NAME);
     orbit_view_draw_icon(16, g_icon_16);
     orbit_view_draw_icon(32, g_icon_32);
     orbit_view_draw_icon(64, g_icon_64);
     config->window.icons = ICONS;
     config->window.icon_count = RB_ARRAY_COUNT(ICONS);
     /* In the player's folder, beside the saves: config->log_root. */
-    config->log.file_path = "logs/orbit.log.jsonl";
+    config->log.file_path = RB_STRING("logs/orbit.log.jsonl");
     config->log.file_level = RB_LOG_LEVEL_DEBUG;
     RB_APP_STATE(config, orbit_game);
     return true;
@@ -63,75 +63,75 @@ static bool game_configure(rb_app_config *config) {
  * Commands: what an agent needs to play and check the game
  * ========================================================================== */
 
-static const char *orbit_phase_name(orbit_phase phase) {
+static rb_string orbit_phase_name(orbit_phase phase) {
     switch (phase) {
     case ORBIT_PHASE_TITLE:
-        return "title";
+        return RB_STRING("title");
     case ORBIT_PHASE_READY:
-        return "ready";
+        return RB_STRING("ready");
     case ORBIT_PHASE_PLAYING:
-        return "playing";
+        return RB_STRING("playing");
     case ORBIT_PHASE_MISSED:
-        return "missed";
+        return RB_STRING("missed");
     case ORBIT_PHASE_LEVEL:
-        return "level";
+        return RB_STRING("level");
     case ORBIT_PHASE_GAME_OVER:
-        return "game_over";
+        return RB_STRING("game_over");
     }
-    return "unknown";
+    return RB_STRING("unknown");
 }
 
-static const char *orbit_page_name(orbit_page page) {
+static rb_string orbit_page_name(orbit_page page) {
     switch (page) {
     case ORBIT_PAGE_MENU:
-        return "menu";
+        return RB_STRING("menu");
     case ORBIT_PAGE_LEGEND:
-        return "legend";
+        return RB_STRING("legend");
     case ORBIT_PAGE_CREDITS:
-        return "credits";
+        return RB_STRING("credits");
     }
-    return "unknown";
+    return RB_STRING("unknown");
 }
 
 /* A point of the field in world units and in window pixels, where a click or the mouse goes. */
 static void reply_point(rb_json_writer *json, const orbit_game *game, rb_vec2 target,
                         rb_vec2 point) {
     rb_vec2 pixel = rb_camera2d_world_to_screen(&game->camera, target, point);
-    rb_json_write_f32(json, "x", point.x);
-    rb_json_write_f32(json, "y", point.y);
-    rb_json_write_f32(json, "pixel_x", pixel.x);
-    rb_json_write_f32(json, "pixel_y", pixel.y);
+    rb_json_write_f32(json, RB_STRING("x"), point.x);
+    rb_json_write_f32(json, RB_STRING("y"), point.y);
+    rb_json_write_f32(json, RB_STRING("pixel_x"), pixel.x);
+    rb_json_write_f32(json, RB_STRING("pixel_y"), pixel.y);
 }
 
 /* The balls and the pickups have an id that stays theirs; a bumper is its place in the list. */
 static void reply_field(rb_json_writer *json, const orbit_game *game, rb_vec2 target) {
     const orbit_state *rules = &game->rules;
-    rb_json_write_array_begin(json, "balls");
+    rb_json_write_array_begin(json, RB_STRING("balls"));
     for (u32 i = 0; i < rules->ball_count; ++i) {
         const orbit_ball *ball = &rules->balls[i];
-        rb_json_write_object_begin(json, NULL);
-        rb_json_write_u64(json, "id", ball->id);
+        rb_json_write_object_begin(json, RB_STRING_NONE);
+        rb_json_write_u64(json, RB_STRING("id"), ball->id);
         reply_point(json, game, target, ball->position);
-        rb_json_write_f32(json, "vx", ball->velocity.x);
-        rb_json_write_f32(json, "vy", ball->velocity.y);
-        rb_json_write_bool(json, "out", ball->out);
+        rb_json_write_f32(json, RB_STRING("vx"), ball->velocity.x);
+        rb_json_write_f32(json, RB_STRING("vy"), ball->velocity.y);
+        rb_json_write_bool(json, RB_STRING("out"), ball->out);
         rb_json_write_object_end(json);
     }
     rb_json_write_array_end(json);
-    rb_json_write_array_begin(json, "pickups");
+    rb_json_write_array_begin(json, RB_STRING("pickups"));
     for (u32 i = 0; i < rules->pickup_count; ++i) {
         const orbit_pickup *pickup = &rules->pickups[i];
-        rb_json_write_object_begin(json, NULL);
-        rb_json_write_u64(json, "id", pickup->id);
-        rb_json_write_string(json, "kind", orbit_pickup_name(pickup->kind));
+        rb_json_write_object_begin(json, RB_STRING_NONE);
+        rb_json_write_u64(json, RB_STRING("id"), pickup->id);
+        rb_json_write_string(json, RB_STRING("kind"), orbit_pickup_name(pickup->kind));
         reply_point(json, game, target, pickup->position);
-        rb_json_write_f32(json, "remaining", pickup->remaining);
+        rb_json_write_f32(json, RB_STRING("remaining"), pickup->remaining);
         rb_json_write_object_end(json);
     }
     rb_json_write_array_end(json);
-    rb_json_write_array_begin(json, "bumpers");
+    rb_json_write_array_begin(json, RB_STRING("bumpers"));
     for (u32 i = 0; i < rules->bumper_count; ++i) {
-        rb_json_write_object_begin(json, NULL);
+        rb_json_write_object_begin(json, RB_STRING_NONE);
         reply_point(json, game, target, rules->bumpers[i]);
         rb_json_write_object_end(json);
     }
@@ -150,37 +150,37 @@ static void cmd_state(void *state, rb_app *app, const rb_command_args *args,
     const orbit_state *rules = &game->rules;
     rb_vec2            target = rb_app_get_window_pixels(app);
     rb_json_writer    *json = rb_command_reply_get_json(reply);
-    rb_json_write_string(json, "phase", orbit_phase_name(rules->phase));
-    rb_json_write_string(json, "page", orbit_page_name(rules->page));
-    rb_json_write_bool(json, "paused", rules->paused);
-    rb_json_write_f32(json, "resume_wait", rules->resume_wait);
-    rb_json_write_f32(json, "phase_time", rules->phase_time);
-    rb_json_write_u64(json, "score", rules->score);
-    rb_json_write_u64(json, "lives", rules->lives);
-    rb_json_write_u64(json, "best", rules->progress.best);
-    rb_json_write_bool(json, "new_best", rules->new_best);
-    rb_json_write_u64(json, "level", rules->level);
-    rb_json_write_u64(json, "stars", rules->stars);
-    rb_json_write_u64(json, "combo", rules->combo);
-    rb_json_write_u64(json, "multiplier", orbit_multiplier(rules));
-    rb_json_write_f32(json, "wide_left", rules->wide_left);
-    rb_json_write_f32(json, "slow_left", rules->slow_left);
-    rb_json_write_bool(json, "shield", rules->shield);
+    rb_json_write_string(json, RB_STRING("phase"), orbit_phase_name(rules->phase));
+    rb_json_write_string(json, RB_STRING("page"), orbit_page_name(rules->page));
+    rb_json_write_bool(json, RB_STRING("paused"), rules->paused);
+    rb_json_write_f32(json, RB_STRING("resume_wait"), rules->resume_wait);
+    rb_json_write_f32(json, RB_STRING("phase_time"), rules->phase_time);
+    rb_json_write_u64(json, RB_STRING("score"), rules->score);
+    rb_json_write_u64(json, RB_STRING("lives"), rules->lives);
+    rb_json_write_u64(json, RB_STRING("best"), rules->progress.best);
+    rb_json_write_bool(json, RB_STRING("new_best"), rules->new_best);
+    rb_json_write_u64(json, RB_STRING("level"), rules->level);
+    rb_json_write_u64(json, RB_STRING("stars"), rules->stars);
+    rb_json_write_u64(json, RB_STRING("combo"), rules->combo);
+    rb_json_write_u64(json, RB_STRING("multiplier"), orbit_multiplier(rules));
+    rb_json_write_f32(json, RB_STRING("wide_left"), rules->wide_left);
+    rb_json_write_f32(json, RB_STRING("slow_left"), rules->slow_left);
+    rb_json_write_bool(json, RB_STRING("shield"), rules->shield);
 
-    rb_json_write_object_begin(json, "ring");
+    rb_json_write_object_begin(json, RB_STRING("ring"));
     reply_point(json, game, target, rules->center);
-    rb_json_write_f32(json, "radius", rules->ring_radius);
-    rb_json_write_f32(json, "arc_angle", rules->arc_angle);
-    rb_json_write_f32(json, "arc_sweep", rules->arc_sweep);
+    rb_json_write_f32(json, RB_STRING("radius"), rules->ring_radius);
+    rb_json_write_f32(json, RB_STRING("arc_angle"), rules->arc_angle);
+    rb_json_write_f32(json, RB_STRING("arc_sweep"), rules->arc_sweep);
     rb_json_write_object_end(json);
     reply_field(json, game, target);
 
     f32 angle = 0.0f;
     f32 seconds = 0.0f;
     if (orbit_next_contact(rules, &angle, &seconds)) {
-        rb_json_write_object_begin(json, "contact");
-        rb_json_write_f32(json, "angle", angle);
-        rb_json_write_f32(json, "seconds", seconds);
+        rb_json_write_object_begin(json, RB_STRING("contact"));
+        rb_json_write_f32(json, RB_STRING("angle"), angle);
+        rb_json_write_f32(json, RB_STRING("seconds"), seconds);
         reply_point(json, game, target,
                     rb_vec2_add(rules->center,
                                 rb_vec2_scale(rb_vec2_from_angle(angle), rules->ring_radius)));
@@ -217,18 +217,19 @@ static void cmd_restart(void *state, rb_app *app, const rb_command_args *args,
     game->action_count = 0;
     RB_LOG_INFO("Seed: %llu (restart at level %u)", (unsigned long long)seed, tuning.start_level);
     rb_json_writer *json = rb_command_reply_get_json(reply);
-    rb_json_write_u64(json, "seed", seed);
-    rb_json_write_u64(json, "level", tuning.start_level);
+    rb_json_write_u64(json, RB_STRING("seed"), seed);
+    rb_json_write_u64(json, RB_STRING("level"), tuning.start_level);
 }
 
 static const rb_command_desc ORBIT_COMMANDS[] = {
-    {"orbit.state", NULL,
-     "phase, score, lives, level, combo, powers; the ring, balls, pickups, bumpers, the next "
-     "contact and the buttons, with their window pixels",
+    {RB_STRING("orbit.state"), RB_STRING_NONE,
+     RB_STRING(
+         "phase, score, lives, level, combo, powers; the ring, balls, pickups, bumpers, the next "
+         "contact and the buttons, with their window pixels"),
      0, 0, cmd_state},
-    {"orbit.restart", "<seed> [level]",
-     "a new session on the title, with this seed; its games begin at this level (1)", 1, 2,
-     cmd_restart},
+    {RB_STRING("orbit.restart"), RB_STRING("<seed> [level]"),
+     RB_STRING("a new session on the title, with this seed; its games begin at this level (1)"), 1,
+     2, cmd_restart},
 };
 
 static bool game_init(void *state, rb_app *app) {
@@ -306,7 +307,8 @@ static void game_render(void *state, rb_app *app, f64 alpha) {
     orbit_game *game = state;
     rb_camera2d camera = orbit_view_camera(&game->view, &game->camera);
     orbit_view_draw(&game->view, &game->previous, &game->rules, (f32)alpha, &camera, game->font,
-                    rb_app_get_window_pixels(app), &game->input.ui, rb_app_get_renderer(app));
+                    rb_app_get_window_pixels(app), &game->input.ui, rb_app_get_frame_arena(app),
+                    rb_app_get_renderer(app));
 }
 
 const rb_app_callbacks ORBIT_GAME_CALLBACKS = {

@@ -76,12 +76,12 @@ static void trace(char phase) {
 
 static bool test_configure(rb_app_config *config) {
     trace('c');
-    config->window.title = "reborn_tests";
+    config->window.title = RB_STRING("reborn_tests");
     config->window.width = 320;
     config->window.height = 200;
     config->update_rate = 1000;
     config->max_fps = RB_APP_FPS_UNCAPPED;
-    config->renderer.backend = "null";
+    config->renderer.backend = RB_STRING("null");
     RB_APP_STATE(config, test_state);
     return true;
 }
@@ -252,7 +252,8 @@ static void capture_phases(const rb_log_record *record, void *user) {
                   {"Game shutdown", 's'}};
     phase_log *log = user;
     for (usize i = 0; i < RB_ARRAY_COUNT(phases); ++i) {
-        if (strcmp(record->message, phases[i].message) == 0 && log->len < TRACE_CAPACITY) {
+        if (rb_string_equals(record->message, rb_string_from_cstr(phases[i].message)) &&
+            log->len < TRACE_CAPACITY) {
             log->letters[log->len++] = phases[i].letter;
         }
     }
@@ -290,10 +291,10 @@ typedef struct memory_log {
 
 static void capture_memory(const rb_log_record *record, void *user) {
     memory_log *log = user;
-    if (strncmp(record->message, "Memory leak", 11) == 0) {
+    if (rb_test_starts_with(record->message, "Memory leak")) {
         ++log->leak_lines;
-        strncpy(log->leak, record->message, sizeof(log->leak) - 1);
-    } else if (strncmp(record->message, "Arena ", 6) == 0) {
+        snprintf(log->leak, sizeof(log->leak), RB_STRING_FMT, RB_STRING_ARG(record->message));
+    } else if (rb_test_starts_with(record->message, "Arena ")) {
         ++log->arena_lines;
     }
 }
@@ -382,21 +383,22 @@ static void cmd_count(void *state, rb_app *app, const rb_command_args *args,
     (void)state;
     (void)app;
     (void)args;
-    rb_json_write_u64(rb_command_reply_get_json(reply), "calls", ++g_game_command_calls);
+    rb_json_write_u64(rb_command_reply_get_json(reply), RB_STRING("calls"), ++g_game_command_calls);
 }
 
 static bool init_with_command(void *state, rb_app *app) {
     (void)state;
     g_game_command_calls = 0;
-    return rb_app_register_command(
-        app, &(rb_command_desc){.name = "test.count", .summary = "counts", .fn = cmd_count});
+    return rb_app_register_command(app, &(rb_command_desc){.name = RB_STRING("test.count"),
+                                                           .summary = RB_STRING("counts"),
+                                                           .fn = cmd_count});
 }
 
 static bool init_with_command_table(void *state, rb_app *app) {
     (void)state;
     g_game_command_calls = 0;
-    static const rb_command_desc table[] = {{.name = "test.one", .fn = cmd_count},
-                                            {.name = "test.two", .fn = cmd_count}};
+    static const rb_command_desc table[] = {{.name = RB_STRING("test.one"), .fn = cmd_count},
+                                            {.name = RB_STRING("test.two"), .fn = cmd_count}};
     return rb_app_register_commands(app, table, RB_ARRAY_COUNT(table));
 }
 
@@ -572,8 +574,9 @@ static bool init_asking_renderer_info(void *state, rb_app *app) {
              "\"swapchain\":{\"width\":%u,\"height\":%u,\"images\":0},"
              "\"validation\":{\"enabled\":false,\"errors\":0,\"warnings\":0}}",
              size.pixel_width, size.pixel_height);
-    const char *reply = rb_commands_run(app->commands, "renderer.info", "test", state, app);
-    RB_EXPECT(reply != NULL && strstr(reply, expected) != NULL);
+    rb_string reply =
+        rb_commands_run(app->commands, RB_STRING("renderer.info"), RB_STRING("test"), state, app);
+    RB_EXPECT(reply.data != NULL && rb_test_contains(reply, expected));
     return test_init(state, app);
 }
 

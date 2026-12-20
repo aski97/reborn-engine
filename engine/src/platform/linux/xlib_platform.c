@@ -25,8 +25,6 @@
 #include <reborn/core/file.h>
 #include <reborn/core/log.h>
 
-#include <string.h>
-
 #include <X11/Xlib.h>
 #include <X11/XKBlib.h> /* XkbSetDetectableAutoRepeat: XKB ships inside libX11 */
 #include <X11/Xatom.h>
@@ -112,9 +110,9 @@ static u32 xlib_window_id(const rb_platform *state, Window xid) {
  * "città" would show as "cittÃ ". It gets UTF8_STRING too, which they widely
  * accept; a COMPOUND_TEXT conversion would depend on the process locale.
  */
-static void xlib_set_title(rb_platform *state, Window xid, const char *title) {
-    const unsigned char *bytes = (const unsigned char *)title;
-    int                  length = (int)strlen(title);
+static void xlib_set_title(rb_platform *state, Window xid, rb_string title) {
+    const unsigned char *bytes = (const unsigned char *)(title.data != NULL ? title.data : "");
+    int                  length = (int)title.length;
     XChangeProperty(state->display, xid, state->net_wm_name, state->utf8_string, 8, PropModeReplace,
                     bytes, length);
     XChangeProperty(state->display, xid, XA_WM_NAME, state->utf8_string, 8, PropModeReplace, bytes,
@@ -129,11 +127,15 @@ static void xlib_set_title(rb_platform *state, Window xid, const char *title) {
  * on which one they compare.
  */
 static void xlib_set_class(rb_platform *state, Window xid) {
-    char name[RB_FILE_PATH_MAX];
-    if (!rb_file_executable_name(name, sizeof(name))) {
+    char      exe[RB_FILE_PATH_MAX];
+    rb_string name = rb_file_executable_name(exe);
+    if (name.data == NULL) {
         return; /* logged: the window only goes without a class */
     }
-    XClassHint hint = {.res_name = name, .res_class = name};
+    /* Xlib takes C strings: the name is the end of `exe`, with room for a '\0' after it. */
+    char *text = exe + (name.data - exe);
+    text[name.length] = '\0';
+    XClassHint hint = {.res_name = text, .res_class = text};
     XSetClassHint(state->display, xid, &hint);
 }
 
@@ -441,7 +443,7 @@ bool rb_platform_backend_open_window(rb_platform *state, u32 id, const rb_window
         XDestroyWindow(state->display, xid);
         return false;
     }
-    xlib_set_title(state, xid, desc->title != NULL ? desc->title : "");
+    xlib_set_title(state, xid, desc->title);
     xlib_set_class(state, xid);
     if (rb_platform_common_is_icon_usable(desc)) {
         xlib_set_icon(state, xid, desc);

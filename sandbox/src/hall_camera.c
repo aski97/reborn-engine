@@ -14,7 +14,6 @@
 #include "sandbox.h"
 
 #include <math.h>
-#include <stdio.h>
 
 #include <reborn/core/log.h>
 
@@ -59,15 +58,17 @@ static void camera_draw(const sandbox_state *game, const sandbox_view *view) {
                           rb_color_srgb(0.0f, 0.0f, 0.0f, 1.0f));
     if (view->font != NULL) {
         rb_text_style caption = sandbox_style(view->font, SANDBOX_FONT_SIZE, SANDBOX_GRAY);
-        char          line[160];
+        rb_string     line;
         if (game->field.has_marker) {
-            snprintf(line, sizeof(line), "The marker is at %.2f, %.2f in the field's units.",
-                     (double)game->field.marker.x, (double)game->field.marker.y);
+            line =
+                rb_string_format(view->frame, "The marker is at %.2f, %.2f in the field's units.",
+                                 (double)game->field.marker.x, (double)game->field.marker.y);
         } else {
-            snprintf(line, sizeof(line), "A click drops a marker, in the field's units.");
+            line = rb_string_format(view->frame, "A click drops a marker, in the field's units.");
         }
-        rb_text_draw(renderer, SANDBOX_HALL_MARGIN, 312.0f, &caption,
-                     "The 16x9 field keeps its shape, bars where its viewport's aspect differs.");
+        rb_text_draw(
+            renderer, SANDBOX_HALL_MARGIN, 312.0f, &caption,
+            RB_STRING("The 16x9 field keeps its shape, bars where its viewport's aspect differs."));
         rb_text_draw(renderer, SANDBOX_HALL_MARGIN, 324.0f, &caption, line);
     }
 
@@ -103,7 +104,7 @@ static void camera_draw(const sandbox_state *game, const sandbox_view *view) {
         style.align_x = RB_TEXT_ALIGN_CENTER;
         style.align_y = RB_TEXT_ALIGN_MIDDLE;
         rb_text_draw(renderer, CAMERA_FIELD_WIDTH * 0.5f, CAMERA_FIELD_HEIGHT * 0.5f, &style,
-                     "WORLD UNITS\n16 x 9");
+                     RB_STRING("WORLD UNITS\n16 x 9"));
     }
 }
 
@@ -122,9 +123,9 @@ static void camera_click(sandbox_state *game, const sandbox_view *view) {
 }
 
 const sandbox_hall SANDBOX_HALL_CAMERA = {
-    .name = "camera",
-    .title = "CAMERA",
-    .keys = "click: marker",
+    .name = RB_STRING("camera"),
+    .title = RB_STRING("CAMERA"),
+    .keys = RB_STRING("click: marker"),
     .draw = camera_draw,
     .click = camera_click,
 };

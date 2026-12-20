@@ -157,19 +157,21 @@ static rb_audio_sound *audio_sound_of(rb_audio *audio, rb_sound sound) {
 }
 
 /* Input from a file or a generator: logged and refused, never asserted. */
-static bool audio_sound_desc_is_valid(const rb_sound_desc *desc, const char *name) {
+static bool audio_sound_desc_is_valid(const rb_sound_desc *desc, rb_string name) {
     if (desc->samples == NULL || desc->frames == 0) {
-        RB_LOG_ERROR("Audio: sound \"%s\" has no samples", name);
+        RB_LOG_ERROR("Audio: sound \"" RB_STRING_FMT "\" has no samples", RB_STRING_ARG(name));
         return false;
     }
     if (desc->channels != 1 && desc->channels != 2) {
-        RB_LOG_ERROR("Audio: sound \"%s\" has %u channels, 1 or 2 allowed", name, desc->channels);
+        RB_LOG_ERROR("Audio: sound \"" RB_STRING_FMT "\" has %u channels, 1 or 2 allowed",
+                     RB_STRING_ARG(name), desc->channels);
         return false;
     }
     usize count = (usize)desc->frames * desc->channels;
     for (usize i = 0; i < count; ++i) {
         if (!isfinite(desc->samples[i])) {
-            RB_LOG_ERROR("Audio: sound \"%s\": sample %zu is not a number", name, i);
+            RB_LOG_ERROR("Audio: sound \"" RB_STRING_FMT "\": sample %zu is not a number",
+                         RB_STRING_ARG(name), i);
             return false;
         }
     }
@@ -177,12 +179,12 @@ static bool audio_sound_desc_is_valid(const rb_sound_desc *desc, const char *nam
 }
 
 rb_sound rb_audio_sound_adopt(rb_audio *audio, f32 *samples, u32 frames, u32 channels,
-                              const char *name, rb_audio_sound_source source) {
-    RB_ASSERT(audio != NULL && samples != NULL && name != NULL);
+                              rb_string name, rb_audio_sound_source source) {
+    RB_ASSERT(audio != NULL && samples != NULL && name.data != NULL);
     u32 id = rb_handle_pool_alloc(&audio->sound_pool);
     if (id == RB_HANDLE_INVALID) {
-        RB_LOG_ERROR("Audio: sound \"%s\" refused, %u sounds alive already", name,
-                     RB_AUDIO_MAX_SOUNDS);
+        RB_LOG_ERROR("Audio: sound \"" RB_STRING_FMT "\" refused, %u sounds alive already",
+                     RB_STRING_ARG(name), RB_AUDIO_MAX_SOUNDS);
         rb_audio_samples_free(samples, frames, channels);
         return (rb_sound){0};
     }
@@ -194,23 +196,24 @@ rb_sound rb_audio_sound_adopt(rb_audio *audio, f32 *samples, u32 frames, u32 cha
                               .source_rate = source.rate,
                               .source_bits = source.bits,
                               .source_float = source.is_float};
-    rb_utf8_copy(sound->name, sizeof(sound->name), name);
+    sound->name = rb_utf8_copy(sound->name_data, sizeof(sound->name_data), name);
     ++audio->sounds_alive;
-    RB_LOG_DEBUG("Audio: sound \"%s\", %u frames (%.2f s), %u channels", sound->name, sound->frames,
+    RB_LOG_DEBUG("Audio: sound \"" RB_STRING_FMT "\", %u frames (%.2f s), %u channels",
+                 RB_STRING_ARG(sound->name), sound->frames,
                  (f64)sound->frames / RB_AUDIO_SAMPLE_RATE, sound->channels);
     return (rb_sound){id};
 }
 
 rb_sound rb_sound_create(rb_audio *audio, const rb_sound_desc *desc) {
     RB_ASSERT(audio != NULL && desc != NULL);
-    const char *name = desc->name != NULL ? desc->name : "";
+    rb_string name = desc->name.data != NULL ? desc->name : RB_STRING("");
     if (!audio_sound_desc_is_valid(desc, name)) {
         return (rb_sound){0};
     }
     f32 *samples = rb_audio_samples_alloc(desc->frames, desc->channels);
     if (samples == NULL) {
-        RB_LOG_ERROR("Audio: out of memory for sound \"%s\" (%zu bytes)", name,
-                     audio_samples_bytes(desc->frames, desc->channels));
+        RB_LOG_ERROR("Audio: out of memory for sound \"" RB_STRING_FMT "\" (%zu bytes)",
+                     RB_STRING_ARG(name), audio_samples_bytes(desc->frames, desc->channels));
         return (rb_sound){0};
     }
     memcpy(samples, desc->samples, audio_samples_bytes(desc->frames, desc->channels));
@@ -237,7 +240,7 @@ bool rb_sound_get_info(const rb_audio *audio, rb_sound handle, rb_sound_info *ou
         return false;
     }
     const rb_audio_sound *sound = &audio->sounds[rb_handle_index(handle.id)];
-    memcpy(out->name, sound->name, sizeof(out->name));
+    out->name = sound->name;
     out->frames = sound->frames;
     out->channels = sound->channels;
     out->source_rate = sound->source_rate;

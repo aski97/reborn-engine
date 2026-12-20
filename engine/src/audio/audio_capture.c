@@ -101,9 +101,9 @@ const f32 *rb_audio_capture(rb_audio *audio, u32 frames, u32 *copied) {
     return audio->capture_out;
 }
 
-bool rb_audio_capture_save(rb_audio *audio, const char *path, u32 frames,
+bool rb_audio_capture_save(rb_audio *audio, rb_string path, u32 frames,
                            rb_audio_capture_file *out) {
-    RB_ASSERT(audio != NULL && path != NULL && out != NULL);
+    RB_ASSERT(audio != NULL && path.data != NULL && out != NULL);
     *out = (rb_audio_capture_file){0};
     u32        copied = 0;
     const f32 *samples = rb_audio_capture(audio, frames, &copied);

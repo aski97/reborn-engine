@@ -18,7 +18,7 @@
 #ifndef RB_REPLAY_COMPARE_H
 #define RB_REPLAY_COMPARE_H
 
-#include <reborn/core/defines.h>
+#include <reborn/core/string.h>
 
 /*
  * How far a color channel may be from the reference, out of 255: too little to
@@ -37,15 +37,15 @@ typedef struct rb_replay_report {
 } rb_replay_report;
 
 /*
- * Two files of replies (JSON lines), '\0'-terminated; cut into lines in place.
+ * Two files of replies (JSON lines).
  * The size in bytes that screen.capture replies with is not compared: near
  * pixels compress differently, and the images are compared on their own.
  */
-void rb_replay_compare_replies(const char *name, char *expected, char *actual,
+void rb_replay_compare_replies(const char *name, rb_string expected, rb_string actual,
                                rb_replay_report *report);
 
-/* Two JSON documents, '\0'-terminated. */
-void rb_replay_compare_json(const char *name, const char *expected, const char *actual,
+/* Two JSON documents. */
+void rb_replay_compare_json(const char *name, rb_string expected, rb_string actual,
                             rb_replay_report *report);
 
 /* Two PNG files, as the engine writes them. */

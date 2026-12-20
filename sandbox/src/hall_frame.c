@@ -24,7 +24,6 @@
 #include "sandbox.h"
 
 #include <math.h>
-#include <stdio.h>
 
 #define FRAME_BARS_TOP    44.0f
 #define FRAME_BARS_HEIGHT 104.0f
@@ -73,8 +72,8 @@ static void frame_draw_bars(const sandbox_view *view) {
 }
 
 /* A label, a large value and a note, which may be empty. */
-static void frame_draw_row(const sandbox_view *view, u32 row, const char *label, const char *value,
-                           rb_color color, const char *note) {
+static void frame_draw_row(const sandbox_view *view, u32 row, rb_string label, rb_string value,
+                           rb_color color, rb_string note) {
     f32           y = FRAME_ROWS_TOP + (f32)row * FRAME_ROW;
     rb_text_style small = sandbox_style(view->font, SANDBOX_FONT_SIZE, SANDBOX_GRAY);
     rb_text_style large = sandbox_style(view->font, 2.0f * SANDBOX_FONT_SIZE, color);
@@ -88,29 +87,32 @@ static void frame_draw_text(const sandbox_view *view) {
     rb_app_frame_stats stats = rb_app_get_frame_stats(view->app);
     bool               on = info.vsync == RB_VSYNC_ON;
     bool               late = rb_app_get_input_sampling(view->app) == RB_APP_INPUT_SAMPLING_LATE;
-    char               frames[64] = "-"; /* before the first second */
-    char               age[64] = "-";
+    rb_string          frames = RB_STRING("-"); /* before the first second */
+    rb_string          age = RB_STRING("-");
     if (stats.frames > 0) {
-        snprintf(frames, sizeof(frames), "%.0f fps  %.2f ms  max %.2f", stats.fps,
-                 stats.frame_avg_ms, stats.frame_max_ms);
-        snprintf(age, sizeof(age), "%.1f ms  max %.1f", stats.input_age_avg_ms,
-                 stats.input_age_max_ms);
+        frames = rb_string_format(view->frame, "%.0f fps  %.2f ms  max %.2f", stats.fps,
+                                  stats.frame_avg_ms, stats.frame_max_ms);
+        age = rb_string_format(view->frame, "%.1f ms  max %.1f", stats.input_age_avg_ms,
+                               stats.input_age_max_ms);
     }
-    frame_draw_row(view, 0, "vsync (Y)", on ? "ON" : "OFF", on ? SANDBOX_GREEN : SANDBOX_YELLOW,
-                   on ? "each frame waits for the refresh" : "each frame shown when ready");
-    frame_draw_row(view, 1, "present mode", info.present_mode, SANDBOX_BLUE,
-                   "what the surface gave");
-    frame_draw_row(view, 2, "frames", frames, SANDBOX_BLUE, "");
-    frame_draw_row(view, 3, "input (I)", late ? "LATE" : "EARLY",
+    frame_draw_row(view, 0, RB_STRING("vsync (Y)"), on ? RB_STRING("ON") : RB_STRING("OFF"),
+                   on ? SANDBOX_GREEN : SANDBOX_YELLOW,
+                   on ? RB_STRING("each frame waits for the refresh")
+                      : RB_STRING("each frame shown when ready"));
+    frame_draw_row(view, 1, RB_STRING("present mode"), info.present_mode, SANDBOX_BLUE,
+                   RB_STRING("what the surface gave"));
+    frame_draw_row(view, 2, RB_STRING("frames"), frames, SANDBOX_BLUE, RB_STRING(""));
+    frame_draw_row(view, 3, RB_STRING("input (I)"), late ? RB_STRING("LATE") : RB_STRING("EARLY"),
                    late ? SANDBOX_GREEN : SANDBOX_YELLOW,
-                   late ? "read after the frame's waits" : "read before them: they age it");
-    frame_draw_row(view, 4, "input age", age, SANDBOX_BLUE, "");
+                   late ? RB_STRING("read after the frame's waits")
+                        : RB_STRING("read before them: they age it"));
+    frame_draw_row(view, 4, RB_STRING("input age"), age, SANDBOX_BLUE, RB_STRING(""));
 
     rb_text_style caption = sandbox_style(view->font, SANDBOX_FONT_SIZE, SANDBOX_GRAY);
     rb_text_draw(view->renderer, SANDBOX_HALL_MARGIN, FRAME_ROWS_TOP + 5.0f * FRAME_ROW + 12.0f,
                  &caption,
-                 "Move the mouse fast: the square trails the system cursor.\n"
-                 "The bars tear with vsync off, where nothing composes the window.");
+                 RB_STRING("Move the mouse fast: the square trails the system cursor.\n"
+                           "The bars tear with vsync off, where nothing composes the window."));
 }
 
 static void frame_draw(const sandbox_state *game, const sandbox_view *view) {
@@ -127,9 +129,9 @@ static void frame_draw(const sandbox_state *game, const sandbox_view *view) {
 }
 
 const sandbox_hall SANDBOX_HALL_FRAME = {
-    .name = "frame",
-    .title = "FRAME TIMING",
-    .keys = "Y vsync  I input early/late",
+    .name = RB_STRING("frame"),
+    .title = RB_STRING("FRAME TIMING"),
+    .keys = RB_STRING("Y vsync  I input early/late"),
     .draw = frame_draw,
     .key = frame_key,
 };

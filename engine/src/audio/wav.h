@@ -8,15 +8,15 @@
  * bytes built in code:
  *
  *   rb_wav_info info;
- *   if (rb_wav_parse(bytes, size, "bounce.wav", &info)) {
+ *   if (rb_wav_parse(bytes, size, RB_STRING("bounce.wav"), &info)) {
  *       f32 *samples = ... info.frames * info.channels floats ...;
- *       rb_wav_decode(&info, "bounce.wav", samples);   // -1..1, interleaved, at its rate
+ *       rb_wav_decode(&info, RB_STRING("bounce.wav"), samples);   // -1..1, interleaved
  *   }
  */
 #ifndef RB_AUDIO_WAV_H
 #define RB_AUDIO_WAV_H
 
-#include <reborn/core/defines.h>
+#include <reborn/core/string.h>
 
 /* The rates a file may have; others are refused. */
 #define RB_WAV_RATE_MIN 8000u
@@ -37,13 +37,13 @@ typedef struct rb_wav_info {
  * not one of rb_wav_info's or it holds no samples. `out->data` points into
  * `bytes`, which must outlive it.
  */
-bool rb_wav_parse(const u8 *bytes, usize size, const char *name, rb_wav_info *out);
+bool rb_wav_parse(const u8 *bytes, usize size, rb_string name, rb_wav_info *out);
 
 /*
  * The samples as floats into `out` (frames * channels of them), integers
  * scaled to -1..1. False (logged) when a float sample is NaN or infinite.
  */
-bool rb_wav_decode(const rb_wav_info *info, const char *name, f32 *out);
+bool rb_wav_decode(const rb_wav_info *info, rb_string name, f32 *out);
 
 /* The bytes of a 32-bit float WAV holding `frames` frames of `channels` samples. */
 usize rb_wav_float_size(u32 frames, u32 channels);

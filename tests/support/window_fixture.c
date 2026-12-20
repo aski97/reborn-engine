@@ -15,7 +15,8 @@ bool rb_test_window_open(rb_test_window *test) {
         return false;
     }
     test->window = rb_window_create(
-        test->platform, &(rb_window_desc){.title = "Reborn test", .width = 320, .height = 240});
+        test->platform,
+        &(rb_window_desc){.title = RB_STRING("Reborn test"), .width = 320, .height = 240});
     if (!rb_window_is_valid(test->platform, test->window)) {
         rb_platform_shutdown(test->platform);
         return false;
@@ -29,7 +30,8 @@ rb_renderer *rb_test_window_open_renderer(rb_test_window *test, const char *back
     }
     test->renderer = rb_renderer_startup(
         rb_heap_allocator(),
-        &(rb_renderer_config){.backend = backend, .validation = true, .vsync = RB_VSYNC_ON},
+        &(rb_renderer_config){
+            .backend = rb_string_from_cstr(backend), .validation = true, .vsync = RB_VSYNC_ON},
         test->platform, test->window);
     if (test->renderer == NULL) {
         rb_test_window_close(test);

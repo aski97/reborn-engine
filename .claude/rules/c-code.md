@@ -10,6 +10,9 @@ Before writing new code read `docs/conventions.md`: the verbs of the names, the 
 with examples. Here is what is needed at every line.
 
 - `<reborn/core/defines.h>` types (`u32`, `f32`, `usize`...) when size matters.
+- A text is an `rb_string` (`<reborn/core/string.h>`), passed by value and composed with
+  `rb_string_format` in the frame arena; `const char *` only for formats and where C or the system
+  wants it.
 - `static` functions have a short prefix without `rb_` (`log_write`). `get_` only to read an object's
   state. Constants in upper case, globals that change `g_`.
 - Public functions live in `engine/include/reborn/`, marked `RB_API`, with a `/** */` comment that

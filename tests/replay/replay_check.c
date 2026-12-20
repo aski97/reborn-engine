@@ -20,7 +20,8 @@
 static bool read_from(const char *folder, const char *name, rb_file_data *out) {
     char path[1024];
     int  length = snprintf(path, sizeof(path), "%s/%s", folder, name);
-    return length > 0 && (usize)length < sizeof(path) && rb_file_read(path, NULL, out);
+    return length > 0 && (usize)length < sizeof(path) &&
+           rb_file_read((rb_string){path, (usize)length}, NULL, out);
 }
 
 static bool ends_with(const char *name, const char *end) {
@@ -42,8 +43,8 @@ int main(int argc, char **argv) {
         if (!read_from(argv[1], name, &expected) || !read_from(argv[2], name, &actual)) {
             return 2;
         }
-        char *expected_text = (char *)expected.bytes;
-        char *actual_text = (char *)actual.bytes;
+        rb_string expected_text = rb_file_data_get_text(&expected);
+        rb_string actual_text = rb_file_data_get_text(&actual);
         if (ends_with(name, ".jsonl")) {
             rb_replay_compare_replies(name, expected_text, actual_text, &report);
         } else if (ends_with(name, ".json")) {

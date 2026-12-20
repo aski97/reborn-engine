@@ -8,10 +8,11 @@
  *
  *   rb_hash_map map;
  *   if (!rb_hash_map_init(&map, &(rb_hash_map_desc){.capacity = 64})) { ... }
- *   rb_hash_map_set(&map, rb_hash_cstr("player"), player_index);
+ *   u64 key = rb_hash_string(RB_STRING("player"));
+ *   rb_hash_map_set(&map, key, player_index);
  *   u64 index;
- *   if (rb_hash_map_get(&map, rb_hash_cstr("player"), &index)) { ... players[index] ... }
- *   rb_hash_map_remove(&map, rb_hash_cstr("player"));
+ *   if (rb_hash_map_get(&map, key, &index)) { ... players[index] ... }
+ *   rb_hash_map_remove(&map, key);
  *   rb_hash_map_deinit(&map);
  *
  * The map holds numbers, not your data: keep the data in your own typed array

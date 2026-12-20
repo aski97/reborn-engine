@@ -43,7 +43,7 @@ static bool audio_test_wait(rb_audio *audio, audio_test_condition condition, con
 }
 
 static bool audio_test_backend_is(const rb_audio_stats *stats, const void *arg) {
-    return strcmp(stats->backend, arg) == 0;
+    return rb_string_equals(stats->backend, rb_string_from_cstr(arg));
 }
 
 static bool audio_test_has_written(const rb_audio_stats *stats, const void *arg) {
@@ -61,8 +61,9 @@ static bool audio_test_has_stalled(const rb_audio_stats *stats, const void *arg)
 }
 
 static rb_audio *audio_test_start_null(u32 latency_ms) {
-    return rb_audio_startup(rb_heap_allocator(),
-                            &(rb_audio_config){.backend = "null", .latency_ms = latency_ms}, NULL);
+    return rb_audio_startup(
+        rb_heap_allocator(),
+        &(rb_audio_config){.backend = RB_STRING("null"), .latency_ms = latency_ms}, NULL);
 }
 
 /* ============================================================================
@@ -160,8 +161,8 @@ RB_TEST(audio, a_stall_longer_than_the_buffer_is_an_underrun) {
 }
 
 RB_TEST(audio, an_unknown_backend_is_refused) {
-    rb_audio *audio = rb_audio_startup(rb_heap_allocator(),
-                                       &(rb_audio_config){.backend = "no-such-backend"}, NULL);
+    rb_audio *audio = rb_audio_startup(
+        rb_heap_allocator(), &(rb_audio_config){.backend = RB_STRING("no-such-backend")}, NULL);
     RB_EXPECT(audio == NULL);
     rb_audio_shutdown(NULL);
 }
@@ -218,7 +219,7 @@ static void fake_close(void *state) {
 }
 
 static const rb_audio_backend FAKE_BACKEND = {
-    .name = "fake",
+    .name = RB_STRING("fake"),
     .state_size = sizeof(fake_state),
     .open = fake_open,
     .wait = fake_wait,
@@ -271,12 +272,13 @@ RB_TEST(audio, no_device_at_startup_plays_silent_without_retrying) {
 
 static bool audio_test_lost_and_retrying(const rb_audio_stats *stats, const void *arg) {
     (void)arg;
-    return strcmp(stats->backend, "null") == 0 && stats->retrying && stats->devices_lost == 1;
+    return rb_string_equals(stats->backend, RB_STRING("null")) && stats->retrying &&
+           stats->devices_lost == 1;
 }
 
 static bool audio_test_back_on_fake(const rb_audio_stats *stats, const void *arg) {
     (void)arg;
-    return strcmp(stats->backend, "fake") == 0 && !stats->retrying;
+    return rb_string_equals(stats->backend, RB_STRING("fake")) && !stats->retrying;
 }
 
 RB_TEST(audio, a_lost_device_hands_over_to_null_and_comes_back) {
@@ -319,7 +321,7 @@ static rb_sound sound_test_create(rb_audio *audio, u32 frames) {
     return rb_sound_create(audio, &(rb_sound_desc){.samples = g_sound_test_samples,
                                                    .frames = frames,
                                                    .channels = 1,
-                                                   .name = "test"});
+                                                   .name = RB_STRING("test")});
 }
 
 static bool audio_test_voices_are(const rb_audio_stats *stats, const void *arg) {
@@ -386,7 +388,7 @@ RB_TEST(audio, sounds_are_described_and_listed_while_alive) {
 
     rb_sound_destroy(audio, sounds[1]);
     RB_EXPECT(!rb_sound_get_info(audio, sounds[1], &info));
-    RB_EXPECT_EQ_STR(info.name, "");
+    RB_EXPECT(info.name.data == NULL);
     rb_sound listed[RB_AUDIO_MAX_SOUNDS];
     RB_REQUIRE_EQ_UINT(rb_audio_get_sounds(audio, listed, RB_AUDIO_MAX_SOUNDS), 2);
     RB_EXPECT_EQ_UINT(listed[0].id, sounds[0].id);
@@ -567,15 +569,16 @@ RB_TEST(audio, a_capture_is_saved_as_a_float_wav) {
     RB_REQUIRE(audio_test_wait(audio, audio_test_peak_near, &half));
     const char           *path = "test_audio_capture.wav";
     rb_audio_capture_file file;
-    RB_REQUIRE(rb_audio_capture_save(audio, path, RB_AUDIO_SAMPLE_RATE, &file));
+    RB_REQUIRE(
+        rb_audio_capture_save(audio, rb_string_from_cstr(path), RB_AUDIO_SAMPLE_RATE, &file));
     RB_EXPECT_NEAR(file.peak, 0.5, 0.0);
 
     rb_file_data data;
-    RB_REQUIRE(rb_file_read(path, NULL, &data));
+    RB_REQUIRE(rb_file_read(rb_string_from_cstr(path), NULL, &data));
     rb_os_file_remove(path);
     RB_EXPECT_EQ_UINT(data.size, file.bytes);
     rb_wav_info info;
-    RB_EXPECT(rb_wav_parse(data.bytes, data.size, path, &info));
+    RB_EXPECT(rb_wav_parse(data.bytes, data.size, rb_string_from_cstr(path), &info));
     RB_EXPECT(info.is_float);
     RB_EXPECT_EQ_UINT(info.channels, RB_AUDIO_CHANNELS);
     RB_EXPECT_EQ_UINT(info.sample_rate, RB_AUDIO_SAMPLE_RATE);

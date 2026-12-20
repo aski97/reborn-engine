@@ -7,7 +7,7 @@
  * Logging.
  *
  *   rb_log_startup(&(rb_log_config){.console_level = RB_LOG_LEVEL_INFO,
- *                                   .file_path = "reborn.log.jsonl"});
+ *                                   .file_path = RB_STRING("reborn.log.jsonl")});
  *   RB_LOG_INFO("Window created: %ux%u", width, height);
  *   rb_log_shutdown();
  *
@@ -23,7 +23,7 @@
 #ifndef RB_CORE_LOG_H
 #define RB_CORE_LOG_H
 
-#include <reborn/core/defines.h>
+#include <reborn/core/string.h>
 
 /* ============================================================================
  * Levels
@@ -41,16 +41,16 @@ typedef enum rb_log_level {
 } rb_log_level;
 
 /** The level's name: "TRACE", "DEBUG"...; "?" for an out-of-range value. */
-RB_API const char *rb_log_level_name(rb_log_level level);
+RB_API rb_string rb_log_level_name(rb_log_level level);
 
 /* ============================================================================
  * Records and outputs
  * ========================================================================== */
 
-/* In bytes, '\0' included. A longer message is cut between two characters, then "...". */
+/* A message is shorter than this, in bytes: a longer one is cut at a character, then "...". */
 #define RB_LOG_MESSAGE_MAX 2048u
 
-/** One log call, as every output receives it. Pointers are valid only during the call. */
+/** One log call, as every output receives it. Its texts are valid only during the call. */
 typedef struct rb_log_record {
     rb_log_level level;
     f64          time;    /* seconds since the logger was first used */
@@ -58,8 +58,8 @@ typedef struct rb_log_record {
     const char  *file;    /* relative to the repository root when built by its CMake */
     u32          line;
     const char  *func;
-    const char  *message; /* formatted UTF-8, '\0'-terminated */
-    const char  *thread;  /* the name of the thread that logged it; NULL: the main thread */
+    rb_string    message; /* formatted, UTF-8 */
+    rb_string    thread;  /* the name of the thread that logged it; none: the main thread */
 } rb_log_record;
 
 /**
@@ -91,7 +91,7 @@ RB_API void rb_log_remove_sink(rb_log_sink_fn fn, void *user);
 /** A zero-initialized config logs everything to the console and writes no file. */
 typedef struct rb_log_config {
     rb_log_level console_level;
-    const char  *file_path; /* JSON lines, overwritten; NULL: no file */
+    rb_string    file_path; /* JSON lines, overwritten; none: no file */
     rb_log_level file_level;
 } rb_log_config;
 

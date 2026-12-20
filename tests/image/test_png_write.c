@@ -98,7 +98,7 @@ RB_TEST(png_write, file_matches_the_encoding) {
     rb_image    image = {.width = 3, .height = 2, .pixels = pixels};
     const char *path = "test_png_write.png";
     usize       bytes = 0;
-    RB_REQUIRE(rb_image_write_png(&image, path, rb_heap_allocator(), &bytes));
+    RB_REQUIRE(rb_image_write_png(&image, rb_string_from_cstr(path), rb_heap_allocator(), &bytes));
 
     rb_png_data data;
     RB_REQUIRE(rb_png_encode(&image, rb_heap_allocator(), &data));
@@ -118,13 +118,14 @@ RB_TEST(png_write, unwritable_path_fails) {
     u8       pixels[4] = {0, 0, 0, 255};
     rb_image image = {.width = 1, .height = 1, .pixels = pixels};
     usize    bytes = 99;
-    RB_EXPECT(!rb_image_write_png(&image, "no_such_dir/x/shot.png", rb_heap_allocator(), &bytes));
+    RB_EXPECT(!rb_image_write_png(&image, RB_STRING("no_such_dir/x/shot.png"), rb_heap_allocator(),
+                                  &bytes));
     RB_EXPECT_EQ_UINT(bytes, 0u);
 }
 
 RB_TEST(png_write, empty_image_fails) {
     rb_image image = {0};
-    RB_EXPECT(!rb_image_write_png(&image, "never.png", rb_heap_allocator(), NULL));
+    RB_EXPECT(!rb_image_write_png(&image, RB_STRING("never.png"), rb_heap_allocator(), NULL));
 }
 
 /* Each allocation in turn fails: nothing leaks, *out stays zeroed. */

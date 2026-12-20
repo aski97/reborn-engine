@@ -137,7 +137,7 @@ static void wasapi_device_name(IMMDevice *device, char *out, usize size) {
         value.vt == VT_LPWSTR) {
         char full[256];
         if (rb_win32_wide_to_utf8(value.pwszVal, full, (int)sizeof(full)) > 0) {
-            rb_utf8_copy(out, size, full);
+            rb_utf8_copy(out, size, rb_string_from_cstr(full));
         }
     }
     PropVariantClear(&value);
@@ -306,7 +306,7 @@ static bool wasapi_write(void *state, const f32 *samples, u32 count) {
 }
 
 const rb_audio_backend RB_AUDIO_BACKEND_WASAPI = {
-    .name = "wasapi",
+    .name = RB_STRING("wasapi"),
     .state_size = sizeof(wasapi_state),
     .open = wasapi_open,
     .wait = wasapi_wait,

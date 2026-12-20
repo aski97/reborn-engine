@@ -202,13 +202,13 @@ void rb_platform_common_set_real_input(rb_platform_common *common, u32 id, bool 
  * it, ignoring case, a space or '_' alike ("left_ctrl"). RB_KEY_UNKNOWN / false
  * when nothing matches.
  */
-rb_key rb_key_from_name(const char *text);
-bool   rb_mouse_button_from_name(const char *text, rb_mouse_button *out);
+rb_key rb_key_from_name(rb_string text);
+bool   rb_mouse_button_from_name(rb_string text, rb_mouse_button *out);
 
 /*
  * A key's or button's name as the commands spell it, "Left Ctrl" -> "left_ctrl":
- * the functions above read it back. Cut at `size`, terminator included.
+ * the functions above read it back. Written into `out`, cut at `size` bytes.
  */
-void rb_input_name_token(const char *name, char *out, usize size);
+rb_string rb_input_name_token(rb_string name, char *out, usize size);
 
 #endif /* RB_PLATFORM_PLATFORM_INTERNAL_H */

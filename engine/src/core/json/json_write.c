@@ -35,7 +35,7 @@ rb_json_writer *rb_json_writer_create(const rb_json_writer_desc *desc) {
         filled.allocator = rb_heap_allocator();
     }
     usize capacity = filled.capacity != 0 ? filled.capacity : JSON_WRITER_DEFAULT_CAPACITY;
-    /* One block: the writer, then its text and the '\0'. */
+    /* One block: the writer, then its text and the '\0' vsnprintf writes after it. */
     usize           size = sizeof(rb_json_writer) + capacity + 1;
     rb_json_writer *writer =
         rb_alloc_uninit(filled.allocator, size, JSON_WRITER_ALIGN, RB_MEMORY_TAG_JSON);
@@ -61,9 +61,9 @@ void rb_json_writer_destroy(rb_json_writer *writer) {
  * ========================================================================== */
 
 static void json_newline(rb_json_writer *writer, u32 depth) {
-    rb_text_writer_bytes(&writer->text, "\n", 1);
+    rb_text_writer_str(&writer->text, RB_STRING("\n"));
     for (u32 i = 0; i < depth; ++i) {
-        rb_text_writer_bytes(&writer->text, "  ", 2);
+        rb_text_writer_str(&writer->text, RB_STRING("  "));
     }
 }
 
@@ -71,11 +71,11 @@ static void json_newline(rb_json_writer *writer, u32 depth) {
  * Before a value: the rules checked, then the comma, the line and the key.
  * False once the document is refused: nothing more is written.
  */
-static bool json_value_begin(rb_json_writer *writer, const char *key) {
+static bool json_value_begin(rb_json_writer *writer, rb_string key) {
     RB_ASSERT(writer != NULL);
-    /* A key inside an object, NULL anywhere else; one value at the top. */
+    /* A key inside an object, none anywhere else; one value at the top. */
     bool in_object = writer->depth > 0 && !writer->in_array[writer->depth];
-    bool key_ok = in_object ? key != NULL : key == NULL;
+    bool key_ok = in_object ? key.data != NULL : key.data == NULL;
     RB_ASSERT(key_ok);
     RB_ASSERT(!writer->done);
     if (!key_ok || writer->done) {
@@ -86,16 +86,16 @@ static bool json_value_begin(rb_json_writer *writer, const char *key) {
     }
     if (writer->depth > 0) {
         if (writer->has_items[writer->depth]) {
-            rb_text_writer_bytes(&writer->text, ",", 1);
+            rb_text_writer_str(&writer->text, RB_STRING(","));
         }
         writer->has_items[writer->depth] = true;
         if (writer->pretty) {
             json_newline(writer, writer->depth);
         }
     }
-    if (key != NULL) {
+    if (key.data != NULL) {
         rb_text_writer_json_string(&writer->text, key, false);
-        rb_text_writer_str(&writer->text, writer->pretty ? ": " : ":");
+        rb_text_writer_str(&writer->text, writer->pretty ? RB_STRING(": ") : RB_STRING(":"));
     }
     return true;
 }
@@ -105,7 +105,7 @@ static void json_value_end(rb_json_writer *writer) {
     if (writer->depth == 0) {
         writer->done = true;
         if (writer->pretty) {
-            rb_text_writer_bytes(&writer->text, "\n", 1);
+            rb_text_writer_str(&writer->text, RB_STRING("\n"));
         }
     }
 }
@@ -114,28 +114,28 @@ static void json_value_end(rb_json_writer *writer) {
  * Values
  * ========================================================================== */
 
-void rb_json_write_null(rb_json_writer *writer, const char *key) {
+void rb_json_write_null(rb_json_writer *writer, rb_string key) {
     if (json_value_begin(writer, key)) {
-        rb_text_writer_str(&writer->text, "null");
+        rb_text_writer_str(&writer->text, RB_STRING("null"));
         json_value_end(writer);
     }
 }
 
-void rb_json_write_bool(rb_json_writer *writer, const char *key, bool value) {
+void rb_json_write_bool(rb_json_writer *writer, rb_string key, bool value) {
     if (json_value_begin(writer, key)) {
-        rb_text_writer_str(&writer->text, value ? "true" : "false");
+        rb_text_writer_str(&writer->text, value ? RB_STRING("true") : RB_STRING("false"));
         json_value_end(writer);
     }
 }
 
-void rb_json_write_i64(rb_json_writer *writer, const char *key, i64 value) {
+void rb_json_write_i64(rb_json_writer *writer, rb_string key, i64 value) {
     if (json_value_begin(writer, key)) {
         rb_text_writer_fmt(&writer->text, "%" PRId64, value);
         json_value_end(writer);
     }
 }
 
-void rb_json_write_u64(rb_json_writer *writer, const char *key, u64 value) {
+void rb_json_write_u64(rb_json_writer *writer, rb_string key, u64 value) {
     if (json_value_begin(writer, key)) {
         rb_text_writer_fmt(&writer->text, "%" PRIu64, value);
         json_value_end(writer);
@@ -155,7 +155,7 @@ void rb_json_write_u64(rb_json_writer *writer, const char *key, u64 value) {
  */
 static void json_number(rb_json_writer *writer, f64 value, bool is_f32) {
     if (!isfinite(value)) {
-        rb_text_writer_str(&writer->text, "null");
+        rb_text_writer_str(&writer->text, RB_STRING("null"));
         return;
     }
     if (value == trunc(value) && fabs(value) < JSON_EXACT_WHOLE) {
@@ -171,25 +171,25 @@ static void json_number(rb_json_writer *writer, f64 value, bool is_f32) {
             break;
         }
     }
-    rb_text_writer_str(&writer->text, text);
+    rb_text_writer_str(&writer->text, rb_string_from_cstr(text));
 }
 
-void rb_json_write_f32(rb_json_writer *writer, const char *key, f32 value) {
+void rb_json_write_f32(rb_json_writer *writer, rb_string key, f32 value) {
     if (json_value_begin(writer, key)) {
         json_number(writer, (f64)value, true);
         json_value_end(writer);
     }
 }
 
-void rb_json_write_f64(rb_json_writer *writer, const char *key, f64 value) {
+void rb_json_write_f64(rb_json_writer *writer, rb_string key, f64 value) {
     if (json_value_begin(writer, key)) {
         json_number(writer, value, false);
         json_value_end(writer);
     }
 }
 
-void rb_json_write_string(rb_json_writer *writer, const char *key, const char *value) {
-    RB_ASSERT(value != NULL);
+void rb_json_write_string(rb_json_writer *writer, rb_string key, rb_string value) {
+    RB_ASSERT(value.data != NULL);
     if (json_value_begin(writer, key)) {
         rb_text_writer_json_string(&writer->text, value, false);
         json_value_end(writer);
@@ -200,7 +200,7 @@ void rb_json_write_string(rb_json_writer *writer, const char *key, const char *v
  * Containers
  * ========================================================================== */
 
-static void json_container_begin(rb_json_writer *writer, const char *key, bool array) {
+static void json_container_begin(rb_json_writer *writer, rb_string key, bool array) {
     RB_ASSERT(writer != NULL);
     RB_ASSERT(writer->depth < RB_JSON_DEPTH_MAX);
     if (writer->depth >= RB_JSON_DEPTH_MAX) {
@@ -208,7 +208,7 @@ static void json_container_begin(rb_json_writer *writer, const char *key, bool a
         return;
     }
     if (json_value_begin(writer, key)) {
-        rb_text_writer_bytes(&writer->text, array ? "[" : "{", 1);
+        rb_text_writer_str(&writer->text, array ? RB_STRING("[") : RB_STRING("{"));
         ++writer->depth;
         writer->in_array[writer->depth] = array;
         writer->has_items[writer->depth] = false;
@@ -230,12 +230,12 @@ static void json_container_end(rb_json_writer *writer, bool array) {
     if (writer->pretty && writer->has_items[writer->depth]) {
         json_newline(writer, writer->depth - 1);
     }
-    rb_text_writer_bytes(&writer->text, array ? "]" : "}", 1);
+    rb_text_writer_str(&writer->text, array ? RB_STRING("]") : RB_STRING("}"));
     --writer->depth;
     json_value_end(writer);
 }
 
-void rb_json_write_object_begin(rb_json_writer *writer, const char *key) {
+void rb_json_write_object_begin(rb_json_writer *writer, rb_string key) {
     json_container_begin(writer, key, false);
 }
 
@@ -243,7 +243,7 @@ void rb_json_write_object_end(rb_json_writer *writer) {
     json_container_end(writer, false);
 }
 
-void rb_json_write_array_begin(rb_json_writer *writer, const char *key) {
+void rb_json_write_array_begin(rb_json_writer *writer, rb_string key) {
     json_container_begin(writer, key, true);
 }
 
@@ -255,28 +255,22 @@ void rb_json_write_array_end(rb_json_writer *writer) {
  * The document
  * ========================================================================== */
 
-const char *rb_json_writer_get_text(rb_json_writer *writer, usize *length) {
+rb_string rb_json_writer_get_text(rb_json_writer *writer) {
     RB_ASSERT(writer != NULL);
-    if (length != NULL) {
-        *length = 0;
-    }
     if (writer->misused) {
         RB_LOG_ERROR("JSON writer: a call broke the rules (a key where none goes, or the "
                      "reverse; an end without its begin; too deep): the document is refused");
-        return NULL;
+        return RB_STRING_NONE;
     }
     if (writer->text.overflow) {
         RB_LOG_ERROR("JSON writer: the document is longer than %zu bytes",
                      writer->text.capacity - 1);
-        return NULL;
+        return RB_STRING_NONE;
     }
     if (!writer->done) {
         RB_LOG_ERROR("JSON writer: the document is not whole (%s)",
                      writer->depth > 0 ? "a container is still open" : "nothing written");
-        return NULL;
+        return RB_STRING_NONE;
     }
-    if (length != NULL) {
-        *length = writer->text.length;
-    }
-    return writer->text.data;
+    return (rb_string){writer->text.data, writer->text.length};
 }

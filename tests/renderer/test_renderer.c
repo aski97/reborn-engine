@@ -135,7 +135,7 @@ static rb_renderer_validation_stats record_get_validation_stats(const void *stat
 }
 
 static const rb_renderer_backend RECORD_BACKEND = {
-    .name = "record",
+    .name = RB_STRING("record"),
     .state_size = sizeof(record_state),
     .startup = record_startup,
     .shutdown = record_shutdown,
@@ -188,7 +188,8 @@ static rb_texture create_texture(rb_renderer *renderer, u32 width, u32 height) {
 RB_TEST(renderer, a_backend_that_does_not_exist_fails) {
     rb_test_window test;
     RB_REQUIRE(rb_test_window_open(&test));
-    RB_EXPECT(rb_renderer_startup(rb_heap_allocator(), &(rb_renderer_config){.backend = "paper"},
+    RB_EXPECT(rb_renderer_startup(rb_heap_allocator(),
+                                  &(rb_renderer_config){.backend = RB_STRING("paper")},
                                   test.platform, test.window) == NULL);
     rb_test_window_close(&test);
 }
@@ -201,8 +202,8 @@ RB_TEST(renderer, stale_window_fails) {
     rb_failing_allocator counting;
     rb_failing_allocator_init(&counting, rb_heap_allocator(), 0);
     RB_EXPECT(rb_renderer_startup(rb_failing_allocator_get(&counting),
-                                  &(rb_renderer_config){.backend = "null"}, test.platform,
-                                  test.window) == NULL);
+                                  &(rb_renderer_config){.backend = RB_STRING("null")},
+                                  test.platform, test.window) == NULL);
     RB_EXPECT_EQ_UINT(counting.live_bytes, 0);
     rb_platform_shutdown(test.platform);
 }
@@ -214,9 +215,9 @@ RB_TEST(renderer, every_failed_allocation_leaves_nothing) {
     for (u32 n = 1; n <= 3; ++n) {
         rb_failing_allocator failing;
         rb_failing_allocator_init(&failing, rb_heap_allocator(), n);
-        rb_renderer *renderer = rb_renderer_startup(rb_failing_allocator_get(&failing),
-                                                    &(rb_renderer_config){.backend = "null"},
-                                                    test.platform, test.window);
+        rb_renderer *renderer = rb_renderer_startup(
+            rb_failing_allocator_get(&failing), &(rb_renderer_config){.backend = RB_STRING("null")},
+            test.platform, test.window);
         RB_EXPECT_EQ_INT(renderer != NULL, n == 3);
         if (renderer != NULL) {
             rb_renderer_shutdown(renderer);

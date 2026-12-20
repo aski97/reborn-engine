@@ -64,7 +64,7 @@ static void collect(void *context, rb_rect dest, rb_rect source) {
 
 static collected layout(const rb_text_style *style, f32 x, f32 y, const char *text) {
     collected out = {0};
-    rb_text_layout(style, x, y, text, collect, &out);
+    rb_text_layout(style, x, y, rb_string_from_cstr(text), collect, &out);
     return out;
 }
 
@@ -74,7 +74,7 @@ static collected layout(const rb_text_style *style, f32 x, f32 y, const char *te
 
 RB_TEST(text, measure_one_line) {
     rb_text_style style = style16(RB_TEXT_ALIGN_LEFT, RB_TEXT_ALIGN_TOP);
-    rb_vec2       size = rb_text_measure(&style, "AB");
+    rb_vec2       size = rb_text_measure(&style, RB_STRING("AB"));
     EXPECT_F32_NEAR(size.x, 32.0f);
     EXPECT_F32_NEAR(size.y, 16.0f);
 }
@@ -82,35 +82,36 @@ RB_TEST(text, measure_one_line) {
 /* Spaces have no image but take their advance, trailing ones too. */
 RB_TEST(text, measure_counts_spaces) {
     rb_text_style style = style16(RB_TEXT_ALIGN_LEFT, RB_TEXT_ALIGN_TOP);
-    EXPECT_F32_NEAR(rb_text_measure(&style, "A B ").x, 64.0f);
+    EXPECT_F32_NEAR(rb_text_measure(&style, RB_STRING("A B ")).x, 64.0f);
 }
 
 /* The widest line; two lines of 16 with a gap of 2x2 between them. */
 RB_TEST(text, measure_several_lines) {
     rb_text_style style = style16(RB_TEXT_ALIGN_LEFT, RB_TEXT_ALIGN_TOP);
-    rb_vec2       size = rb_text_measure(&style, "A\nBCD");
+    rb_vec2       size = rb_text_measure(&style, RB_STRING("A\nBCD"));
     EXPECT_F32_NEAR(size.x, 48.0f);
     EXPECT_F32_NEAR(size.y, 36.0f);
 }
 
 RB_TEST(text, empty_string_is_one_empty_line) {
     rb_text_style style = style16(RB_TEXT_ALIGN_LEFT, RB_TEXT_ALIGN_TOP);
-    rb_vec2       size = rb_text_measure(&style, "");
+    rb_vec2       size = rb_text_measure(&style, RB_STRING(""));
     EXPECT_F32_NEAR(size.x, 0.0f);
     EXPECT_F32_NEAR(size.y, 16.0f);
-    EXPECT_F32_NEAR(rb_text_measure(&style, "\n").y, 36.0f);
+    EXPECT_F32_NEAR(rb_text_measure(&style, RB_STRING("\n")).y, 36.0f);
+    EXPECT_F32_NEAR(rb_text_measure(&style, RB_STRING_NONE).y, 16.0f);
 }
 
 /* è is two bytes but one character: one advance, one box. */
 RB_TEST(text, measure_counts_characters_not_bytes) {
     rb_text_style style = style16(RB_TEXT_ALIGN_LEFT, RB_TEXT_ALIGN_TOP);
-    EXPECT_F32_NEAR(rb_text_measure(&style, "\xC3\xA8").x, 16.0f);
+    EXPECT_F32_NEAR(rb_text_measure(&style, RB_STRING("\xC3\xA8")).x, 16.0f);
 }
 
 RB_TEST(text, no_size_no_text) {
     rb_text_style style = style16(RB_TEXT_ALIGN_LEFT, RB_TEXT_ALIGN_TOP);
     style.size = 0.0f;
-    rb_vec2 size = rb_text_measure(&style, "AB");
+    rb_vec2 size = rb_text_measure(&style, RB_STRING("AB"));
     EXPECT_F32_NEAR(size.x, 0.0f);
     EXPECT_F32_NEAR(size.y, 0.0f);
     RB_EXPECT_EQ_UINT(layout(&style, 0.0f, 0.0f, "AB").count, 0);
@@ -196,7 +197,7 @@ RB_TEST(text, any_space_any_size) {
     RB_REQUIRE_EQ_UINT(out.count, 2);
     EXPECT_F32_NEAR(out.dest[0].width, 0.5f);
     EXPECT_F32_NEAR(out.dest[1].x, 1.5f);
-    EXPECT_F32_NEAR(rb_text_measure(&style, "AB").x, 1.0f);
+    EXPECT_F32_NEAR(rb_text_measure(&style, RB_STRING("AB")).x, 1.0f);
 }
 
 /* ============================================================================

@@ -14,7 +14,7 @@
 #ifndef RB_CORE_OS_WIN32_WIN32_UTF8_H
 #define RB_CORE_OS_WIN32_WIN32_UTF8_H
 
-#include <reborn/core/defines.h>
+#include <reborn/core/string.h>
 
 #include <stddef.h>
 
@@ -23,7 +23,7 @@
  * malformed or does not fit; GetLastError then tells which:
  * ERROR_NO_UNICODE_TRANSLATION or ERROR_INSUFFICIENT_BUFFER.
  */
-bool rb_win32_utf8_to_wide(const char *utf8, wchar_t *out, int count);
+bool rb_win32_utf8_to_wide(rb_string utf8, wchar_t *out, int count);
 
 /*
  * `wide` into `out`, `count` bytes: the bytes written, the terminator included,

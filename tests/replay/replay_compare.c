@@ -72,7 +72,8 @@ static const char *value_text(const rb_json_value *value, char *out, usize size)
         number_text(value, out, size);
         break;
     case RB_JSON_STRING:
-        snprintf(out, size, "\"%s\"", rb_json_get_string(value, ""));
+        snprintf(out, size, "\"" RB_STRING_FMT "\"",
+                 RB_STRING_ARG(rb_json_get_string(value, RB_STRING(""))));
         break;
     case RB_JSON_ARRAY:
         snprintf(out, size, "an array of %u", rb_json_get_count(value));
@@ -94,7 +95,8 @@ static bool scalars_equal(const rb_json_value *a, const rb_json_value *b) {
                rb_json_get_u64(a, 0) == rb_json_get_u64(b, 0) &&
                rb_json_get_i64(a, 0) == rb_json_get_i64(b, 0);
     case RB_JSON_STRING:
-        return strcmp(rb_json_get_string(a, ""), rb_json_get_string(b, "")) == 0;
+        return rb_string_equals(rb_json_get_string(a, RB_STRING("")),
+                                rb_json_get_string(b, RB_STRING("")));
     default:
         return true;
     }
@@ -103,8 +105,8 @@ static bool scalars_equal(const rb_json_value *a, const rb_json_value *b) {
 #define PATH_LENGTH_MAX 256
 
 static void member_path(char out[PATH_LENGTH_MAX], const char *path, const rb_json_value *member) {
-    snprintf(out, PATH_LENGTH_MAX, "%s%s%s", path, path[0] != '\0' ? "." : "",
-             rb_json_get_key(member));
+    snprintf(out, PATH_LENGTH_MAX, "%s%s" RB_STRING_FMT, path, path[0] != '\0' ? "." : "",
+             RB_STRING_ARG(rb_json_get_key(member)));
 }
 
 /*
@@ -152,10 +154,10 @@ static void compare_values(const char *where, const char *path, const char *igno
     }
 }
 
-static void compare_documents(const char *where, const char *ignored, const char *expected,
-                              const char *actual, rb_replay_report *report) {
-    rb_json_doc *e = rb_json_parse(expected, strlen(expected), NULL);
-    rb_json_doc *a = rb_json_parse(actual, strlen(actual), NULL);
+static void compare_documents(const char *where, const char *ignored, rb_string expected,
+                              rb_string actual, rb_replay_report *report) {
+    rb_json_doc *e = rb_json_parse(expected, NULL);
+    rb_json_doc *a = rb_json_parse(actual, NULL);
     if (e == NULL || a == NULL) {
         report_difference(report, "%s: %s is not JSON", where,
                           e == NULL ? "the reference" : "the result");
@@ -166,46 +168,51 @@ static void compare_documents(const char *where, const char *ignored, const char
     rb_json_free(a);
 }
 
-void rb_replay_compare_json(const char *name, const char *expected, const char *actual,
+void rb_replay_compare_json(const char *name, rb_string expected, rb_string actual,
                             rb_replay_report *report) {
     compare_documents(name, NULL, expected, actual, report);
 }
 
-/* The line at `*text`, cut there, `*text` moved past it; NULL at the end. */
-static char *next_line(char **text) {
-    char *line = *text;
-    if (*line == '\0') {
-        return NULL;
+/* The first line of `*text`, which then starts after it; none at the end. */
+static rb_string next_line(rb_string *text) {
+    if (text->length == 0) {
+        return RB_STRING_NONE;
     }
-    usize length = strcspn(line, "\n");
-    *text = line + length + (line[length] == '\n' ? 1 : 0);
-    line[length] = '\0';
-    if (length > 0 && line[length - 1] == '\r') {
-        line[length - 1] = '\0';
+    const char *newline = memchr(text->data, '\n', text->length);
+    usize       length = newline != NULL ? (usize)(newline - text->data) : text->length;
+    usize       used = newline != NULL ? length + 1 : length;
+    rb_string   line = rb_string_slice(*text, 0, length);
+    *text = rb_string_slice(*text, used, text->length - used);
+    if (line.length > 0 && line.data[line.length - 1] == '\r') {
+        --line.length;
     }
     return line;
 }
 
-void rb_replay_compare_replies(const char *name, char *expected, char *actual,
+void rb_replay_compare_replies(const char *name, rb_string expected, rb_string actual,
                                rb_replay_report *report) {
     u32 expected_count = 0;
     u32 actual_count = 0;
     for (;;) {
-        const char *e = next_line(&expected);
-        const char *a = next_line(&actual);
-        expected_count += e != NULL ? 1u : 0u;
-        actual_count += a != NULL ? 1u : 0u;
-        if (e == NULL && a == NULL) {
+        rb_string e = next_line(&expected);
+        rb_string a = next_line(&actual);
+        expected_count += e.data != NULL ? 1u : 0u;
+        actual_count += a.data != NULL ? 1u : 0u;
+        if (e.data == NULL && a.data == NULL) {
             break;
         }
-        if (e == NULL || a == NULL || strcmp(e, a) == 0) {
+        if (e.data == NULL || a.data == NULL || rb_string_equals(e, a)) {
             continue;
         }
-        rb_json_doc *doc = rb_json_parse(e, strlen(e), NULL);
-        const char  *command = rb_json_get_string(rb_json_find(rb_json_get_root(doc), "line"), "?");
-        bool         is_capture = strncmp(command, "screen.capture ", 15) == 0;
-        char         where[256];
-        snprintf(where, sizeof(where), "%s:%u \"%s\"", name, expected_count, command);
+        rb_json_doc *doc = rb_json_parse(e, NULL);
+        rb_string    command = rb_json_get_string(
+            rb_json_find(rb_json_get_root(doc), RB_STRING("line")), RB_STRING("?"));
+        rb_string capture = RB_STRING("screen.capture ");
+        bool is_capture = command.length >= capture.length &&
+                          rb_string_equals(rb_string_slice(command, 0, capture.length), capture);
+        char where[256];
+        snprintf(where, sizeof(where), "%s:%u \"" RB_STRING_FMT "\"", name, expected_count,
+                 RB_STRING_ARG(command));
         rb_json_free(doc);
         compare_documents(where, is_capture ? "result.bytes" : NULL, e, a, report);
     }

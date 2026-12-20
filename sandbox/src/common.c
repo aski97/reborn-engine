@@ -62,6 +62,10 @@ void sandbox_draw_panel(rb_renderer *renderer, f32 x, f32 y, f32 width, f32 heig
     rb_renderer_draw_quad(renderer, x, y, width, height, rb_color_srgb(0.0f, 0.0f, 0.0f, 0.5f));
 }
 
+rb_string sandbox_cut(rb_string text, usize length) {
+    return text.length > length ? rb_string_slice(text, 0, length) : text;
+}
+
 rb_vec2 sandbox_view_to_screen(const sandbox_view *view, rb_vec2 point) {
     return rb_camera2d_world_to_screen(&view->camera, view->target, point);
 }
@@ -75,13 +79,13 @@ sandbox_table sandbox_table_make(rb_renderer *renderer, const rb_font *font, f32
     return table;
 }
 
-void sandbox_table_row(const sandbox_table *table, u32 row, const char *label, const char *a,
-                       const char *b, const char *c) {
-    f32         y = table->top + (f32)row * table->line;
-    const char *values[3] = {a, b, c};
+void sandbox_table_row(const sandbox_table *table, u32 row, rb_string label, rb_string a,
+                       rb_string b, rb_string c) {
+    f32       y = table->top + (f32)row * table->line;
+    rb_string values[3] = {a, b, c};
     rb_text_draw(table->renderer, table->left, y, &table->label, label);
     for (u32 i = 0; i < 3; ++i) {
-        if (values[i] != NULL) {
+        if (values[i].data != NULL) {
             f32 right = table->left + table->column - (f32)(2 - i) * table->cell;
             rb_text_draw(table->renderer, right, y, &table->value, values[i]);
         }
@@ -89,7 +93,7 @@ void sandbox_table_row(const sandbox_table *table, u32 row, const char *label, c
 }
 
 void sandbox_table_text(const sandbox_table *table, u32 row, const rb_text_style *style, bool right,
-                        const char *text) {
+                        rb_string text) {
     rb_text_style aligned = *style;
     aligned.align_x = right ? RB_TEXT_ALIGN_RIGHT : RB_TEXT_ALIGN_LEFT;
     f32 x = right ? table->left + table->column : table->left;

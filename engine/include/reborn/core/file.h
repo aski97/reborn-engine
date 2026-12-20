@@ -7,21 +7,21 @@
  * Files: whole files read into memory and written in one step.
  *
  *   rb_file_data sound;
- *   if (rb_file_read("sounds/bounce.wav", &(rb_file_read_desc){.root = RB_FILE_ROOT_ASSETS},
- *                    &sound)) {
+ *   if (rb_file_read(RB_STRING("sounds/bounce.wav"),
+ *                    &(rb_file_read_desc){.root = RB_FILE_ROOT_ASSETS}, &sound)) {
  *       ... sound.bytes, sound.size ...
  *       rb_file_data_free(&sound);
  *   }
- *   rb_file_write("notes.txt", text, strlen(text), NULL);   // NULL: every default
+ *   rb_file_write(RB_STRING("notes.txt"), text.data, text.length, NULL);   // NULL: every default
  *
  * Paths are UTF-8, on every system; '/' separates folders on both. A path is
  * relative to a root: the current directory by default (the user's paths, as
  * given), the game's asset folder, found from the executable's path whatever
  * folder the game was started from, or the player's saves:
  *
- *   rb_file_write("best.json", text, length,
+ *   rb_file_write(RB_STRING("best.json"), text.data, text.length,
  *                 &(rb_file_write_desc){.root = RB_FILE_ROOT_SAVES});
- *   rb_file_read("best.json",
+ *   rb_file_read(RB_STRING("best.json"),
  *                &(rb_file_read_desc){.root = RB_FILE_ROOT_SAVES, .optional = true}, &save);
  *   if (save.bytes == NULL) { ... no save yet ... }
  *
@@ -32,8 +32,9 @@
 
 #include <reborn/core/defines.h>
 #include <reborn/core/memory.h>
+#include <reborn/core/string.h>
 
-/* Longest path in bytes, the root's folder included, its '\0' too. */
+/* A path is shorter than this, in bytes, the root's folder included. */
 #define RB_FILE_PATH_MAX 4096u
 
 /** The folder a path starts from. */
@@ -73,9 +74,8 @@ typedef struct rb_file_read_desc {
 } rb_file_read_desc;
 
 /**
- * A file's contents. `bytes` is aligned to 16 and followed by a '\0' that
- * `size` does not count, so text can be read as a C string. Counted under
- * RB_MEMORY_TAG_FILE until freed.
+ * A file's contents, `bytes` aligned to 16. Counted under RB_MEMORY_TAG_FILE
+ * until freed.
  */
 typedef struct rb_file_data {
     u8          *bytes;
@@ -93,10 +93,13 @@ typedef struct rb_file_data {
  *     `max_size`, or memory runs out. A missing one that is `optional` is true,
  *     with `out->bytes` NULL
  */
-RB_API bool rb_file_read(const char *path, const rb_file_read_desc *desc, rb_file_data *out);
+RB_API bool rb_file_read(rb_string path, const rb_file_read_desc *desc, rb_file_data *out);
 
 /** Frees the bytes and zeroes `*data`. Zeroed data (never read, or freed) does nothing. */
 RB_API void rb_file_data_free(rb_file_data *data);
+
+/** The contents as a text, valid until they are freed; none when nothing was read. */
+RB_API rb_string rb_file_data_get_text(const rb_file_data *data);
 
 /* ============================================================================
  * Writing
@@ -120,7 +123,7 @@ typedef struct rb_file_write_desc {
  * @param desc NULL: every default
  * @return false (logged) when it cannot be written; the old file is untouched
  */
-RB_API bool rb_file_write(const char *path, const void *bytes, usize size,
+RB_API bool rb_file_write(rb_string path, const void *bytes, usize size,
                           const rb_file_write_desc *desc);
 
 /* ============================================================================
@@ -132,9 +135,9 @@ RB_API bool rb_file_write(const char *path, const void *bytes, usize size,
  * '/': "C:/games/bin/assets/orbit/".
  *
  * @param size RB_FILE_PATH_MAX is enough for every root
- * @return its length, or 0 (logged), `out` empty, when the OS does not tell or
- *     it does not fit
+ * @return the folder, in `out`; none (logged) when the OS does not tell or it
+ *     does not fit
  */
-RB_API usize rb_file_root_path(rb_file_root root, char *out, usize size);
+RB_API rb_string rb_file_root_path(rb_file_root root, char *out, usize size);
 
 #endif /* RB_CORE_FILE_H */

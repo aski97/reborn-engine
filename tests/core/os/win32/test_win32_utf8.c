@@ -6,7 +6,6 @@
 /* UTF-8 and UTF-16 on Windows: strict both ways. */
 #include "rb_test.h"
 
-#include <string.h>
 #include <wchar.h>
 
 #include "core/os/win32/win32_utf8.h"
@@ -19,19 +18,19 @@ static const wchar_t TEST_CITTA[] = {0x63, 0x69, 0x74, 0x74, 0xE0, 0};
 
 RB_TEST(win32_utf8, utf8_becomes_utf16_with_its_terminator) {
     wchar_t wide[16];
-    RB_REQUIRE(rb_win32_utf8_to_wide("citt\xC3\xA0", wide, (int)RB_ARRAY_COUNT(wide)));
+    RB_REQUIRE(rb_win32_utf8_to_wide(RB_STRING("citt\xC3\xA0"), wide, (int)RB_ARRAY_COUNT(wide)));
     RB_EXPECT(wcscmp(wide, TEST_CITTA) == 0);
 }
 
 RB_TEST(win32_utf8, malformed_utf8_fails_and_says_so) {
     wchar_t wide[16];
-    RB_EXPECT(!rb_win32_utf8_to_wide("citt\xC3", wide, (int)RB_ARRAY_COUNT(wide)));
+    RB_EXPECT(!rb_win32_utf8_to_wide(RB_STRING("citt\xC3"), wide, (int)RB_ARRAY_COUNT(wide)));
     RB_EXPECT_EQ_UINT(GetLastError(), ERROR_NO_UNICODE_TRANSLATION);
 }
 
 RB_TEST(win32_utf8, a_buffer_too_small_fails_and_says_so) {
     wchar_t wide[5]; /* "città" needs 6 units with the terminator */
-    RB_EXPECT(!rb_win32_utf8_to_wide("citt\xC3\xA0", wide, (int)RB_ARRAY_COUNT(wide)));
+    RB_EXPECT(!rb_win32_utf8_to_wide(RB_STRING("citt\xC3\xA0"), wide, (int)RB_ARRAY_COUNT(wide)));
     RB_EXPECT_EQ_UINT(GetLastError(), ERROR_INSUFFICIENT_BUFFER);
 }
 

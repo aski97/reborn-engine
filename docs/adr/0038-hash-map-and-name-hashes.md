@@ -1,6 +1,8 @@
 # 0038 — Hash map and name hashes
 
 - **Status:** Accepted
+- **Changed by:** [0068](0068-strings.md) (`rb_hash_cstr` is `rb_hash_string`, of a text with its
+  length)
 - **Date:** 2026-12-06
 
 ## Context

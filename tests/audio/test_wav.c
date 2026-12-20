@@ -31,7 +31,7 @@ static wav_test_file wav_test_build(const rb_test_wav_desc *desc) {
 /* Into the caller's `file`: `info->data` points into its bytes. */
 static bool wav_test_parse(wav_test_file *file, const rb_test_wav_desc *desc, rb_wav_info *info) {
     *file = wav_test_build(desc);
-    return file->size > 0 && rb_wav_parse(file->bytes, file->size, "test", info);
+    return file->size > 0 && rb_wav_parse(file->bytes, file->size, RB_STRING("test"), info);
 }
 
 /* Four 16-bit mono samples: a plain file the shape tests bend. */
@@ -54,14 +54,14 @@ RB_TEST(wav, pcm16_mono_is_read_and_scaled) {
     rb_test_wav_desc desc = wav_test_plain();
     wav_test_file    file = wav_test_build(&desc);
     rb_wav_info      info;
-    RB_REQUIRE(rb_wav_parse(file.bytes, file.size, "test", &info));
+    RB_REQUIRE(rb_wav_parse(file.bytes, file.size, RB_STRING("test"), &info));
     RB_EXPECT_EQ_UINT(info.sample_rate, 44100);
     RB_EXPECT_EQ_UINT(info.channels, 1);
     RB_EXPECT_EQ_UINT(info.bits, 16);
     RB_EXPECT(!info.is_float);
     RB_EXPECT_EQ_UINT(info.frames, 4);
     f32 out[4];
-    RB_REQUIRE(rb_wav_decode(&info, "test", out));
+    RB_REQUIRE(rb_wav_decode(&info, RB_STRING("test"), out));
     RB_EXPECT_NEAR(out[0], 0.0, 0.0);
     RB_EXPECT_NEAR(out[1], 0.5, 0.0);
     RB_EXPECT_NEAR(out[2], -0.5, 0.0);
@@ -78,7 +78,7 @@ RB_TEST(wav, pcm8_is_unsigned_around_128) {
             .format = 1, .channels = 1, .rate = 22050, .bits = 8, .data = data, .data_size = 4},
         &info));
     f32 out[4];
-    RB_REQUIRE(rb_wav_decode(&info, "test", out));
+    RB_REQUIRE(rb_wav_decode(&info, RB_STRING("test"), out));
     RB_EXPECT_NEAR(out[0], 0.0, 0.0);
     RB_EXPECT_NEAR(out[1], -1.0, 0.0);
     RB_EXPECT_NEAR(out[2], 127.0 / 128.0, 0.0);
@@ -103,7 +103,7 @@ RB_TEST(wav, pcm24_is_sign_extended) {
                               &info));
     RB_EXPECT_EQ_UINT(info.frames, 2);
     f32 out[4];
-    RB_REQUIRE(rb_wav_decode(&info, "test", out));
+    RB_REQUIRE(rb_wav_decode(&info, RB_STRING("test"), out));
     RB_EXPECT_NEAR(out[0], 0.5, 0.0);
     RB_EXPECT_NEAR(out[1], -0.5, 0.0);
     RB_EXPECT_NEAR(out[2], -1.0, 0.0);
@@ -125,7 +125,7 @@ RB_TEST(wav, pcm32_integers_are_scaled) {
                                                   .data_size = sizeof(data)},
                               &info));
     f32 out[2];
-    RB_REQUIRE(rb_wav_decode(&info, "test", out));
+    RB_REQUIRE(rb_wav_decode(&info, RB_STRING("test"), out));
     RB_EXPECT_NEAR(out[0], 0.5, 0.0);
     RB_EXPECT_NEAR(out[1], -1.0, 0.0);
 }
@@ -146,7 +146,7 @@ RB_TEST(wav, floats_are_kept_even_beyond_one) {
                               &info));
     RB_EXPECT(info.is_float);
     f32 out[2];
-    RB_REQUIRE(rb_wav_decode(&info, "test", out));
+    RB_REQUIRE(rb_wav_decode(&info, RB_STRING("test"), out));
     RB_EXPECT_NEAR(out[0], 0.25, 0.0);
     RB_EXPECT_NEAR(out[1], -1.5, 0.0);
 }
@@ -166,7 +166,7 @@ RB_TEST(wav, a_float_that_is_not_a_number_fails_the_decode) {
                                                   .data_size = sizeof(data)},
                               &info));
     f32 out[2];
-    RB_EXPECT(!rb_wav_decode(&info, "test", out));
+    RB_EXPECT(!rb_wav_decode(&info, RB_STRING("test"), out));
 }
 
 RB_TEST(wav, the_extensible_header_names_its_format_in_a_guid) {
@@ -203,7 +203,7 @@ RB_TEST(wav, unknown_chunks_are_skipped_odd_sizes_padded) {
     RB_REQUIRE(wav_test_parse(&file, &desc, &info));
     RB_EXPECT_EQ_UINT(info.frames, 4);
     f32 out[4];
-    RB_REQUIRE(rb_wav_decode(&info, "test", out));
+    RB_REQUIRE(rb_wav_decode(&info, RB_STRING("test"), out));
     RB_EXPECT_NEAR(out[1], 0.5, 0.0);
 }
 
@@ -237,7 +237,7 @@ RB_TEST(wav, a_data_chunk_longer_than_the_file_is_cut_to_whole_frames) {
     wav_test_file    file = wav_test_build(&desc);
     rb_wav_info      info;
     /* Without the padding byte the builder adds: the file ends inside the samples. */
-    RB_REQUIRE(rb_wav_parse(file.bytes, file.size - 1, "test", &info));
+    RB_REQUIRE(rb_wav_parse(file.bytes, file.size - 1, RB_STRING("test"), &info));
     RB_EXPECT_EQ_UINT(info.frames, 3);
 }
 
@@ -247,10 +247,10 @@ RB_TEST(wav, a_data_chunk_longer_than_the_file_is_cut_to_whole_frames) {
 
 RB_TEST(wav, files_that_are_not_wav_are_refused) {
     rb_wav_info info = {.frames = 7};
-    RB_EXPECT(!rb_wav_parse((const u8 *)"RIFF\0\0\0\0AVI ", 12, "test", &info));
+    RB_EXPECT(!rb_wav_parse((const u8 *)"RIFF\0\0\0\0AVI ", 12, RB_STRING("test"), &info));
     RB_EXPECT_EQ_UINT(info.frames, 0);
-    RB_EXPECT(!rb_wav_parse((const u8 *)"RIFF", 4, "test", &info));
-    RB_EXPECT(!rb_wav_parse(NULL, 0, "test", &info));
+    RB_EXPECT(!rb_wav_parse((const u8 *)"RIFF", 4, RB_STRING("test"), &info));
+    RB_EXPECT(!rb_wav_parse(NULL, 0, RB_STRING("test"), &info));
 }
 
 RB_TEST(wav, formats_we_do_not_read_are_refused) {
@@ -318,13 +318,13 @@ RB_TEST(wav, float_files_written_are_read_back_unchanged) {
     RB_EXPECT(memcmp(bytes + 38, "fact", 4) == 0);
 
     rb_wav_info info;
-    RB_REQUIRE(rb_wav_parse(bytes, size, "test", &info));
+    RB_REQUIRE(rb_wav_parse(bytes, size, RB_STRING("test"), &info));
     RB_EXPECT(info.is_float);
     RB_EXPECT_EQ_UINT(info.bits, 32);
     RB_EXPECT_EQ_UINT(info.channels, 2);
     RB_EXPECT_EQ_UINT(info.sample_rate, 48000);
     RB_EXPECT_EQ_UINT(info.frames, 3);
     f32 out[6];
-    RB_REQUIRE(rb_wav_decode(&info, "test", out));
+    RB_REQUIRE(rb_wav_decode(&info, RB_STRING("test"), out));
     RB_EXPECT(memcmp(out, samples, sizeof(samples)) == 0);
 }

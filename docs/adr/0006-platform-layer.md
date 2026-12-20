@@ -2,7 +2,8 @@
 
 - **Status:** Accepted
 - **Changed by:** [0054](0054-continuous-integration.md) (the Linux container has Xvfb);
-  [0059](0059-os-services-and-native-handles.md) (the renderer creates the Vulkan surface)
+  [0059](0059-os-services-and-native-handles.md) (the renderer creates the Vulkan surface);
+  [0068](0068-strings.md) (strings are `rb_string`, still UTF-8)
 - **Date:** 2026-11-15
 
 ## Context

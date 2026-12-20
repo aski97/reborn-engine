@@ -6,8 +6,6 @@
 /* The interface's layout, widgets and behavior: nothing here draws. */
 #include <reborn/ui/ui.h>
 
-#include <string.h>
-
 #include <reborn/core/assert.h>
 #include <reborn/core/hash.h>
 #include <reborn/text/text.h>
@@ -50,18 +48,17 @@ rb_ui_widget *rb_ui_list_add(rb_ui_list *list, const rb_ui_widget *widget) {
     RB_ASSERT(list != NULL);
     RB_ASSERT(widget != NULL);
     /* Nameless or twice the same, an agent could not ask for it. */
-    RB_ASSERT(widget->name != NULL && rb_ui_list_find(list, widget->name) == NULL);
+    RB_ASSERT(widget->name.length > 0 && rb_ui_list_find(list, widget->name) == NULL);
     RB_ASSERT(list->count < RB_UI_MAX_WIDGETS);
     rb_ui_widget *added = &list->items[list->count++];
     *added = *widget;
     return added;
 }
 
-const rb_ui_widget *rb_ui_list_find(const rb_ui_list *list, const char *name) {
+const rb_ui_widget *rb_ui_list_find(const rb_ui_list *list, rb_string name) {
     RB_ASSERT(list != NULL);
-    RB_ASSERT(name != NULL);
     for (u32 i = 0; i < list->count; ++i) {
-        if (strcmp(list->items[i].name, name) == 0) {
+        if (rb_string_equals(list->items[i].name, name)) {
             return &list->items[i];
         }
     }
@@ -88,7 +85,7 @@ static void ui_mouse_at(rb_ui *ui, i32 x, i32 y) {
 }
 
 static bool ui_is_held(const rb_ui *ui, const rb_ui_widget *widget) {
-    return ui->held != 0 && ui->held == rb_hash_cstr(widget->name);
+    return ui->held != 0 && ui->held == rb_hash_string(widget->name);
 }
 
 rb_ui_response rb_ui_handle_event(rb_ui *ui, const rb_ui_list *list, const rb_event *event) {
@@ -113,7 +110,7 @@ rb_ui_response rb_ui_handle_event(rb_ui *ui, const rb_ui_list *list, const rb_ev
     bool                enabled = widget != NULL && !widget->disabled;
     if (event->type == RB_EVENT_MOUSE_BUTTON_PRESSED) {
         ui->mouse_taken = widget != NULL;
-        ui->held = enabled ? rb_hash_cstr(widget->name) : 0;
+        ui->held = enabled ? rb_hash_string(widget->name) : 0;
         response.taken = ui->mouse_taken;
     } else {
         response.taken = ui->mouse_taken;
@@ -147,20 +144,21 @@ rb_ui_state rb_ui_get_state(const rb_ui *ui, const rb_ui_list *list, const rb_ui
 void rb_ui_list_reply(const rb_ui_list *list, rb_command_reply *reply) {
     RB_ASSERT(list != NULL);
     rb_json_writer *json = rb_command_reply_get_json(reply);
-    rb_json_write_object_begin(json, "widgets");
+    rb_json_write_object_begin(json, RB_STRING("widgets"));
     for (u32 i = 0; i < list->count; ++i) {
         const rb_ui_widget *widget = &list->items[i];
         rb_rect             r = widget->rect;
         rb_json_write_object_begin(json, widget->name);
-        rb_json_write_string(json, "label", widget->label);
-        rb_json_write_bool(json, "disabled", widget->disabled);
-        rb_json_write_f32(json, "x", r.x);
-        rb_json_write_f32(json, "y", r.y);
-        rb_json_write_f32(json, "width", r.width);
-        rb_json_write_f32(json, "height", r.height);
+        rb_json_write_string(json, RB_STRING("label"),
+                             widget->label.data != NULL ? widget->label : RB_STRING(""));
+        rb_json_write_bool(json, RB_STRING("disabled"), widget->disabled);
+        rb_json_write_f32(json, RB_STRING("x"), r.x);
+        rb_json_write_f32(json, RB_STRING("y"), r.y);
+        rb_json_write_f32(json, RB_STRING("width"), r.width);
+        rb_json_write_f32(json, RB_STRING("height"), r.height);
         rb_vec2 center = rb_rect_center(r);
-        rb_json_write_f32(json, "center_x", center.x);
-        rb_json_write_f32(json, "center_y", center.y);
+        rb_json_write_f32(json, RB_STRING("center_x"), center.x);
+        rb_json_write_f32(json, RB_STRING("center_y"), center.y);
         rb_json_write_object_end(json);
     }
     rb_json_write_object_end(json);

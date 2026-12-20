@@ -27,9 +27,9 @@ RB_TEST(app, default_config_is_valid) {
     RB_EXPECT_EQ_UINT(config.max_fps, RB_APP_FPS_UNCAPPED);
     RB_EXPECT_EQ_UINT(config.state_size, 0);
     RB_EXPECT_EQ_INT(config.log.console_level, RB_LOG_LEVEL_INFO);
-    RB_EXPECT(config.log.file_path == NULL);
+    RB_EXPECT(config.log.file_path.data == NULL);
     RB_EXPECT_EQ_INT(config.renderer.vsync, RB_VSYNC_ON);
-    RB_EXPECT(config.audio.backend == NULL);
+    RB_EXPECT(config.audio.backend.data == NULL);
     RB_EXPECT_EQ_UINT(config.audio.latency_ms, RB_AUDIO_LATENCY_MS_DEFAULT);
 #if defined(RB_DEBUG)
     RB_EXPECT(config.renderer.validation);
@@ -73,18 +73,18 @@ RB_TEST(app, audio_latency_is_zero_or_in_range) {
 
 RB_TEST(app, renderer_backend_must_exist) {
     rb_app_config config = rb_app_config_make();
-    RB_EXPECT(config.renderer.backend == NULL);
-    config.renderer.backend = "null";
+    RB_EXPECT(config.renderer.backend.data == NULL);
+    config.renderer.backend = RB_STRING("null");
     RB_EXPECT(rb_app_config_validate(&config));
-    config.renderer.backend = "paper";
+    config.renderer.backend = RB_STRING("paper");
     RB_EXPECT(!rb_app_config_validate(&config));
 }
 
 RB_TEST(app, audio_backend_must_exist_on_the_platform) {
     rb_app_config config = rb_app_config_make();
-    config.audio.backend = "null";
+    config.audio.backend = RB_STRING("null");
     RB_EXPECT(rb_app_config_validate(&config));
-    config.audio.backend = "no-such-backend";
+    config.audio.backend = RB_STRING("no-such-backend");
     RB_EXPECT(!rb_app_config_validate(&config));
 }
 
@@ -111,7 +111,7 @@ RB_TEST(app, arenas_and_window_need_sizes) {
     RB_EXPECT(!rb_app_config_validate(&config));
 
     config = rb_app_config_make();
-    config.window.title = NULL;
+    config.window.title = RB_STRING_NONE;
     RB_EXPECT(!rb_app_config_validate(&config));
 
     config = rb_app_config_make();
@@ -187,7 +187,7 @@ RB_TEST(app, version_mismatch_stops_before_configure) {
 #define TEST_LOG_FILE "logs/game.log.jsonl"
 
 static bool log_to_file_then_break(rb_app_config *config) {
-    config->log.file_path = TEST_LOG_FILE;
+    config->log.file_path = RB_STRING(TEST_LOG_FILE);
     config->update_rate = 0;
     return true;
 }
@@ -221,7 +221,7 @@ RB_TEST(app, run_logs_beside_the_saves) {
 }
 
 static bool log_to_current_then_break(rb_app_config *config) {
-    config->log.file_path = "test_app_current.jsonl";
+    config->log.file_path = RB_STRING("test_app_current.jsonl");
     config->log_root = RB_FILE_ROOT_CURRENT;
     config->update_rate = 0;
     return true;
@@ -231,13 +231,13 @@ static bool g_config_says_no_file;
 
 static void look_for_no_file(const rb_log_record *record, void *user) {
     RB_UNUSED(user);
-    if (strstr(record->message, "Config: log") != NULL) {
-        g_config_says_no_file = strstr(record->message, "no file") != NULL;
+    if (rb_test_contains(record->message, "Config: log")) {
+        g_config_says_no_file = rb_test_contains(record->message, "no file");
     }
 }
 
 static bool log_to_a_folder_then_break(rb_app_config *config) {
-    config->log.file_path = ".";
+    config->log.file_path = RB_STRING(".");
     config->log_root = RB_FILE_ROOT_CURRENT;
     config->update_rate = 0;
     return true;
@@ -272,7 +272,7 @@ static rb_app_args_result parse(int argc, char **argv, rb_app_options *options) 
 RB_TEST(app_args, none_is_a_plain_run) {
     rb_app_options options;
     RB_EXPECT_EQ_INT(parse(0, NULL, &options), RB_APP_ARGS_RUN);
-    RB_EXPECT(options.script_path == NULL);
+    RB_EXPECT(options.script_path.data == NULL);
     RB_EXPECT(!options.listen);
     char *argv[] = {"game"};
     RB_EXPECT_EQ_INT(parse(1, argv, &options), RB_APP_ARGS_RUN);
@@ -299,7 +299,7 @@ RB_TEST(app_args, save_dir) {
     RB_EXPECT_EQ_STR(options.save_dir, "saves dir");
     char *none[] = {"game"};
     RB_REQUIRE_EQ_INT(parse(1, none, &options), RB_APP_ARGS_RUN);
-    RB_EXPECT(options.save_dir == NULL);
+    RB_EXPECT(options.save_dir.data == NULL);
 }
 
 RB_TEST(app_args, mistakes_are_refused) {
@@ -333,10 +333,10 @@ RB_TEST(app, save_dir_moves_the_saves_root_before_configure) {
     int   code = rb_app_run(&(rb_app_callbacks){.configure = refuse_configure, .update = no_update},
                             3, argv);
     RB_EXPECT_EQ_INT(code, 1);
-    char  root[RB_FILE_PATH_MAX];
-    usize length = rb_file_root_path(RB_FILE_ROOT_SAVES, root, sizeof(root));
-    RB_REQUIRE(length > 16);
-    RB_EXPECT_EQ_STR(root + length - 16, "/test_app_saves/");
+    char      data[RB_FILE_PATH_MAX];
+    rb_string root = rb_file_root_path(RB_FILE_ROOT_SAVES, data, sizeof(data));
+    RB_REQUIRE(root.length > 16);
+    RB_EXPECT_EQ_STR(rb_string_slice(root, root.length - 16, 16), "/test_app_saves/");
 }
 
 /* A bad option stops the run before configure: nothing of the game runs, exit code 1. */

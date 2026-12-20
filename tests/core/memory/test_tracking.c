@@ -13,7 +13,7 @@
 #include <reborn/core/log.h>
 #include <reborn/core/memory.h>
 
-#include <string.h>
+#include <stdio.h>
 
 #include "core/memory/memory_internal.h"
 #include "failing_allocator.h"
@@ -168,12 +168,13 @@ typedef struct report_log {
 
 static void capture_report(const rb_log_record *record, void *user) {
     report_log *log = user;
-    if (strncmp(record->message, "Memory ", 7) != 0) {
+    if (!rb_test_starts_with(record->message, "Memory ")) {
         return;
     }
     if (record->level == RB_LOG_LEVEL_ERROR) {
         ++log->error_lines;
-        strncpy(log->last_error, record->message, sizeof(log->last_error) - 1);
+        snprintf(log->last_error, sizeof(log->last_error), RB_STRING_FMT,
+                 RB_STRING_ARG(record->message));
     } else if (record->level == RB_LOG_LEVEL_INFO) {
         ++log->info_lines;
     }

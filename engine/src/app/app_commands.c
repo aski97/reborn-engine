@@ -14,7 +14,6 @@
 
 #include <inttypes.h>
 #include <stdio.h>
-#include <string.h>
 
 #include "app/app_state.h"
 
@@ -33,56 +32,44 @@ static const char APP_USAGE[] =
     "  --save-dir <dir>  keep this run's saves and log there, not in the player's folder\n"
     "  --help            print this and exit\n";
 
-static bool args_parse_port(const char *text, u16 *port) {
-    if (*text == '\0' || strlen(text) > 5) {
-        return false;
-    }
-    u32 value = 0;
-    for (const char *c = text; *c != '\0'; ++c) {
-        if (*c < '0' || *c > '9') {
-            return false;
-        }
-        value = value * 10 + (u32)(*c - '0');
-    }
-    if (value > UINT16_MAX) {
-        return false;
-    }
-    *port = (u16)value;
-    return true;
-}
-
 /* Errors are logged before the logger starts: they reach stderr, which is what a typo needs. */
 rb_app_args_result rb_app_parse_args(int argc, char **argv, rb_app_options *options) {
     RB_ASSERT(options != NULL);
     *options = (rb_app_options){0};
     for (int i = 1; i < argc; ++i) {
-        const char *arg = argv[i];
-        bool        has_value = i + 1 < argc;
-        if (strcmp(arg, "--help") == 0) {
+        rb_string arg = rb_string_from_cstr(argv[i]);
+        bool      has_value = i + 1 < argc;
+        rb_string value = has_value ? rb_string_from_cstr(argv[i + 1]) : RB_STRING_NONE;
+        if (rb_string_equals(arg, RB_STRING("--help"))) {
             fputs(APP_USAGE, stdout);
             return RB_APP_ARGS_HELP;
         }
-        if (strcmp(arg, "--script") == 0) {
+        if (rb_string_equals(arg, RB_STRING("--script"))) {
             if (!has_value) {
                 RB_LOG_FATAL("--script needs a file");
                 return RB_APP_ARGS_INVALID;
             }
-            options->script_path = argv[++i];
-        } else if (strcmp(arg, "--listen") == 0) {
-            if (!has_value || !args_parse_port(argv[i + 1], &options->port)) {
+            options->script_path = value;
+            ++i;
+        } else if (rb_string_equals(arg, RB_STRING("--listen"))) {
+            u64 port = 0;
+            if (!rb_string_parse_u64(value, UINT16_MAX, &port)) {
                 RB_LOG_FATAL("--listen needs a port from 0 to 65535");
                 return RB_APP_ARGS_INVALID;
             }
             options->listen = true;
+            options->port = (u16)port;
             ++i;
-        } else if (strcmp(arg, "--save-dir") == 0) {
-            if (!has_value || argv[i + 1][0] == '\0') {
+        } else if (rb_string_equals(arg, RB_STRING("--save-dir"))) {
+            if (value.length == 0) {
                 RB_LOG_FATAL("--save-dir needs a folder");
                 return RB_APP_ARGS_INVALID;
             }
-            options->save_dir = argv[++i];
+            options->save_dir = value;
+            ++i;
         } else {
-            RB_LOG_FATAL("Unknown option \"%s\" (--help lists them)", arg);
+            RB_LOG_FATAL("Unknown option \"" RB_STRING_FMT "\" (--help lists them)",
+                         RB_STRING_ARG(arg));
             return RB_APP_ARGS_INVALID;
         }
     }
@@ -101,20 +88,25 @@ static void cmd_help(void *state, rb_app *app, const rb_command_args *args,
     if (args->count == 1) {
         const rb_command_desc *desc = rb_commands_find(commands, args->values[0]);
         if (desc == NULL) {
-            rb_command_reply_error(reply, "unknown command \"%s\"", args->values[0]);
+            rb_command_reply_error(reply, "unknown command \"" RB_STRING_FMT "\"",
+                                   RB_STRING_ARG(args->values[0]));
             return;
         }
-        rb_json_write_string(json, "name", desc->name);
-        rb_json_write_string(json, "usage", desc->usage != NULL ? desc->usage : "");
-        rb_json_write_string(json, "summary", desc->summary != NULL ? desc->summary : "");
+        rb_json_write_string(json, RB_STRING("name"), desc->name);
+        rb_json_write_string(json, RB_STRING("usage"),
+                             desc->usage.data != NULL ? desc->usage : RB_STRING(""));
+        rb_json_write_string(json, RB_STRING("summary"),
+                             desc->summary.data != NULL ? desc->summary : RB_STRING(""));
         return;
     }
-    rb_json_write_object_begin(json, "commands");
+    rb_json_write_object_begin(json, RB_STRING("commands"));
     for (u32 i = 0; i < commands->count; ++i) {
         const rb_command_desc *desc = &commands->table[i];
         rb_json_write_object_begin(json, desc->name);
-        rb_json_write_string(json, "usage", desc->usage != NULL ? desc->usage : "");
-        rb_json_write_string(json, "summary", desc->summary != NULL ? desc->summary : "");
+        rb_json_write_string(json, RB_STRING("usage"),
+                             desc->usage.data != NULL ? desc->usage : RB_STRING(""));
+        rb_json_write_string(json, RB_STRING("summary"),
+                             desc->summary.data != NULL ? desc->summary : RB_STRING(""));
         rb_json_write_object_end(json);
     }
     rb_json_write_object_end(json);
@@ -125,17 +117,18 @@ static void cmd_status(void *state, rb_app *app, const rb_command_args *args,
     (void)state;
     (void)args;
     rb_json_writer *json = rb_command_reply_get_json(reply);
-    rb_json_write_u64(json, "frame", app->frame_count);
-    rb_json_write_u64(json, "step", app->step_count);
-    rb_json_write_bool(json, "paused", app->paused);
+    rb_json_write_u64(json, RB_STRING("frame"), app->frame_count);
+    rb_json_write_u64(json, RB_STRING("step"), app->step_count);
+    rb_json_write_bool(json, RB_STRING("paused"), app->paused);
     /* The game's own time: steps times their length, whatever the wall clock did. */
-    rb_json_write_f64(json, "game_time", (f64)app->step_count * app->step_dt);
-    rb_json_write_f64(json, "step_seconds", app->step_dt);
+    rb_json_write_f64(json, RB_STRING("game_time"), (f64)app->step_count * app->step_dt);
+    rb_json_write_f64(json, RB_STRING("step_seconds"), app->step_dt);
     rb_window_size size = rb_window_get_size(app->platform, app->window);
-    rb_json_write_object_begin(json, "window");
-    rb_json_write_u64(json, "width", size.pixel_width);
-    rb_json_write_u64(json, "height", size.pixel_height);
-    rb_json_write_bool(json, "minimized", rb_window_is_minimized(app->platform, app->window));
+    rb_json_write_object_begin(json, RB_STRING("window"));
+    rb_json_write_u64(json, RB_STRING("width"), size.pixel_width);
+    rb_json_write_u64(json, RB_STRING("height"), size.pixel_height);
+    rb_json_write_bool(json, RB_STRING("minimized"),
+                       rb_window_is_minimized(app->platform, app->window));
     rb_json_write_object_end(json);
 }
 
@@ -151,7 +144,7 @@ static void cmd_pause(void *state, rb_app *app, const rb_command_args *args,
     (void)state;
     (void)args;
     app_pause(app, true);
-    rb_json_write_u64(rb_command_reply_get_json(reply), "step", app->step_count);
+    rb_json_write_u64(rb_command_reply_get_json(reply), RB_STRING("step"), app->step_count);
 }
 
 static void cmd_resume(void *state, rb_app *app, const rb_command_args *args,
@@ -159,7 +152,7 @@ static void cmd_resume(void *state, rb_app *app, const rb_command_args *args,
     (void)state;
     (void)args;
     app_pause(app, false);
-    rb_json_write_u64(rb_command_reply_get_json(reply), "step", app->step_count);
+    rb_json_write_u64(rb_command_reply_get_json(reply), RB_STRING("step"), app->step_count);
 }
 
 static void cmd_step(void *state, rb_app *app, const rb_command_args *args,
@@ -186,8 +179,8 @@ static void cmd_step(void *state, rb_app *app, const rb_command_args *args,
         rb_app_step(app);
     }
     rb_json_writer *json = rb_command_reply_get_json(reply);
-    rb_json_write_u64(json, "ran", app->step_count - before);
-    rb_json_write_u64(json, "step", app->step_count);
+    rb_json_write_u64(json, RB_STRING("ran"), app->step_count - before);
+    rb_json_write_u64(json, RB_STRING("step"), app->step_count);
 }
 
 static void cmd_quit(void *state, rb_app *app, const rb_command_args *args,
@@ -215,17 +208,23 @@ static void cmd_wait(void *state, rb_app *app, const rb_command_args *args,
     }
     app->script_wait_until = app->step_count + steps;
     app->script_waiting = steps > 0;
-    rb_json_write_u64(rb_command_reply_get_json(reply), "until_step", app->script_wait_until);
+    rb_json_write_u64(rb_command_reply_get_json(reply), RB_STRING("until_step"),
+                      app->script_wait_until);
 }
 
 static const rb_command_desc APP_COMMANDS[] = {
-    {"help", "[name]", "the commands, or one of them", 0, 1, cmd_help},
-    {"status", NULL, "frame, step, pause, game time, window", 0, 0, cmd_status},
-    {"pause", NULL, "stop the updates; events and rendering go on", 0, 0, cmd_pause},
-    {"resume", NULL, "start the updates again", 0, 0, cmd_resume},
-    {"step", "[count]", "pause, then run count steps (1) at once", 0, 1, cmd_step},
-    {"quit", NULL, "end the run", 0, 0, cmd_quit},
-    {"wait", "<steps>", "scripts only: run the next line after this many steps", 1, 1, cmd_wait},
+    {RB_STRING("help"), RB_STRING("[name]"), RB_STRING("the commands, or one of them"), 0, 1,
+     cmd_help},
+    {RB_STRING("status"), RB_STRING_NONE, RB_STRING("frame, step, pause, game time, window"), 0, 0,
+     cmd_status},
+    {RB_STRING("pause"), RB_STRING_NONE, RB_STRING("stop the updates; events and rendering go on"),
+     0, 0, cmd_pause},
+    {RB_STRING("resume"), RB_STRING_NONE, RB_STRING("start the updates again"), 0, 0, cmd_resume},
+    {RB_STRING("step"), RB_STRING("[count]"), RB_STRING("pause, then run count steps (1) at once"),
+     0, 1, cmd_step},
+    {RB_STRING("quit"), RB_STRING_NONE, RB_STRING("end the run"), 0, 0, cmd_quit},
+    {RB_STRING("wait"), RB_STRING("<steps>"),
+     RB_STRING("scripts only: run the next line after this many steps"), 1, 1, cmd_wait},
 };
 
 /* ============================================================================
@@ -254,7 +253,7 @@ bool rb_app_commands_start(rb_app *app, const rb_app_options *options) {
     rb_app_screen_commands_add(app);
     rb_app_stats_commands_add(app);
     rb_app_renderer_commands_add(app);
-    if (options->script_path != NULL) {
+    if (options->script_path.data != NULL) {
         if (!rb_command_script_load(&app->script, rb_heap_allocator(), options->script_path)) {
             return false;
         }
@@ -305,37 +304,39 @@ static void app_run_script(rb_app *app) {
         }
         app->script_waiting = false;
     }
-    const char *line;
+    rb_string line;
     while (!app->script_waiting && !rb_app_is_quit_requested(app) &&
            rb_command_script_next(&app->script, &line)) {
         char from[32];
         snprintf(from, sizeof(from), "script:%u", app->script.line_number);
         app->running_script = true;
-        const char *reply = rb_commands_run(app->commands, line, from, app->state, app);
+        rb_string reply =
+            rb_commands_run(app->commands, line, rb_string_from_cstr(from), app->state, app);
         app->running_script = false;
-        if (reply != NULL) {
-            fputs(reply, stdout);
+        if (reply.data != NULL) {
+            fwrite(reply.data, 1, reply.length, stdout);
             /* A reader on a pipe sees each reply now, not when the buffer fills. */
             fflush(stdout);
         }
     }
-    if (!app->script_waiting && app->script.position >= app->script.size) {
+    if (!app->script_waiting && app->script.position >= app->script.text.length) {
         app->has_script = false;
         RB_LOG_INFO("Script finished at line %u", app->script.line_number);
     }
 }
 
 static void app_run_server(rb_app *app) {
-    char line[RB_COMMAND_LINE_MAX + 1];
     for (;;) {
-        rb_command_server_next next = rb_command_server_next_line(&app->server, line);
+        rb_string              line = RB_STRING_NONE;
+        rb_command_server_next next = rb_command_server_next_line(&app->server, &line);
         if (next == RB_COMMAND_SERVER_NEXT_NONE) {
             return;
         }
-        const char *reply = next == RB_COMMAND_SERVER_NEXT_LINE
-                                ? rb_commands_run(app->commands, line, "socket", app->state, app)
-                                : rb_commands_reject_long_line(app->commands, "socket");
-        if (reply != NULL) {
+        rb_string from = RB_STRING("socket");
+        rb_string reply = next == RB_COMMAND_SERVER_NEXT_LINE
+                              ? rb_commands_run(app->commands, line, from, app->state, app)
+                              : rb_commands_reject_long_line(app->commands, from);
+        if (reply.data != NULL) {
             rb_command_server_reply(&app->server, reply);
         }
     }

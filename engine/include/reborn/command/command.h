@@ -12,7 +12,8 @@
  *   static void cmd_score(void *state, rb_app *app, const rb_command_args *args,
  *                         rb_command_reply *reply) {
  *       my_game *game = state;
- *       rb_json_write_u64(rb_command_reply_get_json(reply), "score", game->score);
+ *       rb_json_write_u64(rb_command_reply_get_json(reply), RB_STRING("score"),
+ *                         game->score);
  *   }
  *   static void cmd_set_score(void *state, rb_app *app, const rb_command_args *args,
  *                             rb_command_reply *reply) {
@@ -23,9 +24,11 @@
  *   }
  *
  *   rb_app_register_command(app, &(rb_command_desc){
- *       .name = "game.score", .summary = "the current score", .fn = cmd_score});
+ *       .name = RB_STRING("game.score"), .summary = RB_STRING("the current score"),
+ *       .fn = cmd_score});
  *   rb_app_register_command(app, &(rb_command_desc){
- *       .name = "game.set_score", .usage = "<score>", .summary = "change the score",
+ *       .name = RB_STRING("game.set_score"), .usage = RB_STRING("<score>"),
+ *       .summary = RB_STRING("change the score"),
  *       .min_args = 1, .max_args = 1, .fn = cmd_set_score});
  *
  * "game.score" then replies
@@ -36,6 +39,7 @@
 
 #include <reborn/core/defines.h>
 #include <reborn/core/json.h>
+#include <reborn/core/string.h>
 
 /* Declared again in reborn/app/app.h: repeating a typedef is allowed since C11. */
 typedef struct rb_app rb_app;
@@ -57,8 +61,8 @@ typedef struct rb_app rb_app;
  * quotes (\" and \\ inside them for a quote and a backslash).
  */
 typedef struct rb_command_args {
-    u32                count;
-    const char *const *values;
+    u32              count;
+    const rb_string *values;
 } rb_command_args;
 
 /** Where a handler writes its result, or its error. */
@@ -78,9 +82,9 @@ typedef struct rb_command_desc {
      * Lowercase letters, digits, '_' and '.', up to RB_COMMAND_NAME_MAX; a
      * game's carry its prefix: "blink.state".
      */
-    const char   *name;
-    const char   *usage;    /* the arguments, for help: "<count>"; NULL for none */
-    const char   *summary;  /* one line, for help */
+    rb_string     name;
+    rb_string     usage;    /* the arguments, for help: "<count>"; none when it takes none */
+    rb_string     summary;  /* one line, for help */
     u32           min_args; /* checked by the engine before the call */
     u32           max_args; /* at most RB_COMMAND_MAX_WORDS - 1 */
     rb_command_fn fn;
@@ -110,11 +114,12 @@ RB_API bool rb_command_arg_f32(const rb_command_args *args, u32 index, f32 *out,
  * an array indexed by an enum's values maps straight back to the value. The
  * error lists the words.
  *
- *   static const char *const SPEEDS[] = {[SPEED_SLOW] = "slow", [SPEED_FAST] = "fast"};
+ *   static const rb_string SPEEDS[] = {
+ *       [SPEED_SLOW] = RB_STRING("slow"), [SPEED_FAST] = RB_STRING("fast")};
  *   u32 speed;
  *   if (!rb_command_arg_choice(args, 0, SPEEDS, RB_ARRAY_COUNT(SPEEDS), &speed, reply)) return;
  */
-RB_API bool rb_command_arg_choice(const rb_command_args *args, u32 index, const char *const *names,
+RB_API bool rb_command_arg_choice(const rb_command_args *args, u32 index, const rb_string *names,
                                   u32 count, u32 *out, rb_command_reply *reply);
 
 /* ============================================================================
@@ -127,11 +132,11 @@ RB_API bool rb_command_arg_choice(const rb_command_args *args, u32 index, const 
  * Valid until the handler returns.
  *
  *   rb_json_writer *json = rb_command_reply_get_json(reply);
- *   rb_json_write_u64(json, "score", game->score);
- *   rb_json_write_array_begin(json, "balls");
+ *   rb_json_write_u64(json, RB_STRING("score"), game->score);
+ *   rb_json_write_array_begin(json, RB_STRING("balls"));
  *   for (u32 i = 0; i < game->ball_count; ++i) {
- *       rb_json_write_object_begin(json, NULL);
- *       rb_json_write_u64(json, "id", game->balls[i].id);
+ *       rb_json_write_object_begin(json, RB_STRING_NONE);
+ *       rb_json_write_u64(json, RB_STRING("id"), game->balls[i].id);
  *       rb_json_write_object_end(json);
  *   }
  *   rb_json_write_array_end(json);

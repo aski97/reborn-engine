@@ -825,19 +825,19 @@ static void click(blink_state *state, rb_vec2 point, blink_events *events) {
  * Shop
  * ========================================================================== */
 
-const char *blink_item_name(blink_item item) {
+rb_string blink_item_name(blink_item item) {
     switch (item) {
     case BLINK_ITEM_LIFE:
-        return "extra_life";
+        return RB_STRING("extra_life");
     case BLINK_ITEM_HOURGLASS:
-        return "hourglass";
+        return RB_STRING("hourglass");
     case BLINK_ITEM_LIFE_2:
-        return "extra_life_2";
+        return RB_STRING("extra_life_2");
     case BLINK_ITEM_NONE:
     case BLINK_ITEM_COUNT:
         break;
     }
-    return "none";
+    return RB_STRING("none");
 }
 
 blink_item_status blink_get_item_status(const blink_state *state, blink_item item) {

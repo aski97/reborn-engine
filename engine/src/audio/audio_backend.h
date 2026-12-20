@@ -36,13 +36,13 @@ typedef struct rb_audio_open_desc {
 
 /* What open reports back. */
 typedef struct rb_audio_device_info {
-    u32  buffer_frames; /* granted, as of the open; every write fills it */
-    char name[RB_AUDIO_DEVICE_NAME_MAX];
+    u32  buffer_frames;                  /* granted, as of the open; every write fills it */
+    char name[RB_AUDIO_DEVICE_NAME_MAX]; /* a C string: it crosses threads by copy */
 } rb_audio_device_info;
 
 typedef struct rb_audio_backend {
-    const char *name; /* in the config, the stats and the log */
-    usize       state_size;
+    rb_string name; /* in the config, the stats and the log */
+    usize     state_size;
     /*
      * Opens the default device into `state` (zeroed, state_size bytes) and
      * starts it, primed with silence. False when there is no device or it

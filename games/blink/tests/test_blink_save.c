@@ -7,7 +7,7 @@
  * Blink's save layer without a file: the progress to a JSON document and back,
  * and the events that ask for a write.
  */
-#include <string.h>
+#include <stdio.h>
 
 #include "rb_test.h"
 
@@ -17,14 +17,13 @@
 static void saved_text(const blink_progress *progress, char *out, usize size) {
     rb_json_writer *writer = rb_json_writer_create(&(rb_json_writer_desc){.pretty = true});
     blink_save_write(progress, writer);
-    const char *text = rb_json_writer_get_text(writer, NULL);
-    strncpy(out, text != NULL ? text : "", size - 1);
-    out[size - 1] = '\0';
+    rb_string text = rb_json_writer_get_text(writer);
+    snprintf(out, size, RB_STRING_FMT, RB_STRING_ARG(text));
     rb_json_writer_destroy(writer);
 }
 
-static blink_progress read_text(const char *text) {
-    rb_json_doc   *doc = rb_json_parse(text, strlen(text), NULL);
+static blink_progress read_text(rb_string text) {
+    rb_json_doc   *doc = rb_json_parse(text, NULL);
     blink_progress progress = blink_save_read(rb_json_get_root(doc));
     rb_json_free(doc);
     return progress;
@@ -50,7 +49,7 @@ RB_TEST(blink_save, the_file_holds_its_version_then_the_progress) {
                            "    \"hourglass\": \"off\"\n"
                            "  }\n"
                            "}\n");
-    blink_progress read = read_text(text);
+    blink_progress read = read_text(rb_string_from_cstr(text));
     RB_EXPECT_EQ_UINT(read.best, 87);
     RB_EXPECT_EQ_UINT(read.coins, 12);
     RB_EXPECT(read.owned[BLINK_ITEM_LIFE] && !read.off[BLINK_ITEM_LIFE]);
@@ -60,7 +59,7 @@ RB_TEST(blink_save, the_file_holds_its_version_then_the_progress) {
 
 /* A save from before the shop: no coins, nothing owned. */
 RB_TEST(blink_save, a_save_before_the_shop_owns_nothing) {
-    blink_progress read = read_text("{\"version\": 1, \"best\": 40}");
+    blink_progress read = read_text(RB_STRING("{\"version\": 1, \"best\": 40}"));
     RB_EXPECT_EQ_UINT(read.best, 40);
     RB_EXPECT_EQ_UINT(read.coins, 0);
     for (u32 item = 0; item < BLINK_ITEM_COUNT; ++item) {
@@ -70,12 +69,13 @@ RB_TEST(blink_save, a_save_before_the_shop_owns_nothing) {
 
 /* An item is owned when "on" or "off": another value, or a name unknown, is not. */
 RB_TEST(blink_save, items_unknown_or_wrong_are_not_owned) {
-    blink_progress read = read_text("{\"items\": {\"hourglass\": true, \"extra_life\": \"yes\", "
-                                    "\"golden_mouse\": \"on\", \"extra_life_2\": \"off\"}}");
+    blink_progress read =
+        read_text(RB_STRING("{\"items\": {\"hourglass\": true, \"extra_life\": \"yes\", "
+                            "\"golden_mouse\": \"on\", \"extra_life_2\": \"off\"}}"));
     RB_EXPECT(!read.owned[BLINK_ITEM_HOURGLASS]);
     RB_EXPECT(!read.owned[BLINK_ITEM_LIFE]);
     RB_EXPECT(read.owned[BLINK_ITEM_LIFE_2] && read.off[BLINK_ITEM_LIFE_2]);
-    RB_EXPECT(!read_text("{\"items\": [\"hourglass\"]}").owned[BLINK_ITEM_HOURGLASS]);
+    RB_EXPECT(!read_text(RB_STRING("{\"items\": [\"hourglass\"]}")).owned[BLINK_ITEM_HOURGLASS]);
 }
 
 /* No file yet, or one that is not JSON: a first run's progress. */
@@ -88,11 +88,12 @@ RB_TEST(blink_save, nothing_to_read_is_a_first_run) {
  * skipped; a value of the wrong type keeps its default.
  */
 RB_TEST(blink_save, keys_unknown_or_wrong_are_left_aside) {
-    RB_EXPECT_EQ_UINT(read_text("{\"version\": 2, \"gems\": 40, \"best\": 12}").best, 12);
-    RB_EXPECT_EQ_UINT(read_text("{\"version\": 1}").best, 0);
-    RB_EXPECT_EQ_UINT(read_text("{\"best\": \"many\"}").best, 0);
-    RB_EXPECT_EQ_UINT(read_text("{\"best\": -5}").best, 0);
-    RB_EXPECT_EQ_UINT(read_text("[87]").best, 0);
+    RB_EXPECT_EQ_UINT(read_text(RB_STRING("{\"version\": 2, \"gems\": 40, \"best\": 12}")).best,
+                      12);
+    RB_EXPECT_EQ_UINT(read_text(RB_STRING("{\"version\": 1}")).best, 0);
+    RB_EXPECT_EQ_UINT(read_text(RB_STRING("{\"best\": \"many\"}")).best, 0);
+    RB_EXPECT_EQ_UINT(read_text(RB_STRING("{\"best\": -5}")).best, 0);
+    RB_EXPECT_EQ_UINT(read_text(RB_STRING("[87]")).best, 0);
 }
 
 /* ============================================================================

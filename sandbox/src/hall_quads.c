@@ -100,7 +100,7 @@ static void quads_key(sandbox_state *game, rb_app *app, rb_key key) {
 }
 
 static void quads_caption(const sandbox_view *view, f32 x, f32 y, rb_text_align_x align,
-                          const char *text) {
+                          rb_string text) {
     if (view->font == NULL) {
         return;
     }
@@ -120,7 +120,8 @@ static void quads_draw(const sandbox_state *game, const sandbox_view *view) {
         rb_renderer_draw_quad(renderer, left + (f32)i * (QUADS_SIDE + 8.0f), 52.0f, QUADS_SIDE,
                               QUADS_SIDE, sandbox_hsv(h, 0.7f, 0.9f));
     }
-    quads_caption(view, left, 94.0f, RB_TEXT_ALIGN_LEFT, "QUADS: around the hue wheel, in sRGB");
+    quads_caption(view, left, 94.0f, RB_TEXT_ALIGN_LEFT,
+                  RB_STRING("QUADS: around the hue wheel, in sRGB"));
 
     /*
      * 8 texels across 96 units, turning clockwise. The red texel in its
@@ -136,8 +137,9 @@ static void quads_draw(const sandbox_state *game, const sandbox_view *view) {
                                                    .texture = game->quads.checker,
                                                    .color = SANDBOX_WHITE});
     quads_caption(view, checker.x, 196.0f, RB_TEXT_ALIGN_CENTER,
-                  game->quads.checker_filter == RB_TEXTURE_FILTER_NEAREST ? "TEXTURE: nearest (T)"
-                                                                          : "TEXTURE: linear (T)");
+                  game->quads.checker_filter == RB_TEXTURE_FILTER_NEAREST
+                      ? RB_STRING("TEXTURE: nearest (T)")
+                      : RB_STRING("TEXTURE: linear (T)"));
 
     /*
      * Rolling like a wheel on the floor: there and back across the hall, the
@@ -151,9 +153,9 @@ static void quads_draw(const sandbox_state *game, const sandbox_view *view) {
                                          .rotation = (x - left) / (QUADS_SIDE * 0.5f),
                                          .color = rb_color_srgb(0.95f, 0.95f, 0.95f, 1.0f)});
     quads_caption(view, left, 282.0f, RB_TEXT_ALIGN_LEFT,
-                  "SPRITE: a rectangle turned about its center");
+                  RB_STRING("SPRITE: a rectangle turned about its center"));
     quads_caption(view, left, 300.0f, RB_TEXT_ALIGN_LEFT,
-                  "GLOW: a texture's alpha blending with what is under the mouse");
+                  RB_STRING("GLOW: a texture's alpha blending with what is under the mouse"));
 
     /* Drawn last: on top of the others, which show through where the glow fades. */
     if (view->mouse_inside) {
@@ -167,9 +169,9 @@ static void quads_draw(const sandbox_state *game, const sandbox_view *view) {
 }
 
 const sandbox_hall SANDBOX_HALL_QUADS = {
-    .name = "quads",
-    .title = "QUADS AND SPRITES",
-    .keys = "T checker filter",
+    .name = RB_STRING("quads"),
+    .title = RB_STRING("QUADS AND SPRITES"),
+    .keys = RB_STRING("T checker filter"),
     .init = quads_init,
     .shutdown = quads_shutdown,
     .draw = quads_draw,

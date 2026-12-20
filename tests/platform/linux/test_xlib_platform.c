@@ -39,7 +39,8 @@ RB_TEST(xlib_platform, native_handles_are_those_of_the_window) {
     rb_platform *platform = rb_platform_startup(rb_heap_allocator());
     RB_REQUIRE(platform != NULL);
     rb_window window = rb_window_create(
-        platform, &(rb_window_desc){.title = "Reborn native test", .width = 320, .height = 240});
+        platform,
+        &(rb_window_desc){.title = RB_STRING("Reborn native test"), .width = 320, .height = 240});
     rb_window_native native;
     RB_REQUIRE(rb_window_get_native(platform, window, &native));
     RB_REQUIRE(native.display != NULL && native.window != None);
@@ -61,7 +62,8 @@ RB_TEST(xlib_platform, the_window_class_is_the_executable_name) {
     rb_platform *platform = rb_platform_startup(rb_heap_allocator());
     RB_REQUIRE(platform != NULL);
     rb_window window = rb_window_create(
-        platform, &(rb_window_desc){.title = "Reborn class test", .width = 320, .height = 240});
+        platform,
+        &(rb_window_desc){.title = RB_STRING("Reborn class test"), .width = 320, .height = 240});
     rb_window_native native;
     RB_REQUIRE(rb_window_get_native(platform, window, &native));
     XClassHint hint = {0};
@@ -78,7 +80,8 @@ RB_TEST(xlib_platform, closing_the_window_is_only_a_request) {
     rb_platform *platform = rb_platform_startup(rb_heap_allocator());
     RB_REQUIRE(platform != NULL);
     rb_window window = rb_window_create(
-        platform, &(rb_window_desc){.title = "Reborn close test", .width = 320, .height = 240});
+        platform,
+        &(rb_window_desc){.title = RB_STRING("Reborn close test"), .width = 320, .height = 240});
     rb_window_native native;
     RB_REQUIRE(rb_window_get_native(platform, window, &native));
     Display *display = native.display;
@@ -116,7 +119,8 @@ RB_TEST(xlib_platform, destroying_a_window_removes_it_from_the_server) {
     rb_platform *platform = rb_platform_startup(rb_heap_allocator());
     RB_REQUIRE(platform != NULL);
     rb_window window = rb_window_create(
-        platform, &(rb_window_desc){.title = "Reborn destroy test", .width = 320, .height = 240});
+        platform,
+        &(rb_window_desc){.title = RB_STRING("Reborn destroy test"), .width = 320, .height = 240});
     rb_window_native native;
     RB_REQUIRE(rb_window_get_native(platform, window, &native));
     rb_window_destroy(platform, window);

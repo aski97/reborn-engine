@@ -9,7 +9,6 @@
 #include <reborn/core/assert.h>
 #include <reborn/core/log.h>
 
-#include <ctype.h>
 #include <errno.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -26,85 +25,66 @@
  * The same rule on both systems, so an asset path that works on one works on
  * the other: '/' or '\' first (a root, a UNC share), or a drive ("C:").
  */
-static bool file_is_absolute(const char *path) {
-    if (path[0] == '/' || path[0] == '\\') {
+static bool file_is_absolute(rb_string path) {
+    if (path.length == 0) {
+        return false;
+    }
+    char first = path.data[0];
+    if (first == '/' || first == '\\') {
         return true;
     }
-    bool letter = (path[0] >= 'A' && path[0] <= 'Z') || (path[0] >= 'a' && path[0] <= 'z');
-    return letter && path[1] == ':';
+    bool letter = (first >= 'A' && first <= 'Z') || (first >= 'a' && first <= 'z');
+    return letter && path.length >= 2 && path.data[1] == ':';
 }
 
-/* The folder of the saves' root that --save-dir chose, absolute; empty: the user's. */
-static char g_file_saves_override[RB_FILE_PATH_MAX];
+/* The folder of the saves' root that --save-dir chose, absolute; none: the user's. */
+static rb_string g_file_saves_override;
+static char      g_file_saves_override_data[RB_FILE_PATH_MAX];
 
 /* The saves go under <user data>/<this>/<game>/: a game named like another program stays apart. */
 #define FILE_SAVES_FOLDER "reborn"
 
-/*
- * The executable's path into `exe` (RB_FILE_PATH_MAX bytes), and where its
- * name starts and how long it is without ".exe": "C:/games/bin/orbit.exe"
- * gives "orbit". False (logged as `what`) when the OS does not tell.
- */
-static bool file_split_executable(char *exe, const char **name, usize *name_length,
-                                  const char *what) {
-    usize length = rb_os_get_executable_path(exe, RB_FILE_PATH_MAX);
-    if (length == 0) {
-        return false;
+rb_string rb_file_executable_name(char *exe) {
+    RB_ASSERT(exe != NULL);
+    rb_string path = {exe, rb_os_get_executable_path(exe, RB_FILE_PATH_MAX)};
+    if (path.length == 0) {
+        return RB_STRING_NONE;
     }
-    char *slash = strrchr(exe, '/');
-    if (slash == NULL) {
-        RB_LOG_ERROR("%s: the executable's path \"%s\" has no folder", what, exe);
-        return false;
+    usize start = path.length;
+    while (start > 0 && exe[start - 1] != '/') {
+        --start;
     }
-    *name = slash + 1;
-    *name_length = length - (usize)(*name - exe);
+    if (start == 0) {
+        RB_LOG_ERROR("The executable's path \"" RB_STRING_FMT "\" has no folder",
+                     RB_STRING_ARG(path));
+        return RB_STRING_NONE;
+    }
+    rb_string name = rb_string_slice(path, start, path.length - start);
     /*
      * Only ".exe": a Linux executable has no extension, and a dot in its name
      * is part of it, as in the output name CMake copies the assets under.
      */
-    static const char exe_suffix[] = ".exe";
-    usize             suffix = sizeof(exe_suffix) - 1;
-    if (*name_length > suffix) {
-        const char *end = *name + *name_length - suffix;
-        bool        is_exe = true;
-        for (usize i = 0; i < suffix; ++i) {
-            char c = end[i];
-            is_exe = is_exe && tolower((unsigned char)c) == exe_suffix[i];
-        }
-        if (is_exe) {
-            *name_length -= suffix;
+    rb_string extension = RB_STRING(".exe");
+    if (name.length > extension.length) {
+        usize     kept = name.length - extension.length;
+        rb_string end = rb_string_slice(name, kept, extension.length);
+        if (rb_string_equals_ignore_case(end, extension)) {
+            name.length = kept;
         }
     }
-    return true;
-}
-
-bool rb_file_executable_name(char *out, usize size) {
-    RB_ASSERT(out != NULL && size > 0);
-    char        exe[RB_FILE_PATH_MAX];
-    const char *name = NULL;
-    usize       name_length = 0;
-    if (!file_split_executable(exe, &name, &name_length, "Executable's name")) {
-        return false;
-    }
-    if (name_length >= size) {
-        RB_LOG_ERROR("Executable's name: longer than %zu bytes", size - 1);
-        return false;
-    }
-    memcpy(out, name, name_length);
-    out[name_length] = '\0';
-    return true;
+    return name;
 }
 
 /* "C:/games/bin/orbit.exe" -> "C:/games/bin/assets/orbit". The length, or 0 (logged). */
 static usize file_assets_dir(char *out, usize size) {
-    char        exe[RB_FILE_PATH_MAX];
-    const char *name = NULL;
-    usize       name_length = 0;
-    if (!file_split_executable(exe, &name, &name_length, "Asset folder")) {
+    char      exe[RB_FILE_PATH_MAX];
+    rb_string name = rb_file_executable_name(exe);
+    if (name.data == NULL) {
         return 0;
     }
-    int written =
-        snprintf(out, size, "%.*sassets/%.*s", (int)(name - exe), exe, (int)name_length, name);
+    rb_string folder = {exe, (usize)(name.data - exe)};
+    int written = snprintf(out, size, RB_STRING_FMT "assets/" RB_STRING_FMT, RB_STRING_ARG(folder),
+                           RB_STRING_ARG(name));
     if (written < 0 || (usize)written >= size) {
         RB_LOG_ERROR("Asset folder: longer than %zu bytes", size - 1);
         return 0;
@@ -118,16 +98,17 @@ static usize file_assets_dir(char *out, usize size) {
  */
 static usize file_saves_dir(char *out, usize size) {
     int written;
-    if (g_file_saves_override[0] != '\0') {
-        written = snprintf(out, size, "%s", g_file_saves_override);
+    if (g_file_saves_override.data != NULL) {
+        written = snprintf(out, size, RB_STRING_FMT, RB_STRING_ARG(g_file_saves_override));
     } else {
-        char name[RB_FILE_PATH_MAX];
-        char data[RB_FILE_PATH_MAX];
-        if (!rb_file_executable_name(name, sizeof(name)) ||
-            rb_os_get_user_data_dir(data, sizeof(data)) == 0) {
+        char      exe[RB_FILE_PATH_MAX];
+        char      data[RB_FILE_PATH_MAX];
+        rb_string name = rb_file_executable_name(exe);
+        if (name.data == NULL || rb_os_get_user_data_dir(data, sizeof(data)) == 0) {
             return 0;
         }
-        written = snprintf(out, size, "%s/" FILE_SAVES_FOLDER "/%s", data, name);
+        written = snprintf(out, size, "%s/" FILE_SAVES_FOLDER "/" RB_STRING_FMT, data,
+                           RB_STRING_ARG(name));
     }
     if (written < 0 || (usize)written >= size) {
         RB_LOG_ERROR("Saves folder: longer than %zu bytes", size - 1);
@@ -136,41 +117,62 @@ static usize file_saves_dir(char *out, usize size) {
     return (usize)written;
 }
 
-bool rb_file_set_saves_dir(const char *folder) {
-    if (folder == NULL) {
-        g_file_saves_override[0] = '\0';
+/* `path` after the `used` bytes of `out` (RB_FILE_PATH_MAX of them), and a '\0'. None: logged. */
+static rb_string file_append_path(char *out, usize used, rb_string path) {
+    if (path.length >= RB_FILE_PATH_MAX - used) {
+        RB_LOG_ERROR("File \"" RB_STRING_FMT "\": the path is longer than %u bytes",
+                     RB_STRING_ARG(path), RB_FILE_PATH_MAX - 1);
+        return RB_STRING_NONE;
+    }
+    if (path.length > 0) {
+        if (memchr(path.data, '\0', path.length) != NULL) {
+            RB_LOG_ERROR("File \"" RB_STRING_FMT "\": a zero byte in the path",
+                         RB_STRING_ARG(path));
+            return RB_STRING_NONE;
+        }
+        memcpy(out + used, path.data, path.length);
+    }
+    out[used + path.length] = '\0';
+    return (rb_string){out, used + path.length};
+}
+
+bool rb_file_path_to_cstr(rb_string path, char *out) {
+    RB_ASSERT(out != NULL);
+    return file_append_path(out, 0, path).data != NULL;
+}
+
+bool rb_file_set_saves_dir(rb_string folder) {
+    if (folder.data == NULL) {
+        g_file_saves_override = RB_STRING_NONE;
         return true;
     }
-    if (folder[0] == '\0') {
+    if (folder.length == 0) {
         RB_LOG_ERROR("Saves folder: an empty path");
         return false;
     }
     char  full[RB_FILE_PATH_MAX];
-    usize length = 0;
+    usize used = 0;
     if (!file_is_absolute(folder)) {
-        length = rb_file_root_path(RB_FILE_ROOT_CURRENT, full, sizeof(full));
-        if (length == 0) {
+        used = rb_file_root_path(RB_FILE_ROOT_CURRENT, full, sizeof(full)).length;
+        if (used == 0) {
             return false;
         }
     }
-    usize folder_length = strlen(folder);
     /* Its final separators dropped, as the user's folder has none: the root adds its own. */
-    while (folder_length > 1 &&
-           (folder[folder_length - 1] == '/' || folder[folder_length - 1] == '\\')) {
-        --folder_length;
+    while (folder.length > 1 &&
+           (folder.data[folder.length - 1] == '/' || folder.data[folder.length - 1] == '\\')) {
+        --folder.length;
     }
-    if (length + folder_length >= sizeof(full)) {
-        RB_LOG_ERROR("Saves folder \"%s\": the path is longer than %u bytes", folder,
-                     RB_FILE_PATH_MAX - 1);
+    rb_string path = file_append_path(full, used, folder);
+    if (path.data == NULL) {
         return false;
     }
-    memcpy(full + length, folder, folder_length);
-    full[length + folder_length] = '\0';
-    memcpy(g_file_saves_override, full, length + folder_length + 1);
+    memcpy(g_file_saves_override_data, path.data, path.length);
+    g_file_saves_override = (rb_string){g_file_saves_override_data, path.length};
     return true;
 }
 
-usize rb_file_root_path(rb_file_root root, char *out, usize size) {
+rb_string rb_file_root_path(rb_file_root root, char *out, usize size) {
     RB_ASSERT(out != NULL && size > 0);
     RB_ASSERT(root == RB_FILE_ROOT_CURRENT || root == RB_FILE_ROOT_ASSETS ||
               root == RB_FILE_ROOT_SAVES);
@@ -187,47 +189,40 @@ usize rb_file_root_path(rb_file_root root, char *out, usize size) {
         break;
     }
     if (length == 0) {
-        out[0] = '\0';
-        return 0;
+        return RB_STRING_NONE;
     }
     /* A drive's or the system's root already ends with one ("C:/", "/"). */
     if (out[length - 1] != '/') {
-        if (length + 1 >= size) {
-            RB_LOG_ERROR("Root folder \"%s\": no room for its final '/'", out);
-            out[0] = '\0';
-            return 0;
+        if (length == size) {
+            RB_LOG_ERROR("Root folder \"" RB_STRING_FMT "\": no room for its final '/'",
+                         (int)length, out);
+            return RB_STRING_NONE;
         }
         out[length++] = '/';
-        out[length] = '\0';
     }
-    return length;
+    return (rb_string){out, length};
 }
 
 /*
- * `path` under `root` into `out` (RB_FILE_PATH_MAX bytes). The current
- * directory adds nothing: the OS resolves a relative path against it, an
- * absolute one is used as is. False (logged) when it cannot be built.
+ * `path` under `root` into `out` (RB_FILE_PATH_MAX bytes), a '\0' after it for
+ * the system. The current directory adds nothing: the OS resolves a relative
+ * path against it, an absolute one is used as is. None (logged) when it cannot
+ * be built.
  */
-static bool file_full_path(rb_file_root root, const char *path, char *out) {
-    usize length = 0;
+static rb_string file_full_path(rb_file_root root, rb_string path, char *out) {
+    usize used = 0;
     if (root != RB_FILE_ROOT_CURRENT) {
         if (file_is_absolute(path)) {
-            RB_LOG_ERROR("File \"%s\": must be relative to the %s folder", path,
-                         root == RB_FILE_ROOT_ASSETS ? "asset" : "saves");
-            return false;
+            RB_LOG_ERROR("File \"" RB_STRING_FMT "\": must be relative to the %s folder",
+                         RB_STRING_ARG(path), root == RB_FILE_ROOT_ASSETS ? "asset" : "saves");
+            return RB_STRING_NONE;
         }
-        length = rb_file_root_path(root, out, RB_FILE_PATH_MAX);
-        if (length == 0) {
-            return false;
+        used = rb_file_root_path(root, out, RB_FILE_PATH_MAX).length;
+        if (used == 0) {
+            return RB_STRING_NONE;
         }
     }
-    usize path_length = strlen(path);
-    if (length + path_length >= RB_FILE_PATH_MAX) {
-        RB_LOG_ERROR("File \"%s\": the path is longer than %u bytes", path, RB_FILE_PATH_MAX - 1);
-        return false;
-    }
-    memcpy(out + length, path, path_length + 1);
-    return true;
+    return file_append_path(out, used, path);
 }
 
 /* ============================================================================
@@ -252,7 +247,7 @@ bool rb_file_read_stream(FILE *file, const char *name, const u64 *size,
         capacity = RB_FILE_CHUNK_MIN < limit ? RB_FILE_CHUNK_MIN : limit;
     }
 
-    /* One byte more for the '\0' after the contents. */
+    /* One byte more, never read: an empty file has an address too, unlike one that is missing. */
     u8 *bytes =
         rb_alloc_uninit(desc->allocator, capacity + 1, RB_FILE_DATA_ALIGN, RB_MEMORY_TAG_FILE);
     if (bytes == NULL) {
@@ -294,7 +289,7 @@ bool rb_file_read_stream(FILE *file, const char *name, const u64 *size,
         rb_free(desc->allocator, bytes, capacity + 1, RB_FILE_DATA_ALIGN, RB_MEMORY_TAG_FILE);
         return false;
     }
-    /* Exactly the contents and the '\0': what rb_file_data_free gives back. */
+    /* Exactly the contents and that byte: what rb_file_data_free gives back. */
     if (used != capacity) {
         u8 *fitted = rb_resize_uninit(desc->allocator, bytes, capacity + 1, used + 1,
                                       RB_FILE_DATA_ALIGN, RB_MEMORY_TAG_FILE);
@@ -304,20 +299,20 @@ bool rb_file_read_stream(FILE *file, const char *name, const u64 *size,
         }
         bytes = fitted;
     }
-    bytes[used] = '\0';
+    bytes[used] = 0;
     *out = (rb_file_data){.bytes = bytes, .size = used, .allocator = desc->allocator};
     return true;
 }
 
-bool rb_file_read(const char *path, const rb_file_read_desc *desc, rb_file_data *out) {
-    RB_ASSERT(path != NULL && out != NULL);
+bool rb_file_read(rb_string path, const rb_file_read_desc *desc, rb_file_data *out) {
+    RB_ASSERT(path.data != NULL && out != NULL);
     *out = (rb_file_data){0};
     rb_file_read_desc filled = desc != NULL ? *desc : (rb_file_read_desc){0};
     if (filled.allocator.vtable == NULL) {
         filled.allocator = rb_heap_allocator();
     }
     char full[RB_FILE_PATH_MAX];
-    if (!file_full_path(filled.root, path, full)) {
+    if (file_full_path(filled.root, path, full).data == NULL) {
         return false;
     }
     /* "rb": Windows would otherwise turn "\r\n" into "\n" and stop at a 0x1A byte. */
@@ -348,6 +343,11 @@ void rb_file_data_free(rb_file_data *data) {
     *data = (rb_file_data){0};
 }
 
+rb_string rb_file_data_get_text(const rb_file_data *data) {
+    RB_ASSERT(data != NULL);
+    return (rb_string){(const char *)data->bytes, data->size};
+}
+
 /* ============================================================================
  * Writing
  * ========================================================================== */
@@ -358,11 +358,10 @@ void rb_file_data_free(rb_file_data *data) {
  * Not a drive ("C:") or the system's root (an empty prefix), nor the second
  * '/' of a share ("//server").
  */
-static void file_create_folders(const char *path) {
-    char  prefix[RB_FILE_PATH_MAX];
-    usize length = strlen(path);
-    memcpy(prefix, path, length + 1);
-    for (usize i = 1; i < length; ++i) {
+static void file_create_folders(rb_string path) {
+    char prefix[RB_FILE_PATH_MAX];
+    memcpy(prefix, path.data, path.length);
+    for (usize i = 1; i < path.length; ++i) {
         if (prefix[i] != '/' || prefix[i - 1] == '/' || (i == 2 && prefix[1] == ':')) {
             continue;
         }
@@ -372,23 +371,20 @@ static void file_create_folders(const char *path) {
     }
 }
 
-bool rb_file_prepare_path(rb_file_root root, const char *path, char *out) {
-    RB_ASSERT(path != NULL && out != NULL);
-    if (!file_full_path(root, path, out)) {
-        return false;
+rb_string rb_file_prepare_path(rb_file_root root, rb_string path, char *out) {
+    RB_ASSERT(path.data != NULL && out != NULL);
+    rb_string full = file_full_path(root, path, out);
+    if (full.data != NULL && root == RB_FILE_ROOT_SAVES) {
+        file_create_folders(full);
     }
-    if (root == RB_FILE_ROOT_SAVES) {
-        file_create_folders(out);
-    }
-    return true;
+    return full;
 }
 
-bool rb_file_write(const char *path, const void *bytes, usize size,
-                   const rb_file_write_desc *desc) {
-    RB_ASSERT(path != NULL && (bytes != NULL || size == 0));
+bool rb_file_write(rb_string path, const void *bytes, usize size, const rb_file_write_desc *desc) {
+    RB_ASSERT(path.data != NULL && (bytes != NULL || size == 0));
     rb_file_write_desc filled = desc != NULL ? *desc : (rb_file_write_desc){0};
     char               full[RB_FILE_PATH_MAX];
-    if (!file_full_path(filled.root, path, full)) {
+    if (file_full_path(filled.root, path, full).data == NULL) {
         return false;
     }
     char temp[RB_FILE_PATH_MAX];
@@ -405,7 +401,7 @@ bool rb_file_write(const char *path, const void *bytes, usize size,
     FILE *file = rb_os_file_open(temp, "wb");
     /* The saves' folders are the engine's to make; the user's must exist. */
     if (file == NULL && errno == ENOENT && filled.root == RB_FILE_ROOT_SAVES) {
-        file_create_folders(temp);
+        file_create_folders((rb_string){temp, (usize)written});
         file = rb_os_file_open(temp, "wb");
     }
     if (file == NULL) {

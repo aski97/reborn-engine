@@ -18,7 +18,8 @@
  * beyond U+10FFFF (F4 90..BF) without decoding them first. C0, C1 and F5..FF
  * never start a valid sequence (C0 and C1 only ever start overlong ones).
  */
-u32 rb_utf8_next(const char **cursor) {
+u32 rb_utf8_next(const char **cursor, const char *end) {
+    RB_ASSERT(*cursor < end);
     const u8 *bytes = (const u8 *)*cursor;
     u8        lead = bytes[0];
     if (lead < 0x80) {
@@ -50,13 +51,12 @@ u32 rb_utf8_next(const char **cursor) {
     }
 
     for (u32 i = 1; i <= count; ++i) {
-        u8 byte = bytes[i];
-        if (byte < low || byte > high) {
-            /* Not consumed: it may start the next character (the '\0' included). */
+        /* Cut short by the text's end, or by a byte not consumed: it may start the next one. */
+        if (*cursor + i == end || bytes[i] < low || bytes[i] > high) {
             *cursor += i;
             return RB_UTF8_REPLACEMENT;
         }
-        codepoint = (codepoint << 6) | (byte & 0x3Fu);
+        codepoint = (codepoint << 6) | (bytes[i] & 0x3Fu);
         /* Only the first continuation byte has a narrower range. */
         low = 0x80;
         high = 0xBF;
@@ -65,25 +65,24 @@ u32 rb_utf8_next(const char **cursor) {
     return codepoint;
 }
 
-usize rb_utf8_prefix_length(const char *text, usize max) {
-    usize length = 0;
-    while (length < max && text[length] != '\0') {
-        ++length;
+rb_string rb_utf8_prefix(rb_string text, usize max) {
+    if (text.length <= max) {
+        return text;
     }
-    if (length < max || text[max] == '\0') {
-        return length;
-    }
-    /* text[max] is the first byte left out: a continuation means its character started earlier. */
+    /* data[max] is the first byte left out: a continuation means its character started earlier. */
     usize cut = max;
-    while (cut > 0 && ((u8)text[cut] & 0xC0u) == 0x80u) {
+    while (cut > 0 && ((u8)text.data[cut] & 0xC0u) == 0x80u) {
         --cut;
     }
-    return cut;
+    return rb_string_slice(text, 0, cut);
 }
 
-void rb_utf8_copy(char *out, usize size, const char *text) {
-    RB_ASSERT(out != NULL && size > 0 && text != NULL);
-    usize length = rb_utf8_prefix_length(text, size - 1);
-    memcpy(out, text, length);
-    out[length] = '\0';
+rb_string rb_utf8_copy(char *out, usize size, rb_string text) {
+    RB_ASSERT(out != NULL && size > 0);
+    rb_string kept = rb_utf8_prefix(text, size - 1);
+    if (kept.length > 0) {
+        memcpy(out, kept.data, kept.length);
+    }
+    out[kept.length] = '\0';
+    return (rb_string){out, kept.length};
 }

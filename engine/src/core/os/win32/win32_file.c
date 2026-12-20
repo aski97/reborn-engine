@@ -32,7 +32,6 @@
 #include <limits.h>
 #include <stdio.h>
 #include <stdlib.h>
-#include <string.h>
 #include <sys/stat.h>
 #include <sys/types.h>
 
@@ -59,7 +58,7 @@
 
 /* False, errno set, for malformed UTF-8 (EILSEQ) or a path too long (ENAMETOOLONG). */
 static bool win32_path_to_wide(const char *path, wchar_t *out) {
-    if (!rb_win32_utf8_to_wide(path, out, WIN32_PATH_WIDE_MAX)) {
+    if (!rb_win32_utf8_to_wide(rb_string_from_cstr(path), out, WIN32_PATH_WIDE_MAX)) {
         errno = GetLastError() == ERROR_INSUFFICIENT_BUFFER ? ENAMETOOLONG : EILSEQ;
         return false;
     }

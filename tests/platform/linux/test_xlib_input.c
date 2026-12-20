@@ -6,8 +6,6 @@
 /* X11 keycode to rb_key. Built on Linux only. */
 #include "rb_test.h"
 
-#include <string.h>
-
 #include "platform/linux/xlib_input.h"
 
 /* X11 keycodes are evdev codes + 8: KEY_Q is 16, so its keycode is 24. */
@@ -43,7 +41,7 @@ RB_TEST(xlib_input, every_named_key_has_exactly_one_keycode) {
     /* The first key with a wrong count: the failure message then prints its value. */
     u32 wrong_key = 0;
     for (u32 key = 1; key < RB_KEY_COUNT && wrong_key == 0; ++key) {
-        bool named = strcmp(rb_key_name((rb_key)key), "Unknown") != 0;
+        bool named = !rb_string_equals(rb_key_name((rb_key)key), RB_STRING("Unknown"));
         if (hits[key] != (named ? 1u : 0u)) {
             wrong_key = key;
         }

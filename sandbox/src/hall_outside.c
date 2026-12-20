@@ -48,7 +48,7 @@ static void cmd_clear(void *state, rb_app *app, const rb_command_args *args,
     if (args->count == 0) {
         outside->clear_fixed = false;
         snprintf(outside->last_clear, sizeof(outside->last_clear), "turning");
-        rb_json_write_bool(rb_command_reply_get_json(reply), "fixed", false);
+        rb_json_write_bool(rb_command_reply_get_json(reply), RB_STRING("fixed"), false);
         return;
     }
     if (args->count != 3) {
@@ -69,13 +69,13 @@ static void cmd_clear(void *state, rb_app *app, const rb_command_args *args,
     outside->clear_color = rb_color_srgb(rgb[0], rgb[1], rgb[2], 1.0f);
     snprintf(outside->last_clear, sizeof(outside->last_clear), "%.2f %.2f %.2f", (f64)rgb[0],
              (f64)rgb[1], (f64)rgb[2]);
-    rb_json_write_bool(rb_command_reply_get_json(reply), "fixed", true);
+    rb_json_write_bool(rb_command_reply_get_json(reply), RB_STRING("fixed"), true);
 }
 
 static const rb_command_desc OUTSIDE_CLEAR = {
-    "sandbox.clear",
-    "[<r> <g> <b>]",
-    "fix the clear color (sRGB, 0..1); nothing: turning hue",
+    RB_STRING("sandbox.clear"),
+    RB_STRING("[<r> <g> <b>]"),
+    RB_STRING("fix the clear color (sRGB, 0..1); nothing: turning hue"),
     0,
     3,
     cmd_clear};
@@ -103,7 +103,8 @@ static void outside_collect(sandbox_outside *outside, rb_app *app) {
         return;
     }
     usize bytes = 0;
-    bool saved = rb_image_write_png(image, OUTSIDE_CAPTURE_PATH, rb_app_get_allocator(app), &bytes);
+    bool  saved = rb_image_write_png(image, rb_string_from_cstr(OUTSIDE_CAPTURE_PATH),
+                                     rb_app_get_allocator(app), &bytes);
     rb_texture_destroy(renderer, outside->capture);
     /* Linear: the hall shows it at a fraction of its size. */
     outside->capture =
@@ -157,14 +158,13 @@ static void outside_draw_app(const sandbox_state *game, const sandbox_view *view
     u64           step = rb_app_get_step_index(view->app);
     rb_color      state_color = paused ? SANDBOX_YELLOW : SANDBOX_GREEN;
     rb_text_style style = sandbox_style(view->font, 2.0f * SANDBOX_FONT_SIZE, SANDBOX_WHITE);
-    char          line[48];
-    snprintf(line, sizeof(line), "STEP %llu", (unsigned long long)step);
+    rb_string     line = rb_string_format(view->frame, "STEP %llu", (unsigned long long)step);
     rb_text_draw(renderer, left + 8.0f, top + 8.0f, &style, line);
     rb_text_style state_style = style;
     state_style.color = state_color;
     state_style.align_x = RB_TEXT_ALIGN_RIGHT;
     rb_text_draw(renderer, left + OUTSIDE_WIDTH - 8.0f, top + 8.0f, &state_style,
-                 paused ? "PAUSED" : "RUNNING");
+                 paused ? RB_STRING("PAUSED") : RB_STRING("RUNNING"));
 
     /* The ticker: one cell lit per step, the current one brighter. */
     const f32 cell = (OUTSIDE_WIDTH - 16.0f) / (f32)OUTSIDE_TICKS;
@@ -177,12 +177,13 @@ static void outside_draw_app(const sandbox_state *game, const sandbox_view *view
 
     rb_text_style label = sandbox_style(view->font, SANDBOX_FONT_SIZE, SANDBOX_GRAY);
     rb_text_style value = sandbox_style(view->font, 2.0f * SANDBOX_FONT_SIZE, SANDBOX_BLUE);
-    rb_text_draw(renderer, left + 8.0f, top + 60.0f, &label, "sandbox.clear:");
-    rb_text_draw(renderer, left + 8.0f, top + 74.0f, &value, game->outside.last_clear);
+    rb_text_draw(renderer, left + 8.0f, top + 60.0f, &label, RB_STRING("sandbox.clear:"));
+    rb_text_draw(renderer, left + 8.0f, top + 74.0f, &value,
+                 rb_string_from_cstr(game->outside.last_clear));
     rb_text_draw(renderer, left + 8.0f, top + 104.0f, &label,
-                 "reborn-cmd <port> pause\n"
-                 "  step 10   resume   sandbox.goto 3\n"
-                 "  sandbox.clear 0.2 0.25 0.3");
+                 RB_STRING("reborn-cmd <port> pause\n"
+                           "  step 10   resume   sandbox.goto 3\n"
+                           "  sandbox.clear 0.2 0.25 0.3"));
 }
 
 static void outside_draw_input(const sandbox_view *view) {
@@ -193,48 +194,44 @@ static void outside_draw_input(const sandbox_view *view) {
     sandbox_draw_panel(renderer, left, top, OUTSIDE_WIDTH, OUTSIDE_HEIGHT);
 
     rb_text_style style = sandbox_style(view->font, 2.0f * SANDBOX_FONT_SIZE, SANDBOX_WHITE);
-    rb_text_draw(renderer, left + 8.0f, top + 8.0f, &style, "INPUT");
+    rb_text_draw(renderer, left + 8.0f, top + 8.0f, &style, RB_STRING("INPUT"));
     bool          real = rb_app_is_real_input_enabled(view->app);
     rb_text_style real_style = style;
     real_style.align_x = RB_TEXT_ALIGN_RIGHT;
     real_style.color = real ? SANDBOX_GREEN : SANDBOX_YELLOW;
     rb_text_draw(renderer, left + OUTSIDE_WIDTH - 8.0f, top + 8.0f, &real_style,
-                 real ? "REAL ON" : "REAL OFF");
+                 real ? RB_STRING("REAL ON") : RB_STRING("REAL OFF"));
 
     /* Every key down, by name, as many as fit; "..." when more are held. */
-    char  keys[OUTSIDE_KEYS_MAX + 1];
-    usize used = 0;
-    bool  cut = false;
-    for (u32 key = 1; key < RB_KEY_COUNT && !cut; ++key) {
+    rb_string keys = RB_STRING("");
+    for (u32 key = 1; key < RB_KEY_COUNT; ++key) {
         if (!rb_key_is_down(platform, (rb_key)key)) {
             continue;
         }
-        const char *name = rb_key_name((rb_key)key);
-        usize       need = strlen(name) + (used > 0 ? 1 : 0);
-        if (used + need > OUTSIDE_KEYS_MAX - 3) {
-            cut = true;
+        rb_string   name = rb_key_name((rb_key)key);
+        const char *space = keys.length > 0 ? " " : "";
+        if (keys.length + strlen(space) + name.length > OUTSIDE_KEYS_MAX - 3) {
+            keys = rb_string_format(view->frame, RB_STRING_FMT "...", RB_STRING_ARG(keys));
             break;
         }
-        snprintf(keys + used, sizeof(keys) - used, "%s%s", used > 0 ? " " : "", name);
-        used += need;
+        keys = rb_string_format(view->frame, RB_STRING_FMT "%s" RB_STRING_FMT, RB_STRING_ARG(keys),
+                                space, RB_STRING_ARG(name));
     }
-    if (cut) {
-        snprintf(keys + used, sizeof(keys) - used, "...");
-    } else if (used == 0) {
-        snprintf(keys, sizeof(keys), "-");
+    if (keys.length == 0) {
+        keys = RB_STRING("-");
     }
     rb_text_style label = sandbox_style(view->font, SANDBOX_FONT_SIZE, SANDBOX_GRAY);
     rb_text_style value = sandbox_style(view->font, SANDBOX_FONT_SIZE, SANDBOX_BLUE);
-    rb_text_draw(renderer, left + 8.0f, top + 34.0f, &label, "keys down");
+    rb_text_draw(renderer, left + 8.0f, top + 34.0f, &label, RB_STRING("keys down"));
     rb_text_draw(renderer, left + 8.0f, top + 46.0f, &value, keys);
 
     /* The mouse: where it is in window pixels, then one letter per button, lit while down. */
     rb_mouse_position mouse = rb_mouse_get_position(platform);
-    char              where[48];
-    snprintf(where, sizeof(where), "%d,%d (window pixels)", mouse.x, mouse.y);
-    rb_text_draw(renderer, left + 8.0f, top + 64.0f, &label, "mouse");
+    rb_string where = rb_string_format(view->frame, "%d,%d (window pixels)", mouse.x, mouse.y);
+    rb_text_draw(renderer, left + 8.0f, top + 64.0f, &label, RB_STRING("mouse"));
     rb_text_draw(renderer, left + 8.0f, top + 76.0f, &value, where);
-    static const char *const letters[RB_MOUSE_BUTTON_COUNT] = {"L", "R", "M", "4", "5"};
+    static const rb_string letters[RB_MOUSE_BUTTON_COUNT] = {
+        RB_STRING("L"), RB_STRING("R"), RB_STRING("M"), RB_STRING("4"), RB_STRING("5")};
     for (u32 button = 0; button < RB_MOUSE_BUTTON_COUNT; ++button) {
         rb_text_style letter = style;
         letter.color = rb_mouse_button_is_down(platform, (rb_mouse_button)button)
@@ -244,8 +241,8 @@ static void outside_draw_input(const sandbox_view *view) {
                      letters[button]);
     }
     rb_text_draw(renderer, left + 8.0f, top + 122.0f, &label,
-                 "input.tap T, input.click <x> <y>:\n"
-                 "injected input shows here too.");
+                 RB_STRING("input.tap T, input.click <x> <y>:\n"
+                           "injected input shows here too."));
 }
 
 static void outside_draw_capture(const sandbox_state *game, const sandbox_view *view) {
@@ -277,19 +274,20 @@ static void outside_draw_capture(const sandbox_state *game, const sandbox_view *
     const f32     text_left = left + OUTSIDE_CAPTURE_WIDTH + 16.0f;
     rb_text_style label = sandbox_style(view->font, SANDBOX_FONT_SIZE, SANDBOX_GRAY);
     rb_text_style value = sandbox_style(view->font, SANDBOX_FONT_SIZE, SANDBOX_BLUE);
-    rb_text_draw(renderer, text_left, OUTSIDE_CAPTURE_TOP, &label, "last capture");
+    rb_text_draw(renderer, text_left, OUTSIDE_CAPTURE_TOP, &label, RB_STRING("last capture"));
     rb_text_draw(renderer, text_left, OUTSIDE_CAPTURE_TOP + 12.0f, &value,
-                 game->outside.captures > 0 ? game->outside.capture_info : "none yet");
+                 game->outside.captures > 0 ? rb_string_from_cstr(game->outside.capture_info)
+                                            : RB_STRING("none yet"));
     rb_text_draw(renderer, text_left, OUTSIDE_CAPTURE_TOP + 36.0f, &label,
-                 "P saves " OUTSIDE_CAPTURE_PATH ". Press it again:\n"
-                 "a picture of a picture. Paused, it waits for\n"
-                 "the next step; screen.capture <file>.png,\n"
-                 "for agents, does not.\n"
-                 "\n"
-                 "Start with --listen <port>, then send\n"
-                 "commands with reborn-cmd. Paused, what is\n"
-                 "on game time stands still; rendering and\n"
-                 "the gallery go on.");
+                 RB_STRING("P saves " OUTSIDE_CAPTURE_PATH ". Press it again:\n"
+                           "a picture of a picture. Paused, it waits for\n"
+                           "the next step; screen.capture <file>.png,\n"
+                           "for agents, does not.\n"
+                           "\n"
+                           "Start with --listen <port>, then send\n"
+                           "commands with reborn-cmd. Paused, what is\n"
+                           "on game time stands still; rendering and\n"
+                           "the gallery go on."));
 }
 
 static void outside_draw(const sandbox_state *game, const sandbox_view *view) {
@@ -301,9 +299,9 @@ static void outside_draw(const sandbox_state *game, const sandbox_view *view) {
 }
 
 const sandbox_hall SANDBOX_HALL_OUTSIDE = {
-    .name = "outside",
-    .title = "DRIVEN FROM OUTSIDE",
-    .keys = "P capture",
+    .name = RB_STRING("outside"),
+    .title = RB_STRING("DRIVEN FROM OUTSIDE"),
+    .keys = RB_STRING("P capture"),
     .init = outside_init,
     .shutdown = outside_shutdown,
     .update = outside_update,

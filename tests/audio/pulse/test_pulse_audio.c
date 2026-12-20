@@ -16,7 +16,6 @@
 
 #include <stdio.h>
 #include <stdlib.h>
-#include <string.h>
 
 #include "audio/audio_internal.h"
 #include "core/os/os_socket.h"
@@ -40,7 +39,8 @@ static bool silent_server_start(silent_server *f) {
     snprintf(address, sizeof(address), "tcp:127.0.0.1:%u",
              rb_os_socket_get_local_port(f->listener));
     setenv("PULSE_SERVER", address, 1);
-    f->audio = rb_audio_startup(rb_heap_allocator(), &(rb_audio_config){.backend = "pulse"}, NULL);
+    f->audio = rb_audio_startup(rb_heap_allocator(),
+                                &(rb_audio_config){.backend = RB_STRING("pulse")}, NULL);
     u64 start = rb_time_now();
     while (f->client == RB_OS_SOCKET_INVALID && rb_time_now() - start < PULSE_TEST_TIMEOUT_NS) {
         f->client = rb_os_socket_accept(f->listener);
@@ -74,7 +74,7 @@ RB_TEST(pulse_audio, a_silent_server_is_given_up_for_the_null_backend) {
     while (!silent && rb_time_now() - start < PULSE_TEST_TIMEOUT_NS) {
         rb_time_sleep(10 * RB_NS_PER_MS);
         rb_audio_update(f.audio);
-        silent = strcmp(rb_audio_get_stats(f.audio).backend, "null") == 0;
+        silent = rb_string_equals(rb_audio_get_stats(f.audio).backend, RB_STRING("null"));
     }
     RB_EXPECT(silent);
     silent_server_stop(&f);

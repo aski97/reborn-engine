@@ -64,7 +64,7 @@ typedef struct blink_cues {
 void blink_sound_cues(const blink_events *events, blink_cues *cues);
 
 /* The file a sound comes from, relative to the game's assets: "sounds/hit.wav". */
-const char *blink_sound_path(blink_sound_id sound);
+rb_string blink_sound_path(blink_sound_id sound);
 
 /* Zeroed, it holds no sounds: playing it is silent. */
 typedef struct blink_sounds {

@@ -8,7 +8,7 @@
  * device.
  *
  *   rb_audio *audio = rb_app_get_audio(app);
- *   rb_sound  click = rb_sound_load(audio, "sounds/click.wav",
+ *   rb_sound  click = rb_sound_load(audio, RB_STRING("sounds/click.wav"),
  *                                   &(rb_sound_load_desc){.root = RB_FILE_ROOT_ASSETS});
  *   rb_sound_play(audio, click, NULL);   // as recorded, once
  *
@@ -38,7 +38,7 @@ typedef struct rb_audio rb_audio;
 #define RB_AUDIO_LATENCY_MS_MIN     10u
 #define RB_AUDIO_LATENCY_MS_MAX     500u
 
-/* Longest device name kept, the '\0' included; longer ones are cut, at a UTF-8 character. */
+/* A device's name is shorter than this, in bytes: longer ones are cut, at a UTF-8 character. */
 #define RB_AUDIO_DEVICE_NAME_MAX 64u
 
 /**
@@ -49,9 +49,9 @@ typedef struct rb_audio rb_audio;
 typedef struct rb_audio_config {
     /*
      * "wasapi" (Windows), "pulse" (Linux: PulseAudio, PipeWire) or "null", which
-     * is silent. NULL: the system's one. When it cannot open, "null" plays.
+     * is silent. None: the system's one. When it cannot open, "null" plays.
      */
-    const char *backend;
+    rb_string backend;
     /*
      * The device's buffer in milliseconds, RB_AUDIO_LATENCY_MS_MIN..MAX; 0: the
      * default. Shorter, sounds are heard sooner, but a late audio thread leaves a
@@ -60,17 +60,20 @@ typedef struct rb_audio_config {
     u32 latency_ms;
 } rb_audio_config;
 
-/** The state of audio, for displays and diagnostics. Counters go from startup. */
+/**
+ * The state of audio, for displays and diagnostics. Counters go from startup.
+ * The names are good until the next frame.
+ */
 typedef struct rb_audio_stats {
     /* "wasapi", "pulse" or "null"; "" until one has opened, shortly after startup. */
-    const char *backend;
+    rb_string backend;
     /*
      * As the system names it, "" for "null". The one opened: with "pulse" the
      * user may have moved the sound to another since.
      */
-    char device[RB_AUDIO_DEVICE_NAME_MAX];
-    u32  sample_rate; /* the engine's, as `channels`, whatever the device's */
-    u32  channels;
+    rb_string device;
+    u32       sample_rate; /* the engine's, as `channels`, whatever the device's */
+    u32       channels;
     u32  buffer_frames;  /* the device's buffer, as granted at the opening: the latency it adds */
     u64  frames;         /* written to the device, or dropped by "null" */
     u64  writes;         /* blocks written: up to 100 a second, as the device asks */
@@ -131,7 +134,7 @@ RB_API void rb_audio_stall(rb_audio *audio, u32 ms);
  *
  *   rb_sound bounce = rb_sound_create(
  *       audio, &(rb_sound_desc){.samples = samples, .frames = 4800, .channels = 1,
- *                               .name = "bounce"});
+ *                               .name = RB_STRING("bounce")});
  *   rb_sound_play(audio, bounce, NULL);                              // as recorded, once
  *   rb_voice hum = rb_sound_play(audio, engine_hum,
  *                                &(rb_sound_play_desc){.volume_db = -12.0f, .loop = true});
@@ -147,7 +150,7 @@ RB_API void rb_audio_stall(rb_audio *audio, u32 ms);
 #define RB_AUDIO_MAX_SOUNDS 256u
 #define RB_AUDIO_MAX_VOICES 32u
 
-/* Longest sound name kept, the '\0' included; longer ones are cut, at a UTF-8 character. */
+/* A sound's name is shorter than this, in bytes: longer ones are cut, at a UTF-8 character. */
 #define RB_SOUND_NAME_MAX 32u
 
 /*
@@ -176,10 +179,10 @@ typedef struct rb_sound_desc {
      * frames * channels samples, interleaved (left, right, left...), in -1..1,
      * at RB_AUDIO_SAMPLE_RATE. Not needed after rb_sound_create.
      */
-    const f32  *samples;
-    u32         frames;
-    u32         channels; /* 1 (the same on both speakers) or 2 */
-    const char *name;     /* for logs and displays; NULL: "" */
+    const f32 *samples;
+    u32        frames;
+    u32        channels; /* 1 (the same on both speakers) or 2 */
+    rb_string  name;     /* for logs and displays; none: "" */
 } rb_sound_desc;
 
 /**
@@ -205,7 +208,7 @@ RB_API bool rb_sound_is_valid(const rb_audio *audio, rb_sound sound);
 /** How to load a sound. Every field defaults to zero. */
 typedef struct rb_sound_load_desc {
     rb_file_root root; /* RB_FILE_ROOT_ASSETS for a game's own sounds */
-    const char  *name; /* for logs and displays; NULL: the path */
+    rb_string    name; /* for logs and displays; none: the path */
 } rb_sound_load_desc;
 
 /**
@@ -222,13 +225,13 @@ typedef struct rb_sound_load_desc {
  * @return as rb_sound_create; a zero handle (logged) also when the file cannot
  *     be read or is not one of these WAV files
  */
-RB_API rb_sound rb_sound_load(rb_audio *audio, const char *path, const rb_sound_load_desc *desc);
+RB_API rb_sound rb_sound_load(rb_audio *audio, rb_string path, const rb_sound_load_desc *desc);
 
 /** What a sound is, from rb_sound_get_info. */
 typedef struct rb_sound_info {
-    char name[RB_SOUND_NAME_MAX];
-    u32  frames; /* at RB_AUDIO_SAMPLE_RATE */
-    u32  channels;
+    rb_string name;   /* as long as the sound */
+    u32       frames; /* at RB_AUDIO_SAMPLE_RATE */
+    u32       channels;
     /* The file's format, before the conversion; all zero for a sound made from samples. */
     u32  source_rate;
     u32  source_bits;

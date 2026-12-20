@@ -113,9 +113,9 @@ static const rb_image *null_get_captured_image(const void *state) {
 static rb_renderer_info null_get_info(const void *state) {
     const null_renderer *renderer = state;
     return (rb_renderer_info){
-        .gpu_name = "none",
-        .gpu_type = "none",
-        .present_mode = "none",
+        .gpu_name = RB_STRING("none"),
+        .gpu_type = RB_STRING("none"),
+        .present_mode = RB_STRING("none"),
         .width = renderer->width,
         .height = renderer->height,
     };
@@ -127,7 +127,7 @@ static rb_renderer_validation_stats null_get_validation_stats(const void *state)
 }
 
 const rb_renderer_backend RB_RENDERER_BACKEND_NULL = {
-    .name = "null",
+    .name = RB_STRING("null"),
     .state_size = sizeof(null_renderer),
     .startup = null_startup,
     .shutdown = null_shutdown,

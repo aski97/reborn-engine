@@ -6,8 +6,6 @@
 /* The look of Orbit: its effects and shake, the field, the HUD and the title's pages, the icon. */
 #include "orbit_view.h"
 
-#include <stdio.h>
-
 #include <reborn/core/assert.h>
 #include <reborn/core/color.h>
 #include <reborn/core/log.h>
@@ -66,22 +64,22 @@ static rb_color orbit_kind_color(orbit_pickup_kind kind, f32 alpha) {
     return orbit_white(alpha);
 }
 
-const char *orbit_pickup_name(orbit_pickup_kind kind) {
+rb_string orbit_pickup_name(orbit_pickup_kind kind) {
     switch (kind) {
     case ORBIT_PICKUP_STAR:
-        return "star";
+        return RB_STRING("star");
     case ORBIT_PICKUP_WIDE:
-        return "wide";
+        return RB_STRING("wide");
     case ORBIT_PICKUP_SLOW:
-        return "slow";
+        return RB_STRING("slow");
     case ORBIT_PICKUP_SHIELD:
-        return "shield";
+        return RB_STRING("shield");
     case ORBIT_PICKUP_SPLIT:
-        return "split";
+        return RB_STRING("split");
     case ORBIT_PICKUP_COUNT:
         break;
     }
-    return "unknown";
+    return RB_STRING("unknown");
 }
 
 /* ============================================================================
@@ -287,11 +285,12 @@ static void orbit_view_event(orbit_view *view, const orbit_state *state, const o
         break;
     }
     case ORBIT_EVENT_APPEARED:
-        RB_LOG_DEBUG("Appeared: %s at %.2f, %.2f", orbit_pickup_name(event->kind),
-                     (double)event->point.x, (double)event->point.y);
+        RB_LOG_DEBUG("Appeared: " RB_STRING_FMT " at %.2f, %.2f",
+                     RB_STRING_ARG(orbit_pickup_name(event->kind)), (double)event->point.x,
+                     (double)event->point.y);
         break;
     case ORBIT_EVENT_EXPIRED:
-        RB_LOG_DEBUG("Expired: %s", orbit_pickup_name(event->kind));
+        RB_LOG_DEBUG("Expired: " RB_STRING_FMT, RB_STRING_ARG(orbit_pickup_name(event->kind)));
         break;
     case ORBIT_EVENT_TAKEN:
         orbit_effect_start(
@@ -303,11 +302,11 @@ static void orbit_view_event(orbit_view *view, const orbit_state *state, const o
                                                     .point = event->point,
                                                     .value = event->points});
         } else {
-            RB_LOG_INFO("Power-up: %s", orbit_pickup_name(event->kind));
+            RB_LOG_INFO("Power-up: " RB_STRING_FMT, RB_STRING_ARG(orbit_pickup_name(event->kind)));
         }
         break;
     case ORBIT_EVENT_POWER_ENDED:
-        RB_LOG_INFO("Over: %s", orbit_pickup_name(event->kind));
+        RB_LOG_INFO("Over: " RB_STRING_FMT, RB_STRING_ARG(orbit_pickup_name(event->kind)));
         break;
     case ORBIT_EVENT_COMBO:
         RB_LOG_INFO("Combo: x%u", event->value);
@@ -609,10 +608,11 @@ typedef struct orbit_hud {
     rb_renderer   *renderer;
     const rb_font *font;
     rb_ui_layout   layout;
+    rb_arena      *frame; /* where a text is composed: drawn, it is done with */
 } orbit_hud;
 
 static void orbit_hud_print(const orbit_hud *hud, rb_vec2 at, f32 size, rb_text_align_x align_x,
-                            rb_text_align_y align_y, rb_color color, const char *text) {
+                            rb_text_align_y align_y, rb_color color, rb_string text) {
     rb_text_style style = {.font = hud->font,
                            .size = size * hud->layout.unit,
                            .color = color,
@@ -628,8 +628,7 @@ static rb_vec2 orbit_hud_at(const orbit_hud *hud, f32 x, f32 y) {
 }
 
 /* A line centered `dy` HUD units below the window's middle. */
-static void orbit_hud_line(const orbit_hud *hud, f32 dy, f32 size, rb_color color,
-                           const char *text) {
+static void orbit_hud_line(const orbit_hud *hud, f32 dy, f32 size, rb_color color, rb_string text) {
     orbit_hud_print(hud, orbit_hud_at(hud, 0.0f, dy), size, RB_TEXT_ALIGN_CENTER,
                     RB_TEXT_ALIGN_MIDDLE, color, text);
 }
@@ -643,15 +642,18 @@ static void orbit_hud_line(const orbit_hud *hud, f32 dy, f32 size, rb_color colo
  * and what it does: short, to fit a 4:3 window.
  */
 typedef struct orbit_legend_entry {
-    const char       *name;
-    const char       *does; /* the star's after how many, the tuning's */
+    rb_string         name;
+    rb_string         does; /* the star's after how many, the tuning's */
     orbit_pickup_kind kind; /* COUNT: the bumper */
 } orbit_legend_entry;
 
 static const orbit_legend_entry ORBIT_LEGEND[] = {
-    {"STAR", "FOR A LEVEL", ORBIT_PICKUP_STAR},   {"WIDE", "A WIDER ARC", ORBIT_PICKUP_WIDE},
-    {"SLOW", "SLOWER BALLS", ORBIT_PICKUP_SLOW},  {"SHIELD", "SAVES A BALL", ORBIT_PICKUP_SHIELD},
-    {"SPLIT", "THREE BALLS", ORBIT_PICKUP_SPLIT}, {"BUMPER", "TURNS THE BALL", ORBIT_PICKUP_COUNT},
+    {RB_STRING("STAR"), RB_STRING("FOR A LEVEL"), ORBIT_PICKUP_STAR},
+    {RB_STRING("WIDE"), RB_STRING("A WIDER ARC"), ORBIT_PICKUP_WIDE},
+    {RB_STRING("SLOW"), RB_STRING("SLOWER BALLS"), ORBIT_PICKUP_SLOW},
+    {RB_STRING("SHIELD"), RB_STRING("SAVES A BALL"), ORBIT_PICKUP_SHIELD},
+    {RB_STRING("SPLIT"), RB_STRING("THREE BALLS"), ORBIT_PICKUP_SPLIT},
+    {RB_STRING("BUMPER"), RB_STRING("TURNS THE BALL"), ORBIT_PICKUP_COUNT},
 };
 
 /* HUD units from the window's middle. */
@@ -675,19 +677,20 @@ static void orbit_draw_legend(const orbit_state *state, const orbit_hud *hud) {
             orbit_draw_pickup(hud->renderer, entry->kind, icon, state->tuning.pickup_radius * world,
                               state->phase_time, 1.0f);
         }
-        const char *does = entry->does;
-        char        star[32];
+        rb_string does = entry->does;
         if (entry->kind == ORBIT_PICKUP_STAR) {
-            snprintf(star, sizeof(star), "%u %s", state->tuning.level_stars, does);
-            does = star;
+            does = rb_string_format(hud->frame, "%u " RB_STRING_FMT, state->tuning.level_stars,
+                                    RB_STRING_ARG(does));
         }
         orbit_hud_print(hud, orbit_hud_at(hud, ORBIT_LEGEND_NAME, y), ORBIT_TEXT,
                         RB_TEXT_ALIGN_LEFT, RB_TEXT_ALIGN_MIDDLE, orbit_white(1.0f), entry->name);
         orbit_hud_print(hud, orbit_hud_at(hud, ORBIT_LEGEND_DOES, y), ORBIT_TEXT,
                         RB_TEXT_ALIGN_LEFT, RB_TEXT_ALIGN_MIDDLE, orbit_white(0.6f), does);
     }
-    orbit_hud_line(hud, 38.0f, ORBIT_TEXT, orbit_ball_color(1.0f), "COMBO: STARS, AND BOUNCES");
-    orbit_hud_line(hud, 48.0f, ORBIT_TEXT, orbit_ball_color(1.0f), "ON THE ARC'S BRIGHT MIDDLE");
+    orbit_hud_line(hud, 38.0f, ORBIT_TEXT, orbit_ball_color(1.0f),
+                   RB_STRING("COMBO: STARS, AND BOUNCES"));
+    orbit_hud_line(hud, 48.0f, ORBIT_TEXT, orbit_ball_color(1.0f),
+                   RB_STRING("ON THE ARC'S BRIGHT MIDDLE"));
 }
 
 /*
@@ -695,25 +698,25 @@ static void orbit_draw_legend(const orbit_state *state, const orbit_hud *hud) {
  * assets/CREDITS.md (kept in step with it by hand), the font, the engine.
  */
 typedef struct orbit_credit {
-    const char *text; /* NULL: an empty line */
-    bool        heading;
+    rb_string text; /* none: an empty line */
+    bool      heading;
 } orbit_credit;
 
 static const orbit_credit ORBIT_CREDITS[] = {
-    {"SOUNDS: CC0, FROM FREESOUND", true},
-    {"suntemple, jeckkech,", false},
-    {"cabled_mess", false},
-    {NULL, false},
-    {"OTHER SOUNDS AND FONT:", true},
-    {"made for Reborn Engine", false},
-    {NULL, false},
-    {"MADE WITH REBORN ENGINE", true},
+    {RB_STRING("SOUNDS: CC0, FROM FREESOUND"), true},
+    {RB_STRING("suntemple, jeckkech,"), false},
+    {RB_STRING("cabled_mess"), false},
+    {RB_STRING_NONE, false},
+    {RB_STRING("OTHER SOUNDS AND FONT:"), true},
+    {RB_STRING("made for Reborn Engine"), false},
+    {RB_STRING_NONE, false},
+    {RB_STRING("MADE WITH REBORN ENGINE"), true},
 };
 
 static void orbit_draw_credits(const orbit_hud *hud) {
     for (u32 i = 0; i < RB_ARRAY_COUNT(ORBIT_CREDITS); ++i) {
         const orbit_credit *line = &ORBIT_CREDITS[i];
-        if (line->text != NULL) {
+        if (line->text.data != NULL) {
             orbit_hud_line(hud, -38.0f + 11.0f * (f32)i, ORBIT_TEXT,
                            orbit_white(line->heading ? 1.0f : 0.6f), line->text);
         }
@@ -728,20 +731,19 @@ static void orbit_draw_credits(const orbit_hud *hud) {
 static void orbit_draw_title(const orbit_state *state, const orbit_hud *hud) {
     switch (state->page) {
     case ORBIT_PAGE_MENU:
-        orbit_hud_line(hud, -34.0f, ORBIT_LOGO_TEXT, orbit_white(1.0f), "ORBIT");
-        orbit_hud_line(hud, -15.0f, ORBIT_TEXT, orbit_white(0.6f), "KEEP THE BALL IN");
+        orbit_hud_line(hud, -34.0f, ORBIT_LOGO_TEXT, orbit_white(1.0f), RB_STRING("ORBIT"));
+        orbit_hud_line(hud, -15.0f, ORBIT_TEXT, orbit_white(0.6f), RB_STRING("KEEP THE BALL IN"));
         if (state->progress.best > 0) {
-            char line[32];
-            snprintf(line, sizeof(line), "BEST %u", state->progress.best);
+            rb_string line = rb_string_format(hud->frame, "BEST %u", state->progress.best);
             orbit_hud_line(hud, 60.0f, ORBIT_TEXT, orbit_white(0.6f), line);
         }
         break;
     case ORBIT_PAGE_LEGEND:
-        orbit_hud_line(hud, -74.0f, ORBIT_BIG_TEXT, orbit_white(1.0f), "LEGEND");
+        orbit_hud_line(hud, -74.0f, ORBIT_BIG_TEXT, orbit_white(1.0f), RB_STRING("LEGEND"));
         orbit_draw_legend(state, hud);
         break;
     case ORBIT_PAGE_CREDITS:
-        orbit_hud_line(hud, -64.0f, ORBIT_BIG_TEXT, orbit_white(1.0f), "CREDITS");
+        orbit_hud_line(hud, -64.0f, ORBIT_BIG_TEXT, orbit_white(1.0f), RB_STRING("CREDITS"));
         orbit_draw_credits(hud);
         break;
     }
@@ -771,7 +773,7 @@ static void orbit_draw_pips(const orbit_hud *hud, f32 left, f32 top, u32 held, u
 }
 
 /* A corner's line of text, `row` rows below the top left corner. */
-static void orbit_draw_row(const orbit_hud *hud, f32 row, rb_color color, const char *text) {
+static void orbit_draw_row(const orbit_hud *hud, f32 row, rb_color color, rb_string text) {
     f32 u = hud->layout.unit;
     orbit_hud_print(hud, (rb_vec2){ORBIT_HUD_MARGIN * u, (ORBIT_HUD_MARGIN + row * ORBIT_ROW) * u},
                     ORBIT_TEXT, RB_TEXT_ALIGN_LEFT, RB_TEXT_ALIGN_TOP, color, text);
@@ -785,29 +787,28 @@ static void orbit_draw_row(const orbit_hud *hud, f32 row, rb_color color, const 
 static void orbit_draw_status(const orbit_state *state, const orbit_hud *hud) {
     const f32 u = hud->layout.unit;
     const f32 margin = ORBIT_HUD_MARGIN * u;
-    char      line[32];
-    snprintf(line, sizeof(line), "SCORE %u", state->score);
+    rb_string line = rb_string_format(hud->frame, "SCORE %u", state->score);
     orbit_draw_row(hud, 0.0f, orbit_white(1.0f), line);
-    snprintf(line, sizeof(line), "LEVEL %u", state->level);
+    line = rb_string_format(hud->frame, "LEVEL %u", state->level);
     orbit_draw_row(hud, 1.0f, orbit_white(0.6f), line);
     orbit_draw_pips(hud, margin, margin + 2.0f * ORBIT_ROW * u, state->stars,
                     state->tuning.level_stars, true);
     u32 multiplier = orbit_multiplier(state);
     if (multiplier > 1) {
-        snprintf(line, sizeof(line), "x%u", multiplier);
+        line = rb_string_format(hud->frame, "x%u", multiplier);
         orbit_draw_row(hud, 3.0f, orbit_ball_color(1.0f), line);
     }
     f32 row = 4.5f;
     if (state->wide_left > 0.0f) {
-        snprintf(line, sizeof(line), "WIDE %.0f", (double)ceilf(state->wide_left));
+        line = rb_string_format(hud->frame, "WIDE %.0f", (double)ceilf(state->wide_left));
         orbit_draw_row(hud, row++, orbit_kind_color(ORBIT_PICKUP_WIDE, 1.0f), line);
     }
     if (state->slow_left > 0.0f) {
-        snprintf(line, sizeof(line), "SLOW %.0f", (double)ceilf(state->slow_left));
+        line = rb_string_format(hud->frame, "SLOW %.0f", (double)ceilf(state->slow_left));
         orbit_draw_row(hud, row++, orbit_kind_color(ORBIT_PICKUP_SLOW, 1.0f), line);
     }
     if (state->shield) {
-        orbit_draw_row(hud, row, orbit_kind_color(ORBIT_PICKUP_SHIELD, 1.0f), "SHIELD");
+        orbit_draw_row(hud, row, orbit_kind_color(ORBIT_PICKUP_SHIELD, 1.0f), RB_STRING("SHIELD"));
     }
 
     /* n pips and the n - 1 gaps between them, ending a margin left of the pause button. */
@@ -835,10 +836,9 @@ static void orbit_draw_popups(const orbit_view *view, const rb_camera2d *camera,
         f32 rise = ORBIT_RISE * (1.0f - (1.0f - t) * (1.0f - t));
         f32 alpha = t < 0.5f ? 1.0f : 2.0f * (1.0f - t);
         /* The multiplier starts higher, clear of the points of the same star. */
-        rb_vec2 world = {effect->point.x, effect->point.y - rise - (combo ? 0.7f : 0.2f)};
-        char    text[16];
-        snprintf(text, sizeof(text), combo ? "x%u" : "+%u", effect->value);
-        f32 size = combo ? ORBIT_BIG_TEXT : ORBIT_TEXT;
+        rb_vec2   world = {effect->point.x, effect->point.y - rise - (combo ? 0.7f : 0.2f)};
+        rb_string text = rb_string_format(hud->frame, combo ? "x%u" : "+%u", effect->value);
+        f32       size = combo ? ORBIT_BIG_TEXT : ORBIT_TEXT;
         /* Inside the window: a bounce at the top of the ring keeps its text in sight. */
         rb_vec2 extent = rb_text_measure(
             &(rb_text_style){.font = hud->font, .size = size * hud->layout.unit}, text);
@@ -853,20 +853,20 @@ static void orbit_draw_popups(const orbit_view *view, const rb_camera2d *camera,
 
 /* Over the dark red field; MENU under it is a button, once a click may restart. */
 static void orbit_draw_game_over(const orbit_state *state, const orbit_hud *hud) {
-    char line[32];
-    orbit_hud_line(hud, -28.0f, ORBIT_BIG_TEXT, orbit_white(1.0f), "GAME OVER");
-    snprintf(line, sizeof(line), "SCORE %u", state->score);
+    rb_string line;
+    orbit_hud_line(hud, -28.0f, ORBIT_BIG_TEXT, orbit_white(1.0f), RB_STRING("GAME OVER"));
+    line = rb_string_format(hud->frame, "SCORE %u", state->score);
     orbit_hud_line(hud, -8.0f, ORBIT_TEXT, orbit_white(1.0f), line);
     if (state->new_best) {
-        orbit_hud_line(hud, 4.0f, ORBIT_TEXT, orbit_ball_color(1.0f), "NEW BEST");
+        orbit_hud_line(hud, 4.0f, ORBIT_TEXT, orbit_ball_color(1.0f), RB_STRING("NEW BEST"));
     } else {
-        snprintf(line, sizeof(line), "BEST %u", state->progress.best);
+        line = rb_string_format(hud->frame, "BEST %u", state->progress.best);
         orbit_hud_line(hud, 4.0f, ORBIT_TEXT, orbit_white(0.6f), line);
     }
-    snprintf(line, sizeof(line), "LEVEL %u", state->level);
+    line = rb_string_format(hud->frame, "LEVEL %u", state->level);
     orbit_hud_line(hud, 16.0f, ORBIT_TEXT, orbit_white(0.6f), line);
     if (orbit_has_restart_delay_passed(state)) {
-        orbit_hud_line(hud, 34.0f, ORBIT_TEXT, orbit_white(0.6f), "CLICK OR SPACE");
+        orbit_hud_line(hud, 34.0f, ORBIT_TEXT, orbit_white(0.6f), RB_STRING("CLICK OR SPACE"));
     }
 }
 
@@ -898,7 +898,7 @@ static void orbit_draw_buttons(const orbit_state *state, const orbit_hud *hud, c
                          .border_color = blue});
         rb_color ink = filled ? dark : orbit_white(1.0f);
         rb_vec2  middle = rb_rect_center(r);
-        if (button->label[0] == '\0') {
+        if (button->label.length == 0) {
             /* The pause button's two bars, two units wide, with one between them. */
             rb_renderer_draw_quad(hud->renderer, middle.x - 2.5f * u, middle.y - 2.5f * u, 2.0f * u,
                                   5.0f * u, ink);
@@ -913,31 +913,32 @@ static void orbit_draw_buttons(const orbit_state *state, const orbit_hud *hud, c
 
 void orbit_view_draw(const orbit_view *view, const orbit_state *previous,
                      const orbit_state *current, f32 alpha, const rb_camera2d *camera,
-                     const rb_font *font, rb_vec2 target, const rb_ui *ui, rb_renderer *renderer) {
+                     const rb_font *font, rb_vec2 target, const rb_ui *ui, rb_arena *frame,
+                     rb_renderer *renderer) {
     RB_ASSERT(view != NULL);
     RB_ASSERT(previous != NULL && current != NULL);
     RB_ASSERT(camera != NULL);
     RB_ASSERT(font != NULL);
     RB_ASSERT(ui != NULL);
+    RB_ASSERT(frame != NULL);
     const orbit_pose pose = orbit_view_blend(previous, current, alpha);
     orbit_draw_field(view, current, &pose, camera, renderer);
 
-    const orbit_hud hud = {.renderer = renderer, .font = font, .layout = orbit_hud_layout(target)};
+    const orbit_hud hud = {
+        .renderer = renderer, .font = font, .layout = orbit_hud_layout(target), .frame = frame};
     if (orbit_is_in_game(current)) {
         orbit_draw_popups(view, camera, &hud);
         orbit_draw_status(current, &hud);
         /* Above the middle: clear of a ball that waits there. */
-        char        level[32];
-        const char *banner = NULL;
+        rb_string banner = RB_STRING_NONE;
         if (orbit_is_resumable(current)) {
-            banner = "PAUSED";
+            banner = RB_STRING("PAUSED");
         } else if (current->paused || current->phase == ORBIT_PHASE_READY) {
-            banner = "READY";
+            banner = RB_STRING("READY");
         } else if (current->phase == ORBIT_PHASE_LEVEL) {
-            snprintf(level, sizeof(level), "LEVEL %u", current->level);
-            banner = level;
+            banner = rb_string_format(frame, "LEVEL %u", current->level);
         }
-        if (banner != NULL) {
+        if (banner.data != NULL) {
             orbit_hud_line(&hud, -20.0f, ORBIT_BIG_TEXT, orbit_white(1.0f), banner);
         }
     } else if (current->phase == ORBIT_PHASE_TITLE) {

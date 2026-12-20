@@ -119,7 +119,7 @@ RB_TEST(orbit_input, the_left_button_is_a_click_and_any_button_moves_the_mouse) 
 static bool press_button(const orbit_state *state, const char *name, orbit_action *out) {
     orbit_buttons buttons;
     orbit_input_buttons(state, TARGET, &buttons);
-    const rb_ui_widget *button = rb_ui_list_find(&buttons.list, name);
+    const rb_ui_widget *button = rb_ui_list_find(&buttons.list, rb_string_from_cstr(name));
     if (button == NULL) {
         return false;
     }
@@ -142,7 +142,7 @@ RB_TEST(orbit_input, a_press_on_a_button_leaves_the_aim) {
     orbit_state   state = title();
     orbit_buttons buttons;
     orbit_input_buttons(&state, TARGET, &buttons);
-    const rb_ui_widget *play = rb_ui_list_find(&buttons.list, "PLAY");
+    const rb_ui_widget *play = rb_ui_list_find(&buttons.list, RB_STRING("PLAY"));
     RB_REQUIRE(play != NULL);
     orbit_input input = {0};
     move_mouse(&input, 1200, 450);

@@ -309,7 +309,7 @@ static bool pulse_wait(void *state, u32 *frames) {
 }
 
 const rb_audio_backend RB_AUDIO_BACKEND_PULSE = {
-    .name = "pulse",
+    .name = RB_STRING("pulse"),
     .state_size = sizeof(pulse_state),
     .open = pulse_open,
     .wait = pulse_wait,

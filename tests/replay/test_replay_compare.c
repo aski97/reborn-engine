@@ -6,10 +6,10 @@
 /* The comparison behind the replay tests: that it sees what changed, and says it. */
 #include "rb_test.h"
 
+#include <stdio.h>
+
 #include <reborn/core/file.h>
 #include <reborn/image/image.h>
-
-#include <stdio.h>
 
 #include "replay_compare.h"
 
@@ -18,12 +18,9 @@
  * ========================================================================== */
 
 static rb_replay_report compare_replies(const char *expected, const char *actual) {
-    char e[512];
-    char a[512];
-    snprintf(e, sizeof(e), "%s", expected);
-    snprintf(a, sizeof(a), "%s", actual);
     rb_replay_report report = {0};
-    rb_replay_compare_replies("replies", e, a, &report);
+    rb_replay_compare_replies("replies", rb_string_from_cstr(expected), rb_string_from_cstr(actual),
+                              &report);
     return report;
 }
 
@@ -102,9 +99,11 @@ RB_TEST(replay_compare, what_is_not_json_differs) {
 
 RB_TEST(replay_compare, a_save_is_one_document) {
     rb_replay_report report = {0};
-    rb_replay_compare_json("save.json", "{\n  \"best\": 3\n}\n", "{\n  \"best\": 3\n}\n", &report);
+    rb_replay_compare_json("save.json", RB_STRING("{\n  \"best\": 3\n}\n"),
+                           RB_STRING("{\n  \"best\": 3\n}\n"), &report);
     RB_EXPECT_EQ_UINT(report.differences, 0);
-    rb_replay_compare_json("save.json", "{\n  \"best\": 3\n}\n", "{\n  \"best\": 4\n}\n", &report);
+    rb_replay_compare_json("save.json", RB_STRING("{\n  \"best\": 3\n}\n"),
+                           RB_STRING("{\n  \"best\": 4\n}\n"), &report);
     RB_EXPECT_EQ_STR(report.text, "save.json: best: expected 3, got 4\n");
 }
 
@@ -112,7 +111,8 @@ RB_TEST(replay_compare, a_save_is_one_document) {
 RB_TEST(replay_compare, a_flood_of_differences_is_counted_not_written) {
     rb_replay_report report = {0};
     for (u32 i = 0; i < 1000; ++i) {
-        rb_replay_compare_json("save.json", "{\"a\":1}", "{\"a\":2}", &report);
+        rb_replay_compare_json("save.json", RB_STRING("{\"a\":1}"), RB_STRING("{\"a\":2}"),
+                               &report);
     }
     RB_EXPECT_EQ_UINT(report.differences, 1000);
     u32 lines = 0;
@@ -138,8 +138,8 @@ static rb_file_data gray_png(const char *path, u32 width, u32 first, u32 last, u
     }
     rb_image     image = {.width = width, .height = 4, .pixels = pixels};
     rb_file_data file = {0};
-    if (rb_image_write_png(&image, path, rb_heap_allocator(), NULL)) {
-        rb_file_read(path, NULL, &file);
+    if (rb_image_write_png(&image, rb_string_from_cstr(path), rb_heap_allocator(), NULL)) {
+        rb_file_read(rb_string_from_cstr(path), NULL, &file);
     }
     remove(path);
     return file;

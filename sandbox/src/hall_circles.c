@@ -23,7 +23,7 @@
 /* One turn of the animations, in seconds of game time. */
 #define CIRCLES_PERIOD_S 4u
 
-static void circles_caption(const sandbox_view *view, f32 x, f32 y, const char *text) {
+static void circles_caption(const sandbox_view *view, f32 x, f32 y, rb_string text) {
     if (view->font == NULL) {
         return;
     }
@@ -47,11 +47,11 @@ static void circles_draw(const sandbox_state *game, const sandbox_view *view) {
                             &(rb_circle){.center = {x0, CIRCLES_TOP},
                                          .radius = r,
                                          .color = rb_color_srgb(1.0f, 0.55f, 0.25f, 1.0f)});
-    circles_caption(view, x0, CIRCLES_TOP, "DISC");
+    circles_caption(view, x0, CIRCLES_TOP, RB_STRING("DISC"));
     rb_renderer_draw_circle(
         renderer,
         &(rb_circle){.center = {x1, CIRCLES_TOP}, .radius = r, .thickness = 6.0f, .color = white});
-    circles_caption(view, x1, CIRCLES_TOP, "RING");
+    circles_caption(view, x1, CIRCLES_TOP, RB_STRING("RING"));
     /*
      * The timer starts from the top (-pi/2); a sector is placed by its middle,
      * half of what it has filled further on. A sweep of 0 is the whole circle,
@@ -66,7 +66,7 @@ static void circles_draw(const sandbox_state *game, const sandbox_view *view) {
                                                        .sweep = angle,
                                                        .color = SANDBOX_GREEN});
     }
-    circles_caption(view, x2, CIRCLES_TOP, "SECTOR");
+    circles_caption(view, x2, CIRCLES_TOP, RB_STRING("SECTOR"));
 
     rb_vec2 paddle = {x0, CIRCLES_BOTTOM};
     rb_renderer_draw_circle(
@@ -77,14 +77,14 @@ static void circles_draw(const sandbox_state *game, const sandbox_view *view) {
                                                    .rotation = angle,
                                                    .sweep = RB_PI / 3.0f,
                                                    .color = rb_color_srgb(0.3f, 0.7f, 1.0f, 1.0f)});
-    circles_caption(view, x0, CIRCLES_BOTTOM, "ARC");
+    circles_caption(view, x0, CIRCLES_BOTTOM, RB_STRING("ARC"));
     /* From an eighth of the radius to all of it and back, easing at both ends. */
     f32 pulse = 0.5f - 0.5f * cosf(angle);
     rb_renderer_draw_circle(renderer, &(rb_circle){.center = {x1, CIRCLES_BOTTOM},
                                                    .radius = r * (0.125f + 0.875f * pulse),
                                                    .thickness = 4.0f,
                                                    .color = white});
-    circles_caption(view, x1, CIRCLES_BOTTOM, "RING, ANY RADIUS");
+    circles_caption(view, x1, CIRCLES_BOTTOM, RB_STRING("RING, ANY RADIUS"));
     /* A unit thick: two pixels at the default zoom, still round at a fraction of one. */
     for (u32 i = 1; i <= 5; ++i) {
         rb_renderer_draw_circle(renderer, &(rb_circle){.center = {x2, CIRCLES_BOTTOM},
@@ -92,12 +92,12 @@ static void circles_draw(const sandbox_state *game, const sandbox_view *view) {
                                                        .thickness = 1.0f,
                                                        .color = white});
     }
-    circles_caption(view, x2, CIRCLES_BOTTOM, "THIN RINGS");
+    circles_caption(view, x2, CIRCLES_BOTTOM, RB_STRING("THIN RINGS"));
 }
 
 const sandbox_hall SANDBOX_HALL_CIRCLES = {
-    .name = "circles",
-    .title = "CIRCLES",
-    .keys = "wheel: zoom in",
+    .name = RB_STRING("circles"),
+    .title = RB_STRING("CIRCLES"),
+    .keys = RB_STRING("wheel: zoom in"),
     .draw = circles_draw,
 };

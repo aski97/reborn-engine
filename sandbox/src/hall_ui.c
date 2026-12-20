@@ -15,8 +15,6 @@
  */
 #include "sandbox.h"
 
-#include <stdio.h>
-
 #include <reborn/core/log.h>
 
 /* Where the small window is in the hall, and the height a unit of one is for. */
@@ -40,35 +38,34 @@ static rb_ui_layout ui_layout(const sandbox_ui *hall) {
     return rb_ui_layout_make(UI_SIZES[hall->size], UI_DESIGN_HEIGHT);
 }
 
-static void ui_list(const sandbox_ui *hall, rb_ui_list *out) {
+static void ui_list(const sandbox_ui *hall, rb_arena *frame, rb_ui_list *out) {
     rb_ui_layout layout = ui_layout(hall);
     out->count = 0;
-    rb_ui_widget *add =
-        rb_ui_list_add(out, &(rb_ui_widget){.rect = rb_ui_layout_rect(&layout, RB_UI_ANCHOR_CENTER,
-                                                                      0.0f, -24.0f, 80.0f, 14.0f),
-                                            .name = "add",
-                                            .action = UI_ACTION_ADD});
-    snprintf(add->label, sizeof(add->label), "ADD %u", hall->count + 1);
+    rb_ui_list_add(out, &(rb_ui_widget){.rect = rb_ui_layout_rect(&layout, RB_UI_ANCHOR_CENTER,
+                                                                  0.0f, -24.0f, 80.0f, 14.0f),
+                                        .label = rb_string_format(frame, "ADD %u", hall->count + 1),
+                                        .name = RB_STRING("add"),
+                                        .action = UI_ACTION_ADD});
     rb_ui_list_add(out, &(rb_ui_widget){.rect = rb_ui_layout_rect(&layout, RB_UI_ANCHOR_CENTER,
                                                                   0.0f, -4.0f, 80.0f, 14.0f),
-                                        .label = "CLEAR",
-                                        .name = "clear",
+                                        .label = RB_STRING("CLEAR"),
+                                        .name = RB_STRING("clear"),
                                         .disabled = hall->count == 0,
                                         .action = UI_ACTION_CLEAR});
     rb_ui_list_add(out, &(rb_ui_widget){.rect = rb_ui_layout_rect(&layout, RB_UI_ANCHOR_CENTER,
                                                                   0.0f, 16.0f, 80.0f, 14.0f),
-                                        .label = "LOOK",
-                                        .name = "look",
+                                        .label = RB_STRING("LOOK"),
+                                        .name = RB_STRING("look"),
                                         .action = UI_ACTION_LOOK});
     rb_ui_list_add(out, &(rb_ui_widget){.rect = rb_ui_layout_rect(&layout, RB_UI_ANCHOR_CENTER,
                                                                   32.0f, -24.0f, 10.0f, 10.0f),
-                                        .label = "x",
-                                        .name = "cross",
+                                        .label = RB_STRING("x"),
+                                        .name = RB_STRING("cross"),
                                         .action = UI_ACTION_CROSS});
     rb_ui_list_add(out, &(rb_ui_widget){.rect = rb_ui_layout_rect(&layout, RB_UI_ANCHOR_TOP_RIGHT,
                                                                   6.0f, 6.0f, 44.0f, 12.0f),
-                                        .label = "SIZE",
-                                        .name = "size",
+                                        .label = RB_STRING("SIZE"),
+                                        .name = RB_STRING("size"),
                                         .action = UI_ACTION_SIZE});
 }
 
@@ -80,54 +77,55 @@ static rb_vec2 ui_mouse(const sandbox_view *view) {
 static void ui_click(sandbox_state *game, const sandbox_view *view) {
     sandbox_ui *hall = &game->ui;
     rb_ui_list  list;
-    ui_list(hall, &list);
+    ui_list(hall, view->frame, &list);
     rb_ui_response response =
         sandbox_ui_button(&hall->ui, &list, RB_EVENT_MOUSE_BUTTON_PRESSED, ui_mouse(view), false);
     if (!response.taken) {
-        hall->last = "beside them all";
+        hall->last = RB_STRING("beside them all");
     } else if (hall->ui.held == 0) {
-        hall->last = "a disabled one: nothing";
+        hall->last = RB_STRING("a disabled one: nothing");
     } else {
-        hall->last = "held: let go to press";
+        hall->last = RB_STRING("held: let go to press");
     }
 }
 
 static void ui_release(sandbox_state *game, const sandbox_view *view, bool canceled) {
     sandbox_ui *hall = &game->ui;
     rb_ui_list  list;
-    ui_list(hall, &list);
+    ui_list(hall, view->frame, &list);
     bool           held = hall->ui.held != 0;
     rb_ui_response response = sandbox_ui_button(&hall->ui, &list, RB_EVENT_MOUSE_BUTTON_RELEASED,
                                                 ui_mouse(view), canceled);
     if (response.pressed == NULL) {
         if (held) {
-            hall->last = canceled ? "focus lost: nothing" : "let go elsewhere: nothing";
+            hall->last = canceled ? RB_STRING("focus lost: nothing")
+                                  : RB_STRING("let go elsewhere: nothing");
         }
         return;
     }
     switch (response.pressed->action) {
     case UI_ACTION_ADD:
         ++hall->count;
-        hall->last = "add";
+        hall->last = RB_STRING("add");
         break;
     case UI_ACTION_CLEAR:
         hall->count = 0;
-        hall->last = "clear";
+        hall->last = RB_STRING("clear");
         break;
     case UI_ACTION_LOOK:
         hall->rounded = !hall->rounded;
-        hall->last = "look";
+        hall->last = RB_STRING("look");
         break;
     case UI_ACTION_SIZE:
         hall->size = (hall->size + 1) % RB_ARRAY_COUNT(UI_SIZES);
-        hall->last = "size";
+        hall->last = RB_STRING("size");
         break;
     case UI_ACTION_CROSS:
     default:
-        hall->last = "the cross, not add";
+        hall->last = RB_STRING("the cross, not add");
         break;
     }
-    RB_LOG_INFO("Widget \"%s\" pressed", response.pressed->name);
+    RB_LOG_INFO("Widget \"" RB_STRING_FMT "\" pressed", RB_STRING_ARG(response.pressed->name));
 }
 
 /* ============================================================================
@@ -170,7 +168,7 @@ static void ui_draw(const sandbox_state *game, const sandbox_view *view) {
     rb_renderer      *renderer = view->renderer;
     rb_ui_layout      layout = ui_layout(hall);
     rb_ui_list        list;
-    ui_list(hall, &list);
+    ui_list(hall, view->frame, &list);
     rb_ui ui = hall->ui;
     ui.mouse = ui_mouse(view);
     ui.has_mouse = view->mouse_inside;
@@ -198,36 +196,36 @@ static void ui_draw(const sandbox_state *game, const sandbox_view *view) {
 
     rb_text_style label = sandbox_style(view->font, SANDBOX_FONT_SIZE, SANDBOX_GRAY);
     rb_text_style value = sandbox_style(view->font, SANDBOX_FONT_SIZE, SANDBOX_WHITE);
-    char          line[64];
-    snprintf(line, sizeof(line), "window %.0fx%.0f", (double)layout.window.x,
-             (double)layout.window.y);
+    rb_string     line = rb_string_format(view->frame, "window %.0fx%.0f", (double)layout.window.x,
+                                          (double)layout.window.y);
     rb_text_draw(renderer, UI_TEXT_X, UI_TOP, &value, line);
-    snprintf(line, sizeof(line), "a unit is %.0f pixel%s", (double)layout.unit,
-             layout.unit > 1.0f ? "s" : "");
+    line = rb_string_format(view->frame, "a unit is %.0f pixel%s", (double)layout.unit,
+                            layout.unit > 1.0f ? "s" : "");
     rb_text_draw(renderer, UI_TEXT_X, UI_TOP + 12.0f, &value, line);
 
     const rb_ui_widget *under = ui.has_mouse ? rb_ui_list_at(&list, ui.mouse) : NULL;
-    rb_text_draw(renderer, UI_TEXT_X, UI_TOP + 40.0f, &label, "under the mouse");
+    rb_text_draw(renderer, UI_TEXT_X, UI_TOP + 40.0f, &label, RB_STRING("under the mouse"));
     rb_text_draw(renderer, UI_TEXT_X, UI_TOP + 52.0f, &value,
-                 under != NULL ? under->name : "nothing");
+                 under != NULL ? under->name : RB_STRING("nothing"));
     if (under != NULL) {
-        snprintf(line, sizeof(line), "%.0fx%.0f at %.0f,%.0f", (double)under->rect.width,
-                 (double)under->rect.height, (double)under->rect.x, (double)under->rect.y);
+        line = rb_string_format(view->frame, "%.0fx%.0f at %.0f,%.0f", (double)under->rect.width,
+                                (double)under->rect.height, (double)under->rect.x,
+                                (double)under->rect.y);
         rb_text_draw(renderer, UI_TEXT_X, UI_TOP + 64.0f, &value, line);
     }
-    rb_text_draw(renderer, UI_TEXT_X, UI_TOP + 92.0f, &label, "last press");
+    rb_text_draw(renderer, UI_TEXT_X, UI_TOP + 92.0f, &label, RB_STRING("last press"));
     rb_text_draw(renderer, UI_TEXT_X, UI_TOP + 104.0f, &value,
-                 hall->last != NULL ? hall->last : "none");
+                 hall->last.data != NULL ? hall->last : RB_STRING("none"));
     rb_text_draw(renderer, UI_LEFT, UI_TOP + 258.0f, &label,
-                 "The engine: where, which one, what a press does.");
+                 RB_STRING("The engine: where, which one, what a press does."));
     rb_text_draw(renderer, UI_LEFT, UI_TOP + 270.0f, &label,
-                 "Each game: the look. LOOK changes it, nothing else.");
+                 RB_STRING("Each game: the look. LOOK changes it, nothing else."));
 }
 
 const sandbox_hall SANDBOX_HALL_UI = {
-    .name = "ui",
-    .title = "USER INTERFACE",
-    .keys = "click the widgets",
+    .name = RB_STRING("ui"),
+    .title = RB_STRING("USER INTERFACE"),
+    .keys = RB_STRING("click the widgets"),
     .draw = ui_draw,
     .click = ui_click,
     .release = ui_release,

@@ -81,7 +81,7 @@ static void null_close(void *state) {
 }
 
 const rb_audio_backend RB_AUDIO_BACKEND_NULL = {
-    .name = "null",
+    .name = RB_STRING("null"),
     .state_size = sizeof(audio_null_state),
     .open = null_open,
     .wait = null_wait,

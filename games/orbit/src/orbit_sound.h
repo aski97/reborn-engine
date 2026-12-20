@@ -60,7 +60,7 @@ typedef struct orbit_cues {
 void orbit_sound_cues(const orbit_events *events, orbit_cues *cues);
 
 /* The file a sound comes from, relative to the game's assets: "sounds/bounce.wav". */
-const char *orbit_sound_path(orbit_sound_id sound);
+rb_string orbit_sound_path(orbit_sound_id sound);
 
 /* Zeroed, it holds no sounds: playing it is silent. */
 typedef struct orbit_sounds {

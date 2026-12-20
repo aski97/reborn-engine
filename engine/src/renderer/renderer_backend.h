@@ -65,8 +65,8 @@ typedef struct rb_renderer_quad {
 
 /* `state` is the backend's own: `state_size` bytes, zeroed before startup, which never move. */
 typedef struct rb_renderer_backend {
-    const char *name; /* in the config and in rb_renderer_info */
-    usize       state_size;
+    rb_string name; /* in the config and in rb_renderer_info */
+    usize     state_size;
 
     /*
      * False on failure (logged), with nothing left open: shutdown does not

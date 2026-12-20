@@ -43,14 +43,14 @@ static const rb_image ICONS[] = {{16, 16, g_icon_16}, {32, 32, g_icon_32}, {64, 
 
 static bool game_configure(rb_app_config *config) {
     /* The game's name, written once: NAME in games/blink/CMakeLists.txt. */
-    config->window.title = RB_GAME_NAME;
+    config->window.title = RB_STRING(RB_GAME_NAME);
     blink_view_draw_icon(16, g_icon_16);
     blink_view_draw_icon(32, g_icon_32);
     blink_view_draw_icon(64, g_icon_64);
     config->window.icons = ICONS;
     config->window.icon_count = RB_ARRAY_COUNT(ICONS);
     /* In the player's folder, beside the saves: config->log_root. */
-    config->log.file_path = "logs/blink.log.jsonl";
+    config->log.file_path = RB_STRING("logs/blink.log.jsonl");
     config->log.file_level = RB_LOG_LEVEL_DEBUG;
     RB_APP_STATE(config, blink_game);
     return true;
@@ -60,89 +60,90 @@ static bool game_configure(rb_app_config *config) {
  * Commands: what an agent needs to play and check the game
  * ========================================================================== */
 
-static const char *blink_phase_name(blink_phase phase) {
+static rb_string blink_phase_name(blink_phase phase) {
     switch (phase) {
     case BLINK_PHASE_TITLE:
-        return "title";
+        return RB_STRING("title");
     case BLINK_PHASE_READY:
-        return "ready";
+        return RB_STRING("ready");
     case BLINK_PHASE_PLAYING:
-        return "playing";
+        return RB_STRING("playing");
     case BLINK_PHASE_LEVEL:
-        return "level";
+        return RB_STRING("level");
     case BLINK_PHASE_GAME_OVER:
-        return "game_over";
+        return RB_STRING("game_over");
     }
-    return "unknown";
+    return RB_STRING("unknown");
 }
 
 /*
- * A target, under `key` unless in an array (NULL): in world units, and in
+ * A target, under `key` unless in an array (none): in world units, and in
  * window pixels too, where a click must land without the agent knowing the
  * camera. As drawn now, shrunk by the time left.
  */
-static void reply_target(rb_json_writer *json, const char *key, const rb_camera2d *camera,
+static void reply_target(rb_json_writer *json, rb_string key, const rb_camera2d *camera,
                          const blink_state *rules, rb_vec2 window, const blink_target *target) {
     rb_rect rect = blink_target_rect(rules, target);
     rb_vec2 top_left = rb_camera2d_world_to_screen(camera, window, (rb_vec2){rect.x, rect.y});
     rb_vec2 bottom_right = rb_camera2d_world_to_screen(
         camera, window, (rb_vec2){rect.x + rect.width, rect.y + rect.height});
     rb_json_write_object_begin(json, key);
-    rb_json_write_u64(json, "id", target->id);
-    rb_json_write_string(json, "kind", blink_kind_name(target->kind));
-    rb_json_write_f32(json, "x", target->center.x);
-    rb_json_write_f32(json, "y", target->center.y);
-    rb_json_write_f32(json, "side", rect.width);
-    rb_json_write_f32(json, "remaining", target->remaining);
-    rb_json_write_object_begin(json, "pixels");
-    rb_json_write_f32(json, "x", top_left.x);
-    rb_json_write_f32(json, "y", top_left.y);
-    rb_json_write_f32(json, "width", bottom_right.x - top_left.x);
-    rb_json_write_f32(json, "height", bottom_right.y - top_left.y);
-    rb_json_write_f32(json, "center_x", (top_left.x + bottom_right.x) * 0.5f);
-    rb_json_write_f32(json, "center_y", (top_left.y + bottom_right.y) * 0.5f);
+    rb_json_write_u64(json, RB_STRING("id"), target->id);
+    rb_json_write_string(json, RB_STRING("kind"), blink_kind_name(target->kind));
+    rb_json_write_f32(json, RB_STRING("x"), target->center.x);
+    rb_json_write_f32(json, RB_STRING("y"), target->center.y);
+    rb_json_write_f32(json, RB_STRING("side"), rect.width);
+    rb_json_write_f32(json, RB_STRING("remaining"), target->remaining);
+    rb_json_write_object_begin(json, RB_STRING("pixels"));
+    rb_json_write_f32(json, RB_STRING("x"), top_left.x);
+    rb_json_write_f32(json, RB_STRING("y"), top_left.y);
+    rb_json_write_f32(json, RB_STRING("width"), bottom_right.x - top_left.x);
+    rb_json_write_f32(json, RB_STRING("height"), bottom_right.y - top_left.y);
+    rb_json_write_f32(json, RB_STRING("center_x"), (top_left.x + bottom_right.x) * 0.5f);
+    rb_json_write_f32(json, RB_STRING("center_y"), (top_left.y + bottom_right.y) * 0.5f);
     rb_json_write_object_end(json);
     rb_json_write_object_end(json);
 }
 
-static const char *blink_page_name(blink_page page) {
+static rb_string blink_page_name(blink_page page) {
     switch (page) {
     case BLINK_PAGE_MENU:
-        return "menu";
+        return RB_STRING("menu");
     case BLINK_PAGE_LEGEND:
-        return "legend";
+        return RB_STRING("legend");
     case BLINK_PAGE_CREDITS:
-        return "credits";
+        return RB_STRING("credits");
     case BLINK_PAGE_SHOP:
-        return "shop";
+        return RB_STRING("shop");
     }
-    return "unknown";
+    return RB_STRING("unknown");
 }
 
-static const char *blink_item_status_name(blink_item_status status) {
+static rb_string blink_item_status_name(blink_item_status status) {
     switch (status) {
     case BLINK_ITEM_STATUS_LOCKED:
-        return "locked";
+        return RB_STRING("locked");
     case BLINK_ITEM_STATUS_TOO_DEAR:
-        return "too_dear";
+        return RB_STRING("too_dear");
     case BLINK_ITEM_STATUS_FOR_SALE:
-        return "for_sale";
+        return RB_STRING("for_sale");
     case BLINK_ITEM_STATUS_ON:
-        return "on";
+        return RB_STRING("on");
     case BLINK_ITEM_STATUS_OFF:
-        return "off";
+        return RB_STRING("off");
     }
-    return "unknown";
+    return RB_STRING("unknown");
 }
 
 /* The shop's items by name: where each stands, and its price. */
 static void reply_items(rb_json_writer *json, const blink_state *rules) {
-    rb_json_write_object_begin(json, "items");
+    rb_json_write_object_begin(json, RB_STRING("items"));
     for (u32 item = BLINK_ITEM_NONE + 1; item < BLINK_ITEM_COUNT; ++item) {
         rb_json_write_object_begin(json, blink_item_name((blink_item)item));
         rb_json_write_string(
-            json, "status", blink_item_status_name(blink_get_item_status(rules, (blink_item)item)));
-        rb_json_write_u64(json, "price", rules->tuning.items[item].price);
+            json, RB_STRING("status"),
+            blink_item_status_name(blink_get_item_status(rules, (blink_item)item)));
+        rb_json_write_u64(json, RB_STRING("price"), rules->tuning.items[item].price);
         rb_json_write_object_end(json);
     }
     rb_json_write_object_end(json);
@@ -155,36 +156,36 @@ static void cmd_state(void *state, rb_app *app, const rb_command_args *args,
     const blink_game  *game = state;
     const blink_state *rules = &game->rules;
     rb_json_writer    *json = rb_command_reply_get_json(reply);
-    rb_json_write_string(json, "phase", blink_phase_name(rules->phase));
-    rb_json_write_string(json, "page", blink_page_name(rules->page));
-    rb_json_write_bool(json, "paused", rules->paused);
-    rb_json_write_f32(json, "resume_wait", rules->resume_wait);
-    rb_json_write_u64(json, "score", rules->score);
-    rb_json_write_u64(json, "lives", rules->lives);
-    rb_json_write_u64(json, "max_lives", blink_max_lives(rules));
-    rb_json_write_u64(json, "best", rules->progress.best);
-    rb_json_write_bool(json, "new_best", rules->new_best);
-    rb_json_write_u64(json, "coins", rules->progress.coins);
-    rb_json_write_u64(json, "earned", rules->earned);
+    rb_json_write_string(json, RB_STRING("phase"), blink_phase_name(rules->phase));
+    rb_json_write_string(json, RB_STRING("page"), blink_page_name(rules->page));
+    rb_json_write_bool(json, RB_STRING("paused"), rules->paused);
+    rb_json_write_f32(json, RB_STRING("resume_wait"), rules->resume_wait);
+    rb_json_write_u64(json, RB_STRING("score"), rules->score);
+    rb_json_write_u64(json, RB_STRING("lives"), rules->lives);
+    rb_json_write_u64(json, RB_STRING("max_lives"), blink_max_lives(rules));
+    rb_json_write_u64(json, RB_STRING("best"), rules->progress.best);
+    rb_json_write_bool(json, RB_STRING("new_best"), rules->new_best);
+    rb_json_write_u64(json, RB_STRING("coins"), rules->progress.coins);
+    rb_json_write_u64(json, RB_STRING("earned"), rules->earned);
     reply_items(json, rules);
-    rb_json_write_u64(json, "level", rules->level);
-    rb_json_write_u64(json, "combo", rules->combo);
-    rb_json_write_u64(json, "multiplier", blink_multiplier(rules));
-    rb_json_write_f32(json, "phase_time", rules->phase_time);
-    rb_json_write_f32(json, "slow_left", rules->slow_left);
+    rb_json_write_u64(json, RB_STRING("level"), rules->level);
+    rb_json_write_u64(json, RB_STRING("combo"), rules->combo);
+    rb_json_write_u64(json, RB_STRING("multiplier"), blink_multiplier(rules));
+    rb_json_write_f32(json, RB_STRING("phase_time"), rules->phase_time);
+    rb_json_write_f32(json, RB_STRING("slow_left"), rules->slow_left);
     rb_vec2       window = rb_app_get_window_pixels(app);
     blink_buttons buttons;
-    blink_input_buttons(rules, window, &buttons);
+    blink_input_buttons(rules, window, rb_app_get_frame_arena(app), &buttons);
     rb_ui_list_reply(&buttons.list, reply);
     /* Where the targets show now, shaken: where a click must land. */
     rb_camera2d         camera = blink_view_camera(&game->view, &game->camera);
     const blink_target *next = blink_next_square(rules);
     if (next != NULL) {
-        reply_target(json, "square", &camera, &game->rules, window, next);
+        reply_target(json, RB_STRING("square"), &camera, &game->rules, window, next);
     }
-    rb_json_write_array_begin(json, "targets");
+    rb_json_write_array_begin(json, RB_STRING("targets"));
     for (u32 i = 0; i < rules->target_count; ++i) {
-        reply_target(json, NULL, &camera, rules, window, &rules->targets[i]);
+        reply_target(json, RB_STRING_NONE, &camera, rules, window, &rules->targets[i]);
     }
     rb_json_write_array_end(json);
 }
@@ -214,18 +215,18 @@ static void cmd_restart(void *state, rb_app *app, const rb_command_args *args,
     game->action_count = 0;
     RB_LOG_INFO("Seed: %llu (restart at level %u)", (unsigned long long)seed, tuning.start_level);
     rb_json_writer *json = rb_command_reply_get_json(reply);
-    rb_json_write_u64(json, "seed", seed);
-    rb_json_write_u64(json, "level", tuning.start_level);
+    rb_json_write_u64(json, RB_STRING("seed"), seed);
+    rb_json_write_u64(json, RB_STRING("level"), tuning.start_level);
 }
 
 static const rb_command_desc BLINK_COMMANDS[] = {
-    {"blink.state", NULL,
-     "phase, score, lives, level, combo, coins, the shop's items; the targets in world units and "
-     "window pixels",
+    {RB_STRING("blink.state"), RB_STRING_NONE,
+     RB_STRING("phase, score, lives, level, combo, coins, the shop's items; the targets in world "
+               "units and window pixels"),
      0, 0, cmd_state},
-    {"blink.restart", "<seed> [level]",
-     "a new session on the title, with this seed; its games begin at this level (1)", 1, 2,
-     cmd_restart},
+    {RB_STRING("blink.restart"), RB_STRING("<seed> [level]"),
+     RB_STRING("a new session on the title, with this seed; its games begin at this level (1)"), 1,
+     2, cmd_restart},
 };
 
 static bool game_init(void *state, rb_app *app) {
@@ -269,7 +270,8 @@ static void game_on_event(void *state, rb_app *app, const rb_event *event) {
     blink_action action;
     /* The camera as last drawn: a click hits what the player saw, shaking or not. */
     rb_camera2d camera = blink_view_camera(&game->view, &game->camera);
-    if (!blink_input_translate(&game->ui, event, &game->rules, &camera, target, &action)) {
+    if (!blink_input_translate(&game->ui, event, &game->rules, &camera, target,
+                               rb_app_get_frame_arena(app), &action)) {
         return;
     }
     if (game->action_count == BLINK_MAX_ACTIONS) {
@@ -302,7 +304,7 @@ static void game_render(void *state, rb_app *app, f64 alpha) {
     blink_game *game = state;
     rb_camera2d camera = blink_view_camera(&game->view, &game->camera);
     blink_view_draw(&game->view, &game->rules, &camera, game->font, rb_app_get_window_pixels(app),
-                    &game->ui, rb_app_get_renderer(app));
+                    &game->ui, rb_app_get_frame_arena(app), rb_app_get_renderer(app));
 }
 
 const rb_app_callbacks BLINK_GAME_CALLBACKS = {

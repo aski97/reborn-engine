@@ -48,7 +48,7 @@ void rb_command_server_stop(rb_command_server *server) {
 }
 
 /* The first line in `input` into `line`, shifted out of the buffer. NONE: no whole line there. */
-static rb_command_server_next server_take_line(rb_command_server *server, char *line) {
+static rb_command_server_next server_take_line(rb_command_server *server, rb_string *line) {
     for (;;) {
         char *newline = memchr(server->input, '\n', server->input_length);
         if (newline == NULL) {
@@ -63,8 +63,8 @@ static rb_command_server_next server_take_line(rb_command_server *server, char *
         bool fits = length <= RB_COMMAND_LINE_MAX;
         bool discarded = server->discarding;
         if (fits && !discarded) {
-            memcpy(line, server->input, length);
-            line[length] = '\0';
+            memcpy(server->line, server->input, length);
+            *line = (rb_string){server->line, length};
         }
         server->input_length -= taken;
         memmove(server->input, newline + 1, server->input_length);
@@ -76,7 +76,7 @@ static rb_command_server_next server_take_line(rb_command_server *server, char *
     }
 }
 
-rb_command_server_next rb_command_server_next_line(rb_command_server *server, char *line) {
+rb_command_server_next rb_command_server_next_line(rb_command_server *server, rb_string *line) {
     RB_ASSERT(server != NULL && line != NULL);
     if (server->listener == RB_OS_SOCKET_INVALID) {
         return RB_COMMAND_SERVER_NEXT_NONE;
@@ -118,12 +118,12 @@ rb_command_server_next rb_command_server_next_line(rb_command_server *server, ch
     }
 }
 
-void rb_command_server_reply(rb_command_server *server, const char *reply) {
-    RB_ASSERT(server != NULL && reply != NULL);
+void rb_command_server_reply(rb_command_server *server, rb_string reply) {
+    RB_ASSERT(server != NULL && reply.data != NULL);
     if (server->client == RB_OS_SOCKET_INVALID) {
         return;
     }
-    if (!rb_os_socket_send_all(server->client, reply, strlen(reply),
+    if (!rb_os_socket_send_all(server->client, reply.data, reply.length,
                                RB_COMMAND_SERVER_SEND_TIMEOUT_MS)) {
         RB_LOG_WARN("Commands: reply not delivered, client disconnected");
         server_disconnect(server);

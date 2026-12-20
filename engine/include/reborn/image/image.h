@@ -10,7 +10,7 @@
  *   rb_image image = {.width = 16, .height = 16, .pixels = pixels};
  *
  *   usize bytes;
- *   if (rb_image_write_png(&image, "shot.png", rb_heap_allocator(), &bytes)) { ... }
+ *   if (rb_image_write_png(&image, RB_STRING("shot.png"), rb_heap_allocator(), &bytes)) { ... }
  */
 #ifndef RB_IMAGE_IMAGE_H
 #define RB_IMAGE_IMAGE_H
@@ -43,7 +43,7 @@ typedef struct rb_image {
  *     runs out, or the file cannot be written: one already there is then
  *     untouched
  */
-RB_API bool rb_image_write_png(const rb_image *image, const char *path, rb_allocator scratch,
+RB_API bool rb_image_write_png(const rb_image *image, rb_string path, rb_allocator scratch,
                                usize *bytes);
 
 #endif /* RB_IMAGE_IMAGE_H */

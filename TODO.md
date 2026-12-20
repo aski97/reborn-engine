@@ -173,13 +173,13 @@ behave as before, the sandbox too until its own step.
         the decisions left to the ADRs, the future to this file; the Vulkan backend on its own
 - [ ] A draw outside `render` always stops on an assert: today one in `update` passes, as with input
       read late the frame has already begun
-- [ ] Strings (ADR 0068)
-  - [ ] First, how fast today's code is (comparing, reading numbers, composing): what to compare
+- [x] Strings (ADR 0068)
+  - [x] First, how fast today's code is (comparing, reading numbers, composing): what to compare
         the new one with
-  - [ ] `rb_string`, a view of a text, with the functions that have a user today
-  - [ ] The engine's functions and structs take and return it, from `core` up, with their callers
-  - [ ] The whole numbers read from digits, written three times, and the executable's name on it
-  - [ ] Blink, Orbit and the sandbox compose the texts they draw in the frame arena
+  - [x] `rb_string`, a view of a text, with the functions that have a user today
+  - [x] The engine's functions and structs take and return it, from `core` up, with their callers
+  - [x] The whole numbers read from digits, written three times, and the executable's name on it
+  - [x] Blink, Orbit and the sandbox compose the texts they draw in the frame arena
 - [ ] The architecture in SVG diagrams, from the top down: the engine between game and system, its
       layers and what each is responsible for, a frame of the loop with who takes part and on which
       thread; from there to the feature pages. Once the code above is done
@@ -272,6 +272,9 @@ In order; each gets a version when it starts.
         8 µs a cold call in release, 1.2 µs in a burst, under 1% of a 10 ms buffer); deferred
         formatting (the arguments copied, formatted by the main thread) on
         top of it if formatting itself costs too much
+  - [ ] The same `printf` of ours in every text, if writing a string inside another
+        (`RB_STRING_FMT`, `RB_STRING_ARG`) weighs on Seedling's: `{}` with the type taken from the
+        argument (`_Generic`), without losing what the compiler checks in the formats today
 - [ ] Thread safety, beyond confinement (ADR 0033: main thread only unless documented)
   - [ ] Decide which public functions must be callable from any thread (event queue,
         allocators...), when a thread needs one

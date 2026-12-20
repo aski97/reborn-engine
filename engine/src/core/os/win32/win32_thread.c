@@ -40,7 +40,7 @@ typedef HRESULT(WINAPI *win32_set_thread_description_fn)(HANDLE, PCWSTR);
 
 static void win32_thread_name(HANDLE handle, const char *name) {
     wchar_t wide[WIN32_THREAD_NAME_MAX];
-    if (!rb_win32_utf8_to_wide(name, wide, WIN32_THREAD_NAME_MAX)) {
+    if (!rb_win32_utf8_to_wide(rb_string_from_cstr(name), wide, WIN32_THREAD_NAME_MAX)) {
         return;
     }
     HMODULE kernel32 = GetModuleHandleW(L"kernel32.dll");

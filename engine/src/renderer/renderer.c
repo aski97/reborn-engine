@@ -10,7 +10,6 @@
 #include <reborn/core/log.h>
 
 #include <stddef.h>
-#include <string.h>
 
 #include "renderer/renderer_internal.h"
 
@@ -28,16 +27,16 @@ static const rb_renderer_backend *const RENDERER_BACKENDS[] = {
  * ========================================================================== */
 
 /* NULL (logged) when no backend has that name. */
-static const rb_renderer_backend *renderer_find_backend(const char *name) {
-    if (name == NULL) {
+static const rb_renderer_backend *renderer_find_backend(rb_string name) {
+    if (name.data == NULL) {
         return RENDERER_BACKENDS[0];
     }
     for (usize i = 0; i < RB_ARRAY_COUNT(RENDERER_BACKENDS); ++i) {
-        if (strcmp(RENDERER_BACKENDS[i]->name, name) == 0) {
+        if (rb_string_equals(RENDERER_BACKENDS[i]->name, name)) {
             return RENDERER_BACKENDS[i];
         }
     }
-    RB_LOG_ERROR("Renderer: no backend \"%s\"", name);
+    RB_LOG_ERROR("Renderer: no backend \"" RB_STRING_FMT "\"", RB_STRING_ARG(name));
     return NULL;
 }
 
@@ -170,7 +169,8 @@ void rb_renderer_set_vsync(rb_renderer *renderer, rb_vsync vsync) {
     if (vsync == renderer->vsync) {
         return;
     }
-    RB_LOG_INFO("Vsync %s asked for: from the next frame", rb_vsync_name(vsync));
+    RB_LOG_INFO("Vsync " RB_STRING_FMT " asked for: from the next frame",
+                RB_STRING_ARG(rb_vsync_name(vsync)));
     renderer->vsync = vsync;
     renderer->backend->set_vsync(renderer->backend_state, vsync);
 }

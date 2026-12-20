@@ -15,7 +15,6 @@
 #include "sandbox.h"
 
 #include <math.h>
-#include <stdio.h>
 
 #include <reborn/command/command.h>
 #include <reborn/core/clock.h>
@@ -43,10 +42,11 @@ static const u32 RANDOM_WEIGHTS[] = {1, 2, 4, 8};
 #define RANDOM_WEIGHTED_DRAWS 15000u
 
 /* Logged with what asked for it: sandbox.seed with that number repeats the picture. */
-static void random_set_seed(sandbox_random *random, u64 seed, const char *from) {
+static void random_set_seed(sandbox_random *random, u64 seed, rb_string from) {
     random->previous_seed = random->seed;
     random->seed = seed;
-    RB_LOG_INFO("Random seed: %llu (%s)", (unsigned long long)seed, from);
+    RB_LOG_INFO("Random seed: %llu (" RB_STRING_FMT ")", (unsigned long long)seed,
+                RB_STRING_ARG(from));
 }
 
 static void cmd_seed(void *state, rb_app *app, const rb_command_args *args,
@@ -57,12 +57,17 @@ static void cmd_seed(void *state, rb_app *app, const rb_command_args *args,
     if (!rb_command_arg_u64(args, 0, &seed, reply)) {
         return;
     }
-    random_set_seed(&game->random, seed, "sandbox.seed");
-    rb_json_write_u64(rb_command_reply_get_json(reply), "seed", seed);
+    random_set_seed(&game->random, seed, RB_STRING("sandbox.seed"));
+    rb_json_write_u64(rb_command_reply_get_json(reply), RB_STRING("seed"), seed);
 }
 
 static const rb_command_desc RANDOM_SEED_COMMAND = {
-    "sandbox.seed", "<n>", "the random hall's numbers from this seed", 1, 1, cmd_seed};
+    RB_STRING("sandbox.seed"),
+    RB_STRING("<n>"),
+    RB_STRING("the random hall's numbers from this seed"),
+    1,
+    1,
+    cmd_seed};
 
 /* Different on every run. */
 static void random_init(sandbox_state *game, rb_app *app) {
@@ -77,9 +82,9 @@ static void random_key(sandbox_state *game, rb_app *app, rb_key key) {
     (void)app;
     sandbox_random *random = &game->random;
     if (key == RB_KEY_R) {
-        random_set_seed(random, rb_time_now(), "R");
+        random_set_seed(random, rb_time_now(), RB_STRING("R"));
     } else if (key == RB_KEY_B) {
-        random_set_seed(random, random->previous_seed, "B, the previous one");
+        random_set_seed(random, random->previous_seed, RB_STRING("B, the previous one"));
     }
 }
 
@@ -89,7 +94,7 @@ static void random_key(sandbox_state *game, rb_app *app, rb_key key) {
  * reach. Bars too tall stop under the panel's label.
  */
 static void random_draw_histogram(const sandbox_view *view, f32 top, const u32 *counts,
-                                  const u32 *expected, u32 bins, const char *label) {
+                                  const u32 *expected, u32 bins, rb_string label) {
     rb_renderer *renderer = view->renderer;
     const f32    width = SANDBOX_HALL_WIDTH - SANDBOX_HALL_MARGIN - RANDOM_BARS_X;
     const f32    bottom = top + RANDOM_PANEL;
@@ -135,7 +140,7 @@ static void random_draw_noise(const sandbox_view *view, f32 top, u32 seed) {
     if (view->font != NULL) {
         rb_text_style caption = sandbox_style(view->font, SANDBOX_FONT_SIZE, SANDBOX_GRAY);
         rb_text_draw(renderer, RANDOM_BARS_X + 4.0f, top + 3.0f, &caption,
-                     "smooth noise of the seed, over time");
+                     RB_STRING("smooth noise of the seed, over time"));
     }
 }
 
@@ -146,14 +151,15 @@ static void random_draw(const sandbox_state *game, const sandbox_view *view) {
     rb_rng       rng = rb_rng_make(game->random.seed);
 
     if (view->font != NULL) {
-        char seed[40];
-        snprintf(seed, sizeof(seed), "SEED %llu", (unsigned long long)game->random.seed);
+        rb_string seed =
+            rb_string_format(view->frame, "SEED %llu", (unsigned long long)game->random.seed);
         rb_text_style value = sandbox_style(view->font, 2.0f * SANDBOX_FONT_SIZE, SANDBOX_WHITE);
         rb_text_draw(renderer, left, 40.0f, &value, seed);
         rb_text_style caption = sandbox_style(view->font, SANDBOX_FONT_SIZE, SANDBOX_GRAY);
-        rb_text_draw(renderer, left, bottom + 8.0f, &caption, "1024 points from the seed");
+        rb_text_draw(renderer, left, bottom + 8.0f, &caption,
+                     RB_STRING("1024 points from the seed"));
         rb_text_draw(renderer, RANDOM_BARS_X, bottom + 8.0f, &caption,
-                     "yellow: what each bar should reach");
+                     RB_STRING("yellow: what each bar should reach"));
     }
 
     sandbox_draw_panel(renderer, left, RANDOM_TOP, RANDOM_SIDE, RANDOM_SIDE);
@@ -173,7 +179,7 @@ static void random_draw(const sandbox_state *game, const sandbox_view *view) {
         expected[i] = RANDOM_DRAWS / RANDOM_BINS;
     }
     random_draw_histogram(view, RANDOM_TOP, counts, expected, RANDOM_BINS,
-                          "16384 integers in [0, 16)");
+                          RB_STRING("16384 integers in [0, 16)"));
 
     u32 weighted[RB_ARRAY_COUNT(RANDOM_WEIGHTS)] = {0};
     u32 shares[RB_ARRAY_COUNT(RANDOM_WEIGHTS)];
@@ -188,14 +194,15 @@ static void random_draw(const sandbox_state *game, const sandbox_view *view) {
         shares[i] = RANDOM_WEIGHTED_DRAWS / total * RANDOM_WEIGHTS[i];
     }
     random_draw_histogram(view, RANDOM_TOP + RANDOM_PANEL + RANDOM_GAP, weighted, shares,
-                          RB_ARRAY_COUNT(RANDOM_WEIGHTS), "15000 draws by weights 1, 2, 4, 8");
+                          RB_ARRAY_COUNT(RANDOM_WEIGHTS),
+                          RB_STRING("15000 draws by weights 1, 2, 4, 8"));
     random_draw_noise(view, bottom - RANDOM_PANEL, (u32)game->random.seed);
 }
 
 const sandbox_hall SANDBOX_HALL_RANDOM = {
-    .name = "random",
-    .title = "RANDOM NUMBERS",
-    .keys = "R new seed  B the previous",
+    .name = RB_STRING("random"),
+    .title = RB_STRING("RANDOM NUMBERS"),
+    .keys = RB_STRING("R new seed  B the previous"),
     .init = random_init,
     .draw = random_draw,
     .key = random_key,

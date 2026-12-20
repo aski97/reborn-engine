@@ -95,7 +95,7 @@ for a public header, what holds for the whole file.
 /*
  * Files: whole files read into memory and written in one step.
  *
- *   rb_file_write("notes.txt", text, strlen(text), NULL);   // NULL: every default
+ *   rb_file_write(RB_STRING("notes.txt"), text.data, text.length, NULL);   // NULL: every default
  *
  * Failures are logged and return false.
  */

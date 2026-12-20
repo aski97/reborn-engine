@@ -21,10 +21,10 @@ typedef void (*rb_text_emit_fn)(void *context, rb_rect dest, rb_rect source);
 
 /*
  * Lays `text` out as rb_text_draw would, calling `emit` for each visible glyph
- * in the string's order with `context` passed through. Nothing for a size of 0
+ * in the text's order with `context` passed through. Nothing for a size of 0
  * or less.
  */
-void rb_text_layout(const rb_text_style *style, f32 x, f32 y, const char *text,
-                    rb_text_emit_fn emit, void *context);
+void rb_text_layout(const rb_text_style *style, f32 x, f32 y, rb_string text, rb_text_emit_fn emit,
+                    void *context);
 
 #endif /* RB_TEXT_TEXT_INTERNAL_H */

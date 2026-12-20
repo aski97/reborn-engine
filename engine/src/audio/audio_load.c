@@ -17,17 +17,19 @@
 #include "audio/wav.h"
 
 /* `decoded` brought to the engine's rate, in a new block; NULL (logged) on failure. */
-static f32 *audio_load_convert(const f32 *decoded, const rb_wav_info *wav, const char *name,
+static f32 *audio_load_convert(const f32 *decoded, const rb_wav_info *wav, rb_string name,
                                u32 *frames) {
     u64 converted_frames = rb_resample_frames(wav->frames, wav->sample_rate, RB_AUDIO_SAMPLE_RATE);
     if (converted_frames > UINT32_MAX) {
-        RB_LOG_ERROR("Audio: sound \"%s\" is too long: %llu frames at %u Hz", name,
-                     (unsigned long long)converted_frames, RB_AUDIO_SAMPLE_RATE);
+        RB_LOG_ERROR("Audio: sound \"" RB_STRING_FMT "\" is too long: %llu frames at %u Hz",
+                     RB_STRING_ARG(name), (unsigned long long)converted_frames,
+                     RB_AUDIO_SAMPLE_RATE);
         return NULL;
     }
     f32 *converted = rb_audio_samples_alloc((u32)converted_frames, wav->channels);
     if (converted == NULL) {
-        RB_LOG_ERROR("Audio: out of memory for sound \"%s\" at %u Hz", name, RB_AUDIO_SAMPLE_RATE);
+        RB_LOG_ERROR("Audio: out of memory for sound \"" RB_STRING_FMT "\" at %u Hz",
+                     RB_STRING_ARG(name), RB_AUDIO_SAMPLE_RATE);
         return NULL;
     }
     rb_resample_desc desc = {.in = decoded,
@@ -44,10 +46,10 @@ static f32 *audio_load_convert(const f32 *decoded, const rb_wav_info *wav, const
 }
 
 /* The file's samples at the engine's rate, for a sound to adopt; NULL (logged) on failure. */
-static f32 *audio_load_samples(const rb_wav_info *wav, const char *name, u32 *frames) {
+static f32 *audio_load_samples(const rb_wav_info *wav, rb_string name, u32 *frames) {
     f32 *decoded = rb_audio_samples_alloc(wav->frames, wav->channels);
     if (decoded == NULL) {
-        RB_LOG_ERROR("Audio: out of memory for sound \"%s\"", name);
+        RB_LOG_ERROR("Audio: out of memory for sound \"" RB_STRING_FMT "\"", RB_STRING_ARG(name));
         return NULL;
     }
     if (!rb_wav_decode(wav, name, decoded)) {
@@ -63,13 +65,13 @@ static f32 *audio_load_samples(const rb_wav_info *wav, const char *name, u32 *fr
     return converted;
 }
 
-rb_sound rb_sound_load(rb_audio *audio, const char *path, const rb_sound_load_desc *desc) {
-    RB_ASSERT(audio != NULL && path != NULL);
+rb_sound rb_sound_load(rb_audio *audio, rb_string path, const rb_sound_load_desc *desc) {
+    RB_ASSERT(audio != NULL && path.data != NULL);
     rb_sound_load_desc defaults = {0};
     if (desc == NULL) {
         desc = &defaults;
     }
-    const char  *name = desc->name != NULL ? desc->name : path;
+    rb_string    name = desc->name.data != NULL ? desc->name : path;
     rb_file_data file;
     if (!rb_file_read(path, &(rb_file_read_desc){.root = desc->root}, &file)) {
         return (rb_sound){0};

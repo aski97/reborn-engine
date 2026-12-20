@@ -43,9 +43,10 @@ RB_TEST(vulkan_renderer, info_describes_gpu_and_swapchain) {
     RB_EXPECT(renderer != NULL);
     if (renderer != NULL) {
         rb_renderer_info info = rb_renderer_get_info(renderer);
-        RB_REQUIRE(info.gpu_name != NULL && info.gpu_type != NULL && info.present_mode != NULL);
+        RB_REQUIRE(info.gpu_name.data != NULL && info.gpu_type.data != NULL &&
+                   info.present_mode.data != NULL);
         RB_EXPECT_EQ_STR(info.backend, "vulkan");
-        RB_EXPECT(info.gpu_name[0] != '\0');
+        RB_EXPECT(info.gpu_name.length > 0);
         RB_EXPECT_EQ_STR(info.present_mode, "FIFO");
         RB_EXPECT_EQ_INT(info.vsync, RB_VSYNC_ON);
         rb_window_size size = rb_window_get_size(test.platform, test.window);

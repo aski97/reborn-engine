@@ -20,11 +20,11 @@ RB_TEST(hash, matches_the_published_fnv1a_64_vectors) {
 }
 
 /*
- * A C string hashes as its bytes; those above 127 enter as themselves: a
+ * A string hashes as its bytes; those above 127 enter as themselves: a
  * signed char would sign-extend them into other hashes.
  */
 RB_TEST(hash, utf8_text_hashes_its_bytes) {
-    RB_EXPECT_EQ_UINT(rb_hash_cstr("citt\xC3\xA0"), 0xf91f4ba181e4f312ull);
+    RB_EXPECT_EQ_UINT(rb_hash_string(RB_STRING("citt\xC3\xA0")), 0xf91f4ba181e4f312ull);
 }
 
 /* The bytes, not the text up to a NUL: data that is not text hashes whole. */

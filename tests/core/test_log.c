@@ -43,7 +43,7 @@ static void capture_sink(const rb_log_record *record, void *user) {
     c->time = record->time;
     c->unix_ms = record->unix_ms;
     snprintf(c->file, sizeof(c->file), "%s", record->file);
-    snprintf(c->message, sizeof(c->message), "%s", record->message);
+    snprintf(c->message, sizeof(c->message), RB_STRING_FMT, RB_STRING_ARG(record->message));
 }
 
 static rb_log_record make_record(rb_log_level level, const char *message) {
@@ -54,7 +54,7 @@ static rb_log_record make_record(rb_log_level level, const char *message) {
         .file = "engine\\src\\core\\x.c", /* as __FILE__ looks on Windows */
         .line = 42,
         .func = "f",
-        .message = message,
+        .message = rb_string_from_cstr(message),
     };
 }
 
@@ -271,7 +271,7 @@ RB_TEST(log, json_line_has_every_field) {
 RB_TEST(log, json_line_of_another_thread_names_it_after_the_level) {
     char          out[512];
     rb_log_record r = make_record(RB_LOG_LEVEL_INFO, "hello");
-    r.thread = "audio";
+    r.thread = RB_STRING("audio");
     rb_log_format_json(&r, out, sizeof(out));
     RB_EXPECT_EQ_STR(out, "{\"t\":1.500000,\"ts\":1763231530123,\"level\":\"INFO\","
                           "\"thread\":\"audio\",\"file\":\"engine/src/core/x.c\",\"line\":42,"
@@ -281,7 +281,7 @@ RB_TEST(log, json_line_of_another_thread_names_it_after_the_level) {
 RB_TEST(log, console_line_of_another_thread_names_it_before_the_message) {
     char          out[256];
     rb_log_record r = make_record(RB_LOG_LEVEL_INFO, "hello");
-    r.thread = "audio";
+    r.thread = RB_STRING("audio");
     rb_log_format_console(&r, false, out, sizeof(out));
     RB_EXPECT_EQ_STR(out, "    1.500 INFO  [audio] hello\n");
 }
@@ -297,11 +297,11 @@ RB_TEST(log, json_escapes_quotes_backslashes_and_control_characters) {
 }
 
 RB_TEST(log, json_that_does_not_fit_stays_valid) {
-    char          out[160];
-    char          message[300];
-    rb_log_record r = make_record(RB_LOG_LEVEL_INFO, message);
+    char out[160];
+    char message[300];
     memset(message, 'x', sizeof(message) - 1);
     message[sizeof(message) - 1] = '\0';
+    rb_log_record r = make_record(RB_LOG_LEVEL_INFO, message);
 
     usize length = rb_log_format_json(&r, out, sizeof(out));
     RB_REQUIRE(length > 0);
@@ -318,7 +318,7 @@ RB_TEST(log, startup_writes_json_lines_file) {
     /* Console at FATAL: keeps the test output quiet. */
     rb_log_config config = {
         .console_level = RB_LOG_LEVEL_FATAL,
-        .file_path = path,
+        .file_path = rb_string_from_cstr(path),
         .file_level = RB_LOG_LEVEL_TRACE,
     };
     RB_REQUIRE(rb_log_startup(&config));
@@ -345,7 +345,7 @@ RB_TEST(log, startup_with_unwritable_file_fails_but_keeps_console) {
     RB_REQUIRE(rb_log_add_sink(capture_sink, &c, RB_LOG_LEVEL_TRACE));
     rb_log_config config = {
         .console_level = RB_LOG_LEVEL_FATAL,
-        .file_path = "no_such_directory/x.jsonl",
+        .file_path = RB_STRING("no_such_directory/x.jsonl"),
     };
     RB_EXPECT(!rb_log_startup(&config));
     rb_log_shutdown();

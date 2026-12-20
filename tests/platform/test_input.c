@@ -313,43 +313,44 @@ RB_TEST(input, key_and_button_names) {
 }
 
 RB_TEST(input, names_read_back_in_any_case_with_underscores) {
-    RB_EXPECT_EQ_INT(rb_key_from_name("w"), RB_KEY_W);
-    RB_EXPECT_EQ_INT(rb_key_from_name("W"), RB_KEY_W);
-    RB_EXPECT_EQ_INT(rb_key_from_name("space"), RB_KEY_SPACE);
-    RB_EXPECT_EQ_INT(rb_key_from_name("left_ctrl"), RB_KEY_LEFT_CTRL);
-    RB_EXPECT_EQ_INT(rb_key_from_name("Left Ctrl"), RB_KEY_LEFT_CTRL);
-    RB_EXPECT_EQ_INT(rb_key_from_name("keypad_1"), RB_KEY_KP_1);
-    RB_EXPECT_EQ_INT(rb_key_from_name("f12"), RB_KEY_F12);
-    RB_EXPECT_EQ_INT(rb_key_from_name("f1"), RB_KEY_F1);
-    RB_EXPECT_EQ_INT(rb_key_from_name("left"), RB_KEY_LEFT);
+    RB_EXPECT_EQ_INT(rb_key_from_name(RB_STRING("w")), RB_KEY_W);
+    RB_EXPECT_EQ_INT(rb_key_from_name(RB_STRING("W")), RB_KEY_W);
+    RB_EXPECT_EQ_INT(rb_key_from_name(RB_STRING("space")), RB_KEY_SPACE);
+    RB_EXPECT_EQ_INT(rb_key_from_name(RB_STRING("left_ctrl")), RB_KEY_LEFT_CTRL);
+    RB_EXPECT_EQ_INT(rb_key_from_name(RB_STRING("Left Ctrl")), RB_KEY_LEFT_CTRL);
+    RB_EXPECT_EQ_INT(rb_key_from_name(RB_STRING("keypad_1")), RB_KEY_KP_1);
+    RB_EXPECT_EQ_INT(rb_key_from_name(RB_STRING("f12")), RB_KEY_F12);
+    RB_EXPECT_EQ_INT(rb_key_from_name(RB_STRING("f1")), RB_KEY_F1);
+    RB_EXPECT_EQ_INT(rb_key_from_name(RB_STRING("left")), RB_KEY_LEFT);
     /* Prefixes and the fallback name are not keys. */
-    RB_EXPECT_EQ_INT(rb_key_from_name("lef"), RB_KEY_UNKNOWN);
-    RB_EXPECT_EQ_INT(rb_key_from_name("left_ctrlx"), RB_KEY_UNKNOWN);
-    RB_EXPECT_EQ_INT(rb_key_from_name("unknown"), RB_KEY_UNKNOWN);
-    RB_EXPECT_EQ_INT(rb_key_from_name(""), RB_KEY_UNKNOWN);
+    RB_EXPECT_EQ_INT(rb_key_from_name(RB_STRING("lef")), RB_KEY_UNKNOWN);
+    RB_EXPECT_EQ_INT(rb_key_from_name(RB_STRING("left_ctrlx")), RB_KEY_UNKNOWN);
+    RB_EXPECT_EQ_INT(rb_key_from_name(RB_STRING("unknown")), RB_KEY_UNKNOWN);
+    RB_EXPECT_EQ_INT(rb_key_from_name(RB_STRING("")), RB_KEY_UNKNOWN);
 
     rb_mouse_button button = RB_MOUSE_BUTTON_COUNT;
-    RB_EXPECT(rb_mouse_button_from_name("right", &button));
+    RB_EXPECT(rb_mouse_button_from_name(RB_STRING("right"), &button));
     RB_EXPECT_EQ_INT(button, RB_MOUSE_BUTTON_RIGHT);
-    RB_EXPECT(rb_mouse_button_from_name("X1", &button));
+    RB_EXPECT(rb_mouse_button_from_name(RB_STRING("X1"), &button));
     RB_EXPECT_EQ_INT(button, RB_MOUSE_BUTTON_X1);
-    RB_EXPECT(!rb_mouse_button_from_name("wheel", &button));
+    RB_EXPECT(!rb_mouse_button_from_name(RB_STRING("wheel"), &button));
 }
 
 /* What input.state replies is what input.key and input.button take. */
 RB_TEST(input, every_name_reads_back_as_the_commands_spell_it) {
-    char token[32];
+    char data[32];
     for (u32 key = 0; key < RB_KEY_COUNT; ++key) {
-        const char *name = rb_key_name((rb_key)key);
-        if (strcmp(name, "Unknown") == 0) {
+        rb_string name = rb_key_name((rb_key)key);
+        if (rb_string_equals(name, RB_STRING("Unknown"))) {
             continue;
         }
-        rb_input_name_token(name, token, sizeof(token));
-        RB_EXPECT(strchr(token, ' ') == NULL);
+        rb_string token = rb_input_name_token(name, data, sizeof(data));
+        RB_EXPECT(!rb_test_contains(token, " "));
         RB_EXPECT_EQ_INT(rb_key_from_name(token), (rb_key)key);
     }
     for (u32 i = 0; i < RB_MOUSE_BUTTON_COUNT; ++i) {
-        rb_input_name_token(rb_mouse_button_name((rb_mouse_button)i), token, sizeof(token));
+        rb_string token =
+            rb_input_name_token(rb_mouse_button_name((rb_mouse_button)i), data, sizeof(data));
         rb_mouse_button button = RB_MOUSE_BUTTON_COUNT;
         RB_EXPECT(rb_mouse_button_from_name(token, &button));
         RB_EXPECT_EQ_INT(button, (rb_mouse_button)i);

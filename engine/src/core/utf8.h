@@ -18,15 +18,14 @@
 #ifndef RB_CORE_UTF8_H
 #define RB_CORE_UTF8_H
 
-#include <reborn/core/defines.h>
+#include <reborn/core/string.h>
 
 /* What invalid input decodes to: U+FFFD, the "replacement character". */
 #define RB_UTF8_REPLACEMENT 0xFFFDu
 
 /*
- * The codepoint starting at *cursor, which then moves past it. *cursor must
- * not point at the terminating '\0': the caller stops there. Never reads past
- * the '\0', which is never a continuation byte.
+ * The codepoint starting at *cursor, which then moves past it. *cursor must be
+ * before `end`, where the text stops: nothing is read from there on.
  *
  * Invalid input gives RB_UTF8_REPLACEMENT and moves past its maximal invalid
  * subpart (the lead and the continuation bytes that were valid so far), as
@@ -35,20 +34,19 @@
  * (a codepoint written with more bytes than needed, e.g. '/' as C0 AF), a
  * UTF-16 surrogate (U+D800..U+DFFF) and anything beyond U+10FFFF.
  */
-u32 rb_utf8_next(const char **cursor);
+u32 rb_utf8_next(const char **cursor, const char *end);
 
 /*
- * How many bytes of `text` to keep when it must fit in `max` (the terminator
- * not counted): all of them when it fits, else the longest prefix that does
- * not end inside a character, so a cut never leaves half of one. Reads at most
- * `max` + 1 bytes.
+ * `text` when it fits in `max` bytes, else its longest prefix that does and does
+ * not end inside a character, so a cut never leaves half of one.
  */
-usize rb_utf8_prefix_length(const char *text, usize max);
+rb_string rb_utf8_prefix(rb_string text, usize max);
 
 /*
- * `text` into `out`, `size` bytes with the terminator (at least 1): as much as
- * fits, never half a character. For names and messages that may be cut.
+ * `text` into `out`, `size` bytes (at least 1), followed by a '\0' for the
+ * system's functions: as much as fits, never half a character. For names and
+ * messages that may be cut. Returns the copy.
  */
-void rb_utf8_copy(char *out, usize size, const char *text);
+rb_string rb_utf8_copy(char *out, usize size, rb_string text);
 
 #endif /* RB_CORE_UTF8_H */

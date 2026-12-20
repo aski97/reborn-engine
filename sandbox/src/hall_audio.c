@@ -15,8 +15,6 @@
 #include "sandbox.h"
 
 #include <math.h>
-#include <stdio.h>
-#include <string.h>
 
 #include <reborn/audio/audio.h>
 #include <reborn/core/clock.h>
@@ -96,39 +94,40 @@ static void audio_update(sandbox_state *game, rb_app *app, f32 dt) {
  * ========================================================================== */
 
 static void audio_draw_device(const sandbox_audio *audio, const rb_audio_stats *stats,
-                              const sandbox_table *table) {
-    char a[64];
-    char b[32];
-    sandbox_table_text(table, 0, &table->title, false, "DEVICE");
-    const char *status = stats->retrying                       ? "lost, retrying"
-                         : strcmp(stats->backend, "null") == 0 ? "silent"
-                         : stats->backend[0] == '\0'           ? "opening"
-                                                               : "playing";
+                              const sandbox_table *table, rb_arena *frame) {
+    sandbox_table_text(table, 0, &table->title, false, RB_STRING("DEVICE"));
+    rb_string status = stats->retrying ? RB_STRING("lost, retrying")
+                       : rb_string_equals(stats->backend, RB_STRING("null")) ? RB_STRING("silent")
+                       : stats->backend.length == 0                          ? RB_STRING("opening")
+                                                                             : RB_STRING("playing");
     sandbox_table_text(table, 0, &table->value, true, status);
-    sandbox_table_row(table, 1, "backend", NULL, NULL, stats->backend);
+    sandbox_table_row(table, 1, RB_STRING("backend"), RB_STRING_NONE, RB_STRING_NONE,
+                      stats->backend);
     /* Cut to what fits right of the label: 26 glyphs. */
-    snprintf(a, sizeof(a), "%.26s", stats->device[0] != '\0' ? stats->device : "-");
-    sandbox_table_row(table, 2, "device", NULL, NULL, a);
-    snprintf(a, sizeof(a), "%u Hz, %u ch, float", stats->sample_rate, stats->channels);
-    sandbox_table_row(table, 3, "format", NULL, NULL, a);
-    snprintf(a, sizeof(a), "%u frames, %.1f ms", stats->buffer_frames,
-             (f64)stats->buffer_frames * 1000.0 / (f64)stats->sample_rate);
-    sandbox_table_row(table, 4, "buffer", NULL, NULL, a);
-    snprintf(a, sizeof(a), "%llu", (unsigned long long)audio->writes_per_second);
-    snprintf(b, sizeof(b), "%llu", (unsigned long long)audio->frames_per_second);
-    sandbox_table_row(table, 5, "writes/s, frames/s", NULL, a, b);
+    rb_string device = stats->device.length > 0 ? stats->device : RB_STRING("-");
+    sandbox_table_row(table, 2, RB_STRING("device"), RB_STRING_NONE, RB_STRING_NONE,
+                      sandbox_cut(device, 26));
+    rb_string a =
+        rb_string_format(frame, "%u Hz, %u ch, float", stats->sample_rate, stats->channels);
+    sandbox_table_row(table, 3, RB_STRING("format"), RB_STRING_NONE, RB_STRING_NONE, a);
+    a = rb_string_format(frame, "%u frames, %.1f ms", stats->buffer_frames,
+                         (f64)stats->buffer_frames * 1000.0 / (f64)stats->sample_rate);
+    sandbox_table_row(table, 4, RB_STRING("buffer"), RB_STRING_NONE, RB_STRING_NONE, a);
+    a = rb_string_format(frame, "%llu", (unsigned long long)audio->writes_per_second);
+    rb_string b = rb_string_format(frame, "%llu", (unsigned long long)audio->frames_per_second);
+    sandbox_table_row(table, 5, RB_STRING("writes/s, frames/s"), RB_STRING_NONE, a, b);
 
-    snprintf(a, sizeof(a), "%u", stats->underruns);
-    sandbox_table_text(table, 6, &table->label, false, "underruns");
+    a = rb_string_format(frame, "%u", stats->underruns);
+    sandbox_table_text(table, 6, &table->label, false, RB_STRING("underruns"));
     rb_text_style underruns = table->value;
     if (stats->underruns > 0) {
         underruns.color = SANDBOX_YELLOW;
     }
     sandbox_table_text(table, 6, &underruns, true, a);
-    snprintf(a, sizeof(a), "%.1f ms", stats->longest_gap_ms);
-    sandbox_table_row(table, 7, "longest unfed", NULL, NULL, a);
-    snprintf(a, sizeof(a), "%u", stats->devices_lost);
-    sandbox_table_row(table, 8, "devices lost", NULL, NULL, a);
+    a = rb_string_format(frame, "%.1f ms", stats->longest_gap_ms);
+    sandbox_table_row(table, 7, RB_STRING("longest unfed"), RB_STRING_NONE, RB_STRING_NONE, a);
+    a = rb_string_format(frame, "%u", stats->devices_lost);
+    sandbox_table_row(table, 8, RB_STRING("devices lost"), RB_STRING_NONE, RB_STRING_NONE, a);
 }
 
 /*
@@ -153,19 +152,18 @@ static void audio_draw_block(const sandbox_audio *audio, const sandbox_view *vie
 
 static void audio_draw_tone(const sandbox_audio *audio, const sandbox_table *table,
                             const sandbox_view *view) {
-    char line[32];
-    sandbox_table_text(table, 0, &table->title, false, "TEST TONE (N, M)");
-    snprintf(line, sizeof(line), "%.0f Hz %s", (f64)AUDIO_PITCHES[audio->pitch],
-             audio->tone_on ? "on" : "off");
+    sandbox_table_text(table, 0, &table->title, false, RB_STRING("TEST TONE (N, M)"));
+    rb_string line = rb_string_format(view->frame, "%.0f Hz %s", (f64)AUDIO_PITCHES[audio->pitch],
+                                      audio->tone_on ? "on" : "off");
     sandbox_table_text(table, 0, &table->value, true, line);
 
-    sandbox_table_text(table, 1, &table->label, false, "level");
+    sandbox_table_text(table, 1, &table->label, false, RB_STRING("level"));
     f32 left = table->left + 56.0f;
     f32 width = table->column - 56.0f;
     f32 top = table->top + AUDIO_LINE + 1.0f;
     sandbox_draw_meter(view->renderer, left, top, width, audio->meter);
 
-    sandbox_table_text(table, 3, &table->label, false, "one block: 10 ms, 480 frames");
+    sandbox_table_text(table, 3, &table->label, false, RB_STRING("one block: 10 ms, 480 frames"));
     audio_draw_block(audio, view, table->left, table->top + 4.0f * AUDIO_LINE, table->column,
                      4.0f * AUDIO_LINE);
 }
@@ -183,24 +181,25 @@ static void audio_draw(const sandbox_state *game, const sandbox_view *view) {
     table.cell = AUDIO_VALUE * 2.0f;
     sandbox_draw_panel(view->renderer, SANDBOX_HALL_MARGIN, AUDIO_TOP,
                        SANDBOX_HALL_WIDTH - 2.0f * SANDBOX_HALL_MARGIN, 9.0f * AUDIO_LINE + 16.0f);
-    audio_draw_device(&game->audio, &stats, &table);
+    audio_draw_device(&game->audio, &stats, &table, view->frame);
     table.left = AUDIO_RIGHT;
     table.column = SANDBOX_HALL_WIDTH - SANDBOX_HALL_MARGIN - 16.0f - AUDIO_RIGHT;
     audio_draw_tone(&game->audio, &table, view);
 
     rb_text_style caption = sandbox_style(view->font, SANDBOX_FONT_SIZE, SANDBOX_GRAY);
-    rb_text_draw(view->renderer, SANDBOX_HALL_MARGIN, 200.0f, &caption,
-                 "The sound card never waits: the audio thread keeps its buffer full, a\n"
-                 "block of 10 ms at a time. What the buffer holds is the latency.\n"
-                 "\n"
-                 "U stalls the thread for longer than the buffer lasts: a click is heard\n"
-                 "and the underrun counted.");
+    rb_text_draw(
+        view->renderer, SANDBOX_HALL_MARGIN, 200.0f, &caption,
+        RB_STRING("The sound card never waits: the audio thread keeps its buffer full, a\n"
+                  "block of 10 ms at a time. What the buffer holds is the latency.\n"
+                  "\n"
+                  "U stalls the thread for longer than the buffer lasts: a click is heard\n"
+                  "and the underrun counted."));
 }
 
 const sandbox_hall SANDBOX_HALL_AUDIO = {
-    .name = "audio",
-    .title = "AUDIO DEVICE",
-    .keys = "N tone  M pitch  U stall 100 ms",
+    .name = RB_STRING("audio"),
+    .title = RB_STRING("AUDIO DEVICE"),
+    .keys = RB_STRING("N tone  M pitch  U stall 100 ms"),
     .init = audio_init,
     .update = audio_update,
     .draw = audio_draw,

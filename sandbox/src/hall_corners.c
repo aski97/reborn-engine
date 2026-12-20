@@ -14,7 +14,6 @@
 #include "sandbox.h"
 
 #include <math.h>
-#include <stdio.h>
 
 #define CORNERS_COLUMNS 4u
 #define CORNERS_STEP    157.0f /* between two columns */
@@ -40,7 +39,7 @@ static rb_rect corners_centered(u32 column, f32 width, f32 height) {
                      place.y + (CORNERS_SIDE - height) * 0.5f, width, height};
 }
 
-static void corners_caption(const sandbox_view *view, u32 column, f32 y, const char *text) {
+static void corners_caption(const sandbox_view *view, u32 column, f32 y, rb_string text) {
     if (view->font == NULL) {
         return;
     }
@@ -59,8 +58,7 @@ static void corners_draw_radii(const sandbox_view *view) {
                                              .corner_radius = radii[i],
                                              .border_width = 3.0f,
                                              .border_color = SANDBOX_BLUE});
-        char text[32];
-        snprintf(text, sizeof(text), "RADIUS %.0f", (double)radii[i]);
+        rb_string text = rb_string_format(view->frame, "RADIUS %.0f", (double)radii[i]);
         corners_caption(view, i, CORNERS_TOP + CORNERS_HEIGHT + 8.0f, text);
     }
 }
@@ -84,22 +82,22 @@ static void corners_draw_borders(const sandbox_view *view) {
                                                    .corner_radius = 12.0f,
                                                    .border_width = 1.0f,
                                                    .border_color = SANDBOX_WHITE});
-    corners_caption(view, 0, caption, "BORDER 1");
+    corners_caption(view, 0, caption, RB_STRING("BORDER 1"));
     rb_renderer_draw_sprite(renderer, &(rb_sprite){.rect = corners_place(1, CORNERS_MIDDLE),
                                                    .color = half,
                                                    .corner_radius = CORNERS_HEIGHT * 0.5f});
-    corners_caption(view, 1, caption, "ONE EVEN COLOR");
+    corners_caption(view, 1, caption, RB_STRING("ONE EVEN COLOR"));
     rb_renderer_draw_sprite(renderer, &(rb_sprite){.rect = corners_place(2, CORNERS_MIDDLE),
                                                    .color = SANDBOX_RED,
                                                    .corner_radius = 16.0f,
                                                    .border_width = 10.0f,
                                                    .border_color = half});
-    corners_caption(view, 2, caption, "OVER THE FILL");
+    corners_caption(view, 2, caption, RB_STRING("OVER THE FILL"));
     rb_renderer_draw_sprite(renderer, &(rb_sprite){.rect = corners_place(3, CORNERS_MIDDLE),
                                                    .corner_radius = 16.0f,
                                                    .border_width = 10.0f,
                                                    .border_color = half});
-    corners_caption(view, 3, caption, "BORDER ALONE");
+    corners_caption(view, 3, caption, RB_STRING("BORDER ALONE"));
 }
 
 static void corners_draw_textured(const sandbox_state *game, const sandbox_view *view) {
@@ -115,16 +113,16 @@ static void corners_draw_textured(const sandbox_state *game, const sandbox_view 
     const f32 caption = CORNERS_BOTTOM + CORNERS_SIDE + 14.0f;
 
     rb_renderer_draw_sprite(renderer, &card);
-    corners_caption(view, 0, caption, "TEXTURE");
+    corners_caption(view, 0, caption, RB_STRING("TEXTURE"));
     card.rect = corners_centered(1, CORNERS_SIDE, CORNERS_SIDE);
     card.rotation = turn;
     rb_renderer_draw_sprite(renderer, &card);
-    corners_caption(view, 1, caption, "TURNED");
+    corners_caption(view, 1, caption, RB_STRING("TURNED"));
     card.rect = corners_centered(2, CORNERS_SIDE, CORNERS_SIDE);
     card.rotation = 0.0f;
     card.corner_radius = CORNERS_SIDE * 0.5f;
     rb_renderer_draw_sprite(renderer, &card);
-    corners_caption(view, 2, caption, "A DISC");
+    corners_caption(view, 2, caption, RB_STRING("A DISC"));
     /* From 40% of the size to all of it and back, easing at both ends. */
     f32 grown = 0.7f - 0.3f * cosf(turn);
     rb_renderer_draw_sprite(
@@ -134,7 +132,7 @@ static void corners_draw_textured(const sandbox_state *game, const sandbox_view 
                      .corner_radius = 12.0f,
                      .border_width = 3.0f,
                      .border_color = SANDBOX_GREEN});
-    corners_caption(view, 3, caption, "ANY SIZE");
+    corners_caption(view, 3, caption, RB_STRING("ANY SIZE"));
 }
 
 static void corners_draw(const sandbox_state *game, const sandbox_view *view) {
@@ -144,8 +142,8 @@ static void corners_draw(const sandbox_state *game, const sandbox_view *view) {
 }
 
 const sandbox_hall SANDBOX_HALL_CORNERS = {
-    .name = "corners",
-    .title = "CORNERS AND BORDERS",
-    .keys = "wheel: zoom in",
+    .name = RB_STRING("corners"),
+    .title = RB_STRING("CORNERS AND BORDERS"),
+    .keys = RB_STRING("wheel: zoom in"),
     .draw = corners_draw,
 };

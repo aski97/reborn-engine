@@ -11,7 +11,7 @@
  *
  *   rb_platform *platform = rb_platform_startup(rb_arena_allocator(&engine_arena));
  *   rb_window win = rb_window_create(
- *       platform, &(rb_window_desc){.title = "Reborn", .width = 1280, .height = 720});
+ *       platform, &(rb_window_desc){.title = RB_STRING("Reborn"), .width = 1280, .height = 720});
  *
  *   for (bool running = true; running;) {
  *       rb_platform_pump(platform);
@@ -76,9 +76,9 @@ typedef struct rb_window {
 #define RB_WINDOW_MAX_ICONS     8u
 
 typedef struct rb_window_desc {
-    const char *title; /* UTF-8; NULL: empty */
-    u32         width; /* client area, without borders and title bar */
-    u32         height;
+    rb_string title; /* UTF-8; none: empty */
+    u32       width; /* client area, without borders and title bar */
+    u32       height;
     /*
      * The window's icon at several sizes, square, in any order: the system shows
      * the closest one (title bar 16 and up, Alt+Tab and taskbar 32 and up). NULL

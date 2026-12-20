@@ -45,11 +45,12 @@ void rb_app_failure_unwatch(rb_app_failure *failure) {
     rb_log_remove_sink(rb_log_console_sink, NULL);
 }
 
-void rb_app_failure_text(const rb_app_failure *failure, const char *title, const char *log_path,
+void rb_app_failure_text(const rb_app_failure *failure, rb_string title, rb_string log_path,
                          char *out, usize size) {
     RB_ASSERT(failure != NULL && out != NULL && size > 0);
-    snprintf(out, size, "%s could not start.%s%s%s%s", title != NULL ? title : "The game",
+    rb_string game = title.data != NULL ? title : RB_STRING("The game");
+    snprintf(out, size, RB_STRING_FMT " could not start.%s%s%s" RB_STRING_FMT, RB_STRING_ARG(game),
              failure->reason[0] != '\0' ? "\n\n" : "", failure->reason,
-             log_path != NULL ? "\n\nThe details are in its log:\n" : "",
-             log_path != NULL ? log_path : "");
+             log_path.data != NULL ? "\n\nThe details are in its log:\n" : "",
+             RB_STRING_ARG(log_path));
 }

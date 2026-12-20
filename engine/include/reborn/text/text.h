@@ -8,11 +8,10 @@
  *
  *   rb_text_style title = {.font = font, .size = 32, .color = white,
  *                          .align_x = RB_TEXT_ALIGN_CENTER, .align_y = RB_TEXT_ALIGN_MIDDLE};
- *   rb_text_draw(renderer, 640, 360, &title, "GAME OVER");   // centered on (640, 360)
+ *   rb_text_draw(renderer, 640, 360, &title, RB_STRING("GAME OVER"));   // centered on (640, 360)
  *
- *   char score[32];
- *   snprintf(score, sizeof(score), "SCORE %u", points);       // numbers: formatted by the caller
- *   rb_text_draw(renderer, 24, 24, &hud, score);
+ *   // numbers: composed by the caller, in the frame arena
+ *   rb_text_draw(renderer, 24, 24, &hud, rb_string_format(frame, "SCORE %u", points));
  *
  * Strings are UTF-8; a character the font lacks (a tab, say), or a broken
  * sequence, shows the font's missing glyph. Only '\n' is special: it starts a
@@ -75,20 +74,20 @@ typedef struct rb_text_style {
 
 /**
  * Draws `text` anchored at (x, y) in the current space, on top of what was
- * drawn before. Only inside `render`.
+ * drawn before. None draws nothing. Only inside `render`.
  */
 RB_API void rb_text_draw(rb_renderer *renderer, f32 x, f32 y, const rb_text_style *style,
-                         const char *text);
+                         rb_string text);
 
 /**
  * The block `text` covers when drawn with `style`: the widest line's width (the
  * sum of its advances, trailing spaces included) and the height from the first
- * line's top to the last one's bottom. An empty string is one empty line: zero
- * wide, one line high. At any time.
+ * line's top to the last one's bottom. An empty string, or none, is one empty
+ * line: zero wide, one line high. At any time.
  *
  * @return (0, 0) when the style's size is 0 or less
  */
-RB_API rb_vec2 rb_text_measure(const rb_text_style *style, const char *text);
+RB_API rb_vec2 rb_text_measure(const rb_text_style *style, rb_string text);
 
 /**
  * The scale for text drawn in window pixels, such as a HUD: the window's height

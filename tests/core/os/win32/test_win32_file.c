@@ -13,7 +13,6 @@
 #include <errno.h>
 #include <stdio.h>
 #include <stdlib.h>
-#include <string.h>
 
 #include "core/os/os_file.h"
 #include "core/os/os_memory.h"
@@ -26,7 +25,7 @@
 /* Escapes, not the characters: what reaches the system is spelled out byte by byte. */
 RB_TEST(win32_file, a_utf8_name_is_the_same_name_in_utf16) {
     const char *path = "test_win32_citt\xC3\xA0.txt";
-    RB_REQUIRE(rb_file_write(path, "x", 1, NULL));
+    RB_REQUIRE(rb_file_write(rb_string_from_cstr(path), "x", 1, NULL));
     /* "città" as Windows stores it; the ANSI path of fopen would have made "cittÃ ". */
     FILE *file = _wfopen(L"test_win32_citt\u00E0.txt", L"rb");
     RB_EXPECT(file != NULL);
@@ -94,17 +93,18 @@ static void let_go_soon(void *user) {
 
 /* `held` is one of the two. Names of each test's own: CTest runs them at the same time. */
 static void expect_replaced_once_let_go(const char *from, const char *to, const char *held) {
-    RB_REQUIRE(rb_file_write(from, "new", 3, NULL) && rb_file_write(to, "old", 3, NULL));
+    RB_REQUIRE(rb_file_write(rb_string_from_cstr(from), "new", 3, NULL) &&
+               rb_file_write(rb_string_from_cstr(to), "old", 3, NULL));
     HANDLE file = hold(held);
     RB_REQUIRE(file != INVALID_HANDLE_VALUE);
-    rb_thread *holder =
-        rb_thread_start(&(rb_thread_desc){.name = "holder", .fn = let_go_soon, .user = file});
+    rb_thread *holder = rb_thread_start(
+        &(rb_thread_desc){.name = RB_STRING("holder"), .fn = let_go_soon, .user = file});
     RB_REQUIRE(holder != NULL);
     RB_EXPECT(rb_os_file_replace(from, to));
     rb_thread_join(holder);
     rb_file_data data;
-    RB_REQUIRE(rb_file_read(to, NULL, &data));
-    RB_EXPECT_EQ_STR((const char *)data.bytes, "new");
+    RB_REQUIRE(rb_file_read(rb_string_from_cstr(to), NULL, &data));
+    RB_EXPECT_EQ_STR(rb_file_data_get_text(&data), "new");
     rb_file_data_free(&data);
     rb_os_file_remove(to);
 }
@@ -122,7 +122,8 @@ RB_TEST(win32_file, a_source_held_for_a_moment_replaces) {
 RB_TEST(win32_file, a_target_held_for_good_is_left_as_it_was) {
     const char *from = "test_win32_held_from.txt";
     const char *to = "test_win32_held_to.txt";
-    RB_REQUIRE(rb_file_write(from, "new", 3, NULL) && rb_file_write(to, "old", 3, NULL));
+    RB_REQUIRE(rb_file_write(rb_string_from_cstr(from), "new", 3, NULL) &&
+               rb_file_write(rb_string_from_cstr(to), "old", 3, NULL));
     HANDLE file = hold(to);
     RB_REQUIRE(file != INVALID_HANDLE_VALUE);
     errno = 0;
@@ -130,8 +131,8 @@ RB_TEST(win32_file, a_target_held_for_good_is_left_as_it_was) {
     RB_EXPECT_EQ_INT(errno, EACCES);
     CloseHandle(file);
     rb_file_data data;
-    RB_REQUIRE(rb_file_read(to, NULL, &data));
-    RB_EXPECT_EQ_STR((const char *)data.bytes, "old");
+    RB_REQUIRE(rb_file_read(rb_string_from_cstr(to), NULL, &data));
+    RB_EXPECT_EQ_STR(rb_file_data_get_text(&data), "old");
     rb_file_data_free(&data);
     rb_os_file_remove(from);
     rb_os_file_remove(to);

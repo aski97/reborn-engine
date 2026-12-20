@@ -13,7 +13,7 @@
 #include <reborn/core/log.h>
 
 typedef struct rb_app_failure {
-    char reason[512]; /* empty: nothing failed */
+    char reason[512]; /* a C string; empty: nothing failed */
     bool settled;     /* a FATAL record arrived: later ones are its consequences */
 } rb_app_failure;
 
@@ -45,10 +45,10 @@ void rb_app_failure_unwatch(rb_app_failure *failure);
 
 /*
  * What to tell the player, into `out`: the game's `title`, the reason, where
- * the log is. `title` and `log_path` may be NULL: unknown, no log file. A path
+ * the log is. `title` and `log_path` may be none: unknown, no log file. A path
  * too long for `size` is cut.
  */
-void rb_app_failure_text(const rb_app_failure *failure, const char *title, const char *log_path,
+void rb_app_failure_text(const rb_app_failure *failure, rb_string title, rb_string log_path,
                          char *out, usize size);
 
 #endif /* RB_APP_APP_FAILURE_H */

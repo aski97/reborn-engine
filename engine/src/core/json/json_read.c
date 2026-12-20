@@ -26,11 +26,11 @@
 
 struct rb_json_value {
     rb_json_type         type;
-    u32                  count; /* members, items, or a string's bytes */
-    const char          *key;   /* a member's; NULL elsewhere */
+    u32                  count; /* members or items */
+    rb_string            key;   /* a member's; none elsewhere */
     const rb_json_value *first; /* a container's first member or item */
     const rb_json_value *next;  /* the next one in the same container */
-    const char          *string;
+    rb_string            string;
     f64                  number;
     u64                  magnitude; /* a whole number's absolute value, when `integer` */
     bool                 integer;   /* written without fraction or exponent, and fits 64 bits */
@@ -54,10 +54,9 @@ struct rb_json_doc {
  * ========================================================================== */
 
 typedef struct json_parser {
-    const char *text;
-    usize       length;
-    usize       start; /* after a byte order mark: where line 1, column 1 is */
-    usize       at;
+    rb_string text;
+    usize     start; /* after a byte order mark: where line 1, column 1 is */
+    usize     at;
     /* Counted by the first pass, filled by the second (NULL in the first). */
     usize          value_count;
     rb_json_value *values;
@@ -76,8 +75,8 @@ static bool json_fail(json_parser *p, const char *fmt, ...) {
     /* Where: lines counted up to the error, columns in characters (not continuation bytes). */
     u32 line = 1;
     u32 column = 1;
-    for (usize i = p->start; i < p->at && i < p->length; ++i) {
-        u8 byte = (u8)p->text[i];
+    for (usize i = p->start; i < p->at && i < p->text.length; ++i) {
+        u8 byte = (u8)p->text.data[i];
         if (byte == '\n') {
             ++line;
             column = 1;
@@ -95,12 +94,12 @@ static bool json_fail(json_parser *p, const char *fmt, ...) {
 }
 
 static char json_peek(const json_parser *p) {
-    return p->at < p->length ? p->text[p->at] : '\0';
+    return p->at < p->text.length ? p->text.data[p->at] : '\0';
 }
 
 static void json_skip_space(json_parser *p) {
-    while (p->at < p->length) {
-        char c = p->text[p->at];
+    while (p->at < p->text.length) {
+        char c = p->text.data[p->at];
         if (c != ' ' && c != '\t' && c != '\n' && c != '\r') {
             return;
         }
@@ -120,11 +119,17 @@ static rb_json_value *json_new_value(json_parser *p, rb_json_type type) {
 }
 
 /* String bytes, counted in the first pass, copied in the second. */
-static void json_put(json_parser *p, const char *bytes, usize count) {
+static void json_put(json_parser *p, rb_string bytes) {
     if (p->strings != NULL) {
-        memcpy(p->strings + p->string_bytes, bytes, count);
+        memcpy(p->strings + p->string_bytes, bytes.data, bytes.length);
     }
-    p->string_bytes += count;
+    p->string_bytes += bytes.length;
+}
+
+/* What json_put was given since `start`; none in the first pass, which keeps no bytes. */
+static rb_string json_put_since(const json_parser *p, usize start) {
+    return p->strings != NULL ? (rb_string){p->strings + start, p->string_bytes - start}
+                              : RB_STRING_NONE;
 }
 
 /* ============================================================================
@@ -175,7 +180,7 @@ static void json_put_codepoint(json_parser *p, u32 codepoint) {
         bytes[3] = (char)(0x80 | (codepoint & 0x3F));
         count = 4;
     }
-    json_put(p, bytes, count);
+    json_put(p, (rb_string){bytes, count});
 }
 
 /*
@@ -187,14 +192,11 @@ static bool json_unicode_escape(json_parser *p) {
     if (!json_hex4(p, &unit)) {
         return false;
     }
-    if (unit == 0) {
-        return json_fail(p, "\\u0000 is not allowed: strings end at their first '\\0'");
-    }
     if (unit >= 0xDC00 && unit <= 0xDFFF) {
         return json_fail(p, "\\u%04X is the second half of a pair without its first", unit);
     }
     if (unit >= 0xD800 && unit <= 0xDBFF) {
-        if (json_peek(p) != '\\' || p->at + 1 >= p->length || p->text[p->at + 1] != 'u') {
+        if (json_peek(p) != '\\' || p->at + 1 >= p->text.length || p->text.data[p->at + 1] != 'u') {
             return json_fail(p, "\\u%04X needs its second half, a \\uDC00..\\uDFFF", unit);
         }
         p->at += 2;
@@ -211,18 +213,23 @@ static bool json_unicode_escape(json_parser *p) {
     return true;
 }
 
+/* ASCII that a string holds as it is: no control character, quote or escape. */
+static bool json_is_plain(u8 c) {
+    return c >= 0x20 && c < 0x80 && c != '"' && c != '\\';
+}
+
 /*
- * A string, the opening quote at `at`, decoded into the strings (a '\0' after
- * it). `*out` is where it starts (NULL in the first pass), `*bytes` its length.
+ * A string, the opening quote at `at`, decoded into the strings. `*out` is
+ * none in the first pass.
  */
-static bool json_string(json_parser *p, const char **out, u32 *bytes) {
+static bool json_string(json_parser *p, rb_string *out) {
     ++p->at;
     usize start = p->string_bytes;
     for (;;) {
-        if (p->at >= p->length) {
+        if (p->at >= p->text.length) {
             return json_fail(p, "a string is not closed: '\"' expected");
         }
-        u8 c = (u8)p->text[p->at];
+        u8 c = (u8)p->text.data[p->at];
         if (c == '"') {
             ++p->at;
             break;
@@ -269,36 +276,34 @@ static bool json_string(json_parser *p, const char **out, u32 *bytes) {
             default:
                 return json_fail(p, "unknown escape: one of \\\" \\\\ \\/ \\b \\f \\n \\r \\t \\u");
             }
-            json_put(p, plain, 1);
+            json_put(p, (rb_string){plain, 1});
             ++p->at;
             continue;
         }
         if (c < 0x80) {
-            json_put(p, (const char *)&p->text[p->at], 1);
-            ++p->at;
+            /* As they are, up to the next that needs a look: nearly always the whole string. */
+            usize first = p->at;
+            while (p->at < p->text.length && json_is_plain((u8)p->text.data[p->at])) {
+                ++p->at;
+            }
+            json_put(p, rb_string_slice(p->text, first, p->at - first));
             continue;
         }
-        /*
-         * A UTF-8 sequence: the text's '\0' after `length` stops the decoder,
-         * which reads no further than a byte that cannot continue it.
-         */
-        const char *cursor = p->text + p->at;
-        u32         codepoint = rb_utf8_next(&cursor);
-        usize       count = (usize)(cursor - (p->text + p->at));
-        bool written_replacement = count == 3 && memcmp(p->text + p->at, "\xEF\xBF\xBD", 3) == 0;
+        const char *start_of_char = p->text.data + p->at;
+        const char *cursor = start_of_char;
+        u32         codepoint = rb_utf8_next(&cursor, p->text.data + p->text.length);
+        rb_string   sequence = {start_of_char, (usize)(cursor - start_of_char)};
+        bool        written_replacement = rb_string_equals(sequence, RB_STRING("\xEF\xBF\xBD"));
         if (codepoint == RB_UTF8_REPLACEMENT && !written_replacement) {
             return json_fail(p, "not valid UTF-8");
         }
-        json_put(p, p->text + p->at, count);
-        p->at += count;
+        json_put(p, sequence);
+        p->at += sequence.length;
     }
-    usize length = p->string_bytes - start;
-    json_put(p, "", 1);
-    if (length > UINT32_MAX) {
+    if (p->string_bytes - start > UINT32_MAX) {
         return json_fail(p, "a string longer than 4 GiB");
     }
-    *out = p->strings != NULL ? p->strings + start : NULL;
-    *bytes = (u32)length;
+    *out = json_put_since(p, start);
     return true;
 }
 
@@ -357,13 +362,22 @@ static bool json_number(json_parser *p, rb_json_value *value) {
         }
         integer = false;
     }
+    /*
+     * The text was checked above, so strtod reads exactly it: what follows
+     * (',', '}', a space) ends a number for strtod too. Nothing follows one
+     * that ends the text, the whole document then: it goes among the strings
+     * with a '\0', where strtod stops.
+     */
+    const char *digits = p->text.data + start;
+    if (p->at == p->text.length) {
+        usize copy = p->string_bytes;
+        json_put(p, rb_string_slice(p->text, start, p->at - start));
+        json_put(p, RB_STRING("\0"));
+        digits = json_put_since(p, copy).data;
+    }
     if (value != NULL) {
-        /*
-         * The text was checked above, so strtod reads exactly it: what follows
-         * (',', '}', a space, the '\0') ends a number for strtod too. The C
-         * locale reads '.' as the decimal point: the engine never changes it.
-         */
-        value->number = strtod(p->text + start, NULL);
+        /* The C locale reads '.' as the decimal point: the engine never changes it. */
+        value->number = strtod(digits, NULL);
         value->integer = integer;
         value->negative = negative;
         value->magnitude = integer ? magnitude : 0;
@@ -372,12 +386,12 @@ static bool json_number(json_parser *p, rb_json_value *value) {
 }
 
 /* true, false or null: the whole word. */
-static bool json_word(json_parser *p, const char *word) {
-    usize length = strlen(word);
-    if (p->length - p->at < length || memcmp(p->text + p->at, word, length) != 0) {
+static bool json_word(json_parser *p, rb_string word) {
+    if (p->text.length - p->at < word.length ||
+        !rb_string_equals(rb_string_slice(p->text, p->at, word.length), word)) {
         return json_fail(p, JSON_EXPECTED_VALUE);
     }
-    p->at += length;
+    p->at += word.length;
     return true;
 }
 
@@ -400,13 +414,12 @@ static bool json_container(json_parser *p, u32 depth, rb_json_value *value, bool
     u32            count = 0;
     for (;;) {
         json_skip_space(p);
-        const char *key = NULL;
+        rb_string key = RB_STRING_NONE;
         if (object) {
             if (json_peek(p) != '"') {
                 return json_fail(p, "expected a key in double quotes");
             }
-            u32 key_bytes;
-            if (!json_string(p, &key, &key_bytes)) {
+            if (!json_string(p, &key)) {
                 return false;
             }
             json_skip_space(p);
@@ -467,26 +480,24 @@ static bool json_value(json_parser *p, u32 depth, rb_json_value **out) {
     case '"':
         value = json_new_value(p, RB_JSON_STRING);
         {
-            const char *string = NULL;
-            u32         bytes = 0;
-            ok = json_string(p, &string, &bytes);
+            rb_string string = RB_STRING_NONE;
+            ok = json_string(p, &string);
             if (ok && value != NULL) {
                 value->string = string;
-                value->count = bytes;
             }
         }
         break;
     case 't':
     case 'f':
         value = json_new_value(p, RB_JSON_BOOL);
-        ok = json_word(p, c == 't' ? "true" : "false");
+        ok = json_word(p, c == 't' ? RB_STRING("true") : RB_STRING("false"));
         if (ok && value != NULL) {
             value->boolean = c == 't';
         }
         break;
     case 'n':
         value = json_new_value(p, RB_JSON_NULL);
-        ok = json_word(p, "null");
+        ok = json_word(p, RB_STRING("null"));
         break;
     default:
         if (c != '-' && !json_digit(c)) {
@@ -502,7 +513,7 @@ static bool json_value(json_parser *p, u32 depth, rb_json_value **out) {
 
 /* A whole text: one value, whitespace around it, a byte order mark first allowed. */
 static bool json_document(json_parser *p) {
-    if (p->length >= 3 && memcmp(p->text, "\xEF\xBB\xBF", 3) == 0) {
+    if (p->text.length >= 3 && memcmp(p->text.data, "\xEF\xBB\xBF", 3) == 0) {
         p->start = 3;
         p->at = 3;
     }
@@ -511,7 +522,7 @@ static bool json_document(json_parser *p) {
         return false;
     }
     json_skip_space(p);
-    if (p->at != p->length) {
+    if (p->at != p->text.length) {
         return json_fail(p, "only whitespace may follow the document");
     }
     return true;
@@ -521,9 +532,8 @@ static bool json_document(json_parser *p) {
  * Parsing
  * ========================================================================== */
 
-rb_json_doc *rb_json_parse(const char *text, usize length, const rb_json_parse_desc *desc) {
-    RB_ASSERT(text != NULL);
-    RB_ASSERT(text[length] == '\0');
+rb_json_doc *rb_json_parse(rb_string text, const rb_json_parse_desc *desc) {
+    RB_ASSERT(text.data != NULL);
     rb_json_parse_desc filled = desc != NULL ? *desc : (rb_json_parse_desc){0};
     if (filled.allocator.vtable == NULL) {
         filled.allocator = rb_heap_allocator();
@@ -531,12 +541,12 @@ rb_json_doc *rb_json_parse(const char *text, usize length, const rb_json_parse_d
     rb_json_error  local;
     rb_json_error *error = filled.error != NULL ? filled.error : &local;
     *error = (rb_json_error){0};
-    const char *name = filled.name != NULL ? filled.name : "JSON";
+    rb_string name = filled.name.data != NULL ? filled.name : RB_STRING("JSON");
 
-    json_parser counting = {.text = text, .length = length, .error = error};
+    json_parser counting = {.text = text, .error = error};
     if (!json_document(&counting)) {
-        RB_LOG_ERROR("%s: line %u, column %u: %s", name, error->line, error->column,
-                     error->message);
+        RB_LOG_ERROR(RB_STRING_FMT ": line %u, column %u: %s", RB_STRING_ARG(name), error->line,
+                     error->column, error->message);
         return NULL;
     }
     _Static_assert(sizeof(rb_json_doc) % _Alignof(rb_json_value) == 0,
@@ -546,12 +556,11 @@ rb_json_doc *rb_json_parse(const char *text, usize length, const rb_json_parse_d
     rb_json_doc *doc = rb_alloc_uninit(filled.allocator, size, JSON_DOC_ALIGN, RB_MEMORY_TAG_JSON);
     if (doc == NULL) {
         snprintf(error->message, sizeof(error->message), "out of memory for %zu bytes", size);
-        RB_LOG_ERROR("%s: %s", name, error->message);
+        RB_LOG_ERROR(RB_STRING_FMT ": %s", RB_STRING_ARG(name), error->message);
         return NULL;
     }
     json_parser fill = {
         .text = text,
-        .length = length,
         .values = (rb_json_value *)(doc + 1),
         .strings = (char *)(doc + 1) + values_size,
         .error = error,
@@ -582,13 +591,13 @@ rb_json_type rb_json_get_type(const rb_json_value *value) {
     return value != NULL ? value->type : RB_JSON_NULL;
 }
 
-const rb_json_value *rb_json_find(const rb_json_value *object, const char *key) {
-    RB_ASSERT(key != NULL);
+const rb_json_value *rb_json_find(const rb_json_value *object, rb_string key) {
+    RB_ASSERT(key.data != NULL);
     if (object == NULL || object->type != RB_JSON_OBJECT) {
         return NULL;
     }
     for (const rb_json_value *member = object->first; member != NULL; member = member->next) {
-        if (strcmp(member->key, key) == 0) {
+        if (rb_string_equals(member->key, key)) {
             return member;
         }
     }
@@ -605,8 +614,8 @@ const rb_json_value *rb_json_next(const rb_json_value *value) {
     return value != NULL ? value->next : NULL;
 }
 
-const char *rb_json_get_key(const rb_json_value *value) {
-    return value != NULL ? value->key : NULL;
+rb_string rb_json_get_key(const rb_json_value *value) {
+    return value != NULL ? value->key : RB_STRING_NONE;
 }
 
 u32 rb_json_get_count(const rb_json_value *value) {
@@ -616,8 +625,9 @@ u32 rb_json_get_count(const rb_json_value *value) {
     switch (value->type) {
     case RB_JSON_OBJECT:
     case RB_JSON_ARRAY:
-    case RB_JSON_STRING:
         return value->count;
+    case RB_JSON_STRING:
+        return (u32)value->string.length;
     default:
         return 0;
     }
@@ -682,6 +692,6 @@ f64 rb_json_get_f64(const rb_json_value *value, f64 fallback) {
     return value->number;
 }
 
-const char *rb_json_get_string(const rb_json_value *value, const char *fallback) {
+rb_string rb_json_get_string(const rb_json_value *value, rb_string fallback) {
     return value != NULL && value->type == RB_JSON_STRING ? value->string : fallback;
 }

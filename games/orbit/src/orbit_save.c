@@ -23,14 +23,14 @@
 
 void orbit_save_write(const orbit_progress *progress, rb_json_writer *writer) {
     RB_ASSERT(progress != NULL && writer != NULL);
-    rb_json_write_object_begin(writer, NULL);
-    rb_json_write_u64(writer, "version", ORBIT_SAVE_VERSION);
-    rb_json_write_u64(writer, "best", progress->best);
+    rb_json_write_object_begin(writer, RB_STRING_NONE);
+    rb_json_write_u64(writer, RB_STRING("version"), ORBIT_SAVE_VERSION);
+    rb_json_write_u64(writer, RB_STRING("best"), progress->best);
     rb_json_write_object_end(writer);
 }
 
 orbit_progress orbit_save_read(const rb_json_value *root) {
-    return (orbit_progress){.best = rb_json_get_u32(rb_json_find(root, "best"), 0)};
+    return (orbit_progress){.best = rb_json_get_u32(rb_json_find(root, RB_STRING("best")), 0)};
 }
 
 bool orbit_save_wanted(const orbit_events *events) {
@@ -47,7 +47,7 @@ orbit_progress orbit_save_load(void) {
     rb_file_read_desc file = {
         .root = RB_FILE_ROOT_SAVES, .max_size = ORBIT_SAVE_MAX, .optional = true};
     rb_json_doc *doc = NULL;
-    if (!rb_json_read_file(ORBIT_SAVE_FILE, &file, NULL, &doc)) {
+    if (!rb_json_read_file(rb_string_from_cstr(ORBIT_SAVE_FILE), &file, NULL, &doc)) {
         RB_LOG_WARN("Save: \"%s\" cannot be read, starting from nothing; the next save "
                     "replaces it",
                     ORBIT_SAVE_FILE);
@@ -69,7 +69,7 @@ bool orbit_save_store(const orbit_progress *progress) {
         return false;
     }
     orbit_save_write(progress, writer);
-    bool ok = rb_json_write_file(writer, ORBIT_SAVE_FILE,
+    bool ok = rb_json_write_file(writer, rb_string_from_cstr(ORBIT_SAVE_FILE),
                                  &(rb_file_write_desc){.root = RB_FILE_ROOT_SAVES});
     rb_json_writer_destroy(writer);
     if (ok) {

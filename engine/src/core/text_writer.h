@@ -12,7 +12,7 @@
 #ifndef RB_CORE_TEXT_WRITER_H
 #define RB_CORE_TEXT_WRITER_H
 
-#include <reborn/core/defines.h>
+#include <reborn/core/string.h>
 
 typedef struct rb_text_writer {
     char *data;
@@ -24,14 +24,13 @@ typedef struct rb_text_writer {
 /* `capacity` >= 1; `data` becomes the empty string. */
 void rb_text_writer_init(rb_text_writer *w, char *data, usize capacity);
 
-void rb_text_writer_bytes(rb_text_writer *w, const char *bytes, usize count);
-void rb_text_writer_str(rb_text_writer *w, const char *text);
+void rb_text_writer_str(rb_text_writer *w, rb_string text);
 void rb_text_writer_fmt(rb_text_writer *w, const char *fmt, ...) RB_PRINTF_FORMAT(2, 3);
 
 /*
  * `text` as a JSON string, quotes included. With `path`, '\' becomes '/':
  * __FILE__ uses '\' on Windows, and paths read the same on every OS.
  */
-void rb_text_writer_json_string(rb_text_writer *w, const char *text, bool path);
+void rb_text_writer_json_string(rb_text_writer *w, rb_string text, bool path);
 
 #endif /* RB_CORE_TEXT_WRITER_H */

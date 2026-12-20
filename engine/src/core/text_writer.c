@@ -18,19 +18,18 @@ void rb_text_writer_init(rb_text_writer *w, char *data, usize capacity) {
     data[0] = '\0';
 }
 
-void rb_text_writer_bytes(rb_text_writer *w, const char *bytes, usize count) {
+void rb_text_writer_str(rb_text_writer *w, rb_string text) {
+    usize count = text.length;
     usize room = w->capacity - 1 - w->length;
     if (count > room) {
         count = room;
         w->overflow = true;
     }
-    memcpy(w->data + w->length, bytes, count);
+    if (count > 0) {
+        memcpy(w->data + w->length, text.data, count);
+    }
     w->length += count;
     w->data[w->length] = '\0';
-}
-
-void rb_text_writer_str(rb_text_writer *w, const char *text) {
-    rb_text_writer_bytes(w, text, strlen(text));
 }
 
 void rb_text_writer_fmt(rb_text_writer *w, const char *fmt, ...) {
@@ -57,35 +56,38 @@ void rb_text_writer_fmt(rb_text_writer *w, const char *fmt, ...) {
  * which JSON forbids raw. Bytes from 0x80 up are UTF-8 and pass through:
  * JSON text is UTF-8.
  */
-void rb_text_writer_json_string(rb_text_writer *w, const char *text, bool path) {
-    rb_text_writer_bytes(w, "\"", 1);
-    for (const unsigned char *c = (const unsigned char *)text; *c != '\0'; ++c) {
-        unsigned char ch = (path && *c == '\\') ? '/' : *c;
+void rb_text_writer_json_string(rb_text_writer *w, rb_string text, bool path) {
+    rb_text_writer_str(w, RB_STRING("\""));
+    for (usize i = 0; i < text.length; ++i) {
+        u8 ch = (u8)text.data[i];
+        if (path && ch == '\\') {
+            ch = '/';
+        }
         switch (ch) {
         case '"':
-            rb_text_writer_str(w, "\\\"");
+            rb_text_writer_str(w, RB_STRING("\\\""));
             break;
         case '\\':
-            rb_text_writer_str(w, "\\\\");
+            rb_text_writer_str(w, RB_STRING("\\\\"));
             break;
         case '\n':
-            rb_text_writer_str(w, "\\n");
+            rb_text_writer_str(w, RB_STRING("\\n"));
             break;
         case '\r':
-            rb_text_writer_str(w, "\\r");
+            rb_text_writer_str(w, RB_STRING("\\r"));
             break;
         case '\t':
-            rb_text_writer_str(w, "\\t");
+            rb_text_writer_str(w, RB_STRING("\\t"));
             break;
         default:
             if (ch < 0x20) {
                 rb_text_writer_fmt(w, "\\u%04x", (unsigned)ch);
             } else {
                 char byte = (char)ch;
-                rb_text_writer_bytes(w, &byte, 1);
+                rb_text_writer_str(w, (rb_string){&byte, 1});
             }
             break;
         }
     }
-    rb_text_writer_bytes(w, "\"", 1);
+    rb_text_writer_str(w, RB_STRING("\""));
 }

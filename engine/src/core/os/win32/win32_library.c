@@ -26,7 +26,7 @@
 rb_os_library *rb_os_library_open(const char *name) {
     RB_ASSERT(name != NULL);
     wchar_t wide[WIN32_LIBRARY_NAME_MAX];
-    if (!rb_win32_utf8_to_wide(name, wide, WIN32_LIBRARY_NAME_MAX)) {
+    if (!rb_win32_utf8_to_wide(rb_string_from_cstr(name), wide, WIN32_LIBRARY_NAME_MAX)) {
         RB_LOG_ERROR("Library name \"%s\" is not valid UTF-8 or is too long", name);
         return NULL;
     }

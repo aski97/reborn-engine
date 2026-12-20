@@ -101,10 +101,11 @@ rb_camera2d orbit_view_camera(const orbit_view *view, const rb_camera2d *camera)
  */
 void orbit_view_draw(const orbit_view *view, const orbit_state *previous,
                      const orbit_state *current, f32 alpha, const rb_camera2d *camera,
-                     const rb_font *font, rb_vec2 target, const rb_ui *ui, rb_renderer *renderer);
+                     const rb_font *font, rb_vec2 target, const rb_ui *ui, rb_arena *frame,
+                     rb_renderer *renderer);
 
 /* A pickup's name, for the log and the commands: "star", "wide"... */
-const char *orbit_pickup_name(orbit_pickup_kind kind);
+rb_string orbit_pickup_name(orbit_pickup_kind kind);
 
 /*
  * The window icon at `side` pixels: a dark rounded tile with a light border, a

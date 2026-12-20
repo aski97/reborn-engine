@@ -27,6 +27,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   `RB_EXPECT_RECT_NEAR` compare a vector and a rectangle.
 - App: `rb_app_get_window_pixels`, the main window's size in pixels, which the games and the sandbox
   worked out each by themselves.
+- Core: `rb_string` (`<reborn/core/string.h>`), a text as its address and its length: a part of one
+  is a string too, at no cost. `rb_string_format` composes as `printf` does in an arena, such as the
+  frame's, as long as the text needs to be; `rb_string_parse_u64` reads a whole number (ADR 0068).
+- Files: `rb_file_data_get_text`, what was read as a text.
 - Math: `rb_rect_center`, the point in the middle of a rectangle.
 - Math: `rb_angle_lerp`, from one direction to another the shorter way round.
 - Renderer: rounded corners and a border on a sprite (`corner_radius`, `border_width`,
@@ -60,10 +64,22 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   - An enum's values begin with its type's name: `RB_TEXT_ALIGN_LEFT`, `RB_UI_ANCHOR_CENTER`,
     `RB_UI_STATE_HOVERED`.
   - Limits: `MAX_` before what is counted, `_MAX` after a measure: `RB_PLATFORM_MAX_WINDOWS`,
-    `RB_JSON_DEPTH_MAX`, `RB_UI_LABEL_MAX`.
+    `RB_JSON_DEPTH_MAX`.
   - Not to be guessed from the rules: `rb_ui_event` is `rb_ui_handle_event`, `rb_ui_rect`
     `rb_ui_layout_rect`, `rb_json_write_str` `rb_json_write_string`, `rb_app_real_input`
     `rb_app_is_real_input_enabled`.
+- Core: every text the engine takes, returns or keeps in a public struct is an `rb_string`, no longer
+  a `const char *`: what is drawn, labels, names, paths, JSON keys and values (ADR 0068). Games must
+  follow:
+  - A literal is written `RB_STRING("PLAY")`, no text `RB_STRING_NONE`, and a string goes in a
+    `printf` format with `RB_STRING_FMT` and `RB_STRING_ARG`. A C string in their place does not
+    compile.
+  - `rb_hash_cstr` is `rb_hash_string`. `rb_json_parse` takes the text alone,
+    `rb_json_writer_get_text` and `rb_file_root_path` return it with its length.
+  - A widget's label has no limit of length, composed in the frame arena; `device` of
+    `rb_audio_stats` and `name` of `rb_sound_info` are no longer arrays.
+  - A file's contents are no longer followed by a zero, and a path that holds one is refused.
+- JSON: a text is read and written in about 60% of the time, and `\u0000` is accepted in a string.
 - Build: `scripts/linux-build` takes compiler warnings as errors.
 - Build: Clang warns about a C file that does not end with a newline (`-Wnewline-eof`), and about a
   documentation comment that does not match its function (`-Wdocumentation`).

@@ -28,6 +28,7 @@
 #define RB_CORE_MEMORY_H
 
 #include <reborn/core/defines.h>
+#include <reborn/core/string.h>
 
 /* ============================================================================
  * Tags and stats
@@ -65,7 +66,7 @@ typedef struct rb_memory_stats {
 } rb_memory_stats;
 
 /** The tag's name: "platform", "game"...; "unknown" out of range. */
-RB_API const char *rb_memory_tag_name(rb_memory_tag tag);
+RB_API rb_string rb_memory_tag_name(rb_memory_tag tag);
 
 /** The counts of `tag` as they are now. */
 RB_API rb_memory_stats rb_memory_get_stats(rb_memory_tag tag);

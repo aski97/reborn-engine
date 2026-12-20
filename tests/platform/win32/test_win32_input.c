@@ -6,8 +6,6 @@
 /* Win32 scancode to rb_key. Built on Windows only. */
 #include "rb_test.h"
 
-#include <string.h>
-
 #include "platform/win32/win32_input.h"
 
 RB_TEST(win32_input, letters_follow_the_qwerty_positions) {
@@ -54,7 +52,7 @@ RB_TEST(win32_input, every_named_key_has_exactly_one_scancode) {
     /* The first key with a wrong count: the failure message then prints its value. */
     u32 wrong_key = 0;
     for (u32 key = 1; key < RB_KEY_COUNT && wrong_key == 0; ++key) {
-        bool named = strcmp(rb_key_name((rb_key)key), "Unknown") != 0;
+        bool named = !rb_string_equals(rb_key_name((rb_key)key), RB_STRING("Unknown"));
         if (hits[key] != (named ? 1u : 0u)) {
             wrong_key = key;
         }

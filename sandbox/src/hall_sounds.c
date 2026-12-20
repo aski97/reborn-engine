@@ -16,7 +16,6 @@
 #include "sandbox.h"
 
 #include <math.h>
-#include <stdio.h>
 
 #include <reborn/core/log.h>
 #include <reborn/core/random.h>
@@ -48,35 +47,39 @@ static const f32 SOUNDS_VOLUMES[] = {
 #define SOUNDS_VOLUME_0DB 5u
 
 typedef struct sounds_info {
-    const char *name; /* on a voice's cell: 9 glyphs fit */
-    const char *path; /* NULL: made in code */
-    f32         seconds;
-    u32         channels;
-    f32         rgb[3]; /* sRGB, as rb_color_srgb takes it */
+    rb_string name; /* on a voice's cell: 9 glyphs fit */
+    rb_string path; /* none: made in code */
+    f32       seconds;
+    u32       channels;
+    f32       rgb[3]; /* sRGB, as rb_color_srgb takes it */
 } sounds_info;
 
 /* The files are CC0 downloads listed in sandbox/assets/CREDITS.md. */
 static const sounds_info SOUNDS_INFOS[SANDBOX_SOUND_COUNT] = {
-    [SANDBOX_SOUND_BLIP] = {"blip", NULL, 0.15f, 1, {0.45f, 0.75f, 1.0f}},
-    [SANDBOX_SOUND_NOISE] = {"noise", NULL, 0.3f, 1, {0.8f, 0.8f, 0.8f}},
-    [SANDBOX_SOUND_NOTE_C] = {"note C", NULL, 0.8f, 1, {0.4f, 0.9f, 0.5f}},
-    [SANDBOX_SOUND_NOTE_E] = {"note E", NULL, 0.8f, 1, {0.3f, 0.8f, 0.4f}},
-    [SANDBOX_SOUND_NOTE_G] = {"note G", NULL, 0.8f, 1, {0.2f, 0.7f, 0.3f}},
-    [SANDBOX_SOUND_HUM] = {"hum", NULL, 1.0f, 2, {1.0f, 0.75f, 0.3f}},
+    [SANDBOX_SOUND_BLIP] = {RB_STRING("blip"), RB_STRING_NONE, 0.15f, 1, {0.45f, 0.75f, 1.0f}},
+    [SANDBOX_SOUND_NOISE] = {RB_STRING("noise"), RB_STRING_NONE, 0.3f, 1, {0.8f, 0.8f, 0.8f}},
+    [SANDBOX_SOUND_NOTE_C] = {RB_STRING("note C"), RB_STRING_NONE, 0.8f, 1, {0.4f, 0.9f, 0.5f}},
+    [SANDBOX_SOUND_NOTE_E] = {RB_STRING("note E"), RB_STRING_NONE, 0.8f, 1, {0.3f, 0.8f, 0.4f}},
+    [SANDBOX_SOUND_NOTE_G] = {RB_STRING("note G"), RB_STRING_NONE, 0.8f, 1, {0.2f, 0.7f, 0.3f}},
+    [SANDBOX_SOUND_HUM] = {RB_STRING("hum"), RB_STRING_NONE, 1.0f, 2, {1.0f, 0.75f, 0.3f}},
     /* 8-bit, 22.05 kHz */
-    [SANDBOX_SOUND_FILE_BUZZ] = {"buzz", "sounds/buzz.wav", 0.0f, 0, {0.9f, 0.4f, 0.4f}},
+    [SANDBOX_SOUND_FILE_BUZZ] =
+        {RB_STRING("buzz"), RB_STRING("sounds/buzz.wav"), 0.0f, 0, {0.9f, 0.4f, 0.4f}},
     /* 16-bit, 44.1 kHz */
-    [SANDBOX_SOUND_FILE_BLIP] = {"blip", "sounds/blip.wav", 0.0f, 0, {0.9f, 0.5f, 0.8f}},
+    [SANDBOX_SOUND_FILE_BLIP] =
+        {RB_STRING("blip"), RB_STRING("sounds/blip.wav"), 0.0f, 0, {0.9f, 0.5f, 0.8f}},
     /* 24-bit, 96 kHz, stereo; cue, LIST, bext, ID3 after the samples */
-    [SANDBOX_SOUND_FILE_POP] = {"pop", "sounds/bottle_pop.wav", 0.0f, 0, {0.7f, 0.5f, 0.95f}},
+    [SANDBOX_SOUND_FILE_POP] =
+        {RB_STRING("pop"), RB_STRING("sounds/bottle_pop.wav"), 0.0f, 0, {0.7f, 0.5f, 0.95f}},
     /* 32-bit float, 48 kHz; a JUNK chunk before the format */
-    [SANDBOX_SOUND_FILE_COINS] = {"coins", "sounds/coins.wav", 0.0f, 0, {1.0f, 0.9f, 0.4f}},
+    [SANDBOX_SOUND_FILE_COINS] =
+        {RB_STRING("coins"), RB_STRING("sounds/coins.wav"), 0.0f, 0, {1.0f, 0.9f, 0.4f}},
 };
 
 /* A row to click: `count` sounds from `first`, each played `times` times. */
 typedef struct sounds_row {
-    const char   *name;
-    const char   *detail; /* NULL: the format read from the file */
+    rb_string     name;
+    rb_string     detail; /* none: the format read from the file */
     sandbox_sound first;
     u32           count;
     u32           times;
@@ -84,15 +87,15 @@ typedef struct sounds_row {
 } sounds_row;
 
 static const sounds_row SOUNDS_TABLE[] = {
-    {"blip", "a sine, 880 Hz", SANDBOX_SOUND_BLIP, 1, 1, false},
-    {"noise", "random samples", SANDBOX_SOUND_NOISE, 1, 1, false},
-    {"chord", "C, E, G: 3 voices", SANDBOX_SOUND_NOTE_C, 3, 1, false},
-    {"hum", "loops, stereo", SANDBOX_SOUND_HUM, 1, 1, true},
-    {"burst", "40 blips at once", SANDBOX_SOUND_BLIP, 1, SOUNDS_BURST, false},
-    {"buzz.wav", NULL, SANDBOX_SOUND_FILE_BUZZ, 1, 1, false},
-    {"blip.wav", NULL, SANDBOX_SOUND_FILE_BLIP, 1, 1, false},
-    {"bottle_pop.wav", NULL, SANDBOX_SOUND_FILE_POP, 1, 1, false},
-    {"coins.wav", NULL, SANDBOX_SOUND_FILE_COINS, 1, 1, false},
+    {RB_STRING("blip"), RB_STRING("a sine, 880 Hz"), SANDBOX_SOUND_BLIP, 1, 1, false},
+    {RB_STRING("noise"), RB_STRING("random samples"), SANDBOX_SOUND_NOISE, 1, 1, false},
+    {RB_STRING("chord"), RB_STRING("C, E, G: 3 voices"), SANDBOX_SOUND_NOTE_C, 3, 1, false},
+    {RB_STRING("hum"), RB_STRING("loops, stereo"), SANDBOX_SOUND_HUM, 1, 1, true},
+    {RB_STRING("burst"), RB_STRING("40 blips at once"), SANDBOX_SOUND_BLIP, 1, SOUNDS_BURST, false},
+    {RB_STRING("buzz.wav"), RB_STRING_NONE, SANDBOX_SOUND_FILE_BUZZ, 1, 1, false},
+    {RB_STRING("blip.wav"), RB_STRING_NONE, SANDBOX_SOUND_FILE_BLIP, 1, 1, false},
+    {RB_STRING("bottle_pop.wav"), RB_STRING_NONE, SANDBOX_SOUND_FILE_POP, 1, 1, false},
+    {RB_STRING("coins.wav"), RB_STRING_NONE, SANDBOX_SOUND_FILE_COINS, 1, 1, false},
 };
 #define SOUNDS_ROWS_IN_CODE 5u
 
@@ -166,7 +169,7 @@ static void sounds_init(sandbox_state *game, rb_app *app) {
     sounds->volume = SOUNDS_VOLUME_0DB;
     rb_rng rng = rb_rng_make(6);
     for (u32 s = 0; s < SANDBOX_SOUND_COUNT; ++s) {
-        sounds->sounds[s] = SOUNDS_INFOS[s].path == NULL
+        sounds->sounds[s] = SOUNDS_INFOS[s].path.data == NULL
                                 ? sounds_create(app, (sandbox_sound)s, &rng)
                                 : rb_sound_load(rb_app_get_audio(app), SOUNDS_INFOS[s].path,
                                                 &(rb_sound_load_desc){.root = RB_FILE_ROOT_ASSETS});
@@ -192,7 +195,7 @@ static void sounds_stop_hum(sandbox_sounds *sounds, rb_audio *audio) {
 static void sounds_play_row(sandbox_sounds *sounds, rb_audio *audio, const sounds_row *row) {
     if (row->loop && sounds->hum.id != 0) {
         sounds_stop_hum(sounds, audio);
-        RB_LOG_INFO("Sounds hall: \"%s\" stopped", row->name);
+        RB_LOG_INFO("Sounds hall: \"" RB_STRING_FMT "\" stopped", RB_STRING_ARG(row->name));
         return;
     }
     rb_sound_play_desc desc = {.loop = row->loop,
@@ -208,7 +211,7 @@ static void sounds_play_row(sandbox_sounds *sounds, rb_audio *audio, const sound
         sounds->hum = voice;
     }
     ++sounds->plays;
-    RB_LOG_INFO("Sounds hall: \"%s\" played", row->name);
+    RB_LOG_INFO("Sounds hall: \"" RB_STRING_FMT "\" played", RB_STRING_ARG(row->name));
 }
 
 static void sounds_key(sandbox_state *game, rb_app *app, rb_key key) {
@@ -272,9 +275,10 @@ static void sounds_release(sandbox_state *game, const sandbox_view *view, bool c
  * ========================================================================== */
 
 /* "24-bit 96 kHz stereo", from what the engine read. */
-static void sounds_format_text(const rb_sound_info *info, char *out, usize size) {
-    snprintf(out, size, "%u-bit%s %g kHz %s", info->source_bits, info->source_float ? " float" : "",
-             (f64)info->source_rate / 1000.0, info->channels == 2 ? "stereo" : "mono");
+static rb_string sounds_format_text(const rb_sound_info *info, rb_arena *frame) {
+    return rb_string_format(frame, "%u-bit%s %g kHz %s", info->source_bits,
+                            info->source_float ? " float" : "", (f64)info->source_rate / 1000.0,
+                            info->channels == 2 ? "stereo" : "mono");
 }
 
 static void sounds_draw_rows(const sandbox_sounds *sounds, const sandbox_view *view) {
@@ -282,8 +286,10 @@ static void sounds_draw_rows(const sandbox_sounds *sounds, const sandbox_view *v
     rb_text_style title = sandbox_style(view->font, SANDBOX_FONT_SIZE, SANDBOX_WHITE);
     sandbox_draw_panel(renderer, SANDBOX_HALL_MARGIN, SOUNDS_TOP, SOUNDS_COLUMN, SOUNDS_HEIGHT);
     sandbox_draw_panel(renderer, SOUNDS_RIGHT, SOUNDS_TOP, SOUNDS_COLUMN, SOUNDS_HEIGHT);
-    rb_text_draw(renderer, SANDBOX_HALL_MARGIN + 8.0f, SOUNDS_TOP + 8.0f, &title, "MADE IN CODE");
-    rb_text_draw(renderer, SOUNDS_RIGHT + 8.0f, SOUNDS_TOP + 8.0f, &title, "FROM WAV FILES");
+    rb_text_draw(renderer, SANDBOX_HALL_MARGIN + 8.0f, SOUNDS_TOP + 8.0f, &title,
+                 RB_STRING("MADE IN CODE"));
+    rb_text_draw(renderer, SOUNDS_RIGHT + 8.0f, SOUNDS_TOP + 8.0f, &title,
+                 RB_STRING("FROM WAV FILES"));
 
     rb_ui_list list;
     sounds_list(&list);
@@ -303,20 +309,18 @@ static void sounds_draw_rows(const sandbox_sounds *sounds, const sandbox_view *v
         rb_text_style name = sandbox_style(view->font, SANDBOX_FONT_SIZE, SANDBOX_GRAY);
         rb_text_style detail = sandbox_style(view->font, SANDBOX_FONT_SIZE, SANDBOX_BLUE);
         detail.align_x = RB_TEXT_ALIGN_RIGHT;
-        char        format[48];
-        const char *text = row->detail;
+        rb_string text = row->detail;
         if (row->loop && sounds->hum.id != 0) {
-            text = "on: click to stop";
+            text = RB_STRING("on: click to stop");
             detail.color = SANDBOX_GREEN;
-        } else if (text == NULL) {
+        } else if (text.data == NULL) {
             rb_sound_info info;
             if (rb_sound_get_info(rb_app_get_audio(view->app), sounds->sounds[row->first], &info)) {
-                sounds_format_text(&info, format, sizeof(format));
+                text = sounds_format_text(&info, view->frame);
             } else {
-                snprintf(format, sizeof(format), "not loaded: the log");
+                text = RB_STRING("not loaded: the log");
                 detail.color = SANDBOX_RED;
             }
-            text = format;
         }
         rb_text_draw(renderer, r.x + 8.0f, r.y + 3.0f, &name, row->name);
         rb_text_draw(renderer, r.x + r.width - 8.0f, r.y + 3.0f, &detail, text);
@@ -342,7 +346,7 @@ static void sounds_draw_voices(const sandbox_sounds *sounds, const sandbox_view 
     f32 cell =
         (width - (f32)(SOUNDS_GRID_COLUMNS - 1) * SOUNDS_CELL_GAP) / (f32)SOUNDS_GRID_COLUMNS;
     rb_text_draw(view->renderer, SANDBOX_HALL_MARGIN, SOUNDS_GRID_TOP - 14.0f, &label,
-                 "THE VOICES: one for each sound playing");
+                 RB_STRING("THE VOICES: one for each sound playing"));
     for (u32 v = 0; v < RB_AUDIO_MAX_VOICES; ++v) {
         f32 x = SANDBOX_HALL_MARGIN + (f32)(v % SOUNDS_GRID_COLUMNS) * (cell + SOUNDS_CELL_GAP);
         f32 y = SOUNDS_GRID_TOP +
@@ -358,7 +362,7 @@ static void sounds_draw_voices(const sandbox_sounds *sounds, const sandbox_view 
         rb_renderer_draw_quad(view->renderer, x, y, cell * fminf(done, 1.0f), SOUNDS_CELL_HEIGHT,
                               rb_color_srgb(rgb[0], rgb[1], rgb[2], 0.6f));
         rb_text_draw(view->renderer, x + 3.0f, y + 5.0f, &label,
-                     info != NULL ? info->name : "other");
+                     info != NULL ? info->name : RB_STRING("other"));
     }
 }
 
@@ -374,21 +378,22 @@ static void sounds_draw_counts(const sandbox_sounds *sounds, const sandbox_view 
     table.line = SOUNDS_COUNTS_LINE;
     table.column = SOUNDS_COLUMN - 16.0f;
     table.cell = 80.0f;
-    char a[32];
-    snprintf(a, sizeof(a), "%u / %u", stats.voices, RB_AUDIO_MAX_VOICES);
-    sandbox_table_row(&table, 0, "voices playing", NULL, NULL, a);
-    snprintf(a, sizeof(a), "%u", stats.voices_taken);
-    sandbox_table_row(&table, 1, "taken by a new one", NULL, NULL, a);
+    rb_string a = rb_string_format(view->frame, "%u / %u", stats.voices, RB_AUDIO_MAX_VOICES);
+    sandbox_table_row(&table, 0, RB_STRING("voices playing"), RB_STRING_NONE, RB_STRING_NONE, a);
+    a = rb_string_format(view->frame, "%u", stats.voices_taken);
+    sandbox_table_row(&table, 1, RB_STRING("taken by a new one"), RB_STRING_NONE, RB_STRING_NONE,
+                      a);
 
     table.left = SOUNDS_RIGHT + 8.0f;
     if (sounds->volume == 0) {
-        snprintf(a, sizeof(a), "off");
+        a = RB_STRING("off");
     } else {
-        snprintf(a, sizeof(a), "%+.0f dB", (f64)SOUNDS_VOLUMES[sounds->volume]);
+        a = rb_string_format(view->frame, "%+.0f dB", (f64)SOUNDS_VOLUMES[sounds->volume]);
     }
-    sandbox_table_row(&table, 0, "master volume (- =)", NULL, NULL, a);
-    snprintf(a, sizeof(a), "%llu", (unsigned long long)stats.clipped);
-    sandbox_table_text(&table, 1, &table.label, false, "samples clamped");
+    sandbox_table_row(&table, 0, RB_STRING("master volume (- =)"), RB_STRING_NONE, RB_STRING_NONE,
+                      a);
+    a = rb_string_format(view->frame, "%llu", (unsigned long long)stats.clipped);
+    sandbox_table_text(&table, 1, &table.label, false, RB_STRING("samples clamped"));
     rb_text_style clipped = table.value;
     if (stats.clipped > 0) {
         clipped.color = SANDBOX_YELLOW;
@@ -396,7 +401,7 @@ static void sounds_draw_counts(const sandbox_sounds *sounds, const sandbox_view 
     sandbox_table_text(&table, 1, &clipped, true, a);
 
     f32 left = SANDBOX_HALL_MARGIN + 8.0f;
-    rb_text_draw(view->renderer, left, SOUNDS_COUNTS_TOP + 33.0f, &table.label, "level");
+    rb_text_draw(view->renderer, left, SOUNDS_COUNTS_TOP + 33.0f, &table.label, RB_STRING("level"));
     sandbox_draw_meter(view->renderer, left + 48.0f, SOUNDS_COUNTS_TOP + 34.0f,
                        width - 16.0f - 48.0f, sounds->meter);
 }
@@ -409,14 +414,15 @@ static void sounds_draw(const sandbox_state *game, const sandbox_view *view) {
     sounds_draw_voices(&game->sounds, view);
     sounds_draw_counts(&game->sounds, view);
     rb_text_style caption = sandbox_style(view->font, SANDBOX_FONT_SIZE, SANDBOX_GRAY);
-    rb_text_draw(view->renderer, SANDBOX_HALL_MARGIN, 324.0f, &caption,
-                 "The burst: new voices take the oldest's place, and the loud sum is clamped.");
+    rb_text_draw(
+        view->renderer, SANDBOX_HALL_MARGIN, 324.0f, &caption,
+        RB_STRING("The burst: new voices take the oldest's place, and the loud sum is clamped."));
 }
 
 const sandbox_hall SANDBOX_HALL_SOUNDS = {
-    .name = "sounds",
-    .title = "SOUNDS AND MIXER",
-    .keys = "click a row: play  - = master",
+    .name = RB_STRING("sounds"),
+    .title = RB_STRING("SOUNDS AND MIXER"),
+    .keys = RB_STRING("click a row: play  - = master"),
     .init = sounds_init,
     .shutdown = sounds_shutdown,
     .update = sounds_update,

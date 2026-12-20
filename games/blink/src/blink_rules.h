@@ -454,6 +454,6 @@ typedef enum blink_item_status {
 blink_item_status blink_get_item_status(const blink_state *state, blink_item item);
 
 /* "extra_life", "hourglass"...: its key in the save, in the log and in blink.state. */
-const char *blink_item_name(blink_item item);
+rb_string blink_item_name(blink_item item);
 
 #endif /* BLINK_RULES_H */

@@ -15,7 +15,7 @@
 #ifndef RB_PLATFORM_INPUT_H
 #define RB_PLATFORM_INPUT_H
 
-#include <reborn/core/defines.h>
+#include <reborn/core/string.h>
 
 /* ============================================================================
  * Keys
@@ -158,7 +158,7 @@ typedef enum rb_key {
  * The position's name as on US QWERTY ("W", "Left Shift"), for logs: not the
  * label printed on the user's keyboard. "Unknown" for values that name no key.
  */
-RB_API const char *rb_key_name(rb_key key);
+RB_API rb_string rb_key_name(rb_key key);
 
 /* ============================================================================
  * Modifiers
@@ -187,6 +187,6 @@ typedef enum rb_mouse_button {
 } rb_mouse_button;
 
 /** The button's name, for logs: "Left", "Right"...; "Unknown" for values that name no button. */
-RB_API const char *rb_mouse_button_name(rb_mouse_button button);
+RB_API rb_string rb_mouse_button_name(rb_mouse_button button);
 
 #endif /* RB_PLATFORM_INPUT_H */

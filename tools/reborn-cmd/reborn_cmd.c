@@ -15,6 +15,7 @@
  */
 #include <reborn/command/command.h>
 #include <reborn/core/log.h>
+#include <reborn/core/string.h>
 
 #include <stdio.h>
 #include <string.h>
@@ -35,24 +36,6 @@ static int cmd_usage(void) {
           "its JSON reply. Exit code: 0 all succeeded, 1 one failed, 2 no game or no reply.\n",
           stderr);
     return CMD_EXIT_UNREACHABLE;
-}
-
-static bool cmd_parse_port(const char *text, u16 *port) {
-    u32 value = 0;
-    if (*text == '\0' || strlen(text) > 5) {
-        return false;
-    }
-    for (const char *c = text; *c != '\0'; ++c) {
-        if (*c < '0' || *c > '9') {
-            return false;
-        }
-        value = value * 10 + (u32)(*c - '0');
-    }
-    if (value == 0 || value > 65535) {
-        return false;
-    }
-    *port = (u16)value;
-    return true;
 }
 
 typedef struct cmd_reader {
@@ -102,10 +85,13 @@ static bool cmd_reply_succeeded(const char *reply) {
 }
 
 static int cmd_run(int argc, char **argv) {
-    u16 port = 0;
-    if (argc < 3 || !cmd_parse_port(argv[1], &port)) {
+    u64 number = 0;
+    /* 0 is a port to the parser, not to a game: it asks the system for any. */
+    if (argc < 3 || !rb_string_parse_u64(rb_string_from_cstr(argv[1]), UINT16_MAX, &number) ||
+        number == 0) {
         return cmd_usage();
     }
+    u16 port = (u16)number;
     if (!rb_os_socket_startup()) {
         return CMD_EXIT_UNREACHABLE;
     }

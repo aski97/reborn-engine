@@ -8,7 +8,7 @@
  * platform, build and run. A name can then be stored or compared as its hash,
  * and used as a key of rb_hash_map.
  *
- *   u64 id = rb_hash_cstr("tiles/grass.png");
+ *   u64 id = rb_hash_string(RB_STRING("tiles/grass.png"));
  *   u64 same = rb_hash_bytes("tiles/grass.png", 15);   // the same value
  *
  * FNV-1a 64 over the bytes as given (UTF-8 for text), with no seed. Frozen:
@@ -20,7 +20,7 @@
 #ifndef RB_CORE_HASH_H
 #define RB_CORE_HASH_H
 
-#include <reborn/core/defines.h>
+#include <reborn/core/string.h>
 
 /**
  * Hashes `size` bytes.
@@ -29,7 +29,7 @@
  */
 RB_API u64 rb_hash_bytes(const void *data, usize size);
 
-/** Hashes the bytes of `text` before its '\0': rb_hash_bytes(text, strlen(text)). */
-RB_API u64 rb_hash_cstr(const char *text);
+/** Hashes a text: rb_hash_bytes(text.data, text.length). */
+RB_API u64 rb_hash_string(rb_string text);
 
 #endif /* RB_CORE_HASH_H */

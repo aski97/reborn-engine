@@ -14,7 +14,6 @@
 
 #include <stddef.h>
 #include <stdio.h>
-#include <string.h>
 
 #include "app/app_failure.h"
 #include "app/app_state.h"
@@ -24,6 +23,7 @@
 #include "core/memory/memory_internal.h"
 #include "core/os/os_console.h"
 #include "core/os/os_file.h"
+#include "core/utf8.h"
 #include "renderer/renderer_internal.h"
 
 /*
@@ -44,13 +44,13 @@ rb_app_config rb_app_config_make(void) {
     return (rb_app_config){
         .log = {.console_level = RB_LOG_LEVEL_INFO, .file_level = RB_LOG_LEVEL_INFO},
         .log_root = RB_FILE_ROOT_SAVES,
-        .window = {.title = "Reborn", .width = 1280, .height = 720},
+        .window = {.title = RB_STRING("Reborn"), .width = 1280, .height = 720},
 #if defined(RB_DEBUG)
         .renderer = {.validation = true, .vsync = RB_VSYNC_ON},
 #else
         .renderer = {.validation = false, .vsync = RB_VSYNC_ON},
 #endif
-        .audio = {.backend = NULL, .latency_ms = RB_AUDIO_LATENCY_MS_DEFAULT},
+        .audio = {.latency_ms = RB_AUDIO_LATENCY_MS_DEFAULT},
         .update_rate = 60,
         /* Vsync, on by default, already paces the frames. */
         .max_fps = RB_APP_FPS_UNCAPPED,
@@ -59,6 +59,10 @@ rb_app_config rb_app_config_make(void) {
         .persistent_reserve = RB_MIB(256),
         .frame_reserve = RB_MIB(64),
     };
+}
+
+static rb_string app_text_or(rb_string text, rb_string fallback) {
+    return text.data != NULL ? text : fallback;
 }
 
 /*
@@ -70,31 +74,34 @@ static void app_log_config(const rb_app_config *config) {
     if (config->max_fps != RB_APP_FPS_UNCAPPED) {
         snprintf(cap, sizeof(cap), "%u fps", config->max_fps);
     }
-    char state[32];
-    char persistent[32];
-    char frame[32];
-    RB_LOG_INFO("Config: window \"%s\" %ux%u",
-                config->window.title != NULL ? config->window.title : "(no title)",
+    rb_string title = app_text_or(config->window.title, RB_STRING("(no title)"));
+    rb_string renderer = app_text_or(config->renderer.backend, RB_STRING("default"));
+    rb_string audio = app_text_or(config->audio.backend, RB_STRING("auto"));
+    char      state[32];
+    char      persistent[32];
+    char      frame[32];
+    RB_LOG_INFO("Config: window \"" RB_STRING_FMT "\" %ux%u", RB_STRING_ARG(title),
                 config->window.width, config->window.height);
     RB_LOG_INFO("Config: %u updates/s, frame cap %s", config->update_rate, cap);
-    RB_LOG_INFO("Config: renderer backend %s, validation %s, vsync %s",
-                config->renderer.backend != NULL ? config->renderer.backend : "default",
-                config->renderer.validation ? "on" : "off", rb_vsync_name(config->renderer.vsync));
-    RB_LOG_INFO("Config: audio backend %s, latency %u ms",
-                config->audio.backend != NULL ? config->audio.backend : "auto",
+    RB_LOG_INFO("Config: renderer backend " RB_STRING_FMT ", validation %s, vsync " RB_STRING_FMT,
+                RB_STRING_ARG(renderer), config->renderer.validation ? "on" : "off",
+                RB_STRING_ARG(rb_vsync_name(config->renderer.vsync)));
+    RB_LOG_INFO("Config: audio backend " RB_STRING_FMT ", latency %u ms", RB_STRING_ARG(audio),
                 config->audio.latency_ms);
     RB_LOG_INFO("Config: state %s aligned to %zu, arenas %s persistent + %s frame reserved",
                 rb_memory_format_size(state, sizeof(state), config->state_size),
                 config->state_align,
                 rb_memory_format_size(persistent, sizeof(persistent), config->persistent_reserve),
                 rb_memory_format_size(frame, sizeof(frame), config->frame_reserve));
-    if (config->log.file_path != NULL) {
-        RB_LOG_INFO("Config: log console %s, file \"%s\" %s",
-                    rb_log_level_name(config->log.console_level), config->log.file_path,
-                    rb_log_level_name(config->log.file_level));
+    if (config->log.file_path.data != NULL) {
+        RB_LOG_INFO("Config: log console " RB_STRING_FMT ", file \"" RB_STRING_FMT
+                    "\" " RB_STRING_FMT,
+                    RB_STRING_ARG(rb_log_level_name(config->log.console_level)),
+                    RB_STRING_ARG(config->log.file_path),
+                    RB_STRING_ARG(rb_log_level_name(config->log.file_level)));
     } else {
-        RB_LOG_INFO("Config: log console %s, no file",
-                    rb_log_level_name(config->log.console_level));
+        RB_LOG_INFO("Config: log console " RB_STRING_FMT ", no file",
+                    RB_STRING_ARG(rb_log_level_name(config->log.console_level)));
     }
 }
 
@@ -122,7 +129,8 @@ bool rb_app_config_validate(const rb_app_config *config) {
     if (!rb_audio_config_validate(&config->audio)) {
         ok = false;
     }
-    if (config->window.title == NULL || config->window.width == 0 || config->window.height == 0) {
+    if (config->window.title.data == NULL || config->window.width == 0 ||
+        config->window.height == 0) {
         RB_LOG_ERROR("App config: the main window needs a title and a non-zero size");
         ok = false;
     }
@@ -444,20 +452,25 @@ static int app_run_logged(const rb_app_callbacks *callbacks, const rb_app_config
 static void app_log_folders(void) {
     static const rb_file_root roots[] = {RB_FILE_ROOT_CURRENT, RB_FILE_ROOT_ASSETS,
                                          RB_FILE_ROOT_SAVES};
-    char                      folders[RB_ARRAY_COUNT(roots)][RB_FILE_PATH_MAX];
+    char                      data[RB_ARRAY_COUNT(roots)][RB_FILE_PATH_MAX];
+    rb_string                 folders[RB_ARRAY_COUNT(roots)];
     for (usize i = 0; i < RB_ARRAY_COUNT(roots); ++i) {
-        if (rb_file_root_path(roots[i], folders[i], sizeof(folders[i])) == 0) {
-            memcpy(folders[i], "?", 2);
+        folders[i] = rb_file_root_path(roots[i], data[i], sizeof(data[i]));
+        if (folders[i].data == NULL) {
+            folders[i] = RB_STRING("?");
         }
     }
-    RB_LOG_INFO("Folders: current %s, assets %s, saves %s", folders[0], folders[1], folders[2]);
+    RB_LOG_INFO("Folders: current " RB_STRING_FMT ", assets " RB_STRING_FMT
+                ", saves " RB_STRING_FMT,
+                RB_STRING_ARG(folders[0]), RB_STRING_ARG(folders[1]), RB_STRING_ARG(folders[2]));
 }
 
 /* What the error box tells of a run that could not start, filled in as the run learns it. */
 typedef struct app_report {
     rb_app_failure failure;
-    const char    *title;                      /* the game's; NULL until configure has run */
-    char           log_path[RB_FILE_PATH_MAX]; /* "": no log file */
+    rb_string      title;    /* the game's; none until configure has run */
+    rb_string      log_path; /* in log_path_data; none: no log file */
+    char           log_path_data[RB_FILE_PATH_MAX];
 } app_report;
 
 /* From the command line on: everything rb_app_run does after the version check. */
@@ -470,7 +483,7 @@ static int app_run_args(const rb_app_callbacks *callbacks, int argc, char **argv
         return args == RB_APP_ARGS_HELP ? 0 : 1;
     }
     /* Before anything can read a save: made absolute against the folder the run starts in. */
-    if (options.save_dir != NULL && !rb_file_set_saves_dir(options.save_dir)) {
+    if (options.save_dir.data != NULL && !rb_file_set_saves_dir(options.save_dir)) {
         return 1;
     }
 
@@ -484,27 +497,24 @@ static int app_run_args(const rb_app_callbacks *callbacks, int argc, char **argv
     }
 
     /* The full path from here on: what the log says of itself is where to find it. */
-    if (config.log.file_path != NULL) {
-        bool prepared =
-            rb_file_prepare_path(config.log_root, config.log.file_path, report->log_path);
-        config.log.file_path = prepared ? report->log_path : NULL;
+    if (config.log.file_path.data != NULL) {
+        config.log.file_path =
+            rb_file_prepare_path(config.log_root, config.log.file_path, report->log_path_data);
     }
     /* A file that cannot be opened is no reason to stop: the console is added anyway. */
     if (!rb_app_failure_start_logger(&report->failure, &config.log)) {
         RB_LOG_WARN("Logger startup failed: continuing with the console only");
-        config.log.file_path = NULL;
+        config.log.file_path = RB_STRING_NONE;
     }
-    RB_LOG_INFO("Reborn Engine v%s", rb_version_string());
+    /* None when there is no file: the error box must not send anyone to one that is not there. */
+    report->log_path = config.log.file_path;
+    RB_LOG_INFO("Reborn Engine v" RB_STRING_FMT, RB_STRING_ARG(rb_version_string()));
     app_log_folders();
 
     int code = app_run_logged(callbacks, &config, &options);
 
     RB_LOG_INFO("Exiting with code %d", code);
     rb_log_shutdown();
-    if (config.log.file_path == NULL) {
-        /* The error box must not send anyone to a file that is not there. */
-        report->log_path[0] = '\0';
-    }
     return code;
 }
 
@@ -517,9 +527,10 @@ static int app_run_versioned(const rb_app_callbacks *callbacks, int argc, char *
      * started yet, so this goes to stderr only.
      */
     if (header_version != RB_VERSION_NUMBER) {
-        RB_LOG_FATAL("Version mismatch: game built with headers %u.%u.%u, engine library %s",
-                     header_version >> 22, (header_version >> 12) & 0x3ffu, header_version & 0xfffu,
-                     rb_version_string());
+        RB_LOG_FATAL(
+            "Version mismatch: game built with headers %u.%u.%u, engine library " RB_STRING_FMT,
+            header_version >> 22, (header_version >> 12) & 0x3ffu, header_version & 0xfffu,
+            RB_STRING_ARG(rb_version_string()));
         return 1;
     }
     RB_ASSERT(callbacks->update != NULL);
@@ -553,10 +564,10 @@ int rb_app_run_checked(const rb_app_callbacks *callbacks, int argc, char **argv,
      */
     if (code != 0 && !console) {
         char text[RB_OS_ERROR_TEXT_MAX];
-        rb_app_failure_text(&report.failure, report.title,
-                            report.log_path[0] != '\0' ? report.log_path : NULL, text,
-                            sizeof(text));
-        rb_os_show_error(report.title != NULL ? report.title : "Reborn", text);
+        rb_app_failure_text(&report.failure, report.title, report.log_path, text, sizeof(text));
+        char title[128];
+        rb_utf8_copy(title, sizeof(title), app_text_or(report.title, RB_STRING("Reborn")));
+        rb_os_show_error(title, text);
     }
     return code;
 }

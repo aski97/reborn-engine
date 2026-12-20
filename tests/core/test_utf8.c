@@ -6,6 +6,8 @@
 /* UTF-8 decoding: valid sequences of every length, and each kind of invalid one. */
 #include "rb_test.h"
 
+#include <string.h>
+
 #include "core/utf8.h"
 
 /*
@@ -17,8 +19,9 @@
 static u32 decode(const char *text, u32 *out, u32 capacity) {
     u32         count = 0;
     const char *cursor = text;
-    while (*cursor != '\0' && count < capacity) {
-        out[count++] = rb_utf8_next(&cursor);
+    const char *end = text + strlen(text);
+    while (cursor < end && count < capacity) {
+        out[count++] = rb_utf8_next(&cursor, end);
     }
     return count;
 }
@@ -65,7 +68,7 @@ RB_TEST(utf8, range_edges) {
 RB_TEST(utf8, cursor_moves_past_the_whole_sequence) {
     const char *text = "\xE2\x82\xAC\x41"; /* \x41: 'A' */
     const char *cursor = text;
-    RB_EXPECT_EQ_UINT(rb_utf8_next(&cursor), 0x20AC);
+    RB_EXPECT_EQ_UINT(rb_utf8_next(&cursor, text + 4), 0x20AC);
     RB_EXPECT(cursor == text + 3);
 }
 
@@ -80,13 +83,12 @@ RB_TEST(utf8, lone_continuation_byte) {
     RB_EXPECT_EQ_UINT(cps[2], 'b');
 }
 
-/* The '\0' after a lead is not consumed: decoding stops at the string's end. */
+/* The text ends inside a character whose last byte follows in memory: it is not read. */
 RB_TEST(utf8, truncated_at_the_end) {
-    const char *text = "\xE2\x82";
+    const char *text = "\xE2\x82\xAC";
     const char *cursor = text;
-    RB_EXPECT_EQ_UINT(rb_utf8_next(&cursor), RB_UTF8_REPLACEMENT);
+    RB_EXPECT_EQ_UINT(rb_utf8_next(&cursor, text + 2), RB_UTF8_REPLACEMENT);
     RB_EXPECT(cursor == text + 2);
-    RB_EXPECT(*cursor == '\0');
 }
 
 /* E2 82 is the start of a valid 3-byte sequence cut short: one replacement, then 'A'. */
@@ -142,34 +144,34 @@ RB_TEST(utf8, beyond_the_last_codepoint) {
  * ========================================================================== */
 
 RB_TEST(utf8, prefix_of_a_text_that_fits_is_all_of_it) {
-    RB_EXPECT_EQ_UINT(rb_utf8_prefix_length("abc", 5), 3);
-    RB_EXPECT_EQ_UINT(rb_utf8_prefix_length("abc", 3), 3);
-    RB_EXPECT_EQ_UINT(rb_utf8_prefix_length("", 0), 0);
+    RB_EXPECT_EQ_UINT(rb_utf8_prefix(RB_STRING("abc"), 5).length, 3);
+    RB_EXPECT_EQ_UINT(rb_utf8_prefix(RB_STRING("abc"), 3).length, 3);
+    RB_EXPECT_EQ_UINT(rb_utf8_prefix(RB_STRING(""), 0).length, 0);
 }
 
 RB_TEST(utf8, prefix_cut_at_a_character_boundary_is_exact) {
     /* "ab" then "è" (C3 A8): 2 bytes fit where the character starts. */
-    RB_EXPECT_EQ_UINT(rb_utf8_prefix_length("ab\xC3\xA8", 2), 2);
-    RB_EXPECT_EQ_UINT(rb_utf8_prefix_length("abcd", 2), 2);
+    RB_EXPECT_EQ_UINT(rb_utf8_prefix(RB_STRING("ab\xC3\xA8"), 2).length, 2);
+    RB_EXPECT_EQ_UINT(rb_utf8_prefix(RB_STRING("abcd"), 2).length, 2);
 }
 
 RB_TEST(utf8, prefix_never_ends_inside_a_character) {
     /* 3 bytes would keep the lead C3 without its A8, 4 or 5 half of the 3-byte "€" (E2 82 AC). */
-    RB_EXPECT_EQ_UINT(rb_utf8_prefix_length("ab\xC3\xA8", 3), 2);
-    RB_EXPECT_EQ_UINT(rb_utf8_prefix_length("ab\xE2\x82\xACx", 3), 2);
-    RB_EXPECT_EQ_UINT(rb_utf8_prefix_length("ab\xE2\x82\xACx", 4), 2);
-    RB_EXPECT_EQ_UINT(rb_utf8_prefix_length("ab\xE2\x82\xACx", 5), 5);
-    RB_EXPECT_EQ_UINT(rb_utf8_prefix_length("abc", 0), 0);
+    RB_EXPECT_EQ_UINT(rb_utf8_prefix(RB_STRING("ab\xC3\xA8"), 3).length, 2);
+    RB_EXPECT_EQ_UINT(rb_utf8_prefix(RB_STRING("ab\xE2\x82\xACx"), 3).length, 2);
+    RB_EXPECT_EQ_UINT(rb_utf8_prefix(RB_STRING("ab\xE2\x82\xACx"), 4).length, 2);
+    RB_EXPECT_EQ_UINT(rb_utf8_prefix(RB_STRING("ab\xE2\x82\xACx"), 5).length, 5);
+    RB_EXPECT_EQ_UINT(rb_utf8_prefix(RB_STRING("abc"), 0).length, 0);
 }
 
 RB_TEST(utf8, copy_cuts_what_does_not_fit_at_a_character) {
     char out[4];
-    rb_utf8_copy(out, sizeof(out), "abc");
+    rb_utf8_copy(out, sizeof(out), RB_STRING("abc"));
     RB_EXPECT_EQ_STR(out, "abc");
-    rb_utf8_copy(out, sizeof(out), "abcd");
+    rb_utf8_copy(out, sizeof(out), RB_STRING("abcd"));
     RB_EXPECT_EQ_STR(out, "abc");
-    rb_utf8_copy(out, sizeof(out), "ab\xC3\xA8");
+    rb_utf8_copy(out, sizeof(out), RB_STRING("ab\xC3\xA8"));
     RB_EXPECT_EQ_STR(out, "ab");
-    rb_utf8_copy(out, 1, "abc");
+    rb_utf8_copy(out, 1, RB_STRING("abc"));
     RB_EXPECT_EQ_STR(out, "");
 }

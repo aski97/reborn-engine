@@ -11,7 +11,8 @@
 #include "app/app_failure.h"
 
 static void feed(rb_app_failure *failure, rb_log_level level, const char *message) {
-    rb_app_failure_sink(&(rb_log_record){.level = level, .message = message}, failure);
+    rb_app_failure_sink(&(rb_log_record){.level = level, .message = rb_string_from_cstr(message)},
+                        failure);
 }
 
 RB_TEST(app_failure, the_error_before_the_fatal_is_the_reason) {
@@ -66,7 +67,7 @@ RB_TEST(app_failure, what_did_not_stop_the_run_is_forgotten) {
     rb_app_failure_watch(&failure);
     RB_LOG_ERROR("a warning of configure's, logged as an error");
     RB_EXPECT(!rb_app_failure_start_logger(
-        &failure, &(rb_log_config){.file_path = "no/such/folder/game.log.jsonl"}));
+        &failure, &(rb_log_config){.file_path = RB_STRING("no/such/folder/game.log.jsonl")}));
     RB_LOG_FATAL("App init failed");
     rb_log_shutdown();
     rb_app_failure_unwatch(&failure);
@@ -104,7 +105,8 @@ RB_TEST(app_failure, the_watch_leaves_no_output_behind) {
 RB_TEST(app_failure, text_names_the_game_the_reason_and_the_log) {
     rb_app_failure failure = {.reason = "No GPU"};
     char           text[256];
-    rb_app_failure_text(&failure, "Blink", "C:/logs/blink.log.jsonl", text, sizeof(text));
+    rb_app_failure_text(&failure, RB_STRING("Blink"), RB_STRING("C:/logs/blink.log.jsonl"), text,
+                        sizeof(text));
     RB_EXPECT_EQ_STR(text, "Blink could not start.\n\nNo GPU\n\n"
                            "The details are in its log:\nC:/logs/blink.log.jsonl");
 }
@@ -112,6 +114,6 @@ RB_TEST(app_failure, text_names_the_game_the_reason_and_the_log) {
 RB_TEST(app_failure, text_leaves_out_what_is_unknown) {
     rb_app_failure failure = {0};
     char           text[256];
-    rb_app_failure_text(&failure, NULL, NULL, text, sizeof(text));
+    rb_app_failure_text(&failure, RB_STRING_NONE, RB_STRING_NONE, text, sizeof(text));
     RB_EXPECT_EQ_STR(text, "The game could not start.");
 }

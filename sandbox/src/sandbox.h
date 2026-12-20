@@ -109,11 +109,11 @@ typedef struct sandbox_outside {
 
 /* The user interface hall: its own state, the widgets are made from it each time. */
 typedef struct sandbox_ui {
-    u32         count;   /* ADD's presses since the last CLEAR */
-    u32         size;    /* which of the small window's sizes */
-    bool        rounded; /* which of the two looks */
-    const char *last;    /* what the last press did; NULL: none yet */
-    rb_ui       ui;      /* the widget held; the mouse comes from the view */
+    u32       count;   /* ADD's presses since the last CLEAR */
+    u32       size;    /* which of the small window's sizes */
+    bool      rounded; /* which of the two looks */
+    rb_string last;    /* what the last press did; none yet */
+    rb_ui     ui;      /* the widget held; the mouse comes from the view */
 } sandbox_ui;
 
 /*
@@ -228,6 +228,7 @@ typedef struct sandbox_state {
 typedef struct sandbox_view {
     rb_app        *app;
     rb_renderer   *renderer;
+    rb_arena      *frame; /* the frame arena, to compose the texts in */
     const rb_font *font;  /* NULL: the font failed, skip the text */
     f64            alpha; /* render's fraction of the next step */
     f32            zoom;  /* screen pixels per hall unit */
@@ -249,9 +250,9 @@ typedef struct sandbox_view {
  * being the current one, paused or not.
  */
 typedef struct sandbox_hall {
-    const char *name;  /* for sandbox.goto and the log: lowercase, one word */
-    const char *title; /* on its frame */
-    const char *keys;  /* its own keys, on its frame; NULL: none */
+    rb_string name;  /* for sandbox.goto and the log: lowercase, one word */
+    rb_string title; /* on its frame */
+    rb_string keys;  /* its own keys, on its frame; none: it has none */
     void (*init)(sandbox_state *game, rb_app *app);
     void (*shutdown)(sandbox_state *game, rb_app *app);
     void (*update)(sandbox_state *game, rb_app *app, f32 dt);
@@ -317,6 +318,8 @@ f32 sandbox_meter_update(f32 meter, f32 peak, f32 dt);
 void sandbox_draw_meter(rb_renderer *renderer, f32 x, f32 y, f32 width, f32 meter);
 /* A translucent dark panel behind a group of things. */
 void sandbox_draw_panel(rb_renderer *renderer, f32 x, f32 y, f32 width, f32 height);
+/* `text`, or what fits of it in `length` bytes: names that come from a driver run long. */
+rb_string sandbox_cut(rb_string text, usize length);
 /* A point of the hall, in its units, to window pixels. */
 rb_vec2 sandbox_view_to_screen(const sandbox_view *view, rb_vec2 point);
 
@@ -347,11 +350,12 @@ typedef struct sandbox_table {
 /* A table in the shared colors, its texts `size` high; its place and its sizes are the caller's. */
 sandbox_table sandbox_table_make(rb_renderer *renderer, const rb_font *font, f32 size);
 
-void sandbox_table_row(const sandbox_table *table, u32 row, const char *label, const char *a,
-                       const char *b, const char *c);
+/* Any of the values may be none: its column stays empty. */
+void sandbox_table_row(const sandbox_table *table, u32 row, rb_string label, rb_string a,
+                       rb_string b, rb_string c);
 /* Free text in a row: left at the label's place or right at the last value's. */
 void sandbox_table_text(const sandbox_table *table, u32 row, const rb_text_style *style, bool right,
-                        const char *text);
+                        rb_string text);
 
 /*
  * The left button's event `type` (RB_EVENT_MOUSE_BUTTON_PRESSED or _RELEASED)

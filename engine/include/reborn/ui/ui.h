@@ -20,7 +20,7 @@
  *   rb_ui_list   list = {0};
  *   rb_ui_list_add(&list, &(rb_ui_widget){
  *       .rect = rb_ui_layout_rect(&layout, RB_UI_ANCHOR_CENTER, 0.0f, -17.0f, 80.0f, 14.0f),
- *       .label = "PLAY", .name = "PLAY", .action = MY_PLAY});
+ *       .label = RB_STRING("PLAY"), .name = RB_STRING("PLAY"), .action = MY_PLAY});
  *
  *   // on_event: the interface first, then the game.
  *   rb_ui_response response = rb_ui_handle_event(&ui, &list, event);
@@ -85,17 +85,14 @@ RB_API rb_rect rb_ui_layout_rect(const rb_ui_layout *layout, rb_ui_anchor anchor
  * Widgets
  * ========================================================================== */
 
-/* Longest label, the '\0' included: snprintf into it cuts a longer one. */
-#define RB_UI_LABEL_MAX 32u
-
 /** A button: what it is, not what it looks like. */
 typedef struct rb_ui_widget {
-    rb_rect     rect;                   /* window pixels: where a press is its */
-    char        label[RB_UI_LABEL_MAX]; /* what it says; empty when the game draws an icon */
-    const char *name; /* its identity, unique in the list, whatever its label says now: what an
-                         agent asks for. A string that outlives the list */
-    bool disabled;    /* shown, but a press does nothing now */
-    u32  action;      /* the game's own number for what a press does */
+    rb_rect   rect;  /* window pixels: where a press is its */
+    rb_string label; /* what it says; none when the game draws an icon */
+    rb_string name;  /* its identity, unique in the list, whatever its label says now: what an
+                        agent asks for */
+    bool disabled;   /* shown, but a press does nothing now */
+    u32  action;     /* the game's own number for what a press does */
 } rb_ui_widget;
 
 /* What one screen shows: more asks for a list that scrolls, not for more room. */
@@ -104,6 +101,9 @@ typedef struct rb_ui_widget {
 /**
  * The widgets one screen shows, in drawing order: where two overlap, the later
  * is on top. Zeroed, it is empty.
+ *
+ * Made again at each use, its labels composed in the frame arena: the texts of
+ * its widgets must live as long as the list.
  */
 typedef struct rb_ui_list {
     rb_ui_widget items[RB_UI_MAX_WIDGETS];
@@ -113,14 +113,14 @@ typedef struct rb_ui_list {
 /**
  * Appends a copy of `widget`.
  *
- * @param widget its name not NULL and not in the list yet, and the list not
+ * @param widget with a name, not in the list yet, and the list not
  *     full (RB_ASSERT)
  * @return the copy, to finish filling it
  */
 RB_API rb_ui_widget *rb_ui_list_add(rb_ui_list *list, const rb_ui_widget *widget);
 
 /** The widget called `name`, NULL if it does not show. */
-RB_API const rb_ui_widget *rb_ui_list_find(const rb_ui_list *list, const char *name);
+RB_API const rb_ui_widget *rb_ui_list_find(const rb_ui_list *list, rb_string name);
 
 /** The topmost widget under `point` (window pixels, edges included), NULL if none. */
 RB_API const rb_ui_widget *rb_ui_list_at(const rb_ui_list *list, rb_vec2 point);

@@ -11,7 +11,7 @@
  *       while (!atomic_load(&quit)) { ...; RB_LOG_DEBUG("filled"); }
  *   }
  *
- *   rb_thread *audio = rb_thread_start(&(rb_thread_desc){.name = "audio", .fn = mix});
+ *   rb_thread *audio = rb_thread_start(&(rb_thread_desc){.name = RB_STRING("audio"), .fn = mix});
  *   ...
  *   atomic_store(&quit, true);   // the thread must be told to stop: join only waits
  *   rb_thread_join(audio);
@@ -45,7 +45,7 @@ typedef void (*rb_thread_fn)(void *user);
 
 /** A thread to start. Fields added later default to zero. */
 typedef struct rb_thread_desc {
-    const char  *name; /* required: in debuggers, profilers and the thread's log records */
+    rb_string    name; /* required: in debuggers, profilers and the thread's log records */
     rb_thread_fn fn;   /* required: runs on the new thread; the thread ends when it returns */
     void        *user; /* passed to fn */
     u32          log_capacity; /* 0: RB_THREAD_LOG_CAPACITY_DEFAULT; about 2 KiB each */
@@ -68,8 +68,8 @@ RB_API rb_thread *rb_thread_start(const rb_thread_desc *desc);
  */
 RB_API void rb_thread_join(rb_thread *thread);
 
-/** The name as stored: cut to RB_THREAD_NAME_MAX - 1 bytes. */
-RB_API const char *rb_thread_get_name(const rb_thread *thread);
+/** The name as stored, until the join: cut to RB_THREAD_NAME_MAX - 1 bytes. */
+RB_API rb_string rb_thread_get_name(const rb_thread *thread);
 
 /** 1 for the first thread started, then 2...: never reused, unlike the OS's ids. */
 RB_API u32 rb_thread_get_id(const rb_thread *thread);

@@ -21,10 +21,10 @@ bool rb_app_config_validate(const rb_app_config *config);
 
 /* What the engine's own options asked for. */
 typedef struct rb_app_options {
-    const char *script_path; /* --script <file>; NULL if not given */
-    bool        listen;      /* --listen <port> given */
-    u16         port;        /* 0: the system chooses */
-    const char *save_dir;    /* --save-dir <folder>; NULL: the player's */
+    rb_string script_path; /* --script <file>; none if not given */
+    bool      listen;      /* --listen <port> given */
+    u16       port;        /* 0: the system chooses */
+    rb_string save_dir;    /* --save-dir <folder>; none: the player's */
 } rb_app_options;
 
 typedef enum rb_app_args_result {

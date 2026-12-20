@@ -238,14 +238,13 @@ void rb_png_data_free(rb_png_data *data, rb_allocator allocator) {
  * Files
  * ========================================================================== */
 
-bool rb_image_write_png(const rb_image *image, const char *path, rb_allocator scratch,
-                        usize *bytes) {
-    RB_ASSERT(image != NULL && path != NULL);
+bool rb_image_write_png(const rb_image *image, rb_string path, rb_allocator scratch, usize *bytes) {
+    RB_ASSERT(image != NULL && path.data != NULL);
     if (bytes != NULL) {
         *bytes = 0;
     }
     if (image->width == 0 || image->height == 0 || image->pixels == NULL) {
-        RB_LOG_ERROR("PNG \"%s\": the image has no pixels", path);
+        RB_LOG_ERROR("PNG \"" RB_STRING_FMT "\": the image has no pixels", RB_STRING_ARG(path));
         return false;
     }
     rb_png_data data;

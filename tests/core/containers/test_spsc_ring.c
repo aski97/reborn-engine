@@ -125,8 +125,8 @@ static void spsc_stress_producer(void *user) {
 RB_TEST(spsc_ring, another_thread_sees_every_value_once_and_in_order) {
     spsc_stress s;
     rb_spsc_ring_init(&s.ring, RB_ARRAY_COUNT(s.values));
-    rb_thread *producer = rb_thread_start(
-        &(rb_thread_desc){.name = "spsc-producer", .fn = spsc_stress_producer, .user = &s});
+    rb_thread *producer = rb_thread_start(&(rb_thread_desc){
+        .name = RB_STRING("spsc-producer"), .fn = spsc_stress_producer, .user = &s});
     RB_REQUIRE(producer != NULL);
 
     u32 expected = 0;

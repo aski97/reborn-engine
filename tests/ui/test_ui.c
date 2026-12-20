@@ -4,7 +4,6 @@
  */
 
 /* The interface: the layout, the widgets, their behavior, the reply. */
-#include <string.h>
 
 #include "rb_test.h"
 
@@ -46,12 +45,12 @@ RB_TEST(ui, a_rectangle_is_placed_from_its_anchor_in_units) {
 static rb_ui_list two_widgets(void) {
     rb_ui_list list = {0};
     rb_ui_list_add(&list, &(rb_ui_widget){.rect = {10.0f, 10.0f, 100.0f, 20.0f},
-                                          .label = "PLAY",
-                                          .name = "play",
+                                          .label = RB_STRING("PLAY"),
+                                          .name = RB_STRING("play"),
                                           .action = 7});
     rb_ui_widget *quit = rb_ui_list_add(
-        &list, &(rb_ui_widget){.rect = {10.0f, 40.0f, 100.0f, 20.0f}, .name = "quit"});
-    strcpy(quit->label, "QUIT");
+        &list, &(rb_ui_widget){.rect = {10.0f, 40.0f, 100.0f, 20.0f}, .name = RB_STRING("quit")});
+    quit->label = RB_STRING("QUIT");
     quit->disabled = true;
     return list;
 }
@@ -70,8 +69,8 @@ RB_TEST(ui, a_widget_is_found_by_its_place_edges_included) {
 
 RB_TEST(ui, a_widget_is_found_by_its_name_not_its_label) {
     rb_ui_list list = two_widgets();
-    RB_EXPECT(rb_ui_list_find(&list, "quit") == &list.items[1]);
-    RB_EXPECT(rb_ui_list_find(&list, "PLAY") == NULL);
+    RB_EXPECT(rb_ui_list_find(&list, RB_STRING("quit")) == &list.items[1]);
+    RB_EXPECT(rb_ui_list_find(&list, RB_STRING("PLAY")) == NULL);
 }
 
 /* ============================================================================
@@ -109,7 +108,7 @@ RB_TEST(ui, a_widget_is_pressed_when_the_button_comes_up_over_it) {
     RB_EXPECT(response.pressed == NULL);
     /* The list is made again meanwhile, its label another: the name is the same. */
     rb_ui_list again = two_widgets();
-    strcpy(again.items[0].label, "GO");
+    again.items[0].label = RB_STRING("GO");
     event = release(RB_MOUSE_BUTTON_LEFT, 90, 12);
     response = rb_ui_handle_event(&ui, &again, &event);
     RB_EXPECT(response.taken);
@@ -157,7 +156,7 @@ RB_TEST(ui, a_widget_that_changed_while_held_is_not_pressed) {
     rb_event   up = release(RB_MOUSE_BUTTON_LEFT, 50, 20);
     rb_ui_handle_event(&ui, &list, &down);
     rb_ui_list changed = two_widgets();
-    changed.items[0].name = "resume";
+    changed.items[0].name = RB_STRING("resume");
     RB_EXPECT(rb_ui_handle_event(&ui, &changed, &up).pressed == NULL);
     rb_ui_handle_event(&ui, &list, &down);
     changed = two_widgets();
@@ -205,7 +204,8 @@ RB_TEST(ui, a_disabled_widget_takes_the_press_and_does_nothing) {
 RB_TEST(ui, where_two_overlap_the_last_added_answers) {
     rb_ui      ui = {0};
     rb_ui_list list = two_widgets();
-    rb_ui_list_add(&list, &(rb_ui_widget){.rect = {40.0f, 0.0f, 20.0f, 100.0f}, .name = "over"});
+    rb_ui_list_add(
+        &list, &(rb_ui_widget){.rect = {40.0f, 0.0f, 20.0f, 100.0f}, .name = RB_STRING("over")});
     rb_vec2 both = {50.0f, 20.0f}, play = {20.0f, 20.0f};
     RB_EXPECT(click(&ui, &list, both, both).pressed == &list.items[2]);
     RB_EXPECT(rb_ui_get_state(&ui, &list, &list.items[2]) == RB_UI_STATE_HOVERED);
@@ -261,14 +261,20 @@ static void cmd_widgets(void *state, rb_app *app, const rb_command_args *args,
 RB_TEST(ui, a_reply_lists_the_widgets_by_name_with_their_pixels) {
     static rb_commands commands; /* too large for the stack */
     RB_REQUIRE(rb_commands_init(&commands, rb_heap_allocator()));
-    rb_command_desc desc = {"test.widgets", NULL, "the widgets", 0, 0, cmd_widgets};
+    rb_command_desc desc = {
+        RB_STRING("test.widgets"), RB_STRING_NONE, RB_STRING("the widgets"), 0, 0, cmd_widgets};
     RB_REQUIRE(rb_commands_add(&commands, &desc, true));
-    rb_ui_list  list = two_widgets();
-    const char *reply = rb_commands_run(&commands, "test.widgets", "socket", &list, NULL);
-    RB_REQUIRE(reply != NULL);
-    RB_EXPECT(strstr(reply, "\"widgets\":{\"play\":{\"label\":\"PLAY\",\"disabled\":false,\"x\":10,"
-                            "\"y\":10,\"width\":100,\"height\":20,\"center_x\":60,"
-                            "\"center_y\":20}") != NULL);
-    RB_EXPECT(strstr(reply, "\"quit\":{\"label\":\"QUIT\",\"disabled\":true") != NULL);
+    rb_ui_list list = two_widgets();
+    /* No label: the game draws an icon. */
+    rb_ui_list_add(&list, &(rb_ui_widget){.name = RB_STRING("pause")});
+    rb_string reply =
+        rb_commands_run(&commands, RB_STRING("test.widgets"), RB_STRING("socket"), &list, NULL);
+    RB_REQUIRE(reply.data != NULL);
+    RB_EXPECT(rb_test_contains(
+        reply, "\"widgets\":{\"play\":{\"label\":\"PLAY\",\"disabled\":false,\"x\":10,"
+               "\"y\":10,\"width\":100,\"height\":20,\"center_x\":60,"
+               "\"center_y\":20}"));
+    RB_EXPECT(rb_test_contains(reply, "\"quit\":{\"label\":\"QUIT\",\"disabled\":true"));
+    RB_EXPECT(rb_test_contains(reply, "\"pause\":{\"label\":\"\""));
     rb_commands_deinit(&commands);
 }

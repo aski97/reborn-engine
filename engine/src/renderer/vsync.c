@@ -8,14 +8,14 @@
  */
 #include <reborn/renderer/renderer.h>
 
-const char *rb_vsync_name(rb_vsync vsync) {
+rb_string rb_vsync_name(rb_vsync vsync) {
     switch (vsync) {
     case RB_VSYNC_ON:
-        return "on";
+        return RB_STRING("on");
     case RB_VSYNC_OFF:
-        return "off";
+        return RB_STRING("off");
     case RB_VSYNC_COUNT:
         break;
     }
-    return "unknown";
+    return RB_STRING("unknown");
 }

@@ -28,6 +28,7 @@
 #include <time.h>
 
 #include "core/containers/spsc_ring.h"
+#include "core/file/file_internal.h"
 #include "core/log_internal.h"
 #include "core/os/os_console.h"
 #include "core/os/os_file.h"
@@ -67,7 +68,7 @@ struct rb_log_queue {
     _Atomic(u64)       ns_last;
     _Atomic(u64)       ns_max;
     u64                dropped_reported;
-    const char        *thread_name;
+    rb_string          thread_name;
     log_queued_record *records; /* ring.capacity of them */
     rb_allocator       allocator;
 };
@@ -122,8 +123,9 @@ static _Thread_local rb_log_queue *t_log_queue;
  * Levels
  * ========================================================================== */
 
-static const char *const LOG_LEVEL_NAMES[RB_LOG_LEVEL_COUNT] = {
-    "TRACE", "DEBUG", "INFO", "WARN", "ERROR", "FATAL",
+static const rb_string LOG_LEVEL_NAMES[RB_LOG_LEVEL_COUNT] = {
+    RB_STRING("TRACE"), RB_STRING("DEBUG"), RB_STRING("INFO"),
+    RB_STRING("WARN"),  RB_STRING("ERROR"), RB_STRING("FATAL"),
 };
 
 /* ANSI SGR codes: gray, cyan, green, yellow, red, bright white on red. */
@@ -134,9 +136,9 @@ static const char *const LOG_LEVEL_COLORS[RB_LOG_LEVEL_COUNT] = {
 #define LOG_COLOR_RESET "\x1b[0m"
 #define LOG_COLOR_DIM   "\x1b[90m"
 
-const char *rb_log_level_name(rb_log_level level) {
+rb_string rb_log_level_name(rb_log_level level) {
     /* The cast also rejects negative values: an enum may hold any int. */
-    return (u32)level < RB_LOG_LEVEL_COUNT ? LOG_LEVEL_NAMES[level] : "?";
+    return (u32)level < RB_LOG_LEVEL_COUNT ? LOG_LEVEL_NAMES[level] : RB_STRING("?");
 }
 
 /* ============================================================================
@@ -150,7 +152,7 @@ const char *rb_log_level_name(rb_log_level level) {
 static void writer_path(rb_text_writer *w, const char *path) {
     for (const char *c = path; *c != '\0'; ++c) {
         char ch = *c == '\\' ? '/' : *c;
-        rb_text_writer_bytes(w, &ch, 1);
+        rb_text_writer_str(w, (rb_string){&ch, 1});
     }
 }
 
@@ -166,33 +168,34 @@ usize rb_log_format_console(const rb_log_record *record, bool color, char *out, 
         return 0;
     }
     rb_text_writer w = {out, capacity, 0, false};
-    const char    *name = rb_log_level_name(record->level);
+    rb_string      name = rb_log_level_name(record->level);
     const char    *level_color =
         (u32)record->level < RB_LOG_LEVEL_COUNT ? LOG_LEVEL_COLORS[record->level] : LOG_COLOR_RESET;
     out[0] = '\0';
 
-    /* %-5s pads every level name to the width of the longest, so messages line up. */
+    /* %-5.*s pads every level name to the width of the longest, so messages line up. */
     if (color) {
-        rb_text_writer_fmt(&w, LOG_COLOR_DIM "%9.3f" LOG_COLOR_RESET " %s%-5s" LOG_COLOR_RESET " ",
-                           record->time, level_color, name);
+        rb_text_writer_fmt(&w,
+                           LOG_COLOR_DIM "%9.3f" LOG_COLOR_RESET " %s%-5.*s" LOG_COLOR_RESET " ",
+                           record->time, level_color, RB_STRING_ARG(name));
     } else {
-        rb_text_writer_fmt(&w, "%9.3f %-5s ", record->time, name);
+        rb_text_writer_fmt(&w, "%9.3f %-5.*s ", record->time, RB_STRING_ARG(name));
     }
-    if (record->thread != NULL) {
-        rb_text_writer_fmt(&w, "[%s] ", record->thread);
+    if (record->thread.data != NULL) {
+        rb_text_writer_fmt(&w, "[" RB_STRING_FMT "] ", RB_STRING_ARG(record->thread));
     }
     rb_text_writer_str(&w, record->message);
 
     /* Below WARN the location is noise on a console; the JSON file always has it. */
     if (record->level >= RB_LOG_LEVEL_WARN) {
-        rb_text_writer_str(&w, color ? "  " LOG_COLOR_DIM "(" : "  (");
+        rb_text_writer_str(&w, color ? RB_STRING("  " LOG_COLOR_DIM "(") : RB_STRING("  ("));
         writer_path(&w, record->file);
         rb_text_writer_fmt(&w, ":%" PRIu32 ")", record->line);
         if (color) {
-            rb_text_writer_str(&w, LOG_COLOR_RESET);
+            rb_text_writer_str(&w, RB_STRING(LOG_COLOR_RESET));
         }
     }
-    rb_text_writer_str(&w, "\n");
+    rb_text_writer_str(&w, RB_STRING("\n"));
 
     if (w.overflow) {
         /* Cut, but still one line: the next record must not start mid-line. */
@@ -203,22 +206,23 @@ usize rb_log_format_console(const rb_log_record *record, bool color, char *out, 
     return w.length;
 }
 
-static void json_record(rb_text_writer *w, const rb_log_record *record, const char *message) {
-    rb_text_writer_fmt(w, "{\"t\":%.6f,\"ts\":%" PRId64 ",\"level\":\"%s\",", record->time,
-                       record->unix_ms, rb_log_level_name(record->level));
+static void json_record(rb_text_writer *w, const rb_log_record *record, rb_string message) {
+    rb_text_writer_fmt(w, "{\"t\":%.6f,\"ts\":%" PRId64 ",\"level\":\"" RB_STRING_FMT "\",",
+                       record->time, record->unix_ms,
+                       RB_STRING_ARG(rb_log_level_name(record->level)));
     /* Left out for the main thread, which logs most of the lines: they stay shorter. */
-    if (record->thread != NULL) {
-        rb_text_writer_str(w, "\"thread\":");
+    if (record->thread.data != NULL) {
+        rb_text_writer_str(w, RB_STRING("\"thread\":"));
         rb_text_writer_json_string(w, record->thread, false);
-        rb_text_writer_str(w, ",");
+        rb_text_writer_str(w, RB_STRING(","));
     }
-    rb_text_writer_str(w, "\"file\":");
-    rb_text_writer_json_string(w, record->file, true);
+    rb_text_writer_str(w, RB_STRING("\"file\":"));
+    rb_text_writer_json_string(w, rb_string_from_cstr(record->file), true);
     rb_text_writer_fmt(w, ",\"line\":%" PRIu32 ",\"func\":", record->line);
-    rb_text_writer_json_string(w, record->func, false);
-    rb_text_writer_str(w, ",\"msg\":");
+    rb_text_writer_json_string(w, rb_string_from_cstr(record->func), false);
+    rb_text_writer_str(w, RB_STRING(",\"msg\":"));
     rb_text_writer_json_string(w, message, false);
-    rb_text_writer_str(w, "}\n");
+    rb_text_writer_str(w, RB_STRING("}\n"));
 }
 
 usize rb_log_format_json(const rb_log_record *record, char *out, usize capacity) {
@@ -239,7 +243,7 @@ usize rb_log_format_json(const rb_log_record *record, char *out, usize capacity)
      */
     w = (rb_text_writer){out, capacity, 0, false};
     out[0] = '\0';
-    json_record(&w, record, "(message too long for the JSON line buffer)");
+    json_record(&w, record, RB_STRING("(message too long for the JSON line buffer)"));
     if (w.overflow) {
         out[0] = '\0';
         return 0;
@@ -384,21 +388,25 @@ static void log_announce_clock(void) {
 
 /* Adds the JSON lines sink. True when there is nothing to open. Logs its own failures. */
 static bool log_open_file(const rb_log_config *cfg) {
-    if (cfg->file_path == NULL) {
+    if (cfg->file_path.data == NULL) {
         return true;
+    }
+    char path[RB_FILE_PATH_MAX];
+    if (!rb_file_path_to_cstr(cfg->file_path, path)) {
+        return false;
     }
     /*
      * "b": no "\n" -> "\r\n" translation on Windows; the file has the same bytes
      * everywhere. Not fopen, which on Windows does not read the path as UTF-8.
      */
-    FILE *file = rb_os_file_open(cfg->file_path, "wb");
+    FILE *file = rb_os_file_open(path, "wb");
     if (file == NULL) {
-        RB_LOG_ERROR("Cannot open log file '%s' (%s)", cfg->file_path, strerror(errno));
+        RB_LOG_ERROR("Cannot open log file '%s' (%s)", path, strerror(errno));
         return false;
     }
     if (!rb_log_add_sink(log_file_sink, file, cfg->file_level)) {
         fclose(file);
-        RB_LOG_ERROR("No free log sink for the file '%s'", cfg->file_path);
+        RB_LOG_ERROR("No free log sink for the file '%s'", path);
         return false;
     }
     g_log.file = file;
@@ -439,20 +447,23 @@ void rb_log_shutdown(void) {
  * Logging
  * ========================================================================== */
 
-/* Into `msg`, RB_LOG_MESSAGE_MAX bytes: the main thread's buffer or a queue's slot. */
-static RB_PRINTF_FORMAT(2, 0) void log_format_message(char *msg, const char *fmt, va_list args) {
+/* Into `msg`, RB_LOG_MESSAGE_MAX bytes: the main thread's buffer or a queue's slot. The message. */
+static RB_PRINTF_FORMAT(2, 0) rb_string
+    log_format_message(char *msg, const char *fmt, va_list args) {
     int needed = vsnprintf(msg, RB_LOG_MESSAGE_MAX, fmt, args);
     if (needed < 0) {
         snprintf(msg, RB_LOG_MESSAGE_MAX, "(invalid log format: \"%s\")", fmt);
-        return;
+        return rb_string_from_cstr(msg);
     }
     if ((usize)needed < RB_LOG_MESSAGE_MAX) {
-        return;
+        return (rb_string){msg, (usize)needed};
     }
 
     /* Cut: make room for "..." and the NUL, never in the middle of a character. */
-    usize end = rb_utf8_prefix_length(msg, RB_LOG_MESSAGE_MAX - 4);
+    usize end =
+        rb_utf8_prefix((rb_string){msg, RB_LOG_MESSAGE_MAX - 1}, RB_LOG_MESSAGE_MAX - 4).length;
     memcpy(msg + end, "...", 4);
+    return (rb_string){msg, end + 3};
 }
 
 /*
@@ -522,9 +533,9 @@ static RB_PRINTF_FORMAT(6, 0) void log_enqueue(rb_log_queue *queue, rb_log_level
         return;
     }
     log_queued_record *slot = &queue->records[index];
-    log_format_message(slot->message, fmt, args);
+    rb_string          message = log_format_message(slot->message, fmt, args);
     slot->record = log_record_begin(level, file, line, func);
-    slot->record.message = slot->message;
+    slot->record.message = message;
     slot->record.thread = queue->thread_name;
     rb_spsc_ring_commit(&queue->ring);
     log_queue_time_call(queue, rb_time_now() - start);
@@ -554,11 +565,11 @@ void rb_log_write(rb_log_level level, const char *file, u32 line, const char *fu
 
     va_list args;
     va_start(args, fmt);
-    log_format_message(g_log.message, fmt, args);
+    rb_string message = log_format_message(g_log.message, fmt, args);
     va_end(args);
 
     rb_log_record record = log_record_begin(level, file, line, func);
-    record.message = g_log.message;
+    record.message = message;
     log_deliver(&record);
 
     g_log.writing = false;
@@ -571,12 +582,12 @@ void rb_log_write(rb_log_level level, const char *file, u32 line, const char *fu
 /* Counted as the thread's memory: the queue lives and dies with it. */
 #define LOG_QUEUE_TAG RB_MEMORY_TAG_THREAD
 
-rb_log_queue *rb_log_queue_create(rb_allocator allocator, u32 capacity, const char *thread_name) {
+rb_log_queue *rb_log_queue_create(rb_allocator allocator, u32 capacity, rb_string thread_name) {
     LOG_ASSERT_MAIN_THREAD();
-    RB_ASSERT(thread_name != NULL);
+    RB_ASSERT(thread_name.data != NULL);
     if (g_log.queue_count == RB_LOG_MAX_QUEUES) {
-        RB_LOG_ERROR("Thread '%s': no free log queue (%u threads already log)", thread_name,
-                     RB_LOG_MAX_QUEUES);
+        RB_LOG_ERROR("Thread '" RB_STRING_FMT "': no free log queue (%u threads already log)",
+                     RB_STRING_ARG(thread_name), RB_LOG_MAX_QUEUES);
         return NULL;
     }
     rb_log_queue *queue = RB_ALLOC_TYPE(allocator, rb_log_queue, LOG_QUEUE_TAG);
@@ -614,8 +625,10 @@ static void log_drain_queue(rb_log_queue *queue) {
 
     u64 dropped = atomic_load_explicit(&queue->dropped, memory_order_relaxed);
     if (dropped != queue->dropped_reported) {
-        RB_LOG_WARN("Thread '%s': %" PRIu64 " log messages dropped, its queue holds %u",
-                    queue->thread_name, dropped - queue->dropped_reported, queue->ring.capacity);
+        RB_LOG_WARN("Thread '" RB_STRING_FMT "': %" PRIu64
+                    " log messages dropped, its queue holds %u",
+                    RB_STRING_ARG(queue->thread_name), dropped - queue->dropped_reported,
+                    queue->ring.capacity);
         queue->dropped_reported = dropped;
     }
 }

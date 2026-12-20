@@ -135,10 +135,11 @@ static rb_renderer_info renderer_get_info(const void *state) {
     bool                   has_swapchain = swapchain->handle != VK_NULL_HANDLE;
     const char *mode = has_swapchain ? rb_vk_present_mode_name(swapchain->present_mode) : "none";
     return (rb_renderer_info){
-        .gpu_name = renderer->device.properties.deviceName,
-        .gpu_type = rb_vk_device_type_name(renderer->device.properties.deviceType),
+        .gpu_name = rb_string_from_cstr(renderer->device.properties.deviceName),
+        .gpu_type =
+            rb_string_from_cstr(rb_vk_device_type_name(renderer->device.properties.deviceType)),
         /* Modes the engine never asks for, from extensions: not named, still not "none". */
-        .present_mode = mode != NULL ? mode : "other",
+        .present_mode = mode != NULL ? rb_string_from_cstr(mode) : RB_STRING("other"),
         .width = has_swapchain ? swapchain->extent.width : 0,
         .height = has_swapchain ? swapchain->extent.height : 0,
         .image_count = has_swapchain ? swapchain->image_count : 0,
@@ -579,7 +580,7 @@ static void renderer_end_frame(void *state) {
  * ========================================================================== */
 
 const rb_renderer_backend RB_RENDERER_BACKEND_VULKAN = {
-    .name = "vulkan",
+    .name = RB_STRING("vulkan"),
     .state_size = sizeof(rb_vk_renderer),
     .startup = renderer_startup,
     .shutdown = renderer_shutdown,

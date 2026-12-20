@@ -53,9 +53,11 @@ typedef struct blink_buttons {
  * owned), on every other page BACK; the pause button in the top right corner
  * while a game can be paused (the rules keep targets out of it); RESUME while
  * it can be resumed; MENU at game over, once a click may restart. The view
- * draws this list, the engine tests the presses against it.
+ * draws this list, the engine tests the presses against it. Its labels may be
+ * composed in `frame`, the frame arena: the list lasts no longer.
  */
-void blink_input_buttons(const blink_state *state, rb_vec2 window, blink_buttons *out);
+void blink_input_buttons(const blink_state *state, rb_vec2 window, rb_arena *frame,
+                         blink_buttons *out);
 
 /*
  * The action `event` stands for, if any. `ui` follows the mouse and takes the
@@ -64,9 +66,10 @@ void blink_input_buttons(const blink_state *state, rb_vec2 window, blink_buttons
  * pixels). Space starts a game; Esc pauses and resumes (on a title's page and
  * at game over: the menu); S, L and C show the shop, the legend and the credits
  * on the title (again: the menu); the window losing its focus or minimized
- * pauses. False for every other event.
+ * pauses. False for every other event. `frame` as for blink_input_buttons.
  */
 bool blink_input_translate(rb_ui *ui, const rb_event *event, const blink_state *state,
-                           const rb_camera2d *camera, rb_vec2 target, blink_action *out);
+                           const rb_camera2d *camera, rb_vec2 target, rb_arena *frame,
+                           blink_action *out);
 
 #endif /* BLINK_INPUT_H */

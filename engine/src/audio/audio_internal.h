@@ -72,8 +72,7 @@ typedef struct rb_audio_capture_file {
  * whole or not at all. False (logged) when the capture fails, nothing has
  * played yet or the file cannot be written.
  */
-bool rb_audio_capture_save(rb_audio *audio, const char *path, u32 frames,
-                           rb_audio_capture_file *out);
+bool rb_audio_capture_save(rb_audio *audio, rb_string path, u32 frames, rb_audio_capture_file *out);
 
 /* Stops the thread, which closes its device, and frees everything. NULL does nothing. */
 void rb_audio_shutdown(rb_audio *audio);

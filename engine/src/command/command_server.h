@@ -31,6 +31,7 @@ typedef struct rb_command_server {
     /* Bytes received and not yet returned as lines: room for the longest one and its "\r\n". */
     char  input[RB_COMMAND_LINE_MAX + 2];
     usize input_length;
+    char  line[RB_COMMAND_LINE_MAX]; /* the last one returned */
     /* A line was too long: the rest of it is skipped up to its '\n'. */
     bool discarding;
 } rb_command_server;
@@ -49,11 +50,11 @@ typedef enum rb_command_server_next {
 
 /*
  * Accepts a waiting client if none is connected, reads what arrived, returns
- * the next complete line. `line` has room for RB_COMMAND_LINE_MAX + 1 bytes.
+ * the next complete line, good until the next call.
  */
-rb_command_server_next rb_command_server_next_line(rb_command_server *server, char *line);
+rb_command_server_next rb_command_server_next_line(rb_command_server *server, rb_string *line);
 
 /* Sends a reply to the current client; one that does not read is disconnected. */
-void rb_command_server_reply(rb_command_server *server, const char *reply);
+void rb_command_server_reply(rb_command_server *server, rb_string reply);
 
 #endif /* RB_COMMAND_COMMAND_SERVER_H */

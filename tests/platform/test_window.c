@@ -14,13 +14,14 @@
 
 #include "failing_allocator.h"
 
-static const rb_window_desc SMALL = {.title = "Reborn slots test", .width = 160, .height = 120};
+static const rb_window_desc SMALL = {
+    .title = RB_STRING("Reborn slots test"), .width = 160, .height = 120};
 
 RB_TEST(window, a_size_of_zero_is_refused) {
     rb_platform *platform = rb_platform_startup(rb_heap_allocator());
     RB_REQUIRE(platform != NULL);
-    rb_window_desc no_width = {.title = "", .width = 0, .height = 120};
-    rb_window_desc no_height = {.title = "", .width = 160, .height = 0};
+    rb_window_desc no_width = {.title = RB_STRING(""), .width = 0, .height = 120};
+    rb_window_desc no_height = {.title = RB_STRING(""), .width = 160, .height = 0};
     RB_EXPECT_EQ_UINT(rb_window_create(platform, &no_width).id, 0);
     RB_EXPECT_EQ_UINT(rb_window_create(platform, &no_height).id, 0);
     rb_platform_shutdown(platform);
@@ -32,7 +33,7 @@ RB_TEST(window, one_the_backend_cannot_open_gives_its_slot_back) {
     RB_REQUIRE(platform != NULL);
     rb_window_desc refused = SMALL;
 #if defined(RB_PLATFORM_WINDOWS)
-    refused.title = "\xff"; /* not UTF-8 */
+    refused.title = RB_STRING("\xff"); /* not UTF-8 */
 #else
     refused.width = 40000; /* past 32767, where X11's coordinates end */
 #endif

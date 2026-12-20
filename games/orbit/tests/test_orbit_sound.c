@@ -4,7 +4,6 @@
  */
 
 /* Orbit's sound layer without a device: which sounds a step's events ask for. */
-#include <string.h>
 
 #include "rb_test.h"
 
@@ -122,13 +121,13 @@ RB_TEST(orbit_sound, a_full_step_fits) {
 /* Every sound has its own WAV file under sounds/. */
 RB_TEST(orbit_sound, every_sound_has_a_file) {
     for (u32 i = 0; i < ORBIT_SOUND_COUNT; ++i) {
-        const char *path = orbit_sound_path((orbit_sound_id)i);
-        RB_REQUIRE(path != NULL);
-        RB_EXPECT(strncmp(path, "sounds/", 7) == 0);
-        usize length = strlen(path);
-        RB_EXPECT(length > 4 && strcmp(path + length - 4, ".wav") == 0);
+        rb_string path = orbit_sound_path((orbit_sound_id)i);
+        RB_REQUIRE(path.data != NULL);
+        RB_EXPECT(rb_test_starts_with(path, "sounds/"));
+        RB_REQUIRE(path.length > 4);
+        RB_EXPECT_EQ_STR(rb_string_slice(path, path.length - 4, 4), ".wav");
         for (u32 j = 0; j < i; ++j) {
-            RB_EXPECT(strcmp(path, orbit_sound_path((orbit_sound_id)j)) != 0);
+            RB_EXPECT(!rb_string_equals(path, orbit_sound_path((orbit_sound_id)j)));
         }
     }
 }

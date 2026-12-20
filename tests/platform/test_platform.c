@@ -304,14 +304,14 @@ RB_TEST(platform, state_updates_even_when_queue_is_full) {
 static const u8 ICON_PIXELS[4] = {0};
 
 RB_TEST(platform, icon_absent_is_not_set) {
-    rb_window_desc desc = {.title = "Icon", .width = 320, .height = 240};
+    rb_window_desc desc = {.title = RB_STRING("Icon"), .width = 320, .height = 240};
     RB_EXPECT(!rb_platform_common_is_icon_usable(&desc));
 }
 
 RB_TEST(platform, icon_within_the_limits_is_usable) {
     rb_image       images[] = {{16, 16, ICON_PIXELS}, {256, 256, ICON_PIXELS}};
     rb_window_desc desc = {
-        .title = "Icon", .width = 320, .height = 240, .icons = images, .icon_count = 2};
+        .title = RB_STRING("Icon"), .width = 320, .height = 240, .icons = images, .icon_count = 2};
     RB_EXPECT(rb_platform_common_is_icon_usable(&desc));
 }
 
@@ -324,11 +324,11 @@ RB_TEST(platform, icon_outside_the_limits_is_refused) {
         many[i] = (rb_image){16, 16, ICON_PIXELS};
     }
     RB_EXPECT(!rb_platform_common_is_icon_usable(&(rb_window_desc){
-        .title = "Icon", .width = 320, .height = 240, .icons = empty, .icon_count = 1}));
+        .title = RB_STRING("Icon"), .width = 320, .height = 240, .icons = empty, .icon_count = 1}));
     RB_EXPECT(!rb_platform_common_is_icon_usable(&(rb_window_desc){
-        .title = "Icon", .width = 320, .height = 240, .icons = large, .icon_count = 1}));
+        .title = RB_STRING("Icon"), .width = 320, .height = 240, .icons = large, .icon_count = 1}));
     RB_EXPECT(
-        !rb_platform_common_is_icon_usable(&(rb_window_desc){.title = "Icon",
+        !rb_platform_common_is_icon_usable(&(rb_window_desc){.title = RB_STRING("Icon"),
                                                              .width = 320,
                                                              .height = 240,
                                                              .icons = many,

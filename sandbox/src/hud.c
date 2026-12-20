@@ -10,8 +10,6 @@
  */
 #include "sandbox.h"
 
-#include <stdio.h>
-
 #include <reborn/core/clock.h>
 #include <reborn/core/memory.h>
 
@@ -97,11 +95,10 @@ static void hud_draw_frame_graph(const sandbox_hud *hud, rb_renderer *renderer, 
  * At most 4 characters, so the columns line up: "0", "720B", "7.6K", "52K",
  * "15M". Up a unit from 1000, so "1000K" never shows: it reads "1.0M".
  */
-static void hud_format_bytes(char *buf, usize size, usize bytes) {
+static rb_string hud_format_bytes(rb_arena *frame, usize bytes) {
     static const char units[] = {'K', 'M', 'G'};
     if (bytes < 1000) {
-        snprintf(buf, size, bytes == 0 ? "0" : "%zuB", bytes);
-        return;
+        return bytes == 0 ? RB_STRING("0") : rb_string_format(frame, "%zuB", bytes);
     }
     f64 value = (f64)bytes / 1024.0;
     u32 unit = 0;
@@ -109,42 +106,31 @@ static void hud_format_bytes(char *buf, usize size, usize bytes) {
         value /= 1024.0;
         ++unit;
     }
-    snprintf(buf, size, value < 10.0 ? "%.1f%c" : "%.0f%c", value, units[unit]);
+    return rb_string_format(frame, value < 10.0 ? "%.1f%c" : "%.0f%c", value, units[unit]);
 }
 
 /* Milliseconds in 4 characters too: "0.04", "16.7", "123"; "-" before the first window. */
-static void hud_format_ms(char *buf, usize size, f64 ms, bool known) {
+static rb_string hud_format_ms(rb_arena *frame, f64 ms, bool known) {
     if (!known) {
-        snprintf(buf, size, "-");
-    } else {
-        snprintf(buf, size, ms < 1.0 ? "%.2f" : ms < 100.0 ? "%.1f" : "%.0f", ms);
+        return RB_STRING("-");
     }
+    return rb_string_format(frame, ms < 1.0 ? "%.2f" : ms < 100.0 ? "%.1f" : "%.0f", ms);
 }
 
 /* A row of ms: average, 99th percentile (frames only), maximum. */
-static void hud_ms_row(const sandbox_table *table, u32 row, const char *label, f64 avg,
-                       const f64 *p99, f64 max, bool known) {
-    char a[16];
-    char b[16];
-    char c[16];
-    hud_format_ms(a, sizeof(a), avg, known);
-    hud_format_ms(b, sizeof(b), p99 != NULL ? *p99 : 0.0, known);
-    hud_format_ms(c, sizeof(c), max, known);
-    sandbox_table_row(table, row, label, a, p99 != NULL ? b : NULL, c);
+static void hud_ms_row(rb_arena *frame, const sandbox_table *table, u32 row, rb_string label,
+                       f64 avg, const f64 *p99, f64 max, bool known) {
+    sandbox_table_row(table, row, label, hud_format_ms(frame, avg, known),
+                      p99 != NULL ? hud_format_ms(frame, *p99, known) : RB_STRING_NONE,
+                      hud_format_ms(frame, max, known));
 }
 
 /* A row of bytes: used, peak and, for arenas, committed. */
-static void hud_bytes_row(const sandbox_table *table, u32 row, const char *label, usize used,
-                          usize peak, const usize *committed) {
-    char a[16];
-    char b[16];
-    char c[16];
-    hud_format_bytes(a, sizeof(a), used);
-    hud_format_bytes(b, sizeof(b), peak);
-    if (committed != NULL) {
-        hud_format_bytes(c, sizeof(c), *committed);
-    }
-    sandbox_table_row(table, row, label, a, b, committed != NULL ? c : NULL);
+static void hud_bytes_row(rb_arena *frame, const sandbox_table *table, u32 row, rb_string label,
+                          usize used, usize peak, const usize *committed) {
+    sandbox_table_row(table, row, label, hud_format_bytes(frame, used),
+                      hud_format_bytes(frame, peak),
+                      committed != NULL ? hud_format_bytes(frame, *committed) : RB_STRING_NONE);
 }
 
 /*
@@ -155,45 +141,51 @@ static void hud_bytes_row(const sandbox_table *table, u32 row, const char *label
  * and the validation counts.
  */
 static void hud_draw_stats_frame(rb_app *app, const sandbox_table *table) {
+    rb_arena          *frame = rb_app_get_frame_arena(app);
     rb_app_frame_stats stats = rb_app_get_frame_stats(app);
     bool               known = stats.frames > 0;
-    char               line[64];
+    rb_string          line;
 
-    sandbox_table_text(table, 0, &table->title, false, "FRAME");
-    snprintf(line, sizeof(line), "%.0f fps  %.0f steps/s", stats.fps, stats.steps_per_second);
-    sandbox_table_text(table, 0, &table->value, true, known ? line : "-");
-    sandbox_table_row(table, 1, "ms", "avg", "1%", "max");
-    hud_ms_row(table, 2, "frame", stats.frame_avg_ms, &stats.frame_p99_ms, stats.frame_max_ms,
+    sandbox_table_text(table, 0, &table->title, false, RB_STRING("FRAME"));
+    line = rb_string_format(frame, "%.0f fps  %.0f steps/s", stats.fps, stats.steps_per_second);
+    sandbox_table_text(table, 0, &table->value, true, known ? line : RB_STRING("-"));
+    sandbox_table_row(table, 1, RB_STRING("ms"), RB_STRING("avg"), RB_STRING("1%"),
+                      RB_STRING("max"));
+    hud_ms_row(frame, table, 2, RB_STRING("frame"), stats.frame_avg_ms, &stats.frame_p99_ms,
+               stats.frame_max_ms, known);
+    hud_ms_row(frame, table, 3, RB_STRING("work"), stats.work_avg_ms, NULL, stats.work_max_ms,
                known);
-    hud_ms_row(table, 3, "work", stats.work_avg_ms, NULL, stats.work_max_ms, known);
-    hud_ms_row(table, 4, "update", stats.update_avg_ms, NULL, stats.update_max_ms, known);
-    hud_ms_row(table, 5, "render", stats.render_avg_ms, NULL, stats.render_max_ms, known);
-    hud_ms_row(table, 6, "input", stats.input_age_avg_ms, NULL, stats.input_age_max_ms, known);
+    hud_ms_row(frame, table, 4, RB_STRING("update"), stats.update_avg_ms, NULL, stats.update_max_ms,
+               known);
+    hud_ms_row(frame, table, 5, RB_STRING("render"), stats.render_avg_ms, NULL, stats.render_max_ms,
+               known);
+    hud_ms_row(frame, table, 6, RB_STRING("input"), stats.input_age_avg_ms, NULL,
+               stats.input_age_max_ms, known);
 
     rb_renderer     *renderer = rb_app_get_renderer(app);
     rb_renderer_info info = rb_renderer_get_info(renderer);
-    sandbox_table_text(table, 7, &table->title, false, "GPU");
+    sandbox_table_text(table, 7, &table->title, false, RB_STRING("GPU"));
     sandbox_table_text(table, 7, &table->value, true, info.gpu_type);
     /* Cut to the column: driver names run to 40 characters and more. */
-    snprintf(line, sizeof(line), "%.26s", info.gpu_name);
-    sandbox_table_text(table, 8, &table->value, false, line);
+    sandbox_table_text(table, 8, &table->value, false, sandbox_cut(info.gpu_name, 26));
     sandbox_table_text(table, 9, &table->value, false, info.present_mode);
-    snprintf(line, sizeof(line), "vsync %s", rb_vsync_name(info.vsync));
+    line =
+        rb_string_format(frame, "vsync " RB_STRING_FMT, RB_STRING_ARG(rb_vsync_name(info.vsync)));
     sandbox_table_text(table, 9, &table->value, true, line);
-    snprintf(line, sizeof(line), "%ux%u, %u images", info.width, info.height, info.image_count);
+    line = rb_string_format(frame, "%ux%u, %u images", info.width, info.height, info.image_count);
     sandbox_table_text(table, 10, &table->value, false, line);
 
     rb_renderer_validation_stats validation = rb_renderer_get_validation_stats(renderer);
-    sandbox_table_text(table, 11, &table->label, false, "validation");
+    sandbox_table_text(table, 11, &table->label, false, RB_STRING("validation"));
     rb_text_style counts = table->value;
     if (validation.enabled) {
-        snprintf(line, sizeof(line), "%u err  %u warn", validation.errors, validation.warnings);
+        line = rb_string_format(frame, "%u err  %u warn", validation.errors, validation.warnings);
         /* Red at the first error: it is a bug, in the engine or the game. */
         if (validation.errors > 0) {
             counts.color = SANDBOX_RED;
         }
     } else {
-        snprintf(line, sizeof(line), "off");
+        line = RB_STRING("off");
     }
     sandbox_table_text(table, 11, &counts, true, line);
 }
@@ -204,29 +196,32 @@ static void hud_draw_stats_frame(rb_app *app, const sandbox_table *table) {
  * whole program, the GPU driver's share included, which no tag sees.
  */
 static void hud_draw_stats_memory(rb_app *app, const sandbox_table *table) {
-    sandbox_table_text(table, 0, &table->title, false, "MEMORY");
+    rb_arena *frame = rb_app_get_frame_arena(app);
+    sandbox_table_text(table, 0, &table->title, false, RB_STRING("MEMORY"));
     sandbox_table headers = *table;
     headers.value = table->label;
     headers.value.align_x = RB_TEXT_ALIGN_RIGHT;
-    sandbox_table_row(&headers, 0, "", "used", "peak", "comm");
+    sandbox_table_row(&headers, 0, RB_STRING(""), RB_STRING("used"), RB_STRING("peak"),
+                      RB_STRING("comm"));
 
     u32 row = 1;
     for (u32 tag = 0; tag < RB_MEMORY_TAG_COUNT; ++tag, ++row) {
         rb_memory_stats stats = rb_memory_get_stats((rb_memory_tag)tag);
-        hud_bytes_row(table, row, rb_memory_tag_name((rb_memory_tag)tag), stats.live_bytes,
+        hud_bytes_row(frame, table, row, rb_memory_tag_name((rb_memory_tag)tag), stats.live_bytes,
                       stats.peak_bytes, NULL);
     }
     const rb_arena *persistent = rb_app_get_persistent_arena(app);
-    const rb_arena *frame = rb_app_get_frame_arena(app);
-    hud_bytes_row(table, row++, "persistent", persistent->pos, persistent->peak,
+    hud_bytes_row(frame, table, row++, RB_STRING("persistent"), persistent->pos, persistent->peak,
                   &persistent->committed);
-    hud_bytes_row(table, row++, "frame arena", frame->pos, frame->peak, &frame->committed);
+    hud_bytes_row(frame, table, row++, RB_STRING("frame arena"), frame->pos, frame->peak,
+                  &frame->committed);
     rb_process_memory process;
     if (rb_process_get_memory(&process)) {
-        hud_bytes_row(table, row, "process", process.resident_bytes, process.peak_resident_bytes,
-                      NULL);
+        hud_bytes_row(frame, table, row, RB_STRING("process"), process.resident_bytes,
+                      process.peak_resident_bytes, NULL);
     } else {
-        sandbox_table_row(table, row, "process", "-", "-", NULL);
+        sandbox_table_row(table, row, RB_STRING("process"), RB_STRING("-"), RB_STRING("-"),
+                          RB_STRING_NONE);
     }
 }
 

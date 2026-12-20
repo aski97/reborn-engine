@@ -15,7 +15,6 @@
 #include "sandbox.h"
 
 #include <math.h>
-#include <stdio.h>
 
 #define VECTORS_RING_X      176.0f
 #define VECTORS_RING_Y      190.0f
@@ -174,31 +173,30 @@ static void vectors_draw(const sandbox_state *game, const sandbox_view *view) {
     /* The speed is the velocity's length, which every reflection keeps. */
     const f32     left = 344.0f;
     rb_text_style value = sandbox_style(view->font, 2.0f * SANDBOX_FONT_SIZE, SANDBOX_WHITE);
-    char          text[64];
-    snprintf(text, sizeof(text), "SPEED   %.1f\nBOUNCES %u\nNEEDLE  %d",
-             (double)rb_vec2_length(v->ball_velocity), v->bounces,
-             (int)lroundf(needle * 180.0f / RB_PI));
+    rb_string     text = rb_string_format(view->frame, "SPEED   %.1f\nBOUNCES %u\nNEEDLE  %d",
+                                          (double)rb_vec2_length(v->ball_velocity), v->bounces,
+                                          (int)lroundf(needle * 180.0f / RB_PI));
     rb_text_draw(view->renderer, left, 64.0f, &value, text);
 
     rb_text_style caption = sandbox_style(view->font, SANDBOX_FONT_SIZE, SANDBOX_GRAY);
     rb_text_draw(view->renderer, left, 150.0f, &caption,
-                 "The ball reflects off the ring:\n"
-                 "v' = v - 2 (v . n) n, n the unit\n"
-                 "normal, the line from the center.\n"
-                 "\n"
-                 "The needle points at the mouse.\n"
-                 "The bead runs after it at its own\n"
-                 "speed, the shorter way:\n"
-                 "rb_angle_wrap.\n"
-                 "\n"
-                 "The bar is placed by its angle and\n"
-                 "turned by the same one: a sprite.");
+                 RB_STRING("The ball reflects off the ring:\n"
+                           "v' = v - 2 (v . n) n, n the unit\n"
+                           "normal, the line from the center.\n"
+                           "\n"
+                           "The needle points at the mouse.\n"
+                           "The bead runs after it at its own\n"
+                           "speed, the shorter way:\n"
+                           "rb_angle_wrap.\n"
+                           "\n"
+                           "The bar is placed by its angle and\n"
+                           "turned by the same one: a sprite."));
 }
 
 const sandbox_hall SANDBOX_HALL_VECTORS = {
-    .name = "vectors",
-    .title = "VECTORS AND BOUNCES",
-    .keys = "move the mouse: needle",
+    .name = RB_STRING("vectors"),
+    .title = RB_STRING("VECTORS AND BOUNCES"),
+    .keys = RB_STRING("move the mouse: needle"),
     .init = vectors_init,
     .update = vectors_update,
     .draw = vectors_draw,

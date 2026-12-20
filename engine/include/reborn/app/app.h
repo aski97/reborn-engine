@@ -10,7 +10,7 @@
  *   typedef struct game_state { f32 x; } game_state;
  *
  *   static bool game_configure(rb_app_config *config) {
- *       config->window.title = "My game";
+ *       config->window.title = RB_STRING("My game");
  *       RB_APP_STATE(config, game_state);
  *       return true;
  *   }

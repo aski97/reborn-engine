@@ -1,7 +1,7 @@
 # 0068 — Strings: a view of a text, composed in an arena
 
-- **Status:** Proposed
-- **Date:** 2026-12-19
+- **Status:** Accepted
+- **Date:** 2026-12-20
 
 ## Context
 The engine and the games use C's strings: the address of the first byte, the end marked by a zero.
@@ -73,6 +73,7 @@ rb_text_draw(renderer, x, y, &style, rb_string_format(frame, "SCORE %u", score))
 | Name | What it does |
 |---|---|
 | `RB_STRING("text")` | A literal, its length known when compiling; in constant tables too |
+| `RB_STRING_NONE` | No text, what NULL is for a pointer |
 | `rb_string_from_cstr(text)` | A C string that comes from outside: `argv`, the system, a driver |
 | `rb_string_slice(str, start, length)` | A part, no copy |
 | `rb_string_equals(a, b)`, `rb_string_equals_ignore_case(a, b)` | The second: `A` to `Z` only |
@@ -83,9 +84,14 @@ rb_text_draw(renderer, x, y, &style, rb_string_format(frame, "SCORE %u", score))
 - **Every text the engine takes, returns or keeps in a public struct is an `rb_string`**: what is
   drawn, labels, names, paths, JSON keys and values. It stays `const char *` only where C itself
   wants it: the formats, which the compiler checks against their arguments, what the log and the
-  asserts take from `__FILE__` and the like, and `argv`.
+  asserts take from `__FILE__` and the like, and `argv`. One exception, `rb_json_error.message`, is
+  an array: the struct is the caller's, so the text needs bytes of its own.
+- **A file's contents are read as a text** with `rb_file_data_get_text`. They are no longer followed
+  by a zero that callers may count on.
 - **The zero is added at the border**, by the code that calls the system or a library, in a copy of
-  its own. Elsewhere nobody relies on it: the three readers that do today are told where the text
+  its own. A path that holds a zero is refused: the system would stop there and open another file.
+  In a JSON string it is a byte like the others, written and read as `\u0000`.
+  Elsewhere nobody relies on it: the three readers that do today are told where the text
   ends. They are the UTF-8 decoder, which goes past the end of a part cut inside a character, and
   the C library's `strtod` and `strtof`, in the JSON reader and in the commands' arguments.
 - **No text is not an empty text.** A zeroed `rb_string`, its `data` NULL, is "none", as NULL is

@@ -28,7 +28,8 @@ struct rb_thread {
     rb_log_queue *log;
     u32           id;
     atomic_bool   running; /* written by the thread as it ends, read by anyone */
-    char          name[RB_THREAD_NAME_MAX];
+    rb_string     name;    /* in name_data, with the '\0' the system wants after it */
+    char          name_data[RB_THREAD_NAME_MAX];
 };
 
 /* The threads started and not yet joined, in start order. Main thread only. */
@@ -48,7 +49,7 @@ static void thread_entry(void *arg) {
 }
 
 rb_thread *rb_thread_start(const rb_thread_desc *desc) {
-    RB_ASSERT(desc != NULL && desc->name != NULL && desc->fn != NULL);
+    RB_ASSERT(desc != NULL && desc->name.data != NULL && desc->fn != NULL);
     rb_allocator allocator = desc->allocator.vtable != NULL ? desc->allocator : rb_heap_allocator();
     u32 capacity = desc->log_capacity != 0 ? desc->log_capacity : RB_THREAD_LOG_CAPACITY_DEFAULT;
 
@@ -59,7 +60,7 @@ rb_thread *rb_thread_start(const rb_thread_desc *desc) {
     thread->fn = desc->fn;
     thread->user = desc->user;
     thread->allocator = allocator;
-    rb_utf8_copy(thread->name, sizeof(thread->name), desc->name);
+    thread->name = rb_utf8_copy(thread->name_data, sizeof(thread->name_data), desc->name);
 
     thread->log = rb_log_queue_create(allocator, capacity, thread->name);
     if (thread->log == NULL) {
@@ -69,7 +70,7 @@ rb_thread *rb_thread_start(const rb_thread_desc *desc) {
     /* Before the thread exists: it may end, and say so, before the start returns. */
     atomic_init(&thread->running, true);
     thread->id = ++g_threads.last_id; /* a failed start skips one: never reused still holds */
-    if (!rb_os_thread_start(&thread->platform, thread_entry, thread, thread->name)) {
+    if (!rb_os_thread_start(&thread->platform, thread_entry, thread, thread->name_data)) {
         rb_log_queue_destroy(thread->log);
         RB_FREE_TYPE(allocator, thread, rb_thread, RB_MEMORY_TAG_THREAD);
         return NULL;
@@ -77,8 +78,8 @@ rb_thread *rb_thread_start(const rb_thread_desc *desc) {
     /* A free place is certain: the thread has one of the log's queues, and there are as many. */
     RB_ASSERT(g_threads.count < RB_THREAD_MAX_COUNT);
     g_threads.alive[g_threads.count++] = thread;
-    RB_LOG_DEBUG("Thread '%s' started, id %u (log queue: %u records)", thread->name, thread->id,
-                 capacity);
+    RB_LOG_DEBUG("Thread '" RB_STRING_FMT "' started, id %u (log queue: %u records)",
+                 RB_STRING_ARG(thread->name), thread->id, capacity);
     return thread;
 }
 
@@ -98,11 +99,11 @@ void rb_thread_join(rb_thread *thread) {
     }
     /* The thread has ended: nothing writes to the queue. */
     rb_log_queue_destroy(thread->log);
-    RB_LOG_DEBUG("Thread '%s' joined", thread->name);
+    RB_LOG_DEBUG("Thread '" RB_STRING_FMT "' joined", RB_STRING_ARG(thread->name));
     RB_FREE_TYPE(thread->allocator, thread, rb_thread, RB_MEMORY_TAG_THREAD);
 }
 
-const char *rb_thread_get_name(const rb_thread *thread) {
+rb_string rb_thread_get_name(const rb_thread *thread) {
     RB_ASSERT(thread != NULL);
     return thread->name;
 }

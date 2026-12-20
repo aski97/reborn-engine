@@ -10,8 +10,6 @@
  */
 #include "game.h"
 
-#include <stdio.h>
-
 #include <reborn/core/clock.h>
 #include <reborn/core/log.h>
 #include <reborn/image/image.h>
@@ -26,32 +24,28 @@
  * Modifiers as " [Ctrl+Shift]" (empty without any), so a combination reads as
  * one line in the log: "key S pressed [Ctrl]".
  */
-static const char *format_mods(u32 mods, char *buf, usize size) {
+static rb_string format_mods(rb_arena *frame, u32 mods) {
     static const struct {
-        u32         bit;
-        const char *name;
-    } names[] = {{RB_KEY_MOD_CTRL, "Ctrl"},
-                 {RB_KEY_MOD_SHIFT, "Shift"},
-                 {RB_KEY_MOD_ALT, "Alt"},
-                 {RB_KEY_MOD_SUPER, "Super"}};
-    usize used = 0;
-    buf[0] = '\0';
+        u32       bit;
+        rb_string name;
+    } names[] = {{RB_KEY_MOD_CTRL, RB_STRING("Ctrl")},
+                 {RB_KEY_MOD_SHIFT, RB_STRING("Shift")},
+                 {RB_KEY_MOD_ALT, RB_STRING("Alt")},
+                 {RB_KEY_MOD_SUPER, RB_STRING("Super")}};
+    rb_string text = RB_STRING("");
     for (usize i = 0; i < RB_ARRAY_COUNT(names); ++i) {
-        if ((mods & names[i].bit) != 0 && used < size) {
-            int n =
-                snprintf(buf + used, size - used, "%s%s", used == 0 ? " [" : "+", names[i].name);
-            used += n > 0 ? (usize)n : 0;
+        if ((mods & names[i].bit) != 0) {
+            text = rb_string_format(frame, RB_STRING_FMT "%s" RB_STRING_FMT, RB_STRING_ARG(text),
+                                    text.length == 0 ? " [" : "+", RB_STRING_ARG(names[i].name));
         }
     }
-    if (used > 0 && used < size) {
-        snprintf(buf + used, size - used, "]");
-    }
-    return buf;
+    return text.length == 0 ? text
+                            : rb_string_format(frame, RB_STRING_FMT "]", RB_STRING_ARG(text));
 }
 
 static void game_log_event(const sandbox_state *game, rb_app *app, const rb_event *ev) {
-    u32  id = ev->window.id;
-    char mods[32];
+    u32       id = ev->window.id;
+    rb_arena *frame = rb_app_get_frame_arena(app);
     switch (ev->type) {
     case RB_EVENT_WINDOW_CLOSE_REQUESTED:
         RB_LOG_INFO("Window 0x%08x: close requested", id);
@@ -76,20 +70,23 @@ static void game_log_event(const sandbox_state *game, rb_app *app, const rb_even
         RB_LOG_DEBUG("Window 0x%08x: restored", id);
         break;
     case RB_EVENT_KEY_PRESSED:
-    case RB_EVENT_KEY_RELEASED:
-        RB_LOG_DEBUG("Window 0x%08x: key %s %s%s%s", id, rb_key_name(ev->key.key),
-                     ev->type == RB_EVENT_KEY_PRESSED ? "pressed" : "released",
-                     format_mods(ev->key.mods, mods, sizeof(mods)),
+    case RB_EVENT_KEY_RELEASED: {
+        rb_string mods = format_mods(frame, ev->key.mods);
+        RB_LOG_DEBUG("Window 0x%08x: key " RB_STRING_FMT " %s" RB_STRING_FMT "%s", id,
+                     RB_STRING_ARG(rb_key_name(ev->key.key)),
+                     ev->type == RB_EVENT_KEY_PRESSED ? "pressed" : "released", RB_STRING_ARG(mods),
                      ev->key.repeat ? " (repeat)" : "");
         break;
+    }
     case RB_EVENT_MOUSE_BUTTON_PRESSED:
     case RB_EVENT_MOUSE_BUTTON_RELEASED: {
-        rb_vec2 world = sandbox_gallery_to_world(game, app, ev->button.x, ev->button.y);
-        RB_LOG_DEBUG("Window 0x%08x: mouse %s %s at %d,%d (world %.1f,%.1f)%s", id,
-                     rb_mouse_button_name(ev->button.button),
-                     ev->type == RB_EVENT_MOUSE_BUTTON_PRESSED ? "pressed" : "released",
-                     ev->button.x, ev->button.y, (double)world.x, (double)world.y,
-                     format_mods(ev->button.mods, mods, sizeof(mods)));
+        rb_vec2   world = sandbox_gallery_to_world(game, app, ev->button.x, ev->button.y);
+        rb_string mods = format_mods(frame, ev->button.mods);
+        RB_LOG_DEBUG(
+            "Window 0x%08x: mouse " RB_STRING_FMT " %s at %d,%d (world %.1f,%.1f)" RB_STRING_FMT,
+            id, RB_STRING_ARG(rb_mouse_button_name(ev->button.button)),
+            ev->type == RB_EVENT_MOUSE_BUTTON_PRESSED ? "pressed" : "released", ev->button.x,
+            ev->button.y, (double)world.x, (double)world.y, RB_STRING_ARG(mods));
         break;
     }
     case RB_EVENT_MOUSE_MOVED:
@@ -148,9 +145,9 @@ static void game_draw_icon(u32 side, u8 *pixels) {
 static bool game_configure(rb_app_config *config) {
     /* Everything, to check events by hand. The file is beside the saves: config->log_root. */
     config->log.console_level = RB_LOG_LEVEL_TRACE;
-    config->log.file_path = SANDBOX_LOG_FILE;
+    config->log.file_path = RB_STRING(SANDBOX_LOG_FILE);
     config->log.file_level = RB_LOG_LEVEL_TRACE;
-    config->window.title = "Reborn Sandbox — città";
+    config->window.title = RB_STRING("Reborn Sandbox — città");
     game_draw_icon(16, g_icon_16);
     game_draw_icon(32, g_icon_32);
     game_draw_icon(64, g_icon_64);

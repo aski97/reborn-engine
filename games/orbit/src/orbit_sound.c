@@ -15,28 +15,28 @@
  * 5 dB under them. Every peak stays below -6 dBFS.
  */
 typedef struct orbit_sound_def {
-    const char *path;
-    f32         volume_db;
+    rb_string path;
+    f32       volume_db;
 } orbit_sound_def;
 
 static const orbit_sound_def ORBIT_SOUND_DEFS[ORBIT_SOUND_COUNT] = {
-    [ORBIT_SOUND_START] = {"sounds/start.wav", 2.0f},
-    [ORBIT_SOUND_LAUNCH] = {"sounds/launch.wav", 4.0f},
-    [ORBIT_SOUND_BOUNCE] = {"sounds/bounce.wav", 0.0f},
-    [ORBIT_SOUND_BUMP] = {"sounds/bump.wav", 0.0f},
-    [ORBIT_SOUND_SHIELD] = {"sounds/shield.wav", 0.0f},
-    [ORBIT_SOUND_MISS] = {"sounds/miss.wav", 2.0f},
-    [ORBIT_SOUND_BALL_LOST] = {"sounds/ball_lost.wav", 0.0f},
-    [ORBIT_SOUND_STAR] = {"sounds/star.wav", 0.0f},
-    [ORBIT_SOUND_POWER] = {"sounds/power.wav", 0.0f},
-    [ORBIT_SOUND_POWER_END] = {"sounds/power_end.wav", 0.0f},
-    [ORBIT_SOUND_COMBO] = {"sounds/combo.wav", 0.0f},
-    [ORBIT_SOUND_LEVEL] = {"sounds/level.wav", 0.0f},
-    [ORBIT_SOUND_GAME_OVER] = {"sounds/game_over.wav", 6.0f},
-    [ORBIT_SOUND_PAUSE] = {"sounds/pause.wav", 8.0f},
+    [ORBIT_SOUND_START] = {RB_STRING("sounds/start.wav"), 2.0f},
+    [ORBIT_SOUND_LAUNCH] = {RB_STRING("sounds/launch.wav"), 4.0f},
+    [ORBIT_SOUND_BOUNCE] = {RB_STRING("sounds/bounce.wav"), 0.0f},
+    [ORBIT_SOUND_BUMP] = {RB_STRING("sounds/bump.wav"), 0.0f},
+    [ORBIT_SOUND_SHIELD] = {RB_STRING("sounds/shield.wav"), 0.0f},
+    [ORBIT_SOUND_MISS] = {RB_STRING("sounds/miss.wav"), 2.0f},
+    [ORBIT_SOUND_BALL_LOST] = {RB_STRING("sounds/ball_lost.wav"), 0.0f},
+    [ORBIT_SOUND_STAR] = {RB_STRING("sounds/star.wav"), 0.0f},
+    [ORBIT_SOUND_POWER] = {RB_STRING("sounds/power.wav"), 0.0f},
+    [ORBIT_SOUND_POWER_END] = {RB_STRING("sounds/power_end.wav"), 0.0f},
+    [ORBIT_SOUND_COMBO] = {RB_STRING("sounds/combo.wav"), 0.0f},
+    [ORBIT_SOUND_LEVEL] = {RB_STRING("sounds/level.wav"), 0.0f},
+    [ORBIT_SOUND_GAME_OVER] = {RB_STRING("sounds/game_over.wav"), 6.0f},
+    [ORBIT_SOUND_PAUSE] = {RB_STRING("sounds/pause.wav"), 8.0f},
 };
 
-const char *orbit_sound_path(orbit_sound_id sound) {
+rb_string orbit_sound_path(orbit_sound_id sound) {
     RB_ASSERT(sound < ORBIT_SOUND_COUNT);
     return ORBIT_SOUND_DEFS[sound].path;
 }

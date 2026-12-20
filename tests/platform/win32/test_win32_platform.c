@@ -51,13 +51,14 @@ RB_TEST(win32_platform, icon_is_set_before_the_window_shows) {
     rb_platform *platform = rb_platform_startup(rb_heap_allocator());
     RB_REQUIRE(platform != NULL);
     rb_window window =
-        rb_window_create(platform, &(rb_window_desc){.title = "Reborn icon test",
+        rb_window_create(platform, &(rb_window_desc){.title = RB_STRING("Reborn icon test"),
                                                      .width = 320,
                                                      .height = 240,
                                                      .icons = images,
                                                      .icon_count = RB_ARRAY_COUNT(images)});
     rb_window plain = rb_window_create(
-        platform, &(rb_window_desc){.title = "Reborn no icon test", .width = 320, .height = 240});
+        platform,
+        &(rb_window_desc){.title = RB_STRING("Reborn no icon test"), .width = 320, .height = 240});
     RB_EXPECT(rb_window_is_valid(platform, window));
 
     HWND hwnd = find_window(L"Reborn icon test");
@@ -83,7 +84,8 @@ RB_TEST(win32_platform, native_handles_are_those_of_the_window) {
     rb_platform *platform = rb_platform_startup(rb_heap_allocator());
     RB_REQUIRE(platform != NULL);
     rb_window window = rb_window_create(
-        platform, &(rb_window_desc){.title = "Reborn native test", .width = 320, .height = 240});
+        platform,
+        &(rb_window_desc){.title = RB_STRING("Reborn native test"), .width = 320, .height = 240});
     rb_window_native native;
     RB_EXPECT(rb_window_get_native(platform, window, &native));
     RB_EXPECT(native.display == (void *)GetModuleHandleW(NULL));
@@ -101,8 +103,9 @@ RB_TEST(win32_platform, native_handles_are_those_of_the_window) {
 RB_TEST(win32_platform, shutdown_closes_the_open_windows) {
     rb_platform *platform = rb_platform_startup(rb_heap_allocator());
     RB_REQUIRE(platform != NULL);
-    rb_window_create(platform,
-                     &(rb_window_desc){.title = "Reborn left open", .width = 320, .height = 240});
+    rb_window_create(
+        platform,
+        &(rb_window_desc){.title = RB_STRING("Reborn left open"), .width = 320, .height = 240});
     RB_EXPECT(find_window(L"Reborn left open") != NULL);
     rb_platform_shutdown(platform);
     RB_EXPECT(find_window(L"Reborn left open") == NULL);
@@ -113,7 +116,8 @@ RB_TEST(win32_platform, closing_the_window_is_only_a_request) {
     rb_platform *platform = rb_platform_startup(rb_heap_allocator());
     RB_REQUIRE(platform != NULL);
     rb_window window = rb_window_create(
-        platform, &(rb_window_desc){.title = "Reborn close test", .width = 320, .height = 240});
+        platform,
+        &(rb_window_desc){.title = RB_STRING("Reborn close test"), .width = 320, .height = 240});
     rb_window_native native;
     RB_REQUIRE(rb_window_get_native(platform, window, &native));
     RB_REQUIRE(PostMessageW((HWND)(uintptr_t)native.window, WM_CLOSE, 0, 0));

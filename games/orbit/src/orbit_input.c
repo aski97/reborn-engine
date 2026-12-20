@@ -6,8 +6,6 @@
 /* Where Orbit's buttons are in each state, what keys and clicks ask for, what turns the arc. */
 #include "orbit_input.h"
 
-#include <stdio.h>
-
 #include <reborn/core/assert.h>
 
 /* ============================================================================
@@ -30,7 +28,7 @@ rb_ui_layout orbit_hud_layout(rb_vec2 window) {
 }
 
 /* A button in `rect`, standing for `action`; orbit.state names it by `name`. */
-static rb_ui_widget *add_button_in(orbit_buttons *out, rb_rect rect, const char *name,
+static rb_ui_widget *add_button_in(orbit_buttons *out, rb_rect rect, rb_string name,
                                    orbit_action action) {
     u32 index = out->list.count;
     out->actions[index] = action;
@@ -38,13 +36,12 @@ static rb_ui_widget *add_button_in(orbit_buttons *out, rb_rect rect, const char 
 }
 
 /* A labelled button, its top `top` HUD units below the window's center. */
-static void add_button(orbit_buttons *out, const rb_ui_layout *layout, f32 top, const char *label,
+static void add_button(orbit_buttons *out, const rb_ui_layout *layout, f32 top, rb_string label,
                        orbit_action action) {
     rb_rect rect =
         rb_ui_layout_rect(layout, RB_UI_ANCHOR_CENTER, 0.0f, top + ORBIT_BUTTON_HEIGHT * 0.5f,
                           ORBIT_BUTTON_WIDTH, ORBIT_BUTTON_HEIGHT);
-    rb_ui_widget *button = add_button_in(out, rect, label, action);
-    snprintf(button->label, sizeof(button->label), "%s", label);
+    add_button_in(out, rect, label, action)->label = label;
 }
 
 static orbit_action page_action(orbit_page page) {
@@ -60,25 +57,25 @@ void orbit_input_buttons(const orbit_state *state, rb_vec2 window, orbit_buttons
     out->list.count = 0;
     const rb_ui_layout layout = orbit_hud_layout(window);
     if (state->phase == ORBIT_PHASE_TITLE && state->page == ORBIT_PAGE_MENU) {
-        add_button(out, &layout, ORBIT_MENU_TOP, "PLAY",
+        add_button(out, &layout, ORBIT_MENU_TOP, RB_STRING("PLAY"),
                    (orbit_action){.type = ORBIT_ACTION_START});
-        add_button(out, &layout, ORBIT_MENU_TOP + ORBIT_BUTTON_STEP, "LEGEND",
+        add_button(out, &layout, ORBIT_MENU_TOP + ORBIT_BUTTON_STEP, RB_STRING("LEGEND"),
                    page_action(ORBIT_PAGE_LEGEND));
-        add_button(out, &layout, ORBIT_MENU_TOP + 2.0f * ORBIT_BUTTON_STEP, "CREDITS",
+        add_button(out, &layout, ORBIT_MENU_TOP + 2.0f * ORBIT_BUTTON_STEP, RB_STRING("CREDITS"),
                    page_action(ORBIT_PAGE_CREDITS));
     } else if (state->phase == ORBIT_PHASE_TITLE) {
-        add_button(out, &layout, ORBIT_BACK_TOP, "BACK", page_action(ORBIT_PAGE_MENU));
+        add_button(out, &layout, ORBIT_BACK_TOP, RB_STRING("BACK"), page_action(ORBIT_PAGE_MENU));
     } else if (orbit_is_resumable(state)) {
-        add_button(out, &layout, ORBIT_RESUME_TOP, "RESUME",
+        add_button(out, &layout, ORBIT_RESUME_TOP, RB_STRING("RESUME"),
                    (orbit_action){.type = ORBIT_ACTION_RESUME});
     } else if (orbit_is_in_game(state)) {
         add_button_in(out,
                       rb_ui_layout_rect(&layout, RB_UI_ANCHOR_TOP_RIGHT, ORBIT_HUD_MARGIN,
                                         ORBIT_HUD_MARGIN, ORBIT_PAUSE_SIDE, ORBIT_PAUSE_SIDE),
-                      "pause", (orbit_action){.type = ORBIT_ACTION_PAUSE});
+                      RB_STRING("pause"), (orbit_action){.type = ORBIT_ACTION_PAUSE});
     } else if (orbit_has_restart_delay_passed(state)) {
         /* Not before a click may restart: one still meant for the game would press it. */
-        add_button(out, &layout, ORBIT_OVER_TOP, "MENU", page_action(ORBIT_PAGE_MENU));
+        add_button(out, &layout, ORBIT_OVER_TOP, RB_STRING("MENU"), page_action(ORBIT_PAGE_MENU));
     }
 }
 

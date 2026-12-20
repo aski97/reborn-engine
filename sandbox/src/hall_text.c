@@ -13,8 +13,6 @@
  */
 #include "sandbox.h"
 
-#include <stdio.h>
-
 #define TEXT_ATLAS_SCALE 2.0f
 #define TEXT_PANEL_TOP   96.0f
 #define TEXT_DEMO_LEFT   312.0f
@@ -55,10 +53,10 @@ static void text_draw_alignment(const sandbox_view *view) {
     rb_renderer_draw_quad(renderer, guide_x, top, 0.5f, 32.0f, guide);
     static const struct {
         rb_text_align_x align;
-        const char     *name;
-    } horizontal[] = {{RB_TEXT_ALIGN_LEFT, "LEFT"},
-                      {RB_TEXT_ALIGN_CENTER, "CENTER"},
-                      {RB_TEXT_ALIGN_RIGHT, "RIGHT"}};
+        rb_string       name;
+    } horizontal[] = {{RB_TEXT_ALIGN_LEFT, RB_STRING("LEFT")},
+                      {RB_TEXT_ALIGN_CENTER, RB_STRING("CENTER")},
+                      {RB_TEXT_ALIGN_RIGHT, RB_STRING("RIGHT")}};
     for (u32 i = 0; i < RB_ARRAY_COUNT(horizontal); ++i) {
         f32 y = top + (f32)i * 11.0f;
         style.align_x = horizontal[i].align;
@@ -71,15 +69,15 @@ static void text_draw_alignment(const sandbox_view *view) {
      * pixel at any whole zoom; 1.25 times it is not until zoom 4, so its
      * strokes alternate widths. The numbers are the screen pixels now.
      */
-    char line[32];
+    rb_string line;
     style.align_x = RB_TEXT_ALIGN_LEFT;
     rb_text_style sharp = style;
     sharp.size = 2.0f * SANDBOX_FONT_SIZE;
-    snprintf(line, sizeof(line), "SHARP x%.2f", (double)(2.0f * view->zoom));
+    line = rb_string_format(view->frame, "SHARP x%.2f", (double)(2.0f * view->zoom));
     rb_text_draw(renderer, left + 124.0f, top, &sharp, line);
     rb_text_style uneven = style;
     uneven.size = 1.25f * SANDBOX_FONT_SIZE;
-    snprintf(line, sizeof(line), "UNEVEN x%.2f", (double)(1.25f * view->zoom));
+    line = rb_string_format(view->frame, "UNEVEN x%.2f", (double)(1.25f * view->zoom));
     rb_text_draw(renderer, left + 124.0f, top + 24.0f, &uneven, line);
 
     /* Vertical: each word anchored on the same y, at its own x. */
@@ -87,12 +85,12 @@ static void text_draw_alignment(const sandbox_view *view) {
     rb_renderer_draw_quad(renderer, left, guide_y, TEXT_DEMO_RIGHT - left - 8.0f, 0.5f, guide);
     static const struct {
         rb_text_align_y align;
-        const char     *name;
+        rb_string       name;
         f32             x;
-    } vertical[] = {{RB_TEXT_ALIGN_TOP, "TOP", 0.0f},
-                    {RB_TEXT_ALIGN_MIDDLE, "MIDDLE", 50.0f},
-                    {RB_TEXT_ALIGN_BASELINE, "BASELINE", 125.0f},
-                    {RB_TEXT_ALIGN_BOTTOM, "BOTTOM", 215.0f}};
+    } vertical[] = {{RB_TEXT_ALIGN_TOP, RB_STRING("TOP"), 0.0f},
+                    {RB_TEXT_ALIGN_MIDDLE, RB_STRING("MIDDLE"), 50.0f},
+                    {RB_TEXT_ALIGN_BASELINE, RB_STRING("BASELINE"), 125.0f},
+                    {RB_TEXT_ALIGN_BOTTOM, RB_STRING("BOTTOM"), 215.0f}};
     for (u32 i = 0; i < RB_ARRAY_COUNT(vertical); ++i) {
         style.align_y = vertical[i].align;
         rb_text_draw(renderer, left + vertical[i].x, guide_y, &style, vertical[i].name);
@@ -108,22 +106,27 @@ static void text_draw(const sandbox_state *game, const sandbox_view *view) {
     rb_renderer  *renderer = view->renderer;
     rb_text_style yellow = sandbox_style(view->font, 2.0f * SANDBOX_FONT_SIZE, SANDBOX_YELLOW);
     rb_text_style white = sandbox_style(view->font, 2.0f * SANDBOX_FONT_SIZE, SANDBOX_WHITE);
-    rb_text_draw(renderer, SANDBOX_HALL_MARGIN, 44.0f, &yellow, "SCORE 120  LIVES 3  Blink!");
-    rb_text_draw(renderer, SANDBOX_HALL_MARGIN, 66.0f, &white, "UTF-8: città, naïve (a box each)");
+    rb_text_draw(renderer, SANDBOX_HALL_MARGIN, 44.0f, &yellow,
+                 RB_STRING("SCORE 120  LIVES 3  Blink!"));
+    rb_text_draw(renderer, SANDBOX_HALL_MARGIN, 66.0f, &white,
+                 RB_STRING("UTF-8: città, naïve (a box each)"));
     text_draw_atlas(view);
     text_draw_alignment(view);
 
     rb_text_style caption = sandbox_style(view->font, SANDBOX_FONT_SIZE, SANDBOX_GRAY);
-    rb_text_draw(renderer, SANDBOX_HALL_MARGIN, 252.0f, &caption,
-                 "The builtin 8x8 font: its atlas holds ASCII 32-126 and a box for the rest.");
-    rb_text_draw(renderer, SANDBOX_HALL_MARGIN, 268.0f, &caption,
-                 "A bitmap font is sharp when a font pixel covers a whole number of screen");
-    rb_text_draw(renderer, SANDBOX_HALL_MARGIN, 280.0f, &caption,
-                 "pixels: the halls' text is 8 or 16 units, and 1-9 fly to a whole zoom.");
+    rb_text_draw(
+        renderer, SANDBOX_HALL_MARGIN, 252.0f, &caption,
+        RB_STRING("The builtin 8x8 font: its atlas holds ASCII 32-126 and a box for the rest."));
+    rb_text_draw(
+        renderer, SANDBOX_HALL_MARGIN, 268.0f, &caption,
+        RB_STRING("A bitmap font is sharp when a font pixel covers a whole number of screen"));
+    rb_text_draw(
+        renderer, SANDBOX_HALL_MARGIN, 280.0f, &caption,
+        RB_STRING("pixels: the halls' text is 8 or 16 units, and 1-9 fly to a whole zoom."));
 }
 
 const sandbox_hall SANDBOX_HALL_TEXT = {
-    .name = "text",
-    .title = "FONT AND TEXT",
+    .name = RB_STRING("text"),
+    .title = RB_STRING("FONT AND TEXT"),
     .draw = text_draw,
 };

@@ -72,11 +72,12 @@ void blink_view_update(blink_view *view, const blink_state *state, const blink_e
  * while playing, the points and the multiplier rising from the targets hit,
  * READY before a game's first square and after a resume, LEVEL N between
  * levels, PAUSED, the final score over the field after the game; last, the
- * buttons (blink_input_buttons) as they stand in `ui`. Only inside the game's
- * `render`.
+ * buttons (blink_input_buttons) as they stand in `ui`. Its texts are
+ * composed in `frame`, the frame arena. Only inside the game's `render`.
  */
 void blink_view_draw(const blink_view *view, const blink_state *state, const rb_camera2d *camera,
-                     const rb_font *font, rb_vec2 target, const rb_ui *ui, rb_renderer *renderer);
+                     const rb_font *font, rb_vec2 target, const rb_ui *ui, rb_arena *frame,
+                     rb_renderer *renderer);
 
 /*
  * `camera` shaken by the view's trauma: what to draw through, and what turns
@@ -85,7 +86,7 @@ void blink_view_draw(const blink_view *view, const blink_state *state, const rb_
 rb_camera2d blink_view_camera(const blink_view *view, const rb_camera2d *camera);
 
 /* "chain", "gold"...: for the log and blink.state. */
-const char *blink_kind_name(blink_kind kind);
+rb_string blink_kind_name(blink_kind kind);
 
 /*
  * The window icon at `side` pixels: a dark rounded tile with a light border and

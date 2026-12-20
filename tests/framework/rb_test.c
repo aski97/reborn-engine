@@ -85,14 +85,44 @@ bool rb_test_check_uint(u64 a, u64 b, const char *ea, const char *eb, const char
     return a == b;
 }
 
-bool rb_test_check_str(const char *a, const char *b, const char *ea, const char *eb,
-                       const char *file, int line) {
-    /* NULL is a legitimate value under test, not a reason to crash the runner. */
-    bool equal = (a == b) || (a && b && strcmp(a, b) == 0);
+rb_string rb_test_string(rb_string text) {
+    return text;
+}
+
+rb_string rb_test_cstr(const char *text) {
+    return rb_string_from_cstr(text);
+}
+
+bool rb_test_starts_with(rb_string text, const char *start) {
+    usize length = strlen(start);
+    return text.length >= length && memcmp(text.data, start, length) == 0;
+}
+
+bool rb_test_contains(rb_string text, const char *part) {
+    for (usize i = 0; i < text.length; ++i) {
+        if (rb_test_starts_with(rb_string_slice(text, i, text.length - i), part)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+static void print_text(const char *expr, rb_string text) {
+    if (text.data == NULL) {
+        printf("    %s = none\n", expr);
+    } else {
+        printf("    %s = \"" RB_STRING_FMT "\"\n", expr, RB_STRING_ARG(text));
+    }
+}
+
+bool rb_test_check_str(rb_string a, rb_string b, const char *ea, const char *eb, const char *file,
+                       int line) {
+    /* No text is a legitimate value under test, and not the empty one. */
+    bool equal = (a.data == NULL) == (b.data == NULL) && rb_string_equals(a, b);
     if (!equal) {
         report_failure(file, line, "strings differ");
-        printf("    %s = %s%s%s\n", ea, a ? "\"" : "", a ? a : "NULL", a ? "\"" : "");
-        printf("    %s = %s%s%s\n", eb, b ? "\"" : "", b ? b : "NULL", b ? "\"" : "");
+        print_text(ea, a);
+        print_text(eb, b);
     }
     return equal;
 }

@@ -19,7 +19,7 @@
 
 RB_TEST(linux_file, a_utf8_name_is_the_same_bytes_on_disk) {
     const char *path = "test_linux_citt\xC3\xA0.txt";
-    RB_REQUIRE(rb_file_write(path, "x", 1, NULL));
+    RB_REQUIRE(rb_file_write(rb_string_from_cstr(path), "x", 1, NULL));
     /* Plain fopen, no conversion anywhere: the name on disk is these bytes. */
     FILE *file = fopen(path, "rb");
     RB_EXPECT(file != NULL);

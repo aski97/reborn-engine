@@ -18,6 +18,7 @@
 #define RB_TEST_H
 
 #include <reborn/core/defines.h>
+#include <reborn/core/string.h>
 
 /* ============================================================================
  * Registration
@@ -71,11 +72,13 @@ void rb_test_register(rb_test_case *test);
  * plain `return`, so it only works in the test body itself, not in helper
  * functions.
  */
-bool rb_test_check(bool ok, const char *expr, const char *file, int line);
+rb_string rb_test_string(rb_string text);
+rb_string rb_test_cstr(const char *text);
+bool      rb_test_check(bool ok, const char *expr, const char *file, int line);
 bool rb_test_check_int(i64 a, i64 b, const char *ea, const char *eb, const char *file, int line);
 bool rb_test_check_uint(u64 a, u64 b, const char *ea, const char *eb, const char *file, int line);
-bool rb_test_check_str(const char *a, const char *b, const char *ea, const char *eb,
-                       const char *file, int line);
+bool rb_test_check_str(rb_string a, rb_string b, const char *ea, const char *eb, const char *file,
+                       int line);
 bool rb_test_check_near(f64 a, f64 b, f64 eps, const char *ea, const char *eb, const char *file,
                         int line);
 
@@ -89,7 +92,10 @@ bool rb_test_check_near(f64 a, f64 b, f64 eps, const char *ea, const char *eb, c
 #define RB_TEST_IF_(cond)      rb_test_check((cond), #cond, __FILE__, __LINE__)
 #define RB_TEST_EQ_INT_(a, b)  rb_test_check_int((a), (b), #a, #b, __FILE__, __LINE__)
 #define RB_TEST_EQ_UINT_(a, b) rb_test_check_uint((a), (b), #a, #b, __FILE__, __LINE__)
-#define RB_TEST_EQ_STR_(a, b)  rb_test_check_str((a), (b), #a, #b, __FILE__, __LINE__)
+/* An rb_string or a C string, NULL included, on either side. */
+#define RB_TEST_STR_(x) _Generic((x), rb_string: rb_test_string, default: rb_test_cstr)(x)
+#define RB_TEST_EQ_STR_(a, b)                                                                      \
+    rb_test_check_str(RB_TEST_STR_(a), RB_TEST_STR_(b), #a, #b, __FILE__, __LINE__)
 /* The casts: an f32 argument would otherwise be promoted silently, which is a warning. */
 #define RB_TEST_NEAR_(a, b, eps)                                                                   \
     rb_test_check_near((f64)(a), (f64)(b), (f64)(eps), #a, #b, __FILE__, __LINE__)
@@ -119,5 +125,9 @@ bool rb_test_check_near(f64 a, f64 b, f64 eps, const char *ea, const char *eb, c
 #define RB_REQUIRE_EQ_UINT(a, b)   RB_TEST_CHECK_(RB_TEST_EQ_UINT_(a, b), return)
 #define RB_REQUIRE_EQ_STR(a, b)    RB_TEST_CHECK_(RB_TEST_EQ_STR_(a, b), return)
 #define RB_REQUIRE_NEAR(a, b, eps) RB_TEST_CHECK_(RB_TEST_NEAR_(a, b, eps), return)
+
+/* Conditions on a text: strstr and strncmp for a view, which has no zero at its end. */
+bool rb_test_contains(rb_string text, const char *part);
+bool rb_test_starts_with(rb_string text, const char *start);
 
 #endif /* RB_TEST_H */
