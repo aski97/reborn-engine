@@ -117,16 +117,28 @@ RB_TEST(sprite, a_negative_size_turns_about_its_center) {
     EXPECT_VEC2_NEAR(quad_center(turned), 8.0f, 11.0f);
 }
 
+RB_TEST(sprite, centered_it_is_half_its_size_on_each_side) {
+    rb_sprite sprite = {.rect = {10.0f, 20.0f, 5.0f, 2.0f}};
+    RB_EXPECT_RECT_NEAR(rb_sprite_rect(&sprite), 10.0f, 20.0f, 5.0f, 2.0f, 0.0f);
+    sprite.centered = true;
+    RB_EXPECT_RECT_NEAR(rb_sprite_rect(&sprite), 7.5f, 19.0f, 5.0f, 2.0f, 0.0f);
+    /* Turned, it stays on the same point. */
+    EXPECT_VEC2_NEAR(quad_center(rb_sprite_quad_make(rb_sprite_rect(&sprite), 0.7f)), 10.0f, 20.0f);
+    /* A negative size still goes the other way, about the same center. */
+    sprite.rect.width = -5.0f;
+    RB_EXPECT_RECT_NEAR(rb_sprite_rect(&sprite), 12.5f, 19.0f, -5.0f, 2.0f, 0.0f);
+}
+
 /* ============================================================================
  * Region
  * ========================================================================== */
 
 RB_TEST(sprite, a_source_left_out_is_the_whole_texture) {
-    rb_rect whole = rb_sprite_source((rb_rect){0}, 64, 32);
+    rb_rect whole = rb_sprite_source(&(rb_sprite){0}, 64, 32);
     EXPECT_VEC2_EXACT(((rb_vec2){whole.x, whole.y}), 0.0f, 0.0f);
     EXPECT_VEC2_EXACT(((rb_vec2){whole.width, whole.height}), 64.0f, 32.0f);
     /* Only the size matters: a position without a size is still "left out". */
-    rb_rect moved = rb_sprite_source((rb_rect){5.0f, 6.0f, 0.0f, 0.0f}, 64, 32);
+    rb_rect moved = rb_sprite_source(&(rb_sprite){.source = {5.0f, 6.0f, 0.0f, 0.0f}}, 64, 32);
     EXPECT_VEC2_EXACT(((rb_vec2){moved.width, moved.height}), 64.0f, 32.0f);
 }
 
@@ -138,11 +150,26 @@ RB_TEST(sprite, a_source_with_a_size_is_kept) {
         {1.5f, 1.5f, 0.25f, 0.25f}, /* fractions */
     };
     for (usize i = 0; i < sizeof(regions) / sizeof(regions[0]); ++i) {
-        rb_rect kept = rb_sprite_source(regions[i], 64, 32);
+        rb_rect kept = rb_sprite_source(&(rb_sprite){.source = regions[i]}, 64, 32);
         EXPECT_VEC2_EXACT(((rb_vec2){kept.x, kept.y}), regions[i].x, regions[i].y);
         EXPECT_VEC2_EXACT(((rb_vec2){kept.width, kept.height}), regions[i].width,
                           regions[i].height);
     }
+}
+
+RB_TEST(sprite, a_flip_reads_the_region_from_its_other_side) {
+    rb_sprite sprite = {.source = {16.0f, 8.0f, 4.0f, 2.0f}, .flip_x = true};
+    RB_EXPECT_RECT_NEAR(rb_sprite_source(&sprite, 64, 32), 20.0f, 8.0f, -4.0f, 2.0f, 0.0f);
+    sprite.flip_y = true;
+    RB_EXPECT_RECT_NEAR(rb_sprite_source(&sprite, 64, 32), 20.0f, 10.0f, -4.0f, -2.0f, 0.0f);
+    sprite.flip_x = false;
+    RB_EXPECT_RECT_NEAR(rb_sprite_source(&sprite, 64, 32), 16.0f, 10.0f, 4.0f, -2.0f, 0.0f);
+    /* The whole texture, with no region given. */
+    sprite = (rb_sprite){.flip_x = true};
+    RB_EXPECT_RECT_NEAR(rb_sprite_source(&sprite, 64, 32), 64.0f, 0.0f, -64.0f, 32.0f, 0.0f);
+    /* A region already mirrored goes back to how it is. */
+    sprite.source = (rb_rect){20.0f, 8.0f, -4.0f, 2.0f};
+    RB_EXPECT_RECT_NEAR(rb_sprite_source(&sprite, 64, 32), 16.0f, 8.0f, 4.0f, 2.0f, 0.0f);
 }
 
 /* ============================================================================

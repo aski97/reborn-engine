@@ -54,6 +54,11 @@ typedef struct sandbox_quads {
     rb_texture        glow;   /* a soft disc whose alpha fades to its edge */
 } sandbox_quads;
 
+/* Sprite sheets: the sheet of the farmer, whole and cell by cell. */
+typedef struct sandbox_sprites {
+    rb_texture sheet;
+} sandbox_sprites;
+
 /* The camera hall's field: the last click's marker, in the field's units. */
 typedef struct sandbox_field {
     rb_vec2 marker;
@@ -103,7 +108,6 @@ typedef struct sandbox_outside {
     bool       capture_wanted; /* P pressed: the next render books it */
     bool       capture_booked; /* booked: the next update collects it */
     rb_texture capture;
-    rb_vec2    capture_size; /* the texture's, in pixels */
     u32        captures;
     char       capture_info[48];
 } sandbox_outside;
@@ -212,6 +216,7 @@ typedef struct sandbox_state {
     sandbox_hud     hud;
 
     sandbox_quads   quads;
+    sandbox_sprites sprites;
     sandbox_field   field;
     sandbox_ui      ui;
     sandbox_vectors vectors;
@@ -268,6 +273,7 @@ extern const sandbox_hall SANDBOX_HALL_QUADS;
 extern const sandbox_hall SANDBOX_HALL_CIRCLES;
 extern const sandbox_hall SANDBOX_HALL_CORNERS;
 extern const sandbox_hall SANDBOX_HALL_CAMERA;
+extern const sandbox_hall SANDBOX_HALL_SPRITES;
 extern const sandbox_hall SANDBOX_HALL_TEXT;
 extern const sandbox_hall SANDBOX_HALL_UI;
 extern const sandbox_hall SANDBOX_HALL_VECTORS;
@@ -311,6 +317,8 @@ rb_color sandbox_hsv(f32 h, f32 s, f32 v);
 f32 sandbox_phase(u64 start, u64 period);
 /* Where a period of `seconds` has got to in game time, in [0, 1): stands still while paused. */
 f32 sandbox_game_phase(rb_app *app, f64 alpha, u32 seconds);
+/* A texture from a PNG file of the assets; a zero handle (logged) when it cannot be read. */
+rb_texture sandbox_load_texture(rb_renderer *renderer, rb_string path, rb_texture_filter filter);
 /* A style of the builtin font; the fields left out are left and top aligned. */
 rb_text_style sandbox_style(const rb_font *font, f32 size, rb_color color);
 /* A level meter, the audio halls': a new peak shows at once, then falls slowly to be seen. */

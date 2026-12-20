@@ -389,8 +389,8 @@ static f32 blink_pulse(f32 age, f32 hertz) {
 /* A bar `length` long and `width` thick through `center`, turned by `rotation`. */
 static void blink_draw_bar(rb_renderer *renderer, rb_vec2 center, f32 length, f32 width,
                            f32 rotation, rb_color color) {
-    rb_renderer_draw_sprite(renderer, &(rb_sprite){.rect = {center.x - length * 0.5f,
-                                                            center.y - width * 0.5f, length, width},
+    rb_renderer_draw_sprite(renderer, &(rb_sprite){.rect = {center.x, center.y, length, width},
+                                                   .centered = true,
                                                    .rotation = rotation,
                                                    .color = color});
 }
@@ -495,10 +495,7 @@ static void blink_draw_look(rb_renderer *renderer, const blink_look *look) {
     case BLINK_KIND_GOLD: {
         /* Its corners on the square's edges: no part outside what a click can take. */
         f32 d = s * 0.7071f;
-        rb_renderer_draw_sprite(
-            renderer, &(rb_sprite){.rect = {center.x - d * 0.5f, center.y - d * 0.5f, d, d},
-                                   .rotation = RB_PI / 4.0f,
-                                   .color = color});
+        blink_draw_bar(renderer, center, d, d, RB_PI / 4.0f, color);
         rb_renderer_draw_circle(renderer,
                                 &(rb_circle){.center = center,
                                              .radius = s * (0.08f + 0.08f * blink_pulse(age, 3.0f)),
@@ -509,11 +506,9 @@ static void blink_draw_look(rb_renderer *renderer, const blink_look *look) {
         /* Three beats every two seconds: a quick swell, then rest; within the click margin. */
         f32 beat = blink_pulse(age, 1.5f);
         f32 b = s * (1.0f + 0.08f * beat * beat * beat);
-        rb_renderer_draw_quad(renderer, center.x - b * 0.5f, center.y - b * 0.5f, b, b, color);
-        rb_renderer_draw_quad(renderer, center.x - b * 0.3f, center.y - b * 0.09f, b * 0.6f,
-                              b * 0.18f, white);
-        rb_renderer_draw_quad(renderer, center.x - b * 0.09f, center.y - b * 0.3f, b * 0.18f,
-                              b * 0.6f, white);
+        blink_draw_bar(renderer, center, b, b, 0.0f, color);
+        blink_draw_bar(renderer, center, b * 0.6f, b * 0.18f, 0.0f, white);
+        blink_draw_bar(renderer, center, b * 0.18f, b * 0.6f, 0.0f, white);
         break;
     }
     case BLINK_KIND_BOMB: {

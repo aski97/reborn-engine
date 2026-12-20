@@ -56,7 +56,11 @@ typedef struct rb_renderer_quad {
     rb_sprite_quad corners;
     rb_color       color;   /* multiplies the texture's */
     u32            texture; /* its slot: there is always one, white for a plain quad */
-    rb_rect        uv;      /* the region of the texture, as fractions of its size */
+    /*
+     * The region of the texture, in its pixels; a negative size is read backward. The quad
+     * shows nothing beside it, whatever the filter; past the texture, its edge pixels.
+     */
+    rb_rect source;
     /* Rounded corners and a border; NULL: none, the edges end at a whole pixel. */
     const rb_sprite_edges *edges;
     /* How much of the space a pixel measures: as far as `edges` fade. */

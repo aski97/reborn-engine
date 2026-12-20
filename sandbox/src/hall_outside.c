@@ -112,7 +112,6 @@ static void outside_collect(sandbox_outside *outside, rb_app *app) {
                                                        .height = image->height,
                                                        .pixels = image->pixels,
                                                        .filter = RB_TEXTURE_FILTER_LINEAR});
-    outside->capture_size = (rb_vec2){(f32)image->width, (f32)image->height};
     ++outside->captures;
     if (saved) {
         snprintf(outside->capture_info, sizeof(outside->capture_info), "#%u  %ux%u  %zu KB",
@@ -254,19 +253,20 @@ static void outside_draw_capture(const sandbox_state *game, const sandbox_view *
     f32 width = OUTSIDE_CAPTURE_WIDTH;
     f32 height = OUTSIDE_CAPTURE_HEIGHT;
     if (rb_texture_is_valid(renderer, game->outside.capture)) {
-        f32 aspect = game->outside.capture_size.x / game->outside.capture_size.y;
+        rb_vec2 size = rb_texture_get_size(renderer, game->outside.capture);
+        f32     aspect = size.x / size.y;
         if (width / height > aspect) {
             width = height * aspect;
         } else {
             height = width / aspect;
         }
         rb_renderer_draw_sprite(
-            renderer,
-            &(rb_sprite){.rect = {left + (OUTSIDE_CAPTURE_WIDTH - width) * 0.5f,
-                                  OUTSIDE_CAPTURE_TOP + (OUTSIDE_CAPTURE_HEIGHT - height) * 0.5f,
-                                  width, height},
-                         .texture = game->outside.capture,
-                         .color = SANDBOX_WHITE});
+            renderer, &(rb_sprite){.rect = {left + OUTSIDE_CAPTURE_WIDTH * 0.5f,
+                                            OUTSIDE_CAPTURE_TOP + OUTSIDE_CAPTURE_HEIGHT * 0.5f,
+                                            width, height},
+                                   .centered = true,
+                                   .texture = game->outside.capture,
+                                   .color = SANDBOX_WHITE});
     }
     if (view->font == NULL) {
         return;

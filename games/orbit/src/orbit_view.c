@@ -391,8 +391,8 @@ void orbit_view_update(orbit_view *view, const orbit_state *state, const orbit_e
 /* A bar `length` long and `width` thick through `center`, turned by `rotation`. */
 static void orbit_draw_bar(rb_renderer *renderer, rb_vec2 center, f32 length, f32 width,
                            f32 rotation, rb_color color) {
-    rb_renderer_draw_sprite(renderer, &(rb_sprite){.rect = {center.x - length * 0.5f,
-                                                            center.y - width * 0.5f, length, width},
+    rb_renderer_draw_sprite(renderer, &(rb_sprite){.rect = {center.x, center.y, length, width},
+                                                   .centered = true,
                                                    .rotation = rotation,
                                                    .color = color});
 }

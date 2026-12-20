@@ -220,8 +220,8 @@ static void renderer_draw_quad(void *state, const rb_renderer_quad *quad) {
         .origin = {quad->corners.origin.x, quad->corners.origin.y},
         .axis_x = {quad->corners.axis_x.x, quad->corners.axis_x.y},
         .axis_y = {quad->corners.axis_y.x, quad->corners.axis_y.y},
-        .uv_offset = {quad->uv.x, quad->uv.y},
-        .uv_size = {quad->uv.width, quad->uv.height},
+        .source = {quad->source.x, quad->source.y},
+        .source_size = {quad->source.width, quad->source.height},
     };
     u32 push_size = RB_VK_QUAD_PUSH_SIZE;
     if (edges != NULL) {

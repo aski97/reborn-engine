@@ -27,6 +27,9 @@ typedef struct rb_sprite_quad {
     rb_vec2 axis_y; /* its left edge, top to bottom: (0, height) turned */
 } rb_sprite_quad;
 
+/* Where the sprite is upright, from its top-left corner whichever way it was placed. */
+rb_rect rb_sprite_rect(const rb_sprite *sprite);
+
 /*
  * `rect` turned by `radians` about its center, clockwise on screen for a
  * positive angle. At 0 the result is exactly (x, y), (width, 0), (0, height):
@@ -37,9 +40,10 @@ rb_sprite_quad rb_sprite_quad_make(rb_rect rect, f32 radians);
 /*
  * The region a sprite shows, in the texture's pixels: `source`, or the whole
  * `width` x `height` texture when `source` has no size (both 0, as when the
- * field is left out).
+ * field is left out). A flip turns a side around: it begins at its other end,
+ * with the opposite size.
  */
-rb_rect rb_sprite_source(rb_rect source, u32 width, u32 height);
+rb_rect rb_sprite_source(const rb_sprite *sprite, u32 width, u32 height);
 
 /* A sprite's rounded corners and border, as the shader measures them. */
 typedef struct rb_sprite_edges {

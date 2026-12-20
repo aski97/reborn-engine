@@ -123,11 +123,11 @@ static void vectors_draw_ring(const sandbox_vectors *v, rb_renderer *renderer, f
 
     rb_vec2 tip_half = rb_vec2_scale(rb_vec2_from_angle(needle), VECTORS_NEEDLE_LENGTH * 0.5f);
     rb_vec2 needle_mid = rb_vec2_add(center, tip_half);
-    rb_renderer_draw_sprite(renderer,
-                            &(rb_sprite){.rect = {needle_mid.x - VECTORS_NEEDLE_LENGTH * 0.5f,
-                                                  needle_mid.y - 1.6f, VECTORS_NEEDLE_LENGTH, 3.2f},
-                                         .rotation = needle,
-                                         .color = rb_color_srgb(0.55f, 0.95f, 0.6f, 0.8f)});
+    rb_renderer_draw_sprite(
+        renderer, &(rb_sprite){.rect = {needle_mid.x, needle_mid.y, VECTORS_NEEDLE_LENGTH, 3.2f},
+                               .centered = true,
+                               .rotation = needle,
+                               .color = rb_color_srgb(0.55f, 0.95f, 0.6f, 0.8f)});
     rb_renderer_draw_circle(renderer,
                             &(rb_circle){.center = center,
                                          .radius = 4.8f,
@@ -154,11 +154,11 @@ static void vectors_draw_ring(const sandbox_vectors *v, rb_renderer *renderer, f
     f32       orbit_angle = orbit_turn * 2.0f * RB_PI;
     rb_vec2   orbit = rb_vec2_add(
         center, rb_vec2_scale(rb_vec2_from_angle(orbit_angle), VECTORS_RING_RADIUS + 28.0f));
-    rb_renderer_draw_sprite(
-        renderer, &(rb_sprite){.rect = {orbit.x - bar_length * 0.5f, orbit.y - bar_thickness * 0.5f,
-                                        bar_length, bar_thickness},
-                               .rotation = orbit_angle,
-                               .color = rb_color_srgb(0.3f, 0.7f, 1.0f, 1.0f)});
+    rb_renderer_draw_sprite(renderer,
+                            &(rb_sprite){.rect = {orbit.x, orbit.y, bar_length, bar_thickness},
+                                         .centered = true,
+                                         .rotation = orbit_angle,
+                                         .color = rb_color_srgb(0.3f, 0.7f, 1.0f, 1.0f)});
 }
 
 static void vectors_draw(const sandbox_state *game, const sandbox_view *view) {

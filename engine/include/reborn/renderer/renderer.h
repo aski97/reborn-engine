@@ -146,8 +146,8 @@ typedef enum rb_texture_filter {
     /*
      * The four nearest, blended: smooth when scaled, blurred when enlarged a lot.
      * Transparent pixels count for nothing, whatever color they hold.
-     * The edges of a scaled region (rb_sprite.source) take in the pixels around it:
-     * leave a margin between the images of a sheet.
+     * A region (rb_sprite.source) blends only its own pixels: the images of a sheet
+     * need no margin between them.
      */
     RB_TEXTURE_FILTER_LINEAR,
 } rb_texture_filter;
@@ -185,21 +185,25 @@ RB_API void rb_texture_destroy(rb_renderer *renderer, rb_texture texture);
 /** Whether the handle names a texture still alive. */
 RB_API bool rb_texture_is_valid(const rb_renderer *renderer, rb_texture texture);
 
+/** The size of a texture in pixels, whole numbers; zero for a stale or zero handle. */
+RB_API rb_vec2 rb_texture_get_size(const rb_renderer *renderer, rb_texture texture);
+
 /* ============================================================================
  * Sprites
  *
  * Everything a drawn rectangle can have in one struct: a rotation, a texture
  * and its region, a color, rounded corners, a border.
  *
- *   // A bar 0.4 x 0.1 turned an eighth of a turn about its center, clockwise.
+ *   // A bar 0.4 x 0.1 with its center at (x, y), turned an eighth of a turn, clockwise.
  *   rb_renderer_draw_sprite(renderer, &(rb_sprite){.rect = {x, y, 0.4f, 0.1f},
+ *                                                  .centered = true,
  *                                                  .rotation = RB_PI / 4,
  *                                                  .color = red});
- *   // A frame of a sprite sheet, spinning.
+ *   // A character drawn facing right, on a sheet (reborn/renderer/sprite_sheet.h).
  *   rb_renderer_draw_sprite(renderer, &(rb_sprite){.rect = {x, y, 32, 32},
- *                                                  .rotation = angle,
  *                                                  .texture = sheet,
- *                                                  .source = {64, 0, 16, 16},
+ *                                                  .source = {96, 0, 16, 16},
+ *                                                  .flip_x = facing_left,
  *                                                  .color = white});
  *   // A button with round ends and a rim 2 pixels wide.
  *   rb_renderer_draw_sprite(renderer, &(rb_sprite){.rect = {x, y, 120, 24},
@@ -221,6 +225,8 @@ typedef struct rb_sprite {
      * allowed. A negative size goes the other way from x or y, the texture mirrored.
      */
     rb_rect rect;
+    /* `rect.x` and `rect.y` are its center, as a circle's, instead of its top-left corner. */
+    bool centered;
     /*
      * Radians about the rectangle's center, clockwise on screen for a positive
      * angle. Any finite value; one that keeps growing loses precision as a float:
@@ -236,6 +242,12 @@ typedef struct rb_sprite {
      * negative size mirrors. No size (width and height 0): the whole texture.
      */
     rb_rect source;
+    /*
+     * The texture mirrored in its place: left and right swapped, top and bottom
+     * swapped. Mirrored first, then turned: `rotation` goes the same way.
+     */
+    bool flip_x;
+    bool flip_y;
     /* The quad's color, or the texture's tint (white leaves it as it is); linear (rb_color). */
     rb_color color;
     /*

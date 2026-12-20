@@ -26,10 +26,9 @@ static void text_draw_anchor(rb_renderer *renderer, f32 x, f32 y) {
 }
 
 static void text_draw_atlas(const sandbox_view *view) {
-    /* The atlas is 128 pixels wide; its height comes from '~', in the last row. */
-    rb_glyph  last = rb_font_get_glyph(view->font, '~');
-    f32       width = 128.0f * TEXT_ATLAS_SCALE;
-    f32       height = (last.source.y + last.source.height) * TEXT_ATLAS_SCALE;
+    rb_vec2   size = rb_texture_get_size(view->renderer, rb_font_get_atlas(view->font));
+    f32       width = size.x * TEXT_ATLAS_SCALE;
+    f32       height = size.y * TEXT_ATLAS_SCALE;
     const f32 left = SANDBOX_HALL_MARGIN + 8.0f;
     sandbox_draw_panel(view->renderer, SANDBOX_HALL_MARGIN, TEXT_PANEL_TOP, width + 16.0f,
                        height + 16.0f);

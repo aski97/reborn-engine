@@ -31,7 +31,8 @@ typedef struct gallery_area {
 } gallery_area;
 
 static const sandbox_hall *const GRAPHICS_HALLS[] = {&SANDBOX_HALL_QUADS, &SANDBOX_HALL_CIRCLES,
-                                                     &SANDBOX_HALL_CORNERS, &SANDBOX_HALL_CAMERA};
+                                                     &SANDBOX_HALL_CORNERS, &SANDBOX_HALL_CAMERA,
+                                                     &SANDBOX_HALL_SPRITES};
 static const sandbox_hall *const TEXT_HALLS[] = {&SANDBOX_HALL_TEXT, &SANDBOX_HALL_UI};
 static const sandbox_hall *const MATH_HALLS[] = {&SANDBOX_HALL_VECTORS, &SANDBOX_HALL_RANDOM};
 static const sandbox_hall *const SOUND_HALLS[] = {&SANDBOX_HALL_SOUNDS, &SANDBOX_HALL_AUDIO};

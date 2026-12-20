@@ -32,11 +32,10 @@ static rb_rect corners_place(u32 column, f32 top) {
                      CORNERS_HEIGHT};
 }
 
-/* A `width` x `height` rectangle in the middle of a column of the bottom row. */
+/* `width` x `height` about the middle of a column of the bottom row, for a centered sprite. */
 static rb_rect corners_centered(u32 column, f32 width, f32 height) {
-    rb_rect place = corners_place(column, CORNERS_BOTTOM);
-    return (rb_rect){place.x + (place.width - width) * 0.5f,
-                     place.y + (CORNERS_SIDE - height) * 0.5f, width, height};
+    return (rb_rect){corners_place(column, 0.0f).x + CORNERS_WIDTH * 0.5f,
+                     CORNERS_BOTTOM + CORNERS_SIDE * 0.5f, width, height};
 }
 
 static void corners_caption(const sandbox_view *view, u32 column, f32 y, rb_string text) {
@@ -105,6 +104,7 @@ static void corners_draw_textured(const sandbox_state *game, const sandbox_view 
     f32          turn = sandbox_game_phase(view->app, view->alpha, CORNERS_PERIOD_S) * 2.0f * RB_PI;
     /* The quads hall's checkerboard: T changes its filter there, and here. */
     rb_sprite card = {.rect = corners_centered(0, CORNERS_SIDE, CORNERS_SIDE),
+                      .centered = true,
                       .texture = game->quads.checker,
                       .color = SANDBOX_WHITE,
                       .corner_radius = 16.0f,
@@ -128,6 +128,7 @@ static void corners_draw_textured(const sandbox_state *game, const sandbox_view 
     rb_renderer_draw_sprite(
         renderer,
         &(rb_sprite){.rect = corners_centered(3, CORNERS_WIDTH * grown, CORNERS_SIDE * grown),
+                     .centered = true,
                      .color = rb_color_srgb(0.12f, 0.35f, 0.18f, 1.0f),
                      .corner_radius = 12.0f,
                      .border_width = 3.0f,

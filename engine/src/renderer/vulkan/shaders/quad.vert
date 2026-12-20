@@ -13,9 +13,9 @@
 const vec2 corners[6] = vec2[](vec2(0.0, 0.0), vec2(1.0, 0.0), vec2(1.0, 1.0),
                                vec2(1.0, 1.0), vec2(0.0, 1.0), vec2(0.0, 0.0));
 
-// Where in the texture this corner reads: the same fractions, scaled into the region the draw asked
-// for, its first row at the top. The rasterizer interpolates it for every pixel.
-layout(location = 0) out vec2 out_uv;
+// Where in the texture this corner reads, in its pixels: the same fractions, scaled into the region
+// the draw asked for, its first row at the top. The rasterizer interpolates it for every pixel.
+layout(location = 0) out vec2 out_point;
 
 void main() {
     vec2 corner = corners[gl_VertexIndex];
@@ -24,5 +24,5 @@ void main() {
     // The view maps the space onto Vulkan's normalized coordinates, -1 at the viewport's top-left
     // edge and +1 at its bottom-right, y down. A 2D space only stretches and moves.
     gl_Position = vec4(point * quad.view.xy + quad.view.zw, 0.0, 1.0);
-    out_uv = quad.uv_offset + corner * quad.uv_size;
+    out_point = quad.source + corner * quad.source_size;
 }

@@ -11,4 +11,5 @@ keeps where each file came from.
 | `sounds/bottle_pop.wav` | [Beer bottle - Pop](https://freesound.org/people/ldezem/sounds/386168/) | ldezem | CC0 | 24-bit, 96 kHz, stereo |
 | `sounds/coins.wav` | [transaction](https://freesound.org/people/SelectDetail57/sounds/759276/) | SelectDetail57 | CC0 | 32-bit float, 48 kHz, mono |
 
-The files are as downloaded, renamed.
+The files are as downloaded, renamed. `images/seedling.png` is Seedling's own sheet, a copy of
+`games/seedling/assets/images/seedling.png`.

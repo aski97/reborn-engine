@@ -67,12 +67,14 @@ set(REBORN_SOURCES
     src/image/png_write.c
     src/platform/input.c
     src/platform/platform.c
+    src/renderer/animation.c
     src/renderer/camera2d.c
     src/renderer/circle.c
     src/renderer/null/null_renderer.c
     src/renderer/premultiply.c
     src/renderer/renderer.c
     src/renderer/sprite.c
+    src/renderer/sprite_sheet.c
     src/renderer/vsync.c
     src/renderer/vulkan/vulkan_capture.c
     src/renderer/vulkan/vulkan_debug.c

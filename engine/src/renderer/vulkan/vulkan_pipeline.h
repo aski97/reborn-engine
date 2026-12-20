@@ -27,13 +27,13 @@
  * border.
  */
 typedef struct rb_vk_quad_push {
-    f32 view[4];      /* the current space to normalized coordinates: scale x, y, offset x, y */
-    f32 color[4];     /* linear, straight alpha; multiplies the texture */
-    f32 origin[2];    /* the quad's top-left corner, turned (rb_sprite_quad) */
-    f32 axis_x[2];    /* its top edge, turned */
-    f32 axis_y[2];    /* its left edge, turned */
-    f32 uv_offset[2]; /* the region's top-left corner, as fractions of the texture */
-    f32 uv_size[2];   /* the region's size, as fractions of the texture */
+    f32 view[4];        /* the current space to normalized coordinates: scale x, y, offset x, y */
+    f32 color[4];       /* linear, straight alpha; multiplies the texture */
+    f32 origin[2];      /* the quad's top-left corner, turned (rb_sprite_quad) */
+    f32 axis_x[2];      /* its top edge, turned */
+    f32 axis_y[2];      /* its left edge, turned */
+    f32 source[2];      /* where the region begins, in the texture's pixels */
+    f32 source_size[2]; /* negative: read backward */
     /* The edges: rb_sprite_edges, and the size of a pixel of the current space. */
     f32 size[2];
     f32 border_color[4];
@@ -47,8 +47,8 @@ _Static_assert(offsetof(rb_vk_quad_push, color) == 16, "must match shaders/quad.
 _Static_assert(offsetof(rb_vk_quad_push, origin) == 32, "must match shaders/quad.glsl");
 _Static_assert(offsetof(rb_vk_quad_push, axis_x) == 40, "must match shaders/quad.glsl");
 _Static_assert(offsetof(rb_vk_quad_push, axis_y) == 48, "must match shaders/quad.glsl");
-_Static_assert(offsetof(rb_vk_quad_push, uv_offset) == 56, "must match shaders/quad.glsl");
-_Static_assert(offsetof(rb_vk_quad_push, uv_size) == 64, "must match shaders/quad.glsl");
+_Static_assert(offsetof(rb_vk_quad_push, source) == 56, "must match shaders/quad.glsl");
+_Static_assert(offsetof(rb_vk_quad_push, source_size) == 64, "must match shaders/quad.glsl");
 _Static_assert(offsetof(rb_vk_quad_push, size) == 72, "must match shaders/quad.glsl");
 _Static_assert(offsetof(rb_vk_quad_push, border_color) == 80, "must match shaders/quad.glsl");
 _Static_assert(offsetof(rb_vk_quad_push, corner_radius) == 96, "must match shaders/quad.glsl");

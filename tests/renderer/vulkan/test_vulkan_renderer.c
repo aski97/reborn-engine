@@ -11,6 +11,7 @@
 #include "rb_test.h"
 
 #include <math.h>
+#include <string.h>
 
 #include <reborn/text/font.h>
 
@@ -1010,6 +1011,77 @@ RB_TEST(vulkan_renderer, transparent_pixels_do_not_color_an_edge) {
     RB_EXPECT(pixel_near(image, 100, 50, middle, 3));
     RB_EXPECT(pixel_near(image, 100, 170, middle, 3));
     rb_texture_destroy(renderer, sprite.texture);
+    rb_test_window_close(&test);
+}
+
+/*
+ * A cell of 4x4 green pixels among red ones, drawn 6 times as large at every
+ * quarter of a pixel, with either filter: no red must show, not even where a
+ * pixel's center falls right on an edge of the quad, on whichever side of the
+ * window a flip or a turn brings the cell's. The texture is 12 pixels wide, so
+ * that a position in it is not exact as a fraction of its size.
+ */
+RB_TEST(vulkan_renderer, a_sprite_never_shows_what_is_beside_its_region) {
+    static const struct {
+        f32  quarter_turns;
+        f32  side;
+        f32  corner_radius;
+        bool flip;
+    } cases[] = {{0.0f, 24.0f, 0.0f, false}, {1.0f, 24.0f, 0.0f, false},
+                 {2.0f, 24.0f, 0.0f, false}, {3.0f, 24.0f, 0.0f, false},
+                 {0.0f, 24.0f, 0.0f, true},  {1.0f, 24.0f, 0.0f, true},
+                 {0.3f, 24.0f, 0.0f, true},  {0.0f, -24.0f, 0.0f, false},
+                 {0.0f, 24.0f, 6.0f, false}, {2.0f, 24.0f, 6.0f, true}};
+    static const rb_texture_filter filters[] = {RB_TEXTURE_FILTER_NEAREST,
+                                                RB_TEXTURE_FILTER_LINEAR};
+    u8                             pixels[12 * 12 * 4];
+    for (u32 i = 0; i < 12 * 12; ++i) {
+        bool inside = i % 12 / 4 == 1 && i / 12 / 4 == 1;
+        memcpy(&pixels[i * 4], inside ? (const u8[]){0, 255, 0, 255} : (const u8[]){255, 0, 0, 255},
+               4);
+    }
+    rb_test_window test;
+    rb_renderer   *renderer = rb_test_window_open_renderer(&test, "vulkan");
+    RB_REQUIRE(renderer != NULL);
+    rb_renderer_set_clear_color(renderer, rb_color_srgb(0.0f, 0.0f, 0.0f, 1.0f));
+    for (usize f = 0; f < RB_ARRAY_COUNT(filters); ++f) {
+        rb_texture texture = rb_texture_create(
+            renderer,
+            &(rb_texture_desc){.width = 12, .height = 12, .pixels = pixels, .filter = filters[f]});
+        RB_REQUIRE(rb_renderer_begin_frame(renderer));
+        rb_renderer_capture_frame(renderer);
+        for (u32 i = 0; i < RB_ARRAY_COUNT(cases) * 4; ++i) {
+            /* Four squares for each case, a quarter of a pixel further each time, in rows of 8. */
+            u32 c = i / 4;
+            f32 shift = 0.25f * (f32)(i % 4);
+            rb_renderer_draw_sprite(renderer,
+                                    &(rb_sprite){.rect = {20.0f + 40.0f * (f32)(i % 8) + shift,
+                                                          20.0f + 40.0f * (f32)(i / 8) + shift,
+                                                          cases[c].side, cases[c].side},
+                                                 .centered = true,
+                                                 .rotation = cases[c].quarter_turns * RB_PI * 0.5f,
+                                                 .texture = texture,
+                                                 .source = {4.0f, 4.0f, 4.0f, 4.0f},
+                                                 .flip_x = cases[c].flip,
+                                                 .flip_y = cases[c].flip,
+                                                 .color = rb_color_srgb(1.0f, 1.0f, 1.0f, 1.0f),
+                                                 .corner_radius = cases[c].corner_radius});
+        }
+        rb_renderer_end_frame(renderer);
+
+        const rb_image *image = rb_renderer_get_captured_image(renderer);
+        RB_REQUIRE(image != NULL);
+        u32 reds = 0;
+        u32 greens = 0;
+        for (u32 i = 0; i < image->width * image->height; ++i) {
+            reds += image->pixels[i * 4] > 0 ? 1u : 0u;
+            greens += image->pixels[i * 4 + 1] == 255 ? 1u : 0u;
+        }
+        RB_EXPECT_EQ_UINT(reds, 0);
+        /* The squares were drawn, whole: 576 pixels each, less with round corners. */
+        RB_EXPECT(greens > RB_ARRAY_COUNT(cases) * 4 * 500);
+        rb_texture_destroy(renderer, texture);
+    }
     rb_test_window_close(&test);
 }
 

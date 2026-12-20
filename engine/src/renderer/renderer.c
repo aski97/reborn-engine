@@ -296,14 +296,12 @@ void rb_renderer_draw_sprite(rb_renderer *renderer, const rb_sprite *sprite) {
                                         ? rb_handle_index(sprite->texture.id)
                                         : RENDERER_WHITE_SLOT;
     rb_renderer_texture_size texture = renderer->texture_sizes[slot];
-    rb_rect          source = rb_sprite_source(sprite->source, texture.width, texture.height);
-    rb_sprite_edges  edges;
-    rb_renderer_quad quad = {
-        .corners = rb_sprite_quad_make(sprite->rect, sprite->rotation),
+    rb_sprite_edges          edges;
+    rb_renderer_quad         quad = {
+        .corners = rb_sprite_quad_make(rb_sprite_rect(sprite), sprite->rotation),
         .color = sprite->color,
         .texture = slot,
-        .uv = {source.x / (f32)texture.width, source.y / (f32)texture.height,
-               source.width / (f32)texture.width, source.height / (f32)texture.height},
+        .source = rb_sprite_source(sprite, texture.width, texture.height),
         .edges = rb_sprite_edges_make(sprite, &edges) ? &edges : NULL,
         .pixel_size = renderer->pixel_size,
     };
@@ -374,4 +372,12 @@ void rb_texture_destroy(rb_renderer *renderer, rb_texture texture) {
 bool rb_texture_is_valid(const rb_renderer *renderer, rb_texture texture) {
     RB_ASSERT(renderer != NULL);
     return rb_handle_pool_is_valid(&renderer->textures, texture.id);
+}
+
+rb_vec2 rb_texture_get_size(const rb_renderer *renderer, rb_texture texture) {
+    if (!rb_texture_is_valid(renderer, texture)) {
+        return (rb_vec2){0};
+    }
+    rb_renderer_texture_size size = renderer->texture_sizes[rb_handle_index(texture.id)];
+    return (rb_vec2){(f32)size.width, (f32)size.height};
 }

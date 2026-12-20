@@ -111,6 +111,7 @@ names and paths included: how things are today is in the [feature pages](../feat
 | 0063 | [Rounded corners and borders, and when a draw gets a struct of its own](0063-rounded-corners-and-borders.md) | Accepted |
 | 0065 | [Renderer backends: a table of functions, and one that draws nothing](0065-renderer-backends.md) | Accepted |
 | 0069 | [Images from PNG files, textures with premultiplied alpha](0069-images-from-png-files.md) | Accepted |
+| 0071 | [Sprites from sheets: placed by the center, flipped, animated](0071-sprites-from-sheets.md) | Accepted |
 
 ## Text and user interface
 

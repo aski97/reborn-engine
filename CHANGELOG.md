@@ -12,10 +12,18 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 - Renderer: validation also checks the barriers, the order between what the GPU writes and what it
   reads: one that is missing is an error in debug builds and in the tests. It costs some time there
   (the sandbox's first view from 2.7 to 4.4 ms a frame), nothing in release.
+- Renderer: a sprite is placed by its center with `centered`, and mirrored with `flip_x` and `flip_y`
+  (ADR 0071).
+- Renderer: `rb_sprite_sheet_cell_region` (`<reborn/renderer/sprite_sheet.h>`), where a cell of a sheet
+  is in its texture; `rb_animation_cell_at` (`<reborn/renderer/animation.h>`), which cell an animation
+  shows at a time, kept by the game (ADR 0071).
+- Renderer: `rb_texture_get_size`, a texture's size in pixels.
 - Image: `rb_image_load`, an image from a PNG file: palettes, grays and RGB, with alpha or without, at
   up to 8 bits per channel, not interlaced. What is damaged or not read is refused, with the reason
   in the log (ADR 0069).
 - Sandbox: the quads hall draws two pieces of a sheet from a PNG file; T changes its filter too.
+- Sandbox: a hall for sprite sheets (1.5): a sheet with the cells showing framed, a farmer who walks
+  there and back, the flips, a sprite placed by its corner and one by its center.
 
 ### Changed
 - Project: a game's ADRs are in its folder, `games/<name>/adr/`, numbered on their own with
@@ -30,6 +38,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 ### Removed
 - Platform: `icons` and `icon_count` of `rb_window_desc`, `RB_WINDOW_ICON_SIDE_MAX` and
   `RB_WINDOW_MAX_ICONS` (ADR 0070). A program that set them gives its icon as files.
+
+### Fixed
+- Renderer: a sprite never shows the pixels beside its region (`source`): a line of them could appear
+  on one mirrored or turned by quarters, and the linear filter blended them in along the edges. The
+  images of a sheet need no margin (ADR 0071).
 
 ## [0.4.0] - 2026-12-20
 

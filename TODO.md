@@ -40,22 +40,19 @@ the sandbox.
   - [x] Premultiplied alpha for textures: with straight alpha, linear filtering blends the color of
         transparent pixels into a sprite's edge (dark fringes)
   - [x] A window's icon from the program's files, no longer drawn in code (ADR 0070)
-- [ ] Sprites from sheets (ADR 0027): each field new in `rb_sprite`, its zero keeping a sprite as it
-      was
-  - [ ] A texture's size asked of the renderer: the text hall works out the font atlas's from the
-        font's insides, the sandbox's capture keeps its own
-  - [ ] Placed by its center, as circles are: a sprite turns about its center but is placed by its
-        corner, which Blink (bars, gold, hearts), Orbit (bars) and the sandbox's halls each work out
-  - [ ] Flipping, horizontal and vertical (a character facing left); today a negative source size
-        mirrors
-  - [ ] Animation: which frame of a sheet shows at a time
+- [x] Sprites from sheets (ADR 0071)
+  - [x] A texture's size asked of the renderer
+  - [x] Placed by its center, as circles are
+  - [x] Flipping, horizontal and vertical (a character facing left)
+  - [x] Where a cell of a sheet is, and which one an animation shows at a time
 - [ ] Batched 2D renderer (sprites, textures): few draw calls instead of one per quad (ADR 0015:
       F2, a vertex buffer, instead of today's F1). Every draw keeps its signature; the batch
       collects the same corner and edges `rb_sprite_quad_make` computes today (ADR 0027). Measured
       by the sandbox's overview (ADR 0034): every hall's contents, a glyph a draw call, took 43 ms
       of rendering a frame in a debug build; it shows the halls' names instead until then
   - [ ] The frame's quads collected into a vertex buffer; a dynamic array if it needs one (see Core)
-  - [ ] `quad.vert` reads vertices instead of push constants
+  - [ ] `quad.vert` reads vertices instead of push constants, and each quad's region reaches the
+        fragment shader, which reads nothing beside it (ADR 0071)
   - [ ] A texture change breaks a batch: atlases vs bindless textures (one array of every texture
         bound once per frame, its index per vertex; ADR 0017, D2), to decide
   - [ ] Circles in batches too (ADR 0029): a pipeline switch breaks a batch today; batches per
@@ -390,6 +387,10 @@ In order; each gets a version when it starts.
   - [ ] A pivot to turn about (a needle about its end, a door about its hinge), measured from the
         center so that zero is the center. The hands of Orbit's clock and the vectors hall's needle
         are placed by their middle, half their length away, worked out by hand
+- [ ] An animation player over `rb_animation` (ADR 0071): the animation playing and its time kept,
+      those that end, one cut short by another, events on a cell (a blow lands on the third).
+      Whether a change of animation keeps the step, and the same one asked again starts over: to
+      decide. With Hollow
 - [ ] Rotation beyond sprites (ADR 0027), when a game needs it (ADR 0016)
   - [ ] Matrix multiplication
   - [ ] Camera rotation

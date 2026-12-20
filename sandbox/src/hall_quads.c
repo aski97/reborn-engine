@@ -12,7 +12,6 @@
 #include "sandbox.h"
 
 #include <reborn/core/log.h>
-#include <reborn/image/image.h>
 
 #define QUADS_SIDE         32.0f
 #define QUADS_CHECKER_SIDE 8u    /* texels */
@@ -50,20 +49,9 @@ static rb_texture quads_create_checker(rb_renderer *renderer, rb_texture_filter 
                                                           .filter = filter});
 }
 
-/* A sheet of pixel art, from its PNG file. */
+/* A sheet of pixel art. */
 static rb_texture quads_load_sheet(rb_renderer *renderer, rb_texture_filter filter) {
-    rb_image_data sheet;
-    if (!rb_image_load(RB_STRING("images/tiny_town.png"),
-                       &(rb_image_load_desc){.root = RB_FILE_ROOT_ASSETS}, &sheet)) {
-        return (rb_texture){0};
-    }
-    rb_texture texture =
-        rb_texture_create(renderer, &(rb_texture_desc){.width = sheet.image.width,
-                                                       .height = sheet.image.height,
-                                                       .pixels = sheet.image.pixels,
-                                                       .filter = filter});
-    rb_image_data_free(&sheet);
-    return texture;
+    return sandbox_load_texture(renderer, RB_STRING("images/tiny_town.png"), filter);
 }
 
 /*
@@ -150,11 +138,11 @@ static void quads_draw(const sandbox_state *game, const sandbox_view *view) {
      * top-left corner shows which way; turned, the nearest filter leaves jagged
      * texel edges, the linear one smooths them (T).
      */
-    f32       spin = sandbox_game_phase(view->app, view->alpha, QUADS_SPIN_PERIOD_S);
-    rb_vec2   checker = {SANDBOX_HALL_WIDTH - 100.0f, 118.0f};
-    const f32 half = QUADS_CHECKER_SIZE * 0.5f;
-    rb_renderer_draw_sprite(renderer, &(rb_sprite){.rect = {checker.x - half, checker.y - half,
+    f32     spin = sandbox_game_phase(view->app, view->alpha, QUADS_SPIN_PERIOD_S);
+    rb_vec2 checker = {SANDBOX_HALL_WIDTH - 100.0f, 118.0f};
+    rb_renderer_draw_sprite(renderer, &(rb_sprite){.rect = {checker.x, checker.y,
                                                             QUADS_CHECKER_SIZE, QUADS_CHECKER_SIZE},
+                                                   .centered = true,
                                                    .rotation = spin * 2.0f * RB_PI,
                                                    .texture = game->quads.checker,
                                                    .color = SANDBOX_WHITE});
@@ -198,12 +186,11 @@ static void quads_draw(const sandbox_state *game, const sandbox_view *view) {
 
     /* Drawn last: on top of the others, which show through where the glow fades. */
     if (view->mouse_inside) {
-        rb_renderer_draw_sprite(renderer,
-                                &(rb_sprite){.rect = {view->mouse.x - QUADS_GLOW_SIZE * 0.5f,
-                                                      view->mouse.y - QUADS_GLOW_SIZE * 0.5f,
-                                                      QUADS_GLOW_SIZE, QUADS_GLOW_SIZE},
-                                             .texture = game->quads.glow,
-                                             .color = SANDBOX_YELLOW});
+        rb_renderer_draw_sprite(renderer, &(rb_sprite){.rect = {view->mouse.x, view->mouse.y,
+                                                                QUADS_GLOW_SIZE, QUADS_GLOW_SIZE},
+                                                       .centered = true,
+                                                       .texture = game->quads.glow,
+                                                       .color = SANDBOX_YELLOW});
     }
 }
 

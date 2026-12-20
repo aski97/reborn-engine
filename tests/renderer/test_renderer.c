@@ -453,6 +453,18 @@ RB_TEST(renderer, a_texture_lives_until_destroyed) {
     rb_test_window_close(&test);
 }
 
+RB_TEST(renderer, a_texture_knows_its_size_while_it_lives) {
+    rb_test_window test;
+    rb_renderer   *renderer = open_recording(&test);
+    RB_REQUIRE(renderer != NULL);
+    rb_texture texture = create_texture(renderer, 4, 2);
+    RB_EXPECT_VEC2_NEAR(rb_texture_get_size(renderer, texture), 4.0f, 2.0f, 0.0f);
+    RB_EXPECT_VEC2_NEAR(rb_texture_get_size(renderer, (rb_texture){0}), 0.0f, 0.0f, 0.0f);
+    rb_texture_destroy(renderer, texture);
+    RB_EXPECT_VEC2_NEAR(rb_texture_get_size(renderer, texture), 0.0f, 0.0f, 0.0f);
+    rb_test_window_close(&test);
+}
+
 RB_TEST(renderer, a_texture_that_cannot_be_made_takes_no_slot) {
     rb_test_window test;
     rb_renderer   *renderer = open_recording(&test);
@@ -488,14 +500,13 @@ RB_TEST(renderer, a_sprite_without_a_texture_is_drawn_with_the_white_one) {
         const rb_renderer_quad *quad = &recorded(renderer)->quad;
         RB_EXPECT_EQ_UINT(quad->texture, RB_RENDERER_MAX_TEXTURES);
         RB_EXPECT(recorded(renderer)->filled[quad->texture]);
-        RB_EXPECT_RECT_NEAR(quad->uv, 0.0f, 0.0f, 1.0f, 1.0f, 0.0f);
+        RB_EXPECT_RECT_NEAR(quad->source, 0.0f, 0.0f, 1.0f, 1.0f, 0.0f);
         RB_EXPECT(quad->edges == NULL);
     }
     rb_renderer_end_frame(renderer);
     rb_test_window_close(&test);
 }
 
-/* The region in pixels arrives as fractions of the texture. */
 RB_TEST(renderer, a_sprite_shows_its_region_of_its_texture) {
     rb_test_window test;
     rb_renderer   *renderer = open_recording(&test);
@@ -508,10 +519,29 @@ RB_TEST(renderer, a_sprite_shows_its_region_of_its_texture) {
                                                    .source = {1.0f, 1.0f, 2.0f, 1.0f}});
     const rb_renderer_quad *quad = &recorded(renderer)->quad;
     RB_EXPECT_EQ_UINT(quad->texture, rb_handle_index(texture.id));
-    RB_EXPECT_RECT_NEAR(quad->uv, 0.25f, 0.5f, 0.5f, 0.5f, 1e-6f);
+    RB_EXPECT_RECT_NEAR(quad->source, 1.0f, 1.0f, 2.0f, 1.0f, 0.0f);
     RB_EXPECT_VEC2_NEAR(quad->corners.origin, 1.0f, 2.0f, 1e-6f);
     RB_EXPECT_VEC2_NEAR(quad->corners.axis_x, 30.0f, 0.0f, 1e-6f);
     RB_EXPECT_VEC2_NEAR(quad->corners.axis_y, 0.0f, 40.0f, 1e-6f);
+    rb_renderer_end_frame(renderer);
+    rb_test_window_close(&test);
+}
+
+RB_TEST(renderer, a_sprite_is_placed_by_its_center_and_flipped) {
+    rb_test_window test;
+    rb_renderer   *renderer = open_recording(&test);
+    RB_REQUIRE(renderer != NULL);
+    rb_texture texture = create_texture(renderer, 4, 2);
+    RB_REQUIRE(rb_renderer_begin_frame(renderer));
+    rb_renderer_draw_sprite(renderer, &(rb_sprite){.rect = {50.0f, 40.0f, 30.0f, 20.0f},
+                                                   .centered = true,
+                                                   .texture = texture,
+                                                   .source = {1.0f, 0.0f, 1.0f, 1.0f},
+                                                   .flip_x = true});
+    const rb_renderer_quad *quad = &recorded(renderer)->quad;
+    RB_EXPECT_RECT_NEAR(quad->source, 2.0f, 0.0f, -1.0f, 1.0f, 0.0f);
+    RB_EXPECT_VEC2_NEAR(quad->corners.origin, 35.0f, 30.0f, 1e-6f);
+    RB_EXPECT_VEC2_NEAR(quad->corners.axis_x, 30.0f, 0.0f, 1e-6f);
     rb_renderer_end_frame(renderer);
     rb_test_window_close(&test);
 }

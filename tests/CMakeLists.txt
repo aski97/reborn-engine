@@ -58,11 +58,13 @@ reborn_add_test_executable(reborn_tests
     platform/test_input.c
     platform/test_platform.c
     platform/test_window.c
+    renderer/test_animation.c
     renderer/test_camera2d.c
     renderer/test_circle.c
     renderer/test_premultiply.c
     renderer/test_renderer.c
     renderer/test_sprite.c
+    renderer/test_sprite_sheet.c
     renderer/test_vsync.c
     renderer/vulkan/test_vulkan_capture.c
     renderer/vulkan/test_vulkan_debug.c

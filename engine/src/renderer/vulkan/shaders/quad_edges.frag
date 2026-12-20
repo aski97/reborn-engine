@@ -34,12 +34,10 @@ void main() {
     float remaining = min(quad.size.x, quad.size.y) - 2.0 * quad.border_width;
     border = max(border, 1.0 - clamp(remaining / quad.pixel, 0.0, 1.0));
 
-    // The pixels at the edge, centered up to half a pixel outside the quad, read the last pixel
-    // inside it: further out is another glyph of the atlas, another frame of the sheet.
-    vec2 half_pixel = min(0.5 * quad.pixel / quad.size, 0.5);
-    vec2 inside = clamp(corner, half_pixel, 1.0 - half_pixel);
+    // The pixels at the edge, centered up to half a pixel outside the quad, read its last ones.
+    vec2 point = quad.source + corner * quad.source_size;
     vec4 tint = vec4(quad.color.rgb * quad.color.a, quad.color.a);
-    vec4 fill = texture(tex, quad.uv_offset + inside * quad.uv_size) * tint;
+    vec4 fill = texture(tex, quad_uv(point, vec2(textureSize(tex, 0)))) * tint;
 
     // The border over the fill, then both over the image, in one blend: two draws would each fade at
     // the outer edge, and the fill would show through the border there. Colors multiplied by their

@@ -13,6 +13,15 @@
 
 #include <math.h>
 
+rb_rect rb_sprite_rect(const rb_sprite *sprite) {
+    rb_rect rect = sprite->rect;
+    if (sprite->centered) {
+        rect.x -= rect.width * 0.5f;
+        rect.y -= rect.height * 0.5f;
+    }
+    return rect;
+}
+
 rb_sprite_quad rb_sprite_quad_make(rb_rect rect, f32 radians) {
     /*
      * Where the top edge points: (cos, sin) from the C library, not the GPU's,
@@ -37,9 +46,19 @@ rb_sprite_quad rb_sprite_quad_make(rb_rect rect, f32 radians) {
     return (rb_sprite_quad){origin, axis_x, axis_y};
 }
 
-rb_rect rb_sprite_source(rb_rect source, u32 width, u32 height) {
+rb_rect rb_sprite_source(const rb_sprite *sprite, u32 width, u32 height) {
+    rb_rect source = sprite->source;
     if (source.width == 0.0f && source.height == 0.0f) {
-        return (rb_rect){0.0f, 0.0f, (f32)width, (f32)height};
+        source = (rb_rect){0.0f, 0.0f, (f32)width, (f32)height};
+    }
+    /* Read from its other side, going back. */
+    if (sprite->flip_x) {
+        source.x += source.width;
+        source.width = -source.width;
+    }
+    if (sprite->flip_y) {
+        source.y += source.height;
+        source.height = -source.height;
     }
     return source;
 }
