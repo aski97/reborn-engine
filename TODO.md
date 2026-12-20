@@ -5,40 +5,129 @@ current game needs, and wait in the backlog until one does. "Likely needs" are g
 Details are in the [ADRs](docs/adr/README.md), the [feature pages](docs/features/README.md) and the
 [changelog](CHANGELOG.md). The versions released are at the end.
 
-## v0.5.0 (current)
+## v0.5.0 — Seedling (current)
 
 - [x] The first release drafted by the CI, v0.4.0: read, published, linked from the README
 
 **Seedling** (2D, top-down): walk a character around a tiled garden, collect seeds, plant and water
-them before they wither.
-Likely needs: sprite sheets (PNG decoding, file system), batched renderer, sprite
-animation, tile map loaded from a file, a camera following the player (a controller over
-ADR 0035's moves: damping that does not depend on the frame rate, `1 - exp(-k dt)`; dead zone,
-look-ahead, world bounds, each off at zero; the shake is the game's, ADR 0062), asset manager, AABB
-collisions against tiles and pickups (in its rules: see Collision).
-To weigh when it has them, as Blink and Orbit each write their own: the effects' slots, and reading
-and writing `save.json` around the game's document.
+them before they wither. One garden: no scenes to go between.
+In order: the engine's pieces first, then the game, from its first step with its own art and map; the
+interface before the game's screens. So nothing is made to be replaced. What is decided before the
+code gives the engine Seedling's real files to work on; each piece is tried in the sandbox.
 
-- The maps are made with Tiled, an external editor, and read from its JSON.
-- The art is drawn, not shapes in code: free images from the web (CC0), or generated. To choose when
-  the game starts, pixel art or smooth with it: pixel art may want the low-resolution rendering (see
-  Rendering).
+**Before the code**
+- [ ] The rules, on paper: played only once the engine's pieces are there, they are thought through
+      first
+- [ ] Pixel art or smooth: pixel art may want the low-resolution rendering, smooth art drawn small
+      the mipmaps (see Rendering)
+- [ ] The art, drawn and not shapes in code: free images from the web (CC0), or generated
+- [ ] A first map of the garden, made with Tiled, an external editor
 
-**A guide for the agent that makes a game from nothing**, written while making this one: how a new
-game is created, in what order it is built, how each step is tried. `games/README.md` says what a
-game is made of, for who already works in this repository.
+**Engine**
+- [ ] Vulkan's synchronization validation on in the tests, before the renderer changes: a barrier
+      that forgets an access passes them all today, and only that check sees it (on 2026-12-14 the
+      engine has no warning from it)
+- [ ] Images read from PNG files, for textures and icons (ADR 0024)
+  - [x] CRC-32 and Adler-32 (`core/checksum`), zlib framing (`compression/`), with the PNG writer
+  - [x] An inflate for stored and fixed-Huffman blocks, in `tests/support/`
+  - [ ] The inflate moves into the engine, with dynamic Huffman codes (what other encoders write)
+  - [ ] PNG chunks read and the writer's filters run backwards
+  - [ ] Byte readers and writers shared by the file formats (little-endian for WAV, big-endian for
+        PNG)
+  - [ ] Fuzzing of the decoder with libFuzzer (`-fsanitize=fuzzer`)
+  - [ ] Premultiplied alpha for textures: with straight alpha, linear filtering blends the color of
+        transparent pixels into a sprite's edge (dark fringes)
+  - [ ] Window icons loaded from image files: Blink, Orbit and the sandbox draw theirs in code
+        (ADR 0020, D1), with the same sampling copied, and have the same picture in `icon/`
+        (ADR 0050): the files as the only copy, to propose
+- [ ] Sprites from sheets (ADR 0027): each field new in `rb_sprite`, its zero keeping a sprite as it
+      was
+  - [ ] A texture's size asked of the renderer: the text hall works out the font atlas's from the
+        font's insides, the sandbox's capture keeps its own
+  - [ ] Placed by its center, as circles are: a sprite turns about its center but is placed by its
+        corner, which Blink (bars, gold, hearts), Orbit (bars) and the sandbox's halls each work out
+  - [ ] Flipping, horizontal and vertical (a character facing left); today a negative source size
+        mirrors
+  - [ ] Animation: which frame of a sheet shows at a time
+- [ ] Batched 2D renderer (sprites, textures): few draw calls instead of one per quad (ADR 0015:
+      F2, a vertex buffer, instead of today's F1). Every draw keeps its signature; the batch
+      collects the same corner and edges `rb_sprite_quad_make` computes today (ADR 0027). Measured
+      by the sandbox's overview (ADR 0034): every hall's contents, a glyph a draw call, took 43 ms
+      of rendering a frame in a debug build; it shows the halls' names instead until then
+  - [ ] The frame's quads collected into a vertex buffer; a dynamic array if it needs one (see Core)
+  - [ ] `quad.vert` reads vertices instead of push constants
+  - [ ] A texture change breaks a batch: atlases vs bindless textures (one array of every texture
+        bound once per frame, its index per vertex; ADR 0017, D2), to decide
+  - [ ] Circles in batches too (ADR 0029): a pipeline switch breaks a batch today; batches per
+        kind of draw vs the shape's data per vertex, to decide
+  - [ ] The order of the calls stays the order of the layers, unless its ADR finds otherwise (see
+        Rendering, Layers)
+  - [ ] The sandbox's overview shows every hall's contents
+- [ ] The renderer's resources in `renderer.info`: textures and buffers, and the GPU memory of our
+      allocations (count, bytes)
+- [ ] Asset manager, as small as the games need it
+  - [ ] Assets referenced by handle (generational pool, ADR 0007)
+  - [ ] Loaded once and shared
+  - [ ] Unloaded when no longer used (reference counting vs explicit lifetimes: to decide)
+  - [ ] Orbit's and Blink's lists of sounds move to it (each game loads its WAV files by hand)
+- [ ] Maps made with Tiled, read from its JSON
+  - [ ] Layers of tiles; only what the camera shows is drawn
+    - [ ] The area of the world a camera shows, which the gallery works out by itself
+  - [ ] The map's objects (a position, a name): where the character starts, where a seed lies. What
+        each one means is the game's
+- [ ] The log, for who reads it after
+  - [ ] The frame number on every line, to match it with commands and screenshots (their replies
+        already carry frame and step)
+  - [ ] Earlier runs kept instead of overwritten: a player who starts the game again after a crash
+        loses the log of the crash; two copies at once share one file
 
-**Interface**, for screens more complex than a column of buttons:
-- Anchors at every corner and side of the window, widgets placed in rows, columns and grids
-- Panels and buttons from images: nine-slice
-- Sliders and check boxes, with the first settings page (volume, the camera's shake)
-- Moving among widgets with the keyboard
-- Reborn's own look, from its sprite sheet for interfaces: first in the sandbox, then for the
-  engine's tools, the editor among them
+**The garden**
+- [ ] Walking in the garden: the character animated, stopped by what is solid, followed by the camera
+  - [ ] Whether two axis-aligned boxes touch, in the engine (ADR 0061); what happens then stays in
+        the rules
+  - [ ] A camera that follows: a controller over ADR 0035's moves, with damping that does not depend
+        on the frame rate (`1 - exp(-k dt)`), dead zone, look-ahead, world bounds, each off at zero;
+        the shake is the game's (ADR 0062)
+- [ ] Playing: seeds collected, planted, watered; plants that grow and wither
 
-**From the backlog**, what goes with the above: a texture's size from the renderer; sprites flipped
-and placed by their center; the area of the world a camera shows; premultiplied alpha, decided with
-the PNG decoder; layers, with the batched renderer; the icons from image files.
+**Interface**, for screens more complex than a column of buttons; what asks for it is a settings page
+in each game
+- [ ] Layout: anchors at every corner and side of the window, widgets placed in rows, columns and
+      grids
+  - [ ] How much of a text fits a width, cut at a character: the sandbox cuts the names of the GPU
+        and of the audio device and the last log line at 26 bytes, which can split an accented
+        letter
+- [ ] Sliders and check boxes: the behavior in the engine, the look in each game (ADR 0052)
+- [ ] Moving among widgets with the keyboard, and changing a slider's value
+- [ ] Panels and buttons from images: nine-slice, a painted frame cut in nine, its corners at their
+      size, sides and middle stretched or repeated (ADR 0063)
+- [ ] Settings that stay: where their file is and what it holds, apart from the progress
+- [ ] The settings page in Blink and Orbit: volume, vsync, the camera's shake
+- [ ] Reborn's own look, from its sprite sheet for interfaces: first in the sandbox, then for the
+      engine's tools (debug UI, console, editor), in a module above `reborn/ui/ui.h`
+- [ ] Fullscreen, in the settings page: last, it may wait for another version
+
+**The rest of the game**
+- [ ] Title, pause, settings, sounds, save, commands, icon, README, replay session, package
+- [ ] To weigh when it has them, as Blink and Orbit each write their own: the effects' slots, and
+      reading and writing `save.json` around the game's document
+
+**A guide for the agent that makes a game from nothing**
+- [ ] Written while making this one: how a new game is created, in what order it is built, how each
+      step is tried. `games/README.md` says what a game is made of, for who already works in this
+      repository
+
+## v0.5.1 — Livelier games
+
+The three games better in how they play, from playing them; what each one gets is chosen when it
+starts.
+- [ ] Seedling, from its first games
+- [ ] Orbit, ideas to gather
+- [ ] Blink, ideas to choose from
+  - [ ] The clear from a higher level
+  - [ ] More surprises, new kinds: the solid family's next members (ADR 0045), armored, moving, one
+        that splits
+  - [ ] Themes, each with its own targets, colors and sounds
 
 ## Next games
 
@@ -120,8 +209,6 @@ In order; each gets a version when it starts.
         (`reborn.log.jsonl`, `reborn.log.1.jsonl`...)
   - [ ] At most N files kept, the oldest deleted
   - [ ] Each file starts with the clock anchor line, so it can be read alone
-  - [ ] Earlier runs kept the same way instead of overwritten (to decide): a player who starts the
-        game again after a crash loses the log of the crash; two copies at once share one file
   - [ ] A repeated message collapsed into one line ("repeated N times")
   - [ ] Sizes and count from the config
 - [ ] Chained arena blocks (ADR 0010, B3), inside `rb_arena` without an API change. Only when one
@@ -164,8 +251,8 @@ In order; each gets a version when it starts.
   - [ ] Process CPU and memory from the OS
     - [x] Resident memory and its peak (ADR 0025, v0.2.0)
     - [ ] CPU time, if a game's performance work needs it
-  - [ ] GPU, when a game loads real textures (Seedling's sprite sheets)
-    - [ ] GPU memory: our device allocations (count, bytes) next to the tags
+  - [ ] GPU, beyond the memory of our allocations (v0.5.0), when a game's performance work
+        needs it
     - [ ] The heap's usage and budget (`VK_EXT_memory_budget`, where the driver has it)
     - [ ] GPU time per frame (timestamp queries)
 - [ ] Viewer
@@ -197,16 +284,11 @@ In order; each gets a version when it starts.
 - [ ] Window commands (ADR 0006, G3)
   - [ ] Set size
   - [ ] Minimize
-  - [ ] Fullscreen
   - [ ] Maximized as a state
 - [ ] Window icon beyond creation (ADR 0020). When a game needs it
   - [x] Icon at creation, at several sizes (v0.2.0)
   - [ ] Changing it after creation (`rb_window_set_icon`, the same code as at creation)
   - [ ] New sizes when a window moves to a monitor with another scale
-- [ ] Window icons loaded from image files (needs image decoding). Blink, Orbit and the sandbox draw
-      theirs in code (ADR 0020, D1), with the same 4x4 sampling copied, and have the same picture in
-      `icon/` (ADR 0050): the files as the only copy, to propose then. Before Seedling's icon, or it
-      would copy the sampling too
 - [ ] Win32 modal loop: the game freezes while a window is dragged or resized (the loop clamps
       the frozen time, ADR 0011; running during the drag needs a timer or a window thread)
 - [ ] Linux parity
@@ -229,22 +311,10 @@ In order; each gets a version when it starts.
         copied (ADR 0024, B2)
 - [ ] GPU override: choose the device by name or index (config or environment), e.g. to test the
       integrated GPU of a laptop or force lavapipe (ADR 0013, L3)
-- [ ] Batched 2D renderer (sprites, textures): few draw calls instead of one per quad (ADR 0015:
-      F2, a vertex buffer, instead of today's F1). Every draw keeps its signature; the batch
-      collects the same corner and edges `rb_sprite_quad_make` computes today (ADR 0027). Also
-      when a per-quad datum no longer fits the push constants (108 of 128 bytes used). Measured
-      by the sandbox's overview (ADR 0034): every hall's contents, a glyph a draw call, took 43 ms
-      of rendering a frame in a debug build; it shows the halls' names instead until then
-  - [ ] The frame's quads collected into a vertex buffer
-  - [ ] `quad.vert` reads vertices instead of push constants
-  - [ ] `rb_renderer_draw_sprites(renderer, sprites, count)`: an array of `rb_sprite` in one
-        call, when a game keeps its sprites in arrays
-  - [ ] A texture change breaks a batch: atlases vs bindless textures (one array of every texture
-        bound once per frame, its index per vertex; ADR 0017, D2), to decide
-  - [ ] Circles in batches too (ADR 0029): a pipeline switch breaks a batch today; batches per
-        kind of draw vs the shape's data per vertex, to decide
+- [ ] `rb_renderer_draw_sprites(renderer, sprites, count)`: an array of `rb_sprite` in one call,
+      when a game keeps its sprites in arrays
 - [ ] Polygons and lines as triangles from the CPU (fans, strips) in a vertex buffer: any convex
-      polygon, thick lines, polylines (ADR 0029, A3). With the batched renderer's vertex buffer.
+      polygon, thick lines, polylines (ADR 0029, A3). After the batched renderer (v0.5.0).
       Their edges come out in steps until turned sprites get antialiasing (below). Who goes without:
       Blink's hourglass, its slopes a staircase of strips; Orbit's star, two squares that overlap,
       right only while opaque (not convex: its points as triangles); the sandbox's curves, rows
@@ -259,16 +329,12 @@ In order; each gets a version when it starts.
 - [ ] An arc given by where it starts, which can be empty: a timer. Today an arc is given by its
       middle and no sweep is the whole circle, so Orbit's pickups stop just short of zero and the
       circles hall skips the draw. How to say it, zero being the whole circle: to decide
-- [ ] A texture's size asked of the renderer: the text hall works out the font atlas's from the
-      font's insides, the sandbox's capture keeps its own. With the first sprite sheets (Seedling)
 - [ ] Draws cut to a rectangle (a clip): only a camera's viewport cuts today. With lists that
       scroll; the sandbox's frame hall cuts its bars by hand
 - [ ] Several draws faded as one: each fades alone, so what overlaps shows through (Blink's targets
       as they go), and Orbit fades its ring by painting the background over it. Needs the offscreen
       images above; whether the flaw is worth their cost: to decide
 - [ ] The camera's side of the same geometry
-  - [ ] The area of the world a camera shows, to skip what is outside it: the gallery works it out,
-        a tile map will need it (Seedling)
   - [ ] A rectangle from the world to window pixels: `blink.state` and the sandbox convert two
         corners
   - [ ] A camera as large as its viewport, its zoom in pixels a unit: Blink's icons in the title's
@@ -278,8 +344,8 @@ In order; each gets a version when it starts.
       drivers allow exactly that), each allocation is a slow call into the OS kernel (a stutter if
       done mid-game), and drivers may round each one up to a large granularity, wasting memory on
       small resources. Blink's handful of textures is far from that; hundreds of sprites, glyph
-      pages, per-frame vertex buffers and later meshes are not. With the batched renderer or the
-      asset manager (Seedling), or earlier if the live allocation count nears the cap
+      pages, per-frame vertex buffers and later meshes are not. When a game has
+      hundreds of textures (Seedling has a few), or the live allocation count nears the cap
   - [ ] A few large `vkAllocateMemory` blocks (e.g. 64 MiB) per memory type
   - [ ] Carved into the resources' allocations by our own code: offsets, alignment,
         `bufferImageGranularity` between buffers and images sharing a block
@@ -289,21 +355,20 @@ In order; each gets a version when it starts.
       streaming
 - [ ] Deferred texture destruction (ADR 0017, G2): queued until the frames in flight that may use
       it are done, instead of waiting for the whole GPU. With streaming
-- [ ] Premultiplied alpha for textures: with straight alpha, linear filtering blends the color of
-      transparent pixels into a sprite's edge (dark fringes). Decide with image decoding (PNG)
 - [ ] Mipmaps, when sprites are drawn much smaller than their pixels (ADR 0017: none today);
-      decide with image decoding
+      Seedling, if its art is smooth
 - [ ] Texture formats other than RGBA8 sRGB (single-channel font atlases, linear data): when
       memory or a feature needs them (ADR 0017, F3)
-- [ ] Layers: today the call order is the layer order. With the batched renderer, which collects
-      the frame's quads anyway; likely Seedling (map, characters, interface)
+- [ ] Layers: today the call order is the layer order, enough for a map, characters and an interface.
+      When a game cannot draw in order; the batched renderer, which collects the frame's quads
+      anyway, makes room for them
   - [ ] Each draw tagged with a layer (background, world, HUD, menus)
   - [ ] Each layer with its camera
   - [ ] Drawn in layer order whatever the call order
   - [ ] Our own sort (e.g. radix on layer and depth keys) instead of `qsort`, which calls a
         function through a pointer on every comparison; benchmarked against it
 - [ ] Low-resolution pixel-art rendering: every game pixel a perfect square (ADR 0021). When a
-      game wants that look (perhaps Seedling)
+      game wants that look (Seedling, if its art is pixel art)
   - [ ] The whole frame (world, HUD, text) drawn into an offscreen image (e.g. 320x180), shared
         with rendering without a window
   - [ ] Enlarged by a whole factor onto the window
@@ -314,12 +379,6 @@ In order; each gets a version when it starts.
   - [ ] A pivot to turn about (a needle about its end, a door about its hinge), measured from the
         center so that zero is the center. The hands of Orbit's clock and the vectors hall's needle
         are placed by their middle, half their length away, worked out by hand
-  - [ ] Placed by its center, as circles are: a sprite turns about its center but is placed by its
-        corner, which Blink (bars, gold, hearts), Orbit (bars) and the sandbox's halls each work out
-  - [ ] Flipping, horizontal and vertical (a character facing left); today a negative source
-        size mirrors
-  - [ ] Nine-slice: a painted frame cut in nine, its corners at their size, sides and middle
-        stretched or repeated (ADR 0063). With Seedling's sprite sheets, for signs and panels
 - [ ] Rotation beyond sprites (ADR 0027), when a game needs it (ADR 0016)
   - [ ] Matrix multiplication
   - [ ] Camera rotation
@@ -353,29 +412,16 @@ with Orbit (v0.3.0, ADR 0032).
         keeps the flush (ADR 0046)
   - [ ] Writes on another thread: a write may take over 100 ms (ADR 0046). Blink and Orbit save at
         game over, while the last effects still move, and Blink in the shop, whose icons do
-  - [ ] Roots for saves and settings (`%APPDATA%`, `~/.local/share` and `~/.config`): the saves'
-        done in v0.3.2 (ADR 0046), the settings' when a game has settings
+  - [x] A root for the saves (`%APPDATA%`, `~/.local/share`) (v0.3.2, ADR 0046); the settings' with
+        v0.5.0
   - [ ] Reads on the OS's own calls (`CreateFileW`/`ReadFile`, `open`/`read`) instead of stdio,
         for streamed music and asynchronous loading (below)
   - [ ] Assets deleted from `assets/` removed from `bin/` too (a clean build does it today), if a
         stale file ever misleads
-- [ ] Asset manager
-  - [ ] Assets referenced by handle (generational pool, ADR 0007)
-  - [ ] Orbit's and Blink's lists of sounds move to it (each game loads its WAV files by hand)
-  - [ ] Loaded once and shared
-  - [ ] Unloaded when no longer used (reference counting vs explicit lifetimes: to decide)
 - [ ] JSON beyond saves (ADR 0047), each when its feature comes
   - [ ] Comments and trailing commas (JSONC), with the first file written by hand (settings)
   - [ ] A writer that grows, when a document passes a fixed capacity (a level editor's)
   - [ ] Members found through a hash map, if objects with hundreds of keys appear
-- [ ] Byte readers and writers shared by the file formats (little-endian for WAV, read and
-      written in `audio/wav.c`; big-endian for PNG, written in `image/png_write.c`): with the PNG
-      decoder, the second format that reads them
-- [ ] Image decoding (PNG at least) for textures and the icon (ADR 0024)
-  - [x] CRC-32 and Adler-32 (`core/checksum`), zlib framing (`compression/`), with the PNG writer
-  - [x] An inflate for stored and fixed-Huffman blocks, in `tests/support/`
-  - [ ] The inflate moves into the engine, with dynamic Huffman codes (what other encoders write)
-  - [ ] PNG chunks read and the writer's filters run backwards
 - [ ] Asynchronous loading on the job system (see Threading)
 - [ ] Hot reload: watch asset files and reload them while the game runs
   - [ ] Shaders first: embedded in the engine today, they become `.spv` files next to the
@@ -424,9 +470,6 @@ The device, the mixer, WAV files and sound effects come with Orbit (v0.3.0, ADR 
 - [ ] Text layout beyond lines of glyphs (ADR 0021). When a game shows paragraphs (dialogue,
       menus' descriptions)
   - [x] `\n` lines, each aligned on its own; measuring (v0.2.0)
-  - [ ] How much of a text fits a width, cut at a character: the sandbox cuts the names of the GPU
-        and of the audio device and the last log line at 26 bytes, which can split an accented
-        letter
   - [ ] Word wrapping to a width
   - [ ] Where a character of a drawn text is, with text fields (the cursor)
   - [ ] Colors per character
@@ -460,11 +503,9 @@ The device, the mixer, WAV files and sound effects come with Orbit (v0.3.0, ADR 
       profiler overlay
   - [ ] Panels
   - [x] Buttons: the behavior in the engine, the look in each game (v0.3.3, ADR 0052)
-  - [ ] More widgets on that behavior, each with its first user: sliders, check boxes, text fields,
+  - [ ] More widgets on that behavior, beyond v0.5.0's, each with its first user: text fields,
         lists that scroll
-  - [ ] Keyboard and pad navigation, when a game is played without a mouse
-  - [ ] A look of their own for the engine's tools (debug UI, console, editor), in a module above
-        `reborn/ui/ui.h`
+  - [ ] Navigation with a pad, with gamepads
   - [ ] Value inspection
   - [ ] In-game console: a command line with the replies next to it (ADR 0022), its input and
         history shared with the editor's
@@ -479,11 +520,9 @@ here (ADR 0061); when each comes is said below.
   - [ ] Point in a turned rectangle (a click on a turned sprite, ADR 0027): the point turned back
         by the sprite's angle about its center, then point in rectangle. When a game clicks
         turned things
-  - [ ] Circles and axis-aligned boxes (AABB), and the tests between them: Orbit's circle tests
-        live in its rules (v0.3.0), a moving circle against a still one, from inside and outside;
-        Blink's, a bomb's circle against the targets' boxes, in its own; Seedling's box tests
-        (the player against tiles and pickups) in its own. With Seedling or with Hollow: to decide
-        when Seedling needs its own
+  - [ ] Circles, and the tests between them and with boxes: Orbit's live in its rules (v0.3.0), a
+        moving circle against a still one, from inside and outside; Blink's, a bomb's circle
+        against the targets' boxes, in its own. When a third game needs them
   - [ ] Contact data for the response: normal and penetration depth
 - [ ] Raycasts: the first shape hit by a ray (origin, direction, maximum distance), with distance,
       point and normal. With Hollow (ground under the feet, enemies' line of sight) or Gallery
@@ -558,8 +597,7 @@ capture are in v0.2.0 (driving Blink from an agent); these build on them.
   - [x] A game's own state (`blink.state`)
   - [x] Frame timing: `stats` (ADR 0025)
   - [x] Memory per tag, the arenas, the process: `memory.stats` (ADR 0025)
-  - [ ] Renderer resources: the GPU and the swapchain in `renderer.info` (ADR 0025); textures and
-        buffers not yet
+  - [x] The GPU and the swapchain: `renderer.info` (ADR 0025); textures and buffers with v0.5.0
   - [ ] Recent log lines (needs the log's in-memory history)
   - [ ] Objects and their fields, later
 - [ ] Unattended runs: a scenario run in CI or Docker
@@ -589,16 +627,6 @@ capture are in v0.2.0 (driving Blink from an agent); these build on them.
       1600x900 frame in release, up to 1 s in debug, on the main thread (`screen-capture.md`)
   - [ ] Encoding on a thread
   - [ ] Dynamic Huffman codes, if file sizes matter
-- [ ] Frame number on every log line, to match log lines with commands and screenshots (their
-      replies already carry frame and step)
-
-### Games
-- [ ] A player's setting to turn the camera's shake down, with the first settings page: each game's
-- [ ] Blink, ideas from playing it, for a version to choose
-  - [ ] The clear from a higher level
-  - [ ] More surprises, new kinds: the solid family's next members (ADR 0045), armored, moving, one
-        that splits
-  - [ ] Themes, each with its own targets, colors and sounds
 
 ### Testing
 - [ ] Framework (ADR 0004)
@@ -611,14 +639,12 @@ capture are in v0.2.0 (driving Blink from an agent); these build on them.
   - [x] Tests that open a window, start the renderer and run the app (`tests/app/`, renderer
         tests)
   - [x] Captured pixels checked by GPU tests (ADR 0024)
-  - [ ] Vulkan's synchronization validation on in the tests: a barrier that forgets an access passes
-        them all today, and only that check sees it (on 2026-12-14 the engine has no warning from it)
   - [x] On Linux too, under Xvfb with lavapipe in the container (ADR 0054)
   - [ ] With Vulkan in Windows' CI (lavapipe from mesa-dist-win), when an error escapes that only
         Windows with Vulkan shows, or someone works without a Windows PC (ADR 0054, B1)
   - [ ] Offscreen render (see Rendering)
   - [x] Golden images (see LLM and automation tooling)
-- [ ] Fuzzing with libFuzzer (`-fsanitize=fuzzer`) for parsers and containers
+- [ ] Fuzzing with libFuzzer, beyond the PNG decoder (v0.5.0): the other parsers, the containers
 - [ ] Code coverage with Clang source-based coverage (`-fprofile-instr-generate`, `llvm-cov`)
 - [ ] Tests that open a window show it on screen (`ShowWindow` is unconditional): a hidden-window
       option in the window config (alternatives and decision in an ADR; also lets a game show its
