@@ -4,6 +4,13 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-20
+
+The engine on solid ground before the next game: one set of names and one layout, texts that carry
+their length, every push built and tested on Windows and Linux, and the games' recorded sessions
+played again to catch what breaks. Code written for v0.3.3 must be adapted: see *Changed* and
+*Removed*.
+
 ### Added
 - Project: every C file and shader opens with its copyright and license, in the two SPDX lines tools
   read (ADR 0056).
@@ -112,8 +119,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 - Docs: the feature pages have one form: the example first, then what who uses the feature sees, then
   how it is made. Decisions are left to the ADRs, what is missing to the roadmap. The Vulkan backend
   has a page of its own, `docs/features/vulkan.md`, apart from the renderer's.
-- Docs: the feature pages are listed by subject, and their *History* has one row per version. The
-  roadmap loses its released versions, which are here.
+- Docs: the feature pages are listed by subject, and their *History* has one row per version.
 - Docs: an ADR changed in part by a later one says so in its header, and the index of the ADRs is
   by subject.
 - Blink: the outlines of targets and effects end with a soft edge, no longer cut at a whole pixel.
@@ -854,7 +860,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   interval between the last 120 frames as bars, green within a 60 Hz frame, yellow up to two, red
   beyond, with lines at 60 and 30 fps.
 
-[Unreleased]: https://github.com/aski97/reborn-engine/compare/v0.3.3...HEAD
+[Unreleased]: https://github.com/aski97/reborn-engine/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/aski97/reborn-engine/compare/v0.3.3...v0.4.0
 [0.3.3]: https://github.com/aski97/reborn-engine/compare/v0.3.2...v0.3.3
 [0.3.2]: https://github.com/aski97/reborn-engine/compare/v0.3.1...v0.3.2
 [0.3.1]: https://github.com/aski97/reborn-engine/compare/v0.3.0...v0.3.1

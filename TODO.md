@@ -3,189 +3,11 @@
 A ladder of small games of our own, simplest first (ADR 0014): engine tasks come from what the
 current game needs, and wait in the backlog until one does. "Likely needs" are guesses, not tasks.
 Details are in the [ADRs](docs/adr/README.md), the [feature pages](docs/features/README.md) and the
-[changelog](CHANGELOG.md), which also has the versions released: their tasks leave this file.
+[changelog](CHANGELOG.md). The versions released are at the end.
 
-## v0.4.0 (current)
+## v0.5.0 (current)
 
-**Continuous integration** (needed before the refactoring)
-- [ ] GitHub Actions, tests on every push (ADR 0054)
-  - [x] The window and renderer tests in the Linux container
-  - [x] Linux jobs on the container, its image kept in GitHub's cache
-  - [x] Windows jobs, without the tests that need Vulkan
-  - [x] The games' packages on every push; a tag drafts a release with them (ADR 0050)
-  - [ ] The first draft, with v0.4.0: read, published, linked from the README
-- [x] A recorded session per game, and of the sandbox, its states, save and captures compared with a
-      reference at each refactoring step: the same seed and input play the same game, so any difference is a
-      regression (ADR 0055)
-
-**Refactoring** (after Blink and Orbit, threading included)
-In order: decisions first, then the large changes, the fine ones last, so no step undoes the one
-before. Throughout: no new features; tests green after every commit, Linux checked; the games
-behave as before, the sandbox too until its own step.
-- [x] The rules, in ADRs and in `CLAUDE.md`, before any code changes: every later step applies one
-  - [x] Comments and their format: the top of a file, public functions, inside the code (ADR 0056)
-  - [x] Names: functions, types, constants, files (ADR 0057)
-  - [x] Layout: where a file lives, public headers in folders, modules and backends (ADR 0058)
-- [x] Defects found looking for duplicated code (four areas read in full, 2026-12-14). As for every
-      candidate below, each is checked again when its turn comes: done, or dropped with the reason
-  - [x] Windows: replacing a file failed at times with "Permission denied", another program holding
-        it for a moment: a save could be lost
-  - [x] Text cut in the middle of a UTF-8 character: a sound's name, a command's error, the error
-        box's reason. The cut is one function, also where it was written by hand
-  - [x] `reborn-cmd` on Windows sent accented letters in the system's encoding, not in UTF-8
-  - [x] Captures: whether the window can be captured does not look at the format. Dropped: no GPU
-        seen offers only formats the engine cannot read, and such a capture fails with its reason
-  - [x] Tests that asked for vsync with `true`, which means off since it is an enum
-  - [x] Orbit did not pause on the minimize event alone, Blink did
-  - [x] Paused, Blink's effects went on, Orbit's held: now both hold
-  - [x] CI: the key of the Windows tools' cache ignored the list of files kept in it
-  - [x] The sandbox's replay took from 29 to 44 of its 50 seconds in `debug-asan`, and ran out of
-        them once on a busy machine: the replays have a longer limit of their own
-  - [x] Windows: a game's name with an accented letter stopped the build, the resource compiler did
-        not read its file as UTF-8
-- [x] Architecture: what to merge or split, and how, is chosen when we get there. Candidates so far
-  - [x] What the Win32 and Xlib backends repeated (startup, shutdown, window slots) in common code
-        (ADR 0059)
-  - [x] The executable's name taken from its path in one place, for the files and the window's class
-  - [x] A game declared once in CMake, its name written once (ADR 0060)
-  - [x] What Blink's and Orbit's layers repeat, weighed one by one
-    - [x] The window's size in pixels, from the app
-    - [x] The HUD's text: Blink's over the UI's layout, as Orbit's. Its three small functions stay in
-          each game on purpose
-    - [x] The sounds (loading, playing, destroying a table of files): with the asset manager, below
-    - [x] The icon's rasterizer: goes away with image decoding, below; before Seedling's icon
-    - [x] The effects (a fixed number, aging and ending) and `save.json` around each one's document:
-          to weigh again if Seedling has them, a third example shows the right shape
-    - [x] Dropped: the trauma of the shake (two lines, the state is the game's by ADR 0043), the
-          buttons with their actions, the glue, the look. Each game's own, free to differ
-  - [x] One rule in two places, which must change together
-    - [x] Written once: the swapchain's formats, the font table's size and index, the audio limits
-          (stall, fade), a key's name in the commands, the error box's length, "a click may restart"
-          and the legend's numbers in the games
-    - [x] The versions of LLVM and of the Vulkan SDK, read by different programs: a test compares them
-  - [x] Repeated in the engine, weighed one by one
-    - [x] Written once: Vulkan's image barriers and views, adding a table of commands, the whole
-          numbers among `command.c`'s arguments, the camera's corner, a rectangle's center
-    - [x] The digits-only parser, with `reborn-cmd`'s: with the string library, below
-    - [x] Dropped: "no allocator means the heap", a line with nothing to get wrong
-  - [x] What goes into the engine: what is always true; a workaround in a game is the sign of a
-        missing feature (ADR 0061)
-  - [x] The public functions read again with that rule (ADR 0062)
-    - [x] The camera's shake back to the games, one way of shaking among many: Blink's and Orbit's
-    - [x] One way to draw a texture, `rb_renderer_draw_sprite`
-    - [x] A button acts when the mouse comes up over it, as in every program
-  - [x] The games and the sandbox read for workarounds, each noted below with the feature it asks
-        for
-  - [x] The features that remove the most of them at little cost, each with its choices first
-    - [x] Rounded corners and a border, fields of a sprite (ADR 0063)
-    - [x] Lists in a command's reply, written with the JSON writer itself (ADR 0064)
-    - [x] Blending between two directions the shorter way, `rb_angle_lerp`. Turning toward one at a
-          steady speed, which Orbit and the vectors hall both do, stays theirs: one way among many
-  - [x] Repeated in the tests: opening a window with its renderer, the platform's fixtures,
-        comparing floats; in the sandbox, the tables' styles. The platform's own tests still open
-        their windows by hand: that is what they test
-  - [x] Swappable backends: the renderer's behind a table of functions, as audio's, chosen at startup
-        (ADR 0065). The platform's stays chosen when building (ADR 0059)
-  - [x] A null backend for the renderer, as audio has. Not for the platform, which has no user for
-        one yet: in the backlog, with rendering without a window
-  - [x] The platform hands out native window handles, the Vulkan backend creates the surface
-        (ADR 0059)
-  - [x] Subsystem startup in the app: a flat sequence, one shutdown for every case
-  - [x] With `REBORN_SHARED` `reborn-cmd` and the tests did not link. Dropped with the option, which
-        nobody used: back, if chosen, with hot reload (ADR 0066)
-  - [x] Where the stateless OS services go, apart from the window system: `core/os/` (ADR 0059);
-        the move is with the layout, below
-- [x] Layout, by its rules (ADR 0058): moves only, in commits of their own (`git mv` and the
-      `#include` lines, so git follows each file's history)
-  - [x] Math, memory, containers, files, JSON, compression and the UTF-8 decoder under `core/`
-  - [x] The system's services, the clock included, under `core/os/` (ADR 0059), their header split
-        as their sources are (console, memory, libraries, files)
-  - [x] The audio backends under `audio/`
-  - [x] Public headers into their subsystems' folders, their guards after the path
-- [x] Names, by their rules (ADR 0057): a public rename reaches every caller, so one global pass
-  - [x] The list of renames, old and new, reviewed before touching the code
-  - [x] With it, a rule for `2d` and `3d` in a name: only where the same name would mean two
-        things (`rb_camera2d`), not where the type tells (`rb_vec2`) or both share it
-        (`rb_angle_lerp`)
-  - [x] The renames: engine, games, sandbox and tests together
-- [x] Comments, by their rules, last: they describe the final names and shapes
-  - [x] The SPDX lines in every C file and shader, by a script, in a commit of their own
-  - [x] Every public header and function documented (the contract first), no ADR cited
-    - [x] `core`
-    - [x] `image`, `platform`
-    - [x] `renderer`, `audio`
-    - [x] `text`, `command`, `ui`, `app`
-  - [x] Inside the code (`.c`, games, sandbox, tests, CMake): comments that restate it dropped, the
-        rest brought to the rules; no ADR cited, the reason in words
-    - [x] `core`
-    - [x] `image`, `platform`
-    - [x] `renderer`, `audio`
-    - [x] `text`, `command`, `ui`, `app`
-    - [x] The games and the sandbox
-    - [x] `tools/`, CMake, the scripts, the containers, the CI
-    - [x] The tests, the recorded sessions too
-  - [x] The two TODOs in the code, both written before threads: the CRC table is a constant, no
-        longer built on the first call; `strerror` was safe already, a buffer per thread on both
-        systems
-  - [x] Comments found wrong: `clear_pause` and `blink_step` in `blink_rules.h`, a new effect's
-        place in `blink_view.h`, the pause bars in `orbit_view.c`
-  - [x] Code found wrong while documenting it, each fixed after the comments, with a test
-    - [x] The null audio backend at the shortest latency (10 ms): its buffer is one block long, so
-          every write counts as an underrun and logs a warning
-    - [x] `rb_camera2d_fit` with `whole_pixels`: exact on one axis only, the design area's size
-          already rounded (16x9 in 1366x768: 85 x 85.02 pixels a unit)
-    - [x] A border half the shorter side wide leaves a middle line of `color` one pixel wide
-    - [x] `rb_renderer_startup` is public, but only the application layer can begin a frame
-    - [x] `rb_command_arg_f32` refuses a number too small for an f32 (1e-50) saying it "is not a
-          finite number"
-    - [x] Started with a double click on Windows, a game whose `configure` fails ends without a word:
-          the error box covers only what fails once the logger has started
-    - [x] A real press of a mouse button an agent holds down does not take it over, as a key's
-          does and the input page says of both
-    - [x] `render` can receive an alpha of 1 or more, promised below 1: paused from the first frame,
-          and in the frame a quit leaves with steps still due
-    - [x] The command server refuses a line of 1023 bytes, the most allowed, when it ends in `\r\n`
-    - [x] PulseAudio: a server alive but no longer playing held the audio thread in its write,
-          and the shutdown with it: a game never ended (ADR 0067)
-    - [x] Xlib: a check for a window id that Xlib never returns
-    - [x] Vulkan: a lost surface and the swapchain's other errors are logged as `VK_UNKNOWN_RESULT`
-    - [x] Vulkan: when the wait for a capture or a texture's upload fails, what the GPU may still be
-          using is destroyed
-  - [x] `-Wdocumentation` among the warnings: tags that do not match the signature
-  - [x] A check for what Clang does not see, a script run by CTest, each rule added when the code
-        follows it
-    - [x] A file with no SPDX lines, an `#include` of a layer above (ADR 0058)
-    - [x] An `RB_API` declaration with no comment, with the public headers
-    - [x] An ADR cited, a TODO, with the comments inside the code
-    - [x] Dropped: a name against the rules (ADR 0057), which takes judgment, not a pattern
-- [x] The ADRs reorganized: one changed in part says so in its header; the index by subject
-  - [x] Dropped: merging them (their numbers are in the changelog and in the commits), shortening
-        the long ones, today's names and paths in the old ones: *Accepted* stays immutable
-- [x] The sandbox, changed on purpose: only what is worth seeing or hearing
-  - [x] Five halls with only text to show removed, similar ones merged: from 20 to 12
-  - [x] A hall's keys work in that hall only
-  - [x] Less text in the halls; the HUD scale off the overlay
-- [x] Documentation
-  - [x] READMEs and `CLAUDE.md`: each with one reader; the conventions in a page of their own
-  - [x] For agents: the rules of the C code loaded with the first C file, hooks for formatting and
-        for the sources' rules
-  - [x] Feature pages: one form, the example first, then what a user sees, then how it is made;
-        the decisions left to the ADRs, the future to this file; the Vulkan backend on its own
-- [x] A draw outside `render` always stops on an assert: one in `update` passed, as with input read
-      late the frame has already begun
-- [x] Strings (ADR 0068)
-  - [x] First, how fast today's code is (comparing, reading numbers, composing): what to compare
-        the new one with
-  - [x] `rb_string`, a view of a text, with the functions that have a user today
-  - [x] The engine's functions and structs take and return it, from `core` up, with their callers
-  - [x] The whole numbers read from digits, written three times, and the executable's name on it
-  - [x] Blink, Orbit and the sandbox compose the texts they draw in the frame arena
-- [x] The architecture in SVG diagrams, from the top down: the engine between game and system, its
-      layers and what each is responsible for, a frame of the loop with who takes part and on which
-      thread; from there to the feature pages
-- [x] The repository's description and topics on GitHub
-
-## v0.5.0
+- [ ] The first release drafted by the CI, v0.4.0: read, published, linked from the README
 
 **Seedling** (2D, top-down): walk a character around a tiled garden, collect seeds, plant and water
 them before they wither.
@@ -849,3 +671,556 @@ capture are in v0.2.0 (driving Blink from an agent); these build on them.
 - [ ] Documentation website: feature pages, ADRs and an API reference generated from the doc
       comments (written in the refactoring, v0.4.0); generator and hosting, e.g. GitHub Pages
       published by CI: to decide
+
+## v0.4.0 — Solid foundations (released 2026-12-20)
+
+**Continuous integration** (needed before the refactoring)
+- [x] GitHub Actions, tests on every push (ADR 0054)
+  - [x] The window and renderer tests in the Linux container
+  - [x] Linux jobs on the container, its image kept in GitHub's cache
+  - [x] Windows jobs, without the tests that need Vulkan
+  - [x] The games' packages on every push; a tag drafts a release with them (ADR 0050)
+- [x] A recorded session per game, and of the sandbox, its states, save and captures compared with a
+      reference at each refactoring step: the same seed and input play the same game, so any difference is a
+      regression (ADR 0055)
+
+**Refactoring** (after Blink and Orbit, threading included)
+In order: decisions first, then the large changes, the fine ones last, so no step undoes the one
+before. Throughout: no new features; tests green after every commit, Linux checked; the games
+behave as before, the sandbox too until its own step.
+- [x] The rules, in ADRs and in `CLAUDE.md`, before any code changes: every later step applies one
+  - [x] Comments and their format: the top of a file, public functions, inside the code (ADR 0056)
+  - [x] Names: functions, types, constants, files (ADR 0057)
+  - [x] Layout: where a file lives, public headers in folders, modules and backends (ADR 0058)
+- [x] Defects found looking for duplicated code (four areas read in full, 2026-12-14). As for every
+      candidate below, each is checked again when its turn comes: done, or dropped with the reason
+  - [x] Windows: replacing a file failed at times with "Permission denied", another program holding
+        it for a moment: a save could be lost
+  - [x] Text cut in the middle of a UTF-8 character: a sound's name, a command's error, the error
+        box's reason. The cut is one function, also where it was written by hand
+  - [x] `reborn-cmd` on Windows sent accented letters in the system's encoding, not in UTF-8
+  - [x] Captures: whether the window can be captured does not look at the format. Dropped: no GPU
+        seen offers only formats the engine cannot read, and such a capture fails with its reason
+  - [x] Tests that asked for vsync with `true`, which means off since it is an enum
+  - [x] Orbit did not pause on the minimize event alone, Blink did
+  - [x] Paused, Blink's effects went on, Orbit's held: now both hold
+  - [x] CI: the key of the Windows tools' cache ignored the list of files kept in it
+  - [x] The sandbox's replay took from 29 to 44 of its 50 seconds in `debug-asan`, and ran out of
+        them once on a busy machine: the replays have a longer limit of their own
+  - [x] Windows: a game's name with an accented letter stopped the build, the resource compiler did
+        not read its file as UTF-8
+- [x] Architecture: what to merge or split, and how, is chosen when we get there. Candidates so far
+  - [x] What the Win32 and Xlib backends repeated (startup, shutdown, window slots) in common code
+        (ADR 0059)
+  - [x] The executable's name taken from its path in one place, for the files and the window's class
+  - [x] A game declared once in CMake, its name written once (ADR 0060)
+  - [x] What Blink's and Orbit's layers repeat, weighed one by one
+    - [x] The window's size in pixels, from the app
+    - [x] The HUD's text: Blink's over the UI's layout, as Orbit's. Its three small functions stay in
+          each game on purpose
+    - [x] The sounds (loading, playing, destroying a table of files): with the asset manager
+    - [x] The icon's rasterizer: goes away with image decoding; before Seedling's icon
+    - [x] The effects (a fixed number, aging and ending) and `save.json` around each one's document:
+          to weigh again if Seedling has them, a third example shows the right shape
+    - [x] Dropped: the trauma of the shake (two lines, the state is the game's by ADR 0043), the
+          buttons with their actions, the glue, the look. Each game's own, free to differ
+  - [x] One rule in two places, which must change together
+    - [x] Written once: the swapchain's formats, the font table's size and index, the audio limits
+          (stall, fade), a key's name in the commands, the error box's length, "a click may restart"
+          and the legend's numbers in the games
+    - [x] The versions of LLVM and of the Vulkan SDK, read by different programs: a test compares them
+  - [x] Repeated in the engine, weighed one by one
+    - [x] Written once: Vulkan's image barriers and views, adding a table of commands, the whole
+          numbers among `command.c`'s arguments, the camera's corner, a rectangle's center
+    - [x] The digits-only parser, with `reborn-cmd`'s: with the string library, below
+    - [x] Dropped: "no allocator means the heap", a line with nothing to get wrong
+  - [x] What goes into the engine: what is always true; a workaround in a game is the sign of a
+        missing feature (ADR 0061)
+  - [x] The public functions read again with that rule (ADR 0062)
+    - [x] The camera's shake back to the games, one way of shaking among many: Blink's and Orbit's
+    - [x] One way to draw a texture, `rb_renderer_draw_sprite`
+    - [x] A button acts when the mouse comes up over it, as in every program
+  - [x] The games and the sandbox read for workarounds, each noted in the backlog with the feature it
+        asks for
+  - [x] The features that remove the most of them at little cost, each with its choices first
+    - [x] Rounded corners and a border, fields of a sprite (ADR 0063)
+    - [x] Lists in a command's reply, written with the JSON writer itself (ADR 0064)
+    - [x] Blending between two directions the shorter way, `rb_angle_lerp`. Turning toward one at a
+          steady speed, which Orbit and the vectors hall both do, stays theirs: one way among many
+  - [x] Repeated in the tests: opening a window with its renderer, the platform's fixtures,
+        comparing floats; in the sandbox, the tables' styles. The platform's own tests still open
+        their windows by hand: that is what they test
+  - [x] Swappable backends: the renderer's behind a table of functions, as audio's, chosen at startup
+        (ADR 0065). The platform's stays chosen when building (ADR 0059)
+  - [x] A null backend for the renderer, as audio has. Not for the platform, which has no user for
+        one yet: in the backlog, with rendering without a window
+  - [x] The platform hands out native window handles, the Vulkan backend creates the surface
+        (ADR 0059)
+  - [x] Subsystem startup in the app: a flat sequence, one shutdown for every case
+  - [x] With `REBORN_SHARED` `reborn-cmd` and the tests did not link. Dropped with the option, which
+        nobody used: back, if chosen, with hot reload (ADR 0066)
+  - [x] Where the stateless OS services go, apart from the window system: `core/os/` (ADR 0059);
+        the move is with the layout, below
+- [x] Layout, by its rules (ADR 0058): moves only, in commits of their own (`git mv` and the
+      `#include` lines, so git follows each file's history)
+  - [x] Math, memory, containers, files, JSON, compression and the UTF-8 decoder under `core/`
+  - [x] The system's services, the clock included, under `core/os/` (ADR 0059), their header split
+        as their sources are (console, memory, libraries, files)
+  - [x] The audio backends under `audio/`
+  - [x] Public headers into their subsystems' folders, their guards after the path
+- [x] Names, by their rules (ADR 0057): a public rename reaches every caller, so one global pass
+  - [x] The list of renames, old and new, reviewed before touching the code
+  - [x] With it, a rule for `2d` and `3d` in a name: only where the same name would mean two
+        things (`rb_camera2d`), not where the type tells (`rb_vec2`) or both share it
+        (`rb_angle_lerp`)
+  - [x] The renames: engine, games, sandbox and tests together
+- [x] Comments, by their rules, last: they describe the final names and shapes
+  - [x] The SPDX lines in every C file and shader, by a script, in a commit of their own
+  - [x] Every public header and function documented (the contract first), no ADR cited
+    - [x] `core`
+    - [x] `image`, `platform`
+    - [x] `renderer`, `audio`
+    - [x] `text`, `command`, `ui`, `app`
+  - [x] Inside the code (`.c`, games, sandbox, tests, CMake): comments that restate it dropped, the
+        rest brought to the rules; no ADR cited, the reason in words
+    - [x] `core`
+    - [x] `image`, `platform`
+    - [x] `renderer`, `audio`
+    - [x] `text`, `command`, `ui`, `app`
+    - [x] The games and the sandbox
+    - [x] `tools/`, CMake, the scripts, the containers, the CI
+    - [x] The tests, the recorded sessions too
+  - [x] The two TODOs in the code, both written before threads: the CRC table is a constant, no
+        longer built on the first call; `strerror` was safe already, a buffer per thread on both
+        systems
+  - [x] Comments found wrong: `clear_pause` and `blink_step` in `blink_rules.h`, a new effect's
+        place in `blink_view.h`, the pause bars in `orbit_view.c`
+  - [x] Code found wrong while documenting it, each fixed after the comments, with a test
+    - [x] The null audio backend at the shortest latency (10 ms): its buffer is one block long, so
+          every write counts as an underrun and logs a warning
+    - [x] `rb_camera2d_fit` with `whole_pixels`: exact on one axis only, the design area's size
+          already rounded (16x9 in 1366x768: 85 x 85.02 pixels a unit)
+    - [x] A border half the shorter side wide leaves a middle line of `color` one pixel wide
+    - [x] `rb_renderer_startup` is public, but only the application layer can begin a frame
+    - [x] `rb_command_arg_f32` refuses a number too small for an f32 (1e-50) saying it "is not a
+          finite number"
+    - [x] Started with a double click on Windows, a game whose `configure` fails ends without a word:
+          the error box covers only what fails once the logger has started
+    - [x] A real press of a mouse button an agent holds down does not take it over, as a key's
+          does and the input page says of both
+    - [x] `render` can receive an alpha of 1 or more, promised below 1: paused from the first frame,
+          and in the frame a quit leaves with steps still due
+    - [x] The command server refuses a line of 1023 bytes, the most allowed, when it ends in `\r\n`
+    - [x] PulseAudio: a server alive but no longer playing held the audio thread in its write,
+          and the shutdown with it: a game never ended (ADR 0067)
+    - [x] Xlib: a check for a window id that Xlib never returns
+    - [x] Vulkan: a lost surface and the swapchain's other errors are logged as `VK_UNKNOWN_RESULT`
+    - [x] Vulkan: when the wait for a capture or a texture's upload fails, what the GPU may still be
+          using is destroyed
+  - [x] `-Wdocumentation` among the warnings: tags that do not match the signature
+  - [x] A check for what Clang does not see, a script run by CTest, each rule added when the code
+        follows it
+    - [x] A file with no SPDX lines, an `#include` of a layer above (ADR 0058)
+    - [x] An `RB_API` declaration with no comment, with the public headers
+    - [x] An ADR cited, a TODO, with the comments inside the code
+    - [x] Dropped: a name against the rules (ADR 0057), which takes judgment, not a pattern
+- [x] The ADRs reorganized: one changed in part says so in its header; the index by subject
+  - [x] Dropped: merging them (their numbers are in the changelog and in the commits), shortening
+        the long ones, today's names and paths in the old ones: *Accepted* stays immutable
+- [x] The sandbox, changed on purpose: only what is worth seeing or hearing
+  - [x] Five halls with only text to show removed, similar ones merged: from 20 to 12
+  - [x] A hall's keys work in that hall only
+  - [x] Less text in the halls; the HUD scale off the overlay
+- [x] Documentation
+  - [x] READMEs and `CLAUDE.md`: each with one reader; the conventions in a page of their own
+  - [x] For agents: the rules of the C code loaded with the first C file, hooks for formatting and
+        for the sources' rules
+  - [x] Feature pages: one form, the example first, then what a user sees, then how it is made;
+        the decisions left to the ADRs, the future to this file; the Vulkan backend on its own
+- [x] A draw outside `render` always stops on an assert: one in `update` passed, as with input read
+      late the frame has already begun
+- [x] Strings (ADR 0068)
+  - [x] First, how fast today's code is (comparing, reading numbers, composing): what to compare
+        the new one with
+  - [x] `rb_string`, a view of a text, with the functions that have a user today
+  - [x] The engine's functions and structs take and return it, from `core` up, with their callers
+  - [x] The whole numbers read from digits, written three times, and the executable's name on it
+  - [x] Blink, Orbit and the sandbox compose the texts they draw in the frame arena
+- [x] The architecture in SVG diagrams, from the top down: the engine between game and system, its
+      layers and what each is responsible for, a frame of the loop with who takes part and on which
+      thread; from there to the feature pages
+- [x] The repository's description and topics on GitHub
+
+## v0.3.3 — Orbit, livelier (released 2026-12-13)
+
+**Orbit**, livelier (ADR 0053)
+- [x] Stars inside the ring to hit with the ball; five complete a level
+- [x] Levels: a faster ball, a ring that shrinks faster, a narrower arc, bumpers from the third
+- [x] A combo: stars and bounces on the arc's middle; x2 from 4, x3 from 8
+- [x] Power-ups: a wider arc, slower balls, a shield, three balls
+- [x] The title's menu, the legend, the credits, a pause on screen, MENU at game over
+- [x] Its best score saved, with a save layer of its own, shaped like Blink's
+- [x] Trails, rising points, the camera's shake, eight sounds
+
+**Engine** (from Orbit's needs)
+- [x] The buttons' behavior (ADR 0052): layout, hover, press, disabled; each game its look; Blink
+      migrated; the sandbox's hall
+  - [x] `rb_rect_contains`
+
+## v0.3.2 — A game to take home (released 2026-12-13)
+
+**Progress that stays**: Blink remembers between sessions, and the points buy something.
+- [x] Engine: save data (from the backlog's file system items)
+  - [x] Where and how (ADR 0046): the player's folder (`%APPDATA%`, `~/.local/share`) under
+        `reborn/<game>/`, created by the first write; every write forced to the disk, so a power
+        cut leaves the old file or the new one; `--save-dir` for tests and agents; a missing save
+        read as nothing; the sandbox's saves hall
+  - [x] The format (ADR 0047): JSON, a reader into a tree and one writer, the command replies'
+        too; a version in each saved document; the sandbox's JSON hall, the saves hall in JSON
+- [x] Blink: the best score saved (ADR 0048): `save.json`, a save layer, NEW BEST; the engine's
+      `rb_json_read_file` and `rb_json_write_file`
+- [x] Blink: coins and a shop (ADR 0049): a coin every 10 points; room for a 4th and a 5th life
+      (3 at most without it), the hourglass; items switched on or off; the best score still one
+
+**A game to take home**: a player without development tools downloads Blink and plays it (its ADR).
+- [x] A portable package per platform, built by CMake (`install()` rules, CPack): a zip on Windows,
+      a `.tar.gz` on Linux, with the executable, its assets, a README and the credits
+  - [x] One archive per game (ADR 0050): `reborn_add_game_package`, `cpack --preset release`; a
+        `README.txt` for the player; Blink and Orbit
+  - [x] Release builds carry Microsoft's C runtime (static runtime): no Visual C++ Redistributable
+        to install
+  - [x] Linux packages built on Ubuntu 22.04 (glibc 2.35), in a container of their own
+  - [x] The application icon (ADR 0050): icon and version in the executable on Windows, the sandbox
+        too; on Linux `add-to-menu.sh` in the archive, `WM_CLASS` on every window
+- [x] A game started with a double click (ADR 0050): the log in the player's folder, beside the
+      saves; no console window on Windows (release builds); an error box when it cannot start
+- [x] Setup scripts for who builds from source (ADR 0051): `scripts/setup.ps1` (winget),
+      `scripts/setup.sh` (Ubuntu, Debian), which the tests' container runs too
+
+## v0.3.1 — Livelier games (released 2026-12-07)
+
+**Livelier games**: Blink and Orbit, more dynamic, and fair as they get harder.
+
+**Blink** (ADR 0041): today players lose before 20 points, to luck (from the 18th hit a far square
+cannot be reached) more than to skill
+- [x] A fair curve: a square's time from Fitts's law (the distance from the last click over its
+      side), times a margin that shrinks with the score; each hit's time logged to check it
+- [x] Levels: every 10 hits, LEVEL N over an empty field
+- [x] Several targets at once: the chain's square plus bonuses with their own timers; one target per
+      click, the topmost
+  - [x] Gold (3 points), heart (a life, up to 5), bomb (what lies within its radius is hit, bombs
+        in a chain), trap (a click costs a life), clear (rare: every target is hit)
+  - [x] Bonuses drawn by weight after a hit; a bomb with 3 small squares around it; from level 3 a
+        swarm of 5, one time in three around a bomb
+  - [x] Specials drawn better: a glow, a bomb's fuse, a beating heart, a throbbing trap, a
+        spinning star whose wave covers the field
+  - [x] Each kind common from its level, rare before it (a surprise); a trap never before
+  - [x] After a clear, a second of empty field before the next square (its wave, the shake)
+- [x] Combos: ×2 from 5 hits, ×3 from 10; a click outside, a lost square or a trap resets
+- [x] Feedback
+  - [x] The bomb's and the clear's waves, the level banner, the multiplier in the HUD
+  - [x] Points rising from each hit; the new multiplier rising from the hit that raised it
+  - [x] The screen shaking: a bomb, a clear, a life lost (the engine's camera, below)
+- [x] Sounds: gold, heart, bomb, clear, trap, a level, a multiplier (CC0), a bonus's in place of
+      the hit's
+- [x] The title screen: the name and buttons, PLAY, LEGEND (every kind, its look and what it
+      does), CREDITS (the sounds' authors, the font, the engine); Space, L, C (ADR 0044)
+- [x] A pause: a button in a corner kept free of targets, Esc, the window losing its focus;
+      the field hidden, READY on resume (ADR 0044)
+- [x] More to click (ADR 0045): a wave of solid squares in place of the next one, one life for
+      the whole wave; a swarm frame left to vanish resets the combo; a bomb with nothing of its
+      own, landing where it catches the most
+- [x] `blink.state`: every target, the level, the combo; README, tests
+- [x] `blink.restart <seed> [level]`: games that begin at a later level, to try its kinds
+
+**Engine** (from Blink's needs, each with its ADR and a sandbox hall)
+- [x] A draw by weight from the random generator (which bonus appears; ADR 0042)
+- [x] The camera's shake (ADR 0043): a trauma that drains, smooth noise, a pure function
+
+## v0.3.0 — Second game (released 2026-12-06)
+
+**Orbit** (2D): a ball bounces inside a ring; rotate an arc along the ring to keep it in, while the
+ring shrinks.
+In order, like Blink: the game starts as soon as it can run, without sound, so later steps answer
+its real needs; each new engine piece is shown in the sandbox too. Its collisions (the ball against
+the ring and the arc, the arc a shape of its own) and its phases (title, playing, paused, game
+over) stay in its rules.
+- [x] 2D math for angles and bounces (ADR 0026): dot product, length, normalization, reflection, a
+      vector from an angle and rotated by one
+- [x] Sprites (ADR 0027): one general draw (`rb_sprite`: rectangle, rotation, texture, region,
+      color), turned about its center by the CPU as a corner and two edges, in ADR 0026's
+      convention; the earlier draws are its shorthands
+- [x] Circles (ADR 0029): discs, rings, arcs and sectors in one struct (`rb_circle`), computed per
+      pixel from a signed distance in a pipeline of their own, edges fading over one pixel; flat
+      arc ends
+- [x] Orbit, playable without sound (ADR 0030): held input as one snapshot per step, contacts at
+      their exact time within the step, motion drawn between two copies of the state
+  - [x] Layers (rules, input, view, glue), rules, input and view tested
+  - [x] The ball bouncing off the arc, its new angle set by where it hits; the ring shrinking;
+        score, speed-up, lives, game over, restart
+  - [x] The arc turned by keys and by the mouse, which aims it at the keys' speed
+  - [x] Moves drawn between steps with `alpha` (ADR 0011): the first game whose objects move
+  - [x] Pause: a key, and on focus loss
+  - [x] Title screen, HUD and game over in text; the window icon drawn in code
+  - [x] Seed, score and events logged; `orbit.state` and `orbit.restart <seed>`
+  - [x] Played by an agent on Windows and under Xvfb
+  - [x] Its README, listed in the games
+- [x] What Blink and Orbit both compute, in the engine; the copies migrate to it (ADR 0031)
+  - [x] HUD scale helper (ADR 0021, G1): the whole scale per N pixels of window height that keeps
+        bitmap text sharp, N the game's
+  - [x] `rb_clamp` in `reborn/math.h` (GLSL's `clamp`), for the copies in Orbit's rules, the
+        sandbox and the icons; the mixer's volumes and samples need it next. NaN passes; the colors
+        keep their own NaN guard. `f32` only: the swapchain's `u32` one stays until a second
+        integer user
+- [x] Files and the game's assets (ADR 0032)
+  - [x] A game's assets in `games/<name>/assets/`, copied by the build next to the executable
+        (`reborn_add_assets`, `bin/assets/<name>/`)
+  - [x] Read and write whole files (`reborn/file.h`): reads from an allocator, writes through a
+        temporary file moved over the old one
+  - [x] Asset paths resolved from the executable's folder (`RB_FILE_ROOT_ASSETS`); the user's paths
+        stay relative to the current directory
+  - [x] Paths in UTF-8 on Windows, converted to UTF-16 in the platform layer, `argv` included;
+        the log, `--script` and `screen.capture` moved to it
+  - [x] The sandbox's files panel: the folders, a text asset with a non-ASCII name, F reads it again
+- [x] Threading, as much as the audio thread needs (ADR 0033)
+  - [x] Named threads, our own wrapper over the OS
+  - [x] Atomics (C11), and a lock-free single-producer single-consumer ring
+  - [x] Logging from other threads: a queue per thread, drained by the main thread
+  - [x] The sandbox's threads overlay: a ticker timing its log calls, a race between threads
+- [x] The sandbox as a gallery (ADR 0034): every feature a hall in the world, instead of HUD
+      panels that overlap
+  - [x] A camera in part of the window (engine): `rb_camera2d.viewport`, the Vulkan viewport the
+        whole image, the field placed by the projection, the scissor clipped to the image
+  - [x] Halls in rows by area: 1-9 fly to an area at a whole zoom (sharp bitmap text), the arrows
+        between halls, 0 the overview, a click on a hall; WASD and the wheel (about the cursor)
+  - [x] A flight of 0.4 s, eased, the zoom in logarithms, on the wall clock (works paused)
+  - [x] `sandbox.goto <hall|area|all>` for agents, without a flight
+  - [x] The overlay (L, off at start): stats, frame-time graph, HUD scale; the threads in a hall
+  - [x] `sandbox/src/game.c` split into a file per hall, a table in `gallery.c`
+  - [x] Checked on a Linux desktop (Xvfb, real keys and clicks)
+- [x] Moving a 2D camera, out of the gallery (ADR 0035): `rb_camera2d_fit` (whole pixels a unit,
+      a margin), `rb_camera2d_zoom_at`, `rb_camera2d_blend` (the zoom by a steady factor),
+      `rb_smoothstep`; the gallery uses them. Following a target waits for Seedling
+- [x] Audio (ADR 0036: the device first, then a group per step)
+  - [x] A backend per platform on the audio thread, chosen from a table of functions: WASAPI on
+        Windows, PulseAudio's simple API on Linux, opened at run time (approved)
+  - [x] No device (Docker, CI): logged, the null backend plays at the device's pace; a device lost
+        while playing hands over to it, the real ones retried every 2 s
+  - [x] `audio.state` (device, buffer, writes, underruns, devices lost, peak); the test tone and a
+        stall (`audio.tone`, `audio.stall`) until sounds exist; the sandbox's audio hall
+  - [x] Mixer: sounds copied in memory, 32 voices summed (volume in dB per voice, loop, a stop
+        that fades), a master that glides, the clamp counted; requests over the SPSC ring, a
+        sound freed once the audio thread lets go of it; `audio.volume`, the voices in
+        `audio.state`; the sandbox's mixer hall
+  - [x] WAV files, our own decoder (PCM 8 to 32 bits, float, mono or stereo), loaded whole into a
+        sound (`rb_sound_load`); rates converted to 48 kHz at load by a windowed sinc,
+        polyphase; `audio.sounds`; the sandbox's WAV hall
+  - [x] Where the WAV files come from: CC0 downloads (approved), credited in `CREDITS.md`
+    - [x] The sandbox's: four from Freesound, one per sample format, in `sandbox/assets/sounds/`
+    - [x] Orbit's: six from Freesound, chosen by listening, in
+          `games/orbit/assets/sounds/`
+  - [x] `audio.capture [path] [seconds]`: the last seconds played (a ring of 10 s the audio
+        thread fills, copied on request), saved as a float WAV, so agents check what plays
+- [x] Orbit's sounds (ADR 0036): a new game, the launch, a bounce, a miss, the game over, pause and
+      resume
+  - [x] A sound layer, `orbit_sound.c` (rules, input, view, sound, glue): the step's events choose
+        the cues (pure, tested), each sound once a step; then loaded and played through the engine
+  - [x] The files, credited in `games/orbit/assets/CREDITS.md`; their volumes evened out (by RMS)
+  - [x] Checked by an agent with `audio.capture`; README and tests updated
+- [x] Blink's sounds (ADR 0036): a new game, a hit, a click beside the square, a lost square, the
+      game over (alone on the last square); `blink_sound.c` as Orbit's, five CC0 files
+
+**Blink, more playable** (from playing it: a click on the square's edge misses, the square is tiny
+by the time the mouse gets there, nothing answers a click)
+- [x] Events that carry what happened and where, in order (ADR 0028), instead of the step's bits
+- [x] Clicks outside the square logged at debug level with their distance from it: misses measured,
+      not guessed
+- [x] Feedback for every click and every lost square, drawn by the view and timed by the steps, so
+      a replay shows it the same
+- [x] A forgiving hit test: the click tested against the square as the player saw it, 50 ms earlier
+      (latency compensation)
+- [x] The timer apart from the target: the square stops shrinking at 40% of its side; the shortest
+      lifetime 0.6 s (0.4 s was less than reaction plus the mouse's travel)
+- [x] READY for 0.6 s before a game's first square
+- [x] Input-to-screen latency (engine, ADR 0037): the input was read before the frame's waits and
+      aged during them; now read after, on any hardware. Shortening the queue waits in the backlog
+  - [x] The loop's order: commands, begin (the waits), steps, render, end
+  - [x] The input's age when the frame is handed over, average and worst, in the frame statistics,
+        `stats` and the overlay
+  - [x] `rb_app_set_input_sampling` (late, early for comparison) and `input.sampling [late|early]`
+  - [x] The sandbox's latency hall: a square on the mouse next to the system cursor, the input's
+        age; I switches late and early
+  - [x] Measured on a real display: 16.5 ms early, 0.3 ms late (release, 60 Hz)
+- [x] Blink's latency grace (ADR 0028) after the engine's shorter latency: 50 ms to 35 ms
+- [x] Tests, README and an agent's game updated
+
+**Engine**
+- [x] Command registry on a hash map (ADR 0022, F2; ADR 0038) instead of the linear scan of a
+      fixed table
+  - [x] Hash map, allocator-aware, public: `u64` keys to `u64` values, linear probing, removal by
+        backward shift, doubled before three quarters; deterministic, lookups never write
+  - [x] Name hashes: FNV-1a 64 over bytes and a length, no seed, frozen by its test vectors (they
+        will be stored in files); later shared by asset IDs, string interning, console variables
+  - [x] The registry moves to it; the table keeps the order for `help`
+  - [x] The sandbox's hash map hall: a live map's slots, keys added and removed by hand
+- [x] Vsync at run time (ADR 0039): with vsync on, frame times sit at the refresh period; off,
+      fps, 1% and worst show what the engine can do (ADR 0025)
+  - [x] `rb_vsync`, an enum of intents (on, off; adaptive with its first user) instead of a `bool`
+  - [x] `rb_renderer_set_vsync`: the swapchain rebuilt with the new present mode at the next frame
+  - [x] `renderer.vsync [on|off]` command
+  - [x] The sandbox's vsync hall (Y); the overlay shows the present mode change
+- [x] Threads readable by agents (ADR 0033, 0040): whether the audio thread lives, fills or drops
+      its log queue, and what its log calls cost, without a screenshot
+  - [x] A registry of the live threads in `core/thread.c` (a fixed table, filled by start, emptied
+        by join), not the logger's list of queues: the logger is not the threads' registry
+  - [x] The cost of log calls measured by the engine on every thread (last, average and worst in
+        `rb_thread_stats`), not by the sandbox around its own calls: the audio thread's too, and
+        the trigger of our own formatter becomes checkable; `running` until the function returns
+  - [x] `thread.stats` command: id, name, running, log queue (queued, capacity, dropped), log call
+        cost
+  - [x] The sandbox's threads hall reads the engine's numbers and lists every thread alive; a
+        `sandbox.state` (the current hall, the camera, every hall) with it
+
+## v0.2.0 — First game (released 2026-11-27)
+
+**Blink** (2D): a colored square appears at a random spot; click it before it vanishes. It speeds
+up, a miss costs a life; score and lives are shown as text.
+In order: each step needs the ones before, and each new engine piece is shown in the sandbox too.
+The game starts as soon as it can run, so later steps answer its real needs instead of guesses.
+No batching yet: a few hundred quads and glyphs fit one draw each.
+- [x] 2D math and camera (ADR 0016)
+  - [x] Vectors, rectangles, matrices, orthographic projection
+  - [x] World units independent of the window's resolution, the design area always whole
+        (letterbox), zoom
+  - [x] Screen-to-world and world-to-screen conversion
+  - [x] World and window pixels in the same frame (UI and debug drawing in pixels)
+- [x] GPU memory and textures (ADR 0017)
+  - [x] One device memory allocation per resource
+  - [x] Uploads through a staging buffer
+  - [x] Nearest and linear samplers, one descriptor set per texture
+  - [x] Texture handles: create from RGBA pixels, destroy, validity, a cap on live textures
+  - [x] Tinted textured quads; plain quads through a 1x1 white texture
+- [x] Fonts (ADR 0018)
+  - [x] The engine's own 8x8 bitmap font: ASCII, a box for the rest
+  - [x] Glyph sources feeding a shelf packer into one atlas
+  - [x] Glyph and font metrics
+  - [x] Drawing a region of a texture
+- [x] Random number generator (ADR 0019)
+  - [x] PCG32 with an explicit seed, the same sequence everywhere, owned by the caller
+  - [x] Integers in a range without modulo bias, floats
+  - [x] The engine-wide rule for header-only code
+- [x] Blink, the first game (ADR 0014). Assets deferred: Blink has none. From here on Blink drives
+      the engine tasks
+  - [x] Layers (rules, input, view, glue), rules and input tested
+  - [x] Playable without text: the shrinking square, speed-up, lives, game over, restart
+  - [x] Seed, score and lives logged
+  - [x] Games in the build, one target each; one test runner for the engine and the games
+  - [x] A README per game, a list of the games
+- [x] Window icon (ADR 0020)
+  - [x] One icon at several sizes, set before the window shows
+  - [x] Sizes picked for the window's DPI (Win32), every size given (X11)
+  - [x] An image type for RGBA pixels, later shared by the PNG writer and captures
+  - [x] Icons drawn in code by Blink and the sandbox
+- [x] Text rendering (ADR 0021)
+  - [x] Drawing and measuring with a reusable style: size, color, alignment
+  - [x] Anchors with horizontal and vertical alignment, several lines
+  - [x] UTF-8 decoding, the missing glyph for unknown characters
+  - [x] In window pixels or world units
+  - [x] Layout apart from the drawing, tested without a GPU
+  - [x] Blink's title screen, HUD and game over at a whole pixel scale
+
+**Driving a game from an agent** (an LLM agent plays and checks Blink on its own, on every
+platform and without clicking by hand; the sandbox exposes the same commands). In order.
+- [x] Command system (ADR 0022)
+  - [x] Named commands with arguments, one JSON line per reply
+  - [x] Registered by the engine and by each game
+  - [x] Scripts run at startup
+  - [x] A local TCP server, polled without a thread; sockets in the platform layer
+  - [x] The engine's command-line options
+  - [x] Run control: pause, resume, step, wait, quit; status and help
+  - [x] A command-line client
+  - [x] Blink's state and a restart with a seed
+- [x] Input injection (ADR 0023)
+  - [x] Keys, buttons, mouse and wheel queued for the next step, seen as real input
+  - [x] The same on every platform, without a display
+  - [x] Injected input kept through focus loss
+  - [x] Real input turned off, input state shown
+  - [x] Keys and buttons by name
+  - [x] Engine commands grouped by subsystem
+  - [x] Blink played by an agent on Windows and under Xvfb
+- [x] Screen capture (ADR 0024)
+  - [x] A frame captured on command and saved as PNG
+  - [x] Swapchain readback
+  - [x] Own PNG writer
+  - [x] Reusable layers: checksums (CRC-32, Adler-32), DEFLATE, zlib
+  - [x] A test-only inflate; captured pixels checked by tests
+  - [x] Blink seen by an agent on Windows and under Xvfb
+
+**Tests**
+- [x] Tests in parallel by default, none sharing a file or a port with another
+- [x] `app_run.frame_arena_is_reset_every_frame` no longer fails under load (once in six runs of
+      the window tests): one slow frame (the first one, hundreds of ms) held the time of all
+      50 updates, and the loop quit before a second render. The test now ends after 5 renders
+- [x] `clock.short_sleep_is_far_below_a_frame` no longer fails under load (once in about ten full
+      runs): with every core busy, 1 ms sleeps last 8 to 145 ms for seconds in a row, and all five
+      tries could land there. The tries now stop at the first short sleep, or after 10 s
+
+**Sandbox stats overlay** (the sandbox shows a frame-time graph built from quads, toggled with L;
+these steps put numbers next to it, now that text can be drawn).
+- [x] Numbers in the overlay (ADR 0025)
+  - [x] Frames per second; average, 99th percentile and worst frame time
+  - [x] Work, update and render time: the frame without its waits, measured by the engine
+  - [x] Steps per second
+  - [x] Memory per tag, the arenas with their committed pages, the process from the OS
+  - [x] Validation counts
+  - [x] GPU, present mode, vsync and swapchain size
+  - [x] The same numbers as commands: `stats`, `memory.stats`, `renderer.info`
+- [x] Decide whether the overlay stays in the sandbox or becomes an engine feature any game can
+      toggle: the engine measures and publishes, the sandbox draws (ADR 0025, A3); an engine
+      overlay comes with the debug UI or the first game that asks
+
+## v0.1.0 — Foundations (released 2026-11-23)
+
+- [x] Project setup (ADR 0001, 0002, 0003, 0005)
+  - [x] Folder layout, git
+  - [x] CMake with presets: Clang, Ninja, C17
+  - [x] Static engine library
+  - [x] Single-source version
+  - [x] Docs: changelog, roadmap, ADRs, feature pages, notes for agents
+  - [x] Every preset built on Windows and on Linux (Docker)
+- [x] Unit testing (ADR 0004)
+  - [x] Own framework: test macros, expectations, auto-registration
+  - [x] CTest integration: one entry per test, JUnit output
+  - [x] Tests mirroring the engine's folders
+- [x] Platform layer and windows (ADR 0006, 0007)
+  - [x] Platform abstraction; Win32 and Xlib backends
+  - [x] Generational handle pool and index-only ring buffer
+  - [x] Event queue
+  - [x] Window lifecycle: resize, focus, minimize, move
+  - [x] Keyboard and mouse by physical key position
+  - [x] Linux scripts gate on the tests; the sandbox runs on a Linux desktop
+- [x] Logging (ADR 0008), before the windows were finished, to see their events
+  - [x] Levels, colored console, file
+  - [x] Asserts
+  - [x] Structured output (JSON lines) for LLMs
+- [x] Game lifecycle (ADR 0009, 0011)
+  - [x] Monotonic clock and sleep, also behind the logger's timestamps
+  - [x] Application interface: configure, init, events, update, render, shutdown
+  - [x] The game's state allocated by the engine
+  - [x] Game loop: frame timing, per-frame arena, optional frame cap
+  - [x] Fixed timestep with an accumulator, one pump per step
+- [x] Memory (ADR 0010, 0012)
+  - [x] Virtual memory: reserve, commit, decommit, release
+  - [x] Arena over virtual memory or a caller's buffer, temp scopes
+  - [x] Allocator interface, arena adapter, heap allocator; systems start from an allocator
+  - [x] ASan poisoning inside arenas
+  - [x] Failing allocator for tests
+  - [x] Allocation tracking by tag, leak report, arena high-water mark
+- [x] Vulkan renderer (ADR 0013, 0015)
+  - [x] Vulkan loaded at run time
+  - [x] Vulkan 1.3 instance, validation layers, debug messenger
+  - [x] Surface, GPU choice (a CPU implementation as last resort), device, swapchain rebuilt on
+        resize
+  - [x] Command buffers, synchronization, two frames in flight
+  - [x] Linear colors, the clear color set by the game
+  - [x] Shaders compiled at build time and embedded, a quad pipeline

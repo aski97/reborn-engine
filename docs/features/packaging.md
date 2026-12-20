@@ -116,8 +116,9 @@ flowchart LR
 
 1. In one commit: the changelog's `[Unreleased]` becomes `[X.Y.Z] - date` (with its link at the
    bottom), `project(VERSION)` in `CMakeLists.txt` is raised, the READMEs and the feature pages
-   follow, and the version's tasks leave the roadmap. `sh scripts/release-notes.sh vX.Y.Z` (in Git
-   Bash on Windows) prints what the release will say, or what is missing.
+   follow, and the version's section moves to the end of `TODO.md`, first of those released, with
+   its title and date. `sh scripts/release-notes.sh vX.Y.Z` (in Git Bash on Windows) prints what the
+   release will say, or what is missing.
 2. Once the CI has passed on that commit, the tag: its message is the release's title.
    ```sh
    git tag -a vX.Y.Z -m "vX.Y.Z — Title"

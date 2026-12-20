@@ -3,7 +3,7 @@ cmake_minimum_required(VERSION 3.25)
 # The project version is defined here and only here. It reaches C code through
 # the generated header <reborn/core/version.h> (see engine/include/reborn/core/version.h.in).
 project(RebornEngine
-    VERSION 0.3.3
+    VERSION 0.4.0
     DESCRIPTION "A learning-oriented 2D/3D game engine written in C with Vulkan"
     LANGUAGES C
 )
