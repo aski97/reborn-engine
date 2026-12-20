@@ -22,7 +22,7 @@ static void tick(void *user) {
     }
 }
 
-rb_thread *ticker = rb_thread_start(&(rb_thread_desc){.name = "ticker", .fn = tick});
+rb_thread *ticker = rb_thread_start(&(rb_thread_desc){.name = RB_STRING("ticker"), .fn = tick});
 rb_thread_stats stats = rb_thread_get_stats(ticker);   /* running, log queue, log call times */
 atomic_store(&quit, true);
 rb_thread_join(ticker);

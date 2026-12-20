@@ -8,24 +8,23 @@
 | **ADRs** | [0021](../adr/0021-text-rendering.md), [0031](../adr/0031-hud-scale-and-clamp.md) |
 
 ## Summary
-Strings drawn with a font (see [Fonts](font.md)): measured before drawing, aligned to a point, on
-several lines, at a size in the current space (window pixels or world units). UTF-8 input. A HUD
-in window pixels gets the whole-number scale that keeps bitmap text sharp.
+[Strings](strings.md) drawn with a font (see [Fonts](font.md)): measured before drawing, aligned to
+a point, on several lines, at a size in the current space (window pixels or world units). UTF-8
+input. A HUD in window pixels gets the whole-number scale that keeps bitmap text sharp.
 
 ## API
 ```c
 rb_text_style title = {.font = font, .size = 32, .color = white,
                        .align_x = RB_TEXT_ALIGN_CENTER, .align_y = RB_TEXT_ALIGN_MIDDLE};
-rb_text_draw(renderer, 640, 360, &title, "GAME OVER");     /* centered on (640, 360) */
+rb_text_draw(renderer, 640, 360, &title, RB_STRING("GAME OVER"));   /* centered on (640, 360) */
 
-char score[32];
-snprintf(score, sizeof(score), "SCORE %u", points);         /* numbers: the caller formats */
+rb_string score = rb_string_format(rb_app_get_frame_arena(app), "SCORE %u", points);
 rb_text_style hud = {.font = font, .size = 32, .color = white};
-rb_text_draw(renderer, 24, 24, &hud, score);                /* top left at (24, 24) */
+rb_text_draw(renderer, 24, 24, &hud, score);                        /* top left at (24, 24) */
 
-rb_vec2 size = rb_text_measure(&title, "GAME OVER");        /* 288 x 32: a panel behind it */
+rb_vec2 size = rb_text_measure(&title, RB_STRING("GAME OVER"));     /* 288 x 32: a panel behind it */
 
-f32 unit = rb_text_pixel_scale(target.y, 180.0f);           /* 5 in a window 900 pixels high */
+f32 unit = rb_text_pixel_scale(target.y, 180.0f);                   /* 5 in a window 900 pixels high */
 rb_text_style line = {.font = font, .size = 8.0f * unit, .color = white};
 ```
 
@@ -76,11 +75,11 @@ flowchart LR
 - **UTF-8** (`core/utf8.h`): `rb_utf8_next` checks each lead's valid range for the first
   continuation byte (Unicode's table of well-formed sequences), which rejects overlong forms,
   surrogates and values past U+10FFFF without decoding them; an invalid sequence consumes its
-  maximal invalid subpart and returns U+FFFD. Never reads past the `'\0'`.
+  maximal invalid subpart and returns U+FFFD. Never reads past the end of the text.
 
 ## History
 | Version | What it brought |
 |---|---|
 | v0.2.0 | Drawing, measuring, alignment, lines, UTF-8 |
 | v0.3.0 | `rb_text_pixel_scale` |
-| v0.4.0 | `RB_TEXT_ALIGN_`: new names |
+| v0.4.0 | Texts are `rb_string`, composed in the frame arena; `RB_TEXT_ALIGN_`: new names |

@@ -15,7 +15,7 @@ and scripts. `RB_ASSERT` stops on broken invariants in debug builds.
 ```c
 rb_log_startup(&(rb_log_config){
     .console_level = RB_LOG_LEVEL_INFO,
-    .file_path = "reborn.log.jsonl",
+    .file_path = RB_STRING("reborn.log.jsonl"),
     .file_level = RB_LOG_LEVEL_TRACE,
 });
 RB_LOG_INFO("Window %ux%u", width, height);

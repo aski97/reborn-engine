@@ -19,7 +19,8 @@ static void my_widgets(const my_state *state, rb_vec2 window, rb_ui_list *out) {
     out->count = 0;
     rb_rect rect = rb_ui_layout_rect(&layout, RB_UI_ANCHOR_CENTER, 0, 0, 80, 14);
     rb_ui_list_add(out, &(rb_ui_widget){.rect = rect,
-                                        .label = "BUY 20", .name = "lamp",
+                                        .label = RB_STRING("BUY 20"),
+                                        .name = RB_STRING("lamp"),
                                         .disabled = state->coins < 20, .action = MY_BUY_LAMP});
 }
 
@@ -47,9 +48,9 @@ Examples: Blink (square, framed), Orbit (pills that fill under the mouse), the
 - **Layout:** `rb_ui_layout` measures the window in units of a whole number of pixels
   (`rb_text_pixel_scale`); `rb_ui_layout_rect` places a rectangle in units from the window's middle
   or its top right corner.
-- **Widgets:** `rect`, `label` (31 characters), `name` (unique in the list: the identity, whatever
-  the label says), `disabled`, `action` (the game's own number). At most 32 a list. Where two
-  overlap, the last added is on top and gets the press.
+- **Widgets:** `rect`, `label` (of any length, composed in the frame arena when it changes), `name`
+  (unique in the list: the identity, whatever the label says), `disabled`, `action` (the game's own
+  number). At most 32 a list. Where two overlap, the last added is on top and gets the press.
 - **Press:** the left button goes down on a widget, which is then held, and comes up over the same
   one, found by `name`: `pressed`. Let go elsewhere, or when the window loses the focus, it does
   nothing. The interface takes both events, on a disabled widget too, which is never pressed: the
@@ -88,4 +89,4 @@ draws it, the glue replies with it.
 | Version | What it brought |
 |---|---|
 | v0.3.3 | Layout, buttons, hover, press, the command reply |
-| v0.4.0 | A press acts at the release, over the same widget; `RB_UI_STATE_HELD`; `rb_ui_list_`, `rb_ui_get_state`: new names |
+| v0.4.0 | A press acts at the release, over the same widget; `RB_UI_STATE_HELD`; labels of any length; `rb_ui_list_`, `rb_ui_get_state`: new names |

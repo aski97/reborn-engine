@@ -20,7 +20,8 @@ rb_renderer_capture_frame(rb_app_get_renderer(app));
 /* After the frame (the next update): */
 const rb_image *shot = rb_renderer_get_captured_image(rb_app_get_renderer(app));
 usize           bytes;
-if (shot != NULL && rb_image_write_png(shot, "shot.png", rb_app_get_allocator(app), &bytes)) {
+if (shot != NULL && rb_image_write_png(shot, RB_STRING("shot.png"), rb_app_get_allocator(app),
+                                       &bytes)) {
     /* shot->pixels can also become a texture: rb_texture_create */
 }
 ```
@@ -29,7 +30,7 @@ if (shot != NULL && rb_image_write_png(shot, "shot.png", rb_app_get_allocator(ap
 ```
 
 ## Spec
-- **Capture:** `rb_renderer_capture_frame` inside a frame books it; when the frame ends its
+- **Capture:** `rb_renderer_capture_frame` inside `render` books it; when the frame ends its
   swapchain image is copied to a host-visible buffer, presented as usual, and read back after the
   frame's fence. `rb_renderer_get_captured_image` returns RGBA, sRGB, opaque pixels at the window's
   pixel size, owned by the renderer until the next capture.

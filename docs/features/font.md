@@ -19,7 +19,7 @@ rb_font *font = rb_font_create_builtin(rb_app_get_allocator(app), rb_app_get_ren
 
 /* Strings: through reborn/text/text.h (text.md). */
 rb_text_style style = {.font = font, .size = 24, .color = white};
-rb_text_draw(renderer, 32, 32, &style, "Hi");
+rb_text_draw(renderer, 32, 32, &style, RB_STRING("Hi"));
 
 /* One glyph by hand, three times larger, pen on the baseline at (32, 53). */
 rb_glyph glyph = rb_font_get_glyph(font, 'H');

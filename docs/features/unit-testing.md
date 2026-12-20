@@ -30,7 +30,7 @@ RB_TEST(arena, push_returns_aligned_memory) {
 |---|---|
 | `(cond)` | condition is true |
 | `_EQ_INT(a, b)` / `_EQ_UINT(a, b)` | integers equal (as `i64` / `u64`) |
-| `_EQ_STR(a, b)` | strings equal, `NULL`-safe |
+| `_EQ_STR(a, b)` | texts equal, `rb_string` or C strings, `NULL`-safe |
 | `_NEAR(a, b, eps)` | `fabs(a - b) <= eps`, `f32` or `f64`; NaN fails |
 | `_VEC2_NEAR(v, x, y, eps)` / `_RECT_NEAR(r, x, y, w, h, eps)` | the same, field by field (`RB_EXPECT_*` only) |
 

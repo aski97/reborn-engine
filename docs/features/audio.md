@@ -18,7 +18,7 @@ the engine runs silent, and the game never has to check.
 ```c
 rb_audio *audio = rb_app_get_audio(app);
 rb_sound  bounce = rb_sound_create(audio, &(rb_sound_desc){
-    .samples = samples, .frames = 4800, .channels = 1, .name = "bounce"});  /* copied */
+    .samples = samples, .frames = 4800, .channels = 1, .name = RB_STRING("bounce")}); /* copied */
 rb_sound_play(audio, bounce, NULL);                               /* once, as recorded */
 rb_voice hum = rb_sound_play(audio, hum_sound,
                              &(rb_sound_play_desc){.volume_db = -12.0f, .loop = true});
@@ -26,7 +26,7 @@ rb_voice_stop(audio, hum);                                        /* fades out, 
 rb_audio_set_volume(audio, -6.0f);                                /* the master */
 rb_sound_destroy(audio, bounce);
 
-rb_sound click = rb_sound_load(audio, "sounds/click.wav",
+rb_sound click = rb_sound_load(audio, RB_STRING("sounds/click.wav"),
                                &(rb_sound_load_desc){.root = RB_FILE_ROOT_ASSETS});
 rb_sound_info info;
 rb_sound_get_info(audio, click, &info);  /* info.source_rate 44100, info.frames at 48 kHz */
@@ -35,7 +35,7 @@ rb_audio_set_test_tone(audio, 440.0f);     /* 0 turns it off */
 rb_audio_stats stats = rb_audio_get_stats(audio);
 /* stats.backend "wasapi", stats.buffer_frames 1440, stats.underruns 0, stats.voices 1 */
 ```
-In `configure`: `config->audio.backend = "null";` for a game without sound.
+In `configure`: `config->audio.backend = RB_STRING("null");` for a game without sound.
 
 A game plays its sounds from a layer of its own, `<game>_sound`: the step's events choose the
 sounds, a pure function its tests check, then the layer plays them:

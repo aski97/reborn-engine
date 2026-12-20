@@ -26,7 +26,8 @@ static void example_draw(const sandbox_state *game, const sandbox_view *view) {
 }
 
 const sandbox_hall SANDBOX_HALL_EXAMPLE = {
-    .name = "example", .title = "EXAMPLE", .keys = "X does it", .draw = example_draw};
+    .name = RB_STRING("example"), .title = RB_STRING("EXAMPLE"), .keys = RB_STRING("X does it"),
+    .draw = example_draw};
 
 /* gallery.c */
 static const sandbox_hall *const MATH_HALLS[] = {&SANDBOX_HALL_VECTORS, &SANDBOX_HALL_RANDOM,

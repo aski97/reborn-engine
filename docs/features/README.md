@@ -47,6 +47,7 @@ Who reads them for the first time starts from the [architecture](../architecture
 
 | Feature | Page | Status | Since |
 |---|---|---|---|
+| Strings | [strings.md](strings.md) | In progress | v0.4.0 |
 | Math | [math.md](math.md) | In progress | v0.2.0 |
 | Random numbers | [random.md](random.md) | In progress | v0.2.0 |
 | Memory | [memory.md](memory.md) | Stable | v0.1.0 |

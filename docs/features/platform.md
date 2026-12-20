@@ -18,7 +18,7 @@ rb_arena_init(&engine, RB_MIB(64));                /* lives as long as the engin
 rb_platform *platform = rb_platform_startup(rb_arena_allocator(&engine));
 if (platform == NULL) { /* logged */ }
 rb_window win = rb_window_create(
-    platform, &(rb_window_desc){.title = "Reborn", .width = 1280, .height = 720});
+    platform, &(rb_window_desc){.title = RB_STRING("Reborn"), .width = 1280, .height = 720});
 
 for (bool running = true; running;) {
     rb_platform_pump(platform);

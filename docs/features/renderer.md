@@ -58,8 +58,7 @@ static void game_shutdown(void *state, rb_app *app) {
 **The frame**
 - The application layer starts the renderer on the main window and stops it before the window
   ([app.md](app.md)); games reach it with `rb_app_get_renderer`, configure it in
-  `rb_app_config.renderer` and draw only in `render`. Outside a frame a draw is an `RB_ASSERT`; one
-  in `update` may go unnoticed, as with input read late the frame has already begun.
+  `rb_app_config.renderer` and draw only in `render`. Anywhere else a draw is an `RB_ASSERT`.
 - Each frame starts filled with the clear color (`rb_renderer_set_clear_color`, dark gray by
   default; inside `render` it is the next frame's). Draws go on top of the ones before them and
   blend by alpha (straight alpha).
@@ -104,14 +103,14 @@ one pixel at any size or zoom.
   alive, out of GPU memory.
 - `filter`: `RB_TEXTURE_FILTER_NEAREST` (sharp texels) or `_LINEAR` (blended); edges clamp.
 - `rb_texture_destroy` waits for the GPU to go idle: for unloading. It ignores stale and zero
-  handles, and may be called in `update` but not inside `render` (`RB_ASSERT` once the frame has
-  drawn a quad). Textures still alive are freed at shutdown.
+  handles, and may be called in `update` but not inside `render` (`RB_ASSERT`). Textures still alive
+  are freed at shutdown.
 
 **Running**
 - **Vsync:** `config.vsync`, `RB_VSYNC_ON` (the zero) or `RB_VSYNC_OFF`; `rb_renderer_set_vsync`
   changes it while running, from the next frame. On, the loop keeps the monitor's pace; Mesa's CPU
   driver (lavapipe) on X11 does not wait, so there only `max_fps` holds the frame rate.
-- **Backend:** `config.backend`, NULL or `"vulkan"`, or `"null"`; any other name is refused. The
+- **Backend:** `config.backend`, none or `"vulkan"`, or `"null"`; any other name is refused. The
   null one runs only when asked for: a missing Vulkan fails the startup. On it frames, textures and
   their handles work as usual, the limits are a desktop GPU's (16384 pixels a side), vsync waits for
   a simulated 60 Hz refresh, the window stays empty and captures fail (logged).
@@ -141,7 +140,7 @@ flowchart LR
 - **The cut between `renderer.c` and a backend** (`renderer/renderer_backend.h`): above it all that
   does not depend on the GPU, below it shapes ready to draw. `renderer.c` turns a handle into a
   slot, a region into fractions of the texture, a camera into scale, offset and a clip inside the
-  frame. A backend never sees a stale handle, a draw outside a frame or a minimized window, so it
+  frame. A backend never sees a stale handle, a draw outside `render` or a minimized window, so it
   has no check for them. It gets the window's native handles and its size, not the platform. A new
   backend is a file with its table, and a line in `renderer.c`'s list.
 - `struct rb_renderer` (`renderer/renderer_state.h`) holds the common part and the backend's state,
@@ -179,4 +178,4 @@ rb_renderer_shutdown(renderer); /* "Vulkan validation: no errors or warnings" */
 | v0.1.0 | Vulkan 1.3: frames, the clear color, quads |
 | v0.2.0 | The camera, textures, frame capture, `rb_renderer_get_info` |
 | v0.3.0 | Sprites that turn, circles and arcs, vsync switched while running |
-| v0.4.0 | Rounded corners and borders; a null backend; `rb_renderer_draw_sprite` alone draws textures |
+| v0.4.0 | Rounded corners and borders; a null backend; `rb_renderer_draw_sprite` alone draws textures; a draw in `update` always stops on an assertion |

@@ -17,11 +17,12 @@ For the games and the engine:
 ```c
 rb_hash_map by_name;
 rb_hash_map_init(&by_name, &(rb_hash_map_desc){.capacity = 64}); /* the heap, no regrowth to 64 */
-rb_hash_map_set(&by_name, rb_hash_cstr(item->name), index);     /* false: could not grow */
+rb_hash_map_set(&by_name, rb_hash_string(item->name), index);   /* false: could not grow */
 u64 found;
-if (rb_hash_map_get(&by_name, rb_hash_cstr("item42"), &found) &&
-    strcmp(items[found].name, "item42") == 0) { /* the name settles a shared hash */ }
-rb_hash_map_remove(&by_name, rb_hash_cstr("item42"));
+rb_string wanted = RB_STRING("item42");
+if (rb_hash_map_get(&by_name, rb_hash_string(wanted), &found) &&
+    rb_string_equals(items[found].name, wanted)) { /* the name settles a shared hash */ }
+rb_hash_map_remove(&by_name, rb_hash_string(wanted));
 rb_hash_map_deinit(&by_name);
 ```
 
@@ -63,7 +64,7 @@ while (rb_ring_pop_index(&ring, &i)) handle(&events[i]);
   - Every key value is valid, 0 included. Values are copied out, and a lookup never writes.
   - Grows by itself; a growth that fails (logged) leaves the map as it was. The same operations give
     the same layout.
-- **Name hashes** (`reborn/core/hash.h`): FNV-1a 64 over bytes and a length, or a C string, no seed.
+- **Name hashes** (`reborn/core/hash.h`): FNV-1a 64 over bytes or a text, no seed.
   Frozen: the published test vectors are in `tests/core/test_hash.c`.
 - The pool and the rings allocate nothing (the caller provides the memory) and are internal; the
   hash map allocates through its `rb_allocator` (the heap by default). Only the SPSC ring may be
@@ -85,7 +86,7 @@ The same pattern holds for the ring: `rb_ring` decides the slot, `events[slot]` 
 and for the hash map, whose value is the index into the caller's array:
 
 ```
-item42 --rb_hash_cstr--> key 0x...  --mix, & 7--> home slot 2
+item42 --rb_hash_string--> key 0x...  --mix, & 7--> home slot 2
 slot:    0     1     2      3     ...     the key goes to the first free slot from home
         [ ]   [ ]  [key A] [key]          (here 3: slot 2 was taken), its value beside it
 ```
@@ -106,4 +107,4 @@ slot:    0     1     2      3     ...     the key goes to the first free slot fr
 |---|---|
 | v0.1.0 | Handle pool, ring buffer |
 | v0.3.0 | Ring between two threads, hash map, name hashes |
-| v0.4.0 | `rb_hash_map_deinit`, `rb_hash_map_get_count`: new names |
+| v0.4.0 | `rb_hash_map_deinit`, `rb_hash_map_get_count`, `rb_hash_string`: new names |

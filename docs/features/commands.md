@@ -18,11 +18,11 @@ static void cmd_score(void *state, rb_app *app, const rb_command_args *args,
                       rb_command_reply *reply) {
     my_game *game = state;
     rb_json_writer *json = rb_command_reply_get_json(reply);   /* inside "result" */
-    rb_json_write_u64(json, "score", game->score);
-    rb_json_write_array_begin(json, "balls");                  /* a list: no key per item */
+    rb_json_write_u64(json, RB_STRING("score"), game->score);
+    rb_json_write_array_begin(json, RB_STRING("balls"));       /* a list: no key per item */
     for (u32 i = 0; i < game->ball_count; ++i) {
-        rb_json_write_object_begin(json, NULL);
-        rb_json_write_u64(json, "id", game->balls[i].id);
+        rb_json_write_object_begin(json, RB_STRING_NONE);
+        rb_json_write_u64(json, RB_STRING("id"), game->balls[i].id);
         rb_json_write_object_end(json);
     }
     rb_json_write_array_end(json);
@@ -30,7 +30,7 @@ static void cmd_score(void *state, rb_app *app, const rb_command_args *args,
 
 static bool game_init(void *state, rb_app *app) {
     return rb_app_register_command(app, &(rb_command_desc){
-        .name = "game.score", .summary = "the current score", .fn = cmd_score});
+        .name = RB_STRING("game.score"), .summary = RB_STRING("the current score"), .fn = cmd_score});
 }
 
 int main(int argc, char **argv) {

@@ -37,7 +37,7 @@ it. Where a new file goes: [conventions](conventions.md).
 | `audio` | [audio](features/audio.md) |
 | `platform` | [platform](features/platform.md), [input](features/input.md) |
 | `image` | [screen capture](features/screen-capture.md) |
-| `core` | [memory](features/memory.md), [containers](features/containers.md), [math](features/math.md), [random](features/random.md), [files](features/files.md), [json](features/json.md), [logging](features/logging.md), [threads](features/threads.md), [clock](features/clock.md) |
+| `core` | [memory](features/memory.md), [containers](features/containers.md), [strings](features/strings.md), [math](features/math.md), [random](features/random.md), [files](features/files.md), [json](features/json.md), [logging](features/logging.md), [threads](features/threads.md), [clock](features/clock.md) |
 
 ## A frame
 

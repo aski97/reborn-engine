@@ -18,21 +18,24 @@ broken file.
 ```c
 rb_file_data sound;
 rb_file_read_desc desc = {.root = RB_FILE_ROOT_ASSETS, .allocator = rb_app_get_allocator(app)};
-if (rb_file_read("sounds/bounce.wav", &desc, &sound)) {
+if (rb_file_read(RB_STRING("sounds/bounce.wav"), &desc, &sound)) {
     /* sound.bytes, sound.size */
     rb_file_data_free(&sound);
 }
-rb_file_write("notes.txt", text, strlen(text), NULL);     /* NULL: every default */
+rb_string text = RB_STRING("hello");
+rb_file_write(RB_STRING("notes.txt"), text.data, text.length, NULL);   /* NULL: every default */
 
-char folder[RB_FILE_PATH_MAX];
-rb_file_root_path(RB_FILE_ROOT_ASSETS, folder, sizeof(folder));   /* ".../bin/assets/orbit/" */
+char      path[RB_FILE_PATH_MAX];
+/* ".../bin/assets/orbit/" */
+rb_string folder = rb_file_root_path(RB_FILE_ROOT_ASSETS, path, sizeof(path));
 
 /* A save: the folder is created on the first write; before it, the read finds nothing. */
-rb_file_write("best.json", text, length, &(rb_file_write_desc){.root = RB_FILE_ROOT_SAVES});
+rb_file_write(RB_STRING("best.json"), text.data, text.length,
+              &(rb_file_write_desc){.root = RB_FILE_ROOT_SAVES});
 rb_file_data      save;
 rb_file_read_desc save_desc = {.root = RB_FILE_ROOT_SAVES, .optional = true};
-if (rb_file_read("best.json", &save_desc, &save) && save.bytes != NULL) {
-    /* save.bytes */
+if (rb_file_read(RB_STRING("best.json"), &save_desc, &save) && save.bytes != NULL) {
+    rb_string saved = rb_file_data_get_text(&save);       /* until the free */
     rb_file_data_free(&save);
 }
 ```
@@ -51,19 +54,20 @@ assets/sandbox/, saves C:/Users/<name>/AppData/Roaming/reborn/sandbox/`.
   replaces it for a run, made absolute against the current directory at startup). Under the
   assets and saves roots the path must be relative: `/x`, `\x` and `C:x` are refused on both
   systems.
-- **Read:** the whole file, followed by a `'\0'` not counted in `size`, aligned to 16, from the
-  descriptor's allocator (the heap by default), under `RB_MEMORY_TAG_FILE` until freed. A
-  regular file takes one allocation of its exact size; a file without one (a pipe) is read in
-  chunks doubling from 64 KiB and fitted at the end. `max_size` refuses larger files. With
-  `optional`, a missing file (or folder on its path) reads as nothing: true, `bytes` NULL,
-  logged at debug; a save before the first one.
+- **Read:** the whole file, aligned to 16, from the descriptor's allocator (the heap by default),
+  under `RB_MEMORY_TAG_FILE` until freed; `rb_file_data_get_text` gives it as a text. A regular file
+  takes one allocation of its exact size; a file without one (a pipe) is read in chunks doubling
+  from 64 KiB and fitted at the end. `max_size` refuses larger files. With `optional`, a missing
+  file (or folder on its path) reads as nothing: true, `bytes` NULL, logged at debug; a save before
+  the first one.
 - **Write:** to a temporary file, forced to the disk, then moved over `<path>`: the file is the old
   one or the new one, whole, after a crash or a power cut. The folder must exist, except under the
   saves root, where the missing ones are created. Measured on Windows: about 10 ms for a few bytes,
   in some runs over 100 ms: not during play.
-- **Paths:** UTF-8, `/` on both systems, at most `RB_FILE_PATH_MAX` (4096) bytes with the root.
-  Windows converts them to UTF-16 for the `-W` functions; paths it returns come back with `/`.
-  Linux passes the bytes on: a path that is not UTF-8 works there and fails on Windows.
+- **Paths:** UTF-8, `/` on both systems, shorter than `RB_FILE_PATH_MAX` (4096) bytes with the root;
+  one that holds a zero byte is refused. Windows converts them to UTF-16 for the `-W` functions;
+  paths it returns come back with `/`. Linux passes the bytes on: a path that is not UTF-8 works
+  there and fails on Windows.
 - **Errors:** logged with the full path and the reason (`errno`), false returned. Missing,
   unreadable and too large are not told apart.
 - **Not yet:** archives, hot reload, streaming and asynchronous reads and writes, listing a
@@ -107,4 +111,4 @@ flowchart LR
 |---|---|
 | v0.3.0 | Whole files read and written, the roots, UTF-8 paths, `reborn_add_assets` |
 | v0.3.2 | The saves' folder, `--save-dir`, writes forced to the disk, `optional` reads |
-| v0.4.0 | Windows: a write waits for a program that holds the file for a moment |
+| v0.4.0 | Windows: a write waits for a program that holds the file for a moment; `rb_file_data_get_text`, and no zero after the contents |
