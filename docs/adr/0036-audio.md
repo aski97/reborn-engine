@@ -197,7 +197,7 @@ in the same block: checking sound means letting the game run.
 2. The command only, the rest internal — capture is for agents.
 
 ### The game's sounds
-Orbit's rules already say what happened in a step, as events (ADR 0030): the view answers them
+Orbit's rules already say what happened in a step, as events (ADR orbit-0001): the view answers them
 with effects and log lines. A sound is one more answer to the same events. Every layer of a game
 but the glue is tested without a window (ADR 0014); playing needs the engine's audio, which a
 game's tests do not have.

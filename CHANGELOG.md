@@ -4,6 +4,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 
 ## [Unreleased]
 
+### Changed
+- Project: a game's ADRs are in its folder, `games/<name>/adr/`, numbered on their own with
+  its name in front (ADR blink-0002) and listed in the same index.
+
 ## [0.4.0] - 2026-12-20
 
 The engine on solid ground before the next game: one set of names and one layout, texts that carry
@@ -204,10 +208,10 @@ played again to catch what breaks. Code written for v0.3.3 must be adapted: see 
 - UI (ADR 0052): `reborn/ui.h`, buttons for menus and HUDs. The engine owns the behavior (layout in
   units of whole pixels, the widget under the mouse, the press and the action it stands for,
   disabled ones, the list in a command's reply); each game draws them its own way.
-- Orbit, livelier (ADR 0053): stars inside the ring to hit with the ball, worth more the sooner;
-  levels of five stars, each with a faster ball, a ring that shrinks faster and a narrower arc,
-  bumpers from the third; a combo (x2, x3 on the stars) fed by stars and by bounces on the arc's
-  middle; power-ups: a wider arc, slower balls, a shield, three balls.
+- Orbit, livelier (ADR orbit-0002): stars inside the ring to hit with the ball, worth more the
+  sooner; levels of five stars, each with a faster ball, a ring that shrinks faster and a narrower
+  arc, bumpers from the third; a combo (x2, x3 on the stars) fed by stars and by bounces on the
+  arc's middle; power-ups: a wider arc, slower balls, a shield, three balls.
 - Orbit: the title's menu with a legend and the credits; a pause button, RESUME, MENU at game over;
   L and C show the legend and the credits, Esc goes back to the menu.
 - Orbit: the best score kept between runs, in `save.json` in the player's saves folder; NEW BEST
@@ -254,16 +258,16 @@ played again to catch what breaks. Code written for v0.3.3 must be adapted: see 
   key or in order, getters with a default for a missing key, whole numbers exact to 64 bits) and
   written by one writer, compact or pretty. Strict RFC 8259: a refused text is logged with its
   line and column. `rb_json_read_file` and `rb_json_write_file` read and write a file in one call
-  (ADR 0048). `RB_MEMORY_TAG_JSON`.
+  (ADR blink-0005). `RB_MEMORY_TAG_JSON`.
 - App: a game that cannot start says so to a player without a console (ADR 0050): on Windows an
   error box with the reason and the log's path.
 - App: `--save-dir <folder>` keeps a run's saves and log out of the player's folder, for tests and
   agents that play (ADR 0046); the startup line `Folders:` names the saves folder too.
-- Blink: the best score kept between runs (ADR 0048), in `save.json` in the player's saves
+- Blink: the best score kept between runs (ADR blink-0005), in `save.json` in the player's saves
   folder, written at game over when beaten; NEW BEST at game over, BEST under the title's buttons.
   Games begun at a later level are practice and never set it. `blink.state` replies `new_best`. A
   save layer, `blink_save.c`, built like the sound layer.
-- Blink: coins and a shop (ADR 0049). A game over earns a coin every 10 points (practice games
+- Blink: coins and a shop (ADR blink-0006). A game over earns a coin every 10 points (practice games
   none), shown in gold; the title's SHOP page sells room for a 4th and a 5th life (20 and 60
   coins) and the hourglass (40), a bonus that halves the targets' time for 4 s, the field tinted;
   an item owned is switched ON or OFF there. The coins and the items in `save.json`, written also
@@ -291,7 +295,7 @@ played again to catch what breaks. Code written for v0.3.3 must be adapted: see 
 - Commands: the replies are written by the JSON writer (ADR 0047); a whole float has no exponent
   (`"x":160`, was `"x":1.6e+02`).
 - Blink: a game holds 3 lives at most, was 5: the shop sells the room for the other two
-  (ADR 0049).
+  (ADR blink-0006).
 
 ### Fixed
 - Docs: the README's Linux packages lacked PulseAudio's headers, and CMake stopped.
@@ -307,24 +311,24 @@ played again to catch what breaks. Code written for v0.3.3 must be adapted: see 
   number from the generator per draw, the same index on every platform.
 - Random: smooth noise (ADR 0043), `rb_noise_1d(seed, x)`: values in [-1, 1] hashed at each whole
   x and blended between them; continuous and stateless, the same at any frame rate.
-- Blink: livelier, and fair as it gets harder (ADR 0041). Several targets at once: the square that
-  costs a life, plus bonuses drawn by weight after a hit (gold: 3 points; heart: a life back, up to
-  5; bomb, landing where it catches the most: what lies within its radius is hit too, bombs in a
-  chain; trap: a click costs a life; clear, rare: every target is hit, then a second of
+- Blink: livelier, and fair as it gets harder (ADR blink-0002). Several targets at once: the square
+  that costs a life, plus bonuses drawn by weight after a hit (gold: 3 points; heart: a life back,
+  up to 5; bomb, landing where it catches the most: what lies within its radius is hit too, bombs in
+  a chain; trap: a click costs a life; clear, rare: every target is hit, then a second of
   empty field), each kind common from its level and rare before it; a wave in place of the next
   square from level 4, four small solid squares timed along the hand's path, one life for the
-  whole wave (ADR 0045); a combo multiplier, x2 from 5 hits in a row, x3 from 10; levels of 10
+  whole wave (ADR blink-0004); a combo multiplier, x2 from 5 hits in a row, x3 from 10; levels of 10
   squares with LEVEL N between them, from level 3 each starting with a swarm of 5 frames, one time
-  in three around a bomb, a frame left to vanish costing the combo (ADR 0045). Each kind has its own shape,
-  the bonuses a glow and a motion of their own (a bomb's fuse, a beating heart, a spinning star);
-  each hit's points rise from it, and the new multiplier from the hit that raised it; a bomb, a
-  clear and a life lost shake the screen, clicks landing where the targets show; each bonus, a
-  trap, a level and a raised multiplier have a sound of their own; the HUD shows the multiplier,
-  the level and room for 5 lives. `blink.state` adds `level`, `combo`, `multiplier` and every
-  target under `targets`; `blink.restart <seed> [level]` begins
+  in three around a bomb, a frame left to vanish costing the combo (ADR blink-0004). Each kind has
+  its own shape, the bonuses a glow and a motion of their own (a bomb's fuse, a beating heart, a
+  spinning star); each hit's points rise from it, and the new multiplier from the hit that raised
+  it; a bomb, a clear and a life lost shake the screen, clicks landing where the targets show; each
+  bonus, a trap, a level and a raised multiplier have a sound of their own; the HUD shows the
+  multiplier, the level and room for 5 lives. `blink.state` adds `level`, `combo`, `multiplier` and
+  every target under `targets`; `blink.restart <seed> [level]` begins
   every game of the session at that level, as quick as if the ones before had been played.
-- Blink: buttons on screen and a pause (ADR 0044). The title's PLAY, LEGEND (every kind drawn as
-  in play, with what it does) and CREDITS (the sounds' authors, the font, the engine), BACK on
+- Blink: buttons on screen and a pause (ADR blink-0003). The title's PLAY, LEGEND (every kind drawn
+  as in play, with what it does) and CREDITS (the sounds' authors, the font, the engine), BACK on
   each page; Space, L and C as shortcuts. In a game, a pause button in the top right corner (no
   target spawns under it), Esc, or the window losing its focus pauses: time stops and the field
   hides; RESUME, or Esc, shows READY, then the game goes on. `blink.state` adds `page`, `paused`,
@@ -338,12 +342,12 @@ played again to catch what breaks. Code written for v0.3.3 must be adapted: see 
 - Blink: a square's time comes from what a hand needs to reach it from the last click (Fitts's
   law, constants fitted on a session's hit times) plus half a second for every target around it
   worth a click, times a margin shrinking from 2 to 1.15, instead of 1.5 s shrinking to 0.6 s: far
-  squares stay reachable, and players no longer lose to luck before 20 points (ADR 0041). Each
+  squares stay reachable, and players no longer lose to luck before 20 points (ADR blink-0002). Each
   square's time to reach it is logged at debug level, to check the curve's constants.
-- Blink: fairer clicks on a shrinking target (ADR 0041): a click up to 0.1 units outside it still
-  takes it, a target fades out over its last quarter second instead of vanishing at 40% of its
+- Blink: fairer clicks on a shrinking target (ADR blink-0002): a click up to 0.1 units outside it
+  still takes it, a target fades out over its last quarter second instead of vanishing at 40% of its
   side, and takes a click at its last size for 0.1 s after it is gone.
-- Blink: a click on the title no longer starts a game, PLAY or Space does (ADR 0044): a click
+- Blink: a click on the title no longer starts a game, PLAY or Space does (ADR blink-0003): a click
   beside a button must not start one.
 
 ## [0.3.0] - 2026-12-06
@@ -400,7 +404,7 @@ played again to catch what breaks. Code written for v0.3.3 must be adapted: see 
   over the rendered frames the time from the last pump to the end of render, the age of the
   newest input a frame shows when it is handed to the screen. `rb_app_set_input_sampling` and
   `rb_app_get_input_sampling`: late, the default, or early, the old order, only to compare.
-- Math: vectors for angles and bounces (ADR 0026), blending between two states (ADR 0030),
+- Math: vectors for angles and bounces (ADR 0026), blending between two states (ADR orbit-0001),
   clamping (ADR 0031) and easing (ADR 0035), in `reborn/math.h`: `rb_vec2_dot`, `rb_vec2_length`,
   `rb_vec2_normalize` (the zero vector stays zero), `rb_vec2_reflect` (asserts a unit normal),
   `rb_vec2_from_angle`, `rb_vec2_rotate`, `rb_vec2_angle` (atan2; the zero vector gives 0),
@@ -480,8 +484,8 @@ played again to catch what breaks. Code written for v0.3.3 must be adapted: see 
   game over: five CC0 WAV files from Freesound (`games/blink/assets/sounds/`, credited in
   `games/blink/assets/CREDITS.md`), chosen by a sound layer (`blink_sound.c`) as Orbit's are; the
   last square lost is silent, the game over speaks for it.
-- Orbit: the second game (ADR 0030), `games/orbit/`: a ball bounces inside a shrinking ring; the
-  arc, turned by the arrows, A/D or the mouse, keeps it in. Bounces as off a paddle, contacts
+- Orbit: the second game (ADR orbit-0001), `games/orbit/`: a ball bounces inside a shrinking ring;
+  the arc, turned by the arrows, A/D or the mouse, keeps it in. Bounces as off a paddle, contacts
   computed exactly at any speed, speed-up, 3 lives, READY, pause (P, Escape, the focus lost),
   title, HUD and game over, a window icon drawn in code, motion drawn between steps.
   `orbit.state` (with where the ball will reach the ring, in window pixels) and
@@ -563,8 +567,8 @@ played again to catch what breaks. Code written for v0.3.3 must be adapted: see 
   not one of down, up`.
 - Docs: the math has a feature page of its own, `docs/features/math.md`, apart from the 2D
   camera's.
-- Blink: plays fairer and answers every click (ADR 0028): a click is tested against the square as
-  it was on screen 35 ms earlier, and a square stays clickable that long after its time; the
+- Blink: plays fairer and answers every click (ADR blink-0001): a click is tested against the square
+  as it was on screen 35 ms earlier, and a square stays clickable that long after its time; the
   square shrinks to 40% of its side, not to nothing, and the shortest lifetime is 0.6 s instead
   of 0.4 s; 0.6 s of READY before a game's first square (`blink.state` phase `ready`); effects for
   a hit (a flash, a growing outline), a click outside (a small outline where it landed) and a lost

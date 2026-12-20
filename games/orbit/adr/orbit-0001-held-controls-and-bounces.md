@@ -1,9 +1,10 @@
-# 0030 — Orbit: held controls, swept bounces, drawing between steps
+# orbit-0001 — Orbit: held controls, swept bounces, drawing between steps
 
 - **Status:** Accepted
-- **Changed by:** [0053](0053-orbit-livelier.md) (stars give points too; a miss resets the speed; a
-  click on the title starts a game only on PLAY; resuming shows READY first)
+- **Changed by:** [orbit-0002](orbit-0002-livelier.md) (stars give points too; a miss resets the
+  speed; a click on the title starts a game only on PLAY; resuming shows READY first)
 - **Date:** 2026-11-28
+- **Formerly:** 0030
 
 ## Context
 Orbit (`TODO.md`, v0.3.0) is the second game: a ball bounces inside a ring; the player turns an arc
@@ -16,7 +17,7 @@ along the ring to keep it in, while the ring shrinks. It brings three things Bli
   units per second, the ball travels 0.15 units a step (12 pixels at 720p); arriving at 60° it
   slides 0.13 units sideways, 2° of the ring, past the contact. Whether the arc caught the ball and
   where it sends it are decided by that point: a ball touching 1° inside the arc's end would be
-  judged out, Blink's edge problem again (ADR 0028).
+  judged out, Blink's edge problem again (ADR blink-0001).
 - **Things that move.** At 60 steps per second on a faster display, or with frames and steps out
   of phase, objects drawn as the last step left them stutter (ADR 0011, C2): the ball, the arc and
   the ring are drawn between the last two states, `alpha` of the way. The arc's angle wraps around

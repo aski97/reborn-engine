@@ -3,6 +3,10 @@
 An ADR records a choice that is hard to change later: a public interface, data in files, a dependency,
 how subsystems are split. Others need none.
 
+A game's own decisions are in its folder, `games/<name>/adr/`, numbered on their own with the game's
+name in front: ADR blink-0002. The others are here, and this index lists them all. The numbers
+missing here (0028, 0030...) were of games' ADRs, whose headers say so: they are not used again.
+
 One decision per file (a topic, with all its sub-decisions). The status says whether it may still change:
 
 | Status | Meaning | Editable |
@@ -131,19 +135,29 @@ names and paths included: how things are today is in the [feature pages](../feat
 | 0024 | [Screen capture and PNG writing](0024-screen-capture-and-png.md) | Accepted |
 | 0064 | [A command's reply is written with the JSON writer, and its lists are arrays](0064-replies-written-in-json.md) | Accepted |
 
-## Games and sandbox
+## Games and sandbox, in common
 
 | # | Title | Status |
 |---|---|---|
 | 0014 | [Games and sandbox](0014-games-and-sandbox.md) | Accepted |
-| 0028 | [Blink: fair clicks and feedback](0028-blink-fair-clicks-and-feedback.md) | Accepted |
-| 0030 | [Orbit: held controls, swept bounces, drawing between steps](0030-orbit.md) | Accepted |
 | 0034 | [The sandbox as a gallery](0034-sandbox-gallery.md) | Accepted |
-| 0041 | [Blink: a fair curve, targets of several kinds, combos](0041-blink-livelier.md) | Accepted |
-| 0044 | [Blink: buttons on screen, title pages, a pause](0044-blink-buttons-and-pause.md) | Accepted |
-| 0045 | [Blink: waves to click, a swarm that costs the combo, a bomb that only helps](0045-blink-waves-swarm-and-bomb.md) | Accepted |
-| 0048 | [Blink: the best score saved, a save layer for the games](0048-blink-best-score-saved.md) | Accepted |
-| 0049 | [Blink: coins and a shop, variety more than power](0049-blink-coins-and-shop.md) | Accepted |
-| 0053 | [Orbit: stars, combos, levels, power-ups](0053-orbit-livelier.md) | Accepted |
+
+## Blink
+
+| # | Title | Status |
+|---|---|---|
+| blink-0001 | [Blink: fair clicks and feedback](../../games/blink/adr/blink-0001-fair-clicks-and-feedback.md) | Accepted |
+| blink-0002 | [Blink: a fair curve, targets of several kinds, combos](../../games/blink/adr/blink-0002-livelier.md) | Accepted |
+| blink-0003 | [Blink: buttons on screen, title pages, a pause](../../games/blink/adr/blink-0003-buttons-and-pause.md) | Accepted |
+| blink-0004 | [Blink: waves to click, a swarm that costs the combo, a bomb that only helps](../../games/blink/adr/blink-0004-waves-swarm-and-bomb.md) | Accepted |
+| blink-0005 | [Blink: the best score saved, a save layer for the games](../../games/blink/adr/blink-0005-best-score-saved.md) | Accepted |
+| blink-0006 | [Blink: coins and a shop, variety more than power](../../games/blink/adr/blink-0006-coins-and-shop.md) | Accepted |
+
+## Orbit
+
+| # | Title | Status |
+|---|---|---|
+| orbit-0001 | [Orbit: held controls, swept bounces, drawing between steps](../../games/orbit/adr/orbit-0001-held-controls-and-bounces.md) | Accepted |
+| orbit-0002 | [Orbit: stars, combos, levels, power-ups](../../games/orbit/adr/orbit-0002-livelier.md) | Accepted |
 
 Template: [`template.md`](template.md).

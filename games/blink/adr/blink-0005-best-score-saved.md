@@ -1,7 +1,8 @@
-# 0048 — Blink: the best score saved, a save layer for the games
+# blink-0005 — Blink: the best score saved, a save layer for the games
 
 - **Status:** Accepted
 - **Date:** 2026-12-07
+- **Formerly:** 0048
 
 ## Context
 Blink's best score lives in its rules and goes with the process: every launch starts from 0.

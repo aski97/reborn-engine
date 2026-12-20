@@ -5,7 +5,7 @@
 | **Status** | In progress |
 | **Since** | v0.2.0 (2026-11-23) |
 | **Code** | `engine/include/reborn/core/math.h` |
-| **ADRs** | [0016](../adr/0016-math-and-2d-camera.md), [0026](../adr/0026-vectors-for-angles-and-bounces.md), [0030](../adr/0030-orbit.md), [0031](../adr/0031-hud-scale-and-clamp.md), [0035](../adr/0035-camera-motion.md), [0052](../adr/0052-user-interface.md) |
+| **ADRs** | [0016](../adr/0016-math-and-2d-camera.md), [0026](../adr/0026-vectors-for-angles-and-bounces.md), [orbit-0001](../../games/orbit/adr/orbit-0001-held-controls-and-bounces.md), [0031](../adr/0031-hud-scale-and-clamp.md), [0035](../adr/0035-camera-motion.md), [0052](../adr/0052-user-interface.md) |
 
 ## Summary
 Vectors and matrices for games and the engine: positions and sizes, the camera's projection, the
@@ -65,7 +65,7 @@ f32 eased = rb_smoothstep(0.0f, 0.4f, seconds_since_start);
 - They call `sqrtf`, `sinf`, `cosf` from the C library's `<math.h>`; on Linux those live in libm,
   which the engine links `PUBLIC` so every executable using the engine gets it.
 - Names follow GLSL (`clamp`, `dot`, `length`, `normalize`, `reflect`): C and shader code read
-  alike; `lerp` is the name games use for GLSL's `mix` (ADR 0030).
+  alike; `lerp` is the name games use for GLSL's `mix` (ADR orbit-0001).
 - `rb_lerp` between two angles sweeps the long way across +-pi (3.10 to -3.10 passes through 0):
   `rb_angle_lerp` blends by the wrapped difference, and wraps the result: at 1 it gives b, not b
   plus a turn.

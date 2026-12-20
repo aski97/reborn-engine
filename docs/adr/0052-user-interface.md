@@ -6,10 +6,10 @@
 - **Date:** 2026-12-13
 
 ## Context
-Blink draws its own buttons (ADR 0044) and Orbit, the second game, wants them: a menu, a pause, a
-resume. Both need the same things: rectangles from anchors of the window in whole pixels (ADR 0031),
-which button a press is for, which one the mouse is on, a list an agent can read and click. They
-must not look the same: a game's buttons are part of its art.
+Blink draws its own buttons (ADR blink-0003) and Orbit, the second game, wants them: a menu, a
+pause, a resume. Both need the same things: rectangles from anchors of the window in whole pixels
+(ADR 0031), which button a press is for, which one the mouse is on, a list an agent can read and
+click. They must not look the same: a game's buttons are part of its art.
 
 More users are planned: the debug UI, the in-game console, the editor, each with sliders, text
 fields and panels, and a look of their own. What is chosen here must hold for them.

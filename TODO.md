@@ -125,8 +125,8 @@ starts.
 - [ ] Orbit, ideas to gather
 - [ ] Blink, ideas to choose from
   - [ ] The clear from a higher level
-  - [ ] More surprises, new kinds: the solid family's next members (ADR 0045), armored, moving, one
-        that splits
+  - [ ] More surprises, new kinds: the solid family's next members (ADR blink-0004), armored,
+        moving, one that splits
   - [ ] Themes, each with its own targets, colors and sounds
 
 ## Next games
@@ -394,9 +394,9 @@ In order; each gets a version when it starts.
       control matters (Hollow, the Gallery's mouse look), or when the input's age shows a queue
       that weighs. Then, perhaps, reading the input just before the vertical blank (A5)
 - [ ] How late the picture on screen is, measured: Blink forgives a click 35 ms (`hit_grace`), a
-      number set by hand for every monitor and vsync mode (ADR 0028). How much to forgive stays the
-      game's; the number would enter the rules as data, so that replays hold. If it can be measured
-      on every driver: to see
+      number set by hand for every monitor and vsync mode (ADR blink-0001). How much to forgive
+      stays the game's; the number would enter the rules as data, so that replays hold. If it can be
+      measured on every driver: to see
 - [ ] Device lost: today the renderer logs it and stops drawing (ADR 0013); recreate the device
       and every GPU resource if a real driver reset shows up
 - [ ] 3D
@@ -879,7 +879,7 @@ behave as before, the sandbox too until its own step.
 
 ## v0.3.3 — Orbit, livelier (released 2026-12-13)
 
-**Orbit**, livelier (ADR 0053)
+**Orbit**, livelier (ADR orbit-0002)
 - [x] Stars inside the ring to hit with the ball; five complete a level
 - [x] Levels: a faster ball, a ring that shrinks faster, a narrower arc, bumpers from the third
 - [x] A combo: stars and bounces on the arc's middle; x2 from 4, x3 from 8
@@ -903,10 +903,10 @@ behave as before, the sandbox too until its own step.
         read as nothing; the sandbox's saves hall
   - [x] The format (ADR 0047): JSON, a reader into a tree and one writer, the command replies'
         too; a version in each saved document; the sandbox's JSON hall, the saves hall in JSON
-- [x] Blink: the best score saved (ADR 0048): `save.json`, a save layer, NEW BEST; the engine's
-      `rb_json_read_file` and `rb_json_write_file`
-- [x] Blink: coins and a shop (ADR 0049): a coin every 10 points; room for a 4th and a 5th life
-      (3 at most without it), the hourglass; items switched on or off; the best score still one
+- [x] Blink: the best score saved (ADR blink-0005): `save.json`, a save layer, NEW BEST; the
+      engine's `rb_json_read_file` and `rb_json_write_file`
+- [x] Blink: coins and a shop (ADR blink-0006): a coin every 10 points; room for a 4th and a 5th
+      life (3 at most without it), the hourglass; items switched on or off; the best score still one
 
 **A game to take home**: a player without development tools downloads Blink and plays it (its ADR).
 - [x] A portable package per platform, built by CMake (`install()` rules, CPack): a zip on Windows,
@@ -927,8 +927,8 @@ behave as before, the sandbox too until its own step.
 
 **Livelier games**: Blink and Orbit, more dynamic, and fair as they get harder.
 
-**Blink** (ADR 0041): today players lose before 20 points, to luck (from the 18th hit a far square
-cannot be reached) more than to skill
+**Blink** (ADR blink-0002): today players lose before 20 points, to luck (from the 18th hit a far
+square cannot be reached) more than to skill
 - [x] A fair curve: a square's time from Fitts's law (the distance from the last click over its
       side), times a margin that shrinks with the score; each hit's time logged to check it
 - [x] Levels: every 10 hits, LEVEL N over an empty field
@@ -950,10 +950,10 @@ cannot be reached) more than to skill
 - [x] Sounds: gold, heart, bomb, clear, trap, a level, a multiplier (CC0), a bonus's in place of
       the hit's
 - [x] The title screen: the name and buttons, PLAY, LEGEND (every kind, its look and what it
-      does), CREDITS (the sounds' authors, the font, the engine); Space, L, C (ADR 0044)
+      does), CREDITS (the sounds' authors, the font, the engine); Space, L, C (ADR blink-0003)
 - [x] A pause: a button in a corner kept free of targets, Esc, the window losing its focus;
-      the field hidden, READY on resume (ADR 0044)
-- [x] More to click (ADR 0045): a wave of solid squares in place of the next one, one life for
+      the field hidden, READY on resume (ADR blink-0003)
+- [x] More to click (ADR blink-0004): a wave of solid squares in place of the next one, one life for
       the whole wave; a swarm frame left to vanish resets the combo; a bomb with nothing of its
       own, landing where it catches the most
 - [x] `blink.state`: every target, the level, the combo; README, tests
@@ -979,8 +979,8 @@ over) stay in its rules.
 - [x] Circles (ADR 0029): discs, rings, arcs and sectors in one struct (`rb_circle`), computed per
       pixel from a signed distance in a pipeline of their own, edges fading over one pixel; flat
       arc ends
-- [x] Orbit, playable without sound (ADR 0030): held input as one snapshot per step, contacts at
-      their exact time within the step, motion drawn between two copies of the state
+- [x] Orbit, playable without sound (ADR orbit-0001): held input as one snapshot per step, contacts
+      at their exact time within the step, motion drawn between two copies of the state
   - [x] Layers (rules, input, view, glue), rules, input and view tested
   - [x] The ball bouncing off the arc, its new angle set by where it hits; the ring shrinking;
         score, speed-up, lives, game over, restart
@@ -1058,7 +1058,8 @@ over) stay in its rules.
 
 **Blink, more playable** (from playing it: a click on the square's edge misses, the square is tiny
 by the time the mouse gets there, nothing answers a click)
-- [x] Events that carry what happened and where, in order (ADR 0028), instead of the step's bits
+- [x] Events that carry what happened and where, in order (ADR blink-0001), instead of the step's
+      bits
 - [x] Clicks outside the square logged at debug level with their distance from it: misses measured,
       not guessed
 - [x] Feedback for every click and every lost square, drawn by the view and timed by the steps, so
@@ -1077,7 +1078,7 @@ by the time the mouse gets there, nothing answers a click)
   - [x] The sandbox's latency hall: a square on the mouse next to the system cursor, the input's
         age; I switches late and early
   - [x] Measured on a real display: 16.5 ms early, 0.3 ms late (release, 60 Hz)
-- [x] Blink's latency grace (ADR 0028) after the engine's shorter latency: 50 ms to 35 ms
+- [x] Blink's latency grace (ADR blink-0001) after the engine's shorter latency: 50 ms to 35 ms
 - [x] Tests, README and an agent's game updated
 
 **Engine**

@@ -1,15 +1,16 @@
-# 0049 — Blink: coins and a shop, variety more than power
+# blink-0006 — Blink: coins and a shop, variety more than power
 
 - **Status:** Accepted
-- **Changed by:** [0052](0052-user-interface.md) (`blink.state` says `widgets` and `disabled`, not
+- **Changed by:** [0052](../../../docs/adr/0052-user-interface.md) (`blink.state` says `widgets` and `disabled`, not
   `buttons` and `dim`)
 - **Date:** 2026-12-08
+- **Formerly:** 0049
 
 ## Context
-Blink keeps the best score between runs (ADR 0048), and nothing else: a game lost leaves nothing
-to a player who does not beat the record. A currency earned in every game and spent between games
-(a meta-progression, as in roguelites) gives each game a use. The risk is the one every such game
-meets: if coins buy power, the best score measures time played, not skill. So the shop sells
+Blink keeps the best score between runs (ADR blink-0005), and nothing else: a game lost leaves
+nothing to a player who does not beat the record. A currency earned in every game and spent between
+games (a meta-progression, as in roguelites) gives each game a use. The risk is the one every such
+game meets: if coins buy power, the best score measures time played, not skill. So the shop sells
 variety more than power, and the power it sells is small and can be turned off.
 
 ## Options
@@ -20,8 +21,8 @@ variety more than power, and the power it sells is small and can be turned off.
 3. Both: more sources, more numbers to balance.
 
 **B. What coins buy**
-1. Room for more lives, and kinds that only come once bought (an hourglass first, ADR 0041's idea:
-   it slows the targets' time).
+1. Room for more lives, and kinds that only come once bought (an hourglass first, ADR blink-0002's
+   idea: it slows the targets' time).
 2. Only new kinds: no power at all.
 3. Today's bonuses locked until bought: cheap, but a new player would find a poorer Blink.
 

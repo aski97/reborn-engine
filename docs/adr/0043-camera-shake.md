@@ -7,7 +7,7 @@
 
 ## Context
 A blow should be felt, not only seen: an explosion that jolts the whole screen for a moment reads
-as an impact wherever the eye was. Blink asks for it (ADR 0041: a bomb, a clear, a life lost);
+as an impact wherever the eye was. Blink asks for it (ADR blink-0002: a bomb, a clear, a life lost);
 Seedling's camera will want it too, so it belongs to the engine.
 
 The plain way, a random offset every frame for a fixed time, has three faults: it depends on the

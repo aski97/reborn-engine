@@ -1,7 +1,8 @@
-# 0053 — Orbit: stars, combos, levels, power-ups
+# orbit-0002 — Orbit: stars, combos, levels, power-ups
 
 - **Status:** Accepted
 - **Date:** 2026-12-13
+- **Formerly:** 0053
 
 ## Context
 Orbit asks one thing of the player: to be where the ball arrives. Where on the arc it hits decides
@@ -42,9 +43,9 @@ the path stays readable, and the player learns to use them.
 **G. The save layer, Blink's and Orbit's**
 1. Orbit has its own, shaped like Blink's: the document, the events that ask for a write, the file.
 2. A common one in the engine — what the two share is already there (`rb_json_read_file`,
-   `rb_json_write_file`, the saves root, ADR 0046–0048); the rest is each game's progress and its
-   events. Around them, about thirty lines that load and store are alike in both: two games are too
-   few to say which of them will stay so.
+   `rb_json_write_file`, the saves root, ADR 0046, 0047, blink-0005); the rest is each game's
+   progress and its events. Around them, about thirty lines that load and store are alike in both:
+   two games are too few to say which of them will stay so.
 
 ## Decision
 **A1, B1, C1, D1, E still, F, G1**, with the numbers in `orbit_default_tuning`:
@@ -60,8 +61,8 @@ the path stays readable, and the player learns to use them.
 - **Power-ups:** WIDE (×1.6, 10 s, widening and narrowing smoothly), SLOW (×0.6, 8 s), SHIELD (until
   used: the ball goes back through the center, no points), SPLIT (two more balls, 25° either side);
   the last two from level 2. One that would be of no use is not drawn.
-- **Contacts:** as ADR 0030's, the exact time to the ring, to a bumper, to a pickup; in each step a
-  ball meets them in order.
+- **Contacts:** as ADR orbit-0001's, the exact time to the ring, to a bumper, to a pickup; in each
+  step a ball meets them in order.
 - **Screens:** PLAY, LEGEND, CREDITS on the title, a pause button, RESUME, MENU at game over, with
   the engine's interface (ADR 0052). A click beside the buttons no longer starts a game from the
   title. Resuming shows READY for 0.8 s, everything still.

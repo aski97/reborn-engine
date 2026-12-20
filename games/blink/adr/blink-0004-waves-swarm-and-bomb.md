@@ -1,12 +1,13 @@
-# 0045 — Blink: waves to click, a swarm that costs the combo, a bomb that only helps
+# blink-0004 — Blink: waves to click, a swarm that costs the combo, a bomb that only helps
 
 - **Status:** Accepted
 - **Date:** 2026-12-06
+- **Formerly:** 0045
 
 ## Context
-ADR 0041 left one target that costs a life when missed, the solid square; the trap costs one when
-clicked, the rest are gifts. Its swarm of small frames was free to lose, and a bomb came with three
-small frames of its own (option H1), so that its blast always caught something. Playing it
+ADR blink-0002 left one target that costs a life when missed, the solid square; the trap costs one
+when clicked, the rest are gifts. Its swarm of small frames was free to lose, and a bomb came with
+three small frames of its own (option H1), so that its blast always caught something. Playing it
 showed two gaps: the swarm costs nothing at all, though it is squares like the others; and
 with a single square to click, a bomb has nothing worth cleaning, its own frames aside. A bomb is
 meant as a help that clears what the player must or wants to click, not a bonus that brings its
@@ -49,8 +50,8 @@ own work.
 
 ## Consequences
 - More than one thing to click, and a reason for a bomb: a wave around one is taken with a click.
-- A bonus bomb on an empty field, early on, catches nothing again (ADR 0041's H finding): a gift
-  of a point, and a help as soon as the field fills.
+- A bonus bomb on an empty field, early on, catches nothing again (ADR blink-0002's H finding): a
+  gift of a point, and a help as soon as the field fills.
 - Silent losses: a frame's combo goes without a sound, the multiplier leaves the HUD. A sound of
   its own can follow if play shows it goes unnoticed.
-- Replaces ADR 0041's free swarm and the bomb's cargo (H1); the rest of 0041 stands.
+- Replaces ADR blink-0002's free swarm and the bomb's cargo (H1); the rest of blink-0002 stands.

@@ -1,9 +1,10 @@
-# 0044 — Blink: buttons on screen, title pages, a pause
+# blink-0003 — Blink: buttons on screen, title pages, a pause
 
 - **Status:** Accepted
-- **Changed by:** [0052](0052-user-interface.md) (A1: how the buttons work is the engine's;
+- **Changed by:** [0052](../../../docs/adr/0052-user-interface.md) (A1: how the buttons work is the engine's;
   `blink.state` calls them `widgets`)
 - **Date:** 2026-12-06
+- **Formerly:** 0044
 
 ## Context
 Blink's title shows the logo and waits for Space; what each kind does and who made the sounds have

@@ -1,12 +1,13 @@
-# 0041 — Blink: a fair curve, targets of several kinds, combos
+# blink-0002 — Blink: a fair curve, targets of several kinds, combos
 
 - **Status:** Accepted
-- **Changed by:** [0045](0045-blink-waves-swarm-and-bomb.md) (H1: a bonus bomb comes alone; a
+- **Changed by:** [blink-0004](blink-0004-waves-swarm-and-bomb.md) (H1: a bonus bomb comes alone; a
   swarm's square missed ends the combo);
-  [0049](0049-blink-coins-and-shop.md) (3 lives at most, up to 5 bought in the shop);
-  [0062](0062-public-functions-read-again.md) (the shake is Blink's, not the engine's);
-  [0064](0064-replies-written-in-json.md) (`targets` is an array)
+  [blink-0006](blink-0006-coins-and-shop.md) (3 lives at most, up to 5 bought in the shop);
+  [0062](../../../docs/adr/0062-public-functions-read-again.md) (the shake is Blink's, not the engine's);
+  [0064](../../../docs/adr/0064-replies-written-in-json.md) (`targets` is an array)
 - **Date:** 2026-12-06
+- **Formerly:** 0041
 
 ## Context
 Blink is plain and hard at once: players lose before 20 points. One square at a time, one kind,
@@ -53,7 +54,7 @@ field.
 **E. Feedback** ("juice": reactions that make an action feel good)
 1. Points rising from the hit, the bomb's shock wave, the combo's multiplier, a level banner, the
    screen shaking — the shake from the engine's camera (its own ADR), the rest in Blink's view.
-2. The effects of ADR 0028 only.
+2. The effects of ADR blink-0001 only.
 
 **F. Time for a crowded field** (a first session: lives went right after chasing a bonus; the
 square's time counted only the way from the last click to it)
@@ -65,9 +66,9 @@ square's time counted only the way from the last click to it)
 
 **G. Clicks on a moving edge** (the same session: clicks 1 to 4 pixels outside a shrinking edge;
 targets vanishing at 40% of their side, unannounced)
-1. A margin around every target that still takes a click — ADR 0028 left it out ("accepts clicks
-   visibly outside"); the edge moves about 45 pixels a second, faster than the eye and the hand
-   catch up.
+1. A margin around every target that still takes a click — ADR blink-0001 left it out ("accepts
+   clicks visibly outside"); the edge moves about 45 pixels a second, faster than the eye and the
+   hand catch up.
 2. An announced end: a target fades out over its last quarter second, then takes a click at its
    last size for a moment more ("coyote time").
 3. Shrinking less (to 60%) — a slower edge, a timer harder to read.
@@ -92,7 +93,7 @@ comes with little else on the field, the swarm was spread over all of it)
   check the constants.
 - **Fair clicks:** a target takes clicks 0.1 units around it (about 10 pixels). It fades out over
   its last 0.25 s; gone, it takes a click at its last size for 0.1 s more, after the 35 ms of
-  latency (ADR 0028), then is lost.
+  latency (ADR blink-0001), then is lost.
 - **Levels:** every 10 chain hits, LEVEL N over an empty field for 1.2 s, like READY; the bonuses
   still alive vanish without cost.
 - **Targets:** an array of at most 16, each with a kind, a center, a side, its lifetime and the
@@ -132,8 +133,8 @@ comes with little else on the field, the swarm was spread over all of it)
 ## Consequences
 - Every square can be reached, also with bonuses around: losing is a matter of skill, and a good
   player goes much further.
-- The margin around a target, left out by ADR 0028, is in: clicks a few pixels outside a target
-  count. ADR 0028's latency compensation stays as it was.
+- The margin around a target, left out by ADR blink-0001, is in: clicks a few pixels outside a
+  target count. ADR blink-0001's latency compensation stays as it was.
 - The rules' state changes shape: the tests, `blink.state` and the view follow; old seeds play a
   different game.
 - New sounds (CC0, Freesound): gold, heart, bomb, clear, trap, a level, a multiplier. A bonus's

@@ -10,7 +10,7 @@ Each document has one reader and one job. What belongs to another is linked, not
 | `games/<name>/README.md` | Who plays, changes or drives that game | Its rules in full, its saves, commands and code |
 | `games/<name>/package/README.txt` | The player | How to start and play it; plain text |
 | [`features/`](features/README.md) | Who uses or changes a feature | **How it is**: an example, what it guarantees, its limits, its design, what each version brought |
-| [`adr/`](adr/README.md) | Who asks why | **Why**: one decision per file, with the alternatives. Not edited once implemented |
+| [`adr/`](adr/README.md) | Who asks why | **Why**: one decision per file, with the alternatives. Not edited once implemented. A game's own are in `games/<name>/adr/` |
 | [`conventions.md`](conventions.md) | Who writes code | Names, comments, where a file goes |
 | [`CLAUDE.md`](../CLAUDE.md) | LLM agents | The rules of the work, read at every session. What serves only at times is in `.claude/`: the rules for C code, the hooks |
 | [`TODO.md`](../TODO.md), [`CHANGELOG.md`](../CHANGELOG.md) | Everyone | What comes next; what changed, version by version |

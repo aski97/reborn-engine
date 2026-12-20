@@ -4,8 +4,8 @@
 - **Date:** 2026-12-06
 
 ## Context
-Blink's bonuses (ADR 0041) appear with different chances: gold often, a heart rarely and never at
-five lives, nothing most of the time. The generator (ADR 0019) gives numbers in a range, all
+Blink's bonuses (ADR blink-0002) appear with different chances: gold often, a heart rarely and never
+at five lives, nothing most of the time. The generator (ADR 0019) gives numbers in a range, all
 equally likely; a choice among options with their own chances is a raffle: each option holds as
 many tickets as its weight, one ticket is drawn. Every later game needs it (Orbit's power-ups,
 Seedling's seeds), so it belongs to the engine.

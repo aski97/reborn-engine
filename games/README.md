@@ -73,6 +73,7 @@ sources. The other files have a fixed place:
 | `assets/`, with `CREDITS.md` | What the game reads, and who made it |
 | `package/README.txt` | For the player |
 | `tests/replay/` | The recorded session |
+| `adr/` | Its decisions, `<name>-0001-...` and on ([index](../docs/adr/README.md)) |
 
 What only one game needs is added after the call, on its targets `<name>` and `<name>_tests`.
 
