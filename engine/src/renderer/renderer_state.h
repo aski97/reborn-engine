@@ -32,8 +32,11 @@ struct rb_renderer {
 
     /* Between a successful begin and its end. */
     bool in_frame;
-    /* The frame has drawn a quad, so perhaps with any of the textures. */
-    bool frame_has_quads;
+    /*
+     * In a frame, and not held back by the app: inside `render`. Draws need it;
+     * destroying a texture needs its opposite, the frame may already use it.
+     */
+    bool draws_allowed;
     u32  frame_width; /* pixels */
     u32  frame_height;
     /*

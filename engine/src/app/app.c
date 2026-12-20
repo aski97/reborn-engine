@@ -333,6 +333,10 @@ static void app_loop(rb_app *app, const rb_app_config *config) {
          */
         bool late = app->input_sampling == RB_APP_INPUT_SAMPLING_LATE;
         bool visible = late && app_begin_frame(app, &sample);
+        if (visible) {
+            /* Until render: a draw in an update stops on an assert, as with early sampling. */
+            rb_renderer_set_draws_allowed(app->renderer, false);
+        }
 
         u64 update_start = rb_time_now();
         if (app->paused) {
@@ -355,6 +359,7 @@ static void app_loop(rb_app *app, const rb_app_config *config) {
         }
 
         if (visible) {
+            rb_renderer_set_draws_allowed(app->renderer, true);
             u64 render_start = rb_time_now();
             if (app->callbacks->render != NULL) {
                 app->callbacks->render(app->state, app, rb_step_clock_alpha(&clock));

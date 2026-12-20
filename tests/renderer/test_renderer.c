@@ -339,6 +339,23 @@ RB_TEST(renderer, a_minimized_window_begins_no_frame) {
     rb_test_window_close(&test);
 }
 
+/* From the begin to the end, unless held back; what one frame leaves does not reach the next. */
+RB_TEST(renderer, draws_are_allowed_inside_a_frame_unless_held_back) {
+    rb_test_window test;
+    rb_renderer   *renderer = open_recording(&test);
+    RB_REQUIRE(renderer != NULL);
+    RB_EXPECT(!renderer->draws_allowed);
+    RB_REQUIRE(rb_renderer_begin_frame(renderer));
+    rb_renderer_set_draws_allowed(renderer, false);
+    RB_EXPECT(!renderer->draws_allowed);
+    rb_renderer_end_frame(renderer);
+    RB_REQUIRE(rb_renderer_begin_frame(renderer));
+    RB_EXPECT(renderer->draws_allowed);
+    rb_renderer_end_frame(renderer);
+    RB_EXPECT(!renderer->draws_allowed);
+    rb_test_window_close(&test);
+}
+
 static void expect_pixel_space(const rb_renderer *renderer) {
     const rb_renderer_space *space = &recorded(renderer)->space;
     RB_EXPECT_VEC2_NEAR(space->scale, 2.0f / RECORD_WIDTH, 2.0f / RECORD_HEIGHT, 1e-6f);

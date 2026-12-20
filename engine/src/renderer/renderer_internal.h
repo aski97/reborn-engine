@@ -57,6 +57,14 @@ void rb_renderer_shutdown(rb_renderer *renderer);
 bool rb_renderer_begin_frame(rb_renderer *renderer);
 
 /*
+ * Whether the frame begun takes draws: it does from its begin. For an app that
+ * begins it ahead of the updates, so that a draw in one of them stops on an
+ * assert instead of showing only with that order. While it does not, textures
+ * may be destroyed. Only inside a frame.
+ */
+void rb_renderer_set_draws_allowed(rb_renderer *renderer, bool allowed);
+
+/*
  * Ends the frame begun by a successful rb_renderer_begin_frame (required, and
  * only then) and shows it.
  */

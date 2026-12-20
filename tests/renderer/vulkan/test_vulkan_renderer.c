@@ -467,10 +467,12 @@ RB_TEST(vulkan_renderer, a_begun_frame_destroys_a_texture_before_it_draws) {
                         .color = rb_color_srgb(1.0f, 1.0f, 1.0f, 1.0f)};
     for (u32 i = 0; i < 2 * RB_VK_FRAMES_IN_FLIGHT + 1; ++i) {
         RB_REQUIRE(rb_renderer_begin_frame(renderer));
+        rb_renderer_set_draws_allowed(renderer, false); /* as the app does during the updates */
         rb_texture old = sprite.texture;
         rb_texture_destroy(renderer, old);
         RB_EXPECT(!rb_texture_is_valid(renderer, old));
         sprite.texture = create_test_texture(renderer, RB_TEXTURE_FILTER_NEAREST);
+        rb_renderer_set_draws_allowed(renderer, true);
         rb_renderer_draw_sprite(renderer, &sprite);
         rb_renderer_end_frame(renderer);
     }

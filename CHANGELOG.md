@@ -93,6 +93,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   layer no longer knows Vulkan (ADR 0059).
 - Renderer: the public functions are written once, over a table of functions each backend fills
   (ADR 0065).
+- Renderer: in debug, a draw in `update` always stops the program on an assertion: with the input read
+  late, the default, it passed unnoticed.
 - UI: a widget is pressed when the mouse's button comes up over it, no longer when it goes down:
   moving away first takes the press back. In Blink, Orbit and the sandbox's WAV files too
   (ADR 0062).

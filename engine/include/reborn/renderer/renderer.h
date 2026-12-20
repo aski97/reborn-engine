@@ -173,9 +173,9 @@ RB_API rb_texture rb_texture_create(rb_renderer *renderer, const rb_texture_desc
 
 /**
  * Frees a texture, after waiting for the GPU to finish every frame: for
- * unloading, not for every frame. Not inside `render`, whose frame may already
- * use it (RB_ASSERT once it has drawn a rectangle). Stale or zero handles are
- * ignored. Those never destroyed go with the renderer.
+ * unloading, not for every frame. Not inside `render` (RB_ASSERT), whose frame
+ * may already use it. Stale or zero handles are ignored. Those never destroyed
+ * go with the renderer.
  */
 RB_API void rb_texture_destroy(rb_renderer *renderer, rb_texture texture);
 

@@ -92,8 +92,8 @@ static void outside_init(sandbox_state *game, rb_app *app) {
 
 /*
  * The frame booked by the last render has ended: its pixels go to a PNG file
- * and into a texture. In update, not render: the old texture cannot be
- * destroyed while a frame is being recorded.
+ * and into a texture. In update, not render, whose frame may already use the
+ * old texture: it could not be destroyed.
  */
 static void outside_collect(sandbox_outside *outside, rb_app *app) {
     rb_renderer    *renderer = rb_app_get_renderer(app);

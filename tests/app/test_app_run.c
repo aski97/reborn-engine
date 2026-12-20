@@ -15,6 +15,7 @@
 #include <reborn/app/app.h>
 
 #include "app/app_state.h"
+#include "renderer/renderer_state.h"
 
 /* ============================================================================
  * Recorder
@@ -519,6 +520,51 @@ RB_TEST(app_run, input_sampling_keeps_its_value_on_a_bad_word) {
                      0);
     RB_EXPECT_EQ_UINT(g_late_renders, 0);
     RB_EXPECT(g_early_renders > 0);
+}
+
+/* ============================================================================
+ * Where a draw is allowed
+ * ========================================================================== */
+
+/* Read from the renderer's state: a draw where it is not allowed would stop the test. */
+static u32 g_updates_in_frame; /* late sampling: the frame has already begun */
+static u32 g_updates_off_frame;
+static u32 g_updates_allowed;
+static u32 g_renders_refused;
+
+static void update_watching_draws(void *state, rb_app *app, f64 dt) {
+    const rb_renderer *renderer = rb_app_get_renderer(app);
+    if (renderer->in_frame) {
+        ++g_updates_in_frame;
+    } else {
+        ++g_updates_off_frame;
+    }
+    g_updates_allowed += renderer->draws_allowed ? 1u : 0u;
+    test_update(state, app, dt);
+}
+
+static void render_watching_draws(void *state, rb_app *app, f64 alpha) {
+    g_renders_refused += rb_app_get_renderer(app)->draws_allowed ? 0u : 1u;
+    test_render(state, app, alpha);
+}
+
+/* With either sampling: a draw in an update must not depend on it to be noticed. */
+RB_TEST(app_run, draws_are_allowed_in_render_only) {
+    reset_recorder(true, 1000000);
+    g_updates_in_frame = 0;
+    g_updates_off_frame = 0;
+    g_updates_allowed = 0;
+    g_renders_refused = 0;
+    rb_app_callbacks callbacks = TEST_CALLBACKS;
+    callbacks.update = update_watching_draws;
+    callbacks.render = render_watching_draws;
+    RB_EXPECT_EQ_INT(
+        run_script(&callbacks, "draws", "wait 50\ninput.sampling early\nwait 50\nquit\n"), 0);
+    RB_EXPECT(g_updates_in_frame > 0);
+    RB_EXPECT(g_updates_off_frame > 0);
+    RB_EXPECT(g_rec.renders > 0);
+    RB_EXPECT_EQ_UINT(g_updates_allowed, 0);
+    RB_EXPECT_EQ_UINT(g_renders_refused, 0);
 }
 
 /* ============================================================================

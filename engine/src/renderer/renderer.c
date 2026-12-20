@@ -220,7 +220,7 @@ static void renderer_use_space(rb_renderer *renderer, const rb_camera2d *camera)
 
 void rb_renderer_set_camera(rb_renderer *renderer, const rb_camera2d *camera) {
     RB_ASSERT(renderer != NULL);
-    RB_ASSERT(renderer->in_frame);
+    RB_ASSERT(renderer->draws_allowed);
     renderer_use_space(renderer, camera);
 }
 
@@ -246,23 +246,30 @@ bool rb_renderer_begin_frame(rb_renderer *renderer) {
         return false;
     }
     renderer->in_frame = true;
-    renderer->frame_has_quads = false;
+    renderer->draws_allowed = true;
     /* Window pixels until the game sets a camera: a forgotten reset lasts one frame at most. */
     renderer_use_space(renderer, NULL);
     return true;
+}
+
+void rb_renderer_set_draws_allowed(rb_renderer *renderer, bool allowed) {
+    RB_ASSERT(renderer != NULL);
+    RB_ASSERT(renderer->in_frame);
+    renderer->draws_allowed = allowed;
 }
 
 void rb_renderer_end_frame(rb_renderer *renderer) {
     RB_ASSERT(renderer != NULL);
     RB_ASSERT(renderer->in_frame);
     renderer->in_frame = false;
+    renderer->draws_allowed = false;
     renderer->backend->end_frame(renderer->backend_state);
 }
 
 void rb_renderer_capture_frame(rb_renderer *renderer) {
     RB_ASSERT(renderer != NULL);
     /* The copy is made when the frame ends: there must be one. */
-    RB_ASSERT(renderer->in_frame);
+    RB_ASSERT(renderer->draws_allowed);
     renderer->backend->capture_frame(renderer->backend_state);
 }
 
@@ -279,7 +286,7 @@ const rb_image *rb_renderer_get_captured_image(const rb_renderer *renderer) {
 void rb_renderer_draw_sprite(rb_renderer *renderer, const rb_sprite *sprite) {
     RB_ASSERT(renderer != NULL);
     RB_ASSERT(sprite != NULL);
-    RB_ASSERT(renderer->in_frame);
+    RB_ASSERT(renderer->draws_allowed);
     /*
      * A zero or stale handle gets the white texture, which texture times color
      * leaves as it is: a plain quad, never a freed texture. A source lands
@@ -301,7 +308,6 @@ void rb_renderer_draw_sprite(rb_renderer *renderer, const rb_sprite *sprite) {
         .pixel_size = renderer->pixel_size,
     };
     renderer->backend->draw_quad(renderer->backend_state, &quad);
-    renderer->frame_has_quads = true;
 }
 
 void rb_renderer_draw_quad(rb_renderer *renderer, f32 x, f32 y, f32 width, f32 height,
@@ -312,7 +318,7 @@ void rb_renderer_draw_quad(rb_renderer *renderer, f32 x, f32 y, f32 width, f32 h
 void rb_renderer_draw_circle(rb_renderer *renderer, const rb_circle *circle) {
     RB_ASSERT(renderer != NULL);
     RB_ASSERT(circle != NULL);
-    RB_ASSERT(renderer->in_frame);
+    RB_ASSERT(renderer->draws_allowed);
     rb_circle_shape shape;
     if (rb_circle_shape_make(circle, renderer->pixel_size, &shape)) {
         renderer->backend->draw_circle(renderer->backend_state, &shape, circle->color);
@@ -352,11 +358,11 @@ rb_texture rb_texture_create(rb_renderer *renderer, const rb_texture_desc *desc)
 void rb_texture_destroy(rb_renderer *renderer, rb_texture texture) {
     RB_ASSERT(renderer != NULL);
     /*
-     * Once the frame being recorded has drawn with a texture, it may be this
-     * one, and no wait covers unsubmitted work. Before that a frame may be
-     * open: the app can begin it ahead of the updates, which may destroy.
+     * The frame being drawn may already use this one, and no wait covers
+     * unsubmitted work. One begun ahead of the updates has drawn nothing yet:
+     * they may destroy.
      */
-    RB_ASSERT(!renderer->in_frame || !renderer->frame_has_quads);
+    RB_ASSERT(!renderer->draws_allowed);
     if (!rb_handle_pool_is_valid(&renderer->textures, texture.id)) {
         return;
     }

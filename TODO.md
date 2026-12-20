@@ -171,8 +171,8 @@ behave as before, the sandbox too until its own step.
         for the sources' rules
   - [x] Feature pages: one form, the example first, then what a user sees, then how it is made;
         the decisions left to the ADRs, the future to this file; the Vulkan backend on its own
-- [ ] A draw outside `render` always stops on an assert: today one in `update` passes, as with input
-      read late the frame has already begun
+- [x] A draw outside `render` always stops on an assert: one in `update` passed, as with input read
+      late the frame has already begun
 - [x] Strings (ADR 0068)
   - [x] First, how fast today's code is (comparing, reading numbers, composing): what to compare
         the new one with
