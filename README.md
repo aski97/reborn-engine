@@ -24,6 +24,10 @@ project: no external libraries, except where writing them makes no sense (e.g. t
 | [![Blink: a square to click, a trap, a gold bonus](games/blink/tests/replay/bonuses.png)](games/blink/README.md) | [![Orbit: three balls inside the ring, the arc, a star](games/orbit/tests/replay/balls.png)](games/orbit/README.md) |
 | Click the square before it vanishes | Turn the arc to keep the ball in |
 
+To play them, nothing to build: the archives for Windows and Linux are in the
+[latest release](https://github.com/aski97/reborn-engine/releases/latest). Extract and run; the graphics
+driver must support Vulkan 1.3.
+
 ## What it does today
 
 It is enough for the small games in [`games/`](games/README.md), and grows with them: a feature is

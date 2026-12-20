@@ -7,7 +7,7 @@ Details are in the [ADRs](docs/adr/README.md), the [feature pages](docs/features
 
 ## v0.5.0 (current)
 
-- [ ] The first release drafted by the CI, v0.4.0: read, published, linked from the README
+- [x] The first release drafted by the CI, v0.4.0: read, published, linked from the README
 
 **Seedling** (2D, top-down): walk a character around a tiled garden, collect seeds, plant and water
 them before they wither.
