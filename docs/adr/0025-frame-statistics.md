@@ -1,6 +1,8 @@
 # 0025 — Frame statistics and the stats overlay
 
 - **Status:** Accepted
+- **Changed by:** [0073](0073-gpu-memory-in-the-renderer-info.md) (M2: the memory of the renderer's
+  textures and buffers on the GPU is shown too)
 - **Date:** 2026-11-27
 
 ## Context

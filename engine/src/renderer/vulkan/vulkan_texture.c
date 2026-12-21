@@ -221,6 +221,7 @@ static bool texture_create_image(rb_vk_texture *texture, const rb_vk_device *dev
                                "texture", &texture->memory)) {
         return false;
     }
+    texture->memory_size = requirements.size;
     result = device->vk.vkBindImageMemory(device->handle, texture->image, texture->memory, 0);
     if (result != VK_SUCCESS) {
         RB_LOG_ERROR("vkBindImageMemory failed: %s", rb_vk_result_name(result));

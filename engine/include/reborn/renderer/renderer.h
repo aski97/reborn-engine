@@ -335,7 +335,7 @@ typedef struct rb_renderer_validation_stats {
 /** The counts as they are now; all zero when validation is off. */
 RB_API rb_renderer_validation_stats rb_renderer_get_validation_stats(const rb_renderer *renderer);
 
-/** What the renderer runs on. Strings live until the shutdown. */
+/** What the renderer runs on, and the GPU memory it takes. Strings live until the shutdown. */
 typedef struct rb_renderer_info {
     rb_string backend;      /* "vulkan"; or "null", whose next three say "none" */
     rb_string gpu_name;     /* as the driver names it */
@@ -349,11 +349,20 @@ typedef struct rb_renderer_info {
     u32 width;
     u32 height;
     u32 image_count; /* the window's images, drawn in turn; 0 with none, or on "null" */
+    /*
+     * The memory the GPU works with, as the renderer asked for it: padding included,
+     * without the window's images, which are the driver's. On "null" only the
+     * textures are counted: the rest is 0.
+     */
+    u32 texture_count; /* alive, the fonts' too; RB_RENDERER_MAX_TEXTURES at most */
+    u64 texture_bytes; /* with the renderer's own white pixel, which is not counted */
+    u32 buffer_count;  /* for the frames' shapes: as the heaviest frame needed, never fewer */
+    u64 buffer_bytes;
 } rb_renderer_info;
 
 /**
  * What the renderer runs on, as of the last frame begun: a resize or another
- * vsync shows here after the next one begins.
+ * vsync shows here after the next one begins. Textures and buffers as they are now.
  */
 RB_API rb_renderer_info rb_renderer_get_info(const rb_renderer *renderer);
 

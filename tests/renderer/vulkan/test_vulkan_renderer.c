@@ -522,6 +522,98 @@ RB_TEST(vulkan_renderer, a_texture_has_its_objects_until_destroyed) {
     rb_test_window_close(&test);
 }
 
+/* At least the pixels: how much the GPU adds to them is its own affair. */
+RB_TEST(vulkan_renderer, info_has_the_memory_of_the_textures_alive) {
+    rb_test_window test;
+    rb_renderer   *renderer = rb_test_window_open_renderer(&test, "vulkan");
+    RB_REQUIRE(renderer != NULL);
+    static const u8  pixels[64 * 32 * 4];
+    rb_renderer_info before = rb_renderer_get_info(renderer);
+    RB_EXPECT_EQ_UINT(before.texture_count, 0);
+    RB_EXPECT(before.texture_bytes >= 4); /* the white pixel */
+    rb_texture texture = rb_texture_create(
+        renderer, &(rb_texture_desc){.width = 64, .height = 32, .pixels = pixels});
+    RB_REQUIRE(texture.id != 0);
+    rb_renderer_info with = rb_renderer_get_info(renderer);
+    RB_EXPECT_EQ_UINT(with.texture_count, 1);
+    RB_EXPECT(with.texture_bytes >= before.texture_bytes + sizeof(pixels));
+    rb_texture_destroy(renderer, texture);
+    rb_renderer_info after = rb_renderer_get_info(renderer);
+    RB_EXPECT_EQ_UINT(after.texture_count, 0);
+    RB_EXPECT_EQ_UINT(after.texture_bytes, before.texture_bytes);
+    rb_test_window_close(&test);
+}
+
+/* A block for each frame in flight, made by its first draw and kept. */
+RB_TEST(vulkan_renderer, info_has_the_memory_of_the_frames_shapes) {
+    rb_test_window test;
+    rb_renderer   *renderer = rb_test_window_open_renderer(&test, "vulkan");
+    RB_REQUIRE(renderer != NULL);
+    RB_EXPECT_EQ_UINT(rb_renderer_get_info(renderer).buffer_count, 0);
+    RB_EXPECT_EQ_UINT(rb_renderer_get_info(renderer).buffer_bytes, 0);
+    for (u32 i = 0; i < 2 * RB_VK_FRAMES_IN_FLIGHT; ++i) {
+        RB_REQUIRE(rb_renderer_begin_frame(renderer));
+        rb_renderer_draw_quad(renderer, 1.0f, 1.0f, 5.0f, 5.0f, rb_color_srgb(1, 0, 0, 1));
+        rb_renderer_end_frame(renderer);
+    }
+    rb_renderer_info info = rb_renderer_get_info(renderer);
+    RB_EXPECT_EQ_UINT(info.buffer_count, RB_VK_FRAMES_IN_FLIGHT);
+    RB_EXPECT(info.buffer_bytes >= (u64)RB_VK_FRAMES_IN_FLIGHT * RB_VK_STREAM_BLOCK_SIZE);
+    rb_test_window_close(&test);
+}
+
+/* The driver's functions, and the allocations made through them and not yet freed. */
+static PFN_vkAllocateMemory g_allocate_memory;
+static PFN_vkFreeMemory     g_free_memory;
+static u32                  g_live_allocations;
+
+static VkResult VKAPI_CALL allocate_counted(VkDevice device, const VkMemoryAllocateInfo *info,
+                                            const VkAllocationCallbacks *callbacks,
+                                            VkDeviceMemory              *memory) {
+    VkResult result = g_allocate_memory(device, info, callbacks, memory);
+    g_live_allocations += result == VK_SUCCESS ? 1u : 0u;
+    return result;
+}
+
+static void VKAPI_CALL free_counted(VkDevice device, VkDeviceMemory memory,
+                                    const VkAllocationCallbacks *callbacks) {
+    g_free_memory(device, memory, callbacks);
+    --g_live_allocations;
+}
+
+/* An upload's buffer and a capture's are given back: what is left is all in the info. */
+RB_TEST(vulkan_renderer, info_misses_no_memory_allocated) {
+    rb_test_window test;
+    rb_renderer   *renderer = rb_test_window_open_renderer(&test, "vulkan");
+    RB_REQUIRE(renderer != NULL);
+    /* From here on: the white texture is already there, and not in the info's count either. */
+    rb_vk_device_functions *functions = &vk(renderer)->device.vk;
+    g_allocate_memory = functions->vkAllocateMemory;
+    g_free_memory = functions->vkFreeMemory;
+    g_live_allocations = 0;
+    functions->vkAllocateMemory = allocate_counted;
+    functions->vkFreeMemory = free_counted;
+
+    rb_texture texture = create_test_texture(renderer, RB_TEXTURE_FILTER_NEAREST);
+    RB_EXPECT(texture.id != 0);
+    RB_EXPECT_EQ_UINT(g_live_allocations, 1);
+    for (u32 i = 0; i < 2 * RB_VK_FRAMES_IN_FLIGHT; ++i) {
+        RB_REQUIRE(rb_renderer_begin_frame(renderer));
+        rb_renderer_draw_quad(renderer, 1.0f, 1.0f, 5.0f, 5.0f, rb_color_srgb(1, 0, 0, 1));
+        rb_renderer_capture_frame(renderer);
+        rb_renderer_end_frame(renderer);
+        RB_EXPECT(rb_renderer_get_captured_image(renderer) != NULL);
+    }
+    rb_renderer_info info = rb_renderer_get_info(renderer);
+    RB_EXPECT_EQ_UINT(g_live_allocations, info.texture_count + info.buffer_count);
+    rb_texture_destroy(renderer, texture);
+    RB_EXPECT_EQ_UINT(g_live_allocations, info.buffer_count);
+
+    functions->vkAllocateMemory = g_allocate_memory;
+    functions->vkFreeMemory = g_free_memory;
+    rb_test_window_close(&test);
+}
+
 /*
  * The previous frame drew with it and may still be on the GPU: validation would
  * report it in use.

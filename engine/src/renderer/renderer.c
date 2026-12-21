@@ -163,6 +163,7 @@ rb_renderer_info rb_renderer_get_info(const rb_renderer *renderer) {
     rb_renderer_info info = renderer->backend->get_info(renderer->backend_state);
     info.backend = renderer->backend->name;
     info.vsync = renderer->vsync;
+    info.texture_count = rb_handle_pool_get_count(&renderer->textures);
     return info;
 }
 

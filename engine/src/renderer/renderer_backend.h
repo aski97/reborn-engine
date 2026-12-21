@@ -156,7 +156,7 @@ typedef struct rb_renderer_backend {
     void (*capture_frame)(void *state);
     const rb_image *(*get_captured_image)(const void *state);
 
-    /* Without `backend` and `vsync`, which renderer.c fills in. */
+    /* Without `backend`, `vsync` and `texture_count`, which renderer.c fills in. */
     rb_renderer_info (*get_info)(const void *state);
     rb_renderer_validation_stats (*get_validation_stats)(const void *state);
 } rb_renderer_backend;

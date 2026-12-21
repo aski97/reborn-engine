@@ -51,8 +51,8 @@ the sandbox.
   - [x] Another texture, kind of shape or space ends a batch; the order stays that of the calls
   - [x] Draws and batches in the statistics
   - [x] The sandbox's overview shows every hall's contents
-- [ ] The renderer's resources in `renderer.info`: textures and buffers, and the GPU memory of our
-      allocations (count, bytes)
+- [x] The renderer's resources in `renderer.info`: textures and buffers, how many and their GPU
+      memory (ADR 0073)
 - [ ] Asset manager, as small as the games need it
   - [ ] Assets referenced by handle (generational pool, ADR 0007)
   - [ ] Loaded once and shared

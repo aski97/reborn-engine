@@ -101,6 +101,7 @@ static bool buffer_create(rb_vk_buffer *buffer, const rb_vk_device *device, VkDe
         return false;
     }
     buffer->size = size;
+    buffer->memory_size = requirements.size;
     return true;
 }
 

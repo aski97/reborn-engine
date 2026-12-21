@@ -194,10 +194,20 @@ static void hud_draw_stats_frame(rb_app *app, const sandbox_table *table) {
     sandbox_table_text(table, 12, &counts, true, line);
 }
 
+/* A row of the GPU's memory: "3 in 1.4M". */
+static void hud_gpu_row(rb_arena *frame, const sandbox_table *table, u32 row, rb_string label,
+                        u32 count, u64 bytes) {
+    sandbox_table_text(table, row, &table->label, false, label);
+    rb_string size = hud_format_bytes(frame, (usize)bytes);
+    rb_string line = rb_string_format(frame, "%u in " RB_STRING_FMT, count, RB_STRING_ARG(size));
+    sandbox_table_text(table, row, &table->value, true, line);
+}
+
 /*
  * Right half: memory. Tags count the bytes asked for, by subsystem; arenas also
  * show the pages committed for them; the process is the RAM the OS gives the
- * whole program, the GPU driver's share included, which no tag sees.
+ * whole program, the GPU driver's share included, which no tag sees. Then what
+ * the renderer has on the GPU: how many, and their bytes.
  */
 static void hud_draw_stats_memory(rb_app *app, const sandbox_table *table) {
     rb_arena *frame = rb_app_get_frame_arena(app);
@@ -227,6 +237,11 @@ static void hud_draw_stats_memory(rb_app *app, const sandbox_table *table) {
         sandbox_table_row(table, row, RB_STRING("process"), RB_STRING("-"), RB_STRING("-"),
                           RB_STRING_NONE);
     }
+    ++row;
+    rb_renderer_info info = rb_renderer_get_info(rb_app_get_renderer(app));
+    hud_gpu_row(frame, table, row++, RB_STRING("GPU textures"), info.texture_count,
+                info.texture_bytes);
+    hud_gpu_row(frame, table, row, RB_STRING("GPU buffers"), info.buffer_count, info.buffer_bytes);
 }
 
 /*
@@ -236,8 +251,9 @@ static void hud_draw_stats_memory(rb_app *app, const sandbox_table *table) {
  */
 static void hud_draw_stats(const sandbox_state *game, rb_app *app, f32 window_height) {
     rb_renderer *renderer = rb_app_get_renderer(app);
-    /* One row per memory tag, the arenas and the process after the header. */
-    u32       rows = RB_MEMORY_TAG_COUNT + 4 > STATS_ROWS ? RB_MEMORY_TAG_COUNT + 4 : STATS_ROWS;
+    /* The header, a row per memory tag, the arenas, the process, the GPU's two. */
+    const u32 memory_rows = 1 + RB_MEMORY_TAG_COUNT + 5;
+    const u32 rows = memory_rows > STATS_ROWS ? memory_rows : STATS_ROWS;
     const f32 width = 8.0f + 2.0f * STATS_COLUMN + STATS_GAP + 8.0f;
     const f32 height = 8.0f + (f32)rows * STATS_LINE + 6.0f;
     const f32 bottom = window_height - HUD_MARGIN - GRAPH_HEIGHT - 8.0f;

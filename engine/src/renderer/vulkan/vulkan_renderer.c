@@ -129,12 +129,29 @@ static void renderer_set_vsync(void *state, rb_vsync vsync) {
     renderer->swapchain_stale = true;
 }
 
+/*
+ * Added up when asked, from what exists: no count to keep in step. The buffers of
+ * an upload and of a capture live only inside the call that makes them.
+ */
+static void renderer_add_memory(const rb_vk_renderer *renderer, rb_renderer_info *info) {
+    for (u32 i = 0; i < RB_RENDERER_TEXTURE_SLOTS; ++i) {
+        info->texture_bytes += renderer->textures.slots[i].memory_size;
+    }
+    for (u32 i = 0; i < RB_VK_FRAMES_IN_FLIGHT; ++i) {
+        const rb_vk_stream *shapes = &renderer->frames[i].shapes;
+        info->buffer_count += shapes->block_count;
+        for (u32 block = 0; block < shapes->block_count; ++block) {
+            info->buffer_bytes += shapes->blocks[block].memory_size;
+        }
+    }
+}
+
 static rb_renderer_info renderer_get_info(const void *state) {
     const rb_vk_renderer  *renderer = state;
     const rb_vk_swapchain *swapchain = &renderer->swapchain;
     bool                   has_swapchain = swapchain->handle != VK_NULL_HANDLE;
     const char *mode = has_swapchain ? rb_vk_present_mode_name(swapchain->present_mode) : "none";
-    return (rb_renderer_info){
+    rb_renderer_info info = {
         .gpu_name = rb_string_from_cstr(renderer->device.properties.deviceName),
         .gpu_type =
             rb_string_from_cstr(rb_vk_device_type_name(renderer->device.properties.deviceType)),
@@ -144,6 +161,8 @@ static rb_renderer_info renderer_get_info(const void *state) {
         .height = has_swapchain ? swapchain->extent.height : 0,
         .image_count = has_swapchain ? swapchain->image_count : 0,
     };
+    renderer_add_memory(renderer, &info);
+    return info;
 }
 
 /* ============================================================================

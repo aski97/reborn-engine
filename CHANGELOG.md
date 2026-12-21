@@ -20,6 +20,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   is in its texture; `rb_animation_cell_at` (`<reborn/renderer/animation.h>`), which cell an animation
   shows at a time, kept by the game (ADR 0071).
 - Renderer: `rb_texture_get_size`, a texture's size in pixels.
+- Renderer: `rb_renderer_info` has the textures alive and the buffers, how many and their bytes on the
+  GPU; in `renderer.info` and the sandbox's overlay too (ADR 0073).
 - Image: `rb_image_load`, an image from a PNG file: palettes, grays and RGB, with alpha or without, at
   up to 8 bits per channel, not interlaced. What is damaged or not read is refused, with the reason
   in the log (ADR 0069).

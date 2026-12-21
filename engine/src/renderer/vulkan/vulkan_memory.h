@@ -44,7 +44,8 @@ bool rb_vk_memory_allocate(const rb_vk_device *device, const VkMemoryRequirement
 typedef struct rb_vk_buffer {
     VkBuffer       handle;
     VkDeviceMemory memory;
-    VkDeviceSize   size;
+    VkDeviceSize   size;        /* as asked for */
+    VkDeviceSize   memory_size; /* as allocated, padding included */
 } rb_vk_buffer;
 
 /*

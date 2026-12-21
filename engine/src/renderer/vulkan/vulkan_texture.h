@@ -29,7 +29,8 @@
 
 typedef struct rb_vk_texture {
     VkImage         image;
-    VkDeviceMemory  memory; /* one allocation per texture */
+    VkDeviceMemory  memory;      /* one allocation per texture */
+    VkDeviceSize    memory_size; /* as allocated, padding included */
     VkImageView     view;
     VkDescriptorSet set; /* from rb_vk_textures.pool, written once at creation */
     u32             width;

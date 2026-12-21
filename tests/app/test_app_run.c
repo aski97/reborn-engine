@@ -651,10 +651,16 @@ static bool init_asking_renderer_info(void *state, rb_app *app) {
              "\"result\":{\"backend\":\"null\",\"gpu\":{\"name\":\"none\",\"type\":\"none\"},"
              "\"present_mode\":\"none\",\"vsync\":\"on\","
              "\"swapchain\":{\"width\":%u,\"height\":%u,\"images\":0},"
+             "\"textures\":{\"count\":1,\"bytes\":0},\"buffers\":{\"count\":0,\"bytes\":0},"
              "\"validation\":{\"enabled\":false,\"errors\":0,\"warnings\":0}}",
              size.pixel_width, size.pixel_height);
+    /* One, so that its count is not mistaken for another of the zeros. */
+    static const u8 pixels[4];
+    rb_texture      texture = rb_texture_create(
+        app->renderer, &(rb_texture_desc){.width = 1, .height = 1, .pixels = pixels});
     rb_string reply =
         rb_commands_run(app->commands, RB_STRING("renderer.info"), RB_STRING("test"), state, app);
+    rb_texture_destroy(app->renderer, texture);
     RB_EXPECT(reply.data != NULL && rb_test_contains(reply, expected));
     return test_init(state, app);
 }

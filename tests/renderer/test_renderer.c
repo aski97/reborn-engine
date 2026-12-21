@@ -476,6 +476,25 @@ RB_TEST(renderer, a_texture_knows_its_size_while_it_lives) {
     rb_test_window_close(&test);
 }
 
+/* Those a game made, not the renderer's white one; without a GPU too. */
+RB_TEST(renderer, the_info_counts_the_textures_alive) {
+    rb_test_window test;
+    rb_renderer   *renderer = rb_test_window_open_renderer(&test, "null");
+    RB_REQUIRE(renderer != NULL);
+    RB_EXPECT_EQ_UINT(rb_renderer_get_info(renderer).texture_count, 0);
+    rb_texture       first = create_texture(renderer, 4, 4);
+    rb_texture       second = create_texture(renderer, 2, 2);
+    rb_renderer_info info = rb_renderer_get_info(renderer);
+    RB_EXPECT_EQ_UINT(info.texture_count, 2);
+    RB_EXPECT_EQ_UINT(info.texture_bytes, 0);
+    rb_texture_destroy(renderer, first);
+    rb_texture_destroy(renderer, first); /* stale: counted once */
+    RB_EXPECT_EQ_UINT(rb_renderer_get_info(renderer).texture_count, 1);
+    rb_texture_destroy(renderer, second);
+    RB_EXPECT_EQ_UINT(rb_renderer_get_info(renderer).texture_count, 0);
+    rb_test_window_close(&test);
+}
+
 RB_TEST(renderer, a_texture_that_cannot_be_made_takes_no_slot) {
     rb_test_window test;
     rb_renderer   *renderer = open_recording(&test);

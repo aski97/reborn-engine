@@ -4,8 +4,8 @@
  */
 
 /*
- * The engine's renderer commands: what the renderer runs on, and the vsync
- * asked for while running.
+ * The engine's renderer commands: what the renderer runs on and the GPU memory it
+ * takes, and the vsync asked for while running.
  */
 #include <reborn/core/assert.h>
 #include <reborn/renderer/renderer.h>
@@ -29,6 +29,14 @@ static void cmd_renderer_info(void *state, rb_app *app, const rb_command_args *a
     rb_json_write_u64(json, RB_STRING("width"), info.width);
     rb_json_write_u64(json, RB_STRING("height"), info.height);
     rb_json_write_u64(json, RB_STRING("images"), info.image_count);
+    rb_json_write_object_end(json);
+    rb_json_write_object_begin(json, RB_STRING("textures"));
+    rb_json_write_u64(json, RB_STRING("count"), info.texture_count);
+    rb_json_write_u64(json, RB_STRING("bytes"), info.texture_bytes);
+    rb_json_write_object_end(json);
+    rb_json_write_object_begin(json, RB_STRING("buffers"));
+    rb_json_write_u64(json, RB_STRING("count"), info.buffer_count);
+    rb_json_write_u64(json, RB_STRING("bytes"), info.buffer_bytes);
     rb_json_write_object_end(json);
     rb_renderer_validation_stats validation = rb_renderer_get_validation_stats(app->renderer);
     rb_json_write_object_begin(json, RB_STRING("validation"));
@@ -66,8 +74,9 @@ static void cmd_renderer_vsync(void *state, rb_app *app, const rb_command_args *
 
 static const rb_command_desc APP_RENDERER_COMMANDS[] = {
     {RB_STRING("renderer.info"), RB_STRING_NONE,
-     RB_STRING("backend, GPU, present mode, vsync, swapchain, validation counts"), 0, 0,
-     cmd_renderer_info},
+     RB_STRING("backend, GPU, present mode, vsync, swapchain, textures, buffers, validation "
+               "counts"),
+     0, 0, cmd_renderer_info},
     {RB_STRING("renderer.vsync"), RB_STRING("[on|off]"),
      RB_STRING(
          "the vsync asked for, changed with an argument; the swapchain follows at the next frame"),
