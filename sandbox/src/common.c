@@ -4,13 +4,12 @@
  */
 
 /*
- * Helpers the halls, the gallery and the HUD share: colors, clocks, textures, text
+ * Helpers the halls, the gallery and the HUD share: colors, clocks, text
  * styles, panels, tables and level meters.
  */
 #include "sandbox.h"
 
 #include <reborn/core/clock.h>
-#include <reborn/image/image.h>
 
 #include <math.h>
 
@@ -53,19 +52,6 @@ f32 sandbox_game_phase(rb_app *app, f64 alpha, u32 seconds) {
     u64 period = (u64)seconds * SANDBOX_UPDATE_RATE;
     u64 step = rb_app_get_step_index(app) % period;
     return (f32)(((f64)step + alpha) / (f64)period);
-}
-
-rb_texture sandbox_load_texture(rb_renderer *renderer, rb_string path, rb_texture_filter filter) {
-    rb_image_data file;
-    if (!rb_image_load(path, &(rb_image_load_desc){.root = RB_FILE_ROOT_ASSETS}, &file)) {
-        return (rb_texture){0};
-    }
-    rb_texture texture = rb_texture_create(renderer, &(rb_texture_desc){.width = file.image.width,
-                                                                        .height = file.image.height,
-                                                                        .pixels = file.image.pixels,
-                                                                        .filter = filter});
-    rb_image_data_free(&file);
-    return texture;
 }
 
 rb_text_style sandbox_style(const rb_font *font, f32 size, rb_color color) {

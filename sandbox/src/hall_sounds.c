@@ -169,17 +169,22 @@ static void sounds_init(sandbox_state *game, rb_app *app) {
     sounds->volume = SOUNDS_VOLUME_0DB;
     rb_rng rng = rb_rng_make(6);
     for (u32 s = 0; s < SANDBOX_SOUND_COUNT; ++s) {
-        sounds->sounds[s] = SOUNDS_INFOS[s].path.data == NULL
-                                ? sounds_create(app, (sandbox_sound)s, &rng)
-                                : rb_sound_load(rb_app_get_audio(app), SOUNDS_INFOS[s].path,
-                                                &(rb_sound_load_desc){.root = RB_FILE_ROOT_ASSETS});
+        sounds->sounds[s] =
+            SOUNDS_INFOS[s].path.data == NULL
+                ? sounds_create(app, (sandbox_sound)s, &rng)
+                : rb_assets_load_sound(rb_app_get_assets(app), SOUNDS_INFOS[s].path, NULL);
     }
 }
 
-/* The engine would free them when audio stops: done here as a game unloading its assets. */
+/*
+ * Those made in code: the engine would free them when audio stops, done here as
+ * a game frees what it made. Those from files are the assets'.
+ */
 static void sounds_shutdown(sandbox_state *game, rb_app *app) {
     for (u32 s = 0; s < SANDBOX_SOUND_COUNT; ++s) {
-        rb_sound_destroy(rb_app_get_audio(app), game->sounds.sounds[s]);
+        if (SOUNDS_INFOS[s].path.data == NULL) {
+            rb_sound_destroy(rb_app_get_audio(app), game->sounds.sounds[s]);
+        }
     }
 }
 

@@ -40,6 +40,7 @@
 #ifndef RB_APP_APP_H
 #define RB_APP_APP_H
 
+#include <reborn/asset/assets.h>
 #include <reborn/audio/audio.h>
 #include <reborn/command/command.h>
 #include <reborn/core/defines.h>
@@ -182,6 +183,9 @@ RB_API rb_renderer *rb_app_get_renderer(rb_app *app);
 
 /** The audio, never NULL: without a device, the null backend plays. */
 RB_API rb_audio *rb_app_get_audio(rb_app *app);
+
+/** The game's assets, to load its images and sounds (reborn/asset/assets.h). */
+RB_API rb_assets *rb_app_get_assets(rb_app *app);
 
 /** An arena that lives until the end of the run: memory the game keeps beyond init. */
 RB_API rb_arena *rb_app_get_persistent_arena(rb_app *app);

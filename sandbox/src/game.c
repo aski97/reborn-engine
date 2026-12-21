@@ -133,7 +133,7 @@ static bool game_init(void *state, rb_app *app) {
     return true;
 }
 
-/* The renderer's shutdown would free them anyway: done here as a game unloading its assets. */
+/* The renderer's shutdown would free them anyway: done here as a game frees what it made. */
 static void game_shutdown(void *state, rb_app *app) {
     sandbox_state *game = state;
     sandbox_gallery_shutdown(game, app);

@@ -18,6 +18,7 @@
 #include "app/app_failure.h"
 #include "app/app_state.h"
 #include "app/frame_timing.h"
+#include "asset/assets_internal.h"
 #include "audio/audio_internal.h"
 #include "core/file/file_internal.h"
 #include "core/memory/memory_internal.h"
@@ -168,6 +169,11 @@ static bool app_startup(rb_app *app, const rb_app_config *config, const rb_app_o
     if (app->audio == NULL) {
         return false;
     }
+    /* The heap: it copies paths while the game runs, and the game may rewind this arena. */
+    app->assets = rb_assets_startup(rb_heap_allocator(), app->renderer, app->audio);
+    if (app->assets == NULL) {
+        return false;
+    }
     app->state = rb_arena_push(&app->persistent, config->state_size, config->state_align);
     if (app->state == NULL) {
         return false;
@@ -201,7 +207,8 @@ static void app_log_memory(const rb_app *app) {
  */
 static void app_shutdown(rb_app *app) {
     rb_app_commands_stop(app);
-    rb_audio_shutdown(app->audio); /* NULL is fine */
+    rb_assets_shutdown(app->assets); /* NULL is fine, for the audio too */
+    rb_audio_shutdown(app->audio);
     if (app->renderer != NULL) {
         rb_renderer_shutdown(app->renderer);
     }
@@ -608,6 +615,11 @@ rb_renderer *rb_app_get_renderer(rb_app *app) {
 rb_audio *rb_app_get_audio(rb_app *app) {
     RB_ASSERT(app != NULL);
     return app->audio;
+}
+
+rb_assets *rb_app_get_assets(rb_app *app) {
+    RB_ASSERT(app != NULL);
+    return app->assets;
 }
 
 rb_arena *rb_app_get_persistent_arena(rb_app *app) {

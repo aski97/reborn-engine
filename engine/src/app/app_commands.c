@@ -248,6 +248,7 @@ bool rb_app_commands_start(rb_app *app, const rb_app_options *options) {
         return false;
     }
     rb_app_commands_add(app, APP_COMMANDS, RB_ARRAY_COUNT(APP_COMMANDS));
+    rb_app_asset_commands_add(app);
     rb_app_audio_commands_add(app);
     rb_app_input_commands_add(app);
     rb_app_screen_commands_add(app);

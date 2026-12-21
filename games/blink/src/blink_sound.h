@@ -8,15 +8,15 @@
  * sounds (blink_sound_cues, pure: tested without a device), then the engine
  * plays them. Like the view, it reads the rules and never changes them.
  *
- *   blink_sounds_load(&sounds, audio);              // init: the game's WAV files
+ *   blink_sounds_load(&sounds, assets);             // init: the game's WAV files
  *   blink_cues cues;
  *   blink_sound_cues(&events, &cues);               // once per step, after blink_step
  *   blink_sounds_play(&sounds, audio, &cues);
- *   blink_sounds_destroy(&sounds, audio);           // shutdown
  */
 #ifndef BLINK_SOUND_H
 #define BLINK_SOUND_H
 
+#include <reborn/asset/assets.h>
 #include <reborn/audio/audio.h>
 
 #include "blink_rules.h"
@@ -75,11 +75,9 @@ typedef struct blink_sounds {
  * Loads every sound from the game's assets. A file that fails is logged by the
  * engine and stays silent: the game plays without it. Returns how many loaded.
  */
-u32 blink_sounds_load(blink_sounds *sounds, rb_audio *audio);
+u32 blink_sounds_load(blink_sounds *sounds, rb_assets *assets);
 
 /* Starts the cues' sounds; those that did not load are skipped. */
 void blink_sounds_play(const blink_sounds *sounds, rb_audio *audio, const blink_cues *cues);
-
-void blink_sounds_destroy(blink_sounds *sounds, rb_audio *audio);
 
 #endif /* BLINK_SOUND_H */

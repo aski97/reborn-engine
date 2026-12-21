@@ -47,12 +47,8 @@ static const rb_animation SPRITES_WATER = {.cells = SPRITES_WATER_CELLS,
                                            .cell_time = 0.25f};
 
 static void sprites_init(sandbox_state *game, rb_app *app) {
-    game->sprites.sheet = sandbox_load_texture(
-        rb_app_get_renderer(app), RB_STRING("images/seedling.png"), RB_TEXTURE_FILTER_NEAREST);
-}
-
-static void sprites_shutdown(sandbox_state *game, rb_app *app) {
-    rb_texture_destroy(rb_app_get_renderer(app), game->sprites.sheet);
+    game->sprites.sheet =
+        rb_assets_load_texture(rb_app_get_assets(app), RB_STRING("images/seedling.png"), NULL);
 }
 
 static void sprites_caption(const sandbox_view *view, f32 x, f32 y, rb_text_align_x align,
@@ -219,6 +215,5 @@ const sandbox_hall SANDBOX_HALL_SPRITES = {
     .name = RB_STRING("sprites"),
     .title = RB_STRING("SPRITE SHEETS"),
     .init = sprites_init,
-    .shutdown = sprites_shutdown,
     .draw = sprites_draw,
 };

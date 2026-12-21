@@ -12,6 +12,7 @@ reborn_add_test_executable(reborn_tests
     app/test_frame_stats.c
     app/test_frame_timing.c
     app/test_input_queue.c
+    asset/test_assets.c
     audio/test_audio.c
     audio/test_audio_load.c
     audio/test_audio_mixer.c

@@ -50,6 +50,7 @@ typedef enum rb_memory_tag {
     RB_MEMORY_TAG_AUDIO,    /* the audio system, its device state, the sounds' samples */
     RB_MEMORY_TAG_COMMAND,  /* the command registry's map */
     RB_MEMORY_TAG_JSON,     /* JSON documents and writers, until freed */
+    RB_MEMORY_TAG_ASSET,    /* the table of the assets loaded, not the assets */
     RB_MEMORY_TAG_COUNT
 } rb_memory_tag;
 

@@ -13,6 +13,7 @@ configure_file(
 
 set(REBORN_SOURCES
     src/app/app.c
+    src/app/app_assets.c
     src/app/app_audio.c
     src/app/app_commands.c
     src/app/app_failure.c
@@ -23,6 +24,7 @@ set(REBORN_SOURCES
     src/app/frame_stats.c
     src/app/frame_timing.c
     src/app/input_queue.c
+    src/asset/assets.c
     src/audio/audio.c
     src/audio/audio_capture.c
     src/audio/audio_load.c

@@ -1,6 +1,7 @@
 # 0058 — Source layout: the same folder on every side, a core, modules and backends
 
 - **Status:** Accepted
+- **Changed by:** [0074](0074-asset-manager.md) (a layer more: `asset`, beside `ui`)
 - **Date:** 2026-12-14
 
 ## Context

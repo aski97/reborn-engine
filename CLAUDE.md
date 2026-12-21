@@ -41,7 +41,7 @@ Every proposal says it: the engine or the game.
 `.claude/rules/c-code.md` loads with the first C file opened. What a proposal needs already:
 - Functions `rb_<type>_<verb>_<detail>`, the type being the one acted on (`rb_sound_play`); macros
   `RB_`; a game its own name (`blink_`).
-- Layers, each using only those below: `app`; `ui`; `text`, `command`; `renderer`, `audio`;
+- Layers, each using only those below: `app`; `ui`, `asset`; `text`, `command`; `renderer`, `audio`;
   `platform`; `image`; `core`.
 
 ## Building and checking

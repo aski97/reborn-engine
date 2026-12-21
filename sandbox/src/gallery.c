@@ -35,7 +35,8 @@ static const sandbox_hall *const GRAPHICS_HALLS[] = {&SANDBOX_HALL_QUADS, &SANDB
 static const sandbox_hall *const TEXT_HALLS[] = {&SANDBOX_HALL_TEXT, &SANDBOX_HALL_UI};
 static const sandbox_hall *const MATH_HALLS[] = {&SANDBOX_HALL_VECTORS, &SANDBOX_HALL_RANDOM};
 static const sandbox_hall *const SOUND_HALLS[] = {&SANDBOX_HALL_SOUNDS, &SANDBOX_HALL_AUDIO};
-static const sandbox_hall *const CONTROL_HALLS[] = {&SANDBOX_HALL_FRAME, &SANDBOX_HALL_OUTSIDE};
+static const sandbox_hall *const CONTROL_HALLS[] = {&SANDBOX_HALL_FRAME, &SANDBOX_HALL_OUTSIDE,
+                                                    &SANDBOX_HALL_ASSETS};
 
 /* A new hall: its file and a row here. A new area: a line below (keys 1-9). */
 static const gallery_area GALLERY_AREAS[] = {

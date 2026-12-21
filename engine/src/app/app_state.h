@@ -35,6 +35,7 @@ struct rb_app {
     rb_window               window;
     rb_renderer            *renderer;
     rb_audio               *audio;
+    rb_assets              *assets;
     rb_app_quit_reason      quit_reason;
     f64                     step_dt; /* seconds per fixed step */
     /* Totals for the closing log line. Frames count loop iterations, rendered or not. */
@@ -102,6 +103,9 @@ void rb_app_renderer_commands_add(rb_app *app);
 
 /* The audio.* commands (app_audio.c), into the registry. */
 void rb_app_audio_commands_add(rb_app *app);
+
+/* assets.list (app_assets.c), into the registry. */
+void rb_app_asset_commands_add(rb_app *app);
 
 /* The input.* commands (app_input.c), into the registry. */
 void rb_app_input_commands_add(rb_app *app);

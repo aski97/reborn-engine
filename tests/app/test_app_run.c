@@ -675,6 +675,56 @@ RB_TEST(app_run, renderer_info_replies_what_the_renderer_runs_on) {
 }
 
 /* ============================================================================
+ * Assets
+ * ========================================================================== */
+
+static bool init_asking_for_an_image_twice(void *state, rb_app *app) {
+    rb_assets *assets = rb_app_get_assets(app);
+    rb_assets_load_texture(assets, RB_STRING("images/rgba.png"), NULL);
+    rb_assets_load_texture(assets, RB_STRING("images/rgba.png"), NULL);
+    rb_string reply =
+        rb_commands_run(app->commands, RB_STRING("assets.list"), RB_STRING("test"), state, app);
+    RB_EXPECT(reply.data != NULL &&
+              rb_test_contains(reply, "\"result\":{\"count\":1,\"assets\":[{\"path\":"
+                                      "\"images/rgba.png\",\"kind\":\"texture\",\"filter\":"
+                                      "\"nearest\",\"bytes\":12288,\"requests\":2}]}"));
+    return test_init(state, app);
+}
+
+/* Loaded in init and never given back, as a game does: nothing is left at the end. */
+RB_TEST(app_run, assets_list_replies_what_is_loaded) {
+    reset_recorder(true, 0);
+    rb_app_callbacks callbacks = TEST_CALLBACKS;
+    callbacks.init = init_asking_for_an_image_twice;
+    RB_EXPECT_EQ_INT(rb_app_run(&callbacks, 0, NULL), 0);
+    RB_EXPECT_EQ_UINT(rb_memory_get_stats(RB_MEMORY_TAG_ASSET).live_blocks, 0);
+}
+
+static bool init_loading_within_a_temp_scope(void *state, rb_app *app) {
+    rb_assets    *assets = rb_app_get_assets(app);
+    rb_string     path = RB_STRING("images/rgba.png");
+    rb_arena     *arena = rb_app_get_persistent_arena(app);
+    rb_arena_temp scratch = rb_arena_temp_begin(arena);
+    rb_texture    first = rb_assets_load_texture(assets, path, NULL);
+    rb_arena_temp_end(scratch);
+    u8 *over = rb_arena_push(arena, 256, 1);
+    if (over != NULL) {
+        memset(over, 'x', 256);
+    }
+    RB_EXPECT(first.id != 0);
+    RB_EXPECT_EQ_UINT(rb_assets_load_texture(assets, path, NULL).id, first.id);
+    return test_init(state, app);
+}
+
+/* A game reads a level with scratch memory: what it loads meanwhile stays loaded. */
+RB_TEST(app_run, assets_outlive_a_temp_scope_of_the_games_arena) {
+    reset_recorder(true, 0);
+    rb_app_callbacks callbacks = TEST_CALLBACKS;
+    callbacks.init = init_loading_within_a_temp_scope;
+    RB_EXPECT_EQ_INT(rb_app_run(&callbacks, 0, NULL), 0);
+}
+
+/* ============================================================================
  * Vsync at run time
  * ========================================================================== */
 

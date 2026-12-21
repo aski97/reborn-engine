@@ -131,6 +131,12 @@ names and paths included: how things are today is in the [feature pages](../feat
 | 0036 | [Audio](0036-audio.md) | Accepted |
 | 0067 | [PulseAudio through its asynchronous API](0067-pulseaudio-without-blocking.md) | Accepted |
 
+## Assets
+
+| # | Title | Status |
+|---|---|---|
+| 0074 | [Asset manager: a file is loaded once, and stays](0074-asset-manager.md) | Accepted |
+
 ## Commands and agents
 
 | # | Title | Status |

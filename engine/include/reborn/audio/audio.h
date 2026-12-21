@@ -8,9 +8,12 @@
  * device.
  *
  *   rb_audio *audio = rb_app_get_audio(app);
- *   rb_sound  click = rb_sound_load(audio, RB_STRING("sounds/click.wav"),
- *                                   &(rb_sound_load_desc){.root = RB_FILE_ROOT_ASSETS});
+ *   rb_sound  click = rb_assets_load_sound(rb_app_get_assets(app),
+ *                                          RB_STRING("sounds/click.wav"), NULL);
  *   rb_sound_play(audio, click, NULL);   // as recorded, once
+ *
+ * A game's own files come from its assets (reborn/asset/assets.h), loaded once
+ * each; rb_sound_load is for the others, rb_sound_create for those made in code.
  *
  * The app starts audio from rb_app_config.audio and stops it after the game's
  * shutdown. A thread of the engine's own mixes what plays, stereo at
@@ -207,7 +210,7 @@ RB_API bool rb_sound_is_valid(const rb_audio *audio, rb_sound sound);
 
 /** How to load a sound. Every field defaults to zero. */
 typedef struct rb_sound_load_desc {
-    rb_file_root root; /* RB_FILE_ROOT_ASSETS for a game's own sounds */
+    rb_file_root root; /* where the path starts */
     rb_string    name; /* for logs and displays; none: the path */
 } rb_sound_load_desc;
 

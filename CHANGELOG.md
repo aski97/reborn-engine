@@ -9,6 +9,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   the Linux container on files changed at random, with libFuzzer (ADR 0069).
 - Platform: a window has its program's icon with no code: on Windows the executable's, on Linux
   `icon.png` in the assets (ADR 0070).
+- App: `rb_app_get_assets`, the game's assets (`<reborn/asset/assets.h>`): `rb_assets_load_texture`
+  and `rb_assets_load_sound` load a file once, whoever asks for it, and keep it until the end of the
+  run; `rb_assets_get_infos` tells what is loaded (ADR 0074).
 - App: `rb_app_frame_stats` has `draws` and `batches`, the shapes of the last frame and the draw calls
   they took; in the `stats` command and the sandbox's overlay too (ADR 0072).
 - Renderer: validation also checks the barriers, the order between what the GPU writes and what it
@@ -25,9 +28,13 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 - Image: `rb_image_load`, an image from a PNG file: palettes, grays and RGB, with alpha or without, at
   up to 8 bits per channel, not interlaced. What is damaged or not read is refused, with the reason
   in the log (ADR 0069).
+- Commands: `assets.list`, the game's files loaded: path, kind, filter of an image, bytes, times
+  asked for.
 - Sandbox: the quads hall draws two pieces of a sheet from a PNG file; T changes its filter too.
 - Sandbox: a hall for sprite sheets (1.5): a sheet with the cells showing framed, a farmer who walks
   there and back, the flips, a sprite placed by its corner and one by its center.
+- Sandbox: a hall for the assets (5.3): the files loaded, their memory, how many times each was
+  asked for; R asks for all of them again.
 
 ### Changed
 - Project: a game's ADRs are in its folder, `games/<name>/adr/`, numbered on their own with
@@ -41,6 +48,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   no longer darken with the color of its transparent pixels. Images and `rb_color` keep straight
   alpha. A translucent color brighter than white (`rb_color_linear` above 1) is brighter than before
   (ADR 0069).
+- Blink, Orbit: the sounds come from the asset manager; nothing else changes.
 - Sandbox: the overview shows the contents of every hall, no longer only their names.
 
 ### Removed

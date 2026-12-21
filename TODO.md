@@ -53,12 +53,15 @@ the sandbox.
   - [x] The sandbox's overview shows every hall's contents
 - [x] The renderer's resources in `renderer.info`: textures and buffers, how many and their GPU
       memory (ADR 0073)
-- [ ] Asset manager, as small as the games need it
-  - [ ] Assets referenced by handle (generational pool, ADR 0007)
-  - [ ] Loaded once and shared
-  - [ ] Unloaded when no longer used (reference counting vs explicit lifetimes: to decide)
-  - [ ] Orbit's and Blink's lists of sounds move to it (each game loads its WAV files by hand)
+- [x] Asset manager, as small as the games need it (ADR 0074). Assets given back by groups wait in
+      the backlog (see Assets)
+  - [x] Images and sounds by the handles that exist, `rb_texture` and `rb_sound`
+  - [x] Loaded once and shared, kept until the end of the run
+  - [x] What is loaded, in a command and in a hall of the sandbox
+  - [x] Orbit's and Blink's lists of sounds move to it (each game loaded its WAV files by hand)
 - [ ] Maps made with Tiled, read from its JSON
+  - [ ] The map's images from the asset manager, their paths turned from the map's folder to the
+        assets' (`../images/a.png`)
   - [ ] Layers of tiles; only what the camera shows is drawn
     - [ ] The area of the world a camera shows, which the gallery works out by itself
   - [ ] The map's objects (a position, a name): where the character starts, the well, the
@@ -161,14 +164,14 @@ In order; each gets a version when it starts.
         its index. The dynamic array settles macros vs `void*` + size in its own ADR
   - [ ] Hash map: iteration, `clear` (keeping the slots), several values per key, each with its
         first user (Swarm may prefer a sorted grid)
-  - [ ] Dynamic array: with the asset manager, or the renderer's layers, which collect a whole
-        frame; lifts the command registry's 64-command limit when a game needs more
+  - [ ] Dynamic array: with the renderer's layers, which collect a whole frame; lifts the command
+        registry's 64-command limit when a game needs more
   - [ ] String IDs: a type for name hashes and a table back to the text, for logs and debugging,
-        with console variables or the asset manager (ADR 0038)
+        with console variables (ADR 0038)
   - [ ] Dense map (a sparse set): a packed array's indices and the hash map kept in step, on top of
         the map (ADR 0038): add, find, and remove that moves the last element into the hole and
         says which one moved, so its user moves only its typed data. When a third user repeats
-        that glue, likely the asset manager (today: the command registry)
+        that glue (today: the command registry)
   - [ ] Strings beyond `rb_string`'s first functions (v0.4.0, ADR 0068), each with its first user:
         search, splitting and an `f32` read from a part of a text, with the first text parser; a
         string that grows, with text fields
@@ -435,6 +438,8 @@ with Orbit (v0.3.0, ADR 0032).
   - [ ] Comments and trailing commas (JSONC), with the first file written by hand (settings)
   - [ ] A writer that grows, when a document passes a fixed capacity (a level editor's)
   - [ ] Members found through a hash map, if objects with hundreds of keys appear
+- [ ] Assets given back by groups ("level 1"), when a game has levels (likely Hollow): what two groups
+      share stays until the last of them goes (ADR 0074, C3)
 - [ ] Asynchronous loading on the job system (see Threading)
 - [ ] Hot reload: watch asset files and reload them while the game runs
   - [ ] Shaders first: embedded in the engine today, they become `.spv` files next to the

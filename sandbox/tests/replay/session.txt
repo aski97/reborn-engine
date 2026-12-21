@@ -173,11 +173,19 @@ input.wheel 5
 step 2
 sandbox.state
 screen.capture overview.png
-# 1.5 Sprite sheets, last so that its steps change no other picture: the farmer on the way back,
+# 1.5 Sprite sheets, late so that its steps change no other picture: the farmer on the way back,
 # flipped, then going
 sandbox.goto sprites
 step 30
 screen.capture sprites_flipped.png
 step 310
 screen.capture sprites.png
+# 5.3 The assets: R asks for them again, only the requests go up
+sandbox.goto assets
+step 30
+assets.list
+input.tap r
+step 2
+assets.list
+screen.capture assets.png
 quit

@@ -105,13 +105,12 @@ void orbit_sound_cues(const orbit_events *events, orbit_cues *cues) {
  * Playing, through the engine
  * ========================================================================== */
 
-u32 orbit_sounds_load(orbit_sounds *sounds, rb_audio *audio) {
+u32 orbit_sounds_load(orbit_sounds *sounds, rb_assets *assets) {
     RB_ASSERT(sounds != NULL);
-    RB_ASSERT(audio != NULL);
+    RB_ASSERT(assets != NULL);
     u32 loaded = 0;
     for (u32 i = 0; i < ORBIT_SOUND_COUNT; ++i) {
-        sounds->sounds[i] = rb_sound_load(audio, ORBIT_SOUND_DEFS[i].path,
-                                          &(rb_sound_load_desc){.root = RB_FILE_ROOT_ASSETS});
+        sounds->sounds[i] = rb_assets_load_sound(assets, ORBIT_SOUND_DEFS[i].path, NULL);
         loaded += sounds->sounds[i].id != 0 ? 1u : 0u;
     }
     return loaded;
@@ -126,14 +125,5 @@ void orbit_sounds_play(const orbit_sounds *sounds, rb_audio *audio, const orbit_
         /* A sound that did not load has the zero handle: the engine ignores it. */
         rb_sound_play(audio, sounds->sounds[cue->sound],
                       &(rb_sound_play_desc){.volume_db = cue->volume_db});
-    }
-}
-
-void orbit_sounds_destroy(orbit_sounds *sounds, rb_audio *audio) {
-    RB_ASSERT(sounds != NULL);
-    RB_ASSERT(audio != NULL);
-    for (u32 i = 0; i < ORBIT_SOUND_COUNT; ++i) {
-        rb_sound_destroy(audio, sounds->sounds[i]);
-        sounds->sounds[i] = (rb_sound){0};
     }
 }

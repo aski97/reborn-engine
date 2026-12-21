@@ -238,7 +238,7 @@ static bool game_init(void *state, rb_app *app) {
         return false;
     }
     /* Without its sounds the game still plays: each failure is logged by the engine. */
-    u32 loaded = orbit_sounds_load(&game->sounds, rb_app_get_audio(app));
+    u32 loaded = orbit_sounds_load(&game->sounds, rb_app_get_assets(app));
     if (loaded < ORBIT_SOUND_COUNT) {
         RB_LOG_WARN("Sounds: %u of %u loaded, the game plays without the others", loaded,
                     (u32)ORBIT_SOUND_COUNT);
@@ -248,8 +248,8 @@ static bool game_init(void *state, rb_app *app) {
 }
 
 static void game_shutdown(void *state, rb_app *app) {
+    (void)app;
     orbit_game *game = state;
-    orbit_sounds_destroy(&game->sounds, rb_app_get_audio(app));
     rb_font_destroy(game->font);
 }
 

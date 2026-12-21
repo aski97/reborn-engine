@@ -50,7 +50,7 @@
 typedef struct sandbox_quads {
     rb_texture        checker;
     rb_texture        sheet;  /* pixel art */
-    rb_texture_filter filter; /* of those two: T swaps it (a destroy and a create) */
+    rb_texture_filter filter; /* of those two: T swaps it */
     rb_texture        glow;   /* a soft disc whose alpha fades to its edge */
 } sandbox_quads;
 
@@ -282,6 +282,7 @@ extern const sandbox_hall SANDBOX_HALL_SOUNDS;
 extern const sandbox_hall SANDBOX_HALL_AUDIO;
 extern const sandbox_hall SANDBOX_HALL_FRAME;
 extern const sandbox_hall SANDBOX_HALL_OUTSIDE;
+extern const sandbox_hall SANDBOX_HALL_ASSETS;
 
 /* ============================================================================
  * Gallery (gallery.c)
@@ -317,8 +318,6 @@ rb_color sandbox_hsv(f32 h, f32 s, f32 v);
 f32 sandbox_phase(u64 start, u64 period);
 /* Where a period of `seconds` has got to in game time, in [0, 1): stands still while paused. */
 f32 sandbox_game_phase(rb_app *app, f64 alpha, u32 seconds);
-/* A texture from a PNG file of the assets; a zero handle (logged) when it cannot be read. */
-rb_texture sandbox_load_texture(rb_renderer *renderer, rb_string path, rb_texture_filter filter);
 /* A style of the builtin font; the fields left out are left and top aligned. */
 rb_text_style sandbox_style(const rb_font *font, f32 size, rb_color color);
 /* A level meter, the audio halls': a new peak shows at once, then falls slowly to be seen. */

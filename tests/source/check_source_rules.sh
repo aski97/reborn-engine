@@ -14,7 +14,7 @@ set -eu
 
 # The engine's layers, from the lowest up. Folders separated by a space share one: neither may use
 # the other.
-layers='core, image, platform, renderer audio, text command, ui, app'
+layers='core, image, platform, renderer audio, text command, ui asset, app'
 
 cd "$1"
 

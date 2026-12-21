@@ -62,7 +62,7 @@ Layers, each using only those below:
 | Layer | What |
 |---|---|
 | `app` | The game loop, the engine's systems started together |
-| `ui` | Widgets |
+| `ui`, `asset` | Widgets; the game's files, loaded once |
 | `text`, `command` | |
 | `renderer`, `audio` | |
 | `platform` | Windows and input |

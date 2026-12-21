@@ -49,9 +49,10 @@ static rb_texture quads_create_checker(rb_renderer *renderer, rb_texture_filter 
                                                           .filter = filter});
 }
 
-/* A sheet of pixel art. */
-static rb_texture quads_load_sheet(rb_renderer *renderer, rb_texture_filter filter) {
-    return sandbox_load_texture(renderer, RB_STRING("images/tiny_town.png"), filter);
+/* A sheet of pixel art: read once for each filter, however many times T swaps them. */
+static rb_texture quads_load_sheet(rb_app *app, rb_texture_filter filter) {
+    return rb_assets_load_texture(rb_app_get_assets(app), RB_STRING("images/tiny_town.png"),
+                                  &(rb_asset_texture_desc){.filter = filter});
 }
 
 /*
@@ -83,13 +84,12 @@ static rb_texture quads_create_glow(rb_renderer *renderer) {
 static void quads_init(sandbox_state *game, rb_app *app) {
     game->quads.filter = RB_TEXTURE_FILTER_NEAREST;
     game->quads.checker = quads_create_checker(rb_app_get_renderer(app), game->quads.filter);
-    game->quads.sheet = quads_load_sheet(rb_app_get_renderer(app), game->quads.filter);
+    game->quads.sheet = quads_load_sheet(app, game->quads.filter);
     game->quads.glow = quads_create_glow(rb_app_get_renderer(app));
 }
 
 static void quads_shutdown(sandbox_state *game, rb_app *app) {
     rb_texture_destroy(rb_app_get_renderer(app), game->quads.checker);
-    rb_texture_destroy(rb_app_get_renderer(app), game->quads.sheet);
     rb_texture_destroy(rb_app_get_renderer(app), game->quads.glow);
 }
 
@@ -103,8 +103,7 @@ static void quads_key(sandbox_state *game, rb_app *app, rb_key key) {
                                                                : RB_TEXTURE_FILTER_NEAREST;
     rb_texture_destroy(renderer, quads->checker);
     quads->checker = quads_create_checker(renderer, quads->filter);
-    rb_texture_destroy(renderer, quads->sheet);
-    quads->sheet = quads_load_sheet(renderer, quads->filter);
+    quads->sheet = quads_load_sheet(app, quads->filter);
     RB_LOG_INFO("Textures' filter: %s (T)",
                 quads->filter == RB_TEXTURE_FILTER_NEAREST ? "nearest" : "linear");
 }
