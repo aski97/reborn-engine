@@ -45,21 +45,12 @@ the sandbox.
   - [x] Placed by its center, as circles are
   - [x] Flipping, horizontal and vertical (a character facing left)
   - [x] Where a cell of a sheet is, and which one an animation shows at a time
-- [ ] Batched 2D renderer (sprites, textures): few draw calls instead of one per quad (ADR 0015:
-      F2, a vertex buffer, instead of today's F1). Every draw keeps its signature; the batch
-      collects the same corner and edges `rb_sprite_quad_make` computes today (ADR 0027). Measured
-      by the sandbox's overview (ADR 0034): every hall's contents, a glyph a draw call, took 43 ms
-      of rendering a frame in a debug build; it shows the halls' names instead until then
-  - [ ] The frame's quads collected into a vertex buffer; a dynamic array if it needs one (see Core)
-  - [ ] `quad.vert` reads vertices instead of push constants, and each quad's region reaches the
-        fragment shader, which reads nothing beside it (ADR 0071)
-  - [ ] A texture change breaks a batch: atlases vs bindless textures (one array of every texture
-        bound once per frame, its index per vertex; ADR 0017, D2), to decide
-  - [ ] Circles in batches too (ADR 0029): a pipeline switch breaks a batch today; batches per
-        kind of draw vs the shape's data per vertex, to decide
-  - [ ] The order of the calls stays the order of the layers, unless its ADR finds otherwise (see
-        Rendering, Layers)
-  - [ ] The sandbox's overview shows every hall's contents
+- [x] Batched 2D renderer: the shapes alike in a row in one draw call (ADR 0072). What it grows
+      into waits in the backlog: bindless textures, layers, polygons (see Rendering)
+  - [x] Sprites, sprites with edges and circles as instances, a record each
+  - [x] Another texture, kind of shape or space ends a batch; the order stays that of the calls
+  - [x] Draws and batches in the statistics
+  - [x] The sandbox's overview shows every hall's contents
 - [ ] The renderer's resources in `renderer.info`: textures and buffers, and the GPU memory of our
       allocations (count, bytes)
 - [ ] Asset manager, as small as the games need it
@@ -170,8 +161,8 @@ In order; each gets a version when it starts.
         its index. The dynamic array settles macros vs `void*` + size in its own ADR
   - [ ] Hash map: iteration, `clear` (keeping the slots), several values per key, each with its
         first user (Swarm may prefer a sorted grid)
-  - [ ] Dynamic array: with the batched 2D renderer (sprites per frame) or the asset manager;
-        lifts the command registry's 64-command limit when a game needs more
+  - [ ] Dynamic array: with the asset manager, or the renderer's layers, which collect a whole
+        frame; lifts the command registry's 64-command limit when a game needs more
   - [ ] String IDs: a type for name hashes and a table back to the text, for logs and debugging,
         with console variables or the asset manager (ADR 0038)
   - [ ] Dense map (a sparse set): a packed array's indices and the hash map kept in step, on top of
@@ -322,7 +313,8 @@ In order; each gets a version when it starts.
 - [ ] `rb_renderer_draw_sprites(renderer, sprites, count)`: an array of `rb_sprite` in one call,
       when a game keeps its sprites in arrays
 - [ ] Polygons and lines as triangles from the CPU (fans, strips) in a vertex buffer: any convex
-      polygon, thick lines, polylines (ADR 0029, A3). After the batched renderer (v0.5.0).
+      polygon, thick lines, polylines (ADR 0029, A3): vertices beside the batches' instances,
+      with a pipeline of their own (ADR 0072). When a game needs a shape that is not a quad.
       Their edges come out in steps until turned sprites get antialiasing (below). Who goes without:
       Blink's hourglass, its slopes a staircase of strips; Orbit's star, two squares that overlap,
       right only while opaque (not convex: its points as triangles); the sandbox's curves, rows
@@ -347,6 +339,14 @@ In order; each gets a version when it starts.
         corners
   - [ ] A camera as large as its viewport, its zoom in pixels a unit: Blink's icons in the title's
         pages and the gallery rebuild one from the window's size at each use
+- [ ] Bindless textures (ADR 0072, B2): every texture in one array bound once a frame, its index in
+      each shape's record, so that another texture no longer ends a batch. With Gallery, whose
+      objects have textures of their own; earlier if texture changes bring a game near 1000
+      batches (`stats`), about 1 ms
+  - [ ] Vulkan's descriptor indexing, optional: checked at startup; what to do on a GPU without it,
+        to decide
+  - [ ] More textures than a shader may have the ordinary way (200 on common integrated GPUs, we
+        allow 256)
 - [ ] GPU memory block allocator (ADR 0017, B2). Why it will be needed: today every texture and
       buffer has its own allocation; Vulkan guarantees only 4096 alive at once (many Windows
       drivers allow exactly that), each allocation is a slow call into the OS kernel (a stutter if
@@ -368,8 +368,9 @@ In order; each gets a version when it starts.
 - [ ] Texture formats other than RGBA8 sRGB (single-channel font atlases, linear data): when
       memory or a feature needs them (ADR 0017, F3)
 - [ ] Layers: today the call order is the layer order, enough for a map, characters and an interface.
-      When a game cannot draw in order; the batched renderer, which collects the frame's quads
-      anyway, makes room for them
+      When a game cannot draw in order (ADR 0072, C3)
+  - [ ] The whole frame's shapes collected, no longer the open batch alone: a dynamic array (see
+        Core)
   - [ ] Each draw tagged with a layer (background, world, HUD, menus)
   - [ ] Each layer with its camera
   - [ ] Drawn in layer order whatever the call order

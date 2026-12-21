@@ -3,7 +3,10 @@
  * SPDX-License-Identifier: MIT
  */
 
-/* The renderer over any backend: the rules of the public functions, the spaces, the shapes. */
+/*
+ * The renderer over any backend: the rules of the public functions, the spaces,
+ * the shapes and their batches.
+ */
 #include "renderer/renderer_state.h"
 
 #include <reborn/core/assert.h>
@@ -180,6 +183,45 @@ void rb_renderer_set_clear_color(rb_renderer *renderer, rb_color color) {
     renderer->clear_color = color;
 }
 
+rb_renderer_frame_counts rb_renderer_get_frame_counts(const rb_renderer *renderer) {
+    RB_ASSERT(renderer != NULL);
+    return renderer->counts;
+}
+
+/* ============================================================================
+ * Batches
+ * ========================================================================== */
+
+/* Hands the open batch to the backend: before anything its shapes must not see. */
+static void renderer_flush(rb_renderer *renderer) {
+    if (renderer->batch_count == 0) {
+        return;
+    }
+    renderer->backend->draw_batch(renderer->backend_state,
+                                  &(rb_renderer_batch){.shape = renderer->batch_shape,
+                                                       .count = renderer->batch_count,
+                                                       .texture = renderer->batch_texture,
+                                                       .records = &renderer->batch_records});
+    ++renderer->counts.batches;
+    renderer->batch_count = 0;
+}
+
+/*
+ * The index of a new shape among the batch's records, for the caller to fill.
+ * The shapes are never put in another order, since each covers those before it:
+ * one that differs from the last ends the batch, even if an earlier one was alike.
+ */
+static u32 renderer_add_shape(rb_renderer *renderer, rb_renderer_shape shape, u32 texture) {
+    if (shape != renderer->batch_shape || texture != renderer->batch_texture ||
+        renderer->batch_count == RB_RENDERER_MAX_BATCH_SHAPES) {
+        renderer_flush(renderer);
+    }
+    renderer->batch_shape = shape;
+    renderer->batch_texture = texture;
+    ++renderer->counts.draws;
+    return renderer->batch_count++;
+}
+
 /* ============================================================================
  * Spaces
  * ========================================================================== */
@@ -198,6 +240,8 @@ static void renderer_clip_axis(i32 *start, u32 *size, u32 limit) {
 
 /* Points the draws that follow at the camera's space; NULL: the whole image, in pixels. */
 static void renderer_use_space(rb_renderer *renderer, const rb_camera2d *camera) {
+    /* What was drawn so far belongs to the space it was drawn in. */
+    renderer_flush(renderer);
     u32               width = renderer->frame_width;
     u32               height = renderer->frame_height;
     rb_camera2d_field field = {0, 0, width, height};
@@ -247,6 +291,7 @@ bool rb_renderer_begin_frame(rb_renderer *renderer) {
     }
     renderer->in_frame = true;
     renderer->draws_allowed = true;
+    renderer->counts = (rb_renderer_frame_counts){0};
     /* Window pixels until the game sets a camera: a forgotten reset lasts one frame at most. */
     renderer_use_space(renderer, NULL);
     return true;
@@ -263,6 +308,7 @@ void rb_renderer_end_frame(rb_renderer *renderer) {
     RB_ASSERT(renderer->in_frame);
     renderer->in_frame = false;
     renderer->draws_allowed = false;
+    renderer_flush(renderer);
     renderer->backend->end_frame(renderer->backend_state);
 }
 
@@ -296,16 +342,24 @@ void rb_renderer_draw_sprite(rb_renderer *renderer, const rb_sprite *sprite) {
                                         ? rb_handle_index(sprite->texture.id)
                                         : RENDERER_WHITE_SLOT;
     rb_renderer_texture_size texture = renderer->texture_sizes[slot];
-    rb_sprite_edges          edges;
     rb_renderer_quad         quad = {
         .corners = rb_sprite_quad_make(rb_sprite_rect(sprite), sprite->rotation),
-        .color = sprite->color,
-        .texture = slot,
         .source = rb_sprite_source(sprite, texture.width, texture.height),
-        .edges = rb_sprite_edges_make(sprite, &edges) ? &edges : NULL,
-        .pixel_size = renderer->pixel_size,
+        .color = sprite->color,
     };
-    renderer->backend->draw_quad(renderer->backend_state, &quad);
+    /*
+     * Only a quad with rounded corners or a border goes where its edges are
+     * measured: text and plain sprites, most of a frame, do not pay for it.
+     */
+    rb_sprite_edges edges;
+    if (rb_sprite_edges_make(sprite, &edges)) {
+        u32 index = renderer_add_shape(renderer, RB_RENDERER_SHAPE_EDGED_QUAD, slot);
+        renderer->batch_records.edged_quads[index] = (rb_renderer_edged_quad){
+            .quad = quad, .edges = edges, .pixel_size = renderer->pixel_size};
+    } else {
+        u32 index = renderer_add_shape(renderer, RB_RENDERER_SHAPE_QUAD, slot);
+        renderer->batch_records.quads[index] = quad;
+    }
 }
 
 void rb_renderer_draw_quad(rb_renderer *renderer, f32 x, f32 y, f32 width, f32 height,
@@ -319,7 +373,9 @@ void rb_renderer_draw_circle(rb_renderer *renderer, const rb_circle *circle) {
     RB_ASSERT(renderer->draws_allowed);
     rb_circle_shape shape;
     if (rb_circle_shape_make(circle, renderer->pixel_size, &shape)) {
-        renderer->backend->draw_circle(renderer->backend_state, &shape, circle->color);
+        u32 index = renderer_add_shape(renderer, RB_RENDERER_SHAPE_CIRCLE, 0);
+        renderer->batch_records.circles[index] =
+            (rb_renderer_circle){.shape = shape, .color = circle->color};
     }
 }
 

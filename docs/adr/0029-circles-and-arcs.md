@@ -1,7 +1,8 @@
 # 0029 — Circles and arcs
 
 - **Status:** Accepted
-- **Changed by:** [0063](0063-rounded-corners-and-borders.md) (the push constants hold other fields)
+- **Changed by:** [0063](0063-rounded-corners-and-borders.md) (the push constants hold other fields);
+  [0072](0072-batched-2d-renderer.md) (a circle's data are a record in a buffer, not push constants)
 - **Date:** 2026-11-28
 
 ## Context

@@ -344,9 +344,9 @@ RB_TEST(vulkan_renderer, pipelines_are_built_for_the_swapchain_format) {
     rb_renderer   *renderer = rb_test_window_open_renderer(&test, "vulkan");
     RB_REQUIRE(renderer != NULL);
     RB_EXPECT(vk(renderer)->pipelines.layout != VK_NULL_HANDLE);
-    RB_EXPECT(vk(renderer)->pipelines.quad != VK_NULL_HANDLE);
-    RB_EXPECT(vk(renderer)->pipelines.quad_edges != VK_NULL_HANDLE);
-    RB_EXPECT(vk(renderer)->pipelines.circle != VK_NULL_HANDLE);
+    for (u32 i = 0; i < RB_RENDERER_SHAPE_COUNT; ++i) {
+        RB_EXPECT(vk(renderer)->pipelines.shapes[i] != VK_NULL_HANDLE);
+    }
     RB_EXPECT_EQ_INT(vk(renderer)->pipelines.color_format, vk(renderer)->swapchain.format.format);
     rb_test_window_close(&test);
 }
@@ -356,14 +356,14 @@ RB_TEST(vulkan_renderer, a_new_swapchain_format_rebuilds_the_pipelines) {
     rb_test_window test;
     rb_renderer   *renderer = rb_test_window_open_renderer(&test, "vulkan");
     RB_REQUIRE(renderer != NULL);
-    VkPipeline first = vk(renderer)->pipelines.quad;
+    VkPipeline first = vk(renderer)->pipelines.shapes[RB_RENDERER_SHAPE_QUAD];
     vk(renderer)->pipelines.color_format = VK_FORMAT_R8G8B8A8_UNORM;
     vk(renderer)->swapchain_stale = true;
     RB_EXPECT(rb_renderer_begin_frame(renderer));
-    RB_EXPECT(vk(renderer)->pipelines.quad != VK_NULL_HANDLE);
-    RB_EXPECT(vk(renderer)->pipelines.quad_edges != VK_NULL_HANDLE);
-    RB_EXPECT(vk(renderer)->pipelines.circle != VK_NULL_HANDLE);
-    RB_EXPECT(vk(renderer)->pipelines.quad != first);
+    for (u32 i = 0; i < RB_RENDERER_SHAPE_COUNT; ++i) {
+        RB_EXPECT(vk(renderer)->pipelines.shapes[i] != VK_NULL_HANDLE);
+    }
+    RB_EXPECT(vk(renderer)->pipelines.shapes[RB_RENDERER_SHAPE_QUAD] != first);
     RB_EXPECT_EQ_INT(vk(renderer)->pipelines.color_format, vk(renderer)->swapchain.format.format);
     rb_renderer_end_frame(renderer);
     rb_test_window_close(&test);
@@ -372,7 +372,7 @@ RB_TEST(vulkan_renderer, a_new_swapchain_format_rebuilds_the_pipelines) {
 /*
  * Every kind of quad a game may send, over more frames than copies: partly or
  * wholly outside the window, empty, fractional, translucent. Validation would
- * report a draw without a pipeline, viewport or push constants.
+ * report a draw without a pipeline, viewport, view or buffer of records.
  */
 RB_TEST(vulkan_renderer, quads_are_drawn_without_validation_messages) {
     rb_test_window test;
@@ -622,7 +622,6 @@ RB_TEST(vulkan_renderer, textured_quads_are_drawn_without_validation_messages) {
 /*
  * Regions: one texel, the whole texture, past its edge, mirrored by a negative
  * size, on a zero and a stale handle, in pixels and through a camera.
- * Validation would report the push constants overflowing their range.
  */
 RB_TEST(vulkan_renderer, texture_regions_are_drawn_without_validation_messages) {
     rb_test_window test;
@@ -675,8 +674,8 @@ RB_TEST(vulkan_renderer, texture_regions_are_drawn_without_validation_messages) 
 /*
  * Every kind of sprite: upright and turned (a huge angle too), plain,
  * textured, with a region and mirrored, on a zero and a stale handle, with no
- * color, in pixels and through a camera. Validation would report the push
- * constants overflowing their range or a draw without a set.
+ * color, in pixels and through a camera. Validation would report a draw without
+ * a set.
  */
 RB_TEST(vulkan_renderer, sprites_are_drawn_without_validation_messages) {
     rb_test_window test;
@@ -785,8 +784,8 @@ RB_TEST(vulkan_renderer, destroying_the_textures_frees_those_alive) {
  * out of it, with nothing to draw, with every default out of range; mixed with
  * textured sprites, so the pipelines switch back and forth with a set bound;
  * in pixels, through a camera, through a field with no pixels. Validation
- * would report push constants outside the shared range, or a draw whose
- * pipeline layout does not match what is bound.
+ * would report a draw that reads past its records, or whose pipeline layout does
+ * not match what is bound.
  */
 RB_TEST(vulkan_renderer, circles_are_drawn_without_validation_messages) {
     rb_test_window test;
@@ -954,6 +953,80 @@ RB_TEST(vulkan_renderer, a_captured_frame_holds_what_was_drawn) {
     RB_EXPECT(pixel_near(image, 16, 16, red, 0));
     RB_EXPECT(pixel_near(image, 4, 4, clear, 1));
     RB_EXPECT(pixel_near(image, image->width - 1, image->height - 1, clear, 1));
+    rb_test_window_close(&test);
+}
+
+/*
+ * More than the frame's first block of memory holds, for more frames than
+ * copies: the blocks are written again. The last quad drawn is over the others,
+ * in every batch.
+ */
+RB_TEST(vulkan_renderer, a_captured_frame_of_many_batches_loses_none) {
+    rb_test_window test;
+    rb_renderer   *renderer = rb_test_window_open_renderer(&test, "vulkan");
+    RB_REQUIRE(renderer != NULL);
+    const u32       per_block = RB_VK_STREAM_BLOCK_SIZE / (u32)sizeof(rb_renderer_quad);
+    static const u8 black[4] = {0, 0, 0, 255};
+    static const u8 colors[2][4] = {{255, 0, 0, 255}, {0, 0, 255, 255}};
+    for (u32 frame = 0; frame < RB_VK_FRAMES_IN_FLIGHT + 2; ++frame) {
+        rb_color color = frame % 2 == 0 ? rb_color_srgb(1.0f, 0.0f, 0.0f, 1.0f)
+                                        : rb_color_srgb(0.0f, 0.0f, 1.0f, 1.0f);
+        RB_REQUIRE(rb_renderer_begin_frame(renderer));
+        rb_renderer_capture_frame(renderer);
+        /* One pixel each, along the first 64 columns; what is past the last row starts again. */
+        for (u32 i = 0; i < 2 * per_block; ++i) {
+            rb_renderer_draw_quad(renderer, (f32)(i % 64), (f32)(i / 64 % 100), 1.0f, 1.0f, color);
+        }
+        rb_renderer_draw_quad(renderer, 0.0f, 0.0f, 8.0f, 8.0f, rb_color_srgb(0, 0, 0, 1));
+        rb_renderer_end_frame(renderer);
+        const rb_image *image = rb_renderer_get_captured_image(renderer);
+        RB_REQUIRE(image != NULL);
+        RB_EXPECT(pixel_near(image, 4, 4, black, 0));
+        for (u32 i = 0; i < 6400; ++i) {
+            u32 x = i % 64;
+            u32 y = i / 64;
+            if (x < 8 && y < 8) {
+                continue;
+            }
+            if (!pixel_near(image, x, y, colors[frame % 2], 0)) {
+                RB_EXPECT(!"a quad is missing");
+                break;
+            }
+        }
+    }
+    for (u32 i = 0; i < RB_VK_FRAMES_IN_FLIGHT; ++i) {
+        RB_EXPECT_EQ_UINT(vk(renderer)->frames[i].shapes.block_count, 2);
+    }
+    rb_test_window_close(&test);
+}
+
+/* Each kind among the others, one over the other: the order is that of the calls. */
+RB_TEST(vulkan_renderer, captured_shapes_cover_those_drawn_before) {
+    rb_test_window test;
+    rb_renderer   *renderer = rb_test_window_open_renderer(&test, "vulkan");
+    RB_REQUIRE(renderer != NULL);
+    rb_color red = rb_color_srgb(1.0f, 0.0f, 0.0f, 1.0f);
+    rb_color green = rb_color_srgb(0.0f, 1.0f, 0.0f, 1.0f);
+    rb_color blue = rb_color_srgb(0.0f, 0.0f, 1.0f, 1.0f);
+    RB_REQUIRE(rb_renderer_begin_frame(renderer));
+    rb_renderer_capture_frame(renderer);
+    rb_renderer_draw_quad(renderer, 0.0f, 0.0f, 80.0f, 80.0f, red);
+    rb_renderer_draw_circle(
+        renderer, &(rb_circle){.center = {40.0f, 40.0f}, .radius = 30.0f, .color = green});
+    rb_renderer_draw_sprite(
+        renderer,
+        &(rb_sprite){.rect = {25.0f, 25.0f, 30.0f, 30.0f}, .corner_radius = 4.0f, .color = blue});
+    rb_renderer_draw_quad(renderer, 35.0f, 35.0f, 10.0f, 10.0f, red);
+    rb_renderer_end_frame(renderer);
+    const rb_image *image = rb_renderer_get_captured_image(renderer);
+    RB_REQUIRE(image != NULL);
+    static const u8 red_pixel[4] = {255, 0, 0, 255};
+    static const u8 green_pixel[4] = {0, 255, 0, 255};
+    static const u8 blue_pixel[4] = {0, 0, 255, 255};
+    RB_EXPECT(pixel_near(image, 2, 2, red_pixel, 0));
+    RB_EXPECT(pixel_near(image, 40, 15, green_pixel, 0));
+    RB_EXPECT(pixel_near(image, 40, 28, blue_pixel, 0));
+    RB_EXPECT(pixel_near(image, 40, 40, red_pixel, 0));
     rb_test_window_close(&test);
 }
 

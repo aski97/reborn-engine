@@ -115,6 +115,7 @@ typedef struct rb_vk_instance_functions {
     X(vkCmdSetViewport)                                                                            \
     X(vkCmdSetScissor)                                                                             \
     X(vkCmdPushConstants)                                                                          \
+    X(vkCmdBindVertexBuffers)                                                                      \
     X(vkCmdDraw)                                                                                   \
     X(vkAllocateMemory)                                                                            \
     X(vkFreeMemory)                                                                                \

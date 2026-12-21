@@ -3,36 +3,48 @@
  * SPDX-License-Identifier: MIT
  */
 
-// The push constants. Must match rb_vk_quad_push in vulkan_pipeline.h byte for byte: push constant
-// blocks use the std430 layout, where a vec4 starts on a 16-byte boundary and a vec2 on an 8-byte
-// one. `view` is pushed when the space changes, the rest with each draw, down to `source_size` for
-// a plain quad. The circle pipeline shares this layout: circle.glsl keeps `view` and `color` at
-// these offsets.
-layout(push_constant) uniform Quad {
-    vec4 view;        // the current space to normalized coordinates: scale in xy, offset in zw
-    vec4 color;       // linear, straight alpha (rb_color); multiplies the texture
-    vec2 origin;      // the quad's top-left corner, already turned by the CPU, in the current space
-    vec2 axis_x;      // its top edge, left to right, turned
-    vec2 axis_y;      // its left edge, top to bottom, turned
-    vec2 source;      // where the texture's region begins, in the texture's pixels
-    vec2 source_size; // how far it goes from there; negative: backward, mirrored
-    // Only for a quad with rounded corners or a border (quad_edges.vert, quad_edges.frag).
-    vec2  size;          // its sides' lengths, in the current space
-    vec4  border_color;  // linear, straight alpha; transparent without a border
-    float corner_radius; // 0: square; at most half the shorter side
-    float border_width;  // inward from the edge
-    float pixel;         // how much of the current space one pixel measures
-} quad;
+// What the quads' two vertex shaders share: a quad's record and its corners. The attributes advance
+// once a quad, not once a vertex: the six vertices read the same ones. Their locations are those of
+// QUAD_ATTRIBUTES in vulkan_pipeline.c.
+layout(location = 0) in vec2 origin; // the top-left corner, already turned by the CPU, in the space
+layout(location = 1) in vec2 axis_x; // the top edge, left to right, turned
+layout(location = 2) in vec2 axis_y; // the left edge, top to bottom, turned
+// The texture's region, in its pixels: where it begins in xy, how far it goes from there in zw;
+// negative: backward, mirrored.
+layout(location = 3) in vec4 source;
+layout(location = 4) in vec4 color; // linear, straight alpha (rb_color); multiplies the texture
 
-// Where to read the texture, as fractions of its size, for a point of the region in its pixels: a
-// quad never shows what is beside its region, another glyph of the atlas or cell of the sheet.
-// A point can be out of it, or right on an edge it shares with the next cell: the center of a pixel
-// may fall there, and which of two quads side by side then gets the pixel is up to the GPU. The
-// limits are the centers of the first and last pixels the region touches: a filter that blends the
-// nearest ones finds no others from there.
-vec2 quad_uv(vec2 point, vec2 texture_size) {
-    vec2 end = quad.source + quad.source_size;
-    vec2 first = floor(min(quad.source, end)) + 0.5;
-    vec2 last = max(ceil(max(quad.source, end)) - 0.5, first); // a region without a size: one pixel
-    return clamp(point, first, last) / texture_size;
+// Two triangles sharing the diagonal from the top-left to the bottom-right corner, as fractions of
+// the quad's size: gl_VertexIndex picks the corner.
+const vec2 corners[6] = vec2[](vec2(0.0, 0.0), vec2(1.0, 0.0), vec2(1.0, 1.0),
+                               vec2(1.0, 1.0), vec2(0.0, 1.0), vec2(0.0, 0.0));
+
+// Where a corner lands in the space. Upright, the edges are (width, 0) and (0, height).
+vec2 quad_place(vec2 corner) {
+    return origin + corner.x * axis_x + corner.y * axis_y;
+}
+
+// Which pixel of the texture a corner reads: the same fractions, scaled into the region, its first
+// row at the top.
+vec2 quad_point(vec2 corner) {
+    return source.xy + corner * source.zw;
+}
+
+// The first point of the texture a quad may read, in xy, and the last, in zw: it never shows what is
+// beside its region, another glyph of the atlas or cell of the sheet. A point can be out of the
+// region, or right on an edge it shares with the next cell: the center of a pixel may fall there, and
+// which of two quads side by side then gets the pixel is up to the GPU. The limits are the centers of
+// the first and last pixels the region touches: a filter that blends the nearest ones finds no others
+// from there.
+vec4 quad_limits() {
+    vec2 end = source.xy + source.zw;
+    vec2 first = floor(min(source.xy, end)) + 0.5;
+    vec2 last = max(ceil(max(source.xy, end)) - 0.5, first); // a region without a size: one pixel
+    return vec4(first, last);
+}
+
+// Colors are multiplied by their alpha: those of the textures already are, and the blending adds the
+// result as it is.
+vec4 premultiplied(vec4 straight) {
+    return vec4(straight.rgb * straight.a, straight.a);
 }

@@ -608,6 +608,39 @@ RB_TEST(app_run, an_update_replaces_the_texture_the_frames_draw) {
 }
 
 /* ============================================================================
+ * Statistics
+ * ========================================================================== */
+
+static bool g_stats_have_the_draws;
+
+/* Three shapes, two of them alike in a row; until the first window of statistics closes. */
+static void render_until_the_statistics(void *state, rb_app *app, f64 alpha) {
+    rb_renderer *renderer = rb_app_get_renderer(app);
+    rb_color     white = rb_color_srgb(1.0f, 1.0f, 1.0f, 1.0f);
+    rb_renderer_draw_quad(renderer, 0.0f, 0.0f, 10.0f, 10.0f, white);
+    rb_renderer_draw_quad(renderer, 10.0f, 0.0f, 10.0f, 10.0f, white);
+    rb_renderer_draw_circle(renderer, &(rb_circle){.radius = 5.0f, .color = white});
+    test_render(state, app, alpha);
+    if (rb_app_get_frame_stats(app).frames > 0) {
+        rb_string reply =
+            rb_commands_run(app->commands, RB_STRING("stats"), RB_STRING("test"), state, app);
+        g_stats_have_the_draws =
+            reply.data != NULL && rb_test_contains(reply, "\"draws\":3,\"batches\":2");
+        rb_app_quit(app);
+    }
+}
+
+/* Batches that break change no pixel: these numbers alone would show it. */
+RB_TEST(app_run, the_statistics_have_the_draws_and_batches_of_a_frame) {
+    reset_recorder(true, 1000000);
+    g_stats_have_the_draws = false;
+    rb_app_callbacks callbacks = TEST_CALLBACKS;
+    callbacks.render = render_until_the_statistics;
+    RB_EXPECT_EQ_INT(rb_app_run(&callbacks, 0, NULL), 0);
+    RB_EXPECT(g_stats_have_the_draws);
+}
+
+/* ============================================================================
  * Renderer commands
  * ========================================================================== */
 

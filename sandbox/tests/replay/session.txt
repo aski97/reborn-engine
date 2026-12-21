@@ -1,15 +1,16 @@
 # A visit to every hall of the sandbox: the sandbox_replay.session test plays it again and compares
 # what comes out with the files beside this one. Window 1280x720.
 #
-# No capture of the audio device's hall, which shows measured times: its keys are used all the same.
-# The camera goes by sandbox.goto alone: flights and WASD follow the wall clock.
+# No capture of the audio device's hall, which shows measured times: its keys are used all the same,
+# and the overview's picture is zoomed in by the wheel, down to the third row.
+# The camera goes by sandbox.goto and the wheel: flights and WASD follow the wall clock.
 input.real off
 pause
 sandbox.clear 0.1 0.1 0.15
 sandbox.seed 42
 step 30
 status
-screen.capture overview.png
+sandbox.goto all
 sandbox.state
 # The overview has no keys of its own: the camera stays
 input.tap t
@@ -167,9 +168,11 @@ step 2
 input.state
 screen.capture outside_captured.png
 sandbox.goto all
+input.mouse 640 0
+input.wheel 5
 step 2
 sandbox.state
-screen.capture overview_end.png
+screen.capture overview.png
 # 1.5 Sprite sheets, last so that its steps change no other picture: the farmer on the way back,
 # flipped, then going
 sandbox.goto sprites

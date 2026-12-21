@@ -1,6 +1,8 @@
 # 0063 — Rounded corners and borders, and when a draw gets a struct of its own
 
 - **Status:** Accepted
+- **Changed by:** [0072](0072-batched-2d-renderer.md) (a quad's data are a record in a buffer; only
+  the view is still pushed)
 - **Date:** 2026-12-15
 
 ## Context

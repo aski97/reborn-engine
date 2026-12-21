@@ -2,7 +2,8 @@
 
 - **Status:** Accepted
 - **Changed by:** v0.4.0 (B2: other areas and halls, in `docs/features/sandbox.md`; F1: a hall's keys
-  work in that hall only, the overlay has no HUD scale)
+  work in that hall only, the overlay has no HUD scale);
+  [0072](0072-batched-2d-renderer.md) (a hall shows its contents at any zoom)
 - **Date:** 2026-11-29
 
 ## Context

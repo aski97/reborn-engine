@@ -73,6 +73,7 @@ reborn_add_test_executable(reborn_tests
     renderer/vulkan/test_vulkan_loader.c
     renderer/vulkan/test_vulkan_memory.c
     renderer/vulkan/test_vulkan_renderer.c
+    renderer/vulkan/test_vulkan_stream.c
     renderer/vulkan/test_vulkan_swapchain.c
     replay/replay_compare.c
     replay/test_replay_compare.c

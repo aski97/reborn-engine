@@ -76,6 +76,7 @@ bool rb_vk_frame_init(rb_vk_frame *frame, const rb_vk_device *device) {
 
 void rb_vk_frame_deinit(rb_vk_frame *frame, const rb_vk_device *device) {
     RB_ASSERT(frame != NULL && device != NULL);
+    rb_vk_stream_deinit(&frame->shapes, device);
     if (frame->done != VK_NULL_HANDLE) {
         device->vk.vkDestroyFence(device->handle, frame->done, NULL);
     }

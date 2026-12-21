@@ -72,15 +72,9 @@ static void null_set_space(void *state, const rb_renderer_space *space) {
     (void)space;
 }
 
-static void null_draw_quad(void *state, const rb_renderer_quad *quad) {
+static void null_draw_batch(void *state, const rb_renderer_batch *batch) {
     (void)state;
-    (void)quad;
-}
-
-static void null_draw_circle(void *state, const rb_circle_shape *shape, rb_color color) {
-    (void)state;
-    (void)shape;
-    (void)color;
+    (void)batch;
 }
 
 static bool null_create_texture(void *state, u32 slot, const rb_texture_desc *desc) {
@@ -134,8 +128,7 @@ const rb_renderer_backend RB_RENDERER_BACKEND_NULL = {
     .begin_frame = null_begin_frame,
     .end_frame = null_end_frame,
     .set_space = null_set_space,
-    .draw_quad = null_draw_quad,
-    .draw_circle = null_draw_circle,
+    .draw_batch = null_draw_batch,
     .create_texture = null_create_texture,
     .destroy_texture = null_destroy_texture,
     .set_vsync = null_set_vsync,

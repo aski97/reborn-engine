@@ -87,6 +87,7 @@ set(REBORN_SOURCES
     src/renderer/vulkan/vulkan_pipeline.c
     src/renderer/vulkan/vulkan_renderer.c
     src/renderer/vulkan/vulkan_result.c
+    src/renderer/vulkan/vulkan_stream.c
     src/renderer/vulkan/vulkan_swapchain.c
     src/renderer/vulkan/vulkan_texture.c
     src/text/font.c
@@ -151,7 +152,7 @@ set(REBORN_SHADERS
 
 # Each shader becomes `<name>.inc`, the SPIR-V words as a C initializer list (-mfmt=c), included
 # by the renderer: no file to find at run time. The depfile lists the files a shader
-# #includes (quad.glsl, circle.glsl), so editing one recompiles every shader that includes it.
+# #includes (quad.glsl, view.glsl...), so editing one recompiles every shader that includes it.
 set(REBORN_SHADER_DIR ${CMAKE_CURRENT_BINARY_DIR}/generated/shaders)
 set(REBORN_SHADER_OUTPUTS)
 foreach(shader IN LISTS REBORN_SHADERS)

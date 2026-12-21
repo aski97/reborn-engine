@@ -4,7 +4,8 @@
 - **Changed by:** [0062](0062-public-functions-read-again.md) (A2: `rb_renderer_draw_quad` is the
   only shorthand left);
   [0063](0063-rounded-corners-and-borders.md) (the push constants hold other fields);
-  [0071](0071-sprites-from-sheets.md) (the shader takes the region in pixels, and reads only there)
+  [0071](0071-sprites-from-sheets.md) (the shader takes the region in pixels, and reads only there);
+  [0072](0072-batched-2d-renderer.md) (a quad's data are a record in a buffer, not push constants)
 - **Date:** 2026-11-28
 
 ## Context

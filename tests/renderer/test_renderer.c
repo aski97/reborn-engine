@@ -28,14 +28,25 @@
 #define RECORD_HEIGHT           100
 #define RECORD_TEXTURE_SIZE_MAX 64
 
+#define RECORD_MAX_BATCHES 16
+
+typedef struct record_batch {
+    rb_renderer_shape shape;
+    u32               texture;
+    u32               count;
+    f32               scale; /* of the space it was drawn in */
+} record_batch;
+
 typedef struct record_state {
     rb_renderer_frame_desc frame;
     rb_renderer_space      space;
+    /* The batches since the backend started, the first RECORD_MAX_BATCHES. */
+    record_batch batches[RECORD_MAX_BATCHES];
+    u32          batch_count;
+    /* The last shape of each kind. */
     rb_renderer_quad       quad;
-    rb_sprite_edges        edges;
-    rb_circle_shape        circle;
-    u32                    quads;
-    u32                    circles;
+    rb_renderer_edged_quad edged_quad;
+    rb_renderer_circle     circle;
     u32                    vsync_changes;
     bool                   filled[RB_RENDERER_TEXTURE_SLOTS];
 } record_state;
@@ -78,21 +89,22 @@ static void record_set_space(void *state, const rb_renderer_space *space) {
     record->space = *space;
 }
 
-static void record_draw_quad(void *state, const rb_renderer_quad *quad) {
+static void record_draw_batch(void *state, const rb_renderer_batch *batch) {
     record_state *record = state;
-    ++record->quads;
-    record->quad = *quad;
-    if (quad->edges != NULL) {
-        record->edges = *quad->edges;
-        record->quad.edges = &record->edges;
+    RB_REQUIRE(batch->count > 0 && batch->count <= RB_RENDERER_MAX_BATCH_SHAPES);
+    if (record->batch_count < RECORD_MAX_BATCHES) {
+        record->batches[record->batch_count] =
+            (record_batch){batch->shape, batch->texture, batch->count, record->space.scale.x};
     }
-}
-
-static void record_draw_circle(void *state, const rb_circle_shape *shape, rb_color color) {
-    (void)color;
-    record_state *record = state;
-    ++record->circles;
-    record->circle = *shape;
+    ++record->batch_count;
+    u32 last = batch->count - 1;
+    if (batch->shape == RB_RENDERER_SHAPE_QUAD) {
+        record->quad = batch->records->quads[last];
+    } else if (batch->shape == RB_RENDERER_SHAPE_EDGED_QUAD) {
+        record->edged_quad = batch->records->edged_quads[last];
+    } else {
+        record->circle = batch->records->circles[last];
+    }
 }
 
 static bool record_create_texture(void *state, u32 slot, const rb_texture_desc *desc) {
@@ -142,8 +154,7 @@ static const rb_renderer_backend RECORD_BACKEND = {
     .begin_frame = record_begin_frame,
     .end_frame = record_end_frame,
     .set_space = record_set_space,
-    .draw_quad = record_draw_quad,
-    .draw_circle = record_draw_circle,
+    .draw_batch = record_draw_batch,
     .create_texture = record_create_texture,
     .destroy_texture = record_destroy_texture,
     .set_vsync = record_set_vsync,
@@ -493,17 +504,18 @@ RB_TEST(renderer, a_sprite_without_a_texture_is_drawn_with_the_white_one) {
     rb_texture stale = create_texture(renderer, 4, 4);
     rb_texture_destroy(renderer, stale);
     const rb_texture none[] = {{0}, stale};
-    RB_REQUIRE(rb_renderer_begin_frame(renderer));
-    for (usize i = 0; i < RB_ARRAY_COUNT(none); ++i) {
+    for (u32 i = 0; i < RB_ARRAY_COUNT(none); ++i) {
+        RB_REQUIRE(rb_renderer_begin_frame(renderer));
         rb_renderer_draw_sprite(renderer,
                                 &(rb_sprite){.rect = {1.0f, 2.0f, 3.0f, 4.0f}, .texture = none[i]});
-        const rb_renderer_quad *quad = &recorded(renderer)->quad;
-        RB_EXPECT_EQ_UINT(quad->texture, RB_RENDERER_MAX_TEXTURES);
-        RB_EXPECT(recorded(renderer)->filled[quad->texture]);
-        RB_EXPECT_RECT_NEAR(quad->source, 0.0f, 0.0f, 1.0f, 1.0f, 0.0f);
-        RB_EXPECT(quad->edges == NULL);
+        rb_renderer_end_frame(renderer);
+        RB_REQUIRE(recorded(renderer)->batch_count == i + 1);
+        const record_batch *batch = &recorded(renderer)->batches[i];
+        RB_EXPECT_EQ_INT(batch->shape, RB_RENDERER_SHAPE_QUAD);
+        RB_EXPECT_EQ_UINT(batch->texture, RB_RENDERER_MAX_TEXTURES);
+        RB_EXPECT(recorded(renderer)->filled[batch->texture]);
+        RB_EXPECT_RECT_NEAR(recorded(renderer)->quad.source, 0.0f, 0.0f, 1.0f, 1.0f, 0.0f);
     }
-    rb_renderer_end_frame(renderer);
     rb_test_window_close(&test);
 }
 
@@ -517,13 +529,13 @@ RB_TEST(renderer, a_sprite_shows_its_region_of_its_texture) {
     rb_renderer_draw_sprite(renderer, &(rb_sprite){.rect = {1.0f, 2.0f, 30.0f, 40.0f},
                                                    .texture = texture,
                                                    .source = {1.0f, 1.0f, 2.0f, 1.0f}});
+    rb_renderer_end_frame(renderer);
     const rb_renderer_quad *quad = &recorded(renderer)->quad;
-    RB_EXPECT_EQ_UINT(quad->texture, rb_handle_index(texture.id));
+    RB_EXPECT_EQ_UINT(recorded(renderer)->batches[0].texture, rb_handle_index(texture.id));
     RB_EXPECT_RECT_NEAR(quad->source, 1.0f, 1.0f, 2.0f, 1.0f, 0.0f);
     RB_EXPECT_VEC2_NEAR(quad->corners.origin, 1.0f, 2.0f, 1e-6f);
     RB_EXPECT_VEC2_NEAR(quad->corners.axis_x, 30.0f, 0.0f, 1e-6f);
     RB_EXPECT_VEC2_NEAR(quad->corners.axis_y, 0.0f, 40.0f, 1e-6f);
-    rb_renderer_end_frame(renderer);
     rb_test_window_close(&test);
 }
 
@@ -538,11 +550,11 @@ RB_TEST(renderer, a_sprite_is_placed_by_its_center_and_flipped) {
                                                    .texture = texture,
                                                    .source = {1.0f, 0.0f, 1.0f, 1.0f},
                                                    .flip_x = true});
+    rb_renderer_end_frame(renderer);
     const rb_renderer_quad *quad = &recorded(renderer)->quad;
     RB_EXPECT_RECT_NEAR(quad->source, 2.0f, 0.0f, -1.0f, 1.0f, 0.0f);
     RB_EXPECT_VEC2_NEAR(quad->corners.origin, 35.0f, 30.0f, 1e-6f);
     RB_EXPECT_VEC2_NEAR(quad->corners.axis_x, 30.0f, 0.0f, 1e-6f);
-    rb_renderer_end_frame(renderer);
     rb_test_window_close(&test);
 }
 
@@ -556,18 +568,124 @@ RB_TEST(renderer, soft_edges_know_the_size_of_a_pixel) {
     rb_camera2d camera = rb_camera2d_make((rb_vec2){0.0f, 0.0f}, (rb_vec2){2.0f, 1.0f});
     RB_REQUIRE(rb_renderer_begin_frame(renderer));
     rb_renderer_draw_sprite(renderer, &rounded);
-    RB_EXPECT_NEAR(recorded(renderer)->quad.pixel_size, 1.0f, 1e-6f);
     rb_renderer_set_camera(renderer, &camera);
+    RB_EXPECT_NEAR(recorded(renderer)->edged_quad.pixel_size, 1.0f, 1e-6f);
     rb_renderer_draw_sprite(renderer, &rounded);
-    RB_REQUIRE(recorded(renderer)->quad.edges != NULL);
-    RB_EXPECT_NEAR(recorded(renderer)->edges.corner_radius, 0.25f, 1e-6f);
-    RB_EXPECT_NEAR(recorded(renderer)->quad.pixel_size, 0.01f, 1e-6f);
     rb_renderer_draw_circle(renderer, &circle);
-    RB_EXPECT_NEAR(recorded(renderer)->circle.extent, 0.51f, 1e-6f);
     /* With no radius there is nothing to draw: the backend is not asked. */
     rb_renderer_draw_circle(renderer, &(rb_circle){0});
-    RB_EXPECT_EQ_UINT(recorded(renderer)->circles, 1);
-    RB_EXPECT_EQ_UINT(recorded(renderer)->quads, 2);
     rb_renderer_end_frame(renderer);
+    RB_EXPECT_NEAR(recorded(renderer)->edged_quad.edges.corner_radius, 0.25f, 1e-6f);
+    RB_EXPECT_NEAR(recorded(renderer)->edged_quad.pixel_size, 0.01f, 1e-6f);
+    RB_EXPECT_NEAR(recorded(renderer)->circle.shape.extent, 0.51f, 1e-6f);
+    RB_REQUIRE(recorded(renderer)->batch_count == 3);
+    RB_EXPECT_EQ_UINT(recorded(renderer)->batches[2].count, 1);
+    rb_test_window_close(&test);
+}
+
+/* ============================================================================
+ * Batches
+ * ========================================================================== */
+
+static void draw_textured(rb_renderer *renderer, rb_texture texture) {
+    rb_renderer_draw_sprite(renderer,
+                            &(rb_sprite){.rect = {0.0f, 0.0f, 8.0f, 8.0f}, .texture = texture});
+}
+
+/* Another kind of shape, another texture: a new batch, and never a different order. */
+RB_TEST(renderer, shapes_alike_in_a_row_share_a_batch) {
+    rb_test_window test;
+    rb_renderer   *renderer = open_recording(&test);
+    RB_REQUIRE(renderer != NULL);
+    rb_texture a = create_texture(renderer, 4, 4);
+    rb_texture b = create_texture(renderer, 4, 4);
+    rb_sprite  bordered = {.rect = {0.0f, 0.0f, 8.0f, 8.0f}, .texture = b, .border_width = 1.0f};
+    rb_circle  circle = {.radius = 4.0f};
+    RB_REQUIRE(rb_renderer_begin_frame(renderer));
+    draw_textured(renderer, a);
+    draw_textured(renderer, a);
+    draw_textured(renderer, a);
+    draw_textured(renderer, b);
+    rb_renderer_draw_sprite(renderer, &bordered);
+    rb_renderer_draw_sprite(renderer, &bordered);
+    rb_renderer_draw_circle(renderer, &circle);
+    rb_renderer_draw_circle(renderer, &circle);
+    draw_textured(renderer, a);
+    rb_renderer_end_frame(renderer);
+
+    const u32          slot_a = rb_handle_index(a.id);
+    const u32          slot_b = rb_handle_index(b.id);
+    const record_batch expected[] = {
+        {.shape = RB_RENDERER_SHAPE_QUAD, .texture = slot_a, .count = 3},
+        {.shape = RB_RENDERER_SHAPE_QUAD, .texture = slot_b, .count = 1},
+        {.shape = RB_RENDERER_SHAPE_EDGED_QUAD, .texture = slot_b, .count = 2},
+        {.shape = RB_RENDERER_SHAPE_CIRCLE, .texture = 0, .count = 2},
+        {.shape = RB_RENDERER_SHAPE_QUAD, .texture = slot_a, .count = 1},
+    };
+    RB_REQUIRE(recorded(renderer)->batch_count == RB_ARRAY_COUNT(expected));
+    for (usize i = 0; i < RB_ARRAY_COUNT(expected); ++i) {
+        RB_EXPECT_EQ_INT(recorded(renderer)->batches[i].shape, expected[i].shape);
+        RB_EXPECT_EQ_UINT(recorded(renderer)->batches[i].texture, expected[i].texture);
+        RB_EXPECT_EQ_UINT(recorded(renderer)->batches[i].count, expected[i].count);
+    }
+    rb_renderer_frame_counts counts = rb_renderer_get_frame_counts(renderer);
+    RB_EXPECT_EQ_UINT(counts.draws, 9);
+    RB_EXPECT_EQ_UINT(counts.batches, RB_ARRAY_COUNT(expected));
+    rb_test_window_close(&test);
+}
+
+/* Its shapes would otherwise show in the space set after them. */
+RB_TEST(renderer, a_batch_is_drawn_in_the_space_of_its_shapes) {
+    rb_test_window test;
+    rb_renderer   *renderer = open_recording(&test);
+    RB_REQUIRE(renderer != NULL);
+    rb_texture  texture = create_texture(renderer, 4, 4);
+    rb_camera2d camera = rb_camera2d_make((rb_vec2){0.0f, 0.0f}, (rb_vec2){2.0f, 1.0f});
+    RB_REQUIRE(rb_renderer_begin_frame(renderer));
+    draw_textured(renderer, texture);
+    rb_renderer_set_camera(renderer, &camera);
+    draw_textured(renderer, texture);
+    /* Two changes with nothing drawn in between: no empty batch. */
+    rb_renderer_set_camera(renderer, NULL);
+    rb_renderer_set_camera(renderer, &camera);
+    rb_renderer_end_frame(renderer);
+    RB_REQUIRE(recorded(renderer)->batch_count == 2);
+    RB_EXPECT_NEAR(recorded(renderer)->batches[0].scale, 2.0f / RECORD_WIDTH, 1e-6f);
+    RB_EXPECT_NEAR(recorded(renderer)->batches[1].scale, 1.0f, 1e-6f);
+    rb_test_window_close(&test);
+}
+
+RB_TEST(renderer, a_full_batch_is_followed_by_another) {
+    rb_test_window test;
+    rb_renderer   *renderer = open_recording(&test);
+    RB_REQUIRE(renderer != NULL);
+    const u32 count = 2 * RB_RENDERER_MAX_BATCH_SHAPES + 1;
+    RB_REQUIRE(rb_renderer_begin_frame(renderer));
+    for (u32 i = 0; i < count; ++i) {
+        rb_renderer_draw_quad(renderer, (f32)i, 0.0f, 1.0f, 1.0f, (rb_color){0});
+    }
+    rb_renderer_end_frame(renderer);
+    RB_REQUIRE(recorded(renderer)->batch_count == 3);
+    RB_EXPECT_EQ_UINT(recorded(renderer)->batches[0].count, RB_RENDERER_MAX_BATCH_SHAPES);
+    RB_EXPECT_EQ_UINT(recorded(renderer)->batches[1].count, RB_RENDERER_MAX_BATCH_SHAPES);
+    RB_EXPECT_EQ_UINT(recorded(renderer)->batches[2].count, 1);
+    RB_EXPECT_NEAR(recorded(renderer)->quad.corners.origin.x, (f32)(count - 1), 0.0f);
+    rb_test_window_close(&test);
+}
+
+RB_TEST(renderer, the_counts_are_of_one_frame) {
+    rb_test_window test;
+    rb_renderer   *renderer = open_recording(&test);
+    RB_REQUIRE(renderer != NULL);
+    RB_REQUIRE(rb_renderer_begin_frame(renderer));
+    rb_renderer_draw_quad(renderer, 0.0f, 0.0f, 1.0f, 1.0f, (rb_color){0});
+    rb_renderer_end_frame(renderer);
+    RB_EXPECT_EQ_UINT(rb_renderer_get_frame_counts(renderer).draws, 1);
+    RB_EXPECT_EQ_UINT(rb_renderer_get_frame_counts(renderer).batches, 1);
+    RB_REQUIRE(rb_renderer_begin_frame(renderer));
+    rb_renderer_end_frame(renderer);
+    RB_EXPECT_EQ_UINT(rb_renderer_get_frame_counts(renderer).draws, 0);
+    RB_EXPECT_EQ_UINT(rb_renderer_get_frame_counts(renderer).batches, 0);
+    RB_EXPECT_EQ_UINT(recorded(renderer)->batch_count, 1);
     rb_test_window_close(&test);
 }

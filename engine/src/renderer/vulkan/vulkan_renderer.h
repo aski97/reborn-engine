@@ -44,13 +44,13 @@ typedef struct rb_vk_renderer {
 
     /* Textures and what they share: the pipelines are built with their set layout. */
     rb_vk_textures textures;
-    /* Quads and circles, built for the swapchain's format once a swapchain exists. */
+    /* One per kind of shape, built for the swapchain's format once a swapchain exists. */
     rb_vk_pipelines pipelines;
 
     rb_vk_frame frames[RB_VK_FRAMES_IN_FLIGHT];
     u32         frame_index; /* the copy the current or next frame uses */
     u32         image_index; /* the swapchain image acquired by the current frame */
-    /* The texture set the current frame last bound: a draw rebinds only on a change. */
+    /* The texture set the current frame last bound: a batch rebinds only on a change. */
     VkDescriptorSet bound_set;
     /* The pipeline the current frame last bound: rebound only on a change. */
     VkPipeline bound_pipeline;

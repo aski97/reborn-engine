@@ -1,6 +1,8 @@
 # 0065 — Renderer backends: a table of functions, and one that draws nothing
 
 - **Status:** Accepted
+- **Changed by:** [0072](0072-batched-2d-renderer.md) (a backend gets batches of shapes, no longer
+  one at a time)
 - **Date:** 2026-12-16
 
 ## Context

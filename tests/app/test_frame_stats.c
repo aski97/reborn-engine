@@ -124,6 +124,25 @@ RB_TEST(frame_stats, input_age_averages_the_rendered_frames_only) {
     RB_EXPECT_NEAR(stats.published.input_age_max_ms, 7.0, 1e-9);
 }
 
+/* A frame not rendered drew nothing, which says nothing of the ones that are. */
+RB_TEST(frame_stats, draws_and_batches_are_the_last_rendered_frames) {
+    rb_frame_stats stats;
+    u64            now = 0;
+    rb_frame_stats_init(&stats, RB_NS_PER_S, now);
+    rb_frame_sample sample = {
+        .interval_ns = 100 * MS, .rendered = true, .draws = 300, .batches = 20};
+    add_frames(&stats, &now, 5, sample);
+    sample.draws = 40;
+    sample.batches = 3;
+    add_frames(&stats, &now, 1, sample);
+    RB_EXPECT(add_frames(&stats, &now, 4, (rb_frame_sample){.interval_ns = 100 * MS}));
+    RB_EXPECT_EQ_UINT(stats.published.draws, 40);
+    RB_EXPECT_EQ_UINT(stats.published.batches, 3);
+    /* The next window has none of its own. */
+    RB_EXPECT(add_frames(&stats, &now, 10, (rb_frame_sample){.interval_ns = 100 * MS}));
+    RB_EXPECT_EQ_UINT(stats.published.draws, 0);
+}
+
 RB_TEST(frame_stats, no_rendered_frame_is_an_input_age_of_zero) {
     rb_frame_stats stats;
     u64            now = 0;

@@ -5,7 +5,9 @@
   [0063](0063-rounded-corners-and-borders.md) (the push constants hold other fields);
   [0029](0029-circles-and-arcs.md), [0063](0063-rounded-corners-and-borders.md) (more than one
   pipeline); [0069](0069-images-from-png-files.md) (H2: the blending takes colors already multiplied
-  by their alpha)
+  by their alpha);
+  [0072](0072-batched-2d-renderer.md) (F1: the shapes are records in a buffer, many to a draw call;
+  the push constants hold only the space)
 - **Date:** 2026-11-17
 
 ## Context

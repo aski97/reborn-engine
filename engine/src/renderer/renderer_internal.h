@@ -70,4 +70,12 @@ void rb_renderer_set_draws_allowed(rb_renderer *renderer, bool allowed);
  */
 void rb_renderer_end_frame(rb_renderer *renderer);
 
+typedef struct rb_renderer_frame_counts {
+    u32 draws;   /* shapes: a glyph of a text is one */
+    u32 batches; /* the draw calls they took */
+} rb_renderer_frame_counts;
+
+/* Of the last frame begun: complete once it has ended. */
+rb_renderer_frame_counts rb_renderer_get_frame_counts(const rb_renderer *renderer);
+
 #endif /* RB_RENDERER_RENDERER_INTERNAL_H */

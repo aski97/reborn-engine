@@ -86,7 +86,7 @@ static void hud_draw_frame_graph(const sandbox_hud *hud, rb_renderer *renderer, 
  * ========================================================================== */
 
 #define STATS_LINE   18.0f /* 16-pixel glyphs, 2 pixels apart */
-#define STATS_ROWS   12u
+#define STATS_ROWS   13u
 #define STATS_COLUMN 416.0f /* 26 glyphs */
 #define STATS_GAP    32.0f
 #define STATS_VALUE  80.0f /* a value column: 4 glyphs and a space */
@@ -137,7 +137,8 @@ static void hud_bytes_row(rb_arena *frame, const sandbox_table *table, u32 row, 
  * Left half: the frame. Times run from a frame's start to the next one's, waits
  * included: with vsync they sit at the refresh period. Work is what the frame
  * costs without its waits; update and render are parts of it. Input: the age of
- * the input a frame shows when it is handed over. Then the GPU, the swapchain
+ * the input a frame shows when it is handed over. Draws: the shapes of the last
+ * frame, and the draw calls they took. Then the GPU, the swapchain
  * and the validation counts.
  */
 static void hud_draw_stats_frame(rb_app *app, const sandbox_table *table) {
@@ -161,22 +162,25 @@ static void hud_draw_stats_frame(rb_app *app, const sandbox_table *table) {
                known);
     hud_ms_row(frame, table, 6, RB_STRING("input"), stats.input_age_avg_ms, NULL,
                stats.input_age_max_ms, known);
+    sandbox_table_text(table, 7, &table->label, false, RB_STRING("draws"));
+    line = rb_string_format(frame, "%u in %u batches", stats.draws, stats.batches);
+    sandbox_table_text(table, 7, &table->value, true, known ? line : RB_STRING("-"));
 
     rb_renderer     *renderer = rb_app_get_renderer(app);
     rb_renderer_info info = rb_renderer_get_info(renderer);
-    sandbox_table_text(table, 7, &table->title, false, RB_STRING("GPU"));
-    sandbox_table_text(table, 7, &table->value, true, info.gpu_type);
+    sandbox_table_text(table, 8, &table->title, false, RB_STRING("GPU"));
+    sandbox_table_text(table, 8, &table->value, true, info.gpu_type);
     /* Cut to the column: driver names run to 40 characters and more. */
-    sandbox_table_text(table, 8, &table->value, false, sandbox_cut(info.gpu_name, 26));
-    sandbox_table_text(table, 9, &table->value, false, info.present_mode);
+    sandbox_table_text(table, 9, &table->value, false, sandbox_cut(info.gpu_name, 26));
+    sandbox_table_text(table, 10, &table->value, false, info.present_mode);
     line =
         rb_string_format(frame, "vsync " RB_STRING_FMT, RB_STRING_ARG(rb_vsync_name(info.vsync)));
-    sandbox_table_text(table, 9, &table->value, true, line);
+    sandbox_table_text(table, 10, &table->value, true, line);
     line = rb_string_format(frame, "%ux%u, %u images", info.width, info.height, info.image_count);
-    sandbox_table_text(table, 10, &table->value, false, line);
+    sandbox_table_text(table, 11, &table->value, false, line);
 
     rb_renderer_validation_stats validation = rb_renderer_get_validation_stats(renderer);
-    sandbox_table_text(table, 11, &table->label, false, RB_STRING("validation"));
+    sandbox_table_text(table, 12, &table->label, false, RB_STRING("validation"));
     rb_text_style counts = table->value;
     if (validation.enabled) {
         line = rb_string_format(frame, "%u err  %u warn", validation.errors, validation.warnings);
@@ -187,7 +191,7 @@ static void hud_draw_stats_frame(rb_app *app, const sandbox_table *table) {
     } else {
         line = RB_STRING("off");
     }
-    sandbox_table_text(table, 11, &counts, true, line);
+    sandbox_table_text(table, 12, &counts, true, line);
 }
 
 /*

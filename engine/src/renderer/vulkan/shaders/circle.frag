@@ -6,10 +6,13 @@
 // A circle: how much of each pixel the shape covers, from its distance from the edge.
 #version 450
 
-#include "circle.glsl"
-
 // This pixel's offset from the circle's center, in the current space.
 layout(location = 0) in vec2 offset;
+// The circle's record (circle.vert).
+layout(location = 1) flat in vec2 radii; // outer, inner
+layout(location = 2) flat in vec2 middle;
+layout(location = 3) flat in vec2 half_sweep;
+layout(location = 4) flat in vec4 color;
 
 layout(location = 0) out vec4 out_color;
 
@@ -23,17 +26,16 @@ void main() {
 
     // Signed distance from the shape's edge: negative inside, positive outside. Each edge gives
     // one; `max` keeps the one the pixel is furthest past, which is the intersection.
-    float d = dist - circle.outer;
-    if (circle.inner > 0.0) {
+    float d = dist - radii.x;
+    if (radii.y > 0.0) {
         // A ring: also outside where it is closer to the center than the inner edge.
-        d = max(d, circle.inner - dist);
+        d = max(d, radii.y - dist);
     }
-    if (circle.half_sweep.x > -1.0) {
+    if (half_sweep.x > -1.0) {
         // An arc. Turned into its frame, with the middle along +x, and mirrored across that axis:
         // both ends become the one at the angle of half the sweep, above.
-        vec2 p = vec2(dot(offset, circle.middle),
-                      abs(circle.middle.x * offset.y - circle.middle.y * offset.x));
-        vec2 end = circle.half_sweep;
+        vec2 p = vec2(dot(offset, middle), abs(middle.x * offset.y - middle.y * offset.x));
+        vec2 end = half_sweep;
         // Signed distance from the end's line, positive past it (cross product).
         float past = end.x * p.y - end.y * p.x;
         // Behind the center the end's nearest point is the center itself, not the line, which goes
@@ -47,6 +49,6 @@ void main() {
     // straight fade in between: the antialiasing. The color is multiplied by its alpha, as in every
     // draw.
     float coverage = clamp(0.5 - d / pixel, 0.0, 1.0);
-    float alpha = circle.color.a * coverage;
-    out_color = vec4(circle.color.rgb * alpha, alpha);
+    float alpha = color.a * coverage;
+    out_color = vec4(color.rgb * alpha, alpha);
 }

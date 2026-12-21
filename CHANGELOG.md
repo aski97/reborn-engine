@@ -9,6 +9,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   the Linux container on files changed at random, with libFuzzer (ADR 0069).
 - Platform: a window has its program's icon with no code: on Windows the executable's, on Linux
   `icon.png` in the assets (ADR 0070).
+- App: `rb_app_frame_stats` has `draws` and `batches`, the shapes of the last frame and the draw calls
+  they took; in the `stats` command and the sandbox's overlay too (ADR 0072).
 - Renderer: validation also checks the barriers, the order between what the GPU writes and what it
   reads: one that is missing is an error in debug builds and in the tests. It costs some time there
   (the sandbox's first view from 2.7 to 4.4 ms a frame), nothing in release.
@@ -30,10 +32,14 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   its name in front (ADR blink-0002) and listed in the same index.
 - Build: `reborn_add_game` wants a game's PNG icon in `assets/icon.png`, no longer in
   `icon/<name>.png`; the Linux packages have it there too.
+- Renderer: shapes that follow one another, of the same kind, with the same texture and in the same
+  space, are one draw call. The games change nothing; the sandbox's overview, 6000 shapes, went from
+  3.6 to 2.0 ms of rendering a frame (ADR 0072).
 - Renderer: textures have premultiplied alpha on the GPU: with the linear filter the edges of a sprite
   no longer darken with the color of its transparent pixels. Images and `rb_color` keep straight
   alpha. A translucent color brighter than white (`rb_color_linear` above 1) is brighter than before
   (ADR 0069).
+- Sandbox: the overview shows the contents of every hall, no longer only their names.
 
 ### Removed
 - Platform: `icons` and `icon_count` of `rb_window_desc`, `RB_WINDOW_ICON_SIDE_MAX` and

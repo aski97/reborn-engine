@@ -14,7 +14,6 @@
 #include "sandbox.h"
 
 #include <math.h>
-#include <stdio.h>
 
 #include <reborn/core/clock.h>
 #include <reborn/core/log.h>
@@ -63,8 +62,6 @@ static const gallery_area GALLERY_AREAS[] = {
 #define GALLERY_PAN_SPEED 900.0f /* window pixels per second, at any zoom */
 #define GALLERY_ZOOM_MIN  0.1f
 #define GALLERY_ZOOM_MAX  16.0f
-/* Below this zoom the halls' own text is a blur: each shows its name in large letters. */
-#define GALLERY_PLATE_ZOOM 0.5f
 
 /* An area and a column: where a hall is. */
 typedef struct gallery_place {
@@ -331,11 +328,11 @@ static void gallery_draw_labels(const sandbox_state *game, rb_renderer *renderer
 
 /*
  * The hall's frame, in its own units: a dark ground, a border (yellow on the
- * current hall), then, unless only its plate is drawn, its number and title,
- * its keys, and the gallery's keys at the bottom.
+ * current hall), its number and title, its keys, and the gallery's keys at the
+ * bottom.
  */
 static void gallery_draw_frame(const sandbox_state *game, const sandbox_view *view, u32 index,
-                               bool current, bool plate) {
+                               bool current) {
     rb_renderer  *renderer = view->renderer;
     const f32     w = SANDBOX_HALL_WIDTH;
     const f32     h = SANDBOX_HALL_HEIGHT;
@@ -348,9 +345,6 @@ static void gallery_draw_frame(const sandbox_state *game, const sandbox_view *vi
                                          .color = rb_color_srgb(0.05f, 0.06f, 0.08f, 0.94f),
                                          .border_width = 2.0f,
                                          .border_color = border});
-    if (plate) {
-        return;
-    }
     rb_renderer_draw_quad(renderer, 2.0f, 30.0f, w - 4.0f, 1.0f, rule);
     rb_renderer_draw_quad(renderer, 2.0f, h - 18.0f, w - 4.0f, 1.0f, rule);
     if (game->font == NULL) {
@@ -370,32 +364,6 @@ static void gallery_draw_frame(const sandbox_state *game, const sandbox_view *vi
         sandbox_style(game->font, SANDBOX_FONT_SIZE, rb_color_srgb(1.0f, 1.0f, 1.0f, 0.45f));
     rb_text_draw(renderer, SANDBOX_HALL_MARGIN, h - 12.0f, &footer,
                  rb_string_from_cstr(GALLERY_NAVIGATION));
-}
-
-/*
- * Zoomed far out, the hall's own text is a blur: in place of its contents, its
- * number and title in the largest whole multiple of the font that fits the
- * frame. It also saves thousands of draws (a glyph is one) in the overview.
- */
-static void gallery_draw_plate(const sandbox_state *game, const sandbox_view *view, u32 index) {
-    if (game->font == NULL) {
-        return;
-    }
-    rb_renderer        *renderer = view->renderer;
-    const sandbox_hall *hall = gallery_hall(index);
-    gallery_place       place = gallery_locate(index);
-    rb_text_style       style = sandbox_style(game->font, SANDBOX_FONT_SIZE, SANDBOX_WHITE);
-    style.align_x = RB_TEXT_ALIGN_CENTER;
-    style.align_y = RB_TEXT_ALIGN_MIDDLE;
-    f32 width = rb_text_measure(&style, hall->title).x;
-    f32 times = floorf((SANDBOX_HALL_WIDTH - 2.0f * SANDBOX_HALL_MARGIN) / width);
-    style.size = SANDBOX_FONT_SIZE * rb_clamp(times, 1.0f, 8.0f);
-    rb_text_draw(renderer, SANDBOX_HALL_WIDTH * 0.5f, SANDBOX_HALL_HEIGHT * 0.6f, &style,
-                 hall->title);
-    rb_string number = rb_string_format(view->frame, "%u.%u", place.area + 1, place.column + 1);
-    style.size = 8.0f * SANDBOX_FONT_SIZE;
-    style.color = SANDBOX_YELLOW;
-    rb_text_draw(renderer, SANDBOX_HALL_WIDTH * 0.5f, SANDBOX_HALL_HEIGHT * 0.25f, &style, number);
 }
 
 /* Whether any of the hall is in the area the camera shows. */
@@ -443,11 +411,8 @@ void sandbox_gallery_render(sandbox_state *game, rb_app *app, f64 alpha) {
         sandbox_view view = gallery_view(game, app, &camera, window, i, alpha);
         rb_renderer_set_camera(renderer, &view.camera);
         const sandbox_hall *hall = gallery_hall(i);
-        bool                plate = gallery->zoom < GALLERY_PLATE_ZOOM;
-        gallery_draw_frame(game, &view, i, hall == gallery_current(gallery), plate);
-        if (plate) {
-            gallery_draw_plate(game, &view, i);
-        } else if (hall->draw != NULL) {
+        gallery_draw_frame(game, &view, i, hall == gallery_current(gallery));
+        if (hall->draw != NULL) {
             hall->draw(game, &view);
             /* A hall may set a camera of its own (the camera hall): back to the hall's. */
             rb_renderer_set_camera(renderer, &view.camera);

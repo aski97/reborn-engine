@@ -369,6 +369,9 @@ static void app_loop(rb_app *app, const rb_app_config *config) {
             sample.rendered = true;
             sample.input_age_ns = render_end - app->last_pump_ns;
             rb_renderer_end_frame(app->renderer);
+            rb_renderer_frame_counts counts = rb_renderer_get_frame_counts(app->renderer);
+            sample.draws = counts.draws;
+            sample.batches = counts.batches;
         }
         ++app->frame_count;
         if (rb_app_is_quit_requested(app)) {

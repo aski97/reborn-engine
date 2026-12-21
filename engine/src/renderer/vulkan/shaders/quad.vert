@@ -7,22 +7,17 @@
 #version 450
 
 #include "quad.glsl"
+#include "view.glsl"
 
-// Two triangles sharing the diagonal from the top-left to the bottom-right corner, as fractions
-// of the quad's size: no vertex buffer, gl_VertexIndex picks the corner.
-const vec2 corners[6] = vec2[](vec2(0.0, 0.0), vec2(1.0, 0.0), vec2(1.0, 1.0),
-                               vec2(1.0, 1.0), vec2(0.0, 1.0), vec2(0.0, 0.0));
-
-// Where in the texture this corner reads, in its pixels: the same fractions, scaled into the region
-// the draw asked for, its first row at the top. The rasterizer interpolates it for every pixel.
+// The rasterizer interpolates the point for every pixel; `flat` values are the same all over.
 layout(location = 0) out vec2 out_point;
+layout(location = 1) flat out vec4 out_limits;
+layout(location = 2) flat out vec4 out_tint;
 
 void main() {
     vec2 corner = corners[gl_VertexIndex];
-    // Upright, the edges are (width, 0) and (0, height).
-    vec2 point = quad.origin + corner.x * quad.axis_x + corner.y * quad.axis_y;
-    // The view maps the space onto Vulkan's normalized coordinates, -1 at the viewport's top-left
-    // edge and +1 at its bottom-right, y down. A 2D space only stretches and moves.
-    gl_Position = vec4(point * quad.view.xy + quad.view.zw, 0.0, 1.0);
-    out_point = quad.source + corner * quad.source_size;
+    gl_Position = to_image(quad_place(corner));
+    out_point = quad_point(corner);
+    out_limits = quad_limits();
+    out_tint = premultiplied(color);
 }

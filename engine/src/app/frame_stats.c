@@ -69,6 +69,8 @@ static void frame_stats_publish(rb_frame_stats *stats, u64 now_ns) {
         .render_max_ms = frame_stats_ms(stats->render_max),
         .input_age_avg_ms = frame_stats_average_ms(stats->input_age_sum, stats->rendered_frames),
         .input_age_max_ms = frame_stats_ms(stats->input_age_max),
+        .draws = stats->draws,
+        .batches = stats->batches,
     };
 }
 
@@ -94,6 +96,8 @@ bool rb_frame_stats_add(rb_frame_stats *stats, const rb_frame_sample *sample, u6
     if (sample->rendered) {
         ++stats->rendered_frames;
         frame_stats_track(&stats->input_age_sum, &stats->input_age_max, sample->input_age_ns);
+        stats->draws = sample->draws;
+        stats->batches = sample->batches;
     }
     u64 bucket = sample->interval_ns / RB_FRAME_STATS_BUCKET_NS;
     ++stats->histogram[bucket < RB_FRAME_STATS_BUCKETS ? bucket : RB_FRAME_STATS_BUCKETS];

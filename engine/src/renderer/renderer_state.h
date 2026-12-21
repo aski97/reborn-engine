@@ -14,6 +14,7 @@
 
 #include "core/containers/handle_pool.h"
 #include "renderer/renderer_backend.h"
+#include "renderer/renderer_internal.h"
 
 typedef struct rb_renderer_texture_size {
     u32 width;
@@ -45,6 +46,16 @@ struct rb_renderer {
      * this far past them, so the fade fits.
      */
     f32 pixel_size;
+
+    /*
+     * The open batch: the shapes drawn and not yet handed to the backend, none when
+     * `batch_count` is 0. Its kind and texture are those of its first shape.
+     */
+    rb_renderer_shape        batch_shape;
+    u32                      batch_texture;
+    u32                      batch_count;
+    rb_renderer_records      batch_records;
+    rb_renderer_frame_counts counts; /* since the last frame begun */
 
     u32                      max_texture_size;
     rb_handle_pool           textures;

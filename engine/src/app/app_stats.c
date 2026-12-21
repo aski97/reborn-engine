@@ -41,6 +41,8 @@ static void cmd_stats(void *state, rb_app *app, const rb_command_args *args,
     reply_avg_max(json, RB_STRING("update_ms"), stats.update_avg_ms, stats.update_max_ms);
     reply_avg_max(json, RB_STRING("render_ms"), stats.render_avg_ms, stats.render_max_ms);
     reply_avg_max(json, RB_STRING("input_age_ms"), stats.input_age_avg_ms, stats.input_age_max_ms);
+    rb_json_write_u64(json, RB_STRING("draws"), stats.draws);
+    rb_json_write_u64(json, RB_STRING("batches"), stats.batches);
 }
 
 static void reply_arena(rb_json_writer *json, rb_string key, const rb_arena *arena) {
@@ -119,8 +121,9 @@ static void cmd_thread_stats(void *state, rb_app *app, const rb_command_args *ar
 
 static const rb_command_desc APP_STATS_COMMANDS[] = {
     {RB_STRING("stats"), RB_STRING_NONE,
-     RB_STRING("frame times, input age, frames and steps per second over the last second"), 0, 0,
-     cmd_stats},
+     RB_STRING("frame times, input age, frames and steps per second over the last second; draws "
+               "and batches of its last frame"),
+     0, 0, cmd_stats},
     {RB_STRING("memory.stats"), RB_STRING_NONE, RB_STRING("memory by tag, the arenas, the process"),
      0, 0, cmd_memory_stats},
     {RB_STRING("thread.stats"), RB_STRING_NONE,

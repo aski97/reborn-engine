@@ -275,6 +275,15 @@ typedef struct rb_app_frame_stats {
      */
     f64 input_age_avg_ms;
     f64 input_age_max_ms;
+    /*
+     * The last rendered frame's; 0 when none was. Shapes that follow one another
+     * go to the GPU in one draw call, a batch, while they are of the same kind
+     * (sprites; sprites with rounded corners or a border; circles), with the same
+     * texture, in the same space. Each batch has a cost, however few its shapes:
+     * when they are many hundreds, drawing what is alike together makes them fewer.
+     */
+    u32 draws; /* shapes: a glyph of a text is one */
+    u32 batches;
 } rb_app_frame_stats;
 
 /** The statistics of the last closed window. */

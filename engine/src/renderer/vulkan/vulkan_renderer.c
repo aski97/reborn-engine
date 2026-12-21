@@ -172,97 +172,69 @@ static void renderer_set_space(void *state, const rb_renderer_space *space) {
     };
     vk->vkCmdSetViewport(commands, 0, 1, &viewport);
     vk->vkCmdSetScissor(commands, 0, 1, &scissor);
-    /*
-     * Only the view: the rest is pushed with each draw. The pipelines share
-     * the layout and the view's offset, so it serves quads and circles alike.
-     */
-    f32 pushed[4] = {space->scale.x, space->scale.y, space->offset.x, space->offset.y};
-    _Static_assert(sizeof(pushed) == sizeof(((rb_vk_quad_push *)0)->view), "the whole view");
-    vk->vkCmdPushConstants(commands, renderer->pipelines.layout, RB_VK_PUSH_STAGES,
-                           offsetof(rb_vk_quad_push, view), sizeof(pushed), pushed);
+    f32 view[4] = {space->scale.x, space->scale.y, space->offset.x, space->offset.y};
+    _Static_assert(sizeof(view) == RB_VK_VIEW_PUSH_SIZE, "the whole view");
+    vk->vkCmdPushConstants(commands, renderer->pipelines.layout, VK_SHADER_STAGE_VERTEX_BIT, 0,
+                           sizeof(view), view);
 }
 
-/*
- * Binds `pipeline` unless the last draw used it already. The pushed view, the
- * viewport, the scissor and the texture set stay: the pipelines share their
- * layout, and viewport and scissor are dynamic in all.
- */
-static void renderer_use_pipeline(rb_vk_renderer *renderer, VkCommandBuffer commands,
-                                  VkPipeline pipeline) {
-    if (pipeline != renderer->bound_pipeline) {
-        renderer->device.vk.vkCmdBindPipeline(commands, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline);
-        renderer->bound_pipeline = pipeline;
+/* A batch's records, as they are in memory: which array, and how many bytes of it. */
+static const void *renderer_batch_bytes(const rb_renderer_batch *batch, VkDeviceSize *size) {
+    const rb_renderer_records *records = batch->records;
+    switch (batch->shape) {
+    case RB_RENDERER_SHAPE_QUAD:
+        *size = batch->count * sizeof(records->quads[0]);
+        return records->quads;
+    case RB_RENDERER_SHAPE_EDGED_QUAD:
+        *size = batch->count * sizeof(records->edged_quads[0]);
+        return records->edged_quads;
+    case RB_RENDERER_SHAPE_CIRCLE:
+        *size = batch->count * sizeof(records->circles[0]);
+        return records->circles;
+    case RB_RENDERER_SHAPE_COUNT:
+        break;
     }
+    *size = 0;
+    return NULL;
 }
+_Static_assert(sizeof(rb_renderer_records) <= RB_VK_STREAM_BLOCK_SIZE, "a batch is one write");
 
 /*
- * Only a quad with rounded corners or a border goes through the shader that
- * measures its edges: text and plain sprites, most of a frame, do not pay for
- * it.
+ * Pipeline and set are bound only when they change. The rest stays through a
+ * change: the pipelines share their layout, and viewport and scissor are dynamic
+ * in all.
  */
-static void renderer_draw_quad(void *state, const rb_renderer_quad *quad) {
+static void renderer_draw_batch(void *state, const rb_renderer_batch *batch) {
     rb_vk_renderer               *renderer = state;
     const rb_vk_device_functions *vk = &renderer->device.vk;
-    VkCommandBuffer               commands = renderer->frames[renderer->frame_index].commands;
-    const rb_sprite_edges        *edges = quad->edges;
-    renderer_use_pipeline(renderer, commands,
-                          edges != NULL ? renderer->pipelines.quad_edges
-                                        : renderer->pipelines.quad);
-    VkDescriptorSet set = renderer->textures.slots[quad->texture].set;
-    if (set != renderer->bound_set) {
-        vk->vkCmdBindDescriptorSets(commands, VK_PIPELINE_BIND_POINT_GRAPHICS,
+    rb_vk_frame                  *frame = &renderer->frames[renderer->frame_index];
+    if (renderer->failed) {
+        return;
+    }
+    VkDeviceSize size;
+    const void  *records = renderer_batch_bytes(batch, &size);
+    VkBuffer     buffer;
+    VkDeviceSize offset;
+    if (!rb_vk_stream_write(&frame->shapes, &renderer->device, records, size, &buffer, &offset)) {
+        RB_LOG_ERROR("No memory for what the frame draws; the renderer stops drawing");
+        renderer->failed = true;
+        return;
+    }
+    VkPipeline pipeline = renderer->pipelines.shapes[batch->shape];
+    if (pipeline != renderer->bound_pipeline) {
+        vk->vkCmdBindPipeline(frame->commands, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline);
+        renderer->bound_pipeline = pipeline;
+    }
+    /* Circles read no texture: whatever is bound does. */
+    VkDescriptorSet set = renderer->textures.slots[batch->texture].set;
+    if (batch->shape != RB_RENDERER_SHAPE_CIRCLE && set != renderer->bound_set) {
+        vk->vkCmdBindDescriptorSets(frame->commands, VK_PIPELINE_BIND_POINT_GRAPHICS,
                                     renderer->pipelines.layout, 0, 1, &set, 0, NULL);
         renderer->bound_set = set;
     }
-    rb_color        color = quad->color;
-    rb_vk_quad_push push = {
-        .color = {color.r, color.g, color.b, color.a},
-        .origin = {quad->corners.origin.x, quad->corners.origin.y},
-        .axis_x = {quad->corners.axis_x.x, quad->corners.axis_x.y},
-        .axis_y = {quad->corners.axis_y.x, quad->corners.axis_y.y},
-        .source = {quad->source.x, quad->source.y},
-        .source_size = {quad->source.width, quad->source.height},
-    };
-    u32 push_size = RB_VK_QUAD_PUSH_SIZE;
-    if (edges != NULL) {
-        rb_color border = edges->border_color;
-        push.size[0] = edges->size.x;
-        push.size[1] = edges->size.y;
-        push.border_color[0] = border.r;
-        push.border_color[1] = border.g;
-        push.border_color[2] = border.b;
-        push.border_color[3] = border.a;
-        push.corner_radius = edges->corner_radius;
-        push.border_width = edges->border_width;
-        push.pixel = quad->pixel_size;
-        push_size = RB_VK_QUAD_EDGES_PUSH_SIZE;
-    }
-    /* From `color` on: the view pushed by the last change of space stays. */
-    vk->vkCmdPushConstants(commands, renderer->pipelines.layout, RB_VK_PUSH_STAGES,
-                           RB_VK_QUAD_PUSH_OFFSET, push_size, push.color);
-    /* Six vertices, two triangles: the vertex shader builds them from the quad. */
-    vk->vkCmdDraw(commands, 6, 1, 0, 0);
-}
-
-static void renderer_draw_circle(void *state, const rb_circle_shape *shape, rb_color color) {
-    rb_vk_renderer               *renderer = state;
-    const rb_vk_device_functions *vk = &renderer->device.vk;
-    VkCommandBuffer               commands = renderer->frames[renderer->frame_index].commands;
-    renderer_use_pipeline(renderer, commands, renderer->pipelines.circle);
-    rb_vk_circle_push push = {
-        .color = {color.r, color.g, color.b, color.a},
-        .center = {shape->center.x, shape->center.y},
-        .outer = shape->outer,
-        .inner = shape->inner,
-        .middle = {shape->middle.x, shape->middle.y},
-        .half_sweep = {shape->half_sweep.x, shape->half_sweep.y},
-        .extent = shape->extent,
-    };
-    /* From `color` on, like a quad: the view pushed by the last change of space stays. */
-    vk->vkCmdPushConstants(commands, renderer->pipelines.layout, RB_VK_PUSH_STAGES,
-                           RB_VK_CIRCLE_PUSH_OFFSET, RB_VK_CIRCLE_PUSH_SIZE, push.color);
-    /* The square around the center: two triangles, built by the vertex shader. */
-    vk->vkCmdDraw(commands, 6, 1, 0, 0);
+    vk->vkCmdBindVertexBuffers(frame->commands, 0, 1, &buffer, &offset);
+    /* Six vertices, two triangles, once per record. */
+    vk->vkCmdDraw(frame->commands, 6, batch->count, 0, 0);
 }
 
 /* ============================================================================
@@ -369,14 +341,8 @@ static bool renderer_record_begin(rb_vk_renderer *renderer, const rb_vk_frame *f
     };
     vk->vkCmdBeginRendering(frame->commands, &rendering);
 
-    /*
-     * A new command buffer has nothing bound. The quad pipeline first, as most
-     * draws are plain quads: its layout is the one the view is pushed through,
-     * and the other pipelines share it. The first draw binds its texture.
-     */
-    vk->vkCmdBindPipeline(frame->commands, VK_PIPELINE_BIND_POINT_GRAPHICS,
-                          renderer->pipelines.quad);
-    renderer->bound_pipeline = renderer->pipelines.quad;
+    /* A new command buffer has nothing bound: the first batch binds what it needs. */
+    renderer->bound_pipeline = VK_NULL_HANDLE;
     renderer->bound_set = VK_NULL_HANDLE;
     return true;
 }
@@ -429,6 +395,7 @@ static bool renderer_begin_frame(void *state, const rb_renderer_frame_desc *desc
         renderer_fail(renderer, "Resetting the frame", result);
         return false;
     }
+    rb_vk_stream_reset(&frame->shapes);
     if (!renderer_record_begin(renderer, frame, desc->clear_color)) {
         return false;
     }
@@ -587,8 +554,7 @@ const rb_renderer_backend RB_RENDERER_BACKEND_VULKAN = {
     .begin_frame = renderer_begin_frame,
     .end_frame = renderer_end_frame,
     .set_space = renderer_set_space,
-    .draw_quad = renderer_draw_quad,
-    .draw_circle = renderer_draw_circle,
+    .draw_batch = renderer_draw_batch,
     .create_texture = renderer_create_texture,
     .destroy_texture = renderer_destroy_texture,
     .set_vsync = renderer_set_vsync,
