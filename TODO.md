@@ -231,6 +231,9 @@ In order; each gets a version when it starts.
   - [ ] Decommit above a high-water mark, if an arena's peak holds memory too long
   - [ ] Guard pages, page protections (read-only, executable), large pages
   - [ ] An allocator of our own (free lists, TLSF), if profiling asks for it (ADR 0010)
+- [ ] A memory tag per module, which each registers by name at startup, in place of the one they share
+      (ADR 0075): the engine still does not know which modules there are. With the second module that
+      allocates
 - [ ] Random numbers beyond integers, floats in a range and integer weights (ADR 0019, 0042), when
       a game needs them: other distributions (gaussian), weights with decimals, a shuffle bag
       (no unlucky streaks), shuffling, several streams
@@ -617,6 +620,9 @@ levels are painful to write by hand.
   - [x] The registry lists every command, engine and game, with usage and summary (`help`)
   - [ ] A menu of the commands, run with a click
   - [ ] A field to type a command line, with the replies shown next to it
+- [ ] The modules listed and searched in the editor, from a manifest in each one's folder: name,
+      description, tags (`2d`, `maps`...). `modules/` stays flat: a module may have several tags.
+      The format to decide, with the list
 
 ### LLM and automation tooling
 Agents read the JSON lines log, `ctest`'s JUnit report and `compile_commands.json`; with the
