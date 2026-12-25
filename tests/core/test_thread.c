@@ -267,18 +267,22 @@ RB_TEST(thread, live_threads_are_listed_in_start_order_until_joined) {
 
 RB_TEST(thread, no_thread_starts_past_the_maximum) {
     RB_REQUIRE(rb_thread_get_count() == 0);
-    thread_job job = {.leave = true};
+    /* One each, as every thread writes in its own; the last is for the one refused. */
+    thread_job jobs[RB_THREAD_MAX_COUNT + 1] = {0};
+    for (u32 i = 0; i < RB_ARRAY_COUNT(jobs); ++i) {
+        atomic_store(&jobs[i].leave, true);
+    }
     rb_thread *threads[RB_THREAD_MAX_COUNT];
     u32        started = 0;
     while (started < RB_THREAD_MAX_COUNT) {
-        threads[started] = start_worker("full", &job);
+        threads[started] = start_worker("full", &jobs[started]);
         if (threads[started] == NULL) {
             break;
         }
         ++started;
     }
     RB_EXPECT_EQ_UINT(started, RB_THREAD_MAX_COUNT);
-    RB_EXPECT(start_worker("one more", &job) == NULL);
+    RB_EXPECT(start_worker("one more", &jobs[RB_THREAD_MAX_COUNT]) == NULL);
     RB_EXPECT_EQ_UINT(rb_thread_get_count(), started);
     for (u32 i = 0; i < started; ++i) {
         rb_thread_join(threads[i]);
