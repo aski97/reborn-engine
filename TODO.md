@@ -86,8 +86,12 @@ the sandbox.
   - [x] Collisions in the rules, against their own grid of solid cells (ADR seedling-0001)
   - [x] A camera that follows: damping that does not depend on the frame rate and the world's bounds,
         in the engine; how they combine is the game's (ADR 0078)
+- [ ] The game's numbers (prices, times, speeds) read from a JSON file at the start: tuned without
+      building again. Before the plants, which bring most of them
 - [ ] Growing: tiles hoed, planted, watered, harvested; plants that grow, thirst and die; the well,
       the wild seeds
+  - [ ] How the garden's cells are kept, so that it can later grow by blocks of land: decided before
+        the save writes them
 
 **Interface**, for screens more complex than a column of buttons; what asks for it is
 Seedling's shop and a settings page in each game
@@ -107,6 +111,7 @@ Seedling's shop and a settings page in each game
 - [ ] Fullscreen, in the settings page: last, it may wait for another version
 
 **The shop and the growth**
+- [ ] The garden's state always on screen: money, seeds, harvest, water
 - [ ] The stall: the harvest sold, seeds bought
 - [ ] Better tools: a larger can, several tiles worked at once
 - [ ] Plots of land for sale
@@ -127,9 +132,26 @@ Seedling's shop and a settings page in each game
 
 ## v0.5.1 — Livelier games
 
-The three games better in how they play, from playing them; what each one gets is chosen when it
-starts.
-- [ ] Seedling, ideas to choose from: helpers, orders, a greenhouse, seasons, day and night, animals
+The three games better in how they play, from playing them, Seedling above all; what each one gets
+is chosen when it starts.
+- [ ] Seedling, a larger game: ideas still to open, one at a time. Not all in this version: some wait
+      until the core of the game is solid
+  - [ ] Wood: trees cut, growing back in groups on wild land, never on worked tiles; sold, built with
+        or burned as fuel. What else there is to clear
+  - [ ] Land: new blocks next to the garden, generated, different for each player, with no end; each
+        with its climate, so its own crops
+  - [ ] Fertilizers of several kinds, each with its effect: more harvest from the same plant, faster
+        growth; whether bought or made
+  - [ ] The calendar: seasons, more crops, orchards, a greenhouse heated with wood
+  - [ ] Weather and events, good and bad, each with its own probability in each season (with the
+        calendar): rain, drought, frost, storms, a rare customer. The bad ones are forecast, in time
+        to do something; the good ones may come as a surprise
+  - [ ] Selling: the market, a shop of one's own, then contracts with businesses (a "level 2", far
+        ahead?)
+  - [ ] The town: shops for different things, characters who sell, order and look for work
+  - [ ] Beyond one farmer: vehicles, to work and to cross a large map; workers hired for a job and
+        paid by the month, some specialized (with the calendar)
+  - [ ] Also: day and night, animals
 - [ ] Orbit, ideas to gather
 - [ ] Blink, ideas to choose from
   - [ ] The clear from a higher level
