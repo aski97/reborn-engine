@@ -9,7 +9,9 @@
  *
  * What the game looks for by name: the layers of tiles `ground`, `solid` (every
  * cell with a tile stops the farmer) and `above` (drawn over the farmer); the
- * point `start`, where the farmer's feet begin, in a cell that is not solid.
+ * point `start`, where the farmer's feet begin, in a cell that is not solid; the
+ * rectangles `land` (the player's), `meadow` (where wild seeds appear) and `well`,
+ * each of the cells it touches.
  */
 #ifndef SEEDLING_MAP_H
 #define SEEDLING_MAP_H
@@ -29,7 +31,7 @@ typedef struct seedling_map {
 } seedling_map;
 
 /*
- * Loads the map and fills `ground` with what is solid. False (logged) when it
+ * Loads the map and fills `ground` with what each cell is. False (logged) when it
  * cannot be read or something the game looks for is missing or misplaced:
  * nothing to free.
  */

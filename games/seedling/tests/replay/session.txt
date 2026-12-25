@@ -1,7 +1,150 @@
-# A walk in Seedling's garden: the seedling_replay.session test plays it again and compares what
-# comes out with the files beside this one. Window 1280x720.
+# Work and a walk in Seedling's garden: the seedling_replay.session test plays it again and compares
+# what comes out with the files beside this one. Window 1280x720.
 input.real off
 pause
+seedling.restart 1
+step 2
+# The land in front of the farmer: a carrot and a tulip watered, a pumpkin left dry
+input.key 1 down
+input.key 1 up
+input.key space down
+step
+input.key space up
+input.key 4 down
+input.key 4 up
+input.key space down
+step
+input.key space up
+input.key 2 down
+input.key 2 up
+input.key space down
+step
+input.key space up
+input.key right down
+step 14
+input.key right up
+input.key down down
+step
+input.key down up
+input.key 1 down
+input.key 1 up
+input.key space down
+step
+input.key space up
+input.key 5 down
+input.key 5 up
+input.key space down
+step
+input.key space up
+input.key 2 down
+input.key 2 up
+input.key space down
+step
+input.key space up
+input.key right down
+step 14
+input.key right up
+input.key down down
+step
+input.key down up
+input.key 1 down
+input.key 1 up
+input.key space down
+step
+input.key space up
+input.key 6 down
+input.key 6 up
+input.key space down
+step
+input.key space up
+seedling.state
+screen.capture planted.png
+# The carrot and the tulip stop, thirsty; the pumpkin, never watered, is dying
+step 3600
+seedling.garden
+screen.capture thirsty.png
+# Watered again they go on; the carrot ripens and is gathered, the pumpkin dies and is cleared
+input.key left down
+step 14
+input.key left up
+input.key down down
+step
+input.key down up
+input.key 2 down
+input.key 2 up
+input.key space down
+step
+input.key space up
+input.key left down
+step 14
+input.key left up
+input.key down down
+step
+input.key down up
+input.key 2 down
+input.key 2 up
+input.key space down
+step
+input.key space up
+step 1800
+seedling.garden
+screen.capture ripe.png
+input.key 3 down
+input.key 3 up
+input.key space down
+step
+input.key space up
+input.key right down
+step 28
+input.key right up
+input.key down down
+step
+input.key down up
+input.key 3 down
+input.key 3 up
+input.key space down
+step
+input.key space up
+seedling.state
+# Up to the well, past the stall: the can is filled
+input.key up down
+step 25
+input.key up up
+input.key left down
+step 122
+input.key left up
+input.key up down
+step
+input.key up up
+seedling.state
+screen.capture well.png
+input.key 2 down
+input.key 2 up
+input.key space down
+step
+input.key space up
+# Down and left into the meadow, to wild seeds
+input.key left down
+step 39
+input.key left up
+input.key down down
+step 134
+input.key down up
+input.key right down
+step
+input.key right up
+screen.capture meadow.png
+input.key 3 down
+input.key 3 up
+input.key space down
+step
+input.key space up
+seedling.state
+# Numbers read again, seeds given
+seedling.retune
+seedling.give pumpkin 2
+# A new garden, and a walk in it
+seedling.restart 1
 step 2
 seedling.state
 screen.capture start.png

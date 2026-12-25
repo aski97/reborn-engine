@@ -3,13 +3,14 @@
  * SPDX-License-Identifier: MIT
  */
 
-/* Seedling's input layer: keys held to the direction the farmer walks. */
+/* Seedling's input layer: keys held to the direction the farmer walks, keys pressed to actions. */
 #include "rb_test.h"
 
 #include "seedling_input.h"
 
 static void feed(seedling_input *input, rb_event_type type, rb_key key) {
-    seedling_input_event(input, &(rb_event){.type = type, .key = {.key = key}});
+    seedling_action action;
+    seedling_input_event(input, &(rb_event){.type = type, .key = {.key = key}}, &action);
 }
 
 #define EXPECT_WALK(input, ex, ey)                                                                 \
@@ -47,8 +48,43 @@ RB_TEST(seedling_input, two_keys_make_a_diagonal_and_opposite_ones_cancel) {
 }
 
 RB_TEST(seedling_input, other_keys_and_events_change_nothing) {
-    seedling_input input = {0};
+    seedling_input  input = {0};
+    seedling_action action;
     feed(&input, RB_EVENT_KEY_PRESSED, RB_KEY_SPACE);
-    seedling_input_event(&input, &(rb_event){.type = RB_EVENT_MOUSE_MOVED, .move = {5, 5}});
+    feed(&input, RB_EVENT_KEY_PRESSED, RB_KEY_7);
+    RB_EXPECT(!seedling_input_event(
+        &input, &(rb_event){.type = RB_EVENT_MOUSE_MOVED, .move = {5, 5}}, &action));
+    RB_EXPECT(input.hand.type == SEEDLING_ACTION_HOE);
     EXPECT_WALK(&input, 0.0f, 0.0f);
+}
+
+/* Chosen once, done at every press: not at the repeats of a held key, nor when it comes up. */
+RB_TEST(seedling_input, a_number_puts_an_action_in_hand_and_space_does_it) {
+    const struct {
+        rb_key          key;
+        seedling_action action;
+    } choices[] = {{RB_KEY_2, {SEEDLING_ACTION_WATER, SEEDLING_PLANT_NONE}},
+                   {RB_KEY_3, {SEEDLING_ACTION_GATHER, SEEDLING_PLANT_NONE}},
+                   {RB_KEY_4, {SEEDLING_ACTION_PLANT, SEEDLING_PLANT_CARROT}},
+                   {RB_KEY_5, {SEEDLING_ACTION_PLANT, SEEDLING_PLANT_TULIP}},
+                   {RB_KEY_6, {SEEDLING_ACTION_PLANT, SEEDLING_PLANT_PUMPKIN}},
+                   {RB_KEY_1, {SEEDLING_ACTION_HOE, SEEDLING_PLANT_NONE}}};
+    static const rb_key DOES[] = {RB_KEY_SPACE, RB_KEY_ENTER};
+    seedling_input      input = {0};
+    for (u32 i = 0; i < RB_ARRAY_COUNT(choices); ++i) {
+        rb_event        event = {.type = RB_EVENT_KEY_PRESSED, .key = {.key = choices[i].key}};
+        seedling_action action;
+        RB_EXPECT(!seedling_input_event(&input, &event, &action));
+        for (u32 j = 0; j < RB_ARRAY_COUNT(DOES); ++j) {
+            event = (rb_event){.type = RB_EVENT_KEY_PRESSED, .key = {.key = DOES[j]}};
+            action = (seedling_action){0};
+            RB_EXPECT(seedling_input_event(&input, &event, &action));
+            RB_EXPECT(action.type == choices[i].action.type);
+            RB_EXPECT(action.plant == choices[i].action.plant);
+            event.key.repeat = true;
+            RB_EXPECT(!seedling_input_event(&input, &event, &action));
+            event = (rb_event){.type = RB_EVENT_KEY_RELEASED, .key = {.key = DOES[j]}};
+            RB_EXPECT(!seedling_input_event(&input, &event, &action));
+        }
+    }
 }

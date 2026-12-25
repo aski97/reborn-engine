@@ -1,0 +1,185 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Seedling's numbers, assets/tuning.json",
+  "type": "object",
+  "required": [
+    "farmer",
+    "can",
+    "water",
+    "wild_seeds",
+    "plants"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "description": "This schema, for the text editor; the game ignores it.",
+      "type": "string"
+    },
+    "farmer": {
+      "description": "The farmer.",
+      "type": "object",
+      "required": [
+        "walk_speed"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "walk_speed": {
+          "description": "Units a second, the same in every direction; a tile is 16.",
+          "type": "number",
+          "minimum": 1,
+          "maximum": 1000
+        }
+      }
+    },
+    "can": {
+      "description": "The watering can.",
+      "type": "object",
+      "required": [
+        "doses"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "doses": {
+          "description": "Plants watered before the can must be filled at the well.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000
+        }
+      }
+    },
+    "water": {
+      "description": "What happens to a plant after a watering, one after the other.",
+      "type": "object",
+      "required": [
+        "watered_seconds",
+        "thirsty_seconds",
+        "dying_seconds"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "watered_seconds": {
+          "description": "How long a watering lasts: the only time in which a plant grows.",
+          "type": "number",
+          "minimum": 1,
+          "maximum": 3600
+        },
+        "thirsty_seconds": {
+          "description": "Then it is thirsty and stands still.",
+          "type": "number",
+          "minimum": 1,
+          "maximum": 3600
+        },
+        "dying_seconds": {
+          "description": "Then it is dying; at the end it is dead and its seed lost.",
+          "type": "number",
+          "minimum": 1,
+          "maximum": 3600
+        }
+      }
+    },
+    "wild_seeds": {
+      "description": "Carrot seeds found in the meadow, for who has run out of money.",
+      "type": "object",
+      "required": [
+        "every_seconds",
+        "most"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "every_seconds": {
+          "description": "One appears in the meadow this often.",
+          "type": "number",
+          "minimum": 1,
+          "maximum": 3600
+        },
+        "most": {
+          "description": "None appears while there are already this many.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        }
+      }
+    },
+    "plants": {
+      "description": "What is grown.",
+      "type": "object",
+      "required": [
+        "carrot",
+        "tulip",
+        "pumpkin"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "carrot": {
+          "description": "Grown from wild seeds too.",
+          "type": "object",
+          "required": [
+            "grow_seconds",
+            "start_seeds"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "grow_seconds": {
+              "description": "Seconds from the seed to ripe, watered all the time. Plants already in the garden stay as far as they are.",
+              "type": "number",
+              "minimum": 1,
+              "maximum": 3600
+            },
+            "start_seeds": {
+              "description": "Seeds a new garden's farmer carries.",
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000
+            }
+          }
+        },
+        "tulip": {
+          "description": "The middle one.",
+          "type": "object",
+          "required": [
+            "grow_seconds",
+            "start_seeds"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "grow_seconds": {
+              "description": "Seconds from the seed to ripe, watered all the time. Plants already in the garden stay as far as they are.",
+              "type": "number",
+              "minimum": 1,
+              "maximum": 3600
+            },
+            "start_seeds": {
+              "description": "Seeds a new garden's farmer carries.",
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000
+            }
+          }
+        },
+        "pumpkin": {
+          "description": "The slowest and dearest.",
+          "type": "object",
+          "required": [
+            "grow_seconds",
+            "start_seeds"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "grow_seconds": {
+              "description": "Seconds from the seed to ripe, watered all the time. Plants already in the garden stay as far as they are.",
+              "type": "number",
+              "minimum": 1,
+              "maximum": 3600
+            },
+            "start_seeds": {
+              "description": "Seeds a new garden's farmer carries.",
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000
+            }
+          }
+        }
+      }
+    }
+  }
+}

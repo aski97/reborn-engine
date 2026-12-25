@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-/* Seedling's view: where the camera is, how the farmer looks. No window. */
+/* Seedling's view: where the camera is, how the farmer and the plants look. No window. */
 #include "rb_test.h"
 
 #include "seedling_view.h"
@@ -12,7 +12,11 @@
 
 #define DT (1.0f / 60.0f)
 
-static const seedling_tuning TUNING = {.walk_speed = 72.0f};
+static const seedling_tuning TUNING = {.walk_speed = 72.0f,
+                                       .watered_seconds = 30.0f,
+                                       .thirsty_seconds = 60.0f,
+                                       .dying_seconds = 30.0f,
+                                       .wild_seconds = 20.0f};
 
 static const rb_vec2 WINDOW = {1280.0f, 720.0f};
 
@@ -20,7 +24,7 @@ static const rb_vec2 WINDOW = {1280.0f, 720.0f};
 static seedling_state garden(rb_vec2 start) {
     seedling_ground ground = {.width = 48, .height = 32};
     seedling_state  state;
-    seedling_start(&state, &TUNING, &ground, start);
+    seedling_start(&state, &TUNING, &ground, start, 1);
     return state;
 }
 
@@ -67,8 +71,9 @@ RB_TEST(seedling_view, the_camera_runs_after_the_farmer) {
     seedling_view  view;
     seedling_view_start(&view, &state, WINDOW);
     seedling_controls right = {.walk = {1.0f, 0.0f}};
+    seedling_events   events;
     for (u32 i = 0; i < 90; ++i) {
-        seedling_step(&state, &right, DT);
+        seedling_step(&state, NULL, 0, &right, DT, &events);
         seedling_view_update(&view, &state, WINDOW, DT);
     }
     RB_EXPECT_NEAR(state.farmer.position.x - view.center.x, 9.0f, 1.0f);
@@ -159,4 +164,42 @@ RB_TEST(seedling_view, the_farmer_walks_in_its_own_cells) {
         seedling_farmer farmer = {.facing = SEEDLING_FACING_UP, .walk_time = DT + (f32)i * 0.13f};
         RB_EXPECT_EQ_UINT(seedling_view_pose(&farmer).cell, cells[i]);
     }
+}
+
+/* ============================================================================
+ * Garden
+ * ========================================================================== */
+
+/* Cells hoed side by side are one row of soil; one above another are two. */
+RB_TEST(seedling_view, hoed_cells_join_into_rows) {
+    seedling_state state = garden((rb_vec2){300.0f, 256.0f});
+    seedling_cell *row = &state.ground.cells[5 * 48];
+    row[10].hoed = row[11].hoed = row[12].hoed = true;
+    row[20].hoed = row[20 + 48].hoed = true;
+    RB_EXPECT_EQ_UINT(seedling_view_soil(&state, (seedling_spot){10, 5}).cell, 60);
+    RB_EXPECT_EQ_UINT(seedling_view_soil(&state, (seedling_spot){11, 5}).cell, 61);
+    RB_EXPECT_EQ_UINT(seedling_view_soil(&state, (seedling_spot){12, 5}).cell, 62);
+    RB_EXPECT_EQ_UINT(seedling_view_soil(&state, (seedling_spot){20, 5}).cell, 63);
+    /* Dark under a plant just watered, light again when it is thirsty. */
+    row[11].plant = SEEDLING_PLANT_CARROT;
+    RB_EXPECT_EQ_UINT(seedling_view_soil(&state, (seedling_spot){11, 5}).cell, 49);
+    row[11].dry = 31.0f;
+    RB_EXPECT_EQ_UINT(seedling_view_soil(&state, (seedling_spot){11, 5}).cell, 61);
+}
+
+RB_TEST(seedling_view, a_plant_looks_as_far_as_it_is) {
+    seedling_cell cell = {.plant = SEEDLING_PLANT_CARROT, .grown = 0.4f};
+    RB_EXPECT_EQ_UINT(seedling_view_plant(&cell).cell, 4);
+    cell.grown = 0.5f;
+    RB_EXPECT_EQ_UINT(seedling_view_plant(&cell).cell, 5);
+    cell.grown = 0.99f;
+    RB_EXPECT_EQ_UINT(seedling_view_plant(&cell).cell, 5);
+    cell.grown = 1.0f;
+    RB_EXPECT_EQ_UINT(seedling_view_plant(&cell).cell, 6);
+    cell.grown = 0.7f;
+    cell.dead = true;
+    RB_EXPECT_EQ_UINT(seedling_view_plant(&cell).cell, 7);
+    cell.grown = 0.1f;
+    RB_EXPECT(!seedling_view_plant(&cell).farm);
+    RB_EXPECT_EQ_UINT(seedling_view_plant(&cell).cell, 40);
 }

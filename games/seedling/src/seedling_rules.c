@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-/* How the farmer walks: the direction held, what is solid, one axis at a time. */
+/* The garden step by step: what the farmer does to a cell, how plants live, how it walks. */
 #include "seedling_rules.h"
 
 #include <math.h>
@@ -12,24 +12,55 @@
 
 const rb_vec2 SEEDLING_FEET = {10.0f, 6.0f};
 
-void seedling_start(seedling_state *state, const seedling_tuning *tuning,
-                    const seedling_ground *ground, rb_vec2 start) {
-    RB_ASSERT(state != NULL && tuning != NULL && ground != NULL);
-    RB_ASSERT(ground->width * ground->height <= SEEDLING_MAX_CELLS);
-    *state = (seedling_state){
-        .tuning = *tuning,
-        .ground = *ground,
-        .farmer = {.position = start, .facing = SEEDLING_FACING_DOWN},
-    };
+/* ============================================================================
+ * The garden's cells
+ * ========================================================================== */
+
+/* Where in the array the cell at `spot` is, inside the garden; garden_spot is the way back. */
+static u32 garden_index(const seedling_ground *ground, seedling_spot spot) {
+    return (u32)spot.y * ground->width + (u32)spot.x;
 }
 
-bool seedling_is_solid(const seedling_ground *ground, i32 x, i32 y) {
-    RB_ASSERT(ground != NULL);
-    if (x < 0 || y < 0 || (u32)x >= ground->width || (u32)y >= ground->height) {
-        return true;
-    }
-    return ground->solid[(u32)y * ground->width + (u32)x];
+static seedling_spot garden_spot(const seedling_ground *ground, u32 index) {
+    return (seedling_spot){(i32)(index % ground->width), (i32)(index / ground->width)};
 }
+
+const seedling_cell *seedling_get_cell(const seedling_ground *ground, seedling_spot spot) {
+    RB_ASSERT(ground != NULL);
+    if (spot.x < 0 || spot.y < 0 || (u32)spot.x >= ground->width || (u32)spot.y >= ground->height) {
+        return NULL;
+    }
+    return &ground->cells[garden_index(ground, spot)];
+}
+
+bool seedling_is_solid(const seedling_ground *ground, seedling_spot spot) {
+    const seedling_cell *cell = seedling_get_cell(ground, spot);
+    return cell == NULL || cell->solid;
+}
+
+seedling_condition seedling_get_condition(const seedling_tuning *tuning,
+                                          const seedling_cell   *cell) {
+    RB_ASSERT(tuning != NULL && cell != NULL);
+    if (cell->plant == SEEDLING_PLANT_NONE) {
+        return SEEDLING_CONDITION_NONE;
+    }
+    if (cell->dead) {
+        return SEEDLING_CONDITION_DEAD;
+    }
+    if (cell->grown >= 1.0f) {
+        return SEEDLING_CONDITION_RIPE;
+    }
+    if (cell->dry < tuning->watered_seconds) {
+        return SEEDLING_CONDITION_GROWING;
+    }
+    return cell->dry < tuning->watered_seconds + tuning->thirsty_seconds
+               ? SEEDLING_CONDITION_THIRSTY
+               : SEEDLING_CONDITION_DYING;
+}
+
+/* ============================================================================
+ * Names
+ * ========================================================================== */
 
 rb_string seedling_facing_name(seedling_facing facing) {
     switch (facing) {
@@ -43,6 +74,238 @@ rb_string seedling_facing_name(seedling_facing facing) {
         return RB_STRING("right");
     }
     return RB_STRING("unknown");
+}
+
+rb_string seedling_plant_name(seedling_plant plant) {
+    switch (plant) {
+    case SEEDLING_PLANT_NONE:
+        return RB_STRING("none");
+    case SEEDLING_PLANT_CARROT:
+        return RB_STRING("carrot");
+    case SEEDLING_PLANT_TULIP:
+        return RB_STRING("tulip");
+    case SEEDLING_PLANT_PUMPKIN:
+        return RB_STRING("pumpkin");
+    case SEEDLING_PLANT_COUNT:
+        break;
+    }
+    return RB_STRING("unknown");
+}
+
+rb_string seedling_condition_name(seedling_condition condition) {
+    switch (condition) {
+    case SEEDLING_CONDITION_NONE:
+        return RB_STRING("none");
+    case SEEDLING_CONDITION_GROWING:
+        return RB_STRING("growing");
+    case SEEDLING_CONDITION_THIRSTY:
+        return RB_STRING("thirsty");
+    case SEEDLING_CONDITION_DYING:
+        return RB_STRING("dying");
+    case SEEDLING_CONDITION_DEAD:
+        return RB_STRING("dead");
+    case SEEDLING_CONDITION_RIPE:
+        return RB_STRING("ripe");
+    }
+    return RB_STRING("unknown");
+}
+
+rb_string seedling_action_name(seedling_action_type type) {
+    switch (type) {
+    case SEEDLING_ACTION_HOE:
+        return RB_STRING("hoe");
+    case SEEDLING_ACTION_WATER:
+        return RB_STRING("water");
+    case SEEDLING_ACTION_GATHER:
+        return RB_STRING("gather");
+    case SEEDLING_ACTION_PLANT:
+        return RB_STRING("plant");
+    }
+    return RB_STRING("unknown");
+}
+
+/* ============================================================================
+ * Actions
+ * ========================================================================== */
+
+static void event_add(seedling_events *events, seedling_event_type type, seedling_spot spot,
+                      seedling_plant plant) {
+    RB_ASSERT(events->count < SEEDLING_MAX_EVENTS);
+    events->items[events->count++] = (seedling_event){.type = type, .spot = spot, .plant = plant};
+}
+
+seedling_spot seedling_front_spot(const seedling_farmer *farmer) {
+    RB_ASSERT(farmer != NULL);
+    seedling_spot spot = {(i32)floorf(farmer->position.x / SEEDLING_CELL),
+                          (i32)floorf(farmer->position.y / SEEDLING_CELL)};
+    switch (farmer->facing) {
+    case SEEDLING_FACING_DOWN:
+        spot.y += 1;
+        break;
+    case SEEDLING_FACING_UP:
+        spot.y -= 1;
+        break;
+    case SEEDLING_FACING_LEFT:
+        spot.x -= 1;
+        break;
+    case SEEDLING_FACING_RIGHT:
+        spot.x += 1;
+        break;
+    }
+    return spot;
+}
+
+static bool action_is_plant(seedling_plant plant) {
+    return plant > SEEDLING_PLANT_NONE && plant < SEEDLING_PLANT_COUNT;
+}
+
+bool seedling_can_act(const seedling_state *state, seedling_action action) {
+    RB_ASSERT(state != NULL);
+    const seedling_cell *cell =
+        seedling_get_cell(&state->ground, seedling_front_spot(&state->farmer));
+    if (cell == NULL) {
+        return false;
+    }
+    seedling_condition condition = seedling_get_condition(&state->tuning, cell);
+    switch (action.type) {
+    case SEEDLING_ACTION_HOE:
+        return cell->place == SEEDLING_PLACE_LAND && !cell->solid && !cell->hoed;
+    case SEEDLING_ACTION_WATER:
+        if (cell->place == SEEDLING_PLACE_WELL) {
+            return state->water < state->tuning.can_doses;
+        }
+        return state->water > 0 &&
+               (condition == SEEDLING_CONDITION_GROWING ||
+                condition == SEEDLING_CONDITION_THIRSTY || condition == SEEDLING_CONDITION_DYING);
+    case SEEDLING_ACTION_GATHER:
+        return cell->wild || condition == SEEDLING_CONDITION_RIPE ||
+               condition == SEEDLING_CONDITION_DEAD;
+    case SEEDLING_ACTION_PLANT:
+        return cell->hoed && condition == SEEDLING_CONDITION_NONE &&
+               action_is_plant(action.plant) && state->seeds[action.plant] > 0;
+    }
+    return false;
+}
+
+static void action_water(seedling_state *state, seedling_cell *cell, seedling_spot spot,
+                         seedling_events *events) {
+    if (cell->place == SEEDLING_PLACE_WELL) {
+        state->water = state->tuning.can_doses;
+        event_add(events, SEEDLING_EVENT_FILLED, spot, SEEDLING_PLANT_NONE);
+        return;
+    }
+    state->water -= 1;
+    cell->dry = 0.0f;
+    event_add(events, SEEDLING_EVENT_WATERED, spot, cell->plant);
+}
+
+/* What is taken leaves the soil hoed, ready for another seed. */
+static void action_gather(seedling_state *state, seedling_cell *cell, seedling_spot spot,
+                          seedling_events *events) {
+    if (cell->wild) {
+        cell->wild = false;
+        state->seeds[SEEDLING_PLANT_CARROT] += 1;
+        event_add(events, SEEDLING_EVENT_FOUND, spot, SEEDLING_PLANT_CARROT);
+        return;
+    }
+    if (!cell->dead) {
+        state->harvest[cell->plant] += 1;
+    }
+    event_add(events, cell->dead ? SEEDLING_EVENT_CLEARED : SEEDLING_EVENT_HARVESTED, spot,
+              cell->plant);
+    cell->plant = SEEDLING_PLANT_NONE;
+    cell->dead = false;
+    cell->grown = 0.0f;
+    cell->dry = 0.0f;
+}
+
+static void action_run(seedling_state *state, seedling_action action, seedling_events *events) {
+    if (!seedling_can_act(state, action)) {
+        return;
+    }
+    seedling_ground *ground = &state->ground;
+    seedling_spot    spot = seedling_front_spot(&state->farmer);
+    seedling_cell   *cell = &ground->cells[garden_index(ground, spot)];
+    switch (action.type) {
+    case SEEDLING_ACTION_HOE:
+        cell->hoed = true;
+        event_add(events, SEEDLING_EVENT_HOED, spot, SEEDLING_PLANT_NONE);
+        break;
+    case SEEDLING_ACTION_WATER:
+        action_water(state, cell, spot, events);
+        break;
+    case SEEDLING_ACTION_GATHER:
+        action_gather(state, cell, spot, events);
+        break;
+    case SEEDLING_ACTION_PLANT:
+        state->seeds[action.plant] -= 1;
+        cell->plant = action.plant;
+        cell->grown = 0.0f;
+        cell->dry = state->tuning.watered_seconds; /* in dry soil: thirsty at once */
+        event_add(events, SEEDLING_EVENT_PLANTED, spot, action.plant);
+        break;
+    }
+}
+
+/* ============================================================================
+ * Time
+ * ========================================================================== */
+
+static void time_grow(const seedling_tuning *tuning, seedling_cell *cell, seedling_spot spot,
+                      f32 dt, seedling_events *events) {
+    seedling_condition condition = seedling_get_condition(tuning, cell);
+    if (condition == SEEDLING_CONDITION_NONE || condition == SEEDLING_CONDITION_DEAD ||
+        condition == SEEDLING_CONDITION_RIPE) {
+        return;
+    }
+    if (condition == SEEDLING_CONDITION_GROWING) {
+        /* The part of the step in which the water lasts, however long the step. */
+        f32 left = tuning->watered_seconds - cell->dry;
+        cell->grown += (dt < left ? dt : left) / tuning->plants[cell->plant].grow_seconds;
+    }
+    cell->dry += dt;
+    if (cell->grown >= 1.0f) {
+        cell->grown = 1.0f;
+        event_add(events, SEEDLING_EVENT_RIPENED, spot, cell->plant);
+    } else if (cell->dry >=
+               tuning->watered_seconds + tuning->thirsty_seconds + tuning->dying_seconds) {
+        cell->dead = true;
+        event_add(events, SEEDLING_EVENT_DIED, spot, cell->plant);
+    }
+}
+
+/* Where wild seeds could be. */
+static bool time_is_wild_place(const seedling_cell *cell) {
+    return cell->place == SEEDLING_PLACE_MEADOW && !cell->solid && !cell->wild;
+}
+
+/* One more seed in the meadow, on any of its free cells with the same chance. */
+static void time_wild(seedling_state *state, f32 dt, seedling_events *events) {
+    seedling_ground *ground = &state->ground;
+    u32              cells = ground->width * ground->height;
+    state->wild_time += dt;
+    if (state->wild_time < state->tuning.wild_seconds) {
+        return;
+    }
+    state->wild_time = 0.0f;
+    u32 there = 0;
+    u32 room = 0;
+    for (u32 i = 0; i < cells; ++i) {
+        there += ground->cells[i].wild ? 1u : 0u;
+        room += time_is_wild_place(&ground->cells[i]) ? 1u : 0u;
+    }
+    if (there >= state->tuning.wild_most || room == 0) {
+        return;
+    }
+    u32 chosen = rb_rng_range_u32(&state->rng, 0, room);
+    for (u32 i = 0; i < cells; ++i) {
+        if (time_is_wild_place(&ground->cells[i]) && chosen-- == 0) {
+            ground->cells[i].wild = true;
+            event_add(events, SEEDLING_EVENT_APPEARED, garden_spot(ground, i),
+                      SEEDLING_PLANT_CARROT);
+            return;
+        }
+    }
 }
 
 /* ============================================================================
@@ -61,8 +324,9 @@ static bool walk_is_blocked(const seedling_ground *ground, bool horizontal, i32 
     i32 first = (i32)floorf((across.center - across.half) / SEEDLING_CELL);
     i32 last = (i32)ceilf((across.center + across.half) / SEEDLING_CELL) - 1;
     for (i32 other = first; other <= last; ++other) {
-        if (horizontal ? seedling_is_solid(ground, line, other)
-                       : seedling_is_solid(ground, other, line)) {
+        seedling_spot spot =
+            horizontal ? (seedling_spot){line, other} : (seedling_spot){other, line};
+        if (seedling_is_solid(ground, spot)) {
             return true;
         }
     }
@@ -118,8 +382,7 @@ static seedling_facing walk_facing(seedling_facing facing, rb_vec2 walk) {
     return facing;
 }
 
-void seedling_step(seedling_state *state, const seedling_controls *controls, f32 dt) {
-    RB_ASSERT(state != NULL && controls != NULL);
+static void walk_step(seedling_state *state, const seedling_controls *controls, f32 dt) {
     seedling_farmer *farmer = &state->farmer;
     rb_vec2          walk = controls->walk;
     if (rb_vec2_length(walk) > 1.0f) {
@@ -137,4 +400,59 @@ void seedling_step(seedling_state *state, const seedling_controls *controls, f32
                                    (walk_span){farmer->position.x, half.x}, way.y);
     bool moved = farmer->position.x != before.x || farmer->position.y != before.y;
     farmer->walk_time = moved ? farmer->walk_time + dt : 0.0f;
+}
+
+/* ============================================================================
+ * The game
+ * ========================================================================== */
+
+void seedling_start(seedling_state *state, const seedling_tuning *tuning,
+                    const seedling_ground *ground, rb_vec2 start, u64 seed) {
+    RB_ASSERT(state != NULL && tuning != NULL && ground != NULL);
+    RB_ASSERT(ground->width * ground->height <= SEEDLING_MAX_CELLS);
+    *state = (seedling_state){
+        .tuning = *tuning,
+        .ground = *ground,
+        .farmer = {.position = start, .facing = SEEDLING_FACING_DOWN},
+        .water = tuning->can_doses,
+        .rng = rb_rng_make(seed),
+    };
+    for (u32 plant = SEEDLING_PLANT_NONE + 1; plant < SEEDLING_PLANT_COUNT; ++plant) {
+        state->seeds[plant] = tuning->plants[plant].start_seeds;
+    }
+}
+
+void seedling_retune(seedling_state *state, const seedling_tuning *tuning) {
+    RB_ASSERT(state != NULL && tuning != NULL);
+    /* Water that lasts longer would reach plants whose water was over: none is given for free. */
+    seedling_ground *ground = &state->ground;
+    for (u32 i = 0; i < ground->width * ground->height; ++i) {
+        seedling_cell     *cell = &ground->cells[i];
+        seedling_condition condition = seedling_get_condition(&state->tuning, cell);
+        bool               needs_water =
+            condition == SEEDLING_CONDITION_THIRSTY || condition == SEEDLING_CONDITION_DYING;
+        if (needs_water && cell->dry < tuning->watered_seconds) {
+            cell->dry = tuning->watered_seconds;
+        }
+    }
+    state->tuning = *tuning;
+    if (state->water > tuning->can_doses) {
+        state->water = tuning->can_doses;
+    }
+}
+
+void seedling_step(seedling_state *state, const seedling_action *actions, u32 count,
+                   const seedling_controls *controls, f32 dt, seedling_events *events) {
+    RB_ASSERT(state != NULL && controls != NULL && events != NULL);
+    RB_ASSERT(count <= SEEDLING_MAX_ACTIONS && (actions != NULL || count == 0));
+    events->count = 0;
+    for (u32 i = 0; i < count; ++i) {
+        action_run(state, actions[i], events);
+    }
+    seedling_ground *ground = &state->ground;
+    for (u32 i = 0; i < ground->width * ground->height; ++i) {
+        time_grow(&state->tuning, &ground->cells[i], garden_spot(ground, i), dt, events);
+    }
+    time_wild(state, dt, events);
+    walk_step(state, controls, dt);
 }

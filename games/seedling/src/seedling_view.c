@@ -3,14 +3,20 @@
  * SPDX-License-Identifier: MIT
  */
 
-/* The camera that follows the farmer, the farmer's walk, the garden's layers in their order. */
+/* The camera that follows the farmer, what each thing looks like, the garden drawn in its order. */
 #include "seedling_view.h"
 
 #include <math.h>
 
 #include <reborn/core/assert.h>
+#include <reborn/core/log.h>
 #include <reborn/renderer/animation.h>
 #include <reborn/renderer/sprite_sheet.h>
+#include <reborn/text/text.h>
+
+/* Both sheets are cut the same way. */
+static const rb_sprite_sheet VIEW_SHEET = {
+    .columns = 12, .cell_width = SEEDLING_CELL, .cell_height = SEEDLING_CELL};
 
 /* ============================================================================
  * Camera
@@ -82,10 +88,7 @@ rb_camera2d seedling_view_camera(const seedling_view *view, const seedling_state
  * Farmer
  * ========================================================================== */
 
-/* The farmer's sheet: for each way three cells, standing and two steps; none for the left. */
-static const rb_sprite_sheet VIEW_SHEET = {
-    .columns = 12, .cell_width = SEEDLING_CELL, .cell_height = SEEDLING_CELL};
-
+/* The farmer, in the game's sheet: for each way three cells, standing and two steps; no left. */
 #define VIEW_STANDING_DOWN 0u
 #define VIEW_STANDING_UP   3u
 #define VIEW_STANDING_SIDE 6u /* facing right */
@@ -106,17 +109,178 @@ seedling_pose seedling_view_pose(const seedling_farmer *farmer) {
 }
 
 /* ============================================================================
+ * Garden
+ * ========================================================================== */
+
+/* The farm's sheet: a row of soil from its left end, its middle, its right end, a cell alone. */
+#define VIEW_SOIL_WET 48u
+#define VIEW_SOIL_DRY 60u
+
+typedef struct view_plant_pictures {
+    seedling_picture sprout; /* until half way */
+    seedling_picture half;
+    seedling_picture ripe;
+    seedling_picture dead;
+    seedling_picture seeds;
+} view_plant_pictures;
+
+static const view_plant_pictures VIEW_PLANTS[SEEDLING_PLANT_COUNT] = {
+    [SEEDLING_PLANT_CARROT] = {{true, 4}, {true, 5}, {true, 6}, {true, 7}, {true, 10}},
+    [SEEDLING_PLANT_TULIP] = {{true, 40}, {false, 12}, {false, 13}, {false, 14}, {false, 16}},
+    [SEEDLING_PLANT_PUMPKIN] = {{true, 52}, {false, 24}, {false, 25}, {false, 26}, {false, 28}},
+};
+
+/* Dead before half way: whatever it was going to be. */
+static const seedling_picture VIEW_DEAD_SPROUT = {false, 40};
+static const seedling_picture VIEW_WILD = {true, 81};
+static const seedling_picture VIEW_DROP = {false, 39};
+
+static const seedling_picture VIEW_TOOLS[] = {
+    [SEEDLING_ACTION_HOE] = {true, 87},
+    [SEEDLING_ACTION_WATER] = {true, 73},
+    [SEEDLING_ACTION_GATHER] = {true, 88},
+};
+static const seedling_picture VIEW_EMPTY_CAN = {true, 72};
+
+static bool view_is_hoed(const seedling_ground *ground, i32 x, i32 y) {
+    const seedling_cell *cell = seedling_get_cell(ground, (seedling_spot){x, y});
+    return cell != NULL && cell->hoed;
+}
+
+seedling_picture seedling_view_soil(const seedling_state *state, seedling_spot spot) {
+    RB_ASSERT(state != NULL);
+    const seedling_cell *cell = seedling_get_cell(&state->ground, spot);
+    RB_ASSERT(cell != NULL && cell->hoed);
+    bool left = view_is_hoed(&state->ground, spot.x - 1, spot.y);
+    bool right = view_is_hoed(&state->ground, spot.x + 1, spot.y);
+    u32  piece = left && right ? 1u : left ? 2u : right ? 0u : 3u;
+    bool wet = seedling_get_condition(&state->tuning, cell) == SEEDLING_CONDITION_GROWING;
+    return (seedling_picture){true, (wet ? VIEW_SOIL_WET : VIEW_SOIL_DRY) + piece};
+}
+
+seedling_picture seedling_view_plant(const seedling_cell *cell) {
+    RB_ASSERT(cell != NULL && cell->plant != SEEDLING_PLANT_NONE);
+    const view_plant_pictures *pictures = &VIEW_PLANTS[cell->plant];
+    if (cell->dead) {
+        return cell->grown < 0.5f ? VIEW_DEAD_SPROUT : pictures->dead;
+    }
+    return cell->grown < 0.5f   ? pictures->sprout
+           : cell->grown < 1.0f ? pictures->half
+                                : pictures->ripe;
+}
+
+/* ============================================================================
  * Drawing
  * ========================================================================== */
 
-void seedling_view_draw(const seedling_map *map, rb_texture farmers,
-                        const seedling_farmer *previous, const seedling_state *state, f32 alpha,
-                        const rb_camera2d *camera, rb_vec2 window, rb_renderer *renderer) {
-    RB_ASSERT(map != NULL && previous != NULL && state != NULL && camera != NULL);
+/* A picture with its top left at (x, y), a pixel of the art `scale` units of the space large. */
+static void view_draw_picture(const seedling_art *art, seedling_picture picture, f32 x, f32 y,
+                              f32 scale, rb_color color, rb_renderer *renderer) {
+    rb_renderer_draw_sprite(
+        renderer, &(rb_sprite){.rect = {x, y, SEEDLING_CELL * scale, SEEDLING_CELL * scale},
+                               .texture = picture.farm ? art->farm : art->seedling,
+                               .source = rb_sprite_sheet_cell_region(&VIEW_SHEET, picture.cell),
+                               .color = color});
+}
+
+static rb_color view_white(f32 alpha) {
+    return rb_color_srgb(1.0f, 1.0f, 1.0f, alpha);
+}
+
+static void view_draw_cell(const seedling_art *art, const seedling_state *state, seedling_spot spot,
+                           const seedling_cell *cell, rb_renderer *renderer) {
+    f32 x = (f32)spot.x * SEEDLING_CELL;
+    f32 y = (f32)spot.y * SEEDLING_CELL;
+    if (cell->hoed) {
+        view_draw_picture(art, seedling_view_soil(state, spot), x, y, 1.0f, view_white(1.0f),
+                          renderer);
+    }
+    if (cell->wild) {
+        view_draw_picture(art, VIEW_WILD, x, y, 1.0f, view_white(1.0f), renderer);
+    }
+    seedling_condition condition = seedling_get_condition(&state->tuning, cell);
+    if (condition == SEEDLING_CONDITION_NONE) {
+        return;
+    }
+    bool dying = condition == SEEDLING_CONDITION_DYING;
+    view_draw_picture(art, seedling_view_plant(cell), x, y, 1.0f,
+                      dying ? rb_color_srgb(1.0f, 0.7f, 0.35f, 1.0f) : view_white(1.0f), renderer);
+    if (dying || condition == SEEDLING_CONDITION_THIRSTY) {
+        view_draw_picture(art, VIEW_DROP, x, y, 1.0f, view_white(1.0f), renderer);
+    }
+}
+
+/* Only the cells shown: the garden is several windows large. */
+static void view_draw_garden(const seedling_art *art, const seedling_state *state, rb_rect shown,
+                             rb_renderer *renderer) {
+    i32 last_x = (i32)ceilf((shown.x + shown.width) / SEEDLING_CELL);
+    i32 last_y = (i32)ceilf((shown.y + shown.height) / SEEDLING_CELL);
+    for (i32 y = (i32)floorf(shown.y / SEEDLING_CELL); y < last_y; ++y) {
+        for (i32 x = (i32)floorf(shown.x / SEEDLING_CELL); x < last_x; ++x) {
+            seedling_spot        spot = {x, y};
+            const seedling_cell *cell = seedling_get_cell(&state->ground, spot);
+            if (cell != NULL) {
+                view_draw_cell(art, state, spot, cell, renderer);
+            }
+        }
+    }
+}
+
+static void view_draw_front(const seedling_state *state, seedling_action hand,
+                            rb_renderer *renderer) {
+    seedling_spot spot = seedling_front_spot(&state->farmer);
+    bool          can = seedling_can_act(state, hand);
+    rb_renderer_draw_sprite(
+        renderer, &(rb_sprite){.rect = {(f32)spot.x * SEEDLING_CELL, (f32)spot.y * SEEDLING_CELL,
+                                        SEEDLING_CELL, SEEDLING_CELL},
+                               .border_width = 1.0f,
+                               .border_color = view_white(can ? 1.0f : 0.25f)});
+}
+
+/* What is in hand, at the bottom left: its picture, its name, how much is left. */
+static void view_draw_hand(const seedling_art *art, const seedling_state *state,
+                           seedling_action hand, rb_vec2 window, rb_arena *frame,
+                           rb_renderer *renderer) {
+    seedling_picture picture;
+    rb_string        text;
+    if (hand.type == SEEDLING_ACTION_PLANT) {
+        picture = VIEW_PLANTS[hand.plant].seeds;
+        rb_string name = seedling_plant_name(hand.plant);
+        text = rb_string_format(frame, RB_STRING_FMT " seeds %u", RB_STRING_ARG(name),
+                                state->seeds[hand.plant]);
+    } else if (hand.type == SEEDLING_ACTION_WATER) {
+        picture = state->water > 0 ? VIEW_TOOLS[hand.type] : VIEW_EMPTY_CAN;
+        text = rb_string_format(frame, "water %u/%u", state->water, state->tuning.can_doses);
+    } else {
+        picture = VIEW_TOOLS[hand.type];
+        text = seedling_action_name(hand.type);
+    }
+    f32           unit = view_scale(window);
+    rb_text_style style = {.font = art->font,
+                           .size = 8.0f * unit,
+                           .color = view_white(1.0f),
+                           .align_y = RB_TEXT_ALIGN_MIDDLE};
+    f32           width = rb_text_measure(&style, text).x + 30.0f * unit;
+    rb_rect       box = {4.0f * unit, window.y - 24.0f * unit, width, 20.0f * unit};
+    rb_renderer_draw_sprite(renderer, &(rb_sprite){.rect = box,
+                                                   .color = rb_color_srgb(0.15f, 0.1f, 0.12f, 0.8f),
+                                                   .corner_radius = 3.0f * unit});
+    view_draw_picture(art, picture, box.x + 3.0f * unit, box.y + 2.0f * unit, unit,
+                      view_white(1.0f), renderer);
+    rb_text_draw(renderer, box.x + 24.0f * unit, box.y + 10.0f * unit, &style, text);
+}
+
+void seedling_view_draw(const seedling_map *map, const seedling_art *art,
+                        const seedling_farmer *previous, const seedling_state *state,
+                        seedling_action hand, f32 alpha, const rb_camera2d *camera, rb_vec2 window,
+                        rb_arena *frame, rb_renderer *renderer) {
+    RB_ASSERT(map != NULL && art != NULL && previous != NULL && state != NULL && camera != NULL);
     const rb_tilemap_draw_desc shown = {.area = rb_camera2d_shown_rect(camera, window)};
     rb_renderer_set_camera(renderer, camera);
     rb_tilemap_draw_layer(map->tiles, renderer, map->ground, &shown);
     rb_tilemap_draw_layer(map->tiles, renderer, map->solid, &shown);
+    view_draw_garden(art, state, shown.area, renderer);
+    view_draw_front(state, hand, renderer);
 
     /* The figure stands on the bottom of the feet's box. */
     rb_vec2       feet = rb_vec2_lerp(previous->position, state->farmer.position, alpha);
@@ -125,10 +289,63 @@ void seedling_view_draw(const seedling_map *map, rb_texture farmers,
     rb_renderer_draw_sprite(
         renderer, &(rb_sprite){.rect = {feet.x - SEEDLING_CELL * 0.5f, bottom - SEEDLING_CELL,
                                         SEEDLING_CELL, SEEDLING_CELL},
-                               .texture = farmers,
+                               .texture = art->seedling,
                                .source = rb_sprite_sheet_cell_region(&VIEW_SHEET, pose.cell),
                                .flip_x = pose.flip_x,
-                               .color = rb_color_srgb(1.0f, 1.0f, 1.0f, 1.0f)});
+                               .color = view_white(1.0f)});
 
     rb_tilemap_draw_layer(map->tiles, renderer, map->above, &shown);
+    rb_renderer_set_camera(renderer, NULL);
+    view_draw_hand(art, state, hand, window, frame, renderer);
+}
+
+/* ============================================================================
+ * Log
+ * ========================================================================== */
+
+static void view_log_event(const seedling_state *state, const seedling_event *event) {
+    rb_string plant = seedling_plant_name(event->plant);
+    i32       x = event->spot.x;
+    i32       y = event->spot.y;
+    switch (event->type) {
+    case SEEDLING_EVENT_HOED:
+        RB_LOG_INFO("Hoed: %d, %d", x, y);
+        break;
+    case SEEDLING_EVENT_PLANTED:
+        RB_LOG_INFO("Planted: " RB_STRING_FMT " at %d, %d, %u seeds left", RB_STRING_ARG(plant), x,
+                    y, state->seeds[event->plant]);
+        break;
+    case SEEDLING_EVENT_WATERED:
+        RB_LOG_INFO("Watered: " RB_STRING_FMT " at %d, %d", RB_STRING_ARG(plant), x, y);
+        break;
+    case SEEDLING_EVENT_FILLED:
+        RB_LOG_INFO("Can filled: %u doses", state->tuning.can_doses);
+        break;
+    case SEEDLING_EVENT_HARVESTED:
+        RB_LOG_INFO("Harvested: " RB_STRING_FMT " at %d, %d", RB_STRING_ARG(plant), x, y);
+        break;
+    case SEEDLING_EVENT_CLEARED:
+        RB_LOG_INFO("Cleared: a dead " RB_STRING_FMT " at %d, %d", RB_STRING_ARG(plant), x, y);
+        break;
+    case SEEDLING_EVENT_FOUND:
+        RB_LOG_INFO("Found: wild " RB_STRING_FMT " seeds at %d, %d", RB_STRING_ARG(plant), x, y);
+        break;
+    case SEEDLING_EVENT_RIPENED:
+        RB_LOG_INFO("Ripe: " RB_STRING_FMT " at %d, %d", RB_STRING_ARG(plant), x, y);
+        break;
+    case SEEDLING_EVENT_DIED:
+        RB_LOG_INFO("Died: " RB_STRING_FMT " at %d, %d", RB_STRING_ARG(plant), x, y);
+        break;
+    case SEEDLING_EVENT_APPEARED:
+        RB_LOG_DEBUG("Appeared: wild " RB_STRING_FMT " seeds at %d, %d", RB_STRING_ARG(plant), x,
+                     y);
+        break;
+    }
+}
+
+void seedling_view_log(const seedling_state *state, const seedling_events *events) {
+    RB_ASSERT(state != NULL && events != NULL);
+    for (u32 i = 0; i < events->count; ++i) {
+        view_log_event(state, &events->items[i]);
+    }
 }

@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-/* Seedling's rules: how the farmer walks and what stops it, on small gardens drawn as text. */
+/* Seedling's rules, on small gardens drawn as text: how the farmer walks and what it grows. */
 #include "rb_test.h"
 
 #include <string.h>
@@ -13,16 +13,33 @@
 #define DT (1.0f / 60.0f)
 
 /* The tests' own, so that tuning the game does not change what they expect. */
-static const seedling_tuning TUNING = {.walk_speed = 72.0f};
+static const seedling_tuning TUNING = {
+    .walk_speed = 72.0f,
+    .can_doses = 3,
+    .watered_seconds = 30.0f,
+    .thirsty_seconds = 60.0f,
+    .dying_seconds = 30.0f,
+    .wild_seconds = 20.0f,
+    .wild_most = 2,
+    .plants = {[SEEDLING_PLANT_CARROT] = {.grow_seconds = 40.0f, .start_seeds = 2},
+               [SEEDLING_PLANT_TULIP] = {.grow_seconds = 90.0f, .start_seeds = 1},
+               [SEEDLING_PLANT_PUMPKIN] = {.grow_seconds = 240.0f}},
+};
 
 #define EXPECT_AT(state, ex, ey) RB_EXPECT_VEC2_NEAR((state).farmer.position, ex, ey, 1e-3)
 
-/* `#` is solid; every row as long as the first. */
+/* `#` solid, `l` the land, `m` the meadow, `w` the well, solid; every row as long as the first. */
 static seedling_ground garden(const char *const *rows, u32 count) {
     seedling_ground ground = {.width = (u32)strlen(rows[0]), .height = count};
     for (u32 y = 0; y < count; ++y) {
         for (u32 x = 0; x < ground.width; ++x) {
-            ground.solid[y * ground.width + x] = rows[y][x] == '#';
+            char           at = rows[y][x];
+            seedling_cell *cell = &ground.cells[y * ground.width + x];
+            cell->solid = at == '#' || at == 'w';
+            cell->place = at == 'l'   ? SEEDLING_PLACE_LAND
+                          : at == 'm' ? SEEDLING_PLACE_MEADOW
+                          : at == 'w' ? SEEDLING_PLACE_WELL
+                                      : SEEDLING_PLACE_NONE;
         }
     }
     return ground;
@@ -33,14 +50,15 @@ static seedling_state walled(rb_vec2 start) {
     static const char *const ROWS[] = {"......", "...#..", "...#..", "...#..", "......"};
     seedling_ground          ground = garden(ROWS, RB_ARRAY_COUNT(ROWS));
     seedling_state           state;
-    seedling_start(&state, &TUNING, &ground, start);
+    seedling_start(&state, &TUNING, &ground, start, 1);
     return state;
 }
 
 static void walk(seedling_state *state, f32 x, f32 y, u32 steps) {
     seedling_controls controls = {.walk = {x, y}};
+    seedling_events   events;
     for (u32 i = 0; i < steps; ++i) {
-        seedling_step(state, &controls, DT);
+        seedling_step(state, NULL, 0, &controls, DT, &events);
     }
 }
 
@@ -142,7 +160,7 @@ RB_TEST(seedling_rules, a_gap_of_one_cell_lets_the_farmer_through) {
     static const char *const ROWS[] = {".....", "#.#.#", "....."};
     seedling_ground          ground = garden(ROWS, RB_ARRAY_COUNT(ROWS));
     seedling_state           state;
-    seedling_start(&state, &TUNING, &ground, (rb_vec2){22.0f, 8.0f});
+    seedling_start(&state, &TUNING, &ground, (rb_vec2){22.0f, 8.0f}, 1);
     walk(&state, 0.0f, 1.0f, 30);
     EXPECT_AT(state, 22.0f, 44.0f);
 }
@@ -168,11 +186,12 @@ RB_TEST(seedling_rules, a_corner_is_not_entered_on_a_diagonal) {
 RB_TEST(seedling_rules, a_long_step_does_not_jump_over_a_wall) {
     seedling_state    state = walled((rb_vec2){20.0f, 40.0f});
     seedling_controls controls = {.walk = {1.0f, 0.0f}};
-    seedling_step(&state, &controls, 0.5f);
+    seedling_events   events;
+    seedling_step(&state, NULL, 0, &controls, 0.5f, &events);
     EXPECT_AT(state, 43.0f, 40.0f);
     state = walled((rb_vec2){90.0f, 40.0f});
     controls.walk.x = -1.0f;
-    seedling_step(&state, &controls, 0.5f);
+    seedling_step(&state, NULL, 0, &controls, 0.5f, &events);
     EXPECT_AT(state, 69.0f, 40.0f);
 }
 
@@ -183,10 +202,10 @@ RB_TEST(seedling_rules, the_edges_of_the_garden_are_solid) {
     state = walled((rb_vec2){80.0f, 70.0f});
     walk(&state, 1.0f, 1.0f, 60);
     EXPECT_AT(state, 91.0f, 77.0f);
-    RB_EXPECT(seedling_is_solid(&state.ground, -1, 0));
-    RB_EXPECT(seedling_is_solid(&state.ground, 0, 5));
-    RB_EXPECT(seedling_is_solid(&state.ground, 3, 2));
-    RB_EXPECT(!seedling_is_solid(&state.ground, 5, 4));
+    RB_EXPECT(seedling_is_solid(&state.ground, (seedling_spot){-1, 0}));
+    RB_EXPECT(seedling_is_solid(&state.ground, (seedling_spot){0, 5}));
+    RB_EXPECT(seedling_is_solid(&state.ground, (seedling_spot){3, 2}));
+    RB_EXPECT(!seedling_is_solid(&state.ground, (seedling_spot){5, 4}));
 }
 
 /* A cell that became solid under the feet: they can leave it. */
@@ -206,4 +225,309 @@ RB_TEST(seedling_rules, the_walk_has_a_time_along_either_axis) {
     RB_EXPECT_NEAR(state.farmer.walk_time, DT, 1e-6f);
     walk(&state, 0.0f, 1.0f, 1);
     RB_EXPECT_NEAR(state.farmer.walk_time, 2.0f * DT, 1e-6f);
+}
+
+/* ============================================================================
+ * Working the garden
+ * ========================================================================== */
+
+static const seedling_action HOE = {.type = SEEDLING_ACTION_HOE};
+static const seedling_action WATER = {.type = SEEDLING_ACTION_WATER};
+static const seedling_action GATHER = {.type = SEEDLING_ACTION_GATHER};
+static const seedling_action CARROT = {.type = SEEDLING_ACTION_PLANT,
+                                       .plant = SEEDLING_PLANT_CARROT};
+
+/* The farmer in the middle of a garden: land below, the well above, meadow at its right. */
+static seedling_state farm(void) {
+    static const char *const ROWS[] = {".w.", "..m", "lll"};
+    seedling_ground          ground = garden(ROWS, RB_ARRAY_COUNT(ROWS));
+    seedling_state           state;
+    seedling_start(&state, &TUNING, &ground, (rb_vec2){24.0f, 24.0f}, 1);
+    return state;
+}
+
+static seedling_cell *front(seedling_state *state) {
+    seedling_spot spot = seedling_front_spot(&state->farmer);
+    return &state->ground.cells[(u32)spot.y * state->ground.width + (u32)spot.x];
+}
+
+/* A step so short that no time passes: true when the action did what `type` says. */
+static bool act(seedling_state *state, seedling_action action, seedling_event_type type) {
+    seedling_events events;
+    bool            can = seedling_can_act(state, action);
+    seedling_step(state, &action, 1, &(seedling_controls){0}, 0.0f, &events);
+    RB_EXPECT_EQ_UINT(events.count, can ? 1u : 0u);
+    return events.count == 1 && events.items[0].type == type;
+}
+
+/* Whether nothing is done, and nothing changes. */
+static bool refused(seedling_state *state, seedling_action action) {
+    seedling_events events;
+    if (seedling_can_act(state, action)) {
+        return false;
+    }
+    seedling_step(state, &action, 1, &(seedling_controls){0}, 0.0f, &events);
+    return events.count == 0;
+}
+
+/* The seconds pass in steps of a tenth; how many events of `type` there were. */
+static u32 wait(seedling_state *state, u32 seconds, seedling_event_type type) {
+    seedling_events events;
+    u32             count = 0;
+    for (u32 i = 0; i < seconds * 10; ++i) {
+        seedling_step(state, NULL, 0, &(seedling_controls){0}, 0.1f, &events);
+        for (u32 j = 0; j < events.count; ++j) {
+            count += events.items[j].type == type ? 1u : 0u;
+        }
+    }
+    return count;
+}
+
+static seedling_condition condition(seedling_state *state) {
+    return seedling_get_condition(&state->tuning, front(state));
+}
+
+/* A carrot in the cell in front, thirsty as every seed just planted. */
+static seedling_state planted(void) {
+    seedling_state state = farm();
+    RB_EXPECT(act(&state, HOE, SEEDLING_EVENT_HOED));
+    RB_EXPECT(act(&state, CARROT, SEEDLING_EVENT_PLANTED));
+    return state;
+}
+
+RB_TEST(seedling_rules, the_farmer_works_the_cell_it_faces) {
+    const struct {
+        seedling_facing facing;
+        seedling_spot   spot;
+    } cases[] = {{SEEDLING_FACING_DOWN, {1, 2}},
+                 {SEEDLING_FACING_UP, {1, 0}},
+                 {SEEDLING_FACING_LEFT, {0, 1}},
+                 {SEEDLING_FACING_RIGHT, {2, 1}}};
+    for (u32 i = 0; i < RB_ARRAY_COUNT(cases); ++i) {
+        seedling_spot spot = seedling_front_spot(
+            &(seedling_farmer){.position = {24.0f, 24.0f}, .facing = cases[i].facing});
+        RB_EXPECT_EQ_INT(spot.x, cases[i].spot.x);
+        RB_EXPECT_EQ_INT(spot.y, cases[i].spot.y);
+    }
+    /* At the garden's edge there is no cell, and nothing to do. */
+    seedling_state state = farm();
+    state.farmer = (seedling_farmer){.position = {5.0f, 40.0f}, .facing = SEEDLING_FACING_LEFT};
+    RB_EXPECT_EQ_INT(seedling_front_spot(&state.farmer).x, -1);
+    RB_EXPECT(refused(&state, HOE));
+    RB_EXPECT(refused(&state, WATER));
+}
+
+RB_TEST(seedling_rules, only_the_land_is_hoed_and_once) {
+    seedling_state state = farm();
+    RB_EXPECT(act(&state, HOE, SEEDLING_EVENT_HOED));
+    RB_EXPECT(front(&state)->hoed);
+    RB_EXPECT(refused(&state, HOE));
+    static const seedling_facing ELSEWHERE[] = {SEEDLING_FACING_UP, SEEDLING_FACING_LEFT,
+                                                SEEDLING_FACING_RIGHT};
+    for (u32 i = 0; i < RB_ARRAY_COUNT(ELSEWHERE); ++i) {
+        state.farmer.facing = ELSEWHERE[i];
+        RB_EXPECT(refused(&state, HOE));
+    }
+}
+
+RB_TEST(seedling_rules, a_seed_goes_in_hoed_soil_and_is_spent) {
+    seedling_state state = farm();
+    RB_EXPECT_EQ_UINT(state.seeds[SEEDLING_PLANT_CARROT], 2);
+    RB_EXPECT(refused(&state, CARROT));
+    RB_EXPECT(act(&state, HOE, SEEDLING_EVENT_HOED));
+    seedling_action pumpkin = {.type = SEEDLING_ACTION_PLANT, .plant = SEEDLING_PLANT_PUMPKIN};
+    RB_EXPECT(refused(&state, pumpkin)); /* none carried */
+    RB_EXPECT(refused(&state, (seedling_action){.type = SEEDLING_ACTION_PLANT}));
+    RB_EXPECT(act(&state, CARROT, SEEDLING_EVENT_PLANTED));
+    RB_EXPECT_EQ_UINT(state.seeds[SEEDLING_PLANT_CARROT], 1);
+    RB_EXPECT(condition(&state) == SEEDLING_CONDITION_THIRSTY);
+    RB_EXPECT(refused(&state, CARROT)); /* the cell is taken */
+}
+
+RB_TEST(seedling_rules, the_can_empties_and_is_filled_at_the_well) {
+    seedling_state state = farm();
+    RB_EXPECT(refused(&state, WATER)); /* soil with nothing in it */
+    state = planted();
+    for (u32 i = 0; i < 3; ++i) {
+        RB_EXPECT(act(&state, WATER, SEEDLING_EVENT_WATERED));
+    }
+    RB_EXPECT_EQ_UINT(state.water, 0);
+    RB_EXPECT(refused(&state, WATER));
+    state.farmer.facing = SEEDLING_FACING_UP;
+    RB_EXPECT(act(&state, WATER, SEEDLING_EVENT_FILLED));
+    RB_EXPECT_EQ_UINT(state.water, 3);
+    RB_EXPECT(refused(&state, WATER)); /* full */
+}
+
+/* Ripe after 40 s of water, two waterings; then it needs no more and waits. */
+RB_TEST(seedling_rules, a_watered_plant_ripens_and_is_harvested) {
+    seedling_state state = planted();
+    RB_EXPECT(act(&state, WATER, SEEDLING_EVENT_WATERED));
+    wait(&state, 20, SEEDLING_EVENT_RIPENED);
+    RB_EXPECT(condition(&state) == SEEDLING_CONDITION_GROWING);
+    RB_EXPECT_NEAR(front(&state)->grown, 0.5f, 1e-3f);
+    RB_EXPECT(refused(&state, GATHER));
+    RB_EXPECT(act(&state, WATER, SEEDLING_EVENT_WATERED));
+    RB_EXPECT_EQ_UINT(wait(&state, 21, SEEDLING_EVENT_RIPENED), 1);
+    RB_EXPECT_EQ_UINT(wait(&state, 300, SEEDLING_EVENT_DIED), 0);
+    RB_EXPECT(condition(&state) == SEEDLING_CONDITION_RIPE);
+    RB_EXPECT(refused(&state, WATER));
+    RB_EXPECT(act(&state, GATHER, SEEDLING_EVENT_HARVESTED));
+    RB_EXPECT_EQ_UINT(state.harvest[SEEDLING_PLANT_CARROT], 1);
+    RB_EXPECT(condition(&state) == SEEDLING_CONDITION_NONE);
+    RB_EXPECT(act(&state, CARROT, SEEDLING_EVENT_PLANTED)); /* the soil is still hoed */
+    RB_EXPECT_NEAR(front(&state)->grown, 0.0f, 0.0f);
+}
+
+/* 30 s of water, 60 of thirst, 30 dying: it stands still, and goes on once watered. */
+RB_TEST(seedling_rules, a_plant_without_water_stops_then_dies) {
+    seedling_state state = planted();
+    RB_EXPECT(act(&state, WATER, SEEDLING_EVENT_WATERED));
+    wait(&state, 31, SEEDLING_EVENT_DIED);
+    RB_EXPECT(condition(&state) == SEEDLING_CONDITION_THIRSTY);
+    RB_EXPECT_NEAR(front(&state)->grown, 0.75f, 1e-3f);
+    wait(&state, 60, SEEDLING_EVENT_DIED);
+    RB_EXPECT(condition(&state) == SEEDLING_CONDITION_DYING);
+    RB_EXPECT_NEAR(front(&state)->grown, 0.75f, 1e-3f);
+    RB_EXPECT(act(&state, WATER, SEEDLING_EVENT_WATERED));
+    wait(&state, 4, SEEDLING_EVENT_DIED);
+    RB_EXPECT_NEAR(front(&state)->grown, 0.85f, 1e-3f);
+    front(&state)->grown = 0.0f; /* too far from ripe to end before the water */
+    RB_EXPECT_EQ_UINT(wait(&state, 115, SEEDLING_EVENT_DIED), 0);
+    RB_EXPECT_EQ_UINT(wait(&state, 2, SEEDLING_EVENT_DIED), 1);
+    RB_EXPECT(condition(&state) == SEEDLING_CONDITION_DEAD);
+    RB_EXPECT(refused(&state, WATER));
+    RB_EXPECT(refused(&state, CARROT));
+    RB_EXPECT(act(&state, GATHER, SEEDLING_EVENT_CLEARED));
+    RB_EXPECT_EQ_UINT(state.harvest[SEEDLING_PLANT_CARROT], 0);
+    RB_EXPECT(front(&state)->hoed && !front(&state)->dead);
+}
+
+/* A step longer than the water lasts grows the plant by the water's part only. */
+RB_TEST(seedling_rules, a_long_step_grows_no_more_than_the_water_allows) {
+    seedling_state  state = planted();
+    seedling_events events;
+    RB_EXPECT(act(&state, WATER, SEEDLING_EVENT_WATERED));
+    seedling_step(&state, NULL, 0, &(seedling_controls){0}, 80.0f, &events);
+    RB_EXPECT_NEAR(front(&state)->grown, 0.75f, 1e-5f);
+    RB_EXPECT(condition(&state) == SEEDLING_CONDITION_THIRSTY);
+}
+
+/* The one meadow cell: seeds appear after 20 s, are gathered, and appear again. */
+RB_TEST(seedling_rules, wild_seeds_appear_in_the_meadow_and_are_gathered) {
+    seedling_state state = farm();
+    state.farmer.facing = SEEDLING_FACING_RIGHT;
+    RB_EXPECT_EQ_UINT(wait(&state, 19, SEEDLING_EVENT_APPEARED), 0);
+    RB_EXPECT(refused(&state, GATHER));
+    RB_EXPECT_EQ_UINT(wait(&state, 100, SEEDLING_EVENT_APPEARED), 1); /* no room for another */
+    RB_EXPECT(act(&state, GATHER, SEEDLING_EVENT_FOUND));
+    RB_EXPECT_EQ_UINT(state.seeds[SEEDLING_PLANT_CARROT], 3);
+    RB_EXPECT_EQ_UINT(wait(&state, 21, SEEDLING_EVENT_APPEARED), 1);
+}
+
+/* A garden whose meadow is `row`, `#` a solid cell of it, after wild seeds had time to appear. */
+static seedling_state meadow(const char *row, u64 seed) {
+    seedling_ground ground = garden(&row, 1);
+    for (u32 i = 0; i < ground.width; ++i) {
+        ground.cells[i].place = SEEDLING_PLACE_MEADOW;
+    }
+    seedling_state state;
+    seedling_start(&state, &TUNING, &ground, (rb_vec2){8.0f, 8.0f}, seed);
+    return state;
+}
+
+RB_TEST(seedling_rules, wild_seeds_appear_on_free_cells_and_are_few) {
+    seedling_state state = meadow("###m####", 1);
+    RB_EXPECT_EQ_UINT(wait(&state, 100, SEEDLING_EVENT_APPEARED), 1);
+    RB_EXPECT(state.ground.cells[3].wild);
+    state = meadow("mmmmmmmm", 1);
+    RB_EXPECT_EQ_UINT(wait(&state, 100, SEEDLING_EVENT_APPEARED), 2);
+}
+
+/* The same seed the same places, others elsewhere; the event says where. */
+RB_TEST(seedling_rules, where_wild_seeds_appear_follows_the_seed) {
+    i32 first = -1;
+    u32 elsewhere = 0;
+    for (u64 seed = 1; seed <= 8; ++seed) {
+        seedling_state  a = meadow("mmmmmmmmmmmmmmmm", seed);
+        seedling_state  b = a;
+        seedling_events in_a;
+        seedling_events in_b;
+        seedling_step(&a, NULL, 0, &(seedling_controls){0}, 20.0f, &in_a);
+        seedling_step(&b, NULL, 0, &(seedling_controls){0}, 20.0f, &in_b);
+        RB_REQUIRE(in_a.count == 1 && in_b.count == 1);
+        i32 x = in_a.items[0].spot.x;
+        RB_EXPECT_EQ_INT(x, in_b.items[0].spot.x);
+        RB_EXPECT(a.ground.cells[x].wild);
+        first = seed == 1 ? x : first;
+        elsewhere += x != first ? 1u : 0u;
+    }
+    RB_EXPECT(elsewhere > 0);
+}
+
+/* 9 s of water: a tenth of a tulip's 90, more of a carrot's 40. */
+RB_TEST(seedling_rules, each_plant_grows_in_its_own_time) {
+    seedling_state state = farm();
+    seedling_cell *cells = state.ground.cells;
+    cells[6] = (seedling_cell){.hoed = true, .plant = SEEDLING_PLANT_CARROT};
+    cells[7] = (seedling_cell){.hoed = true, .plant = SEEDLING_PLANT_TULIP};
+    wait(&state, 9, SEEDLING_EVENT_RIPENED);
+    RB_EXPECT_NEAR(cells[6].grown, 0.225f, 1e-3f);
+    RB_EXPECT_NEAR(cells[7].grown, 0.1f, 1e-3f);
+}
+
+RB_TEST(seedling_rules, the_actions_of_a_step_are_done_in_order) {
+    seedling_state        state = farm();
+    const seedling_action actions[] = {HOE, CARROT, WATER};
+    seedling_events       events;
+    seedling_step(&state, actions, RB_ARRAY_COUNT(actions), &(seedling_controls){0}, 0.0f, &events);
+    RB_REQUIRE(events.count == 3);
+    RB_EXPECT(events.items[0].type == SEEDLING_EVENT_HOED);
+    RB_EXPECT(events.items[1].type == SEEDLING_EVENT_PLANTED);
+    RB_EXPECT(events.items[2].type == SEEDLING_EVENT_WATERED);
+    RB_EXPECT(condition(&state) == SEEDLING_CONDITION_GROWING);
+}
+
+/* A tree on the land: its cell is not soil. */
+RB_TEST(seedling_rules, what_is_solid_is_not_hoed) {
+    seedling_state state = farm();
+    front(&state)->solid = true;
+    RB_EXPECT(refused(&state, HOE));
+}
+
+/* Twice as slow from now on: half way stays half way, ripe stays ripe, dead stays dead. */
+RB_TEST(seedling_rules, other_numbers_leave_the_garden_as_it_is) {
+    seedling_state state = planted();
+    RB_EXPECT(act(&state, WATER, SEEDLING_EVENT_WATERED));
+    wait(&state, 20, SEEDLING_EVENT_RIPENED);
+    seedling_cell *cells = state.ground.cells;
+    cells[6] = (seedling_cell){.hoed = true, .plant = SEEDLING_PLANT_CARROT, .grown = 1.0f};
+    cells[8] = (seedling_cell){.hoed = true, .plant = SEEDLING_PLANT_CARROT, .dead = true};
+    seedling_tuning slower = TUNING;
+    slower.plants[SEEDLING_PLANT_CARROT].grow_seconds = 80.0f;
+    slower.dying_seconds = 600.0f;
+    slower.can_doses = 1;
+    seedling_retune(&state, &slower);
+    RB_EXPECT_NEAR(front(&state)->grown, 0.5f, 1e-3f);
+    RB_EXPECT(seedling_get_condition(&state.tuning, &cells[6]) == SEEDLING_CONDITION_RIPE);
+    RB_EXPECT(seedling_get_condition(&state.tuning, &cells[8]) == SEEDLING_CONDITION_DEAD);
+    RB_EXPECT_EQ_UINT(state.water, 1);
+    wait(&state, 8, SEEDLING_EVENT_RIPENED);
+    RB_EXPECT_NEAR(front(&state)->grown, 0.6f, 1e-3f);
+}
+
+/* A watering that lasts longer from now on waters no plant: who was thirsty still is. */
+RB_TEST(seedling_rules, other_numbers_water_no_plant) {
+    seedling_state state = planted();
+    seedling_cell *cells = state.ground.cells;
+    cells[6] = (seedling_cell){.hoed = true, .plant = SEEDLING_PLANT_TULIP, .dry = 100.0f};
+    cells[8] = (seedling_cell){.hoed = true, .plant = SEEDLING_PLANT_TULIP, .dry = 10.0f};
+    seedling_tuning longer = TUNING;
+    longer.watered_seconds = 300.0f;
+    seedling_retune(&state, &longer);
+    RB_EXPECT(condition(&state) == SEEDLING_CONDITION_THIRSTY);
+    RB_EXPECT(seedling_get_condition(&state.tuning, &cells[6]) == SEEDLING_CONDITION_THIRSTY);
+    /* The one still watered has more of it. */
+    RB_EXPECT(seedling_get_condition(&state.tuning, &cells[8]) == SEEDLING_CONDITION_GROWING);
+    RB_EXPECT_NEAR(cells[8].dry, 10.0f, 0.0f);
 }

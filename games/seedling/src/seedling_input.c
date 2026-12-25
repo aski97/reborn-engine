@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-/* Which keys walk, and where. */
+/* Which keys walk and where, which choose an action, which do it. */
 #include "seedling_input.h"
 
 #include <reborn/core/assert.h>
@@ -20,14 +20,28 @@ static const input_key INPUT_KEYS[] = {
     {RB_KEY_RIGHT, {1.0f, 0.0f}}, {RB_KEY_D, {1.0f, 0.0f}},
 };
 
+typedef struct input_choice {
+    rb_key          key;
+    seedling_action action;
+} input_choice;
+
+static const input_choice INPUT_CHOICES[] = {
+    {RB_KEY_1, {.type = SEEDLING_ACTION_HOE}},
+    {RB_KEY_2, {.type = SEEDLING_ACTION_WATER}},
+    {RB_KEY_3, {.type = SEEDLING_ACTION_GATHER}},
+    {RB_KEY_4, {.type = SEEDLING_ACTION_PLANT, .plant = SEEDLING_PLANT_CARROT}},
+    {RB_KEY_5, {.type = SEEDLING_ACTION_PLANT, .plant = SEEDLING_PLANT_TULIP}},
+    {RB_KEY_6, {.type = SEEDLING_ACTION_PLANT, .plant = SEEDLING_PLANT_PUMPKIN}},
+};
+
 /*
  * Held keys as bits, set by presses and cleared by releases: the platform
  * releases every held key before it reports a lost focus, so none stays stuck.
  */
-void seedling_input_event(seedling_input *input, const rb_event *event) {
-    RB_ASSERT(input != NULL && event != NULL);
+bool seedling_input_event(seedling_input *input, const rb_event *event, seedling_action *out) {
+    RB_ASSERT(input != NULL && event != NULL && out != NULL);
     if (event->type != RB_EVENT_KEY_PRESSED && event->type != RB_EVENT_KEY_RELEASED) {
-        return;
+        return false;
     }
     for (u32 i = 0; i < RB_ARRAY_COUNT(INPUT_KEYS); ++i) {
         if (INPUT_KEYS[i].key == event->key.key) {
@@ -36,6 +50,19 @@ void seedling_input_event(seedling_input *input, const rb_event *event) {
                 event->type == RB_EVENT_KEY_PRESSED ? input->held | bit : input->held & ~bit;
         }
     }
+    if (event->type == RB_EVENT_KEY_RELEASED || event->key.repeat) {
+        return false;
+    }
+    for (u32 i = 0; i < RB_ARRAY_COUNT(INPUT_CHOICES); ++i) {
+        if (INPUT_CHOICES[i].key == event->key.key) {
+            input->hand = INPUT_CHOICES[i].action;
+        }
+    }
+    if (event->key.key != RB_KEY_SPACE && event->key.key != RB_KEY_ENTER) {
+        return false;
+    }
+    *out = input->hand;
+    return true;
 }
 
 seedling_controls seedling_input_controls(const seedling_input *input) {

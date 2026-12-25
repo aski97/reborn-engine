@@ -56,9 +56,16 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   (groups, other encodings, infinite maps, properties...) refuses the map, with the reason in the
   log, and so does an image too small for its tiles (ADR 0075).
 - Seedling: the third game (ADR seedling-0001), at its first steps: a farmer walks a garden made with
-  Tiled, with the arrows or WASD, stopped by what is solid and followed by the camera;
-  `seedling.state` tells where. Its numbers are in `assets/tuning.json`, changed without compiling
-  (a build only copies the file); a mistake there stops the start, with the reason in the log.
+  Tiled, with the arrows or WASD, stopped by what is solid and followed by the camera, and works the
+  cell in front, outlined: 1 hoe, 2 water, 3 gather, 4 5 6 plant a carrot, a tulip, a pumpkin; Space
+  or Enter does it, as many times as asked for. Plants grow while watered, then thirst and die; the
+  can is filled at the well, wild seeds appear in the meadow.
+- Seedling: its numbers are in `assets/tuning.json`, changed without compiling (a build only copies
+  the file); a mistake there stops the start, with the reason in the log. `tuning.schema.json`
+  describes them to a text editor.
+- Seedling: commands `seedling.state`, `seedling.garden` (the cells worked or with wild
+  seeds), `seedling.restart <seed>`, `seedling.give <plant> <count>`, `seedling.retune` (the numbers
+  read again, the garden left as it is).
 - Sandbox: the quads hall draws two pieces of a sheet from a PNG file; T changes its filter too.
 - Sandbox: a hall for sprite sheets (1.5): a sheet with the cells showing framed, a farmer who walks
   there and back, the flips, a sprite placed by its corner and one by its center.

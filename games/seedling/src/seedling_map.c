@@ -3,8 +3,10 @@
  * SPDX-License-Identifier: MIT
  */
 
-/* The map read: its layers and its places by name, the solid cells copied for the rules. */
+/* The map read: its layers and its places by name, what each cell is copied for the rules. */
 #include "seedling_map.h"
+
+#include <math.h>
 
 #include <reborn/core/log.h>
 
@@ -21,16 +23,56 @@ static bool map_find_tiles(const rb_tilemap *tiles, rb_string name, u32 *out) {
     return true;
 }
 
-static bool map_find_start(const rb_tilemap *tiles, rb_vec2 *out) {
+/* The first object with this name; NULL (logged) when there is none. */
+static const rb_tilemap_object *map_find_object(const rb_tilemap *tiles, rb_string name) {
     const rb_tilemap_object *object;
     for (u32 i = 0; (object = rb_tilemap_get_object(tiles, i)) != NULL; ++i) {
-        if (rb_string_equals(object->name, RB_STRING("start"))) {
-            *out = (rb_vec2){object->rect.x, object->rect.y};
-            return true;
+        if (rb_string_equals(object->name, name)) {
+            return object;
         }
     }
-    RB_LOG_ERROR("Map: no object named 'start'");
-    return false;
+    RB_LOG_ERROR("Map: no object named '" RB_STRING_FMT "'", RB_STRING_ARG(name));
+    return NULL;
+}
+
+static bool map_find_start(const rb_tilemap *tiles, rb_vec2 *out) {
+    const rb_tilemap_object *object = map_find_object(tiles, RB_STRING("start"));
+    if (object == NULL) {
+        return false;
+    }
+    *out = (rb_vec2){object->rect.x, object->rect.y};
+    return true;
+}
+
+/*
+ * The cells the rectangle named `name` touches become `place`. False (logged)
+ * when it is missing or not whole inside the garden.
+ */
+static bool map_mark(const rb_tilemap *tiles, rb_string name, seedling_place place,
+                     seedling_ground *ground) {
+    const rb_tilemap_object *object = map_find_object(tiles, name);
+    if (object == NULL) {
+        return false;
+    }
+    rb_rect rect = object->rect;
+    f32     right = rect.x + rect.width;
+    f32     bottom = rect.y + rect.height;
+    /* In the garden before the cells: a number too large for them has none. */
+    if (!(rect.width > 0.0f && rect.height > 0.0f && rect.x >= 0.0f && rect.y >= 0.0f &&
+          right <= (f32)ground->width * SEEDLING_CELL &&
+          bottom <= (f32)ground->height * SEEDLING_CELL)) {
+        RB_LOG_ERROR("Map: '" RB_STRING_FMT "' is not a rectangle inside the garden",
+                     RB_STRING_ARG(name));
+        return false;
+    }
+    u32 last_x = (u32)ceilf(right / SEEDLING_CELL);
+    u32 last_y = (u32)ceilf(bottom / SEEDLING_CELL);
+    for (u32 y = (u32)(rect.y / SEEDLING_CELL); y < last_y; ++y) {
+        for (u32 x = (u32)(rect.x / SEEDLING_CELL); x < last_x; ++x) {
+            ground->cells[y * ground->width + x].place = place;
+        }
+    }
+    return true;
 }
 
 /* False (logged) when the farmer could not move from there. */
@@ -38,8 +80,8 @@ static bool map_check_start(const seedling_ground *ground, rb_vec2 start) {
     /* In the garden before the cell: a number too large for it has none. */
     bool inside = start.x >= 0.0f && start.x < (f32)ground->width * SEEDLING_CELL &&
                   start.y >= 0.0f && start.y < (f32)ground->height * SEEDLING_CELL;
-    if (!inside ||
-        seedling_is_solid(ground, (i32)(start.x / SEEDLING_CELL), (i32)(start.y / SEEDLING_CELL))) {
+    if (!inside || seedling_is_solid(ground, (seedling_spot){(i32)(start.x / SEEDLING_CELL),
+                                                             (i32)(start.y / SEEDLING_CELL)})) {
         RB_LOG_ERROR("Map: 'start' at (%g, %g) is %s", (double)start.x, (double)start.y,
                      inside ? "in a solid cell" : "outside the garden");
         return false;
@@ -65,11 +107,14 @@ static bool map_read(seedling_map *map, seedling_ground *ground) {
     *ground = (seedling_ground){.width = info.width, .height = info.height};
     for (u32 y = 0; y < info.height; ++y) {
         for (u32 x = 0; x < info.width; ++x) {
-            ground->solid[y * info.width + x] =
+            ground->cells[y * info.width + x].solid =
                 rb_tilemap_get_cell(map->tiles, map->solid, (i32)x, (i32)y).tile != 0;
         }
     }
-    return map_check_start(ground, map->start);
+    return map_mark(map->tiles, RB_STRING("land"), SEEDLING_PLACE_LAND, ground) &&
+           map_mark(map->tiles, RB_STRING("meadow"), SEEDLING_PLACE_MEADOW, ground) &&
+           map_mark(map->tiles, RB_STRING("well"), SEEDLING_PLACE_WELL, ground) &&
+           map_check_start(ground, map->start);
 }
 
 bool seedling_map_load(seedling_map *map, rb_assets *assets, rb_renderer *renderer,

@@ -15,6 +15,7 @@
 
 #include <reborn/renderer/camera2d.h>
 #include <reborn/renderer/renderer.h>
+#include <reborn/text/font.h>
 
 #include "seedling_map.h"
 #include "seedling_rules.h"
@@ -24,7 +25,20 @@ typedef struct seedling_view {
     rb_vec2 center_previous;
 } seedling_view;
 
-/* The cell of the farmer's sheet to draw, mirrored or not. */
+/* What the garden is drawn with, beside the map's own. */
+typedef struct seedling_art {
+    rb_texture seedling; /* the game's sheet: the farmer, the tulip, the pumpkin... */
+    rb_texture farm;     /* Kenney's: the soil, the carrot, the tools */
+    rb_font   *font;     /* the builtin one, for what is in hand */
+} seedling_art;
+
+/* A cell of one of the two sheets. */
+typedef struct seedling_picture {
+    bool farm; /* of the farm's sheet; otherwise of the game's */
+    u32  cell;
+} seedling_picture;
+
+/* The cell of the game's sheet that shows the farmer, mirrored or not. */
 typedef struct seedling_pose {
     u32  cell;
     bool flip_x;
@@ -48,12 +62,27 @@ rb_camera2d seedling_view_camera(const seedling_view *view, const seedling_state
 seedling_pose seedling_view_pose(const seedling_farmer *farmer);
 
 /*
- * The garden through `camera`, with the farmer, drawn from `farmers` (its
- * sheet), between `previous` and where it is now: over what is solid, under
- * what covers it. Only inside the game's `render`.
+ * The hoed soil at `spot`, which must be: dark when its plant is watered, light
+ * when it is dry, joined with the hoed cells at its sides into one row.
  */
-void seedling_view_draw(const seedling_map *map, rb_texture farmers,
-                        const seedling_farmer *previous, const seedling_state *state, f32 alpha,
-                        const rb_camera2d *camera, rb_vec2 window, rb_renderer *renderer);
+seedling_picture seedling_view_soil(const seedling_state *state, seedling_spot spot);
+
+/* A plant as far as it is, or dead; `cell` must have one. */
+seedling_picture seedling_view_plant(const seedling_cell *cell);
+
+/*
+ * The garden through `camera`: the soil and the plants, the cell the farmer
+ * works outlined, bright when the action in `hand` can be done; the farmer,
+ * between `previous` and where it is now, over what is solid, under what covers
+ * it. Then, in a corner of the window, what is in hand and how much of it is
+ * left. Only inside the game's `render`.
+ */
+void seedling_view_draw(const seedling_map *map, const seedling_art *art,
+                        const seedling_farmer *previous, const seedling_state *state,
+                        seedling_action hand, f32 alpha, const rb_camera2d *camera, rb_vec2 window,
+                        rb_arena *frame, rb_renderer *renderer);
+
+/* A line in the log for each thing that happened: what an agent reads. */
+void seedling_view_log(const seedling_state *state, const seedling_events *events);
 
 #endif /* SEEDLING_VIEW_H */

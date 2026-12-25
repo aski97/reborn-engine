@@ -3,8 +3,10 @@
  * SPDX-License-Identifier: MIT
  */
 
-/* The tuning file read: every object checked key by key, then its numbers. */
+/* The tuning file read: every object checked key by key against one table of its numbers. */
 #include "seedling_tuning.h"
+
+#include <stddef.h>
 
 #include <reborn/core/assert.h>
 #include <reborn/core/log.h>
@@ -12,9 +14,108 @@
 /* Every message names the file: a start that fails shows the player the last one alone. */
 #define TUNING_FILE "tuning.json"
 
-static bool tuning_is_key(rb_string key, const rb_string *keys, u32 count) {
-    for (u32 i = 0; i < count; ++i) {
-        if (rb_string_equals(key, keys[i])) {
+/* Tells a text editor which schema describes the file; nothing to the game. */
+#define TUNING_SCHEMA_KEY RB_STRING("$schema")
+
+#define TUNING_AT(field) offsetof(seedling_tuning, field)
+
+static const seedling_tuning_number TUNING_NUMBERS[] = {
+    {RB_STRING("farmer.walk_speed"), TUNING_AT(walk_speed), false, 1.0f, 1000.0f},
+    {RB_STRING("can.doses"), TUNING_AT(can_doses), true, 1.0f, 1000.0f},
+    {RB_STRING("water.watered_seconds"), TUNING_AT(watered_seconds), false, 1.0f, 3600.0f},
+    {RB_STRING("water.thirsty_seconds"), TUNING_AT(thirsty_seconds), false, 1.0f, 3600.0f},
+    {RB_STRING("water.dying_seconds"), TUNING_AT(dying_seconds), false, 1.0f, 3600.0f},
+    {RB_STRING("wild_seeds.every_seconds"), TUNING_AT(wild_seconds), false, 1.0f, 3600.0f},
+    {RB_STRING("wild_seeds.most"), TUNING_AT(wild_most), true, 1.0f, 100.0f},
+    {RB_STRING("plants.carrot.grow_seconds"), TUNING_AT(plants[SEEDLING_PLANT_CARROT].grow_seconds),
+     false, 1.0f, 3600.0f},
+    {RB_STRING("plants.carrot.start_seeds"), TUNING_AT(plants[SEEDLING_PLANT_CARROT].start_seeds),
+     true, 0.0f, 1000.0f},
+    {RB_STRING("plants.tulip.grow_seconds"), TUNING_AT(plants[SEEDLING_PLANT_TULIP].grow_seconds),
+     false, 1.0f, 3600.0f},
+    {RB_STRING("plants.tulip.start_seeds"), TUNING_AT(plants[SEEDLING_PLANT_TULIP].start_seeds),
+     true, 0.0f, 1000.0f},
+    {RB_STRING("plants.pumpkin.grow_seconds"),
+     TUNING_AT(plants[SEEDLING_PLANT_PUMPKIN].grow_seconds), false, 1.0f, 3600.0f},
+    {RB_STRING("plants.pumpkin.start_seeds"), TUNING_AT(plants[SEEDLING_PLANT_PUMPKIN].start_seeds),
+     true, 0.0f, 1000.0f},
+};
+
+const seedling_tuning_number *seedling_tuning_numbers(u32 *count) {
+    RB_ASSERT(count != NULL);
+    *count = RB_ARRAY_COUNT(TUNING_NUMBERS);
+    return TUNING_NUMBERS;
+}
+
+/* ============================================================================
+ * Paths
+ *
+ * An object is known by its path too, a number's cut short: "plants" and
+ * "plants.carrot" of "plants.carrot.grow_seconds"; the file itself is the empty
+ * one.
+ * ========================================================================== */
+
+/* The path of what holds `path`'s number just inside `object`; none when it is not in there. */
+static rb_string path_child(rb_string object, rb_string path) {
+    usize start = 0;
+    if (object.length > 0) {
+        if (path.length <= object.length || path.data[object.length] != '.' ||
+            !rb_string_equals(rb_string_slice(path, 0, object.length), object)) {
+            return RB_STRING_NONE;
+        }
+        start = object.length + 1;
+    }
+    usize end = start;
+    while (end < path.length && path.data[end] != '.') {
+        ++end;
+    }
+    return rb_string_slice(path, 0, end);
+}
+
+/* The last key of a path. */
+static rb_string path_key(rb_string path) {
+    usize start = path.length;
+    while (start > 0 && path.data[start - 1] != '.') {
+        --start;
+    }
+    return rb_string_slice(path, start, path.length - start);
+}
+
+/*
+ * The next child of `object` in the table from `*index` on, which moves past it;
+ * `*number` is the child's own when it is a number, NULL when it is an object.
+ * None at the end.
+ */
+static rb_string path_next_child(rb_string object, u32 *index,
+                                 const seedling_tuning_number **number) {
+    rb_string child = RB_STRING_NONE;
+    while (*index < RB_ARRAY_COUNT(TUNING_NUMBERS)) {
+        rb_string path = TUNING_NUMBERS[*index].path;
+        rb_string next = path_child(object, path);
+        if (child.length > 0 && !rb_string_equals(next, child)) {
+            break;
+        }
+        if (next.length > 0) {
+            child = next;
+            *number = next.length == path.length ? &TUNING_NUMBERS[*index] : NULL;
+        }
+        *index += 1;
+    }
+    return child;
+}
+
+/* ============================================================================
+ * Reading
+ * ========================================================================== */
+
+static bool tuning_is_key(rb_string object, rb_string key) {
+    if (object.length == 0 && rb_string_equals(key, TUNING_SCHEMA_KEY)) {
+        return true;
+    }
+    const seedling_tuning_number *number;
+    rb_string                     child;
+    for (u32 i = 0; (child = path_next_child(object, &i, &number)).length > 0;) {
+        if (rb_string_equals(path_key(child), key)) {
             return true;
         }
     }
@@ -22,28 +123,31 @@ static bool tuning_is_key(rb_string key, const rb_string *keys, u32 count) {
 }
 
 /*
- * Whether `value` is an object with exactly these keys. It goes on after a
- * mistake: a misspelled key is both missing and unknown. The unknown ones come
- * last, as the last message is the one to say what to correct.
+ * Whether `value` is an object with exactly the keys of `object`. It goes on
+ * after a mistake: a misspelled key is both missing and unknown. The unknown
+ * ones come last, as the last message is the one to say what to correct.
  */
-static bool tuning_check_object(const rb_json_value *value, rb_string name, const rb_string *keys,
-                                u32 count) {
+static bool tuning_check_object(const rb_json_value *value, rb_string object) {
+    rb_string name = object.length > 0 ? object : RB_STRING("the file");
     if (rb_json_get_type(value) != RB_JSON_OBJECT) {
         RB_LOG_ERROR(TUNING_FILE ": " RB_STRING_FMT " is not an object", RB_STRING_ARG(name));
         return false;
     }
-    bool ok = true;
-    for (u32 i = 0; i < count; ++i) {
-        if (rb_json_find(value, keys[i]) == NULL) {
+    bool                          ok = true;
+    const seedling_tuning_number *number;
+    rb_string                     child;
+    for (u32 i = 0; (child = path_next_child(object, &i, &number)).length > 0;) {
+        rb_string key = path_key(child);
+        if (rb_json_find(value, key) == NULL) {
             RB_LOG_ERROR(TUNING_FILE ": " RB_STRING_FMT " has no \"" RB_STRING_FMT "\"",
-                         RB_STRING_ARG(name), RB_STRING_ARG(keys[i]));
+                         RB_STRING_ARG(name), RB_STRING_ARG(key));
             ok = false;
         }
     }
     for (const rb_json_value *member = rb_json_first(value); member != NULL;
          member = rb_json_next(member)) {
         rb_string key = rb_json_get_key(member);
-        if (!tuning_is_key(key, keys, count)) {
+        if (!tuning_is_key(object, key)) {
             RB_LOG_ERROR(TUNING_FILE ": " RB_STRING_FMT " has an unknown \"" RB_STRING_FMT "\"",
                          RB_STRING_ARG(name), RB_STRING_ARG(key));
             ok = false;
@@ -57,33 +161,49 @@ static bool tuning_check_object(const rb_json_value *value, rb_string name, cons
     return ok;
 }
 
-/* A number above 0, of an object already checked. */
-static bool tuning_positive_f32(const rb_json_value *object, rb_string name, rb_string key,
-                                f32 *out) {
-    /* What is no number, or is too large for one, reads as 0: refused with it. */
-    *out = rb_json_get_f32(rb_json_find(object, key), 0.0f);
-    if (*out <= 0.0f) {
-        RB_LOG_ERROR(TUNING_FILE ": \"" RB_STRING_FMT "\" of " RB_STRING_FMT
-                                 " is not a number above 0",
-                     RB_STRING_ARG(key), RB_STRING_ARG(name));
+static bool tuning_read_number(const rb_json_value *value, const seedling_tuning_number *number,
+                               seedling_tuning *out) {
+    void *field = (u8 *)out + number->offset;
+    /* What is no number, or is too large for one, reads as below the least: refused with it. */
+    f32 below = number->least - 1.0f;
+    f32 read = rb_json_get_f32(value, below);
+    if (number->whole) {
+        u32 whole = rb_json_get_u32(value, UINT32_MAX);
+        read = whole == UINT32_MAX ? below : (f32)whole;
+        *(u32 *)field = whole;
+    } else {
+        *(f32 *)field = read;
+    }
+    if (!(read >= number->least && read <= number->most)) {
+        RB_LOG_ERROR(TUNING_FILE ": " RB_STRING_FMT " is not a %s from %g to %g",
+                     RB_STRING_ARG(number->path), number->whole ? "whole number" : "number",
+                     (double)number->least, (double)number->most);
         return false;
     }
     return true;
 }
 
-static bool tuning_farmer(const rb_json_value *farmer, seedling_tuning *out) {
-    static const rb_string KEYS[] = {RB_STRING("walk_speed")};
-    rb_string              name = RB_STRING("farmer");
-    return tuning_check_object(farmer, name, KEYS, RB_ARRAY_COUNT(KEYS)) &&
-           tuning_positive_f32(farmer, name, RB_STRING("walk_speed"), &out->walk_speed);
+/* As deep as the paths of the table, whatever the document. */
+static bool tuning_read_object(const rb_json_value *value, rb_string object, seedling_tuning *out) {
+    if (!tuning_check_object(value, object)) {
+        return false;
+    }
+    bool                          ok = true;
+    const seedling_tuning_number *number;
+    rb_string                     child;
+    for (u32 i = 0; (child = path_next_child(object, &i, &number)).length > 0;) {
+        const rb_json_value *member = rb_json_find(value, path_key(child));
+        bool                 read = number != NULL ? tuning_read_number(member, number, out)
+                                                   : tuning_read_object(member, child, out);
+        ok = read && ok;
+    }
+    return ok;
 }
 
 bool seedling_tuning_read(const rb_json_value *root, seedling_tuning *out) {
-    static const rb_string KEYS[] = {RB_STRING("farmer")};
     RB_ASSERT(out != NULL);
     *out = (seedling_tuning){0};
-    return tuning_check_object(root, RB_STRING("the file"), KEYS, RB_ARRAY_COUNT(KEYS)) &&
-           tuning_farmer(rb_json_find(root, RB_STRING("farmer")), out);
+    return tuning_read_object(root, RB_STRING_NONE, out);
 }
 
 bool seedling_tuning_load(seedling_tuning *out) {

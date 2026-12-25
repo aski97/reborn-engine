@@ -1,5 +1,31 @@
 {
   "farmer": {
     "walk_speed": 72
+  },
+  "can": {
+    "doses": 8
+  },
+  "water": {
+    "watered_seconds": 30,
+    "thirsty_seconds": 60,
+    "dying_seconds": 30
+  },
+  "wild_seeds": {
+    "every_seconds": 20,
+    "most": 5
+  },
+  "plants": {
+    "carrot": {
+      "grow_seconds": 40,
+      "start_seeds": 6
+    },
+    "tulip": {
+      "grow_seconds": 90,
+      "start_seeds": 3
+    },
+    "pumpkin": {
+      "grow_seconds": 240,
+      "start_seeds": 1
+    }
   }
 }

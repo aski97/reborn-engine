@@ -87,16 +87,16 @@ the sandbox.
   - [x] A camera that follows: damping that does not depend on the frame rate and the world's bounds,
         in the engine; how they combine is the game's (ADR 0078)
 - [x] The game's numbers read from a JSON file at the start, `tuning.json`: tuned without compiling
-      again (ADR seedling-0001). The walking speed now; the plants bring most of them
-- [ ] Growing: tiles hoed, planted, watered, harvested; plants that grow, thirst and die; the well,
+      again (ADR seedling-0001)
+- [x] Growing: tiles hoed, planted, watered, harvested; plants that grow, thirst and die; the well,
       the wild seeds
-  - [ ] How the garden's cells are kept, so that it can later grow by blocks of land: decided before
-        the save writes them
-  - [ ] Their numbers in `tuning.json`, from a table that describes each one (name, place in the
+  - [x] How the garden's cells are kept, so that it can later grow by blocks of land: decided before
+        the save writes them (ADR seedling-0001)
+  - [x] Their numbers in `tuning.json`, from a table that describes each one (name, place in the
         struct, limits): one description to read, check and later edit them
-  - [ ] A JSON Schema of the file: the text editor suggests the keys, explains them and marks the
+  - [x] A JSON Schema of the file: the text editor suggests the keys, explains them and marks the
         mistakes
-  - [ ] The file read again by a command, the garden left as it is
+  - [x] The file read again by a command, the garden left as it is
 
 **Interface**, for screens more complex than a column of buttons; what asks for it is
 Seedling's shop and a settings page in each game
@@ -107,6 +107,9 @@ Seedling's shop and a settings page in each game
         letter
 - [ ] Sliders and check boxes: the behavior in the engine, the look in each game (ADR 0052)
 - [ ] Moving among widgets with the keyboard, and changing a slider's value
+- [ ] Seedling's action menu: what can be done to the cell in front, with the seeds carried; the last
+      choice stays in hand (ADR seedling-0001). A key for each seed goes away: it does not hold with
+      more crops
 - [ ] Panels and buttons from images: nine-slice, a painted frame cut in nine, its corners at their
       size, sides and middle stretched or repeated (ADR 0063)
 - [ ] Settings that stay: where their file is and what it holds, apart from the progress
@@ -115,16 +118,26 @@ Seedling's shop and a settings page in each game
       engine's tools (debug UI, console, editor), in a module above `reborn/ui/ui.h`
 - [ ] Fullscreen, in the settings page: last, it may wait for another version
 
+**The garden again**, once the interface is there: how it is worked is fine, how it is told is not
+- [ ] The player's land told apart from the meadow, and why an action cannot be done (not hoed, no
+      seeds, the can empty)
+- [ ] Work that takes time: filling the can, then what else asks for it
+- [ ] Animations: the farmer working, the plants, the water
+- [ ] Sounds, and music in the background: the first game with music (see Audio in the backlog)
+
 **The shop and the growth**
 - [ ] The garden's state always on screen: money, seeds, harvest, water
 - [ ] The stall: the harvest sold, seeds bought
 - [ ] Better tools: a larger can, several tiles worked at once
 - [ ] Plots of land for sale
+  - [ ] `seedling.garden` by parts: with both plots worked, 188 cells, its reply is too long
 - [ ] Sprinklers
 - [ ] Prices and times tuned, with a whole economy played in a test
 
 **The rest of the game**
-- [ ] Title, pause, settings, sounds, save, commands, icon, README, replay session, package
+- [ ] Title, pause, settings, save, commands, icon, README, replay session, package
+- [ ] The save read with other numbers than it was written with: a watering that lasts longer must not
+      water the plants that were thirsty, as `seedling.retune` takes care of
 - [ ] A save that failed (a full disk) told to the player, not only to the log: the outcome of a file
       written in the background (ADR 0077)
 - [ ] To weigh when it has them, as Blink and Orbit each write their own: the effects' slots, and
@@ -157,6 +170,7 @@ is chosen when it starts.
   - [ ] Beyond one farmer: vehicles, to work and to cross a large map; workers hired for a job and
         paid by the month, some specialized (with the calendar)
   - [ ] Also: day and night, animals
+  - [ ] The cell to work clicked with the mouse, if playing shows it is needed (ADR seedling-0001)
 - [ ] Orbit, ideas to gather
 - [ ] Blink, ideas to choose from
   - [ ] The clear from a higher level
@@ -533,7 +547,7 @@ The device, the mixer, WAV files and sound effects come with Orbit (v0.3.0, ADR 
 - [ ] A limiter instead of the hard clamp, if a game's mix is heard distorting (`clipped`)
 - [ ] Voice priorities, and a short fade for a voice whose place is taken (today a cut, a click),
       when a game runs out of its 32 voices
-- [ ] Music, streamed from disk (likely Hollow)
+- [ ] Music, streamed from disk (Seedling, if a track is too large to keep in memory; likely Hollow)
 - [ ] Compressed formats, later
 - [ ] A faster resampler, if loading shows up at a game's startup: four partial sums in the inner
       loop (each addition waits for the one before), or SIMD; about 5 ms a second of mono sound from
