@@ -180,6 +180,13 @@ step 30
 screen.capture sprites_flipped.png
 step 310
 screen.capture sprites.png
+# 1.6 Tile maps, late too: the camera over the eight flips; every cell (C), the camera 2 steps on
+sandbox.goto tilemap
+step 597
+screen.capture tilemap.png
+input.tap c
+step 2
+screen.capture tilemap_every_cell.png
 # 5.3 The assets: R asks for them again, only the requests go up
 sandbox.goto assets
 step 30

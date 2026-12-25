@@ -5,7 +5,8 @@
 #   sh check_source_rules.sh <project folder>
 #
 # - Every C file and shader opens with the two SPDX lines.
-# - In the engine, a file includes only its own folder and those of the layers below.
+# - In the engine, a file includes only its own folder and those of the layers below, never a
+#   module's (the folders of modules/).
 # - Every RB_API declaration has a /** */ comment right above. Declarations with no blank line
 #   between them share one.
 # - No ADR cited and no TODO, build files and scripts included: a comment gives the reason in words,
@@ -18,13 +19,20 @@ layers='core, image, platform, renderer audio, text command, ui asset, app'
 
 cd "$1"
 
+# The modules, by their folders: their headers are <reborn/<name>/...>, as the engine's.
+modules=$(find modules -mindepth 1 -maxdepth 1 -type d 2>/dev/null | sed 's|^modules/||' | tr '\n' ' ')
+
 # The whole project but what is built and the hidden folders: a new folder is checked without being
 # named here. Plain POSIX awk: the build container's is mawk, without gawk's additions.
 found=$(find . \( -path ./build -o -name '.?*' \) -prune -o -type f \
     \( -name '*.c' -o -name '*.h' -o -name '*.h.in' \
        -o -name '*.vert' -o -name '*.frag' -o -name '*.glsl' \) \
-    -exec awk -v layers="$layers" '
+    -exec awk -v layers="$layers" -v modules="$modules" '
 BEGIN {
+    count = split(modules, names, " ")
+    for (i = 1; i <= count; i++) {
+        module[names[i]] = 1
+    }
     count = split(layers, rows, /, */)
     for (row = 1; row <= count; row++) {
         shared = split(rows[row], names, " ")
@@ -71,9 +79,12 @@ folder != "" && /^[ \t]*#[ \t]*include[ \t]*[<"]/ {
     used = $0
     sub(/^[^<"]*[<"]/, "", used)
     sub(/^reborn\//, "", used)
-    # What is in no layer is a system header, or one with no folder.
+    # What is in no layer is a system header, one of a module, or one with no folder.
     if (sub(/\/.*/, "", used) && used in layer && used != folder && layer[used] >= layer[folder]) {
         report(FNR, folder " includes " used ", which is not in a layer below")
+    }
+    if (used in module) {
+        report(FNR, folder " includes the module " used ": modules use the engine, never the reverse")
     }
 }
 

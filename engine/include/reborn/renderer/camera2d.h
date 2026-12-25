@@ -70,6 +70,17 @@ RB_API rb_vec2 rb_camera2d_screen_to_world(const rb_camera2d *camera, rb_vec2 ta
 RB_API rb_vec2 rb_camera2d_world_to_screen(const rb_camera2d *camera, rb_vec2 target,
                                            rb_vec2 point);
 
+/**
+ * The world the camera shows, without the bars: what is outside it is not seen,
+ * and drawing only what falls inside is enough (a map's cells).
+ *
+ * @param target the window's size in pixels (rb_window_get_size)
+ * @return the area exactly as drawn: a hair more or less than `size / zoom`, as
+ *     what is inside the bars ends on whole pixels; `size / zoom` around the
+ *     center when the window or the viewport has no pixels
+ */
+RB_API rb_rect rb_camera2d_shown_rect(const rb_camera2d *camera, rb_vec2 target);
+
 /* ============================================================================
  * Moving a camera
  *

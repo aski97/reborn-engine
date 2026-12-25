@@ -76,10 +76,11 @@ Layers, each using only those below:
   (`audio/wasapi/`). No public header shows a type of its library.
 - **A module** is an optional library in `modules/<name>/`, which a game asks for in CMake: what an
   ordinary game can do without and no part of the engine needs. It uses the engine, never the
-  reverse. The folder comes with the first one.
+  reverse. Its public headers are in `modules/<name>/include/reborn/<name>/`, its code and internal
+  headers in `src/`, its tests and their assets in `tests/`.
 - **Header guards** follow the path: `RB_RENDERER_CAMERA2D_H`.
 - **Includes:** public and system headers with `<>`, internal ones with `""` relative to
-  `engine/src/` (`"core/containers/ring.h"`).
+  `engine/src/` (`"core/containers/ring.h"`), a module's to its own `src/`.
 
 ## Comments
 
@@ -140,8 +141,8 @@ limits, who owns the memory, what a failure leaves.
 Each entry opens with its label, and those on the same subject sit together, in this order: the
 engine from the lowest layer up (`Project`, `Build`, `Tests`, `Core`, `Containers`, `Log`,
 `Platform`, `Clock`, `Memory`, `Threads`, `Files`, `JSON`, `App`, `Math`, `Color`, `Renderer`,
-`Image`, `Camera`, `Text`, `UI`, `Audio`, `Random`, `Commands`, `Tools`, `Docs`), the games, then
-`Sandbox`.
+`Image`, `Camera`, `Text`, `UI`, `Audio`, `Random`, `Commands`, `Tools`, `Docs`), the modules
+(`Tilemap`), the games, then `Sandbox`.
 
 ## Checked by tools
 

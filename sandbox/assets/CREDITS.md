@@ -5,6 +5,7 @@ keeps where each file came from.
 
 | File | Source | Author | License | Format |
 |---|---|---|---|---|
+| `images/tiny_farm.png` | [Tiny Farm 1.0](https://kenney.nl/assets/tiny-farm) | Kenney | CC0 | 192x176, tiles of 16x16, palette |
 | `images/tiny_town.png` | [Tiny Town 1.1](https://kenney.nl/assets/tiny-town) | Kenney | CC0 | 192x176, tiles of 16x16, palette |
 | `sounds/buzz.wav` | [Simple_BuzzTone1](https://freesound.org/people/Xiko__/sounds/710511/) | Xiko__ | CC0 | 8-bit, 22.05 kHz, mono |
 | `sounds/blip.wav` | [Quick Blip](https://freesound.org/people/se2001/sounds/518558/) | se2001 | CC0 | 16-bit, 44.1 kHz, mono |
@@ -13,3 +14,5 @@ keeps where each file came from.
 
 The files are as downloaded, renamed. `images/seedling.png` is Seedling's own sheet, a copy of
 `games/seedling/assets/images/seedling.png`.
+`maps/garden.tmj` is a copy of `games/seedling/assets/maps/garden.tmj`, with a row of the farmer
+in Tiled's eight flips.

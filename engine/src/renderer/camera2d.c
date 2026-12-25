@@ -170,6 +170,16 @@ rb_vec2 rb_camera2d_world_to_screen(const rb_camera2d *camera, rb_vec2 target, r
                      (f32)field.y + across.y * (f32)field.height};
 }
 
+rb_rect rb_camera2d_shown_rect(const rb_camera2d *camera, rb_vec2 target) {
+    RB_ASSERT(camera != NULL);
+    RB_ASSERT(CAMERA_IS_VALID(camera));
+    /* Negative or NaN sizes count as none; the casts below need non-negative values. */
+    bool        sized = target.x >= 1.0f && target.y >= 1.0f;
+    camera_view view =
+        camera_view_of(camera, sized ? (u32)target.x : 0u, sized ? (u32)target.y : 0u);
+    return (rb_rect){view.top_left.x, view.top_left.y, view.shown.x, view.shown.y};
+}
+
 /* ============================================================================
  * Moving a camera
  * ========================================================================== */

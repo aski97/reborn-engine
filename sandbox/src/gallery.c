@@ -29,9 +29,9 @@ typedef struct gallery_area {
     u32                        count;
 } gallery_area;
 
-static const sandbox_hall *const GRAPHICS_HALLS[] = {&SANDBOX_HALL_QUADS, &SANDBOX_HALL_CIRCLES,
+static const sandbox_hall *const GRAPHICS_HALLS[] = {&SANDBOX_HALL_QUADS,   &SANDBOX_HALL_CIRCLES,
                                                      &SANDBOX_HALL_CORNERS, &SANDBOX_HALL_CAMERA,
-                                                     &SANDBOX_HALL_SPRITES};
+                                                     &SANDBOX_HALL_SPRITES, &SANDBOX_HALL_TILEMAP};
 static const sandbox_hall *const TEXT_HALLS[] = {&SANDBOX_HALL_TEXT, &SANDBOX_HALL_UI};
 static const sandbox_hall *const MATH_HALLS[] = {&SANDBOX_HALL_VECTORS, &SANDBOX_HALL_RANDOM};
 static const sandbox_hall *const SOUND_HALLS[] = {&SANDBOX_HALL_SOUNDS, &SANDBOX_HALL_AUDIO};
@@ -368,9 +368,9 @@ static void gallery_draw_frame(const sandbox_state *game, const sandbox_view *vi
 }
 
 /* Whether any of the hall is in the area the camera shows. */
-static bool gallery_in_view(rb_vec2 origin, rb_vec2 center, rb_vec2 half) {
-    return origin.x < center.x + half.x && origin.x + SANDBOX_HALL_WIDTH > center.x - half.x &&
-           origin.y < center.y + half.y && origin.y + SANDBOX_HALL_HEIGHT > center.y - half.y;
+static bool gallery_in_view(rb_vec2 origin, rb_rect shown) {
+    return origin.x < shown.x + shown.width && origin.x + SANDBOX_HALL_WIDTH > shown.x &&
+           origin.y < shown.y + shown.height && origin.y + SANDBOX_HALL_HEIGHT > shown.y;
 }
 
 void sandbox_gallery_render(sandbox_state *game, rb_app *app, f64 alpha) {
@@ -403,10 +403,10 @@ void sandbox_gallery_render(sandbox_state *game, rb_app *app, f64 alpha) {
     rb_renderer_set_camera(renderer, &camera);
     gallery_draw_labels(game, renderer, rb_app_get_frame_arena(app));
 
-    rb_vec2 half = rb_vec2_scale(window, 0.5f / gallery->zoom);
+    rb_rect shown = rb_camera2d_shown_rect(&camera, window);
     u32     count = gallery_hall_count();
     for (u32 i = 0; i < count; ++i) {
-        if (!gallery_in_view(gallery_origin(i), gallery->center, half)) {
+        if (!gallery_in_view(gallery_origin(i), shown)) {
             continue;
         }
         sandbox_view view = gallery_view(game, app, &camera, window, i, alpha);
@@ -415,7 +415,7 @@ void sandbox_gallery_render(sandbox_state *game, rb_app *app, f64 alpha) {
         gallery_draw_frame(game, &view, i, hall == gallery_current(gallery));
         if (hall->draw != NULL) {
             hall->draw(game, &view);
-            /* A hall may set a camera of its own (the camera hall): back to the hall's. */
+            /* A hall may set a camera of its own: back to the hall's. */
             rb_renderer_set_camera(renderer, &view.camera);
         }
     }

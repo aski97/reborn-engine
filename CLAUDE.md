@@ -14,11 +14,13 @@ split) is agreed before the code, with its alternatives, and recorded in an ADR:
 `docs/adr/README.md`. No external library without approval.
 
 ## Where a feature goes
-Every proposal says it: the engine or the game.
+Every proposal says it: the engine, a module or the game.
 - **The engine holds what has one right way to work** (how a button is pressed): two games may give
   it different values, neither would want it to work differently. Where there are several good ways
   (how it looks), the game chooses, even when two games choose the same. In doubt it stays in the
   game.
+- **A module** (`modules/<name>/`) holds what an ordinary game can do without and no part of the
+  engine needs. It uses the engine, never the reverse.
 - **A workaround in a game is the sign of a missing engine feature:** propose the feature, in the
   subsystem that can do it well for everyone; never move the workaround.
 - **A new public function, type or behavior** is proposed with its reason: why there is no other right
@@ -29,7 +31,8 @@ Every proposal says it: the engine or the game.
   until then they wait in `TODO.md`. What does come gets an interface that can grow without breaking
   its callers: a struct whose new fields default to zero, one function instead of a variant per case.
   What else that interface could carry still waits for its user.
-- **Tests**, at the same path under `tests/` as the code in `engine/src/`.
+- **Tests**, at the same path under `tests/` as the code in `engine/src/`; a module's or a game's in
+  its own `tests/`.
 - **A demonstration in the sandbox**, the engine's showcase, when there is something to see or hear:
   one that makes the feature plain, even when a game brought it (fonts: the whole atlas, not a game's
   HUD), also in its replay session (`sandbox/tests/replay/`).

@@ -59,13 +59,17 @@ the sandbox.
   - [x] Loaded once and shared, kept until the end of the run
   - [x] What is loaded, in a command and in a hall of the sandbox
   - [x] Orbit's and Blink's lists of sounds move to it (each game loaded its WAV files by hand)
-- [ ] Maps made with Tiled, read from its JSON
-  - [ ] The map's images from the asset manager, their paths turned from the map's folder to the
+- [x] Maps made with Tiled, read from its JSON (ADR 0075): the first module, `modules/tilemap/`.
+      What it does not read yet waits in the backlog (see Tile maps)
+  - [x] Modules in CMake: a library a game asks for, which the engine never includes
+  - [x] The area of the world a camera shows; the gallery's own sum replaced by it
+  - [x] The map's images from the asset manager, their paths turned from the map's folder to the
         assets' (`../images/a.png`)
-  - [ ] Layers of tiles; only what the camera shows is drawn
-    - [ ] The area of the world a camera shows, which the gallery works out by itself
-  - [ ] The map's objects (a position, a name): where the character starts, the well, the
-        stall, the plots for sale. What each one means is the game's
+  - [x] Layers of tiles, their cells flipped too; only what the camera shows is drawn
+  - [x] The map's objects (a point or a rectangle, a name): where the character starts, the well,
+        the stall, the plots for sale. What each one means is the game's
+  - [x] What is not read yet refused, with the reason
+  - [x] The sandbox's hall: a copy of Seedling's garden, the area shown, the cells drawn
 - [ ] The log, for who reads it after
   - [ ] The frame number on every line, to match it with commands and screenshots (their replies
         already carry frame and step)
@@ -390,7 +394,8 @@ In order; each gets a version when it starts.
       keeps a sprite as it was; only `renderer/sprite.c` changes, not the shader
   - [ ] A pivot to turn about (a needle about its end, a door about its hinge), measured from the
         center so that zero is the center. The hands of Orbit's clock and the vectors hall's needle
-        are placed by their middle, half their length away, worked out by hand
+        are placed by their middle, half their length away, worked out by hand; so is a turned
+        object of a tile map, which Tiled turns about its top-left corner (the tile maps hall)
 - [ ] An animation player over `rb_animation` (ADR 0071): the animation playing and its time kept,
       those that end, one cut short by another, events on a cell (a blow lands on the third).
       Whether a change of animation keeps the step, and the same one asked again starts over: to
@@ -448,6 +453,28 @@ with Orbit (v0.3.0, ADR 0032).
 - [ ] Asset baking
   - [ ] Source files converted into engine-ready formats at build time
   - [ ] Packed into one archive for release builds (format to decide)
+
+### Tile maps
+The module's interface is decided whole (ADR 0075): most of these are a case added in the reader,
+refused with its reason until then; the others are new calls or fields.
+- [ ] Tilesets in files of their own (`.tsj`), shared by a game's levels. With Hollow
+- [ ] Groups of layers, their offset, opacity and visibility passed on to what they hold. With Hollow
+- [ ] A layer's offset, tint, parallax and blend mode; image layers, for backgrounds. With Hollow
+- [ ] Properties of the map, layers, tiles and objects: typed getters with a default; the class of a
+      map, a layer or a tileset. With their first user (a plot's price, a solid tile)
+- [ ] A tile's own data: class, animation (drawn with the time in the description), collision
+      shapes. With Hollow, or animated water
+- [ ] Objects of other shapes: ellipses, capsules, polygons, polylines, tiles, text; an object's
+      opacity; templates (`.tx`). With Hollow's enemies and areas
+- [ ] The cells encoded as base64, with zlib or gzip (the inflate is there); zstd needs a decoder.
+      When a map is large enough for its file's size to matter
+- [ ] A tileset's transparent color, tiles drawn at the grid's size, other orders of the cells
+      than right-down: when a map needs them
+- [ ] A world point's cell: under the character, under the hoe. With Seedling's walking
+- [ ] Where the map is in the world, in the drawing's description, when a game moves one
+- [ ] Infinite maps, their cells kept in blocks; tilesets of separate images; isometric and
+      hexagonal orientations: when a game's map needs them
+- [ ] Several maps side by side (Tiled's `.world`), with a second area (Seedling's greenhouse)
 
 ### Audio
 The device, the mixer, WAV files and sound effects come with Orbit (v0.3.0, ADR 0036).

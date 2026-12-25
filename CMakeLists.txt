@@ -74,6 +74,8 @@ if(REBORN_BUILD_TESTS)
 endif()
 
 add_subdirectory(engine)
+# Optional libraries on the engine, which a game asks for.
+add_subdirectory(modules)
 
 if(REBORN_BUILD_SANDBOX)
     add_subdirectory(sandbox)

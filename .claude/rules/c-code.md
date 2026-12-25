@@ -15,11 +15,13 @@ with examples. Here is what is needed at every line.
   wants it.
 - `static` functions have a short prefix without `rb_` (`log_write`). `get_` only to read an object's
   state. Constants in upper case, globals that change `g_`.
-- Public functions live in `engine/include/reborn/`, marked `RB_API`, with a `/** */` comment that
-  says what the signature does not: NULL, limits, ownership, what a failure leaves.
+- Public functions live in `engine/include/reborn/` (a module's in its own `include/reborn/`),
+  marked `RB_API`, with a `/** */` comment that says what the signature does not: NULL, limits,
+  ownership, what a failure leaves.
 - Comments inside the code say *why*, not what. The reason goes in words, never as an ADR's number.
 - System calls only in `core/os/<os>/`, `platform/<os>/` and a subsystem's backend.
-- Public and system headers with `<>`, internal ones with `""` relative to `engine/src/`.
+- Public and system headers with `<>`, internal ones with `""` relative to `engine/src/` (a module's
+  to its `src/`).
 - In the engine and the games, diagnostics go through `RB_LOG_*`, never `printf`; files through
   `<reborn/core/file.h>`, never `fopen` outside `core/os/`.
 - Engine code belongs to the main thread unless its comment says otherwise. Shared data through

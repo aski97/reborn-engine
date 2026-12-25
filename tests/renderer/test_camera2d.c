@@ -245,6 +245,49 @@ RB_TEST(camera2d, world_to_screen_without_pixels_returns_the_origin) {
 }
 
 /* ============================================================================
+ * Area shown
+ * ========================================================================== */
+
+#define EXPECT_RECT(r, ex, ey, ew, eh) RB_EXPECT_RECT_NEAR(r, ex, ey, ew, eh, 1e-4f)
+
+/* 5:4: the bars above and below show nothing of the world. */
+RB_TEST(camera2d, shown_rect_is_the_design_area_without_the_bars) {
+    rb_camera2d camera = blink_camera();
+    EXPECT_RECT(rb_camera2d_shown_rect(&camera, (rb_vec2){1280.0f, 1024.0f}), 0.0f, 0.0f, 16.0f,
+                9.0f);
+}
+
+RB_TEST(camera2d, shown_rect_follows_zoom_and_center) {
+    rb_camera2d camera = blink_camera();
+    camera.zoom = 2.0f;
+    camera.center = (rb_vec2){10.0f, 5.0f};
+    EXPECT_RECT(rb_camera2d_shown_rect(&camera, (rb_vec2){1280.0f, 720.0f}), 6.0f, 2.75f, 8.0f,
+                4.5f);
+}
+
+/* The field's corners are the area's: where the field rounds, the area follows it. */
+RB_TEST(camera2d, shown_rect_agrees_with_screen_to_world_where_the_field_rounds) {
+    rb_camera2d       camera = blink_camera();
+    rb_vec2           target = {1000.0f, 721.0f};
+    rb_camera2d_field field = rb_camera2d_field_rect(&camera, 1000, 721);
+    camera.zoom = 1.7f;
+    rb_rect shown = rb_camera2d_shown_rect(&camera, target);
+    rb_vec2 first =
+        rb_camera2d_screen_to_world(&camera, target, (rb_vec2){(f32)field.x, (f32)field.y});
+    rb_vec2 last = rb_camera2d_screen_to_world(
+        &camera, target,
+        (rb_vec2){(f32)(field.x + (i32)field.width), (f32)(field.y + (i32)field.height)});
+    EXPECT_RECT(shown, first.x, first.y, last.x - first.x, last.y - first.y);
+}
+
+RB_TEST(camera2d, shown_rect_without_pixels_is_the_size_around_the_center) {
+    rb_camera2d camera = blink_camera();
+    camera.zoom = 2.0f;
+    EXPECT_RECT(rb_camera2d_shown_rect(&camera, (rb_vec2){0.0f, 0.0f}), 4.0f, 2.25f, 8.0f, 4.5f);
+    EXPECT_RECT(rb_camera2d_shown_rect(&camera, (rb_vec2){NAN, 720.0f}), 4.0f, 2.25f, 8.0f, 4.5f);
+}
+
+/* ============================================================================
  * Viewport
  * ========================================================================== */
 

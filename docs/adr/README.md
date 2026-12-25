@@ -136,6 +136,7 @@ names and paths included: how things are today is in the [feature pages](../feat
 | # | Title | Status |
 |---|---|---|
 | 0074 | [Asset manager: a file is loaded once, and stays](0074-asset-manager.md) | Accepted |
+| 0075 | [Tile maps: a module, read from Tiled, its interface whole from the start](0075-tile-maps.md) | Accepted |
 
 ## Commands and agents
 

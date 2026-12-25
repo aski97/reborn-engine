@@ -7,8 +7,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 ### Added
 - Build: the `fuzz` preset and `scripts/linux-build -Fuzz <seconds>` (`--fuzz`): the PNG decoder run in
   the Linux container on files changed at random, with libFuzzer (ADR 0069).
+- Build: modules, optional libraries on the engine in `modules/<name>/`, which a game asks for in
+  CMake; the engine includes none, as the sources' rules check. The first is `Reborn::Tilemap`
+  (ADR 0075).
 - Platform: a window has its program's icon with no code: on Windows the executable's, on Linux
   `icon.png` in the assets (ADR 0070).
+- Memory: `RB_MEMORY_TAG_MODULE`, what the modules allocate.
 - App: `rb_app_get_assets`, the game's assets (`<reborn/asset/assets.h>`): `rb_assets_load_texture`
   and `rb_assets_load_sound` load a file once, whoever asks for it, and keep it until the end of the
   run; `rb_assets_get_infos` tells what is loaded (ADR 0074).
@@ -28,11 +32,23 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 - Image: `rb_image_load`, an image from a PNG file: palettes, grays and RGB, with alpha or without, at
   up to 8 bits per channel, not interlaced. What is damaged or not read is refused, with the reason
   in the log (ADR 0069).
+- Camera: `rb_camera2d_shown_rect`, the world a camera shows, without the bars: what lies outside it
+  need not be drawn (ADR 0075).
 - Commands: `assets.list`, the game's files loaded: path, kind, filter of an image, bytes, times
   asked for.
+- Tilemap: maps made with Tiled, read from its JSON (`<reborn/tilemap/tilemap.h>`, a module):
+  `rb_tilemap_load` takes the images of its tilesets from the asset manager; layers found by name,
+  cells with their flips, objects that are rectangles or points with their names and classes;
+  `rb_tilemap_draw_layer` draws only the cells whose tile reaches into an area. What is not read yet
+  (groups, other encodings, infinite maps, properties...) refuses the map, with the reason in the
+  log, and so does an image too small for its tiles (ADR 0075).
 - Sandbox: the quads hall draws two pieces of a sheet from a PNG file; T changes its filter too.
 - Sandbox: a hall for sprite sheets (1.5): a sheet with the cells showing framed, a farmer who walks
   there and back, the flips, a sprite placed by its corner and one by its center.
+- Sandbox: a hall for tile maps (1.6): Seedling's garden whole, with its objects and the frame of what
+  a camera beside it shows; that camera wanders over the map and draws only the cells it sees, and
+  says how many. C draws every cell, the picture the same. A row of the map shows Tiled's eight
+  flips.
 - Sandbox: a hall for the assets (5.3): the files loaded, their memory, how many times each was
   asked for; R asks for all of them again.
 

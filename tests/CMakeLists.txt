@@ -84,6 +84,7 @@ reborn_add_test_executable(reborn_tests
     text/test_text.c
     ui/test_ui.c
     # Test helpers and their own tests.
+    support/assets_fixture.c
     support/common_fixture.c
     support/failing_allocator.c
     support/png_bytes.c

@@ -14,13 +14,15 @@ add_executable(sandbox
     src/hall_sounds.c
     src/hall_sprites.c
     src/hall_text.c
+    src/hall_tilemap.c
     src/hall_ui.c
     src/hall_vectors.c
     src/hud.c
     src/main.c
 )
 
-target_link_libraries(sandbox PRIVATE Reborn::Engine)
+# The tile maps hall shows a module.
+target_link_libraries(sandbox PRIVATE Reborn::Engine Reborn::Tilemap)
 
 reborn_set_compiler_options(sandbox)
 

@@ -59,6 +59,16 @@ typedef struct sandbox_sprites {
     rb_texture sheet;
 } sandbox_sprites;
 
+/* The tile maps hall: Seedling's garden, its three layers of tiles drawn in their order. */
+#define SANDBOX_TILEMAP_LAYERS 3u
+
+typedef struct sandbox_tilemap {
+    struct rb_tilemap *map; /* NULL when it could not be loaded */
+    u32                layers[SANDBOX_TILEMAP_LAYERS];
+    u32                tiles;      /* the cells with a tile, in those layers */
+    bool               every_cell; /* C: culling off */
+} sandbox_tilemap;
+
 /* The camera hall's field: the last click's marker, in the field's units. */
 typedef struct sandbox_field {
     rb_vec2 marker;
@@ -217,6 +227,7 @@ typedef struct sandbox_state {
 
     sandbox_quads   quads;
     sandbox_sprites sprites;
+    sandbox_tilemap tilemap;
     sandbox_field   field;
     sandbox_ui      ui;
     sandbox_vectors vectors;
@@ -274,6 +285,7 @@ extern const sandbox_hall SANDBOX_HALL_CIRCLES;
 extern const sandbox_hall SANDBOX_HALL_CORNERS;
 extern const sandbox_hall SANDBOX_HALL_CAMERA;
 extern const sandbox_hall SANDBOX_HALL_SPRITES;
+extern const sandbox_hall SANDBOX_HALL_TILEMAP;
 extern const sandbox_hall SANDBOX_HALL_TEXT;
 extern const sandbox_hall SANDBOX_HALL_UI;
 extern const sandbox_hall SANDBOX_HALL_VECTORS;

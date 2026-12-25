@@ -34,6 +34,7 @@ static const rb_string MEMORY_TAG_NAMES[RB_MEMORY_TAG_COUNT] = {
     [RB_MEMORY_TAG_COMMAND] = RB_STRING("command"),
     [RB_MEMORY_TAG_JSON] = RB_STRING("json"),
     [RB_MEMORY_TAG_ASSET] = RB_STRING("asset"),
+    [RB_MEMORY_TAG_MODULE] = RB_STRING("module"),
 };
 
 /*

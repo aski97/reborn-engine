@@ -12,7 +12,7 @@ mkdir -p "$work/engine/src/core" "$work/engine/src/audio" "$work/engine/src/text
     "$work/engine/src/physics" "$work/engine/include/reborn/platform" \
     "$work/engine/include/reborn/core" \
     "$work/games" "$work/new_folder" "$work/build" "$work/.hidden" "$work/.github/workflows" \
-    "$work/games/one/tests/replay"
+    "$work/games/one/tests/replay" "$work/modules/tiles/src" "$work/modules/tiles/include/reborn/tiles"
 
 fail() {
     echo "FAILED: $1"
@@ -36,6 +36,12 @@ write engine/src/text/good.c <<'END'
 END
 write games/good.c <<'END'
 #include <reborn/app/app.h>
+#include <reborn/tiles/tiles.h>
+END
+write modules/tiles/src/tiles.c <<'END'
+#include <reborn/app/app.h>
+#include <reborn/tiles/tiles.h>
+#include "tiles_internal.h"
 END
 write engine/include/reborn/core/good.h <<'END'
 /** In one line. */
@@ -72,6 +78,9 @@ write engine/src/core/up.c <<'END'
 END
 write engine/src/audio/beside.c <<'END'
 #include <reborn/renderer/renderer.h>
+END
+write engine/src/text/module.c <<'END'
+#include <reborn/tiles/tiles.h>
 END
 write engine/include/reborn/platform/up.h.in <<'END'
 #include <reborn/ui/ui.h>
@@ -122,6 +131,7 @@ engine/include/reborn/platform/up.h.in:5: platform includes ui, which is not in 
 engine/src/audio/beside.c:5: audio includes renderer, which is not in a layer below
 engine/src/core/up.c:6: core includes platform, which is not in a layer below
 engine/src/physics/new.c:1: "physics" is in no layer: give it one in check_source_rules.sh
+engine/src/text/module.c:5: text includes the module tiles: modules use the engine, never the reverse
 games/cites.c:5: an ADR is cited: give the reason in words
 games/cites.c:6: a TODO: it goes in TODO.md
 games/no_license.c:1: the file does not open with the two SPDX lines
