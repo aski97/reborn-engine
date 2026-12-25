@@ -12,6 +12,7 @@
 #include <reborn/core/log.h>
 
 #include "core/log_internal.h"
+#include "core/os/os_file.h"
 
 /* ============================================================================
  * Helpers
@@ -51,6 +52,8 @@ static rb_log_record make_record(rb_log_level level, const char *message) {
         .level = level,
         .time = 1.5,
         .unix_ms = 1763231530123,
+        .frame = 505,
+        .step = 412,
         .file = "engine\\src\\core\\x.c", /* as __FILE__ looks on Windows */
         .line = 42,
         .func = "f",
@@ -262,7 +265,8 @@ RB_TEST(log, json_line_has_every_field) {
     char          out[512];
     rb_log_record r = make_record(RB_LOG_LEVEL_WARN, "hello");
     usize         length = rb_log_format_json(&r, out, sizeof(out));
-    RB_EXPECT_EQ_STR(out, "{\"t\":1.500000,\"ts\":1763231530123,\"level\":\"WARN\","
+    RB_EXPECT_EQ_STR(out, "{\"t\":1.500000,\"ts\":1763231530123,\"frame\":505,"
+                          "\"step\":412,\"level\":\"WARN\","
                           "\"file\":\"engine/src/core/x.c\",\"line\":42,\"func\":\"f\","
                           "\"msg\":\"hello\"}\n");
     RB_EXPECT_EQ_UINT(length, strlen(out));
@@ -273,7 +277,8 @@ RB_TEST(log, json_line_of_another_thread_names_it_after_the_level) {
     rb_log_record r = make_record(RB_LOG_LEVEL_INFO, "hello");
     r.thread = RB_STRING("audio");
     rb_log_format_json(&r, out, sizeof(out));
-    RB_EXPECT_EQ_STR(out, "{\"t\":1.500000,\"ts\":1763231530123,\"level\":\"INFO\","
+    RB_EXPECT_EQ_STR(out, "{\"t\":1.500000,\"ts\":1763231530123,\"frame\":505,"
+                          "\"step\":412,\"level\":\"INFO\","
                           "\"thread\":\"audio\",\"file\":\"engine/src/core/x.c\",\"line\":42,"
                           "\"func\":\"f\",\"msg\":\"hello\"}\n");
 }
@@ -297,7 +302,7 @@ RB_TEST(log, json_escapes_quotes_backslashes_and_control_characters) {
 }
 
 RB_TEST(log, json_that_does_not_fit_stays_valid) {
-    char out[160];
+    char out[190];
     char message[300];
     memset(message, 'x', sizeof(message) - 1);
     message[sizeof(message) - 1] = '\0';
@@ -355,6 +360,143 @@ RB_TEST(log, startup_with_unwritable_file_fails_but_keeps_console) {
     RB_EXPECT_EQ_UINT(c.errors, 1);
     RB_EXPECT_EQ_UINT(c.count, 2);
     RB_EXPECT(strncmp(c.message, "Log clock: t = 0 at ", 20) == 0);
+}
+
+/* ============================================================================
+ * Earlier files
+ * ========================================================================== */
+
+/* A run of the logger that writes one line, `message`. What rb_log_startup answered. */
+static bool log_a_run(const char *path, u32 previous_files, const char *message) {
+    bool started = rb_log_startup(&(rb_log_config){.console_level = RB_LOG_LEVEL_FATAL,
+                                                   .file_path = rb_string_from_cstr(path),
+                                                   .previous_files = previous_files});
+    RB_LOG_INFO("%s", message);
+    rb_log_shutdown();
+    return started;
+}
+
+/* Whether the file holds `text`. False when there is no file. */
+static bool file_contains(const char *path, const char *text) {
+    char  content[4096];
+    FILE *file = rb_os_file_open(path, "rb");
+    if (file == NULL) {
+        return false;
+    }
+    usize read = fread(content, 1, sizeof(content) - 1, file);
+    fclose(file);
+    content[read] = '\0';
+    return strstr(content, text) != NULL;
+}
+
+static bool file_exists(const char *path) {
+    return file_contains(path, "");
+}
+
+RB_TEST(log, without_previous_files_the_file_is_overwritten) {
+    RB_EXPECT(log_a_run("test_log_over.jsonl", 0, "run A"));
+    RB_EXPECT(log_a_run("test_log_over.jsonl", 0, "run B"));
+    RB_EXPECT(file_contains("test_log_over.jsonl", "run B"));
+    RB_EXPECT(!file_contains("test_log_over.jsonl", "run A"));
+    RB_EXPECT(!file_exists("test_log_over.1.jsonl"));
+    remove("test_log_over.jsonl");
+}
+
+RB_TEST(log, earlier_files_move_by_one_and_the_oldest_goes) {
+    /* The number goes before the last extension. */
+    RB_REQUIRE(rb_os_dir_create("test_log.keep"));
+    static const char *const paths[] = {"test_log.keep/a.log.jsonl", "test_log.keep/a.log.1.jsonl",
+                                        "test_log.keep/a.log.2.jsonl",
+                                        "test_log.keep/a.log.3.jsonl"};
+    for (usize i = 0; i < RB_ARRAY_COUNT(paths); ++i) {
+        remove(paths[i]);
+    }
+    RB_EXPECT(log_a_run(paths[0], 2, "run A"));
+    RB_EXPECT(!file_exists(paths[1]));
+    RB_EXPECT(log_a_run(paths[0], 2, "run B"));
+    RB_EXPECT(file_contains(paths[1], "run A"));
+    RB_EXPECT(log_a_run(paths[0], 2, "run C"));
+    RB_EXPECT(log_a_run(paths[0], 2, "run D"));
+    RB_EXPECT(file_contains(paths[0], "run D"));
+    RB_EXPECT(file_contains(paths[1], "run C"));
+    RB_EXPECT(file_contains(paths[2], "run B"));
+    RB_EXPECT(!file_exists(paths[3]));
+
+    /* A gap is filled: what is above it stays where it is. */
+    remove(paths[1]);
+    RB_EXPECT(log_a_run(paths[0], 2, "run E"));
+    RB_EXPECT(file_contains(paths[1], "run D"));
+    RB_EXPECT(file_contains(paths[2], "run B"));
+    for (usize i = 0; i < RB_ARRAY_COUNT(paths); ++i) {
+        remove(paths[i]);
+    }
+}
+
+RB_TEST(log, a_name_without_extension_takes_the_number_last) {
+    /* The dot of the folder is not an extension's. */
+    static const char path[] = "test_log.plain/a";
+    static const char moved[] = "test_log.plain/a.1";
+    RB_REQUIRE(rb_os_dir_create("test_log.plain"));
+    remove(path);
+    remove(moved);
+    RB_EXPECT(log_a_run(path, 1, "run A"));
+    RB_EXPECT(log_a_run(path, 1, "run B"));
+    RB_EXPECT(file_contains(moved, "run A"));
+    remove(path);
+    remove(moved);
+}
+
+/* Another copy of the game still writes its log: it goes on in the file, under its new name. */
+RB_TEST(log, a_file_still_written_by_another_copy_moves_too) {
+    static const char path[] = "test_log_copies.jsonl";
+    static const char moved[] = "test_log_copies.1.jsonl";
+    remove(moved);
+    FILE *first = rb_os_file_open(path, "wb");
+    RB_REQUIRE(first != NULL);
+    fputs("first copy, before\n", first);
+    fflush(first);
+    RB_EXPECT(log_a_run(path, 1, "second copy"));
+    fputs("first copy, after\n", first);
+    fflush(first);
+    RB_EXPECT(file_contains(moved, "first copy, before\nfirst copy, after\n"));
+    RB_EXPECT(file_contains(path, "second copy"));
+    RB_EXPECT(!file_contains(path, "first copy"));
+
+    /* Now the oldest is also the one still written: it must not stop the others from moving. */
+    RB_EXPECT(log_a_run(path, 1, "third copy"));
+    fclose(first);
+    RB_EXPECT(file_contains(moved, "second copy"));
+    RB_EXPECT(file_contains(path, "third copy"));
+    RB_EXPECT(!file_contains(path, "second copy"));
+    remove(path);
+    remove(moved);
+}
+
+/* A folder where the earlier file should go: it cannot be moved, whatever the system. */
+RB_TEST(log, a_file_that_cannot_be_moved_is_added_to) {
+    static const char path[] = "test_log_stuck.jsonl";
+    remove(path);
+    rb_os_file_remove("test_log_stuck.1.jsonl"); /* a file there, left by a failed run */
+    RB_REQUIRE(rb_os_dir_create("test_log_stuck.1.jsonl"));
+    RB_EXPECT(log_a_run(path, 1, "run A"));
+    RB_EXPECT(log_a_run(path, 1, "run B"));
+    RB_EXPECT(file_contains(path, "run A"));
+    RB_EXPECT(file_contains(path, "this run is added to it"));
+    RB_EXPECT(file_contains(path, "run B"));
+    remove(path);
+}
+
+/* A path that names a folder is a mistake: refused, and the folder is not moved. */
+RB_TEST(log, a_folder_is_never_moved) {
+    capture c = {0};
+    rb_os_file_remove("test_log_folder"); /* a file there, left by a failed run */
+    RB_REQUIRE(rb_os_dir_create("test_log_folder"));
+    RB_REQUIRE(rb_log_add_sink(capture_sink, &c, RB_LOG_LEVEL_ERROR));
+    RB_EXPECT(!log_a_run("test_log_folder", 1, "run A"));
+    rb_log_remove_sink(capture_sink, &c);
+    RB_EXPECT_EQ_UINT(c.errors, 1);
+    /* Still there under its name: a file cannot take it. */
+    RB_EXPECT(rb_os_file_open("test_log_folder", "wb") == NULL);
 }
 
 /* ============================================================================

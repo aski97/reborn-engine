@@ -9,7 +9,7 @@
  * Paths are UTF-8. On Windows they go to the -W functions as UTF-16, and the
  * paths the OS returns come back with '/' instead of '\'; Linux takes and
  * gives the bytes as they are. Stateless, implemented by win32/win32_file.c and
- * linux/linux_file.c. Failures to open, replace or remove are not logged here
+ * linux/linux_file.c. Failures to open, replace, move or remove are not logged here
  * (the caller knows what the file is for): errno says why, EILSEQ for a path
  * that is not UTF-8 (Windows only), ENAMETOOLONG for one longer than RB_FILE_PATH_MAX.
  */
@@ -20,7 +20,11 @@
 
 #include <stdio.h>
 
-/* fopen with a UTF-8 path. NULL on failure, errno set. */
+/*
+ * fopen with a UTF-8 path. `mode` is "rb", "wb", "wbx" (only a new file: EEXIST
+ * otherwise) or "ab". On both systems a file opened here can be renamed or removed
+ * meanwhile, and goes on being read or written. NULL on failure, errno set.
+ */
 FILE *rb_os_file_open(const char *path, const char *mode);
 
 /* The size of an open regular file. False for anything else (a pipe, a terminal). */
@@ -43,7 +47,15 @@ bool rb_os_file_sync(FILE *file);
  */
 bool rb_os_file_replace(const char *from, const char *to);
 
-/* False on failure, errno set (ENOENT: there was no such file). */
+/*
+ * `from` renamed to `to`, only if nothing has that name: EEXIST otherwise, and
+ * nothing is overwritten. Both on the same volume. Not forced to the disk: for
+ * files whose name may come back after a power cut. On Windows it waits as
+ * above. False on failure, errno set, both names as they were.
+ */
+bool rb_os_file_move(const char *from, const char *to);
+
+/* A file, never a folder. False on failure, errno set (ENOENT: there was no such file). */
 bool rb_os_file_remove(const char *path);
 
 /*

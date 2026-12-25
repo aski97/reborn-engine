@@ -8,6 +8,7 @@
 
 #include <reborn/core/clock.h>
 #include <reborn/core/file.h>
+#include <reborn/core/log.h>
 #include <reborn/core/thread.h>
 
 #include <errno.h>
@@ -107,6 +108,40 @@ static void expect_replaced_once_let_go(const char *from, const char *to, const 
     RB_EXPECT_EQ_STR(rb_file_data_get_text(&data), "new");
     rb_file_data_free(&data);
     rb_os_file_remove(to);
+}
+
+/* A log that another program holds cannot move: the new run goes on in it. */
+RB_TEST(win32_file, a_log_held_for_good_is_added_to) {
+    const char *path = "test_win32_log.jsonl";
+    const char *moved = "test_win32_log.1.jsonl";
+    rb_os_file_remove(moved);
+    RB_REQUIRE(rb_file_write(rb_string_from_cstr(path), "earlier\n", 8, NULL));
+    /* It lets others write, as the engine must, but not move the file. */
+    HANDLE file = CreateFileA(path, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE, NULL,
+                              OPEN_EXISTING, 0, NULL);
+    RB_REQUIRE(file != INVALID_HANDLE_VALUE);
+    RB_EXPECT(rb_log_startup(&(rb_log_config){.console_level = RB_LOG_LEVEL_FATAL,
+                                              .file_path = rb_string_from_cstr(path),
+                                              .previous_files = 1}));
+    rb_log_shutdown();
+    CloseHandle(file);
+
+    rb_file_data data;
+    RB_REQUIRE(rb_file_read(rb_string_from_cstr(path), NULL, &data));
+    rb_string text = rb_file_data_get_text(&data);
+    RB_EXPECT(rb_test_starts_with(text, "earlier\n"));
+    RB_EXPECT(rb_test_contains(text, "Log clock"));
+    RB_EXPECT(rb_test_contains(text, "this run is added to it"));
+    rb_file_data_free(&data);
+    RB_EXPECT(rb_os_file_open(moved, "rb") == NULL);
+    rb_os_file_remove(path);
+}
+
+/* The reasons the player reads: a wrong name is not a broken disk. */
+RB_TEST(win32_file, a_name_windows_does_not_allow_is_an_invalid_argument) {
+    errno = 0;
+    RB_EXPECT(rb_os_file_open("test_win32_a?b.txt", "wb") == NULL);
+    RB_EXPECT_EQ_INT(errno, EINVAL);
 }
 
 RB_TEST(win32_file, a_target_held_for_a_moment_is_replaced) {

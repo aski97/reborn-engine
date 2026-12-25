@@ -70,11 +70,10 @@ the sandbox.
         the stall, the plots for sale. What each one means is the game's
   - [x] What is not read yet refused, with the reason
   - [x] The sandbox's hall: a copy of Seedling's garden, the area shown, the cells drawn
-- [ ] The log, for who reads it after
-  - [ ] The frame number on every line, to match it with commands and screenshots (their replies
-        already carry frame and step)
-  - [ ] Earlier runs kept instead of overwritten: a player who starts the game again after a crash
-        loses the log of the crash; two copies at once share one file
+- [x] The log, for who reads it after (ADR 0076)
+  - [x] The frame and the step on every line, to match it with commands and screenshots
+  - [x] The last 5 runs kept instead of overwritten: a player who starts the game again after a
+        crash no longer loses its log; two copies at once have a file each
 - [ ] Files written on another thread: a write may take over 100 ms (ADR 0046), and Seedling saves
       while it is played. Blink and Orbit save at game over, while the last effects still move, and
       Blink in the shop, whose icons do
@@ -209,14 +208,14 @@ In order; each gets a version when it starts.
   - [ ] In-memory history, for the in-game console and the agents (see State inspection)
   - [ ] Writes batched, flushed only from WARN, if logging shows up in profiles (a crash may then
         lose the last lines)
-- [ ] Log file size cap and rotation: today the file is overwritten at startup and grows without
-      limit during a run (a long session at TRACE, or a message logged every frame, fills the disk)
-  - [ ] A maximum size per file; past it the file is closed and the next one opened
-        (`reborn.log.jsonl`, `reborn.log.1.jsonl`...)
-  - [ ] At most N files kept, the oldest deleted
+- [ ] Log file size cap: a file grows without limit during a run (a long session at TRACE, or a
+      message logged every frame, fills the disk)
+  - [ ] A maximum size per file; past it the earlier files move by one, as at startup, and a new one
+        opens
+  - [x] At most N files kept, the oldest deleted (v0.5.0, ADR 0076)
   - [ ] Each file starts with the clock anchor line, so it can be read alone
   - [ ] A repeated message collapsed into one line ("repeated N times")
-  - [ ] Sizes and count from the config
+  - [ ] The size from the config
 - [ ] Chained arena blocks (ADR 0010, B3), inside `rb_arena` without an API change. Only when one
       of these shows up: an arena whose size depends on content with no sensible upper bound
       (editor, mods, long sessions); reservations failing in a real environment (`ulimit -v`,

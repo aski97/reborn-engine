@@ -14,6 +14,8 @@
 #include <stdatomic.h>
 #include <stdio.h>
 
+#include "core/log_internal.h"
+
 /* ============================================================================
  * Helpers
  * ========================================================================== */
@@ -25,6 +27,8 @@ typedef struct thread_capture {
     rb_log_level level;
     f64          time;      /* of the last thread record */
     f64          main_time; /* of the last main-thread record */
+    u64          frame;     /* of the last thread record, as its step */
+    u64          step;
     char         thread[RB_THREAD_NAME_MAX];
     char         message[RB_LOG_MESSAGE_MAX];
 } thread_capture;
@@ -40,6 +44,8 @@ static void thread_capture_sink(const rb_log_record *record, void *user) {
     ++c->from_threads;
     c->level = record->level;
     c->time = record->time;
+    c->frame = record->frame;
+    c->step = record->step;
     snprintf(c->thread, sizeof(c->thread), RB_STRING_FMT, RB_STRING_ARG(record->thread));
     snprintf(c->message, sizeof(c->message), RB_STRING_FMT, RB_STRING_ARG(record->message));
 }
@@ -141,6 +147,25 @@ RB_TEST(thread, log_waits_in_the_queue_until_the_main_thread_drains_it) {
     atomic_store(&job.leave, true);
     rb_thread_join(thread);
     rb_log_remove_sink(thread_capture_sink, &c);
+}
+
+/* Like the time: the frame it was logged in, not the one it was delivered in. */
+RB_TEST(thread, a_record_keeps_the_frame_it_was_logged_in) {
+    thread_capture c = {0};
+    RB_REQUIRE(rb_log_add_sink(thread_capture_sink, &c, RB_LOG_LEVEL_INFO));
+    rb_log_set_frame(7, 5);
+    thread_job job = {.logs = 1, .leave = true};
+    rb_thread *thread = rb_thread_start(
+        &(rb_thread_desc){.name = RB_STRING("worker"), .fn = thread_job_run, .user = &job});
+    RB_REQUIRE(thread != NULL);
+    thread_job_wait(&job);
+    rb_log_set_frame(8, 6);
+    rb_thread_join(thread);
+    rb_log_set_frame(0, 0);
+    rb_log_remove_sink(thread_capture_sink, &c);
+    RB_EXPECT_EQ_UINT(c.from_threads, 1);
+    RB_EXPECT_EQ_UINT(c.frame, 7);
+    RB_EXPECT_EQ_UINT(c.step, 5);
 }
 
 RB_TEST(thread, join_delivers_what_is_still_queued) {

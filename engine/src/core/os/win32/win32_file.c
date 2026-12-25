@@ -28,10 +28,13 @@
 #include <objbase.h>
 
 #include <errno.h>
+#include <fcntl.h>
 #include <io.h>
 #include <limits.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include <sys/stat.h>
 #include <sys/types.h>
 
@@ -40,9 +43,6 @@
  * each: paths are short-lived and a heap allocation per open would be worse.
  */
 #define WIN32_PATH_WIDE_MAX ((int)RB_FILE_PATH_MAX)
-
-/* "rb", "wb", "ab+": a few ASCII letters. */
-#define WIN32_MODE_MAX 8
 
 /*
  * How long a replace insists while another program holds one of the two files.
@@ -63,17 +63,6 @@ static bool win32_path_to_wide(const char *path, wchar_t *out) {
         return false;
     }
     return true;
-}
-
-static bool win32_mode_to_wide(const char *mode, wchar_t *out) {
-    for (int i = 0; i < WIN32_MODE_MAX; ++i) {
-        out[i] = (wchar_t)(unsigned char)mode[i];
-        if (mode[i] == '\0') {
-            return true;
-        }
-    }
-    errno = EINVAL;
-    return false;
 }
 
 /*
@@ -99,18 +88,28 @@ static usize win32_path_from_wide(const wchar_t *wide, char *out, usize size, co
     return (usize)written - 1;
 }
 
-/* What GetLastError said, as the errno that C's own rename would have set. */
+/* What GetLastError said, as the errno that C's own function would have set. */
 static int win32_errno_of(DWORD error) {
     switch (error) {
     case ERROR_FILE_NOT_FOUND:
     case ERROR_PATH_NOT_FOUND:
+    case ERROR_BAD_NETPATH:
+    case ERROR_BAD_NET_NAME:
         return ENOENT;
     case ERROR_ACCESS_DENIED:
     case ERROR_SHARING_VIOLATION:
     case ERROR_LOCK_VIOLATION:
         return EACCES;
+    case ERROR_FILE_EXISTS:
+    case ERROR_ALREADY_EXISTS:
+        return EEXIST;
     case ERROR_NOT_SAME_DEVICE:
         return EXDEV;
+    case ERROR_INVALID_NAME:
+    case ERROR_DIRECTORY:
+        return EINVAL;
+    case ERROR_TOO_MANY_OPEN_FILES:
+        return EMFILE;
     case ERROR_FILENAME_EXCED_RANGE:
         return ENAMETOOLONG;
     case ERROR_DISK_FULL:
@@ -125,15 +124,61 @@ static int win32_errno_of(DWORD error) {
  * Files
  * ========================================================================== */
 
+/* What each mode asks of the system, and of the C runtime's stream over it. */
+typedef struct win32_open_mode {
+    const char *mode;
+    DWORD       access;
+    DWORD       creation;
+    int         flags;
+    const char *stream_mode;
+} win32_open_mode;
+
+static const win32_open_mode WIN32_OPEN_MODES[] = {
+    {"rb", GENERIC_READ, OPEN_EXISTING, _O_RDONLY | _O_BINARY, "rb"},
+    {"wb", GENERIC_WRITE, CREATE_ALWAYS, _O_WRONLY | _O_BINARY, "wb"},
+    {"wbx", GENERIC_WRITE, CREATE_NEW, _O_WRONLY | _O_BINARY, "wb"},
+    /* Without FILE_WRITE_DATA every write goes to the end, whoever else writes there. */
+    {"ab", FILE_GENERIC_WRITE & ~(DWORD)FILE_WRITE_DATA, OPEN_ALWAYS,
+     _O_WRONLY | _O_APPEND | _O_BINARY, "ab"},
+};
+
+/*
+ * Not _wfopen: it lets others read and write the file (the log can be read
+ * live), but not rename or remove it, as they can on Linux. That takes
+ * FILE_SHARE_DELETE, which only CreateFileW gives; the C runtime's stream is
+ * then made over its handle.
+ */
 FILE *rb_os_file_open(const char *path, const char *mode) {
     RB_ASSERT(path != NULL && mode != NULL);
-    wchar_t wide_path[WIN32_PATH_WIDE_MAX];
-    wchar_t wide_mode[WIN32_MODE_MAX];
-    if (!win32_path_to_wide(path, wide_path) || !win32_mode_to_wide(mode, wide_mode)) {
+    const win32_open_mode *open = NULL;
+    for (usize i = 0; i < RB_ARRAY_COUNT(WIN32_OPEN_MODES); ++i) {
+        if (strcmp(mode, WIN32_OPEN_MODES[i].mode) == 0) {
+            open = &WIN32_OPEN_MODES[i];
+        }
+    }
+    RB_ASSERT_MSG(open != NULL, "mode \"%s\"", mode);
+    wchar_t wide[WIN32_PATH_WIDE_MAX];
+    if (!win32_path_to_wide(path, wide)) {
         return NULL;
     }
-    /* _wfopen shares the file for reading and writing, as fopen does: the log can be read live. */
-    return _wfopen(wide_path, wide_mode);
+    HANDLE handle =
+        CreateFileW(wide, open->access, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
+                    NULL, open->creation, FILE_ATTRIBUTE_NORMAL, NULL);
+    if (handle == INVALID_HANDLE_VALUE) {
+        errno = win32_errno_of(GetLastError());
+        return NULL;
+    }
+    /* Each one owns what it was made over: closing the stream closes the handle. */
+    int descriptor = _open_osfhandle((intptr_t)handle, open->flags);
+    if (descriptor < 0) {
+        CloseHandle(handle);
+        return NULL;
+    }
+    FILE *file = _fdopen(descriptor, open->stream_mode);
+    if (file == NULL) {
+        _close(descriptor);
+    }
+    return file;
 }
 
 bool rb_os_file_get_size(FILE *file, u64 *size) {
@@ -165,26 +210,23 @@ bool rb_os_file_sync(FILE *file) {
     return true;
 }
 
-bool rb_os_file_replace(const char *from, const char *to) {
+/*
+ * MoveFileExW, within one volume: the directory entry changes in one step.
+ *
+ * It fails while another process holds `to` open, or `from` without sharing
+ * deletion. Most let go at once, so it is tried again for a while: giving up
+ * would lose a player's save. A file that can never be moved or replaced (read
+ * only, a folder) gives the same error and costs the whole wait.
+ */
+static bool win32_move(const char *from, const char *to, DWORD flags) {
     RB_ASSERT(from != NULL && to != NULL);
     wchar_t wide_from[WIN32_PATH_WIDE_MAX];
     wchar_t wide_to[WIN32_PATH_WIDE_MAX];
     if (!win32_path_to_wide(from, wide_from) || !win32_path_to_wide(to, wide_to)) {
         return false;
     }
-    /*
-     * C's rename refuses a target that exists on Windows. MoveFileExW with
-     * REPLACE_EXISTING, within one volume, changes the directory entry in one
-     * step. WRITE_THROUGH returns once the move is on the disk, not only in the
-     * cache.
-     *
-     * It fails while another process holds either file open without sharing
-     * deletion. Most let go at once, so it is tried again for a while: giving
-     * up would lose a player's save. A file that can never be replaced (read
-     * only, a folder) gives the same error and costs the whole wait.
-     */
     u64 start = rb_time_now();
-    while (!MoveFileExW(wide_from, wide_to, MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH)) {
+    while (!MoveFileExW(wide_from, wide_to, flags)) {
         DWORD error = GetLastError();
         bool  held = error == ERROR_ACCESS_DENIED || error == ERROR_SHARING_VIOLATION;
         if (!held || rb_time_now() - start >= WIN32_REPLACE_WAIT_NS) {
@@ -194,6 +236,18 @@ bool rb_os_file_replace(const char *from, const char *to) {
         rb_time_sleep(WIN32_REPLACE_PAUSE_NS);
     }
     return true;
+}
+
+/*
+ * C's rename refuses a target that exists on Windows. WRITE_THROUGH returns once
+ * the move is on the disk, not only in the cache.
+ */
+bool rb_os_file_replace(const char *from, const char *to) {
+    return win32_move(from, to, MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH);
+}
+
+bool rb_os_file_move(const char *from, const char *to) {
+    return win32_move(from, to, 0);
 }
 
 bool rb_os_file_remove(const char *path) {

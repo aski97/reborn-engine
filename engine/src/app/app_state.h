@@ -38,7 +38,10 @@ struct rb_app {
     rb_assets              *assets;
     rb_app_quit_reason      quit_reason;
     f64                     step_dt; /* seconds per fixed step */
-    /* Totals for the closing log line. Frames count loop iterations, rendered or not. */
+    /*
+     * What the commands answer with and the log's lines carry
+     * (rb_log_set_frame). Frames count loop iterations, rendered or not.
+     */
     u64 frame_count;
     u64 step_count;
 

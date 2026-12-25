@@ -77,6 +77,10 @@ typedef struct log_state {
     log_sink sinks[RB_LOG_MAX_SINKS];
     u32      sink_count;
 
+    /* Written by the main thread, read by every thread that logs. */
+    _Atomic(u64) frame;
+    _Atomic(u64) step;
+
     bool  started;
     FILE *file; /* JSON lines output added by startup; NULL if none */
 
@@ -207,8 +211,10 @@ usize rb_log_format_console(const rb_log_record *record, bool color, char *out, 
 }
 
 static void json_record(rb_text_writer *w, const rb_log_record *record, rb_string message) {
-    rb_text_writer_fmt(w, "{\"t\":%.6f,\"ts\":%" PRId64 ",\"level\":\"" RB_STRING_FMT "\",",
-                       record->time, record->unix_ms,
+    rb_text_writer_fmt(w,
+                       "{\"t\":%.6f,\"ts\":%" PRId64 ",\"frame\":%" PRIu64 ",\"step\":%" PRIu64
+                       ",\"level\":\"" RB_STRING_FMT "\",",
+                       record->time, record->unix_ms, record->frame, record->step,
                        RB_STRING_ARG(rb_log_level_name(record->level)));
     /* Left out for the main thread, which logs most of the lines: they stay shorter. */
     if (record->thread.data != NULL) {
@@ -383,11 +389,123 @@ static void log_announce_clock(void) {
 }
 
 /* ============================================================================
+ * Earlier files
+ * ========================================================================== */
+
+/*
+ * Into `out`, RB_FILE_PATH_MAX bytes, the name of the earlier file `number`:
+ * "logs/a.log.2.jsonl" for 2 of "logs/a.log.jsonl", `path` itself for 0. False,
+ * errno set, when it is too long.
+ */
+static bool log_numbered_path(const char *path, u32 number, char *out) {
+    const char *slash = strrchr(path, '/');
+    const char *name = slash != NULL ? slash + 1 : path;
+    const char *extension = strrchr(name, '.');
+    /* No extension, or a name that begins with its only dot: the number goes last. */
+    if (extension == NULL || extension == name) {
+        extension = name + strlen(name);
+    }
+    char dotted[16] = "";
+    if (number > 0) {
+        snprintf(dotted, sizeof(dotted), ".%" PRIu32, number);
+    }
+    int written = snprintf(out, RB_FILE_PATH_MAX, "%.*s%s%s", (int)(extension - path), path, dotted,
+                           extension);
+    if (written < 0 || (usize)written >= RB_FILE_PATH_MAX) {
+        errno = ENAMETOOLONG;
+        return false;
+    }
+    return true;
+}
+
+/*
+ * Whether there is a file at `path`. False, errno set, for what must not be
+ * moved: a folder, a device, a file that cannot even be read.
+ */
+static bool log_file_exists(const char *path, bool *exists) {
+    FILE *file = rb_os_file_open(path, "rb");
+    *exists = file != NULL;
+    if (file == NULL) {
+        return errno == ENOENT;
+    }
+    u64  size;
+    bool regular = rb_os_file_get_size(file, &size);
+    fclose(file);
+    if (!regular) {
+        errno = EINVAL;
+    }
+    return regular;
+}
+
+/*
+ * Frees the name `path` for a new file, moving the earlier ones by one number,
+ * `count` of them at most, the oldest removed. False, errno set, when one cannot
+ * be moved: none was overwritten, and `path` may still be there.
+ */
+static bool log_move_previous(const char *path, u32 count) {
+    char from[RB_FILE_PATH_MAX];
+    char to[RB_FILE_PATH_MAX];
+    /*
+     * Up to the first free number only: when a move fails, at each start, the
+     * files above the gap it left are not pushed out one by one.
+     */
+    u32 last = 0;
+    for (bool exists = true; last < count; ++last) {
+        if (!log_numbered_path(path, last, to) || !log_file_exists(to, &exists)) {
+            return false;
+        }
+        if (!exists) {
+            break;
+        }
+    }
+    if (!log_numbered_path(path, last, to)) {
+        return false;
+    }
+    if (last == count) {
+        /*
+         * If it cannot be removed, the move says so: it never overwrites, as
+         * another copy starting now may have just moved a file there.
+         */
+        rb_os_file_remove(to);
+    }
+    for (u32 number = last; number > 0; --number) {
+        if (!log_numbered_path(path, number - 1, from) || !log_numbered_path(path, number, to) ||
+            !rb_os_file_move(from, to)) {
+            return false;
+        }
+    }
+    return true;
+}
+
+/*
+ * The log file, open for writing. NULL, errno set, on failure. `*move_error`
+ * is 0, or the errno of the move that failed: the file is then added to.
+ */
+static FILE *log_create_file(const char *path, u32 previous_files, int *move_error) {
+    *move_error = 0;
+    if (previous_files == 0) {
+        return rb_os_file_open(path, "wb");
+    }
+    if (log_move_previous(path, previous_files)) {
+        /* "x": only if it is new. Another copy starting now may have just made its own. */
+        FILE *file = rb_os_file_open(path, "wbx");
+        if (file != NULL || errno != EEXIST) {
+            return file;
+        }
+    }
+    *move_error = errno;
+    return rb_os_file_open(path, "ab");
+}
+
+/* ============================================================================
  * Lifecycle
  * ========================================================================== */
 
-/* Adds the JSON lines sink. True when there is nothing to open. Logs its own failures. */
-static bool log_open_file(const rb_log_config *cfg) {
+/*
+ * Adds the JSON lines sink. True when there is nothing to open. Logs its own
+ * failures, but `*move_error` (see log_create_file), left to the caller.
+ */
+static bool log_open_file(const rb_log_config *cfg, int *move_error) {
     if (cfg->file_path.data == NULL) {
         return true;
     }
@@ -396,10 +514,11 @@ static bool log_open_file(const rb_log_config *cfg) {
         return false;
     }
     /*
-     * "b": no "\n" -> "\r\n" translation on Windows; the file has the same bytes
-     * everywhere. Not fopen, which on Windows does not read the path as UTF-8.
+     * "b" in every mode: no "\n" -> "\r\n" translation on Windows; the file has
+     * the same bytes everywhere. Not fopen, which on Windows does not read the
+     * path as UTF-8.
      */
-    FILE *file = rb_os_file_open(path, "wb");
+    FILE *file = log_create_file(path, cfg->previous_files, move_error);
     if (file == NULL) {
         RB_LOG_ERROR("Cannot open log file '%s' (%s)", path, strerror(errno));
         return false;
@@ -423,9 +542,15 @@ bool rb_log_startup(const rb_log_config *config) {
         return false;
     }
     g_log.started = true;
-    bool file_ok = log_open_file(&cfg);
-    /* After the file sink: the anchor is the file's first line. */
+    int  move_error = 0;
+    bool file_ok = log_open_file(&cfg, &move_error);
+    /* After the file sink: the anchor is this run's first line in the file. */
     log_announce_clock();
+    if (file_ok && move_error != 0) {
+        RB_LOG_WARN("Log file '" RB_STRING_FMT
+                    "': cannot move the earlier ones (%s), this run is added to it",
+                    RB_STRING_ARG(cfg.file_path), strerror(move_error));
+    }
     return file_ok;
 }
 
@@ -468,8 +593,8 @@ static RB_PRINTF_FORMAT(2, 0) rb_string
 
 /*
  * What every record takes from the call, and both clocks read now, on the
- * calling thread: a queued record keeps the time it was logged, not the time
- * it was drained. The start of the log clock is written once on the main
+ * calling thread: a queued record keeps the time, the frame and the step it was
+ * logged in, not those it was drained in. The start of the log clock is written once on the main
  * thread, before any other thread exists (rb_log_queue_create), so other
  * threads only read it.
  */
@@ -479,6 +604,9 @@ static rb_log_record log_record_begin(rb_log_level level, const char *file, u32 
     rb_log_record record = {
         .level = level,
         .time = rb_time_to_seconds(rb_time_now() - g_log.clock_start),
+        /* Relaxed: two numbers to show, nothing else is published with them. */
+        .frame = atomic_load_explicit(&g_log.frame, memory_order_relaxed),
+        .step = atomic_load_explicit(&g_log.step, memory_order_relaxed),
         .file = file != NULL ? file : "",
         .line = line,
         .func = func != NULL ? func : "",
@@ -488,6 +616,12 @@ static rb_log_record log_record_begin(rb_log_level level, const char *file, u32 
         record.unix_ms = (i64)wall.tv_sec * 1000 + wall.tv_nsec / 1000000;
     }
     return record;
+}
+
+void rb_log_set_frame(u64 frame, u64 step) {
+    LOG_ASSERT_MAIN_THREAD();
+    atomic_store_explicit(&g_log.frame, frame, memory_order_relaxed);
+    atomic_store_explicit(&g_log.step, step, memory_order_relaxed);
 }
 
 /* Main thread, with `writing` set by the caller. */

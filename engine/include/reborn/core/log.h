@@ -55,11 +55,17 @@ typedef struct rb_log_record {
     rb_log_level level;
     f64          time;    /* seconds since the logger was first used */
     i64          unix_ms; /* wall clock: milliseconds since 1970-01-01 UTC */
-    const char  *file;    /* relative to the repository root when built by its CMake */
-    u32          line;
-    const char  *func;
-    rb_string    message; /* formatted, UTF-8 */
-    rb_string    thread;  /* the name of the thread that logged it; none: the main thread */
+    /*
+     * When in the game, as the commands count: the loop's frame, and the step
+     * being run or, between two, how many have run. 0 before the loop.
+     */
+    u64         frame;
+    u64         step;
+    const char *file; /* relative to the repository root when built by its CMake */
+    u32         line;
+    const char *func;
+    rb_string   message; /* formatted, UTF-8 */
+    rb_string   thread;  /* the name of the thread that logged it; none: the main thread */
 } rb_log_record;
 
 /**
@@ -91,13 +97,21 @@ RB_API void rb_log_remove_sink(rb_log_sink_fn fn, void *user);
 /** A zero-initialized config logs everything to the console and writes no file. */
 typedef struct rb_log_config {
     rb_log_level console_level;
-    rb_string    file_path; /* JSON lines, overwritten; none: no file */
+    rb_string    file_path; /* JSON lines; none: no file */
     rb_log_level file_level;
+    /*
+     * Earlier files kept: "a.log.jsonl" becomes "a.log.1.jsonl", that one
+     * "a.log.2.jsonl", and the oldest is removed. 0: the file is overwritten.
+     */
+    u32 previous_files;
 } rb_log_config;
 
 /**
  * Adds the console and file outputs, then logs the local date and time at which
  * `time` was 0: every record's absolute time is that plus its `time`.
+ *
+ * With `previous_files`, a file that cannot be moved (another program holds it)
+ * is added to, with a warning, not overwritten.
  *
  * @param config NULL: every default
  * @return false when already started, when no output is free, or when the file
@@ -118,7 +132,7 @@ RB_API void rb_log_shutdown(void);
  * function.
  *
  * On a thread of rb_thread_start the record is formatted there, with its own
- * time, and queued; a full queue drops it (counted, see rb_log_drain). A FATAL
+ * time, frame and step, and queued; a full queue drops it (counted, see rb_log_drain). A FATAL
  * record is also written straight to stderr: the process is about to stop and
  * may never drain.
  *

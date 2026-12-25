@@ -28,6 +28,7 @@ RB_TEST(app, default_config_is_valid) {
     RB_EXPECT_EQ_UINT(config.state_size, 0);
     RB_EXPECT_EQ_INT(config.log.console_level, RB_LOG_LEVEL_INFO);
     RB_EXPECT(config.log.file_path.data == NULL);
+    RB_EXPECT_EQ_UINT(config.log.previous_files, 5);
     RB_EXPECT_EQ_INT(config.renderer.vsync, RB_VSYNC_ON);
     RB_EXPECT(config.audio.backend.data == NULL);
     RB_EXPECT_EQ_UINT(config.audio.latency_ms, RB_AUDIO_LATENCY_MS_DEFAULT);

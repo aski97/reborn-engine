@@ -182,6 +182,52 @@ RB_TEST(file, a_path_with_non_ascii_characters_works) {
     RB_EXPECT(!test_exists(path));
 }
 
+RB_TEST(file, removing_a_file_never_removes_a_folder) {
+    const char *path = "test_file_empty_folder";
+    rb_os_file_remove(path); /* a file there, left by a failed run */
+    RB_REQUIRE(rb_os_dir_create(path));
+    RB_EXPECT(!rb_os_file_remove(path));
+    /* Still there: a file cannot take its name. */
+    RB_EXPECT(rb_os_file_open(path, "wb") == NULL);
+}
+
+RB_TEST(file, a_move_never_overwrites) {
+    const char *from = "test_file_move_from";
+    const char *to = "test_file_move_to";
+    RB_REQUIRE(test_write_pattern(from, 3) && test_write_pattern(to, 5));
+    errno = 0;
+    RB_EXPECT(!rb_os_file_move(from, to));
+    RB_EXPECT_EQ_INT(errno, EEXIST);
+    rb_file_data data;
+    RB_REQUIRE(rb_file_read(rb_string_from_cstr(to), NULL, &data));
+    RB_EXPECT(test_is_pattern(&data, 5));
+    rb_file_data_free(&data);
+
+    RB_REQUIRE(rb_os_file_remove(to));
+    RB_EXPECT(rb_os_file_move(from, to));
+    RB_EXPECT(!test_exists(from));
+    RB_REQUIRE(rb_file_read(rb_string_from_cstr(to), NULL, &data));
+    RB_EXPECT(test_is_pattern(&data, 3));
+    rb_file_data_free(&data);
+
+    errno = 0;
+    RB_EXPECT(!rb_os_file_move(from, "test_file_move_nothing"));
+    RB_EXPECT_EQ_INT(errno, ENOENT);
+    rb_os_file_remove(to);
+}
+
+RB_TEST(file, an_exclusive_open_refuses_a_file_that_exists) {
+    const char *path = "test_file_exclusive";
+    rb_os_file_remove(path);
+    FILE *file = rb_os_file_open(path, "wbx");
+    RB_REQUIRE(file != NULL);
+    fclose(file);
+    errno = 0;
+    RB_EXPECT(rb_os_file_open(path, "wbx") == NULL);
+    RB_EXPECT_EQ_INT(errno, EEXIST);
+    rb_os_file_remove(path);
+}
+
 RB_TEST(file, a_path_longer_than_the_limit_fails) {
     static char path[RB_FILE_PATH_MAX + 8];
     memset(path, 'a', sizeof(path) - 1);

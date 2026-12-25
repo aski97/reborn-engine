@@ -110,6 +110,7 @@ static bool test_init(void *state, rb_app *app) {
 static void test_update(void *state, rb_app *app, f64 dt) {
     (void)state;
     trace('u');
+    RB_LOG_INFO("test update");
     g_rec.dt = dt;
     if (++g_rec.updates == g_rec.quit_after_updates) {
         rb_app_quit(app);
@@ -119,6 +120,7 @@ static void test_update(void *state, rb_app *app, f64 dt) {
 
 static void test_render(void *state, rb_app *app, f64 alpha) {
     (void)state;
+    RB_LOG_INFO("test render");
     ++g_rec.renders;
     if (alpha < 0.0 || alpha >= 1.0) {
         g_rec.alpha_in_range = false;
@@ -278,6 +280,60 @@ RB_TEST(app_run, quit_from_init_is_logged_before_any_loop) {
     rb_log_remove_sink(capture_phases, &log);
     RB_EXPECT_EQ_INT(code, 0);
     RB_EXPECT_EQ_STR(log.letters, PHASES_LOGGED ? "iqs" : "q");
+}
+
+/* ============================================================================
+ * The frame and the step of a record
+ * ========================================================================== */
+
+/* The records of the callbacks, checked one by one against the counts they should carry. */
+typedef struct frame_log {
+    u64  updates;
+    u64  renders;
+    bool wrong;
+    u64  first_frame; /* of the run's first record */
+    u64  first_step;
+    bool any;
+    u64  last_frame;
+    u64  last_step;
+} frame_log;
+
+static void capture_frames(const rb_log_record *record, void *user) {
+    frame_log *log = user;
+    if (!log->any) {
+        log->any = true;
+        log->first_frame = record->frame;
+        log->first_step = record->step;
+    }
+    if (rb_string_equals(record->message, RB_STRING("test update"))) {
+        /* The step being run counts from 1, as `input.click` answers. */
+        log->wrong = log->wrong || record->step != ++log->updates;
+    } else if (rb_string_equals(record->message, RB_STRING("test render"))) {
+        /* Every frame of this run is rendered: they count from 0. */
+        log->wrong = log->wrong || record->frame != log->renders++ || record->step != log->updates;
+    }
+    log->last_frame = record->frame;
+    log->last_step = record->step;
+}
+
+RB_TEST(app_run, records_carry_the_frame_and_the_step) {
+    /* Twice: the second run must not start from the numbers of the first. */
+    for (int run = 0; run < 2; ++run) {
+        reset_recorder(true, 1000000);
+        g_rec.quit_after_renders = 5;
+        frame_log log = {0};
+        RB_REQUIRE(rb_log_add_sink(capture_frames, &log, RB_LOG_LEVEL_INFO));
+        int code = rb_app_run(&TEST_CALLBACKS, 0, NULL);
+        rb_log_remove_sink(capture_frames, &log);
+        RB_EXPECT_EQ_INT(code, 0);
+        RB_EXPECT(!log.wrong);
+        RB_EXPECT_EQ_UINT(log.renders, 5);
+        RB_EXPECT(log.updates > 0);
+        RB_EXPECT_EQ_UINT(log.first_frame, 0);
+        RB_EXPECT_EQ_UINT(log.first_step, 0);
+        RB_EXPECT_EQ_UINT(log.last_frame, 5);
+        RB_EXPECT_EQ_UINT(log.last_step, log.updates);
+    }
 }
 
 /* ============================================================================

@@ -3,7 +3,9 @@
 - **Status:** Accepted
 - **Changed by:** [0009](0009-monotonic-clock-and-sleep.md) (H1: `t` comes from the monotonic
   clock);
-  [0033](0033-threads-and-atomics.md) (other threads log too, through a queue)
+  [0033](0033-threads-and-atomics.md) (other threads log too, through a queue);
+  [0076](0076-the-log-read-afterwards.md) (D1: a line has the frame and the step; *File*:
+  no longer overwritten at startup, the earlier ones are kept)
 - **Date:** 2026-11-15
 
 ## Context

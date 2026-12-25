@@ -82,6 +82,7 @@ names and paths included: how things are today is in the [feature pages](../feat
 | 0046 | [The saves folder and writes that survive a power cut](0046-saves-folder-and-durable-writes.md) | Accepted |
 | 0047 | [JSON: one format for saves, read into a tree, written by one writer](0047-json.md) | Accepted |
 | 0068 | [Strings: a view of a text, composed in an arena](0068-strings.md) | Accepted |
+| 0076 | [The log, for who reads it afterwards: frame and step, earlier files kept](0076-the-log-read-afterwards.md) | Accepted |
 
 ## Platform and application
 

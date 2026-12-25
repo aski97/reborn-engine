@@ -21,6 +21,7 @@
 #include "asset/assets_internal.h"
 #include "audio/audio_internal.h"
 #include "core/file/file_internal.h"
+#include "core/log_internal.h"
 #include "core/memory/memory_internal.h"
 #include "core/os/os_console.h"
 #include "core/os/os_file.h"
@@ -43,7 +44,9 @@
 
 rb_app_config rb_app_config_make(void) {
     return (rb_app_config){
-        .log = {.console_level = RB_LOG_LEVEL_INFO, .file_level = RB_LOG_LEVEL_INFO},
+        .log = {.console_level = RB_LOG_LEVEL_INFO,
+                .file_level = RB_LOG_LEVEL_INFO,
+                .previous_files = 5},
         .log_root = RB_FILE_ROOT_SAVES,
         .window = {.title = RB_STRING("Reborn"), .width = 1280, .height = 720},
 #if defined(RB_DEBUG)
@@ -96,10 +99,11 @@ static void app_log_config(const rb_app_config *config) {
                 rb_memory_format_size(frame, sizeof(frame), config->frame_reserve));
     if (config->log.file_path.data != NULL) {
         RB_LOG_INFO("Config: log console " RB_STRING_FMT ", file \"" RB_STRING_FMT
-                    "\" " RB_STRING_FMT,
+                    "\" " RB_STRING_FMT ", %u earlier kept",
                     RB_STRING_ARG(rb_log_level_name(config->log.console_level)),
                     RB_STRING_ARG(config->log.file_path),
-                    RB_STRING_ARG(rb_log_level_name(config->log.file_level)));
+                    RB_STRING_ARG(rb_log_level_name(config->log.file_level)),
+                    config->log.previous_files);
     } else {
         RB_LOG_INFO("Config: log console " RB_STRING_FMT ", no file",
                     RB_STRING_ARG(rb_log_level_name(config->log.console_level)));
@@ -273,12 +277,11 @@ void rb_app_pump_events(rb_app *app) {
 }
 
 /*
- * One fixed step: pump, events, update. Pumping per step, not per frame, makes
- * rb_key_was_pressed cover exactly the time since the previous update: a frame
- * with two steps does not report a press twice, a frame with none does not lose
- * it.
+ * Pump, events, update. Pumping per step, not per frame, makes rb_key_was_pressed
+ * cover exactly the time since the previous update: a frame with two steps does
+ * not report a press twice, a frame with none does not lose it.
  */
-void rb_app_step(rb_app *app) {
+static void app_run_step(rb_app *app) {
     app_pump(app);
     /* After the pump, which clears the edges, and before the events go out. */
     rb_app_input_apply(app);
@@ -289,6 +292,13 @@ void rb_app_step(rb_app *app) {
     }
     app->callbacks->update(app->state, app, app->step_dt);
     ++app->step_count;
+}
+
+void rb_app_step(rb_app *app) {
+    /* What is logged inside belongs to the step being run, not yet counted. */
+    rb_log_set_frame(app->frame_count, app->step_count + 1);
+    app_run_step(app);
+    rb_log_set_frame(app->frame_count, app->step_count);
 }
 
 /*
@@ -381,6 +391,7 @@ static void app_loop(rb_app *app, const rb_app_config *config) {
             sample.batches = counts.batches;
         }
         ++app->frame_count;
+        rb_log_set_frame(app->frame_count, app->step_count);
         if (rb_app_is_quit_requested(app)) {
             break;
         }
@@ -567,6 +578,8 @@ int rb_app_run_checked(const rb_app_callbacks *callbacks, int argc, char **argv,
     RB_ASSERT(argc >= 0 && (argc == 0 || argv != NULL));
     /* Before the first line anything may write. */
     bool console = rb_os_console_attach();
+    /* A run before this one, in the same process, left its last frame. */
+    rb_log_set_frame(0, 0);
 
     app_report report = {0};
     rb_app_failure_watch(&report.failure);

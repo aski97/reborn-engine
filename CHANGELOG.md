@@ -10,6 +10,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 - Build: modules, optional libraries on the engine in `modules/<name>/`, which a game asks for in
   CMake; the engine includes none, as the sources' rules check. The first is `Reborn::Tilemap`
   (ADR 0075).
+- Log: every line of the file has the `frame` and the `step` it was written in, the numbers of the
+  commands' replies; `rb_log_record` has them too (ADR 0076).
+- Log: `previous_files` of `rb_log_config`, how many earlier files are kept: `blink.log.jsonl` is the
+  last run's, `blink.log.1.jsonl` the one before (ADR 0076).
 - Platform: a window has its program's icon with no code: on Windows the executable's, on Linux
   `icon.png` in the assets (ADR 0070).
 - Memory: `RB_MEMORY_TAG_MODULE`, what the modules allocate.
@@ -57,6 +61,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   its name in front (ADR blink-0002) and listed in the same index.
 - Build: `reborn_add_game` wants a game's PNG icon in `assets/icon.png`, no longer in
   `icon/<name>.png`; the Linux packages have it there too.
+- App: a game's log is no longer overwritten at each start: those of the 5 runs before are kept, a
+  crash's among them. Two copies of a game at once have a file each (ADR 0076).
 - Renderer: shapes that follow one another, of the same kind, with the same texture and in the same
   space, are one draw call. The games change nothing; the sandbox's overview, 6000 shapes, went from
   3.6 to 2.0 ms of rendering a frame (ADR 0072).

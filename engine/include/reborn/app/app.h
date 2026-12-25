@@ -67,7 +67,7 @@ typedef struct rb_app rb_app;
  * called; one that is not valid stops the run (logged).
  */
 typedef struct rb_app_config {
-    rb_log_config log; /* console INFO, no file */
+    rb_log_config log; /* console INFO, no file; with one, the 5 before it are kept */
     /*
      * The folder log.file_path is relative to; RB_FILE_ROOT_SAVES, the player's:
      * an installed game cannot write beside its executable. Games name it

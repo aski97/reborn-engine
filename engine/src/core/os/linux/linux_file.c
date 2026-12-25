@@ -8,8 +8,11 @@
  * convention: C's stdio is enough, nothing is converted.
  */
 
-/* fileno, fsync, readlink, getcwd and getpwuid_r are POSIX, not C17 (see linux_console.c). */
-#define _POSIX_C_SOURCE 200809L
+/*
+ * fileno, fsync, readlink, getcwd and getpwuid_r are POSIX, not C17 (see
+ * linux_console.c); renameat2 is Linux's own.
+ */
+#define _GNU_SOURCE
 
 #include "core/os/os_file.h"
 
@@ -98,9 +101,23 @@ bool rb_os_file_replace(const char *from, const char *to) {
     return true;
 }
 
+/*
+ * link gives the file a second name, never a taken one, for the file systems
+ * that cannot rename that way (NFS, a Windows folder seen from WSL). Two steps:
+ * there, two programs moving the same file at the same instant can still clash.
+ */
+bool rb_os_file_move(const char *from, const char *to) {
+    RB_ASSERT(from != NULL && to != NULL);
+    if (renameat2(AT_FDCWD, from, AT_FDCWD, to, RENAME_NOREPLACE) == 0) {
+        return true;
+    }
+    return errno == EINVAL && link(from, to) == 0 && unlink(from) == 0;
+}
+
 bool rb_os_file_remove(const char *path) {
     RB_ASSERT(path != NULL);
-    return remove(path) == 0;
+    /* Not C's remove, which takes away an empty folder too: Windows refuses it. */
+    return unlink(path) == 0;
 }
 
 bool rb_os_dir_create(const char *path) {

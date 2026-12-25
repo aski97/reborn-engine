@@ -6,7 +6,7 @@
 /*
  * The logger's internals: the formats of the built-in outputs, exposed for the
  * tests because the exact text is a contract (LLMs and scripts parse the JSON
- * lines), and the queues of other threads.
+ * lines), the frame that records carry, and the queues of other threads.
  */
 #ifndef RB_CORE_LOG_INTERNAL_H
 #define RB_CORE_LOG_INTERNAL_H
@@ -51,6 +51,12 @@ bool rb_log_format_timestamp(const struct timespec *instant, char *out, usize ca
  * themselves.
  */
 void rb_log_console_sink(const rb_log_record *record, void *user);
+
+/*
+ * Main thread: the frame and the step that records carry from now on, those of
+ * other threads too. Only the application layer knows them.
+ */
+void rb_log_set_frame(u64 frame, u64 step);
 
 /* ============================================================================
  * Queues of other threads, for core/thread.c

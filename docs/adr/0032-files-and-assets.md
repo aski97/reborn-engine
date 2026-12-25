@@ -3,7 +3,9 @@
 - **Status:** Accepted
 - **Changed by:** [0046](0046-saves-folder-and-durable-writes.md) (writes are forced to the disk);
   [0050](0050-game-packages.md) (the log goes beside the saves);
-  [0068](0068-strings.md) (a file's bytes are no longer followed by a `'\0'`)
+  [0068](0068-strings.md) (a file's bytes are no longer followed by a `'\0'`);
+  [0076](0076-the-log-read-afterwards.md) (C1: on Windows a file is opened with `CreateFileW`, so that
+  it can be renamed while open)
 - **Date:** 2026-11-28
 
 ## Context
