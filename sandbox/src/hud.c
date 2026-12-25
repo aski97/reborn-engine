@@ -171,7 +171,8 @@ static void hud_draw_stats_frame(rb_app *app, const sandbox_table *table) {
     sandbox_table_text(table, 8, &table->title, false, RB_STRING("GPU"));
     sandbox_table_text(table, 8, &table->value, true, info.gpu_type);
     /* Cut to the column: driver names run to 40 characters and more. */
-    sandbox_table_text(table, 9, &table->value, false, sandbox_cut(info.gpu_name, 26));
+    sandbox_table_text(table, 9, &table->value, false,
+                       rb_text_fit(&table->value, info.gpu_name, table->column));
     sandbox_table_text(table, 10, &table->value, false, info.present_mode);
     line =
         rb_string_format(frame, "vsync " RB_STRING_FMT, RB_STRING_ARG(rb_vsync_name(info.vsync)));

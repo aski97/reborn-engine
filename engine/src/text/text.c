@@ -75,6 +75,32 @@ rb_vec2 rb_text_measure(const rb_text_style *style, rb_string text) {
     return rb_vec2_scale(text_block(style->font, text_or_empty(text), &lines), factor);
 }
 
+rb_string rb_text_fit(const rb_text_style *style, rb_string text, f32 width) {
+    RB_ASSERT(style != NULL);
+    RB_ASSERT(style->font != NULL);
+    f32 factor = text_factor(style);
+    if (text.data == NULL || factor == 0.0f) {
+        return text; /* nothing is drawn: it fits */
+    }
+    f32         line = 0.0f;
+    const char *cursor = text.data;
+    const char *text_end = text.data + text.length;
+    while (cursor != text_end) {
+        const char *character = cursor;
+        u32         codepoint = rb_utf8_next(&cursor, text_end);
+        if (codepoint == '\n') {
+            line = 0.0f;
+            continue;
+        }
+        line += rb_font_get_glyph(style->font, codepoint).advance;
+        /* Scaled after the sum, as rb_text_measure does: a text fits its own measure. */
+        if (line * factor > width) {
+            return rb_string_slice(text, 0, (usize)(character - text.data));
+        }
+    }
+    return text;
+}
+
 void rb_text_layout(const rb_text_style *style, f32 x, f32 y, rb_string text, rb_text_emit_fn emit,
                     void *context) {
     RB_ASSERT(style != NULL);

@@ -38,6 +38,103 @@ RB_TEST(ui, a_rectangle_is_placed_from_its_anchor_in_units) {
     EXPECT_RECT(r, 1280.0 - 24.0 - 48.0, 24.0, 48.0, 48.0);
 }
 
+/* The same 6, 4 from each: inward from an edge, right and down from the middle. */
+RB_TEST(ui, every_corner_and_side_is_an_anchor) {
+    rb_ui_layout layout = rb_ui_layout_make((rb_vec2){1001.0f, 361.0f}, 180.0f); /* a unit is 2 */
+    const struct {
+        rb_ui_anchor anchor;
+        f32          x, y; /* of the 40x20 pixels */
+    } cases[] = {
+        {RB_UI_ANCHOR_TOP_LEFT, 12.0f, 8.0f},        {RB_UI_ANCHOR_TOP, 492.0f, 8.0f},
+        {RB_UI_ANCHOR_TOP_RIGHT, 949.0f, 8.0f},      {RB_UI_ANCHOR_LEFT, 12.0f, 178.0f},
+        {RB_UI_ANCHOR_CENTER, 492.0f, 178.0f},       {RB_UI_ANCHOR_RIGHT, 949.0f, 178.0f},
+        {RB_UI_ANCHOR_BOTTOM_LEFT, 12.0f, 333.0f},   {RB_UI_ANCHOR_BOTTOM, 492.0f, 333.0f},
+        {RB_UI_ANCHOR_BOTTOM_RIGHT, 949.0f, 333.0f},
+    };
+    for (u32 i = 0; i < RB_ARRAY_COUNT(cases); ++i) {
+        rb_rect r = rb_ui_layout_rect(&layout, cases[i].anchor, 6.0f, 4.0f, 20.0f, 10.0f);
+        EXPECT_RECT(r, cases[i].x, cases[i].y, 40.0f, 20.0f);
+    }
+}
+
+/* A unit is a pixel: the cuts' own numbers. */
+static const rb_ui_layout PIXELS = {
+    .window = {320.0f, 180.0f}, .center = {160.0f, 90.0f}, .unit = 1.0f};
+
+RB_TEST(ui, a_cut_takes_a_strip_and_leaves_the_rest) {
+    rb_rect rest = {10.0f, 20.0f, 100.0f, 50.0f};
+    rb_rect strip = rb_ui_layout_cut(&PIXELS, &rest, RB_UI_SIDE_TOP, 12.0f, 3.0f);
+    RB_EXPECT_RECT_NEAR(strip, 10, 20, 100, 12, 0.0);
+    RB_EXPECT_RECT_NEAR(rest, 10, 35, 100, 35, 0.0);
+    strip = rb_ui_layout_cut(&PIXELS, &rest, RB_UI_SIDE_BOTTOM, 10.0f, 5.0f);
+    RB_EXPECT_RECT_NEAR(strip, 10, 60, 100, 10, 0.0);
+    RB_EXPECT_RECT_NEAR(rest, 10, 35, 100, 20, 0.0);
+    strip = rb_ui_layout_cut(&PIXELS, &rest, RB_UI_SIDE_LEFT, 16.0f, 4.0f);
+    RB_EXPECT_RECT_NEAR(strip, 10, 35, 16, 20, 0.0);
+    RB_EXPECT_RECT_NEAR(rest, 30, 35, 80, 20, 0.0);
+    strip = rb_ui_layout_cut(&PIXELS, &rest, RB_UI_SIDE_RIGHT, 30.0f, 0.0f);
+    RB_EXPECT_RECT_NEAR(strip, 80, 35, 30, 20, 0.0);
+    RB_EXPECT_RECT_NEAR(rest, 30, 35, 50, 20, 0.0);
+}
+
+/* The last strip may take everything, its gap finding no room. */
+RB_TEST(ui, a_cut_may_leave_nothing) {
+    rb_rect rest = {0.0f, 0.0f, 30.0f, 10.0f};
+    rb_rect strip = rb_ui_layout_cut(&PIXELS, &rest, RB_UI_SIDE_LEFT, 30.0f, 4.0f);
+    RB_EXPECT_RECT_NEAR(strip, 0, 0, 30, 10, 0.0);
+    RB_EXPECT_NEAR(rest.width, 0.0, 0.0);
+    RB_EXPECT(!rb_rect_contains(rest, (rb_vec2){34.0f, 5.0f}));
+}
+
+/* 20 and 20 out of 30, from the left and from the right: both whole, one over the other. */
+RB_TEST(ui, strips_from_opposite_sides_overlap_without_room) {
+    rb_rect rest = {100.0f, 200.0f, 30.0f, 30.0f};
+    rb_rect left = rb_ui_layout_cut(&PIXELS, &rest, RB_UI_SIDE_LEFT, 20.0f, 5.0f);
+    rb_rect right = rb_ui_layout_cut(&PIXELS, &rest, RB_UI_SIDE_RIGHT, 20.0f, 0.0f);
+    RB_EXPECT_RECT_NEAR(left, 100, 200, 20, 30, 0.0);
+    RB_EXPECT_RECT_NEAR(right, 110, 200, 20, 30, 0.0);
+    RB_EXPECT_NEAR(rest.width, 0.0, 0.0);
+}
+
+/* Too little room, from each side: every strip whole, a gap between it and the one before. */
+RB_TEST(ui, strips_without_room_go_on_one_after_the_other) {
+    const rb_rect area = {100.0f, 200.0f, 30.0f, 30.0f};
+    rb_rect       rest = area;
+    rb_ui_layout_cut(&PIXELS, &rest, RB_UI_SIDE_LEFT, 20.0f, 5.0f);
+    rb_rect strip = rb_ui_layout_cut(&PIXELS, &rest, RB_UI_SIDE_LEFT, 20.0f, 5.0f);
+    RB_EXPECT_RECT_NEAR(strip, 125, 200, 20, 30, 0.0);
+    strip = rb_ui_layout_cut(&PIXELS, &rest, RB_UI_SIDE_LEFT, 20.0f, 5.0f);
+    RB_EXPECT_RECT_NEAR(strip, 150, 200, 20, 30, 0.0);
+    rest = area;
+    rb_ui_layout_cut(&PIXELS, &rest, RB_UI_SIDE_TOP, 20.0f, 5.0f);
+    strip = rb_ui_layout_cut(&PIXELS, &rest, RB_UI_SIDE_TOP, 20.0f, 5.0f);
+    RB_EXPECT_RECT_NEAR(strip, 100, 225, 30, 20, 0.0);
+    strip = rb_ui_layout_cut(&PIXELS, &rest, RB_UI_SIDE_TOP, 20.0f, 5.0f);
+    RB_EXPECT_RECT_NEAR(strip, 100, 250, 30, 20, 0.0);
+    rest = area;
+    rb_ui_layout_cut(&PIXELS, &rest, RB_UI_SIDE_RIGHT, 20.0f, 5.0f);
+    strip = rb_ui_layout_cut(&PIXELS, &rest, RB_UI_SIDE_RIGHT, 20.0f, 5.0f);
+    RB_EXPECT_RECT_NEAR(strip, 85, 200, 20, 30, 0.0);
+    strip = rb_ui_layout_cut(&PIXELS, &rest, RB_UI_SIDE_RIGHT, 20.0f, 5.0f);
+    RB_EXPECT_RECT_NEAR(strip, 60, 200, 20, 30, 0.0);
+    rest = area;
+    rb_ui_layout_cut(&PIXELS, &rest, RB_UI_SIDE_BOTTOM, 20.0f, 5.0f);
+    strip = rb_ui_layout_cut(&PIXELS, &rest, RB_UI_SIDE_BOTTOM, 20.0f, 5.0f);
+    RB_EXPECT_RECT_NEAR(strip, 100, 185, 30, 20, 0.0);
+    strip = rb_ui_layout_cut(&PIXELS, &rest, RB_UI_SIDE_BOTTOM, 20.0f, 5.0f);
+    RB_EXPECT_RECT_NEAR(strip, 100, 160, 30, 20, 0.0);
+    RB_EXPECT_NEAR(rest.height, 0.0, 0.0);
+}
+
+/* The units are the layout's; the rectangle and the strip are in pixels. */
+RB_TEST(ui, a_cut_is_measured_in_units) {
+    rb_ui_layout layout = rb_ui_layout_make((rb_vec2){1280.0f, 720.0f}, 180.0f); /* a unit is 4 */
+    rb_rect      rest = {100.0f, 100.0f, 400.0f, 80.0f};
+    rb_rect      strip = rb_ui_layout_cut(&layout, &rest, RB_UI_SIDE_LEFT, 16.0f, 4.0f);
+    EXPECT_RECT(strip, 100.0, 100.0, 64.0, 80.0);
+    EXPECT_RECT(rest, 180.0, 100.0, 320.0, 80.0);
+}
+
 /* ============================================================================
  * Widgets
  * ========================================================================== */

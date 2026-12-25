@@ -13,6 +13,7 @@
 #include <reborn/renderer/animation.h>
 #include <reborn/renderer/sprite_sheet.h>
 #include <reborn/text/text.h>
+#include <reborn/ui/ui.h>
 
 /* Both sheets are cut the same way. */
 static const rb_sprite_sheet VIEW_SHEET = {
@@ -237,6 +238,19 @@ static void view_draw_front(const seedling_state *state, seedling_action hand,
                                .border_color = view_white(can ? 1.0f : 0.25f)});
 }
 
+/* The interface's units: as large as the garden's, so in a narrow window they shrink with it. */
+static rb_ui_layout view_hud_layout(rb_vec2 window) {
+    rb_ui_layout layout = rb_ui_layout_make(window, VIEW_HEIGHT);
+    layout.unit = view_scale(window);
+    return layout;
+}
+
+/* The box of what is in hand, in units: the picture between two spaces, the text, a space. */
+#define VIEW_HAND_HEIGHT 20.0f
+#define VIEW_HAND_BEFORE 3.0f
+#define VIEW_HAND_GAP    5.0f
+#define VIEW_HAND_AFTER  6.0f
+
 /* What is in hand, at the bottom left: its picture, its name, how much is left. */
 static void view_draw_hand(const seedling_art *art, const seedling_state *state,
                            seedling_action hand, rb_vec2 window, rb_arena *frame,
@@ -255,19 +269,26 @@ static void view_draw_hand(const seedling_art *art, const seedling_state *state,
         picture = VIEW_TOOLS[hand.type];
         text = seedling_action_name(hand.type);
     }
-    f32           unit = view_scale(window);
+    rb_ui_layout layout = view_hud_layout(window);
+    /* In units while the box is measured, then in pixels. */
     rb_text_style style = {.font = art->font,
-                           .size = 8.0f * unit,
+                           .size = 8.0f,
                            .color = view_white(1.0f),
                            .align_y = RB_TEXT_ALIGN_MIDDLE};
-    f32           width = rb_text_measure(&style, text).x + 30.0f * unit;
-    rb_rect       box = {4.0f * unit, window.y - 24.0f * unit, width, 20.0f * unit};
+    f32 width = VIEW_HAND_BEFORE + SEEDLING_CELL + VIEW_HAND_GAP + rb_text_measure(&style, text).x +
+                VIEW_HAND_AFTER;
+    f32 unit = layout.unit;
+    style.size *= unit;
+    rb_rect box =
+        rb_ui_layout_rect(&layout, RB_UI_ANCHOR_BOTTOM_LEFT, 4.0f, 4.0f, width, VIEW_HAND_HEIGHT);
     rb_renderer_draw_sprite(renderer, &(rb_sprite){.rect = box,
                                                    .color = rb_color_srgb(0.15f, 0.1f, 0.12f, 0.8f),
                                                    .corner_radius = 3.0f * unit});
-    view_draw_picture(art, picture, box.x + 3.0f * unit, box.y + 2.0f * unit, unit,
-                      view_white(1.0f), renderer);
-    rb_text_draw(renderer, box.x + 24.0f * unit, box.y + 10.0f * unit, &style, text);
+    rb_ui_layout_cut(&layout, &box, RB_UI_SIDE_LEFT, VIEW_HAND_BEFORE, 0.0f);
+    rb_rect slot = rb_ui_layout_cut(&layout, &box, RB_UI_SIDE_LEFT, SEEDLING_CELL, VIEW_HAND_GAP);
+    f32     top = slot.y + (VIEW_HAND_HEIGHT - SEEDLING_CELL) * 0.5f * unit;
+    view_draw_picture(art, picture, slot.x, top, unit, view_white(1.0f), renderer);
+    rb_text_draw(renderer, box.x, rb_rect_center(box).y, &style, text);
 }
 
 void seedling_view_draw(const seedling_map *map, const seedling_art *art,

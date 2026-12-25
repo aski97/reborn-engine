@@ -728,14 +728,18 @@ static void orbit_draw_credits(const orbit_hud *hud) {
  * already, to try the controls. The buttons come from the input layer
  * (orbit_draw_buttons).
  */
-static void orbit_draw_title(const orbit_state *state, const orbit_hud *hud) {
+static void orbit_draw_title(const orbit_state *state, const orbit_hud *hud,
+                             const orbit_buttons *buttons) {
     switch (state->page) {
     case ORBIT_PAGE_MENU:
         orbit_hud_line(hud, -34.0f, ORBIT_LOGO_TEXT, orbit_white(1.0f), RB_STRING("ORBIT"));
         orbit_hud_line(hud, -15.0f, ORBIT_TEXT, orbit_white(0.6f), RB_STRING("KEEP THE BALL IN"));
         if (state->progress.best > 0) {
             rb_string line = rb_string_format(hud->frame, "BEST %u", state->progress.best);
-            orbit_hud_line(hud, 60.0f, ORBIT_TEXT, orbit_white(0.6f), line);
+            rb_rect   below = buttons->below;
+            rb_rect   best = rb_ui_layout_cut(&hud->layout, &below, RB_UI_SIDE_TOP, 14.0f, 0.0f);
+            orbit_hud_print(hud, rb_rect_center(best), ORBIT_TEXT, RB_TEXT_ALIGN_CENTER,
+                            RB_TEXT_ALIGN_MIDDLE, orbit_white(0.6f), line);
         }
         break;
     case ORBIT_PAGE_LEGEND:
@@ -874,14 +878,13 @@ static void orbit_draw_game_over(const orbit_state *state, const orbit_hud *hud)
  * Buttons: the engine says where and how they stand, this is their look
  * -------------------------------------------------------------------------- */
 
-static void orbit_draw_buttons(const orbit_state *state, const orbit_hud *hud, const rb_ui *ui) {
-    orbit_buttons buttons;
-    orbit_input_buttons(state, hud->layout.window, &buttons);
+static void orbit_draw_buttons(const orbit_hud *hud, const orbit_buttons *buttons,
+                               const rb_ui *ui) {
     const f32 u = hud->layout.unit;
-    for (u32 i = 0; i < buttons.list.count; ++i) {
-        const rb_ui_widget *button = &buttons.list.items[i];
+    for (u32 i = 0; i < buttons->list.count; ++i) {
+        const rb_ui_widget *button = &buttons->list.items[i];
         rb_rect             r = button->rect;
-        rb_ui_state         stands = rb_ui_get_state(ui, &buttons.list, button);
+        rb_ui_state         stands = rb_ui_get_state(ui, &buttons->list, button);
         bool                filled = stands == RB_UI_STATE_HOVERED || stands == RB_UI_STATE_HELD;
         rb_color            dark = rb_color_srgb(0.08f, 0.10f, 0.15f, 1.0f);
         rb_color            blue = orbit_arc_color(0.0f);
@@ -926,6 +929,8 @@ void orbit_view_draw(const orbit_view *view, const orbit_state *previous,
 
     const orbit_hud hud = {
         .renderer = renderer, .font = font, .layout = orbit_hud_layout(target), .frame = frame};
+    orbit_buttons buttons;
+    orbit_input_buttons(current, target, &buttons);
     if (orbit_is_in_game(current)) {
         orbit_draw_popups(view, camera, &hud);
         orbit_draw_status(current, &hud);
@@ -942,9 +947,9 @@ void orbit_view_draw(const orbit_view *view, const orbit_state *previous,
             orbit_hud_line(&hud, -20.0f, ORBIT_BIG_TEXT, orbit_white(1.0f), banner);
         }
     } else if (current->phase == ORBIT_PHASE_TITLE) {
-        orbit_draw_title(current, &hud);
+        orbit_draw_title(current, &hud, &buttons);
     } else {
         orbit_draw_game_over(current, &hud);
     }
-    orbit_draw_buttons(current, &hud, ui);
+    orbit_draw_buttons(&hud, &buttons, ui);
 }

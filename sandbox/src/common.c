@@ -62,10 +62,6 @@ void sandbox_draw_panel(rb_renderer *renderer, f32 x, f32 y, f32 width, f32 heig
     rb_renderer_draw_quad(renderer, x, y, width, height, rb_color_srgb(0.0f, 0.0f, 0.0f, 0.5f));
 }
 
-rb_string sandbox_cut(rb_string text, usize length) {
-    return text.length > length ? rb_string_slice(text, 0, length) : text;
-}
-
 rb_vec2 sandbox_view_to_screen(const sandbox_view *view, rb_vec2 point) {
     return rb_camera2d_world_to_screen(&view->camera, view->target, point);
 }

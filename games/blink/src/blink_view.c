@@ -744,13 +744,12 @@ static rb_camera2d blink_icon_camera(const blink_hud *hud) {
 }
 
 /*
- * A kind as in play, at its size, centered `x`, `y` HUD units from the
- * window's center, through blink_icon_camera; looping its animations.
+ * A kind as in play, at its size, centered on `at` in window pixels, through
+ * blink_icon_camera; looping its animations.
  */
 static void blink_draw_icon_look(const blink_state *state, const blink_hud *hud, blink_kind kind,
-                                 u32 color, f32 x, f32 y) {
+                                 u32 color, rb_vec2 at) {
     const f32 per_unit = BLINK_LEGEND_SCALE * hud->layout.unit;
-    rb_vec2   at = blink_hud_at(hud, x, y);
     rb_vec2   center = {at.x / per_unit, at.y / per_unit};
     f32       side = state->tuning.kinds[kind].side;
     blink_draw_look(hud->renderer, &(blink_look){.kind = kind,
@@ -768,8 +767,9 @@ static void blink_draw_legend(const blink_state *state, const blink_hud *hud) {
     rb_renderer_set_camera(hud->renderer, &icons);
     for (u32 i = 0; i < RB_ARRAY_COUNT(BLINK_LEGEND); ++i) {
         const blink_legend_entry *entry = &BLINK_LEGEND[i];
-        blink_draw_icon_look(state, hud, entry->kind, entry->color, BLINK_LEGEND_ICON,
-                             BLINK_LEGEND_TOP + BLINK_LEGEND_ROW * (f32)i);
+        f32                       y = BLINK_LEGEND_TOP + BLINK_LEGEND_ROW * (f32)i;
+        blink_draw_icon_look(state, hud, entry->kind, entry->color,
+                             blink_hud_at(hud, BLINK_LEGEND_ICON, y));
     }
     rb_renderer_set_camera(hud->renderer, NULL);
     for (u32 i = 0; i < RB_ARRAY_COUNT(BLINK_LEGEND); ++i) {
@@ -845,9 +845,11 @@ static const blink_shop_entry BLINK_SHOP[BLINK_ITEM_COUNT] = {
                            RB_STRING("ROOM FOR ANOTHER")},
 };
 
-/* HUD units from the center: the icons, then the names and uses left-aligned. */
-#define BLINK_SHOP_ICON (-104.0f)
-#define BLINK_SHOP_TEXT (-92.0f)
+/* A line of text at the left of `rect`, in its middle. */
+static void blink_hud_print_in(const blink_hud *hud, rb_rect rect, rb_color color, rb_string text) {
+    blink_hud_print(hud, (rb_vec2){rect.x, rb_rect_center(rect).y}, BLINK_TEXT, RB_TEXT_ALIGN_LEFT,
+                    RB_TEXT_ALIGN_MIDDLE, color, text);
+}
 
 static void blink_draw_shop(const blink_state *state, const blink_hud *hud) {
     rb_string line = rb_string_format(hud->frame, "COINS %u", state->progress.coins);
@@ -855,23 +857,20 @@ static void blink_draw_shop(const blink_state *state, const blink_hud *hud) {
     rb_camera2d icons = blink_icon_camera(hud);
     rb_renderer_set_camera(hud->renderer, &icons);
     for (u32 item = BLINK_ITEM_NONE + 1; item < BLINK_ITEM_COUNT; ++item) {
-        f32 row = blink_shop_row((blink_item)item);
-        blink_draw_icon_look(state, hud, BLINK_SHOP[item].look, 0, BLINK_SHOP_ICON, row);
+        blink_shop_row row = blink_shop_row_make(&hud->layout, (blink_item)item);
+        blink_draw_icon_look(state, hud, BLINK_SHOP[item].look, 0, rb_rect_center(row.icon));
     }
     rb_renderer_set_camera(hud->renderer, NULL);
     for (u32 item = BLINK_ITEM_NONE + 1; item < BLINK_ITEM_COUNT; ++item) {
         const blink_shop_entry *entry = &BLINK_SHOP[item];
-        f32                     row = blink_shop_row((blink_item)item);
+        blink_shop_row          row = blink_shop_row_make(&hud->layout, (blink_item)item);
         bool locked = blink_get_item_status(state, (blink_item)item) == BLINK_ITEM_STATUS_LOCKED;
         rb_string after = rb_string_format(
             hud->frame, "AFTER " RB_STRING_FMT,
             RB_STRING_ARG(BLINK_SHOP[state->tuning.items[item].prerequisite].name));
-        blink_hud_print(hud, blink_hud_at(hud, BLINK_SHOP_TEXT, row - 6.0f), BLINK_TEXT,
-                        RB_TEXT_ALIGN_LEFT, RB_TEXT_ALIGN_MIDDLE, blink_white(locked ? 0.4f : 1.0f),
-                        entry->name);
-        blink_hud_print(hud, blink_hud_at(hud, BLINK_SHOP_TEXT, row + 6.0f), BLINK_TEXT,
-                        RB_TEXT_ALIGN_LEFT, RB_TEXT_ALIGN_MIDDLE, blink_white(locked ? 0.3f : 0.6f),
-                        locked ? after : entry->does);
+        blink_hud_print_in(hud, row.name, blink_white(locked ? 0.4f : 1.0f), entry->name);
+        blink_hud_print_in(hud, row.use, blink_white(locked ? 0.3f : 0.6f),
+                           locked ? after : entry->does);
     }
 }
 
@@ -880,23 +879,29 @@ static void blink_draw_shop(const blink_state *state, const blink_hud *hud) {
  * or the credits under their heading. The buttons themselves, BACK too, are
  * drawn with every phase's (blink_draw_buttons).
  */
-static void blink_draw_title(const blink_state *state, const blink_hud *hud) {
+static void blink_draw_title(const blink_state *state, const blink_hud *hud,
+                             const blink_buttons *buttons) {
     switch (state->page) {
     case BLINK_PAGE_MENU: {
         blink_draw_logo(hud, blink_hud_at(hud, 0.0f, -58.0f));
         blink_hud_line(hud, -36.0f, BLINK_TEXT, blink_white(0.6f), RB_STRING("CLICK THE SQUARES"));
         /*
          * Under the buttons, once there are any: the record the next game
-         * plays against, the coins the shop takes.
+         * plays against, the coins the shop takes. Each has its place, the
+         * other shown or not.
          */
-        rb_string line;
+        rb_rect below = buttons->below;
+        rb_rect best = rb_ui_layout_cut(&hud->layout, &below, RB_UI_SIDE_TOP, 12.0f, 0.0f);
+        rb_rect coins = rb_ui_layout_cut(&hud->layout, &below, RB_UI_SIDE_TOP, 12.0f, 0.0f);
         if (state->progress.best > 0) {
-            line = rb_string_format(hud->frame, "BEST %u", state->progress.best);
-            blink_hud_line(hud, 62.0f, BLINK_TEXT, blink_white(0.6f), line);
+            blink_hud_print(hud, rb_rect_center(best), BLINK_TEXT, RB_TEXT_ALIGN_CENTER,
+                            RB_TEXT_ALIGN_MIDDLE, blink_white(0.6f),
+                            rb_string_format(hud->frame, "BEST %u", state->progress.best));
         }
         if (state->progress.coins > 0) {
-            line = rb_string_format(hud->frame, "COINS %u", state->progress.coins);
-            blink_hud_line(hud, 74.0f, BLINK_TEXT, blink_coin_color(0.8f), line);
+            blink_hud_print(hud, rb_rect_center(coins), BLINK_TEXT, RB_TEXT_ALIGN_CENTER,
+                            RB_TEXT_ALIGN_MIDDLE, blink_coin_color(0.8f),
+                            rb_string_format(hud->frame, "COINS %u", state->progress.coins));
         }
         break;
     }
@@ -929,14 +934,13 @@ static void blink_draw_pause_icon(const blink_hud *hud, rb_rect r, rb_color colo
  * a press is tested. A dark face and a frame, brighter under the mouse, light
  * with dark ink while held; a disabled one fades.
  */
-static void blink_draw_buttons(const blink_state *state, const blink_hud *hud, const rb_ui *ui) {
-    blink_buttons buttons;
-    blink_input_buttons(state, hud->layout.window, hud->frame, &buttons);
+static void blink_draw_buttons(const blink_hud *hud, const blink_buttons *buttons,
+                               const rb_ui *ui) {
     const f32 u = hud->layout.unit;
-    for (u32 i = 0; i < buttons.list.count; ++i) {
-        const rb_ui_widget *button = &buttons.list.items[i];
+    for (u32 i = 0; i < buttons->list.count; ++i) {
+        const rb_ui_widget *button = &buttons->list.items[i];
         rb_rect             r = button->rect;
-        rb_ui_state         stands = rb_ui_get_state(ui, &buttons.list, button);
+        rb_ui_state         stands = rb_ui_get_state(ui, &buttons->list, button);
         bool                held = stands == RB_UI_STATE_HELD;
         bool                hover = stands == RB_UI_STATE_HOVERED;
         rb_renderer_draw_sprite(
@@ -1087,9 +1091,11 @@ void blink_view_draw(const blink_view *view, const blink_state *state, const rb_
 
     const blink_hud hud = {
         .renderer = renderer, .font = font, .layout = blink_hud_layout(target), .frame = frame};
+    blink_buttons buttons;
+    blink_input_buttons(state, target, frame, &buttons);
     switch (state->phase) {
     case BLINK_PHASE_TITLE:
-        blink_draw_title(state, &hud);
+        blink_draw_title(state, &hud, &buttons);
         break;
     case BLINK_PHASE_READY:
     case BLINK_PHASE_PLAYING:
@@ -1110,5 +1116,5 @@ void blink_view_draw(const blink_view *view, const blink_state *state, const rb_
     if (!state->paused) {
         blink_draw_popups(view, camera, &hud);
     }
-    blink_draw_buttons(state, &hud, ui);
+    blink_draw_buttons(&hud, &buttons, ui);
 }

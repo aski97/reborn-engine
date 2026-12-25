@@ -346,8 +346,6 @@ f32 sandbox_meter_update(f32 meter, f32 peak, f32 dt);
 void sandbox_draw_meter(rb_renderer *renderer, f32 x, f32 y, f32 width, f32 meter);
 /* A translucent dark panel behind a group of things. */
 void sandbox_draw_panel(rb_renderer *renderer, f32 x, f32 y, f32 width, f32 height);
-/* `text`, or what fits of it in `length` bytes: names that come from a driver run long. */
-rb_string sandbox_cut(rb_string text, usize length);
 /* A point of the hall, in its units, to window pixels. */
 rb_vec2 sandbox_view_to_screen(const sandbox_view *view, rb_vec2 point);
 

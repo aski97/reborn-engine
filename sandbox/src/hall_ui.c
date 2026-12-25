@@ -9,9 +9,14 @@
  * click chose: at the release, so letting go elsewhere takes the press back.
  * The look is the hall's, and LOOK changes it: the same list, the same
  * behavior, drawn another way. The list is made again for every draw and every
- * click, from what the hall keeps. SIZE changes the small window: the widgets
- * stay at its middle and its corner, the unit steps by whole pixels. The cross
- * lies over ADD: where two overlap, the one added last answers.
+ * click, from what the hall keeps. The cross lies over ADD: where two overlap,
+ * the one added last answers.
+ *
+ * SIZE changes the small window, and everything finds its place again, the unit
+ * stepping by whole pixels. The nine anchors: SIZE at the top right corner, a
+ * square at the other corners and at the sides, the panel in the middle. The
+ * panel is cut into rows, columns and a grid, which has the cells it has room
+ * for; ADD lights one. The title is what fits of a longer one.
  */
 #include "sandbox.h"
 
@@ -38,32 +43,70 @@ static rb_ui_layout ui_layout(const sandbox_ui *hall) {
     return rb_ui_layout_make(UI_SIZES[hall->size], UI_DESIGN_HEIGHT);
 }
 
+/*
+ * The panel at the small window's middle, as large as leaves room around it for
+ * the other anchors, and what is cut from it: a title, a row, a row of two
+ * columns, a grid in the rest.
+ */
+typedef struct ui_parts {
+    rb_rect panel;
+    rb_rect title;
+    rb_rect add;
+    rb_rect cross; /* over ADD's right end */
+    rb_rect clear;
+    rb_rect look;
+    rb_rect grid;
+} ui_parts;
+
+static ui_parts ui_cut_panel(const rb_ui_layout *layout) {
+    ui_parts parts;
+    parts.panel = rb_ui_layout_rect(layout, RB_UI_ANCHOR_CENTER, 0.0f, 0.0f,
+                                    layout->window.x / layout->unit - 32.0f,
+                                    layout->window.y / layout->unit - 36.0f);
+    rb_rect rest = parts.panel;
+    /* A margin is a strip nobody uses. */
+    for (rb_ui_side side = RB_UI_SIDE_LEFT; side <= RB_UI_SIDE_BOTTOM; ++side) {
+        rb_ui_layout_cut(layout, &rest, side, 4.0f, 0.0f);
+    }
+    parts.title = rb_ui_layout_cut(layout, &rest, RB_UI_SIDE_TOP, 8.0f, 4.0f);
+    parts.add = rb_ui_layout_cut(layout, &rest, RB_UI_SIDE_TOP, 14.0f, 4.0f);
+    rb_rect row = rb_ui_layout_cut(layout, &rest, RB_UI_SIDE_TOP, 14.0f, 4.0f);
+    parts.clear = rb_ui_layout_cut(layout, &row, RB_UI_SIDE_LEFT,
+                                   (row.width / layout->unit - 4.0f) * 0.5f, 4.0f);
+    parts.look = row;
+    parts.grid = rest;
+
+    rb_rect end = parts.add;
+    rb_ui_layout_cut(layout, &end, RB_UI_SIDE_TOP, 2.0f, 0.0f);
+    rb_ui_layout_cut(layout, &end, RB_UI_SIDE_RIGHT, 2.0f, 0.0f);
+    rb_rect corner = rb_ui_layout_cut(layout, &end, RB_UI_SIDE_TOP, 10.0f, 0.0f);
+    parts.cross = rb_ui_layout_cut(layout, &corner, RB_UI_SIDE_RIGHT, 10.0f, 0.0f);
+    return parts;
+}
+
 static void ui_list(const sandbox_ui *hall, rb_arena *frame, rb_ui_list *out) {
     rb_ui_layout layout = ui_layout(hall);
+    ui_parts     parts = ui_cut_panel(&layout);
     out->count = 0;
-    rb_ui_list_add(out, &(rb_ui_widget){.rect = rb_ui_layout_rect(&layout, RB_UI_ANCHOR_CENTER,
-                                                                  0.0f, -24.0f, 80.0f, 14.0f),
+    rb_ui_list_add(out, &(rb_ui_widget){.rect = parts.add,
                                         .label = rb_string_format(frame, "ADD %u", hall->count + 1),
                                         .name = RB_STRING("add"),
                                         .action = UI_ACTION_ADD});
-    rb_ui_list_add(out, &(rb_ui_widget){.rect = rb_ui_layout_rect(&layout, RB_UI_ANCHOR_CENTER,
-                                                                  0.0f, -4.0f, 80.0f, 14.0f),
+    rb_ui_list_add(out, &(rb_ui_widget){.rect = parts.clear,
                                         .label = RB_STRING("CLEAR"),
                                         .name = RB_STRING("clear"),
                                         .disabled = hall->count == 0,
                                         .action = UI_ACTION_CLEAR});
-    rb_ui_list_add(out, &(rb_ui_widget){.rect = rb_ui_layout_rect(&layout, RB_UI_ANCHOR_CENTER,
-                                                                  0.0f, 16.0f, 80.0f, 14.0f),
+    rb_ui_list_add(out, &(rb_ui_widget){.rect = parts.look,
                                         .label = RB_STRING("LOOK"),
                                         .name = RB_STRING("look"),
                                         .action = UI_ACTION_LOOK});
-    rb_ui_list_add(out, &(rb_ui_widget){.rect = rb_ui_layout_rect(&layout, RB_UI_ANCHOR_CENTER,
-                                                                  32.0f, -24.0f, 10.0f, 10.0f),
+    rb_ui_list_add(out, &(rb_ui_widget){.rect = parts.cross,
                                         .label = RB_STRING("x"),
                                         .name = RB_STRING("cross"),
                                         .action = UI_ACTION_CROSS});
     rb_ui_list_add(out, &(rb_ui_widget){.rect = rb_ui_layout_rect(&layout, RB_UI_ANCHOR_TOP_RIGHT,
-                                                                  6.0f, 6.0f, 44.0f, 12.0f),
+                                                                  4.0f, 4.0f, 44.0f, 12.0f),
                                         .label = RB_STRING("SIZE"),
                                         .name = RB_STRING("size"),
                                         .action = UI_ACTION_SIZE});
@@ -163,6 +206,57 @@ static rb_color ui_look_rounded(rb_renderer *renderer, rb_rect r, rb_ui_state st
     return line;
 }
 
+/* From the small window's pixels to the hall's. */
+static rb_rect ui_in_hall(rb_rect r) {
+    return (rb_rect){r.x + UI_LEFT, r.y + UI_TOP, r.width, r.height};
+}
+
+/* What is no widget: the squares at the anchors, the panel, its title, its grid. */
+static void ui_draw_layout(const sandbox_ui *hall, const rb_ui_layout *layout,
+                           const sandbox_view *view) {
+    static const rb_ui_anchor anchors[] = {
+        RB_UI_ANCHOR_TOP_LEFT,    RB_UI_ANCHOR_TOP,    RB_UI_ANCHOR_LEFT,        RB_UI_ANCHOR_RIGHT,
+        RB_UI_ANCHOR_BOTTOM_LEFT, RB_UI_ANCHOR_BOTTOM, RB_UI_ANCHOR_BOTTOM_RIGHT};
+    for (u32 i = 0; i < RB_ARRAY_COUNT(anchors); ++i) {
+        /* 4 from each edge; along a side, in its middle. */
+        bool    top_or_bottom = anchors[i] == RB_UI_ANCHOR_TOP || anchors[i] == RB_UI_ANCHOR_BOTTOM;
+        bool    side = anchors[i] == RB_UI_ANCHOR_LEFT || anchors[i] == RB_UI_ANCHOR_RIGHT;
+        rb_rect r = rb_ui_layout_rect(layout, anchors[i], top_or_bottom ? 0.0f : 4.0f,
+                                      side ? 0.0f : 4.0f, 8.0f, 8.0f);
+        rb_renderer_draw_sprite(view->renderer,
+                                &(rb_sprite){.rect = ui_in_hall(r), .color = SANDBOX_YELLOW});
+    }
+
+    ui_parts parts = ui_cut_panel(layout);
+    rb_rect  panel = ui_in_hall(parts.panel);
+    rb_renderer_draw_sprite(view->renderer,
+                            &(rb_sprite){.rect = panel,
+                                         .color = rb_color_srgb(0.0f, 0.0f, 0.0f, 0.5f),
+                                         .border_width = 1.0f,
+                                         .border_color = SANDBOX_GRAY});
+    if (view->font != NULL) {
+        rb_text_style style =
+            sandbox_style(view->font, SANDBOX_FONT_SIZE * layout->unit, SANDBOX_GRAY);
+        rb_rect title = ui_in_hall(parts.title);
+        rb_text_draw(view->renderer, title.x, title.y, &style,
+                     rb_text_fit(&style, RB_STRING("ONE PANEL, CUT INTO ROWS, COLUMNS AND A GRID"),
+                                 title.width));
+    }
+    const f32 cell = 10.0f;
+    u32       index = 0;
+    while (parts.grid.height >= cell * layout->unit) {
+        rb_rect row = rb_ui_layout_cut(layout, &parts.grid, RB_UI_SIDE_TOP, cell, 2.0f);
+        while (row.width >= cell * layout->unit) {
+            rb_rect r = rb_ui_layout_cut(layout, &row, RB_UI_SIDE_LEFT, cell, 2.0f);
+            bool    lit = index++ < hall->count;
+            rb_renderer_draw_sprite(
+                view->renderer,
+                &(rb_sprite){.rect = ui_in_hall(r),
+                             .color = lit ? SANDBOX_GREEN : rb_color_srgb(1.0f, 1.0f, 1.0f, 0.1f)});
+        }
+    }
+}
+
 static void ui_draw(const sandbox_state *game, const sandbox_view *view) {
     const sandbox_ui *hall = &game->ui;
     rb_renderer      *renderer = view->renderer;
@@ -174,13 +268,12 @@ static void ui_draw(const sandbox_state *game, const sandbox_view *view) {
     ui.has_mouse = view->mouse_inside;
 
     sandbox_draw_panel(renderer, UI_LEFT, UI_TOP, layout.window.x, layout.window.y);
+    ui_draw_layout(hall, &layout, view);
     for (u32 i = 0; i < list.count; ++i) {
         const rb_ui_widget *widget = &list.items[i];
         rb_ui_state         state = rb_ui_get_state(&ui, &list, widget);
-        rb_rect             r = widget->rect;
-        r.x += UI_LEFT;
-        r.y += UI_TOP;
-        rb_color ink =
+        rb_rect             r = ui_in_hall(widget->rect);
+        rb_color            ink =
             hall->rounded ? ui_look_rounded(renderer, r, state) : ui_look_flat(renderer, r, state);
         if (view->font != NULL) {
             rb_text_style style = sandbox_style(view->font, SANDBOX_FONT_SIZE * layout.unit, ink);
@@ -216,6 +309,8 @@ static void ui_draw(const sandbox_state *game, const sandbox_view *view) {
     rb_text_draw(renderer, UI_TEXT_X, UI_TOP + 92.0f, &label, RB_STRING("last press"));
     rb_text_draw(renderer, UI_TEXT_X, UI_TOP + 104.0f, &value,
                  hall->last.data != NULL ? hall->last : RB_STRING("none"));
+    rb_text_draw(renderer, UI_TEXT_X, UI_TOP + 132.0f, &label,
+                 RB_STRING("Nine anchors: seven\nsquares, SIZE, the\npanel."));
     rb_text_draw(renderer, UI_LEFT, UI_TOP + 258.0f, &label,
                  RB_STRING("The engine: where, which one, what a press does."));
     rb_text_draw(renderer, UI_LEFT, UI_TOP + 270.0f, &label,

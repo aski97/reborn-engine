@@ -103,10 +103,12 @@ static void audio_draw_device(const sandbox_audio *audio, const rb_audio_stats *
     sandbox_table_text(table, 0, &table->value, true, status);
     sandbox_table_row(table, 1, RB_STRING("backend"), RB_STRING_NONE, RB_STRING_NONE,
                       stats->backend);
-    /* Cut to what fits right of the label: 26 glyphs. */
+    /* What fits right of the label, a glyph between them: some names are long. */
+    rb_string label = RB_STRING("device");
+    f32       room = table->column - rb_text_measure(&table->label, label).x - SANDBOX_FONT_SIZE;
     rb_string device = stats->device.length > 0 ? stats->device : RB_STRING("-");
-    sandbox_table_row(table, 2, RB_STRING("device"), RB_STRING_NONE, RB_STRING_NONE,
-                      sandbox_cut(device, 26));
+    sandbox_table_row(table, 2, label, RB_STRING_NONE, RB_STRING_NONE,
+                      rb_text_fit(&table->value, device, room));
     rb_string a =
         rb_string_format(frame, "%u Hz, %u ch, float", stats->sample_rate, stats->channels);
     sandbox_table_row(table, 3, RB_STRING("format"), RB_STRING_NONE, RB_STRING_NONE, a);

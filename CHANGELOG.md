@@ -47,6 +47,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 - Camera: `rb_camera2d_shown_rect`, the world a camera shows, without the bars: what lies outside it
   need not be drawn (ADR 0075).
 - Camera: `rb_camera2d_keep_inside`, a camera that stops at the edges of the world (ADR 0078).
+- Text: `rb_text_fit`, the part of a text that fits in a width, never cut inside a character
+  (ADR 0079).
+- UI: `rb_ui_anchor` has every corner and side of the window. `rb_ui_layout_cut` takes a strip off a
+  rectangle and leaves the rest: rows, columns and grids, in units (ADR 0079).
 - Commands: `assets.list`, the game's files loaded: path, kind, filter of an image, bytes, times
   asked for.
 - Tilemap: maps made with Tiled, read from its JSON (`<reborn/tilemap/tilemap.h>`, a module):
@@ -94,6 +98,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 - Blink, Orbit: the sounds come from the asset manager; nothing else changes.
 - Blink, Orbit: a save no longer stops the last effects: it is written in the background (ADR 0077).
 - Sandbox: the overview shows the contents of every hall, no longer only their names.
+- Sandbox: the interface hall (2.2) shows the nine anchors and a panel cut into rows, columns and a
+  grid; all of it finds its place again when SIZE changes the small window.
 
 ### Removed
 - Platform: `icons` and `icon_count` of `rb_window_desc`, `RB_WINDOW_ICON_SIDE_MAX` and
@@ -103,6 +109,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 - Renderer: a sprite never shows the pixels beside its region (`source`): a line of them could appear
   on one mirrored or turned by quarters, and the linear filter blended them in along the edges. The
   images of a sheet need no margin (ADR 0071).
+- Sandbox: the names of the GPU and of the audio device are cut to the room they have, never inside a
+  character.
 
 ## [0.4.0] - 2026-12-20
 

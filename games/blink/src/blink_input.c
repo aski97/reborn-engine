@@ -10,29 +10,50 @@
 
 #define BLINK_HUD_DESIGN_HEIGHT 180.0f /* window pixels per step of scale */
 
-/* The labelled buttons, in HUD units: their size, and from one top to the next. */
+/* The labelled buttons, in HUD units: their size, and what lies between two in a column. */
 #define BLINK_BUTTON_WIDTH       80.0f
 #define BLINK_BUTTON_HEIGHT      14.0f
-#define BLINK_BUTTON_STEP        20.0f
+#define BLINK_BUTTON_GAP         6.0f
 #define BLINK_MENU_TOP           (-24.0f) /* the title's first button */
 #define BLINK_GAME_OVER_MENU_TOP 52.0f
 
-/* The shop's rows, HUD units from the center: the first item's middle, then one to the next. */
-#define BLINK_SHOP_TOP (-34.0f)
-#define BLINK_SHOP_ROW 24.0f
-
-f32 blink_shop_row(blink_item item) {
-    RB_ASSERT(item > BLINK_ITEM_NONE && item < BLINK_ITEM_COUNT);
-    return BLINK_SHOP_TOP + BLINK_SHOP_ROW * (f32)(item - 1);
-}
+/* The shop's rows, HUD units: their middle and the first one's top, from the center; their parts.
+ */
+#define BLINK_SHOP_X            (-4.0f)
+#define BLINK_SHOP_TOP          (-46.0f)
+#define BLINK_SHOP_WIDTH        216.0f
+#define BLINK_SHOP_ROW          24.0f
+#define BLINK_SHOP_ICON         16.0f
+#define BLINK_SHOP_GAP          4.0f
+#define BLINK_SHOP_BUTTON_WIDTH 56.0f
 
 rb_ui_layout blink_hud_layout(rb_vec2 window) {
     return rb_ui_layout_make(window, BLINK_HUD_DESIGN_HEIGHT);
 }
 
-/* The shop's buttons, narrower, right of the items' names; HUD units from the center. */
-#define BLINK_SHOP_BUTTON_WIDTH 56.0f
-#define BLINK_SHOP_BUTTON_X     76.0f
+/* `width` units wide, from `top` units below the window's center down to the design's bottom. */
+static rb_rect column_from(const rb_ui_layout *layout, f32 x, f32 top, f32 width) {
+    const f32 height = BLINK_HUD_DESIGN_HEIGHT * 0.5f - top;
+    return rb_ui_layout_rect(layout, RB_UI_ANCHOR_CENTER, x, top + height * 0.5f, width, height);
+}
+
+blink_shop_row blink_shop_row_make(const rb_ui_layout *layout, blink_item item) {
+    RB_ASSERT(layout != NULL);
+    RB_ASSERT(item > BLINK_ITEM_NONE && item < BLINK_ITEM_COUNT);
+    rb_rect items = column_from(layout, BLINK_SHOP_X, BLINK_SHOP_TOP, BLINK_SHOP_WIDTH);
+    /* The rows above it first. */
+    rb_ui_layout_cut(layout, &items, RB_UI_SIDE_TOP, BLINK_SHOP_ROW * (f32)(item - 1), 0.0f);
+    rb_rect row = rb_ui_layout_cut(layout, &items, RB_UI_SIDE_TOP, BLINK_SHOP_ROW, 0.0f);
+    rb_rect icon = rb_ui_layout_cut(layout, &row, RB_UI_SIDE_LEFT, BLINK_SHOP_ICON, BLINK_SHOP_GAP);
+    rb_rect side =
+        rb_ui_layout_cut(layout, &row, RB_UI_SIDE_RIGHT, BLINK_SHOP_BUTTON_WIDTH, BLINK_SHOP_GAP);
+    /* The button in the middle of the row's height. */
+    rb_ui_layout_cut(layout, &side, RB_UI_SIDE_TOP, (BLINK_SHOP_ROW - BLINK_BUTTON_HEIGHT) * 0.5f,
+                     0.0f);
+    rb_rect button = rb_ui_layout_cut(layout, &side, RB_UI_SIDE_TOP, BLINK_BUTTON_HEIGHT, 0.0f);
+    rb_rect name = rb_ui_layout_cut(layout, &row, RB_UI_SIDE_TOP, BLINK_SHOP_ROW * 0.5f, 0.0f);
+    return (blink_shop_row){.icon = icon, .name = name, .use = row, .button = button};
+}
 
 /* A button in `rect`, standing for `action`; returns it, for the fields a caller changes. */
 static rb_ui_widget *add_button_in(blink_buttons *out, rb_rect rect, rb_string name,
@@ -42,15 +63,16 @@ static rb_ui_widget *add_button_in(blink_buttons *out, rb_rect rect, rb_string n
     return rb_ui_list_add(&out->list, &(rb_ui_widget){.rect = rect, .name = name, .action = index});
 }
 
-/*
- * A labelled button centered on x, its top `top` HUD units below the window's
- * center; blink.state names it by its label.
- */
-static void add_button(blink_buttons *out, const rb_ui_layout *layout, f32 top, rb_string label,
-                       blink_action action) {
+/* Where labelled buttons go, one under the other, from `top` units below the window's center. */
+static rb_rect button_column(const rb_ui_layout *layout, f32 top) {
+    return column_from(layout, 0.0f, top, BLINK_BUTTON_WIDTH);
+}
+
+/* A labelled button at the top of `column`, cut from it; blink.state names it by its label. */
+static void add_button(blink_buttons *out, const rb_ui_layout *layout, rb_rect *column,
+                       rb_string label, blink_action action) {
     rb_rect rect =
-        rb_ui_layout_rect(layout, RB_UI_ANCHOR_CENTER, 0.0f, top + BLINK_BUTTON_HEIGHT * 0.5f,
-                          BLINK_BUTTON_WIDTH, BLINK_BUTTON_HEIGHT);
+        rb_ui_layout_cut(layout, column, RB_UI_SIDE_TOP, BLINK_BUTTON_HEIGHT, BLINK_BUTTON_GAP);
     add_button_in(out, rect, label, action)->label = label;
 }
 
@@ -63,9 +85,7 @@ static void add_item_button(blink_buttons *out, const blink_state *state,
                             const rb_ui_layout *layout, blink_item item, rb_arena *frame) {
     blink_item_status status = blink_get_item_status(state, item);
     u32               price = state->tuning.items[item].price;
-    rb_rect           rect =
-        rb_ui_layout_rect(layout, RB_UI_ANCHOR_CENTER, BLINK_SHOP_BUTTON_X, blink_shop_row(item),
-                          BLINK_SHOP_BUTTON_WIDTH, BLINK_BUTTON_HEIGHT);
+    rb_rect           rect = blink_shop_row_make(layout, item).button;
     rb_ui_widget *button = add_button_in(out, rect, blink_item_name(item),
                                          (blink_action){.type = BLINK_ACTION_SHOP, .item = item});
     switch (status) {
@@ -86,25 +106,29 @@ void blink_input_buttons(const blink_state *state, rb_vec2 window, rb_arena *fra
                          blink_buttons *out) {
     RB_ASSERT(state != NULL && frame != NULL && out != NULL);
     out->list.count = 0;
+    out->below = (rb_rect){0};
     const rb_ui_layout layout = blink_hud_layout(window);
+    rb_rect            column;
     if (state->phase == BLINK_PHASE_TITLE) {
         if (state->page == BLINK_PAGE_MENU) {
-            add_button(out, &layout, BLINK_MENU_TOP, RB_STRING("PLAY"),
+            column = button_column(&layout, BLINK_MENU_TOP);
+            add_button(out, &layout, &column, RB_STRING("PLAY"),
                        (blink_action){.type = BLINK_ACTION_START});
-            add_button(out, &layout, BLINK_MENU_TOP + BLINK_BUTTON_STEP, RB_STRING("SHOP"),
+            add_button(out, &layout, &column, RB_STRING("SHOP"),
                        (blink_action){.type = BLINK_ACTION_PAGE, .page = BLINK_PAGE_SHOP});
-            add_button(out, &layout, BLINK_MENU_TOP + 2.0f * BLINK_BUTTON_STEP, RB_STRING("LEGEND"),
+            add_button(out, &layout, &column, RB_STRING("LEGEND"),
                        (blink_action){.type = BLINK_ACTION_PAGE, .page = BLINK_PAGE_LEGEND});
-            add_button(out, &layout, BLINK_MENU_TOP + 3.0f * BLINK_BUTTON_STEP,
-                       RB_STRING("CREDITS"),
+            add_button(out, &layout, &column, RB_STRING("CREDITS"),
                        (blink_action){.type = BLINK_ACTION_PAGE, .page = BLINK_PAGE_CREDITS});
+            out->below = column;
         } else {
             if (state->page == BLINK_PAGE_SHOP) {
                 for (u32 item = BLINK_ITEM_NONE + 1; item < BLINK_ITEM_COUNT; ++item) {
                     add_item_button(out, state, &layout, (blink_item)item, frame);
                 }
             }
-            add_button(out, &layout, 64.0f, RB_STRING("BACK"),
+            column = button_column(&layout, 64.0f);
+            add_button(out, &layout, &column, RB_STRING("BACK"),
                        (blink_action){.type = BLINK_ACTION_PAGE, .page = BLINK_PAGE_MENU});
         }
         return;
@@ -115,11 +139,13 @@ void blink_input_buttons(const blink_state *state, rb_vec2 window, rb_arena *fra
                                         BLINK_HUD_MARGIN, BLINK_PAUSE_SIDE, BLINK_PAUSE_SIDE),
                       RB_STRING("pause"), (blink_action){.type = BLINK_ACTION_PAUSE});
     } else if (blink_is_resumable(state)) {
-        add_button(out, &layout, 4.0f, RB_STRING("RESUME"),
+        column = button_column(&layout, 4.0f);
+        add_button(out, &layout, &column, RB_STRING("RESUME"),
                    (blink_action){.type = BLINK_ACTION_RESUME});
     } else if (blink_has_restart_delay_passed(state)) {
         /* Not before a click may restart: one still meant for the last square would press it. */
-        add_button(out, &layout, BLINK_GAME_OVER_MENU_TOP, RB_STRING("MENU"),
+        column = button_column(&layout, BLINK_GAME_OVER_MENU_TOP);
+        add_button(out, &layout, &column, RB_STRING("MENU"),
                    (blink_action){.type = BLINK_ACTION_PAGE, .page = BLINK_PAGE_MENU});
     }
 }

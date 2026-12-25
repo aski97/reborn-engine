@@ -71,15 +71,59 @@ typedef struct rb_ui_layout {
  */
 RB_API rb_ui_layout rb_ui_layout_make(rb_vec2 window, f32 design_height);
 
-/** What a rectangle is placed from. */
+/**
+ * What a rectangle is placed from: the point of the window, and the same point
+ * of the rectangle. From an edge, a distance goes inward: 6, 6 is a margin of 6
+ * in every corner. From the middle, x goes rightward and y downward.
+ */
 typedef enum rb_ui_anchor {
-    RB_UI_ANCHOR_CENTER,    /* its middle, from the window's: x rightward, y downward */
-    RB_UI_ANCHOR_TOP_RIGHT, /* its top right corner, from the window's: x leftward, y downward */
+    RB_UI_ANCHOR_CENTER,
+    RB_UI_ANCHOR_TOP_LEFT,
+    RB_UI_ANCHOR_TOP, /* the middle of that edge, as the other sides */
+    RB_UI_ANCHOR_TOP_RIGHT,
+    RB_UI_ANCHOR_LEFT,
+    RB_UI_ANCHOR_RIGHT,
+    RB_UI_ANCHOR_BOTTOM_LEFT,
+    RB_UI_ANCHOR_BOTTOM,
+    RB_UI_ANCHOR_BOTTOM_RIGHT,
 } rb_ui_anchor;
 
-/** The rectangle `width` by `height` units at `x`, `y` units from `anchor`, in window pixels. */
+/**
+ * The rectangle `width` by `height` units at `x`, `y` units from `anchor`, in
+ * window pixels. Rows, columns and grids are cut from one (rb_ui_layout_cut).
+ */
 RB_API rb_rect rb_ui_layout_rect(const rb_ui_layout *layout, rb_ui_anchor anchor, f32 x, f32 y,
                                  f32 width, f32 height);
+
+/** A side of a rectangle. */
+typedef enum rb_ui_side {
+    RB_UI_SIDE_LEFT,
+    RB_UI_SIDE_TOP,
+    RB_UI_SIDE_RIGHT,
+    RB_UI_SIDE_BOTTOM,
+} rb_ui_side;
+
+/**
+ * Cuts a strip off `rect`, along a side: what is left stays in `rect`, for the
+ * next cut. Cut from the top it gives rows, from the left columns, each row cut
+ * again the cells of a grid; what no cut took has the room that remains.
+ *
+ *   rb_rect row = rb_ui_layout_cut(&layout, &panel, RB_UI_SIDE_TOP, 20.0f, 2.0f);
+ *   rb_rect icon = rb_ui_layout_cut(&layout, &row, RB_UI_SIDE_LEFT, 16.0f, 4.0f);
+ *   rb_rect price = rb_ui_layout_cut(&layout, &row, RB_UI_SIDE_RIGHT, 40.0f, 4.0f);
+ *   // `row` is now the name's, `panel` what lies under the row
+ *
+ * With too little room a strip keeps its size and goes past the opposite side.
+ * The next ones from the same side follow it, none over another; one from the
+ * opposite side may cover those already cut. `rect` stays empty.
+ *
+ * @param rect in window pixels, as the strip returned
+ * @param size the strip's width (left, right) or height (top, bottom) in units,
+ *     at least 0 (RB_ASSERT)
+ * @param gap units left empty after the strip, at least 0 (RB_ASSERT)
+ */
+RB_API rb_rect rb_ui_layout_cut(const rb_ui_layout *layout, rb_rect *rect, rb_ui_side side,
+                                f32 size, f32 gap);
 
 /* ============================================================================
  * Widgets

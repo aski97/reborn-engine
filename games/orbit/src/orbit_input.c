@@ -14,10 +14,13 @@
 
 #define ORBIT_HUD_DESIGN_HEIGHT 180.0f /* window pixels per step of scale */
 
-/* The labelled buttons, in HUD units: their size, and their tops from the window's center. */
+/*
+ * The labelled buttons, in HUD units: their size, what lies between two in a
+ * column, and the columns' tops from the window's center.
+ */
 #define ORBIT_BUTTON_WIDTH  72.0f
 #define ORBIT_BUTTON_HEIGHT 14.0f
-#define ORBIT_BUTTON_STEP   19.0f
+#define ORBIT_BUTTON_GAP    5.0f
 #define ORBIT_MENU_TOP      (-4.0f) /* the title's first */
 #define ORBIT_BACK_TOP      64.0f
 #define ORBIT_RESUME_TOP    8.0f /* clear of a ball waiting at the center */
@@ -35,12 +38,21 @@ static rb_ui_widget *add_button_in(orbit_buttons *out, rb_rect rect, rb_string n
     return rb_ui_list_add(&out->list, &(rb_ui_widget){.rect = rect, .name = name, .action = index});
 }
 
-/* A labelled button, its top `top` HUD units below the window's center. */
-static void add_button(orbit_buttons *out, const rb_ui_layout *layout, f32 top, rb_string label,
-                       orbit_action action) {
+/*
+ * Where labelled buttons go, one under the other: from `top` HUD units below
+ * the window's center down to the design's bottom.
+ */
+static rb_rect button_column(const rb_ui_layout *layout, f32 top) {
+    const f32 height = ORBIT_HUD_DESIGN_HEIGHT * 0.5f - top;
+    return rb_ui_layout_rect(layout, RB_UI_ANCHOR_CENTER, 0.0f, top + height * 0.5f,
+                             ORBIT_BUTTON_WIDTH, height);
+}
+
+/* A labelled button at the top of `column`, cut from it. */
+static void add_button(orbit_buttons *out, const rb_ui_layout *layout, rb_rect *column,
+                       rb_string label, orbit_action action) {
     rb_rect rect =
-        rb_ui_layout_rect(layout, RB_UI_ANCHOR_CENTER, 0.0f, top + ORBIT_BUTTON_HEIGHT * 0.5f,
-                          ORBIT_BUTTON_WIDTH, ORBIT_BUTTON_HEIGHT);
+        rb_ui_layout_cut(layout, column, RB_UI_SIDE_TOP, ORBIT_BUTTON_HEIGHT, ORBIT_BUTTON_GAP);
     add_button_in(out, rect, label, action)->label = label;
 }
 
@@ -55,18 +67,22 @@ static orbit_action page_action(orbit_page page) {
 void orbit_input_buttons(const orbit_state *state, rb_vec2 window, orbit_buttons *out) {
     RB_ASSERT(state != NULL && out != NULL);
     out->list.count = 0;
+    out->below = (rb_rect){0};
     const rb_ui_layout layout = orbit_hud_layout(window);
+    rb_rect            column;
     if (state->phase == ORBIT_PHASE_TITLE && state->page == ORBIT_PAGE_MENU) {
-        add_button(out, &layout, ORBIT_MENU_TOP, RB_STRING("PLAY"),
+        column = button_column(&layout, ORBIT_MENU_TOP);
+        add_button(out, &layout, &column, RB_STRING("PLAY"),
                    (orbit_action){.type = ORBIT_ACTION_START});
-        add_button(out, &layout, ORBIT_MENU_TOP + ORBIT_BUTTON_STEP, RB_STRING("LEGEND"),
-                   page_action(ORBIT_PAGE_LEGEND));
-        add_button(out, &layout, ORBIT_MENU_TOP + 2.0f * ORBIT_BUTTON_STEP, RB_STRING("CREDITS"),
-                   page_action(ORBIT_PAGE_CREDITS));
+        add_button(out, &layout, &column, RB_STRING("LEGEND"), page_action(ORBIT_PAGE_LEGEND));
+        add_button(out, &layout, &column, RB_STRING("CREDITS"), page_action(ORBIT_PAGE_CREDITS));
+        out->below = column;
     } else if (state->phase == ORBIT_PHASE_TITLE) {
-        add_button(out, &layout, ORBIT_BACK_TOP, RB_STRING("BACK"), page_action(ORBIT_PAGE_MENU));
+        column = button_column(&layout, ORBIT_BACK_TOP);
+        add_button(out, &layout, &column, RB_STRING("BACK"), page_action(ORBIT_PAGE_MENU));
     } else if (orbit_is_resumable(state)) {
-        add_button(out, &layout, ORBIT_RESUME_TOP, RB_STRING("RESUME"),
+        column = button_column(&layout, ORBIT_RESUME_TOP);
+        add_button(out, &layout, &column, RB_STRING("RESUME"),
                    (orbit_action){.type = ORBIT_ACTION_RESUME});
     } else if (orbit_is_in_game(state)) {
         add_button_in(out,
@@ -75,7 +91,8 @@ void orbit_input_buttons(const orbit_state *state, rb_vec2 window, orbit_buttons
                       RB_STRING("pause"), (orbit_action){.type = ORBIT_ACTION_PAUSE});
     } else if (orbit_has_restart_delay_passed(state)) {
         /* Not before a click may restart: one still meant for the game would press it. */
-        add_button(out, &layout, ORBIT_OVER_TOP, RB_STRING("MENU"), page_action(ORBIT_PAGE_MENU));
+        column = button_column(&layout, ORBIT_OVER_TOP);
+        add_button(out, &layout, &column, RB_STRING("MENU"), page_action(ORBIT_PAGE_MENU));
     }
 }
 

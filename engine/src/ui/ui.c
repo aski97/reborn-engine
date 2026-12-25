@@ -25,19 +25,56 @@ rb_ui_layout rb_ui_layout_make(rb_vec2 window, f32 design_height) {
 rb_rect rb_ui_layout_rect(const rb_ui_layout *layout, rb_ui_anchor anchor, f32 x, f32 y, f32 width,
                           f32 height) {
     RB_ASSERT(layout != NULL);
-    f32     u = layout->unit;
-    rb_rect rect = {0.0f, 0.0f, width * u, height * u};
-    switch (anchor) {
-    case RB_UI_ANCHOR_CENTER:
-        rect.x = layout->center.x + (x - width * 0.5f) * u;
-        rect.y = layout->center.y + (y - height * 0.5f) * u;
-        break;
-    case RB_UI_ANCHOR_TOP_RIGHT:
-        rect.x = layout->window.x - (x + width) * u;
-        rect.y = y * u;
-        break;
+    bool left = anchor == RB_UI_ANCHOR_TOP_LEFT || anchor == RB_UI_ANCHOR_LEFT ||
+                anchor == RB_UI_ANCHOR_BOTTOM_LEFT;
+    bool right = anchor == RB_UI_ANCHOR_TOP_RIGHT || anchor == RB_UI_ANCHOR_RIGHT ||
+                 anchor == RB_UI_ANCHOR_BOTTOM_RIGHT;
+    bool top = anchor == RB_UI_ANCHOR_TOP_LEFT || anchor == RB_UI_ANCHOR_TOP ||
+               anchor == RB_UI_ANCHOR_TOP_RIGHT;
+    bool bottom = anchor == RB_UI_ANCHOR_BOTTOM_LEFT || anchor == RB_UI_ANCHOR_BOTTOM ||
+                  anchor == RB_UI_ANCHOR_BOTTOM_RIGHT;
+    f32  u = layout->unit;
+    return (rb_rect){
+        .x = left    ? x * u
+             : right ? layout->window.x - (x + width) * u
+                     : layout->center.x + (x - width * 0.5f) * u,
+        .y = top      ? y * u
+             : bottom ? layout->window.y - (y + height) * u
+                      : layout->center.y + (y - height * 0.5f) * u,
+        .width = width * u,
+        .height = height * u,
+    };
+}
+
+rb_rect rb_ui_layout_cut(const rb_ui_layout *layout, rb_rect *rect, rb_ui_side side, f32 size,
+                         f32 gap) {
+    RB_ASSERT(layout != NULL);
+    RB_ASSERT(rect != NULL);
+    RB_ASSERT(size >= 0.0f && gap >= 0.0f);
+    const f32 pixels = size * layout->unit;
+    const f32 taken = pixels + gap * layout->unit;
+    rb_rect   strip = *rect;
+    if (side == RB_UI_SIDE_LEFT || side == RB_UI_SIDE_RIGHT) {
+        strip.width = pixels;
+        if (side == RB_UI_SIDE_LEFT) {
+            rect->x += taken;
+        } else {
+            strip.x += rect->width - pixels;
+            /* The right edge moves in; once past the left one, it takes it along. */
+            rect->x = fminf(rect->x, rect->x + rect->width - taken);
+        }
+        rect->width = fmaxf(rect->width - taken, 0.0f);
+    } else {
+        strip.height = pixels;
+        if (side == RB_UI_SIDE_TOP) {
+            rect->y += taken;
+        } else {
+            strip.y += rect->height - pixels;
+            rect->y = fminf(rect->y, rect->y + rect->height - taken);
+        }
+        rect->height = fmaxf(rect->height - taken, 0.0f);
     }
-    return rect;
+    return strip;
 }
 
 /* ============================================================================

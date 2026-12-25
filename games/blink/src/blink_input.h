@@ -29,11 +29,17 @@
 rb_ui_layout blink_hud_layout(rb_vec2 window);
 
 /*
- * The middle of an item's row in the shop, in HUD units below the window's
- * center. The view draws the item's look, name and use there, the input lays
- * its button there.
+ * An item's row in the shop, cut into its parts, in window pixels: the view
+ * draws the first three, the input lays the item's button in the last.
  */
-f32 blink_shop_row(blink_item item);
+typedef struct blink_shop_row {
+    rb_rect icon;
+    rb_rect name;
+    rb_rect use;
+    rb_rect button;
+} blink_shop_row;
+
+blink_shop_row blink_shop_row_make(const rb_ui_layout *layout, blink_item item);
 
 /*
  * The buttons on screen, widgets of the engine's: the pause button has no
@@ -44,6 +50,7 @@ f32 blink_shop_row(blink_item item);
 typedef struct blink_buttons {
     rb_ui_list   list;
     blink_action actions[RB_UI_MAX_WIDGETS];
+    rb_rect      below; /* the menu's column under its last button, for the view's lines */
 } blink_buttons;
 
 /*

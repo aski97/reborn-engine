@@ -100,11 +100,11 @@ the sandbox.
 
 **Interface**, for screens more complex than a column of buttons; what asks for it is
 Seedling's shop and a settings page in each game
-- [ ] Layout: anchors at every corner and side of the window, widgets placed in rows, columns and
-      grids
-  - [ ] How much of a text fits a width, cut at a character: the sandbox cuts the names of the GPU
-        and of the audio device and the last log line at 26 bytes, which can split an accented
-        letter
+- [x] Layout (ADR 0079)
+  - [x] Anchors at every corner and side of the window
+  - [x] Rows, columns and grids, cut from a rectangle; Blink's and Orbit's menus and Blink's shop
+        moved to it
+  - [x] How much of a text fits a width, cut at a character
 - [ ] Sliders and check boxes: the behavior in the engine, the look in each game (ADR 0052)
 - [ ] Moving among widgets with the keyboard, and changing a slider's value
 - [ ] Seedling's action menu: what can be done to the cell in front, with the seeds carried; the last
@@ -114,6 +114,7 @@ Seedling's shop and a settings page in each game
       size, sides and middle stretched or repeated (ADR 0063)
 - [ ] Settings that stay: where their file is and what it holds, apart from the progress
 - [ ] The settings page in Blink and Orbit: volume, vsync, the camera's shake
+  - [ ] Blink's menu higher or tighter: a fifth button pushes the coins under it out of the window
 - [ ] Reborn's own look, from its sprite sheet for interfaces: first in the sandbox, then for the
       engine's tools (debug UI, console, editor), in a module above `reborn/ui/ui.h`
 - [ ] Fullscreen, in the settings page: last, it may wait for another version
@@ -574,7 +575,11 @@ The device, the mixer, WAV files and sound effects come with Orbit (v0.3.0, ADR 
       (likely Hollow's menus)
   - [ ] The unit from the window's width too: it comes from the height alone, so Blink counts its
         legend's letters to fit 4:3 and a narrower window cuts it. A game could rather rearrange
-        what does not fit: to decide
+        what does not fit: to decide. Seedling takes the smaller of the two by itself, so that its
+        interface is as large as the garden's tiles
+- [ ] Containers one inside the other, which measure what they hold and place it (ADR 0079, B3): when
+      panels as large as their contents make the sums by hand repeat, or with the editor of
+      interfaces
 - [ ] A HUD's context (renderer, font, scale, anchors) in one struct, when a game's menus need a
       layer of UI (ADR 0031, likely Hollow)
 - [ ] TrueType fonts, own parser and rasterizer (ADR 0018): a new glyph source feeding the
@@ -664,6 +669,9 @@ levels are painful to write by hand.
 - [ ] Scenes and objects from the editor
   - [ ] Scenes created, saved and loaded
   - [ ] Objects created, duplicated and deleted
+- [ ] Interfaces edited in the editor: widgets and panels moved and resized on the screen. Today their
+      places are in the code: they would be read from a file, its format to decide; likely with the
+      containers (see Text and UI)
 - [ ] Commands from the editor (ADR 0022); shares the in-game console's input and history (debug
       UI)
   - [x] The registry lists every command, engine and game, with usage and summary (`help`)

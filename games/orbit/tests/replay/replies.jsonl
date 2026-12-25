@@ -1772,4 +1772,7 @@
 {"id":1772,"ok":true,"from":"script:1779","line":"step 35","result":{"ran":35,"step":10316}}
 {"id":1773,"ok":true,"from":"script:1780","line":"input.key right up","result":{"step":10317}}
 {"id":1774,"ok":true,"from":"script:1781","line":"orbit.state","result":{"phase":"missed","page":"menu","paused":false,"resume_wait":0,"phase_time":0.049999997,"score":168,"lives":2,"best":481,"new_best":false,"level":8,"stars":1,"combo":0,"multiplier":1,"wide_left":0,"slow_left":2.9166145,"shield":false,"ring":{"x":8,"y":4.5,"pixel_x":640,"pixel_y":360,"radius":2.4,"arc_angle":2.2417946,"arc_sweep":0.9773845},"balls":[{"id":12,"x":5.4235573,"y":4.3111277,"pixel_x":433.88458,"pixel_y":344.89023,"vx":-8.993554,"vy":-0.34057316,"out":true}],"pickups":[{"id":15,"kind":"star","x":7.7353425,"y":3.240248,"pixel_x":618.8274,"pixel_y":259.21985,"remaining":5.1833262}],"bumpers":[{"x":9.201646,"y":4.0039682,"pixel_x":736.13165,"pixel_y":320.31747},{"x":7.828753,"y":5.7886715,"pixel_x":626.30023,"pixel_y":463.09372},{"x":6.969601,"y":3.7073598,"pixel_x":557.5681,"pixel_y":296.58878}],"widgets":{"pause":{"label":"","disabled":false,"x":1204,"y":24,"width":52,"height":52,"center_x":1230,"center_y":50}}}}
-{"id":1775,"ok":true,"from":"script:1782","line":"quit","result":{}}
+{"id":1775,"ok":true,"from":"script:1783","line":"orbit.restart 42","result":{"seed":42,"level":1}}
+{"id":1776,"ok":true,"from":"script:1784","line":"step 30","result":{"ran":30,"step":10346}}
+{"id":1777,"ok":true,"from":"script:1785","line":"screen.capture title_best.png","result":{"path":"title_best.png","width":1280,"height":720,"bytes":60204,"frame":0,"step":10346}}
+{"id":1778,"ok":true,"from":"script:1786","line":"quit","result":{}}

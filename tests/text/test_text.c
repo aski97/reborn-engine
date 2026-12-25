@@ -117,6 +117,39 @@ RB_TEST(text, no_size_no_text) {
     RB_EXPECT_EQ_UINT(layout(&style, 0.0f, 0.0f, "AB").count, 0);
 }
 
+/* A glyph is 16 wide: at exactly its measure a text is whole, a hair under it loses one. */
+RB_TEST(text, what_fits_a_width_is_cut_at_a_character) {
+    rb_text_style style = style16(RB_TEXT_ALIGN_LEFT, RB_TEXT_ALIGN_TOP);
+    RB_EXPECT_EQ_STR(rb_text_fit(&style, RB_STRING("ABCD"), 1000.0f), "ABCD");
+    RB_EXPECT_EQ_STR(rb_text_fit(&style, RB_STRING("ABCD"), 64.0f), "ABCD");
+    RB_EXPECT_EQ_STR(rb_text_fit(&style, RB_STRING("ABCD"), 63.9f), "ABC");
+    RB_EXPECT_EQ_STR(rb_text_fit(&style, RB_STRING("ABCD"), 15.0f), "");
+    RB_EXPECT_EQ_STR(rb_text_fit(&style, RB_STRING("ABCD"), -1.0f), "");
+}
+
+/* e grave is two bytes: whole or left out, never its first half. */
+RB_TEST(text, what_fits_never_ends_inside_a_character) {
+    rb_text_style style = style16(RB_TEXT_ALIGN_LEFT, RB_TEXT_ALIGN_TOP);
+    rb_string     text = RB_STRING("A\xC3\xA8"
+                                   "B");
+    RB_EXPECT_EQ_STR(rb_text_fit(&style, text, 32.0f), "A\xC3\xA8");
+    RB_EXPECT_EQ_STR(rb_text_fit(&style, text, 31.0f), "A");
+}
+
+/* Each line has the whole width; the first that is too long ends the text. */
+RB_TEST(text, what_fits_is_measured_line_by_line) {
+    rb_text_style style = style16(RB_TEXT_ALIGN_LEFT, RB_TEXT_ALIGN_TOP);
+    RB_EXPECT_EQ_STR(rb_text_fit(&style, RB_STRING("AB\nCD"), 32.0f), "AB\nCD");
+    RB_EXPECT_EQ_STR(rb_text_fit(&style, RB_STRING("AB\nCDE"), 32.0f), "AB\nCD");
+}
+
+RB_TEST(text, what_draws_nothing_fits) {
+    rb_text_style style = style16(RB_TEXT_ALIGN_LEFT, RB_TEXT_ALIGN_TOP);
+    RB_EXPECT(rb_text_fit(&style, RB_STRING_NONE, 10.0f).data == NULL);
+    style.size = 0.0f;
+    RB_EXPECT_EQ_STR(rb_text_fit(&style, RB_STRING("AB"), 0.0f), "AB");
+}
+
 /* ============================================================================
  * Layout
  * ========================================================================== */

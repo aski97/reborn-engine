@@ -47,6 +47,7 @@ typedef struct orbit_input {
 typedef struct orbit_buttons {
     rb_ui_list   list;
     orbit_action actions[RB_UI_MAX_WIDGETS];
+    rb_rect      below; /* the menu's column under its last button, for the view's record */
 } orbit_buttons;
 
 /* The HUD's units for a window of `window` pixels, the buttons' and the view's. */

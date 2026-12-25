@@ -1779,4 +1779,8 @@ input.key right down
 step 35
 input.key right up
 orbit.state
+# The menu again, the record under its buttons
+orbit.restart 42
+step 30
+screen.capture title_best.png
 quit

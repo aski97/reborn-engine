@@ -90,6 +90,19 @@ RB_API void rb_text_draw(rb_renderer *renderer, f32 x, f32 y, const rb_text_styl
 RB_API rb_vec2 rb_text_measure(const rb_text_style *style, rb_string text);
 
 /**
+ * The beginning of `text` that fits in `width`: all of it, or up to the first
+ * character that would make its line wider. Never cut inside a character. At
+ * any time.
+ *
+ * Shorter than `text` when something was left out: the caller shows it its own
+ * way, with "..." for one.
+ *
+ * @param width in the current space, as the style's size
+ * @return a part of `text`, whose characters it shares: it lasts as long
+ */
+RB_API rb_string rb_text_fit(const rb_text_style *style, rb_string text, f32 width);
+
+/**
  * The scale for text drawn in window pixels, such as a HUD: the window's height
  * divided by `design_height`, rounded down, at least 1. Sizes written in font
  * pixels are multiplied by it.
