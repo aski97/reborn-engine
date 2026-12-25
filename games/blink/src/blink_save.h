@@ -48,7 +48,10 @@ bool blink_save_wanted(const blink_events *events);
  */
 blink_progress blink_save_load(void);
 
-/* Writes save.json, pretty, for people to read: false (logged) when it fails. */
+/*
+ * Writes save.json in the background, pretty, for people to read. False (logged)
+ * when it cannot be asked for; what the disk refuses is only logged.
+ */
 bool blink_save_store(const blink_progress *progress);
 
 #endif /* BLINK_SAVE_H */

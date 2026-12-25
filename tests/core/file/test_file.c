@@ -16,6 +16,7 @@
 #include "core/file/file_internal.h"
 #include "core/os/os_file.h"
 #include "failing_allocator.h"
+#include "folders.h"
 
 /*
  * Each test its own file names: ctest runs tests in parallel, in one folder.
@@ -432,6 +433,7 @@ RB_TEST(file, a_relative_save_dir_is_made_absolute_now) {
 }
 
 RB_TEST(file, a_save_creates_the_folders_it_needs) {
+    RB_REQUIRE(rb_test_remove_folders("test_saves_create/game/slot/one"));
     RB_REQUIRE(rb_file_set_saves_dir(RB_STRING("test_saves_create/game")));
     RB_REQUIRE(rb_file_write(RB_STRING("slot/one/save.txt"), "42", 2, &TEST_SAVES_WRITE));
     RB_EXPECT(test_exists("test_saves_create/game/slot/one/save.txt"));
@@ -444,10 +446,12 @@ RB_TEST(file, a_save_creates_the_folders_it_needs) {
     RB_EXPECT_EQ_STR(rb_file_data_get_text(&data), "43");
     rb_file_data_free(&data);
     rb_os_file_remove("test_saves_create/game/slot/one/save.txt");
+    rb_test_remove_folders("test_saves_create/game/slot/one");
 }
 
 /* The log's path: a file its owner opens itself, so only its folders are made. */
 RB_TEST(file, a_prepared_path_under_the_saves_has_its_folders) {
+    RB_REQUIRE(rb_test_remove_folders("test_saves_prepare/logs"));
     RB_REQUIRE(rb_file_set_saves_dir(RB_STRING("test_saves_prepare")));
     char path[RB_FILE_PATH_MAX];
     RB_REQUIRE(rb_file_prepare_path(RB_FILE_ROOT_SAVES, RB_STRING("logs/game.log"), path).data !=
@@ -458,6 +462,7 @@ RB_TEST(file, a_prepared_path_under_the_saves_has_its_folders) {
     fclose(file);
     RB_EXPECT(test_exists("test_saves_prepare/logs/game.log"));
     rb_os_file_remove(path);
+    rb_test_remove_folders("test_saves_prepare/logs");
     RB_EXPECT(rb_file_prepare_path(RB_FILE_ROOT_SAVES, RB_STRING("/game.log"), path).data == NULL);
 }
 

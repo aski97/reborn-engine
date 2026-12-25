@@ -1,0 +1,156 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
+ * The thread that writes files in the background.
+ *
+ * A fixed queue between two threads: the main one fills the slots, the writer
+ * goes through them in the same order and only reads them; the main one then
+ * frees what they hold, as the allocators are its own. A semaphore for each
+ * direction, `queued` and `written`, says how many slots changed hands: a slot
+ * has one owner at a time, so it holds plain data.
+ */
+#include "core/file/file_writer.h"
+
+#include <reborn/core/assert.h>
+#include <reborn/core/clock.h>
+#include <reborn/core/log.h>
+#include <reborn/core/memory.h>
+#include <reborn/core/thread.h>
+
+#include <string.h>
+
+#include "core/containers/ring.h"
+#include "core/file/file_internal.h"
+#include "core/os/os_semaphore.h"
+
+/*
+ * A line a file, two when Linux cannot flush its folder. The log is drained as
+ * each file is given back, so those of a whole queue are the most that wait.
+ */
+#define FILE_WRITER_LOG_CAPACITY (2u * RB_FILE_WRITER_CAPACITY)
+
+/* One allocation: the path with its '\0', then the bytes. */
+typedef struct file_job {
+    char *block;
+    usize block_size;
+    usize path_size;
+    bool  create_folders;
+} file_job;
+
+static struct {
+    rb_thread      *thread;  /* NULL: not started */
+    rb_os_semaphore queued;  /* one for each job given to the thread, one more to end it */
+    rb_os_semaphore written; /* one for each job it is done with */
+    file_job        jobs[RB_FILE_WRITER_CAPACITY];
+    rb_ring         ring; /* main thread: the slots of `jobs` not yet given back */
+    bool            quit; /* set before the last post of `queued` */
+} g_file_writer;
+
+static void file_writer_run(void *user) {
+    RB_UNUSED(user);
+    for (u32 next = 0;; next = (next + 1) % RB_FILE_WRITER_CAPACITY) {
+        rb_os_semaphore_wait(&g_file_writer.queued);
+        if (g_file_writer.quit) {
+            return;
+        }
+        const file_job *job = &g_file_writer.jobs[next];
+        usize           size = job->block_size - job->path_size;
+        u64             start = rb_time_now();
+        /* A failure is logged there, with the file's name: nobody waits for the answer. */
+        if (rb_file_write_now(job->block, job->block + job->path_size, size, job->create_folders)) {
+            RB_LOG_DEBUG("File \"%s\": %zu bytes written in %.1f ms", job->block, size,
+                         rb_time_to_seconds(rb_time_now() - start) * 1000.0);
+        }
+        rb_os_semaphore_post(&g_file_writer.written);
+    }
+}
+
+static bool file_writer_start(void) {
+    if (!rb_os_semaphore_init(&g_file_writer.queued)) {
+        return false;
+    }
+    if (!rb_os_semaphore_init(&g_file_writer.written)) {
+        rb_os_semaphore_deinit(&g_file_writer.queued);
+        return false;
+    }
+    /* The thread starts from the first slot. */
+    rb_ring_init(&g_file_writer.ring, RB_FILE_WRITER_CAPACITY);
+    g_file_writer.quit = false;
+    g_file_writer.thread = rb_thread_start(&(rb_thread_desc){
+        .name = RB_STRING("files"),
+        .fn = file_writer_run,
+        .log_capacity = FILE_WRITER_LOG_CAPACITY,
+    });
+    if (g_file_writer.thread == NULL) {
+        rb_os_semaphore_deinit(&g_file_writer.queued);
+        rb_os_semaphore_deinit(&g_file_writer.written);
+        return false;
+    }
+    return true;
+}
+
+/* The oldest job's memory given back, after a wait on `written` took it. */
+static void file_writer_free_oldest(void) {
+    u32 slot = 0;
+    rb_ring_pop_index(&g_file_writer.ring, &slot);
+    file_job *job = &g_file_writer.jobs[slot];
+    rb_free(rb_heap_allocator(), job->block, job->block_size, 1, RB_MEMORY_TAG_FILE);
+    *job = (file_job){0};
+    /* Its failure, if any, is told only there: not to be dropped by those that follow. */
+    rb_log_drain();
+}
+
+bool rb_file_writer_queue(rb_string path, const void *bytes, usize size, bool create_folders) {
+    RB_ASSERT(path.data != NULL && (bytes != NULL || size == 0));
+    if (g_file_writer.thread == NULL && !file_writer_start()) {
+        return false;
+    }
+    while (g_file_writer.ring.count > 0 && rb_os_semaphore_try_wait(&g_file_writer.written)) {
+        file_writer_free_oldest();
+    }
+    if (g_file_writer.ring.count == RB_FILE_WRITER_CAPACITY) {
+        rb_os_semaphore_wait(&g_file_writer.written);
+        file_writer_free_oldest();
+    }
+
+    file_job job = {.path_size = path.length + 1, .create_folders = create_folders};
+    job.block_size = job.path_size + size;
+    job.block = rb_alloc_uninit(rb_heap_allocator(), job.block_size, 1, RB_MEMORY_TAG_FILE);
+    if (job.block == NULL) {
+        return false;
+    }
+    memcpy(job.block, path.data, path.length);
+    job.block[path.length] = '\0';
+    if (size > 0) {
+        memcpy(job.block + job.path_size, bytes, size);
+    }
+    /* A free slot is certain, from the wait above. */
+    u32 slot = 0;
+    rb_ring_push_index(&g_file_writer.ring, &slot);
+    g_file_writer.jobs[slot] = job;
+    rb_os_semaphore_post(&g_file_writer.queued);
+    return true;
+}
+
+void rb_file_writer_wait(void) {
+    while (g_file_writer.ring.count > 0) {
+        rb_os_semaphore_wait(&g_file_writer.written);
+        file_writer_free_oldest();
+    }
+}
+
+void rb_file_writer_stop(void) {
+    if (g_file_writer.thread == NULL) {
+        return;
+    }
+    rb_file_writer_wait();
+    g_file_writer.quit = true;
+    rb_os_semaphore_post(&g_file_writer.queued);
+    rb_thread_join(g_file_writer.thread);
+    g_file_writer.thread = NULL;
+    rb_os_semaphore_deinit(&g_file_writer.queued);
+    rb_os_semaphore_deinit(&g_file_writer.written);
+}

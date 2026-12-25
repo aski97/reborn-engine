@@ -220,11 +220,12 @@ RB_API bool rb_json_read_file(rb_string path, const rb_file_read_desc *file,
                               const rb_json_parse_desc *json, rb_json_doc **out);
 
 /**
- * Writes the writer's document to a file, in one step as rb_file_write.
+ * Writes the writer's document to a file, in one step as rb_file_write. The
+ * writer can be destroyed at once, also when `file` asks for the background.
  *
  * @param file NULL: every default
- * @return false (logged) when the document is not whole or the write fails; the
- *     old file is untouched
+ * @return false (logged) when the document is not whole or rb_file_write
+ *     returns false; the old file is untouched
  */
 RB_API bool rb_json_write_file(rb_json_writer *writer, rb_string path,
                                const rb_file_write_desc *file);

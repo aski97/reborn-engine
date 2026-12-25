@@ -95,11 +95,12 @@ bool blink_save_store(const blink_progress *progress) {
         return false;
     }
     blink_save_write(progress, writer);
-    bool ok = rb_json_write_file(writer, rb_string_from_cstr(BLINK_SAVE_FILE),
-                                 &(rb_file_write_desc){.root = RB_FILE_ROOT_SAVES});
+    /* In the background: the last effects still move while the disk takes its time. */
+    rb_file_write_desc file = {.root = RB_FILE_ROOT_SAVES, .background = true};
+    bool               ok = rb_json_write_file(writer, rb_string_from_cstr(BLINK_SAVE_FILE), &file);
     rb_json_writer_destroy(writer);
     if (ok) {
-        RB_LOG_INFO("Save: best %u, %u coins, in \"%s\"", progress->best, progress->coins,
+        RB_LOG_INFO("Save: best %u, %u coins, to \"%s\"", progress->best, progress->coins,
                     BLINK_SAVE_FILE);
     }
     return ok;

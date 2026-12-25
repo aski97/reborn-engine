@@ -15,6 +15,7 @@
 #include <string.h>
 
 #include "core/file/file_internal.h"
+#include "core/file/file_writer.h"
 #include "core/os/os_file.h"
 
 /* ============================================================================
@@ -315,6 +316,8 @@ bool rb_file_read(rb_string path, const rb_file_read_desc *desc, rb_file_data *o
     if (file_full_path(filled.root, path, full).data == NULL) {
         return false;
     }
+    /* A write still in the background may be of this file: without it, the old one is read. */
+    rb_file_writer_wait();
     /* "rb": Windows would otherwise turn "\r\n" into "\n" and stop at a 0x1A byte. */
     FILE *file = rb_os_file_open(full, "rb");
     if (file == NULL) {
@@ -352,6 +355,9 @@ rb_string rb_file_data_get_text(const rb_file_data *data) {
  * Writing
  * ========================================================================== */
 
+/* Where the bytes go first, beside the file they then replace. */
+#define FILE_TEMP_SUFFIX ".tmp"
+
 /*
  * Every folder on `path` up to its last '/', created if missing. Failures are
  * left to the open that follows, which logs why.
@@ -380,27 +386,18 @@ rb_string rb_file_prepare_path(rb_file_root root, rb_string path, char *out) {
     return full;
 }
 
-bool rb_file_write(rb_string path, const void *bytes, usize size, const rb_file_write_desc *desc) {
-    RB_ASSERT(path.data != NULL && (bytes != NULL || size == 0));
-    rb_file_write_desc filled = desc != NULL ? *desc : (rb_file_write_desc){0};
-    char               full[RB_FILE_PATH_MAX];
-    if (file_full_path(filled.root, path, full).data == NULL) {
-        return false;
-    }
+bool rb_file_write_now(const char *path, const void *bytes, usize size, bool create_folders) {
+    RB_ASSERT(path != NULL && (bytes != NULL || size == 0));
     char temp[RB_FILE_PATH_MAX];
-    int  written = snprintf(temp, sizeof(temp), "%s.tmp", full);
-    if (written < 0 || (usize)written >= sizeof(temp)) {
-        RB_LOG_ERROR("File \"%s\": the path is longer than %u bytes", temp, RB_FILE_PATH_MAX - 1);
-        return false;
-    }
+    int  written = snprintf(temp, sizeof(temp), "%s" FILE_TEMP_SUFFIX, path);
+    RB_ASSERT(written > 0 && (usize)written < sizeof(temp));
 
     /*
      * Next to the file, so the move stays within one folder, one volume: a
      * rename, not a copy. The old file is untouched until then.
      */
     FILE *file = rb_os_file_open(temp, "wb");
-    /* The saves' folders are the engine's to make; the user's must exist. */
-    if (file == NULL && errno == ENOENT && filled.root == RB_FILE_ROOT_SAVES) {
+    if (file == NULL && errno == ENOENT && create_folders) {
         file_create_folders((rb_string){temp, (usize)written});
         file = rb_os_file_open(temp, "wb");
     }
@@ -428,10 +425,34 @@ bool rb_file_write(rb_string path, const void *bytes, usize size, const rb_file_
         rb_os_file_remove(temp);
         return false;
     }
-    if (!rb_os_file_replace(temp, full)) {
-        RB_LOG_ERROR("File \"%s\": cannot replace it (%s)", full, strerror(errno));
+    if (!rb_os_file_replace(temp, path)) {
+        RB_LOG_ERROR("File \"%s\": cannot replace it (%s)", path, strerror(errno));
         rb_os_file_remove(temp);
         return false;
     }
     return true;
+}
+
+bool rb_file_write(rb_string path, const void *bytes, usize size, const rb_file_write_desc *desc) {
+    RB_ASSERT(path.data != NULL && (bytes != NULL || size == 0));
+    rb_file_write_desc filled = desc != NULL ? *desc : (rb_file_write_desc){0};
+    char               data[RB_FILE_PATH_MAX];
+    /* Here, not on the writer's thread: a path that is wrong is the caller's to know. */
+    rb_string full = file_full_path(filled.root, path, data);
+    if (full.data == NULL) {
+        return false;
+    }
+    if (full.length + strlen(FILE_TEMP_SUFFIX) >= RB_FILE_PATH_MAX) {
+        RB_LOG_ERROR("File \"%s" FILE_TEMP_SUFFIX "\": the path is longer than %u bytes", data,
+                     RB_FILE_PATH_MAX - 1);
+        return false;
+    }
+    /* The saves' folders are the engine's to make; the user's must exist. */
+    bool create_folders = filled.root == RB_FILE_ROOT_SAVES;
+    if (filled.background && rb_file_writer_queue(full, bytes, size, create_folders)) {
+        return true;
+    }
+    /* After those in the background: an older one must not land on top of this. */
+    rb_file_writer_wait();
+    return rb_file_write_now(data, bytes, size, create_folders);
 }

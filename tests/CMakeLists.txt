@@ -30,6 +30,7 @@ reborn_add_test_executable(reborn_tests
     core/containers/test_ring.c
     core/containers/test_spsc_ring.c
     core/file/test_file.c
+    core/file/test_file_writer.c
     core/json/test_json_file.c
     core/json/test_json_read.c
     core/json/test_json_write.c
@@ -42,6 +43,7 @@ reborn_add_test_executable(reborn_tests
     core/os/test_clock.c
     core/os/test_library.c
     core/os/test_memory.c
+    core/os/test_semaphore.c
     core/test_assert.c
     core/test_assert_disabled.c
     core/test_bytes.c
@@ -87,6 +89,7 @@ reborn_add_test_executable(reborn_tests
     support/assets_fixture.c
     support/common_fixture.c
     support/failing_allocator.c
+    support/folders.c
     support/png_bytes.c
     support/test_failing_allocator.c
     support/wav_bytes.c

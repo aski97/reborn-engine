@@ -17,6 +17,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 - Platform: a window has its program's icon with no code: on Windows the executable's, on Linux
   `icon.png` in the assets (ADR 0070).
 - Memory: `RB_MEMORY_TAG_MODULE`, what the modules allocate.
+- Files: `background` of `rb_file_write_desc`, for `rb_json_write_file` too: a thread of the engine's
+  writes the file, and the game does not wait for the disk, at times over 100 ms. True then means
+  accepted: what the disk refuses later is in the log. The run ends once every file is written
+  (ADR 0077).
 - App: `rb_app_get_assets`, the game's assets (`<reborn/asset/assets.h>`): `rb_assets_load_texture`
   and `rb_assets_load_sound` load a file once, whoever asks for it, and keep it until the end of the
   run; `rb_assets_get_infos` tells what is loaded (ADR 0074).
@@ -71,6 +75,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   alpha. A translucent color brighter than white (`rb_color_linear` above 1) is brighter than before
   (ADR 0069).
 - Blink, Orbit: the sounds come from the asset manager; nothing else changes.
+- Blink, Orbit: a save no longer stops the last effects: it is written in the background (ADR 0077).
 - Sandbox: the overview shows the contents of every hall, no longer only their names.
 
 ### Removed

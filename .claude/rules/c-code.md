@@ -25,8 +25,9 @@ with examples. Here is what is needed at every line.
 - In the engine and the games, diagnostics go through `RB_LOG_*`, never `printf`; files through
   `<reborn/core/file.h>`, never `fopen` outside `core/os/`.
 - Engine code belongs to the main thread unless its comment says otherwise. Shared data through
-  `<stdatomic.h>`; other threads reach a main-thread system by messages, never by locks taken on the
-  audio thread (`docs/features/threads.md`).
+  `<stdatomic.h>`, or plain data handed over with a semaphore (`core/os/os_semaphore.h`); other
+  threads reach a main-thread system by messages, never by locks taken on the audio thread
+  (`docs/features/threads.md`).
 - `RB_ASSERT` only for bugs in the calling code: required pointers at public entry points, invariants
   whose violation would silently corrupt state. What input or the environment can cause (missing
   file, no X server) is logged and returned. Conditions have no side effects: release drops them.

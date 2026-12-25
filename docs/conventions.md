@@ -111,7 +111,7 @@ limits, who owns the memory, what a failure leaves.
  * Creates or replaces the file at `path` in one step: it is the old one whole
  * or the new one whole, never half written, even after a power cut.
  *
- * Slow, at times over 100 ms: not in the middle of play.
+ * Slow, at times over 100 ms: in the middle of play, `background`.
  *
  * @param path relative to the root; its folder must exist, except under the saves
  * @param desc NULL: every default

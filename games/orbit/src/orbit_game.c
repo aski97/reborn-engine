@@ -279,10 +279,6 @@ static void game_update(void *state, rb_app *app, f64 dt) {
     orbit_cues cues;
     orbit_sound_cues(&events, &cues);
     orbit_sounds_play(&game->sounds, rb_app_get_audio(app), &cues);
-    /*
-     * The write holds the game still, up to over 100 ms: unnoticed, since it
-     * comes at game over, with nothing to play.
-     */
     if (orbit_save_wanted(&events)) {
         orbit_save_store(&game->rules.progress);
     }

@@ -45,7 +45,7 @@ typedef enum rb_memory_tag {
     RB_MEMORY_TAG_RENDERER, /* renderer state, Vulkan queries */
     RB_MEMORY_TAG_TEXT,     /* fonts and their atlas pixels before upload */
     RB_MEMORY_TAG_IMAGE,    /* loaded images, what encoding and decoding work in, captured frames */
-    RB_MEMORY_TAG_FILE,     /* files read whole, until their user frees them */
+    RB_MEMORY_TAG_FILE,     /* files read whole, until freed; those waiting to be written */
     RB_MEMORY_TAG_THREAD,   /* threads and their log queues */
     RB_MEMORY_TAG_AUDIO,    /* the audio system, its device state, the sounds' samples */
     RB_MEMORY_TAG_COMMAND,  /* the command registry's map */

@@ -74,9 +74,11 @@ the sandbox.
   - [x] The frame and the step on every line, to match it with commands and screenshots
   - [x] The last 5 runs kept instead of overwritten: a player who starts the game again after a
         crash no longer loses its log; two copies at once have a file each
-- [ ] Files written on another thread: a write may take over 100 ms (ADR 0046), and Seedling saves
-      while it is played. Blink and Orbit save at game over, while the last effects still move, and
-      Blink in the shop, whose icons do
+- [x] Files written on another thread: a write may take over 100 ms (ADR 0046), and Seedling saves
+      while it is played (ADR 0077)
+  - [x] Asked for by a field of the write, the JSON files' too; all written before the run ends
+  - [x] A thread that sleeps until there is a file: semaphores, inside the engine
+  - [x] Blink and Orbit save this way
 
 **The garden**
 - [ ] Walking in the garden: the character animated, stopped by what is solid, followed by the camera
@@ -114,6 +116,8 @@ Seedling's shop and a settings page in each game
 
 **The rest of the game**
 - [ ] Title, pause, settings, sounds, save, commands, icon, README, replay session, package
+- [ ] A save that failed (a full disk) told to the player, not only to the log: the outcome of a file
+      written in the background (ADR 0077)
 - [ ] To weigh when it has them, as Blink and Orbit each write their own: the effects' slots, and
       reading and writing `save.json` around the game's document
 
@@ -179,6 +183,7 @@ In order; each gets a version when it starts.
         search, splitting and an `f32` read from a part of a text, with the first text parser; a
         string that grows, with text fields
 - [ ] Threading beyond the audio thread's needs (threads, atomics and logging: v0.3.0, ADR 0033)
+  - [x] Semaphores, inside the engine: a thread that sleeps until it has work (v0.5.0, ADR 0077)
   - [ ] Mutexes and condition variables, when threads must wait for each other (e.g.
         asynchronous asset loading)
   - [ ] Job system (a pool of worker threads), when a game has parallel work (Swarm)

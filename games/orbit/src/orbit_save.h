@@ -42,7 +42,10 @@ bool orbit_save_wanted(const orbit_events *events);
  */
 orbit_progress orbit_save_load(void);
 
-/* Writes save.json, pretty, for people to read: false (logged) when it fails. */
+/*
+ * Writes save.json in the background, pretty, for people to read. False (logged)
+ * when it cannot be asked for; what the disk refuses is only logged.
+ */
 bool orbit_save_store(const orbit_progress *progress);
 
 #endif /* ORBIT_SAVE_H */

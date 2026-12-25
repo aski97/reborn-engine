@@ -48,6 +48,7 @@ set(REBORN_SOURCES
     src/core/containers/ring.c
     src/core/containers/spsc_ring.c
     src/core/file/file.c
+    src/core/file/file_writer.c
     src/core/hash.c
     src/core/json/json_file.c
     src/core/json/json_read.c
@@ -110,6 +111,7 @@ if(WIN32)
         src/core/os/win32/win32_file.c
         src/core/os/win32/win32_library.c
         src/core/os/win32/win32_memory.c
+        src/core/os/win32/win32_semaphore.c
         src/core/os/win32/win32_socket.c
         src/core/os/win32/win32_thread.c
         src/core/os/win32/win32_utf8.c
@@ -126,6 +128,7 @@ elseif(LINUX)
         src/core/os/linux/linux_file.c
         src/core/os/linux/linux_library.c
         src/core/os/linux/linux_memory.c
+        src/core/os/linux/linux_semaphore.c
         src/core/os/linux/linux_socket.c
         src/core/os/linux/linux_thread.c
         src/platform/linux/xlib_icon.c

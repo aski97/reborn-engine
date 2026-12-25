@@ -275,10 +275,6 @@ static void game_update(void *state, rb_app *app, f64 dt) {
     blink_cues cues;
     blink_sound_cues(&events, &cues);
     blink_sounds_play(&game->sounds, rb_app_get_audio(app), &cues);
-    /*
-     * The write holds the game still, up to over 100 ms: unnoticed, since it
-     * comes at game over or in the shop, with nothing to play.
-     */
     if (blink_save_wanted(&events)) {
         blink_save_store(&game->rules.progress);
     }

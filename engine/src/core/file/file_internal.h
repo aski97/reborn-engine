@@ -6,7 +6,7 @@
 /*
  * Files: the part of the reader the tests drive directly, the saves folder the
  * app sets from --save-dir, the full path of a file written as it goes (the
- * log's), and the running program's name.
+ * log's), the write itself on whichever thread, and the running program's name.
  */
 #ifndef RB_CORE_FILE_FILE_INTERNAL_H
 #define RB_CORE_FILE_FILE_INTERNAL_H
@@ -52,6 +52,14 @@ bool rb_file_set_saves_dir(rb_string folder);
  * when the path cannot be built.
  */
 rb_string rb_file_prepare_path(rb_file_root root, rb_string path, char *out);
+
+/*
+ * rb_file_write once the path is known: `path` as the system takes it, with
+ * room for ".tmp" below RB_FILE_PATH_MAX. `create_folders`: those missing on it
+ * are created. False (logged) as rb_file_write. From any thread, one at a time
+ * for the same path: two would share the temporary file.
+ */
+bool rb_file_write_now(const char *path, const void *bytes, usize size, bool create_folders);
 
 /*
  * The running program's name, without its folder and ".exe": "orbit". It names

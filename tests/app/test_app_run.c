@@ -13,6 +13,8 @@
 #include <string.h>
 
 #include <reborn/app/app.h>
+#include <reborn/core/file.h>
+#include <reborn/core/thread.h>
 
 #include "app/app_state.h"
 #include "renderer/renderer_state.h"
@@ -386,6 +388,68 @@ RB_TEST(app_run, game_memory_left_at_shutdown_is_reported) {
     RB_EXPECT_EQ_UINT(log.leak_lines, 1);
     RB_EXPECT_EQ_STR(log.leak, "Memory leak (game): 1 block, 4 KiB never freed");
     rb_free(rb_heap_allocator(), g_rec.game_block, g_rec.game_block_size, 8, RB_MEMORY_TAG_GAME);
+}
+
+/* ============================================================================
+ * Files in the background
+ * ========================================================================== */
+
+#define SAVED_AT_SHUTDOWN "test_app_run_saved.txt"
+
+static void shutdown_saving(void *state, rb_app *app) {
+    (void)state;
+    (void)app;
+    rb_file_write(RB_STRING(SAVED_AT_SHUTDOWN), "last", 4,
+                  &(rb_file_write_desc){.background = true});
+}
+
+/* A game that saves on its way out: the run waits for the file, and ends the thread. */
+RB_TEST(app_run, files_in_the_background_are_written_before_the_run_returns) {
+    remove(SAVED_AT_SHUTDOWN);
+    reset_recorder(true, 1);
+    rb_app_callbacks callbacks = TEST_CALLBACKS;
+    callbacks.shutdown = shutdown_saving;
+    RB_EXPECT_EQ_INT(rb_app_run(&callbacks, 0, NULL), 0);
+    RB_EXPECT_EQ_UINT(rb_thread_get_count(), 0);
+    RB_EXPECT_EQ_UINT(rb_memory_get_stats(RB_MEMORY_TAG_FILE).live_blocks, 0);
+    /* C's own fopen: the engine's read would wait for the file itself. */
+    char  text[8] = {0};
+    FILE *file = fopen(SAVED_AT_SHUTDOWN, "rb");
+    RB_REQUIRE(file != NULL);
+    RB_EXPECT_EQ_UINT(fread(text, 1, sizeof(text), file), 4);
+    fclose(file);
+    RB_EXPECT_EQ_STR(text, "last");
+    remove(SAVED_AT_SHUTDOWN);
+}
+
+#define SAVED_AT_CONFIGURE "test_app_run_configured.txt"
+
+static bool configure_saving_then_failing(rb_app_config *config) {
+    test_configure(config);
+    rb_file_write(RB_STRING(SAVED_AT_CONFIGURE), "early", 5,
+                  &(rb_file_write_desc){.background = true});
+    return false;
+}
+
+static bool configure_saving_an_invalid_config(rb_app_config *config) {
+    configure_saving_then_failing(config);
+    config->update_rate = 0;
+    return true;
+}
+
+/* A run that stops before it starts anything keeps the promise too. */
+RB_TEST(app_run, files_in_the_background_are_written_when_the_start_stops_at_configure) {
+    bool (*const configures[])(rb_app_config *) = {configure_saving_then_failing,
+                                                   configure_saving_an_invalid_config};
+    for (usize i = 0; i < RB_ARRAY_COUNT(configures); ++i) {
+        remove(SAVED_AT_CONFIGURE);
+        reset_recorder(true, 1);
+        rb_app_callbacks callbacks = TEST_CALLBACKS;
+        callbacks.configure = configures[i];
+        RB_EXPECT_EQ_INT(rb_app_run(&callbacks, 0, NULL), 1);
+        RB_EXPECT_EQ_UINT(rb_thread_get_count(), 0);
+        RB_EXPECT_EQ_INT(remove(SAVED_AT_CONFIGURE), 0); /* it was there */
+    }
 }
 
 /* ============================================================================

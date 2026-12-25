@@ -25,7 +25,14 @@
  *                &(rb_file_read_desc){.root = RB_FILE_ROOT_SAVES, .optional = true}, &save);
  *   if (save.bytes == NULL) { ... no save yet ... }
  *
- * Failures are logged and return false.
+ * A game that saves while it is played writes in the background, and does not
+ * wait for the disk:
+ *
+ *   rb_file_write(RB_STRING("best.json"), text.data, text.length,
+ *                 &(rb_file_write_desc){.root = RB_FILE_ROOT_SAVES, .background = true});
+ *
+ * Failures are logged and return false; in the background, the disk's are only
+ * logged.
  */
 #ifndef RB_CORE_FILE_H
 #define RB_CORE_FILE_H
@@ -108,6 +115,15 @@ RB_API rb_string rb_file_data_get_text(const rb_file_data *data);
 /** How to write a file. Every field defaults to zero. */
 typedef struct rb_file_write_desc {
     rb_file_root root;
+    /*
+     * Written by a thread of the engine's: the call copies the bytes and
+     * returns. True then means accepted, not written: what the disk refuses
+     * later (full, no permission) is only logged. Files are written in the
+     * order asked for; a read, or a write not in the background, waits for them
+     * first. rb_app_run writes them all before it returns; a crash loses those
+     * still waiting, never the file they were to replace.
+     */
+    bool background;
 } rb_file_write_desc;
 
 /**
@@ -115,13 +131,14 @@ typedef struct rb_file_write_desc {
  * or the new one whole, never half written, even after a power cut. The bytes
  * go to "<path>.tmp", forced to the disk, which is then moved over the file.
  *
- * Slow, at times over 100 ms: not in the middle of play.
+ * Slow, at times over 100 ms: in the middle of play, `background`.
  *
  * @param path from the root in `desc`: the current directory by default. Its
  *     folder must exist, except under the saves, which create it
  * @param bytes NULL only when `size` is 0
  * @param desc NULL: every default
- * @return false (logged) when it cannot be written; the old file is untouched
+ * @return false (logged) when it cannot be written; the old file is untouched.
+ *     In the `background`, only what is known at once: a path that is wrong
  */
 RB_API bool rb_file_write(rb_string path, const void *bytes, usize size,
                           const rb_file_write_desc *desc);

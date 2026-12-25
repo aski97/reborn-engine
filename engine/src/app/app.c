@@ -21,6 +21,7 @@
 #include "asset/assets_internal.h"
 #include "audio/audio_internal.h"
 #include "core/file/file_internal.h"
+#include "core/file/file_writer.h"
 #include "core/log_internal.h"
 #include "core/memory/memory_internal.h"
 #include "core/os/os_console.h"
@@ -220,6 +221,8 @@ static void app_shutdown(rb_app *app) {
         /* Closes the window too. */
         rb_platform_shutdown(app->platform);
     }
+    /* What the game saved last, with the window gone: nobody watches it wait for the disk. */
+    rb_file_writer_stop();
     app_log_memory(app);
     rb_arena_deinit(&app->frame);
     rb_arena_deinit(&app->persistent);
@@ -585,6 +588,8 @@ int rb_app_run_checked(const rb_app_callbacks *callbacks, int argc, char **argv,
     rb_app_failure_watch(&report.failure);
     int code = app_run_versioned(callbacks, argc, argv, header_version, &report);
     rb_app_failure_unwatch(&report.failure);
+    /* What configure asked for, in a run that stopped before there was an app to shut down. */
+    rb_file_writer_stop();
     /*
      * Without a console a failed start would look like a double click that did
      * nothing. With one, a script or an agent may be waiting for the exit code:

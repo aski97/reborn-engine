@@ -69,11 +69,12 @@ bool orbit_save_store(const orbit_progress *progress) {
         return false;
     }
     orbit_save_write(progress, writer);
-    bool ok = rb_json_write_file(writer, rb_string_from_cstr(ORBIT_SAVE_FILE),
-                                 &(rb_file_write_desc){.root = RB_FILE_ROOT_SAVES});
+    /* In the background: the last effects still move while the disk takes its time. */
+    rb_file_write_desc file = {.root = RB_FILE_ROOT_SAVES, .background = true};
+    bool               ok = rb_json_write_file(writer, rb_string_from_cstr(ORBIT_SAVE_FILE), &file);
     rb_json_writer_destroy(writer);
     if (ok) {
-        RB_LOG_INFO("Save: best %u, in \"%s\"", progress->best, ORBIT_SAVE_FILE);
+        RB_LOG_INFO("Save: best %u, to \"%s\"", progress->best, ORBIT_SAVE_FILE);
     }
     return ok;
 }
