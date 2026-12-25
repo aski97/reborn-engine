@@ -4,20 +4,37 @@
 #
 #   -D GAME=<path>       the game's executable
 #   -D CHECK=<path>      reborn_replay_check
-#   -D REFERENCE=<dir>   session.txt, replies.jsonl, the save, the captures
+#   -D REFERENCE=<dir>   session.txt, replies.jsonl, the save, the captures; assets/, if there is
+#                        one, holds files the session plays with in place of the game's
 #   -D RESULTS=<dir>     emptied, then filled with what the game gives, under the same names
-#   -D WORK=<dir>        emptied, then the player's folder and the log
+#   -D WORK=<dir>        emptied, then the player's folder, the log and the copy of the game played
 #   -D LIMIT=<seconds>   for the game to play the session and quit
 # =============================================================================
 
 file(REMOVE_RECURSE "${RESULTS}" "${WORK}")
 file(MAKE_DIRECTORY "${RESULTS}" "${WORK}")
 
+# A copy of the game, whose assets the reference's own can replace: a number tuned in the game's
+# file is no change of the code, and must not ask for a new reference.
+cmake_path(GET GAME PARENT_PATH game_dir)
+cmake_path(GET GAME FILENAME game_file)
+cmake_path(GET GAME STEM LAST_ONLY game_name)
+file(COPY "${GAME}" DESTINATION "${WORK}/game")
+file(COPY "${game_dir}/assets/${game_name}" DESTINATION "${WORK}/game/assets")
+if(IS_DIRECTORY "${REFERENCE}/assets")
+    # Not file(COPY): it leaves a file that is there already with the same time, to the second.
+    execute_process(
+        COMMAND "${CMAKE_COMMAND}" -E copy_directory
+            "${REFERENCE}/assets" "${WORK}/game/assets/${game_name}"
+        COMMAND_ERROR_IS_FATAL ANY
+    )
+endif()
+
 # lavapipe alone, whatever GPU the machine has: the captures are its pixels.
 set(ENV{VK_LOADER_DRIVERS_SELECT} "*lvp*")
 
 execute_process(
-    COMMAND "${GAME}" --script "${REFERENCE}/session.txt" --save-dir "${WORK}"
+    COMMAND "${WORK}/game/${game_file}" --script "${REFERENCE}/session.txt" --save-dir "${WORK}"
     WORKING_DIRECTORY "${RESULTS}"
     OUTPUT_FILE "${RESULTS}/replies.jsonl"
     ERROR_FILE "${WORK}/stderr.txt"
@@ -39,9 +56,9 @@ if(saves)
     file(COPY ${saves} DESTINATION "${RESULTS}")
 endif()
 
-# The same files on both sides.
+# The same files on both sides, but for what the session is played with.
 file(GLOB expected RELATIVE "${REFERENCE}" "${REFERENCE}/*")
-list(REMOVE_ITEM expected session.txt)
+list(REMOVE_ITEM expected session.txt assets)
 file(GLOB actual RELATIVE "${RESULTS}" "${RESULTS}/*")
 set(missing ${expected})
 list(REMOVE_ITEM missing ${actual})

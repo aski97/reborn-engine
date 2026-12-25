@@ -12,6 +12,9 @@
 
 #define DT (1.0f / 60.0f)
 
+/* The tests' own, so that tuning the game does not change what they expect. */
+static const seedling_tuning TUNING = {.walk_speed = 72.0f};
+
 #define EXPECT_AT(state, ex, ey) RB_EXPECT_VEC2_NEAR((state).farmer.position, ex, ey, 1e-3)
 
 /* `#` is solid; every row as long as the first. */
@@ -30,7 +33,7 @@ static seedling_state walled(rb_vec2 start) {
     static const char *const ROWS[] = {"......", "...#..", "...#..", "...#..", "......"};
     seedling_ground          ground = garden(ROWS, RB_ARRAY_COUNT(ROWS));
     seedling_state           state;
-    seedling_start(&state, &SEEDLING_DEFAULT_TUNING, &ground, start);
+    seedling_start(&state, &TUNING, &ground, start);
     return state;
 }
 
@@ -139,7 +142,7 @@ RB_TEST(seedling_rules, a_gap_of_one_cell_lets_the_farmer_through) {
     static const char *const ROWS[] = {".....", "#.#.#", "....."};
     seedling_ground          ground = garden(ROWS, RB_ARRAY_COUNT(ROWS));
     seedling_state           state;
-    seedling_start(&state, &SEEDLING_DEFAULT_TUNING, &ground, (rb_vec2){22.0f, 8.0f});
+    seedling_start(&state, &TUNING, &ground, (rb_vec2){22.0f, 8.0f});
     walk(&state, 0.0f, 1.0f, 30);
     EXPECT_AT(state, 22.0f, 44.0f);
 }

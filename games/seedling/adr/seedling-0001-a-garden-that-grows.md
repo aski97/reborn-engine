@@ -55,8 +55,17 @@ built on Seedling's real files.
    does not change, while a fence must go when its plot is bought.
 3. A physics of boxes in the engine — Hollow's, which needs gravity and thin platforms.
 
+**I. Where the game's numbers are**
+1. In a file, and only there: one place that has them, changed without compiling again; the game
+   does not start without it.
+2. In the code, the file changing some of them: it always starts; two values for the same thing.
+
+**J. A mistake in that file**
+1. The game does not start, and says what is wrong.
+2. A default in its place, as for a save: a number is changed, nothing happens, nobody knows why.
+
 ## Decision
-**A3, B2, C2, D1, E1, F1, G1, H1.** All the numbers are first values, tuned by playing.
+**A3, B2, C2, D1, E1, F1, G1, H1, I1, J1.** All the numbers are first values, tuned by playing.
 
 - **The loop:** hoe a tile, plant, water, harvest, sell at the stall; the money buys seeds, tools,
   land. The watering can holds a few doses and is filled at the well. Wild seeds, carrots, appear in
@@ -98,6 +107,12 @@ built on Seedling's real files.
 - **The save:** the money, the seeds and the harvest carried, the tools, the plots owned, the
   character, and every tile worked with its plant. It is written while playing: a write may take
   over 100 ms (ADR 0046), so it moves to another thread.
+- **The numbers:** `assets/tuning.json`, an object for each subject (`farmer.walk_speed`), read at
+  the start. It holds what is tuned by playing: prices, times, speeds. What the art or the
+  collisions depend on (the feet's box) stays in the code. Strict JSON, without comments: a unit
+  that is not plain is in the key (`grow_seconds`). A key missing, unknown, written twice or out of
+  its range is an error. The rules' tests and the replay have numbers of their own: they check the
+  code, whatever the game is tuned to.
 - **Left for later:** helpers, orders, a greenhouse, seasons, day and night, animals.
 
 ## Consequences

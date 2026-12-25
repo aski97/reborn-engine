@@ -15,6 +15,7 @@
 #include "seedling_input.h"
 #include "seedling_map.h"
 #include "seedling_rules.h"
+#include "seedling_tuning.h"
 #include "seedling_view.h"
 
 typedef struct seedling_game {
@@ -87,7 +88,11 @@ static const rb_command_desc SEEDLING_COMMANDS[] = {
 static bool game_init(void *state, rb_app *app) {
     seedling_game *game = state;
     rb_assets     *assets = rb_app_get_assets(app);
-    /* Without its garden or its farmer there is no game: the reason is in the log. */
+    /* Without its numbers, its garden or its farmer there is no game: the reason is in the log. */
+    seedling_tuning tuning;
+    if (!seedling_tuning_load(&tuning)) {
+        return false;
+    }
     game->farmers = rb_assets_load_texture(assets, RB_STRING("images/seedling.png"), NULL);
     if (!rb_texture_is_valid(rb_app_get_renderer(app), game->farmers)) {
         return false;
@@ -100,7 +105,7 @@ static bool game_init(void *state, rb_app *app) {
         seedling_map_unload(&game->map);
         return false;
     }
-    seedling_start(&game->rules, &SEEDLING_DEFAULT_TUNING, &ground, game->map.start);
+    seedling_start(&game->rules, &tuning, &ground, game->map.start);
     game->previous = game->rules.farmer;
     seedling_view_start(&game->view, &game->rules, rb_app_get_window_pixels(app));
     RB_LOG_INFO("Arrows or WASD to walk");

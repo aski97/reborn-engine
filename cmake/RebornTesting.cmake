@@ -47,9 +47,11 @@ endfunction()
 #
 # The test <game>_replay.session: the game plays the session recorded in
 # tests/replay/ of its folder and must give the replies, the captures and the
-# save kept there. Only with REBORN_REPLAY_TESTS: the reference is what the
-# Linux container gives, its math library and its software Vulkan driver
-# included, and another machine rounds differently.
+# save kept there. Files in tests/replay/assets/ take the place of the game's own
+# for the session: its numbers, so that tuning the game leaves the reference
+# good. Only with REBORN_REPLAY_TESTS: the reference is what the Linux container
+# gives, its math library and its software Vulkan driver included, and another
+# machine rounds differently.
 # =============================================================================
 function(reborn_add_replay_test game)
     if(NOT REBORN_REPLAY_TESTS)

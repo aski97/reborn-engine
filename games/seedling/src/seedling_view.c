@@ -20,7 +20,7 @@
 #define VIEW_WIDTH  320.0f
 #define VIEW_HEIGHT 180.0f
 
-/* How ready the camera is, per second: half a cell behind a farmer who walks. */
+/* How ready the camera is, per second: behind a farmer who walks by the speed divided by this. */
 #define VIEW_FOLLOW_RATE 8.0f
 
 /*
@@ -120,7 +120,7 @@ void seedling_view_draw(const seedling_map *map, rb_texture farmers,
 
     /* The figure stands on the bottom of the feet's box. */
     rb_vec2       feet = rb_vec2_lerp(previous->position, state->farmer.position, alpha);
-    f32           bottom = feet.y + state->tuning.feet.y * 0.5f;
+    f32           bottom = feet.y + SEEDLING_FEET.y * 0.5f;
     seedling_pose pose = seedling_view_pose(&state->farmer);
     rb_renderer_draw_sprite(
         renderer, &(rb_sprite){.rect = {feet.x - SEEDLING_CELL * 0.5f, bottom - SEEDLING_CELL,

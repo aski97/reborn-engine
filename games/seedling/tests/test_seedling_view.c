@@ -12,13 +12,15 @@
 
 #define DT (1.0f / 60.0f)
 
+static const seedling_tuning TUNING = {.walk_speed = 72.0f};
+
 static const rb_vec2 WINDOW = {1280.0f, 720.0f};
 
 /* The size of the real garden, 768x512 units, nothing solid in it. */
 static seedling_state garden(rb_vec2 start) {
     seedling_ground ground = {.width = 48, .height = 32};
     seedling_state  state;
-    seedling_start(&state, &SEEDLING_DEFAULT_TUNING, &ground, start);
+    seedling_start(&state, &TUNING, &ground, start);
     return state;
 }
 

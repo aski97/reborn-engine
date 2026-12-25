@@ -86,12 +86,17 @@ the sandbox.
   - [x] Collisions in the rules, against their own grid of solid cells (ADR seedling-0001)
   - [x] A camera that follows: damping that does not depend on the frame rate and the world's bounds,
         in the engine; how they combine is the game's (ADR 0078)
-- [ ] The game's numbers (prices, times, speeds) read from a JSON file at the start: tuned without
-      building again. Before the plants, which bring most of them
+- [x] The game's numbers read from a JSON file at the start, `tuning.json`: tuned without compiling
+      again (ADR seedling-0001). The walking speed now; the plants bring most of them
 - [ ] Growing: tiles hoed, planted, watered, harvested; plants that grow, thirst and die; the well,
       the wild seeds
   - [ ] How the garden's cells are kept, so that it can later grow by blocks of land: decided before
         the save writes them
+  - [ ] Their numbers in `tuning.json`, from a table that describes each one (name, place in the
+        struct, limits): one description to read, check and later edit them
+  - [ ] A JSON Schema of the file: the text editor suggests the keys, explains them and marks the
+        mistakes
+  - [ ] The file read again by a command, the garden left as it is
 
 **Interface**, for screens more complex than a column of buttons; what asks for it is
 Seedling's shop and a settings page in each game
@@ -468,7 +473,8 @@ with Orbit (v0.3.0, ADR 0032).
 - [ ] PNG files of 16 bits a channel, reduced to 8, and interlaced ones (ADR 0069, B3): refused with a
       reason today. When a game's art comes that way and cannot be saved again
 - [ ] JSON beyond saves (ADR 0047), each when its feature comes
-  - [ ] Comments and trailing commas (JSONC), with the first file written by hand (settings)
+  - [ ] Comments and trailing commas (JSONC), when a file written by hand needs them:
+        Seedling's numbers do not, and a tool that writes the file again would lose the comments
   - [ ] A writer that grows, when a document passes a fixed capacity (a level editor's)
   - [ ] Members found through a hash map, if objects with hundreds of keys appear
 - [ ] Assets given back by groups ("level 1"), when a game has levels (likely Hollow): what two groups
@@ -580,6 +586,9 @@ The device, the mixer, WAV files and sound effects come with Orbit (v0.3.0, ADR 
         lists that scroll
   - [ ] Navigation with a pad, with gamepads
   - [ ] Value inspection
+  - [ ] A panel that changes a game's numbers while it runs, a slider each, and writes them back to
+        the project's file, not to the copy beside the executable. After v0.5.0's sliders, on the
+        table that describes Seedling's; to decide whether that moves to the engine
   - [ ] In-game console: a command line with the replies next to it (ADR 0022), its input and
         history shared with the editor's
 

@@ -19,7 +19,7 @@
 #   assets/icon.png           the same icon on Linux, 256x256
 #   assets/                   what the game reads; CREDITS.md says who made it
 #   package/README.txt        for the player
-#   tests/replay/             the recorded session
+#   tests/replay/             the recorded session, with the assets of its own if it needs any
 #
 # <target> and <target>_tests are ordinary targets: after the call a game adds
 # to them what no other game needs.

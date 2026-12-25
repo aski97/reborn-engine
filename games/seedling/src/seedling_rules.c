@@ -10,10 +10,7 @@
 
 #include <reborn/core/assert.h>
 
-const seedling_tuning SEEDLING_DEFAULT_TUNING = {
-    .walk_speed = 72.0f, /* four cells and a half */
-    .feet = {10.0f, 6.0f},
-};
+const rb_vec2 SEEDLING_FEET = {10.0f, 6.0f};
 
 void seedling_start(seedling_state *state, const seedling_tuning *tuning,
                     const seedling_ground *ground, rb_vec2 start) {
@@ -123,18 +120,17 @@ static seedling_facing walk_facing(seedling_facing facing, rb_vec2 walk) {
 
 void seedling_step(seedling_state *state, const seedling_controls *controls, f32 dt) {
     RB_ASSERT(state != NULL && controls != NULL);
-    const seedling_tuning *tuning = &state->tuning;
-    seedling_farmer       *farmer = &state->farmer;
-    rb_vec2                walk = controls->walk;
+    seedling_farmer *farmer = &state->farmer;
+    rb_vec2          walk = controls->walk;
     if (rb_vec2_length(walk) > 1.0f) {
         walk = rb_vec2_normalize(walk);
     }
     farmer->facing = walk_facing(farmer->facing, walk);
 
     /* An axis at a time: what stops one leaves the other, and the farmer slides along a wall. */
-    rb_vec2 way = rb_vec2_scale(walk, tuning->walk_speed * dt);
+    rb_vec2 way = rb_vec2_scale(walk, state->tuning.walk_speed * dt);
     rb_vec2 before = farmer->position;
-    rb_vec2 half = rb_vec2_scale(tuning->feet, 0.5f);
+    rb_vec2 half = rb_vec2_scale(SEEDLING_FEET, 0.5f);
     farmer->position.x = walk_axis(&state->ground, true, (walk_span){before.x, half.x},
                                    (walk_span){before.y, half.y}, way.x);
     farmer->position.y = walk_axis(&state->ground, false, (walk_span){before.y, half.y},

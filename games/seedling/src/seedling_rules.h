@@ -8,7 +8,7 @@
  * GPU, no clock: the controls come in, the state comes out, so the rules run the
  * same in the game, in tests and in a replay.
  *
- *   seedling_start(&state, &SEEDLING_DEFAULT_TUNING, &ground, start);
+ *   seedling_start(&state, &tuning, &ground, start);
  *   seedling_step(&state, &controls, dt);   // once per fixed step
  *
  * The world's units are the pixels of the art, y down; a cell of the garden is
@@ -25,6 +25,14 @@
 
 /* Room for a garden of 64x64: the map in assets/ is 48x32. */
 #define SEEDLING_MAX_CELLS 4096u
+
+/*
+ * The box that meets what is solid: the feet, not the whole figure, so the head
+ * passes in front of a fence and a gap of one cell is easy to enter. Even whole
+ * numbers: half of them is exact, and where the feet stop against a cell they
+ * are exactly at its edge, not a rounding inside it.
+ */
+extern const rb_vec2 SEEDLING_FEET;
 
 /* ============================================================================
  * Data
@@ -47,19 +55,10 @@ typedef enum seedling_facing {
     SEEDLING_FACING_RIGHT,
 } seedling_facing;
 
-/* Balance numbers, kept out of the logic. */
+/* Balance numbers, kept out of the logic: the game's from its file, the tests' their own. */
 typedef struct seedling_tuning {
     f32 walk_speed; /* world units per second, the same in every direction */
-    /*
-     * The box that meets what is solid: the feet, not the whole figure, so the
-     * head passes in front of a fence and a gap of one cell is easy to enter.
-     * Even whole numbers: half of them is exact, and where the feet stop
-     * against a cell they are exactly at its edge, not a rounding inside it.
-     */
-    rb_vec2 feet;
 } seedling_tuning;
-
-extern const seedling_tuning SEEDLING_DEFAULT_TUNING;
 
 typedef struct seedling_farmer {
     rb_vec2         position; /* the middle of the feet */

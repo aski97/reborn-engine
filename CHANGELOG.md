@@ -10,6 +10,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 - Build: modules, optional libraries on the engine in `modules/<name>/`, which a game asks for in
   CMake; the engine includes none, as the sources' rules check. The first is `Reborn::Tilemap`
   (ADR 0075).
+- Tests: a replay session can have files of its own in `tests/replay/assets/`, played in place of
+  the game's: Seedling's has its numbers, so tuning the game asks for no new reference.
 - Log: every line of the file has the `frame` and the `step` it was written in, the numbers of the
   commands' replies; `rb_log_record` has them too (ADR 0076).
 - Log: `previous_files` of `rb_log_config`, how many earlier files are kept: `blink.log.jsonl` is the
@@ -55,7 +57,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   log, and so does an image too small for its tiles (ADR 0075).
 - Seedling: the third game (ADR seedling-0001), at its first steps: a farmer walks a garden made with
   Tiled, with the arrows or WASD, stopped by what is solid and followed by the camera;
-  `seedling.state` tells where.
+  `seedling.state` tells where. Its numbers are in `assets/tuning.json`, changed without compiling
+  (a build only copies the file); a mistake there stops the start, with the reason in the log.
 - Sandbox: the quads hall draws two pieces of a sheet from a PNG file; T changes its filter too.
 - Sandbox: a hall for sprite sheets (1.5): a sheet with the cells showing framed, a farmer who walks
   there and back, the flips, a sprite placed by its corner and one by its center.
