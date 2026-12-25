@@ -59,14 +59,22 @@ typedef struct sandbox_sprites {
     rb_texture sheet;
 } sandbox_sprites;
 
-/* The tile maps hall: Seedling's garden, its three layers of tiles drawn in their order. */
+/*
+ * The tile maps hall: Seedling's garden, its three layers of tiles drawn in
+ * their order, and a camera that follows a farmer around it.
+ */
 #define SANDBOX_TILEMAP_LAYERS 3u
 
 typedef struct sandbox_tilemap {
     struct rb_tilemap *map; /* NULL when it could not be loaded */
     u32                layers[SANDBOX_TILEMAP_LAYERS];
-    u32                tiles;      /* the cells with a tile, in those layers */
-    bool               every_cell; /* C: culling off */
+    u32                tiles;           /* the cells with a tile, in those layers */
+    bool               every_cell;      /* C: culling off */
+    rb_texture         farmer;          /* the sheet with its cells */
+    rb_vec2            center;          /* the camera's, in the map's units */
+    rb_vec2            center_previous; /* before the last step: draw goes in between */
+    bool               at_once;         /* F: the camera on the farmer, not after it */
+    bool               no_bounds;       /* B: the camera goes past the map's edges */
 } sandbox_tilemap;
 
 /* The camera hall's field: the last click's marker, in the field's units. */

@@ -85,7 +85,10 @@ RB_API rb_rect rb_camera2d_shown_rect(const rb_camera2d *camera, rb_vec2 target)
  * Moving a camera
  *
  * A camera in, a camera out. The clock is the game's: a flight is a blend of two
- * cameras with an eased t (rb_smoothstep).
+ * cameras with an eased t (rb_smoothstep). To follow something, at every step:
+ *
+ *   camera.center = rb_vec2_damp(camera.center, farmer, 8.0f, dt);
+ *   camera = rb_camera2d_keep_inside(&camera, window, garden);
  * ========================================================================== */
 
 /** What rb_camera2d_fit shows. Every field defaults to zero. */
@@ -134,5 +137,17 @@ RB_API rb_camera2d rb_camera2d_zoom_at(const rb_camera2d *camera, rb_vec2 target
  *     being positive
  */
 RB_API rb_camera2d rb_camera2d_blend(const rb_camera2d *a, const rb_camera2d *b, f32 t);
+
+/**
+ * The same camera, its center moved as little as needed for the area shown to
+ * stay inside `bounds`: near the edge of a map the camera stops, and nothing
+ * past the map is seen. On an axis where the bounds are smaller than the area
+ * shown, it is centered on them.
+ *
+ * @param target the window's size in pixels (rb_window_get_size)
+ * @param bounds in world units; no area: the camera as it is
+ */
+RB_API rb_camera2d rb_camera2d_keep_inside(const rb_camera2d *camera, rb_vec2 target,
+                                           rb_rect bounds);
 
 #endif /* RB_RENDERER_CAMERA2D_H */

@@ -5,7 +5,7 @@
 
 /*
  * 2D camera: the field, the projection, the size of a pixel, from screen to
- * world and back, fitting, zooming, blending. Pure math, no window.
+ * world and back, fitting, zooming, blending, bounds. Pure math, no window.
  */
 #include "rb_test.h"
 
@@ -554,4 +554,70 @@ RB_TEST(camera2d, blend_moves_size_and_viewport_in_a_line) {
     EXPECT_VEC2_NEAR(quarter.size, 20.0f, 11.25f);
     RB_EXPECT_NEAR(quarter.viewport.x, 25.0f, 1e-5f);
     RB_EXPECT_NEAR(quarter.viewport.width, 160.0f, 1e-5f);
+}
+
+/* ============================================================================
+ * Bounds
+ * ========================================================================== */
+
+/* Seedling's garden, 768x512 units, and a camera that shows 320x180 of them in 1280x720. */
+static const rb_rect GARDEN = {0.0f, 0.0f, 768.0f, 512.0f};
+static const rb_vec2 GARDEN_WINDOW = {1280.0f, 720.0f};
+
+static rb_vec2 kept_inside(rb_vec2 center, rb_rect bounds) {
+    rb_camera2d camera = rb_camera2d_make(center, (rb_vec2){320.0f, 180.0f});
+    return rb_camera2d_keep_inside(&camera, GARDEN_WINDOW, bounds).center;
+}
+
+RB_TEST(camera2d, keep_inside_stops_at_each_edge) {
+    EXPECT_VEC2_NEAR(kept_inside((rb_vec2){100.0f, 200.0f}, GARDEN), 160.0f, 200.0f);
+    EXPECT_VEC2_NEAR(kept_inside((rb_vec2){700.0f, 200.0f}, GARDEN), 608.0f, 200.0f);
+    EXPECT_VEC2_NEAR(kept_inside((rb_vec2){300.0f, -50.0f}, GARDEN), 300.0f, 90.0f);
+    EXPECT_VEC2_NEAR(kept_inside((rb_vec2){300.0f, 500.0f}, GARDEN), 300.0f, 422.0f);
+}
+
+RB_TEST(camera2d, keep_inside_leaves_a_camera_that_is_inside) {
+    rb_camera2d camera = rb_camera2d_make((rb_vec2){300.25f, 200.5f}, (rb_vec2){320.0f, 180.0f});
+    camera.viewport = (rb_rect){0.0f, 0.0f, 640.0f, 360.0f};
+    rb_camera2d kept = rb_camera2d_keep_inside(&camera, GARDEN_WINDOW, GARDEN);
+    RB_EXPECT_NEAR(kept.center.x, 300.25f, 0.0f);
+    RB_EXPECT_NEAR(kept.center.y, 200.5f, 0.0f);
+    EXPECT_VEC2_NEAR(kept.size, 320.0f, 180.0f);
+    RB_EXPECT_NEAR(kept.zoom, 1.0f, 0.0f);
+    RB_EXPECT_NEAR(kept.viewport.width, 640.0f, 0.0f);
+}
+
+/* A room narrower than the view, not at the origin: centered across, free along the other axis. */
+RB_TEST(camera2d, keep_inside_centers_what_is_smaller_than_the_view) {
+    rb_rect room = {50.0f, 0.0f, 200.0f, 512.0f};
+    EXPECT_VEC2_NEAR(kept_inside((rb_vec2){700.0f, 200.0f}, room), 150.0f, 200.0f);
+    EXPECT_VEC2_NEAR(kept_inside((rb_vec2){0.0f, 0.0f}, room), 150.0f, 90.0f);
+}
+
+/*
+ * Bounds wider than the view by the smallest f32: worked out each from its own
+ * edge, the two limits of the center would cross at many of these places.
+ */
+RB_TEST(camera2d, keep_inside_holds_where_bounds_and_view_are_as_wide) {
+    rb_camera2d camera = rb_camera2d_make((rb_vec2){0.0f, 90.0f}, (rb_vec2){320.1f, 180.0f});
+    f32         shown = rb_camera2d_shown_rect(&camera, GARDEN_WINDOW).width;
+    for (u32 i = 0; i < 200; ++i) {
+        f32     start = 1000.3f + (f32)i * 0.37f;
+        rb_rect bounds = {start, 0.0f, nextafterf(shown, 400.0f), 180.0f};
+        rb_vec2 center = rb_camera2d_keep_inside(&camera, GARDEN_WINDOW, bounds).center;
+        RB_EXPECT_NEAR(center.x, start + shown * 0.5f, 0.001f);
+    }
+}
+
+/* Closer, less is shown and the camera goes nearer to the edge. */
+RB_TEST(camera2d, keep_inside_follows_the_zoom) {
+    rb_camera2d camera = rb_camera2d_make((rb_vec2){0.0f, 0.0f}, (rb_vec2){320.0f, 180.0f});
+    camera.zoom = 2.0f;
+    EXPECT_VEC2_NEAR(rb_camera2d_keep_inside(&camera, GARDEN_WINDOW, GARDEN).center, 80.0f, 45.0f);
+}
+
+RB_TEST(camera2d, keep_inside_without_an_area_changes_nothing) {
+    EXPECT_VEC2_NEAR(kept_inside((rb_vec2){-40.0f, 900.0f}, (rb_rect){0}), -40.0f, 900.0f);
+    EXPECT_VEC2_NEAR(kept_inside((rb_vec2){-40.0f, 900.0f}, (rb_rect){0.0f, 0.0f, 768.0f, 0.0f}),
+                     -40.0f, 900.0f);
 }

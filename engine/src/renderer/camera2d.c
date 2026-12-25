@@ -253,3 +253,26 @@ rb_camera2d rb_camera2d_blend(const rb_camera2d *a, const rb_camera2d *b, f32 t)
                              rb_lerp(a->viewport.height, b->viewport.height, t)};
     return out;
 }
+
+/*
+ * One axis: the center of `shown` units that stay between `start` and `start +
+ * length`. Measured from the middle, where the way free is never negative: two
+ * limits worked out each on its own could cross by a rounding error.
+ */
+static f32 camera_center_inside(f32 center, f32 shown, f32 start, f32 length) {
+    f32 middle = start + length * 0.5f;
+    f32 room = length > shown ? (length - shown) * 0.5f : 0.0f;
+    return rb_clamp(center, middle - room, middle + room);
+}
+
+rb_camera2d rb_camera2d_keep_inside(const rb_camera2d *camera, rb_vec2 target, rb_rect bounds) {
+    RB_ASSERT(camera != NULL);
+    rb_camera2d out = *camera;
+    rb_rect     shown = rb_camera2d_shown_rect(camera, target);
+    if (bounds.width > 0.0f && bounds.height > 0.0f) {
+        out.center.x = camera_center_inside(camera->center.x, shown.width, bounds.x, bounds.width);
+        out.center.y =
+            camera_center_inside(camera->center.y, shown.height, bounds.y, bounds.height);
+    }
+    return out;
+}

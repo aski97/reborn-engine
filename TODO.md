@@ -81,12 +81,11 @@ the sandbox.
   - [x] Blink and Orbit save this way
 
 **The garden**
-- [ ] Walking in the garden: the character animated, stopped by what is solid, followed by the camera
-  - [ ] Whether two axis-aligned boxes touch, in the engine (ADR 0061); what happens then stays in
-        the rules
-  - [ ] A camera that follows: a controller over ADR 0035's moves, with damping that does not depend
-        on the frame rate (`1 - exp(-k dt)`), dead zone, look-ahead, world bounds, each off at zero;
-        the shake is the game's (ADR 0062)
+- [x] Walking in the garden: the character animated, stopped by what is solid, followed by the camera
+  - [x] The game's first layers, its icon, its package, its replay session: they grow with it
+  - [x] Collisions in the rules, against their own grid of solid cells (ADR seedling-0001)
+  - [x] A camera that follows: damping that does not depend on the frame rate and the world's bounds,
+        in the engine; how they combine is the game's (ADR 0078)
 - [ ] Growing: tiles hoed, planted, watered, harvested; plants that grow, thirst and die; the well,
       the wild seeds
 
@@ -352,7 +351,7 @@ In order; each gets a version when it starts.
   - [ ] A rectangle from the world to window pixels: `blink.state` and the sandbox convert two
         corners
   - [ ] A camera as large as its viewport, its zoom in pixels a unit: Blink's icons in the title's
-        pages and the gallery rebuild one from the window's size at each use
+        pages, the gallery and Seedling's garden rebuild one from the window's size at each use
 - [ ] Bindless textures (ADR 0072, B2): every texture in one array bound once a frame, its index in
       each shape's record, so that another texture no longer ends a batch. With Gallery, whose
       objects have textures of their own; earlier if texture changes bring a game near 1000
@@ -477,7 +476,7 @@ refused with its reason until then; the others are new calls or fields.
       When a map is large enough for its file's size to matter
 - [ ] A tileset's transparent color, tiles drawn at the grid's size, other orders of the cells
       than right-down: when a map needs them
-- [ ] A world point's cell: under the character, under the hoe. With Seedling's walking
+- [ ] A world point's cell: when a game needs the map's own (Seedling's rules have their grid)
 - [ ] Where the map is in the world, in the drawing's description, when a game moves one
 - [ ] Infinite maps, their cells kept in blocks; tilesets of separate images; isometric and
       hexagonal orientations: when a game's map needs them
@@ -569,6 +568,7 @@ here (ADR 0061); when each comes is said below.
 - [ ] Shapes and the tests between them (one function per pair vs a shape type: to decide in its
       ADR)
   - [x] Point in rectangle: `rb_rect_contains` (v0.3.3)
+  - [ ] Box against box: with its first user (Seedling's walls are a grid and need none)
   - [ ] Point in a turned rectangle (a click on a turned sprite, ADR 0027): the point turned back
         by the sprite's angle about its center, then point in rectangle. When a game clicks
         turned things

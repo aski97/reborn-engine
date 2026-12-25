@@ -1,0 +1,59 @@
+# A walk in Seedling's garden: the seedling_replay.session test plays it again and compares what
+# comes out with the files beside this one. Window 1280x720.
+input.real off
+pause
+step 2
+seedling.state
+screen.capture start.png
+# Down to the fence of a plot: the camera is behind, then on the farmer
+input.key down down
+step 40
+seedling.state
+screen.capture walking.png
+step 80
+seedling.state
+# Still down, and right: along the fence, then past its corner
+input.key right down
+step 60
+seedling.state
+screen.capture sliding.png
+step 90
+input.key right up
+input.key down up
+step 40
+seedling.state
+# Up and left with the letters to a tree beside the stall, then left to the stall's side
+input.key w down
+input.key a down
+step 70
+seedling.state
+input.key a up
+step 200
+input.key w up
+seedling.state
+input.key left down
+step 60
+seedling.state
+# Up to the woods and left along them
+input.key up down
+step 300
+seedling.state
+input.key up up
+input.key left up
+# Down behind a tree, whose top covers the farmer
+input.key down down
+step 90
+input.key down up
+seedling.state
+screen.capture behind_a_tree.png
+# To the north-west corner: the camera stops at the garden's edges, the farmer goes on
+input.key left down
+step 120
+input.key left up
+input.key up down
+step 60
+input.key up up
+step 60
+seedling.state
+screen.capture corner.png
+quit

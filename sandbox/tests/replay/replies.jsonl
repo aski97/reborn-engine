@@ -160,17 +160,22 @@
 {"id":160,"ok":true,"from":"script:180","line":"screen.capture sprites_flipped.png","result":{"path":"sprites_flipped.png","width":1280,"height":720,"bytes":29959,"frame":0,"step":493}}
 {"id":161,"ok":true,"from":"script:181","line":"step 310","result":{"ran":310,"step":803}}
 {"id":162,"ok":true,"from":"script:182","line":"screen.capture sprites.png","result":{"path":"sprites.png","width":1280,"height":720,"bytes":30578,"frame":0,"step":803}}
-{"id":163,"ok":true,"from":"script:184","line":"sandbox.goto tilemap","result":{"hall":"tilemap","zoom":2,"rect":{"x":0,"y":0,"width":1280,"height":720}}}
-{"id":164,"ok":true,"from":"script:185","line":"step 597","result":{"ran":597,"step":1400}}
-{"id":165,"ok":true,"from":"script:186","line":"screen.capture tilemap.png","result":{"path":"tilemap.png","width":1280,"height":720,"bytes":67069,"frame":0,"step":1400}}
-{"id":166,"ok":true,"from":"script:187","line":"input.tap c","result":{"step":1401,"release_step":1402}}
-{"id":167,"ok":true,"from":"script:188","line":"step 2","result":{"ran":2,"step":1402}}
-{"id":168,"ok":true,"from":"script:189","line":"screen.capture tilemap_every_cell.png","result":{"path":"tilemap_every_cell.png","width":1280,"height":720,"bytes":67163,"frame":0,"step":1402}}
-{"id":169,"ok":true,"from":"script:191","line":"sandbox.goto assets","result":{"hall":"assets","zoom":2,"rect":{"x":0,"y":0,"width":1280,"height":720}}}
-{"id":170,"ok":true,"from":"script:192","line":"step 30","result":{"ran":30,"step":1432}}
-{"id":171,"ok":true,"from":"script:193","line":"assets.list","result":{"count":8,"assets":[{"path":"images/tiny_town.png","kind":"texture","filter":"nearest","bytes":135168,"requests":2},{"path":"images/seedling.png","kind":"texture","filter":"nearest","bytes":61440,"requests":2},{"path":"images/tiny_farm.png","kind":"texture","filter":"nearest","bytes":135168,"requests":1},{"path":"sounds/buzz.wav","kind":"sound","bytes":201616,"requests":1},{"path":"sounds/blip.wav","kind":"sound","bytes":25396,"requests":1},{"path":"sounds/bottle_pop.wav","kind":"sound","bytes":288000,"requests":1},{"path":"sounds/coins.wav","kind":"sound","bytes":271056,"requests":1},{"path":"images/tiny_town.png","kind":"texture","filter":"linear","bytes":135168,"requests":1}]}}
-{"id":172,"ok":true,"from":"script:194","line":"input.tap r","result":{"step":1433,"release_step":1434}}
-{"id":173,"ok":true,"from":"script:195","line":"step 2","result":{"ran":2,"step":1434}}
-{"id":174,"ok":true,"from":"script:196","line":"assets.list","result":{"count":8,"assets":[{"path":"images/tiny_town.png","kind":"texture","filter":"nearest","bytes":135168,"requests":3},{"path":"images/seedling.png","kind":"texture","filter":"nearest","bytes":61440,"requests":3},{"path":"images/tiny_farm.png","kind":"texture","filter":"nearest","bytes":135168,"requests":2},{"path":"sounds/buzz.wav","kind":"sound","bytes":201616,"requests":2},{"path":"sounds/blip.wav","kind":"sound","bytes":25396,"requests":2},{"path":"sounds/bottle_pop.wav","kind":"sound","bytes":288000,"requests":2},{"path":"sounds/coins.wav","kind":"sound","bytes":271056,"requests":2},{"path":"images/tiny_town.png","kind":"texture","filter":"linear","bytes":135168,"requests":2}]}}
-{"id":175,"ok":true,"from":"script:197","line":"screen.capture assets.png","result":{"path":"assets.png","width":1280,"height":720,"bytes":38666,"frame":0,"step":1434}}
-{"id":176,"ok":true,"from":"script:198","line":"quit","result":{}}
+{"id":163,"ok":true,"from":"script:185","line":"sandbox.goto tilemap","result":{"hall":"tilemap","zoom":2,"rect":{"x":0,"y":0,"width":1280,"height":720}}}
+{"id":164,"ok":true,"from":"script:186","line":"step 857","result":{"ran":857,"step":1660}}
+{"id":165,"ok":true,"from":"script:187","line":"screen.capture tilemap.png","result":{"path":"tilemap.png","width":1280,"height":720,"bytes":66967,"frame":0,"step":1660}}
+{"id":166,"ok":true,"from":"script:188","line":"input.tap c","result":{"step":1661,"release_step":1662}}
+{"id":167,"ok":true,"from":"script:189","line":"step 2","result":{"ran":2,"step":1662}}
+{"id":168,"ok":true,"from":"script:190","line":"screen.capture tilemap_every_cell.png","result":{"path":"tilemap_every_cell.png","width":1280,"height":720,"bytes":66968,"frame":0,"step":1662}}
+{"id":169,"ok":true,"from":"script:191","line":"input.tap c","result":{"step":1663,"release_step":1664}}
+{"id":170,"ok":true,"from":"script:192","line":"input.tap f","result":{"step":1663,"release_step":1664}}
+{"id":171,"ok":true,"from":"script:193","line":"input.tap b","result":{"step":1663,"release_step":1664}}
+{"id":172,"ok":true,"from":"script:194","line":"step 354","result":{"ran":354,"step":2016}}
+{"id":173,"ok":true,"from":"script:195","line":"screen.capture tilemap_past_edges.png","result":{"path":"tilemap_past_edges.png","width":1280,"height":720,"bytes":64243,"frame":0,"step":2016}}
+{"id":174,"ok":true,"from":"script:197","line":"sandbox.goto assets","result":{"hall":"assets","zoom":2,"rect":{"x":0,"y":0,"width":1280,"height":720}}}
+{"id":175,"ok":true,"from":"script:198","line":"step 30","result":{"ran":30,"step":2046}}
+{"id":176,"ok":true,"from":"script:199","line":"assets.list","result":{"count":8,"assets":[{"path":"images/tiny_town.png","kind":"texture","filter":"nearest","bytes":135168,"requests":2},{"path":"images/seedling.png","kind":"texture","filter":"nearest","bytes":61440,"requests":3},{"path":"images/tiny_farm.png","kind":"texture","filter":"nearest","bytes":135168,"requests":1},{"path":"sounds/buzz.wav","kind":"sound","bytes":201616,"requests":1},{"path":"sounds/blip.wav","kind":"sound","bytes":25396,"requests":1},{"path":"sounds/bottle_pop.wav","kind":"sound","bytes":288000,"requests":1},{"path":"sounds/coins.wav","kind":"sound","bytes":271056,"requests":1},{"path":"images/tiny_town.png","kind":"texture","filter":"linear","bytes":135168,"requests":1}]}}
+{"id":177,"ok":true,"from":"script:200","line":"input.tap r","result":{"step":2047,"release_step":2048}}
+{"id":178,"ok":true,"from":"script:201","line":"step 2","result":{"ran":2,"step":2048}}
+{"id":179,"ok":true,"from":"script:202","line":"assets.list","result":{"count":8,"assets":[{"path":"images/tiny_town.png","kind":"texture","filter":"nearest","bytes":135168,"requests":3},{"path":"images/seedling.png","kind":"texture","filter":"nearest","bytes":61440,"requests":4},{"path":"images/tiny_farm.png","kind":"texture","filter":"nearest","bytes":135168,"requests":2},{"path":"sounds/buzz.wav","kind":"sound","bytes":201616,"requests":2},{"path":"sounds/blip.wav","kind":"sound","bytes":25396,"requests":2},{"path":"sounds/bottle_pop.wav","kind":"sound","bytes":288000,"requests":2},{"path":"sounds/coins.wav","kind":"sound","bytes":271056,"requests":2},{"path":"images/tiny_town.png","kind":"texture","filter":"linear","bytes":135168,"requests":2}]}}
+{"id":180,"ok":true,"from":"script:203","line":"screen.capture assets.png","result":{"path":"assets.png","width":1280,"height":720,"bytes":38708,"frame":0,"step":2048}}
+{"id":181,"ok":true,"from":"script:204","line":"quit","result":{}}

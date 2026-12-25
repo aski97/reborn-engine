@@ -2,6 +2,8 @@
 
 - **Status:** Accepted
 - **Date:** 2026-11-29
+- **Changed by:** [0078](0078-a-camera-that-follows.md) (A1: no follow controller; two functions,
+  the damping and the world's bounds, combined by the game)
 
 ## Context
 The sandbox's gallery (ADR 0034) moves its camera in three ways, written in `gallery.c`: it fits a

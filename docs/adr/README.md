@@ -116,6 +116,7 @@ names and paths included: how things are today is in the [feature pages](../feat
 | 0071 | [Sprites from sheets: placed by the center, flipped, animated](0071-sprites-from-sheets.md) | Accepted |
 | 0072 | [Batched 2D renderer: many shapes in one draw call](0072-batched-2d-renderer.md) | Accepted |
 | 0073 | [The renderer's textures and buffers in its info](0073-gpu-memory-in-the-renderer-info.md) | Accepted |
+| 0078 | [A camera that follows: two functions, not a controller](0078-a-camera-that-follows.md) | Accepted |
 
 ## Text and user interface
 

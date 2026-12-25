@@ -275,6 +275,41 @@ RB_TEST(math, smoothstep_scales_to_its_edges) {
     RB_EXPECT(isnan(rb_smoothstep(0.0f, 1.0f, NAN)));
 }
 
+/* From 100 to 200 at 8 per second: an eighth of what is left at each step of 1/60 s. */
+RB_TEST(math, damp_slows_down_as_it_arrives) {
+    f32 value = 100.0f;
+    value = rb_damp(value, 200.0f, 8.0f, 1.0f / 60.0f);
+    RB_EXPECT_NEAR(value, 112.4827f, 1e-3f);
+    value = rb_damp(value, 200.0f, 8.0f, 1.0f / 60.0f);
+    RB_EXPECT_NEAR(value, 123.4072f, 1e-3f);
+    /* After 1 / rate seconds, 1/e of the way is left. */
+    RB_EXPECT_NEAR(rb_damp(100.0f, 200.0f, 8.0f, 0.125f), 200.0f - 100.0f * 0.367879f, 1e-3f);
+    RB_EXPECT_NEAR(rb_damp(100.0f, 200.0f, 8.0f, 60.0f), 200.0f, 0.0f);
+}
+
+/* A quarter of a second in one call, at 30, at 60 and at 144 per second. */
+RB_TEST(math, damp_does_not_depend_on_the_frame_rate) {
+    f32       once = rb_damp(-3.0f, 5.0f, 8.0f, 0.25f);
+    const u32 calls[] = {8, 15, 36};
+    for (u32 i = 0; i < RB_ARRAY_COUNT(calls); ++i) {
+        f32 value = -3.0f;
+        for (u32 call = 0; call < calls[i]; ++call) {
+            value = rb_damp(value, 5.0f, 8.0f, 0.25f / (f32)calls[i]);
+        }
+        RB_EXPECT_NEAR(value, once, 1e-5f);
+    }
+}
+
+RB_TEST(math, damp_without_rate_or_time_stands_still) {
+    RB_EXPECT_NEAR(rb_damp(3.0f, 9.0f, 0.0f, 1.0f), 3.0f, 0.0f);
+    RB_EXPECT_NEAR(rb_damp(3.0f, 9.0f, 8.0f, 0.0f), 3.0f, 0.0f);
+}
+
+RB_TEST(math, vec2_damp_works_per_component) {
+    rb_vec2 v = rb_vec2_damp((rb_vec2){0.0f, 10.0f}, (rb_vec2){1.0f, 10.0f}, 1.0f, 1.0f);
+    EXPECT_VEC2_NEAR(v, 0.632121f, 10.0f);
+}
+
 /* A ball drawn 40% of the way between its last two steps. */
 RB_TEST(math, vec2_lerp_works_per_component) {
     EXPECT_VEC2_NEAR(rb_vec2_lerp((rb_vec2){1.0f, 5.0f}, (rb_vec2){2.0f, 3.0f}, 0.4f), 1.4f, 4.2f);

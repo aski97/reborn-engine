@@ -44,8 +44,19 @@ built on Seedling's real files.
 2. Everything drawn at a low resolution, then enlarged (ADR 0021): one grid for all, the view
    scrolls in steps of an art pixel (4 at 1280x720); needs offscreen images.
 
+**G. How the farmer moves**
+1. Freely, in eight directions — fluid; needs real collisions, and to show which tile is worked.
+2. From tile to tile — always on an exact tile, collisions for free; stiff, in a game of walking.
+
+**H. What stops the farmer**
+1. The rules' own grid of solid cells, copied from the map: it changes as the game goes on, and the
+   rules run without a window.
+2. The map, asked at every step, by a function of the tile maps' module — nothing copied; the map
+   does not change, while a fence must go when its plot is bought.
+3. A physics of boxes in the engine — Hollow's, which needs gravity and thin platforms.
+
 ## Decision
-**A3, B2, C2, D1, E1, F1.** All the numbers are first values, tuned by playing.
+**A3, B2, C2, D1, E1, F1, G1, H1.** All the numbers are first values, tuned by playing.
 
 - **The loop:** hoe a tile, plant, water, harvest, sell at the stall; the money buys seeds, tools,
   land. The watering can holds a few doses and is filled at the well. Wild seeds, carrots, appear in
@@ -77,6 +88,10 @@ built on Seedling's real files.
 
   Watered while thirsty or dying, it goes on from where it stopped. Removing a dead plant leaves the
   tile hoed. A ripe plant needs no water and waits to be harvested.
+- **Walking:** 72 units a second, four tiles and a half, the same on a diagonal. What meets the solid
+  cells is the feet, 10x6 units, not the whole figure: the head passes in front of a fence, and a gap
+  of one tile is easy to enter. An axis at a time, so the farmer slides along a wall. A solid cell is
+  solid whole: beside an upright fence some units stay empty.
 - **Time stands still** while the game is paused, the stall's shop is open or the game is closed.
 - **The land:** one map made with Tiled holds the ground, what is solid, the well, the stall and the
   plots for sale. What stands on each tile of the player's land is the game's state, not the map's.

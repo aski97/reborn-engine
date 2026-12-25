@@ -230,6 +230,32 @@ static inline f32 rb_angle_lerp(f32 a, f32 b, f32 t) {
 }
 
 /**
+ * What was `a` and runs after `b`, `dt` seconds later: fast while far, slower as
+ * it gets there, for a camera that follows or a number that counts up.
+ *
+ *   camera.center = rb_vec2_damp(camera.center, farmer, 8.0f, dt);
+ *
+ * While `b` stands still, the same time in any number of calls leads to the same
+ * place, at any frame rate; a fixed part of the way at each call (rb_lerp(a, b,
+ * 0.1f)) does not. Behind a `b` that moves, the frame rate changes little.
+ *
+ * @param rate how ready it is, per second, not negative: after 1 / rate seconds
+ *     37% of the way is left, after 3 / rate 5%. Of something that keeps moving
+ *     it stays behind by a little less than speed / rate. 0 stands still
+ * @param dt seconds, not negative
+ */
+static inline f32 rb_damp(f32 a, f32 b, f32 rate, f32 dt) {
+    RB_ASSERT_MSG(rate >= 0.0f && dt >= 0.0f, "rate %f, dt %f: neither may be negative",
+                  (double)rate, (double)dt);
+    return rb_lerp(a, b, 1.0f - expf(-rate * dt));
+}
+
+/** rb_damp on each component. */
+static inline rb_vec2 rb_vec2_damp(rb_vec2 a, rb_vec2 b, f32 rate, f32 dt) {
+    return (rb_vec2){rb_damp(a.x, b.x, rate, dt), rb_damp(a.y, b.y, rate, dt)};
+}
+
+/**
  * GLSL's smoothstep: 0 at or below `edge0`, 1 at or above `edge1`, and between
  * them 3t^2 - 2t^3 of where x is, which leaves and reaches its ends with no
  * speed. Passed through it, the t of a motion starts and stops gently instead

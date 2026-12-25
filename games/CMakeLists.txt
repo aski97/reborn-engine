@@ -4,3 +4,4 @@
 
 add_subdirectory(blink)
 add_subdirectory(orbit)
+add_subdirectory(seedling)

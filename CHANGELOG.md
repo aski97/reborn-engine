@@ -26,6 +26,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   run; `rb_assets_get_infos` tells what is loaded (ADR 0074).
 - App: `rb_app_frame_stats` has `draws` and `batches`, the shapes of the last frame and the draw calls
   they took; in the `stats` command and the sandbox's overlay too (ADR 0072).
+- Math: `rb_damp` and `rb_vec2_damp`, a value that runs after another, the same at any frame rate
+  (ADR 0078).
 - Renderer: validation also checks the barriers, the order between what the GPU writes and what it
   reads: one that is missing is an error in debug builds and in the tests. It costs some time there
   (the sandbox's first view from 2.7 to 4.4 ms a frame), nothing in release.
@@ -42,6 +44,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   in the log (ADR 0069).
 - Camera: `rb_camera2d_shown_rect`, the world a camera shows, without the bars: what lies outside it
   need not be drawn (ADR 0075).
+- Camera: `rb_camera2d_keep_inside`, a camera that stops at the edges of the world (ADR 0078).
 - Commands: `assets.list`, the game's files loaded: path, kind, filter of an image, bytes, times
   asked for.
 - Tilemap: maps made with Tiled, read from its JSON (`<reborn/tilemap/tilemap.h>`, a module):
@@ -50,13 +53,17 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   `rb_tilemap_draw_layer` draws only the cells whose tile reaches into an area. What is not read yet
   (groups, other encodings, infinite maps, properties...) refuses the map, with the reason in the
   log, and so does an image too small for its tiles (ADR 0075).
+- Seedling: the third game (ADR seedling-0001), at its first steps: a farmer walks a garden made with
+  Tiled, with the arrows or WASD, stopped by what is solid and followed by the camera;
+  `seedling.state` tells where.
 - Sandbox: the quads hall draws two pieces of a sheet from a PNG file; T changes its filter too.
 - Sandbox: a hall for sprite sheets (1.5): a sheet with the cells showing framed, a farmer who walks
   there and back, the flips, a sprite placed by its corner and one by its center.
 - Sandbox: a hall for tile maps (1.6): Seedling's garden whole, with its objects and the frame of what
-  a camera beside it shows; that camera wanders over the map and draws only the cells it sees, and
-  says how many. C draws every cell, the picture the same. A row of the map shows Tiled's eight
-  flips.
+  a camera beside it shows; that camera draws only the cells it sees, and says how many. C draws
+  every cell, the picture the same. A row of the map shows Tiled's eight flips. The camera runs after
+  a farmer who walks the paths, and stops at the map's edges: F puts it on the farmer at once, B lets
+  it past the edges.
 - Sandbox: a hall for the assets (5.3): the files loaded, their memory, how many times each was
   asked for; R asks for all of them again.
 

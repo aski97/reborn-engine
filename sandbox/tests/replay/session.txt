@@ -180,13 +180,19 @@ step 30
 screen.capture sprites_flipped.png
 step 310
 screen.capture sprites.png
-# 1.6 Tile maps, late too: the camera over the eight flips; every cell (C), the camera 2 steps on
+# 1.6 Tile maps, late too: the farmer nearer to the right edge than the camera can go; every cell (C),
+# 2 steps on; then by the bottom edge, the camera on the farmer (F) and past the edge (B)
 sandbox.goto tilemap
-step 597
+step 857
 screen.capture tilemap.png
 input.tap c
 step 2
 screen.capture tilemap_every_cell.png
+input.tap c
+input.tap f
+input.tap b
+step 354
+screen.capture tilemap_past_edges.png
 # 5.3 The assets: R asks for them again, only the requests go up
 sandbox.goto assets
 step 30
