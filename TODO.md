@@ -70,6 +70,8 @@ the sandbox.
         the stall, the plots for sale. What each one means is the game's
   - [x] What is not read yet refused, with the reason
   - [x] The sandbox's hall: a copy of Seedling's garden, the area shown, the cells drawn
+- [ ] `RB_ASSET_KIND_*` and `RB_TILEMAP_LAYER_KIND_*` without the `KIND_`, as the rule on names wants
+      (ADR 0057): before the release, after which it would break who uses them
 - [x] The log, for who reads it after (ADR 0076)
   - [x] The frame and the step on every line, to match it with commands and screenshots
   - [x] The last 5 runs kept instead of overwritten: a player who starts the game again after a
@@ -105,7 +107,7 @@ Seedling's shop and a settings page in each game
   - [x] Rows, columns and grids, cut from a rectangle; Blink's and Orbit's menus and Blink's shop
         moved to it
   - [x] How much of a text fits a width, cut at a character
-- [ ] Sliders and check boxes: the behavior in the engine, the look in each game (ADR 0052)
+- [x] Sliders and check boxes: the behavior in the engine, the look in each game (ADR 0080)
 - [ ] Moving among widgets with the keyboard, and changing a slider's value
 - [ ] Seedling's action menu: what can be done to the cell in front, with the seeds carried; the last
       choice stays in hand (ADR seedling-0001). A key for each seed goes away: it does not hold with

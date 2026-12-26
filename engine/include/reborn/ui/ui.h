@@ -6,8 +6,9 @@
 /*
  * User interface: how widgets behave, never how they look. The engine knows
  * where each one is, which one the mouse is on or holds down, whether an event
- * presses it and what that press stands for; drawing is the game's, so every
- * game (and tool) has a look of its own on the same behavior.
+ * presses it or drags it to another value, and what that stands for; drawing is
+ * the game's, so every game (and tool) has a look of its own on the same
+ * behavior.
  *
  * Nothing is built once and kept in step: the game lists the widgets its state
  * shows, every time it needs them, and gives the list to the functions below.
@@ -26,6 +27,8 @@
  *   rb_ui_response response = rb_ui_handle_event(&ui, &list, event);
  *   if (response.pressed != NULL) {
  *       my_do(response.pressed->action);
+ *   } else if (response.changed != NULL) {
+ *       my_set(response.changed->action, response.value);
  *   } else if (!response.taken) {
  *       my_game_event(event);
  *   }
@@ -35,9 +38,9 @@
  *       my_draw_widget(&list.items[i], rb_ui_get_state(&ui, &list, &list.items[i]));
  *   }
  *
- * Buttons are the only kind of widget. Nothing is allocated. No global state:
- * callable at any time, an rb_ui by one thread at a time. Pointer parameters
- * must not be NULL (RB_ASSERT in debug builds).
+ * Widgets are buttons, check boxes and sliders. Nothing is allocated. No global
+ * state: callable at any time, an rb_ui by one thread at a time. Pointer
+ * parameters must not be NULL (RB_ASSERT in debug builds).
  */
 #ifndef RB_UI_UI_H
 #define RB_UI_UI_H
@@ -129,14 +132,44 @@ RB_API rb_rect rb_ui_layout_cut(const rb_ui_layout *layout, rb_rect *rect, rb_ui
  * Widgets
  * ========================================================================== */
 
-/** A button: what it is, not what it looks like. */
+/** What a widget does with the mouse. */
+typedef enum rb_ui_widget_kind {
+    RB_UI_WIDGET_BUTTON,
+    RB_UI_WIDGET_CHECK_BOX, /* pressed as a button is; the game flips what it shows */
+    RB_UI_WIDGET_SLIDER,    /* never pressed: changed while it is dragged */
+} rb_ui_widget_kind;
+
+/**
+ * A widget: what it is, not what it looks like. Zeroed, a button.
+ *
+ * What it shows is a copy of the game's state, which only the game changes:
+ *
+ *   rb_ui_list_add(&list, &(rb_ui_widget){
+ *       .kind = RB_UI_WIDGET_SLIDER, .rect = track, .name = RB_STRING("volume"),
+ *       .value = volume, .max = 100.0f, .step = 5.0f, .thumb_width = 6.0f * layout.unit});
+ */
 typedef struct rb_ui_widget {
-    rb_rect   rect;  /* window pixels: where a press is its */
+    rb_ui_widget_kind kind;
+
+    rb_rect   rect;  /* window pixels: where a press is its; a slider's thumb runs along it */
     rb_string label; /* what it says; none when the game draws an icon */
     rb_string name;  /* its identity, unique in the list, whatever its label says now: what an
                         agent asks for */
     bool disabled;   /* shown, but a press does nothing now */
-    u32  action;     /* the game's own number for what a press does */
+    u32  action;     /* the game's own number for what a press or a change does */
+
+    bool checked; /* a check box's */
+
+    /*
+     * A slider's, in the game's own measure. A value outside the limits shows at
+     * the nearest; the mouse gives one that is a whole number of steps from
+     * `min`, or a limit.
+     */
+    f32 value;
+    f32 min;         /* at the left end */
+    f32 max;         /* at the right end, above min (RB_ASSERT) */
+    f32 step;        /* at least 0 (RB_ASSERT). 0: any value */
+    f32 thumb_width; /* pixels, at least 0 (RB_ASSERT). 0: a bar that fills, with nothing to grab */
 } rb_ui_widget;
 
 /* What one screen shows: more asks for a list that scrolls, not for more room. */
@@ -169,6 +202,16 @@ RB_API const rb_ui_widget *rb_ui_list_find(const rb_ui_list *list, rb_string nam
 /** The topmost widget under `point` (window pixels, edges included), NULL if none. */
 RB_API const rb_ui_widget *rb_ui_list_at(const rb_ui_list *list, rb_vec2 point);
 
+/**
+ * Where a slider's thumb is, in window pixels: `thumb_width` wide at a whole
+ * pixel, as high as the slider. It never goes past the ends of a slider at whole
+ * pixels and at least as wide. What is left of its middle is the part of a bar
+ * to fill.
+ *
+ * @param slider a widget of that kind (RB_ASSERT)
+ */
+RB_API rb_rect rb_ui_slider_thumb(const rb_ui_widget *slider);
+
 /* ============================================================================
  * Behavior
  * ========================================================================== */
@@ -179,11 +222,15 @@ typedef struct rb_ui {
     bool    has_mouse;
     bool    mouse_taken; /* the left button went down on a widget and is still down */
     u64     held;        /* that widget's name, hashed: the list is made again meanwhile. 0: none */
+    f32     grab;        /* a slider held: how far right of the thumb's middle it was taken */
+    f32     drag_x;      /* a slider held: the mouse's x it was last brought to */
 } rb_ui;
 
 /** What an event did to the interface. */
 typedef struct rb_ui_response {
     const rb_ui_widget *pressed; /* in the list given: what to do now; NULL: nothing */
+    const rb_ui_widget *changed; /* in the list given: the slider that moved; NULL: none */
+    f32                 value;   /* the new value of `changed`, for the game to keep */
     bool                taken;   /* the event was the interface's: not for the game beneath */
 } rb_ui_response;
 
@@ -192,9 +239,14 @@ typedef struct rb_ui_response {
  * widget holds it, and coming up over the same one presses it. Released
  * anywhere else, or canceled (the window lost the focus), it presses nothing.
  *
+ * A slider changes at once, and at every move until the release, wherever the
+ * mouse goes: pressed beside its thumb, the thumb comes there; on it, nothing
+ * moves until the mouse does. Canceled, it keeps the last value given.
+ *
  * Both events of the left button are taken when it went down on a widget, a
  * disabled one too, which is never pressed: the game beneath does not mistake
- * them for its own. Other events are never taken.
+ * them for its own. So are the mouse's moves while a slider is held. Other
+ * events are never taken.
  */
 RB_API rb_ui_response rb_ui_handle_event(rb_ui *ui, const rb_ui_list *list, const rb_event *event);
 
@@ -202,7 +254,8 @@ RB_API rb_ui_response rb_ui_handle_event(rb_ui *ui, const rb_ui_list *list, cons
 typedef enum rb_ui_state {
     RB_UI_STATE_IDLE,
     RB_UI_STATE_HOVERED, /* the mouse is on it and a press would act */
-    RB_UI_STATE_HELD,    /* the mouse is on it, its button down: the release will press it */
+    RB_UI_STATE_HELD,    /* the mouse is on it, its button down: the release will press it. A
+                            slider: being dragged, wherever the mouse is */
     RB_UI_STATE_DISABLED,
 } rb_ui_state;
 
@@ -213,7 +266,10 @@ RB_API rb_ui_state rb_ui_get_state(const rb_ui *ui, const rb_ui_list *list,
 /**
  * Writes a "widgets" object into a command's reply: each widget by name with
  * its label, disabled, rectangle and center in window pixels, where an agent
- * clicks.
+ * clicks; `checked` for a check box; for a slider `value`, `min`, `max`, `step`
+ * and `thumb_width`: from half a thumb inside one end to half inside the other,
+ * a click gives the values in between, except on the thumb, where it changes
+ * nothing.
  */
 RB_API void rb_ui_list_reply(const rb_ui_list *list, rb_command_reply *reply);
 

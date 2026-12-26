@@ -139,6 +139,18 @@ typedef struct sandbox_ui {
     rb_ui     ui;      /* the widget held; the mouse comes from the view */
 } sandbox_ui;
 
+/* Sliders and check boxes: what they set, a ring of dots drawn from it. */
+typedef struct sandbox_sliders {
+    f32       size;    /* a dot's, in hall units */
+    f32       count;   /* dots, a whole number */
+    f32       hue;     /* degrees */
+    bool      color;   /* the hue counts; or the dots are white */
+    bool      rounded; /* which of the two looks */
+    rb_string last;    /* the slider taken last; none yet */
+    u32       changes; /* its new values since it was taken */
+    rb_ui     ui;
+} sandbox_sliders;
+
 /*
  * Audio: the test tone the hall asks for, the meter (the last block's peak,
  * falling slowly), and the audio thread's rate once a second.
@@ -238,6 +250,7 @@ typedef struct sandbox_state {
     sandbox_tilemap tilemap;
     sandbox_field   field;
     sandbox_ui      ui;
+    sandbox_sliders sliders;
     sandbox_vectors vectors;
     sandbox_random  random;
     sandbox_sounds  sounds;
@@ -270,9 +283,10 @@ typedef struct sandbox_view {
  * or not; `draw` when it is in view, in hall units; `key` for a key going down
  * on the current hall, once (no repeats), digits and arrows excepted: the
  * gallery's, as WASD and L are, which no hall should use; `click` for the left
- * button going down on the current hall; `release` for it coming up, wherever:
- * the gallery may have left the hall meanwhile; `leave` when the hall stops
- * being the current one, paused or not.
+ * button going down on the current hall; `move` for the mouse moving and
+ * `release` for the button coming up, both wherever: the mouse may have been
+ * dragged out of the hall, or the gallery have left it meanwhile; `leave` when
+ * the hall stops being the current one, paused or not.
  */
 typedef struct sandbox_hall {
     rb_string name;  /* for sandbox.goto and the log: lowercase, one word */
@@ -284,6 +298,7 @@ typedef struct sandbox_hall {
     void (*draw)(const sandbox_state *game, const sandbox_view *view);
     void (*key)(sandbox_state *game, rb_app *app, rb_key key);
     void (*click)(sandbox_state *game, const sandbox_view *view);
+    void (*move)(sandbox_state *game, const sandbox_view *view);
     void (*release)(sandbox_state *game, const sandbox_view *view, bool canceled);
     void (*leave)(sandbox_state *game, rb_app *app);
 } sandbox_hall;
@@ -296,6 +311,7 @@ extern const sandbox_hall SANDBOX_HALL_SPRITES;
 extern const sandbox_hall SANDBOX_HALL_TILEMAP;
 extern const sandbox_hall SANDBOX_HALL_TEXT;
 extern const sandbox_hall SANDBOX_HALL_UI;
+extern const sandbox_hall SANDBOX_HALL_SLIDERS;
 extern const sandbox_hall SANDBOX_HALL_VECTORS;
 extern const sandbox_hall SANDBOX_HALL_RANDOM;
 extern const sandbox_hall SANDBOX_HALL_SOUNDS;

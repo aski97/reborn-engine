@@ -344,6 +344,212 @@ RB_TEST(ui, the_widget_under_the_mouse_is_hovered) {
     RB_EXPECT(rb_ui_get_state(&ui, &list, &list.items[0]) == RB_UI_STATE_IDLE);
 }
 
+RB_TEST(ui, a_check_box_is_pressed_as_a_button_and_flipped_by_the_game) {
+    rb_ui      ui = {0};
+    rb_ui_list list = two_widgets();
+    list.items[0].kind = RB_UI_WIDGET_CHECK_BOX;
+    rb_vec2        box = {50.0f, 20.0f};
+    rb_ui_response response = click(&ui, &list, box, box);
+    RB_EXPECT(response.taken && response.pressed == &list.items[0]);
+    RB_EXPECT(response.changed == NULL);
+    RB_EXPECT(!list.items[0].checked);
+}
+
+/* ============================================================================
+ * Sliders
+ * ========================================================================== */
+
+/* From 100 to 220, the thumb 20 wide: its middle runs from 110 to 210, a pixel for each unit. */
+static rb_ui_list one_slider(f32 value, f32 step) {
+    rb_ui_list list = {0};
+    rb_ui_list_add(&list, &(rb_ui_widget){.kind = RB_UI_WIDGET_SLIDER,
+                                          .rect = {100.0f, 10.0f, 120.0f, 20.0f},
+                                          .name = RB_STRING("volume"),
+                                          .action = 3,
+                                          .value = value,
+                                          .max = 100.0f,
+                                          .step = step,
+                                          .thumb_width = 20.0f});
+    return list;
+}
+
+/* The event, and the game keeping what comes of it, as one does. */
+static rb_ui_response slide(rb_ui *ui, rb_ui_list *list, rb_event event) {
+    rb_ui_response response = rb_ui_handle_event(ui, list, &event);
+    if (response.changed != NULL) {
+        RB_EXPECT(response.changed == &list->items[0]);
+        RB_EXPECT(response.value != list->items[0].value);
+        list->items[0].value = response.value;
+    }
+    RB_EXPECT(response.pressed == NULL);
+    return response;
+}
+
+RB_TEST(ui, a_thumb_stays_inside_its_slider) {
+    rb_ui_list list = one_slider(0.0f, 0.0f);
+    RB_EXPECT_RECT_NEAR(rb_ui_slider_thumb(&list.items[0]), 100, 10, 20, 20, 0.0);
+    list.items[0].value = 50.0f;
+    RB_EXPECT_RECT_NEAR(rb_ui_slider_thumb(&list.items[0]), 150, 10, 20, 20, 0.0);
+    list.items[0].value = 100.0f;
+    RB_EXPECT_RECT_NEAR(rb_ui_slider_thumb(&list.items[0]), 200, 10, 20, 20, 0.0);
+    /* A save may hold what the limits no longer allow. */
+    list.items[0].value = 300.0f;
+    RB_EXPECT_RECT_NEAR(rb_ui_slider_thumb(&list.items[0]), 200, 10, 20, 20, 0.0);
+    list.items[0].value = -300.0f;
+    RB_EXPECT_RECT_NEAR(rb_ui_slider_thumb(&list.items[0]), 100, 10, 20, 20, 0.0);
+    /* At whole pixels; limits that do not begin at 0. */
+    list.items[0].min = -80.0f;
+    list.items[0].max = 0.0f;
+    list.items[0].value = -79.7f;
+    RB_EXPECT_RECT_NEAR(rb_ui_slider_thumb(&list.items[0]), 100, 10, 20, 20, 0.0);
+}
+
+RB_TEST(ui, a_press_beside_the_thumb_brings_it_there_and_drags_it) {
+    rb_ui          ui = {0};
+    rb_ui_list     list = one_slider(0.0f, 0.0f);
+    rb_ui_response response = slide(&ui, &list, press(RB_MOUSE_BUTTON_LEFT, 150, 20));
+    RB_EXPECT(response.taken && response.changed != NULL);
+    RB_EXPECT_NEAR(response.value, 40.0, 1e-4);
+    response = slide(&ui, &list, move(170, 20));
+    RB_EXPECT(response.taken);
+    RB_EXPECT_NEAR(list.items[0].value, 60.0, 1e-4);
+    /* Up and down is not a change, and still not the game's. */
+    response = slide(&ui, &list, move(170, 25));
+    RB_EXPECT(response.taken && response.changed == NULL);
+    /* The release may come from another place than the last move. */
+    response = slide(&ui, &list, release(RB_MOUSE_BUTTON_LEFT, 180, 20));
+    RB_EXPECT(response.taken);
+    RB_EXPECT_NEAR(list.items[0].value, 70.0, 1e-4);
+    response = slide(&ui, &list, move(120, 20));
+    RB_EXPECT(!response.taken && response.changed == NULL);
+}
+
+/* Taken 8 right of its middle, it stays 8 left of the mouse; 72 is on no step of 5. */
+RB_TEST(ui, a_thumb_does_not_jump_when_it_is_taken) {
+    rb_ui      ui = {0};
+    rb_ui_list list = one_slider(72.0f, 5.0f);
+    RB_EXPECT(slide(&ui, &list, press(RB_MOUSE_BUTTON_LEFT, 190, 20)).changed == NULL);
+    RB_EXPECT(slide(&ui, &list, release(RB_MOUSE_BUTTON_LEFT, 190, 20)).changed == NULL);
+    /* Nor when the mouse goes only up or down. */
+    slide(&ui, &list, press(RB_MOUSE_BUTTON_LEFT, 190, 20));
+    RB_EXPECT(slide(&ui, &list, move(190, 28)).changed == NULL);
+    slide(&ui, &list, release(RB_MOUSE_BUTTON_LEFT, 190, 28));
+    list = one_slider(50.0f, 0.0f);
+    RB_EXPECT(slide(&ui, &list, press(RB_MOUSE_BUTTON_LEFT, 168, 20)).changed == NULL);
+    slide(&ui, &list, move(178, 20));
+    RB_EXPECT_NEAR(list.items[0].value, 60.0, 1e-4);
+}
+
+RB_TEST(ui, a_slider_is_held_wherever_the_mouse_goes) {
+    rb_ui      ui = {0};
+    rb_ui_list list = one_slider(50.0f, 0.0f);
+    slide(&ui, &list, press(RB_MOUSE_BUTTON_LEFT, 160, 20));
+    slide(&ui, &list, move(900, 700));
+    RB_EXPECT_NEAR(list.items[0].value, 100.0, 0.0);
+    RB_EXPECT(rb_ui_get_state(&ui, &list, &list.items[0]) == RB_UI_STATE_HELD);
+    slide(&ui, &list, move(-50, 20));
+    RB_EXPECT_NEAR(list.items[0].value, 0.0, 0.0);
+    slide(&ui, &list, release(RB_MOUSE_BUTTON_LEFT, -50, 20));
+    RB_EXPECT(rb_ui_get_state(&ui, &list, &list.items[0]) == RB_UI_STATE_IDLE);
+}
+
+/* The other button says where the mouse is, with no move before it: the drag must not lose it. */
+RB_TEST(ui, another_button_does_not_stop_a_drag) {
+    rb_ui      ui = {0};
+    rb_ui_list list = one_slider(0.0f, 0.0f);
+    slide(&ui, &list, press(RB_MOUSE_BUTTON_LEFT, 150, 20));
+    rb_ui_response response = slide(&ui, &list, press(RB_MOUSE_BUTTON_RIGHT, 190, 20));
+    RB_EXPECT(!response.taken && response.changed == NULL);
+    slide(&ui, &list, release(RB_MOUSE_BUTTON_LEFT, 190, 20));
+    RB_EXPECT_NEAR(list.items[0].value, 80.0, 1e-4);
+}
+
+RB_TEST(ui, a_slider_stops_at_its_steps_and_at_both_limits) {
+    rb_ui      ui = {0};
+    rb_ui_list list = one_slider(0.0f, 5.0f);
+    slide(&ui, &list, press(RB_MOUSE_BUTTON_LEFT, 152, 20));
+    RB_EXPECT_NEAR(list.items[0].value, 40.0, 0.0);
+    /* Within the same step: nothing new to say. */
+    RB_EXPECT(slide(&ui, &list, move(151, 20)).changed == NULL);
+    slide(&ui, &list, move(153, 20));
+    RB_EXPECT_NEAR(list.items[0].value, 45.0, 0.0);
+    /* Steps of 30 end at 90: the limit is one more place, the nearest from 95 on. */
+    list.items[0].step = 30.0f;
+    slide(&ui, &list, move(204, 20));
+    RB_EXPECT_NEAR(list.items[0].value, 90.0, 0.0);
+    slide(&ui, &list, move(206, 20));
+    RB_EXPECT_NEAR(list.items[0].value, 100.0, 0.0);
+    /* Steps of 40 would go past it. */
+    list.items[0].step = 40.0f;
+    list.items[0].value = 0.0f;
+    slide(&ui, &list, move(203, 20));
+    RB_EXPECT_NEAR(list.items[0].value, 100.0, 0.0);
+    /* Counted from the lower limit, not from 0. */
+    list.items[0].step = 10.0f;
+    list.items[0].min = 5.0f;
+    list.items[0].max = 105.0f;
+    slide(&ui, &list, move(131, 20));
+    RB_EXPECT_NEAR(list.items[0].value, 25.0, 1e-4);
+    /* Exactly the limits, where a sum of the two would be rounded. */
+    list.items[0].step = 0.0f;
+    list.items[0].min = -80.0f;
+    list.items[0].max = 0.1f;
+    slide(&ui, &list, move(300, 20));
+    RB_EXPECT(list.items[0].value == 0.1f);
+}
+
+RB_TEST(ui, a_canceled_drag_keeps_the_last_value) {
+    rb_ui      ui = {0};
+    rb_ui_list list = one_slider(0.0f, 0.0f);
+    slide(&ui, &list, press(RB_MOUSE_BUTTON_LEFT, 150, 20));
+    rb_event event = release(RB_MOUSE_BUTTON_LEFT, 200, 20);
+    event.button.canceled = true;
+    rb_ui_response response = slide(&ui, &list, event);
+    RB_EXPECT(response.taken && response.changed == NULL);
+    RB_EXPECT(!slide(&ui, &list, move(170, 20)).taken);
+}
+
+/* Disabled, it takes its press; gone while it is dragged, there is nothing to change. */
+RB_TEST(ui, a_slider_disabled_or_gone_does_not_change) {
+    rb_ui      ui = {0};
+    rb_ui_list list = one_slider(0.0f, 0.0f);
+    list.items[0].disabled = true;
+    rb_ui_response response = slide(&ui, &list, press(RB_MOUSE_BUTTON_LEFT, 150, 20));
+    RB_EXPECT(response.taken && response.changed == NULL);
+    RB_EXPECT(slide(&ui, &list, move(170, 20)).changed == NULL);
+    RB_EXPECT(rb_ui_get_state(&ui, &list, &list.items[0]) == RB_UI_STATE_DISABLED);
+    slide(&ui, &list, release(RB_MOUSE_BUTTON_LEFT, 170, 20));
+
+    list.items[0].disabled = false;
+    slide(&ui, &list, press(RB_MOUSE_BUTTON_LEFT, 150, 20));
+    /* Disabled while it is dragged, then enabled again: it goes to where the mouse is. */
+    list.items[0].disabled = true;
+    RB_EXPECT(slide(&ui, &list, move(170, 20)).changed == NULL);
+    list.items[0].disabled = false;
+    slide(&ui, &list, move(170, 21));
+    RB_EXPECT_NEAR(list.items[0].value, 60.0, 1e-4);
+    rb_ui_list empty = {0};
+    RB_EXPECT(slide(&ui, &empty, move(170, 20)).changed == NULL);
+    response = slide(&ui, &empty, release(RB_MOUSE_BUTTON_LEFT, 170, 20));
+    RB_EXPECT(response.taken && response.changed == NULL);
+}
+
+/* No thumb: the edges are the limits. As wide as the slider: nowhere to go. */
+RB_TEST(ui, a_slider_may_have_no_thumb_or_no_room) {
+    rb_ui      ui = {0};
+    rb_ui_list list = one_slider(0.0f, 0.0f);
+    list.items[0].thumb_width = 0.0f;
+    slide(&ui, &list, press(RB_MOUSE_BUTTON_LEFT, 160, 20));
+    RB_EXPECT_NEAR(list.items[0].value, 50.0, 1e-4);
+    RB_EXPECT_RECT_NEAR(rb_ui_slider_thumb(&list.items[0]), 160, 10, 0, 20, 0.0);
+    slide(&ui, &list, release(RB_MOUSE_BUTTON_LEFT, 160, 20));
+
+    list.items[0].thumb_width = 120.0f;
+    slide(&ui, &list, press(RB_MOUSE_BUTTON_LEFT, 160, 20));
+    RB_EXPECT(slide(&ui, &list, move(200, 20)).changed == NULL);
+    RB_EXPECT_NEAR(list.items[0].value, 50.0, 1e-4);
+}
+
 /* ============================================================================
  * The reply
  * ========================================================================== */
@@ -364,6 +570,10 @@ RB_TEST(ui, a_reply_lists_the_widgets_by_name_with_their_pixels) {
     rb_ui_list list = two_widgets();
     /* No label: the game draws an icon. */
     rb_ui_list_add(&list, &(rb_ui_widget){.name = RB_STRING("pause")});
+    rb_ui_list_add(&list, &(rb_ui_widget){.kind = RB_UI_WIDGET_CHECK_BOX,
+                                          .name = RB_STRING("vsync"),
+                                          .checked = true});
+    rb_ui_list_add(&list, &one_slider(70.0f, 5.0f).items[0]);
     rb_string reply =
         rb_commands_run(&commands, RB_STRING("test.widgets"), RB_STRING("socket"), &list, NULL);
     RB_REQUIRE(reply.data != NULL);
@@ -373,5 +583,10 @@ RB_TEST(ui, a_reply_lists_the_widgets_by_name_with_their_pixels) {
                "\"center_y\":20}"));
     RB_EXPECT(rb_test_contains(reply, "\"quit\":{\"label\":\"QUIT\",\"disabled\":true"));
     RB_EXPECT(rb_test_contains(reply, "\"pause\":{\"label\":\"\""));
+    RB_EXPECT(rb_test_contains(
+        reply, "\"vsync\":{\"label\":\"\",\"disabled\":false,\"checked\":true,\"x\""));
+    RB_EXPECT(rb_test_contains(
+        reply, "\"volume\":{\"label\":\"\",\"disabled\":false,\"value\":70,\"min\":0,"
+               "\"max\":100,\"step\":5,\"thumb_width\":20,\"x\":100"));
     rb_commands_deinit(&commands);
 }

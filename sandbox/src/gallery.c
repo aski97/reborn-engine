@@ -32,7 +32,8 @@ typedef struct gallery_area {
 static const sandbox_hall *const GRAPHICS_HALLS[] = {&SANDBOX_HALL_QUADS,   &SANDBOX_HALL_CIRCLES,
                                                      &SANDBOX_HALL_CORNERS, &SANDBOX_HALL_CAMERA,
                                                      &SANDBOX_HALL_SPRITES, &SANDBOX_HALL_TILEMAP};
-static const sandbox_hall *const TEXT_HALLS[] = {&SANDBOX_HALL_TEXT, &SANDBOX_HALL_UI};
+static const sandbox_hall *const TEXT_HALLS[] = {&SANDBOX_HALL_TEXT, &SANDBOX_HALL_UI,
+                                                 &SANDBOX_HALL_SLIDERS};
 static const sandbox_hall *const MATH_HALLS[] = {&SANDBOX_HALL_VECTORS, &SANDBOX_HALL_RANDOM};
 static const sandbox_hall *const SOUND_HALLS[] = {&SANDBOX_HALL_SOUNDS, &SANDBOX_HALL_AUDIO};
 static const sandbox_hall *const CONTROL_HALLS[] = {&SANDBOX_HALL_FRAME, &SANDBOX_HALL_OUTSIDE,
@@ -492,6 +493,19 @@ static void gallery_click(sandbox_state *game, rb_app *app, i32 x, i32 y) {
     }
 }
 
+/* The mouse moving: every hall that asks hears of it, a drag goes on out of its hall. */
+static void gallery_mouse_move(sandbox_state *game, rb_app *app) {
+    rb_vec2     window = gallery_window(app);
+    rb_camera2d camera = gallery_camera(&game->gallery, window);
+    for (u32 i = 0; i < gallery_hall_count(); ++i) {
+        const sandbox_hall *hall = gallery_hall(i);
+        if (hall->move != NULL) {
+            sandbox_view view = gallery_view(game, app, &camera, window, i, 0.0);
+            hall->move(game, &view);
+        }
+    }
+}
+
 /* The left button up: every hall that asks hears of it, the press may have been on any. */
 static void gallery_release(sandbox_state *game, rb_app *app, bool canceled) {
     rb_vec2     window = gallery_window(app);
@@ -535,6 +549,9 @@ void sandbox_gallery_on_event(sandbox_state *game, rb_app *app, const rb_event *
         if (ev->button.button == RB_MOUSE_BUTTON_LEFT) {
             gallery_release(game, app, ev->button.canceled);
         }
+        break;
+    case RB_EVENT_MOUSE_MOVED:
+        gallery_mouse_move(game, app);
         break;
     case RB_EVENT_MOUSE_WHEEL: {
         rb_mouse_position mouse = rb_mouse_get_position(rb_app_get_platform(app));

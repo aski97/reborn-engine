@@ -51,6 +51,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   (ADR 0079).
 - UI: `rb_ui_anchor` has every corner and side of the window. `rb_ui_layout_cut` takes a strip off a
   rectangle and leaves the rest: rows, columns and grids, in units (ADR 0079).
+- UI: check boxes and sliders, by the `kind` of `rb_ui_widget`. A check box is pressed as a button is;
+  a slider has limits, a step and a thumb, and `rb_ui_response` gives its new `value` while it is
+  dragged. `rb_ui_slider_thumb` is where to draw the thumb (ADR 0080).
 - Commands: `assets.list`, the game's files loaded: path, kind, filter of an image, bytes, times
   asked for.
 - Tilemap: maps made with Tiled, read from its JSON (`<reborn/tilemap/tilemap.h>`, a module):
@@ -78,6 +81,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   every cell, the picture the same. A row of the map shows Tiled's eight flips. The camera runs after
   a farmer who walks the paths, and stops at the map's edges: F puts it on the farmer at once, B lets
   it past the edges.
+- Sandbox: a hall for sliders and check boxes (2.3): a ring of dots whose size, number and hue change
+  while a slider is dragged; one takes any value, one whole numbers, one is a bar without a thumb.
 - Sandbox: a hall for the assets (5.3): the files loaded, their memory, how many times each was
   asked for; R asks for all of them again.
 

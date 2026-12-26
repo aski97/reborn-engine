@@ -11,6 +11,7 @@ add_executable(sandbox
     src/hall_outside.c
     src/hall_quads.c
     src/hall_random.c
+    src/hall_sliders.c
     src/hall_sounds.c
     src/hall_sprites.c
     src/hall_text.c

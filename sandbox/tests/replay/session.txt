@@ -201,4 +201,37 @@ input.tap r
 step 2
 assets.list
 screen.capture assets.png
+# 2.3 Sliders and check boxes, late too: dragged, by steps, out of the hall
+sandbox.goto sliders
+input.mouse 1100 600
+step 2
+# HUE is disabled: its press does nothing
+input.click 300 246
+step 2
+screen.capture sliders.png
+# Beside SIZE's thumb, which comes there, then to the right
+input.button left down 400 118
+step
+input.mouse 440 118
+step
+input.mouse 480 118
+step
+screen.capture sliders_dragged.png
+input.button left up 480 118
+step
+# COLOR, ROUND, then HUE works
+input.click 150 310
+step 2
+input.click 350 310
+step 2
+input.click 300 246
+step 2
+# COUNT taken by its thumb, which stays; far outside, the last of its values
+input.button left down 324 182
+step
+input.mouse 1200 700
+step
+screen.capture sliders_outside.png
+input.button left up 1200 700
+step 2
 quit
