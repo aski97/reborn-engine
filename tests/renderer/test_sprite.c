@@ -5,7 +5,7 @@
 
 /*
  * Sprite geometry: the quad turned about its center as a corner and two edges, the region a sprite
- * shows, its rounded corners and border. Pure math, no window.
+ * shows, the pieces of one cut in nine, its rounded corners and border. Pure math, no window.
  */
 #include "rb_test.h"
 
@@ -170,6 +170,167 @@ RB_TEST(sprite, a_flip_reads_the_region_from_its_other_side) {
     /* A region already mirrored goes back to how it is. */
     sprite.source = (rb_rect){20.0f, 8.0f, -4.0f, 2.0f};
     RB_EXPECT_RECT_NEAR(rb_sprite_source(&sprite, 64, 32), 16.0f, 8.0f, 4.0f, 2.0f, 0.0f);
+}
+
+/* ============================================================================
+ * Cut in nine
+ * ========================================================================== */
+
+/* A cell of 16x16 at (32, 0), every cut different, twice as large on a panel of 100x60. */
+static const rb_rect   CELL = {32.0f, 0.0f, 16.0f, 16.0f};
+static const rb_sprite PANEL = {.rect = {10.0f, 20.0f, 100.0f, 60.0f},
+                                .source = {32.0f, 0.0f, 16.0f, 16.0f},
+                                .slice = {.left = 2.0f, .top = 3.0f, .right = 4.0f, .bottom = 5.0f},
+                                .slice_scale = 2.0f};
+
+/* An upright piece: where it is and what it shows, bit for bit. */
+static void expect_piece(const rb_sprite_piece *piece, rb_rect place, rb_rect source) {
+    EXPECT_VEC2_EXACT(piece->corners.origin, place.x, place.y);
+    EXPECT_VEC2_EXACT(piece->corners.axis_x, place.width, 0.0f);
+    EXPECT_VEC2_EXACT(piece->corners.axis_y, 0.0f, place.height);
+    RB_EXPECT_RECT_NEAR(piece->source, source.x, source.y, source.width, source.height, 0.0f);
+}
+
+RB_TEST(sprite, it_is_sliced_only_with_a_cut) {
+    RB_EXPECT(!rb_sprite_is_sliced(&(rb_sprite){.slice_scale = 2.0f}));
+    RB_EXPECT(!rb_sprite_is_sliced(&(rb_sprite){.slice = {-1.0f, NAN, 0.0f, -3.0f}}));
+    RB_EXPECT(rb_sprite_is_sliced(&(rb_sprite){.slice = {.bottom = 1.0f}}));
+}
+
+/* Corners 2 for 1, the sides 2 for 1 across and stretched along, the middle filling the rest. */
+RB_TEST(sprite, cut_in_nine_only_the_middle_stretches_both_ways) {
+    rb_sprite_piece pieces[RB_SPRITE_MAX_PIECES];
+    RB_REQUIRE(rb_sprite_pieces_make(&PANEL, CELL, pieces) == 9);
+    expect_piece(&pieces[0], (rb_rect){10, 20, 4, 6}, (rb_rect){32, 0, 2, 3});
+    expect_piece(&pieces[1], (rb_rect){14, 20, 88, 6}, (rb_rect){34, 0, 10, 3});
+    expect_piece(&pieces[2], (rb_rect){102, 20, 8, 6}, (rb_rect){44, 0, 4, 3});
+    expect_piece(&pieces[3], (rb_rect){10, 26, 4, 44}, (rb_rect){32, 3, 2, 8});
+    expect_piece(&pieces[4], (rb_rect){14, 26, 88, 44}, (rb_rect){34, 3, 10, 8});
+    expect_piece(&pieces[5], (rb_rect){102, 26, 8, 44}, (rb_rect){44, 3, 4, 8});
+    expect_piece(&pieces[6], (rb_rect){10, 70, 4, 10}, (rb_rect){32, 11, 2, 5});
+    expect_piece(&pieces[7], (rb_rect){14, 70, 88, 10}, (rb_rect){34, 11, 10, 5});
+    expect_piece(&pieces[8], (rb_rect){102, 70, 8, 10}, (rb_rect){44, 11, 4, 5});
+}
+
+RB_TEST(sprite, a_slice_scale_left_out_is_one) {
+    f32 scales[] = {0.0f, -2.0f, NAN};
+    for (usize i = 0; i < RB_ARRAY_COUNT(scales); ++i) {
+        rb_sprite sprite = PANEL;
+        sprite.slice_scale = scales[i];
+        rb_sprite_piece pieces[RB_SPRITE_MAX_PIECES];
+        RB_REQUIRE(rb_sprite_pieces_make(&sprite, CELL, pieces) == 9);
+        expect_piece(&pieces[0], (rb_rect){10, 20, 2, 3}, (rb_rect){32, 0, 2, 3});
+    }
+}
+
+/* Cut at the sides alone, a bar is three pieces. */
+RB_TEST(sprite, a_side_without_a_cut_has_no_pieces) {
+    rb_sprite sprite = PANEL;
+    sprite.slice = (rb_sprite_slice){.left = 2.0f, .right = 4.0f};
+    rb_sprite_piece pieces[RB_SPRITE_MAX_PIECES];
+    RB_REQUIRE(rb_sprite_pieces_make(&sprite, CELL, pieces) == 3);
+    expect_piece(&pieces[0], (rb_rect){10, 20, 4, 60}, (rb_rect){32, 0, 2, 16});
+    expect_piece(&pieces[1], (rb_rect){14, 20, 88, 60}, (rb_rect){34, 0, 10, 16});
+    expect_piece(&pieces[2], (rb_rect){102, 20, 8, 60}, (rb_rect){44, 0, 4, 16});
+}
+
+/*
+ * 6 pixels of cuts across and 8 down, at 2 for 1, want 12x16: in 100x4 a quarter
+ * of that, across too, and nothing is left between top and bottom.
+ */
+RB_TEST(sprite, corners_too_large_shrink_alike) {
+    rb_sprite sprite = PANEL;
+    sprite.rect.height = 4.0f;
+    rb_sprite_piece pieces[RB_SPRITE_MAX_PIECES];
+    RB_REQUIRE(rb_sprite_pieces_make(&sprite, CELL, pieces) == 6);
+    expect_piece(&pieces[0], (rb_rect){10, 20, 1, 1.5f}, (rb_rect){32, 0, 2, 3});
+    expect_piece(&pieces[5], (rb_rect){108, 21.5f, 2, 2.5f}, (rb_rect){44, 11, 4, 5});
+    /* With no area there is nothing to draw. */
+    sprite.rect.height = 0.0f;
+    RB_EXPECT_EQ_UINT(rb_sprite_pieces_make(&sprite, CELL, pieces), 0);
+}
+
+/* 24 and 8 in 16 pixels: they meet at 12, and no piece shows what is outside the region. */
+RB_TEST(sprite, cuts_that_would_cross_meet) {
+    rb_sprite sprite = PANEL;
+    sprite.slice = (rb_sprite_slice){.left = 24.0f, .right = 8.0f};
+    rb_sprite_piece pieces[RB_SPRITE_MAX_PIECES];
+    RB_REQUIRE(rb_sprite_pieces_make(&sprite, CELL, pieces) == 3);
+    expect_piece(&pieces[0], (rb_rect){10, 20, 24, 60}, (rb_rect){32, 0, 12, 16});
+    expect_piece(&pieces[1], (rb_rect){34, 20, 68, 60}, (rb_rect){44, 0, 0, 16});
+    expect_piece(&pieces[2], (rb_rect){102, 20, 8, 60}, (rb_rect){44, 0, 4, 16});
+    /* 10 and 8: at 8.9 they would be inside a pixel, at 9 they are between two. */
+    sprite.slice = (rb_sprite_slice){.left = 10.0f, .right = 8.0f};
+    RB_REQUIRE(rb_sprite_pieces_make(&sprite, CELL, pieces) == 3);
+    expect_piece(&pieces[0], (rb_rect){10, 20, 18, 60}, (rb_rect){32, 0, 9, 16});
+    expect_piece(&pieces[2], (rb_rect){96, 20, 14, 60}, (rb_rect){41, 0, 7, 16});
+}
+
+/* Flipped, the image's right side is on the left, with its own cut. */
+RB_TEST(sprite, flipped_the_cuts_follow_the_image) {
+    rb_sprite sprite = PANEL;
+    sprite.flip_x = true;
+    sprite.flip_y = true;
+    rb_sprite_piece pieces[RB_SPRITE_MAX_PIECES];
+    RB_REQUIRE(rb_sprite_pieces_make(&sprite, rb_sprite_source(&sprite, 64, 16), pieces) == 9);
+    expect_piece(&pieces[0], (rb_rect){10, 20, 8, 10}, (rb_rect){48, 16, -4, -5});
+    expect_piece(&pieces[4], (rb_rect){18, 30, 88, 44}, (rb_rect){44, 11, -10, -8});
+    expect_piece(&pieces[8], (rb_rect){106, 74, 4, 6}, (rb_rect){34, 3, -2, -3});
+}
+
+/* Negative sizes begin at the bottom right: the image's top-left corner is there. */
+RB_TEST(sprite, a_negative_size_mirrors_the_pieces) {
+    rb_sprite sprite = PANEL;
+    sprite.rect = (rb_rect){110.0f, 80.0f, -100.0f, -60.0f};
+    rb_sprite_piece pieces[RB_SPRITE_MAX_PIECES];
+    RB_REQUIRE(rb_sprite_pieces_make(&sprite, CELL, pieces) == 9);
+    expect_piece(&pieces[0], (rb_rect){110, 80, -4, -6}, (rb_rect){32, 0, 2, 3});
+    expect_piece(&pieces[2], (rb_rect){18, 80, -8, -6}, (rb_rect){44, 0, 4, 3});
+    expect_piece(&pieces[6], (rb_rect){110, 30, -4, -10}, (rb_rect){32, 11, 2, 5});
+}
+
+/* Turned, the first piece begins where the whole quad does, and the last ends where it does. */
+RB_TEST(sprite, the_pieces_turn_as_one_quad) {
+    rb_sprite sprite = PANEL;
+    sprite.centered = true;
+    sprite.rotation = 0.7f;
+    rb_sprite_quad  whole = rb_sprite_quad_make(rb_sprite_rect(&sprite), sprite.rotation);
+    rb_vec2         end = rb_vec2_add(rb_vec2_add(whole.origin, whole.axis_x), whole.axis_y);
+    rb_sprite_piece pieces[RB_SPRITE_MAX_PIECES];
+    RB_REQUIRE(rb_sprite_pieces_make(&sprite, CELL, pieces) == 9);
+    EXPECT_VEC2_NEAR(pieces[0].corners.origin, whole.origin.x, whole.origin.y);
+    rb_vec2 last = rb_vec2_add(rb_vec2_add(pieces[8].corners.origin, pieces[8].corners.axis_x),
+                               pieces[8].corners.axis_y);
+    RB_EXPECT_VEC2_NEAR(last, end.x, end.y, 1e-4);
+}
+
+/*
+ * Bit for bit, at any angle and far from the origin: with the smallest difference
+ * a pixel between two pieces may be left out, or drawn twice.
+ */
+RB_TEST(sprite, each_piece_ends_exactly_where_the_next_begins) {
+    rb_vec2 places[] = {{0.1f, 0.7f}, {613.37f, 1021.9f}, {-40000.3f, 3.3f}};
+    for (u32 i = 0; i < 64 * RB_ARRAY_COUNT(places); ++i) {
+        rb_sprite sprite = PANEL;
+        sprite.rect.x = places[i / 64].x;
+        sprite.rect.y = places[i / 64].y;
+        sprite.rect.width = 71.3f;
+        sprite.slice_scale = 1.7f;
+        sprite.rotation = (f32)(i % 64) * 0.1f;
+        rb_sprite_piece pieces[RB_SPRITE_MAX_PIECES];
+        RB_REQUIRE(rb_sprite_pieces_make(&sprite, CELL, pieces) == 9);
+        for (u32 p = 0; p < 9; ++p) {
+            rb_sprite_quad quad = pieces[p].corners;
+            rb_vec2        right = rb_vec2_add(quad.origin, quad.axis_x);
+            rb_vec2        below = rb_vec2_add(quad.origin, quad.axis_y);
+            if (p % 3 < 2) {
+                EXPECT_VEC2_EXACT(pieces[p + 1].corners.origin, right.x, right.y);
+            }
+            if (p < 6) {
+                EXPECT_VEC2_EXACT(pieces[p + 3].corners.origin, below.x, below.y);
+            }
+        }
+    }
 }
 
 /* ============================================================================

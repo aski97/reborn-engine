@@ -192,7 +192,7 @@ RB_API rb_vec2 rb_texture_get_size(const rb_renderer *renderer, rb_texture textu
  * Sprites
  *
  * Everything a drawn rectangle can have in one struct: a rotation, a texture
- * and its region, a color, rounded corners, a border.
+ * and its region, a color, rounded corners, a border, a painted frame.
  *
  *   // A bar 0.4 x 0.1 with its center at (x, y), turned an eighth of a turn, clockwise.
  *   rb_renderer_draw_sprite(renderer, &(rb_sprite){.rect = {x, y, 0.4f, 0.1f},
@@ -211,13 +211,46 @@ RB_API rb_vec2 rb_texture_get_size(const rb_renderer *renderer, rb_texture textu
  *                                                  .corner_radius = 12,
  *                                                  .border_width = 2,
  *                                                  .border_color = blue});
+ *   // A panel of any size from a painted one of 24x24, its frame 6 pixels wide.
+ *   rb_renderer_draw_sprite(renderer, &(rb_sprite){.rect = panel,
+ *                                                  .texture = sheet,
+ *                                                  .source = {0, 0, 24, 24},
+ *                                                  .slice = {6, 6, 6, 6},
+ *                                                  .slice_scale = layout.unit,
+ *                                                  .color = white});
  * ========================================================================== */
 
 /**
+ * Where an image is cut in nine, so that it fits a rectangle of any size without
+ * its frame changing (a nine-slice): the four corners keep their shape, the sides
+ * between them stretch only along the edge they are on, the middle both ways.
+ *
+ *     left        right
+ *      +--+--------+--+
+ *      |  |  <-->  |  | top
+ *      +--+--------+--+
+ *      |^ |   ^    |^ |
+ *      |  |  <-->  |  |
+ *      |v |   v    |v |
+ *      +--+--------+--+
+ *      |  |  <-->  |  | bottom
+ *      +--+--------+--+
+ *
+ * How far each cut is from its side of the region, in the texture's pixels; 0 or
+ * less: no cut there. Cuts that would cross meet instead.
+ */
+typedef struct rb_sprite_slice {
+    f32 left;
+    f32 top;
+    f32 right;
+    f32 bottom;
+} rb_sprite_slice;
+
+/**
  * A rectangle to draw. The fields left out of its initializer are zero, the
- * default of each (upright, no texture, all of the texture, square corners, no
- * border), except `color`: zero is transparent, so it is left out only to draw
- * a border alone.
+ * default of each (upright, no texture, all of the texture, in one piece, square
+ * corners, no border), except `color`: zero is transparent, so it is left out only
+ * to draw a border alone.
  */
 typedef struct rb_sprite {
     /*
@@ -248,6 +281,18 @@ typedef struct rb_sprite {
      */
     bool flip_x;
     bool flip_y;
+    /*
+     * The image cut in nine; no cuts: stretched whole. Up to nine shapes in the
+     * frame's counts, in one batch. The image has its own corners and border:
+     * `corner_radius` and `border_width` then do nothing.
+     */
+    rb_sprite_slice slice;
+    /*
+     * How large a pixel of the image is in the corners and across the sides, in the
+     * current space: in an interface, its unit (rb_ui_layout.unit). 0 or less: 1. In
+     * a rectangle smaller than its corners they all shrink alike, as much as it takes.
+     */
+    f32 slice_scale;
     /* The quad's color, or the texture's tint (white leaves it as it is); linear (rb_color). */
     rb_color color;
     /*

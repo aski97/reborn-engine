@@ -30,9 +30,9 @@ typedef struct gallery_area {
     u32                        count;
 } gallery_area;
 
-static const sandbox_hall *const GRAPHICS_HALLS[] = {&SANDBOX_HALL_QUADS,   &SANDBOX_HALL_CIRCLES,
-                                                     &SANDBOX_HALL_CORNERS, &SANDBOX_HALL_CAMERA,
-                                                     &SANDBOX_HALL_SPRITES, &SANDBOX_HALL_TILEMAP};
+static const sandbox_hall *const GRAPHICS_HALLS[] = {
+    &SANDBOX_HALL_QUADS,   &SANDBOX_HALL_CIRCLES, &SANDBOX_HALL_CORNERS, &SANDBOX_HALL_CAMERA,
+    &SANDBOX_HALL_SPRITES, &SANDBOX_HALL_TILEMAP, &SANDBOX_HALL_SLICES};
 static const sandbox_hall *const TEXT_HALLS[] = {&SANDBOX_HALL_TEXT, &SANDBOX_HALL_UI,
                                                  &SANDBOX_HALL_SLIDERS};
 static const sandbox_hall *const MATH_HALLS[] = {&SANDBOX_HALL_VECTORS, &SANDBOX_HALL_RANDOM};

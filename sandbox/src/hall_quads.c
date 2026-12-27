@@ -108,16 +108,6 @@ static void quads_key(sandbox_state *game, rb_app *app, rb_key key) {
                 quads->filter == RB_TEXTURE_FILTER_NEAREST ? "nearest" : "linear");
 }
 
-static void quads_caption(const sandbox_view *view, f32 x, f32 y, rb_text_align_x align,
-                          rb_string text) {
-    if (view->font == NULL) {
-        return;
-    }
-    rb_text_style style = sandbox_style(view->font, SANDBOX_FONT_SIZE, SANDBOX_GRAY);
-    style.align_x = align;
-    rb_text_draw(view->renderer, x, y, &style, text);
-}
-
 static void quads_draw(const sandbox_state *game, const sandbox_view *view) {
     rb_renderer *renderer = view->renderer;
     const f32    left = SANDBOX_HALL_MARGIN;
@@ -129,8 +119,8 @@ static void quads_draw(const sandbox_state *game, const sandbox_view *view) {
         rb_renderer_draw_quad(renderer, left + (f32)i * (QUADS_SIDE + 8.0f), 52.0f, QUADS_SIDE,
                               QUADS_SIDE, sandbox_hsv(h, 0.7f, 0.9f));
     }
-    quads_caption(view, left, 94.0f, RB_TEXT_ALIGN_LEFT,
-                  RB_STRING("QUADS: around the hue wheel, in sRGB"));
+    sandbox_caption(view, left, 94.0f, RB_TEXT_ALIGN_LEFT,
+                    RB_STRING("QUADS: around the hue wheel, in sRGB"));
 
     /*
      * 8 texels across 96 units, turning clockwise. The red texel in its
@@ -145,10 +135,10 @@ static void quads_draw(const sandbox_state *game, const sandbox_view *view) {
                                                    .rotation = spin * 2.0f * RB_PI,
                                                    .texture = game->quads.checker,
                                                    .color = SANDBOX_WHITE});
-    quads_caption(view, checker.x, 196.0f, RB_TEXT_ALIGN_CENTER,
-                  game->quads.filter == RB_TEXTURE_FILTER_NEAREST
-                      ? RB_STRING("TEXTURE: nearest (T)")
-                      : RB_STRING("TEXTURE: linear (T)"));
+    sandbox_caption(view, checker.x, 196.0f, RB_TEXT_ALIGN_CENTER,
+                    game->quads.filter == RB_TEXTURE_FILTER_NEAREST
+                        ? RB_STRING("TEXTURE: nearest (T)")
+                        : RB_STRING("TEXTURE: linear (T)"));
 
     /* One texture, two of its images; enlarged so that their pixels stay whole on the window. */
     rb_rect houses = {left, 118.0f, QUADS_HOUSES.width * 1.5f, QUADS_HOUSES.height * 1.5f};
@@ -164,8 +154,8 @@ static void quads_draw(const sandbox_state *game, const sandbox_view *view) {
                                                    .texture = game->quads.sheet,
                                                    .source = QUADS_TREES,
                                                    .color = SANDBOX_WHITE});
-    quads_caption(view, left, 218.0f, RB_TEXT_ALIGN_LEFT,
-                  RB_STRING("IMAGE: from a PNG file, the same filter (T)"));
+    sandbox_caption(view, left, 218.0f, RB_TEXT_ALIGN_LEFT,
+                    RB_STRING("IMAGE: from a PNG file, the same filter (T)"));
 
     /*
      * Rolling like a wheel on the floor: there and back across the hall, the
@@ -178,10 +168,10 @@ static void quads_draw(const sandbox_state *game, const sandbox_view *view) {
                             &(rb_sprite){.rect = {x, 236.0f, QUADS_SIDE, QUADS_SIDE},
                                          .rotation = (x - left) / (QUADS_SIDE * 0.5f),
                                          .color = rb_color_srgb(0.95f, 0.95f, 0.95f, 1.0f)});
-    quads_caption(view, left, 282.0f, RB_TEXT_ALIGN_LEFT,
-                  RB_STRING("SPRITE: a rectangle turned about its center"));
-    quads_caption(view, left, 300.0f, RB_TEXT_ALIGN_LEFT,
-                  RB_STRING("GLOW: a texture's alpha blending with what is under the mouse"));
+    sandbox_caption(view, left, 282.0f, RB_TEXT_ALIGN_LEFT,
+                    RB_STRING("SPRITE: a rectangle turned about its center"));
+    sandbox_caption(view, left, 300.0f, RB_TEXT_ALIGN_LEFT,
+                    RB_STRING("GLOW: a texture's alpha blending with what is under the mouse"));
 
     /* Drawn last: on top of the others, which show through where the glow fades. */
     if (view->mouse_inside) {

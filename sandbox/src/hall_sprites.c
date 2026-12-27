@@ -51,16 +51,6 @@ static void sprites_init(sandbox_state *game, rb_app *app) {
         rb_assets_load_texture(rb_app_get_assets(app), RB_STRING("images/seedling.png"), NULL);
 }
 
-static void sprites_caption(const sandbox_view *view, f32 x, f32 y, rb_text_align_x align,
-                            rb_string text) {
-    if (view->font == NULL) {
-        return;
-    }
-    rb_text_style style = sandbox_style(view->font, SANDBOX_FONT_SIZE, SANDBOX_GRAY);
-    style.align_x = align;
-    rb_text_draw(view->renderer, x, y, &style, text);
-}
-
 static void sprites_draw_grass(rb_renderer *renderer, rb_rect r) {
     rb_renderer_draw_quad(renderer, r.x, r.y, r.width, r.height,
                           rb_color_srgb(0.55f, 0.75f, 0.45f, 1.0f));
@@ -90,7 +80,7 @@ static void sprites_draw_sheet(const sandbox_view *view, rb_texture sheet, const
                                      place.y + region.y * SPRITES_ZOOM, region.width * SPRITES_ZOOM,
                                      region.height * SPRITES_ZOOM});
     }
-    sprites_caption(view, place.x, place.y + place.height + 8.0f, RB_TEXT_ALIGN_LEFT,
+    sandbox_caption(view, place.x, place.y + place.height + 8.0f, RB_TEXT_ALIGN_LEFT,
                     rb_string_format(view->frame, "SHEET: %.0fx%.0f, the cells showing framed",
                                      (double)size.x, (double)size.y));
 }
@@ -115,10 +105,10 @@ static void sprites_draw_flips(const sandbox_view *view, rb_texture sheet) {
                                                              .flip_x = flips[i].x,
                                                              .flip_y = flips[i].y,
                                                              .color = SANDBOX_WHITE});
-        sprites_caption(view, r.x + r.width * 0.5f, r.y + r.height + 8.0f, RB_TEXT_ALIGN_CENTER,
+        sandbox_caption(view, r.x + r.width * 0.5f, r.y + r.height + 8.0f, RB_TEXT_ALIGN_CENTER,
                         flips[i].name);
     }
-    sprites_caption(view, SPRITES_RIGHT, SPRITES_TOP + SPRITES_SIDE + 20.0f, RB_TEXT_ALIGN_LEFT,
+    sandbox_caption(view, SPRITES_RIGHT, SPRITES_TOP + SPRITES_SIDE + 20.0f, RB_TEXT_ALIGN_LEFT,
                     RB_STRING("FLIPPED: the same cell"));
 }
 
@@ -138,10 +128,10 @@ static void sprites_draw_order(const sandbox_view *view, rb_texture sheet, f32 t
         if (i == now) {
             sprites_draw_frame(view->renderer, r);
         }
-        sprites_caption(view, r.x + r.width * 0.5f, top + r.height + 8.0f, RB_TEXT_ALIGN_CENTER,
+        sandbox_caption(view, r.x + r.width * 0.5f, top + r.height + 8.0f, RB_TEXT_ALIGN_CENTER,
                         rb_string_format(view->frame, "%u", cell));
     }
-    sprites_caption(view, SPRITES_RIGHT, top + SPRITES_SIDE + 20.0f, RB_TEXT_ALIGN_LEFT,
+    sandbox_caption(view, SPRITES_RIGHT, top + SPRITES_SIDE + 20.0f, RB_TEXT_ALIGN_LEFT,
                     RB_STRING("ANIMATION: cells in order"));
 }
 
@@ -169,7 +159,7 @@ static void sprites_draw_walk(const sandbox_view *view, rb_texture sheet, u32 fa
                                .source = rb_sprite_sheet_cell_region(&SPRITES_SHEET, farmer),
                                .flip_x = back,
                                .color = SANDBOX_WHITE});
-    sprites_caption(view, grass.x, grass.y + grass.height + 8.0f, RB_TEXT_ALIGN_LEFT,
+    sandbox_caption(view, grass.x, grass.y + grass.height + 8.0f, RB_TEXT_ALIGN_LEFT,
                     RB_STRING("WALK: drawn facing right, flipped to go back"));
 }
 
@@ -193,7 +183,7 @@ static void sprites_draw_places(const sandbox_view *view, rb_texture sheet) {
                                                        .color = SANDBOX_WHITE});
         rb_renderer_draw_circle(renderer,
                                 &(rb_circle){.center = at, .radius = 2.0f, .color = SANDBOX_WHITE});
-        sprites_caption(view, at.x, grass.y + grass.height + 8.0f, RB_TEXT_ALIGN_CENTER,
+        sandbox_caption(view, at.x, grass.y + grass.height + 8.0f, RB_TEXT_ALIGN_CENTER,
                         i == 0 ? RB_STRING("CORNER") : RB_STRING("CENTERED"));
     }
 }

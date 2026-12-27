@@ -286,4 +286,14 @@ step 2
 input.tap down
 step 2
 screen.capture ui_keys.png
+# 1.7 An image cut in nine, last: the panels at their largest, then near their smallest, one of them
+# smaller than its corners; C adds the cuts
+input.tap escape
+step 2
+sandbox.goto slices
+step 60
+screen.capture slices.png
+input.tap c
+step 195
+screen.capture slices_cuts.png
 quit

@@ -35,6 +35,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   (the sandbox's first view from 2.7 to 4.4 ms a frame), nothing in release.
 - Renderer: a sprite is placed by its center with `centered`, and mirrored with `flip_x` and `flip_y`
   (ADR 0071).
+- Renderer: `slice` of a sprite, an image cut in nine: a painted frame on a panel of any size, its
+  corners in shape, its sides and middle stretched; `slice_scale` is how large its pixels are
+  (ADR 0084).
 - Renderer: `rb_sprite_sheet_cell_region` (`<reborn/renderer/sprite_sheet.h>`), where a cell of a sheet
   is in its texture; `rb_animation_cell_at` (`<reborn/renderer/animation.h>`), which cell an animation
   shows at a time, kept by the game (ADR 0071).
@@ -88,6 +91,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   every cell, the picture the same. A row of the map shows Tiled's eight flips. The camera runs after
   a farmer who walks the paths, and stops at the map's edges: F puts it on the farmer at once, B lets
   it past the edges.
+- Sandbox: a hall for an image cut in nine (1.7): a painted frame and its cuts, then a panel that
+  changes size, stretched whole and cut in nine; C shows the cuts there too. Below, three scales, the
+  image flipped, a panel that turns, one smaller than its corners.
 - Sandbox: a hall for sliders and check boxes (2.3): a ring of dots whose size, number and hue change
   while a slider is dragged; one takes any value, one whole numbers, one is a bar without a thumb.
   Enter gives the arrows to the widgets, Esc back to the gallery.

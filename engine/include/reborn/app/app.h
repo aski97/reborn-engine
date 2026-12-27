@@ -286,7 +286,7 @@ typedef struct rb_app_frame_stats {
      * texture, in the same space. Each batch has a cost, however few its shapes:
      * when they are many hundreds, drawing what is alike together makes them fewer.
      */
-    u32 draws; /* shapes: a glyph of a text is one */
+    u32 draws; /* shapes: a glyph of a text is one, so is each piece of a sprite cut in nine */
     u32 batches;
 } rb_app_frame_stats;
 

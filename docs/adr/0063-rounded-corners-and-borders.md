@@ -2,7 +2,8 @@
 
 - **Status:** Accepted
 - **Changed by:** [0072](0072-batched-2d-renderer.md) (a quad's data are a record in a buffer; only
-  the view is still pushed)
+  the view is still pushed); [0084](0084-an-image-cut-in-nine.md) (the rule on fields has an
+  exception: an image cut in nine, beside which the corners and the border do nothing)
 - **Date:** 2026-12-15
 
 ## Context

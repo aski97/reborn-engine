@@ -1251,6 +1251,85 @@ RB_TEST(vulkan_renderer, a_sprite_never_shows_what_is_beside_its_region) {
 }
 
 /*
+ * An image of 4x4, a different gray for each pixel, cut a pixel from every side
+ * and drawn 3 times as large: the corners are 3x3 blocks of one gray wherever the
+ * panel ends, a side keeps its two grays along the edge, no gap is left between.
+ */
+RB_TEST(vulkan_renderer, a_captured_sprite_cut_in_nine_keeps_its_corners) {
+    u8 pixels[4 * 4 * 4];
+    for (u32 i = 0; i < 16; ++i) {
+        u8 gray = (u8)(90 + i * 10);
+        memcpy(&pixels[i * 4], (const u8[]){gray, gray, gray, 255}, 4);
+    }
+    rb_test_window test;
+    rb_renderer   *renderer = rb_test_window_open_renderer(&test, "vulkan");
+    RB_REQUIRE(renderer != NULL);
+    rb_renderer_set_clear_color(renderer, rb_color_srgb(0.0f, 0.0f, 0.0f, 1.0f));
+    rb_texture texture =
+        rb_texture_create(renderer, &(rb_texture_desc){.width = 4, .height = 4, .pixels = pixels});
+    static const rb_rect panel = {20.0f, 30.0f, 101.0f, 47.0f};
+    rb_sprite            sprite = {.rect = panel,
+                                   .texture = texture,
+                                   .slice = {1.0f, 1.0f, 1.0f, 1.0f},
+                                   .slice_scale = 3.0f,
+                                   .color = rb_color_srgb(1.0f, 1.0f, 1.0f, 1.0f)};
+    RB_REQUIRE(rb_renderer_begin_frame(renderer));
+    rb_renderer_capture_frame(renderer);
+    rb_renderer_draw_sprite(renderer, &sprite);
+    /* Turned, only for the gaps. */
+    sprite.rect.x = 170.0f;
+    sprite.rotation = 0.4f;
+    rb_renderer_draw_sprite(renderer, &sprite);
+    rb_renderer_end_frame(renderer);
+
+    const rb_image *image = rb_renderer_get_captured_image(renderer);
+    RB_REQUIRE(image != NULL);
+    const u32 left = 20, top = 30, right = 120, bottom = 76; /* the last pixels inside */
+    static const struct {
+        u32 dx; /* from the corner, inward */
+        u32 dy;
+    } inside[] = {{0, 0}, {2, 0}, {0, 2}, {2, 2}};
+    for (usize i = 0; i < RB_ARRAY_COUNT(inside); ++i) {
+        u32 x = inside[i].dx, y = inside[i].dy;
+        RB_EXPECT(pixel_near(image, left + x, top + y, (const u8[]){90, 90, 90, 255}, 1));
+        RB_EXPECT(pixel_near(image, right - x, top + y, (const u8[]){120, 120, 120, 255}, 1));
+        RB_EXPECT(pixel_near(image, left + x, bottom - y, (const u8[]){210, 210, 210, 255}, 1));
+        RB_EXPECT(pixel_near(image, right - x, bottom - y, (const u8[]){240, 240, 240, 255}, 1));
+    }
+    /* Just past the corner, the top side; then the middle, a quarter of the way in. */
+    RB_EXPECT(pixel_near(image, left + 3, top + 2, (const u8[]){100, 100, 100, 255}, 1));
+    RB_EXPECT(pixel_near(image, right - 3, top + 2, (const u8[]){110, 110, 110, 255}, 1));
+    RB_EXPECT(pixel_near(image, left + 25, top + 12, (const u8[]){140, 140, 140, 255}, 1));
+    RB_EXPECT(pixel_near(image, left - 1, top, (const u8[]){0, 0, 0, 255}, 0));
+    RB_EXPECT(pixel_near(image, right + 1, bottom, (const u8[]){0, 0, 0, 255}, 0));
+    u32 lit = 0;
+    for (u32 y = 0; y < image->height; ++y) {
+        for (u32 x = 0; x < 145 && x < image->width; ++x) {
+            lit += image->pixels[(y * image->width + x) * 4] > 0 ? 1u : 0u;
+        }
+    }
+    RB_EXPECT_EQ_UINT(lit, 101 * 47);
+    /* On each row of the turned one, no dark pixel between the first and the last lit. */
+    u32 gaps = 0;
+    for (u32 y = 0; y < image->height; ++y) {
+        const u8 *row = &image->pixels[y * image->width * 4];
+        u32       first = image->width, last = 0;
+        for (u32 x = 145; x < image->width; ++x) {
+            if (row[x * 4] > 0) {
+                first = x < first ? x : first;
+                last = x;
+            }
+        }
+        for (u32 x = first; x < last; ++x) {
+            gaps += row[x * 4] == 0 ? 1u : 0u;
+        }
+    }
+    RB_EXPECT_EQ_UINT(gaps, 0);
+    rb_texture_destroy(renderer, texture);
+    rb_test_window_close(&test);
+}
+
+/*
  * A camera with a viewport: a 16x9 field in a 32x18 viewport at (40, 20), so 2
  * pixels per unit. The quad covering the field fills x 40..71, y 20..37; the
  * one at (-2, -2), outside the area shown, is clipped away.

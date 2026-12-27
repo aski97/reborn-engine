@@ -58,6 +58,16 @@ rb_text_style sandbox_style(const rb_font *font, f32 size, rb_color color) {
     return (rb_text_style){.font = font, .size = size, .color = color};
 }
 
+void sandbox_caption(const sandbox_view *view, f32 x, f32 y, rb_text_align_x align,
+                     rb_string text) {
+    if (view->font == NULL) {
+        return;
+    }
+    rb_text_style style = sandbox_style(view->font, SANDBOX_FONT_SIZE, SANDBOX_GRAY);
+    style.align_x = align;
+    rb_text_draw(view->renderer, x, y, &style, text);
+}
+
 void sandbox_draw_panel(rb_renderer *renderer, f32 x, f32 y, f32 width, f32 height) {
     rb_renderer_draw_quad(renderer, x, y, width, height, rb_color_srgb(0.0f, 0.0f, 0.0f, 0.5f));
 }

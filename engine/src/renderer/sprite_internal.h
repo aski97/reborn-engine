@@ -5,8 +5,8 @@
 
 /*
  * What the renderer works out for a sprite before the GPU sees it: the quad as
- * a corner and two edges, the region of the texture it shows, its rounded
- * corners and border.
+ * a corner and two edges, the region of the texture it shows, the pieces of one
+ * cut in nine, its rounded corners and border.
  * Backend-independent and pure, like the camera's math: tested without a GPU.
  */
 #ifndef RB_RENDERER_SPRITE_INTERNAL_H
@@ -44,6 +44,27 @@ rb_sprite_quad rb_sprite_quad_make(rb_rect rect, f32 radians);
  * with the opposite size.
  */
 rb_rect rb_sprite_source(const rb_sprite *sprite, u32 width, u32 height);
+
+/* One piece of a sprite cut in nine: a quad of its own, and what it shows. */
+typedef struct rb_sprite_piece {
+    rb_sprite_quad corners;
+    rb_rect        source; /* in the texture's pixels, as rb_sprite_source */
+} rb_sprite_piece;
+
+#define RB_SPRITE_MAX_PIECES 9u
+
+/* Whether the sprite's image is cut anywhere (rb_sprite.slice). */
+bool rb_sprite_is_sliced(const rb_sprite *sprite);
+
+/*
+ * The pieces of a sliced sprite, row by row from the corner its quad begins at:
+ * together they cover the quad, each ending exactly where the next begins.
+ *
+ * `source` is what the sprite shows, from rb_sprite_source. Returns how many: one
+ * with no room in the quad is left out, and what it would show with it.
+ */
+u32 rb_sprite_pieces_make(const rb_sprite *sprite, rb_rect source,
+                          rb_sprite_piece pieces[RB_SPRITE_MAX_PIECES]);
 
 /* A sprite's rounded corners and border, as the shader measures them. */
 typedef struct rb_sprite_edges {

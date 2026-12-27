@@ -116,8 +116,8 @@ Seedling's shop and a settings page in each game
 - [x] Seedling's action menu: what can be done to the cell in front, with the seeds carried. Space does
       what the cell asks for, and opens the menu only to choose among several (ADR seedling-0001)
   - [x] A screen that opens on a widget of the game's choice: the last one chosen (ADR 0083)
-- [ ] Panels and buttons from images: nine-slice, a painted frame cut in nine, its corners at their
-      size, sides and middle stretched or repeated (ADR 0063)
+- [x] Panels and buttons from images: nine-slice, a painted frame cut in nine, its corners at their
+      size, sides and middle stretched (ADR 0084)
 - [ ] Settings that stay: where their file is and what it holds, apart from the progress
 - [ ] The settings page in Blink and Orbit: volume, vsync, the camera's shake
   - [ ] Blink's menu higher or tighter: a fifth button pushes the coins under it out of the window
@@ -459,6 +459,8 @@ In order; each gets a version when it starts.
         center so that zero is the center. The hands of Orbit's clock and the vectors hall's needle
         are placed by their middle, half their length away, worked out by hand; so is a turned
         object of a tile map, which Tiled turns about its top-left corner (the tile maps hall)
+- [ ] An image cut in nine whose sides and middle repeat instead of stretching (ADR 0084): with the
+      first frame that has a pattern there (planks, a rope). More quads, or a shader: to decide
 - [ ] An animation player over `rb_animation` (ADR 0071): the animation playing and its time kept,
       those that end, one cut short by another, events on a cell (a blow lands on the third).
       Whether a change of animation keeps the step, and the same one asked again starts over: to

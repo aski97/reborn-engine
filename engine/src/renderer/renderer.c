@@ -329,6 +329,11 @@ const rb_image *rb_renderer_get_captured_image(const rb_renderer *renderer) {
  * Draws
  * ========================================================================== */
 
+static void renderer_add_quad(rb_renderer *renderer, u32 texture, const rb_renderer_quad *quad) {
+    u32 index = renderer_add_shape(renderer, RB_RENDERER_SHAPE_QUAD, texture);
+    renderer->batch_records.quads[index] = *quad;
+}
+
 /* The one path of every quad. */
 void rb_renderer_draw_sprite(rb_renderer *renderer, const rb_sprite *sprite) {
     RB_ASSERT(renderer != NULL);
@@ -343,9 +348,21 @@ void rb_renderer_draw_sprite(rb_renderer *renderer, const rb_sprite *sprite) {
                                         ? rb_handle_index(sprite->texture.id)
                                         : RENDERER_WHITE_SLOT;
     rb_renderer_texture_size texture = renderer->texture_sizes[slot];
-    rb_renderer_quad         quad = {
+    rb_rect                  source = rb_sprite_source(sprite, texture.width, texture.height);
+    if (rb_sprite_is_sliced(sprite)) {
+        rb_sprite_piece pieces[RB_SPRITE_MAX_PIECES];
+        u32             count = rb_sprite_pieces_make(sprite, source, pieces);
+        for (u32 i = 0; i < count; ++i) {
+            renderer_add_quad(renderer, slot,
+                              &(rb_renderer_quad){.corners = pieces[i].corners,
+                                                  .source = pieces[i].source,
+                                                  .color = sprite->color});
+        }
+        return;
+    }
+    rb_renderer_quad quad = {
         .corners = rb_sprite_quad_make(rb_sprite_rect(sprite), sprite->rotation),
-        .source = rb_sprite_source(sprite, texture.width, texture.height),
+        .source = source,
         .color = sprite->color,
     };
     /*
@@ -358,8 +375,7 @@ void rb_renderer_draw_sprite(rb_renderer *renderer, const rb_sprite *sprite) {
         renderer->batch_records.edged_quads[index] = (rb_renderer_edged_quad){
             .quad = quad, .edges = edges, .pixel_size = renderer->pixel_size};
     } else {
-        u32 index = renderer_add_shape(renderer, RB_RENDERER_SHAPE_QUAD, slot);
-        renderer->batch_records.quads[index] = quad;
+        renderer_add_quad(renderer, slot, &quad);
     }
 }
 

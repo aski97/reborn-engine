@@ -77,6 +77,12 @@ typedef struct sandbox_tilemap {
     bool               no_bounds;       /* B: the camera goes past the map's edges */
 } sandbox_tilemap;
 
+/* An image cut in nine: the painted frame, and C's cuts over the panel. */
+typedef struct sandbox_slices {
+    rb_texture frame;
+    bool       cuts;
+} sandbox_slices;
+
 /* The camera hall's field: the last click's marker, in the field's units. */
 typedef struct sandbox_field {
     rb_vec2 marker;
@@ -250,6 +256,7 @@ typedef struct sandbox_state {
     sandbox_quads   quads;
     sandbox_sprites sprites;
     sandbox_tilemap tilemap;
+    sandbox_slices  slices;
     sandbox_field   field;
     sandbox_ui      ui;
     sandbox_sliders sliders;
@@ -315,6 +322,7 @@ extern const sandbox_hall SANDBOX_HALL_CORNERS;
 extern const sandbox_hall SANDBOX_HALL_CAMERA;
 extern const sandbox_hall SANDBOX_HALL_SPRITES;
 extern const sandbox_hall SANDBOX_HALL_TILEMAP;
+extern const sandbox_hall SANDBOX_HALL_SLICES;
 extern const sandbox_hall SANDBOX_HALL_TEXT;
 extern const sandbox_hall SANDBOX_HALL_UI;
 extern const sandbox_hall SANDBOX_HALL_SLIDERS;
@@ -362,6 +370,8 @@ f32 sandbox_phase(u64 start, u64 period);
 f32 sandbox_game_phase(rb_app *app, f64 alpha, u32 seconds);
 /* A style of the builtin font; the fields left out are left and top aligned. */
 rb_text_style sandbox_style(const rb_font *font, f32 size, rb_color color);
+/* What a hall writes beside a thing it shows, small and gray. */
+void sandbox_caption(const sandbox_view *view, f32 x, f32 y, rb_text_align_x align, rb_string text);
 /* A level meter, the audio halls': a new peak shows at once, then falls slowly to be seen. */
 f32 sandbox_meter_update(f32 meter, f32 peak, f32 dt);
 /* The meter as a bar: red at full scale, where the mix is clamped. */

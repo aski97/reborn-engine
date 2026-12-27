@@ -653,6 +653,34 @@ RB_TEST(renderer, shapes_alike_in_a_row_share_a_batch) {
     rb_test_window_close(&test);
 }
 
+/* Its frame is painted: rounded corners and a border would send it to the other shader. */
+RB_TEST(renderer, a_sprite_cut_in_nine_is_nine_quads_of_one_batch) {
+    rb_test_window test;
+    rb_renderer   *renderer = open_recording(&test);
+    RB_REQUIRE(renderer != NULL);
+    rb_texture texture = create_texture(renderer, 4, 4);
+    RB_REQUIRE(rb_renderer_begin_frame(renderer));
+    draw_textured(renderer, texture);
+    rb_renderer_draw_sprite(renderer, &(rb_sprite){.rect = {10.0f, 10.0f, 30.0f, 20.0f},
+                                                   .texture = texture,
+                                                   .slice = {1.0f, 1.0f, 1.0f, 1.0f},
+                                                   .slice_scale = 3.0f,
+                                                   .color = {0.5f, 0.25f, 1.0f, 0.75f},
+                                                   .corner_radius = 4.0f,
+                                                   .border_width = 1.0f});
+    rb_renderer_end_frame(renderer);
+    RB_REQUIRE(recorded(renderer)->batch_count == 1);
+    RB_EXPECT_EQ_INT(recorded(renderer)->batches[0].shape, RB_RENDERER_SHAPE_QUAD);
+    RB_EXPECT_EQ_UINT(recorded(renderer)->batches[0].count, 10);
+    /* The last one: the bottom-right corner. */
+    const rb_renderer_quad *quad = &recorded(renderer)->quad;
+    RB_EXPECT_RECT_NEAR(quad->source, 3.0f, 3.0f, 1.0f, 1.0f, 0.0f);
+    RB_EXPECT_VEC2_NEAR(quad->corners.origin, 37.0f, 27.0f, 1e-6f);
+    RB_EXPECT(quad->color.r == 0.5f && quad->color.g == 0.25f);
+    RB_EXPECT(quad->color.b == 1.0f && quad->color.a == 0.75f);
+    rb_test_window_close(&test);
+}
+
 /* Its shapes would otherwise show in the space set after them. */
 RB_TEST(renderer, a_batch_is_drawn_in_the_space_of_its_shapes) {
     rb_test_window test;
