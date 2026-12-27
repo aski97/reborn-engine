@@ -67,9 +67,13 @@ static orbit_action page_action(orbit_page page) {
 void orbit_input_buttons(const orbit_state *state, rb_vec2 window, orbit_buttons *out) {
     RB_ASSERT(state != NULL && out != NULL);
     out->list.count = 0;
+    out->list.keys = RB_UI_KEYS_NONE;
     out->below = (rb_rect){0};
     const rb_ui_layout layout = orbit_hud_layout(window);
     rb_rect            column;
+    if (state->phase == ORBIT_PHASE_TITLE || orbit_is_resumable(state)) {
+        out->list.keys = RB_UI_KEYS_ARROWS;
+    }
     if (state->phase == ORBIT_PHASE_TITLE && state->page == ORBIT_PAGE_MENU) {
         column = button_column(&layout, ORBIT_MENU_TOP);
         add_button(out, &layout, &column, RB_STRING("PLAY"),
@@ -171,8 +175,12 @@ bool orbit_input_event(orbit_input *input, const rb_event *event, const orbit_st
     orbit_buttons buttons;
     orbit_input_buttons(state, target, &buttons);
     rb_ui_response response = rb_ui_handle_event(&input->ui, &buttons.list, event);
+    if (event->type == RB_EVENT_KEY_PRESSED && !event->key.repeat) {
+        /* Held even when it moved the focus: down in the pause, it turns once the game goes on. */
+        orbit_key(input, event->key.key, true);
+    }
     if (response.taken) {
-        /* Not a direction for the arc: the press was for the button. */
+        /* The mouse's press was the button's, not a direction to aim at. */
         if (response.pressed != NULL) {
             *out = buttons.actions[response.pressed->action];
         }
@@ -184,7 +192,6 @@ bool orbit_input_event(orbit_input *input, const rb_event *event, const orbit_st
         if (event->key.repeat) {
             return false;
         }
-        orbit_key(input, event->key.key, true);
         return orbit_key_action(event->key.key, state, out);
     case RB_EVENT_KEY_RELEASED:
         orbit_key(input, event->key.key, false);

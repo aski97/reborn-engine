@@ -2,7 +2,8 @@
 
 - **Status:** Accepted
 - **Changed by:** [0062](0062-public-functions-read-again.md) (D1: a button acts when the mouse's
-  button comes up over it)
+  button comes up over it), [0082](0082-the-keys-on-the-widgets.md) (A1: hovered is focused, by the
+  mouse or by the keys)
 - **Date:** 2026-12-13
 
 ## Context

@@ -246,6 +246,69 @@ RB_TEST(blink_input, the_shop_shows_a_button_per_item) {
     RB_EXPECT(!click(&ui, &state, &cam, life_2->rect.x + 2.0f, life_2->rect.y + 2.0f, &action));
 }
 
+/* The keys of the menus: PLAY is ready, down is the shop, whose first item Space would buy. */
+RB_TEST(blink_input, the_arrows_go_through_the_menus) {
+    rb_ui          ui = {0};
+    blink_progress kept = {.coins = 30};
+    blink_state    state;
+    blink_start(&state, &BLINK_DEFAULT_TUNING, 1, &kept);
+    rb_camera2d  cam = camera();
+    rb_event     space = key(RB_EVENT_KEY_PRESSED, RB_KEY_SPACE, false);
+    rb_event     enter = key(RB_EVENT_KEY_PRESSED, RB_KEY_ENTER, false);
+    rb_event     down = key(RB_EVENT_KEY_PRESSED, RB_KEY_DOWN, false);
+    blink_action action;
+    RB_REQUIRE(blink_input_translate(&ui, &space, &state, &cam, TARGET, frame(), &action));
+    RB_EXPECT(action.type == BLINK_ACTION_START);
+    RB_EXPECT(!blink_input_translate(&ui, &down, &state, &cam, TARGET, frame(), &action));
+    RB_REQUIRE(blink_input_translate(&ui, &enter, &state, &cam, TARGET, frame(), &action));
+    RB_EXPECT(action.type == BLINK_ACTION_PAGE && action.page == BLINK_PAGE_SHOP);
+    state.page = BLINK_PAGE_SHOP;
+    RB_REQUIRE(blink_input_translate(&ui, &space, &state, &cam, TARGET, frame(), &action));
+    RB_EXPECT(action.type == BLINK_ACTION_SHOP && action.item == BLINK_ITEM_LIFE);
+    /* However many can be bought, down ends on BACK. */
+    for (u32 i = 0; i < BLINK_ITEM_COUNT; ++i) {
+        blink_input_translate(&ui, &down, &state, &cam, TARGET, frame(), &action);
+    }
+    RB_REQUIRE(blink_input_translate(&ui, &enter, &state, &cam, TARGET, frame(), &action));
+    RB_EXPECT(action.type == BLINK_ACTION_PAGE && action.page == BLINK_PAGE_MENU);
+}
+
+/* The mouse beside the buttons: Space plays from the menu, and does nothing on a page. */
+RB_TEST(blink_input, space_with_no_button_focused_plays_only_from_the_menu) {
+    blink_state  state = title();
+    rb_camera2d  cam = camera();
+    rb_event     space = key(RB_EVENT_KEY_PRESSED, RB_KEY_SPACE, false);
+    blink_action action;
+    for (blink_page page = BLINK_PAGE_MENU; page <= BLINK_PAGE_SHOP; ++page) {
+        rb_ui ui = {.mouse = {1.0f, 1.0f}, .has_mouse = true, .mouse_leads = true};
+        state.page = page;
+        bool acts = blink_input_translate(&ui, &space, &state, &cam, TARGET, frame(), &action);
+        RB_EXPECT(acts == (page == BLINK_PAGE_MENU));
+        RB_EXPECT(!acts || action.type == BLINK_ACTION_START);
+    }
+}
+
+/* Esc, Enter: the pause has RESUME ready. In a game and once it is over the keys are the game's. */
+RB_TEST(blink_input, only_the_menus_and_the_pause_take_the_keys) {
+    rb_ui         ui = {0};
+    blink_state   state = playing();
+    rb_camera2d   cam = camera();
+    rb_event      enter = key(RB_EVENT_KEY_PRESSED, RB_KEY_ENTER, false);
+    rb_event      space = key(RB_EVENT_KEY_PRESSED, RB_KEY_SPACE, false);
+    blink_action  action;
+    blink_buttons buttons;
+    blink_input_buttons(&state, TARGET, frame(), &buttons);
+    RB_EXPECT(buttons.list.keys == RB_UI_KEYS_NONE);
+    state.paused = true;
+    RB_REQUIRE(blink_input_translate(&ui, &enter, &state, &cam, TARGET, frame(), &action));
+    RB_EXPECT(action.type == BLINK_ACTION_RESUME);
+    state = title();
+    state.phase = BLINK_PHASE_GAME_OVER;
+    state.phase_time = state.tuning.restart_delay;
+    RB_REQUIRE(blink_input_translate(&ui, &space, &state, &cam, TARGET, frame(), &action));
+    RB_EXPECT(action.type == BLINK_ACTION_START);
+}
+
 /* MENU at game over, with CLICK OR SPACE: not before a click may restart. */
 RB_TEST(blink_input, menu_shows_at_game_over_once_a_click_restarts) {
     blink_state state = title();

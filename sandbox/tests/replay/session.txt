@@ -234,4 +234,49 @@ step
 screen.capture sliders_outside.png
 input.button left up 1200 700
 step 2
+# The keys: Enter goes in, SIZE by a twentieth, COUNT by one, past HUE to ROUND, pressed; the mouse
+# takes the focus back
+input.tap enter
+step 2
+sandbox.state
+input.tap up
+step 2
+input.tap up
+step 2
+input.tap up
+step 2
+input.tap left
+step 2
+input.tap down
+step 2
+input.tap left
+step 2
+screen.capture sliders_keys.png
+input.tap down
+step 2
+input.tap down
+step 2
+input.tap right
+step 2
+input.tap space
+step 2
+screen.capture sliders_keys_boxes.png
+input.mouse 400 182
+step 2
+screen.capture sliders_keys_mouse.png
+# 2.2 The widgets there: the arrows are the gallery's again after Esc
+input.tap escape
+step 2
+sandbox.state
+sandbox.goto ui
+step 2
+input.tap enter
+step 2
+input.tap right
+step 2
+input.tap enter
+step 2
+input.tap down
+step 2
+screen.capture ui_keys.png
 quit

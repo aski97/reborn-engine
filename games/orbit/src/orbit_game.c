@@ -173,7 +173,7 @@ static void cmd_state(void *state, rb_app *app, const rb_command_args *args,
     }
     orbit_buttons buttons;
     orbit_input_buttons(rules, target, &buttons);
-    rb_ui_list_reply(&buttons.list, reply);
+    rb_ui_list_reply(&game->input.ui, &buttons.list, reply);
 }
 
 /*

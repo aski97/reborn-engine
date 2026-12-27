@@ -32,7 +32,7 @@
 
 /* Zeroed, nothing is held and the mouse has not been seen. */
 typedef struct orbit_input {
-    rb_ui   ui;     /* the mouse on the buttons */
+    rb_ui   ui;     /* the mouse and the keys on the buttons */
     u32     left;   /* a bit per counterclockwise key held: the left arrow, A */
     u32     right;  /* a bit per clockwise key held: the right arrow, D */
     bool    aiming; /* the mouse moved after the last turn key: it leads */
@@ -56,8 +56,10 @@ rb_ui_layout orbit_hud_layout(rb_vec2 window);
 /*
  * The buttons `state` shows in a window of `window` pixels: PLAY, LEGEND and
  * CREDITS on the title's menu, BACK on its pages; the pause button in a game,
- * RESUME while paused; MENU at game over, once a click may restart. The view
- * draws this list, the engine tests the presses against it.
+ * RESUME while paused; MENU at game over, once a click may restart. The title
+ * and the pause take the arrows, Enter and Space; in a game the arrows turn the
+ * arc, and at game over Space plays again. The view draws this list, the engine
+ * tests the presses against it.
  */
 void orbit_input_buttons(const orbit_state *state, rb_vec2 window, orbit_buttons *out);
 
@@ -66,10 +68,11 @@ void orbit_input_buttons(const orbit_state *state, rb_vec2 window, orbit_buttons
  * gives the lead to the keys, a mouse move or press to the mouse). `target` is
  * the window in pixels, where the buttons are. True with `out` set when the
  * event is also an action: the left button on a button, its action, elsewhere a
- * click; Space or Enter a start; L and C the legend and the credits on the
- * title (again: the menu); P a pause toggle; Escape the same in a game, the
- * menu outside one; the window losing the focus or minimized a pause. Repeats
- * of a held key are not actions.
+ * click; Space or Enter, on the title and in the pause, the action of the button
+ * with the focus, else a start; L and C the legend and the credits on the title
+ * (again: the menu); P a pause toggle; Escape the same in a game, the menu
+ * outside one; the window losing the focus or minimized a pause. Repeats of a
+ * held key are not actions.
  */
 bool orbit_input_event(orbit_input *input, const rb_event *event, const orbit_state *state,
                        rb_vec2 target, orbit_action *out);

@@ -217,6 +217,32 @@ RB_TEST(orbit_input, l_and_c_turn_the_titles_pages_there_and_back) {
     RB_EXPECT(!feed(&input, l, &action) && !feed(&input, c, &action));
 }
 
+RB_TEST(orbit_input, the_arrows_go_through_the_menu_and_the_pause) {
+    orbit_state  state = title();
+    orbit_input  input = {0};
+    orbit_action action;
+    rb_event     enter = key(RB_EVENT_KEY_PRESSED, RB_KEY_ENTER, false);
+    rb_event     down = key(RB_EVENT_KEY_PRESSED, RB_KEY_DOWN, false);
+    RB_REQUIRE(feed_in(&state, &input, enter, &action));
+    RB_EXPECT(action.type == ORBIT_ACTION_START);
+    RB_EXPECT(!feed_in(&state, &input, down, &action));
+    RB_REQUIRE(feed_in(&state, &input, enter, &action));
+    RB_EXPECT(action.type == ORBIT_ACTION_PAGE && action.page == ORBIT_PAGE_LEGEND);
+    state.page = ORBIT_PAGE_LEGEND;
+    RB_REQUIRE(feed_in(&state, &input, enter, &action));
+    RB_EXPECT(action.type == ORBIT_ACTION_PAGE && action.page == ORBIT_PAGE_MENU);
+    state.phase = ORBIT_PHASE_PLAYING;
+    state.paused = true;
+    RB_REQUIRE(feed_in(&state, &input, enter, &action));
+    RB_EXPECT(action.type == ORBIT_ACTION_RESUME);
+    /* Over, Space plays again whatever shows. */
+    state = title();
+    state.phase = ORBIT_PHASE_GAME_OVER;
+    state.phase_time = state.tuning.restart_delay;
+    RB_REQUIRE(feed_in(&state, &input, key(RB_EVENT_KEY_PRESSED, RB_KEY_SPACE, false), &action));
+    RB_EXPECT(action.type == ORBIT_ACTION_START);
+}
+
 RB_TEST(orbit_input, escape_goes_back_to_the_menu_outside_a_game) {
     orbit_phase phases[] = {ORBIT_PHASE_TITLE, ORBIT_PHASE_GAME_OVER};
     for (u32 i = 0; i < RB_ARRAY_COUNT(phases); ++i) {
@@ -246,6 +272,19 @@ RB_TEST(orbit_input, leaving_the_window_is_a_pause) {
 /* ============================================================================
  * Controls
  * ========================================================================== */
+
+/* The pause takes the arrows, but one still down when the game goes on turns the arc. */
+RB_TEST(orbit_input, a_turn_key_pressed_in_the_pause_is_held) {
+    orbit_state  state = title();
+    orbit_input  input = {0};
+    orbit_action action;
+    state.phase = ORBIT_PHASE_PLAYING;
+    state.paused = true;
+    RB_EXPECT(!feed_in(&state, &input, key(RB_EVENT_KEY_PRESSED, RB_KEY_RIGHT, false), &action));
+    EXPECT_F32_NEAR(controls_of(&input).turn, 1.0f);
+    RB_EXPECT(!feed_in(&state, &input, key(RB_EVENT_KEY_RELEASED, RB_KEY_RIGHT, false), &action));
+    EXPECT_F32_NEAR(controls_of(&input).turn, 0.0f);
+}
 
 RB_TEST(orbit_input, nothing_held_holds_the_arc_still) {
     orbit_input    input = {0};

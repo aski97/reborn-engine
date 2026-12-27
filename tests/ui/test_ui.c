@@ -7,6 +7,7 @@
 
 #include "rb_test.h"
 
+#include <reborn/core/hash.h>
 #include <reborn/ui/ui.h>
 
 #include "command/command_internal.h"
@@ -267,7 +268,7 @@ RB_TEST(ui, a_canceled_release_presses_nothing) {
     event.button.canceled = true;
     rb_ui_response response = rb_ui_handle_event(&ui, &list, &event);
     RB_EXPECT(response.taken && response.pressed == NULL);
-    RB_EXPECT(rb_ui_get_state(&ui, &list, &list.items[0]) == RB_UI_STATE_HOVERED);
+    RB_EXPECT(rb_ui_get_state(&ui, &list, &list.items[0]) == RB_UI_STATE_FOCUSED);
 }
 
 /* Gone or disabled between the press and the release: nothing to press. */
@@ -322,14 +323,14 @@ RB_TEST(ui, a_disabled_widget_takes_the_press_and_does_nothing) {
     RB_EXPECT(response.taken && response.pressed == NULL);
 }
 
-/* Added last, drawn last, so on top: the press and the hover are its. */
+/* Added last, drawn last, so on top: the press and the focus are its. */
 RB_TEST(ui, where_two_overlap_the_last_added_answers) {
     rb_ui      ui = {0};
     rb_ui_list list = two_widgets();
     rb_ui_list_add_button(&list, (rb_rect){40.0f, 0.0f, 20.0f, 100.0f}, RB_STRING("over"), 0);
     rb_vec2 both = {50.0f, 20.0f}, play = {20.0f, 20.0f};
     RB_EXPECT(click(&ui, &list, both, both).pressed == &list.items[2]);
-    RB_EXPECT(rb_ui_get_state(&ui, &list, &list.items[2]) == RB_UI_STATE_HOVERED);
+    RB_EXPECT(rb_ui_get_state(&ui, &list, &list.items[2]) == RB_UI_STATE_FOCUSED);
     RB_EXPECT(rb_ui_get_state(&ui, &list, &list.items[0]) == RB_UI_STATE_IDLE);
     RB_EXPECT(click(&ui, &list, play, play).pressed == &list.items[0]);
 }
@@ -351,10 +352,10 @@ RB_TEST(ui, a_widget_is_held_until_the_release) {
     RB_EXPECT(rb_ui_get_state(&ui, &list, &list.items[0]) == RB_UI_STATE_HELD);
     event = release(RB_MOUSE_BUTTON_LEFT, 50, 20);
     rb_ui_handle_event(&ui, &list, &event);
-    RB_EXPECT(rb_ui_get_state(&ui, &list, &list.items[0]) == RB_UI_STATE_HOVERED);
+    RB_EXPECT(rb_ui_get_state(&ui, &list, &list.items[0]) == RB_UI_STATE_FOCUSED);
 }
 
-RB_TEST(ui, the_widget_under_the_mouse_is_hovered) {
+RB_TEST(ui, the_widget_under_the_mouse_has_the_focus) {
     rb_ui      ui = {0};
     rb_ui_list list = two_widgets();
     /* Before the mouse is seen, none: (0, 0) is not where it is. */
@@ -362,7 +363,7 @@ RB_TEST(ui, the_widget_under_the_mouse_is_hovered) {
     RB_EXPECT(rb_ui_get_state(&ui, &list, &list.items[0]) == RB_UI_STATE_IDLE);
     rb_event event = move(50, 20);
     rb_ui_handle_event(&ui, &list, &event);
-    RB_EXPECT(rb_ui_get_state(&ui, &list, &list.items[0]) == RB_UI_STATE_HOVERED);
+    RB_EXPECT(rb_ui_get_state(&ui, &list, &list.items[0]) == RB_UI_STATE_FOCUSED);
     event = move(50, 35);
     rb_ui_handle_event(&ui, &list, &event);
     RB_EXPECT(rb_ui_get_state(&ui, &list, &list.items[0]) == RB_UI_STATE_IDLE);
@@ -576,6 +577,400 @@ RB_TEST(ui, a_slider_may_have_no_thumb_or_no_room) {
 }
 
 /* ============================================================================
+ * Keys
+ * ========================================================================== */
+
+static rb_ui_response tap(rb_ui *ui, const rb_ui_list *list, rb_key key) {
+    rb_event       event = {.type = RB_EVENT_KEY_PRESSED, .key = {.key = key}};
+    rb_ui_response response = rb_ui_handle_event(ui, list, &event);
+    event.type = RB_EVENT_KEY_RELEASED;
+    /* A release is always the game's: it may have seen the press. */
+    RB_EXPECT(!rb_ui_handle_event(ui, list, &event).taken);
+    return response;
+}
+
+/* The name of the only widget with the focus, "" if none. */
+static rb_string focused(const rb_ui *ui, const rb_ui_list *list) {
+    rb_string name = RB_STRING("");
+    for (u32 i = 0; i < list->count; ++i) {
+        if (rb_ui_get_state(ui, list, &list->items[i]) == RB_UI_STATE_FOCUSED) {
+            RB_EXPECT(name.length == 0);
+            name = list->items[i].name;
+        }
+    }
+    return name;
+}
+
+static void add_at(rb_ui_list *list, rb_string name, f32 x, f32 y, f32 width) {
+    rb_ui_list_add_button(list, (rb_rect){x, y, width, 20.0f}, name, 0);
+}
+
+/* A column of three, 10 pixels between two. */
+static rb_ui_list a_menu(void) {
+    rb_ui_list list = {.keys = RB_UI_KEYS_ARROWS};
+    add_at(&list, RB_STRING("play"), 10.0f, 10.0f, 100.0f);
+    add_at(&list, RB_STRING("shop"), 10.0f, 40.0f, 100.0f);
+    add_at(&list, RB_STRING("quit"), 10.0f, 70.0f, 100.0f);
+    return list;
+}
+
+RB_TEST(ui, the_keys_start_from_the_first_widget_and_stop_at_the_last) {
+    rb_ui      ui = {0};
+    rb_ui_list list = a_menu();
+    RB_EXPECT_EQ_STR(focused(&ui, &list), "play");
+    RB_EXPECT(tap(&ui, &list, RB_KEY_UP).taken);
+    RB_EXPECT_EQ_STR(focused(&ui, &list), "play");
+    RB_EXPECT(tap(&ui, &list, RB_KEY_DOWN).taken);
+    RB_EXPECT_EQ_STR(focused(&ui, &list), "shop");
+    tap(&ui, &list, RB_KEY_DOWN);
+    tap(&ui, &list, RB_KEY_DOWN);
+    RB_EXPECT_EQ_STR(focused(&ui, &list), "quit");
+    tap(&ui, &list, RB_KEY_LEFT);
+    tap(&ui, &list, RB_KEY_RIGHT);
+    RB_EXPECT_EQ_STR(focused(&ui, &list), "quit");
+}
+
+RB_TEST(ui, enter_and_space_press_the_focused_widget) {
+    rb_ui      ui = {0};
+    rb_ui_list list = a_menu();
+    tap(&ui, &list, RB_KEY_DOWN);
+    rb_key keys[] = {RB_KEY_ENTER, RB_KEY_KP_ENTER, RB_KEY_SPACE};
+    for (u32 i = 0; i < RB_ARRAY_COUNT(keys); ++i) {
+        rb_ui_response response = tap(&ui, &list, keys[i]);
+        RB_EXPECT(response.taken && response.pressed == &list.items[1]);
+        RB_EXPECT(response.changed == NULL);
+    }
+}
+
+RB_TEST(ui, a_list_that_takes_no_keys_leaves_them_to_the_game) {
+    rb_ui      ui = {0};
+    rb_ui_list list = a_menu();
+    list.keys = RB_UI_KEYS_NONE;
+    rb_key keys[] = {RB_KEY_UP, RB_KEY_DOWN, RB_KEY_LEFT, RB_KEY_RIGHT, RB_KEY_ENTER, RB_KEY_SPACE};
+    for (u32 i = 0; i < RB_ARRAY_COUNT(keys); ++i) {
+        rb_ui_response response = tap(&ui, &list, keys[i]);
+        RB_EXPECT(!response.taken && response.pressed == NULL);
+    }
+    RB_EXPECT_EQ_STR(focused(&ui, &list), "");
+    /* The mouse still has the focus, whatever key was pressed after it moved. */
+    rb_event event = move(50, 50);
+    rb_ui_handle_event(&ui, &list, &event);
+    tap(&ui, &list, RB_KEY_LEFT);
+    RB_EXPECT_EQ_STR(focused(&ui, &list), "shop");
+}
+
+RB_TEST(ui, other_keys_and_shortcuts_are_the_games) {
+    rb_ui      ui = {0};
+    rb_ui_list list = a_menu();
+    RB_EXPECT(!tap(&ui, &list, RB_KEY_ESCAPE).taken);
+    RB_EXPECT(!tap(&ui, &list, RB_KEY_S).taken);
+    rb_event       event = {.type = RB_EVENT_KEY_PRESSED,
+                            .key = {.key = RB_KEY_ENTER, .mods = RB_KEY_MOD_ALT}};
+    rb_ui_response response = rb_ui_handle_event(&ui, &list, &event);
+    RB_EXPECT(!response.taken && response.pressed == NULL);
+    event.key.mods = RB_KEY_MOD_SHIFT;
+    RB_EXPECT(rb_ui_handle_event(&ui, &list, &event).pressed == &list.items[0]);
+}
+
+RB_TEST(ui, wasd_moves_only_where_the_list_says_so) {
+    rb_ui      ui = {0};
+    rb_ui_list list = a_menu();
+    list.keys = RB_UI_KEYS_ARROWS_AND_WASD;
+    RB_EXPECT(tap(&ui, &list, RB_KEY_S).taken);
+    RB_EXPECT_EQ_STR(focused(&ui, &list), "shop");
+    tap(&ui, &list, RB_KEY_DOWN);
+    RB_EXPECT_EQ_STR(focused(&ui, &list), "quit");
+    tap(&ui, &list, RB_KEY_W);
+    RB_EXPECT_EQ_STR(focused(&ui, &list), "shop");
+    RB_EXPECT(tap(&ui, &list, RB_KEY_A).taken && tap(&ui, &list, RB_KEY_D).taken);
+}
+
+/* Windows tells where the mouse lies as soon as the window opens: nobody moved it. */
+RB_TEST(ui, the_focus_is_of_who_was_used_last) {
+    rb_ui      ui = {0};
+    rb_ui_list list = a_menu();
+    rb_event   event = move(500, 500);
+    rb_ui_handle_event(&ui, &list, &event);
+    RB_EXPECT_EQ_STR(focused(&ui, &list), "play");
+    event = move(50, 50);
+    rb_ui_handle_event(&ui, &list, &event);
+    RB_EXPECT_EQ_STR(focused(&ui, &list), "shop");
+    /* The keys go on from there, the mouse still on it. */
+    tap(&ui, &list, RB_KEY_DOWN);
+    RB_EXPECT_EQ_STR(focused(&ui, &list), "quit");
+    /* Moved off them all, none; Enter is the game's, and an arrow shows the first again. */
+    event = move(500, 500);
+    rb_ui_handle_event(&ui, &list, &event);
+    RB_EXPECT_EQ_STR(focused(&ui, &list), "");
+    rb_ui          before = ui;
+    rb_ui_response response = tap(&ui, &list, RB_KEY_ENTER);
+    RB_EXPECT(!response.taken && response.pressed == NULL);
+    ui = before;
+    RB_EXPECT(tap(&ui, &list, RB_KEY_DOWN).taken);
+    RB_EXPECT_EQ_STR(focused(&ui, &list), "play");
+}
+
+/* Esc during a game, the mouse beside: the pause that shows has a button ready for Enter. */
+RB_TEST(ui, any_key_gives_the_next_screen_a_focus) {
+    rb_ui      ui = {0};
+    rb_event   event = press(RB_MOUSE_BUTTON_LEFT, 500, 500);
+    rb_ui_list game = {0};
+    rb_ui_handle_event(&ui, &game, &event);
+    rb_ui_list pause = a_menu();
+    RB_EXPECT_EQ_STR(focused(&ui, &pause), "");
+    tap(&ui, &game, RB_KEY_ESCAPE);
+    RB_EXPECT_EQ_STR(focused(&ui, &pause), "play");
+}
+
+RB_TEST(ui, disabled_widgets_are_passed_over) {
+    rb_ui      ui = {0};
+    rb_ui_list list = a_menu();
+    list.items[1].disabled = true;
+    tap(&ui, &list, RB_KEY_DOWN);
+    RB_EXPECT_EQ_STR(focused(&ui, &list), "quit");
+    /* Disabled while it had the focus: the first that works. */
+    list.items[2].disabled = true;
+    RB_EXPECT_EQ_STR(focused(&ui, &list), "play");
+    list.items[0].disabled = true;
+    RB_EXPECT_EQ_STR(focused(&ui, &list), "");
+    rb_ui_response response = tap(&ui, &list, RB_KEY_ENTER);
+    RB_EXPECT(!response.taken && response.pressed == NULL);
+}
+
+/* CLEAR disables itself, and the first press on ADD enables it again. */
+RB_TEST(ui, a_widget_enabled_again_does_not_draw_the_focus_back) {
+    rb_ui      ui = {0};
+    rb_ui_list list = a_menu();
+    tap(&ui, &list, RB_KEY_DOWN);
+    list.items[1].disabled = true;
+    RB_EXPECT(tap(&ui, &list, RB_KEY_ENTER).pressed == &list.items[0]);
+    list.items[1].disabled = false;
+    RB_EXPECT_EQ_STR(focused(&ui, &list), "play");
+    RB_EXPECT(tap(&ui, &list, RB_KEY_ENTER).pressed == &list.items[0]);
+}
+
+RB_TEST(ui, a_screen_without_the_focused_widget_starts_from_its_first) {
+    rb_ui      ui = {0};
+    rb_ui_list list = a_menu();
+    tap(&ui, &list, RB_KEY_DOWN);
+    rb_ui_list page = {.keys = RB_UI_KEYS_ARROWS};
+    add_at(&page, RB_STRING("back"), 10.0f, 70.0f, 100.0f);
+    RB_EXPECT(tap(&ui, &page, RB_KEY_ENTER).pressed == &page.items[0]);
+    /* And back, it is where it was left. */
+    RB_EXPECT_EQ_STR(focused(&ui, &list), "shop");
+}
+
+RB_TEST(ui, a_key_held_goes_on_moving_and_never_presses_again) {
+    rb_ui      ui = {0};
+    rb_ui_list list = a_menu();
+    rb_event   event = {.type = RB_EVENT_KEY_PRESSED, .key = {.key = RB_KEY_DOWN}};
+    rb_ui_handle_event(&ui, &list, &event);
+    event.key.repeat = true;
+    RB_EXPECT(rb_ui_handle_event(&ui, &list, &event).taken);
+    RB_EXPECT_EQ_STR(focused(&ui, &list), "quit");
+    event.key = (rb_key_event){.key = RB_KEY_ENTER};
+    RB_EXPECT(rb_ui_handle_event(&ui, &list, &event).pressed == &list.items[2]);
+    event.key.repeat = true;
+    rb_ui_response response = rb_ui_handle_event(&ui, &list, &event);
+    RB_EXPECT(response.taken && response.pressed == NULL);
+}
+
+/* The farmer walks down, a menu opens: the key still held must not run through it. */
+RB_TEST(ui, a_key_held_since_before_the_screen_does_not_move_in_it) {
+    rb_ui      ui = {0};
+    rb_ui_list game = {0}, menu = a_menu();
+    rb_event   event = {.type = RB_EVENT_KEY_PRESSED, .key = {.key = RB_KEY_DOWN}};
+    rb_ui_handle_event(&ui, &game, &event);
+    event.key.repeat = true;
+    RB_EXPECT(!rb_ui_handle_event(&ui, &menu, &event).taken);
+    RB_EXPECT_EQ_STR(focused(&ui, &menu), "play");
+    tap(&ui, &menu, RB_KEY_DOWN);
+    RB_EXPECT_EQ_STR(focused(&ui, &menu), "shop");
+}
+
+RB_TEST(ui, the_keys_wait_while_the_mouse_holds_a_widget) {
+    rb_ui      ui = {0};
+    rb_ui_list list = a_menu();
+    rb_event   event = press(RB_MOUSE_BUTTON_LEFT, 50, 20);
+    rb_ui_handle_event(&ui, &list, &event);
+    rb_ui_response response = tap(&ui, &list, RB_KEY_ENTER);
+    RB_EXPECT(response.taken && response.pressed == NULL);
+    RB_EXPECT(tap(&ui, &list, RB_KEY_DOWN).taken);
+    RB_EXPECT(!tap(&ui, &list, RB_KEY_ESCAPE).taken);
+    RB_EXPECT(rb_ui_get_state(&ui, &list, &list.items[0]) == RB_UI_STATE_HELD);
+    event = release(RB_MOUSE_BUTTON_LEFT, 50, 20);
+    RB_EXPECT(rb_ui_handle_event(&ui, &list, &event).pressed == &list.items[0]);
+}
+
+/*
+ *   [     add    ][x]    the cross over its right end
+ *   [clear] [ look ]
+ *   [a] [b] [c]
+ */
+RB_TEST(ui, an_arrow_goes_to_the_nearest_widget_that_way) {
+    rb_ui_list list = {.keys = RB_UI_KEYS_ARROWS};
+    add_at(&list, RB_STRING("add"), 0.0f, 0.0f, 210.0f);
+    add_at(&list, RB_STRING("clear"), 0.0f, 30.0f, 100.0f);
+    add_at(&list, RB_STRING("look"), 110.0f, 30.0f, 100.0f);
+    rb_ui_list_add_button(&list, (rb_rect){185.0f, 4.0f, 20.0f, 12.0f}, RB_STRING("cross"), 0);
+    add_at(&list, RB_STRING("a"), 0.0f, 60.0f, 60.0f);
+    add_at(&list, RB_STRING("b"), 70.0f, 60.0f, 60.0f);
+    add_at(&list, RB_STRING("c"), 140.0f, 60.0f, 60.0f);
+    const struct {
+        const char *from;
+        rb_key      key;
+        const char *to;
+    } moves[] = {
+        {"add", RB_KEY_DOWN, "clear"},   {"add", RB_KEY_RIGHT, "cross"},
+        {"add", RB_KEY_LEFT, "add"},     {"cross", RB_KEY_LEFT, "add"},
+        {"cross", RB_KEY_DOWN, "look"},  {"look", RB_KEY_UP, "add"},
+        {"clear", RB_KEY_RIGHT, "look"}, {"look", RB_KEY_LEFT, "clear"},
+        {"look", RB_KEY_RIGHT, "look"},  {"look", RB_KEY_DOWN, "c"},
+        {"clear", RB_KEY_DOWN, "a"},     {"a", RB_KEY_RIGHT, "b"},
+        {"b", RB_KEY_RIGHT, "c"},        {"c", RB_KEY_RIGHT, "c"},
+        {"c", RB_KEY_LEFT, "b"},         {"b", RB_KEY_DOWN, "b"},
+    };
+    for (u32 i = 0; i < RB_ARRAY_COUNT(moves); ++i) {
+        rb_ui ui = {.focused = rb_hash_string(rb_string_from_cstr(moves[i].from))};
+        tap(&ui, &list, moves[i].key);
+        RB_EXPECT_EQ_STR(focused(&ui, &list), moves[i].to);
+    }
+}
+
+/* As in a shop: the button under the rows is further left, yet it is under them. */
+RB_TEST(ui, a_widget_aside_is_reached_by_the_arrow_it_is_farther_along) {
+    rb_ui      ui = {0};
+    rb_ui_list list = {.keys = RB_UI_KEYS_ARROWS};
+    add_at(&list, RB_STRING("buy"), 150.0f, 0.0f, 50.0f);
+    add_at(&list, RB_STRING("buy_2"), 150.0f, 25.0f, 50.0f);
+    add_at(&list, RB_STRING("back"), 40.0f, 70.0f, 100.0f);
+    tap(&ui, &list, RB_KEY_LEFT);
+    RB_EXPECT_EQ_STR(focused(&ui, &list), "buy");
+    tap(&ui, &list, RB_KEY_DOWN);
+    tap(&ui, &list, RB_KEY_DOWN);
+    RB_EXPECT_EQ_STR(focused(&ui, &list), "back");
+    tap(&ui, &list, RB_KEY_UP);
+    RB_EXPECT_EQ_STR(focused(&ui, &list), "buy_2");
+}
+
+/* In the corner of a square slot, it is as much to the right as it is up. */
+RB_TEST(ui, a_badge_in_a_square_slot_is_reached_and_left) {
+    rb_ui_list list = {.keys = RB_UI_KEYS_ARROWS};
+    rb_ui_list_add_button(&list, (rb_rect){0.0f, 0.0f, 40.0f, 40.0f}, RB_STRING("slot"), 0);
+    rb_ui_list_add_button(&list, (rb_rect){28.0f, 2.0f, 10.0f, 10.0f}, RB_STRING("badge"), 0);
+    rb_key there[] = {RB_KEY_RIGHT, RB_KEY_UP}, back[] = {RB_KEY_LEFT, RB_KEY_DOWN};
+    for (u32 i = 0; i < RB_ARRAY_COUNT(there); ++i) {
+        rb_ui ui = {0};
+        tap(&ui, &list, there[i]);
+        RB_EXPECT_EQ_STR(focused(&ui, &list), "badge");
+        tap(&ui, &list, back[i]);
+        RB_EXPECT_EQ_STR(focused(&ui, &list), "slot");
+    }
+}
+
+/* Straight down though a little farther, before one that is lower by less but aside. */
+RB_TEST(ui, what_is_straight_ahead_comes_before_what_is_aside) {
+    rb_ui      ui = {0};
+    rb_ui_list list = {.keys = RB_UI_KEYS_ARROWS};
+    add_at(&list, RB_STRING("top"), 0.0f, 0.0f, 50.0f);
+    add_at(&list, RB_STRING("aside"), 70.0f, 40.0f, 50.0f);
+    add_at(&list, RB_STRING("under"), 0.0f, 70.0f, 50.0f);
+    tap(&ui, &list, RB_KEY_DOWN);
+    RB_EXPECT_EQ_STR(focused(&ui, &list), "under");
+}
+
+/* Rows that touch, as a list has them, at a scale that is no whole number. */
+RB_TEST(ui, widgets_that_touch_are_beside_each_other) {
+    rb_ui      ui = {0};
+    rb_ui_list list = {.keys = RB_UI_KEYS_ARROWS};
+    for (u32 i = 0; i < 6; ++i) {
+        static const char *names[] = {"a", "b", "c", "d", "e", "f"};
+        rb_rect            rect = {(f32)(i % 2) * 100.1f, (f32)(i / 2) * 14.3f, 100.1f, 14.3f};
+        rb_ui_list_add_button(&list, rect, rb_string_from_cstr(names[i]), 0);
+    }
+    tap(&ui, &list, RB_KEY_DOWN);
+    tap(&ui, &list, RB_KEY_DOWN);
+    RB_EXPECT_EQ_STR(focused(&ui, &list), "e");
+    tap(&ui, &list, RB_KEY_RIGHT);
+    RB_EXPECT_EQ_STR(focused(&ui, &list), "f");
+    tap(&ui, &list, RB_KEY_UP);
+    RB_EXPECT_EQ_STR(focused(&ui, &list), "d");
+}
+
+RB_TEST(ui, left_and_right_bring_a_slider_to_its_next_step) {
+    rb_ui      ui = {0};
+    rb_ui_list list = one_slider(72.0f, 5.0f);
+    list.keys = RB_UI_KEYS_ARROWS;
+    add_at(&list, RB_STRING("back"), 100.0f, 40.0f, 120.0f);
+    const struct {
+        f32    from;
+        rb_key key;
+        f32    to;
+    } steps[] = {
+        {72.0f, RB_KEY_RIGHT, 75.0f},
+        {72.0f, RB_KEY_LEFT, 70.0f},
+        {70.0f, RB_KEY_LEFT, 65.0f},
+        {97.0f, RB_KEY_RIGHT, 100.0f},
+        {3.0f, RB_KEY_LEFT, 0.0f},
+        /* What a save may hold. */
+        {150.0f, RB_KEY_RIGHT, 100.0f},
+        {-20.0f, RB_KEY_LEFT, 0.0f},
+    };
+    for (u32 i = 0; i < RB_ARRAY_COUNT(steps); ++i) {
+        list.items[0].value = steps[i].from;
+        rb_ui_response response = tap(&ui, &list, steps[i].key);
+        RB_EXPECT(response.taken && response.pressed == NULL);
+        RB_EXPECT(response.changed == &list.items[0]);
+        RB_EXPECT_NEAR(response.value, steps[i].to, 1e-4);
+    }
+    /* With no steps, a twentieth from where it is. */
+    list.items[0].step = 0.0f;
+    list.items[0].value = 72.0f;
+    RB_EXPECT_NEAR(tap(&ui, &list, RB_KEY_RIGHT).value, 77.0, 1e-4);
+    RB_EXPECT_NEAR(tap(&ui, &list, RB_KEY_LEFT).value, 67.0, 1e-4);
+    list.items[0].step = 5.0f;
+    /* At a limit nothing changes, and the key does not leave the slider. */
+    list.items[0].value = 100.0f;
+    rb_ui_response response = tap(&ui, &list, RB_KEY_RIGHT);
+    RB_EXPECT(response.taken && response.changed == NULL);
+    response = tap(&ui, &list, RB_KEY_ENTER);
+    RB_EXPECT(response.taken && response.pressed == NULL);
+    tap(&ui, &list, RB_KEY_DOWN);
+    RB_EXPECT_EQ_STR(focused(&ui, &list), "back");
+}
+
+/* Steps no f32 holds exactly, and limits they do not end on: each key moves by one, there and back.
+ */
+RB_TEST(ui, a_slider_goes_through_all_its_steps_by_key) {
+    const struct {
+        f32 min, max, step;
+        u32 stops; /* from a limit to the other */
+    } sliders[] = {{0.0f, 1.0f, 0.1f, 10},
+                   {-0.3f, 0.4f, 0.1f, 7},
+                   {0.0f, 100.0f, 30.0f, 4},
+                   {4.0f, 40.0f, 0.0f, 20}};
+    for (u32 i = 0; i < RB_ARRAY_COUNT(sliders); ++i) {
+        rb_ui      ui = {0};
+        rb_ui_list list = {.keys = RB_UI_KEYS_ARROWS};
+        rb_ui_list_add_slider(&list, (rb_rect){0.0f, 0.0f, 100.0f, 10.0f}, RB_STRING("s"), 0,
+                              sliders[i].min, sliders[i].min, sliders[i].max)
+            ->step = sliders[i].step;
+        for (u32 way = 0; way < 2; ++way) {
+            u32 changes = 0;
+            for (u32 taps = 0; taps < 40; ++taps) {
+                rb_ui_response response =
+                    slide(&ui, &list,
+                          (rb_event){.type = RB_EVENT_KEY_PRESSED,
+                                     .key = {.key = way == 0 ? RB_KEY_RIGHT : RB_KEY_LEFT}});
+                changes += response.changed != NULL ? 1 : 0;
+            }
+            RB_EXPECT_EQ_UINT(changes, sliders[i].stops);
+            RB_EXPECT(list.items[0].value == (way == 0 ? sliders[i].max : sliders[i].min));
+        }
+    }
+}
+
+/* ============================================================================
  * The reply
  * ========================================================================== */
 
@@ -583,7 +978,8 @@ static void cmd_widgets(void *state, rb_app *app, const rb_command_args *args,
                         rb_command_reply *reply) {
     (void)app;
     (void)args;
-    rb_ui_list_reply(state, reply);
+    const rb_ui ui = {.mouse = {50.0f, 20.0f}, .has_mouse = true};
+    rb_ui_list_reply(&ui, state, reply);
 }
 
 RB_TEST(ui, a_reply_lists_the_widgets_by_name_with_their_pixels) {
@@ -600,10 +996,10 @@ RB_TEST(ui, a_reply_lists_the_widgets_by_name_with_their_pixels) {
     rb_string reply =
         rb_commands_run(&commands, RB_STRING("test.widgets"), RB_STRING("socket"), &list, NULL);
     RB_REQUIRE(reply.data != NULL);
-    RB_EXPECT(rb_test_contains(
-        reply, "\"widgets\":{\"play\":{\"label\":\"PLAY\",\"disabled\":false,\"x\":10,"
-               "\"y\":10,\"width\":100,\"height\":20,\"center_x\":60,"
-               "\"center_y\":20}"));
+    RB_EXPECT(rb_test_contains(reply, "\"focused\":\"play\",\"widgets\":{\"play\":{\"label\":"
+                                      "\"PLAY\",\"disabled\":false,\"x\":10,"
+                                      "\"y\":10,\"width\":100,\"height\":20,\"center_x\":60,"
+                                      "\"center_y\":20}"));
     RB_EXPECT(rb_test_contains(reply, "\"quit\":{\"label\":\"QUIT\",\"disabled\":true"));
     RB_EXPECT(rb_test_contains(reply, "\"pause\":{\"label\":\"\""));
     RB_EXPECT(rb_test_contains(
@@ -611,5 +1007,34 @@ RB_TEST(ui, a_reply_lists_the_widgets_by_name_with_their_pixels) {
     RB_EXPECT(rb_test_contains(
         reply, "\"volume\":{\"label\":\"\",\"disabled\":false,\"value\":70,\"min\":0,"
                "\"max\":100,\"step\":5,\"thumb_width\":20,\"x\":100"));
+    rb_commands_deinit(&commands);
+}
+
+static void cmd_held(void *state, rb_app *app, const rb_command_args *args,
+                     rb_command_reply *reply) {
+    (void)app;
+    (void)args;
+    rb_ui_list list = two_widgets();
+    list.items[1].disabled = false;
+    rb_ui_list_reply(state, &list, reply);
+}
+
+/* PLAY held and the mouse gone over QUIT: a release there presses nothing. */
+RB_TEST(ui, a_reply_says_no_focus_while_another_widget_is_held) {
+    static rb_commands commands;
+    RB_REQUIRE(rb_commands_init(&commands, rb_heap_allocator()));
+    rb_command_desc desc = {
+        RB_STRING("test.held"), RB_STRING_NONE, RB_STRING("the widgets"), 0, 0, cmd_held};
+    RB_REQUIRE(rb_commands_add(&commands, &desc, true));
+    rb_ui      ui = {0};
+    rb_ui_list list = two_widgets();
+    rb_event   event = press(RB_MOUSE_BUTTON_LEFT, 50, 20);
+    rb_ui_handle_event(&ui, &list, &event);
+    event = move(50, 50);
+    rb_ui_handle_event(&ui, &list, &event);
+    rb_string reply =
+        rb_commands_run(&commands, RB_STRING("test.held"), RB_STRING("socket"), &ui, NULL);
+    RB_REQUIRE(reply.data != NULL);
+    RB_EXPECT(rb_test_contains(reply, "\"focused\":\"\""));
     rb_commands_deinit(&commands);
 }

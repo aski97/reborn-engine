@@ -53,8 +53,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   rectangle and leaves the rest: rows, columns and grids, in units (ADR 0079).
 - UI: check boxes and sliders, added with `rb_ui_list_add_check_box` and `rb_ui_list_add_slider`
   (ADR 0081); `rb_ui_widget` has a `kind`. A check box is pressed as a button is; a slider has
-  limits, a step and a thumb, and `rb_ui_response` gives its new `value` while it is dragged.
+  limits, a step and a thumb, and `rb_ui_response` gives its new `value` when it changes.
   `rb_ui_slider_thumb` is where to draw the thumb (ADR 0080).
+- UI: the keyboard, for the screens that ask with `keys` of `rb_ui_list`: the arrows (WASD too, if
+  wanted) move the focus to the nearest widget that way and a slider by its step, Enter and Space
+  press. The focus is of the mouse or of the keys, whichever was used last (ADR 0082).
 - Commands: `assets.list`, the game's files loaded: path, kind, filter of an image, bytes, times
   asked for.
 - Tilemap: maps made with Tiled, read from its JSON (`<reborn/tilemap/tilemap.h>`, a module):
@@ -84,6 +87,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   it past the edges.
 - Sandbox: a hall for sliders and check boxes (2.3): a ring of dots whose size, number and hue change
   while a slider is dragged; one takes any value, one whole numbers, one is a bar without a thumb.
+  Enter gives the arrows to the widgets, Esc back to the gallery.
 - Sandbox: a hall for the assets (5.3): the files loaded, their memory, how many times each was
   asked for; R asks for all of them again.
 
@@ -106,11 +110,18 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   (ADR 0069).
 - UI: `rb_ui_list_add_button` in place of `rb_ui_list_add`: a button's rectangle, name and action are
   parameters, its `label` and `disabled` are set on the widget returned (ADR 0081).
+- UI: `RB_UI_STATE_HOVERED` is `RB_UI_STATE_FOCUSED`, from the mouse or from the keys.
+  `rb_ui_list_reply` takes the `rb_ui` too and says which widget is `focused` (ADR 0082).
+- Blink, Orbit: the title, its pages and the pause are used with the arrows, Enter and Space too, the
+  first button ready until the mouse moves.
+- Blink: on the title Space presses the button with the focus, the one under the mouse too; with none
+  it starts a game from the menu, no longer from the pages.
 - Blink, Orbit: the sounds come from the asset manager; nothing else changes.
 - Blink, Orbit: a save no longer stops the last effects: it is written in the background (ADR 0077).
 - Sandbox: the overview shows the contents of every hall, no longer only their names.
 - Sandbox: the interface hall (2.2) shows the nine anchors and a panel cut into rows, columns and a
-  grid; all of it finds its place again when SIZE changes the small window.
+  grid; all of it finds its place again when SIZE changes the small window. Enter gives the arrows to
+  the widgets, Esc back to the gallery.
 
 ### Removed
 - Platform: `icons` and `icon_count` of `rb_window_desc`, `RB_WINDOW_ICON_SIDE_MAX` and

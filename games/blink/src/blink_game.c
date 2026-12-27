@@ -24,7 +24,7 @@ typedef struct blink_game {
     blink_state  rules;
     blink_view   view; /* the effects still playing, the shake */
     blink_sounds sounds;
-    rb_ui        ui; /* the mouse, for the buttons */
+    rb_ui        ui; /* the mouse and the keys on the buttons */
     rb_camera2d  camera;
     rb_font     *font;                       /* the builtin one, for the HUD */
     blink_action actions[BLINK_MAX_ACTIONS]; /* gathered by on_event, used by the next update */
@@ -161,7 +161,7 @@ static void cmd_state(void *state, rb_app *app, const rb_command_args *args,
     rb_vec2       window = rb_app_get_window_pixels(app);
     blink_buttons buttons;
     blink_input_buttons(rules, window, rb_app_get_frame_arena(app), &buttons);
-    rb_ui_list_reply(&buttons.list, reply);
+    rb_ui_list_reply(&game->ui, &buttons.list, reply);
     /* Where the targets show now, shaken: where a click must land. */
     rb_camera2d         camera = blink_view_camera(&game->view, &game->camera);
     const blink_target *next = blink_next_square(rules);

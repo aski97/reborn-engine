@@ -136,7 +136,7 @@ typedef struct sandbox_ui {
     u32       size;    /* which of the small window's sizes */
     bool      rounded; /* which of the two looks */
     rb_string last;    /* what the last press did; none yet */
-    rb_ui     ui;      /* the widget held; the mouse comes from the view */
+    rb_ui     ui;      /* the widget held, the one the keys are on; the mouse is the view's */
 } sandbox_ui;
 
 /* Sliders and check boxes: what they set, a ring of dots drawn from it. */
@@ -211,7 +211,8 @@ typedef struct sandbox_gallery {
     rb_vec2      center;
     f32          zoom;
     sandbox_dock dock;
-    u32          hall; /* the current hall: docked at, or under the view's center */
+    u32          hall;       /* the current hall: docked at, or under the view's center */
+    bool         in_widgets; /* Enter: the arrows are the current hall's widgets', until Esc */
     bool         flying;
     rb_vec2      from_center;
     f32          from_zoom;
@@ -275,6 +276,7 @@ typedef struct sandbox_view {
     rb_vec2     target; /* the window's size in pixels, for the camera's conversions */
     rb_vec2     mouse;  /* in hall units */
     bool        mouse_inside;
+    rb_ui_keys  keys; /* what the hall's widgets take: its own once Enter gave them the arrows */
 } sandbox_view;
 
 /*
@@ -282,7 +284,9 @@ typedef struct sandbox_view {
  * table's order and the reverse; `update` every step whether the hall is seen
  * or not; `draw` when it is in view, in hall units; `key` for a key going down
  * on the current hall, once (no repeats), digits and arrows excepted: the
- * gallery's, as WASD and L are, which no hall should use; `click` for the left
+ * gallery's, as WASD and L are, which no hall should use; `widgets_key` for keys
+ * going down, repeats too, and up, from the Enter that gives them to the hall's
+ * widgets until Esc or another hall: true for one they took; `click` for the left
  * button going down on the current hall; `move` for the mouse moving and
  * `release` for the button coming up, both wherever: the mouse may have been
  * dragged out of the hall, or the gallery have left it meanwhile; `leave` when
@@ -297,6 +301,7 @@ typedef struct sandbox_hall {
     void (*update)(sandbox_state *game, rb_app *app, f32 dt);
     void (*draw)(const sandbox_state *game, const sandbox_view *view);
     void (*key)(sandbox_state *game, rb_app *app, rb_key key);
+    bool (*widgets_key)(sandbox_state *game, const sandbox_view *view, const rb_event *ev);
     void (*click)(sandbox_state *game, const sandbox_view *view);
     void (*move)(sandbox_state *game, const sandbox_view *view);
     void (*release)(sandbox_state *game, const sandbox_view *view, bool canceled);

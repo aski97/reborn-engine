@@ -6,10 +6,11 @@
 /*
  * The gallery: halls in rows by area, a camera that visits them. 1-9 fly to an
  * area's first hall, the arrows along a row or between rows, 0 to the overview,
- * a click to the hall clicked; WASD and the wheel move freely. Every other key
- * goes to the current hall alone, so two halls may use the same. The camera's
- * size is the window's in pixels, so its zoom is screen pixels per world unit,
- * and a whole zoom keeps the bitmap text sharp.
+ * a click to the hall clicked; WASD and the wheel move freely. In a hall with
+ * widgets Enter gives them the arrows, Esc takes them back. Every other key goes
+ * to the current hall alone, so two halls may use the same. The camera's size is
+ * the window's in pixels, so its zoom is screen pixels per world unit, and a
+ * whole zoom keeps the bitmap text sharp.
  */
 #include "sandbox.h"
 
@@ -190,6 +191,7 @@ static void gallery_check_left(sandbox_state *game, rb_app *app) {
     const sandbox_hall *left = gallery->visited;
     const sandbox_hall *current = gallery_current(gallery);
     gallery->visited = current;
+    gallery->in_widgets = gallery->in_widgets && left == current;
     if (left != NULL && left != current && left->leave != NULL) {
         left->leave(game, app);
     }
@@ -279,6 +281,8 @@ static sandbox_view gallery_view(const sandbox_state *game, rb_app *app, const r
     view.camera.center = rb_vec2_sub(camera->center, origin);
     view.mouse_inside = view.mouse.x >= 0.0f && view.mouse.x < SANDBOX_HALL_WIDTH &&
                         view.mouse.y >= 0.0f && view.mouse.y < SANDBOX_HALL_HEIGHT;
+    bool mine = game->gallery.in_widgets && gallery_current(&game->gallery) == gallery_hall(index);
+    view.keys = mine ? RB_UI_KEYS_ARROWS : RB_UI_KEYS_NONE;
     return view;
 }
 
@@ -305,6 +309,8 @@ rb_vec2 sandbox_gallery_to_world(const sandbox_state *game, rb_app *app, i32 x, 
  * ========================================================================== */
 
 #define GALLERY_NAVIGATION "1-9 areas  arrows halls  0 all  click a hall  WASD wheel  L overlay"
+/* With the arrows given to a hall's widgets. */
+#define GALLERY_NAVIGATION_IN_WIDGETS "1-9 areas  0 all  click a hall  WASD wheel  L overlay"
 
 /* Rows' numbers and names left of them, the title and the keys above: read in the overview. */
 static void gallery_draw_labels(const sandbox_state *game, rb_renderer *renderer, rb_arena *frame) {
@@ -360,12 +366,16 @@ static void gallery_draw_frame(const sandbox_state *game, const sandbox_view *vi
     if (hall->keys.data != NULL) {
         rb_text_style keys = sandbox_style(game->font, SANDBOX_FONT_SIZE, SANDBOX_BLUE);
         keys.align_x = RB_TEXT_ALIGN_RIGHT;
-        rb_text_draw(renderer, w - SANDBOX_HALL_MARGIN, 12.0f, &keys, hall->keys);
+        bool in_widgets = view->keys != RB_UI_KEYS_NONE;
+        keys.color = in_widgets ? SANDBOX_GREEN : keys.color;
+        rb_text_draw(renderer, w - SANDBOX_HALL_MARGIN, 12.0f, &keys,
+                     in_widgets ? RB_STRING("arrows  Enter  Esc leaves") : hall->keys);
     }
     rb_text_style footer =
         sandbox_style(game->font, SANDBOX_FONT_SIZE, rb_color_srgb(1.0f, 1.0f, 1.0f, 0.45f));
     rb_text_draw(renderer, SANDBOX_HALL_MARGIN, h - 12.0f, &footer,
-                 rb_string_from_cstr(GALLERY_NAVIGATION));
+                 view->keys != RB_UI_KEYS_NONE ? RB_STRING(GALLERY_NAVIGATION_IN_WIDGETS)
+                                               : RB_STRING(GALLERY_NAVIGATION));
 }
 
 /* Whether any of the hall is in the area the camera shows. */
@@ -472,6 +482,35 @@ static void gallery_key(sandbox_state *game, rb_app *app, rb_key key) {
     }
 }
 
+/*
+ * The keys of the current hall's widgets, true when the event was theirs. Enter
+ * gives them the arrows, which until then go from hall to hall.
+ */
+static bool gallery_widgets_key(sandbox_state *game, rb_app *app, const rb_event *ev) {
+    sandbox_gallery    *gallery = &game->gallery;
+    const sandbox_hall *hall = gallery_current(gallery);
+    if (hall == NULL || hall->widgets_key == NULL) {
+        return false;
+    }
+    bool pressed = ev->type == RB_EVENT_KEY_PRESSED && !ev->key.repeat;
+    bool enters = !gallery->in_widgets && pressed &&
+                  (ev->key.key == RB_KEY_ENTER || ev->key.key == RB_KEY_KP_ENTER);
+    if (!gallery->in_widgets && !enters) {
+        return false;
+    }
+    if (pressed && ev->key.key == RB_KEY_ESCAPE) {
+        gallery->in_widgets = false;
+        return true;
+    }
+    rb_vec2      window = gallery_window(app);
+    rb_camera2d  camera = gallery_camera(gallery, window);
+    sandbox_view view = gallery_view(game, app, &camera, window, gallery->hall, 0.0);
+    /* The Enter that enters presses nothing: it reaches the widgets before the keys are theirs. */
+    bool taken = hall->widgets_key(game, &view, ev);
+    gallery->in_widgets = true;
+    return taken || enters;
+}
+
 /* A left click: on another hall, or in the overview, it flies there; the current hall takes it. */
 static void gallery_click(sandbox_state *game, rb_app *app, i32 x, i32 y) {
     sandbox_gallery *gallery = &game->gallery;
@@ -522,8 +561,11 @@ static void gallery_release(sandbox_state *game, rb_app *app, bool canceled) {
 void sandbox_gallery_on_event(sandbox_state *game, rb_app *app, const rb_event *ev) {
     sandbox_gallery *gallery = &game->gallery;
     switch (ev->type) {
+    case RB_EVENT_KEY_RELEASED:
+        gallery_widgets_key(game, app, ev);
+        break;
     case RB_EVENT_KEY_PRESSED:
-        if (ev->key.repeat) {
+        if (gallery_widgets_key(game, app, ev) || ev->key.repeat) {
             return;
         }
         if (ev->key.key >= RB_KEY_1 && ev->key.key <= RB_KEY_9) {
@@ -649,6 +691,7 @@ static void cmd_state(void *state, rb_app *app, const rb_command_args *args,
     rb_json_write_string(json, RB_STRING("dock"), GALLERY_DOCK_NAMES[gallery->dock]);
     rb_json_write_bool(json, RB_STRING("flying"), gallery->flying);
     rb_json_write_string(json, RB_STRING("hall"), gallery_hall(gallery->hall)->name);
+    rb_json_write_bool(json, RB_STRING("in_widgets"), gallery->in_widgets);
     gallery_reply_rect(json, gallery, window, gallery->hall);
     rb_json_write_object_begin(json, RB_STRING("camera"));
     rb_json_write_f32(json, RB_STRING("x"), gallery->center.x);
@@ -674,8 +717,9 @@ static const rb_command_desc GALLERY_COMMANDS[] = {
          "control or 1-5) or all of them"),
      1, 1, cmd_goto},
     {RB_STRING("sandbox.state"), RB_STRING_NONE,
-     RB_STRING("the hall shown or under the view's center, its place on screen, the camera, every "
-               "hall, the rows the sounds hall played"),
+     RB_STRING(
+         "the hall shown or under the view's center, whether the arrows are its widgets', its "
+         "place on screen, the camera, every hall, the rows the sounds hall played"),
      0, 0, cmd_state},
 };
 

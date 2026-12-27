@@ -2,7 +2,9 @@
 
 - **Status:** Accepted
 - **Changed by:** [0052](../../../docs/adr/0052-user-interface.md) (A1: how the buttons work is the engine's;
-  `blink.state` calls them `widgets`)
+  `blink.state` calls them `widgets`), [0082](../../../docs/adr/0082-the-keys-on-the-widgets.md) (the
+  arrows, Enter and Space use the buttons; with none in focus Space plays from the menu, not from a
+  page)
 - **Date:** 2026-12-06
 - **Formerly:** 0044
 

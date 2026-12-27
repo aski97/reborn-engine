@@ -110,10 +110,12 @@ Seedling's shop and a settings page in each game
 - [x] Sliders and check boxes: the behavior in the engine, the look in each game (ADR 0080)
   - [x] A function to add each kind of widget, which asks for what it cannot do without
         (ADR 0081)
-- [ ] Moving among widgets with the keyboard, and changing a slider's value
+- [x] Moving among widgets with the keyboard, and changing a slider's value (ADR 0082)
+  - [x] One widget with the focus, of the mouse or of the keys, whichever was used last
+  - [x] Blink's and Orbit's menus and pause; the sandbox's two halls, entered with Enter
 - [ ] Seedling's action menu: what can be done to the cell in front, with the seeds carried; the last
-      choice stays in hand (ADR seedling-0001). A key for each seed goes away: it does not hold with
-      more crops
+      choice stays in hand (ADR seedling-0001), and has the focus when the menu opens (ADR 0082). A key
+      for each seed goes away: it does not hold with more crops
 - [ ] Panels and buttons from images: nine-slice, a painted frame cut in nine, its corners at their
       size, sides and middle stretched or repeated (ADR 0063)
 - [ ] Settings that stay: where their file is and what it holds, apart from the progress
@@ -614,8 +616,9 @@ The device, the mixer, WAV files and sound effects come with Orbit (v0.3.0, ADR 
       profiler overlay
   - [ ] Panels
   - [x] Buttons: the behavior in the engine, the look in each game (v0.3.3, ADR 0052)
-  - [ ] More widgets on that behavior, beyond v0.5.0's, each with its first user: text fields,
-        lists that scroll
+  - [ ] More widgets on that behavior, beyond v0.5.0's, each with its first user: text fields
+        (with a state for the mouse on another widget than the one written in, ADR 0082), lists that
+        scroll
   - [ ] Navigation with a pad, with gamepads
   - [ ] Value inspection
   - [ ] A panel that changes a game's numbers while it runs, a slider each, and writes them back to

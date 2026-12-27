@@ -5,22 +5,23 @@
 
 /*
  * User interface: how widgets behave, never how they look. The engine knows
- * where each one is, which one the mouse is on or holds down, whether an event
- * presses it or drags it to another value, and what that stands for; drawing is
- * the game's, so every game (and tool) has a look of its own on the same
+ * where each one is, which one the mouse or the keys are on, whether an event
+ * presses it or brings it to another value, and what that stands for; drawing
+ * is the game's, so every game (and tool) has a look of its own on the same
  * behavior.
  *
  * Nothing is built once and kept in step: the game lists the widgets its state
  * shows, every time it needs them, and gives the list to the functions below.
  * The same list is tested against the input and drawn, so what is seen and what
  * is pressed always agree. Only what lasts between events (where the mouse is,
- * the widget it holds) lives in an rb_ui.
+ * the widget it holds, the one the keys are on) lives in an rb_ui.
  *
  *   // The list, from the game's state:
  *   rb_ui_layout layout = rb_ui_layout_make(window, 180.0f);
  *   rb_ui_list   list = {0};
  *   rb_rect rect = rb_ui_layout_rect(&layout, RB_UI_ANCHOR_CENTER, 0.0f, -17.0f, 80.0f, 14.0f);
  *   rb_ui_list_add_button(&list, rect, RB_STRING("play"), MY_PLAY)->label = RB_STRING("PLAY");
+ *   list.keys = RB_UI_KEYS_ARROWS;   // a menu; left at zero while the game is played
  *
  *   // on_event: the interface first, then the game.
  *   rb_ui_response response = rb_ui_handle_event(&ui, &list, event);
@@ -131,11 +132,11 @@ RB_API rb_rect rb_ui_layout_cut(const rb_ui_layout *layout, rb_rect *rect, rb_ui
  * Widgets
  * ========================================================================== */
 
-/** What a widget does with the mouse. */
+/** What a widget does when it is used. */
 typedef enum rb_ui_widget_kind {
     RB_UI_WIDGET_BUTTON,
     RB_UI_WIDGET_CHECK_BOX, /* pressed as a button is; the game flips what it shows */
-    RB_UI_WIDGET_SLIDER,    /* never pressed: changed while it is dragged */
+    RB_UI_WIDGET_SLIDER,    /* never pressed: changed, by a drag or a key */
 } rb_ui_widget_kind;
 
 /**
@@ -159,13 +160,13 @@ typedef struct rb_ui_widget {
 
     /*
      * A slider's, in the game's own measure. A value outside the limits shows at
-     * the nearest; the mouse gives one that is a whole number of steps from
-     * `min`, or a limit.
+     * the nearest; the mouse and the keys give one that is a whole number of
+     * steps from `min`, or a limit.
      */
     f32 value;
     f32 min;         /* at the left end */
     f32 max;         /* at the right end, above min (RB_ASSERT) */
-    f32 step;        /* at least 0 (RB_ASSERT). 0: any value */
+    f32 step;        /* at least 0 (RB_ASSERT). 0: any value; a key goes by twentieths */
     f32 thumb_width; /* pixels, at least 0 (RB_ASSERT). 0: a bar that fills, with nothing to grab */
 } rb_ui_widget;
 
@@ -173,8 +174,18 @@ typedef struct rb_ui_widget {
 #define RB_UI_MAX_WIDGETS 32u
 
 /**
+ * The keys a screen gives its widgets: some move among them, Enter and Space
+ * press. Those keys are then no longer the game's.
+ */
+typedef enum rb_ui_keys {
+    RB_UI_KEYS_NONE, /* the mouse alone: a button beside a game played with the arrows */
+    RB_UI_KEYS_ARROWS,
+    RB_UI_KEYS_ARROWS_AND_WASD, /* for a game that walks with either */
+} rb_ui_keys;
+
+/**
  * The widgets one screen shows, in drawing order: where two overlap, the later
- * is on top. Zeroed, it is empty.
+ * is on top. Zeroed, it is empty and takes no key.
  *
  * Made again at each use, its labels composed in the frame arena: the texts of
  * its widgets must live as long as the list.
@@ -182,6 +193,7 @@ typedef struct rb_ui_widget {
 typedef struct rb_ui_list {
     rb_ui_widget items[RB_UI_MAX_WIDGETS];
     u32          count;
+    rb_ui_keys   keys;
 } rb_ui_list;
 
 /**
@@ -232,14 +244,17 @@ RB_API rb_rect rb_ui_slider_thumb(const rb_ui_widget *slider);
  * Behavior
  * ========================================================================== */
 
-/** What the interface remembers between events. Zeroed, it has seen no mouse yet. */
+/** What the interface remembers between events. Zeroed, it has seen no input yet. */
 typedef struct rb_ui {
     rb_vec2 mouse; /* window pixels */
     bool    has_mouse;
+    bool    mouse_leads; /* the mouse was used after the keys: the focus is what it is on */
     bool    mouse_taken; /* the left button went down on a widget and is still down */
     u64     held;        /* that widget's name, hashed: the list is made again meanwhile. 0: none */
     f32     grab;        /* a slider held: how far right of the thumb's middle it was taken */
     f32     drag_x;      /* a slider held: the mouse's x it was last brought to */
+    u64     focused;     /* the widget the keys went to, its name hashed. 0: none */
+    rb_key  key;         /* the last key taken, while it is down: its repeats are taken too */
 } rb_ui;
 
 /** What an event did to the interface. */
@@ -261,15 +276,29 @@ typedef struct rb_ui_response {
  *
  * Both events of the left button are taken when it went down on a widget, a
  * disabled one too, which is never pressed: the game beneath does not mistake
- * them for its own. So are the mouse's moves while a slider is held. Other
- * events are never taken.
+ * them for its own. So are the mouse's moves while a slider is held.
+ *
+ * With the list's `keys` one widget at most has the focus, of whichever was used
+ * last. The mouse, once it moves or presses: the widget it is on, or none. The
+ * keys, any of them, and before anything is used: where the mouse had it, or
+ * where the keys left it on this screen, or the first enabled widget.
+ *
+ * An arrow moves the focus to the nearest enabled widget that way, if any; left
+ * and right bring a slider to its next step instead. Enter and Space press at
+ * once. A key held goes on moving, never pressing. While the mouse holds a widget
+ * they do nothing.
+ *
+ * Those keys are taken, except when Enter or Space finds nothing with the focus
+ * (the mouse beside every widget): it is the game's. So are the releases, any
+ * key with Ctrl, Alt or Super, and the repeats of one pressed before the screen
+ * took keys. Other events are never taken.
  */
 RB_API rb_ui_response rb_ui_handle_event(rb_ui *ui, const rb_ui_list *list, const rb_event *event);
 
 /** What a game draws a widget by. */
 typedef enum rb_ui_state {
     RB_UI_STATE_IDLE,
-    RB_UI_STATE_HOVERED, /* the mouse is on it and a press would act */
+    RB_UI_STATE_FOCUSED, /* the mouse or the keys are on it: a press would act. One at most */
     RB_UI_STATE_HELD,    /* the mouse is on it, its button down: the release will press it. A
                             slider: being dragged, wherever the mouse is */
     RB_UI_STATE_DISABLED,
@@ -280,13 +309,14 @@ RB_API rb_ui_state rb_ui_get_state(const rb_ui *ui, const rb_ui_list *list,
                                    const rb_ui_widget *widget);
 
 /**
- * Writes a "widgets" object into a command's reply: each widget by name with
- * its label, disabled, rectangle and center in window pixels, where an agent
- * clicks; `checked` for a check box; for a slider `value`, `min`, `max`, `step`
- * and `thumb_width`: from half a thumb inside one end to half inside the other,
- * a click gives the values in between, except on the thumb, where it changes
- * nothing.
+ * Writes into a command's reply "focused", the name of the widget in
+ * RB_UI_STATE_FOCUSED ("" if none), and a "widgets" object: each widget by name
+ * with its label, disabled, rectangle and center in window pixels, where an
+ * agent clicks; `checked` for a check box; for a slider `value`, `min`, `max`,
+ * `step` and `thumb_width`: from half a thumb inside one end to half inside the
+ * other, a click gives the values in between, except on the thumb, where it
+ * changes nothing.
  */
-RB_API void rb_ui_list_reply(const rb_ui_list *list, rb_command_reply *reply);
+RB_API void rb_ui_list_reply(const rb_ui *ui, const rb_ui_list *list, rb_command_reply *reply);
 
 #endif /* RB_UI_UI_H */

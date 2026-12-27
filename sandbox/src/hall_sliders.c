@@ -11,9 +11,10 @@
  * bar with no thumb, disabled until COLOR is checked.
  *
  * Dragged, a slider follows the mouse out of the hall too. A press beside the
- * thumb brings it there; one on the thumb leaves it where it is. ROUND changes
- * the look, the behavior staying the same: the thumb is drawn where the engine
- * says it is, which is where it is grabbed.
+ * thumb brings it there; one on the thumb leaves it where it is. Enter gives the
+ * widgets the arrows: left and right move a slider step by step, up and down go
+ * to another widget. ROUND changes the look, the behavior staying the same: the
+ * thumb is drawn where the engine says it is, which is where it is grabbed.
  */
 #include "sandbox.h"
 
@@ -44,8 +45,9 @@ static rb_rect sliders_track(u32 row) {
                      SLIDERS_HEIGHT};
 }
 
-static void sliders_list(const sandbox_sliders *hall, rb_ui_list *out) {
+static void sliders_list(const sandbox_sliders *hall, rb_ui_keys keys, rb_ui_list *out) {
     out->count = 0;
+    out->keys = keys;
     rb_ui_widget *size = rb_ui_list_add_slider(out, sliders_track(0), RB_STRING("size"),
                                                SLIDERS_ACTION_SIZE, hall->size, 4.0f, 40.0f);
     size->label = RB_STRING("SIZE");
@@ -95,7 +97,7 @@ static void sliders_apply(sandbox_sliders *hall, const rb_ui_response *response)
 static void sliders_click(sandbox_state *game, const sandbox_view *view) {
     sandbox_sliders *hall = &game->sliders;
     rb_ui_list       list;
-    sliders_list(hall, &list);
+    sliders_list(hall, view->keys, &list);
     rb_ui_response response =
         sandbox_ui_button(&hall->ui, &list, RB_EVENT_MOUSE_BUTTON_PRESSED, view->mouse, false);
     const rb_ui_widget *widget = rb_ui_list_at(&list, hall->ui.mouse);
@@ -109,7 +111,7 @@ static void sliders_click(sandbox_state *game, const sandbox_view *view) {
 static void sliders_move(sandbox_state *game, const sandbox_view *view) {
     sandbox_sliders *hall = &game->sliders;
     rb_ui_list       list;
-    sliders_list(hall, &list);
+    sliders_list(hall, view->keys, &list);
     rb_ui_response response =
         rb_ui_handle_event(&hall->ui, &list,
                            &(rb_event){.type = RB_EVENT_MOUSE_MOVED,
@@ -120,10 +122,23 @@ static void sliders_move(sandbox_state *game, const sandbox_view *view) {
 static void sliders_release(sandbox_state *game, const sandbox_view *view, bool canceled) {
     sandbox_sliders *hall = &game->sliders;
     rb_ui_list       list;
-    sliders_list(hall, &list);
+    sliders_list(hall, view->keys, &list);
     rb_ui_response response =
         sandbox_ui_button(&hall->ui, &list, RB_EVENT_MOUSE_BUTTON_RELEASED, view->mouse, canceled);
     sliders_apply(hall, &response);
+}
+
+static bool sliders_key(sandbox_state *game, const sandbox_view *view, const rb_event *ev) {
+    sandbox_sliders *hall = &game->sliders;
+    rb_ui_list       list;
+    sliders_list(hall, view->keys, &list);
+    rb_ui_response response = rb_ui_handle_event(&hall->ui, &list, ev);
+    if (response.changed != NULL && !rb_string_equals(response.changed->label, hall->last)) {
+        hall->last = response.changed->label;
+        hall->changes = 0;
+    }
+    sliders_apply(hall, &response);
+    return response.taken;
 }
 
 static void sliders_init(sandbox_state *game, rb_app *app) {
@@ -141,7 +156,7 @@ static void sliders_init(sandbox_state *game, rb_app *app) {
 static rb_color sliders_ink(rb_ui_state state) {
     return state == RB_UI_STATE_DISABLED  ? rb_color_srgb(0.35f, 0.35f, 0.4f, 1.0f)
            : state == RB_UI_STATE_HELD    ? SANDBOX_GREEN
-           : state == RB_UI_STATE_HOVERED ? SANDBOX_YELLOW
+           : state == RB_UI_STATE_FOCUSED ? SANDBOX_YELLOW
                                           : rb_color_srgb(0.45f, 0.65f, 0.95f, 1.0f);
 }
 
@@ -222,7 +237,7 @@ static void sliders_draw(const sandbox_state *game, const sandbox_view *view) {
     const sandbox_sliders *hall = &game->sliders;
     rb_renderer           *renderer = view->renderer;
     rb_ui_list             list;
-    sliders_list(hall, &list);
+    sliders_list(hall, view->keys, &list);
     rb_ui ui = hall->ui;
     ui.mouse = view->mouse;
     ui.has_mouse = view->mouse_inside;
@@ -269,19 +284,21 @@ static void sliders_draw(const sandbox_state *game, const sandbox_view *view) {
                                             RB_STRING_ARG(hall->last), hall->changes,
                                             dragged ? ", still held" : "");
     rb_text_draw(renderer, SANDBOX_HALL_MARGIN, y + 12.0f, &value, line);
-    rb_text_draw(renderer, SANDBOX_HALL_MARGIN, SLIDERS_TOP + 220.0f, &label,
-                 RB_STRING("The engine: which value the mouse asks for, where the thumb is.\n"
-                           "The hall: keeps the value, draws it. ROUND changes the look only.\n"
-                           "SIZE takes any value, COUNT whole ones, HUE is a bar with no thumb.\n"
-                           "Dragged, a slider follows the mouse anywhere."));
+    rb_text_draw(
+        renderer, SANDBOX_HALL_MARGIN, SLIDERS_TOP + 220.0f, &label,
+        RB_STRING("The engine: which value is asked for, where the thumb is.\n"
+                  "The hall: keeps the value, draws it. ROUND changes the look only.\n"
+                  "SIZE takes any value, COUNT whole ones, HUE is a bar with no thumb.\n"
+                  "Dragged, a slider follows the mouse anywhere; the arrows go step by step."));
 }
 
 const sandbox_hall SANDBOX_HALL_SLIDERS = {
     .name = RB_STRING("sliders"),
     .title = RB_STRING("SLIDERS AND BOXES"),
-    .keys = RB_STRING("drag or click the widgets"),
+    .keys = RB_STRING("the mouse, or Enter"),
     .init = sliders_init,
     .draw = sliders_draw,
+    .widgets_key = sliders_key,
     .click = sliders_click,
     .move = sliders_move,
     .release = sliders_release,

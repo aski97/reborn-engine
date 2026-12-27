@@ -5,12 +5,13 @@
 
 /*
  * Hall 2.2, user interface: a small window with a HUD in it. The engine says
- * where each widget is, which one the mouse is on or holds, and which one a
+ * where each widget is, which one has the focus or is held, and which one a
  * click chose: at the release, so letting go elsewhere takes the press back.
  * The look is the hall's, and LOOK changes it: the same list, the same
  * behavior, drawn another way. The list is made again for every draw and every
- * click, from what the hall keeps. The cross lies over ADD: where two overlap,
- * the one added last answers.
+ * event, from what the hall keeps. The cross lies over ADD: where two overlap,
+ * the one added last answers. Enter gives the widgets the arrows: from one to the
+ * nearest that way, CLEAR passed over while there is nothing to clear.
  *
  * SIZE changes the small window, and everything finds its place again, the unit
  * stepping by whole pixels. The nine anchors: SIZE at the top right corner, a
@@ -84,12 +85,13 @@ static ui_parts ui_cut_panel(const rb_ui_layout *layout) {
     return parts;
 }
 
-static void ui_list(const sandbox_ui *hall, rb_arena *frame, rb_ui_list *out) {
+static void ui_list(const sandbox_ui *hall, const sandbox_view *view, rb_ui_list *out) {
     rb_ui_layout layout = ui_layout(hall);
     ui_parts     parts = ui_cut_panel(&layout);
     out->count = 0;
+    out->keys = view->keys;
     rb_ui_list_add_button(out, parts.add, RB_STRING("add"), UI_ACTION_ADD)->label =
-        rb_string_format(frame, "ADD %u", hall->count + 1);
+        rb_string_format(view->frame, "ADD %u", hall->count + 1);
     rb_ui_widget *clear =
         rb_ui_list_add_button(out, parts.clear, RB_STRING("clear"), UI_ACTION_CLEAR);
     clear->label = RB_STRING("CLEAR");
@@ -107,36 +109,9 @@ static rb_vec2 ui_mouse(const sandbox_view *view) {
     return (rb_vec2){view->mouse.x - UI_LEFT, view->mouse.y - UI_TOP};
 }
 
-static void ui_click(sandbox_state *game, const sandbox_view *view) {
-    sandbox_ui *hall = &game->ui;
-    rb_ui_list  list;
-    ui_list(hall, view->frame, &list);
-    rb_ui_response response =
-        sandbox_ui_button(&hall->ui, &list, RB_EVENT_MOUSE_BUTTON_PRESSED, ui_mouse(view), false);
-    if (!response.taken) {
-        hall->last = RB_STRING("beside them all");
-    } else if (hall->ui.held == 0) {
-        hall->last = RB_STRING("a disabled one: nothing");
-    } else {
-        hall->last = RB_STRING("held: let go to press");
-    }
-}
-
-static void ui_release(sandbox_state *game, const sandbox_view *view, bool canceled) {
-    sandbox_ui *hall = &game->ui;
-    rb_ui_list  list;
-    ui_list(hall, view->frame, &list);
-    bool           held = hall->ui.held != 0;
-    rb_ui_response response = sandbox_ui_button(&hall->ui, &list, RB_EVENT_MOUSE_BUTTON_RELEASED,
-                                                ui_mouse(view), canceled);
-    if (response.pressed == NULL) {
-        if (held) {
-            hall->last = canceled ? RB_STRING("focus lost: nothing")
-                                  : RB_STRING("let go elsewhere: nothing");
-        }
-        return;
-    }
-    switch (response.pressed->action) {
+/* What a press does, the mouse's or a key's. */
+static void ui_press(sandbox_ui *hall, const rb_ui_widget *widget) {
+    switch (widget->action) {
     case UI_ACTION_ADD:
         ++hall->count;
         hall->last = RB_STRING("add");
@@ -158,7 +133,59 @@ static void ui_release(sandbox_state *game, const sandbox_view *view, bool cance
         hall->last = RB_STRING("the cross, not add");
         break;
     }
-    RB_LOG_INFO("Widget \"" RB_STRING_FMT "\" pressed", RB_STRING_ARG(response.pressed->name));
+    RB_LOG_INFO("Widget \"" RB_STRING_FMT "\" pressed", RB_STRING_ARG(widget->name));
+}
+
+static void ui_click(sandbox_state *game, const sandbox_view *view) {
+    sandbox_ui *hall = &game->ui;
+    rb_ui_list  list;
+    ui_list(hall, view, &list);
+    rb_ui_response response =
+        sandbox_ui_button(&hall->ui, &list, RB_EVENT_MOUSE_BUTTON_PRESSED, ui_mouse(view), false);
+    if (!response.taken) {
+        hall->last = RB_STRING("beside them all");
+    } else if (hall->ui.held == 0) {
+        hall->last = RB_STRING("a disabled one: nothing");
+    } else {
+        hall->last = RB_STRING("held: let go to press");
+    }
+}
+
+static void ui_release(sandbox_state *game, const sandbox_view *view, bool canceled) {
+    sandbox_ui *hall = &game->ui;
+    rb_ui_list  list;
+    ui_list(hall, view, &list);
+    bool           held = hall->ui.held != 0;
+    rb_ui_response response = sandbox_ui_button(&hall->ui, &list, RB_EVENT_MOUSE_BUTTON_RELEASED,
+                                                ui_mouse(view), canceled);
+    if (response.pressed == NULL) {
+        if (held) {
+            hall->last = canceled ? RB_STRING("focus lost: nothing")
+                                  : RB_STRING("let go elsewhere: nothing");
+        }
+        return;
+    }
+    ui_press(hall, response.pressed);
+}
+
+/* The mouse takes the focus back from the keys as soon as it moves. */
+static void ui_move(sandbox_state *game, const sandbox_view *view) {
+    rb_ui_list list;
+    ui_list(&game->ui, view, &list);
+    rb_vec2 mouse = ui_mouse(view);
+    rb_ui_handle_event(
+        &game->ui.ui, &list,
+        &(rb_event){.type = RB_EVENT_MOUSE_MOVED, .move = {(i32)mouse.x, (i32)mouse.y}});
+}
+
+static bool ui_key(sandbox_state *game, const sandbox_view *view, const rb_event *ev) {
+    rb_ui_list list;
+    ui_list(&game->ui, view, &list);
+    rb_ui_response response = rb_ui_handle_event(&game->ui.ui, &list, ev);
+    if (response.pressed != NULL) {
+        ui_press(&game->ui, response.pressed);
+    }
+    return response.taken;
 }
 
 /* ============================================================================
@@ -167,14 +194,14 @@ static void ui_release(sandbox_state *game, const sandbox_view *view, bool cance
 
 /* Flat rectangles; returns the label's color. */
 static rb_color ui_look_flat(rb_renderer *renderer, rb_rect r, rb_ui_state state) {
-    rb_color face = state == RB_UI_STATE_HOVERED    ? SANDBOX_YELLOW
+    rb_color face = state == RB_UI_STATE_FOCUSED    ? SANDBOX_YELLOW
                     : state == RB_UI_STATE_HELD     ? rb_color_srgb(0.75f, 0.5f, 0.1f, 1.0f)
                     : state == RB_UI_STATE_DISABLED ? rb_color_srgb(0.2f, 0.2f, 0.25f, 1.0f)
                                                     : rb_color_srgb(0.25f, 0.45f, 0.75f, 1.0f);
     rb_renderer_draw_quad(renderer, r.x, r.y, r.width, r.height, face);
     rb_renderer_draw_quad(renderer, r.x, r.y + r.height - 1.0f, r.width, 1.0f,
                           rb_color_srgb(0.0f, 0.0f, 0.0f, 0.5f));
-    return state == RB_UI_STATE_HOVERED || state == RB_UI_STATE_HELD
+    return state == RB_UI_STATE_FOCUSED || state == RB_UI_STATE_HELD
                ? rb_color_srgb(0.1f, 0.1f, 0.1f, 1.0f)
            : state == RB_UI_STATE_DISABLED ? rb_color_srgb(0.45f, 0.45f, 0.5f, 1.0f)
                                            : SANDBOX_WHITE;
@@ -182,7 +209,7 @@ static rb_color ui_look_flat(rb_renderer *renderer, rb_rect r, rb_ui_state state
 
 /* Round ends and a rim. */
 static rb_color ui_look_rounded(rb_renderer *renderer, rb_rect r, rb_ui_state state) {
-    rb_color line = state == RB_UI_STATE_HOVERED || state == RB_UI_STATE_HELD ? SANDBOX_GREEN
+    rb_color line = state == RB_UI_STATE_FOCUSED || state == RB_UI_STATE_HELD ? SANDBOX_GREEN
                     : state == RB_UI_STATE_DISABLED ? rb_color_srgb(0.3f, 0.3f, 0.3f, 1.0f)
                                                     : SANDBOX_WHITE;
     rb_renderer_draw_sprite(renderer,
@@ -252,18 +279,20 @@ static void ui_draw(const sandbox_state *game, const sandbox_view *view) {
     rb_renderer      *renderer = view->renderer;
     rb_ui_layout      layout = ui_layout(hall);
     rb_ui_list        list;
-    ui_list(hall, view->frame, &list);
+    ui_list(hall, view, &list);
     rb_ui ui = hall->ui;
     ui.mouse = ui_mouse(view);
     ui.has_mouse = view->mouse_inside;
 
     sandbox_draw_panel(renderer, UI_LEFT, UI_TOP, layout.window.x, layout.window.y);
     ui_draw_layout(hall, &layout, view);
+    rb_string focused = RB_STRING("nothing");
     for (u32 i = 0; i < list.count; ++i) {
         const rb_ui_widget *widget = &list.items[i];
         rb_ui_state         state = rb_ui_get_state(&ui, &list, widget);
         rb_rect             r = ui_in_hall(widget->rect);
-        rb_color            ink =
+        focused = state == RB_UI_STATE_FOCUSED ? widget->name : focused;
+        rb_color ink =
             hall->rounded ? ui_look_rounded(renderer, r, state) : ui_look_flat(renderer, r, state);
         if (view->font != NULL) {
             rb_text_style style = sandbox_style(view->font, SANDBOX_FONT_SIZE * layout.unit, ink);
@@ -299,7 +328,9 @@ static void ui_draw(const sandbox_state *game, const sandbox_view *view) {
     rb_text_draw(renderer, UI_TEXT_X, UI_TOP + 92.0f, &label, RB_STRING("last press"));
     rb_text_draw(renderer, UI_TEXT_X, UI_TOP + 104.0f, &value,
                  hall->last.data != NULL ? hall->last : RB_STRING("none"));
-    rb_text_draw(renderer, UI_TEXT_X, UI_TOP + 132.0f, &label,
+    rb_text_draw(renderer, UI_TEXT_X, UI_TOP + 132.0f, &label, RB_STRING("with the focus"));
+    rb_text_draw(renderer, UI_TEXT_X, UI_TOP + 144.0f, &value, focused);
+    rb_text_draw(renderer, UI_TEXT_X, UI_TOP + 172.0f, &label,
                  RB_STRING("Nine anchors: seven\nsquares, SIZE, the\npanel."));
     rb_text_draw(renderer, UI_LEFT, UI_TOP + 258.0f, &label,
                  RB_STRING("The engine: where, which one, what a press does."));
@@ -310,8 +341,10 @@ static void ui_draw(const sandbox_state *game, const sandbox_view *view) {
 const sandbox_hall SANDBOX_HALL_UI = {
     .name = RB_STRING("ui"),
     .title = RB_STRING("USER INTERFACE"),
-    .keys = RB_STRING("click the widgets"),
+    .keys = RB_STRING("the mouse, or Enter"),
     .draw = ui_draw,
+    .widgets_key = ui_key,
     .click = ui_click,
+    .move = ui_move,
     .release = ui_release,
 };

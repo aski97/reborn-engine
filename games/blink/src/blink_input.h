@@ -59,21 +59,23 @@ typedef struct blink_buttons {
  * on the shop an item's on its row (BUY and its price, or ON or OFF once
  * owned), on every other page BACK; the pause button in the top right corner
  * while a game can be paused (the rules keep targets out of it); RESUME while
- * it can be resumed; MENU at game over, once a click may restart. The view
- * draws this list, the engine tests the presses against it. Its labels may be
- * composed in `frame`, the frame arena: the list lasts no longer.
+ * it can be resumed; MENU at game over, once a click may restart. The title and
+ * the pause take the arrows, Enter and Space; at game over Space plays again.
+ * The view draws this list, the engine tests the presses against it. Its labels
+ * may be composed in `frame`, the frame arena: the list lasts no longer.
  */
 void blink_input_buttons(const blink_state *state, rb_vec2 window, rb_arena *frame,
                          blink_buttons *out);
 
 /*
- * The action `event` stands for, if any. `ui` follows the mouse and takes the
- * presses on a button, its action if it is not disabled; a left press elsewhere
- * is a click at its world point (through `camera`, for a window of `target`
- * pixels). Space starts a game; Esc pauses and resumes (on a title's page and
- * at game over: the menu); S, L and C show the shop, the legend and the credits
- * on the title (again: the menu); the window losing its focus or minimized
- * pauses. False for every other event. `frame` as for blink_input_buttons.
+ * The action `event` stands for, if any. `ui` follows the mouse and the keys and
+ * takes the presses on a button, its action if it is not disabled; a left press
+ * elsewhere is a click at its world point (through `camera`, for a window of
+ * `target` pixels). Space starts a game at game over, and on the title's menu
+ * when no button has the focus; Esc pauses and resumes (on a title's page and at
+ * game over: the menu); S, L and C show the shop, the legend and the credits on
+ * the title (again: the menu); the window losing its focus or minimized pauses.
+ * False for every other event. `frame` as for blink_input_buttons.
  */
 bool blink_input_translate(rb_ui *ui, const rb_event *event, const blink_state *state,
                            const rb_camera2d *camera, rb_vec2 target, rb_arena *frame,

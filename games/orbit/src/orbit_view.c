@@ -885,14 +885,14 @@ static void orbit_draw_buttons(const orbit_hud *hud, const orbit_buttons *button
         const rb_ui_widget *button = &buttons->list.items[i];
         rb_rect             r = button->rect;
         rb_ui_state         stands = rb_ui_get_state(ui, &buttons->list, button);
-        bool                filled = stands == RB_UI_STATE_HOVERED || stands == RB_UI_STATE_HELD;
+        bool                filled = stands == RB_UI_STATE_FOCUSED || stands == RB_UI_STATE_HELD;
         rb_color            dark = rb_color_srgb(0.08f, 0.10f, 0.15f, 1.0f);
         rb_color            blue = orbit_arc_color(0.0f);
-        /* Blue on dark; under the mouse, dark on blue; held, on a deeper blue with the same rim. */
+        /* Blue on dark; with the focus, dark on blue; held, on a deeper blue with the same rim. */
         rb_renderer_draw_sprite(
             hud->renderer,
             &(rb_sprite){.rect = r,
-                         .color = stands == RB_UI_STATE_HOVERED ? blue
+                         .color = stands == RB_UI_STATE_FOCUSED ? blue
                                   : stands == RB_UI_STATE_HELD
                                       ? rb_color_srgb(0.16f, 0.48f, 0.66f, 1.0f)
                                       : dark,

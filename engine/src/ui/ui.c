@@ -176,6 +176,30 @@ static f32 slider_value_at(const rb_ui_widget *slider, f32 x) {
     return slider->max - value < fabsf(value - stepped) ? slider->max : fminf(stepped, slider->max);
 }
 
+/*
+ * The next step to the right of the value, or to the left; a limit when there is
+ * none before it. A slider of any value has no steps to stop at: it moves by a
+ * twentieth from wherever it is.
+ */
+static f32 slider_value_beside(const rb_ui_widget *slider, bool right) {
+    RB_ASSERT(slider->max > slider->min);
+    RB_ASSERT(slider->step >= 0.0f);
+    const f32 range = slider->max - slider->min;
+    const f32 step = slider->step > 0.0f ? slider->step : range / 20.0f;
+    const f32 at = (rb_clamp(slider->value, slider->min, slider->max) - slider->min) / step;
+    /* A value on a step may be a hair beside it: its next one is not the step it is on. */
+    const f32 hair = 1e-3f;
+    f32       next = right ? at + 1.0f : at - 1.0f;
+    if (slider->step > 0.0f) {
+        next = right ? floorf(at + hair) + 1.0f : ceilf(at - hair) - 1.0f;
+    }
+    /* The limits as they are, not as the steps' sum would round them. */
+    if (next >= range / step - hair) {
+        return slider->max;
+    }
+    return next <= hair ? slider->min : slider->min + next * step;
+}
+
 rb_rect rb_ui_slider_thumb(const rb_ui_widget *slider) {
     RB_ASSERT(slider != NULL);
     rb_rect thumb = slider->rect;
@@ -185,11 +209,122 @@ rb_rect rb_ui_slider_thumb(const rb_ui_widget *slider) {
 }
 
 /* ============================================================================
+ * Focus
+ * ========================================================================== */
+
+/*
+ * The widget a press begun now would act on, NULL if none. The one the keys went
+ * to may not be in this list, or not work any more: then the first that does.
+ */
+static const rb_ui_widget *ui_find_focused(const rb_ui *ui, const rb_ui_list *list) {
+    RB_ASSERT(list->keys <= RB_UI_KEYS_ARROWS_AND_WASD); /* a list not zeroed */
+    if (list->keys == RB_UI_KEYS_NONE || ui->mouse_leads) {
+        /* The topmost one only: one covered by another is not what a press would reach. */
+        const rb_ui_widget *under = ui->has_mouse ? rb_ui_list_at(list, ui->mouse) : NULL;
+        return under != NULL && !under->disabled ? under : NULL;
+    }
+    const rb_ui_widget *first = NULL;
+    for (u32 i = 0; i < list->count; ++i) {
+        const rb_ui_widget *widget = &list->items[i];
+        if (widget->disabled) {
+            continue;
+        }
+        if (ui->focused != 0 && rb_hash_string(widget->name) == ui->focused) {
+            return widget;
+        }
+        if (first == NULL) {
+            first = widget;
+        }
+    }
+    return first;
+}
+
+/*
+ * The keys act on `focused`. Shown in place of one that is here but disabled, it
+ * takes that one's place: enabled again, the other must not draw the focus back.
+ * One of another screen stays remembered, for the return there.
+ */
+static void ui_settle_focus(rb_ui *ui, const rb_ui_list *list, const rb_ui_widget *focused) {
+    for (u32 i = 0; i < list->count; ++i) {
+        if (rb_hash_string(list->items[i].name) == ui->focused) {
+            ui->focused = rb_hash_string(focused->name);
+            return;
+        }
+    }
+}
+
+/* From one interval to another along an axis: negative while they overlap. */
+static f32 focus_gap(f32 from, f32 from_size, f32 to, f32 to_size) {
+    return fmaxf(to - (from + from_size), from - (to + to_size));
+}
+
+/*
+ * How far `to` is from `from` going `way`, a unit vector along an axis; below 0
+ * when it is not that way. A widget lies on the side where it is farther: beside
+ * a row there is no "below", yet what is aside and lower is always that way for
+ * one of the two arrows.
+ */
+static f32 focus_distance(rb_rect from, rb_rect to, rb_vec2 way) {
+    const f32 pixel = 1.0f; /* less than one is a sum's rounding, not a place */
+    rb_vec2   offset = rb_vec2_sub(rb_rect_center(to), rb_rect_center(from));
+    bool      across = way.x != 0.0f;
+    f32       ahead = across ? offset.x * way.x : offset.y * way.y;
+    f32       aside = fabsf(across ? offset.y : offset.x);
+    if (ahead < pixel) {
+        return -1.0f;
+    }
+    f32 gap_x = focus_gap(from.x, from.width, to.x, to.width);
+    f32 gap_y = focus_gap(from.y, from.height, to.y, to.height);
+    f32 along = across ? gap_x : gap_y;
+    f32 beside = fmaxf(across ? gap_y : gap_x, 0.0f);
+    if (along <= -pixel) {
+        /* One over the other, as a cross in a corner of a button: by their middles. */
+        return gap_x <= -pixel && gap_y <= -pixel && ahead >= aside ? 0.0f : -1.0f;
+    }
+    along = fmaxf(along, 0.0f);
+    /* What is straight ahead comes before what is nearer but aside. */
+    return along + pixel > beside ? along + 2.0f * beside : -1.0f;
+}
+
+/* The nearest widget that works going `way`, NULL if none; as near, the one less aside. */
+static const rb_ui_widget *ui_find_beside(const rb_ui_list *list, const rb_ui_widget *from,
+                                          rb_vec2 way) {
+    const rb_ui_widget *best = NULL;
+    f32                 best_distance = 0.0f;
+    f32                 best_aside = 0.0f;
+    for (u32 i = 0; i < list->count; ++i) {
+        const rb_ui_widget *widget = &list->items[i];
+        f32                 distance = focus_distance(from->rect, widget->rect, way);
+        if (widget == from || widget->disabled || distance < 0.0f) {
+            continue;
+        }
+        rb_vec2 offset = rb_vec2_sub(rb_rect_center(widget->rect), rb_rect_center(from->rect));
+        f32     aside = fabsf(way.x != 0.0f ? offset.y : offset.x);
+        /* Under a pixel apart they are the same: the first in the list, at every window size. */
+        if (best == NULL || distance < best_distance - 1.0f ||
+            (distance < best_distance + 1.0f && aside < best_aside - 1.0f)) {
+            best = widget;
+            best_distance = distance;
+            best_aside = aside;
+        }
+    }
+    return best;
+}
+
+/* ============================================================================
  * Behavior
  * ========================================================================== */
 
 static void ui_mouse_at(rb_ui *ui, i32 x, i32 y) {
-    ui->mouse = (rb_vec2){(f32)x, (f32)y};
+    rb_vec2 at = {(f32)x, (f32)y};
+    /*
+     * The first place is only where the mouse lay when the window opened: it is
+     * no move, and does not take the focus from the keys.
+     */
+    if (ui->has_mouse && (at.x != ui->mouse.x || at.y != ui->mouse.y)) {
+        ui->mouse_leads = true;
+    }
+    ui->mouse = at;
     ui->has_mouse = true;
 }
 
@@ -229,11 +364,116 @@ static void ui_drag(rb_ui *ui, const rb_ui_widget *slider, rb_ui_response *respo
     }
 }
 
+/* What a key does in `list`: a way to go, or a press; false when it is the game's. */
+static bool ui_read_key(const rb_ui_list *list, const rb_key_event *key, rb_vec2 *way,
+                        bool *press) {
+    *way = (rb_vec2){0.0f, 0.0f};
+    *press = false;
+    /* Alt+Enter and the like are shortcuts of the game's or of the system's. */
+    const u32 shortcut = RB_KEY_MOD_CTRL | RB_KEY_MOD_ALT | RB_KEY_MOD_SUPER;
+    if (list->keys == RB_UI_KEYS_NONE || (key->mods & shortcut) != 0) {
+        return false;
+    }
+    rb_key arrow = key->key;
+    if (list->keys == RB_UI_KEYS_ARROWS_AND_WASD) {
+        arrow = arrow == RB_KEY_W   ? RB_KEY_UP
+                : arrow == RB_KEY_A ? RB_KEY_LEFT
+                : arrow == RB_KEY_S ? RB_KEY_DOWN
+                : arrow == RB_KEY_D ? RB_KEY_RIGHT
+                                    : arrow;
+    }
+    switch (arrow) {
+    case RB_KEY_UP:
+        way->y = -1.0f;
+        return true;
+    case RB_KEY_DOWN:
+        way->y = 1.0f;
+        return true;
+    case RB_KEY_LEFT:
+        way->x = -1.0f;
+        return true;
+    case RB_KEY_RIGHT:
+        way->x = 1.0f;
+        return true;
+    case RB_KEY_ENTER:
+    case RB_KEY_KP_ENTER:
+    case RB_KEY_SPACE:
+        *press = true;
+        return true;
+    default:
+        return false;
+    }
+}
+
+static rb_ui_response ui_key_pressed(rb_ui *ui, const rb_ui_list *list, const rb_key_event *key) {
+    rb_ui_response response = {0};
+    rb_vec2        way;
+    bool           press;
+    bool           mine = ui_read_key(list, key, &way, &press);
+    if (ui->mouse_taken) {
+        /* The mouse is in the middle of a press: one hand at a time. */
+        response.taken = mine;
+        return response;
+    }
+    /* Pressed when it was the game's (a farmer walking), a key held stays so. */
+    if (key->repeat && key->key != ui->key) {
+        return response;
+    }
+    const rb_ui_widget *focused = ui_find_focused(ui, list);
+    if (!key->repeat) {
+        ui->key = RB_KEY_UNKNOWN;
+        if (ui->mouse_leads) {
+            /* The keys go on from where the mouse was. */
+            ui->mouse_leads = false;
+            ui->focused = focused != NULL ? rb_hash_string(focused->name) : 0;
+        }
+    }
+    if (!mine || (press && focused == NULL)) {
+        return response;
+    }
+    response.taken = true;
+    ui->key = key->key;
+    if (focused == NULL) {
+        /* An arrow after the mouse was beside them all: it only shows where the keys are. */
+        return response;
+    }
+    ui_settle_focus(ui, list, focused);
+    if (press) {
+        if (!key->repeat && focused->kind != RB_UI_WIDGET_SLIDER) {
+            response.pressed = focused;
+        }
+        return response;
+    }
+    if (focused->kind == RB_UI_WIDGET_SLIDER && way.x != 0.0f) {
+        f32 value = slider_value_beside(focused, way.x > 0.0f);
+        if (value != focused->value) {
+            response.changed = focused;
+            response.value = value;
+        }
+        return response;
+    }
+    const rb_ui_widget *next = ui_find_beside(list, focused, way);
+    if (next != NULL) {
+        ui->focused = rb_hash_string(next->name);
+    }
+    return response;
+}
+
 rb_ui_response rb_ui_handle_event(rb_ui *ui, const rb_ui_list *list, const rb_event *event) {
     RB_ASSERT(ui != NULL);
     RB_ASSERT(list != NULL);
     RB_ASSERT(event != NULL);
     rb_ui_response response = {0};
+    if (event->type == RB_EVENT_KEY_PRESSED) {
+        return ui_key_pressed(ui, list, &event->key);
+    }
+    if (event->type == RB_EVENT_KEY_RELEASED) {
+        /* Never taken: the game may be waiting for it since before the screen showed. */
+        if (event->key.key == ui->key) {
+            ui->key = RB_KEY_UNKNOWN;
+        }
+        return response;
+    }
     if (event->type == RB_EVENT_MOUSE_MOVED) {
         ui_mouse_at(ui, event->move.x, event->move.y);
         const rb_ui_widget *slider = ui_held_slider(ui, list);
@@ -249,6 +489,7 @@ rb_ui_response rb_ui_handle_event(rb_ui *ui, const rb_ui_list *list, const rb_ev
     }
     /* Where it happened, not where the mouse is now: it may have moved since. */
     ui_mouse_at(ui, event->button.x, event->button.y);
+    ui->mouse_leads = true;
     if (event->button.button != RB_MOUSE_BUTTON_LEFT) {
         return response;
     }
@@ -294,20 +535,24 @@ rb_ui_state rb_ui_get_state(const rb_ui *ui, const rb_ui_list *list, const rb_ui
     if (widget->kind == RB_UI_WIDGET_SLIDER && ui_is_held(ui, widget)) {
         return RB_UI_STATE_HELD;
     }
-    /* The topmost one only: one covered by another is not what a press would reach. */
-    if (!ui->has_mouse || rb_ui_list_at(list, ui->mouse) != widget) {
+    if (ui_find_focused(ui, list) != widget) {
         return RB_UI_STATE_IDLE;
     }
     /* While one is held the others do not light up: the release will not press them. */
     if (ui->mouse_taken) {
         return ui_is_held(ui, widget) ? RB_UI_STATE_HELD : RB_UI_STATE_IDLE;
     }
-    return RB_UI_STATE_HOVERED;
+    return RB_UI_STATE_FOCUSED;
 }
 
-void rb_ui_list_reply(const rb_ui_list *list, rb_command_reply *reply) {
+void rb_ui_list_reply(const rb_ui *ui, const rb_ui_list *list, rb_command_reply *reply) {
+    RB_ASSERT(ui != NULL);
     RB_ASSERT(list != NULL);
-    rb_json_writer *json = rb_command_reply_get_json(reply);
+    rb_json_writer     *json = rb_command_reply_get_json(reply);
+    const rb_ui_widget *focused = ui_find_focused(ui, list);
+    /* As it is drawn: with the mouse's button down on one, the others do not light up. */
+    bool lit = focused != NULL && rb_ui_get_state(ui, list, focused) == RB_UI_STATE_FOCUSED;
+    rb_json_write_string(json, RB_STRING("focused"), lit ? focused->name : RB_STRING(""));
     rb_json_write_object_begin(json, RB_STRING("widgets"));
     for (u32 i = 0; i < list->count; ++i) {
         const rb_ui_widget *widget = &list->items[i];

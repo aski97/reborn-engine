@@ -106,10 +106,12 @@ void blink_input_buttons(const blink_state *state, rb_vec2 window, rb_arena *fra
                          blink_buttons *out) {
     RB_ASSERT(state != NULL && frame != NULL && out != NULL);
     out->list.count = 0;
+    out->list.keys = RB_UI_KEYS_NONE;
     out->below = (rb_rect){0};
     const rb_ui_layout layout = blink_hud_layout(window);
     rb_rect            column;
     if (state->phase == BLINK_PHASE_TITLE) {
+        out->list.keys = RB_UI_KEYS_ARROWS;
         if (state->page == BLINK_PAGE_MENU) {
             column = button_column(&layout, BLINK_MENU_TOP);
             add_button(out, &layout, &column, RB_STRING("PLAY"),
@@ -139,6 +141,7 @@ void blink_input_buttons(const blink_state *state, rb_vec2 window, rb_arena *fra
                                         BLINK_HUD_MARGIN, BLINK_PAUSE_SIDE, BLINK_PAUSE_SIDE),
                       RB_STRING("pause"), (blink_action){.type = BLINK_ACTION_PAUSE});
     } else if (blink_is_resumable(state)) {
+        out->list.keys = RB_UI_KEYS_ARROWS;
         column = button_column(&layout, 4.0f);
         add_button(out, &layout, &column, RB_STRING("RESUME"),
                    (blink_action){.type = BLINK_ACTION_RESUME});
@@ -154,6 +157,10 @@ void blink_input_buttons(const blink_state *state, rb_vec2 window, rb_arena *fra
 static bool translate_key(rb_key key, const blink_state *state, blink_action *out) {
     switch (key) {
     case RB_KEY_SPACE:
+        /* In the shop the same key buys: it must not play when the focus is on nothing. */
+        if (state->phase == BLINK_PHASE_TITLE && state->page != BLINK_PAGE_MENU) {
+            return false;
+        }
         *out = (blink_action){.type = BLINK_ACTION_START};
         return true;
     case RB_KEY_ESCAPE:

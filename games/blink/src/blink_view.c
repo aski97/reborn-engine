@@ -931,7 +931,7 @@ static void blink_draw_pause_icon(const blink_hud *hud, rb_rect r, rb_color colo
 
 /*
  * The buttons the state shows, from the input layer's own list: drawn where
- * a press is tested. A dark face and a frame, brighter under the mouse, light
+ * a press is tested. A dark face and a frame, brighter with the focus, light
  * with dark ink while held; a disabled one fades.
  */
 static void blink_draw_buttons(const blink_hud *hud, const blink_buttons *buttons,
@@ -942,17 +942,17 @@ static void blink_draw_buttons(const blink_hud *hud, const blink_buttons *button
         rb_rect             r = button->rect;
         rb_ui_state         stands = rb_ui_get_state(ui, &buttons->list, button);
         bool                held = stands == RB_UI_STATE_HELD;
-        bool                hover = stands == RB_UI_STATE_HOVERED;
+        bool                focused = stands == RB_UI_STATE_FOCUSED;
         rb_renderer_draw_sprite(
             hud->renderer,
             &(rb_sprite){.rect = r,
-                         .color = held    ? rb_color_srgb(0.75f, 0.78f, 0.85f, 0.95f)
-                                  : hover ? rb_color_srgb(0.22f, 0.24f, 0.32f, 0.95f)
-                                          : rb_color_srgb(0.10f, 0.11f, 0.15f, 0.90f),
+                         .color = held      ? rb_color_srgb(0.75f, 0.78f, 0.85f, 0.95f)
+                                  : focused ? rb_color_srgb(0.22f, 0.24f, 0.32f, 0.95f)
+                                            : rb_color_srgb(0.10f, 0.11f, 0.15f, 0.90f),
                          .border_width = u,
-                         .border_color = blink_white(held || hover ? 1.0f : 0.45f)});
+                         .border_color = blink_white(held || focused ? 1.0f : 0.45f)});
         rb_color ink = held ? rb_color_srgb(0.10f, 0.11f, 0.15f, 1.0f)
-                            : blink_white(hover                            ? 1.0f
+                            : blink_white(focused                          ? 1.0f
                                           : stands == RB_UI_STATE_DISABLED ? 0.35f
                                                                            : 0.85f);
         if (button->label.length == 0) {

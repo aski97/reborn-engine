@@ -247,6 +247,7 @@ static void sounds_update(sandbox_state *game, rb_app *app, f32 dt) {
 /* A widget per row, as wide as its panel. */
 static void sounds_list(rb_ui_list *out) {
     out->count = 0;
+    out->keys = RB_UI_KEYS_NONE;
     for (u32 i = 0; i < RB_ARRAY_COUNT(SOUNDS_TABLE); ++i) {
         bool    in_code = i < SOUNDS_ROWS_IN_CODE;
         u32     line = in_code ? i : i - SOUNDS_ROWS_IN_CODE;
@@ -304,7 +305,7 @@ static void sounds_draw_rows(const sandbox_sounds *sounds, const sandbox_view *v
         const sounds_row   *row = &SOUNDS_TABLE[i];
         rb_rect             r = widget->rect;
         rb_ui_state         state = rb_ui_get_state(&ui, &list, widget);
-        if (state == RB_UI_STATE_HOVERED || state == RB_UI_STATE_HELD) {
+        if (state == RB_UI_STATE_FOCUSED || state == RB_UI_STATE_HELD) {
             rb_renderer_draw_quad(
                 renderer, r.x, r.y, r.width, r.height,
                 rb_color_srgb(1.0f, 1.0f, 1.0f, state == RB_UI_STATE_HELD ? 0.3f : 0.12f));
