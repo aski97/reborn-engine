@@ -786,7 +786,9 @@ capture are in v0.2.0 (driving Blink from an agent); these build on them.
 ### Build, CI and tooling
 - [x] Run `scripts/linux-build.sh` end-to-end on a Linux host (the CI does)
 - [ ] Setup scripts (ADR 0051)
-  - [ ] `setup.ps1` run on a clean Windows: so far on a machine that has everything, and `-WhatIf`
+  - [ ] `setup.ps1` run on a clean Windows to the end: the first try installed everything, then Smart
+        App Control blocked the linker
+    - [x] Smart App Control recognized before installing
   - [ ] Fedora and Arch in `setup.sh`, when someone needs them
   - [ ] A Vulkan SDK older than 1.3 refused with a clear message: neither the scripts nor CMake look
         at its version (`find_package(Vulkan 1.3 ...)`)
@@ -794,6 +796,8 @@ capture are in v0.2.0 (driving Blink from an agent); these build on them.
   - [ ] The Linux packages played by the CI before a release (the replay tests' sessions): they are
         another build than the tested one; by hand until then
   - [ ] Packed assets (one file instead of a folder), when a game's assets grow
+  - [ ] The Windows packages signed, when the games go to other players: Smart App Control can block
+        programs that are not (SignPath Foundation or a Certum certificate, to approve)
   - [ ] Installers, later (an external tool, to approve)
 - [ ] Game code hot-reload as a DLL, loaded by an executable that stays open. To decide together with
       the editor's (a separate executable would load the game the same way)

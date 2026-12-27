@@ -91,6 +91,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   its name in front (ADR blink-0002) and listed in the same index.
 - Build: `reborn_add_game` wants a game's PNG icon in `assets/icon.png`, no longer in
   `icon/<name>.png`; the Linux packages have it there too.
+- Build: `scripts/setup.ps1` stops before installing anything when Windows 11's Smart App Control is
+  on, which would block the linker and the programs built; when the final check fails, it points to
+  Clang's error instead of always blaming the Windows SDK.
 - App: a game's log is no longer overwritten at each start: those of the 5 runs before are kept, a
   crash's among them. Two copies of a game at once have a file each (ADR 0076).
 - Renderer: shapes that follow one another, of the same kind, with the same texture and in the same

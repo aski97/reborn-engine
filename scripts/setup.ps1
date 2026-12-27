@@ -49,6 +49,13 @@ function Test-BuildTools {
             -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64)
 }
 
+# Windows 11's Smart App Control, when it is on, blocks programs that are neither signed nor known to
+# Microsoft: LLVM's linker, and whatever is built here. The value is absent on older systems.
+function Test-SmartAppControl {
+    $policy = Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\CI\Policy' -ErrorAction SilentlyContinue
+    return $policy.VerifiedAndReputablePolicyState -eq 1
+}
+
 # What the installers have just written reaches new processes only: read it again for this one.
 function Update-SessionEnvironment {
     $all = $env:Path, [Environment]::GetEnvironmentVariable('Path', 'Machine'),
@@ -71,6 +78,12 @@ function Add-UserPath([string]$Folder) {
         [Environment]::SetEnvironmentVariable('REBORN_SETUP', $null, 'User')
     }
     $key.Close()
+}
+
+# Before anything is installed: the tools are gigabytes, and could not be used.
+if (Test-SmartAppControl) {
+    Exit-WithError ("Smart App Control is on: Windows would block the linker and the programs built here. " +
+        "It allows no exceptions; it can be turned off in Windows Security > App & browser control")
 }
 
 # ---------------------------------------------------------------------------
@@ -135,7 +148,10 @@ Set-Content "$work\check.c" "#include <stdio.h>`n#include <windows.h>`nint main(
 clang "$work\check.c" -o "$work\check.exe"
 $built = $LASTEXITCODE -eq 0
 Remove-Item -Recurse -Force $work
-if (-not $built) { Exit-WithError 'Clang cannot build a Windows program: the Windows SDK or the C runtime is missing' }
+if (-not $built) {
+    Exit-WithError ("Clang cannot build a Windows program: its error is above. If a header or a library is " +
+        "not found, the Windows SDK or the C runtime is missing")
+}
 
 Write-Host "Ready: Clang $(Get-ToolVersion clang), CMake $(Get-ToolVersion cmake), Ninja $(Get-ToolVersion ninja). In a new terminal:"
 Write-Host '  cmake --preset debug; cmake --build --preset debug'
