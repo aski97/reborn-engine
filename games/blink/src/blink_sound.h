@@ -63,6 +63,9 @@ typedef struct blink_cues {
  */
 void blink_sound_cues(const blink_events *events, blink_cues *cues);
 
+/* The cue that lets a new volume be heard, with no game under way: the square's pop. */
+void blink_sound_volume_cue(blink_cues *cues);
+
 /* The file a sound comes from, relative to the game's assets: "sounds/hit.wav". */
 rb_string blink_sound_path(blink_sound_id sound);
 

@@ -19,6 +19,43 @@ orbit.state
 screen.capture credits.png
 input.tap escape
 step 2
+# The settings: the volume dragged, the shake and the vsync by the keys and back
+input.click 640.0 480.0
+step 3
+orbit.state
+screen.capture settings.png
+input.button left down 696.0 264.0
+step 2
+input.mouse 600.0 300.0
+step 2
+orbit.state
+screen.capture settings_dragged.png
+input.button left up 600.0 300.0
+step 2
+input.tap down
+step 2
+input.tap down
+step 2
+input.tap left
+step 2
+input.tap down
+step 2
+input.tap enter
+step 2
+orbit.state
+renderer.vsync
+screen.capture settings_keys.png
+input.tap enter
+step 2
+input.tap up
+step 2
+input.tap right
+step 2
+input.tap escape
+step 4
+# The start again, from which the game below was recorded
+orbit.restart 42
+step 30
 # A long game
 input.click 640.0 372.0
 step 3
@@ -1032,6 +1069,15 @@ input.tap escape
 step 10
 orbit.state
 screen.capture paused.png
+input.tap down
+step 2
+input.tap enter
+step 3
+orbit.state
+screen.capture paused_settings.png
+input.tap escape
+step 3
+orbit.state
 input.click 640.0 420.0
 step 3
 step 60
@@ -1329,7 +1375,7 @@ step 40
 step 90
 orbit.state
 screen.capture game_over.png
-input.click 640.0 564.0
+input.click 640.0 580.0
 step 3
 step 2
 orbit.state
@@ -1783,4 +1829,12 @@ orbit.state
 orbit.restart 42
 step 30
 screen.capture title_best.png
+# Closed on the settings: the volume just changed is in the file too
+input.click 640.0 480.0
+step 3
+input.tap down
+step 2
+input.tap left
+step 2
+orbit.state
 quit

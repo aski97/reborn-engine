@@ -159,11 +159,12 @@ typedef enum orbit_phase {
     ORBIT_PHASE_GAME_OVER,
 } orbit_phase;
 
-/* What the title shows. */
+/* What the title shows. The settings open from the pause too, where MENU is the pause itself. */
 typedef enum orbit_page {
     ORBIT_PAGE_MENU,
     ORBIT_PAGE_LEGEND,
     ORBIT_PAGE_CREDITS,
+    ORBIT_PAGE_SETTINGS,
 } orbit_page;
 
 typedef struct orbit_ball {
@@ -197,7 +198,7 @@ typedef struct orbit_state {
      */
     rb_rng      rng;
     orbit_phase phase;
-    orbit_page  page;       /* TITLE only */
+    orbit_page  page;       /* TITLE, and paused: what shows */
     f32         phase_time; /* seconds in the current phase, paused time left out */
     /*
      * Only while a game runs (orbit_is_in_game): nothing moves, no time passes.
@@ -238,9 +239,10 @@ typedef struct orbit_state {
  * ========================================================================== */
 
 typedef enum orbit_action_type {
-    ORBIT_ACTION_START,        /* a new game: from the title, or once the current one is over */
-    ORBIT_ACTION_CLICK,        /* beside the buttons: a new game once restart_delay passed */
-    ORBIT_ACTION_PAGE,         /* the title's `page`; at game over, back to the title */
+    ORBIT_ACTION_START, /* a new game: from the title, or once the current one is over */
+    ORBIT_ACTION_CLICK, /* beside the buttons: a new game once restart_delay passed */
+    /* The title's `page`; at game over, back to the title; paused, the settings or MENU. */
+    ORBIT_ACTION_PAGE,
     ORBIT_ACTION_TOGGLE_PAUSE, /* pause a game, or resume it */
     ORBIT_ACTION_PAUSE,        /* pause a game; never resumes (the button, the window left) */
     ORBIT_ACTION_RESUME,       /* resume a game; never pauses (the button) */
@@ -336,6 +338,9 @@ bool orbit_is_in_game(const orbit_state *state);
 
 /* Paused and not resuming yet: a toggle resumes it. */
 bool orbit_is_resumable(const orbit_state *state);
+
+/* The settings' page shows: on the title, or over a paused game. */
+bool orbit_is_on_settings(const orbit_state *state);
 
 /* Over for restart_delay: a click starts a new game from now on; a start action never waited. */
 bool orbit_has_restart_delay_passed(const orbit_state *state);

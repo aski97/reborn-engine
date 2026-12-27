@@ -271,6 +271,38 @@ RB_TEST(blink_rules, pages_show_on_the_title_only) {
     RB_EXPECT(state.page == BLINK_PAGE_MENU && state.phase == BLINK_PHASE_READY);
 }
 
+/* The settings open over a pause too, and only they; the game waits as it was. */
+RB_TEST(blink_rules, the_settings_open_from_the_title_and_from_the_pause) {
+    blink_state  state;
+    blink_action settings = {.type = BLINK_ACTION_PAGE, .page = BLINK_PAGE_SETTINGS};
+    blink_action shop = {.type = BLINK_ACTION_PAGE, .page = BLINK_PAGE_SHOP};
+    blink_action menu = {.type = BLINK_ACTION_PAGE, .page = BLINK_PAGE_MENU};
+    blink_action start = {.type = BLINK_ACTION_START};
+    blink_action pause = {.type = BLINK_ACTION_PAUSE};
+    blink_action resume = {.type = BLINK_ACTION_RESUME};
+    blink_start(&state, &BLINK_DEFAULT_TUNING, 1, NULL);
+    step(&state, &settings, 1, 0.0f);
+    RB_EXPECT(blink_is_on_settings(&state));
+    /* A game begun from there does not find them open in its first pause. */
+    step(&state, &start, 1, 0.0f);
+    step(&state, &settings, 1, 0.0f);
+    RB_EXPECT(!blink_is_on_settings(&state));
+    step(&state, &pause, 1, 0.0f);
+    RB_EXPECT(blink_is_resumable(&state) && !blink_is_on_settings(&state));
+    step(&state, &shop, 1, 0.0f);
+    RB_EXPECT(state.page == BLINK_PAGE_MENU);
+    step(&state, &settings, 1, 0.0f);
+    RB_EXPECT(blink_is_on_settings(&state) && state.paused);
+    step(&state, &menu, 1, 0.0f);
+    RB_EXPECT(!blink_is_on_settings(&state) && blink_is_resumable(&state));
+    /* Resumed from them: they are closed, now and in the next pause. */
+    step(&state, &settings, 1, 0.0f);
+    step(&state, &resume, 1, 0.0f);
+    RB_EXPECT(!blink_is_on_settings(&state) && !blink_is_resumable(&state));
+    step(&state, &pause, 1, 0.0f);
+    RB_EXPECT(blink_is_resumable(&state) && !blink_is_on_settings(&state));
+}
+
 /* Only PLAY or Space leaves the title: a click beside a button starts nothing. */
 RB_TEST(blink_rules, only_a_start_leaves_the_title) {
     blink_state state;

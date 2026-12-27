@@ -158,3 +158,17 @@ RB_TEST(blink_sound, every_sound_has_a_file) {
         }
     }
 }
+
+/* The settings' slider is tried on a sound of the game, at the volume it has there. */
+RB_TEST(blink_sound, a_volume_is_tried_on_a_sound_of_the_game) {
+    blink_cues   tried;
+    blink_cues   played;
+    blink_events events = {.count = 1};
+    events.items[0] = (blink_event){.type = BLINK_EVENT_HIT};
+    blink_sound_volume_cue(&tried);
+    blink_sound_cues(&events, &played);
+    RB_REQUIRE_EQ_UINT(tried.count, 1);
+    RB_REQUIRE_EQ_UINT(played.count, 1);
+    RB_EXPECT(tried.items[0].sound == BLINK_SOUND_HIT && played.items[0].sound == BLINK_SOUND_HIT);
+    RB_EXPECT_NEAR(tried.items[0].volume_db, played.items[0].volume_db, 0.0f);
+}

@@ -240,12 +240,16 @@ typedef struct blink_target {
     f32 travel;          /* the chain's square: the distance from the last click it was timed for */
 } blink_target;
 
-/* The title's pages: the menu's buttons lead to the others, BACK to the menu. */
+/*
+ * The title's pages: the menu's buttons lead to the others, BACK to the menu. The
+ * settings open from the pause too, where MENU is the pause itself.
+ */
 typedef enum blink_page {
     BLINK_PAGE_MENU,
     BLINK_PAGE_LEGEND,
     BLINK_PAGE_CREDITS,
     BLINK_PAGE_SHOP, /* the items for sale, and those owned to switch on or off */
+    BLINK_PAGE_SETTINGS,
 } blink_page;
 
 /*
@@ -286,7 +290,7 @@ typedef struct blink_state {
     f32            slow_left;  /* seconds the targets' time still runs slower: an hourglass */
     f32            phase_time; /* seconds in the current phase: READY, LEVEL, the restart delay */
     f32            chain_wait; /* seconds before the next square while PLAYING, after a clear */
-    blink_page     page;       /* TITLE: what it shows */
+    blink_page     page;       /* TITLE, and paused: what shows */
     /*
      * Time stands still and the field hides; resume_wait counts the READY down
      * after a resume, 0 while waiting for one.
@@ -300,9 +304,10 @@ typedef struct blink_state {
  * ========================================================================== */
 
 typedef enum blink_action_type {
-    BLINK_ACTION_CLICK,  /* `point`: where, in world units */
-    BLINK_ACTION_START,  /* a new game: from the title, or once the current one is over */
-    BLINK_ACTION_PAGE,   /* on the title: `page` shows; at game over, the title on it */
+    BLINK_ACTION_CLICK, /* `point`: where, in world units */
+    BLINK_ACTION_START, /* a new game: from the title, or once the current one is over */
+    /* On the title `page` shows; at game over, the title on it; paused, the settings or MENU. */
+    BLINK_ACTION_PAGE,
     BLINK_ACTION_PAUSE,  /* while READY, PLAYING or LEVEL; while resuming, paused again */
     BLINK_ACTION_RESUME, /* while paused: READY, then the time runs again */
     BLINK_ACTION_SHOP,   /* on the shop page: `item` bought, or switched once owned */
@@ -409,6 +414,9 @@ void blink_step(blink_state *state, const blink_action *actions, u32 count, f32 
  */
 bool blink_is_pausable(const blink_state *state);
 bool blink_is_resumable(const blink_state *state);
+
+/* The settings' page shows: on the title, or over a paused game. */
+bool blink_is_on_settings(const blink_state *state);
 
 /* Over for restart_delay: a click starts a new game from now on; a start action never waited. */
 bool blink_has_restart_delay_passed(const blink_state *state);

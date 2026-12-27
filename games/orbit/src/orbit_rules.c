@@ -109,6 +109,12 @@ bool orbit_is_resumable(const orbit_state *state) {
     return state->paused && state->resume_wait <= 0.0f;
 }
 
+bool orbit_is_on_settings(const orbit_state *state) {
+    RB_ASSERT(state != NULL);
+    return state->page == ORBIT_PAGE_SETTINGS &&
+           (state->phase == ORBIT_PHASE_TITLE || orbit_is_resumable(state));
+}
+
 bool orbit_has_restart_delay_passed(const orbit_state *state) {
     RB_ASSERT(state != NULL);
     return state->phase == ORBIT_PHASE_GAME_OVER &&
@@ -399,6 +405,7 @@ static void place_bumpers(orbit_state *state) {
 static void new_game(orbit_state *state, orbit_events *events) {
     clear_field(state);
     place_bumpers(state);
+    state->page = ORBIT_PAGE_MENU;
     state->score = 0;
     state->combo = 0;
     state->stars = 0;
@@ -463,6 +470,8 @@ static void pause_game(orbit_state *state, orbit_events *events) {
 }
 
 static void resume_game(orbit_state *state, orbit_events *events) {
+    /* The next pause opens on itself, not on the settings left open. */
+    state->page = ORBIT_PAGE_MENU;
     state->resume_wait = state->tuning.ready_time;
     state->paused = state->resume_wait > 0.0f;
     emit(events, (orbit_event){.type = ORBIT_EVENT_RESUMED});
@@ -473,7 +482,8 @@ static void show_page(orbit_state *state, orbit_page page) {
         enter_phase(state, ORBIT_PHASE_TITLE);
         clear_field(state);
     }
-    if (state->phase == ORBIT_PHASE_TITLE) {
+    if (state->phase == ORBIT_PHASE_TITLE ||
+        (orbit_is_resumable(state) && (page == ORBIT_PAGE_SETTINGS || page == ORBIT_PAGE_MENU))) {
         state->page = page;
     }
 }

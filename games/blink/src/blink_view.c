@@ -340,9 +340,9 @@ static void blink_view_event(blink_view *view, const blink_state *state, const b
     }
 }
 
-rb_camera2d blink_view_camera(const blink_view *view, const rb_camera2d *camera) {
+rb_camera2d blink_view_camera(const blink_view *view, const rb_camera2d *camera, f32 strength) {
     RB_ASSERT(view != NULL && camera != NULL);
-    f32         reach = BLINK_SHAKE_OFFSET * view->trauma * view->trauma;
+    f32         reach = strength * BLINK_SHAKE_OFFSET * view->trauma * view->trauma;
     f32         x = view->shake_time * BLINK_SHAKE_FREQUENCY;
     rb_camera2d shaken = *camera;
     /* A line of noise each: the axes wander apart, not along a diagonal. */
@@ -883,8 +883,8 @@ static void blink_draw_title(const blink_state *state, const blink_hud *hud,
                              const blink_buttons *buttons) {
     switch (state->page) {
     case BLINK_PAGE_MENU: {
-        blink_draw_logo(hud, blink_hud_at(hud, 0.0f, -58.0f));
-        blink_hud_line(hud, -36.0f, BLINK_TEXT, blink_white(0.6f), RB_STRING("CLICK THE SQUARES"));
+        blink_draw_logo(hud, blink_hud_at(hud, 0.0f, -70.0f));
+        blink_hud_line(hud, -48.0f, BLINK_TEXT, blink_white(0.6f), RB_STRING("CLICK THE SQUARES"));
         /*
          * Under the buttons, once there are any: the record the next game
          * plays against, the coins the shop takes. Each has its place, the
@@ -917,6 +917,28 @@ static void blink_draw_title(const blink_state *state, const blink_hud *hud,
         blink_hud_line(hud, -70.0f, BLINK_TITLE_TEXT, blink_white(1.0f), RB_STRING("CREDITS"));
         blink_draw_credits(hud);
         break;
+    case BLINK_PAGE_SETTINGS:
+        /* Not the title's alone: blink_draw_settings. */
+        break;
+    }
+}
+
+/* The settings: a name and a percentage a row; what lies between them is the buttons'. */
+static void blink_draw_settings(const blink_settings *settings, const blink_hud *hud) {
+    static const rb_string NAMES[BLINK_SETTING_COUNT] = {
+        [BLINK_SETTING_VOLUME] = RB_STRING("VOLUME"),
+        [BLINK_SETTING_SHAKE] = RB_STRING("SHAKE"),
+        [BLINK_SETTING_VSYNC] = RB_STRING("VSYNC"),
+    };
+    blink_hud_line(hud, -54.0f, BLINK_TITLE_TEXT, blink_white(1.0f), RB_STRING("SETTINGS"));
+    for (u32 i = 0; i < BLINK_SETTING_COUNT; ++i) {
+        blink_settings_row row = blink_settings_row_make(&hud->layout, (blink_setting)i);
+        blink_hud_print_in(hud, row.label, blink_white(1.0f), NAMES[i]);
+        if (i != BLINK_SETTING_VSYNC) {
+            u32 percent = i == BLINK_SETTING_VOLUME ? settings->volume : settings->shake;
+            blink_hud_print_in(hud, row.value, blink_white(0.6f),
+                               rb_string_format(hud->frame, "%u", percent));
+        }
     }
 }
 
@@ -927,6 +949,18 @@ static void blink_draw_pause_icon(const blink_hud *hud, rb_rect r, rb_color colo
     f32 left = r.x + (r.width - 6.0f * u) * 0.5f;
     rb_renderer_draw_quad(hud->renderer, left, top, 2.0f * u, 7.0f * u, color);
     rb_renderer_draw_quad(hud->renderer, left + 4.0f * u, top, 2.0f * u, 7.0f * u, color);
+}
+
+/* A slider, over the face every button has: a pale bar up to the thumb, the thumb a block. */
+static void blink_draw_slider(const blink_hud *hud, const rb_ui_widget *slider, rb_color ink) {
+    const f32 u = hud->layout.unit;
+    rb_rect   r = slider->rect;
+    rb_rect   thumb = rb_ui_slider_thumb(slider);
+    rb_color  bar = ink;
+    bar.a *= 0.35f;
+    rb_renderer_draw_quad(hud->renderer, r.x + u, r.y + u, thumb.x - r.x - u, r.height - 2.0f * u,
+                          bar);
+    rb_renderer_draw_quad(hud->renderer, thumb.x, thumb.y, thumb.width, thumb.height, ink);
 }
 
 /*
@@ -941,8 +975,10 @@ static void blink_draw_buttons(const blink_hud *hud, const blink_buttons *button
         const rb_ui_widget *button = &buttons->list.items[i];
         rb_rect             r = button->rect;
         rb_ui_state         stands = rb_ui_get_state(ui, &buttons->list, button);
-        bool                held = stands == RB_UI_STATE_HELD;
-        bool                focused = stands == RB_UI_STATE_FOCUSED;
+        bool                slider = button->kind == RB_UI_WIDGET_SLIDER;
+        /* A slider dragged keeps its dark face: a light one would look like a full bar. */
+        bool held = stands == RB_UI_STATE_HELD && !slider;
+        bool focused = stands == RB_UI_STATE_FOCUSED || (stands == RB_UI_STATE_HELD && slider);
         rb_renderer_draw_sprite(
             hud->renderer,
             &(rb_sprite){.rect = r,
@@ -955,7 +991,9 @@ static void blink_draw_buttons(const blink_hud *hud, const blink_buttons *button
                             : blink_white(focused                          ? 1.0f
                                           : stands == RB_UI_STATE_DISABLED ? 0.35f
                                                                            : 0.85f);
-        if (button->label.length == 0) {
+        if (slider) {
+            blink_draw_slider(hud, button, ink);
+        } else if (button->label.length == 0) {
             blink_draw_pause_icon(hud, r, ink);
         } else {
             blink_hud_print(hud, rb_rect_center(r), BLINK_TEXT, RB_TEXT_ALIGN_CENTER,
@@ -1069,7 +1107,7 @@ static void blink_draw_level(const blink_state *state, const blink_hud *hud) {
     blink_hud_line(hud, 0.0f, BLINK_TITLE_TEXT, blink_white(1.0f), line);
 }
 
-/* Paused: PAUSED over the empty field and RESUME under it; after a resume, READY. */
+/* Paused: PAUSED over the empty field, its buttons under it; after a resume, READY. */
 static void blink_draw_paused(const blink_state *state, const blink_hud *hud) {
     if (!blink_is_resumable(state)) {
         blink_draw_ready(hud);
@@ -1078,11 +1116,12 @@ static void blink_draw_paused(const blink_state *state, const blink_hud *hud) {
     blink_hud_line(hud, -16.0f, BLINK_TITLE_TEXT, blink_white(1.0f), RB_STRING("PAUSED"));
 }
 
-void blink_view_draw(const blink_view *view, const blink_state *state, const rb_camera2d *camera,
-                     const rb_font *font, rb_vec2 target, const rb_ui *ui, rb_arena *frame,
-                     rb_renderer *renderer) {
+void blink_view_draw(const blink_view *view, const blink_state *state,
+                     const blink_settings *settings, const rb_camera2d *camera, const rb_font *font,
+                     rb_vec2 target, const rb_ui *ui, rb_arena *frame, rb_renderer *renderer) {
     RB_ASSERT(view != NULL);
     RB_ASSERT(state != NULL);
+    RB_ASSERT(settings != NULL);
     RB_ASSERT(camera != NULL);
     RB_ASSERT(font != NULL);
     RB_ASSERT(ui != NULL);
@@ -1092,7 +1131,13 @@ void blink_view_draw(const blink_view *view, const blink_state *state, const rb_
     const blink_hud hud = {
         .renderer = renderer, .font = font, .layout = blink_hud_layout(target), .frame = frame};
     blink_buttons buttons;
-    blink_input_buttons(state, target, frame, &buttons);
+    blink_input_buttons(state, settings, target, frame, &buttons);
+    if (blink_is_on_settings(state)) {
+        /* A page of its own, over a paused game too. */
+        blink_draw_settings(settings, &hud);
+        blink_draw_buttons(&hud, &buttons, ui);
+        return;
+    }
     switch (state->phase) {
     case BLINK_PHASE_TITLE:
         blink_draw_title(state, &hud, &buttons);

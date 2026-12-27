@@ -131,3 +131,18 @@ RB_TEST(orbit_sound, every_sound_has_a_file) {
         }
     }
 }
+
+/* The settings' slider is tried on a sound of the game, at the volume it has there. */
+RB_TEST(orbit_sound, a_volume_is_tried_on_a_sound_of_the_game) {
+    orbit_cues   tried;
+    orbit_cues   played;
+    orbit_events events = {.count = 1};
+    events.items[0] = (orbit_event){.type = ORBIT_EVENT_BOUNCED};
+    orbit_sound_volume_cue(&tried);
+    orbit_sound_cues(&events, &played);
+    RB_REQUIRE_EQ_UINT(tried.count, 1);
+    RB_REQUIRE_EQ_UINT(played.count, 1);
+    RB_EXPECT(tried.items[0].sound == ORBIT_SOUND_BOUNCE &&
+              played.items[0].sound == ORBIT_SOUND_BOUNCE);
+    RB_EXPECT_NEAR(tried.items[0].volume_db, played.items[0].volume_db, 0.0f);
+}

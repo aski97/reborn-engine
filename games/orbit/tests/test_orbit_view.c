@@ -146,19 +146,32 @@ RB_TEST(orbit_view, a_miss_shakes_the_camera_until_it_calms) {
     orbit_view_update(&view, &state, &events, 0.0f);
     RB_EXPECT(view.trauma > 0.0f);
     orbit_view_update(&view, &state, &NO_EVENTS, 0.1f);
-    rb_camera2d shaken = orbit_view_camera(&view, &camera);
+    rb_camera2d shaken = orbit_view_camera(&view, &camera, 1.0f);
     RB_EXPECT(shaken.center.x != camera.center.x || shaken.center.y != camera.center.y);
     /* Each axis goes its own way, not back and forth along a diagonal. */
     RB_EXPECT(fabsf((shaken.center.x - 8.0f) - (shaken.center.y - 4.5f)) > 1e-3f);
     /* The trauma's square: at half of it, a quarter of the way at the same moment. */
     orbit_view half = view;
     half.trauma *= 0.5f;
-    rb_camera2d less = orbit_view_camera(&half, &camera);
+    rb_camera2d less = orbit_view_camera(&half, &camera, 1.0f);
     RB_EXPECT_NEAR(less.center.x - 8.0f, (shaken.center.x - 8.0f) * 0.25f, 1e-5f);
     RB_EXPECT_NEAR(less.center.y - 4.5f, (shaken.center.y - 4.5f) * 0.25f, 1e-5f);
     orbit_view_update(&view, &state, &NO_EVENTS, 1.0f);
-    shaken = orbit_view_camera(&view, &camera);
+    shaken = orbit_view_camera(&view, &camera, 1.0f);
     RB_EXPECT_NEAR(shaken.center.x, camera.center.x, 0.0f);
+}
+
+/* The player's setting: half of it moves the camera half as far, none of it not at all. */
+RB_TEST(orbit_view, the_shake_is_as_strong_as_asked) {
+    orbit_view  view = {.trauma = 1.0f, .shake_time = 0.33f};
+    rb_camera2d camera = rb_camera2d_make((rb_vec2){8.0f, 4.5f}, (rb_vec2){16.0f, 9.0f});
+    rb_camera2d full = orbit_view_camera(&view, &camera, 1.0f);
+    rb_camera2d half = orbit_view_camera(&view, &camera, 0.5f);
+    rb_camera2d none = orbit_view_camera(&view, &camera, 0.0f);
+    RB_EXPECT(full.center.x != 8.0f && full.center.y != 4.5f);
+    RB_EXPECT_NEAR(half.center.x - 8.0f, (full.center.x - 8.0f) * 0.5f, 1e-5f);
+    RB_EXPECT_NEAR(half.center.y - 4.5f, (full.center.y - 4.5f) * 0.5f, 1e-5f);
+    RB_EXPECT(none.center.x == 8.0f && none.center.y == 4.5f);
 }
 
 /* The last positions of each ball by its id; a new ball starts with none behind it. */

@@ -59,6 +59,9 @@ typedef struct orbit_cues {
  */
 void orbit_sound_cues(const orbit_events *events, orbit_cues *cues);
 
+/* The cue that lets a new volume be heard, with no game under way: the bounce. */
+void orbit_sound_volume_cue(orbit_cues *cues);
+
 /* The file a sound comes from, relative to the game's assets: "sounds/bounce.wav". */
 rb_string orbit_sound_path(orbit_sound_id sound);
 

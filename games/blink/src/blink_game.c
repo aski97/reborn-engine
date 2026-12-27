@@ -17,19 +17,63 @@
 #include "blink_input.h"
 #include "blink_rules.h"
 #include "blink_save.h"
+#include "blink_settings.h"
 #include "blink_sound.h"
 #include "blink_view.h"
 
 typedef struct blink_game {
-    blink_state  rules;
-    blink_view   view; /* the effects still playing, the shake */
-    blink_sounds sounds;
-    rb_ui        ui; /* the mouse and the keys on the buttons */
-    rb_camera2d  camera;
-    rb_font     *font;                       /* the builtin one, for the HUD */
-    blink_action actions[BLINK_MAX_ACTIONS]; /* gathered by on_event, used by the next update */
-    u32          action_count;
+    blink_state    rules;
+    blink_view     view; /* the effects still playing, the shake */
+    blink_sounds   sounds;
+    blink_settings settings;         /* the player's: read at the start, changed on their page */
+    bool           settings_unsaved; /* changed since they were last in the file */
+    bool           volume_moved;     /* its slider moved it: to be heard once let go */
+    rb_ui          ui;               /* the mouse and the keys on the buttons */
+    rb_camera2d    camera;
+    rb_font       *font;                       /* the builtin one, for the HUD */
+    blink_action   actions[BLINK_MAX_ACTIONS]; /* gathered by on_event, used by the next update */
+    u32            action_count;
 } blink_game;
+
+/* `camera` as the player sees it: shaken as much as the settings let it. */
+static rb_camera2d game_shaken_camera(const blink_game *game) {
+    return blink_view_camera(&game->view, &game->camera, (f32)game->settings.shake / 100.0f);
+}
+
+/* What of the settings the engine must be told; the shake is read at each frame. */
+static void game_apply_settings(const blink_game *game, rb_app *app) {
+    rb_audio_set_volume(rb_app_get_audio(app), blink_settings_volume_db(&game->settings));
+    rb_renderer_set_vsync(rb_app_get_renderer(app),
+                          game->settings.vsync ? RB_VSYNC_ON : RB_VSYNC_OFF);
+}
+
+/*
+ * What an event did to the settings since `before`: applied at once, written when
+ * their page closes. The game has no music: a sound lets a new volume be
+ * heard, once its slider is let go.
+ */
+static void game_follow_settings(blink_game *game, rb_app *app, const blink_settings *before) {
+    const blink_settings *now = &game->settings;
+    if (now->volume != before->volume || now->vsync != before->vsync ||
+        now->shake != before->shake) {
+        game->settings_unsaved = true;
+        game_apply_settings(game, app);
+    }
+    game->volume_moved = game->volume_moved || now->volume != before->volume;
+    if (game->volume_moved && !game->ui.mouse_taken) {
+        game->volume_moved = false;
+        blink_cues cues;
+        blink_sound_volume_cue(&cues);
+        blink_sounds_play(&game->sounds, rb_app_get_audio(app), &cues);
+    }
+}
+
+static void game_store_settings(blink_game *game) {
+    if (game->settings_unsaved) {
+        game->settings_unsaved = false;
+        blink_settings_store(&game->settings);
+    }
+}
 
 static bool game_configure(rb_app_config *config) {
     /* The game's name, written once: NAME in games/blink/CMakeLists.txt. */
@@ -98,6 +142,8 @@ static rb_string blink_page_name(blink_page page) {
         return RB_STRING("legend");
     case BLINK_PAGE_CREDITS:
         return RB_STRING("credits");
+    case BLINK_PAGE_SETTINGS:
+        return RB_STRING("settings");
     case BLINK_PAGE_SHOP:
         return RB_STRING("shop");
     }
@@ -134,6 +180,15 @@ static void reply_items(rb_json_writer *json, const blink_state *rules) {
     rb_json_write_object_end(json);
 }
 
+/* As in settings.json: percentages, whatever the audio is given for them. */
+static void reply_settings(rb_json_writer *json, const blink_settings *settings) {
+    rb_json_write_object_begin(json, RB_STRING("settings"));
+    rb_json_write_u64(json, RB_STRING("volume"), settings->volume);
+    rb_json_write_bool(json, RB_STRING("vsync"), settings->vsync);
+    rb_json_write_u64(json, RB_STRING("shake"), settings->shake);
+    rb_json_write_object_end(json);
+}
+
 /* `square`, the chain's while it is on the field; `targets` lists them all, the topmost last. */
 static void cmd_state(void *state, rb_app *app, const rb_command_args *args,
                       rb_command_reply *reply) {
@@ -158,12 +213,13 @@ static void cmd_state(void *state, rb_app *app, const rb_command_args *args,
     rb_json_write_u64(json, RB_STRING("multiplier"), blink_multiplier(rules));
     rb_json_write_f32(json, RB_STRING("phase_time"), rules->phase_time);
     rb_json_write_f32(json, RB_STRING("slow_left"), rules->slow_left);
+    reply_settings(json, &game->settings);
     rb_vec2       window = rb_app_get_window_pixels(app);
     blink_buttons buttons;
-    blink_input_buttons(rules, window, rb_app_get_frame_arena(app), &buttons);
+    blink_input_buttons(rules, &game->settings, window, rb_app_get_frame_arena(app), &buttons);
     rb_ui_list_reply(&game->ui, &buttons.list, reply);
     /* Where the targets show now, shaken: where a click must land. */
-    rb_camera2d         camera = blink_view_camera(&game->view, &game->camera);
+    rb_camera2d         camera = game_shaken_camera(game);
     const blink_target *next = blink_next_square(rules);
     if (next != NULL) {
         reply_target(json, RB_STRING("square"), &camera, &game->rules, window, next);
@@ -206,8 +262,8 @@ static void cmd_restart(void *state, rb_app *app, const rb_command_args *args,
 
 static const rb_command_desc BLINK_COMMANDS[] = {
     {RB_STRING("blink.state"), RB_STRING_NONE,
-     RB_STRING("phase, score, lives, level, combo, coins, the shop's items; the targets in world "
-               "units and window pixels"),
+     RB_STRING("phase, score, lives, level, combo, coins, the shop's items, the settings; the "
+               "targets in world units and window pixels"),
      0, 0, cmd_state},
     {RB_STRING("blink.restart"), RB_STRING("<seed> [level]"),
      RB_STRING("a new session on the title, with this seed; its games begin at this level (1)"), 1,
@@ -222,6 +278,8 @@ static bool game_init(void *state, rb_app *app) {
     /* Different every run; logged, it plays the whole session again. */
     u64 seed = rb_time_now();
     RB_LOG_INFO("Seed: %llu", (unsigned long long)seed);
+    game->settings = blink_settings_load();
+    game_apply_settings(game, app);
     blink_progress progress = blink_save_load();
     blink_start(&game->rules, tuning, seed, &progress);
     /* Without text there is no score to show: not worth running (the failure is logged). */
@@ -246,6 +304,8 @@ static bool game_init(void *state, rb_app *app) {
 static void game_shutdown(void *state, rb_app *app) {
     (void)app;
     blink_game *game = state;
+    /* Closed on their page. */
+    game_store_settings(game);
     rb_font_destroy(game->font);
 }
 
@@ -254,9 +314,12 @@ static void game_on_event(void *state, rb_app *app, const rb_event *event) {
     rb_vec2      target = rb_app_get_window_pixels(app);
     blink_action action;
     /* The camera as last drawn: a click hits what the player saw, shaking or not. */
-    rb_camera2d camera = blink_view_camera(&game->view, &game->camera);
-    if (!blink_input_translate(&game->ui, event, &game->rules, &camera, target,
-                               rb_app_get_frame_arena(app), &action)) {
+    rb_camera2d    camera = game_shaken_camera(game);
+    blink_settings before = game->settings;
+    bool acts = blink_input_translate(&game->ui, event, &game->rules, &game->settings, &camera,
+                                      target, rb_app_get_frame_arena(app), &action);
+    game_follow_settings(game, app, &before);
+    if (!acts) {
         return;
     }
     if (game->action_count == BLINK_MAX_ACTIONS) {
@@ -278,14 +341,18 @@ static void game_update(void *state, rb_app *app, f64 dt) {
     if (blink_save_wanted(&events)) {
         blink_save_store(&game->rules.progress);
     }
+    if (!blink_is_on_settings(&game->rules)) {
+        game_store_settings(game);
+    }
 }
 
 static void game_render(void *state, rb_app *app, f64 alpha) {
     (void)alpha;
     blink_game *game = state;
-    rb_camera2d camera = blink_view_camera(&game->view, &game->camera);
-    blink_view_draw(&game->view, &game->rules, &camera, game->font, rb_app_get_window_pixels(app),
-                    &game->ui, rb_app_get_frame_arena(app), rb_app_get_renderer(app));
+    rb_camera2d camera = game_shaken_camera(game);
+    blink_view_draw(&game->view, &game->rules, &game->settings, &camera, game->font,
+                    rb_app_get_window_pixels(app), &game->ui, rb_app_get_frame_arena(app),
+                    rb_app_get_renderer(app));
 }
 
 const rb_app_callbacks BLINK_GAME_CALLBACKS = {

@@ -18,16 +18,42 @@
  * The labelled buttons, in HUD units: their size, what lies between two in a
  * column, and the columns' tops from the window's center.
  */
-#define ORBIT_BUTTON_WIDTH  72.0f
-#define ORBIT_BUTTON_HEIGHT 14.0f
-#define ORBIT_BUTTON_GAP    5.0f
-#define ORBIT_MENU_TOP      (-4.0f) /* the title's first */
-#define ORBIT_BACK_TOP      64.0f
-#define ORBIT_RESUME_TOP    8.0f /* clear of a ball waiting at the center */
-#define ORBIT_OVER_TOP      44.0f
+#define ORBIT_BUTTON_WIDTH  80.0f
+#define ORBIT_BUTTON_HEIGHT 12.0f
+#define ORBIT_BUTTON_GAP    3.0f
+#define ORBIT_MENU_TOP   (-6.0f) /* the title's first: the record under the last fits in the ring */
+#define ORBIT_BACK_TOP   64.0f
+#define ORBIT_RESUME_TOP 8.0f /* clear of a ball waiting at the center */
+#define ORBIT_OVER_TOP   44.0f
+
+/* The settings' rows, HUD units: the first one's middle, from the center; their parts. */
+#define ORBIT_SETTINGS_TOP   (-24.0f)
+#define ORBIT_SETTINGS_ROW   24.0f
+#define ORBIT_SETTINGS_WIDTH 216.0f
+#define ORBIT_SETTINGS_LABEL 60.0f
+#define ORBIT_SETTINGS_VALUE 24.0f /* three digits */
+#define ORBIT_SETTINGS_GAP   8.0f
+#define ORBIT_SETTINGS_BOX   40.0f               /* the check box: room for ON or OFF */
+#define ORBIT_SETTINGS_THUMB ORBIT_BUTTON_HEIGHT /* a disc */
+#define ORBIT_SETTINGS_STEP  5.0f                /* percent */
 
 rb_ui_layout orbit_hud_layout(rb_vec2 window) {
     return rb_ui_layout_make(window, ORBIT_HUD_DESIGN_HEIGHT);
+}
+
+orbit_settings_row orbit_settings_row_make(const rb_ui_layout *layout, orbit_setting setting) {
+    RB_ASSERT(layout != NULL);
+    RB_ASSERT(setting < ORBIT_SETTING_COUNT);
+    rb_rect row = rb_ui_layout_rect(layout, RB_UI_ANCHOR_CENTER, 0.0f,
+                                    ORBIT_SETTINGS_TOP + ORBIT_SETTINGS_ROW * (f32)setting,
+                                    ORBIT_SETTINGS_WIDTH, ORBIT_BUTTON_HEIGHT);
+    rb_rect label = rb_ui_layout_cut(layout, &row, RB_UI_SIDE_LEFT, ORBIT_SETTINGS_LABEL, 0.0f);
+    rb_rect value =
+        rb_ui_layout_cut(layout, &row, RB_UI_SIDE_RIGHT, ORBIT_SETTINGS_VALUE, ORBIT_SETTINGS_GAP);
+    if (setting == ORBIT_SETTING_VSYNC) {
+        row.width = ORBIT_SETTINGS_BOX * layout->unit;
+    }
+    return (orbit_settings_row){.label = label, .control = row, .value = value};
 }
 
 /* A button in `rect`, standing for `action`; orbit.state names it by `name`. */
@@ -60,12 +86,34 @@ static orbit_action page_action(orbit_page page) {
     return (orbit_action){.type = ORBIT_ACTION_PAGE, .page = page};
 }
 
+/* A percentage's slider, its action the setting itself. */
+static void add_slider(orbit_buttons *out, const rb_ui_layout *layout, orbit_setting setting,
+                       rb_string name, u32 percent) {
+    rb_ui_widget *slider =
+        rb_ui_list_add_slider(&out->list, orbit_settings_row_make(layout, setting).control, name,
+                              (u32)setting, (f32)percent, 0.0f, 100.0f);
+    slider->step = ORBIT_SETTINGS_STEP;
+    slider->thumb_width = ORBIT_SETTINGS_THUMB * layout->unit;
+}
+
+/* The settings' page: what each row changes. */
+static void add_settings(orbit_buttons *out, const rb_ui_layout *layout,
+                         const orbit_settings *settings) {
+    add_slider(out, layout, ORBIT_SETTING_VOLUME, RB_STRING("volume"), settings->volume);
+    add_slider(out, layout, ORBIT_SETTING_SHAKE, RB_STRING("shake"), settings->shake);
+    rb_ui_list_add_check_box(&out->list,
+                             orbit_settings_row_make(layout, ORBIT_SETTING_VSYNC).control,
+                             RB_STRING("vsync"), ORBIT_SETTING_VSYNC, settings->vsync)
+        ->label = settings->vsync ? RB_STRING("ON") : RB_STRING("OFF");
+}
+
 /*
  * The pause and RESUME each do one thing, unlike the keys: two presses within a
  * step are both read against this state, and a toggle would undo itself.
  */
-void orbit_input_buttons(const orbit_state *state, rb_vec2 window, orbit_buttons *out) {
-    RB_ASSERT(state != NULL && out != NULL);
+void orbit_input_buttons(const orbit_state *state, const orbit_settings *settings, rb_vec2 window,
+                         orbit_buttons *out) {
+    RB_ASSERT(state != NULL && settings != NULL && out != NULL);
     out->list.count = 0;
     out->list.keys = RB_UI_KEYS_NONE;
     out->below = (rb_rect){0};
@@ -79,15 +127,20 @@ void orbit_input_buttons(const orbit_state *state, rb_vec2 window, orbit_buttons
         add_button(out, &layout, &column, RB_STRING("PLAY"),
                    (orbit_action){.type = ORBIT_ACTION_START});
         add_button(out, &layout, &column, RB_STRING("LEGEND"), page_action(ORBIT_PAGE_LEGEND));
+        add_button(out, &layout, &column, RB_STRING("SETTINGS"), page_action(ORBIT_PAGE_SETTINGS));
         add_button(out, &layout, &column, RB_STRING("CREDITS"), page_action(ORBIT_PAGE_CREDITS));
         out->below = column;
-    } else if (state->phase == ORBIT_PHASE_TITLE) {
+    } else if (state->phase == ORBIT_PHASE_TITLE || orbit_is_on_settings(state)) {
+        if (orbit_is_on_settings(state)) {
+            add_settings(out, &layout, settings);
+        }
         column = button_column(&layout, ORBIT_BACK_TOP);
         add_button(out, &layout, &column, RB_STRING("BACK"), page_action(ORBIT_PAGE_MENU));
     } else if (orbit_is_resumable(state)) {
         column = button_column(&layout, ORBIT_RESUME_TOP);
         add_button(out, &layout, &column, RB_STRING("RESUME"),
                    (orbit_action){.type = ORBIT_ACTION_RESUME});
+        add_button(out, &layout, &column, RB_STRING("SETTINGS"), page_action(ORBIT_PAGE_SETTINGS));
     } else if (orbit_is_in_game(state)) {
         add_button_in(out,
                       rb_ui_layout_rect(&layout, RB_UI_ANCHOR_TOP_RIGHT, ORBIT_HUD_MARGIN,
@@ -142,6 +195,10 @@ static bool orbit_key_action(rb_key key, const orbit_state *state, orbit_action 
     switch (key) {
     case RB_KEY_SPACE:
     case RB_KEY_ENTER:
+        /* The same keys press the pages' widgets: no game starts when the focus is on nothing. */
+        if (state->phase == ORBIT_PHASE_TITLE && state->page != ORBIT_PAGE_MENU) {
+            return false;
+        }
         *out = (orbit_action){.type = ORBIT_ACTION_START};
         return true;
     case RB_KEY_L:
@@ -151,8 +208,8 @@ static bool orbit_key_action(rb_key key, const orbit_state *state, orbit_action 
         return state->phase == ORBIT_PHASE_TITLE;
     }
     case RB_KEY_ESCAPE:
-        /* Back: from a title's page or the game over to the menu, else the pause's. */
-        if (!orbit_is_in_game(state)) {
+        /* Back: from a page or the game over to the menu or the pause, else the pause's. */
+        if (!orbit_is_in_game(state) || orbit_is_on_settings(state)) {
             *out = page_action(ORBIT_PAGE_MENU);
             return true;
         }
@@ -166,18 +223,41 @@ static bool orbit_key_action(rb_key key, const orbit_state *state, orbit_action 
     }
 }
 
+/* Whether the response was a setting's, which it changes; the other widgets are buttons. */
+static bool change_setting(const rb_ui_response *response, orbit_settings *settings) {
+    if (response->changed != NULL) {
+        /* Whole already: the sliders go by whole steps. */
+        u32 percent = (u32)response->value;
+        if (response->changed->action == ORBIT_SETTING_VOLUME) {
+            settings->volume = percent;
+        } else {
+            settings->shake = percent;
+        }
+        return true;
+    }
+    if (response->pressed != NULL && response->pressed->kind == RB_UI_WIDGET_CHECK_BOX) {
+        settings->vsync = !settings->vsync;
+        return true;
+    }
+    return false;
+}
+
 bool orbit_input_event(orbit_input *input, const rb_event *event, const orbit_state *state,
-                       rb_vec2 target, orbit_action *out) {
+                       orbit_settings *settings, rb_vec2 target, orbit_action *out) {
     RB_ASSERT(input != NULL);
     RB_ASSERT(event != NULL);
     RB_ASSERT(state != NULL);
+    RB_ASSERT(settings != NULL);
     RB_ASSERT(out != NULL);
     orbit_buttons buttons;
-    orbit_input_buttons(state, target, &buttons);
+    orbit_input_buttons(state, settings, target, &buttons);
     rb_ui_response response = rb_ui_handle_event(&input->ui, &buttons.list, event);
     if (event->type == RB_EVENT_KEY_PRESSED && !event->key.repeat) {
         /* Held even when it moved the focus: down in the pause, it turns once the game goes on. */
         orbit_key(input, event->key.key, true);
+    }
+    if (change_setting(&response, settings)) {
+        return false;
     }
     if (response.taken) {
         /* The mouse's press was the button's, not a direction to aim at. */

@@ -194,9 +194,9 @@ static void orbit_draw_effect(rb_renderer *renderer, const orbit_effect *effect)
     }
 }
 
-rb_camera2d orbit_view_camera(const orbit_view *view, const rb_camera2d *camera) {
+rb_camera2d orbit_view_camera(const orbit_view *view, const rb_camera2d *camera, f32 strength) {
     RB_ASSERT(view != NULL && camera != NULL);
-    f32         reach = ORBIT_SHAKE_OFFSET * view->trauma * view->trauma;
+    f32         reach = strength * ORBIT_SHAKE_OFFSET * view->trauma * view->trauma;
     f32         x = view->shake_time * ORBIT_SHAKE_FREQUENCY;
     rb_camera2d shaken = *camera;
     /* A line of noise each: the axes wander apart, not along a diagonal. */
@@ -579,8 +579,10 @@ static void orbit_draw_field(const orbit_view *view, const orbit_state *state,
     } else {
         orbit_draw_balls(view, state, pose, renderer);
     }
-    /* Under PAUSED and the title's pages the field steps back; resuming, it is back. */
-    bool page = state->phase == ORBIT_PHASE_TITLE && state->page != ORBIT_PAGE_MENU;
+    /* Under PAUSED, the title's pages and the settings the field steps back; resuming, it is back.
+     */
+    bool page = (state->phase == ORBIT_PHASE_TITLE && state->page != ORBIT_PAGE_MENU) ||
+                orbit_is_on_settings(state);
     if (orbit_is_resumable(state) || page) {
         rb_renderer_draw_quad(renderer, 0.0f, 0.0f, field.x, field.y,
                               rb_color_srgb(0.03f, 0.03f, 0.05f, page ? 0.93f : 0.55f));
@@ -737,7 +739,7 @@ static void orbit_draw_title(const orbit_state *state, const orbit_hud *hud,
         if (state->progress.best > 0) {
             rb_string line = rb_string_format(hud->frame, "BEST %u", state->progress.best);
             rb_rect   below = buttons->below;
-            rb_rect   best = rb_ui_layout_cut(&hud->layout, &below, RB_UI_SIDE_TOP, 14.0f, 0.0f);
+            rb_rect   best = rb_ui_layout_cut(&hud->layout, &below, RB_UI_SIDE_TOP, 12.0f, 0.0f);
             orbit_hud_print(hud, rb_rect_center(best), ORBIT_TEXT, RB_TEXT_ALIGN_CENTER,
                             RB_TEXT_ALIGN_MIDDLE, orbit_white(0.6f), line);
         }
@@ -750,6 +752,30 @@ static void orbit_draw_title(const orbit_state *state, const orbit_hud *hud,
         orbit_hud_line(hud, -64.0f, ORBIT_BIG_TEXT, orbit_white(1.0f), RB_STRING("CREDITS"));
         orbit_draw_credits(hud);
         break;
+    case ORBIT_PAGE_SETTINGS:
+        /* Not the title's alone: orbit_draw_settings. */
+        break;
+    }
+}
+
+/* The settings: a name and a percentage a row; what lies between them is the buttons'. */
+static void orbit_draw_settings(const orbit_settings *settings, const orbit_hud *hud) {
+    static const rb_string NAMES[ORBIT_SETTING_COUNT] = {
+        [ORBIT_SETTING_VOLUME] = RB_STRING("VOLUME"),
+        [ORBIT_SETTING_SHAKE] = RB_STRING("SHAKE"),
+        [ORBIT_SETTING_VSYNC] = RB_STRING("VSYNC"),
+    };
+    orbit_hud_line(hud, -54.0f, ORBIT_BIG_TEXT, orbit_white(1.0f), RB_STRING("SETTINGS"));
+    for (u32 i = 0; i < ORBIT_SETTING_COUNT; ++i) {
+        orbit_settings_row row = orbit_settings_row_make(&hud->layout, (orbit_setting)i);
+        orbit_hud_print(hud, (rb_vec2){row.label.x, rb_rect_center(row.label).y}, ORBIT_TEXT,
+                        RB_TEXT_ALIGN_LEFT, RB_TEXT_ALIGN_MIDDLE, orbit_white(1.0f), NAMES[i]);
+        if (i != ORBIT_SETTING_VSYNC) {
+            u32 percent = i == ORBIT_SETTING_VOLUME ? settings->volume : settings->shake;
+            orbit_hud_print(hud, (rb_vec2){row.value.x, rb_rect_center(row.value).y}, ORBIT_TEXT,
+                            RB_TEXT_ALIGN_LEFT, RB_TEXT_ALIGN_MIDDLE, orbit_white(0.6f),
+                            rb_string_format(hud->frame, "%u", percent));
+        }
     }
 }
 
@@ -878,16 +904,34 @@ static void orbit_draw_game_over(const orbit_state *state, const orbit_hud *hud)
  * Buttons: the engine says where and how they stand, this is their look
  * -------------------------------------------------------------------------- */
 
+/* The groove a slider's thumb runs along, blue up to it: the thumb itself is a round button. */
+static void orbit_draw_groove(const orbit_hud *hud, const rb_ui_widget *slider) {
+    const f32 height = 4.0f * hud->layout.unit;
+    rb_rect   groove = slider->rect;
+    groove.y += (groove.height - height) * 0.5f;
+    groove.height = height;
+    rb_sprite sprite = {
+        .rect = groove, .color = orbit_white(0.15f), .corner_radius = height * 0.5f};
+    rb_renderer_draw_sprite(hud->renderer, &sprite);
+    sprite.rect.width = rb_rect_center(rb_ui_slider_thumb(slider)).x - groove.x;
+    sprite.color = orbit_arc_color(0.0f);
+    rb_renderer_draw_sprite(hud->renderer, &sprite);
+}
+
 static void orbit_draw_buttons(const orbit_hud *hud, const orbit_buttons *buttons,
                                const rb_ui *ui) {
     const f32 u = hud->layout.unit;
     for (u32 i = 0; i < buttons->list.count; ++i) {
         const rb_ui_widget *button = &buttons->list.items[i];
-        rb_rect             r = button->rect;
+        bool                slider = button->kind == RB_UI_WIDGET_SLIDER;
+        rb_rect             r = slider ? rb_ui_slider_thumb(button) : button->rect;
         rb_ui_state         stands = rb_ui_get_state(ui, &buttons->list, button);
         bool                filled = stands == RB_UI_STATE_FOCUSED || stands == RB_UI_STATE_HELD;
         rb_color            dark = rb_color_srgb(0.08f, 0.10f, 0.15f, 1.0f);
         rb_color            blue = orbit_arc_color(0.0f);
+        if (slider) {
+            orbit_draw_groove(hud, button);
+        }
         /* Blue on dark; with the focus, dark on blue; held, on a deeper blue with the same rim. */
         rb_renderer_draw_sprite(
             hud->renderer,
@@ -901,6 +945,9 @@ static void orbit_draw_buttons(const orbit_hud *hud, const orbit_buttons *button
                          .border_color = blue});
         rb_color ink = filled ? dark : orbit_white(1.0f);
         rb_vec2  middle = rb_rect_center(r);
+        if (slider) {
+            continue;
+        }
         if (button->label.length == 0) {
             /* The pause button's two bars, two units wide, with one between them. */
             rb_renderer_draw_quad(hud->renderer, middle.x - 2.5f * u, middle.y - 2.5f * u, 2.0f * u,
@@ -915,11 +962,12 @@ static void orbit_draw_buttons(const orbit_hud *hud, const orbit_buttons *button
 }
 
 void orbit_view_draw(const orbit_view *view, const orbit_state *previous,
-                     const orbit_state *current, f32 alpha, const rb_camera2d *camera,
-                     const rb_font *font, rb_vec2 target, const rb_ui *ui, rb_arena *frame,
-                     rb_renderer *renderer) {
+                     const orbit_state *current, f32 alpha, const orbit_settings *settings,
+                     const rb_camera2d *camera, const rb_font *font, rb_vec2 target,
+                     const rb_ui *ui, rb_arena *frame, rb_renderer *renderer) {
     RB_ASSERT(view != NULL);
     RB_ASSERT(previous != NULL && current != NULL);
+    RB_ASSERT(settings != NULL);
     RB_ASSERT(camera != NULL);
     RB_ASSERT(font != NULL);
     RB_ASSERT(ui != NULL);
@@ -930,8 +978,11 @@ void orbit_view_draw(const orbit_view *view, const orbit_state *previous,
     const orbit_hud hud = {
         .renderer = renderer, .font = font, .layout = orbit_hud_layout(target), .frame = frame};
     orbit_buttons buttons;
-    orbit_input_buttons(current, target, &buttons);
-    if (orbit_is_in_game(current)) {
+    orbit_input_buttons(current, settings, target, &buttons);
+    if (orbit_is_on_settings(current)) {
+        /* A page of its own, over a paused game too. */
+        orbit_draw_settings(settings, &hud);
+    } else if (orbit_is_in_game(current)) {
         orbit_draw_popups(view, camera, &hud);
         orbit_draw_status(current, &hud);
         /* Above the middle: clear of a ball that waits there. */

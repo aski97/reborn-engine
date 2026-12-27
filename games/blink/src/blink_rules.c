@@ -596,6 +596,7 @@ u32 blink_multiplier(const blink_state *state) {
 /* The first square comes after READY: advance spawns it. */
 static void new_game(blink_state *state) {
     state->phase = BLINK_PHASE_READY;
+    state->page = BLINK_PAGE_MENU;
     state->phase_time = 0.0f;
     state->target_count = 0;
     state->chain_wait = 0.0f;
@@ -888,6 +889,12 @@ bool blink_is_resumable(const blink_state *state) {
     return state->paused && state->resume_wait <= 0.0f;
 }
 
+bool blink_is_on_settings(const blink_state *state) {
+    RB_ASSERT(state != NULL);
+    return state->page == BLINK_PAGE_SETTINGS &&
+           (state->phase == BLINK_PHASE_TITLE || blink_is_resumable(state));
+}
+
 bool blink_has_restart_delay_passed(const blink_state *state) {
     RB_ASSERT(state != NULL);
     return state->phase == BLINK_PHASE_GAME_OVER &&
@@ -909,7 +916,9 @@ static void apply(blink_state *state, const blink_action *action, blink_events *
             state->phase = BLINK_PHASE_TITLE;
             state->phase_time = 0.0f;
         }
-        if (state->phase == BLINK_PHASE_TITLE) {
+        if (state->phase == BLINK_PHASE_TITLE ||
+            (blink_is_resumable(state) &&
+             (action->page == BLINK_PAGE_SETTINGS || action->page == BLINK_PAGE_MENU))) {
             state->page = action->page;
         }
         return;
@@ -928,6 +937,8 @@ static void apply(blink_state *state, const blink_action *action, blink_events *
         return;
     case BLINK_ACTION_RESUME:
         if (blink_is_resumable(state)) {
+            /* The next pause opens on itself, not on the settings left open. */
+            state->page = BLINK_PAGE_MENU;
             state->resume_wait = state->tuning.ready_time;
             state->paused = state->resume_wait > 0.0f;
             emit(events, (blink_event){.type = BLINK_EVENT_RESUMED});

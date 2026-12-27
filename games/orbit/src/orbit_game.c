@@ -18,21 +18,65 @@
 #include "orbit_input.h"
 #include "orbit_rules.h"
 #include "orbit_save.h"
+#include "orbit_settings.h"
 #include "orbit_sound.h"
 #include "orbit_view.h"
 
 typedef struct orbit_game {
     orbit_state rules;
     /* The rules before the last step: render draws `alpha` of the way from it to `rules`. */
-    orbit_state  previous;
-    orbit_view   view; /* the effects still playing, the trails, the shake */
-    orbit_sounds sounds;
-    orbit_input  input;
-    rb_camera2d  camera;
-    rb_font     *font;                       /* the builtin one, for the HUD */
-    orbit_action actions[ORBIT_MAX_ACTIONS]; /* gathered by on_event, used by the next update */
-    u32          action_count;
+    orbit_state    previous;
+    orbit_view     view; /* the effects still playing, the trails, the shake */
+    orbit_sounds   sounds;
+    orbit_settings settings;         /* the player's: read at the start, changed on their page */
+    bool           settings_unsaved; /* changed since they were last in the file */
+    bool           volume_moved;     /* its slider moved it: to be heard once let go */
+    orbit_input    input;
+    rb_camera2d    camera;
+    rb_font       *font;                       /* the builtin one, for the HUD */
+    orbit_action   actions[ORBIT_MAX_ACTIONS]; /* gathered by on_event, used by the next update */
+    u32            action_count;
 } orbit_game;
+
+/* `camera` as the player sees it: shaken as much as the settings let it. */
+static rb_camera2d game_shaken_camera(const orbit_game *game) {
+    return orbit_view_camera(&game->view, &game->camera, (f32)game->settings.shake / 100.0f);
+}
+
+/* What of the settings the engine must be told; the shake is read at each frame. */
+static void game_apply_settings(const orbit_game *game, rb_app *app) {
+    rb_audio_set_volume(rb_app_get_audio(app), orbit_settings_volume_db(&game->settings));
+    rb_renderer_set_vsync(rb_app_get_renderer(app),
+                          game->settings.vsync ? RB_VSYNC_ON : RB_VSYNC_OFF);
+}
+
+/*
+ * What an event did to the settings since `before`: applied at once, written when
+ * their page closes. The game has no music: a sound lets a new volume be
+ * heard, once its slider is let go.
+ */
+static void game_follow_settings(orbit_game *game, rb_app *app, const orbit_settings *before) {
+    const orbit_settings *now = &game->settings;
+    if (now->volume != before->volume || now->vsync != before->vsync ||
+        now->shake != before->shake) {
+        game->settings_unsaved = true;
+        game_apply_settings(game, app);
+    }
+    game->volume_moved = game->volume_moved || now->volume != before->volume;
+    if (game->volume_moved && !game->input.ui.mouse_taken) {
+        game->volume_moved = false;
+        orbit_cues cues;
+        orbit_sound_volume_cue(&cues);
+        orbit_sounds_play(&game->sounds, rb_app_get_audio(app), &cues);
+    }
+}
+
+static void game_store_settings(orbit_game *game) {
+    if (game->settings_unsaved) {
+        game->settings_unsaved = false;
+        orbit_settings_store(&game->settings);
+    }
+}
 
 static bool game_configure(rb_app_config *config) {
     /* The game's name, written once: NAME in games/orbit/CMakeLists.txt. */
@@ -74,6 +118,8 @@ static rb_string orbit_page_name(orbit_page page) {
         return RB_STRING("legend");
     case ORBIT_PAGE_CREDITS:
         return RB_STRING("credits");
+    case ORBIT_PAGE_SETTINGS:
+        return RB_STRING("settings");
     }
     return RB_STRING("unknown");
 }
@@ -123,6 +169,15 @@ static void reply_field(rb_json_writer *json, const orbit_game *game, rb_vec2 ta
     rb_json_write_array_end(json);
 }
 
+/* As in settings.json: percentages, whatever the audio is given for them. */
+static void reply_settings(rb_json_writer *json, const orbit_settings *settings) {
+    rb_json_write_object_begin(json, RB_STRING("settings"));
+    rb_json_write_u64(json, RB_STRING("volume"), settings->volume);
+    rb_json_write_bool(json, RB_STRING("vsync"), settings->vsync);
+    rb_json_write_u64(json, RB_STRING("shake"), settings->shake);
+    rb_json_write_object_end(json);
+}
+
 /*
  * World units for the rules' numbers, window pixels for what an agent does
  * with the mouse; while playing, `contact` is the point of the ring a ball
@@ -151,6 +206,7 @@ static void cmd_state(void *state, rb_app *app, const rb_command_args *args,
     rb_json_write_f32(json, RB_STRING("wide_left"), rules->wide_left);
     rb_json_write_f32(json, RB_STRING("slow_left"), rules->slow_left);
     rb_json_write_bool(json, RB_STRING("shield"), rules->shield);
+    reply_settings(json, &game->settings);
 
     rb_json_write_object_begin(json, RB_STRING("ring"));
     reply_point(json, game, target, rules->center);
@@ -172,7 +228,7 @@ static void cmd_state(void *state, rb_app *app, const rb_command_args *args,
         rb_json_write_object_end(json);
     }
     orbit_buttons buttons;
-    orbit_input_buttons(rules, target, &buttons);
+    orbit_input_buttons(rules, &game->settings, target, &buttons);
     rb_ui_list_reply(&game->input.ui, &buttons.list, reply);
 }
 
@@ -208,9 +264,8 @@ static void cmd_restart(void *state, rb_app *app, const rb_command_args *args,
 
 static const rb_command_desc ORBIT_COMMANDS[] = {
     {RB_STRING("orbit.state"), RB_STRING_NONE,
-     RB_STRING(
-         "phase, score, lives, level, combo, powers; the ring, balls, pickups, bumpers, the next "
-         "contact and the buttons, with their window pixels"),
+     RB_STRING("phase, score, lives, level, combo, powers, the settings; the ring, balls, pickups, "
+               "bumpers, the next contact and the buttons, with their window pixels"),
      0, 0, cmd_state},
     {RB_STRING("orbit.restart"), RB_STRING("<seed> [level]"),
      RB_STRING("a new session on the title, with this seed; its games begin at this level (1)"), 1,
@@ -225,6 +280,8 @@ static bool game_init(void *state, rb_app *app) {
     /* Different every run; logged, it plays the whole session again. */
     u64 seed = rb_time_now();
     RB_LOG_INFO("Seed: %llu", (unsigned long long)seed);
+    game->settings = orbit_settings_load();
+    game_apply_settings(game, app);
     orbit_progress progress = orbit_save_load();
     orbit_start(&game->rules, tuning, seed, &progress);
     game->previous = game->rules;
@@ -250,14 +307,19 @@ static bool game_init(void *state, rb_app *app) {
 static void game_shutdown(void *state, rb_app *app) {
     (void)app;
     orbit_game *game = state;
+    /* Closed on their page. */
+    game_store_settings(game);
     rb_font_destroy(game->font);
 }
 
 static void game_on_event(void *state, rb_app *app, const rb_event *event) {
-    orbit_game  *game = state;
-    orbit_action action;
-    if (!orbit_input_event(&game->input, event, &game->rules, rb_app_get_window_pixels(app),
-                           &action)) {
+    orbit_game    *game = state;
+    orbit_action   action;
+    orbit_settings before = game->settings;
+    bool           acts = orbit_input_event(&game->input, event, &game->rules, &game->settings,
+                                            rb_app_get_window_pixels(app), &action);
+    game_follow_settings(game, app, &before);
+    if (!acts) {
         return;
     }
     if (game->action_count == ORBIT_MAX_ACTIONS) {
@@ -282,14 +344,17 @@ static void game_update(void *state, rb_app *app, f64 dt) {
     if (orbit_save_wanted(&events)) {
         orbit_save_store(&game->rules.progress);
     }
+    if (!orbit_is_on_settings(&game->rules)) {
+        game_store_settings(game);
+    }
 }
 
 static void game_render(void *state, rb_app *app, f64 alpha) {
     orbit_game *game = state;
-    rb_camera2d camera = orbit_view_camera(&game->view, &game->camera);
-    orbit_view_draw(&game->view, &game->previous, &game->rules, (f32)alpha, &camera, game->font,
-                    rb_app_get_window_pixels(app), &game->input.ui, rb_app_get_frame_arena(app),
-                    rb_app_get_renderer(app));
+    rb_camera2d camera = game_shaken_camera(game);
+    orbit_view_draw(&game->view, &game->previous, &game->rules, (f32)alpha, &game->settings,
+                    &camera, game->font, rb_app_get_window_pixels(app), &game->input.ui,
+                    rb_app_get_frame_arena(app), rb_app_get_renderer(app));
 }
 
 const rb_app_callbacks ORBIT_GAME_CALLBACKS = {

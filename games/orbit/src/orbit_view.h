@@ -19,6 +19,7 @@
 #include <reborn/ui/ui.h>
 
 #include "orbit_rules.h"
+#include "orbit_settings.h"
 
 /* Plenty for what is ever on screen: when full, a new one replaces the one nearest its end. */
 #define ORBIT_MAX_EFFECTS 24u
@@ -87,22 +88,26 @@ orbit_pose orbit_view_blend(const orbit_state *previous, const orbit_state *curr
 void orbit_view_update(orbit_view *view, const orbit_state *state, const orbit_events *events,
                        f32 dt);
 
-/* `camera` shaken by the view's trauma: what to draw through; the mouse aims through `camera`. */
-rb_camera2d orbit_view_camera(const orbit_view *view, const rb_camera2d *camera);
+/*
+ * `camera` shaken by the view's trauma: what to draw through; the mouse aims
+ * through `camera`. `strength` is how much of the shake the player wants, 0
+ * (still) to 1.
+ */
+rb_camera2d orbit_view_camera(const orbit_view *view, const rb_camera2d *camera, f32 strength);
 
 /*
  * The field through `camera`: the ring's track, the arc, what is inside the
  * ring, the effects and the balls, what moves blended between `previous` and
  * `current` by `alpha`; the field dark red once the game is over, veiled while
  * paused. Then the HUD in window pixels for a window of `target` pixels: the
- * title's page, the score, the level, the lives, READY, PAUSED, the game over;
- * last the buttons (orbit_input_buttons) as they stand in `ui`. Only inside
- * the game's `render`.
+ * title's page, the settings' page alone, on the title or over a pause, the
+ * score, the level, the lives, READY, PAUSED, the game over; last the buttons
+ * (orbit_input_buttons) as they stand in `ui`. Only inside the game's `render`.
  */
 void orbit_view_draw(const orbit_view *view, const orbit_state *previous,
-                     const orbit_state *current, f32 alpha, const rb_camera2d *camera,
-                     const rb_font *font, rb_vec2 target, const rb_ui *ui, rb_arena *frame,
-                     rb_renderer *renderer);
+                     const orbit_state *current, f32 alpha, const orbit_settings *settings,
+                     const rb_camera2d *camera, const rb_font *font, rb_vec2 target,
+                     const rb_ui *ui, rb_arena *frame, rb_renderer *renderer);
 
 /* A pickup's name, for the log and the commands: "star", "wide"... */
 rb_string orbit_pickup_name(orbit_pickup_kind kind);

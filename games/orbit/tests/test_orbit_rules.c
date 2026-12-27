@@ -156,6 +156,35 @@ RB_TEST(orbit_rules, the_title_turns_its_pages_and_a_game_over_goes_back_to_it) 
     RB_EXPECT_EQ_UINT(state.ball_count, 0);
 }
 
+/* The settings open over a pause too, and only they; the game waits as it was. */
+RB_TEST(orbit_rules, the_settings_open_from_the_title_and_from_the_pause) {
+    orbit_state  state;
+    orbit_action settings = {.type = ORBIT_ACTION_PAGE, .page = ORBIT_PAGE_SETTINGS};
+    orbit_action legend = {.type = ORBIT_ACTION_PAGE, .page = ORBIT_PAGE_LEGEND};
+    orbit_action menu = {.type = ORBIT_ACTION_PAGE, .page = ORBIT_PAGE_MENU};
+    orbit_start(&state, &ORBIT_DEFAULT_TUNING, 1, NULL);
+    step(&state, &settings, 1, &STILL, 0.0f);
+    RB_EXPECT(orbit_is_on_settings(&state));
+    /* A game begun from there does not find them open in its first pause. */
+    act(&state, ORBIT_ACTION_START);
+    step(&state, &settings, 1, &STILL, 0.0f);
+    RB_EXPECT(!orbit_is_on_settings(&state));
+    act(&state, ORBIT_ACTION_PAUSE);
+    RB_EXPECT(orbit_is_resumable(&state) && !orbit_is_on_settings(&state));
+    step(&state, &legend, 1, &STILL, 0.0f);
+    RB_EXPECT(state.page == ORBIT_PAGE_MENU);
+    step(&state, &settings, 1, &STILL, 0.0f);
+    RB_EXPECT(orbit_is_on_settings(&state) && state.paused);
+    step(&state, &menu, 1, &STILL, 0.0f);
+    RB_EXPECT(!orbit_is_on_settings(&state) && orbit_is_resumable(&state));
+    /* P resumes from them: they are closed, now and in the next pause. */
+    step(&state, &settings, 1, &STILL, 0.0f);
+    act(&state, ORBIT_ACTION_TOGGLE_PAUSE);
+    RB_EXPECT(!orbit_is_on_settings(&state) && !orbit_is_resumable(&state));
+    act(&state, ORBIT_ACTION_PAUSE);
+    RB_EXPECT(orbit_is_resumable(&state) && !orbit_is_on_settings(&state));
+}
+
 RB_TEST(orbit_rules, the_ball_waits_through_ready_then_leaves_toward_the_arc) {
     orbit_state state;
     orbit_start(&state, &ORBIT_DEFAULT_TUNING, 7, NULL);

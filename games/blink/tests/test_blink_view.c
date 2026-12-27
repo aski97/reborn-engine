@@ -111,7 +111,7 @@ RB_TEST(blink_view, a_bomb_shakes_the_camera_until_it_drains) {
     blink_state  state = any_state();
     rb_camera2d  camera = rb_camera2d_make((rb_vec2){8.0f, 4.5f}, (rb_vec2){16.0f, 9.0f});
     blink_events bomb = one_event((blink_event){.type = BLINK_EVENT_HIT, .kind = BLINK_KIND_BOMB});
-    RB_EXPECT(blink_view_camera(&view, &camera).center.x == 8.0f);
+    RB_EXPECT(blink_view_camera(&view, &camera, 1.0f).center.x == 8.0f);
     blink_view_update(&view, &state, &bomb, 0.0f);
     RB_EXPECT(view.trauma > 0.0f);
     /* Two blows add up, never past 1. */
@@ -122,14 +122,14 @@ RB_TEST(blink_view, a_bomb_shakes_the_camera_until_it_drains) {
     u32 moved = 0, apart = 0;
     for (u32 i = 0; i < 10; ++i) {
         blink_view_update(&view, &state, &NO_EVENTS, 1.0f / 60.0f);
-        rb_camera2d shaken = blink_view_camera(&view, &camera);
+        rb_camera2d shaken = blink_view_camera(&view, &camera, 1.0f);
         moved += shaken.center.x != 8.0f || shaken.center.y != 4.5f;
         /* Each axis goes its own way, not back and forth along a diagonal. */
         apart += fabsf((shaken.center.x - 8.0f) - (shaken.center.y - 4.5f)) > 1e-3f;
         /* The trauma's square: at half of it, a quarter of the way at the same moment. */
         blink_view half = view;
         half.trauma *= 0.5f;
-        rb_camera2d less = blink_view_camera(&half, &camera);
+        rb_camera2d less = blink_view_camera(&half, &camera, 1.0f);
         RB_EXPECT_NEAR(less.center.x - 8.0f, (shaken.center.x - 8.0f) * 0.25f, 1e-5f);
         RB_EXPECT_NEAR(less.center.y - 4.5f, (shaken.center.y - 4.5f) * 0.25f, 1e-5f);
     }
@@ -140,8 +140,21 @@ RB_TEST(blink_view, a_bomb_shakes_the_camera_until_it_drains) {
         blink_view_update(&view, &state, &NO_EVENTS, 1.0f / 60.0f);
     }
     RB_EXPECT(view.trauma == 0.0f);
-    rb_camera2d still = blink_view_camera(&view, &camera);
+    rb_camera2d still = blink_view_camera(&view, &camera, 1.0f);
     RB_EXPECT(still.center.x == 8.0f && still.center.y == 4.5f);
+}
+
+/* The player's setting: half of it moves the camera half as far, none of it not at all. */
+RB_TEST(blink_view, the_shake_is_as_strong_as_asked) {
+    blink_view  view = {.trauma = 1.0f, .shake_time = 0.33f};
+    rb_camera2d camera = rb_camera2d_make((rb_vec2){8.0f, 4.5f}, (rb_vec2){16.0f, 9.0f});
+    rb_camera2d full = blink_view_camera(&view, &camera, 1.0f);
+    rb_camera2d half = blink_view_camera(&view, &camera, 0.5f);
+    rb_camera2d none = blink_view_camera(&view, &camera, 0.0f);
+    RB_EXPECT(full.center.x != 8.0f && full.center.y != 4.5f);
+    RB_EXPECT_NEAR(half.center.x - 8.0f, (full.center.x - 8.0f) * 0.5f, 1e-5f);
+    RB_EXPECT_NEAR(half.center.y - 4.5f, (full.center.y - 4.5f) * 0.5f, 1e-5f);
+    RB_EXPECT(none.center.x == 8.0f && none.center.y == 4.5f);
 }
 
 /* Paused, the effects and the shake hold, and go on from there once the game resumes. */

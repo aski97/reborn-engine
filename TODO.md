@@ -118,9 +118,12 @@ Seedling's shop and a settings page in each game
   - [x] A screen that opens on a widget of the game's choice: the last one chosen (ADR 0083)
 - [x] Panels and buttons from images: nine-slice, a painted frame cut in nine, its corners at their
       size, sides and middle stretched (ADR 0084)
-- [ ] Settings that stay: where their file is and what it holds, apart from the progress
-- [ ] The settings page in Blink and Orbit: volume, vsync, the camera's shake
-  - [ ] Blink's menu higher or tighter: a fifth button pushes the coins under it out of the window
+- [x] Settings that stay: where their file is and what it holds, apart from the progress (ADR 0085)
+  - [x] Blink and Orbit keep them in `settings.json`, beside the save
+- [x] The settings page in Blink and Orbit: volume, vsync, the camera's shake, from the title and from
+      the pause
+  - [x] Blink's menu higher and tighter, Orbit's buttons less tall and closer: room for
+        one more
 - [ ] Reborn's own look, from its sprite sheet for interfaces: first in the sandbox, then for the
       engine's tools (debug UI, console, editor), in a module above `reborn/ui/ui.h`
 - [ ] Fullscreen, in the settings page: last, it may wait for another version
@@ -157,7 +160,7 @@ Seedling's shop and a settings page in each game
 - [ ] A save that failed (a full disk) told to the player, not only to the log: the outcome of a file
       written in the background (ADR 0077)
 - [ ] To weigh when it has them, as Blink and Orbit each write their own: the effects' slots, and
-      reading and writing `save.json` around the game's document
+      reading and writing `save.json` and `settings.json` around the game's document
 
 **A guide for the agent that makes a game from nothing**
 - [ ] Written while making this one: how a new game is created, in what order it is built, how each
@@ -496,8 +499,8 @@ with Orbit (v0.3.0, ADR 0032).
   - [x] Writes forced to the disk (`fsync`, `FlushFileBuffers`) (v0.3.2, ADR 0046)
   - [ ] Writes that skip the flush, when a tool writes many files: a descriptor field whose zero
         keeps the flush (ADR 0046)
-  - [x] A root for the saves (`%APPDATA%`, `~/.local/share`) (v0.3.2, ADR 0046); the settings' with
-        v0.5.0
+  - [x] A root for the saves (`%APPDATA%`, `~/.local/share`) (v0.3.2, ADR 0046); the settings
+        are there too (ADR 0085)
   - [ ] Reads on the OS's own calls (`CreateFileW`/`ReadFile`, `open`/`read`) instead of stdio,
         for streamed music and asynchronous loading (below)
   - [ ] Assets deleted from `assets/` removed from `bin/` too (a clean build does it today), if a

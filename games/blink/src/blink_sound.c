@@ -128,6 +128,13 @@ void blink_sound_cues(const blink_events *events, blink_cues *cues) {
     }
 }
 
+void blink_sound_volume_cue(blink_cues *cues) {
+    RB_ASSERT(cues != NULL);
+    cues->count = 1;
+    cues->items[0] = (blink_cue){.sound = BLINK_SOUND_HIT,
+                                 .volume_db = BLINK_SOUND_DEFS[BLINK_SOUND_HIT].volume_db};
+}
+
 /* ============================================================================
  * Playing, through the engine
  * ========================================================================== */

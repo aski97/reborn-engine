@@ -101,6 +101,13 @@ void orbit_sound_cues(const orbit_events *events, orbit_cues *cues) {
     }
 }
 
+void orbit_sound_volume_cue(orbit_cues *cues) {
+    RB_ASSERT(cues != NULL);
+    cues->count = 1;
+    cues->items[0] = (orbit_cue){.sound = ORBIT_SOUND_BOUNCE,
+                                 .volume_db = ORBIT_SOUND_DEFS[ORBIT_SOUND_BOUNCE].volume_db};
+}
+
 /* ============================================================================
  * Playing, through the engine
  * ========================================================================== */

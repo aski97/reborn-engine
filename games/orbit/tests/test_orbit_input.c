@@ -21,6 +21,9 @@ static rb_camera2d camera(void) {
 static const rb_vec2 TARGET = {1600.0f, 900.0f};
 static const rb_vec2 CENTER = {8.0f, 4.5f};
 
+/* The player's, which only the tests of their page change: each sets them first. */
+static orbit_settings g_settings = {.volume = 100, .vsync = true, .shake = 100};
+
 static rb_event key(rb_event_type type, rb_key k, bool repeat) {
     return (rb_event){.type = type, .key = {.key = k, .repeat = repeat}};
 }
@@ -34,7 +37,7 @@ static orbit_state title(void) {
 /* Feeds one event in `state`; true when it was an action, which lands in `out`. */
 static bool feed_in(const orbit_state *state, orbit_input *input, rb_event event,
                     orbit_action *out) {
-    return orbit_input_event(input, &event, state, TARGET, out);
+    return orbit_input_event(input, &event, state, &g_settings, TARGET, out);
 }
 
 static orbit_controls controls_of(const orbit_input *input) {
@@ -78,6 +81,23 @@ RB_TEST(orbit_input, space_and_enter_start) {
     }
 }
 
+/* The mouse beside every widget: on a page the keys press nothing, and must not play. */
+RB_TEST(orbit_input, space_and_enter_with_no_button_focused_play_only_from_the_menu) {
+    orbit_state  state = title();
+    orbit_action action;
+    rb_key       keys[] = {RB_KEY_SPACE, RB_KEY_ENTER};
+    for (orbit_page page = ORBIT_PAGE_MENU; page <= ORBIT_PAGE_SETTINGS; ++page) {
+        for (u32 i = 0; i < RB_ARRAY_COUNT(keys); ++i) {
+            orbit_input input = {
+                .ui = {.mouse = {1.0f, 1.0f}, .has_mouse = true, .mouse_leads = true}};
+            state.page = page;
+            bool acts = feed_in(&state, &input, key(RB_EVENT_KEY_PRESSED, keys[i], false), &action);
+            RB_EXPECT(acts == (page == ORBIT_PAGE_MENU));
+            RB_EXPECT(!acts || action.type == ORBIT_ACTION_START);
+        }
+    }
+}
+
 RB_TEST(orbit_input, p_and_escape_toggle_the_pause) {
     rb_key keys[] = {RB_KEY_P, RB_KEY_ESCAPE};
     for (u32 i = 0; i < RB_ARRAY_COUNT(keys); ++i) {
@@ -118,7 +138,7 @@ RB_TEST(orbit_input, the_left_button_is_a_click_and_any_button_moves_the_mouse) 
 /* A left click on the middle of the button called `name`; false when it is not there. */
 static bool press_button(const orbit_state *state, const char *name, orbit_action *out) {
     orbit_buttons buttons;
-    orbit_input_buttons(state, TARGET, &buttons);
+    orbit_input_buttons(state, &g_settings, TARGET, &buttons);
     const rb_ui_widget *button = rb_ui_list_find(&buttons.list, rb_string_from_cstr(name));
     if (button == NULL) {
         return false;
@@ -141,7 +161,7 @@ static bool press_button(const orbit_state *state, const char *name, orbit_actio
 RB_TEST(orbit_input, a_press_on_a_button_leaves_the_aim) {
     orbit_state   state = title();
     orbit_buttons buttons;
-    orbit_input_buttons(&state, TARGET, &buttons);
+    orbit_input_buttons(&state, &g_settings, TARGET, &buttons);
     const rb_ui_widget *play = rb_ui_list_find(&buttons.list, RB_STRING("PLAY"));
     RB_REQUIRE(play != NULL);
     orbit_input input = {0};
@@ -158,18 +178,20 @@ RB_TEST(orbit_input, a_press_on_a_button_leaves_the_aim) {
 
 static u32 button_count(const orbit_state *state) {
     orbit_buttons buttons;
-    orbit_input_buttons(state, TARGET, &buttons);
+    orbit_input_buttons(state, &g_settings, TARGET, &buttons);
     return buttons.list.count;
 }
 
-RB_TEST(orbit_input, the_menu_has_play_legend_and_credits) {
+RB_TEST(orbit_input, the_menu_has_play_and_the_pages) {
     orbit_state  state = title();
     orbit_action action;
-    RB_EXPECT_EQ_UINT(button_count(&state), 3);
+    RB_EXPECT_EQ_UINT(button_count(&state), 4);
     RB_REQUIRE(press_button(&state, "PLAY", &action));
     RB_EXPECT(action.type == ORBIT_ACTION_START);
     RB_REQUIRE(press_button(&state, "LEGEND", &action));
     RB_EXPECT(action.type == ORBIT_ACTION_PAGE && action.page == ORBIT_PAGE_LEGEND);
+    RB_REQUIRE(press_button(&state, "SETTINGS", &action));
+    RB_EXPECT(action.type == ORBIT_ACTION_PAGE && action.page == ORBIT_PAGE_SETTINGS);
     RB_REQUIRE(press_button(&state, "CREDITS", &action));
     RB_EXPECT(action.type == ORBIT_ACTION_PAGE && action.page == ORBIT_PAGE_CREDITS);
     state.page = ORBIT_PAGE_LEGEND;
@@ -241,6 +263,64 @@ RB_TEST(orbit_input, the_arrows_go_through_the_menu_and_the_pause) {
     state.phase_time = state.tuning.restart_delay;
     RB_REQUIRE(feed_in(&state, &input, key(RB_EVENT_KEY_PRESSED, RB_KEY_SPACE, false), &action));
     RB_EXPECT(action.type == ORBIT_ACTION_START);
+}
+
+/* The keys on the settings: a step a press, Enter flips the box. None is an action. */
+RB_TEST(orbit_input, the_keys_change_the_settings) {
+    orbit_state  state = title();
+    orbit_input  input = {0};
+    orbit_action action;
+    rb_event     left = key(RB_EVENT_KEY_PRESSED, RB_KEY_LEFT, false);
+    rb_event     down = key(RB_EVENT_KEY_PRESSED, RB_KEY_DOWN, false);
+    rb_event     enter = key(RB_EVENT_KEY_PRESSED, RB_KEY_ENTER, false);
+    g_settings = (orbit_settings){.volume = 100, .vsync = true, .shake = 33};
+    state.page = ORBIT_PAGE_SETTINGS;
+    RB_EXPECT(!feed_in(&state, &input, left, &action));
+    RB_EXPECT_EQ_UINT(g_settings.volume, 95);
+    RB_EXPECT(!feed_in(&state, &input, down, &action));
+    /* One written by hand in the file goes to the next step. */
+    RB_EXPECT(!feed_in(&state, &input, left, &action));
+    RB_EXPECT_EQ_UINT(g_settings.shake, 30);
+    RB_EXPECT(!feed_in(&state, &input, down, &action));
+    RB_EXPECT(!feed_in(&state, &input, enter, &action));
+    RB_EXPECT(!g_settings.vsync);
+    RB_EXPECT_EQ_UINT(g_settings.volume, 95);
+    RB_EXPECT(!feed_in(&state, &input, down, &action));
+    RB_REQUIRE(feed_in(&state, &input, enter, &action));
+    RB_EXPECT(action.type == ORBIT_ACTION_PAGE && action.page == ORBIT_PAGE_MENU);
+}
+
+/* A press beside the thumb, the drag past the end: the arc is not aimed by either. */
+RB_TEST(orbit_input, the_mouse_changes_the_settings_of_a_paused_game) {
+    orbit_state  state = title();
+    orbit_input  input = {0};
+    orbit_action action;
+    state.phase = ORBIT_PHASE_PLAYING;
+    state.paused = true;
+    RB_REQUIRE(press_button(&state, "SETTINGS", &action));
+    RB_EXPECT(action.type == ORBIT_ACTION_PAGE && action.page == ORBIT_PAGE_SETTINGS);
+    state.page = ORBIT_PAGE_SETTINGS;
+    g_settings = (orbit_settings){.volume = 100, .vsync = true, .shake = 100};
+    RB_EXPECT_EQ_UINT(button_count(&state), ORBIT_SETTING_COUNT + 1u);
+    rb_ui_layout layout = orbit_hud_layout(TARGET);
+    rb_vec2 middle = rb_rect_center(orbit_settings_row_make(&layout, ORBIT_SETTING_VOLUME).control);
+    rb_event ev = {
+        .type = RB_EVENT_MOUSE_BUTTON_PRESSED,
+        .button = {.button = RB_MOUSE_BUTTON_LEFT, .x = (i32)middle.x, .y = (i32)middle.y}};
+    RB_EXPECT(!feed_in(&state, &input, ev, &action));
+    RB_EXPECT_EQ_UINT(g_settings.volume, 50);
+    RB_EXPECT(!feed_in(&state, &input, (rb_event){.type = RB_EVENT_MOUSE_MOVED, .move = {0, 0}},
+                       &action));
+    RB_EXPECT_EQ_UINT(g_settings.volume, 0);
+    ev.type = RB_EVENT_MOUSE_BUTTON_RELEASED;
+    RB_EXPECT(!feed_in(&state, &input, ev, &action));
+    RB_EXPECT(!input.aiming);
+    RB_EXPECT(!press_button(&state, "vsync", &action));
+    RB_EXPECT(!g_settings.vsync);
+    RB_EXPECT_EQ_UINT(g_settings.shake, 100);
+    /* Escape leads back to the pause: it does not resume. */
+    RB_REQUIRE(feed_in(&state, &input, key(RB_EVENT_KEY_PRESSED, RB_KEY_ESCAPE, false), &action));
+    RB_EXPECT(action.type == ORBIT_ACTION_PAGE && action.page == ORBIT_PAGE_MENU);
 }
 
 RB_TEST(orbit_input, escape_goes_back_to_the_menu_outside_a_game) {

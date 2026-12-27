@@ -6,6 +6,7 @@ reborn_add_game(blink
         src/blink_input.c
         src/blink_rules.c
         src/blink_save.c
+        src/blink_settings.c
         src/blink_sound.c
         src/blink_view.c
     SOURCES
@@ -15,6 +16,7 @@ reborn_add_game(blink
         tests/test_blink_input.c
         tests/test_blink_rules.c
         tests/test_blink_save.c
+        tests/test_blink_settings.c
         tests/test_blink_sound.c
         tests/test_blink_view.c
 )

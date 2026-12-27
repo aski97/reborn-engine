@@ -71,6 +71,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   `rb_tilemap_draw_layer` draws only the cells whose tile reaches into an area. What is not read yet
   (groups, other encodings, infinite maps, properties...) refuses the map, with the reason in the
   log, and so does an image too small for its tiles (ADR 0075).
+- Blink, Orbit: a settings page, from the title and from the pause: the volume, how much the camera
+  shakes, vsync. They change at once, by the mouse or the arrows, with a sound to hear the volume by,
+  and stay in `settings.json` beside the save (ADR 0085). `blink.state` and `orbit.state` have them
+  under `settings`.
 - Seedling: the third game (ADR seedling-0001), at its first steps: a farmer walks a garden made with
   Tiled, with the arrows or WASD, stopped by what is solid and followed by the camera, and works the
   cell in front, outlined. Space does what the cell asks for (hoe, water, gather, fill the can at the
@@ -126,6 +130,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 - Blink: on the title Space presses the button with the focus, the one under the mouse too; with none
   it starts a game from the menu, no longer from the pages.
 - Blink, Orbit: the sounds come from the asset manager; nothing else changes.
+- Blink: the title's logo is higher and its buttons closer, to fit one more.
+- Orbit: the buttons are less tall, wider and closer, to fit one more in the ring.
+- Orbit: with no button in focus, Space and Enter start a game from the menu, no longer from the
+  title's pages.
 - Blink, Orbit: a save no longer stops the last effects: it is written in the background (ADR 0077).
 - Sandbox: the overview shows the contents of every hall, no longer only their names.
 - Sandbox: the interface hall (2.2) shows the nine anchors and a panel cut into rows, columns and a

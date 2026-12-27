@@ -18,6 +18,7 @@
 #include <reborn/ui/ui.h>
 
 #include "blink_rules.h"
+#include "blink_settings.h"
 
 /*
  * More than one click starts, a clear's included; when full, a new effect takes
@@ -68,22 +69,24 @@ void blink_view_update(blink_view *view, const blink_state *state, const blink_e
  * The field, the effects and the targets through `camera`, the field dark red
  * once the game is over, empty while paused; then the HUD in window pixels
  * for a window of `target` pixels: the title's page (the menu, the shop, the
- * legend, the credits), the score, the multiplier, the level and a pip per life
- * while playing, the points and the multiplier rising from the targets hit,
+ * legend, the credits), the settings' page alone, on the title or over a pause,
+ * the score, the multiplier, the level and a pip per life while playing, the
+ * points and the multiplier rising from the targets hit,
  * READY before a game's first square and after a resume, LEVEL N between
  * levels, PAUSED, the final score over the field after the game; last, the
  * buttons (blink_input_buttons) as they stand in `ui`. Its texts are
  * composed in `frame`, the frame arena. Only inside the game's `render`.
  */
-void blink_view_draw(const blink_view *view, const blink_state *state, const rb_camera2d *camera,
-                     const rb_font *font, rb_vec2 target, const rb_ui *ui, rb_arena *frame,
-                     rb_renderer *renderer);
+void blink_view_draw(const blink_view *view, const blink_state *state,
+                     const blink_settings *settings, const rb_camera2d *camera, const rb_font *font,
+                     rb_vec2 target, const rb_ui *ui, rb_arena *frame, rb_renderer *renderer);
 
 /*
  * `camera` shaken by the view's trauma: what to draw through, and what turns
- * a click into a world point, so a click hits what the player saw.
+ * a click into a world point, so a click hits what the player saw. `strength`
+ * is how much of the shake the player wants, 0 (still) to 1.
  */
-rb_camera2d blink_view_camera(const blink_view *view, const rb_camera2d *camera);
+rb_camera2d blink_view_camera(const blink_view *view, const rb_camera2d *camera, f32 strength);
 
 /* "chain", "gold"...: for the log and blink.state. */
 rb_string blink_kind_name(blink_kind kind);

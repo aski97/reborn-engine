@@ -6,6 +6,7 @@ reborn_add_game(orbit
         src/orbit_input.c
         src/orbit_rules.c
         src/orbit_save.c
+        src/orbit_settings.c
         src/orbit_sound.c
         src/orbit_view.c
     SOURCES
@@ -15,6 +16,7 @@ reborn_add_game(orbit
         tests/test_orbit_input.c
         tests/test_orbit_rules.c
         tests/test_orbit_save.c
+        tests/test_orbit_settings.c
         tests/test_orbit_sound.c
         tests/test_orbit_view.c
 )
