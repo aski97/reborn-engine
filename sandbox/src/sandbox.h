@@ -140,7 +140,7 @@ typedef struct sandbox_outside {
 typedef struct sandbox_ui {
     u32       count;   /* ADD's presses since the last CLEAR */
     u32       size;    /* which of the small window's sizes */
-    bool      rounded; /* which of the two looks */
+    u32       look;    /* which of the three looks */
     rb_string last;    /* what the last press did; none yet */
     rb_string pressed; /* the name of the last widget pressed; none yet */
     rb_ui     ui;      /* the widget held, the one the keys are on; the mouse is the view's */
@@ -152,7 +152,7 @@ typedef struct sandbox_sliders {
     f32       count;   /* dots, a whole number */
     f32       hue;     /* degrees */
     bool      color;   /* the hue counts; or the dots are white */
-    bool      rounded; /* which of the two looks */
+    bool      painted; /* Reborn's own look; or plain shapes */
     rb_string last;    /* the slider taken last; none yet */
     u32       changes; /* its new values since it was taken */
     rb_ui     ui;
@@ -246,9 +246,10 @@ typedef struct sandbox_hud {
 } sandbox_hud;
 
 typedef struct sandbox_state {
-    u64      start;          /* the clear color's animation runs from here */
-    u64      last_stats_log; /* the engine's frame statistics are logged once per second */
-    rb_font *font;           /* the builtin font; NULL on failure, text skipped */
+    u64        start;          /* the clear color's animation runs from here */
+    u64        last_stats_log; /* the engine's frame statistics are logged once per second */
+    rb_font   *font;           /* the builtin font; NULL on failure, text skipped */
+    rb_texture look_sheet;     /* look.h's */
 
     sandbox_gallery gallery;
     sandbox_hud     hud;

@@ -49,13 +49,14 @@ screen.capture camera.png
 input.click 600 300
 step 8
 screen.capture camera_marker.png
-# 2 Text and interface: both looks, a widget under the mouse, the small window's other sizes
+# 2 Text and interface: the three looks, a widget under the mouse and held, the small window's
+# other sizes
 sandbox.goto text
 step 5
 screen.capture text.png
 sandbox.goto ui
 input.mouse 1100 600
-step 5
+step
 screen.capture ui.png
 input.click 432 260
 step 2
@@ -63,7 +64,18 @@ input.click 432 260
 step 2
 input.click 596 332
 step 2
+screen.capture ui_flat.png
+input.button left down 596 332
+step
+screen.capture ui_flat_held.png
+input.button left up 596 332
+step
 screen.capture ui_rounded.png
+input.button left down 596 332
+step
+screen.capture ui_rounded_held.png
+input.button left up 596 332
+step
 # Held, then let go elsewhere: nothing
 input.button left down 432 260
 step 2
@@ -219,7 +231,7 @@ step
 screen.capture sliders_dragged.png
 input.button left up 480 118
 step
-# COLOR, ROUND, then HUE works
+# COLOR, PAINTED off, then HUE works
 input.click 150 310
 step 2
 input.click 350 310
@@ -234,8 +246,8 @@ step
 screen.capture sliders_outside.png
 input.button left up 1200 700
 step 2
-# The keys: Enter goes in, SIZE by a twentieth, COUNT by one, past HUE to ROUND, pressed; the mouse
-# takes the focus back
+# The keys: Enter goes in, SIZE by a twentieth, COUNT by one, past HUE to PAINTED, on again; the
+# mouse takes the focus back
 input.tap enter
 step 2
 sandbox.state
@@ -264,6 +276,15 @@ screen.capture sliders_keys_boxes.png
 input.mouse 400 182
 step 2
 screen.capture sliders_keys_mouse.png
+# HUE's bar painted, held at its maximum
+input.button left down 300 246
+step
+input.mouse 1200 246
+step
+screen.capture sliders_bar.png
+input.button left up 1200 246
+input.mouse 400 182
+step
 # 2.2 The widgets there, after Esc gave the arrows back to the gallery: from SIZE, the one pressed
 # last, to ADD and the cross over it
 input.tap escape
@@ -291,7 +312,7 @@ screen.capture ui_keys.png
 input.tap escape
 step 2
 sandbox.goto slices
-step 60
+step 57
 screen.capture slices.png
 input.tap c
 step 195

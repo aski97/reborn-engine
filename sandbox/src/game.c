@@ -5,14 +5,15 @@
 
 /*
  * The glue between the engine and the sandbox: the window, the log of every
- * event, the font the halls share, the clear color and the frame capture's
- * booking. The halls are in gallery.c, the overlay in hud.c.
+ * event, the font and the look the halls share, the clear color and the frame
+ * capture's booking. The halls are in gallery.c, the overlay in hud.c.
  */
 #include "game.h"
 
 #include <reborn/core/clock.h>
 #include <reborn/core/log.h>
 
+#include "look.h"
 #include "sandbox.h"
 
 /* ============================================================================
@@ -129,6 +130,8 @@ static bool game_init(void *state, rb_app *app) {
     game->last_stats_log = game->start;
     /* NULL on failure (logged): the halls skip their text. */
     game->font = rb_font_create_builtin(rb_app_get_allocator(app), rb_app_get_renderer(app));
+    game->look_sheet =
+        rb_assets_load_texture(rb_app_get_assets(app), RB_STRING(SANDBOX_LOOK_SHEET), NULL);
     sandbox_gallery_init(game, app);
     return true;
 }

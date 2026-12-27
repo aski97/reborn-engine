@@ -8,6 +8,7 @@
  * not to a hall. L turns it on and off. Bottom left, the engine's numbers above
  * a frame-time graph.
  */
+#include "look.h"
 #include "sandbox.h"
 
 #include <reborn/core/clock.h>
@@ -16,6 +17,15 @@
 /* 16-pixel glyphs: the builtin font twice, sharp in any window. */
 #define HUD_TEXT   16.0f
 #define HUD_MARGIN 16.0f
+/* Its panels' pixels are as large as the text's. */
+#define HUD_UNIT (HUD_TEXT / SANDBOX_FONT_SIZE)
+
+/* Opaque: over a hall, even a tenth of its text showing through reads as clutter. */
+static void hud_draw_panel(const sandbox_state *game, rb_renderer *renderer, rb_rect rect) {
+    sandbox_look look = {
+        .renderer = renderer, .font = game->font, .sheet = game->look_sheet, .unit = HUD_UNIT};
+    sandbox_look_draw_panel(&look, rect, RB_STRING_NONE);
+}
 
 /* ============================================================================
  * Frame-time graph
@@ -54,15 +64,17 @@ static rb_color hud_frame_color(f32 ms) {
 }
 
 /* One bar per frame, oldest on the left, clipped at GRAPH_MS_MAX, lines at 60 and 30 fps. */
-static void hud_draw_frame_graph(const sandbox_hud *hud, rb_renderer *renderer, f32 window_height) {
-    const f32 width = (f32)SANDBOX_GRAPH_FRAMES * (GRAPH_BAR_WIDTH + 1.0f);
-    const f32 height = GRAPH_MS_MAX * GRAPH_PX_PER_MS;
-    const f32 left = HUD_MARGIN + GRAPH_PADDING;
-    const f32 bottom = window_height - HUD_MARGIN - GRAPH_PADDING;
+static void hud_draw_frame_graph(const sandbox_state *game, rb_renderer *renderer,
+                                 f32 window_height) {
+    const sandbox_hud *hud = &game->hud;
+    const f32          width = (f32)SANDBOX_GRAPH_FRAMES * (GRAPH_BAR_WIDTH + 1.0f);
+    const f32          height = GRAPH_MS_MAX * GRAPH_PX_PER_MS;
+    const f32          left = HUD_MARGIN + GRAPH_PADDING;
+    const f32          bottom = window_height - HUD_MARGIN - GRAPH_PADDING;
 
-    rb_renderer_draw_quad(renderer, HUD_MARGIN, bottom - height - GRAPH_PADDING,
-                          width + 2.0f * GRAPH_PADDING, GRAPH_HEIGHT,
-                          rb_color_srgb(0.0f, 0.0f, 0.0f, 0.85f));
+    hud_draw_panel(game, renderer,
+                   (rb_rect){HUD_MARGIN, bottom - height - GRAPH_PADDING,
+                             width + 2.0f * GRAPH_PADDING, GRAPH_HEIGHT});
     for (u32 i = 0; i < SANDBOX_GRAPH_FRAMES; ++i) {
         /* frame_next is the oldest slot: start there and wrap around. */
         f32 ms = hud->frame_ms[(hud->frame_next + i) % SANDBOX_GRAPH_FRAMES];
@@ -247,8 +259,7 @@ static void hud_draw_stats_memory(rb_app *app, const sandbox_table *table) {
 
 /*
  * Above the frame-time graph: the engine's numbers, refreshed once a second.
- * Opaque: over a hall, even a tenth of its text showing through reads as
- * clutter. Titles white, labels gray, values light blue.
+ * Titles white, labels gray, values light blue.
  */
 static void hud_draw_stats(const sandbox_state *game, rb_app *app, f32 window_height) {
     rb_renderer *renderer = rb_app_get_renderer(app);
@@ -259,8 +270,7 @@ static void hud_draw_stats(const sandbox_state *game, rb_app *app, f32 window_he
     const f32 height = 8.0f + (f32)rows * STATS_LINE + 6.0f;
     const f32 bottom = window_height - HUD_MARGIN - GRAPH_HEIGHT - 8.0f;
     const f32 top = bottom - height;
-    rb_renderer_draw_quad(renderer, HUD_MARGIN, top, width, height,
-                          rb_color_srgb(0.0f, 0.0f, 0.0f, 1.0f));
+    hud_draw_panel(game, renderer, (rb_rect){HUD_MARGIN, top, width, height});
 
     sandbox_table table = sandbox_table_make(renderer, game->font, HUD_TEXT);
     table.left = HUD_MARGIN + 8.0f;
@@ -293,6 +303,6 @@ void sandbox_hud_render(sandbox_state *game, rb_app *app) {
     rb_renderer *renderer = rb_app_get_renderer(app);
     /* In window pixels: the gallery leaves its camera set. */
     rb_renderer_set_camera(renderer, NULL);
-    hud_draw_frame_graph(&game->hud, renderer, window.y);
+    hud_draw_frame_graph(game, renderer, window.y);
     hud_draw_stats(game, app, window.y);
 }

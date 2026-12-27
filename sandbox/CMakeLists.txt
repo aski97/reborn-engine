@@ -20,6 +20,7 @@ add_executable(sandbox
     src/hall_ui.c
     src/hall_vectors.c
     src/hud.c
+    src/look.c
     src/main.c
 )
 

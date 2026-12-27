@@ -13,9 +13,11 @@
  * Dragged, a slider follows the mouse out of the hall too. A press beside the
  * thumb brings it there; one on the thumb leaves it where it is. Enter gives the
  * widgets the arrows: left and right move a slider step by step, up and down go
- * to another widget. ROUND changes the look, the behavior staying the same: the
- * thumb is drawn where the engine says it is, which is where it is grabbed.
+ * to another widget. PAINTED is Reborn's own look (look.h), without it plain
+ * shapes, the behavior staying the same: the thumb is drawn where the engine says
+ * it is, which is where it is grabbed.
  */
+#include "look.h"
 #include "sandbox.h"
 
 #include <reborn/core/log.h>
@@ -37,7 +39,7 @@ typedef enum sliders_action {
     SLIDERS_ACTION_COUNT,
     SLIDERS_ACTION_HUE,
     SLIDERS_ACTION_COLOR,
-    SLIDERS_ACTION_ROUND,
+    SLIDERS_ACTION_PAINTED,
 } sliders_action;
 
 static rb_rect sliders_track(u32 row) {
@@ -68,8 +70,8 @@ static void sliders_list(const sandbox_sliders *hall, rb_ui_keys keys, rb_ui_lis
     rb_ui_list_add_check_box(out, box, RB_STRING("color"), SLIDERS_ACTION_COLOR, hall->color)
         ->label = RB_STRING("COLOR");
     box.x += 100.0f;
-    rb_ui_list_add_check_box(out, box, RB_STRING("round"), SLIDERS_ACTION_ROUND, hall->rounded)
-        ->label = RB_STRING("ROUND");
+    rb_ui_list_add_check_box(out, box, RB_STRING("painted"), SLIDERS_ACTION_PAINTED, hall->painted)
+        ->label = RB_STRING("PAINTED");
 }
 
 /* ============================================================================
@@ -87,7 +89,7 @@ static void sliders_apply(sandbox_sliders *hall, const rb_ui_response *response)
     }
     if (response->pressed != NULL) {
         bool *box =
-            response->pressed->action == SLIDERS_ACTION_COLOR ? &hall->color : &hall->rounded;
+            response->pressed->action == SLIDERS_ACTION_COLOR ? &hall->color : &hall->painted;
         *box = !*box;
         RB_LOG_INFO("Check box \"" RB_STRING_FMT "\" %s", RB_STRING_ARG(response->pressed->name),
                     *box ? "checked" : "cleared");
@@ -146,10 +148,11 @@ static void sliders_init(sandbox_state *game, rb_app *app) {
     game->sliders.size = 20.0f;
     game->sliders.count = 6.0f;
     game->sliders.hue = 200.0f;
+    game->sliders.painted = true;
 }
 
 /* ============================================================================
- * Drawing: two looks for the same widgets
+ * Drawing: plain shapes, or Reborn's look
  * ========================================================================== */
 
 /* What a state is drawn in: the thumb, the filled part, the tick, the border. */
@@ -160,8 +163,21 @@ static rb_color sliders_ink(rb_ui_state state) {
                                           : rb_color_srgb(0.45f, 0.65f, 0.95f, 1.0f);
 }
 
+/* Where the value can stop, under the slider, in any look. */
+static void sliders_draw_stops(const sandbox_view *view, const rb_ui_widget *widget) {
+    if (widget->step <= 0.0f) {
+        return;
+    }
+    rb_ui_widget stop = *widget;
+    for (stop.value = stop.min; stop.value <= stop.max; stop.value += stop.step) {
+        rb_rect thumb = rb_ui_slider_thumb(&stop);
+        rb_renderer_draw_quad(view->renderer, rb_rect_center(thumb).x,
+                              thumb.y + thumb.height + 2.0f, 1.0f, 3.0f, SANDBOX_GRAY);
+    }
+}
+
 static void sliders_draw_slider(const sandbox_view *view, const rb_ui_widget *widget,
-                                rb_ui_state state, bool rounded) {
+                                rb_ui_state state) {
     rb_color ink = sliders_ink(state);
     rb_rect  r = widget->rect;
     rb_rect  thumb = rb_ui_slider_thumb(widget);
@@ -170,47 +186,31 @@ static void sliders_draw_slider(const sandbox_view *view, const rb_ui_widget *wi
     rb_rect groove = {r.x, r.y + (r.height - height) * 0.5f, r.width, height};
     rb_rect filled = groove;
     filled.width = thumb.x + thumb.width * 0.5f - r.x;
-    f32 radius = rounded ? height * 0.5f : 0.0f;
-    rb_renderer_draw_sprite(view->renderer, &(rb_sprite){.rect = groove,
-                                                         .color = rb_color_srgb(1, 1, 1, 0.15f),
-                                                         .corner_radius = radius});
     rb_renderer_draw_sprite(view->renderer,
-                            &(rb_sprite){.rect = filled, .color = ink, .corner_radius = radius});
-    /* Where the value can stop, under the slider. */
-    if (widget->step > 0.0f) {
-        rb_ui_widget stop = *widget;
-        for (stop.value = stop.min; stop.value <= stop.max; stop.value += stop.step) {
-            rb_vec2 middle = rb_rect_center(rb_ui_slider_thumb(&stop));
-            rb_renderer_draw_quad(view->renderer, middle.x, r.y + r.height + 2.0f, 1.0f, 3.0f,
-                                  SANDBOX_GRAY);
-        }
-    }
+                            &(rb_sprite){.rect = groove, .color = rb_color_srgb(1, 1, 1, 0.15f)});
+    rb_renderer_draw_sprite(view->renderer, &(rb_sprite){.rect = filled, .color = ink});
     if (widget->thumb_width > 0.0f) {
-        rb_renderer_draw_sprite(view->renderer,
-                                &(rb_sprite){.rect = thumb,
-                                             .color = ink,
-                                             .corner_radius = rounded ? thumb.width * 0.5f : 0.0f,
-                                             .border_width = 1.0f,
-                                             .border_color = SANDBOX_WHITE});
+        rb_renderer_draw_sprite(view->renderer, &(rb_sprite){.rect = thumb,
+                                                             .color = ink,
+                                                             .border_width = 1.0f,
+                                                             .border_color = SANDBOX_WHITE});
     }
 }
 
 static void sliders_draw_box(const sandbox_view *view, const rb_ui_widget *widget,
-                             rb_ui_state state, bool rounded) {
+                             rb_ui_state state) {
     rb_color ink = sliders_ink(state);
     rb_rect  r = widget->rect;
     f32      side = r.height;
     rb_renderer_draw_sprite(view->renderer,
                             &(rb_sprite){.rect = {r.x, r.y, side, side},
                                          .color = rb_color_srgb(1.0f, 1.0f, 1.0f, 0.1f),
-                                         .corner_radius = rounded ? 4.0f : 0.0f,
                                          .border_width = 1.0f,
                                          .border_color = ink});
     if (widget->checked) {
         rb_renderer_draw_sprite(
-            view->renderer, &(rb_sprite){.rect = {r.x + 4.0f, r.y + 4.0f, side - 8.0f, side - 8.0f},
-                                         .color = ink,
-                                         .corner_radius = rounded ? 2.0f : 0.0f});
+            view->renderer,
+            &(rb_sprite){.rect = {r.x + 4.0f, r.y + 4.0f, side - 8.0f, side - 8.0f}, .color = ink});
     }
 }
 
@@ -243,18 +243,26 @@ static void sliders_draw(const sandbox_state *game, const sandbox_view *view) {
     ui.has_mouse = view->mouse_inside;
 
     sliders_draw_picture(hall, view);
+    sandbox_look look = {
+        .renderer = renderer, .font = view->font, .sheet = game->look_sheet, .unit = 1.0f};
     bool dragged = false;
     for (u32 i = 0; i < list.count; ++i) {
         const rb_ui_widget *widget = &list.items[i];
         rb_ui_state         state = rb_ui_get_state(&ui, &list, widget);
         bool                slider = widget->kind == RB_UI_WIDGET_SLIDER;
-        if (slider) {
-            sliders_draw_slider(view, widget, state, hall->rounded);
-            dragged = dragged || state == RB_UI_STATE_HELD;
+        dragged = dragged || (slider && state == RB_UI_STATE_HELD);
+        if (hall->painted) {
+            sandbox_look_draw_widget(&look, widget, state);
+        } else if (slider) {
+            sliders_draw_slider(view, widget, state);
         } else {
-            sliders_draw_box(view, widget, state, hall->rounded);
+            sliders_draw_box(view, widget, state);
         }
-        if (view->font == NULL) {
+        if (slider) {
+            sliders_draw_stops(view, widget);
+        }
+        /* A painted box has its label already; a slider's is the hall's, on the left. */
+        if (view->font == NULL || (hall->painted && !slider)) {
             continue;
         }
         bool          off = state == RB_UI_STATE_DISABLED;
@@ -287,7 +295,7 @@ static void sliders_draw(const sandbox_state *game, const sandbox_view *view) {
     rb_text_draw(
         renderer, SANDBOX_HALL_MARGIN, SLIDERS_TOP + 220.0f, &label,
         RB_STRING("The engine: which value is asked for, where the thumb is.\n"
-                  "The hall: keeps the value, draws it. ROUND changes the look only.\n"
+                  "The hall: keeps the value, draws it. PAINTED changes the look only.\n"
                   "SIZE takes any value, COUNT whole ones, HUE is a bar with no thumb.\n"
                   "Dragged, a slider follows the mouse anywhere; the arrows go step by step."));
 }

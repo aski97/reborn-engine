@@ -100,7 +100,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   image flipped, a panel that turns, one smaller than its corners.
 - Sandbox: a hall for sliders and check boxes (2.3): a ring of dots whose size, number and hue change
   while a slider is dragged; one takes any value, one whole numbers, one is a bar without a thumb.
-  Enter gives the arrows to the widgets, Esc back to the gallery.
+  PAINTED turns Reborn's own look off, for plain shapes. Enter gives the arrows to the widgets, Esc
+  back to the gallery.
+- Sandbox: Reborn's own look for an interface, panels and widgets from a painted sheet, made for the
+  engine's tools to come: in the halls 2.2 and 2.3 and in the overlay.
 - Sandbox: a hall for the assets (5.3): the files loaded, their memory, how many times each was
   asked for; R asks for all of them again.
 
@@ -137,8 +140,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 - Blink, Orbit: a save no longer stops the last effects: it is written in the background (ADR 0077).
 - Sandbox: the overview shows the contents of every hall, no longer only their names.
 - Sandbox: the interface hall (2.2) shows the nine anchors and a panel cut into rows, columns and a
-  grid; all of it finds its place again when SIZE changes the small window. Enter gives the arrows to
-  the widgets, from the one pressed last, Esc back to the gallery.
+  grid; all of it finds its place again when SIZE changes the small window. LOOK goes through three
+  looks, Reborn's own first. Enter gives the arrows to the widgets, from the one pressed last, Esc
+  back to the gallery.
 
 ### Removed
 - Platform: `icons` and `icon_count` of `rb_window_desc`, `RB_WINDOW_ICON_SIDE_MAX` and

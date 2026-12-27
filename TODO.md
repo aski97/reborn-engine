@@ -124,8 +124,9 @@ Seedling's shop and a settings page in each game
       the pause
   - [x] Blink's menu higher and tighter, Orbit's buttons less tall and closer: room for
         one more
-- [ ] Reborn's own look, from its sprite sheet for interfaces: first in the sandbox, then for the
-      engine's tools (debug UI, console, editor), in a module above `reborn/ui/ui.h`
+- [x] Reborn's own look, from its sprite sheet for interfaces, in the sandbox: its two halls of
+      widgets, its overlay. With the first of the engine's tools it moves into the engine (see the
+      debug UI in Text and UI)
 - [ ] Fullscreen, in the settings page: last, it may wait for another version
 
 **The garden again**, once the interface is there: how it is worked is fine, how it is told is not
@@ -619,6 +620,9 @@ The device, the mixer, WAV files and sound effects come with Orbit (v0.3.0, ADR 
   - [ ] Right-to-left scripts and shaping, much later
 - [ ] Debug UI, immediate mode (rebuilt every frame): base for the in-game console and the
       profiler overlay
+  - [ ] Reborn's own look, today the sandbox's (`look.c`), inside the engine, its image built into
+        the program as the font's is: the tools are drawn over any game, and the engine cannot use
+        a module. Not public: a game draws its own. To confirm when the debug UI is designed
   - [ ] Panels
   - [x] Buttons: the behavior in the engine, the look in each game (v0.3.3, ADR 0052)
   - [ ] More widgets on that behavior, beyond v0.5.0's, each with its first user: text fields

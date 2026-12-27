@@ -15,12 +15,12 @@
 
 #define ASSETS_TOP          44.0f
 #define ASSETS_WIDTH        (SANDBOX_HALL_WIDTH - 2.0f * SANDBOX_HALL_MARGIN)
-#define ASSETS_ROWS_TOP     (ASSETS_TOP + 26.0f)
+#define ASSETS_ROWS_TOP     (ASSETS_TOP + 24.0f)
 #define ASSETS_ROW          25.0f
-#define ASSETS_ROWS         9u
+#define ASSETS_ROWS         10u
 #define ASSETS_THUMB        24.0f /* its height; a sheet's width follows */
 #define ASSETS_THUMB_COLUMN 88.0f /* the room for it: a sheet up to three times as wide as high */
-#define ASSETS_HEIGHT       (26.0f + (f32)ASSETS_ROWS * ASSETS_ROW + 6.0f)
+#define ASSETS_HEIGHT       (24.0f + (f32)ASSETS_ROWS * ASSETS_ROW + 2.0f)
 #define ASSETS_CELL         104.0f
 
 static sandbox_table assets_table(const sandbox_view *view) {
@@ -85,12 +85,14 @@ static void assets_draw(const sandbox_state *game, const sandbox_view *view) {
     }
 
     rb_text_style total = sandbox_style(view->font, SANDBOX_FONT_SIZE, SANDBOX_YELLOW);
-    f32           y = ASSETS_TOP + ASSETS_HEIGHT + 10.0f;
+    f32           y = ASSETS_TOP + ASSETS_HEIGHT + 8.0f;
     rb_text_draw(view->renderer, SANDBOX_HALL_MARGIN, y, &total,
                  rb_string_format(view->frame, "%u loaded, %.0f KiB, asked for %u times", count,
                                   (f64)bytes / 1024.0, requests));
-    rb_text_draw(view->renderer, SANDBOX_HALL_MARGIN, y + 14.0f, &table.label,
-                 RB_STRING("R asks for all of them again: only the requests go up."));
+    rb_text_style hint = table.label;
+    hint.align_x = RB_TEXT_ALIGN_RIGHT;
+    rb_text_draw(view->renderer, SANDBOX_HALL_MARGIN + ASSETS_WIDTH, y, &hint,
+                 RB_STRING("R: only the requests go up"));
 }
 
 static void assets_key(sandbox_state *game, rb_app *app, rb_key key) {

@@ -7,12 +7,13 @@
  * Hall 2.2, user interface: a small window with a HUD in it. The engine says
  * where each widget is, which one has the focus or is held, and which one a
  * click chose: at the release, so letting go elsewhere takes the press back.
- * The look is the hall's, and LOOK changes it: the same list, the same
- * behavior, drawn another way. The list is made again for every draw and every
- * event, from what the hall keeps. The cross lies over ADD: where two overlap,
- * the one added last answers. Enter gives the widgets the arrows, starting on the
- * one pressed last, by the mouse too; an arrow goes to the nearest that way,
- * CLEAR passed over while there is nothing to clear.
+ * How they look is no part of that, and LOOK changes it: Reborn's own look, from a
+ * painted sheet (look.h), then two the hall draws with plain shapes; the same list,
+ * the same behavior. The list is made again for every draw and every event, from what
+ * the hall keeps. The cross lies over ADD: where two overlap, the one added last
+ * answers. Enter gives the widgets the arrows, starting on the one pressed last, by
+ * the mouse too; an arrow goes to the nearest that way, CLEAR passed over while
+ * there is nothing to clear.
  *
  * SIZE changes the small window, and everything finds its place again, the unit
  * stepping by whole pixels. The nine anchors: SIZE at the top right corner, a
@@ -20,6 +21,7 @@
  * panel is cut into rows, columns and a grid, which has the cells it has room
  * for; ADD lights one. The title is what fits of a longer one.
  */
+#include "look.h"
 #include "sandbox.h"
 
 #include <reborn/core/log.h>
@@ -40,6 +42,14 @@ typedef enum ui_action {
     UI_ACTION_CROSS,
     UI_ACTION_SIZE,
 } ui_action;
+
+/* The looks, in the order LOOK shows them. */
+typedef enum ui_look {
+    UI_LOOK_REBORN,
+    UI_LOOK_FLAT,
+    UI_LOOK_ROUNDED,
+    UI_LOOK_COUNT,
+} ui_look;
 
 static rb_ui_layout ui_layout(const sandbox_ui *hall) {
     return rb_ui_layout_make(UI_SIZES[hall->size], UI_DESIGN_HEIGHT);
@@ -123,7 +133,7 @@ static void ui_press(sandbox_ui *hall, const rb_ui_widget *widget) {
         hall->last = RB_STRING("clear");
         break;
     case UI_ACTION_LOOK:
-        hall->rounded = !hall->rounded;
+        hall->look = (hall->look + 1) % UI_LOOK_COUNT;
         hall->last = RB_STRING("look");
         break;
     case UI_ACTION_SIZE:
@@ -195,7 +205,7 @@ static bool ui_key(sandbox_state *game, const sandbox_view *view, const rb_event
 }
 
 /* ============================================================================
- * Two looks for the same widgets
+ * The hall's own two looks for the same widgets
  * ========================================================================== */
 
 /* Flat rectangles; returns the label's color. */
@@ -236,7 +246,7 @@ static rb_rect ui_in_hall(rb_rect r) {
 
 /* What is no widget: the squares at the anchors, the panel, its title, its grid. */
 static void ui_draw_layout(const sandbox_ui *hall, const rb_ui_layout *layout,
-                           const sandbox_view *view) {
+                           const sandbox_look *look, const sandbox_view *view) {
     static const rb_ui_anchor anchors[] = {
         RB_UI_ANCHOR_TOP_LEFT,    RB_UI_ANCHOR_TOP,    RB_UI_ANCHOR_LEFT,        RB_UI_ANCHOR_RIGHT,
         RB_UI_ANCHOR_BOTTOM_LEFT, RB_UI_ANCHOR_BOTTOM, RB_UI_ANCHOR_BOTTOM_RIGHT};
@@ -250,20 +260,24 @@ static void ui_draw_layout(const sandbox_ui *hall, const rb_ui_layout *layout,
                                 &(rb_sprite){.rect = ui_in_hall(r), .color = SANDBOX_YELLOW});
     }
 
-    ui_parts parts = ui_cut_panel(layout);
-    rb_rect  panel = ui_in_hall(parts.panel);
-    rb_renderer_draw_sprite(view->renderer,
-                            &(rb_sprite){.rect = panel,
-                                         .color = rb_color_srgb(0.0f, 0.0f, 0.0f, 0.5f),
-                                         .border_width = 1.0f,
-                                         .border_color = SANDBOX_GRAY});
-    if (view->font != NULL) {
-        rb_text_style style =
-            sandbox_style(view->font, SANDBOX_FONT_SIZE * layout->unit, SANDBOX_GRAY);
-        rb_rect title = ui_in_hall(parts.title);
-        rb_text_draw(view->renderer, title.x, title.y, &style,
-                     rb_text_fit(&style, RB_STRING("ONE PANEL, CUT INTO ROWS, COLUMNS AND A GRID"),
-                                 title.width));
+    const rb_string name = RB_STRING("ONE PANEL, CUT INTO ROWS, COLUMNS AND A GRID");
+    ui_parts        parts = ui_cut_panel(layout);
+    rb_rect         panel = ui_in_hall(parts.panel);
+    if (hall->look == UI_LOOK_REBORN) {
+        sandbox_look_draw_panel(look, panel, name);
+    } else {
+        rb_renderer_draw_sprite(view->renderer,
+                                &(rb_sprite){.rect = panel,
+                                             .color = rb_color_srgb(0.0f, 0.0f, 0.0f, 0.5f),
+                                             .border_width = 1.0f,
+                                             .border_color = SANDBOX_GRAY});
+        if (view->font != NULL) {
+            rb_text_style style =
+                sandbox_style(view->font, SANDBOX_FONT_SIZE * layout->unit, SANDBOX_GRAY);
+            rb_rect title = ui_in_hall(parts.title);
+            rb_text_draw(view->renderer, title.x, title.y, &style,
+                         rb_text_fit(&style, name, title.width));
+        }
     }
     const f32 cell = 10.0f;
     u32       index = 0;
@@ -291,15 +305,23 @@ static void ui_draw(const sandbox_state *game, const sandbox_view *view) {
     ui.has_mouse = view->mouse_inside;
 
     sandbox_draw_panel(renderer, UI_LEFT, UI_TOP, layout.window.x, layout.window.y);
-    ui_draw_layout(hall, &layout, view);
+    sandbox_look look = {
+        .renderer = renderer, .font = view->font, .sheet = game->look_sheet, .unit = layout.unit};
+    ui_draw_layout(hall, &layout, &look, view);
     rb_string focused = RB_STRING("nothing");
     for (u32 i = 0; i < list.count; ++i) {
         const rb_ui_widget *widget = &list.items[i];
         rb_ui_state         state = rb_ui_get_state(&ui, &list, widget);
         rb_rect             r = ui_in_hall(widget->rect);
         focused = state == RB_UI_STATE_FOCUSED ? widget->name : focused;
-        rb_color ink =
-            hall->rounded ? ui_look_rounded(renderer, r, state) : ui_look_flat(renderer, r, state);
+        if (hall->look == UI_LOOK_REBORN) {
+            rb_ui_widget placed = *widget;
+            placed.rect = r;
+            sandbox_look_draw_widget(&look, &placed, state);
+            continue;
+        }
+        rb_color ink = hall->look == UI_LOOK_ROUNDED ? ui_look_rounded(renderer, r, state)
+                                                     : ui_look_flat(renderer, r, state);
         if (view->font != NULL) {
             rb_text_style style = sandbox_style(view->font, SANDBOX_FONT_SIZE * layout.unit, ink);
             style.align_x = RB_TEXT_ALIGN_CENTER;
@@ -340,8 +362,9 @@ static void ui_draw(const sandbox_state *game, const sandbox_view *view) {
                  RB_STRING("Nine anchors: seven\nsquares, SIZE, the\npanel."));
     rb_text_draw(renderer, UI_LEFT, UI_TOP + 258.0f, &label,
                  RB_STRING("The engine: where, which one, what a press does."));
-    rb_text_draw(renderer, UI_LEFT, UI_TOP + 270.0f, &label,
-                 RB_STRING("Each game: the look. LOOK changes it, nothing else."));
+    rb_text_draw(
+        renderer, UI_LEFT, UI_TOP + 270.0f, &label,
+        RB_STRING("Each game: the look. LOOK changes only that: Reborn's own, flat, rounded."));
 }
 
 const sandbox_hall SANDBOX_HALL_UI = {
