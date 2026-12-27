@@ -124,6 +124,14 @@ Seedling's shop and a settings page in each game
 - [ ] Fullscreen, in the settings page: last, it may wait for another version
 
 **The garden again**, once the interface is there: how it is worked is fine, how it is told is not
+- [ ] The map, looked at again before the save writes its cells: later it can grow only to the right
+      and down (ADR seedling-0001)
+  - [ ] Whether the first garden must be larger
+  - [ ] The fences placed so that they make sense: today they close off two pieces of the garden,
+        the plots for sale, with no way in
+- [ ] Art of our own, in a style of our own, in place of Kenney's: what the game needs is drawn, not
+      looked for in a pack (the ground, more crops and their seeds, other characters). Before the
+      animations, which are drawn in that style
 - [ ] The player's land told apart from the meadow, and why an action cannot be done (not hoed, no
       seeds, the can empty)
 - [ ] Work that takes time: filling the can, then what else asks for it
@@ -134,6 +142,7 @@ Seedling's shop and a settings page in each game
 - [ ] The garden's state always on screen: money, seeds, harvest, water
 - [ ] The stall: the harvest sold, seeds bought
 - [ ] Better tools: a larger can, several tiles worked at once
+- [ ] More wells, built by the player: expensive, as each one shortens the walk for water
 - [ ] Plots of land for sale
   - [ ] `seedling.garden` by parts: with both plots worked, 188 cells, its reply is too long
 - [ ] Sprinklers
