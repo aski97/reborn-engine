@@ -46,49 +46,28 @@ static rb_rect sliders_track(u32 row) {
 
 static void sliders_list(const sandbox_sliders *hall, rb_ui_list *out) {
     out->count = 0;
-    rb_ui_list_add(out, &(rb_ui_widget){.kind = RB_UI_WIDGET_SLIDER,
-                                        .rect = sliders_track(0),
-                                        .label = RB_STRING("SIZE"),
-                                        .name = RB_STRING("size"),
-                                        .action = SLIDERS_ACTION_SIZE,
-                                        .value = hall->size,
-                                        .min = 4.0f,
-                                        .max = 40.0f,
-                                        .thumb_width = SLIDERS_THUMB});
-    rb_ui_list_add(out, &(rb_ui_widget){.kind = RB_UI_WIDGET_SLIDER,
-                                        .rect = sliders_track(1),
-                                        .label = RB_STRING("COUNT"),
-                                        .name = RB_STRING("count"),
-                                        .action = SLIDERS_ACTION_COUNT,
-                                        .value = hall->count,
-                                        .min = 1.0f,
-                                        .max = SLIDERS_COUNT_MAX,
-                                        .step = 1.0f,
-                                        .thumb_width = SLIDERS_THUMB});
-    rb_ui_list_add(out, &(rb_ui_widget){.kind = RB_UI_WIDGET_SLIDER,
-                                        .rect = sliders_track(2),
-                                        .label = RB_STRING("HUE"),
-                                        .name = RB_STRING("hue"),
-                                        .disabled = !hall->color,
-                                        .action = SLIDERS_ACTION_HUE,
-                                        .value = hall->hue,
-                                        .max = 360.0f});
+    rb_ui_widget *size = rb_ui_list_add_slider(out, sliders_track(0), RB_STRING("size"),
+                                               SLIDERS_ACTION_SIZE, hall->size, 4.0f, 40.0f);
+    size->label = RB_STRING("SIZE");
+    size->thumb_width = SLIDERS_THUMB;
+    rb_ui_widget *count =
+        rb_ui_list_add_slider(out, sliders_track(1), RB_STRING("count"), SLIDERS_ACTION_COUNT,
+                              hall->count, 1.0f, SLIDERS_COUNT_MAX);
+    count->label = RB_STRING("COUNT");
+    count->step = 1.0f;
+    count->thumb_width = SLIDERS_THUMB;
+    rb_ui_widget *hue = rb_ui_list_add_slider(out, sliders_track(2), RB_STRING("hue"),
+                                              SLIDERS_ACTION_HUE, hall->hue, 0.0f, 360.0f);
+    hue->label = RB_STRING("HUE");
+    hue->disabled = !hall->color;
     /* A box and its label are pressed alike: the rectangle holds both. */
     rb_rect box = sliders_track(3);
     box.width = 80.0f;
-    rb_ui_list_add(out, &(rb_ui_widget){.kind = RB_UI_WIDGET_CHECK_BOX,
-                                        .rect = box,
-                                        .label = RB_STRING("COLOR"),
-                                        .name = RB_STRING("color"),
-                                        .action = SLIDERS_ACTION_COLOR,
-                                        .checked = hall->color});
+    rb_ui_list_add_check_box(out, box, RB_STRING("color"), SLIDERS_ACTION_COLOR, hall->color)
+        ->label = RB_STRING("COLOR");
     box.x += 100.0f;
-    rb_ui_list_add(out, &(rb_ui_widget){.kind = RB_UI_WIDGET_CHECK_BOX,
-                                        .rect = box,
-                                        .label = RB_STRING("ROUND"),
-                                        .name = RB_STRING("round"),
-                                        .action = SLIDERS_ACTION_ROUND,
-                                        .checked = hall->rounded});
+    rb_ui_list_add_check_box(out, box, RB_STRING("round"), SLIDERS_ACTION_ROUND, hall->rounded)
+        ->label = RB_STRING("ROUND");
 }
 
 /* ============================================================================

@@ -108,6 +108,8 @@ Seedling's shop and a settings page in each game
         moved to it
   - [x] How much of a text fits a width, cut at a character
 - [x] Sliders and check boxes: the behavior in the engine, the look in each game (ADR 0080)
+  - [x] A function to add each kind of widget, which asks for what it cannot do without
+        (ADR 0081)
 - [ ] Moving among widgets with the keyboard, and changing a slider's value
 - [ ] Seedling's action menu: what can be done to the cell in front, with the seeds carried; the last
       choice stays in hand (ADR seedling-0001). A key for each seed goes away: it does not hold with

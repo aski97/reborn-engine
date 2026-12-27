@@ -11,6 +11,8 @@
 
 #include "command/command_internal.h"
 
+#include <string.h>
+
 #define EXPECT_RECT(r, ex, ey, ew, eh) RB_EXPECT_RECT_NEAR(r, ex, ey, ew, eh, 1e-4)
 
 /* ============================================================================
@@ -141,15 +143,38 @@ RB_TEST(ui, a_cut_is_measured_in_units) {
 
 static rb_ui_list two_widgets(void) {
     rb_ui_list list = {0};
-    rb_ui_list_add(&list, &(rb_ui_widget){.rect = {10.0f, 10.0f, 100.0f, 20.0f},
-                                          .label = RB_STRING("PLAY"),
-                                          .name = RB_STRING("play"),
-                                          .action = 7});
-    rb_ui_widget *quit = rb_ui_list_add(
-        &list, &(rb_ui_widget){.rect = {10.0f, 40.0f, 100.0f, 20.0f}, .name = RB_STRING("quit")});
+    rb_ui_list_add_button(&list, (rb_rect){10.0f, 10.0f, 100.0f, 20.0f}, RB_STRING("play"), 7)
+        ->label = RB_STRING("PLAY");
+    rb_ui_widget *quit =
+        rb_ui_list_add_button(&list, (rb_rect){10.0f, 40.0f, 100.0f, 20.0f}, RB_STRING("quit"), 0);
     quit->label = RB_STRING("QUIT");
     quit->disabled = true;
     return list;
+}
+
+/* The list is on the stack, or used again: nothing of what was there may show through. */
+RB_TEST(ui, a_widget_added_has_what_was_given_and_the_rest_at_zero) {
+    rb_ui_list list;
+    memset(&list, 0xFF, sizeof(list));
+    list.count = 0;
+    const rb_rect       rect = {1.0f, 2.0f, 3.0f, 4.0f};
+    const rb_ui_widget *button = rb_ui_list_add_button(&list, rect, RB_STRING("play"), 5);
+    const rb_ui_widget *box = rb_ui_list_add_check_box(&list, rect, RB_STRING("vsync"), 6, true);
+    const rb_ui_widget *slider =
+        rb_ui_list_add_slider(&list, rect, RB_STRING("volume"), 7, 70.0f, 10.0f, 100.0f);
+    RB_EXPECT(list.count == 3);
+    RB_EXPECT(button == &list.items[0] && button->kind == RB_UI_WIDGET_BUTTON);
+    RB_EXPECT(box == &list.items[1] && box->kind == RB_UI_WIDGET_CHECK_BOX);
+    RB_EXPECT(slider == &list.items[2] && slider->kind == RB_UI_WIDGET_SLIDER);
+    for (u32 i = 0; i < list.count; ++i) {
+        const rb_ui_widget *widget = &list.items[i];
+        EXPECT_RECT(widget->rect, 1.0, 2.0, 3.0, 4.0);
+        RB_EXPECT(widget->action == 5 + i);
+        RB_EXPECT(widget->label.length == 0 && !widget->disabled);
+        RB_EXPECT(widget->step == 0.0f && widget->thumb_width == 0.0f);
+    }
+    RB_EXPECT(!button->checked && box->checked && !slider->checked);
+    RB_EXPECT(slider->value == 70.0f && slider->min == 10.0f && slider->max == 100.0f);
 }
 
 RB_TEST(ui, a_widget_is_found_by_its_place_edges_included) {
@@ -301,8 +326,7 @@ RB_TEST(ui, a_disabled_widget_takes_the_press_and_does_nothing) {
 RB_TEST(ui, where_two_overlap_the_last_added_answers) {
     rb_ui      ui = {0};
     rb_ui_list list = two_widgets();
-    rb_ui_list_add(
-        &list, &(rb_ui_widget){.rect = {40.0f, 0.0f, 20.0f, 100.0f}, .name = RB_STRING("over")});
+    rb_ui_list_add_button(&list, (rb_rect){40.0f, 0.0f, 20.0f, 100.0f}, RB_STRING("over"), 0);
     rb_vec2 both = {50.0f, 20.0f}, play = {20.0f, 20.0f};
     RB_EXPECT(click(&ui, &list, both, both).pressed == &list.items[2]);
     RB_EXPECT(rb_ui_get_state(&ui, &list, &list.items[2]) == RB_UI_STATE_HOVERED);
@@ -346,8 +370,9 @@ RB_TEST(ui, the_widget_under_the_mouse_is_hovered) {
 
 RB_TEST(ui, a_check_box_is_pressed_as_a_button_and_flipped_by_the_game) {
     rb_ui      ui = {0};
-    rb_ui_list list = two_widgets();
-    list.items[0].kind = RB_UI_WIDGET_CHECK_BOX;
+    rb_ui_list list = {0};
+    rb_ui_list_add_check_box(&list, (rb_rect){10.0f, 10.0f, 100.0f, 20.0f}, RB_STRING("vsync"), 4,
+                             false);
     rb_vec2        box = {50.0f, 20.0f};
     rb_ui_response response = click(&ui, &list, box, box);
     RB_EXPECT(response.taken && response.pressed == &list.items[0]);
@@ -360,16 +385,16 @@ RB_TEST(ui, a_check_box_is_pressed_as_a_button_and_flipped_by_the_game) {
  * ========================================================================== */
 
 /* From 100 to 220, the thumb 20 wide: its middle runs from 110 to 210, a pixel for each unit. */
+static void add_volume(rb_ui_list *list, f32 value, f32 step) {
+    rb_ui_widget *slider = rb_ui_list_add_slider(list, (rb_rect){100.0f, 10.0f, 120.0f, 20.0f},
+                                                 RB_STRING("volume"), 3, value, 0.0f, 100.0f);
+    slider->step = step;
+    slider->thumb_width = 20.0f;
+}
+
 static rb_ui_list one_slider(f32 value, f32 step) {
     rb_ui_list list = {0};
-    rb_ui_list_add(&list, &(rb_ui_widget){.kind = RB_UI_WIDGET_SLIDER,
-                                          .rect = {100.0f, 10.0f, 120.0f, 20.0f},
-                                          .name = RB_STRING("volume"),
-                                          .action = 3,
-                                          .value = value,
-                                          .max = 100.0f,
-                                          .step = step,
-                                          .thumb_width = 20.0f});
+    add_volume(&list, value, step);
     return list;
 }
 
@@ -569,11 +594,9 @@ RB_TEST(ui, a_reply_lists_the_widgets_by_name_with_their_pixels) {
     RB_REQUIRE(rb_commands_add(&commands, &desc, true));
     rb_ui_list list = two_widgets();
     /* No label: the game draws an icon. */
-    rb_ui_list_add(&list, &(rb_ui_widget){.name = RB_STRING("pause")});
-    rb_ui_list_add(&list, &(rb_ui_widget){.kind = RB_UI_WIDGET_CHECK_BOX,
-                                          .name = RB_STRING("vsync"),
-                                          .checked = true});
-    rb_ui_list_add(&list, &one_slider(70.0f, 5.0f).items[0]);
+    rb_ui_list_add_button(&list, (rb_rect){0}, RB_STRING("pause"), 0);
+    rb_ui_list_add_check_box(&list, (rb_rect){0}, RB_STRING("vsync"), 0, true);
+    add_volume(&list, 70.0f, 5.0f);
     rb_string reply =
         rb_commands_run(&commands, RB_STRING("test.widgets"), RB_STRING("socket"), &list, NULL);
     RB_REQUIRE(reply.data != NULL);

@@ -128,6 +128,7 @@ names and paths included: how things are today is in the [feature pages](../feat
 | 0052 | [User interface: the engine's behavior, each game's look](0052-user-interface.md) | Accepted |
 | 0079 | [The interface's layout: nine anchors, and strips cut from a rectangle](0079-interface-layout.md) | Accepted |
 | 0080 | [Sliders and check boxes: a value the game owns, a thumb the engine places](0080-sliders-and-check-boxes.md) | Accepted |
+| 0081 | [A function for each kind of widget: what it cannot do without is a parameter](0081-a-function-for-each-widget.md) | Accepted |
 
 ## Audio
 

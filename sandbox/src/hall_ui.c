@@ -88,28 +88,18 @@ static void ui_list(const sandbox_ui *hall, rb_arena *frame, rb_ui_list *out) {
     rb_ui_layout layout = ui_layout(hall);
     ui_parts     parts = ui_cut_panel(&layout);
     out->count = 0;
-    rb_ui_list_add(out, &(rb_ui_widget){.rect = parts.add,
-                                        .label = rb_string_format(frame, "ADD %u", hall->count + 1),
-                                        .name = RB_STRING("add"),
-                                        .action = UI_ACTION_ADD});
-    rb_ui_list_add(out, &(rb_ui_widget){.rect = parts.clear,
-                                        .label = RB_STRING("CLEAR"),
-                                        .name = RB_STRING("clear"),
-                                        .disabled = hall->count == 0,
-                                        .action = UI_ACTION_CLEAR});
-    rb_ui_list_add(out, &(rb_ui_widget){.rect = parts.look,
-                                        .label = RB_STRING("LOOK"),
-                                        .name = RB_STRING("look"),
-                                        .action = UI_ACTION_LOOK});
-    rb_ui_list_add(out, &(rb_ui_widget){.rect = parts.cross,
-                                        .label = RB_STRING("x"),
-                                        .name = RB_STRING("cross"),
-                                        .action = UI_ACTION_CROSS});
-    rb_ui_list_add(out, &(rb_ui_widget){.rect = rb_ui_layout_rect(&layout, RB_UI_ANCHOR_TOP_RIGHT,
-                                                                  4.0f, 4.0f, 44.0f, 12.0f),
-                                        .label = RB_STRING("SIZE"),
-                                        .name = RB_STRING("size"),
-                                        .action = UI_ACTION_SIZE});
+    rb_ui_list_add_button(out, parts.add, RB_STRING("add"), UI_ACTION_ADD)->label =
+        rb_string_format(frame, "ADD %u", hall->count + 1);
+    rb_ui_widget *clear =
+        rb_ui_list_add_button(out, parts.clear, RB_STRING("clear"), UI_ACTION_CLEAR);
+    clear->label = RB_STRING("CLEAR");
+    clear->disabled = hall->count == 0;
+    rb_ui_list_add_button(out, parts.look, RB_STRING("look"), UI_ACTION_LOOK)->label =
+        RB_STRING("LOOK");
+    rb_ui_list_add_button(out, parts.cross, RB_STRING("cross"), UI_ACTION_CROSS)->label =
+        RB_STRING("x");
+    rb_rect size = rb_ui_layout_rect(&layout, RB_UI_ANCHOR_TOP_RIGHT, 4.0f, 4.0f, 44.0f, 12.0f);
+    rb_ui_list_add_button(out, size, RB_STRING("size"), UI_ACTION_SIZE)->label = RB_STRING("SIZE");
 }
 
 /* The mouse in the small window's pixels, as a game has it in its own window's. */

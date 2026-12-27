@@ -19,9 +19,8 @@
  *   // The list, from the game's state:
  *   rb_ui_layout layout = rb_ui_layout_make(window, 180.0f);
  *   rb_ui_list   list = {0};
- *   rb_ui_list_add(&list, &(rb_ui_widget){
- *       .rect = rb_ui_layout_rect(&layout, RB_UI_ANCHOR_CENTER, 0.0f, -17.0f, 80.0f, 14.0f),
- *       .label = RB_STRING("PLAY"), .name = RB_STRING("PLAY"), .action = MY_PLAY});
+ *   rb_rect rect = rb_ui_layout_rect(&layout, RB_UI_ANCHOR_CENTER, 0.0f, -17.0f, 80.0f, 14.0f);
+ *   rb_ui_list_add_button(&list, rect, RB_STRING("play"), MY_PLAY)->label = RB_STRING("PLAY");
  *
  *   // on_event: the interface first, then the game.
  *   rb_ui_response response = rb_ui_handle_event(&ui, &list, event);
@@ -140,13 +139,11 @@ typedef enum rb_ui_widget_kind {
 } rb_ui_widget_kind;
 
 /**
- * A widget: what it is, not what it looks like. Zeroed, a button.
+ * A widget: what it is, not what it looks like. What it shows is a copy of the
+ * game's state, which only the game changes.
  *
- * What it shows is a copy of the game's state, which only the game changes:
- *
- *   rb_ui_list_add(&list, &(rb_ui_widget){
- *       .kind = RB_UI_WIDGET_SLIDER, .rect = track, .name = RB_STRING("volume"),
- *       .value = volume, .max = 100.0f, .step = 5.0f, .thumb_width = 6.0f * layout.unit});
+ * Made by the function of its kind (rb_ui_list_add_button...), which asks for
+ * what it cannot do without; the rest starts at zero, for the game to set.
  */
 typedef struct rb_ui_widget {
     rb_ui_widget_kind kind;
@@ -188,13 +185,32 @@ typedef struct rb_ui_list {
 } rb_ui_list;
 
 /**
- * Appends a copy of `widget`.
+ * Appends a button.
  *
- * @param widget with a name, not in the list yet, and the list not
- *     full (RB_ASSERT)
- * @return the copy, to finish filling it
+ * @param list not full (RB_ASSERT)
+ * @param name not empty, nor in the list yet (RB_ASSERT)
+ * @return the widget in the list, to set what else it has: `label`, `disabled`
  */
-RB_API rb_ui_widget *rb_ui_list_add(rb_ui_list *list, const rb_ui_widget *widget);
+RB_API rb_ui_widget *rb_ui_list_add_button(rb_ui_list *list, rb_rect rect, rb_string name,
+                                           u32 action);
+
+/** Appends a check box, as rb_ui_list_add_button does a button. */
+RB_API rb_ui_widget *rb_ui_list_add_check_box(rb_ui_list *list, rb_rect rect, rb_string name,
+                                              u32 action, bool checked);
+
+/**
+ * Appends a slider, as rb_ui_list_add_button does a button. It takes any value
+ * and has no thumb until `step` and `thumb_width` are set:
+ *
+ *   rb_ui_widget *slider = rb_ui_list_add_slider(&list, track, RB_STRING("volume"), MY_VOLUME,
+ *                                                volume, 0.0f, 100.0f);
+ *   slider->step = 5.0f;
+ *   slider->thumb_width = 6.0f * layout.unit;
+ *
+ * @param max above `min` (RB_ASSERT)
+ */
+RB_API rb_ui_widget *rb_ui_list_add_slider(rb_ui_list *list, rb_rect rect, rb_string name,
+                                           u32 action, f32 value, f32 min, f32 max);
 
 /** The widget called `name`, NULL if it does not show. */
 RB_API const rb_ui_widget *rb_ui_list_find(const rb_ui_list *list, rb_string name);

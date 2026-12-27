@@ -81,15 +81,37 @@ rb_rect rb_ui_layout_cut(const rb_ui_layout *layout, rb_rect *rect, rb_ui_side s
  * Widgets
  * ========================================================================== */
 
-rb_ui_widget *rb_ui_list_add(rb_ui_list *list, const rb_ui_widget *widget) {
+/* What every kind asks for; the rest is left at zero. */
+static rb_ui_widget *list_add(rb_ui_list *list, rb_ui_widget_kind kind, rb_rect rect,
+                              rb_string name, u32 action) {
     RB_ASSERT(list != NULL);
-    RB_ASSERT(widget != NULL);
     /* Nameless or twice the same, an agent could not ask for it. */
-    RB_ASSERT(widget->name.length > 0 && rb_ui_list_find(list, widget->name) == NULL);
+    RB_ASSERT(name.length > 0 && rb_ui_list_find(list, name) == NULL);
     RB_ASSERT(list->count < RB_UI_MAX_WIDGETS);
     rb_ui_widget *added = &list->items[list->count++];
-    *added = *widget;
+    *added = (rb_ui_widget){.kind = kind, .rect = rect, .name = name, .action = action};
     return added;
+}
+
+rb_ui_widget *rb_ui_list_add_button(rb_ui_list *list, rb_rect rect, rb_string name, u32 action) {
+    return list_add(list, RB_UI_WIDGET_BUTTON, rect, name, action);
+}
+
+rb_ui_widget *rb_ui_list_add_check_box(rb_ui_list *list, rb_rect rect, rb_string name, u32 action,
+                                       bool checked) {
+    rb_ui_widget *box = list_add(list, RB_UI_WIDGET_CHECK_BOX, rect, name, action);
+    box->checked = checked;
+    return box;
+}
+
+rb_ui_widget *rb_ui_list_add_slider(rb_ui_list *list, rb_rect rect, rb_string name, u32 action,
+                                    f32 value, f32 min, f32 max) {
+    RB_ASSERT(max > min);
+    rb_ui_widget *slider = list_add(list, RB_UI_WIDGET_SLIDER, rect, name, action);
+    slider->value = value;
+    slider->min = min;
+    slider->max = max;
+    return slider;
 }
 
 const rb_ui_widget *rb_ui_list_find(const rb_ui_list *list, rb_string name) {

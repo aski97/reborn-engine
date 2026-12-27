@@ -248,13 +248,11 @@ static void sounds_update(sandbox_state *game, rb_app *app, f32 dt) {
 static void sounds_list(rb_ui_list *out) {
     out->count = 0;
     for (u32 i = 0; i < RB_ARRAY_COUNT(SOUNDS_TABLE); ++i) {
-        bool in_code = i < SOUNDS_ROWS_IN_CODE;
-        u32  line = in_code ? i : i - SOUNDS_ROWS_IN_CODE;
-        rb_ui_list_add(out, &(rb_ui_widget){.rect = {in_code ? SANDBOX_HALL_MARGIN : SOUNDS_RIGHT,
-                                                     SOUNDS_ROWS + (f32)line * SOUNDS_LINE,
-                                                     SOUNDS_COLUMN, SOUNDS_LINE},
-                                            .name = SOUNDS_TABLE[i].name,
-                                            .action = i});
+        bool    in_code = i < SOUNDS_ROWS_IN_CODE;
+        u32     line = in_code ? i : i - SOUNDS_ROWS_IN_CODE;
+        rb_rect rect = {in_code ? SANDBOX_HALL_MARGIN : SOUNDS_RIGHT,
+                        SOUNDS_ROWS + (f32)line * SOUNDS_LINE, SOUNDS_COLUMN, SOUNDS_LINE};
+        rb_ui_list_add_button(out, rect, SOUNDS_TABLE[i].name, i);
     }
 }
 

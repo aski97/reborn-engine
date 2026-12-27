@@ -60,7 +60,7 @@ static rb_ui_widget *add_button_in(blink_buttons *out, rb_rect rect, rb_string n
                                    blink_action action) {
     u32 index = out->list.count;
     out->actions[index] = action;
-    return rb_ui_list_add(&out->list, &(rb_ui_widget){.rect = rect, .name = name, .action = index});
+    return rb_ui_list_add_button(&out->list, rect, name, index);
 }
 
 /* Where labelled buttons go, one under the other, from `top` units below the window's center. */

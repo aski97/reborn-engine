@@ -51,9 +51,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   (ADR 0079).
 - UI: `rb_ui_anchor` has every corner and side of the window. `rb_ui_layout_cut` takes a strip off a
   rectangle and leaves the rest: rows, columns and grids, in units (ADR 0079).
-- UI: check boxes and sliders, by the `kind` of `rb_ui_widget`. A check box is pressed as a button is;
-  a slider has limits, a step and a thumb, and `rb_ui_response` gives its new `value` while it is
-  dragged. `rb_ui_slider_thumb` is where to draw the thumb (ADR 0080).
+- UI: check boxes and sliders, added with `rb_ui_list_add_check_box` and `rb_ui_list_add_slider`
+  (ADR 0081); `rb_ui_widget` has a `kind`. A check box is pressed as a button is; a slider has
+  limits, a step and a thumb, and `rb_ui_response` gives its new `value` while it is dragged.
+  `rb_ui_slider_thumb` is where to draw the thumb (ADR 0080).
 - Commands: `assets.list`, the game's files loaded: path, kind, filter of an image, bytes, times
   asked for.
 - Tilemap: maps made with Tiled, read from its JSON (`<reborn/tilemap/tilemap.h>`, a module):
@@ -103,6 +104,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   no longer darken with the color of its transparent pixels. Images and `rb_color` keep straight
   alpha. A translucent color brighter than white (`rb_color_linear` above 1) is brighter than before
   (ADR 0069).
+- UI: `rb_ui_list_add_button` in place of `rb_ui_list_add`: a button's rectangle, name and action are
+  parameters, its `label` and `disabled` are set on the widget returned (ADR 0081).
 - Blink, Orbit: the sounds come from the asset manager; nothing else changes.
 - Blink, Orbit: a save no longer stops the last effects: it is written in the background (ADR 0077).
 - Sandbox: the overview shows the contents of every hall, no longer only their names.
