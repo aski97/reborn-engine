@@ -87,14 +87,18 @@ built on Seedling's real files.
 1. A menu on the cell each time, with what can be done there — explains itself; forty plants to
    water are forty menus.
 2. A bar of tools — fast; the player must know which one is needed.
-3. The menu, and its last choice stays in hand: a key does it again on the next cell.
+3. The menu, and its last choice stays in hand: a key does it again on the next cell. Most cells
+   ask for one thing only, so the menu would often have one entry, and be opened again to gather
+   after watering.
+4. A key does what the cell asks for; the menu only where there are several things, and its last
+   choice stays in hand. On the wrong cell the key still does something: a seed or a dose lost.
 
 **O. Which cell is worked**
 1. The one in front of the farmer, outlined — played with the keyboard alone, as walking is.
 2. The one clicked with the mouse — precise; needs how far the farmer reaches, or a walk there.
 
 ## Decision
-**A3, B2, C2, D1, E1, F1, G1, H1, I1, J1, K1, L3, M2, N3, O1.** All the numbers are first values,
+**A3, B2, C2, D1, E1, F1, G1, H1, I1, J1, K1, L3, M2, N4, O1.** All the numbers are first values,
 tuned by playing.
 
 - **The loop:** hoe a tile, plant, water, harvest, sell at the stall; the money buys seeds, tools,
@@ -132,17 +136,23 @@ tuned by playing.
   just planted begins where a watering ends); thirsty and dying are worked out from these. Dead is
   kept: other numbers do not bring a plant back, nor water one.
 - **Working a cell:** hoe, water, gather (what is ripe, what is dead, wild seeds), plant one of the
-  three. Watering at the well fills the can. The rules take an action and find the cell themselves;
-  what cannot be done does nothing, and the outline of the cell says it before. The menu comes with
-  the interface; until then 1 to 6 choose, and Space or Enter does. A key for each seed goes away
-  with it; those of the tools may stay.
+  three; at the well, fill the can. The rules take an action and find the cell themselves;
+  what cannot be done does nothing, and the outline of the cell says it before.
+- **Space and the menu:** Space does the last choice if the cell takes it; or else the only thing that
+  can be done; with several (today, the seeds in hoed soil) it opens the menu. A corner of the window
+  says first what it would do. Enter opens the menu again, to change seed; with one thing to do it
+  does it, as Space. The menu lists what the cell is for, beside it; what has run out stays, disabled,
+  so that no entry changes place. No key for each tool or seed: it does not hold with more crops.
+- **The interface** is half as large as the garden's pixels, rounded up to a whole factor: it covers
+  less of the garden.
 - **Wild seeds** appear one at a time on a free cell of the meadow, up to a few; the farmer also
   starts with some of each kind.
 - **Walking:** 72 units a second, four tiles and a half, the same on a diagonal. What meets the solid
   cells is the feet, 10x6 units, not the whole figure: the head passes in front of a fence, and a gap
   of one tile is easy to enter. An axis at a time, so the farmer slides along a wall. A solid cell is
   solid whole: beside an upright fence some units stay empty.
-- **Time stands still** while the game is paused, the stall's shop is open or the game is closed.
+- **Time stands still** while the game is paused, the menu or the stall's shop is open, or the game is
+  closed.
 - **The land:** one map made with Tiled holds the ground, what is solid, the well, the stall and the
   plots for sale. What stands on each tile of the player's land is the game's state, not the map's.
 - **The save:** the money, the seeds and the harvest carried, the tools, the plots owned, the

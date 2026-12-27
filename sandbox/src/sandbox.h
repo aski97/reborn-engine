@@ -136,6 +136,7 @@ typedef struct sandbox_ui {
     u32       size;    /* which of the small window's sizes */
     bool      rounded; /* which of the two looks */
     rb_string last;    /* what the last press did; none yet */
+    rb_string pressed; /* the name of the last widget pressed; none yet */
     rb_ui     ui;      /* the widget held, the one the keys are on; the mouse is the view's */
 } sandbox_ui;
 

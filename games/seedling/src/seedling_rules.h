@@ -155,9 +155,10 @@ typedef struct seedling_state {
 
 typedef enum seedling_action_type {
     SEEDLING_ACTION_HOE,
-    SEEDLING_ACTION_WATER,  /* a plant; at the well, the can is filled */
+    SEEDLING_ACTION_WATER,
+    SEEDLING_ACTION_FILL,   /* the can, at the well */
     SEEDLING_ACTION_GATHER, /* what is ripe, what is dead, wild seeds */
-    SEEDLING_ACTION_PLANT,
+    SEEDLING_ACTION_PLANT,  /* the last: where all are listed, it is one for each plant */
 } seedling_action_type;
 
 /* Something done to the cell in front of the farmer. */
@@ -225,7 +226,13 @@ void seedling_step(seedling_state *state, const seedling_action *actions, u32 co
  */
 void seedling_retune(seedling_state *state, const seedling_tuning *tuning);
 
-/* Whether the action would do something to the cell in front of the farmer. */
+/*
+ * Whether the cell in front of the farmer is one for the action, even if what it
+ * takes is missing: the seeds, the water, room in the can.
+ */
+bool seedling_is_place_for(const seedling_state *state, seedling_action action);
+
+/* Whether the action would do something: the cell is one for it and nothing is missing. */
 bool seedling_can_act(const seedling_state *state, seedling_action action);
 
 /* The cell the farmer works: the next one, the way it faces, from the one its feet are in. */

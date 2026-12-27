@@ -3,14 +3,106 @@
  * SPDX-License-Identifier: MIT
  */
 
-/* Seedling's input layer: keys held to the direction the farmer walks, keys pressed to actions. */
+/*
+ * Seedling's input layer: keys held to the direction the farmer walks, Space to
+ * what the cell in front asks for, the menu where there is more than one thing.
+ */
 #include "rb_test.h"
 
 #include "seedling_input.h"
 
+static const seedling_tuning TUNING = {.can_doses = 8,
+                                       .watered_seconds = 30.0f,
+                                       .thirsty_seconds = 60.0f,
+                                       .dying_seconds = 30.0f,
+                                       .wild_seconds = 20.0f};
+
+static const rb_vec2 WINDOW = {1280.0f, 720.0f};
+
+/* A garden seen at 4 pixels a unit, from its top left. */
+typedef struct scene {
+    seedling_state state;
+    seedling_input input;
+    rb_camera2d    camera;
+    rb_arena       frame;
+} scene;
+
+/* The farmer in the middle of the view, land to hoe all around, two seeds of each plant. */
+static void scene_start(scene *at) {
+    /* Not in the scene: the arena poisons what it has not given yet, and zeroing it would trip. */
+    static u8 memory[4096];
+    *at = (scene){0};
+    seedling_ground ground = {.width = 20, .height = 12};
+    for (u32 i = 0; i < ground.width * ground.height; ++i) {
+        ground.cells[i].place = SEEDLING_PLACE_LAND;
+    }
+    seedling_start(&at->state, &TUNING, &ground, (rb_vec2){168.0f, 88.0f}, 1);
+    for (u32 plant = SEEDLING_PLANT_NONE + 1; plant < SEEDLING_PLANT_COUNT; ++plant) {
+        at->state.seeds[plant] = 2;
+    }
+    at->camera = rb_camera2d_make((rb_vec2){160.0f, 90.0f}, (rb_vec2){320.0f, 180.0f});
+    rb_arena_init_from_buffer(&at->frame, memory, sizeof(memory));
+}
+
+/* The cell the farmer works, to be made what a test needs. */
+static seedling_cell *front(scene *at) {
+    seedling_spot spot = seedling_front_spot(&at->state.farmer);
+    return &at->state.ground.cells[(u32)spot.y * at->state.ground.width + (u32)spot.x];
+}
+
+static bool send(scene *at, rb_event event, seedling_action *out) {
+    rb_arena_reset(&at->frame);
+    return seedling_input_event(&at->input, &event, &at->state, &at->camera, WINDOW, &at->frame,
+                                out);
+}
+
+/* A key pressed and let go: true when it does something, `out` what. */
+static bool tap(scene *at, rb_key key, seedling_action *out) {
+    bool            done = send(at, (rb_event){RB_EVENT_KEY_PRESSED, .key = {.key = key}}, out);
+    seedling_action none;
+    RB_EXPECT(!send(at, (rb_event){RB_EVENT_KEY_RELEASED, .key = {.key = key}}, &none));
+    return done;
+}
+
+static bool click(scene *at, rb_vec2 point, seedling_action *out) {
+    rb_event event = {
+        .type = RB_EVENT_MOUSE_BUTTON_PRESSED,
+        .button = {.button = RB_MOUSE_BUTTON_LEFT, .x = (i32)point.x, .y = (i32)point.y}};
+    RB_EXPECT(!send(at, event, out));
+    event.type = RB_EVENT_MOUSE_BUTTON_RELEASED;
+    return send(at, event, out);
+}
+
+static seedling_menu menu_of(scene *at) {
+    seedling_menu menu;
+    rb_arena_reset(&at->frame);
+    seedling_input_menu(&at->input, &at->state, &at->camera, WINDOW, &at->frame, &menu);
+    return menu;
+}
+
+/* The name of the button Enter would press, "" if none. */
+static rb_string focused(scene *at) {
+    seedling_menu menu = menu_of(at);
+    for (u32 i = 0; i < menu.list.count; ++i) {
+        const rb_ui_widget *button = &menu.list.items[i];
+        if (rb_ui_get_state(&at->input.ui, &menu.list, button) == RB_UI_STATE_FOCUSED) {
+            return button->name;
+        }
+    }
+    return RB_STRING("");
+}
+
+/* ============================================================================
+ * Walking
+ * ========================================================================== */
+
 static void feed(seedling_input *input, rb_event_type type, rb_key key) {
+    static scene at; /* too large for the stack */
+    scene_start(&at);
     seedling_action action;
-    seedling_input_event(input, &(rb_event){.type = type, .key = {.key = key}}, &action);
+    at.input = *input;
+    send(&at, (rb_event){.type = type, .key = {.key = key}}, &action);
+    *input = at.input;
 }
 
 #define EXPECT_WALK(input, ex, ey)                                                                 \
@@ -47,44 +139,262 @@ RB_TEST(seedling_input, two_keys_make_a_diagonal_and_opposite_ones_cancel) {
     EXPECT_WALK(&input, 0.0f, -1.0f);
 }
 
-RB_TEST(seedling_input, other_keys_and_events_change_nothing) {
-    seedling_input  input = {0};
-    seedling_action action;
-    feed(&input, RB_EVENT_KEY_PRESSED, RB_KEY_SPACE);
-    feed(&input, RB_EVENT_KEY_PRESSED, RB_KEY_7);
-    RB_EXPECT(!seedling_input_event(
-        &input, &(rb_event){.type = RB_EVENT_MOUSE_MOVED, .move = {5, 5}}, &action));
-    RB_EXPECT(input.hand.type == SEEDLING_ACTION_HOE);
-    EXPECT_WALK(&input, 0.0f, 0.0f);
+/* ============================================================================
+ * Space
+ * ========================================================================== */
+
+/* Each cell asks for one thing, but the hoed soil, which takes any seed. */
+RB_TEST(seedling_input, space_does_what_the_cell_asks_for) {
+    const struct {
+        seedling_cell        cell;
+        seedling_use         use;
+        seedling_action_type does;
+    } cases[] = {
+        {{.place = SEEDLING_PLACE_LAND}, SEEDLING_USE_ACT, SEEDLING_ACTION_HOE},
+        {{.place = SEEDLING_PLACE_MEADOW, .wild = true}, SEEDLING_USE_ACT, SEEDLING_ACTION_GATHER},
+        {{.place = SEEDLING_PLACE_WELL, .solid = true}, SEEDLING_USE_ACT, SEEDLING_ACTION_FILL},
+        {{.hoed = true, .plant = SEEDLING_PLANT_TULIP, .dry = 40.0f},
+         SEEDLING_USE_ACT,
+         SEEDLING_ACTION_WATER},
+        {{.hoed = true, .plant = SEEDLING_PLANT_TULIP, .grown = 1.0f},
+         SEEDLING_USE_ACT,
+         SEEDLING_ACTION_GATHER},
+        {{.hoed = true, .plant = SEEDLING_PLANT_TULIP, .dead = true},
+         SEEDLING_USE_ACT,
+         SEEDLING_ACTION_GATHER},
+        {{.hoed = true}, SEEDLING_USE_CHOOSE, SEEDLING_ACTION_PLANT},
+        {{.place = SEEDLING_PLACE_MEADOW}, SEEDLING_USE_NOTHING, SEEDLING_ACTION_HOE},
+    };
+    static scene at;
+    for (u32 i = 0; i < RB_ARRAY_COUNT(cases); ++i) {
+        scene_start(&at);
+        *front(&at) = cases[i].cell;
+        at.state.water = 4;
+        seedling_action action;
+        RB_EXPECT(seedling_input_use(&at.input, &at.state, &action) == cases[i].use);
+        bool act = cases[i].use == SEEDLING_USE_ACT;
+        RB_EXPECT(tap(&at, RB_KEY_SPACE, &action) == act);
+        RB_EXPECT(!act || action.type == cases[i].does);
+        RB_EXPECT(at.input.menu_open == (cases[i].use == SEEDLING_USE_CHOOSE));
+    }
 }
 
-/* Chosen once, done at every press: not at the repeats of a held key, nor when it comes up. */
-RB_TEST(seedling_input, a_number_puts_an_action_in_hand_and_space_does_it) {
+RB_TEST(seedling_input, the_repeats_of_a_held_space_do_nothing) {
+    static scene at;
+    scene_start(&at);
+    seedling_action action;
+    RB_EXPECT(!send(
+        &at, (rb_event){.type = RB_EVENT_KEY_PRESSED, .key = {.key = RB_KEY_SPACE, .repeat = true}},
+        &action));
+    RB_EXPECT(tap(&at, RB_KEY_SPACE, &action));
+}
+
+/* Chosen once, then sown at every Space; what else is done in between does not forget it. */
+RB_TEST(seedling_input, the_seed_chosen_is_planted_until_it_runs_out) {
+    static scene at;
+    scene_start(&at);
+    front(&at)->hoed = true;
+    seedling_action action;
+    RB_EXPECT(!tap(&at, RB_KEY_SPACE, &action));
+    tap(&at, RB_KEY_DOWN, &action);
+    RB_EXPECT(tap(&at, RB_KEY_SPACE, &action));
+    RB_EXPECT(!at.input.menu_open);
+    RB_EXPECT(action.type == SEEDLING_ACTION_PLANT && action.plant == SEEDLING_PLANT_TULIP);
+
+    front(&at)->plant = SEEDLING_PLANT_TULIP;
+    RB_EXPECT(tap(&at, RB_KEY_ENTER, &action) && action.type == SEEDLING_ACTION_WATER);
+    front(&at)->plant = SEEDLING_PLANT_NONE;
+    RB_EXPECT(tap(&at, RB_KEY_SPACE, &action) && action.plant == SEEDLING_PLANT_TULIP);
+
+    at.state.seeds[SEEDLING_PLANT_TULIP] = 0;
+    RB_EXPECT(!tap(&at, RB_KEY_SPACE, &action));
+    RB_EXPECT(at.input.menu_open);
+    /* The tulip shows, but the focus is on one that can be planted. */
+    RB_EXPECT_EQ_STR(focused(&at), "carrot");
+}
+
+/* ============================================================================
+ * Menu
+ * ========================================================================== */
+
+RB_TEST(seedling_input, the_menu_has_what_the_cell_takes_and_how_much_is_left) {
+    static scene at;
+    scene_start(&at);
+    front(&at)->hoed = true;
+    at.state.seeds[SEEDLING_PLANT_TULIP] = 0;
+    seedling_action action;
+    RB_EXPECT_EQ_UINT(menu_of(&at).list.count, 0);
+    tap(&at, RB_KEY_ENTER, &action);
+    seedling_menu menu = menu_of(&at);
+    RB_REQUIRE_EQ_UINT(menu.list.count, 3);
+    RB_EXPECT_EQ_STR(menu.list.items[0].label, "carrot 2");
+    RB_EXPECT_EQ_STR(menu.list.items[1].label, "tulip 0");
+    RB_EXPECT_EQ_STR(menu.list.items[2].label, "pumpkin 2");
+    RB_EXPECT(!menu.list.items[0].disabled && menu.list.items[1].disabled);
+}
+
+/* With one thing to do Enter does it, as Space; with nothing left for it, neither does. */
+RB_TEST(seedling_input, enter_does_the_only_thing_a_cell_is_for) {
+    static scene at;
+    scene_start(&at);
+    seedling_action action;
+    RB_EXPECT(tap(&at, RB_KEY_ENTER, &action) && action.type == SEEDLING_ACTION_HOE);
+    *front(&at) = (seedling_cell){.place = SEEDLING_PLACE_WELL, .solid = true};
+    at.state.water = 4;
+    RB_EXPECT(tap(&at, RB_KEY_ENTER, &action) && action.type == SEEDLING_ACTION_FILL);
+    *front(&at) = (seedling_cell){.hoed = true, .plant = SEEDLING_PLANT_CARROT, .dry = 40.0f};
+    RB_EXPECT(tap(&at, RB_KEY_KP_ENTER, &action) && action.type == SEEDLING_ACTION_WATER);
+    at.state.water = 0;
+    RB_EXPECT(!tap(&at, RB_KEY_ENTER, &action) && !tap(&at, RB_KEY_SPACE, &action));
+    RB_EXPECT(!at.input.menu_open);
+}
+
+/* The player reads what each is for: at the well the can is filled, no plant is watered. */
+RB_TEST(seedling_input, an_action_says_what_is_left_for_it) {
+    static scene at;
+    scene_start(&at);
+    at.state.water = 4;
+    RB_EXPECT_EQ_STR(seedling_input_label(
+                         &at.state, (seedling_action){.type = SEEDLING_ACTION_WATER}, &at.frame),
+                     "water 4/8");
+    RB_EXPECT_EQ_STR(
+        seedling_input_label(&at.state, (seedling_action){.type = SEEDLING_ACTION_FILL}, &at.frame),
+        "fill can 4/8");
+}
+
+/* Half the garden's scale, rounded up to a whole one: the texts stay sharp. */
+RB_TEST(seedling_input, the_interface_is_half_as_large_as_the_garden) {
     const struct {
-        rb_key          key;
-        seedling_action action;
-    } choices[] = {{RB_KEY_2, {SEEDLING_ACTION_WATER, SEEDLING_PLANT_NONE}},
-                   {RB_KEY_3, {SEEDLING_ACTION_GATHER, SEEDLING_PLANT_NONE}},
-                   {RB_KEY_4, {SEEDLING_ACTION_PLANT, SEEDLING_PLANT_CARROT}},
-                   {RB_KEY_5, {SEEDLING_ACTION_PLANT, SEEDLING_PLANT_TULIP}},
-                   {RB_KEY_6, {SEEDLING_ACTION_PLANT, SEEDLING_PLANT_PUMPKIN}},
-                   {RB_KEY_1, {SEEDLING_ACTION_HOE, SEEDLING_PLANT_NONE}}};
-    static const rb_key DOES[] = {RB_KEY_SPACE, RB_KEY_ENTER};
-    seedling_input      input = {0};
-    for (u32 i = 0; i < RB_ARRAY_COUNT(choices); ++i) {
-        rb_event        event = {.type = RB_EVENT_KEY_PRESSED, .key = {.key = choices[i].key}};
-        seedling_action action;
-        RB_EXPECT(!seedling_input_event(&input, &event, &action));
-        for (u32 j = 0; j < RB_ARRAY_COUNT(DOES); ++j) {
-            event = (rb_event){.type = RB_EVENT_KEY_PRESSED, .key = {.key = DOES[j]}};
-            action = (seedling_action){0};
-            RB_EXPECT(seedling_input_event(&input, &event, &action));
-            RB_EXPECT(action.type == choices[i].action.type);
-            RB_EXPECT(action.plant == choices[i].action.plant);
-            event.key.repeat = true;
-            RB_EXPECT(!seedling_input_event(&input, &event, &action));
-            event = (rb_event){.type = RB_EVENT_KEY_RELEASED, .key = {.key = DOES[j]}};
-            RB_EXPECT(!seedling_input_event(&input, &event, &action));
+        rb_vec2 window;
+        f32     unit;
+    } cases[] = {{{320.0f, 180.0f}, 1.0f},
+                 {{960.0f, 540.0f}, 2.0f},
+                 {{1280.0f, 720.0f}, 2.0f},
+                 {{1600.0f, 900.0f}, 3.0f},
+                 {{1920.0f, 1080.0f}, 3.0f}};
+    const rb_camera2d camera =
+        rb_camera2d_make((rb_vec2){160.0f, 90.0f}, (rb_vec2){320.0f, 180.0f});
+    for (u32 i = 0; i < RB_ARRAY_COUNT(cases); ++i) {
+        RB_EXPECT_NEAR(seedling_input_layout(&camera, cases[i].window).unit, cases[i].unit, 0.0f);
+    }
+}
+
+/* A meadow without wild seeds. */
+RB_TEST(seedling_input, a_cell_for_nothing_has_no_menu) {
+    static scene at;
+    scene_start(&at);
+    front(&at)->place = SEEDLING_PLACE_MEADOW;
+    seedling_action action;
+    tap(&at, RB_KEY_ENTER, &action);
+    RB_EXPECT(!at.input.menu_open);
+}
+
+/* Moved in and left with Esc, it opens again on what was chosen, not on where it was left. */
+RB_TEST(seedling_input, the_menu_opens_on_the_last_choice) {
+    static scene at;
+    scene_start(&at);
+    front(&at)->hoed = true;
+    seedling_action action;
+    tap(&at, RB_KEY_ENTER, &action);
+    RB_EXPECT_EQ_STR(focused(&at), "carrot");
+    tap(&at, RB_KEY_S, &action);
+    tap(&at, RB_KEY_S, &action);
+    RB_EXPECT(tap(&at, RB_KEY_ENTER, &action) && action.plant == SEEDLING_PLANT_PUMPKIN);
+    tap(&at, RB_KEY_ENTER, &action);
+    RB_EXPECT_EQ_STR(focused(&at), "pumpkin");
+    tap(&at, RB_KEY_UP, &action);
+    RB_EXPECT(!tap(&at, RB_KEY_ESCAPE, &action) && !at.input.menu_open);
+    tap(&at, RB_KEY_ENTER, &action);
+    RB_EXPECT_EQ_STR(focused(&at), "pumpkin");
+}
+
+RB_TEST(seedling_input, a_click_chooses_and_one_beside_the_menu_closes_it) {
+    static scene at;
+    scene_start(&at);
+    front(&at)->hoed = true;
+    seedling_action action;
+    tap(&at, RB_KEY_ENTER, &action);
+    seedling_menu menu = menu_of(&at);
+    RB_REQUIRE_EQ_UINT(menu.list.count, 3);
+    RB_EXPECT(click(&at, rb_rect_center(menu.list.items[1].rect), &action));
+    RB_EXPECT(action.plant == SEEDLING_PLANT_TULIP && !at.input.menu_open);
+    tap(&at, RB_KEY_ENTER, &action);
+    RB_EXPECT(!click(&at, (rb_vec2){menu.box.x - 20.0f, menu.box.y}, &action));
+    RB_EXPECT(!at.input.menu_open);
+    /* On its border, beside the buttons, it is still on the menu. */
+    tap(&at, RB_KEY_ENTER, &action);
+    RB_EXPECT(!click(&at, (rb_vec2){menu.box.x + 2.0f, menu.box.y + 40.0f}, &action));
+    RB_EXPECT(at.input.menu_open);
+    tap(&at, RB_KEY_ESCAPE, &action);
+    /* Closed, a click is nobody's. */
+    RB_EXPECT(!click(&at, rb_rect_center(menu.list.items[1].rect), &action));
+}
+
+/* An arrow held since before is let go in the menu; one pressed there does not walk, unless it
+ * repeats. */
+RB_TEST(seedling_input, the_menu_keeps_its_arrows_from_the_walk) {
+    static scene at;
+    scene_start(&at);
+    front(&at)->hoed = true;
+    seedling_action action;
+    send(&at, (rb_event){.type = RB_EVENT_KEY_PRESSED, .key = {.key = RB_KEY_RIGHT}}, &action);
+    tap(&at, RB_KEY_ENTER, &action);
+    send(&at, (rb_event){.type = RB_EVENT_KEY_RELEASED, .key = {.key = RB_KEY_RIGHT}}, &action);
+    send(&at, (rb_event){.type = RB_EVENT_KEY_PRESSED, .key = {.key = RB_KEY_DOWN}}, &action);
+    tap(&at, RB_KEY_ESCAPE, &action);
+    EXPECT_WALK(&at.input, 0.0f, 0.0f);
+}
+
+/* ============================================================================
+ * The menu's place
+ * ========================================================================== */
+
+static bool overlap(rb_rect a, rb_rect b) {
+    return a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height &&
+           b.y < a.y + a.height;
+}
+
+/* 4 pixels a unit: the farmer's cell is 64 of them wide. */
+RB_TEST(seedling_input, the_menu_covers_neither_the_cell_nor_a_farmer_in_line_with_it) {
+    static scene at;
+    for (u32 facing = SEEDLING_FACING_DOWN; facing <= SEEDLING_FACING_RIGHT; ++facing) {
+        scene_start(&at);
+        at.state.farmer.facing = (seedling_facing)facing;
+        front(&at)->hoed = true;
+        at.input.menu_open = true;
+        seedling_menu menu = menu_of(&at);
+        seedling_spot spot = seedling_front_spot(&at.state.farmer);
+        rb_rect       cell = {(f32)spot.x * 64.0f, (f32)spot.y * 64.0f, 64.0f, 64.0f};
+        rb_rect       farmer = {640.0f, 320.0f, 64.0f, 64.0f};
+        RB_EXPECT(!overlap(menu.box, cell) && !overlap(menu.box, farmer));
+        RB_EXPECT_NEAR(menu.layout.unit, 2.0f, 0.0f);
+    }
+}
+
+/* In a corner of the window, and in a window smaller than what the garden needs. */
+RB_TEST(seedling_input, the_menu_stays_inside_the_window) {
+    static scene  at;
+    const rb_vec2 places[] = {{8.0f, 8.0f}, {312.0f, 8.0f}, {8.0f, 172.0f}, {312.0f, 172.0f}};
+    for (u32 i = 0; i < RB_ARRAY_COUNT(places); ++i) {
+        for (u32 facing = SEEDLING_FACING_DOWN; facing <= SEEDLING_FACING_RIGHT; ++facing) {
+            scene_start(&at);
+            at.state.farmer.position = places[i];
+            at.state.farmer.facing = (seedling_facing)facing;
+            at.input.menu_open = true;
+            if (seedling_get_cell(&at.state.ground, seedling_front_spot(&at.state.farmer)) ==
+                NULL) {
+                continue;
+            }
+            front(&at)->hoed = true;
+            rb_rect box = menu_of(&at).box;
+            RB_EXPECT(box.x >= 0.0f && box.x + box.width <= WINDOW.x);
+            RB_EXPECT(box.y >= 0.0f && box.y + box.height <= WINDOW.y);
         }
     }
+    scene_start(&at);
+    front(&at)->hoed = true;
+    at.input.menu_open = true;
+    seedling_menu menu;
+    seedling_input_menu(&at.input, &at.state, &at.camera, (rb_vec2){0.0f, 0.0f}, &at.frame, &menu);
+    RB_EXPECT(menu.layout.unit >= 1.0f && menu.list.count == 3);
 }

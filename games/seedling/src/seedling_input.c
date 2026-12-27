@@ -3,8 +3,10 @@
  * SPDX-License-Identifier: MIT
  */
 
-/* Which keys walk and where, which choose an action, which do it. */
+/* Which keys walk and where; what Space does, and the menu it chooses from. */
 #include "seedling_input.h"
+
+#include <math.h>
 
 #include <reborn/core/assert.h>
 
@@ -20,29 +22,165 @@ static const input_key INPUT_KEYS[] = {
     {RB_KEY_RIGHT, {1.0f, 0.0f}}, {RB_KEY_D, {1.0f, 0.0f}},
 };
 
-typedef struct input_choice {
-    rb_key          key;
-    seedling_action action;
-} input_choice;
+/* ============================================================================
+ * What can be done
+ * ========================================================================== */
 
-static const input_choice INPUT_CHOICES[] = {
-    {RB_KEY_1, {.type = SEEDLING_ACTION_HOE}},
-    {RB_KEY_2, {.type = SEEDLING_ACTION_WATER}},
-    {RB_KEY_3, {.type = SEEDLING_ACTION_GATHER}},
-    {RB_KEY_4, {.type = SEEDLING_ACTION_PLANT, .plant = SEEDLING_PLANT_CARROT}},
-    {RB_KEY_5, {.type = SEEDLING_ACTION_PLANT, .plant = SEEDLING_PLANT_TULIP}},
-    {RB_KEY_6, {.type = SEEDLING_ACTION_PLANT, .plant = SEEDLING_PLANT_PUMPKIN}},
-};
+/* Every action, in the order the menu lists them. */
+static seedling_action input_action_at(u32 index) {
+    if (index < SEEDLING_ACTION_PLANT) {
+        return (seedling_action){.type = (seedling_action_type)index};
+    }
+    return (seedling_action){
+        .type = SEEDLING_ACTION_PLANT,
+        .plant = (seedling_plant)(SEEDLING_PLANT_NONE + 1u + index - SEEDLING_ACTION_PLANT)};
+}
+
+/* Unique: an agent asks for a button by it, and the focus is given by it. */
+static rb_string input_action_name(seedling_action action) {
+    return action.type == SEEDLING_ACTION_PLANT ? seedling_plant_name(action.plant)
+                                                : seedling_action_name(action.type);
+}
+
+/* The actions the cell in front is for, even if something is missing: how many. */
+static u32 input_list(const seedling_state *state, seedling_action out[SEEDLING_MAX_CHOICES]) {
+    u32 count = 0;
+    for (u32 i = 0; i < SEEDLING_MAX_CHOICES; ++i) {
+        if (seedling_is_place_for(state, input_action_at(i))) {
+            out[count++] = input_action_at(i);
+        }
+    }
+    return count;
+}
+
+rb_string seedling_input_label(const seedling_state *state, seedling_action action,
+                               rb_arena *frame) {
+    RB_ASSERT(state != NULL && frame != NULL);
+    rb_string name = input_action_name(action);
+    if (action.type == SEEDLING_ACTION_PLANT) {
+        return rb_string_format(frame, RB_STRING_FMT " %u", RB_STRING_ARG(name),
+                                state->seeds[action.plant]);
+    }
+    if (action.type == SEEDLING_ACTION_WATER || action.type == SEEDLING_ACTION_FILL) {
+        return rb_string_format(frame, "%s %u/%u",
+                                action.type == SEEDLING_ACTION_FILL ? "fill can" : "water",
+                                state->water, state->tuning.can_doses);
+    }
+    return name;
+}
+
+seedling_use seedling_input_use(const seedling_input *input, const seedling_state *state,
+                                seedling_action *out) {
+    RB_ASSERT(input != NULL && state != NULL && out != NULL);
+    *out = input->choice;
+    if (seedling_can_act(state, input->choice)) {
+        return SEEDLING_USE_ACT;
+    }
+    u32 count = 0;
+    for (u32 i = 0; i < SEEDLING_MAX_CHOICES; ++i) {
+        seedling_action action = input_action_at(i);
+        if (seedling_can_act(state, action) && count++ == 0) {
+            *out = action;
+        }
+    }
+    return count == 0 ? SEEDLING_USE_NOTHING : count == 1 ? SEEDLING_USE_ACT : SEEDLING_USE_CHOOSE;
+}
+
+/* ============================================================================
+ * Menu
+ * ========================================================================== */
+
+/* In units. A row is a picture of 16 and its text, up to "pumpkin 9999". */
+#define MENU_ROW_WIDTH  124.0f
+#define MENU_ROW_HEIGHT 20.0f
+#define MENU_BORDER     3.0f
+#define MENU_FROM_CELL  4.0f
+#define MENU_FROM_EDGE  4.0f
+
+/*
+ * Beside the cell, on the side away from the farmer; who faces up or down has it
+ * on the right, and may be covered a little when off the cell's middle. On the
+ * other side without room there. Then moved into the window, whose top left wins
+ * when it is too small for it.
+ */
+static rb_rect menu_place(rb_rect cell, bool leftward, rb_vec2 size, f32 unit, rb_vec2 window) {
+    const f32 gap = MENU_FROM_CELL * unit;
+    const f32 edge = MENU_FROM_EDGE * unit;
+    const f32 left = cell.x - gap - size.x;
+    const f32 right = cell.x + cell.width + gap;
+    bool      fits_left = left >= edge;
+    bool      fits_right = right + size.x <= window.x - edge;
+    f32       x = (leftward ? fits_left || !fits_right : fits_left && !fits_right) ? left : right;
+    f32       y = rb_rect_center(cell).y - size.y * 0.5f;
+    return (rb_rect){roundf(fmaxf(fminf(x, window.x - edge - size.x), edge)),
+                     roundf(fmaxf(fminf(y, window.y - edge - size.y), edge)), size.x, size.y};
+}
+
+/* Where the cell is in the window, in its pixels. */
+static rb_rect menu_cell(const rb_camera2d *camera, rb_vec2 window, seedling_spot spot) {
+    rb_vec2 corner = {(f32)spot.x * SEEDLING_CELL, (f32)spot.y * SEEDLING_CELL};
+    rb_vec2 from = rb_camera2d_world_to_screen(camera, window, corner);
+    rb_vec2 to = rb_camera2d_world_to_screen(
+        camera, window, (rb_vec2){corner.x + SEEDLING_CELL, corner.y + SEEDLING_CELL});
+    return (rb_rect){from.x, from.y, to.x - from.x, to.y - from.y};
+}
+
+rb_ui_layout seedling_input_layout(const rb_camera2d *camera, rb_vec2 window) {
+    RB_ASSERT(camera != NULL);
+    rb_ui_layout layout = rb_ui_layout_make(window, 180.0f);
+    /* The garden's scale looks at the window's width too, the layout's own does not. */
+    f32 garden = roundf(menu_cell(camera, window, (seedling_spot){0, 0}).width / SEEDLING_CELL);
+    /* A window with no pixels has no scale. */
+    layout.unit = fmaxf(ceilf(garden * 0.5f), 1.0f);
+    return layout;
+}
+
+void seedling_input_menu(const seedling_input *input, const seedling_state *state,
+                         const rb_camera2d *camera, rb_vec2 window, rb_arena *frame,
+                         seedling_menu *out) {
+    RB_ASSERT(input != NULL && state != NULL && camera != NULL && frame != NULL && out != NULL);
+    *out = (seedling_menu){0};
+    if (!input->menu_open) {
+        return;
+    }
+    u32          count = input_list(state, out->actions);
+    rb_rect      cell = menu_cell(camera, window, seedling_front_spot(&state->farmer));
+    rb_ui_layout layout = seedling_input_layout(camera, window);
+
+    rb_vec2 size = {MENU_ROW_WIDTH + 2.0f * MENU_BORDER,
+                    (f32)count * MENU_ROW_HEIGHT + 2.0f * MENU_BORDER};
+    out->layout = layout;
+    out->box = menu_place(cell, state->farmer.facing == SEEDLING_FACING_LEFT,
+                          rb_vec2_scale(size, layout.unit), layout.unit, window);
+    rb_rect rows = out->box;
+    for (rb_ui_side side = RB_UI_SIDE_LEFT; side <= RB_UI_SIDE_BOTTOM; ++side) {
+        rb_ui_layout_cut(&layout, &rows, side, MENU_BORDER, 0.0f);
+    }
+    out->list.keys = RB_UI_KEYS_ARROWS_AND_WASD;
+    for (u32 i = 0; i < count; ++i) {
+        rb_rect       row = rb_ui_layout_cut(&layout, &rows, RB_UI_SIDE_TOP, MENU_ROW_HEIGHT, 0.0f);
+        rb_ui_widget *button =
+            rb_ui_list_add_button(&out->list, row, input_action_name(out->actions[i]), i);
+        button->label = seedling_input_label(state, out->actions[i], frame);
+        button->disabled = !seedling_can_act(state, out->actions[i]);
+    }
+}
+
+/* On what was chosen last, for who wants it again. */
+static void menu_open(seedling_input *input) {
+    input->menu_open = true;
+    rb_ui_set_focus(&input->ui, input_action_name(input->choice));
+}
+
+/* ============================================================================
+ * Events
+ * ========================================================================== */
 
 /*
  * Held keys as bits, set by presses and cleared by releases: the platform
  * releases every held key before it reports a lost focus, so none stays stuck.
  */
-bool seedling_input_event(seedling_input *input, const rb_event *event, seedling_action *out) {
-    RB_ASSERT(input != NULL && event != NULL && out != NULL);
-    if (event->type != RB_EVENT_KEY_PRESSED && event->type != RB_EVENT_KEY_RELEASED) {
-        return false;
-    }
+static void input_hold(seedling_input *input, const rb_event *event) {
     for (u32 i = 0; i < RB_ARRAY_COUNT(INPUT_KEYS); ++i) {
         if (INPUT_KEYS[i].key == event->key.key) {
             u32 bit = 1u << i;
@@ -50,19 +188,67 @@ bool seedling_input_event(seedling_input *input, const rb_event *event, seedling
                 event->type == RB_EVENT_KEY_PRESSED ? input->held | bit : input->held & ~bit;
         }
     }
-    if (event->type == RB_EVENT_KEY_RELEASED || event->key.repeat) {
+}
+
+/* What the menu's buttons did not take: Esc and a click beside its box close it, the rest is lost.
+ */
+static void input_leave_menu(seedling_input *input, const rb_event *event, rb_rect box) {
+    bool escape = event->type == RB_EVENT_KEY_PRESSED && event->key.key == RB_KEY_ESCAPE;
+    bool click = event->type == RB_EVENT_MOUSE_BUTTON_PRESSED &&
+                 event->button.button == RB_MOUSE_BUTTON_LEFT &&
+                 !rb_rect_contains(box, (rb_vec2){(f32)event->button.x, (f32)event->button.y});
+    if (escape || click) {
+        input->menu_open = false;
+    }
+}
+
+bool seedling_input_event(seedling_input *input, const rb_event *event, const seedling_state *state,
+                          const rb_camera2d *camera, rb_vec2 window, rb_arena *frame,
+                          seedling_action *out) {
+    RB_ASSERT(input != NULL && event != NULL && state != NULL && out != NULL);
+    seedling_menu menu;
+    seedling_input_menu(input, state, camera, window, frame, &menu);
+    /* Closed too: it learns where the mouse is, which key is down. */
+    rb_ui_response response = rb_ui_handle_event(&input->ui, &menu.list, event);
+    if (response.pressed != NULL) {
+        *out = menu.actions[response.pressed->action];
+        input->choice = *out;
+        input->menu_open = false;
+        return true;
+    }
+    if (response.taken) {
         return false;
     }
-    for (u32 i = 0; i < RB_ARRAY_COUNT(INPUT_CHOICES); ++i) {
-        if (INPUT_CHOICES[i].key == event->key.key) {
-            input->hand = INPUT_CHOICES[i].action;
+    if (event->type == RB_EVENT_KEY_RELEASED ||
+        (event->type == RB_EVENT_KEY_PRESSED && !input->menu_open)) {
+        input_hold(input, event);
+    }
+    if (input->menu_open) {
+        input_leave_menu(input, event, menu.box);
+        return false;
+    }
+    if (event->type != RB_EVENT_KEY_PRESSED || event->key.repeat) {
+        return false;
+    }
+    if (event->key.key == RB_KEY_ENTER || event->key.key == RB_KEY_KP_ENTER) {
+        /* Nothing to choose from: what there is, if it can be done. */
+        seedling_action actions[SEEDLING_MAX_CHOICES] = {0};
+        u32             count = input_list(state, actions);
+        if (count > 1) {
+            menu_open(input);
+            return false;
         }
+        *out = actions[0];
+        return count == 1 && seedling_can_act(state, actions[0]);
     }
-    if (event->key.key != RB_KEY_SPACE && event->key.key != RB_KEY_ENTER) {
+    if (event->key.key != RB_KEY_SPACE) {
         return false;
     }
-    *out = input->hand;
-    return true;
+    seedling_use use = seedling_input_use(input, state, out);
+    if (use == SEEDLING_USE_CHOOSE) {
+        menu_open(input);
+    }
+    return use == SEEDLING_USE_ACT;
 }
 
 seedling_controls seedling_input_controls(const seedling_input *input) {

@@ -116,6 +116,8 @@ rb_string seedling_action_name(seedling_action_type type) {
         return RB_STRING("hoe");
     case SEEDLING_ACTION_WATER:
         return RB_STRING("water");
+    case SEEDLING_ACTION_FILL:
+        return RB_STRING("fill");
     case SEEDLING_ACTION_GATHER:
         return RB_STRING("gather");
     case SEEDLING_ACTION_PLANT:
@@ -159,7 +161,7 @@ static bool action_is_plant(seedling_plant plant) {
     return plant > SEEDLING_PLANT_NONE && plant < SEEDLING_PLANT_COUNT;
 }
 
-bool seedling_can_act(const seedling_state *state, seedling_action action) {
+bool seedling_is_place_for(const seedling_state *state, seedling_action action) {
     RB_ASSERT(state != NULL);
     const seedling_cell *cell =
         seedling_get_cell(&state->ground, seedling_front_spot(&state->farmer));
@@ -171,32 +173,35 @@ bool seedling_can_act(const seedling_state *state, seedling_action action) {
     case SEEDLING_ACTION_HOE:
         return cell->place == SEEDLING_PLACE_LAND && !cell->solid && !cell->hoed;
     case SEEDLING_ACTION_WATER:
-        if (cell->place == SEEDLING_PLACE_WELL) {
-            return state->water < state->tuning.can_doses;
-        }
-        return state->water > 0 &&
-               (condition == SEEDLING_CONDITION_GROWING ||
-                condition == SEEDLING_CONDITION_THIRSTY || condition == SEEDLING_CONDITION_DYING);
+        return condition == SEEDLING_CONDITION_GROWING || condition == SEEDLING_CONDITION_THIRSTY ||
+               condition == SEEDLING_CONDITION_DYING;
+    case SEEDLING_ACTION_FILL:
+        return cell->place == SEEDLING_PLACE_WELL;
     case SEEDLING_ACTION_GATHER:
         return cell->wild || condition == SEEDLING_CONDITION_RIPE ||
                condition == SEEDLING_CONDITION_DEAD;
     case SEEDLING_ACTION_PLANT:
-        return cell->hoed && condition == SEEDLING_CONDITION_NONE &&
-               action_is_plant(action.plant) && state->seeds[action.plant] > 0;
+        return cell->hoed && condition == SEEDLING_CONDITION_NONE && action_is_plant(action.plant);
     }
     return false;
 }
 
-static void action_water(seedling_state *state, seedling_cell *cell, seedling_spot spot,
-                         seedling_events *events) {
-    if (cell->place == SEEDLING_PLACE_WELL) {
-        state->water = state->tuning.can_doses;
-        event_add(events, SEEDLING_EVENT_FILLED, spot, SEEDLING_PLANT_NONE);
-        return;
+bool seedling_can_act(const seedling_state *state, seedling_action action) {
+    if (!seedling_is_place_for(state, action)) {
+        return false;
     }
-    state->water -= 1;
-    cell->dry = 0.0f;
-    event_add(events, SEEDLING_EVENT_WATERED, spot, cell->plant);
+    switch (action.type) {
+    case SEEDLING_ACTION_WATER:
+        return state->water > 0;
+    case SEEDLING_ACTION_FILL:
+        return state->water < state->tuning.can_doses;
+    case SEEDLING_ACTION_PLANT:
+        return state->seeds[action.plant] > 0;
+    case SEEDLING_ACTION_HOE:
+    case SEEDLING_ACTION_GATHER:
+        break;
+    }
+    return true;
 }
 
 /* What is taken leaves the soil hoed, ready for another seed. */
@@ -232,7 +237,13 @@ static void action_run(seedling_state *state, seedling_action action, seedling_e
         event_add(events, SEEDLING_EVENT_HOED, spot, SEEDLING_PLANT_NONE);
         break;
     case SEEDLING_ACTION_WATER:
-        action_water(state, cell, spot, events);
+        state->water -= 1;
+        cell->dry = 0.0f;
+        event_add(events, SEEDLING_EVENT_WATERED, spot, cell->plant);
+        break;
+    case SEEDLING_ACTION_FILL:
+        state->water = state->tuning.can_doses;
+        event_add(events, SEEDLING_EVENT_FILLED, spot, SEEDLING_PLANT_NONE);
         break;
     case SEEDLING_ACTION_GATHER:
         action_gather(state, cell, spot, events);

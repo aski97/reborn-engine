@@ -67,6 +67,11 @@ void seedling_view_update(seedling_view *view, const seedling_state *state, rb_v
     view->center = view_camera_at(center, state, window).center;
 }
 
+void seedling_view_hold(seedling_view *view) {
+    RB_ASSERT(view != NULL);
+    view->center_previous = view->center;
+}
+
 rb_camera2d seedling_view_camera(const seedling_view *view, const seedling_state *state,
                                  rb_vec2 window, f32 alpha) {
     RB_ASSERT(view != NULL && state != NULL);
@@ -139,6 +144,7 @@ static const seedling_picture VIEW_DROP = {false, 39};
 static const seedling_picture VIEW_TOOLS[] = {
     [SEEDLING_ACTION_HOE] = {true, 87},
     [SEEDLING_ACTION_WATER] = {true, 73},
+    [SEEDLING_ACTION_FILL] = {true, 73},
     [SEEDLING_ACTION_GATHER] = {true, 88},
 };
 static const seedling_picture VIEW_EMPTY_CAN = {true, 72};
@@ -227,10 +233,9 @@ static void view_draw_garden(const seedling_art *art, const seedling_state *stat
     }
 }
 
-static void view_draw_front(const seedling_state *state, seedling_action hand,
-                            rb_renderer *renderer) {
+static void view_draw_front(const seedling_state *state, seedling_use use, rb_renderer *renderer) {
     seedling_spot spot = seedling_front_spot(&state->farmer);
-    bool          can = seedling_can_act(state, hand);
+    bool          can = use != SEEDLING_USE_NOTHING;
     rb_renderer_draw_sprite(
         renderer, &(rb_sprite){.rect = {(f32)spot.x * SEEDLING_CELL, (f32)spot.y * SEEDLING_CELL,
                                         SEEDLING_CELL, SEEDLING_CELL},
@@ -238,70 +243,104 @@ static void view_draw_front(const seedling_state *state, seedling_action hand,
                                .border_color = view_white(can ? 1.0f : 0.25f)});
 }
 
-/* The interface's units: as large as the garden's, so in a narrow window they shrink with it. */
-static rb_ui_layout view_hud_layout(rb_vec2 window) {
-    rb_ui_layout layout = rb_ui_layout_make(window, VIEW_HEIGHT);
-    layout.unit = view_scale(window);
-    return layout;
+/* ============================================================================
+ * Interface
+ * ========================================================================== */
+
+static seedling_picture view_action_picture(const seedling_state *state, seedling_action action) {
+    if (action.type == SEEDLING_ACTION_PLANT) {
+        return VIEW_PLANTS[action.plant].seeds;
+    }
+    bool empty = action.type == SEEDLING_ACTION_WATER && state->water == 0;
+    return empty ? VIEW_EMPTY_CAN : VIEW_TOOLS[action.type];
 }
 
-/* The box of what is in hand, in units: the picture between two spaces, the text, a space. */
-#define VIEW_HAND_HEIGHT 20.0f
-#define VIEW_HAND_BEFORE 3.0f
-#define VIEW_HAND_GAP    5.0f
-#define VIEW_HAND_AFTER  6.0f
+/* A row, in units: the picture between two spaces, the text, a space. */
+#define VIEW_ROW_HEIGHT 20.0f
+#define VIEW_ROW_BEFORE 3.0f
+#define VIEW_ROW_GAP    5.0f
+#define VIEW_ROW_AFTER  6.0f
 
-/* What is in hand, at the bottom left: its picture, its name, how much is left. */
-static void view_draw_hand(const seedling_art *art, const seedling_state *state,
-                           seedling_action hand, rb_vec2 window, rb_arena *frame,
-                           rb_renderer *renderer) {
-    seedling_picture picture;
-    rb_string        text;
-    if (hand.type == SEEDLING_ACTION_PLANT) {
-        picture = VIEW_PLANTS[hand.plant].seeds;
-        rb_string name = seedling_plant_name(hand.plant);
-        text = rb_string_format(frame, RB_STRING_FMT " seeds %u", RB_STRING_ARG(name),
-                                state->seeds[hand.plant]);
-    } else if (hand.type == SEEDLING_ACTION_WATER) {
-        picture = state->water > 0 ? VIEW_TOOLS[hand.type] : VIEW_EMPTY_CAN;
-        text = rb_string_format(frame, "water %u/%u", state->water, state->tuning.can_doses);
-    } else {
-        picture = VIEW_TOOLS[hand.type];
-        text = seedling_action_name(hand.type);
-    }
-    rb_ui_layout layout = view_hud_layout(window);
-    /* In units while the box is measured, then in pixels. */
-    rb_text_style style = {.font = art->font,
-                           .size = 8.0f,
-                           .color = view_white(1.0f),
+static rb_text_style view_text_style(const seedling_art *art, f32 unit, f32 alpha) {
+    return (rb_text_style){.font = art->font,
+                           .size = 8.0f * unit,
+                           .color = view_white(alpha),
                            .align_y = RB_TEXT_ALIGN_MIDDLE};
-    f32 width = VIEW_HAND_BEFORE + SEEDLING_CELL + VIEW_HAND_GAP + rb_text_measure(&style, text).x +
-                VIEW_HAND_AFTER;
-    f32 unit = layout.unit;
-    style.size *= unit;
-    rb_rect box =
-        rb_ui_layout_rect(&layout, RB_UI_ANCHOR_BOTTOM_LEFT, 4.0f, 4.0f, width, VIEW_HAND_HEIGHT);
+}
+
+static void view_draw_box(rb_rect box, f32 unit, rb_renderer *renderer) {
     rb_renderer_draw_sprite(renderer, &(rb_sprite){.rect = box,
                                                    .color = rb_color_srgb(0.15f, 0.1f, 0.12f, 0.8f),
                                                    .corner_radius = 3.0f * unit});
-    rb_ui_layout_cut(&layout, &box, RB_UI_SIDE_LEFT, VIEW_HAND_BEFORE, 0.0f);
-    rb_rect slot = rb_ui_layout_cut(&layout, &box, RB_UI_SIDE_LEFT, SEEDLING_CELL, VIEW_HAND_GAP);
-    f32     top = slot.y + (VIEW_HAND_HEIGHT - SEEDLING_CELL) * 0.5f * unit;
-    view_draw_picture(art, picture, slot.x, top, unit, view_white(1.0f), renderer);
-    rb_text_draw(renderer, box.x, rb_rect_center(box).y, &style, text);
+}
+
+/* A picture and a text in `row`, which the text never leaves. */
+static void view_draw_row(const seedling_art *art, const rb_ui_layout *layout, rb_rect row,
+                          seedling_picture picture, rb_string text, f32 alpha,
+                          rb_renderer *renderer) {
+    rb_text_style style = view_text_style(art, layout->unit, alpha);
+    f32           middle = rb_rect_center(row).y;
+    rb_ui_layout_cut(layout, &row, RB_UI_SIDE_LEFT, VIEW_ROW_BEFORE, 0.0f);
+    rb_rect slot = rb_ui_layout_cut(layout, &row, RB_UI_SIDE_LEFT, SEEDLING_CELL, VIEW_ROW_GAP);
+    view_draw_picture(art, picture, slot.x, middle - SEEDLING_CELL * 0.5f * layout->unit,
+                      layout->unit, view_white(alpha), renderer);
+    rb_text_draw(renderer, row.x, middle, &style, rb_text_fit(&style, text, row.width));
+}
+
+/* What Space would do, at the bottom left; no box when it would do nothing. */
+static void view_draw_use(const seedling_art *art, const seedling_state *state, seedling_use use,
+                          seedling_action action, const rb_camera2d *camera, rb_vec2 window,
+                          rb_arena *frame, rb_renderer *renderer) {
+    if (use == SEEDLING_USE_NOTHING) {
+        return;
+    }
+    rb_string text = use == SEEDLING_USE_CHOOSE ? seedling_action_name(action.type)
+                                                : seedling_input_label(state, action, frame);
+    const rb_ui_layout layout = seedling_input_layout(camera, window);
+    rb_text_style      style = view_text_style(art, 1.0f, 1.0f); /* measured in units */
+    f32 width = VIEW_ROW_BEFORE + SEEDLING_CELL + VIEW_ROW_GAP + rb_text_measure(&style, text).x +
+                VIEW_ROW_AFTER;
+    rb_rect box =
+        rb_ui_layout_rect(&layout, RB_UI_ANCHOR_BOTTOM_LEFT, 4.0f, 4.0f, width, VIEW_ROW_HEIGHT);
+    view_draw_box(box, layout.unit, renderer);
+    view_draw_row(art, &layout, box, view_action_picture(state, action), text, 1.0f, renderer);
+}
+
+static void view_draw_menu(const seedling_art *art, const seedling_state *state,
+                           const seedling_menu *menu, const rb_ui *ui, rb_renderer *renderer) {
+    const f32 unit = menu->layout.unit;
+    view_draw_box(menu->box, unit, renderer);
+    for (u32 i = 0; i < menu->list.count; ++i) {
+        const rb_ui_widget *button = &menu->list.items[i];
+        rb_ui_state         look = rb_ui_get_state(ui, &menu->list, button);
+        if (look == RB_UI_STATE_FOCUSED || look == RB_UI_STATE_HELD) {
+            rb_renderer_draw_sprite(
+                renderer, &(rb_sprite){.rect = button->rect,
+                                       .color = view_white(look == RB_UI_STATE_HELD ? 0.1f : 0.25f),
+                                       .corner_radius = 2.0f * unit,
+                                       .border_width = unit,
+                                       .border_color = view_white(1.0f)});
+        }
+        view_draw_row(art, &menu->layout, button->rect,
+                      view_action_picture(state, menu->actions[button->action]), button->label,
+                      look == RB_UI_STATE_DISABLED ? 0.35f : 1.0f, renderer);
+    }
 }
 
 void seedling_view_draw(const seedling_map *map, const seedling_art *art,
                         const seedling_farmer *previous, const seedling_state *state,
-                        seedling_action hand, f32 alpha, const rb_camera2d *camera, rb_vec2 window,
-                        rb_arena *frame, rb_renderer *renderer) {
-    RB_ASSERT(map != NULL && art != NULL && previous != NULL && state != NULL && camera != NULL);
+                        const seedling_input *input, f32 alpha, const rb_camera2d *camera,
+                        rb_vec2 window, rb_arena *frame, rb_renderer *renderer) {
+    RB_ASSERT(map != NULL && art != NULL && previous != NULL && state != NULL);
+    RB_ASSERT(input != NULL && camera != NULL);
+    seedling_action            action;
+    seedling_use               use = seedling_input_use(input, state, &action);
     const rb_tilemap_draw_desc shown = {.area = rb_camera2d_shown_rect(camera, window)};
     rb_renderer_set_camera(renderer, camera);
     rb_tilemap_draw_layer(map->tiles, renderer, map->ground, &shown);
     rb_tilemap_draw_layer(map->tiles, renderer, map->solid, &shown);
     view_draw_garden(art, state, shown.area, renderer);
-    view_draw_front(state, hand, renderer);
+    view_draw_front(state, use, renderer);
 
     /* The figure stands on the bottom of the feet's box. */
     rb_vec2       feet = rb_vec2_lerp(previous->position, state->farmer.position, alpha);
@@ -317,7 +356,13 @@ void seedling_view_draw(const seedling_map *map, const seedling_art *art,
 
     rb_tilemap_draw_layer(map->tiles, renderer, map->above, &shown);
     rb_renderer_set_camera(renderer, NULL);
-    view_draw_hand(art, state, hand, window, frame, renderer);
+    if (input->menu_open) {
+        seedling_menu menu;
+        seedling_input_menu(input, state, camera, window, frame, &menu);
+        view_draw_menu(art, state, &menu, &input->ui, renderer);
+    } else {
+        view_draw_use(art, state, use, action, camera, window, frame, renderer);
+    }
 }
 
 /* ============================================================================

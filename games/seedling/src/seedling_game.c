@@ -78,6 +78,32 @@ static void reply_counts(rb_json_writer *json, rb_string key, const u32 *counts)
     rb_json_write_object_end(json);
 }
 
+/* What Space would do with the menu closed, and the menu's buttons when it is open. */
+static void reply_use(rb_command_reply *reply, const seedling_game *game, const rb_camera2d *camera,
+                      rb_vec2 window, rb_arena *frame) {
+    rb_json_writer *json = rb_command_reply_get_json(reply);
+    seedling_action action;
+    seedling_use    use = seedling_input_use(&game->input, &game->rules, &action);
+    rb_json_write_object_begin(json, RB_STRING("space"));
+    rb_json_write_string(json, RB_STRING("does"),
+                         use == SEEDLING_USE_NOTHING  ? RB_STRING("nothing")
+                         : use == SEEDLING_USE_CHOOSE ? RB_STRING("choose")
+                                                      : seedling_action_name(action.type));
+    if (use == SEEDLING_USE_ACT && action.type == SEEDLING_ACTION_PLANT) {
+        rb_json_write_string(json, RB_STRING("plant"), seedling_plant_name(action.plant));
+    }
+    rb_json_write_object_end(json);
+
+    seedling_menu menu;
+    seedling_input_menu(&game->input, &game->rules, camera, window, frame, &menu);
+    rb_json_write_object_begin(json, RB_STRING("menu"));
+    rb_json_write_bool(json, RB_STRING("open"), game->input.menu_open);
+    if (game->input.menu_open) {
+        rb_ui_list_reply(&game->input.ui, &menu.list, reply);
+    }
+    rb_json_write_object_end(json);
+}
+
 /* World units, and window pixels as the last step left the camera. */
 static void cmd_state(void *state, rb_app *app, const rb_command_args *args,
                       rb_command_reply *reply) {
@@ -102,18 +128,10 @@ static void cmd_state(void *state, rb_app *app, const rb_command_args *args,
     rb_json_write_bool(json, RB_STRING("walking"), farmer->walk_time > 0.0f);
     rb_json_write_object_end(json);
 
-    /* The cell in front, what is in hand, whether it would do something there. */
-    seedling_action hand = game->input.hand;
     rb_json_write_object_begin(json, RB_STRING("front"));
     reply_cell(json, &game->rules, seedling_front_spot(farmer));
     rb_json_write_object_end(json);
-    rb_json_write_object_begin(json, RB_STRING("hand"));
-    rb_json_write_string(json, RB_STRING("action"), seedling_action_name(hand.type));
-    if (hand.type == SEEDLING_ACTION_PLANT) {
-        rb_json_write_string(json, RB_STRING("plant"), seedling_plant_name(hand.plant));
-    }
-    rb_json_write_bool(json, RB_STRING("can_act"), seedling_can_act(&game->rules, hand));
-    rb_json_write_object_end(json);
+    reply_use(reply, game, &camera, window, rb_app_get_frame_arena(app));
     rb_json_write_u64(json, RB_STRING("water"), game->rules.water);
     reply_counts(json, RB_STRING("seeds"), game->rules.seeds);
     reply_counts(json, RB_STRING("harvest"), game->rules.harvest);
@@ -148,12 +166,13 @@ static void cmd_garden(void *state, rb_app *app, const rb_command_args *args,
     rb_json_write_array_end(json);
 }
 
-/* The garden as the map made it, the hoe in hand. */
+/* The garden as the map made it, the menu closed, nothing chosen. */
 static void game_restart(seedling_game *game, rb_app *app, const seedling_tuning *tuning,
                          u64 seed) {
     seedling_start(&game->rules, tuning, &game->ground, game->map.start, seed);
     game->previous = game->rules.farmer;
-    game->input.hand = (seedling_action){0};
+    game->input.menu_open = false;
+    game->input.choice = (seedling_action){0};
     game->action_count = 0;
     seedling_view_start(&game->view, &game->rules, rb_app_get_window_pixels(app));
     RB_LOG_INFO("Seed: %llu", (unsigned long long)seed);
@@ -213,7 +232,8 @@ static void cmd_retune(void *state, rb_app *app, const rb_command_args *args,
 static const rb_command_desc SEEDLING_COMMANDS[] = {
     {RB_STRING("seedling.state"), RB_STRING_NONE,
      RB_STRING("the farmer: where, in units, cells and window pixels, facing, walking; the cell in "
-               "front, what is in hand, water, seeds, harvest; the part of the garden shown"),
+               "front, what Space does there, the menu's buttons, water, seeds, harvest; the part "
+               "of the garden shown"),
      0, 0, cmd_state},
     {RB_STRING("seedling.garden"), RB_STRING_NONE,
      RB_STRING("the cells hoed or with wild seeds: their plant, its condition, how far it is (1: "
@@ -259,7 +279,8 @@ static bool game_init(void *state, rb_app *app) {
     }
     /* Different every run; logged, it plays the same garden again. */
     game_restart(game, app, &tuning, rb_time_now());
-    RB_LOG_INFO("Arrows or WASD to walk; 1 hoe, 2 water, 3 gather, 4 5 6 plant; Space to do it");
+    RB_LOG_INFO(
+        "Arrows or WASD to walk; Space to work the cell in front, Enter to choose the seed");
     return true;
 }
 
@@ -271,10 +292,16 @@ static void game_shutdown(void *state, rb_app *app) {
 }
 
 static void game_on_event(void *state, rb_app *app, const rb_event *event) {
-    (void)app;
     seedling_game  *game = state;
     seedling_action action;
-    if (!seedling_input_event(&game->input, event, &action)) {
+    rb_vec2         window = rb_app_get_window_pixels(app);
+    rb_camera2d     camera = seedling_view_camera(&game->view, &game->rules, window, 1.0f);
+    if (!seedling_input_event(&game->input, event, &game->rules, &camera, window,
+                              rb_app_get_frame_arena(app), &action)) {
+        if (game->action_count > 0) {
+            /* The cell is about to change: not a menu of what it still is. */
+            game->input.menu_open = false;
+        }
         return;
     }
     if (game->action_count == SEEDLING_MAX_ACTIONS) {
@@ -285,10 +312,15 @@ static void game_on_event(void *state, rb_app *app, const rb_event *event) {
 }
 
 static void game_update(void *state, rb_app *app, f64 dt) {
-    seedling_game    *game = state;
-    seedling_controls controls = seedling_input_controls(&game->input);
+    seedling_game *game = state;
     game->previous = game->rules.farmer;
-    seedling_events events;
+    if (game->input.menu_open) {
+        /* Nothing grows or dies while the player chooses. */
+        seedling_view_hold(&game->view);
+        return;
+    }
+    seedling_controls controls = seedling_input_controls(&game->input);
+    seedling_events   events;
     seedling_step(&game->rules, game->actions, game->action_count, &controls, (f32)dt, &events);
     game->action_count = 0;
     seedling_view_log(&game->rules, &events);
@@ -299,7 +331,7 @@ static void game_render(void *state, rb_app *app, f64 alpha) {
     seedling_game *game = state;
     rb_vec2        window = rb_app_get_window_pixels(app);
     rb_camera2d    camera = seedling_view_camera(&game->view, &game->rules, window, (f32)alpha);
-    seedling_view_draw(&game->map, &game->art, &game->previous, &game->rules, game->input.hand,
+    seedling_view_draw(&game->map, &game->art, &game->previous, &game->rules, &game->input,
                        (f32)alpha, &camera, window, rb_app_get_frame_arena(app),
                        rb_app_get_renderer(app));
 }

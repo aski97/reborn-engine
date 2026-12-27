@@ -525,6 +525,13 @@ rb_ui_response rb_ui_handle_event(rb_ui *ui, const rb_ui_list *list, const rb_ev
     return response;
 }
 
+void rb_ui_set_focus(rb_ui *ui, rb_string name) {
+    RB_ASSERT(ui != NULL);
+    RB_ASSERT(name.length > 0);
+    ui->focused = rb_hash_string(name);
+    ui->mouse_leads = false;
+}
+
 rb_ui_state rb_ui_get_state(const rb_ui *ui, const rb_ui_list *list, const rb_ui_widget *widget) {
     RB_ASSERT(ui != NULL);
     RB_ASSERT(list != NULL);

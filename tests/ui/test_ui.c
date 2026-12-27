@@ -760,6 +760,48 @@ RB_TEST(ui, a_screen_without_the_focused_widget_starts_from_its_first) {
     RB_EXPECT_EQ_STR(focused(&ui, &list), "shop");
 }
 
+/* A menu opened by a key on what was chosen last, wherever the focus was before. */
+RB_TEST(ui, a_screen_can_open_on_a_widget_of_the_games_choice) {
+    rb_ui            ui = {0};
+    const rb_ui_list list = a_menu();
+    rb_ui_set_focus(&ui, RB_STRING("quit"));
+    RB_EXPECT_EQ_STR(focused(&ui, &list), "quit");
+    rb_ui_response response = tap(&ui, &list, RB_KEY_ENTER);
+    RB_REQUIRE(response.pressed != NULL);
+    RB_EXPECT_EQ_STR(response.pressed->name, "quit");
+    /* The keys go on from there; opened again, the choice wins over where they were. */
+    tap(&ui, &list, RB_KEY_UP);
+    RB_EXPECT_EQ_STR(focused(&ui, &list), "shop");
+    rb_ui_set_focus(&ui, RB_STRING("quit"));
+    RB_EXPECT_EQ_STR(focused(&ui, &list), "quit");
+}
+
+/* Lying over the screen the mouse does not take the focus: it does once it moves. */
+RB_TEST(ui, a_focus_given_is_the_keys_until_the_mouse_is_used) {
+    rb_ui            ui = {0};
+    const rb_ui_list list = a_menu();
+    rb_vec2          first = rb_rect_center(list.items[0].rect);
+    rb_event         event = move((i32)first.x - 1, (i32)first.y);
+    rb_ui_handle_event(&ui, &list, &event);
+    event = move((i32)first.x, (i32)first.y);
+    rb_ui_handle_event(&ui, &list, &event);
+    rb_ui_set_focus(&ui, RB_STRING("quit"));
+    RB_EXPECT_EQ_STR(focused(&ui, &list), "quit");
+    event = move((i32)first.x + 1, (i32)first.y);
+    rb_ui_handle_event(&ui, &list, &event);
+    RB_EXPECT_EQ_STR(focused(&ui, &list), "play");
+}
+
+RB_TEST(ui, a_focus_given_to_no_widget_that_works_goes_to_the_first) {
+    rb_ui      ui = {0};
+    rb_ui_list list = a_menu();
+    rb_ui_set_focus(&ui, RB_STRING("elsewhere"));
+    RB_EXPECT_EQ_STR(focused(&ui, &list), "play");
+    rb_ui_set_focus(&ui, RB_STRING("quit"));
+    list.items[2].disabled = true;
+    RB_EXPECT_EQ_STR(focused(&ui, &list), "play");
+}
+
 RB_TEST(ui, a_key_held_goes_on_moving_and_never_presses_again) {
     rb_ui      ui = {0};
     rb_ui_list list = a_menu();

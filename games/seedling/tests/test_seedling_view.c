@@ -95,6 +95,15 @@ RB_TEST(seedling_view, the_camera_stops_at_the_edge_and_leaves_it_at_once) {
     RB_EXPECT(view.center.x > 160.5f);
 }
 
+/* Time stands still: the camera is the same at any point between two steps. */
+RB_TEST(seedling_view, a_camera_held_stops_where_it_is) {
+    seedling_state state = garden((rb_vec2){340.0f, 256.0f});
+    seedling_view  view = {.center_previous = {300.0f, 256.0f}, .center = {308.0f, 256.0f}};
+    seedling_view_hold(&view);
+    RB_EXPECT_NEAR(seedling_view_camera(&view, &state, WINDOW, 0.0f).center.x, 308.0f, 1e-3f);
+    RB_EXPECT_NEAR(seedling_view_camera(&view, &state, WINDOW, 1.0f).center.x, 308.0f, 1e-3f);
+}
+
 /* Between two steps, on a pixel of the window: a quarter of a unit at x4. */
 RB_TEST(seedling_view, the_camera_is_drawn_on_whole_pixels) {
     seedling_state state = garden((rb_vec2){300.0f, 256.0f});

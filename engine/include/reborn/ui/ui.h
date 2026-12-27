@@ -281,7 +281,8 @@ typedef struct rb_ui_response {
  * With the list's `keys` one widget at most has the focus, of whichever was used
  * last. The mouse, once it moves or presses: the widget it is on, or none. The
  * keys, any of them, and before anything is used: where the mouse had it, or
- * where the keys left it on this screen, or the first enabled widget.
+ * where the keys left it on this screen, or the first enabled widget, unless
+ * rb_ui_set_focus names another.
  *
  * An arrow moves the focus to the nearest enabled widget that way, if any; left
  * and right bring a slider to its next step instead. Enter and Space press at
@@ -294,6 +295,19 @@ typedef struct rb_ui_response {
  * took keys. Other events are never taken.
  */
 RB_API rb_ui_response rb_ui_handle_event(rb_ui *ui, const rb_ui_list *list, const rb_event *event);
+
+/**
+ * Gives the focus to the keys, on the widget called `name`: for a screen that
+ * opens on another than its first, as a menu on what was chosen last. Called
+ * when the screen opens, not each time its list is made: from there the keys
+ * move it, and the mouse takes it as soon as it is used.
+ *
+ * Nothing shows until a list has `keys`. One where that widget is missing or
+ * disabled starts from its first enabled one.
+ *
+ * @param name not empty (RB_ASSERT); not kept
+ */
+RB_API void rb_ui_set_focus(rb_ui *ui, rb_string name);
 
 /** What a game draws a widget by. */
 typedef enum rb_ui_state {

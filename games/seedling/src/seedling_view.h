@@ -17,6 +17,7 @@
 #include <reborn/renderer/renderer.h>
 #include <reborn/text/font.h>
 
+#include "seedling_input.h"
 #include "seedling_map.h"
 #include "seedling_rules.h"
 
@@ -29,7 +30,7 @@ typedef struct seedling_view {
 typedef struct seedling_art {
     rb_texture seedling; /* the game's sheet: the farmer, the tulip, the pumpkin... */
     rb_texture farm;     /* Kenney's: the soil, the carrot, the tools */
-    rb_font   *font;     /* the builtin one, for what is in hand */
+    rb_font   *font;     /* the builtin one, for the menu and what Space does */
 } seedling_art;
 
 /* A cell of one of the two sheets. */
@@ -49,6 +50,9 @@ void seedling_view_start(seedling_view *view, const seedling_state *state, rb_ve
 
 /* Once per step, after seedling_step: the camera runs after the farmer. */
 void seedling_view_update(seedling_view *view, const seedling_state *state, rb_vec2 window, f32 dt);
+
+/* In its place, for a step in which time stands still: the camera stops where it is. */
+void seedling_view_hold(seedling_view *view);
 
 /*
  * The camera to draw through, `alpha` of the way between the last two steps. It
@@ -72,15 +76,15 @@ seedling_picture seedling_view_plant(const seedling_cell *cell);
 
 /*
  * The garden through `camera`: the soil and the plants, the cell the farmer
- * works outlined, bright when the action in `hand` can be done; the farmer,
+ * works outlined, bright when Space would do something there; the farmer,
  * between `previous` and where it is now, over what is solid, under what covers
- * it. Then, in a corner of the window, what is in hand and how much of it is
- * left. Only inside the game's `render`.
+ * it. Then, over the garden, the menu, or in a corner of the window what Space
+ * would do. Only inside the game's `render`.
  */
 void seedling_view_draw(const seedling_map *map, const seedling_art *art,
                         const seedling_farmer *previous, const seedling_state *state,
-                        seedling_action hand, f32 alpha, const rb_camera2d *camera, rb_vec2 window,
-                        rb_arena *frame, rb_renderer *renderer);
+                        const seedling_input *input, f32 alpha, const rb_camera2d *camera,
+                        rb_vec2 window, rb_arena *frame, rb_renderer *renderer);
 
 /* A line in the log for each thing that happened: what an agent reads. */
 void seedling_view_log(const seedling_state *state, const seedling_events *events);

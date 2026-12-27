@@ -58,6 +58,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 - UI: the keyboard, for the screens that ask with `keys` of `rb_ui_list`: the arrows (WASD too, if
   wanted) move the focus to the nearest widget that way and a slider by its step, Enter and Space
   press. The focus is of the mouse or of the keys, whichever was used last (ADR 0082).
+- UI: `rb_ui_set_focus`, a screen that opens on a widget of the game's choice, as a menu on what was
+  chosen last (ADR 0083).
 - Commands: `assets.list`, the game's files loaded: path, kind, filter of an image, bytes, times
   asked for.
 - Tilemap: maps made with Tiled, read from its JSON (`<reborn/tilemap/tilemap.h>`, a module):
@@ -68,9 +70,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   log, and so does an image too small for its tiles (ADR 0075).
 - Seedling: the third game (ADR seedling-0001), at its first steps: a farmer walks a garden made with
   Tiled, with the arrows or WASD, stopped by what is solid and followed by the camera, and works the
-  cell in front, outlined: 1 hoe, 2 water, 3 gather, 4 5 6 plant a carrot, a tulip, a pumpkin; Space
-  or Enter does it, as many times as asked for. Plants grow while watered, then thirst and die; the
-  can is filled at the well, wild seeds appear in the meadow.
+  cell in front, outlined. Space does what the cell asks for (hoe, water, gather, fill the can at the
+  well); a corner of the window says it first. Hoed soil takes any seed: a menu beside the cell asks
+  which one, and Space plants it from then on; Enter does as Space, but always asks for the seed.
+  Plants grow while watered, then thirst and die; wild seeds appear in the meadow.
 - Seedling: its numbers are in `assets/tuning.json`, changed without compiling (a build only copies
   the file); a mistake there stops the start, with the reason in the log. `tuning.schema.json`
   describes them to a text editor.
@@ -121,7 +124,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 - Sandbox: the overview shows the contents of every hall, no longer only their names.
 - Sandbox: the interface hall (2.2) shows the nine anchors and a panel cut into rows, columns and a
   grid; all of it finds its place again when SIZE changes the small window. Enter gives the arrows to
-  the widgets, Esc back to the gallery.
+  the widgets, from the one pressed last, Esc back to the gallery.
 
 ### Removed
 - Platform: `icons` and `icon_count` of `rb_window_desc`, `RB_WINDOW_ICON_SIDE_MAX` and

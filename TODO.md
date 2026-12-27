@@ -113,9 +113,9 @@ Seedling's shop and a settings page in each game
 - [x] Moving among widgets with the keyboard, and changing a slider's value (ADR 0082)
   - [x] One widget with the focus, of the mouse or of the keys, whichever was used last
   - [x] Blink's and Orbit's menus and pause; the sandbox's two halls, entered with Enter
-- [ ] Seedling's action menu: what can be done to the cell in front, with the seeds carried; the last
-      choice stays in hand (ADR seedling-0001), and has the focus when the menu opens (ADR 0082). A key
-      for each seed goes away: it does not hold with more crops
+- [x] Seedling's action menu: what can be done to the cell in front, with the seeds carried. Space does
+      what the cell asks for, and opens the menu only to choose among several (ADR seedling-0001)
+  - [x] A screen that opens on a widget of the game's choice: the last one chosen (ADR 0083)
 - [ ] Panels and buttons from images: nine-slice, a painted frame cut in nine, its corners at their
       size, sides and middle stretched or repeated (ADR 0063)
 - [ ] Settings that stay: where their file is and what it holds, apart from the progress
@@ -405,8 +405,8 @@ In order; each gets a version when it starts.
       as they go), and Orbit fades its ring by painting the background over it. Needs the offscreen
       images above; whether the flaw is worth their cost: to decide
 - [ ] The camera's side of the same geometry
-  - [ ] A rectangle from the world to window pixels: `blink.state` and the sandbox convert two
-        corners
+  - [ ] A rectangle from the world to window pixels: `blink.state`, the sandbox and Seedling's menu
+        convert two corners
   - [ ] A camera as large as its viewport, its zoom in pixels a unit: Blink's icons in the title's
         pages, the gallery and Seedling's garden rebuild one from the window's size at each use
 - [ ] Bindless textures (ADR 0072, B2): every texture in one array bound once a frame, its index in
@@ -590,8 +590,8 @@ The device, the mixer, WAV files and sound effects come with Orbit (v0.3.0, ADR 
       (likely Hollow's menus)
   - [ ] The unit from the window's width too: it comes from the height alone, so Blink counts its
         legend's letters to fit 4:3 and a narrower window cuts it. A game could rather rearrange
-        what does not fit: to decide. Seedling takes the smaller of the two by itself, so that its
-        interface is as large as the garden's tiles
+        what does not fit: to decide. Seedling takes the smaller of the two by itself: its interface
+        goes by the garden's scale
 - [ ] Containers one inside the other, which measure what they hold and place it (ADR 0079, B3): when
       panels as large as their contents make the sums by hand repeat, or with the editor of
       interfaces

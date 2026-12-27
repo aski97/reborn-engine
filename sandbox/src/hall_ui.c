@@ -10,8 +10,9 @@
  * The look is the hall's, and LOOK changes it: the same list, the same
  * behavior, drawn another way. The list is made again for every draw and every
  * event, from what the hall keeps. The cross lies over ADD: where two overlap,
- * the one added last answers. Enter gives the widgets the arrows: from one to the
- * nearest that way, CLEAR passed over while there is nothing to clear.
+ * the one added last answers. Enter gives the widgets the arrows, starting on the
+ * one pressed last, by the mouse too; an arrow goes to the nearest that way,
+ * CLEAR passed over while there is nothing to clear.
  *
  * SIZE changes the small window, and everything finds its place again, the unit
  * stepping by whole pixels. The nine anchors: SIZE at the top right corner, a
@@ -111,6 +112,7 @@ static rb_vec2 ui_mouse(const sandbox_view *view) {
 
 /* What a press does, the mouse's or a key's. */
 static void ui_press(sandbox_ui *hall, const rb_ui_widget *widget) {
+    hall->pressed = widget->name;
     switch (widget->action) {
     case UI_ACTION_ADD:
         ++hall->count;
@@ -184,6 +186,10 @@ static bool ui_key(sandbox_state *game, const sandbox_view *view, const rb_event
     rb_ui_response response = rb_ui_handle_event(&game->ui.ui, &list, ev);
     if (response.pressed != NULL) {
         ui_press(&game->ui, response.pressed);
+    }
+    /* Until the keys are the widgets', only the Enter that gives them comes here. */
+    if (view->keys == RB_UI_KEYS_NONE && game->ui.pressed.length > 0) {
+        rb_ui_set_focus(&game->ui.ui, game->ui.pressed);
     }
     return response.taken;
 }

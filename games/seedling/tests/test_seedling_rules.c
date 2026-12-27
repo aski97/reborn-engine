@@ -233,6 +233,7 @@ RB_TEST(seedling_rules, the_walk_has_a_time_along_either_axis) {
 
 static const seedling_action HOE = {.type = SEEDLING_ACTION_HOE};
 static const seedling_action WATER = {.type = SEEDLING_ACTION_WATER};
+static const seedling_action FILL = {.type = SEEDLING_ACTION_FILL};
 static const seedling_action GATHER = {.type = SEEDLING_ACTION_GATHER};
 static const seedling_action CARROT = {.type = SEEDLING_ACTION_PLANT,
                                        .plant = SEEDLING_PLANT_CARROT};
@@ -295,6 +296,24 @@ static seedling_state planted(void) {
     return state;
 }
 
+/* What has run out: the cell is still the one for it, as a menu shows. */
+RB_TEST(seedling_rules, a_cell_is_for_an_action_even_when_something_is_missing) {
+    seedling_state state = farm();
+    RB_EXPECT(!seedling_is_place_for(&state, CARROT));
+    RB_EXPECT(act(&state, HOE, SEEDLING_EVENT_HOED));
+    state.seeds[SEEDLING_PLANT_CARROT] = 0;
+    RB_EXPECT(seedling_is_place_for(&state, CARROT) && !seedling_can_act(&state, CARROT));
+    RB_EXPECT(!seedling_is_place_for(&state, HOE));
+    front(&state)->plant = SEEDLING_PLANT_CARROT;
+    state.water = 0;
+    RB_EXPECT(seedling_is_place_for(&state, WATER) && !seedling_can_act(&state, WATER));
+    front(&state)->plant = SEEDLING_PLANT_NONE;
+    front(&state)->place = SEEDLING_PLACE_WELL;
+    state.water = TUNING.can_doses;
+    RB_EXPECT(!seedling_is_place_for(&state, WATER));
+    RB_EXPECT(seedling_is_place_for(&state, FILL) && !seedling_can_act(&state, FILL));
+}
+
 RB_TEST(seedling_rules, the_farmer_works_the_cell_it_faces) {
     const struct {
         seedling_facing facing;
@@ -354,9 +373,9 @@ RB_TEST(seedling_rules, the_can_empties_and_is_filled_at_the_well) {
     RB_EXPECT_EQ_UINT(state.water, 0);
     RB_EXPECT(refused(&state, WATER));
     state.farmer.facing = SEEDLING_FACING_UP;
-    RB_EXPECT(act(&state, WATER, SEEDLING_EVENT_FILLED));
+    RB_EXPECT(act(&state, FILL, SEEDLING_EVENT_FILLED));
     RB_EXPECT_EQ_UINT(state.water, 3);
-    RB_EXPECT(refused(&state, WATER)); /* full */
+    RB_EXPECT(refused(&state, FILL)); /* full */
 }
 
 /* Ripe after 40 s of water, two waterings; then it needs no more and waits. */
