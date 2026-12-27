@@ -70,7 +70,7 @@ the sandbox.
         the stall, the plots for sale. What each one means is the game's
   - [x] What is not read yet refused, with the reason
   - [x] The sandbox's hall: a copy of Seedling's garden, the area shown, the cells drawn
-- [ ] `RB_ASSET_KIND_*` and `RB_TILEMAP_LAYER_KIND_*` without the `KIND_`, as the rule on names wants
+- [x] `RB_ASSET_KIND_*` and `RB_TILEMAP_LAYER_KIND_*` without the `KIND_`, as the rule on names wants
       (ADR 0057): before the release, after which it would break who uses them
 - [x] The log, for who reads it after (ADR 0076)
   - [x] The frame and the step on every line, to match it with commands and screenshots

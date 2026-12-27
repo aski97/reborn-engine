@@ -76,9 +76,9 @@ RB_API rb_sound rb_assets_load_sound(rb_assets *assets, rb_string path,
  * ========================================================================== */
 
 typedef enum rb_asset_kind {
-    RB_ASSET_KIND_TEXTURE,
-    RB_ASSET_KIND_SOUND,
-    RB_ASSET_KIND_COUNT,
+    RB_ASSET_TEXTURE,
+    RB_ASSET_SOUND,
+    RB_ASSET_COUNT,
 } rb_asset_kind;
 
 /** The kind's name: "texture", "sound"; "unknown" out of range. */

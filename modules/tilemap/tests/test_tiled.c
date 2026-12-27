@@ -98,10 +98,10 @@ RB_TEST(tiled, layers_are_found_by_name_in_their_order) {
     RB_EXPECT_EQ_UINT(rb_tilemap_find_layer(map, RB_STRING("Ground")), RB_TILEMAP_NONE);
     rb_tilemap_layer_info ground = rb_tilemap_get_layer_info(map, 0);
     RB_EXPECT_EQ_STR(ground.name, "ground");
-    RB_EXPECT_EQ_INT(ground.kind, RB_TILEMAP_LAYER_KIND_TILES);
+    RB_EXPECT_EQ_INT(ground.kind, RB_TILEMAP_LAYER_TILES);
     RB_EXPECT(ground.visible);
     RB_EXPECT_NEAR(ground.opacity, 1.0f, 0.0f);
-    RB_EXPECT_EQ_INT(rb_tilemap_get_layer_info(map, 1).kind, RB_TILEMAP_LAYER_KIND_OBJECTS);
+    RB_EXPECT_EQ_INT(rb_tilemap_get_layer_info(map, 1).kind, RB_TILEMAP_LAYER_OBJECTS);
     /* A name the file no longer holds: nothing, not a crash. */
     rb_tilemap_layer_info none = rb_tilemap_get_layer_info(map, RB_TILEMAP_NONE);
     RB_EXPECT_EQ_UINT(none.name.length, 0);

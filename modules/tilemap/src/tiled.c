@@ -473,7 +473,7 @@ static bool tiled_layer(tiled_reader *r, const rb_json_value *json, u32 index) {
     }
 
     rb_tilemap_layer layer = {
-        .info = {.kind = tiles ? RB_TILEMAP_LAYER_KIND_TILES : RB_TILEMAP_LAYER_KIND_OBJECTS,
+        .info = {.kind = tiles ? RB_TILEMAP_LAYER_TILES : RB_TILEMAP_LAYER_OBJECTS,
                  .visible = rb_json_get_bool(rb_json_find(json, RB_STRING("visible")), true),
                  .opacity = rb_clamp(opacity, 0.0f, 1.0f)},
     };

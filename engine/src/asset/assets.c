@@ -120,9 +120,8 @@ static rb_texture assets_read_texture(rb_assets *assets, rb_string path, rb_text
 
 /* False when nobody has loaded it, or someone destroyed it by hand. */
 static bool assets_is_loaded(const rb_assets *assets, const assets_entry *entry) {
-    return entry->kind == RB_ASSET_KIND_TEXTURE
-               ? rb_texture_is_valid(assets->renderer, entry->texture)
-               : rb_sound_is_valid(assets->audio, entry->sound);
+    return entry->kind == RB_ASSET_TEXTURE ? rb_texture_is_valid(assets->renderer, entry->texture)
+                                           : rb_sound_is_valid(assets->audio, entry->sound);
 }
 
 /*
@@ -141,7 +140,7 @@ static const assets_entry *assets_request(rb_assets *assets, const assets_entry 
         }
     }
     if (!assets_is_loaded(assets, entry)) {
-        if (entry->kind == RB_ASSET_KIND_TEXTURE) {
+        if (entry->kind == RB_ASSET_TEXTURE) {
             entry->texture = assets_read_texture(assets, entry->path, entry->filter);
         } else {
             entry->sound = rb_sound_load(assets->audio, entry->path,
@@ -164,7 +163,7 @@ rb_texture rb_assets_load_texture(rb_assets *assets, rb_string path,
                                   const rb_asset_texture_desc *desc) {
     const assets_entry *entry = assets_request(
         assets, &(assets_entry){.path = path,
-                                .kind = RB_ASSET_KIND_TEXTURE,
+                                .kind = RB_ASSET_TEXTURE,
                                 .filter = desc != NULL ? desc->filter : RB_TEXTURE_FILTER_NEAREST});
     return entry != NULL ? entry->texture : (rb_texture){0};
 }
@@ -172,7 +171,7 @@ rb_texture rb_assets_load_texture(rb_assets *assets, rb_string path,
 rb_sound rb_assets_load_sound(rb_assets *assets, rb_string path, const rb_asset_sound_desc *desc) {
     RB_UNUSED(desc);
     const assets_entry *entry =
-        assets_request(assets, &(assets_entry){.path = path, .kind = RB_ASSET_KIND_SOUND});
+        assets_request(assets, &(assets_entry){.path = path, .kind = RB_ASSET_SOUND});
     return entry != NULL ? entry->sound : (rb_sound){0};
 }
 
@@ -181,16 +180,16 @@ rb_sound rb_assets_load_sound(rb_assets *assets, rb_string path, const rb_asset_
  * ========================================================================== */
 
 rb_string rb_asset_kind_name(rb_asset_kind kind) {
-    static const rb_string names[RB_ASSET_KIND_COUNT] = {
-        [RB_ASSET_KIND_TEXTURE] = RB_STRING("texture"),
-        [RB_ASSET_KIND_SOUND] = RB_STRING("sound"),
+    static const rb_string names[RB_ASSET_COUNT] = {
+        [RB_ASSET_TEXTURE] = RB_STRING("texture"),
+        [RB_ASSET_SOUND] = RB_STRING("sound"),
     };
-    return (u32)kind < RB_ASSET_KIND_COUNT ? names[kind] : RB_STRING("unknown");
+    return (u32)kind < RB_ASSET_COUNT ? names[kind] : RB_STRING("unknown");
 }
 
 /* 0 for one destroyed by hand. */
 static u64 assets_bytes(const rb_assets *assets, const assets_entry *entry) {
-    if (entry->kind == RB_ASSET_KIND_TEXTURE) {
+    if (entry->kind == RB_ASSET_TEXTURE) {
         rb_vec2 size = rb_texture_get_size(assets->renderer, entry->texture);
         return (u64)size.x * (u64)size.y * 4u;
     }

@@ -101,7 +101,7 @@ RB_TEST(assets, a_sound_asked_for_twice_is_one_sound) {
     RB_EXPECT_EQ_UINT(rb_audio_get_stats(test.audio).sounds, 1);
     rb_asset_info info;
     RB_REQUIRE_EQ_UINT(rb_assets_get_infos(test.assets, &info, 1), 1);
-    RB_EXPECT_EQ_INT(info.kind, RB_ASSET_KIND_SOUND);
+    RB_EXPECT_EQ_INT(info.kind, RB_ASSET_SOUND);
     RB_EXPECT_EQ_UINT(info.sound.id, first.id);
     RB_EXPECT_EQ_UINT(info.texture.id, 0);
     RB_EXPECT_EQ_UINT(info.bytes, 50 * 2 * sizeof(f32));
@@ -213,7 +213,7 @@ RB_TEST(assets, the_infos_tell_what_is_loaded) {
     rb_asset_info infos[3];
     RB_REQUIRE_EQ_UINT(rb_assets_get_infos(test.assets, infos, 3), 2);
     RB_EXPECT_EQ_STR(infos[0].path, TEST_IMAGE);
-    RB_EXPECT_EQ_INT(infos[0].kind, RB_ASSET_KIND_TEXTURE);
+    RB_EXPECT_EQ_INT(infos[0].kind, RB_ASSET_TEXTURE);
     RB_EXPECT_EQ_UINT(infos[0].texture.id, first.id);
     RB_EXPECT_EQ_INT(infos[0].filter, RB_TEXTURE_FILTER_NEAREST);
     RB_EXPECT_EQ_UINT(infos[0].sound.id, 0);
@@ -227,9 +227,9 @@ RB_TEST(assets, the_infos_tell_what_is_loaded) {
 }
 
 RB_TEST(assets, the_kinds_have_names) {
-    RB_EXPECT_EQ_STR(rb_asset_kind_name(RB_ASSET_KIND_TEXTURE), "texture");
-    RB_EXPECT_EQ_STR(rb_asset_kind_name(RB_ASSET_KIND_SOUND), "sound");
-    RB_EXPECT_EQ_STR(rb_asset_kind_name(RB_ASSET_KIND_COUNT), "unknown");
+    RB_EXPECT_EQ_STR(rb_asset_kind_name(RB_ASSET_TEXTURE), "texture");
+    RB_EXPECT_EQ_STR(rb_asset_kind_name(RB_ASSET_SOUND), "sound");
+    RB_EXPECT_EQ_STR(rb_asset_kind_name(RB_ASSET_COUNT), "unknown");
 }
 
 /* The manager, then the copy of the path: each refused in turn. */

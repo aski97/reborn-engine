@@ -74,7 +74,7 @@ static void assets_draw(const sandbox_state *game, const sandbox_view *view) {
             continue; /* in the totals all the same */
         }
         rb_string kind = rb_asset_kind_name(info->kind);
-        if (info->kind == RB_ASSET_KIND_TEXTURE) {
+        if (info->kind == RB_ASSET_TEXTURE) {
             assets_draw_thumb(view, info->texture, ASSETS_ROWS_TOP + (f32)i * ASSETS_ROW);
             kind = info->filter == RB_TEXTURE_FILTER_LINEAR ? RB_STRING("image, linear")
                                                             : RB_STRING("image, nearest");
@@ -102,7 +102,7 @@ static void assets_key(sandbox_state *game, rb_app *app, rb_key key) {
     rb_asset_info infos[RB_ASSETS_MAX_COUNT];
     u32           count = rb_assets_get_infos(assets, infos, RB_ASSETS_MAX_COUNT);
     for (u32 i = 0; i < count; ++i) {
-        if (infos[i].kind == RB_ASSET_KIND_TEXTURE) {
+        if (infos[i].kind == RB_ASSET_TEXTURE) {
             rb_assets_load_texture(assets, infos[i].path,
                                    &(rb_asset_texture_desc){.filter = infos[i].filter});
         } else {

@@ -90,8 +90,8 @@ typedef struct rb_tilemap_info {
 RB_API rb_tilemap_info rb_tilemap_get_info(const rb_tilemap *map);
 
 typedef enum rb_tilemap_layer_kind {
-    RB_TILEMAP_LAYER_KIND_TILES,
-    RB_TILEMAP_LAYER_KIND_OBJECTS,
+    RB_TILEMAP_LAYER_TILES,
+    RB_TILEMAP_LAYER_OBJECTS,
 } rb_tilemap_layer_kind;
 
 /** A layer, read back. */

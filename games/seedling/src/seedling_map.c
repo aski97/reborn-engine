@@ -16,7 +16,7 @@
 static bool map_find_tiles(const rb_tilemap *tiles, rb_string name, u32 *out) {
     *out = rb_tilemap_find_layer(tiles, name);
     if (*out == RB_TILEMAP_NONE ||
-        rb_tilemap_get_layer_info(tiles, *out).kind != RB_TILEMAP_LAYER_KIND_TILES) {
+        rb_tilemap_get_layer_info(tiles, *out).kind != RB_TILEMAP_LAYER_TILES) {
         RB_LOG_ERROR("Map: no layer of tiles named '" RB_STRING_FMT "'", RB_STRING_ARG(name));
         return false;
     }

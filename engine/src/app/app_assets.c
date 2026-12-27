@@ -22,7 +22,7 @@ static void cmd_assets_list(void *state, rb_app *app, const rb_command_args *arg
         rb_json_write_object_begin(json, RB_STRING_NONE);
         rb_json_write_string(json, RB_STRING("path"), info->path);
         rb_json_write_string(json, RB_STRING("kind"), rb_asset_kind_name(info->kind));
-        if (info->kind == RB_ASSET_KIND_TEXTURE) {
+        if (info->kind == RB_ASSET_TEXTURE) {
             rb_json_write_string(json, RB_STRING("filter"),
                                  info->filter == RB_TEXTURE_FILTER_LINEAR ? RB_STRING("linear")
                                                                           : RB_STRING("nearest"));
