@@ -79,11 +79,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   shakes, vsync, fullscreen (F11 anywhere). They change at once, by the mouse or the arrows, with a
   sound to hear the volume by, and stay in `settings.json` beside the save (ADR 0085). `blink.state`
   and `orbit.state` have them under `settings`.
-- Seedling: the third game (ADR seedling-0001), at its first steps: a farmer walks a garden made with
-  Tiled, with the arrows or WASD, stopped by what is solid and followed by the camera, and works the
-  cell in front, outlined. Space does what the cell asks for (hoe, water, gather, fill the can at the
-  well); a corner of the window says it first. Hoed soil takes any seed: a menu beside the cell asks
-  which one, and Space plants it from then on; Enter does as Space, but always asks for the seed.
+- Seedling: the third game (ADR seedling-0001), at its first steps: a farmer walks a garden, a map in
+  Tiled's format, with the arrows or WASD, stopped by what is solid and followed by the camera, and
+  works the cell in front, outlined. Space does what the cell asks for (hoe, water, gather, fill the
+  can at the well); a corner of the window says it first. Hoed soil takes any seed: a menu beside the
+  cell asks which one, and Space plants it from then on; Enter does as Space, but always asks for the seed.
   Every job takes its time, the farmer standing still and a bar on the cell: done at the end, left at
   no cost by pressing a direction. Space held does the same work at the next cells.
   Plants grow while watered, then thirst and die; wild seeds appear in the meadow. Beside the
@@ -92,6 +92,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   stones with an axe and a pickaxe, large trunks and boulders with better ones, brambles with a
   scythe. When a tool, water or seeds are missing the cell's outline is orange, the corner of the
   window says what is needed, and Space shows it in a bubble beside the cell.
+- Seedling: art of its own, warm and outlined in each thing's own color. The farmer, the trees and the
+  buildings are taller than a cell: who is behind is covered, who is in front covers. Its sources are
+  text and code in `games/seedling/art/`, the map too: `build.py` there writes the images, the icon,
+  the map and the pictures' names for the code.
 - Seedling: its numbers are in `assets/tuning.json`, changed without compiling (a build only copies
   the file); a mistake there stops the start, with the reason in the log. `tuning.schema.json`
   describes them to a text editor.

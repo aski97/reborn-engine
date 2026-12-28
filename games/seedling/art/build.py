@@ -1,0 +1,432 @@
+# SPDX-FileCopyrightText: 2026 Vittorio Belardo
+# SPDX-License-Identifier: MIT
+"""Seedling's art, from its sources in this folder to the files the game reads.
+
+    python games/seedling/art/build.py                   # everything, in a few seconds
+    python games/seedling/art/build.py --preview <file>  # the garden too, whole, as a PNG
+
+What to change:
+    palette.txt   the colors
+    figures.txt   what fits a cell: plants, obstacles, tools, seeds
+    farmer.txt    the farmer
+    garden.txt    the map: the ground, what stands on it, the places
+    shapes.py     what is drawn by code: the ground's tiles, the trees, the buildings
+
+What it writes, never changed by hand:
+    ../assets/images/{tiles,farmer,props}.png    ../assets/maps/garden.tmj
+    ../assets/icon.png                           ../icon/seedling.ico
+    ../src/seedling_sheets.h                     the pictures' names, for the code
+
+A new figure needs its text, then a name in the code. The build of the game does not run
+this: what is written is in the repository. Python 3.9 or later, no packages.
+"""
+import argparse
+import json
+import pathlib
+import random
+
+import shapes
+from canvas import Canvas, ico, read_palette
+from shapes import CELL, E, N, PROP_BELOW, PROP_HEIGHT, PROP_WIDTH, S, W
+
+ART = pathlib.Path(__file__).resolve().parent
+GAME = ART.parent
+
+KEYS = {
+    "l": ("leaf", 0), "L": ("leaf", 1), "m": ("leaf", 2), "M": ("leaf", 3),
+    "w": ("wood", 0), "W": ("wood", 1), "x": ("wood", 2), "X": ("wood", 3),
+    "a": ("stone", 0), "A": ("stone", 1), "n": ("stone", 2), "N": ("stone", 3),
+    "g": ("orange", 0), "G": ("orange", 1), "f": ("orange", 2), "F": ("orange", 3),
+    "p": ("red", 0), "P": ("red", 1), "d": ("red", 2), "D": ("red", 3),
+    "c": ("cream", 0), "C": ("cream", 1), "e": ("cream", 2), "E": ("cream", 3),
+    "s": ("skin", 0), "S": ("skin", 1), "z": ("skin", 2), "Z": ("skin", 3),
+    "i": ("water", 0), "I": ("water", 1), "j": ("water", 2), "J": ("water", 3),
+    "o": ("denim", 0), "O": ("denim", 1), "u": ("denim", 2), "U": ("denim", 3),
+    "v": ("violet", 0), "V": ("violet", 1), "q": ("violet", 2), "Q": ("violet", 3),
+    "r": ("hair", 0), "R": ("hair", 1), "t": ("hair", 2), "T": ("hair", 3),
+    "h": ("hat", 0), "H": ("hat", 1), "y": ("hat", 2), "Y": ("hat", 3),
+    "b": ("boot", 0), "B": ("boot", 1),
+    "1": ("withered", 0), "2": ("withered", 1), "3": ("withered", 2), "4": ("withered", 3),
+    "k": ("dark", 1),
+}
+
+
+# ----------------------------------------------------------------------------
+# Figures from text
+# ----------------------------------------------------------------------------
+
+def read_figures(path, palette, width, height, every=None):
+    """By name, in the order of the file: each one standing on the bottom of its cell. `every`: the
+    options all of them have."""
+    figures, name, options, rows = {}, None, {}, []
+
+    def finish():
+        if name is not None:
+            figures[name] = make_figure(path, name, options, rows, palette, width, height)
+
+    for line in path.read_text(encoding="utf-8").splitlines():
+        if line.startswith("= "):
+            finish()
+            words = line[2:].split()
+            name, rows = words[0], []
+            options = {**(every or {}), **dict(zip(words[1::2], map(int, words[2::2])))}
+            if name in figures:
+                raise SystemExit(f"{path.name}: two figures named {name}")
+        elif line.strip() and not line.startswith(";"):
+            rows.append(line.rstrip())
+    finish()
+    return figures
+
+
+def make_figure(path, name, options, rows, palette, width, height):
+    columns = max(map(len, rows))
+    left, top = (width - columns) // 2, height - 1 - options.get("up", 0) - len(rows)
+    if left < 0 or top < 0:
+        raise SystemExit(f"{path.name}: {name} does not fit {width}x{height}")
+    figure = Canvas(width, height)
+    for y, row in enumerate(rows):
+        for x, key in enumerate(row):
+            if key in KEYS:
+                ramp, shade = KEYS[key]
+                figure.put(left + x, top + y, palette[ramp][shade])
+            elif key != ".":
+                raise SystemExit(f"{path.name}: {name}, row {y + 1}: no color for '{key}'")
+    figure = figure.outlined()
+    if "shadow" in options:
+        figure = figure.shadowed(width / 2, height - 1.5 - options.get("up", 0),
+                                 options["shadow"], 2)
+    return figure
+
+
+def sheet(cells, columns):
+    width, height = cells[0].width, cells[0].height
+    out = Canvas(columns * width, -(-len(cells) // columns) * height)
+    for i, cell in enumerate(cells):
+        out.blit(cell, i % columns * width, i // columns * height)
+    return out
+
+
+# ----------------------------------------------------------------------------
+# The map
+# ----------------------------------------------------------------------------
+
+OBSTACLES = {"w": "weeds", "T": "trees", "o": "stones", "U": "trunks", "B": "boulders",
+             "b": "brambles"}
+OBSTACLE_TILES = {"w": "weeds", "o": "stone", "U": "trunk", "B": "boulder", "b": "brambles"}
+PROPS = {"P": "pine", "u": "bush", "m": "mushrooms", "r": "rocks", "H": "hay",
+         "R": "barrel", "W": "well", "C": "crate", "S": "stall", "A": "barn"}
+GROUND = ".=~#s"
+
+
+def read_garden(path):
+    grid, places = [], []
+    for line in path.read_text(encoding="utf-8").splitlines():
+        words = line.split()
+        if not words or line.startswith(";"):
+            continue
+        if len(words) == 1:
+            unknown = set(line) - set(GROUND) - set(OBSTACLES) - set(PROPS)
+            if unknown or grid and len(line) != len(grid[0]):
+                raise SystemExit(f"{path.name}: row {len(grid) + 1}: length {len(line)}, "
+                                 f"unknown: {sorted(unknown)}")
+            grid.append(line)
+        else:
+            places.append((words[0], [int(word) for word in words[1:]]))
+    return grid, places
+
+
+class Garden:
+    """The map's layers, whose tiles for the ground are added to the sheet as they are met."""
+
+    def __init__(self, grid, palette, tiles, prop_names):
+        self.grid, self.palette, self.tiles, self.prop_names = grid, palette, tiles, prop_names
+        self.width, self.height = len(grid[0]), len(grid)
+        self.added = {}
+        self.tufts, self.flowers = shapes.tufts(palette), shapes.flowers(palette)
+        # Flowers grow above the path: the land below is worked.
+        self.path_row = next((y for y, row in enumerate(grid) if "=" in row), 0)
+        rnd = random.Random(11)
+        self.patches = [(rnd.uniform(0, self.width), rnd.uniform(0, self.height),
+                         rnd.uniform(2.0, 4.2)) for _ in range(34)]
+
+    def at(self, x, y):
+        """Past the edge, what is at the edge."""
+        return self.grid[max(0, min(y, self.height - 1))][max(0, min(x, self.width - 1))]
+
+    def is_shaded(self, x, y):
+        if self.at(x, y) == "#":
+            return True
+        if any(self.at(x + i, y + j) in "=~" for i in (-1, 0, 1) for j in (-1, 0, 1)):
+            return False
+        return any(((x - px) / 1.5) ** 2 + (y - py) ** 2 < r * r for px, py, r in self.patches)
+
+    @staticmethod
+    def random_at(what, x, y):
+        """Each cell its own: one changed on the map leaves the others as they are."""
+        return random.Random(f"{what} {x} {y}")
+
+    def tile(self, name, draw):
+        """The number in Tiled, from 1, of a tile drawn the first time it is asked for."""
+        if name not in self.added:
+            self.added[name] = len(self.tiles)
+            self.tiles[name] = draw()
+        return self.added[name] + 1
+
+    def ground(self, x, y):
+        kind = self.at(x, y)
+        if kind in "=~":
+            mask = shapes.joins(lambda i, j: self.at(i, j) == kind, x, y)
+            surrounded = mask & (N | E | S | W) == N | E | S | W
+            name, draw, variants = (("path", shapes.path, 4) if kind == "=" else
+                                    ("pond", shapes.pond, 3 if surrounded else 1))
+            variant = self.random_at("ground", x, y).randrange(variants)
+            return self.tile(f"{name}_{mask}_{variant}", lambda: draw(self.palette, mask, variant))
+        if not self.is_shaded(x, y):
+            return self.tile("grass", lambda: Canvas(CELL, CELL, self.palette["grass"][1]))
+        mask = shapes.joins(self.is_shaded, x, y)
+        return self.tile(f"shade_{mask}", lambda: shapes.shade(self.palette, mask))
+
+    def detail(self, x, y):
+        if self.at(x, y) != "." and self.at(x, y) not in OBSTACLES:
+            return 0
+        rnd = self.random_at("details", x, y)
+        chance = rnd.random()
+        if y < self.path_row and chance < 0.05:
+            name, tiles = "flowers", self.flowers
+        elif chance < 0.26:
+            name, tiles = "tufts", self.tufts
+        else:
+            return 0
+        pick = rnd.randrange(len(tiles))
+        return self.tile(f"{name}_{pick}", lambda: tiles[pick])
+
+    def prop(self, x, y):
+        kind = self.at(x, y)
+        if kind == "#":
+            # Low where the wood ends above: what is behind it must be seen.
+            if self.at(x, y - 1) != "#":
+                name = "hedge"
+            elif self.at(x, y - 2) != "#":
+                name = ("tree_1", "tree_2")[(x * 7 + y * 3) % 2]
+            else:
+                name = ("pine", "tree_1", "pine", "tree_2", "tree_1")[(x * 7 + y * 13 + x * y) % 5]
+        elif kind in PROPS:
+            name = PROPS[kind]
+        elif kind == "T":
+            name = "tree_1"
+        else:
+            return None
+        return self.prop_names.index(name)
+
+
+def make_layers(grid, palette, tiles, prop_names):
+    """By name, the numbers of the cells' tiles. Adds the ground's to `tiles`."""
+    garden = Garden(grid, palette, tiles, prop_names)
+    cells = [(x, y) for y in range(garden.height) for x in range(garden.width)]
+    names = list(tiles)
+    solid = names.index("solid") + 1
+    layers = [("ground", [garden.ground(x, y) for x, y in cells]),
+              ("details", [garden.detail(x, y) for x, y in cells])]
+    first_prop = len(tiles) + 1
+
+    def standing(x, y, wanted):
+        prop = garden.prop(x, y) if wanted(grid[y][x]) else None
+        return 0 if prop is None else first_prop + prop
+
+    for key, name in OBSTACLES.items():
+        if key == "T":
+            data = [standing(x, y, lambda kind: kind == "T") for x, y in cells]
+        else:
+            number = names.index(OBSTACLE_TILES[key]) + 1
+            data = [number if grid[y][x] == key else 0 for x, y in cells]
+        layers.append((name, data))
+    layers.append(("props", [standing(x, y, lambda kind: kind != "T") for x, y in cells]))
+    layers.append(("solid", [solid if grid[y][x] in "~#s" or grid[y][x] in PROPS else 0
+                             for x, y in cells]))
+    return layers
+
+
+TILE_COLUMNS, FARMER_COLUMNS, PROP_COLUMNS = 16, 3, 7
+FARMER_HEIGHT = CELL * 2
+
+
+def make_map(layers, width, height, places, tile_count, prop_count):
+    """Tiled's JSON, a row of cells a line."""
+    def tileset(first, name, width, height, columns, count, **more):
+        return {"firstgid": first, "name": name, "image": f"../images/{name}.png",
+                "imagewidth": columns * width, "imageheight": -(-count // columns) * height,
+                "tilewidth": width, "tileheight": height, "columns": columns, "tilecount": count,
+                "margin": 0, "spacing": 0, **more}
+
+    objects = []
+    for i, (name, numbers) in enumerate(places):
+        point = len(numbers) == 2
+        rect = (*numbers, 0, 0) if point else (number * CELL for number in numbers)
+        objects.append({"id": i + 1, "name": name, "type": "",
+                        **dict(zip(("x", "y", "width", "height"), rect)), "rotation": 0,
+                        "visible": True, **({"point": True} if point else {})})
+    head = {"type": "map", "version": "1.10", "tiledversion": "1.11.0",
+            "orientation": "orthogonal", "renderorder": "right-down", "infinite": False,
+            "compressionlevel": -1, "width": width, "height": height,
+            "tilewidth": CELL, "tileheight": CELL, "nextlayerid": len(layers) + 2,
+            "nextobjectid": len(objects) + 1,
+            "tilesets": [
+                tileset(1, "tiles", CELL, CELL, TILE_COLUMNS, tile_count),
+                tileset(tile_count + 1, "props", PROP_WIDTH, PROP_HEIGHT, PROP_COLUMNS, prop_count,
+                        tileoffset={"x": (CELL - PROP_WIDTH) // 2, "y": PROP_BELOW})]}
+    lines = [f" {json.dumps(key)}: {json.dumps(value)}," for key, value in head.items()]
+    lines.append(' "layers": [')
+    for i, (name, data) in enumerate(layers):
+        meta = {"id": i + 1, "name": name, "type": "tilelayer", "x": 0, "y": 0,
+                "width": width, "height": height, "opacity": 1,
+                "visible": name != "solid"}
+        rows = [", ".join(map(str, data[at:at + width])) for at in range(0, len(data), width)]
+        lines.append("  " + json.dumps(meta)[:-1] + ', "data": [\n   ' + ",\n   ".join(rows) +
+                     "]},")
+    meta = {"id": len(layers) + 1, "name": "objects", "type": "objectgroup", "x": 0, "y": 0,
+            "opacity": 1, "visible": True, "draworder": "topdown"}
+    lines.append("  " + json.dumps(meta)[:-1] + ', "objects": [\n   ' +
+                 ",\n   ".join(map(json.dumps, objects)) + "]}")
+    return "{\n" + "\n".join(lines) + "\n ]\n}\n"
+
+
+# ----------------------------------------------------------------------------
+# The header
+# ----------------------------------------------------------------------------
+
+def make_header(tiles, named, farmer, props):
+    # With their numbers: those of the soil that follow its first have no name of their own.
+    def values(prefix, names, count):
+        return "".join(f"    SEEDLING_{prefix}_{name.upper()} = {i},\n"
+                       for i, name in enumerate(names) if "+" not in name) + count
+
+    return f"""/*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/* The pictures of Seedling's sheets, by name. Written by art/build.py: change the art, not this. */
+#ifndef SEEDLING_SHEETS_H
+#define SEEDLING_SHEETS_H
+
+/*
+ * images/tiles.png: cells of {CELL}x{CELL}. After a soil's first, which stands alone, those joined with
+ * the hoed cells around: up 1, right 2, down 4, left 8, added up. After those with a name, the
+ * map's ground.
+ */
+#define SEEDLING_TILE_COLUMNS {TILE_COLUMNS}
+typedef enum seedling_tile {{
+{values("TILE", named, f"    SEEDLING_TILE_COUNT = {len(tiles)},")}
+}} seedling_tile;
+
+/* images/farmer.png: cells of {CELL}x{FARMER_HEIGHT}. After each way standing, its two steps. */
+#define SEEDLING_FARMER_COLUMNS {FARMER_COLUMNS}
+#define SEEDLING_FARMER_HEIGHT  {FARMER_HEIGHT}.0f
+typedef enum seedling_farmer_cell {{
+{values("FARMER_CELL", farmer, f"    SEEDLING_FARMER_CELL_COUNT = {len(farmer)},")}
+}} seedling_farmer_cell;
+
+/* images/props.png: what is larger than a cell, in cells of {PROP_WIDTH}x{PROP_HEIGHT}. */
+#define SEEDLING_PROP_COLUMNS {PROP_COLUMNS}
+#define SEEDLING_PROP_WIDTH   {PROP_WIDTH}.0f
+#define SEEDLING_PROP_HEIGHT  {PROP_HEIGHT}.0f
+#define SEEDLING_PROP_BELOW   {PROP_BELOW}.0f /* under what stands: its shadow */
+typedef enum seedling_prop {{
+{values("PROP", props, f"    SEEDLING_PROP_COUNT = {len(props)},")}
+}} seedling_prop;
+
+#endif /* SEEDLING_SHEETS_H */
+"""
+
+
+# ----------------------------------------------------------------------------
+
+def make_tiles(palette):
+    """Those the code knows by name: the ground's come after, with the map."""
+    tiles = read_figures(ART / "figures.txt", palette, CELL, CELL)
+    # How far after the first: the sides it joins, as N, E, S and W are numbered.
+    for ramp, name in (("soil", "soil_dry"), ("wet", "soil_wet")):
+        for mask in range(16):
+            tiles[f"{name}+{mask}" if mask else name] = shapes.soil(palette, ramp, mask)
+    for name, sides in (("top_left", E | S), ("top", E | W), ("top_right", W | S), ("left", N | S),
+                        ("right", N | S), ("bottom_left", N | E), ("bottom", E | W),
+                        ("bottom_right", N | W)):
+        tiles[f"fence_{name}"] = shapes.fence(palette, sides)
+    tiles["solid"] = shapes.blocked()
+    return tiles
+
+
+def check_farmer(farmer):
+    """The code adds one or two to a way's first cell: its steps must follow it."""
+    ways = [name for name in farmer if "_step_" not in name]
+    if list(farmer) != [name + step for name in ways for step in ("", "_step_1", "_step_2")]:
+        raise SystemExit("farmer.txt: each way needs <way>, <way>_step_1, <way>_step_2, in order")
+
+
+def preview(layers, tiles, props, width):
+    """A look at the map: the garden at the start, without the fences and with the trees to chop
+    all of one shape."""
+    tile_list, prop_list = list(tiles.values()), list(props.values())
+    out = Canvas(width * CELL, len(layers[0][1]) // width * CELL, (0, 0, 0, 255))
+
+    def over(cell, left, top):
+        for y in range(cell.height):
+            for x in range(cell.width):
+                color, under = cell.rows[y][x], out.get(left + x, top + y)
+                if color and under:
+                    a = color[3] / 255
+                    out.put(left + x, top + y, tuple(round(color[k] * a + under[k] * (1 - a))
+                                                     for k in range(3)) + (255,))
+    for flat in (True, False):
+        for i in range(len(layers[0][1])):
+            for name, data in layers:
+                if data[i] and name != "solid" and (name in ("ground", "details")) == flat:
+                    x, y = i % width * CELL, (i // width + 1) * CELL
+                    if data[i] <= len(tile_list):
+                        over(tile_list[data[i] - 1], x, y - CELL)
+                    else:
+                        over(prop_list[data[i] - 1 - len(tile_list)], x + (CELL - PROP_WIDTH) // 2,
+                             y + PROP_BELOW - PROP_HEIGHT)
+    return out
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Makes Seedling's images, icon and map.")
+    parser.add_argument("--preview", type=pathlib.Path, help="the whole garden, as a PNG")
+    options = parser.parse_args()
+
+    palette = read_palette(ART / "palette.txt")
+    tiles = make_tiles(palette)
+    named = list(tiles)
+    farmer = read_figures(ART / "farmer.txt", palette, CELL, FARMER_HEIGHT, {"shadow": 7})
+    check_farmer(farmer)
+    props = shapes.props(palette)
+    grid, places = read_garden(ART / "garden.txt")
+    layers = make_layers(grid, palette, tiles, list(props))
+    garden = make_map(layers, len(grid[0]), len(grid), places, len(tiles), len(props))
+
+    # The farmer to the shoulders.
+    down = farmer["down"]
+    top = next(y for y, row in enumerate(down.rows) if any(row))
+    portrait = down.crop(0, top, CELL, CELL)
+    images = GAME / "assets" / "images"
+    files = {
+        images / "tiles.png": sheet(list(tiles.values()), TILE_COLUMNS).png(),
+        images / "farmer.png": sheet(list(farmer.values()), FARMER_COLUMNS).png(),
+        images / "props.png": sheet(list(props.values()), PROP_COLUMNS).png(),
+        GAME / "assets" / "icon.png": portrait.resized(256).png(),
+        GAME / "icon" / "seedling.ico": ico(portrait, (16, 20, 24, 32, 40, 48, 64, 256)),
+        GAME / "assets" / "maps" / "garden.tmj": garden.encode(),
+        GAME / "src" / "seedling_sheets.h": make_header(tiles, named, farmer, props).encode(),
+    }
+    if options.preview:
+        files[options.preview] = preview(layers, tiles, props, len(grid[0])).png()
+    for path, data in files.items():
+        if not path.exists() or path.read_bytes() != data:
+            path.write_bytes(data)
+            print("written:", path)
+    print(f"{len(tiles)} tiles, {len(farmer)} of the farmer, {len(props)} props")
+
+
+if __name__ == "__main__":
+    main()

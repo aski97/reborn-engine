@@ -146,9 +146,28 @@ built on Seedling's real files.
 2. In a bubble over the cell, when Space is pressed: where one looks, known only by trying.
 3. Both.
 
+**Y. Whose art, and in what style**
+1. Kenney's sheets, with some tiles of ours: there already; what the game needs next (crops,
+   customers, a farmer who works) is in no pack, and has to be drawn like theirs.
+2. Ours, no outline, pastel: restful; plants and weeds are lost on the grass, and their state is what
+   the player looks at.
+3. Ours, small figures with an outline almost black: the clearest, and the most like what there was.
+4. Ours, warm colors, each thing outlined in a darker shade of its own: clear on the grass, softer
+   than black; more work for each drawing.
+
+**Z. How tall things are**, on cells of 16x16
+1. No more than a cell: nothing is ever hidden; no room for a farmer who works, a tree is a bush.
+2. The farmer 24, the trees up to 34, the buildings as they need: a figure hides what is right behind
+   it.
+
+**AA. Where the art is changed**
+1. In the images, with an editor: made for hands and eyes; who changes them here works on text.
+2. In text and code, the images written by a script: a pixel, a color, a cell of the map is a line
+   changed and seen in a diff; a script to keep, and the images are not to be touched by hand.
+
 ## Decision
 **A3, B2, C2, D1, E1, F1, G1, H1, I1, J1, K1, L3, M2, N4, O1, P2, Q2, R2, S4, T2, U3, V1, W2,
-X3.** All the numbers are first values, tuned by playing.
+X3, Y4, Z2, AA2.** All the numbers are first values, tuned by playing.
 
 - **The loop:** hoe a tile, plant, water, harvest, sell at the stall; the money buys seeds, tools,
   land. The watering can holds a few doses and is filled at the well. Wild seeds, carrots, appear in
@@ -233,7 +252,18 @@ X3.** All the numbers are first values, tuned by playing.
   picture: the bubble shows what to look for in the shop.
 - **Time stands still** while the game is paused, the menu or the stall's shop is open, or the game is
   closed.
-- **The land:** one map made with Tiled, 64x48, holds the ground, what is solid, the well, the
+- **The art:** `art/` has the palette, the figures and the map as text, a character a pixel or a cell,
+  and what is drawn by code, the ground's tiles, the trees, the buildings. `art/build.py` writes the
+  images, the icon, the map in Tiled's format and `src/seedling_sheets.h`, the pictures' names for the
+  code: no cell is counted by hand. It needs Python alone, and only who changes the art runs it: what
+  it writes is in the repository.
+- **What covers what:** the ground and the hoed soil first, then what stands, row by row from the far
+  one, the farmer among them: behind a tree it is covered, in front it covers. Over everything what
+  must always be read: the wild seeds behind a tree, the drops of the thirsty plants, the
+  outline of the cell in front, the bar, the bubble. The trees that stay alone in the meadow are
+  pines, never those to chop. The wood is made of single trees, low where it closes the land from
+  below, so that nothing is hidden there.
+- **The land:** one map in Tiled's format, 64x48, holds the ground, what is solid, the well, the
   stall, the obstacles and the lots for sale. What stands on each tile of the player's land is the
   game's state, not the map's. The meadow, the well and the stall are along the north, so that the
   land can grow on the other three sides without end:
@@ -282,6 +312,8 @@ X3.** All the numbers are first values, tuned by playing.
   from, and the saves would hold.
 - Every job has a time, so walking and working are both what the player's minutes go to: the times
   are tuned together with the prices.
+- A farmer who faces up covers most of the cell worked: its outline and the corner of the window say
+  what is there.
 - One map, so no scenes; a second area (the greenhouse) would ask for going between maps.
 - The window shows whole factors only: at sizes in between, more or less of the garden, not larger
   tiles.

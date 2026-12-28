@@ -1,0 +1,101 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/* The pictures of Seedling's sheets, by name. Written by art/build.py: change the art, not this. */
+#ifndef SEEDLING_SHEETS_H
+#define SEEDLING_SHEETS_H
+
+/*
+ * images/tiles.png: cells of 16x16. After a soil's first, which stands alone, those joined with
+ * the hoed cells around: up 1, right 2, down 4, left 8, added up. After those with a name, the
+ * map's ground.
+ */
+#define SEEDLING_TILE_COLUMNS 16
+typedef enum seedling_tile {
+    SEEDLING_TILE_CARROT_SPROUT = 0,
+    SEEDLING_TILE_CARROT_HALF = 1,
+    SEEDLING_TILE_CARROT_RIPE = 2,
+    SEEDLING_TILE_CARROT_DEAD = 3,
+    SEEDLING_TILE_TULIP_SPROUT = 4,
+    SEEDLING_TILE_TULIP_HALF = 5,
+    SEEDLING_TILE_TULIP_RIPE = 6,
+    SEEDLING_TILE_TULIP_DEAD = 7,
+    SEEDLING_TILE_PUMPKIN_SPROUT = 8,
+    SEEDLING_TILE_PUMPKIN_HALF = 9,
+    SEEDLING_TILE_PUMPKIN_RIPE = 10,
+    SEEDLING_TILE_PUMPKIN_DEAD = 11,
+    SEEDLING_TILE_SPROUT_DEAD = 12,
+    SEEDLING_TILE_WEEDS = 13,
+    SEEDLING_TILE_STONE = 14,
+    SEEDLING_TILE_BOULDER = 15,
+    SEEDLING_TILE_TRUNK = 16,
+    SEEDLING_TILE_BRAMBLES = 17,
+    SEEDLING_TILE_WILD_SEEDS = 18,
+    SEEDLING_TILE_DROP = 19,
+    SEEDLING_TILE_HAND = 20,
+    SEEDLING_TILE_HOE = 21,
+    SEEDLING_TILE_AXE = 22,
+    SEEDLING_TILE_AXE_BETTER = 23,
+    SEEDLING_TILE_PICKAXE = 24,
+    SEEDLING_TILE_PICKAXE_BETTER = 25,
+    SEEDLING_TILE_SCYTHE = 26,
+    SEEDLING_TILE_CAN = 27,
+    SEEDLING_TILE_CAN_EMPTY = 28,
+    SEEDLING_TILE_CARROT_SEEDS = 29,
+    SEEDLING_TILE_TULIP_SEEDS = 30,
+    SEEDLING_TILE_PUMPKIN_SEEDS = 31,
+    SEEDLING_TILE_SOIL_DRY = 32,
+    SEEDLING_TILE_SOIL_WET = 48,
+    SEEDLING_TILE_FENCE_TOP_LEFT = 64,
+    SEEDLING_TILE_FENCE_TOP = 65,
+    SEEDLING_TILE_FENCE_TOP_RIGHT = 66,
+    SEEDLING_TILE_FENCE_LEFT = 67,
+    SEEDLING_TILE_FENCE_RIGHT = 68,
+    SEEDLING_TILE_FENCE_BOTTOM_LEFT = 69,
+    SEEDLING_TILE_FENCE_BOTTOM = 70,
+    SEEDLING_TILE_FENCE_BOTTOM_RIGHT = 71,
+    SEEDLING_TILE_SOLID = 72,
+    SEEDLING_TILE_COUNT = 127,
+} seedling_tile;
+
+/* images/farmer.png: cells of 16x32. After each way standing, its two steps. */
+#define SEEDLING_FARMER_COLUMNS 3
+#define SEEDLING_FARMER_HEIGHT  32.0f
+typedef enum seedling_farmer_cell {
+    SEEDLING_FARMER_CELL_DOWN = 0,
+    SEEDLING_FARMER_CELL_DOWN_STEP_1 = 1,
+    SEEDLING_FARMER_CELL_DOWN_STEP_2 = 2,
+    SEEDLING_FARMER_CELL_UP = 3,
+    SEEDLING_FARMER_CELL_UP_STEP_1 = 4,
+    SEEDLING_FARMER_CELL_UP_STEP_2 = 5,
+    SEEDLING_FARMER_CELL_RIGHT = 6,
+    SEEDLING_FARMER_CELL_RIGHT_STEP_1 = 7,
+    SEEDLING_FARMER_CELL_RIGHT_STEP_2 = 8,
+    SEEDLING_FARMER_CELL_COUNT = 9,
+} seedling_farmer_cell;
+
+/* images/props.png: what is larger than a cell, in cells of 64x80. */
+#define SEEDLING_PROP_COLUMNS 7
+#define SEEDLING_PROP_WIDTH   64.0f
+#define SEEDLING_PROP_HEIGHT  80.0f
+#define SEEDLING_PROP_BELOW   3.0f /* under what stands: its shadow */
+typedef enum seedling_prop {
+    SEEDLING_PROP_TREE_1 = 0,
+    SEEDLING_PROP_TREE_2 = 1,
+    SEEDLING_PROP_PINE = 2,
+    SEEDLING_PROP_BUSH = 3,
+    SEEDLING_PROP_HEDGE = 4,
+    SEEDLING_PROP_STALL = 5,
+    SEEDLING_PROP_WELL = 6,
+    SEEDLING_PROP_BARN = 7,
+    SEEDLING_PROP_CRATE = 8,
+    SEEDLING_PROP_HAY = 9,
+    SEEDLING_PROP_BARREL = 10,
+    SEEDLING_PROP_ROCKS = 11,
+    SEEDLING_PROP_MUSHROOMS = 12,
+    SEEDLING_PROP_COUNT = 13,
+} seedling_prop;
+
+#endif /* SEEDLING_SHEETS_H */

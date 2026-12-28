@@ -117,6 +117,14 @@ RB_TEST(seedling_map, the_games_map_has_its_land_its_lots_and_its_water) {
                 closed_wells += cell->closed ? 1u : 0u;
             }
         }
+        /* What stands is told by its picture's name; outside there is nothing. */
+        RB_EXPECT(seedling_map_get_prop(&map, (seedling_spot){27, 13}) == SEEDLING_PROP_WELL);
+        RB_EXPECT(seedling_map_get_prop(&map, (seedling_spot){32, 13}) == SEEDLING_PROP_STALL);
+        RB_EXPECT(seedling_map_get_prop(&map, (seedling_spot){27, 14}) == SEEDLING_PROP_COUNT);
+        RB_EXPECT(seedling_map_get_prop(&map, (seedling_spot){-1, 0}) == SEEDLING_PROP_COUNT);
+        /* A layer with tiles of the other sheet has none of them. */
+        RB_EXPECT(seedling_map_check_props(map.tiles, map.props));
+        RB_EXPECT(!seedling_map_check_props(map.tiles, map.ground));
         /* The well, and the pond of the lot below. */
         RB_EXPECT_EQ_UINT(wells, 1);
         RB_EXPECT_EQ_UINT(closed_wells, 24);

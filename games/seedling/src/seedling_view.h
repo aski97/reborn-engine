@@ -21,11 +21,12 @@
 #include "seedling_input.h"
 #include "seedling_map.h"
 #include "seedling_rules.h"
+#include "seedling_sheets.h"
 
 typedef enum seedling_sheet {
-    SEEDLING_SHEET_OWN,  /* the game's: the farmer, the tulip, the pumpkin... */
-    SEEDLING_SHEET_FARM, /* Kenney's: the soil, the carrot, the weeds, the stones, some tools */
-    SEEDLING_SHEET_TOWN, /* Kenney's: the fences, the trees, the first axe and pickaxe */
+    SEEDLING_SHEET_TILES, /* what fits a cell: plants, soil, fences, tools; seedling_tile */
+    SEEDLING_SHEET_FARMER,
+    SEEDLING_SHEET_PROPS, /* what is larger than a cell: trees, buildings; seedling_prop */
     SEEDLING_SHEET_COUNT,
 } seedling_sheet;
 
@@ -54,7 +55,7 @@ typedef struct seedling_view {
     seedling_bubble bubble;
 } seedling_view;
 
-/* The cell of the game's sheet that shows the farmer, mirrored or not. */
+/* The cell of the farmer's sheet that shows it, mirrored or not. */
 typedef struct seedling_pose {
     u32  cell;
     bool flip_x;
@@ -85,8 +86,14 @@ rb_camera2d seedling_view_camera(const seedling_view *view, const seedling_state
 seedling_pose seedling_view_pose(const seedling_farmer *farmer);
 
 /*
+ * The row of cells the farmer is drawn before, `feet` being its position: what stands
+ * in that one and in the nearer covers it.
+ */
+i32 seedling_view_row(rb_vec2 feet);
+
+/*
  * The hoed soil at `spot`, which must be: dark when its plant is watered, light
- * when it is dry, joined with the hoed cells at its sides into one row.
+ * when it is dry, joined with the hoed cells at its four sides into one bed.
  */
 seedling_picture seedling_view_soil(const seedling_state *state, seedling_spot spot);
 
@@ -99,8 +106,8 @@ bool seedling_view_fence(const seedling_ground *ground, seedling_spot spot, seed
 /* A plant as far as it is, or dead; `cell` must have one. */
 seedling_picture seedling_view_plant(const seedling_cell *cell);
 
-/* An obstacle, which is not NONE. */
-seedling_picture seedling_view_obstacle(seedling_obstacle obstacle);
+/* An obstacle, which is not NONE: the trees are of two shapes, by where they are. */
+seedling_picture seedling_view_obstacle(seedling_obstacle obstacle, seedling_spot spot);
 
 /*
  * What is missing, which is not nothing: the tool that clears `obstacle`, of the
@@ -110,13 +117,16 @@ seedling_picture seedling_view_lack(seedling_lack lack, seedling_obstacle obstac
                                     seedling_plant plant);
 
 /*
- * The garden through `camera`: the soil and the plants, the obstacles, the fences
- * of the lots for sale; the cell the farmer works outlined, bright when Space would
- * do something there or a job is under way, orange when something is missing for
- * it; the farmer, between `previous` and where it is now, over what is solid, under
- * what covers it; over all of it the bar of the job under way and the bubble. Then,
- * over the garden, the menu, or in a corner of the window what Space would do, what
- * is missing for it, or the job under way. Only inside the game's `render`.
+ * The garden through `camera`: the ground and the hoed soil; what stands on it, row
+ * by row from the far one, so that the nearer covers what is behind: the fences of
+ * the lots for sale, the trees and the buildings, the obstacles, the plants, and
+ * among them the farmer, between `previous` and where it is now. Over all of it, to be
+ * read behind a tree too: the wild seeds there, the drops of the plants to water, the
+ * outline of the cell the farmer works, bright when Space would do something there or a
+ * job is under way, orange when something is missing for it, the bar of that job, the
+ * bubble.
+ * Then the menu, or in a corner of the window what Space would do, what is missing for
+ * it, or the job under way. Only inside the game's `render`.
  */
 void seedling_view_draw(const seedling_view *view, const seedling_map *map, const seedling_art *art,
                         const seedling_farmer *previous, const seedling_state *state,

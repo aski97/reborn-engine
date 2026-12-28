@@ -18,7 +18,7 @@ reborn_add_game(seedling
         tests/test_seedling_tuning.c
         tests/test_seedling_view.c
 )
-# The garden is a map made with Tiled.
+# The garden is a map in Tiled's format.
 target_link_libraries(seedling PRIVATE Reborn::Tilemap)
 if(REBORN_BUILD_TESTS)
     target_link_libraries(seedling_tests PRIVATE Reborn::Tilemap)

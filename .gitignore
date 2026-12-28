@@ -15,6 +15,9 @@ CLAUDE.local.md
 .idea/
 .cache/
 
+# Python, for the art
+__pycache__/
+
 # OS
 .DS_Store
 Thumbs.db

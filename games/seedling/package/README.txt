@@ -43,5 +43,5 @@ If the game does not start, the log says why: logs/seedling.log.jsonl.
 CREDITS AND LICENSE
 -------------------
 
-Made with Reborn Engine. Most of the art is CC0, by Kenney: CREDITS.md
-says which. The game is under the MIT license: LICENSE.
+Made with Reborn Engine. The art is made for this game: CREDITS.md.
+The game is under the MIT license: LICENSE.

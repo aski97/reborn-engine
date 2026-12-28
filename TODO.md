@@ -144,9 +144,10 @@ Seedling's shop and a settings page in each game
       boulders, brambles, each with its tool. The tools come from a command until the shop sells
       them (ADR seedling-0001)
   - [x] What is missing for an action told to the player: the tool, water, seeds
-- [ ] Art of our own, in a style of our own, in place of Kenney's: what the game needs is drawn, not
-      looked for in a pack (the ground, more crops and their seeds, other characters). Before the
-      animations, which are drawn in that style
+- [x] Art of our own, in a style of our own, in place of Kenney's: warm colors, an outline in each
+      thing's own shade (ADR seedling-0001). More crops and the customers are drawn when they come
+  - [x] Its sources as text and code, the map too; a script writes the images and the pictures' names
+  - [x] A farmer, trees and buildings taller than a cell, drawn by rows, the nearer over the farther
 - [ ] The player's land told apart from the meadow, and why nothing can be done where the cell is not
       one for it (soil not hoed, grass that is not the player's)
 - [ ] Animations: the farmer working, the plants, the water
@@ -161,6 +162,7 @@ Seedling's shop and a settings page in each game
       do not fit a page
 
 **The shop and the growth**
+- [ ] How other simulators pace money and rewards, looked into before the prices and the shop
 - [ ] The garden's state always on screen: money, seeds, harvest, water
 - [ ] The stall, where customers come on foot (ADR seedling-0001)
   - [ ] Looked into before the code: how often they come and what they pick, how much the shelves
@@ -182,6 +184,7 @@ Seedling's shop and a settings page in each game
       water the plants that were thirsty, as `seedling.retune` takes care of
 - [ ] A save that failed (a full disk) told to the player, not only to the log: the outcome of a file
       written in the background (ADR 0077)
+- [ ] Played by a few agents before the release: where one gets stuck, what is not understood
 - [ ] To weigh when it has them, as Blink and Orbit each write their own: the effects' slots, and
       reading and writing `save.json` and `settings.json` around the game's document
 
@@ -194,6 +197,13 @@ Seedling's shop and a settings page in each game
 
 The three games better in how they play, from playing them, Seedling above all; what each one gets
 is chosen when it starts.
+- [ ] Seedling evaluated, to choose among the ideas below and find those missing
+  - [ ] Studied: other simulators, real gardens and markets, what keeps a player for hours
+  - [ ] Reviewed by role: progression and economy, interface, story and setting, the first minutes,
+        accessibility
+  - [ ] Played by agents as different people would, by keys and images alone; and by real people,
+        for what agents cannot tell: whether it is fun
+  - [ ] What comes out in one list, by weight: what to add, change or drop
 - [ ] Seedling, a larger game: ideas still to open, one at a time. Not all in this version: some wait
       until the core of the game is solid
   - [ ] Wood and stone from what is cleared: sold, built with, wood burned as fuel. Trees growing

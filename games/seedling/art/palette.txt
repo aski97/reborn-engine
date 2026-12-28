@@ -1,0 +1,23 @@
+; The colors, four for each material, from the light to the dark. The outline of a
+; figure is not here: it is the darkest color it touches, darker still.
+grass   b9cf6b a3c05a 8fae4e 7a9944
+path    ecd0a0 dfbb86 cda26e b58758
+soil    a9744c 94613f 7c4e35 633c2b
+wet     7a5140 674134 553329 432720
+leaf    a8c552 7ea547 56833f 3b6239
+pine    7fae5c 568a4f 3a6b47 294e3c
+wood    d9a066 b97c4b 935a39 6b3d2c
+stone   dcd6c8 b5afa6 8c8784 625f65
+water   b6e3e0 7cc4d0 4f9fbb 3b7a9c
+red     f0876a d9573f b03a35 7d2830
+cream   fff3d6 f3dcb2 d9b98c b08e68
+orange  ffc861 f09a3a d0702c 9a4a24
+skin    ffd9ae f0b98a d08f67 a0634c
+hair    9a5a35 7a4229 5a2f22 40211b
+hat     f3d27a dcae55 b9853e 8a5c2e
+denim   7f9cc0 5d79a5 455b86 324166
+boot    7a4a35 5e3629 45271f 301b18
+violet  d9a5dd b377c4 87529f 5d3a73
+hay     f7dc84 e3b952 c08f3c 8f642d
+withered a58a5a 86693f 664b30 493424
+dark    4a2f3a 34202a 2a1822 1e0e18

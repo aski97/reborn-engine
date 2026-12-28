@@ -4,14 +4,15 @@
  */
 
 /*
- * The garden's map, made with Tiled (assets/maps/garden.tmj): what the rules
- * need of it, and its layers for the view.
+ * The garden's map, in Tiled's format (assets/maps/garden.tmj, which art/build.py
+ * makes of art/garden.txt): what the rules need of it, and its layers for the view.
  *
- * What the game looks for by name: the layers of tiles `ground`, `solid` (every
- * cell with a tile stops the farmer) and `above` (drawn over the farmer); one
- * layer for each kind of obstacle, `weeds`, `trees`, `stones`, `trunks`,
- * `boulders` and `brambles`: their tiles are for who edits the map, the game draws
- * its own, since they are cleared; the point `start`, where the farmer's feet
+ * What the game looks for by name: the layers of tiles `ground` and `details`,
+ * drawn under everything; `props`, what stands on the ground and stays, whose tiles
+ * are those of the props' sheet; `solid` (every cell with a tile stops the farmer),
+ * never drawn; one layer for each kind of obstacle, `weeds`, `trees`, `stones`,
+ * `trunks`, `boulders` and `brambles`: their tiles are for who looks at the map, the
+ * game draws its own, since they are cleared; the point `start`, where the farmer's feet
  * begin, in a cell that does not stop the farmer; the rectangles, one or more of
  * each, that mark the cells they touch: `land` (the player's), `lot` (land for
  * sale, closed until it is bought; its fence is not in the map), `meadow` (where
@@ -25,12 +26,13 @@
 #include <reborn/tilemap/tilemap.h>
 
 #include "seedling_rules.h"
+#include "seedling_sheets.h"
 
 typedef struct seedling_map {
     rb_tilemap *tiles;
     u32         ground; /* its layers of tiles */
-    u32         solid;
-    u32         above;
+    u32         details;
+    u32         props;
     rb_vec2     start;
 } seedling_map;
 
@@ -48,6 +50,12 @@ bool seedling_map_load(seedling_map *map, rb_assets *assets, rb_renderer *render
  */
 bool seedling_map_put_obstacle(seedling_ground *ground, seedling_spot spot,
                                seedling_obstacle obstacle);
+
+/* False (logged) when a cell of `layer` has a tile that is not one of the props' sheet. */
+bool seedling_map_check_props(const rb_tilemap *tiles, u32 layer);
+
+/* What stands at `spot`, and stays; SEEDLING_PROP_COUNT: nothing, as outside the garden. */
+seedling_prop seedling_map_get_prop(const seedling_map *map, seedling_spot spot);
 
 /* Frees the map. */
 void seedling_map_unload(seedling_map *map);

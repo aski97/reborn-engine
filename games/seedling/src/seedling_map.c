@@ -147,6 +147,31 @@ static bool map_check_start(const seedling_ground *ground, rb_vec2 start) {
     return true;
 }
 
+/* The props' sheet comes after the tiles', whose numbers begin at 1. */
+#define MAP_FIRST_PROP ((u32)SEEDLING_TILE_COUNT + 1u)
+
+bool seedling_map_check_props(const rb_tilemap *tiles, u32 layer) {
+    rb_tilemap_info info = rb_tilemap_get_info(tiles);
+    for (u32 y = 0; y < info.height; ++y) {
+        for (u32 x = 0; x < info.width; ++x) {
+            u32 tile = rb_tilemap_get_cell(tiles, layer, (i32)x, (i32)y).tile;
+            if (tile != 0 &&
+                (tile < MAP_FIRST_PROP || tile - MAP_FIRST_PROP >= (u32)SEEDLING_PROP_COUNT)) {
+                RB_LOG_ERROR("Map: tile %u at %u, %u of 'props' is not in the props' sheet", tile,
+                             x, y);
+                return false;
+            }
+        }
+    }
+    return true;
+}
+
+seedling_prop seedling_map_get_prop(const seedling_map *map, seedling_spot spot) {
+    RB_ASSERT(map != NULL);
+    u32 tile = rb_tilemap_get_cell(map->tiles, map->props, spot.x, spot.y).tile;
+    return tile == 0 ? SEEDLING_PROP_COUNT : (seedling_prop)(tile - MAP_FIRST_PROP);
+}
+
 static bool map_read(seedling_map *map, seedling_ground *ground) {
     rb_tilemap_info info = rb_tilemap_get_info(map->tiles);
     if (info.cell_size.x != SEEDLING_CELL || info.cell_size.y != SEEDLING_CELL ||
@@ -156,9 +181,12 @@ static bool map_read(seedling_map *map, seedling_ground *ground) {
                      SEEDLING_MAX_CELLS, (double)SEEDLING_CELL, (double)SEEDLING_CELL);
         return false;
     }
+    u32 solid;
     if (!map_find_tiles(map->tiles, RB_STRING("ground"), &map->ground) ||
-        !map_find_tiles(map->tiles, RB_STRING("solid"), &map->solid) ||
-        !map_find_tiles(map->tiles, RB_STRING("above"), &map->above) ||
+        !map_find_tiles(map->tiles, RB_STRING("details"), &map->details) ||
+        !map_find_tiles(map->tiles, RB_STRING("props"), &map->props) ||
+        !map_find_tiles(map->tiles, RB_STRING("solid"), &solid) ||
+        !seedling_map_check_props(map->tiles, map->props) ||
         !map_find_start(map->tiles, &map->start)) {
         return false;
     }
@@ -166,7 +194,7 @@ static bool map_read(seedling_map *map, seedling_ground *ground) {
     for (u32 y = 0; y < info.height; ++y) {
         for (u32 x = 0; x < info.width; ++x) {
             ground->cells[y * info.width + x].solid =
-                rb_tilemap_get_cell(map->tiles, map->solid, (i32)x, (i32)y).tile != 0;
+                rb_tilemap_get_cell(map->tiles, solid, (i32)x, (i32)y).tile != 0;
         }
     }
     /* The wells last: a pond is inside a lot. */

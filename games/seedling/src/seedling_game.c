@@ -345,9 +345,9 @@ static bool game_init(void *state, rb_app *app) {
     }
     rb_renderer           *renderer = rb_app_get_renderer(app);
     static const rb_string SHEETS[SEEDLING_SHEET_COUNT] = {
-        [SEEDLING_SHEET_OWN] = RB_STRING("images/seedling.png"),
-        [SEEDLING_SHEET_FARM] = RB_STRING("images/tiny_farm.png"),
-        [SEEDLING_SHEET_TOWN] = RB_STRING("images/tiny_town.png"),
+        [SEEDLING_SHEET_TILES] = RB_STRING("images/tiles.png"),
+        [SEEDLING_SHEET_FARMER] = RB_STRING("images/farmer.png"),
+        [SEEDLING_SHEET_PROPS] = RB_STRING("images/props.png"),
     };
     for (u32 i = 0; i < SEEDLING_SHEET_COUNT; ++i) {
         game->art.sheets[i] = rb_assets_load_texture(assets, SHEETS[i], NULL);

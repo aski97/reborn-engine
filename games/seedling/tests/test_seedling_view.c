@@ -162,10 +162,10 @@ RB_TEST(seedling_view, the_farmer_stands_facing_each_way) {
     const struct {
         seedling_facing facing;
         seedling_pose   pose;
-    } cases[] = {{SEEDLING_FACING_DOWN, {0, false}},
-                 {SEEDLING_FACING_UP, {3, false}},
-                 {SEEDLING_FACING_RIGHT, {6, false}},
-                 {SEEDLING_FACING_LEFT, {6, true}}};
+    } cases[] = {{SEEDLING_FACING_DOWN, {SEEDLING_FARMER_CELL_DOWN, false}},
+                 {SEEDLING_FACING_UP, {SEEDLING_FARMER_CELL_UP, false}},
+                 {SEEDLING_FACING_RIGHT, {SEEDLING_FARMER_CELL_RIGHT, false}},
+                 {SEEDLING_FACING_LEFT, {SEEDLING_FARMER_CELL_RIGHT, true}}};
     for (u32 i = 0; i < RB_ARRAY_COUNT(cases); ++i) {
         seedling_pose pose = seedling_view_pose(&(seedling_farmer){.facing = cases[i].facing});
         RB_EXPECT_EQ_UINT(pose.cell, cases[i].pose.cell);
@@ -175,32 +175,49 @@ RB_TEST(seedling_view, the_farmer_stands_facing_each_way) {
 
 /* A step as soon as the walk begins, then standing, the other step, standing. */
 RB_TEST(seedling_view, the_farmer_walks_in_its_own_cells) {
-    const u32 cells[] = {4, 3, 5, 3, 4};
+    const u32 cells[] = {SEEDLING_FARMER_CELL_UP_STEP_1, SEEDLING_FARMER_CELL_UP,
+                         SEEDLING_FARMER_CELL_UP_STEP_2, SEEDLING_FARMER_CELL_UP,
+                         SEEDLING_FARMER_CELL_UP_STEP_1};
     for (u32 i = 0; i < RB_ARRAY_COUNT(cells); ++i) {
         seedling_farmer farmer = {.facing = SEEDLING_FACING_UP, .walk_time = DT + (f32)i * 0.13f};
         RB_EXPECT_EQ_UINT(seedling_view_pose(&farmer).cell, cells[i]);
     }
 }
 
+/* The one its feet are in, to the edge where what is solid below stops them: no jump there. */
+RB_TEST(seedling_view, the_farmer_is_drawn_with_the_row_its_feet_are_in) {
+    const f32 edge = 28.0f * SEEDLING_CELL - SEEDLING_FEET.y * 0.5f;
+    RB_EXPECT_EQ_INT(seedling_view_row((rb_vec2){300.0f, edge - 1.2f}), 27);
+    RB_EXPECT_EQ_INT(seedling_view_row((rb_vec2){300.0f, edge}), 27);
+    RB_EXPECT_EQ_INT(seedling_view_row((rb_vec2){300.0f, edge + 0.5f}), 28);
+}
+
 /* ============================================================================
  * Garden
  * ========================================================================== */
 
-/* Cells hoed side by side are one row of soil; one above another are two. */
-RB_TEST(seedling_view, hoed_cells_join_into_rows) {
+/* Joined at its four sides, 1 up, 2 right, 4 down, 8 left: cells at a corner stay apart. */
+RB_TEST(seedling_view, hoed_cells_join_into_beds) {
     seedling_state state = garden((rb_vec2){300.0f, 256.0f});
     seedling_cell *row = &state.ground.cells[5 * 48];
     row[10].hoed = row[11].hoed = row[12].hoed = true;
-    row[20].hoed = row[20 + 48].hoed = true;
-    RB_EXPECT_EQ_UINT(seedling_view_soil(&state, (seedling_spot){10, 5}).cell, 60);
-    RB_EXPECT_EQ_UINT(seedling_view_soil(&state, (seedling_spot){11, 5}).cell, 61);
-    RB_EXPECT_EQ_UINT(seedling_view_soil(&state, (seedling_spot){12, 5}).cell, 62);
-    RB_EXPECT_EQ_UINT(seedling_view_soil(&state, (seedling_spot){20, 5}).cell, 63);
+    row[20].hoed = row[20 + 48].hoed = row[21 + 96].hoed = true;
+    const struct {
+        seedling_spot spot;
+        u32           joined;
+    } cases[] = {{{10, 5}, 2}, {{11, 5}, 10}, {{12, 5}, 8},
+                 {{20, 5}, 4}, {{20, 6}, 1},  {{21, 7}, 0}};
+    for (u32 i = 0; i < RB_ARRAY_COUNT(cases); ++i) {
+        RB_EXPECT_EQ_UINT(seedling_view_soil(&state, cases[i].spot).cell,
+                          (u32)SEEDLING_TILE_SOIL_DRY + cases[i].joined);
+    }
     /* Dark under a plant just watered, light again when it is thirsty. */
     row[11].plant = SEEDLING_PLANT_CARROT;
-    RB_EXPECT_EQ_UINT(seedling_view_soil(&state, (seedling_spot){11, 5}).cell, 49);
+    RB_EXPECT_EQ_UINT(seedling_view_soil(&state, (seedling_spot){11, 5}).cell,
+                      (u32)SEEDLING_TILE_SOIL_WET + 10u);
     row[11].dry = 31.0f;
-    RB_EXPECT_EQ_UINT(seedling_view_soil(&state, (seedling_spot){11, 5}).cell, 61);
+    RB_EXPECT_EQ_UINT(seedling_view_soil(&state, (seedling_spot){11, 5}).cell,
+                      (u32)SEEDLING_TILE_SOIL_DRY + 10u);
 }
 
 /* A lot of 3x3 cells: a fence all around, inside it, and nothing in the middle nor beside it. */
@@ -211,13 +228,19 @@ RB_TEST(seedling_view, a_closed_lot_has_a_fence_along_its_edges) {
             ground.cells[y * ground.width + x].closed = true;
         }
     }
-    const u32        fences[3][3] = {{44, 45, 46}, {56, 0, 58}, {68, 81, 70}};
+    const seedling_tile none = SEEDLING_TILE_COUNT;
+    const seedling_tile fences[3][3] = {
+        {SEEDLING_TILE_FENCE_TOP_LEFT, SEEDLING_TILE_FENCE_TOP, SEEDLING_TILE_FENCE_TOP_RIGHT},
+        {SEEDLING_TILE_FENCE_LEFT, none, SEEDLING_TILE_FENCE_RIGHT},
+        {SEEDLING_TILE_FENCE_BOTTOM_LEFT, SEEDLING_TILE_FENCE_BOTTOM,
+         SEEDLING_TILE_FENCE_BOTTOM_RIGHT}};
     seedling_picture fence;
     for (i32 y = 0; y < 3; ++y) {
         for (i32 x = 0; x < 3; ++x) {
             bool there = seedling_view_fence(&ground, (seedling_spot){x + 1, y}, &fence);
-            RB_EXPECT(there == (fences[y][x] != 0));
-            RB_EXPECT(!there || (fence.sheet == SEEDLING_SHEET_TOWN && fence.cell == fences[y][x]));
+            RB_EXPECT(there == (fences[y][x] != none));
+            RB_EXPECT(!there ||
+                      (fence.sheet == SEEDLING_SHEET_TILES && fence.cell == (u32)fences[y][x]));
         }
         RB_EXPECT(!seedling_view_fence(&ground, (seedling_spot){0, y}, &fence));
         RB_EXPECT(!seedling_view_fence(&ground, (seedling_spot){4, y}, &fence));
@@ -284,17 +307,16 @@ RB_TEST(seedling_view, a_bubble_shows_what_was_missing_then_goes) {
 
 RB_TEST(seedling_view, a_plant_looks_as_far_as_it_is) {
     seedling_cell cell = {.plant = SEEDLING_PLANT_CARROT, .grown = 0.4f};
-    RB_EXPECT_EQ_UINT(seedling_view_plant(&cell).cell, 4);
+    RB_EXPECT_EQ_UINT(seedling_view_plant(&cell).cell, SEEDLING_TILE_CARROT_SPROUT);
     cell.grown = 0.5f;
-    RB_EXPECT_EQ_UINT(seedling_view_plant(&cell).cell, 5);
+    RB_EXPECT_EQ_UINT(seedling_view_plant(&cell).cell, SEEDLING_TILE_CARROT_HALF);
     cell.grown = 0.99f;
-    RB_EXPECT_EQ_UINT(seedling_view_plant(&cell).cell, 5);
+    RB_EXPECT_EQ_UINT(seedling_view_plant(&cell).cell, SEEDLING_TILE_CARROT_HALF);
     cell.grown = 1.0f;
-    RB_EXPECT_EQ_UINT(seedling_view_plant(&cell).cell, 6);
+    RB_EXPECT_EQ_UINT(seedling_view_plant(&cell).cell, SEEDLING_TILE_CARROT_RIPE);
     cell.grown = 0.7f;
     cell.dead = true;
-    RB_EXPECT_EQ_UINT(seedling_view_plant(&cell).cell, 7);
+    RB_EXPECT_EQ_UINT(seedling_view_plant(&cell).cell, SEEDLING_TILE_CARROT_DEAD);
     cell.grown = 0.1f;
-    RB_EXPECT(seedling_view_plant(&cell).sheet == SEEDLING_SHEET_OWN);
-    RB_EXPECT_EQ_UINT(seedling_view_plant(&cell).cell, 40);
+    RB_EXPECT_EQ_UINT(seedling_view_plant(&cell).cell, SEEDLING_TILE_SPROUT_DEAD);
 }
