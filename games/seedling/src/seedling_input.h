@@ -12,9 +12,10 @@
  * Space and Enter do what the cell asks for. Where it takes several things there
  * is a menu to choose from: Enter always opens it; Space does the last choice, or
  * the only thing that can be done, and opens it when there is neither. Held,
- * Space goes on with the same work at each new cell that takes it. During a job
- * neither key begins anything. The menu's widgets are here, their look is the
- * view's.
+ * Space goes on with the same work at each new cell that takes it. Where
+ * something is missing, as the tool for a tree, they ask for it all the same: the
+ * rules refuse, and the player is told why. During a job neither key begins
+ * anything. The menu's widgets are here, their look is the view's.
  */
 #ifndef SEEDLING_INPUT_H
 #define SEEDLING_INPUT_H
@@ -26,7 +27,7 @@
 
 #include "seedling_rules.h"
 
-/* Hoe, water, fill, gather, and one for each plant. */
+/* Every action, planting once for each plant. */
 #define SEEDLING_MAX_CHOICES (SEEDLING_ACTION_PLANT + SEEDLING_PLANT_COUNT - 1u)
 
 /* What the player had the farmer do last, and where. */
@@ -52,6 +53,7 @@ typedef enum seedling_use {
     SEEDLING_USE_NOTHING,
     SEEDLING_USE_ACT,
     SEEDLING_USE_CHOOSE, /* it opens the menu */
+    SEEDLING_USE_LACK,   /* the cell is one for the action, but something is missing */
 } seedling_use;
 
 /*
@@ -68,8 +70,8 @@ typedef struct seedling_menu {
 
 /*
  * Takes in `event`: what is held, the menu opened, moved in and closed. True with
- * `out` set when the player does something. `camera` and `window` are what the
- * garden is seen through, for the menu's place.
+ * `out` set when the player asks for something, which the rules may refuse.
+ * `camera` and `window` are what the garden is seen through, for the menu's place.
  */
 bool seedling_input_event(seedling_input *input, const rb_event *event, const seedling_state *state,
                           const rb_camera2d *camera, rb_vec2 window, rb_arena *frame,
@@ -86,7 +88,7 @@ bool seedling_input_repeat(seedling_input *input, const seedling_state *state,
 
 /*
  * What Space would do, menu closed: ACT sets `out`, CHOOSE to the first that can
- * be chosen. NOTHING during a job.
+ * be chosen, LACK to what cannot be done. NOTHING during a job.
  */
 seedling_use seedling_input_use(const seedling_input *input, const seedling_state *state,
                                 seedling_action *out);
@@ -96,9 +98,15 @@ void seedling_input_menu(const seedling_input *input, const seedling_state *stat
                          const rb_camera2d *camera, rb_vec2 window, rb_arena *frame,
                          seedling_menu *out);
 
-/* An action as the player reads it, with what is left for it: "hoe", "fill can 5/8", "carrot 6". */
+/*
+ * An action on the cell in front as the player reads it, with what is left for it
+ * or what it clears: "hoe", "fill can 5/8", "carrot 6", "chop tree".
+ */
 rb_string seedling_input_label(const seedling_state *state, seedling_action action,
                                rb_arena *frame);
+
+/* What is missing for the action, as the player reads it: "needs an axe"; empty if nothing is. */
+rb_string seedling_input_lack_label(const seedling_state *state, seedling_action action);
 
 /*
  * The window as the interface measures it. A unit is half as large as the

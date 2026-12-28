@@ -184,6 +184,12 @@ RB_TEST(seedling_input, space_does_what_the_cell_asks_for) {
          SEEDLING_ACTION_GATHER},
         {{.hoed = true}, SEEDLING_USE_CHOOSE, SEEDLING_ACTION_PLANT},
         {{.place = SEEDLING_PLACE_MEADOW}, SEEDLING_USE_NOTHING, SEEDLING_ACTION_HOE},
+        {{.place = SEEDLING_PLACE_LAND, .obstacle = SEEDLING_OBSTACLE_WEEDS},
+         SEEDLING_USE_ACT,
+         SEEDLING_ACTION_PULL},
+        {{.place = SEEDLING_PLACE_LAND, .obstacle = SEEDLING_OBSTACLE_TREE},
+         SEEDLING_USE_LACK,
+         SEEDLING_ACTION_CHOP},
     };
     static scene at;
     for (u32 i = 0; i < RB_ARRAY_COUNT(cases); ++i) {
@@ -192,11 +198,66 @@ RB_TEST(seedling_input, space_does_what_the_cell_asks_for) {
         at.state.water = 4;
         seedling_action action;
         RB_EXPECT(seedling_input_use(&at.input, &at.state, &action) == cases[i].use);
-        bool act = cases[i].use == SEEDLING_USE_ACT;
-        RB_EXPECT(tap(&at, RB_KEY_SPACE, &action) == act);
-        RB_EXPECT(!act || action.type == cases[i].does);
+        bool asks = cases[i].use == SEEDLING_USE_ACT || cases[i].use == SEEDLING_USE_LACK;
+        RB_EXPECT(tap(&at, RB_KEY_SPACE, &action) == asks);
+        RB_EXPECT(!asks || action.type == cases[i].does);
         RB_EXPECT(at.input.menu_open == (cases[i].use == SEEDLING_USE_CHOOSE));
     }
+}
+
+/* Asked for all the same, for the rules to say why not; with nothing to go on with after it. */
+RB_TEST(seedling_input, what_is_missing_is_told) {
+    const struct {
+        seedling_cell cell;
+        const char   *says;
+        const char   *better; /* with an axe and a pickaxe of the first level; NULL: nothing */
+    } cases[] = {
+        {{.obstacle = SEEDLING_OBSTACLE_TREE}, "needs an axe", NULL},
+        {{.obstacle = SEEDLING_OBSTACLE_STONE}, "needs a pickaxe", NULL},
+        {{.obstacle = SEEDLING_OBSTACLE_TRUNK}, "needs a better axe", "needs a better axe"},
+        {{.obstacle = SEEDLING_OBSTACLE_BOULDER},
+         "needs a better pickaxe",
+         "needs a better pickaxe"},
+        {{.obstacle = SEEDLING_OBSTACLE_BRAMBLES}, "needs a scythe", "needs a scythe"},
+        {{.hoed = true}, "no seeds", "no seeds"},
+        {{.hoed = true, .plant = SEEDLING_PLANT_TULIP}, "the can is empty", "the can is empty"},
+    };
+    static scene at;
+    for (u32 i = 0; i < RB_ARRAY_COUNT(cases); ++i) {
+        scene_start(&at);
+        *front(&at) = cases[i].cell;
+        at.state.water = 0;
+        for (u32 plant = 0; plant < SEEDLING_PLANT_COUNT; ++plant) {
+            at.state.seeds[plant] = 0;
+        }
+        seedling_action action;
+        RB_EXPECT(seedling_input_use(&at.input, &at.state, &action) == SEEDLING_USE_LACK);
+        RB_EXPECT_EQ_STR(seedling_input_lack_label(&at.state, action), cases[i].says);
+        RB_EXPECT(tap(&at, RB_KEY_SPACE, &action) && !at.input.work.any);
+        at.state.tools[SEEDLING_TOOL_AXE] = 1;
+        at.state.tools[SEEDLING_TOOL_PICKAXE] = 1;
+        rb_string better = seedling_input_lack_label(&at.state, action);
+        if (cases[i].better == NULL) {
+            RB_EXPECT_EQ_UINT(better.length, 0);
+        } else {
+            RB_EXPECT_EQ_STR(better, cases[i].better);
+        }
+    }
+}
+
+/* Not the first of the list: the packet shown is of the seed the player was sowing. */
+RB_TEST(seedling_input, the_seeds_missing_are_the_last_chosen) {
+    static scene at;
+    scene_start(&at);
+    front(&at)->hoed = true;
+    at.input.choice =
+        (seedling_action){.type = SEEDLING_ACTION_PLANT, .plant = SEEDLING_PLANT_PUMPKIN};
+    for (u32 plant = 0; plant < SEEDLING_PLANT_COUNT; ++plant) {
+        at.state.seeds[plant] = 0;
+    }
+    seedling_action action;
+    RB_EXPECT(seedling_input_use(&at.input, &at.state, &action) == SEEDLING_USE_LACK);
+    RB_EXPECT(action.plant == SEEDLING_PLANT_PUMPKIN);
 }
 
 RB_TEST(seedling_input, the_repeats_of_a_held_space_do_nothing) {
@@ -251,6 +312,22 @@ RB_TEST(seedling_input, a_held_space_goes_on_at_the_next_cells) {
     RB_EXPECT(!repeats(&at, &action) && !at.input.menu_open);
     move_on(&at);
     release(&at, RB_KEY_SPACE);
+    RB_EXPECT(!repeats(&at, &action));
+}
+
+/* Trees and trunks with the axe, but no weeds after them: that is another work. */
+RB_TEST(seedling_input, a_held_space_goes_on_with_the_same_tool) {
+    static scene at;
+    scene_start(&at);
+    at.state.tools[SEEDLING_TOOL_AXE] = 2;
+    front(&at)->obstacle = SEEDLING_OBSTACLE_TREE;
+    seedling_action action;
+    RB_EXPECT(press(&at, RB_KEY_SPACE, &action) && action.type == SEEDLING_ACTION_CHOP);
+    move_on(&at);
+    front(&at)->obstacle = SEEDLING_OBSTACLE_TRUNK;
+    RB_EXPECT(repeats(&at, &action) && action.type == SEEDLING_ACTION_CHOP);
+    move_on(&at);
+    front(&at)->obstacle = SEEDLING_OBSTACLE_WEEDS;
     RB_EXPECT(!repeats(&at, &action));
 }
 
@@ -405,7 +482,7 @@ RB_TEST(seedling_input, the_menu_has_what_the_cell_takes_and_how_much_is_left) {
     RB_EXPECT(!menu.list.items[0].disabled && menu.list.items[1].disabled);
 }
 
-/* With one thing to do Enter does it, as Space; with nothing left for it, neither does. */
+/* With one thing to do Enter does it, as Space; both ask for it with nothing left for it too. */
 RB_TEST(seedling_input, enter_does_the_only_thing_a_cell_is_for) {
     static scene at;
     scene_start(&at);
@@ -417,8 +494,12 @@ RB_TEST(seedling_input, enter_does_the_only_thing_a_cell_is_for) {
     *front(&at) = (seedling_cell){.hoed = true, .plant = SEEDLING_PLANT_CARROT, .dry = 40.0f};
     RB_EXPECT(tap(&at, RB_KEY_KP_ENTER, &action) && action.type == SEEDLING_ACTION_WATER);
     at.state.water = 0;
+    RB_EXPECT(tap(&at, RB_KEY_ENTER, &action) && tap(&at, RB_KEY_SPACE, &action));
+    RB_EXPECT(action.type == SEEDLING_ACTION_WATER && !at.input.menu_open);
+    /* A full can lacks nothing. */
+    *front(&at) = (seedling_cell){.place = SEEDLING_PLACE_WELL, .solid = true};
+    at.state.water = TUNING.can_doses;
     RB_EXPECT(!tap(&at, RB_KEY_ENTER, &action) && !tap(&at, RB_KEY_SPACE, &action));
-    RB_EXPECT(!at.input.menu_open);
 }
 
 /* The player reads what each is for: at the well the can is filled, no plant is watered. */
@@ -432,6 +513,10 @@ RB_TEST(seedling_input, an_action_says_what_is_left_for_it) {
     RB_EXPECT_EQ_STR(
         seedling_input_label(&at.state, (seedling_action){.type = SEEDLING_ACTION_FILL}, &at.frame),
         "fill can 4/8");
+    front(&at)->obstacle = SEEDLING_OBSTACLE_BOULDER;
+    RB_EXPECT_EQ_STR(seedling_input_label(
+                         &at.state, (seedling_action){.type = SEEDLING_ACTION_BREAK}, &at.frame),
+                     "break boulder");
 }
 
 /* Half the garden's scale, rounded up to a whole one: the texts stay sharp. */

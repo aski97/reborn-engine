@@ -8,12 +8,14 @@
  * need of it, and its layers for the view.
  *
  * What the game looks for by name: the layers of tiles `ground`, `solid` (every
- * cell with a tile stops the farmer) and `above` (drawn over the farmer); the
- * point `start`, where the farmer's feet begin, in a cell neither solid nor in a lot; the
- * rectangles, one or more of each, that mark the cells they touch: `land` (the
- * player's), `lot` (land for sale, closed until it is bought; its fence is not in
- * the map), `meadow` (where wild seeds appear) and `well` (where the can is
- * filled, a pond in a lot too).
+ * cell with a tile stops the farmer) and `above` (drawn over the farmer); one
+ * layer for each kind of obstacle, `weeds`, `trees`, `stones`, `trunks`,
+ * `boulders` and `brambles`: their tiles are for who edits the map, the game draws
+ * its own, since they are cleared; the point `start`, where the farmer's feet
+ * begin, in a cell that does not stop the farmer; the rectangles, one or more of
+ * each, that mark the cells they touch: `land` (the player's), `lot` (land for
+ * sale, closed until it is bought; its fence is not in the map), `meadow` (where
+ * wild seeds appear) and `well` (where the can is filled, a pond in a lot too).
  */
 #ifndef SEEDLING_MAP_H
 #define SEEDLING_MAP_H
@@ -39,6 +41,13 @@ typedef struct seedling_map {
  */
 bool seedling_map_load(seedling_map *map, rb_assets *assets, rb_renderer *renderer,
                        seedling_ground *ground);
+
+/*
+ * Covers the cell at `spot`, inside the garden. False (logged) when it is solid or
+ * covered already: once cleared, it must be free.
+ */
+bool seedling_map_put_obstacle(seedling_ground *ground, seedling_spot spot,
+                               seedling_obstacle obstacle);
 
 /* Frees the map. */
 void seedling_map_unload(seedling_map *map);

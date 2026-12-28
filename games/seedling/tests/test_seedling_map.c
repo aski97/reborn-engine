@@ -23,6 +23,76 @@ static bool lot_is(const seedling_ground *ground, i32 left, i32 top, bool closed
     return true;
 }
 
+/* One a cell, and never where something stays once it is cleared. */
+RB_TEST(seedling_map, an_obstacle_needs_a_free_cell) {
+    static seedling_ground ground; /* too large for the stack */
+    ground = (seedling_ground){.width = 3, .height = 2};
+    ground.cells[4].solid = true;
+    const seedling_spot free_spot = {2, 1};
+    RB_EXPECT(!seedling_map_put_obstacle(&ground, (seedling_spot){1, 1}, SEEDLING_OBSTACLE_TREE));
+    RB_EXPECT(ground.cells[4].obstacle == SEEDLING_OBSTACLE_NONE);
+    RB_EXPECT(seedling_map_put_obstacle(&ground, free_spot, SEEDLING_OBSTACLE_WEEDS));
+    RB_EXPECT(!seedling_map_put_obstacle(&ground, free_spot, SEEDLING_OBSTACLE_TREE));
+    RB_EXPECT(ground.cells[5].obstacle == SEEDLING_OBSTACLE_WEEDS);
+}
+
+/* Marks what a farmer without tools can walk to from `spot`, cells joined by a side. */
+static void reach(const seedling_ground *ground, seedling_spot spot, bool *reached) {
+    static const seedling_spot WAYS[] = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
+    static u32                 queue[SEEDLING_MAX_CELLS];
+    u32                        count = 0;
+    queue[count++] = (u32)spot.y * ground->width + (u32)spot.x;
+    reached[queue[0]] = true;
+    for (u32 i = 0; i < count; ++i) {
+        for (u32 way = 0; way < RB_ARRAY_COUNT(WAYS); ++way) {
+            seedling_spot next = {(i32)(queue[i] % ground->width) + WAYS[way].x,
+                                  (i32)(queue[i] / ground->width) + WAYS[way].y};
+            u32           index = (u32)next.y * ground->width + (u32)next.x;
+            if (!seedling_is_solid(ground, next) && !reached[index]) {
+                reached[index] = true;
+                queue[count++] = index;
+            }
+        }
+    }
+}
+
+/* Nobody is stuck without tools: clean soil and the well are reached from the start. */
+RB_TEST(seedling_map, a_farmer_without_tools_has_soil_and_water) {
+    static seedling_ground ground; /* too large for the stack */
+    static bool            reached[SEEDLING_MAX_CELLS];
+    rb_test_assets         test;
+    RB_REQUIRE(rb_test_assets_open(&test, rb_heap_allocator()));
+    seedling_map map;
+    bool         loaded = seedling_map_load(&map, test.assets, test.window.renderer, &ground);
+    RB_EXPECT(loaded);
+    if (loaded) {
+        reach(
+            &ground,
+            (seedling_spot){(i32)(map.start.x / SEEDLING_CELL), (i32)(map.start.y / SEEDLING_CELL)},
+            reached);
+        u32 soil = 0;
+        u32 wells = 0;
+        u32 kinds[SEEDLING_OBSTACLE_COUNT] = {0};
+        for (u32 i = 0; i < ground.width * ground.height; ++i) {
+            const seedling_cell *cell = &ground.cells[i];
+            soil += reached[i] && cell->place == SEEDLING_PLACE_LAND &&
+                            cell->obstacle == SEEDLING_OBSTACLE_NONE
+                        ? 1u
+                        : 0u;
+            /* From the cell below it, on the path. */
+            wells += cell->place == SEEDLING_PLACE_WELL && reached[i + ground.width] ? 1u : 0u;
+            ++kinds[cell->obstacle];
+        }
+        RB_EXPECT(soil >= 24);
+        RB_EXPECT_EQ_UINT(wells, 1);
+        for (u32 kind = 0; kind < SEEDLING_OBSTACLE_COUNT; ++kind) {
+            RB_EXPECT(kinds[kind] > 0);
+        }
+        seedling_map_unload(&map);
+    }
+    rb_test_assets_close(&test);
+}
+
 RB_TEST(seedling_map, the_games_map_has_its_land_its_lots_and_its_water) {
     static seedling_ground ground; /* too large for the stack */
     rb_test_assets         test;

@@ -268,14 +268,19 @@ static bool act(seedling_state *state, seedling_action action, seedling_event_ty
     return events.count == 1 && events.items[0].type == type;
 }
 
-/* Whether nothing is done, and nothing changes. */
+/* Whether nothing is done: an event says so when something is missing, none when nothing is. */
 static bool refused(seedling_state *state, seedling_action action) {
     seedling_events events;
+    seedling_lack   lack = seedling_get_lack(state, action);
     if (seedling_can_act(state, action)) {
         return false;
     }
     seedling_step(state, &action, 1, &(seedling_controls){0}, 0.0f, &events);
-    return events.count == 0;
+    if (lack == SEEDLING_LACK_NONE) {
+        return events.count == 0;
+    }
+    return events.count == 1 && events.items[0].type == SEEDLING_EVENT_REFUSED &&
+           events.items[0].lack == lack;
 }
 
 /* The seconds pass in steps of a tenth; how many events of `type` there were. */
@@ -310,15 +315,21 @@ RB_TEST(seedling_rules, a_cell_is_for_an_action_even_when_something_is_missing) 
     RB_EXPECT(act(&state, HOE, SEEDLING_EVENT_HOED));
     state.seeds[SEEDLING_PLANT_CARROT] = 0;
     RB_EXPECT(seedling_is_place_for(&state, CARROT) && !seedling_can_act(&state, CARROT));
+    RB_EXPECT(seedling_get_lack(&state, CARROT) == SEEDLING_LACK_SEEDS);
+    RB_EXPECT(refused(&state, CARROT));
     RB_EXPECT(!seedling_is_place_for(&state, HOE));
     front(&state)->plant = SEEDLING_PLANT_CARROT;
     state.water = 0;
     RB_EXPECT(seedling_is_place_for(&state, WATER) && !seedling_can_act(&state, WATER));
+    RB_EXPECT(seedling_get_lack(&state, WATER) == SEEDLING_LACK_WATER);
+    RB_EXPECT(refused(&state, WATER));
+    RB_EXPECT(seedling_get_lack(&state, HOE) == SEEDLING_LACK_NONE); /* not a cell for it */
     front(&state)->plant = SEEDLING_PLANT_NONE;
     front(&state)->place = SEEDLING_PLACE_WELL;
     state.water = TUNING.can_doses;
     RB_EXPECT(!seedling_is_place_for(&state, WATER));
     RB_EXPECT(seedling_is_place_for(&state, FILL) && !seedling_can_act(&state, FILL));
+    RB_EXPECT(seedling_get_lack(&state, FILL) == SEEDLING_LACK_NONE); /* a full can lacks nothing */
 }
 
 RB_TEST(seedling_rules, the_farmer_works_the_cell_it_faces) {
@@ -424,7 +435,7 @@ RB_TEST(seedling_rules, a_plant_without_water_stops_then_dies) {
     RB_EXPECT(condition(&state) == SEEDLING_CONDITION_DEAD);
     RB_EXPECT(refused(&state, WATER));
     RB_EXPECT(refused(&state, CARROT));
-    RB_EXPECT(act(&state, GATHER, SEEDLING_EVENT_CLEARED));
+    RB_EXPECT(act(&state, GATHER, SEEDLING_EVENT_REMOVED));
     RB_EXPECT_EQ_UINT(state.harvest[SEEDLING_PLANT_CARROT], 0);
     RB_EXPECT(front(&state)->hoed && !front(&state)->dead);
 }
@@ -541,6 +552,113 @@ RB_TEST(seedling_rules, a_closed_lot_is_neither_entered_nor_worked) {
     walk(&state, 1.0f, 0.0f, 30);
     EXPECT_AT(state, 43.0f, 8.0f); /* in it, as far as the next cell still closed */
 }
+
+/* ============================================================================
+ * Obstacles
+ * ========================================================================== */
+
+/* The farm, its land in front covered. */
+static seedling_state covered(seedling_obstacle obstacle) {
+    seedling_state state = farm();
+    front(&state)->obstacle = obstacle;
+    return state;
+}
+
+/* A level less than it takes and it stays; then it is gone, and its cell is soil again. */
+RB_TEST(seedling_rules, each_obstacle_is_cleared_with_its_tool) {
+    const struct {
+        seedling_obstacle    obstacle;
+        seedling_action_type action;
+        seedling_tool        tool;
+        u32                  level;
+    } cases[] = {
+        {SEEDLING_OBSTACLE_WEEDS, SEEDLING_ACTION_PULL, SEEDLING_TOOL_HANDS, 0},
+        {SEEDLING_OBSTACLE_TREE, SEEDLING_ACTION_CHOP, SEEDLING_TOOL_AXE, 1},
+        {SEEDLING_OBSTACLE_STONE, SEEDLING_ACTION_BREAK, SEEDLING_TOOL_PICKAXE, 1},
+        {SEEDLING_OBSTACLE_TRUNK, SEEDLING_ACTION_CHOP, SEEDLING_TOOL_AXE, 2},
+        {SEEDLING_OBSTACLE_BOULDER, SEEDLING_ACTION_BREAK, SEEDLING_TOOL_PICKAXE, 2},
+        {SEEDLING_OBSTACLE_BRAMBLES, SEEDLING_ACTION_MOW, SEEDLING_TOOL_SCYTHE, 1},
+    };
+    RB_EXPECT_EQ_UINT(RB_ARRAY_COUNT(cases), SEEDLING_OBSTACLE_COUNT - 1);
+    for (u32 i = 0; i < RB_ARRAY_COUNT(cases); ++i) {
+        seedling_state  state = covered(cases[i].obstacle);
+        seedling_action clear = {.type = cases[i].action};
+        if (cases[i].level > 0) {
+            state.tools[cases[i].tool] = cases[i].level - 1;
+            RB_EXPECT(seedling_is_place_for(&state, clear));
+            RB_EXPECT(seedling_get_lack(&state, clear) == SEEDLING_LACK_TOOL);
+            RB_EXPECT(refused(&state, clear));
+            RB_EXPECT(front(&state)->obstacle == cases[i].obstacle);
+            state.tools[cases[i].tool] = cases[i].level;
+        }
+        RB_EXPECT(cases[i].level <= seedling_tool_top_level(cases[i].tool));
+        RB_EXPECT(act(&state, clear, SEEDLING_EVENT_CLEARED));
+        RB_EXPECT(!seedling_is_place_for(&state, clear));
+        RB_EXPECT(act(&state, HOE, SEEDLING_EVENT_HOED));
+    }
+}
+
+/* What the farmer can be given: past it, no tool has a picture nor a use. */
+RB_TEST(seedling_rules, only_the_axe_and_the_pickaxe_have_a_better_one) {
+    RB_EXPECT_EQ_UINT(seedling_tool_top_level(SEEDLING_TOOL_HANDS), 0);
+    RB_EXPECT_EQ_UINT(seedling_tool_top_level(SEEDLING_TOOL_AXE), 2);
+    RB_EXPECT_EQ_UINT(seedling_tool_top_level(SEEDLING_TOOL_PICKAXE), 2);
+    RB_EXPECT_EQ_UINT(seedling_tool_top_level(SEEDLING_TOOL_SCYTHE), 1);
+}
+
+RB_TEST(seedling_rules, an_event_says_what_was_cleared_or_refused) {
+    seedling_state        state = covered(SEEDLING_OBSTACLE_TRUNK);
+    const seedling_action chop = {.type = SEEDLING_ACTION_CHOP};
+    seedling_events       events;
+    for (u32 level = 1; level <= 2; ++level) {
+        state.tools[SEEDLING_TOOL_AXE] = level;
+        seedling_step(&state, &chop, 1, &(seedling_controls){0}, 0.0f, &events);
+        RB_REQUIRE_EQ_UINT(events.count, 1);
+        RB_EXPECT(events.items[0].type ==
+                  (level == 1 ? SEEDLING_EVENT_REFUSED : SEEDLING_EVENT_CLEARED));
+        RB_EXPECT(events.items[0].obstacle == SEEDLING_OBSTACLE_TRUNK);
+        RB_EXPECT_EQ_INT(events.items[0].spot.x, 1);
+        RB_EXPECT_EQ_INT(events.items[0].spot.y, 2);
+    }
+}
+
+/* Nothing else, by a farmer with every tool: neither the hoe nor another obstacle's way. */
+RB_TEST(seedling_rules, a_covered_cell_takes_only_what_clears_it) {
+    for (u32 kind = SEEDLING_OBSTACLE_NONE + 1; kind < SEEDLING_OBSTACLE_COUNT; ++kind) {
+        seedling_state state = covered((seedling_obstacle)kind);
+        for (u32 tool = SEEDLING_TOOL_HANDS + 1; tool < SEEDLING_TOOL_COUNT; ++tool) {
+            state.tools[tool] = seedling_tool_top_level((seedling_tool)tool);
+        }
+        for (u32 type = 0; type < SEEDLING_ACTION_COUNT; ++type) {
+            seedling_action action = {.type = (seedling_action_type)type,
+                                      .plant = SEEDLING_PLANT_CARROT};
+            RB_EXPECT(seedling_can_act(&state, action) ==
+                      (action.type == seedling_obstacle_clearing((seedling_obstacle)kind).action));
+        }
+    }
+}
+
+/* Down from the middle of the cell above, whose edge is at 32. */
+RB_TEST(seedling_rules, only_weeds_are_walked_through) {
+    for (u32 kind = SEEDLING_OBSTACLE_NONE; kind < SEEDLING_OBSTACLE_COUNT; ++kind) {
+        seedling_state state = covered((seedling_obstacle)kind);
+        bool           open = kind == SEEDLING_OBSTACLE_NONE || kind == SEEDLING_OBSTACLE_WEEDS;
+        walk(&state, 0.0f, 1.0f, 60);
+        EXPECT_AT(state, 24.0f, open ? 45.0f : 29.0f);
+    }
+}
+
+/* An obstacle may stand in the meadow too: no seeds under it. */
+RB_TEST(seedling_rules, wild_seeds_do_not_appear_under_an_obstacle) {
+    seedling_state state = meadow("mm", 1);
+    state.ground.cells[0].obstacle = SEEDLING_OBSTACLE_WEEDS;
+    RB_EXPECT_EQ_UINT(wait(&state, 100, SEEDLING_EVENT_APPEARED), 1);
+    RB_EXPECT(state.ground.cells[1].wild);
+}
+
+/* ============================================================================
+ * Other numbers
+ * ========================================================================== */
 
 /* Twice as slow from now on: half way stays half way, ripe stays ripe, dead stays dead. */
 RB_TEST(seedling_rules, other_numbers_leave_the_garden_as_it_is) {
@@ -702,6 +820,28 @@ RB_TEST(seedling_rules, a_job_ends_when_the_cell_no_longer_takes_it) {
     RB_EXPECT_EQ_UINT(work(&state, NULL, 0.0f, 0.0f), 0);
     RB_EXPECT(!state.job.active);
     RB_EXPECT_EQ_UINT(state.water, 3);
+}
+
+/* The same axe, two times: the trunk's is not the tree's, nor the action's. */
+RB_TEST(seedling_rules, an_obstacle_takes_its_own_time) {
+    const seedling_action chop = {.type = SEEDLING_ACTION_CHOP};
+    seedling_state        state = working();
+    state.tools[SEEDLING_TOOL_AXE] = 2;
+    state.tuning.clear_seconds[SEEDLING_OBSTACLE_TREE] = 0.5f;
+    state.tuning.clear_seconds[SEEDLING_OBSTACLE_TRUNK] = 1.0f;
+    front(&state)->obstacle = SEEDLING_OBSTACLE_TREE;
+    work(&state, &chop, 0.0f, 0.0f);
+    RB_EXPECT_NEAR(seedling_job_progress(&state), 0.25f, 0.0f);
+    press(&state, NULL, 0.0f, 0.0f);
+    RB_EXPECT(front(&state)->obstacle == SEEDLING_OBSTACLE_TREE); /* left: it still stands */
+    front(&state)->obstacle = SEEDLING_OBSTACLE_TRUNK;
+    work(&state, &chop, 0.0f, 0.0f);
+    RB_EXPECT_NEAR(seedling_job_progress(&state), 0.125f, 0.0f);
+    for (u32 i = 0; i < 6; ++i) {
+        RB_EXPECT_EQ_UINT(work(&state, NULL, 0.0f, 0.0f), 0);
+    }
+    RB_EXPECT_EQ_UINT(work(&state, NULL, 0.0f, 0.0f), 1);
+    RB_EXPECT(front(&state)->obstacle == SEEDLING_OBSTACLE_NONE && !state.job.active);
 }
 
 /* Shorter from now on than what is already done: it ends at the next step. */

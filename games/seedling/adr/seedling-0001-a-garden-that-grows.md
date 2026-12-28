@@ -132,9 +132,23 @@ built on Seedling's real files.
 3. Ignored, but held it does the same work again at the next cells: a row is worked by holding two
    keys, a single press still does one job; one rule more in the input.
 
+**V. The tools the farmer has** (saved)
+1. A level for each: 0 without it, 1 the first, 2 a better one: the shop raises a number.
+2. A yes or no for each object, the axe and the better axe: every improvement is a new entry, and a
+   better axe without the first one a state to refuse.
+
+**W. The actions that clear**
+1. One, "clear", the tool told by the obstacle: a held Space goes from weeds to a tree.
+2. One for each tool (pull, chop, break, mow): a held Space goes on with the same tool only.
+
+**X. How the player learns that something is missing**
+1. In the corner of the window, before Space: said in full, far from where one looks.
+2. In a bubble over the cell, when Space is pressed: where one looks, known only by trying.
+3. Both.
+
 ## Decision
-**A3, B2, C2, D1, E1, F1, G1, H1, I1, J1, K1, L3, M2, N4, O1, P2, Q2, R2, S4, T2, U3.** All the
-numbers are first values, tuned by playing.
+**A3, B2, C2, D1, E1, F1, G1, H1, I1, J1, K1, L3, M2, N4, O1, P2, Q2, R2, S4, T2, U3, V1, W2,
+X3.** All the numbers are first values, tuned by playing.
 
 - **The loop:** hoe a tile, plant, water, harvest, sell at the stall; the money buys seeds, tools,
   land. The watering can holds a few doses and is filled at the well. Wild seeds, carrots, appear in
@@ -172,8 +186,8 @@ numbers are first values, tuned by playing.
   just planted begins where a watering ends); thirsty and dying are worked out from these. Dead is
   kept: other numbers do not bring a plant back, nor water one.
 - **Working a cell:** hoe, water, gather (what is ripe, what is dead, wild seeds), plant one of the
-  three; at the well, fill the can. The rules take an action and find the cell themselves;
-  what cannot be done does nothing, and the outline of the cell says it before.
+  three, clear an obstacle; at the well, fill the can. The rules take an action and find the cell
+  themselves; what cannot be done does nothing, and the outline of the cell says it before.
 - **Space and the menu:** Space does the last choice if the cell takes it; or else the only thing that
   can be done; with several (today, the seeds in hoed soil) it opens the menu. A corner of the window
   says first what it would do. Enter opens the menu again, to change seed; with one thing to do it
@@ -194,7 +208,7 @@ numbers are first values, tuned by playing.
   so a row is worked without stopping. Where it was just finished it does not, or a plant would drink
   the whole can; where it was interrupted it does, or a row begun with Space a moment before the
   direction would miss its first cell. The garden goes on meanwhile: a job that its cell no longer
-  takes (the plant died under the water) ends without effect. Better tools shorten it.
+  takes (the plant died under the water) ends without effect. Faster tools come with the shop.
 - **Obstacles**, on the player's land and in the lots, where the map puts them: a layer of the map
   for each kind, copied into the rules' cells. What is cleared does not grow back.
 
@@ -203,13 +217,20 @@ numbers are first values, tuned by playing.
 | Weeds | Bare hands | Everywhere |
 | Trees | The axe | The player's land, lot 1 |
 | Stones | The pickaxe | The player's land, lot 2 |
-| Large trunks | A better axe | Lot 1 |
-| Boulders | A better pickaxe | Lot 2 |
+| Large trunks | A better axe | Lot 1, one on the player's land |
+| Boulders | A better pickaxe | Lot 2, one on the player's land |
 | Brambles | The scythe | Lot 3, around the pond |
 
   Weeds are walked through; the others are solid, and can close off a part of the land. The well,
   the stall and some clean soil are reached from the start, so nobody is stuck without money.
-  Clearing gives space only, for now: wood and stone are v0.5.1's.
+  Clearing gives space only, for now: wood and stone are v0.5.1's. Each takes one cell, and a time of
+  its own. The trunk and the boulder on the player's land show from the start what better tools are
+  for.
+- **What is missing:** the rules say it for an action whose cell is right (the tool or a better one,
+  water, seeds). The outline of the cell is then orange, the corner of the window reads "needs an
+  axe", and Space shows the thing in a bubble beside the cell for a second. So does Enter, but where
+  there are seeds to choose from: its menu shows that none is left. Each level of a tool has its
+  picture: the bubble shows what to look for in the shop.
 - **Time stands still** while the game is paused, the menu or the stall's shop is open, or the game is
   closed.
 - **The land:** one map made with Tiled, 64x48, holds the ground, what is solid, the well, the

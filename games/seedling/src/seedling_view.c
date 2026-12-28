@@ -57,6 +57,7 @@ void seedling_view_start(seedling_view *view, const seedling_state *state, rb_ve
     RB_ASSERT(view != NULL && state != NULL);
     view->center = view_camera_at(state->farmer.position, state, window).center;
     view->center_previous = view->center;
+    view->bubble = (seedling_bubble){0};
 }
 
 void seedling_view_update(seedling_view *view, const seedling_state *state, rb_vec2 window,
@@ -65,11 +66,14 @@ void seedling_view_update(seedling_view *view, const seedling_state *state, rb_v
     view->center_previous = view->center;
     rb_vec2 center = rb_vec2_damp(view->center, state->farmer.position, VIEW_FOLLOW_RATE, dt);
     view->center = view_camera_at(center, state, window).center;
+    view->bubble.time_left = fmaxf(view->bubble.time_left - dt, 0.0f);
 }
 
 void seedling_view_hold(seedling_view *view) {
     RB_ASSERT(view != NULL);
     view->center_previous = view->center;
+    /* A menu is open: the bubble would come back as it closes, as if to answer that. */
+    view->bubble.time_left = 0.0f;
 }
 
 rb_camera2d seedling_view_camera(const seedling_view *view, const seedling_state *state,
@@ -153,13 +157,26 @@ static const seedling_picture VIEW_DEAD_SPROUT = {SEEDLING_SHEET_OWN, 40};
 static const seedling_picture VIEW_WILD = {SEEDLING_SHEET_FARM, 81};
 static const seedling_picture VIEW_DROP = {SEEDLING_SHEET_OWN, 39};
 
-static const seedling_picture VIEW_TOOLS[] = {
-    [SEEDLING_ACTION_HOE] = {SEEDLING_SHEET_FARM, 87},
-    [SEEDLING_ACTION_WATER] = {SEEDLING_SHEET_FARM, 73},
-    [SEEDLING_ACTION_FILL] = {SEEDLING_SHEET_FARM, 73},
-    [SEEDLING_ACTION_GATHER] = {SEEDLING_SHEET_FARM, 88},
-};
+static const seedling_picture VIEW_HAND = {SEEDLING_SHEET_OWN, 43};
+static const seedling_picture VIEW_HOE = {SEEDLING_SHEET_FARM, 87};
+static const seedling_picture VIEW_CAN = {SEEDLING_SHEET_FARM, 73};
 static const seedling_picture VIEW_EMPTY_CAN = {SEEDLING_SHEET_FARM, 72};
+
+/* By level, from the first: a better one looks better. */
+static const seedling_picture VIEW_TOOLS[SEEDLING_TOOL_COUNT][SEEDLING_TOOL_LEVEL_MAX] = {
+    [SEEDLING_TOOL_AXE] = {{SEEDLING_SHEET_TOWN, 127}, {SEEDLING_SHEET_OWN, 41}},
+    [SEEDLING_TOOL_PICKAXE] = {{SEEDLING_SHEET_TOWN, 115}, {SEEDLING_SHEET_OWN, 42}},
+    [SEEDLING_TOOL_SCYTHE] = {{SEEDLING_SHEET_FARM, 88}},
+};
+
+static const seedling_picture VIEW_OBSTACLES[SEEDLING_OBSTACLE_COUNT] = {
+    [SEEDLING_OBSTACLE_WEEDS] = {SEEDLING_SHEET_FARM, 80},
+    [SEEDLING_OBSTACLE_TREE] = {SEEDLING_SHEET_TOWN, 28},
+    [SEEDLING_OBSTACLE_STONE] = {SEEDLING_SHEET_FARM, 77},
+    [SEEDLING_OBSTACLE_TRUNK] = {SEEDLING_SHEET_TOWN, 106},
+    [SEEDLING_OBSTACLE_BOULDER] = {SEEDLING_SHEET_FARM, 89},
+    [SEEDLING_OBSTACLE_BRAMBLES] = {SEEDLING_SHEET_FARM, 78},
+};
 
 static bool view_is_hoed(const seedling_ground *ground, i32 x, i32 y) {
     const seedling_cell *cell = seedling_get_cell(ground, (seedling_spot){x, y});
@@ -226,6 +243,45 @@ seedling_picture seedling_view_plant(const seedling_cell *cell) {
                                 : pictures->ripe;
 }
 
+seedling_picture seedling_view_obstacle(seedling_obstacle obstacle) {
+    RB_ASSERT(obstacle > SEEDLING_OBSTACLE_NONE && obstacle < SEEDLING_OBSTACLE_COUNT);
+    return VIEW_OBSTACLES[obstacle];
+}
+
+/* The tool at `level`; a hand at 0, for who has none. */
+static seedling_picture view_tool_picture(seedling_tool tool, u32 level) {
+    RB_ASSERT(level <= seedling_tool_top_level(tool));
+    return level == 0 ? VIEW_HAND : VIEW_TOOLS[tool][level - 1];
+}
+
+seedling_picture seedling_view_lack(seedling_lack lack, seedling_obstacle obstacle,
+                                    seedling_plant plant) {
+    RB_ASSERT(lack != SEEDLING_LACK_NONE);
+    if (lack == SEEDLING_LACK_TOOL) {
+        seedling_clearing clearing = seedling_obstacle_clearing(obstacle);
+        return view_tool_picture(clearing.tool, clearing.level);
+    }
+    return lack == SEEDLING_LACK_WATER ? VIEW_EMPTY_CAN : VIEW_PLANTS[plant].seeds;
+}
+
+/* Enough to be seen, not to be in the way of the next cells. */
+#define VIEW_BUBBLE_SECONDS 1.0f
+
+void seedling_view_show(seedling_view *view, const seedling_state *state,
+                        const seedling_events *events) {
+    RB_ASSERT(view != NULL && state != NULL && events != NULL);
+    for (u32 i = 0; i < events->count; ++i) {
+        const seedling_event *event = &events->items[i];
+        if (event->type == SEEDLING_EVENT_REFUSED) {
+            view->bubble = (seedling_bubble){
+                .time_left = VIEW_BUBBLE_SECONDS,
+                .spot = event->spot,
+                .below = state->farmer.facing == SEEDLING_FACING_DOWN,
+                .picture = seedling_view_lack(event->lack, event->obstacle, event->plant)};
+        }
+    }
+}
+
 /* ============================================================================
  * Drawing
  * ========================================================================== */
@@ -251,6 +307,10 @@ static void view_draw_cell(const seedling_art *art, const seedling_state *state,
     seedling_picture fence;
     if (seedling_view_fence(&state->ground, spot, &fence)) {
         view_draw_picture(art, fence, x, y, 1.0f, view_white(1.0f), renderer);
+    }
+    if (cell->obstacle != SEEDLING_OBSTACLE_NONE) {
+        view_draw_picture(art, seedling_view_obstacle(cell->obstacle), x, y, 1.0f, view_white(1.0f),
+                          renderer);
     }
     if (cell->hoed) {
         view_draw_picture(art, seedling_view_soil(state, spot), x, y, 1.0f, view_white(1.0f),
@@ -289,12 +349,14 @@ static void view_draw_garden(const seedling_art *art, const seedling_state *stat
 
 static void view_draw_front(const seedling_state *state, seedling_use use, rb_renderer *renderer) {
     seedling_spot spot = seedling_front_spot(&state->farmer);
-    bool          can = use != SEEDLING_USE_NOTHING;
+    rb_color      color = use == SEEDLING_USE_NOTHING ? view_white(0.25f)
+                          : use == SEEDLING_USE_LACK  ? rb_color_srgb(1.0f, 0.55f, 0.15f, 1.0f)
+                                                      : view_white(1.0f);
     rb_renderer_draw_sprite(
         renderer, &(rb_sprite){.rect = {(f32)spot.x * SEEDLING_CELL, (f32)spot.y * SEEDLING_CELL,
                                         SEEDLING_CELL, SEEDLING_CELL},
                                .border_width = 1.0f,
-                               .border_color = view_white(can ? 1.0f : 0.25f)});
+                               .border_color = color});
 }
 
 /* In units. */
@@ -318,6 +380,46 @@ static void view_draw_job(const seedling_state *state, rb_renderer *renderer) {
         renderer, &(rb_sprite){.rect = done, .color = rb_color_srgb(1.0f, 0.85f, 0.35f, 1.0f)});
 }
 
+/* In units; the bubble holds a picture of 16. */
+#define VIEW_BUBBLE_SIZE   22.0f
+#define VIEW_BUBBLE_BORDER 1.0f
+#define VIEW_BUBBLE_TAIL   6.0f
+#define VIEW_BUBBLE_GAP    4.0f
+
+/* What was missing, in a speech bubble whose tail points at the cell. */
+static void view_draw_bubble(const seedling_art *art, const seedling_bubble *bubble,
+                             rb_renderer *renderer) {
+    if (bubble->time_left <= 0.0f) {
+        return;
+    }
+    const rb_color line = rb_color_srgb(0.25f, 0.15f, 0.19f, 1.0f);
+    const rb_color paper = rb_color_srgb(1.0f, 0.97f, 0.9f, 1.0f);
+    const f32      top = (f32)bubble->spot.y * SEEDLING_CELL;
+    const f32      middle = ((f32)bubble->spot.x + 0.5f) * SEEDLING_CELL;
+    rb_rect        box = {middle - VIEW_BUBBLE_SIZE * 0.5f,
+                          bubble->below ? top + SEEDLING_CELL + VIEW_BUBBLE_GAP
+                                        : top - VIEW_BUBBLE_GAP - VIEW_BUBBLE_SIZE,
+                          VIEW_BUBBLE_SIZE, VIEW_BUBBLE_SIZE};
+    /* A square on its corner, half of it under the box, which leaves it a triangle. */
+    const f32 edge = bubble->below ? box.y : box.y + box.height;
+    rb_sprite tail = {.rect = {middle, edge, VIEW_BUBBLE_TAIL, VIEW_BUBBLE_TAIL},
+                      .centered = true,
+                      .rotation = RB_PI * 0.25f,
+                      .color = paper,
+                      .border_width = VIEW_BUBBLE_BORDER,
+                      .border_color = line};
+    rb_sprite body = {.rect = box,
+                      .color = paper,
+                      .corner_radius = 4.0f,
+                      .border_width = VIEW_BUBBLE_BORDER,
+                      .border_color = line};
+    rb_renderer_draw_sprite(renderer, &tail);
+    rb_renderer_draw_sprite(renderer, &body);
+    const f32 inside = (VIEW_BUBBLE_SIZE - SEEDLING_CELL) * 0.5f;
+    view_draw_picture(art, bubble->picture, box.x + inside, box.y + inside, 1.0f, view_white(1.0f),
+                      renderer);
+}
+
 /* ============================================================================
  * Interface
  * ========================================================================== */
@@ -326,8 +428,24 @@ static seedling_picture view_action_picture(const seedling_state *state, seedlin
     if (action.type == SEEDLING_ACTION_PLANT) {
         return VIEW_PLANTS[action.plant].seeds;
     }
-    bool empty = action.type == SEEDLING_ACTION_WATER && state->water == 0;
-    return empty ? VIEW_EMPTY_CAN : VIEW_TOOLS[action.type];
+    switch (action.type) {
+    case SEEDLING_ACTION_HOE:
+        return VIEW_HOE;
+    case SEEDLING_ACTION_WATER:
+    case SEEDLING_ACTION_FILL:
+        return VIEW_CAN;
+    case SEEDLING_ACTION_CHOP:
+        return view_tool_picture(SEEDLING_TOOL_AXE, state->tools[SEEDLING_TOOL_AXE]);
+    case SEEDLING_ACTION_BREAK:
+        return view_tool_picture(SEEDLING_TOOL_PICKAXE, state->tools[SEEDLING_TOOL_PICKAXE]);
+    case SEEDLING_ACTION_MOW:
+        return view_tool_picture(SEEDLING_TOOL_SCYTHE, state->tools[SEEDLING_TOOL_SCYTHE]);
+    case SEEDLING_ACTION_GATHER:
+    case SEEDLING_ACTION_PULL:
+    case SEEDLING_ACTION_PLANT:
+        break;
+    }
+    return VIEW_HAND;
 }
 
 /* A row, in units: the picture between two spaces, the text, a space. */
@@ -362,15 +480,27 @@ static void view_draw_row(const seedling_art *art, const rb_ui_layout *layout, r
     rb_text_draw(renderer, row.x, middle, &style, rb_text_fit(&style, text, row.width));
 }
 
-/* What Space would do, or the job under way, at the bottom left; no box when there is neither. */
+/*
+ * What Space would do, what is missing for it, or the job under way, at the bottom
+ * left; no box when there is none of them.
+ */
 static void view_draw_use(const seedling_art *art, const seedling_state *state, seedling_use use,
                           seedling_action action, const rb_camera2d *camera, rb_vec2 window,
                           rb_arena *frame, rb_renderer *renderer) {
     if (use == SEEDLING_USE_NOTHING) {
         return;
     }
-    rb_string text = use == SEEDLING_USE_CHOOSE ? seedling_action_name(action.type)
-                                                : seedling_input_label(state, action, frame);
+    rb_string        text;
+    seedling_picture picture;
+    if (use == SEEDLING_USE_LACK) {
+        text = seedling_input_lack_label(state, action);
+        picture = seedling_view_lack(seedling_get_lack(state, action),
+                                     seedling_front_obstacle(state), action.plant);
+    } else {
+        text = use == SEEDLING_USE_CHOOSE ? seedling_action_name(action.type)
+                                          : seedling_input_label(state, action, frame);
+        picture = view_action_picture(state, action);
+    }
     const rb_ui_layout layout = seedling_input_layout(camera, window);
     rb_text_style      style = view_text_style(art, 1.0f, 1.0f); /* measured in units */
     f32 width = VIEW_ROW_BEFORE + SEEDLING_CELL + VIEW_ROW_GAP + rb_text_measure(&style, text).x +
@@ -378,7 +508,8 @@ static void view_draw_use(const seedling_art *art, const seedling_state *state, 
     rb_rect box =
         rb_ui_layout_rect(&layout, RB_UI_ANCHOR_BOTTOM_LEFT, 4.0f, 4.0f, width, VIEW_ROW_HEIGHT);
     view_draw_box(box, layout.unit, renderer);
-    view_draw_row(art, &layout, box, view_action_picture(state, action), text, 1.0f, renderer);
+    view_draw_row(art, &layout, box, picture, text, use == SEEDLING_USE_LACK ? 0.6f : 1.0f,
+                  renderer);
 }
 
 static void view_draw_menu(const seedling_art *art, const seedling_state *state,
@@ -402,11 +533,11 @@ static void view_draw_menu(const seedling_art *art, const seedling_state *state,
     }
 }
 
-void seedling_view_draw(const seedling_map *map, const seedling_art *art,
+void seedling_view_draw(const seedling_view *view, const seedling_map *map, const seedling_art *art,
                         const seedling_farmer *previous, const seedling_state *state,
                         const seedling_input *input, f32 alpha, const rb_camera2d *camera,
                         rb_vec2 window, rb_arena *frame, rb_renderer *renderer) {
-    RB_ASSERT(map != NULL && art != NULL && previous != NULL && state != NULL);
+    RB_ASSERT(view != NULL && map != NULL && art != NULL && previous != NULL && state != NULL);
     RB_ASSERT(input != NULL && camera != NULL);
     seedling_action action;
     seedling_use    use = seedling_input_use(input, state, &action);
@@ -436,6 +567,7 @@ void seedling_view_draw(const seedling_map *map, const seedling_art *art,
 
     rb_tilemap_draw_layer(map->tiles, renderer, map->above, &shown);
     view_draw_job(state, renderer);
+    view_draw_bubble(art, &view->bubble, renderer);
     rb_renderer_set_camera(renderer, NULL);
     if (input->menu_open) {
         seedling_menu menu;
@@ -471,8 +603,16 @@ static void view_log_event(const seedling_state *state, const seedling_event *ev
     case SEEDLING_EVENT_HARVESTED:
         RB_LOG_INFO("Harvested: " RB_STRING_FMT " at %d, %d", RB_STRING_ARG(plant), x, y);
         break;
+    case SEEDLING_EVENT_REMOVED:
+        RB_LOG_INFO("Removed: a dead " RB_STRING_FMT " at %d, %d", RB_STRING_ARG(plant), x, y);
+        break;
     case SEEDLING_EVENT_CLEARED:
-        RB_LOG_INFO("Cleared: a dead " RB_STRING_FMT " at %d, %d", RB_STRING_ARG(plant), x, y);
+        RB_LOG_INFO("Cleared: " RB_STRING_FMT " at %d, %d",
+                    RB_STRING_ARG(seedling_obstacle_name(event->obstacle)), x, y);
+        break;
+    case SEEDLING_EVENT_REFUSED:
+        RB_LOG_INFO("Refused at %d, %d, missing: " RB_STRING_FMT, x, y,
+                    RB_STRING_ARG(seedling_lack_name(event->lack)));
         break;
     case SEEDLING_EVENT_FOUND:
         RB_LOG_INFO("Found: wild " RB_STRING_FMT " seeds at %d, %d", RB_STRING_ARG(plant), x, y);

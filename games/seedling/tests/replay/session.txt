@@ -173,8 +173,8 @@ step 40
 seedling.state
 # A job left for a direction pressed during it: nothing is hoed. Then Space held along a row: the
 # farmer, walking right, hoes a cell after the other, the first too, though Space comes before the
-# direction. On the way back the Space that chooses the carrot, held, plants the two cells still in
-# front
+# direction, up to the weeds, which are another work. On the way back the Space that chooses the
+# carrot, held, plants the three cells still in front
 seedling.restart 1
 step 2
 input.tap space
@@ -216,6 +216,109 @@ seedling.restart 1
 step 40
 seedling.state
 input.key space up
+# To a tree without an axe: what is missing is said in the corner, and beside it when asked for. With
+# the axe it is chopped and its cell can be hoed; weeds need no tool
+seedling.restart 1
+step 2
+input.key down down
+step 33
+input.key down up
+input.key right down
+step 70
+input.key right up
+seedling.state
+input.tap space
+step 6
+seedling.state
+screen.capture needs_an_axe.png
+step 70
+seedling.tool axe 1
+input.tap space
+step 90
+seedling.state
+screen.capture chopping.png
+step 100
+seedling.state
+input.key down down
+step
+input.key down up
+input.key down down
+step 12
+input.key down up
+input.key right down
+step
+input.key right up
+seedling.state
+input.tap space
+step 20
+seedling.state
+step 20
+seedling.state
+# A trunk asks for a better axe, a stone for a pickaxe; there is no better scythe to be given
+input.key left down
+step 60
+input.key left up
+input.key down down
+step 47
+input.key down up
+input.key left down
+step 60
+input.key left up
+input.tap space
+step 6
+seedling.state
+screen.capture needs_a_better_axe.png
+seedling.tool axe 2
+step 60
+input.tap space
+step 260
+seedling.state
+input.key up down
+step 14
+input.key up up
+input.key left down
+step 10
+input.key left up
+input.tap space
+step 6
+seedling.state
+seedling.tool pickaxe 1
+input.tap space
+step 140
+seedling.state
+seedling.tool scythe 1
+seedling.tool scythe 2
+seedling.garden 24 16 16 12
+# The can emptied on one plant: the next watering is refused, in a bubble below the farmer
+seedling.restart 1
+step 2
+input.tap space
+step 40
+input.tap enter
+step 2
+input.tap enter
+step 40
+input.tap space
+step 40
+input.tap space
+step 40
+input.tap space
+step 40
+input.tap space
+step 40
+input.tap space
+step 40
+input.tap space
+step 40
+input.tap space
+step 40
+input.tap space
+step 40
+seedling.state
+input.tap space
+step 6
+seedling.state
+screen.capture empty_can.png
 # A new garden, and a walk in it
 seedling.restart 1
 step 2

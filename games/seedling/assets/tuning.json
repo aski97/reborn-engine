@@ -10,6 +10,14 @@
     "gather_seconds": 0.4,
     "fill_seconds": 1.2
   },
+  "clearing": {
+    "weeds_seconds": 0.5,
+    "tree_seconds": 3,
+    "stone_seconds": 2,
+    "trunk_seconds": 4,
+    "boulder_seconds": 4,
+    "brambles_seconds": 1
+  },
   "can": {
     "doses": 8
   },

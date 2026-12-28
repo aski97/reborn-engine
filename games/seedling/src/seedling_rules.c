@@ -35,7 +35,8 @@ const seedling_cell *seedling_get_cell(const seedling_ground *ground, seedling_s
 
 bool seedling_is_solid(const seedling_ground *ground, seedling_spot spot) {
     const seedling_cell *cell = seedling_get_cell(ground, spot);
-    return cell == NULL || cell->solid || cell->closed;
+    return cell == NULL || cell->solid || cell->closed ||
+           (cell->obstacle != SEEDLING_OBSTACLE_NONE && cell->obstacle != SEEDLING_OBSTACLE_WEEDS);
 }
 
 seedling_condition seedling_get_condition(const seedling_tuning *tuning,
@@ -56,6 +57,32 @@ seedling_condition seedling_get_condition(const seedling_tuning *tuning,
     return cell->dry < tuning->watered_seconds + tuning->thirsty_seconds
                ? SEEDLING_CONDITION_THIRSTY
                : SEEDLING_CONDITION_DYING;
+}
+
+/* ============================================================================
+ * Obstacles and tools
+ * ========================================================================== */
+
+static const seedling_clearing CLEARINGS[SEEDLING_OBSTACLE_COUNT] = {
+    [SEEDLING_OBSTACLE_WEEDS] = {SEEDLING_ACTION_PULL, SEEDLING_TOOL_HANDS, 0},
+    [SEEDLING_OBSTACLE_TREE] = {SEEDLING_ACTION_CHOP, SEEDLING_TOOL_AXE, 1},
+    [SEEDLING_OBSTACLE_STONE] = {SEEDLING_ACTION_BREAK, SEEDLING_TOOL_PICKAXE, 1},
+    [SEEDLING_OBSTACLE_TRUNK] = {SEEDLING_ACTION_CHOP, SEEDLING_TOOL_AXE, 2},
+    [SEEDLING_OBSTACLE_BOULDER] = {SEEDLING_ACTION_BREAK, SEEDLING_TOOL_PICKAXE, 2},
+    [SEEDLING_OBSTACLE_BRAMBLES] = {SEEDLING_ACTION_MOW, SEEDLING_TOOL_SCYTHE, 1},
+};
+
+seedling_clearing seedling_obstacle_clearing(seedling_obstacle obstacle) {
+    RB_ASSERT(obstacle > SEEDLING_OBSTACLE_NONE && obstacle < SEEDLING_OBSTACLE_COUNT);
+    return CLEARINGS[obstacle];
+}
+
+u32 seedling_tool_top_level(seedling_tool tool) {
+    static const u32 LEVELS[SEEDLING_TOOL_COUNT] = {
+        [SEEDLING_TOOL_AXE] = 2, [SEEDLING_TOOL_PICKAXE] = 2, [SEEDLING_TOOL_SCYTHE] = 1};
+    RB_ASSERT(tool >= SEEDLING_TOOL_HANDS && tool < SEEDLING_TOOL_COUNT);
+    RB_ASSERT(LEVELS[tool] <= SEEDLING_TOOL_LEVEL_MAX);
+    return LEVELS[tool];
 }
 
 /* ============================================================================
@@ -120,8 +147,68 @@ rb_string seedling_action_name(seedling_action_type type) {
         return RB_STRING("fill");
     case SEEDLING_ACTION_GATHER:
         return RB_STRING("gather");
+    case SEEDLING_ACTION_PULL:
+        return RB_STRING("pull");
+    case SEEDLING_ACTION_CHOP:
+        return RB_STRING("chop");
+    case SEEDLING_ACTION_BREAK:
+        return RB_STRING("break");
+    case SEEDLING_ACTION_MOW:
+        return RB_STRING("mow");
     case SEEDLING_ACTION_PLANT:
         return RB_STRING("plant");
+    }
+    return RB_STRING("unknown");
+}
+
+rb_string seedling_obstacle_name(seedling_obstacle obstacle) {
+    switch (obstacle) {
+    case SEEDLING_OBSTACLE_NONE:
+        return RB_STRING("none");
+    case SEEDLING_OBSTACLE_WEEDS:
+        return RB_STRING("weeds");
+    case SEEDLING_OBSTACLE_TREE:
+        return RB_STRING("tree");
+    case SEEDLING_OBSTACLE_STONE:
+        return RB_STRING("stone");
+    case SEEDLING_OBSTACLE_TRUNK:
+        return RB_STRING("trunk");
+    case SEEDLING_OBSTACLE_BOULDER:
+        return RB_STRING("boulder");
+    case SEEDLING_OBSTACLE_BRAMBLES:
+        return RB_STRING("brambles");
+    case SEEDLING_OBSTACLE_COUNT:
+        break;
+    }
+    return RB_STRING("unknown");
+}
+
+rb_string seedling_tool_name(seedling_tool tool) {
+    switch (tool) {
+    case SEEDLING_TOOL_HANDS:
+        return RB_STRING("hands");
+    case SEEDLING_TOOL_AXE:
+        return RB_STRING("axe");
+    case SEEDLING_TOOL_PICKAXE:
+        return RB_STRING("pickaxe");
+    case SEEDLING_TOOL_SCYTHE:
+        return RB_STRING("scythe");
+    case SEEDLING_TOOL_COUNT:
+        break;
+    }
+    return RB_STRING("unknown");
+}
+
+rb_string seedling_lack_name(seedling_lack lack) {
+    switch (lack) {
+    case SEEDLING_LACK_NONE:
+        return RB_STRING("none");
+    case SEEDLING_LACK_TOOL:
+        return RB_STRING("tool");
+    case SEEDLING_LACK_WATER:
+        return RB_STRING("water");
+    case SEEDLING_LACK_SEEDS:
+        return RB_STRING("seeds");
     }
     return RB_STRING("unknown");
 }
@@ -130,10 +217,14 @@ rb_string seedling_action_name(seedling_action_type type) {
  * Actions
  * ========================================================================== */
 
+static void event_put(seedling_events *events, seedling_event event) {
+    RB_ASSERT(events->count < SEEDLING_MAX_EVENTS);
+    events->items[events->count++] = event;
+}
+
 static void event_add(seedling_events *events, seedling_event_type type, seedling_spot spot,
                       seedling_plant plant) {
-    RB_ASSERT(events->count < SEEDLING_MAX_EVENTS);
-    events->items[events->count++] = (seedling_event){.type = type, .spot = spot, .plant = plant};
+    event_put(events, (seedling_event){.type = type, .spot = spot, .plant = plant});
 }
 
 seedling_spot seedling_front_spot(const seedling_farmer *farmer) {
@@ -168,6 +259,9 @@ bool seedling_is_place_for(const seedling_state *state, seedling_action action) 
     if (cell == NULL || cell->closed) {
         return false;
     }
+    if (cell->obstacle != SEEDLING_OBSTACLE_NONE) {
+        return action.type == CLEARINGS[cell->obstacle].action;
+    }
     seedling_condition condition = seedling_get_condition(&state->tuning, cell);
     switch (action.type) {
     case SEEDLING_ACTION_HOE:
@@ -182,26 +276,46 @@ bool seedling_is_place_for(const seedling_state *state, seedling_action action) 
                condition == SEEDLING_CONDITION_DEAD;
     case SEEDLING_ACTION_PLANT:
         return cell->hoed && condition == SEEDLING_CONDITION_NONE && action_is_plant(action.plant);
+    case SEEDLING_ACTION_PULL:
+    case SEEDLING_ACTION_CHOP:
+    case SEEDLING_ACTION_BREAK:
+    case SEEDLING_ACTION_MOW:
+        break; /* no obstacle to clear */
     }
     return false;
 }
 
-bool seedling_can_act(const seedling_state *state, seedling_action action) {
+seedling_obstacle seedling_front_obstacle(const seedling_state *state) {
+    RB_ASSERT(state != NULL);
+    const seedling_cell *cell =
+        seedling_get_cell(&state->ground, seedling_front_spot(&state->farmer));
+    return cell != NULL ? cell->obstacle : SEEDLING_OBSTACLE_NONE;
+}
+
+seedling_lack seedling_get_lack(const seedling_state *state, seedling_action action) {
     if (!seedling_is_place_for(state, action)) {
-        return false;
+        return SEEDLING_LACK_NONE;
     }
-    switch (action.type) {
-    case SEEDLING_ACTION_WATER:
-        return state->water > 0;
-    case SEEDLING_ACTION_FILL:
-        return state->water < state->tuning.can_doses;
-    case SEEDLING_ACTION_PLANT:
-        return state->seeds[action.plant] > 0;
-    case SEEDLING_ACTION_HOE:
-    case SEEDLING_ACTION_GATHER:
-        break;
+    seedling_obstacle obstacle = seedling_front_obstacle(state);
+    if (obstacle != SEEDLING_OBSTACLE_NONE) {
+        const seedling_clearing *clearing = &CLEARINGS[obstacle];
+        return state->tools[clearing->tool] < clearing->level ? SEEDLING_LACK_TOOL
+                                                              : SEEDLING_LACK_NONE;
     }
-    return true;
+    if (action.type == SEEDLING_ACTION_WATER && state->water == 0) {
+        return SEEDLING_LACK_WATER;
+    }
+    if (action.type == SEEDLING_ACTION_PLANT && state->seeds[action.plant] == 0) {
+        return SEEDLING_LACK_SEEDS;
+    }
+    return SEEDLING_LACK_NONE;
+}
+
+bool seedling_can_act(const seedling_state *state, seedling_action action) {
+    /* A full can lacks nothing: there is only no reason to fill it. */
+    bool full = action.type == SEEDLING_ACTION_FILL && state->water >= state->tuning.can_doses;
+    return seedling_is_place_for(state, action) &&
+           seedling_get_lack(state, action) == SEEDLING_LACK_NONE && !full;
 }
 
 /* What is taken leaves the soil hoed, ready for another seed. */
@@ -216,7 +330,7 @@ static void action_gather(seedling_state *state, seedling_cell *cell, seedling_s
     if (!cell->dead) {
         state->harvest[cell->plant] += 1;
     }
-    event_add(events, cell->dead ? SEEDLING_EVENT_CLEARED : SEEDLING_EVENT_HARVESTED, spot,
+    event_add(events, cell->dead ? SEEDLING_EVENT_REMOVED : SEEDLING_EVENT_HARVESTED, spot,
               cell->plant);
     cell->plant = SEEDLING_PLANT_NONE;
     cell->dead = false;
@@ -253,6 +367,15 @@ static void action_run(seedling_state *state, seedling_action action, seedling_e
         cell->dry = state->tuning.watered_seconds; /* in dry soil: thirsty at once */
         event_add(events, SEEDLING_EVENT_PLANTED, spot, action.plant);
         break;
+    case SEEDLING_ACTION_PULL:
+    case SEEDLING_ACTION_CHOP:
+    case SEEDLING_ACTION_BREAK:
+    case SEEDLING_ACTION_MOW:
+        event_put(events, (seedling_event){.type = SEEDLING_EVENT_CLEARED,
+                                           .spot = spot,
+                                           .obstacle = cell->obstacle});
+        cell->obstacle = SEEDLING_OBSTACLE_NONE;
+        break;
     }
 }
 
@@ -260,9 +383,16 @@ static void action_run(seedling_state *state, seedling_action action, seedling_e
  * Jobs
  * ========================================================================== */
 
+/* How long the job under way takes: its cell stays in front of the farmer until the end. */
+static f32 job_seconds(const seedling_state *state) {
+    seedling_obstacle obstacle = seedling_front_obstacle(state);
+    return obstacle != SEEDLING_OBSTACLE_NONE ? state->tuning.clear_seconds[obstacle]
+                                              : state->tuning.job_seconds[state->job.action.type];
+}
+
 f32 seedling_job_progress(const seedling_state *state) {
     RB_ASSERT(state != NULL);
-    f32 seconds = state->tuning.job_seconds[state->job.action.type];
+    f32 seconds = job_seconds(state);
     if (!state->job.active || seconds <= 0.0f) {
         return 0.0f;
     }
@@ -272,7 +402,7 @@ f32 seedling_job_progress(const seedling_state *state) {
 static void job_advance(seedling_state *state, f32 dt, seedling_events *events) {
     seedling_job *job = &state->job;
     job->time += dt;
-    if (job->time >= state->tuning.job_seconds[job->action.type]) {
+    if (job->time >= job_seconds(state)) {
         job->active = false;
         job->done = true;
         action_run(state, job->action, events);
@@ -281,7 +411,19 @@ static void job_advance(seedling_state *state, f32 dt, seedling_events *events) 
 
 /* One that takes no time is done here, so another of the same step can follow it. */
 static void job_begin(seedling_state *state, seedling_action action, seedling_events *events) {
-    if (state->job.active || !seedling_can_act(state, action)) {
+    if (state->job.active) {
+        return;
+    }
+    seedling_lack lack = seedling_get_lack(state, action);
+    if (lack != SEEDLING_LACK_NONE) {
+        event_put(events, (seedling_event){.type = SEEDLING_EVENT_REFUSED,
+                                           .spot = seedling_front_spot(&state->farmer),
+                                           .plant = action.plant,
+                                           .obstacle = seedling_front_obstacle(state),
+                                           .lack = lack});
+        return;
+    }
+    if (!seedling_can_act(state, action)) {
         return;
     }
     state->job = (seedling_job){.active = true, .action = action};
@@ -330,7 +472,8 @@ static void time_grow(const seedling_tuning *tuning, seedling_cell *cell, seedli
 
 /* Where wild seeds could be. */
 static bool time_is_wild_place(const seedling_cell *cell) {
-    return cell->place == SEEDLING_PLACE_MEADOW && !cell->solid && !cell->wild;
+    return cell->place == SEEDLING_PLACE_MEADOW && !cell->solid && !cell->wild &&
+           cell->obstacle == SEEDLING_OBSTACLE_NONE;
 }
 
 /* One more seed in the meadow, on any of its free cells with the same chance. */

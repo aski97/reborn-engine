@@ -66,7 +66,37 @@ rb_string seedling_input_label(const seedling_state *state, seedling_action acti
                                 action.type == SEEDLING_ACTION_FILL ? "fill can" : "water",
                                 state->water, state->tuning.can_doses);
     }
+    seedling_obstacle obstacle = seedling_front_obstacle(state);
+    if (obstacle != SEEDLING_OBSTACLE_NONE) {
+        return rb_string_format(frame, RB_STRING_FMT " " RB_STRING_FMT, RB_STRING_ARG(name),
+                                RB_STRING_ARG(seedling_obstacle_name(obstacle)));
+    }
     return name;
+}
+
+rb_string seedling_input_lack_label(const seedling_state *state, seedling_action action) {
+    /* By level, from the first. */
+    static const rb_string TOOLS[SEEDLING_TOOL_COUNT][SEEDLING_TOOL_LEVEL_MAX] = {
+        [SEEDLING_TOOL_AXE] = {RB_STRING("needs an axe"), RB_STRING("needs a better axe")},
+        [SEEDLING_TOOL_PICKAXE] = {RB_STRING("needs a pickaxe"),
+                                   RB_STRING("needs a better pickaxe")},
+        [SEEDLING_TOOL_SCYTHE] = {RB_STRING("needs a scythe")},
+    };
+    RB_ASSERT(state != NULL);
+    switch (seedling_get_lack(state, action)) {
+    case SEEDLING_LACK_NONE:
+        break;
+    case SEEDLING_LACK_TOOL: {
+        /* Only an obstacle asks for a tool, so there is one, and its level is 1 at least. */
+        seedling_clearing clearing = seedling_obstacle_clearing(seedling_front_obstacle(state));
+        return TOOLS[clearing.tool][clearing.level - 1];
+    }
+    case SEEDLING_LACK_WATER:
+        return RB_STRING("the can is empty");
+    case SEEDLING_LACK_SEEDS:
+        return RB_STRING("no seeds");
+    }
+    return RB_STRING_NONE;
 }
 
 seedling_use seedling_input_use(const seedling_input *input, const seedling_state *state,
@@ -86,7 +116,19 @@ seedling_use seedling_input_use(const seedling_input *input, const seedling_stat
             *out = action;
         }
     }
-    return count == 0 ? SEEDLING_USE_NOTHING : count == 1 ? SEEDLING_USE_ACT : SEEDLING_USE_CHOOSE;
+    if (count > 0) {
+        return count == 1 ? SEEDLING_USE_ACT : SEEDLING_USE_CHOOSE;
+    }
+    if (seedling_get_lack(state, input->choice) != SEEDLING_LACK_NONE) {
+        return SEEDLING_USE_LACK; /* the seed chosen last, not the first of the list */
+    }
+    for (u32 i = 0; i < SEEDLING_MAX_CHOICES; ++i) {
+        if (seedling_get_lack(state, input_action_at(i)) != SEEDLING_LACK_NONE) {
+            *out = input_action_at(i);
+            return SEEDLING_USE_LACK;
+        }
+    }
+    return SEEDLING_USE_NOTHING;
 }
 
 /* ============================================================================
@@ -272,24 +314,20 @@ static bool input_take(seedling_input *input, const rb_event *event, const seedl
         return false;
     }
     if (event->key.key == RB_KEY_ENTER || event->key.key == RB_KEY_KP_ENTER) {
-        /* Nothing to choose from: what there is, if it can be done. */
-        seedling_action actions[SEEDLING_MAX_CHOICES] = {0};
-        u32             count = input_list(state, actions);
-        if (count > 1) {
+        seedling_action actions[SEEDLING_MAX_CHOICES];
+        if (input_list(state, actions) > 1) {
             menu_open(input);
             return false;
         }
-        *out = actions[0];
-        return count == 1 && seedling_can_act(state, *out);
-    }
-    if (event->key.key != RB_KEY_SPACE) {
+        /* Nothing to choose from: as Space. */
+    } else if (event->key.key != RB_KEY_SPACE) {
         return false;
     }
     seedling_use use = seedling_input_use(input, state, out);
     if (use == SEEDLING_USE_CHOOSE) {
         menu_open(input);
     }
-    return use == SEEDLING_USE_ACT;
+    return use == SEEDLING_USE_ACT || use == SEEDLING_USE_LACK;
 }
 
 bool seedling_input_event(seedling_input *input, const rb_event *event, const seedling_state *state,
@@ -300,7 +338,9 @@ bool seedling_input_event(seedling_input *input, const rb_event *event, const se
     if (!input_take(input, event, state, camera, window, frame, out)) {
         return false;
     }
-    input_remember(input, state, *out);
+    if (seedling_can_act(state, *out)) {
+        input_remember(input, state, *out);
+    }
     return true;
 }
 

@@ -84,12 +84,17 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   no cost by pressing a direction. Space held does the same work at the next cells.
   Plants grow while watered, then thirst and die; wild seeds appear in the meadow. Beside the
   farmer's land three lots, one with a pond, closed by a fence: seen, not entered yet.
+- Seedling: obstacles on the land and in the lots, cleared one at a time: weeds by hand, trees and
+  stones with an axe and a pickaxe, large trunks and boulders with better ones, brambles with a
+  scythe. When a tool, water or seeds are missing the cell's outline is orange, the corner of the
+  window says what is needed, and Space shows it in a bubble beside the cell.
 - Seedling: its numbers are in `assets/tuning.json`, changed without compiling (a build only copies
   the file); a mistake there stops the start, with the reason in the log. `tuning.schema.json`
   describes them to a text editor.
-- Seedling: commands `seedling.state`, `seedling.garden` (the cells worked or with wild seeds, in an
-  area if asked), `seedling.restart <seed>`, `seedling.give <plant> <count>`, `seedling.retune` (the
-  numbers read again, the garden left as it is).
+- Seedling: commands `seedling.state`, `seedling.garden` (the cells worked, with wild seeds or
+  an obstacle, in an area if asked), `seedling.restart <seed>`, `seedling.give <plant> <count>`,
+  `seedling.tool <axe|pickaxe|scythe> <level>` (0: none, until a shop sells them),
+  `seedling.retune` (the numbers read again, the garden left as it is).
 - Sandbox: the quads hall draws two pieces of a sheet from a PNG file; T changes its filter too.
 - Sandbox: a hall for sprite sheets (1.5): a sheet with the cells showing framed, a farmer who walks
   there and back, the flips, a sprite placed by its corner and one by its center.

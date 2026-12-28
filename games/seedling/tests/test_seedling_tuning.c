@@ -30,14 +30,17 @@ static bool read_with(const char *part, const char *instead, seedling_tuning *ou
     static const char WHOLE[] =
         "{\"farmer\": {\"walk_speed\": 80.5},"
         " \"jobs\": {\"hoe_seconds\": 0.5, \"plant_seconds\": 1.5, \"water_seconds\": 2.5,"
-        " \"gather_seconds\": 3.5, \"fill_seconds\": 0}, \"can\": {\"doses\": 7},"
+        " \"gather_seconds\": 3.5, \"fill_seconds\": 0},"
+        " \"clearing\": {\"weeds_seconds\": 51, \"tree_seconds\": 52, \"stone_seconds\": 53,"
+        " \"trunk_seconds\": 54, \"boulder_seconds\": 55, \"brambles_seconds\": 56}, \"can\": "
+        "{\"doses\": 7},"
         " \"water\": {\"watered_seconds\": 11, \"thirsty_seconds\": 12, \"dying_seconds\": 13},"
         " \"wild_seeds\": {\"every_seconds\": 14, \"most\": 15},"
         " \"plants\": {\"carrot\": {\"grow_seconds\": 21, \"start_seeds\": 22},"
         " \"tulip\": {\"grow_seconds\": 31, \"start_seeds\": 32},"
         " \"pumpkin\": {\"grow_seconds\": 41, \"start_seeds\": 0}}}";
     const char *at = strstr(WHOLE, part);
-    char        text[1024];
+    char        text[2048];
     if (at == NULL) {
         return false;
     }
@@ -54,6 +57,9 @@ RB_TEST(seedling_tuning, every_number_goes_to_its_place) {
     RB_EXPECT_NEAR(tuning.job_seconds[SEEDLING_ACTION_WATER], 2.5f, 0.0f);
     RB_EXPECT_NEAR(tuning.job_seconds[SEEDLING_ACTION_GATHER], 3.5f, 0.0f);
     RB_EXPECT_NEAR(tuning.job_seconds[SEEDLING_ACTION_FILL], 0.0f, 0.0f);
+    for (u32 kind = SEEDLING_OBSTACLE_NONE + 1; kind < SEEDLING_OBSTACLE_COUNT; ++kind) {
+        RB_EXPECT_NEAR(tuning.clear_seconds[kind], 50.0f + (f32)kind, 0.0f); /* in their order */
+    }
     RB_EXPECT_EQ_UINT(tuning.can_doses, 7);
     RB_EXPECT_NEAR(tuning.watered_seconds, 11.0f, 0.0f);
     RB_EXPECT_NEAR(tuning.thirsty_seconds, 12.0f, 0.0f);

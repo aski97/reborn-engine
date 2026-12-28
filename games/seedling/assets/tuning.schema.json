@@ -5,6 +5,7 @@
   "required": [
     "farmer",
     "jobs",
+    "clearing",
     "can",
     "water",
     "wild_seeds",
@@ -70,6 +71,57 @@
         },
         "fill_seconds": {
           "description": "Filling the can at the well.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 60
+        }
+      }
+    },
+    "clearing": {
+      "description": "How long each obstacle takes to clear, the farmer standing still; 0: done at once.",
+      "type": "object",
+      "required": [
+        "weeds_seconds",
+        "tree_seconds",
+        "stone_seconds",
+        "trunk_seconds",
+        "boulder_seconds",
+        "brambles_seconds"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "weeds_seconds": {
+          "description": "Pulling weeds, by hand.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 60
+        },
+        "tree_seconds": {
+          "description": "Chopping a tree, with the axe.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 60
+        },
+        "stone_seconds": {
+          "description": "Breaking a stone, with the pickaxe.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 60
+        },
+        "trunk_seconds": {
+          "description": "Chopping a large trunk, with the better axe.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 60
+        },
+        "boulder_seconds": {
+          "description": "Breaking a boulder, with the better pickaxe.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 60
+        },
+        "brambles_seconds": {
+          "description": "Mowing brambles, with the scythe.",
           "type": "number",
           "minimum": 0,
           "maximum": 60

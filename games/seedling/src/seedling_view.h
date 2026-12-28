@@ -8,7 +8,8 @@
  * draws it. It draws between the last two steps, `alpha` of the way, so motion
  * is smooth at any frame rate. What it keeps of its own is where the camera is:
  * it runs after the farmer and stops at the garden's edges, moved by the steps,
- * so a replay shows it the same.
+ * so a replay shows it the same. And the bubble that says what was missing for the
+ * last thing asked, for a moment.
  */
 #ifndef SEEDLING_VIEW_H
 #define SEEDLING_VIEW_H
@@ -21,15 +22,10 @@
 #include "seedling_map.h"
 #include "seedling_rules.h"
 
-typedef struct seedling_view {
-    rb_vec2 center; /* the camera's, world units */
-    rb_vec2 center_previous;
-} seedling_view;
-
 typedef enum seedling_sheet {
     SEEDLING_SHEET_OWN,  /* the game's: the farmer, the tulip, the pumpkin... */
-    SEEDLING_SHEET_FARM, /* Kenney's: the soil, the carrot, the tools */
-    SEEDLING_SHEET_TOWN, /* Kenney's: the fences */
+    SEEDLING_SHEET_FARM, /* Kenney's: the soil, the carrot, the weeds, the stones, some tools */
+    SEEDLING_SHEET_TOWN, /* Kenney's: the fences, the trees, the first axe and pickaxe */
     SEEDLING_SHEET_COUNT,
 } seedling_sheet;
 
@@ -44,19 +40,37 @@ typedef struct seedling_picture {
     u32            cell;
 } seedling_picture;
 
+/* Beside the cell of an action refused: what it needed. */
+typedef struct seedling_bubble {
+    f32              time_left; /* seconds; 0: none */
+    seedling_spot    spot;
+    bool             below; /* under the cell: over it is the farmer */
+    seedling_picture picture;
+} seedling_bubble;
+
+typedef struct seedling_view {
+    rb_vec2         center; /* the camera's, world units */
+    rb_vec2         center_previous;
+    seedling_bubble bubble;
+} seedling_view;
+
 /* The cell of the game's sheet that shows the farmer, mirrored or not. */
 typedef struct seedling_pose {
     u32  cell;
     bool flip_x;
 } seedling_pose;
 
-/* The camera on the farmer at once, not on its way there. `window` in pixels. */
+/* The camera on the farmer at once, not on its way there; no bubble. `window` in pixels. */
 void seedling_view_start(seedling_view *view, const seedling_state *state, rb_vec2 window);
 
-/* Once per step, after seedling_step: the camera runs after the farmer. */
+/* Once per step, after seedling_step: a bubble for what it refused, over the one there was. */
+void seedling_view_show(seedling_view *view, const seedling_state *state,
+                        const seedling_events *events);
+
+/* Then: the camera runs after the farmer, the bubble's time passes. */
 void seedling_view_update(seedling_view *view, const seedling_state *state, rb_vec2 window, f32 dt);
 
-/* In its place, for a step in which time stands still: the camera stops where it is. */
+/* In its place, for a step in which time stands still: the camera stops, the bubble goes. */
 void seedling_view_hold(seedling_view *view);
 
 /*
@@ -85,15 +99,26 @@ bool seedling_view_fence(const seedling_ground *ground, seedling_spot spot, seed
 /* A plant as far as it is, or dead; `cell` must have one. */
 seedling_picture seedling_view_plant(const seedling_cell *cell);
 
+/* An obstacle, which is not NONE. */
+seedling_picture seedling_view_obstacle(seedling_obstacle obstacle);
+
 /*
- * The garden through `camera`: the soil and the plants, the fences of the lots
- * for sale, the cell the farmer works outlined, bright when Space would do
- * something there or a job is under way; the farmer, between `previous` and where it is now, over
- * what is solid, under what covers it; over all of it the bar of the job under way. Then, over the
- * garden, the menu, or in a corner of the window what Space would do, or the job under way. Only
- * inside the game's `render`.
+ * What is missing, which is not nothing: the tool that clears `obstacle`, of the
+ * level it takes, the empty can, the seeds of `plant`.
  */
-void seedling_view_draw(const seedling_map *map, const seedling_art *art,
+seedling_picture seedling_view_lack(seedling_lack lack, seedling_obstacle obstacle,
+                                    seedling_plant plant);
+
+/*
+ * The garden through `camera`: the soil and the plants, the obstacles, the fences
+ * of the lots for sale; the cell the farmer works outlined, bright when Space would
+ * do something there or a job is under way, orange when something is missing for
+ * it; the farmer, between `previous` and where it is now, over what is solid, under
+ * what covers it; over all of it the bar of the job under way and the bubble. Then,
+ * over the garden, the menu, or in a corner of the window what Space would do, what
+ * is missing for it, or the job under way. Only inside the game's `render`.
+ */
+void seedling_view_draw(const seedling_view *view, const seedling_map *map, const seedling_art *art,
                         const seedling_farmer *previous, const seedling_state *state,
                         const seedling_input *input, f32 alpha, const rb_camera2d *camera,
                         rb_vec2 window, rb_arena *frame, rb_renderer *renderer);

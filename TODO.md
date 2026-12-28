@@ -127,7 +127,7 @@ Seedling's shop and a settings page in each game
 - [x] Reborn's own look, from its sprite sheet for interfaces, in the sandbox: its two halls of
       widgets, its overlay. With the first of the engine's tools it moves into the engine (see the
       debug UI in Text and UI)
-- [ ] Fullscreen, in the settings page: after the obstacles of the garden, below
+- [ ] Fullscreen, in the settings page
 
 **The garden again**, once the interface is there: how it is worked is fine, how it is told is not
 - [x] The map, looked at again before the save writes its cells (ADR seedling-0001)
@@ -139,14 +139,15 @@ Seedling's shop and a settings page in each game
 - [x] Work that takes time, every job its own: done at the end, a new direction interrupts it; a bar
       shows how far it is until the animations do
   - [x] Space held does the same work at the next cells: a row without a press at each
-- [ ] Obstacles, on the player's land and in the lots: weeds by hand, trees, stones, large trunks,
+- [x] Obstacles, on the player's land and in the lots: weeds by hand, trees, stones, large trunks,
       boulders, brambles, each with its tool. The tools come from a command until the shop sells
-      them
+      them (ADR seedling-0001)
+  - [x] What is missing for an action told to the player: the tool, water, seeds
 - [ ] Art of our own, in a style of our own, in place of Kenney's: what the game needs is drawn, not
       looked for in a pack (the ground, more crops and their seeds, other characters). Before the
       animations, which are drawn in that style
-- [ ] The player's land told apart from the meadow, and why an action cannot be done (not hoed, no
-      seeds, the can empty, the tool missing)
+- [ ] The player's land told apart from the meadow, and why nothing can be done where the cell is not
+      one for it (soil not hoed, grass that is not the player's)
 - [ ] Animations: the farmer working, the plants, the water
 - [ ] Sounds, and music in the background: the first game with music (see Audio in the backlog)
 

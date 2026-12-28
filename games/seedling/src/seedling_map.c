@@ -8,6 +8,7 @@
 
 #include <math.h>
 
+#include <reborn/core/assert.h>
 #include <reborn/core/log.h>
 
 #define MAP_PATH RB_STRING("maps/garden.tmj")
@@ -89,6 +90,49 @@ static bool map_mark(const rb_tilemap *tiles, rb_string name, seedling_place pla
     return true;
 }
 
+bool seedling_map_put_obstacle(seedling_ground *ground, seedling_spot spot,
+                               seedling_obstacle obstacle) {
+    RB_ASSERT(ground != NULL && seedling_get_cell(ground, spot) != NULL);
+    seedling_cell *cell = &ground->cells[(u32)spot.y * ground->width + (u32)spot.x];
+    if (cell->solid || cell->obstacle != SEEDLING_OBSTACLE_NONE) {
+        RB_LOG_ERROR("Map: '" RB_STRING_FMT "' at %d, %d is on something solid or on another "
+                     "obstacle",
+                     RB_STRING_ARG(seedling_obstacle_name(obstacle)), spot.x, spot.y);
+        return false;
+    }
+    cell->obstacle = obstacle;
+    return true;
+}
+
+/*
+ * Every cell with a tile in an obstacle's layer has that obstacle. False (logged)
+ * when a layer is missing or a cell cannot have it.
+ */
+static bool map_read_obstacles(const rb_tilemap *tiles, seedling_ground *ground) {
+    static const rb_string LAYERS[SEEDLING_OBSTACLE_COUNT] = {
+        [SEEDLING_OBSTACLE_WEEDS] = RB_STRING("weeds"),
+        [SEEDLING_OBSTACLE_TREE] = RB_STRING("trees"),
+        [SEEDLING_OBSTACLE_STONE] = RB_STRING("stones"),
+        [SEEDLING_OBSTACLE_TRUNK] = RB_STRING("trunks"),
+        [SEEDLING_OBSTACLE_BOULDER] = RB_STRING("boulders"),
+        [SEEDLING_OBSTACLE_BRAMBLES] = RB_STRING("brambles"),
+    };
+    for (u32 kind = SEEDLING_OBSTACLE_NONE + 1; kind < SEEDLING_OBSTACLE_COUNT; ++kind) {
+        u32 layer;
+        if (!map_find_tiles(tiles, LAYERS[kind], &layer)) {
+            return false;
+        }
+        for (u32 i = 0; i < ground->width * ground->height; ++i) {
+            seedling_spot spot = {(i32)(i % ground->width), (i32)(i / ground->width)};
+            if (rb_tilemap_get_cell(tiles, layer, spot.x, spot.y).tile != 0 &&
+                !seedling_map_put_obstacle(ground, spot, (seedling_obstacle)kind)) {
+                return false;
+            }
+        }
+    }
+    return true;
+}
+
 /* False (logged) when the farmer could not move from there. */
 static bool map_check_start(const seedling_ground *ground, rb_vec2 start) {
     /* In the garden before the cell: a number too large for it has none. */
@@ -97,7 +141,7 @@ static bool map_check_start(const seedling_ground *ground, rb_vec2 start) {
     if (!inside || seedling_is_solid(ground, (seedling_spot){(i32)(start.x / SEEDLING_CELL),
                                                              (i32)(start.y / SEEDLING_CELL)})) {
         RB_LOG_ERROR("Map: 'start' at (%g, %g) is %s", (double)start.x, (double)start.y,
-                     inside ? "in a solid cell or in a lot" : "outside the garden");
+                     inside ? "in a cell that stops the farmer" : "outside the garden");
         return false;
     }
     return true;
@@ -130,7 +174,7 @@ static bool map_read(seedling_map *map, seedling_ground *ground) {
            map_mark(map->tiles, RB_STRING("lot"), SEEDLING_PLACE_LAND, true, ground) &&
            map_mark(map->tiles, RB_STRING("meadow"), SEEDLING_PLACE_MEADOW, false, ground) &&
            map_mark(map->tiles, RB_STRING("well"), SEEDLING_PLACE_WELL, false, ground) &&
-           map_check_start(ground, map->start);
+           map_read_obstacles(map->tiles, ground) && map_check_start(ground, map->start);
 }
 
 bool seedling_map_load(seedling_map *map, rb_assets *assets, rb_renderer *renderer,

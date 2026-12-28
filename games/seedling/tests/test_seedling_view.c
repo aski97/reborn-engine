@@ -104,6 +104,13 @@ RB_TEST(seedling_view, a_camera_held_stops_where_it_is) {
     RB_EXPECT_NEAR(seedling_view_camera(&view, &state, WINDOW, 1.0f).center.x, 308.0f, 1e-3f);
 }
 
+/* It does not come back when the menu that stopped the time closes. */
+RB_TEST(seedling_view, a_bubble_goes_when_time_stands_still) {
+    seedling_view view = {.bubble = {.time_left = 1.0f}};
+    seedling_view_hold(&view);
+    RB_EXPECT_NEAR(view.bubble.time_left, 0.0f, 0.0f);
+}
+
 /* Between two steps, on a pixel of the window: a quarter of a unit at x4. */
 RB_TEST(seedling_view, the_camera_is_drawn_on_whole_pixels) {
     seedling_state state = garden((rb_vec2){300.0f, 256.0f});
@@ -216,6 +223,64 @@ RB_TEST(seedling_view, a_closed_lot_has_a_fence_along_its_edges) {
         RB_EXPECT(!seedling_view_fence(&ground, (seedling_spot){4, y}, &fence));
     }
 }
+
+/* ============================================================================
+ * What is missing
+ * ========================================================================== */
+
+static bool same(seedling_picture a, seedling_picture b) {
+    return a.sheet == b.sheet && a.cell == b.cell;
+}
+
+/* The better axe looks like no other: what the player will look for in the shop. */
+RB_TEST(seedling_view, what_is_missing_has_a_picture_for_each_level) {
+    seedling_picture axe =
+        seedling_view_lack(SEEDLING_LACK_TOOL, SEEDLING_OBSTACLE_TREE, SEEDLING_PLANT_NONE);
+    seedling_picture better =
+        seedling_view_lack(SEEDLING_LACK_TOOL, SEEDLING_OBSTACLE_TRUNK, SEEDLING_PLANT_NONE);
+    RB_EXPECT(!same(axe, better));
+    RB_EXPECT(!same(
+        seedling_view_lack(SEEDLING_LACK_TOOL, SEEDLING_OBSTACLE_STONE, SEEDLING_PLANT_NONE),
+        seedling_view_lack(SEEDLING_LACK_TOOL, SEEDLING_OBSTACLE_BOULDER, SEEDLING_PLANT_NONE)));
+    RB_EXPECT(!same(
+        seedling_view_lack(SEEDLING_LACK_SEEDS, SEEDLING_OBSTACLE_NONE, SEEDLING_PLANT_CARROT),
+        seedling_view_lack(SEEDLING_LACK_SEEDS, SEEDLING_OBSTACLE_NONE, SEEDLING_PLANT_TULIP)));
+}
+
+/* For a second, on the side of the cell where the farmer is not. */
+RB_TEST(seedling_view, a_bubble_shows_what_was_missing_then_goes) {
+    const seedling_events refused = {.items = {{.type = SEEDLING_EVENT_REFUSED,
+                                                .spot = {4, 5},
+                                                .obstacle = SEEDLING_OBSTACLE_TREE,
+                                                .lack = SEEDLING_LACK_TOOL}},
+                                     .count = 1};
+    const seedling_events hoed = {.items = {{.type = SEEDLING_EVENT_HOED}}, .count = 1};
+    seedling_state        state = garden((rb_vec2){300.0f, 256.0f});
+    /* One is still there: a new garden begins without it. */
+    seedling_view view = {.bubble = {.time_left = 1.0f}};
+    seedling_view_start(&view, &state, WINDOW);
+    RB_EXPECT_NEAR(view.bubble.time_left, 0.0f, 0.0f);
+    seedling_view_show(&view, &state, &hoed);
+    RB_EXPECT_NEAR(view.bubble.time_left, 0.0f, 0.0f);
+    for (u32 facing = SEEDLING_FACING_DOWN; facing <= SEEDLING_FACING_RIGHT; ++facing) {
+        state.farmer.facing = (seedling_facing)facing;
+        seedling_view_show(&view, &state, &refused);
+        RB_EXPECT(view.bubble.below == (facing == SEEDLING_FACING_DOWN));
+    }
+    RB_EXPECT(view.bubble.spot.x == 4 && view.bubble.spot.y == 5);
+    for (u32 i = 0; i < 50; ++i) {
+        seedling_view_update(&view, &state, WINDOW, DT);
+    }
+    RB_EXPECT(view.bubble.time_left > 0.0f);
+    for (u32 i = 0; i < 15; ++i) {
+        seedling_view_update(&view, &state, WINDOW, DT);
+    }
+    RB_EXPECT_NEAR(view.bubble.time_left, 0.0f, 0.0f);
+}
+
+/* ============================================================================
+ * Plants
+ * ========================================================================== */
 
 RB_TEST(seedling_view, a_plant_looks_as_far_as_it_is) {
     seedling_cell cell = {.plant = SEEDLING_PLANT_CARROT, .grown = 0.4f};

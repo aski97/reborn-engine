@@ -32,7 +32,10 @@
 /* Actions in one step: far more than a player can press in 1/60 s. */
 #define SEEDLING_MAX_ACTIONS 16u
 
-/* One a job done, one a cell (a plant ripens or dies), one for wild seeds: always enough. */
+/*
+ * One an action (its job done, or refused), one a cell (a plant ripens or dies),
+ * one for wild seeds: always enough.
+ */
 #define SEEDLING_MAX_EVENTS (SEEDLING_MAX_ACTIONS + SEEDLING_MAX_CELLS + 1u)
 
 /*
@@ -55,6 +58,30 @@ typedef enum seedling_plant {
     SEEDLING_PLANT_COUNT,
 } seedling_plant;
 
+/* What covers a cell until it is cleared, each kind with its tool: seedling_obstacle_clearing. */
+typedef enum seedling_obstacle {
+    SEEDLING_OBSTACLE_NONE,
+    SEEDLING_OBSTACLE_WEEDS, /* walked through; the others stop the farmer */
+    SEEDLING_OBSTACLE_TREE,
+    SEEDLING_OBSTACLE_STONE,
+    SEEDLING_OBSTACLE_TRUNK,
+    SEEDLING_OBSTACLE_BOULDER,
+    SEEDLING_OBSTACLE_BRAMBLES,
+    SEEDLING_OBSTACLE_COUNT,
+} seedling_obstacle;
+
+/* What clears them. The farmer has a level of each: 0 without it, 2 a better one. */
+typedef enum seedling_tool {
+    SEEDLING_TOOL_HANDS, /* always there, without levels */
+    SEEDLING_TOOL_AXE,
+    SEEDLING_TOOL_PICKAXE,
+    SEEDLING_TOOL_SCYTHE,
+    SEEDLING_TOOL_COUNT,
+} seedling_tool;
+
+/* The highest level of any tool; seedling_tool_top_level has each one's. */
+#define SEEDLING_TOOL_LEVEL_MAX 2u
+
 /* What the map makes of a cell. */
 typedef enum seedling_place {
     SEEDLING_PLACE_NONE,
@@ -69,9 +96,10 @@ typedef struct seedling_cell {
     bool           solid;  /* stops the farmer */
     bool           closed; /* in a lot not bought yet: it stops the farmer, nothing is done in it */
     bool           hoed;
-    bool           wild; /* wild seeds to gather */
-    bool           dead; /* kept, not worked out from `dry`: new numbers revive no plant */
-    seedling_plant plant;
+    bool           wild;        /* wild seeds to gather */
+    bool           dead;        /* kept, not worked out from `dry`: new numbers revive no plant */
+    seedling_obstacle obstacle; /* nothing else is done in the cell until it is cleared */
+    seedling_plant    plant;
     /*
      * How far the plant is, from 0 to 1, ripe: a part and not seconds, so that new
      * numbers change how fast it goes on, never how far it already is.
@@ -107,7 +135,7 @@ typedef enum seedling_condition {
     SEEDLING_CONDITION_GROWING, /* watered: the only one in which it grows */
     SEEDLING_CONDITION_THIRSTY, /* it stands still, and so when dying */
     SEEDLING_CONDITION_DYING,
-    SEEDLING_CONDITION_DEAD, /* the seed is lost, the cell taken until it is cleared */
+    SEEDLING_CONDITION_DEAD, /* the seed is lost, the cell taken until it is removed */
     SEEDLING_CONDITION_RIPE, /* it needs nothing more and waits */
 } seedling_condition;
 
@@ -123,6 +151,10 @@ typedef enum seedling_action_type {
     SEEDLING_ACTION_WATER,
     SEEDLING_ACTION_FILL,   /* the can, at the well */
     SEEDLING_ACTION_GATHER, /* what is ripe, what is dead, wild seeds */
+    SEEDLING_ACTION_PULL,   /* these four clear an obstacle: weeds, by hand */
+    SEEDLING_ACTION_CHOP,   /* with the axe */
+    SEEDLING_ACTION_BREAK,  /* with the pickaxe */
+    SEEDLING_ACTION_MOW,    /* with the scythe */
     SEEDLING_ACTION_PLANT,  /* the last: where all are listed, it is one for each plant */
 } seedling_action_type;
 
@@ -134,6 +166,21 @@ typedef struct seedling_action {
     seedling_plant       plant; /* PLANT */
 } seedling_action;
 
+/* What an obstacle takes to be cleared. */
+typedef struct seedling_clearing {
+    seedling_action_type action;
+    seedling_tool        tool;
+    u32                  level; /* of the tool, at least */
+} seedling_clearing;
+
+/* What is missing for an action where the cell is one for it. */
+typedef enum seedling_lack {
+    SEEDLING_LACK_NONE,
+    SEEDLING_LACK_TOOL, /* the tool, or a better one */
+    SEEDLING_LACK_WATER,
+    SEEDLING_LACK_SEEDS,
+} seedling_lack;
+
 /* Balance numbers, kept out of the logic: the game's from its file, the tests' their own. */
 typedef struct seedling_plant_tuning {
     f32 grow_seconds; /* watered all the time */
@@ -143,7 +190,12 @@ typedef struct seedling_plant_tuning {
 typedef struct seedling_tuning {
     f32 walk_speed; /* world units per second, the same in every direction */
     f32 job_seconds[SEEDLING_ACTION_COUNT]; /* how long each action takes; 0: done at once */
-    u32 can_doses;                          /* what the watering can holds: a dose waters a plant */
+    /*
+     * The same for the actions that clear, whose `job_seconds` are not read: by what is
+     * cleared, as a trunk takes longer than a tree, both chopped.
+     */
+    f32 clear_seconds[SEEDLING_OBSTACLE_COUNT];
+    u32 can_doses; /* what the watering can holds: a dose waters a plant */
     /* How long each condition of a plant lasts, one after the other from a watering. */
     f32 watered_seconds;
     f32 thirsty_seconds;
@@ -179,6 +231,7 @@ typedef struct seedling_state {
     u32             water;                         /* doses in the can */
     u32             seeds[SEEDLING_PLANT_COUNT];   /* carried, by plant */
     u32             harvest[SEEDLING_PLANT_COUNT]; /* carried, by plant */
+    u32             tools[SEEDLING_TOOL_COUNT];    /* the level of each; HANDS' is not read */
     rb_rng          rng;                           /* where wild seeds appear */
     f32             wild_time;                     /* seconds since the last did, or could have */
 } seedling_state;
@@ -196,7 +249,9 @@ typedef enum seedling_event_type {
     SEEDLING_EVENT_WATERED,
     SEEDLING_EVENT_FILLED,    /* the can, at the well */
     SEEDLING_EVENT_HARVESTED, /* a ripe plant */
-    SEEDLING_EVENT_CLEARED,   /* a dead one */
+    SEEDLING_EVENT_REMOVED,   /* a dead one */
+    SEEDLING_EVENT_CLEARED,   /* an obstacle, gone */
+    SEEDLING_EVENT_REFUSED,   /* an action whose cell is right, but something is missing */
     SEEDLING_EVENT_FOUND,     /* wild seeds gathered */
     SEEDLING_EVENT_RIPENED,
     SEEDLING_EVENT_DIED,
@@ -206,7 +261,9 @@ typedef enum seedling_event_type {
 typedef struct seedling_event {
     seedling_event_type type;
     seedling_spot       spot;
-    seedling_plant      plant; /* NONE for HOED and FILLED */
+    seedling_plant      plant;    /* NONE where there is none */
+    seedling_obstacle   obstacle; /* CLEARED, and REFUSED for a tool */
+    seedling_lack       lack;     /* REFUSED */
 } seedling_event;
 
 /* A step's events in the order they happened: the jobs first, then the time. */
@@ -221,19 +278,20 @@ typedef struct seedling_events {
 
 /*
  * A new garden, the farmer standing with the feet at `start`, facing down, the
- * can full. The same `seed` and the same input play the same game.
+ * can full, no tools. The same `seed` and the same input play the same game.
  */
 void seedling_start(seedling_state *state, const seedling_tuning *tuning,
                     const seedling_ground *ground, rb_vec2 start, u64 seed);
 
 /*
  * One step of `dt` seconds: the actions in order (at most SEEDLING_MAX_ACTIONS),
- * where the last step left the farmer. Each begins a job; one that cannot be done,
- * or comes during another's, does nothing. The job goes on: it ends with its
- * effect, or without when a direction is pressed after the step it began in, or
- * when it can no longer be done. Then the plants grow and thirst, wild seeds may appear, and the
- * farmer, with no job, walks as far as what is solid allows, sliding along it.
- * Standing inside a solid cell, it can walk out.
+ * where the last step left the farmer. Each begins a job; one that comes during
+ * another's, or cannot be done, does nothing. When it cannot because something is
+ * missing, an event says so. The job goes on: it ends with its effect, or without
+ * when a direction is pressed after the step it began in, or when it can no longer
+ * be done. Then the plants grow and thirst, wild seeds may appear, and the farmer,
+ * with no job, walks as far as what is solid allows, sliding along it. Standing
+ * inside a solid cell, it can walk out.
  */
 void seedling_step(seedling_state *state, const seedling_action *actions, u32 count,
                    const seedling_controls *controls, f32 dt, seedling_events *events);
@@ -248,13 +306,19 @@ void seedling_retune(seedling_state *state, const seedling_tuning *tuning);
 
 /*
  * Whether the cell in front of the farmer is one for the action, even if what it
- * takes is missing: the seeds, the water, room in the can.
+ * takes is missing: the tool, the seeds, the water, room in the can.
  */
 bool seedling_is_place_for(const seedling_state *state, seedling_action action);
 
 /*
- * Whether the action would do something: the cell is one for it and nothing is
- * missing. A job under way is not looked at.
+ * What is missing for the action. NONE too when the cell in front is not one for
+ * it, and for a full can: it lacks nothing, but cannot be filled.
+ */
+seedling_lack seedling_get_lack(const seedling_state *state, seedling_action action);
+
+/*
+ * Whether the action would do something: the cell is one for it, nothing is
+ * missing, and the can to fill is not full. A job under way is not looked at.
  */
 bool seedling_can_act(const seedling_state *state, seedling_action action);
 
@@ -263,6 +327,9 @@ f32 seedling_job_progress(const seedling_state *state);
 
 /* The cell the farmer works: the next one, the way it faces, from the one its feet are in. */
 seedling_spot seedling_front_spot(const seedling_farmer *farmer);
+
+/* What covers that cell; NONE outside the garden too. */
+seedling_obstacle seedling_front_obstacle(const seedling_state *state);
 
 /* The cell there; NULL outside the garden. */
 const seedling_cell *seedling_get_cell(const seedling_ground *ground, seedling_spot spot);
@@ -273,10 +340,19 @@ bool seedling_is_solid(const seedling_ground *ground, seedling_spot spot);
 /* How the cell's plant is, by the numbers of `tuning`. */
 seedling_condition seedling_get_condition(const seedling_tuning *tuning, const seedling_cell *cell);
 
+/* What clears `obstacle`, which is not NONE. */
+seedling_clearing seedling_obstacle_clearing(seedling_obstacle obstacle);
+
+/* How many levels the tool has; 0 for the hands. */
+u32 seedling_tool_top_level(seedling_tool tool);
+
 /* Names for the commands and the log: "left", "carrot", "thirsty", "hoe"... */
 rb_string seedling_facing_name(seedling_facing facing);
 rb_string seedling_plant_name(seedling_plant plant);
 rb_string seedling_condition_name(seedling_condition condition);
 rb_string seedling_action_name(seedling_action_type type);
+rb_string seedling_obstacle_name(seedling_obstacle obstacle);
+rb_string seedling_tool_name(seedling_tool tool);
+rb_string seedling_lack_name(seedling_lack lack);
 
 #endif /* SEEDLING_RULES_H */

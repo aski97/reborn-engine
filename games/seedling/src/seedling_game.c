@@ -59,6 +59,9 @@ static void reply_cell(rb_json_writer *json, const seedling_state *rules, seedli
     if (cell->closed) {
         rb_json_write_bool(json, RB_STRING("closed"), true);
     }
+    if (cell->obstacle != SEEDLING_OBSTACLE_NONE) {
+        rb_json_write_string(json, RB_STRING("obstacle"), seedling_obstacle_name(cell->obstacle));
+    }
     if (cell->hoed) {
         rb_json_write_bool(json, RB_STRING("hoed"), true);
     }
@@ -78,6 +81,14 @@ static void reply_counts(rb_json_writer *json, rb_string key, const u32 *counts)
     rb_json_write_object_begin(json, key);
     for (u32 plant = SEEDLING_PLANT_NONE + 1; plant < SEEDLING_PLANT_COUNT; ++plant) {
         rb_json_write_u64(json, seedling_plant_name((seedling_plant)plant), counts[plant]);
+    }
+    rb_json_write_object_end(json);
+}
+
+static void reply_tools(rb_json_writer *json, const seedling_state *rules) {
+    rb_json_write_object_begin(json, RB_STRING("tools"));
+    for (u32 tool = SEEDLING_TOOL_HANDS + 1; tool < SEEDLING_TOOL_COUNT; ++tool) {
+        rb_json_write_u64(json, seedling_tool_name((seedling_tool)tool), rules->tools[tool]);
     }
     rb_json_write_object_end(json);
 }
@@ -102,6 +113,12 @@ static void reply_use(rb_command_reply *reply, const seedling_game *game, const 
         rb_json_write_string(json, RB_STRING("does"),
                              use == SEEDLING_USE_CHOOSE ? RB_STRING("choose")
                                                         : RB_STRING("nothing"));
+    }
+    if (use == SEEDLING_USE_LACK) {
+        rb_json_write_string(json, RB_STRING("lacks"),
+                             seedling_lack_name(seedling_get_lack(&game->rules, action)));
+        rb_json_write_string(json, RB_STRING("says"),
+                             seedling_input_lack_label(&game->rules, action));
     }
     rb_json_write_object_end(json);
 
@@ -155,6 +172,7 @@ static void cmd_state(void *state, rb_app *app, const rb_command_args *args,
     rb_json_write_u64(json, RB_STRING("water"), game->rules.water);
     reply_counts(json, RB_STRING("seeds"), game->rules.seeds);
     reply_counts(json, RB_STRING("harvest"), game->rules.harvest);
+    reply_tools(json, &game->rules);
 
     rb_json_write_object_begin(json, RB_STRING("shown"));
     rb_json_write_f32(json, RB_STRING("x"), shown.x);
@@ -164,7 +182,10 @@ static void cmd_state(void *state, rb_app *app, const rb_command_args *args,
     rb_json_write_object_end(json);
 }
 
-/* An area, as the land all planted is too long for one reply. */
+/*
+ * An area, as the land all planted is too long for one reply. The obstacles of the
+ * lots for sale alone nearly fill one: they are told only to who asks for an area.
+ */
 static void cmd_garden(void *state, rb_app *app, const rb_command_args *args,
                        rb_command_reply *reply) {
     (void)app;
@@ -186,7 +207,9 @@ static void cmd_garden(void *state, rb_app *app, const rb_command_args *args,
         for (u32 x = area[0]; x < ground->width && x - area[0] < area[2]; ++x) {
             seedling_spot        spot = {(i32)x, (i32)y};
             const seedling_cell *cell = seedling_get_cell(ground, spot);
-            if (cell->hoed || cell->wild) {
+            bool                 covered =
+                cell->obstacle != SEEDLING_OBSTACLE_NONE && (!cell->closed || args->count != 0);
+            if (cell->hoed || cell->wild || covered) {
                 rb_json_write_object_begin(json, RB_STRING_NONE);
                 reply_cell(json, &game->rules, spot);
                 rb_json_write_object_end(json);
@@ -245,6 +268,29 @@ static void cmd_give(void *state, rb_app *app, const rb_command_args *args,
     reply_counts(rb_command_reply_get_json(reply), RB_STRING("seeds"), game->rules.seeds);
 }
 
+/* As cmd_give, until the shop sells them. */
+static void cmd_tool(void *state, rb_app *app, const rb_command_args *args,
+                     rb_command_reply *reply) {
+    (void)app;
+    seedling_game *game = state;
+    rb_string      names[SEEDLING_TOOL_COUNT - 1];
+    for (u32 i = 0; i < RB_ARRAY_COUNT(names); ++i) {
+        names[i] = seedling_tool_name((seedling_tool)(i + 1));
+    }
+    u32 tool;
+    u32 level;
+    if (!rb_command_arg_choice(args, 0, names, RB_ARRAY_COUNT(names), &tool, reply) ||
+        !rb_command_arg_u32(args, 1, &level, reply)) {
+        return;
+    }
+    if (level > seedling_tool_top_level((seedling_tool)(tool + 1))) {
+        rb_command_reply_error(reply, "the tool has no such level");
+        return;
+    }
+    game->rules.tools[tool + 1] = level;
+    reply_tools(rb_command_reply_get_json(reply), &game->rules);
+}
+
 static void cmd_retune(void *state, rb_app *app, const rb_command_args *args,
                        rb_command_reply *reply) {
     (void)app;
@@ -263,19 +309,23 @@ static void cmd_retune(void *state, rb_app *app, const rb_command_args *args,
 static const rb_command_desc SEEDLING_COMMANDS[] = {
     {RB_STRING("seedling.state"), RB_STRING_NONE,
      RB_STRING("the farmer: where, in units, cells and window pixels, facing, walking; the cell in "
-               "front, closed when in a lot for sale, what Space does there, the job under way and "
-               "how much of it is done (1: all), the menu's buttons, water, seeds, harvest; the "
-               "part of the garden shown"),
+               "front, closed when in a lot for sale, what Space does there or what it lacks, the "
+               "job under way and how much of it is done (1: all), the menu's buttons, water, "
+               "seeds, harvest, the tools' levels (0: not there); the part of the garden shown"),
      0, 0, cmd_state},
     {RB_STRING("seedling.garden"), RB_STRING("[<x> <y> <width> <height>]"),
-     RB_STRING("the cells hoed or with wild seeds, in an area or everywhere: their plant, its "
-               "condition, how far it is (1: ripe), seconds since it was watered; about 160 plants "
-               "fill a reply"),
+     RB_STRING("the cells hoed, with wild seeds or an obstacle, in an area or everywhere but the "
+               "lots for sale: their plant, its condition, how far it is (1: ripe), seconds since "
+               "it was watered; about 140 plants fill a reply"),
      0, 4, cmd_garden},
     {RB_STRING("seedling.restart"), RB_STRING("<seed>"),
      RB_STRING("a new garden; the seed decides where wild seeds appear"), 1, 1, cmd_restart},
     {RB_STRING("seedling.give"), RB_STRING("<plant> <count>"),
      RB_STRING("adds seeds of a plant to those carried"), 2, 2, cmd_give},
+    {RB_STRING("seedling.tool"), RB_STRING("<axe|pickaxe|scythe> <level>"),
+     RB_STRING("gives the farmer a tool, or takes it: 1 the first, 2 a better axe or pickaxe, 0 "
+               "none"),
+     2, 2, cmd_tool},
     {RB_STRING("seedling.retune"), RB_STRING_NONE,
      RB_STRING("reads assets/tuning.json again: the numbers change, the garden stays as it is"), 0,
      0, cmd_retune},
@@ -338,7 +388,7 @@ static void game_on_event(void *state, rb_app *app, const rb_event *event) {
     if (!seedling_input_event(&game->input, event, &game->rules, &camera, window,
                               rb_app_get_frame_arena(app), &action)) {
         if (game->action_count > 0) {
-            /* A job is about to begin, and no menu opens during one. */
+            /* What was asked for in this step comes first: no menu opens over it. */
             game->input.menu_open = false;
         }
         return;
@@ -367,6 +417,7 @@ static void game_update(void *state, rb_app *app, f64 dt) {
     seedling_step(&game->rules, game->actions, game->action_count, &controls, (f32)dt, &events);
     game->action_count = 0;
     seedling_view_log(&game->rules, &events);
+    seedling_view_show(&game->view, &game->rules, &events);
     seedling_view_update(&game->view, &game->rules, rb_app_get_window_pixels(app), (f32)dt);
 }
 
@@ -374,8 +425,8 @@ static void game_render(void *state, rb_app *app, f64 alpha) {
     seedling_game *game = state;
     rb_vec2        window = rb_app_get_window_pixels(app);
     rb_camera2d    camera = seedling_view_camera(&game->view, &game->rules, window, (f32)alpha);
-    seedling_view_draw(&game->map, &game->art, &game->previous, &game->rules, &game->input,
-                       (f32)alpha, &camera, window, rb_app_get_frame_arena(app),
+    seedling_view_draw(&game->view, &game->map, &game->art, &game->previous, &game->rules,
+                       &game->input, (f32)alpha, &camera, window, rb_app_get_frame_arena(app),
                        rb_app_get_renderer(app));
 }
 
