@@ -154,6 +154,7 @@ class Garden:
         self.width, self.height = len(grid[0]), len(grid)
         self.fields = [numbers for name, numbers in places if name in ("land", "lot")]
         self.added = {}
+        self.animations = {}  # by tile, its frames: both from 0
         self.tufts, self.flowers = shapes.tufts(palette), shapes.flowers(palette)
         rnd = random.Random(11)
         self.patches = [(rnd.uniform(0, self.width), rnd.uniform(0, self.height),
@@ -194,10 +195,12 @@ class Garden:
         if kind in "=~":
             mask = shapes.joins(lambda i, j: self.at(i, j) == kind, x, y)
             surrounded = mask & (N | E | S | W) == N | E | S | W
-            name, draw, variants = (("path", shapes.path, 4) if kind == "=" else
-                                    ("pond", shapes.pond, 3 if surrounded else 1))
+            name, variants = ("path", 4) if kind == "=" else ("pond", 3 if surrounded else 1)
             variant = self.random_at("ground", x, y).randrange(variants)
-            return self.tile(f"{name}_{mask}_{variant}", lambda: draw(self.palette, mask, variant))
+            if kind == "~":
+                return self.pond(mask, variant)
+            return self.tile(f"{name}_{mask}_{variant}",
+                             lambda: shapes.path(self.palette, mask, variant))
         if self.is_field(x, y):
             mask = shapes.joins(self.is_field, x, y)
             variant = self.random_at("ground", x, y).randrange(5)
@@ -207,6 +210,16 @@ class Garden:
             return self.tile("grass", lambda: Canvas(CELL, CELL, self.palette["grass"][1]))
         mask = shapes.joins(self.is_shaded, x, y)
         return self.tile(f"shade_{mask}", lambda: shapes.shade(self.palette, mask))
+
+    def pond(self, mask, variant):
+        """Animated where its frames differ: the first is the tile itself."""
+        frames = [shapes.pond(self.palette, mask, variant, i) for i in range(shapes.POND_FRAMES)]
+        name = f"pond_{mask}_{variant}"
+        number = self.tile(name, lambda: frames[0])
+        if any(frame.rows != frames[0].rows for frame in frames):
+            self.animations[number - 1] = [number - 1] + [
+                self.tile(f"{name}+{i}", lambda: frames[i]) - 1 for i in range(1, len(frames))]
+        return number
 
     def detail(self, x, y):
         if self.at(x, y) != "." or self.is_field(x, y):
@@ -242,7 +255,7 @@ class Garden:
 
 
 def make_layers(grid, places, palette, tiles, prop_names):
-    """By name, the numbers of the cells' tiles. Adds the ground's to `tiles`."""
+    """By name, the numbers of the cells' tiles; the animations. Adds the ground's to `tiles`."""
     garden = Garden(grid, places, palette, tiles, prop_names)
     cells = [(x, y) for y in range(garden.height) for x in range(garden.width)]
     names = list(tiles)
@@ -265,14 +278,15 @@ def make_layers(grid, places, palette, tiles, prop_names):
     layers.append(("props", [standing(x, y, lambda kind: kind != "T") for x, y in cells]))
     layers.append(("solid", [solid if grid[y][x] in "~#s" or grid[y][x] in PROPS else 0
                              for x, y in cells]))
-    return layers
+    return layers, garden.animations
 
 
+POND_FRAME_MS = 300
 TILE_COLUMNS, FARMER_COLUMNS, PROP_COLUMNS = 16, 5, 7
 FARMER_HEIGHT = CELL * 2
 
 
-def make_map(layers, width, height, places, tile_count, prop_count):
+def make_map(layers, animations, width, height, places, tile_count, prop_count):
     """Tiled's JSON, a row of cells a line."""
     def tileset(first, name, width, height, columns, count, **more):
         return {"firstgid": first, "name": name, "image": f"../images/{name}.png",
@@ -280,6 +294,9 @@ def make_map(layers, width, height, places, tile_count, prop_count):
                 "tilewidth": width, "tileheight": height, "columns": columns, "tilecount": count,
                 "margin": 0, "spacing": 0, **more}
 
+    animated = [{"id": tile, "animation": [{"duration": POND_FRAME_MS, "tileid": frame}
+                                           for frame in frames]}
+                for tile, frames in sorted(animations.items())]
     objects = []
     for i, (name, numbers) in enumerate(places):
         point = len(numbers) == 2
@@ -293,7 +310,7 @@ def make_map(layers, width, height, places, tile_count, prop_count):
             "tilewidth": CELL, "tileheight": CELL, "nextlayerid": len(layers) + 2,
             "nextobjectid": len(objects) + 1,
             "tilesets": [
-                tileset(1, "tiles", CELL, CELL, TILE_COLUMNS, tile_count),
+                tileset(1, "tiles", CELL, CELL, TILE_COLUMNS, tile_count, tiles=animated),
                 tileset(tile_count + 1, "props", PROP_WIDTH, PROP_HEIGHT, PROP_COLUMNS, prop_count,
                         tileoffset={"x": (CELL - PROP_WIDTH) // 2, "y": PROP_BELOW})]}
     lines = [f" {json.dumps(key)}: {json.dumps(value)}," for key, value in head.items()]
@@ -334,7 +351,7 @@ def make_header(tiles, named, farmer, props):
 /*
  * images/tiles.png: cells of {CELL}x{CELL}. After a soil's first, which stands alone, those joined with
  * the hoed cells around: up 1, right 2, down 4, left 8, added up. After a plant or the weeds, the
- * same leaning in the wind. After those with a name, the map's ground.
+ * same leaning in the wind. After those with a name, the map's ground, the pond in its frames.
  */
 #define SEEDLING_TILE_COLUMNS {TILE_COLUMNS}
 typedef enum seedling_tile {{
@@ -428,8 +445,8 @@ def main():
     check_farmer(farmer)
     props = shapes.props(palette)
     grid, places = read_garden(ART / "garden.txt")
-    layers = make_layers(grid, places, palette, tiles, list(props))
-    garden = make_map(layers, len(grid[0]), len(grid), places, len(tiles), len(props))
+    layers, animations = make_layers(grid, places, palette, tiles, list(props))
+    garden = make_map(layers, animations, len(grid[0]), len(grid), places, len(tiles), len(props))
 
     # The farmer to the shoulders.
     down = farmer["down"]

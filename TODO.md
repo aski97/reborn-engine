@@ -150,10 +150,10 @@ Seedling's shop and a settings page in each game
   - [x] A farmer, trees and buildings taller than a cell, drawn by rows, the nearer over the farther
 - [x] The player's land told apart from the meadow, and why nothing can be done where the cell is not
       one for it: grass that is not the player's, a lot for sale, a can already full
-- [ ] Animations, moved by the game's steps: they stop when its time does
+- [x] Animations, moved by the game's steps: they stop when its time does
   - [x] The farmer working: the tool raised and struck, the can poured, what is hit shaken
   - [x] The plants that are well sway, those that need water stand still
-  - [ ] The pond's water, from Tiled's animated tiles (see Tile maps)
+  - [x] The pond's water, from Tiled's animated tiles
 - [ ] Sounds, and music in the background: the first game with music (see Audio in the backlog)
 
 **An interface of its own**, before the shop, the first to use it
@@ -576,8 +576,7 @@ refused with its reason until then; the others are new calls or fields.
 - [ ] A layer's offset, tint, parallax and blend mode; image layers, for backgrounds. With Hollow
 - [ ] Properties of the map, layers, tiles and objects: typed getters with a default; the class of a
       map, a layer or a tileset. With their first user (a lot's price, a solid tile)
-- [ ] A tile's own data: class, animation (drawn with the time in the description), collision
-      shapes. With Hollow, or animated water
+- [ ] A tile's own data: class, collision shapes. With Hollow
 - [ ] Objects of other shapes: ellipses, capsules, polygons, polylines, tiles, text; an object's
       opacity; templates (`.tx`). With Hollow's enemies and areas
 - [ ] The cells encoded as base64, with zlib or gzip (the inflate is there); zstd needs a decoder.

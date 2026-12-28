@@ -209,12 +209,12 @@ RB_TEST(tiled, a_tilesets_image_is_found_from_the_maps_folder) {
 
 /* Terrains, grids, settings and a tile's chance to be picked change nothing in a game. */
 RB_TEST(tiled, what_only_the_editor_uses_is_skipped) {
-    char        text[sizeof(MAP) + 128];
+    char        text[sizeof(MAP) + 256];
     char        error[RB_TILEMAP_ERROR_MAX];
     rb_tilemap *map =
         read_text(map_with(text, sizeof(text), "\"spacing\":0}",
                            "\"spacing\":0,\"wangsets\":[{\"name\":\"w\"}],"
-                           "\"tiles\":[{\"id\":3,\"probability\":0.5}],"
+                           "\"tiles\":[{\"id\":3,\"probability\":0.5,\"animation\":[]}],"
                            "\"grid\":{\"orientation\":\"orthogonal\",\"width\":1,\"height\":1}}"),
                   error);
     RB_EXPECT(map != NULL);
@@ -280,6 +280,16 @@ static const refused_case REFUSED[] = {
     {"\"image\":\"../images/sheet.png\",", "", "\"sheet\": tilesets of separate images"},
     {"\"spacing\":0}", "\"spacing\":0,\"tiles\":[{\"id\":0,\"type\":\"rock\"}]}",
      "a tile's own data"},
+    {"\"spacing\":0}",
+     "\"spacing\":0,\"tiles\":[{\"id\":0,\"animation\":[{\"tileid\":12,\"duration\":100}]}]}",
+     "tile 0 is animated with tile 12, which is not there"},
+    {"\"spacing\":0}",
+     "\"spacing\":0,\"tiles\":[{\"id\":0,\"animation\":[{\"tileid\":1,\"duration\":0}]}]}",
+     "\"duration\" is not a whole number of 1 or more"},
+    {"\"spacing\":0}", "\"spacing\":0,\"tiles\":[{\"id\":0,\"animation\":[{\"duration\":100}]}]}",
+     "no \"tileid\""},
+    {"\"spacing\":0}",
+     "\"spacing\":0,\"tiles\":[{\"animation\":[{\"tileid\":1,\"duration\":100}]}]}", "no \"id\""},
     {"\"spacing\":0}", "\"spacing\":0,\"class\":\"rocks\"}", "\"sheet\": a class"},
     {"\"firstgid\":1,", "\"firstgid\":268435445,", "past the numbers a cell can hold"},
     {"\"spacing\":0}", "\"spacing\":0,\"transparentcolor\":\"#ff00ff\"}", "transparent color"},

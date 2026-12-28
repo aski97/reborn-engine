@@ -11,8 +11,9 @@
  * stops at the map's edges, while the farmer goes on; B lets it past them.
  * It draws only the cells it sees, its layers in their order with the objects
  * between them. Below, how many cells it drew; C draws all of them, culling off:
- * the picture is the same. Low on the map, the farmer in Tiled's eight flips
- * (added here). Under a tree's top, the objects' frames pass beneath what
+ * the picture is the same. The pond on the right is of animated tiles, on the game's
+ * time: paused, its water stands still, and so does the farmer. Low on the map, the farmer in
+ * Tiled's eight flips (added here). Under a tree's top, the objects' frames pass beneath what
  * covers them.
  */
 #include "sandbox.h"
@@ -242,9 +243,11 @@ static void tilemap_draw(const sandbox_state *game, const sandbox_view *view) {
                           TILEMAP_BOX_HEIGHT, rb_color_srgb(0.0f, 0.0f, 0.0f, 1.0f));
 
     /* The camera that follows: only what it shows, unless C asked for every cell. */
-    rb_camera2d                follower = tilemap_follower(view, state);
-    rb_rect                    shown = rb_camera2d_shown_rect(&follower, view->target);
-    const rb_tilemap_draw_desc area = {.area = state->every_cell ? (rb_rect){0} : shown};
+    rb_camera2d follower = tilemap_follower(view, state);
+    rb_rect     shown = rb_camera2d_shown_rect(&follower, view->target);
+    f32 time = (f32)(((f64)rb_app_get_step_index(view->app) + view->alpha) / SANDBOX_UPDATE_RATE);
+    const rb_tilemap_draw_desc area = {.area = state->every_cell ? (rb_rect){0} : shown,
+                                       .time = time};
     rb_renderer_set_camera(renderer, &follower);
     u32 drawn = rb_tilemap_draw_layer(state->map, renderer, state->layers[0], &area);
     drawn += rb_tilemap_draw_layer(state->map, renderer, state->layers[1], &area);
@@ -258,7 +261,8 @@ static void tilemap_draw(const sandbox_state *game, const sandbox_view *view) {
     rb_camera2d small = tilemap_scaled(view, corner, TILEMAP_SMALL_SCALE);
     rb_renderer_set_camera(renderer, &small);
     for (u32 i = 0; i < SANDBOX_TILEMAP_LAYERS; ++i) {
-        rb_tilemap_draw_layer(state->map, renderer, state->layers[i], NULL);
+        rb_tilemap_draw_layer(state->map, renderer, state->layers[i],
+                              &(rb_tilemap_draw_desc){.time = time});
     }
     tilemap_draw_objects(view, state->map, 2.0f, false);
     rb_renderer_draw_sprite(
@@ -275,11 +279,13 @@ static void tilemap_draw(const sandbox_state *game, const sandbox_view *view) {
     }
     rb_text_style value = sandbox_style(view->font, SANDBOX_FONT_SIZE, SANDBOX_BLUE);
     f32           y = TILEMAP_TOP + world.y * TILEMAP_SMALL_SCALE + 4.0f;
-    rb_text_draw(renderer, SANDBOX_HALL_MARGIN, y, &caption,
-                 rb_string_format(view->frame,
-                                  "%u x %u cells of %.0f, %u layers, %u objects: Tiled's JSON",
-                                  info.width, info.height, (double)info.cell_size.x,
-                                  info.layer_count, info.object_count));
+    rb_text_draw(
+        renderer, SANDBOX_HALL_MARGIN, y, &caption,
+        rb_string_format(
+            view->frame,
+            "%u x %u cells of %.0f, %u layers, %u objects: Tiled's JSON, its pond animated",
+            info.width, info.height, (double)info.cell_size.x, info.layer_count,
+            info.object_count));
     rb_text_draw(renderer, SANDBOX_HALL_MARGIN, y + 12.0f, &value,
                  rb_string_format(view->frame, "The camera on the right drew %u of %u tiles%s",
                                   drawn, state->tiles,

@@ -72,9 +72,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 - Tilemap: maps made with Tiled, read from its JSON (`<reborn/tilemap/tilemap.h>`, a module):
   `rb_tilemap_load` takes the images of its tilesets from the asset manager; layers found by name,
   cells with their flips, objects that are rectangles or points with their names and classes;
-  `rb_tilemap_draw_layer` draws only the cells whose tile reaches into an area. What is not read yet
-  (groups, other encodings, infinite maps, properties...) refuses the map, with the reason in the
-  log, and so does an image too small for its tiles (ADR 0075).
+  `rb_tilemap_draw_layer` draws only the cells whose tile reaches into an area, the animated tiles
+  at the time the game gives. What is not read yet (groups, other encodings, infinite maps,
+  properties...) refuses the map, with the reason in the log, and so does an image too small for its
+  tiles (ADR 0075).
 - Blink, Orbit: a settings page, from the title and from the pause: the volume, how much the camera
   shakes, vsync, fullscreen (F11 anywhere). They change at once, by the mouse or the arrows, with a
   sound to hear the volume by, and stay in `settings.json` beside the save (ADR 0085). `blink.state`
@@ -89,7 +90,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   a bar on the cell. Space held does the same work at the next cells.
   Plants grow while watered, then thirst and die: those that are well sway in the wind, the others
   stand still. Wild seeds appear in the meadow. Beside the farmer's land three lots, one with a pond,
-  closed by a fence: seen, not entered yet.
+  its water moving, closed by a fence: seen, not entered yet.
 - Seedling: obstacles on the land and in the lots, cleared one at a time: weeds by hand, trees and
   stones with an axe and a pickaxe, large trunks and boulders with better ones, brambles with a
   scythe. When a tool, water or seeds are missing the cell's outline is orange, the corner of the
@@ -112,9 +113,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   there and back, the flips, a sprite placed by its corner and one by its center.
 - Sandbox: a hall for tile maps (1.6): Seedling's first garden whole, with its objects and the frame
   of what a camera beside it shows; that camera draws only the cells it sees, and says how many. C
-  draws every cell, the picture the same. A row of the map shows Tiled's eight flips. The camera
-  runs after a farmer who walks the paths, and stops at the map's edges: F puts it on the farmer at
-  once, B lets it past the edges.
+  draws every cell, the picture the same. A row of the map shows Tiled's eight flips, a pond its
+  animated tiles, which stop when the game is paused. The camera runs after a farmer who walks the
+  paths, and stops at the map's edges: F puts it on the farmer at once, B lets it past the edges.
 - Sandbox: a hall for an image cut in nine (1.7): a painted frame and its cuts, then a panel that
   changes size, stretched whole and cut in nine; C shows the cuts there too. Below, three scales, the
   image flipped, a panel that turns, one smaller than its corners.

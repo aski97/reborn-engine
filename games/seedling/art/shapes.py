@@ -107,8 +107,13 @@ def path(palette, mask, variant):
     return tile
 
 
-def pond(palette, mask, variant):
-    """In a field. `variant`: 0, or 1 and 2, with ripples, which need water on every side."""
+POND_FRAMES = 4
+
+
+def pond(palette, mask, variant, frame=0):
+    """In a field. `variant`: 0, or 1 and 2, with ripples, which need water on every side. In its
+    frames the ripples go to and fro, each variant its own way; glints run along the banks, gaps
+    along the foam."""
     around, bank, ramp = palette["field"], palette["path"], palette["water"]
     land, water = region(mask, 1, 0.8, 5), region(mask, 3, 0.8, 5)
     tile = Canvas(CELL, CELL, around[1])
@@ -116,14 +121,18 @@ def pond(palette, mask, variant):
         for x in range(CELL):
             if water(x, y):
                 deep = water(x, y - 3) and water(x - 2, y) and water(x + 2, y)
-                color = ramp[3] if not water(x, y - 2) else ramp[2] if deep else ramp[1]
+                runs = ((x + y) // 2 - frame) % POND_FRAMES == 0
+                near = ramp[0 if runs else 1]
+                color = ramp[3] if not water(x, y - 2) else ramp[2] if deep else near
                 if not water(x, y + 1):
-                    color = ramp[0]
+                    color = ramp[1 if runs else 0]
                 tile.put(x, y, color)
             elif land(x, y):
                 tile.put(x, y, bank[3] if not land(x, y - 1) else bank[2])
     if variant:
+        moved = (0, 1, 2, 1)[(frame + 2 * (variant - 1)) % POND_FRAMES]
         for x, y, width in ((3, 4, 4), (9, 11, 3)) if variant == 1 else ((8, 6, 5),):
+            x += moved
             tile.rect(x, y, width, 1, ramp[1])
             tile.put(x + 1, y, ramp[0])
             tile.rect(x + 1, y + 1, width - 2, 1, ramp[3])

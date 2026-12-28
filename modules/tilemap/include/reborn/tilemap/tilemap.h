@@ -185,6 +185,12 @@ typedef struct rb_tilemap_draw_desc {
      * cells whose tile reaches into it are drawn. No size: the whole layer.
      */
     rb_rect area;
+    /*
+     * Seconds, for the animated tiles: all in step, each back to its first frame
+     * after its last, as Tiled plays them. The game keeps it: with a time that
+     * stands still they do too. 0: their first frame.
+     */
+    f32 time;
 } rb_tilemap_draw_desc;
 
 /**

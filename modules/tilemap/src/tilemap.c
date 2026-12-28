@@ -196,8 +196,43 @@ const rb_tilemap_tileset *rb_tilemap_tileset_of(const rb_tilemap *map, u32 tile)
     return NULL;
 }
 
+/* The animation of a tile, from 0; NULL when it has none. */
+static const rb_tilemap_animation *tilemap_find_animation(const rb_tilemap_tileset *tileset,
+                                                          u32                       tile) {
+    u32 first = 0;
+    u32 end = tileset->animation_count;
+    while (first < end) {
+        u32 middle = first + (end - first) / 2;
+        if (tileset->animations[middle].tile < tile) {
+            first = middle + 1;
+        } else {
+            end = middle;
+        }
+    }
+    bool found = first < tileset->animation_count && tileset->animations[first].tile == tile;
+    return found ? &tileset->animations[first] : NULL;
+}
+
+u32 rb_tilemap_tile_at(const rb_tilemap_tileset *tileset, u32 tile, f32 time) {
+    const rb_tilemap_animation *animation = tilemap_find_animation(tileset, tile);
+    if (animation == NULL) {
+        return tile;
+    }
+    const rb_tilemap_frame *frames = animation->frames;
+    f64                     length = (f64)frames[animation->frame_count - 1].end;
+    f64                     at = fmod((f64)time * 1000.0, length);
+    at = at < 0.0 ? at + length : at;
+    for (u32 i = 0; i < animation->frame_count; ++i) {
+        if (at < (f64)frames[i].end) {
+            return frames[i].tile;
+        }
+    }
+    /* A time that is no number, or a hair before the start rounded to the end. */
+    return frames[0].tile;
+}
+
 bool rb_tilemap_cell_sprite(const rb_tilemap *map, const rb_tilemap_layer *layer, i32 x, i32 y,
-                            rb_sprite *out) {
+                            f32 time, rb_sprite *out) {
     u32 number = tilemap_number_at(map, layer, x, y);
     u32 tile = number & RB_TILEMAP_TILE_MASK;
     if (tile == 0) {
@@ -205,7 +240,7 @@ bool rb_tilemap_cell_sprite(const rb_tilemap *map, const rb_tilemap_layer *layer
     }
     /* The reader checked that every tile has its tileset. */
     const rb_tilemap_tileset *tileset = rb_tilemap_tileset_of(map, tile);
-    u32                       index = tile - tileset->first_tile;
+    u32                       index = rb_tilemap_tile_at(tileset, tile - tileset->first_tile, time);
     rb_vec2                   size = tileset->tile_size;
     f32                       column = (f32)(index % tileset->columns);
     f32                       row = (f32)(index / tileset->columns);
@@ -254,6 +289,7 @@ u32 rb_tilemap_draw_layer(const rb_tilemap *map, rb_renderer *renderer, u32 laye
         return 0;
     }
     rb_rect          area = desc != NULL ? desc->area : (rb_rect){0};
+    f32              time = desc != NULL ? desc->time : 0.0f;
     bool             all = !(area.width > 0.0f && area.height > 0.0f);
     rb_tilemap_range range = rb_tilemap_range_of_area(map, area);
     u32              count = 0;
@@ -261,7 +297,7 @@ u32 rb_tilemap_draw_layer(const rb_tilemap *map, rb_renderer *renderer, u32 laye
         for (i32 x = range.first_x; x <= range.last_x; ++x) {
             rb_sprite sprite;
             /* The range is the largest tile's: a smaller one at its edge may stay outside. */
-            if (rb_tilemap_cell_sprite(map, drawn, x, y, &sprite) &&
+            if (rb_tilemap_cell_sprite(map, drawn, x, y, time, &sprite) &&
                 (all || tilemap_overlaps(sprite.rect, area))) {
                 rb_renderer_draw_sprite(renderer, &sprite);
                 ++count;

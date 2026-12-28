@@ -66,11 +66,8 @@ void seedling_view_start(seedling_view *view, const seedling_state *state, rb_ve
     view->center = view_camera_at(state->farmer.position, state, window).center;
     view->center_previous = view->center;
     view->bubble = (seedling_bubble){0};
-    view->wind = 0.0f;
+    view->time = 0.0;
 }
-
-/* A wave of the wind, from a gust to the next at the same cell. */
-#define VIEW_WIND_SECONDS 2.0f
 
 void seedling_view_update(seedling_view *view, const seedling_state *state, rb_vec2 window,
                           f32 dt) {
@@ -79,8 +76,7 @@ void seedling_view_update(seedling_view *view, const seedling_state *state, rb_v
     rb_vec2 center = rb_vec2_damp(view->center, state->farmer.position, VIEW_FOLLOW_RATE, dt);
     view->center = view_camera_at(center, state, window).center;
     view->bubble.time_left = fmaxf(view->bubble.time_left - dt, 0.0f);
-    /* Kept small: a time that only grows loses precision. */
-    view->wind = fmodf(view->wind + dt / VIEW_WIND_SECONDS, 1.0f);
+    view->time += (f64)dt;
 }
 
 void seedling_view_hold(seedling_view *view) {
@@ -275,18 +271,21 @@ seedling_picture seedling_view_plant(const seedling_cell *cell) {
                                           : tiles->ripe);
 }
 
+/* A wave of the wind, from a gust to the next at the same cell. */
+#define VIEW_WIND_SECONDS 2.0
 /* How much of a wave there is from a cell to the next, on the right and below. */
 #define VIEW_WIND_COLUMN 0.11f
 #define VIEW_WIND_ROW    0.27f
 
 bool seedling_view_leans(const seedling_tuning *tuning, const seedling_cell *cell,
-                         seedling_spot spot, f32 wind) {
+                         seedling_spot spot, f64 time) {
     seedling_condition condition = seedling_get_condition(tuning, cell);
     if (cell->obstacle != SEEDLING_OBSTACLE_WEEDS && condition != SEEDLING_CONDITION_GROWING &&
         condition != SEEDLING_CONDITION_RIPE) {
         return false;
     }
     /* From left to right: a cell farther that way is behind in the wave. */
+    f32 wind = (f32)fmod(time / VIEW_WIND_SECONDS, 1.0);
     f32 at = wind - (f32)spot.x * VIEW_WIND_COLUMN - (f32)spot.y * VIEW_WIND_ROW;
     return at - floorf(at) < 0.5f;
 }
@@ -434,8 +433,8 @@ static seedling_picture view_lean(seedling_picture picture, bool leans) {
 /* What stands on a cell. */
 static void view_draw_cell(const seedling_art *art, const seedling_map *map,
                            const seedling_state *state, seedling_spot spot,
-                           const seedling_cell *cell, f32 wind, rb_renderer *renderer) {
-    const bool       leans = seedling_view_leans(&state->tuning, cell, spot, wind);
+                           const seedling_cell *cell, f64 time, rb_renderer *renderer) {
+    const bool       leans = seedling_view_leans(&state->tuning, cell, spot, time);
     const rb_color   white = view_white(1.0f);
     seedling_prop    prop = seedling_map_get_prop(map, spot);
     seedling_picture fence;
@@ -625,7 +624,7 @@ static void view_draw_soil(const seedling_art *art, const seedling_state *state,
  */
 static void view_draw_standing(const seedling_art *art, const seedling_map *map,
                                const seedling_farmer *previous, const seedling_state *state,
-                               f32 wind, f32 alpha, rb_rect area, rb_renderer *renderer) {
+                               f64 time, f32 alpha, rb_rect area, rb_renderer *renderer) {
     rb_vec2 feet = rb_vec2_lerp(previous->position, state->farmer.position, alpha);
     i32     farmer_row = seedling_view_row(feet);
     bool    upward = state->farmer.facing == SEEDLING_FACING_UP;
@@ -647,7 +646,7 @@ static void view_draw_standing(const seedling_art *art, const seedling_map *map,
             seedling_spot        spot = {x, y};
             const seedling_cell *cell = seedling_get_cell(&state->ground, spot);
             if (cell != NULL) {
-                view_draw_cell(art, map, state, spot, cell, wind, renderer);
+                view_draw_cell(art, map, state, spot, cell, time, renderer);
             }
         }
         if (y == held_row && !upward) {
@@ -864,12 +863,13 @@ void seedling_view_draw(const seedling_view *view, const seedling_map *map, cons
         use = SEEDLING_USE_ACT;
         action = state->job.action;
     }
-    const rb_tilemap_draw_desc shown = {.area = rb_camera2d_shown_rect(camera, window)};
+    const rb_tilemap_draw_desc shown = {.area = rb_camera2d_shown_rect(camera, window),
+                                        .time = (f32)view->time};
     rb_renderer_set_camera(renderer, camera);
     rb_tilemap_draw_layer(map->tiles, renderer, map->ground, &shown);
     rb_tilemap_draw_layer(map->tiles, renderer, map->details, &shown);
     view_draw_soil(art, state, view_cells_in(shown.area), renderer);
-    view_draw_standing(art, map, previous, state, view->wind, alpha, shown.area, renderer);
+    view_draw_standing(art, map, previous, state, view->time, alpha, shown.area, renderer);
     view_draw_signs(art, map, state, view_cells_in(shown.area), renderer);
     view_draw_front(state, use, renderer);
     view_draw_job(state, renderer);

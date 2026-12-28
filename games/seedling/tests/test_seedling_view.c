@@ -399,28 +399,23 @@ RB_TEST(seedling_view, only_what_is_well_leans_in_the_wind) {
     for (u32 i = 0; i < RB_ARRAY_COUNT(cases); ++i) {
         u32 leaning = 0;
         for (u32 part = 0; part < 10; ++part) {
-            f32 wind = ((f32)part + 0.5f) / 10.0f;
-            leaning += seedling_view_leans(&TUNING, &cases[i].cell, (seedling_spot){0, 0}, wind);
+            f64 time = ((f64)part + 0.5) / 5.0; /* a wave lasts two seconds */
+            leaning += seedling_view_leans(&TUNING, &cases[i].cell, (seedling_spot){0, 0}, time);
         }
         RB_EXPECT_EQ_UINT(leaning, cases[i].sways ? 5 : 0);
     }
 }
 
-/* The wave goes on with the steps, and stops with them. */
-RB_TEST(seedling_view, the_wind_stops_when_time_stands_still) {
+/* The wind and the water go on with the steps, and stop with them. */
+RB_TEST(seedling_view, what_moves_by_itself_stops_with_the_steps) {
     seedling_state state = garden((rb_vec2){300.0f, 256.0f});
-    seedling_view  view = {.wind = 0.9f};
+    seedling_view  view = {.time = 9.0};
     seedling_view_start(&view, &state, WINDOW);
-    RB_EXPECT_NEAR(view.wind, 0.0f, 0.0f);
+    RB_EXPECT(view.time == 0.0);
     seedling_view_update(&view, &state, WINDOW, 0.5f);
-    f32 wind = view.wind;
-    RB_EXPECT(wind > 0.0f);
+    RB_EXPECT(view.time == 0.5);
     seedling_view_hold(&view);
-    RB_EXPECT_NEAR(view.wind, wind, 0.0f);
-    for (u32 i = 0; i < 20; ++i) {
-        seedling_view_update(&view, &state, WINDOW, 0.5f);
-        RB_EXPECT(view.wind >= 0.0f && view.wind < 1.0f);
-    }
+    RB_EXPECT(view.time == 0.5);
 }
 
 RB_TEST(seedling_view, a_plant_looks_as_far_as_it_is) {

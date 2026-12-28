@@ -25,6 +25,8 @@ typedef struct tiled_counts {
     u32   tilesets;
     u32   layers;
     u32   objects;
+    u32   animations;
+    u32   frames;
     usize cells;
     usize text; /* bytes of the names and paths */
 } tiled_counts;
@@ -33,11 +35,14 @@ typedef struct tiled_reader {
     char        *error;
     rb_string    path; /* the map's: its images start from its folder */
     tiled_counts counts;
-    rb_tilemap  *map;   /* filled on the second walk; NULL while counting */
-    u32         *cells; /* the block's room for every layer's cells, on the second walk */
-    char        *text;  /* the block's room for the names and paths, taken in turn */
-    u32          width; /* the map's, in cells: each layer's must be the same */
-    u32          height;
+    rb_tilemap  *map; /* filled on the second walk; NULL while counting */
+    /* The block's room for the animations and their frames, taken in turn on the second walk. */
+    rb_tilemap_animation *animations;
+    rb_tilemap_frame     *frames;
+    u32                  *cells; /* the block's room for every layer's cells, on the second walk */
+    char                 *text;  /* the block's room for the names and paths, taken in turn */
+    u32                   width; /* the map's, in cells: each layer's must be the same */
+    u32                   height;
 } tiled_reader;
 
 /* At most `max` bytes of a text, none of its characters cut: the log must stay valid UTF-8. */
@@ -216,21 +221,66 @@ rb_string rb_tiled_resolve_path(rb_string path, rb_string relative, char *out, u
  * Tilesets
  * ========================================================================== */
 
-/* Whether a tile holds something of its own that a game would use. */
+/* Whether a tile holds something of its own that a game would use, and is not read. */
 static bool tiled_tile_has_data(const rb_json_value *tile) {
-    /* How the editor picks among tiles, and what it paints them for. */
-    static const rb_string EDITOR[] = {RB_STRING("id"), RB_STRING("probability"),
-                                       RB_STRING("terrain")};
+    /* What is read, then how the editor picks among tiles, and what it paints them for. */
+    static const rb_string KNOWN[] = {RB_STRING("id"), RB_STRING("animation"),
+                                      RB_STRING("probability"), RB_STRING("terrain")};
     for (const rb_json_value *v = rb_json_first(tile); v != NULL; v = rb_json_next(v)) {
-        bool editor = false;
-        for (u32 i = 0; i < RB_ARRAY_COUNT(EDITOR); ++i) {
-            editor = editor || rb_string_equals(rb_json_get_key(v), EDITOR[i]);
+        bool known = false;
+        for (u32 i = 0; i < RB_ARRAY_COUNT(KNOWN); ++i) {
+            known = known || rb_string_equals(rb_json_get_key(v), KNOWN[i]);
         }
-        if (!editor) {
+        if (!known) {
             return true;
         }
     }
     return false;
+}
+
+/* A tile's animation, if it has one: its frames, then its place among the tileset's. */
+static bool tiled_animation(tiled_reader *r, const rb_json_value *tile, const char *what,
+                            rb_tilemap_tileset *tileset) {
+    const rb_json_value *frames = rb_json_find(tile, RB_STRING("animation"));
+    if (rb_json_get_count(frames) == 0) {
+        return true;
+    }
+    rb_tilemap_animation animation = {.frames = r->frames};
+    if (!tiled_u32(r, tile, what, RB_STRING("id"), 0, &animation.tile)) {
+        return false;
+    }
+    u64 end = 0;
+    for (const rb_json_value *f = rb_json_first(frames); f != NULL; f = rb_json_next(f)) {
+        rb_tilemap_frame frame = {0};
+        u32              duration = 0;
+        if (!tiled_u32(r, f, what, RB_STRING("tileid"), 0, &frame.tile) ||
+            !tiled_u32(r, f, what, RB_STRING("duration"), 1, &duration)) {
+            return false;
+        }
+        if (frame.tile >= tileset->tile_count) {
+            return tiled_fail(r, "%s: tile %u is animated with tile %u, which is not there", what,
+                              animation.tile, frame.tile);
+        }
+        end += duration;
+        frame.end = end;
+        ++animation.frame_count;
+        if (r->map != NULL) {
+            *r->frames++ = frame;
+        }
+    }
+    if (r->map == NULL) {
+        ++r->counts.animations;
+        r->counts.frames += animation.frame_count;
+        return true;
+    }
+    /* Kept by tile, to be found fast: Tiled writes them so, another program may not. */
+    u32 at = tileset->animation_count++;
+    for (; at > 0 && tileset->animations[at - 1].tile > animation.tile; --at) {
+        tileset->animations[at] = tileset->animations[at - 1];
+    }
+    tileset->animations[at] = animation;
+    ++r->animations;
+    return true;
 }
 
 static bool tiled_tileset(tiled_reader *r, const rb_json_value *json, u32 index) {
@@ -249,8 +299,7 @@ static bool tiled_tileset(tiled_reader *r, const rb_json_value *json, u32 index)
     for (const rb_json_value *tile = rb_json_first(rb_json_find(json, RB_STRING("tiles")));
          tile != NULL; tile = rb_json_next(tile)) {
         if (tiled_tile_has_data(tile)) {
-            return tiled_fail(
-                r, "%s: a tile's own data (class, animation, collision) is not read yet", what);
+            return tiled_fail(r, "%s: a tile's own data (class, collision) is not read yet", what);
         }
     }
     if (tiled_has(json, RB_STRING("transparentcolor"))) {
@@ -285,6 +334,13 @@ static bool tiled_tileset(tiled_reader *r, const rb_json_value *json, u32 index)
     if (tileset.first_tile > RB_TILEMAP_TILE_MASK ||
         tileset.tile_count > RB_TILEMAP_TILE_MASK - tileset.first_tile + 1) {
         return tiled_fail(r, "%s: its tiles go past the numbers a cell can hold", what);
+    }
+    tileset.animations = r->animations;
+    for (const rb_json_value *tile = rb_json_first(rb_json_find(json, RB_STRING("tiles")));
+         tile != NULL; tile = rb_json_next(tile)) {
+        if (!tiled_animation(r, tile, what, &tileset)) {
+            return false;
+        }
     }
     const rb_json_value *offset = rb_json_find(json, RB_STRING("tileoffset"));
     if (!tiled_f32(r, offset, what, RB_STRING("x"), 0.0f, &tileset.offset.x) ||
@@ -655,6 +711,8 @@ rb_tilemap *rb_tiled_read(const rb_json_value *root, rb_string path, rb_allocato
     usize tilesets = TILED_PLACE(&size, rb_tilemap_tileset, counts.tilesets);
     usize layers = TILED_PLACE(&size, rb_tilemap_layer, counts.layers);
     usize objects = TILED_PLACE(&size, rb_tilemap_object, counts.objects);
+    usize animations = TILED_PLACE(&size, rb_tilemap_animation, counts.animations);
+    usize frames = TILED_PLACE(&size, rb_tilemap_frame, counts.frames);
     usize cells = TILED_PLACE(&size, u32, counts.cells);
     usize text = tiled_place(&size, counts.text, 1);
     u8   *block = rb_alloc(allocator, size, _Alignof(rb_tilemap), RB_MEMORY_TAG_MODULE);
@@ -673,6 +731,8 @@ rb_tilemap *rb_tiled_read(const rb_json_value *root, rb_string path, rb_allocato
     r = (tiled_reader){.error = error,
                        .path = path,
                        .map = map,
+                       .animations = (rb_tilemap_animation *)(block + animations),
+                       .frames = (rb_tilemap_frame *)(block + frames),
                        .cells = (u32 *)(block + cells),
                        .text = (char *)(block + text)};
     bool read = tiled_map(&r, root);

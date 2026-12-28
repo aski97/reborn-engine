@@ -33,16 +33,30 @@
 /* Long enough for the reason and the layer, tileset or object it is about. */
 #define RB_TILEMAP_ERROR_MAX 192u
 
+/* What an animated tile shows, for a while. */
+typedef struct rb_tilemap_frame {
+    u32 tile; /* from 0, the tileset's first */
+    u64 end;  /* milliseconds from the animation's start, when the next takes over */
+} rb_tilemap_frame;
+
+typedef struct rb_tilemap_animation {
+    u32                     tile;        /* the one drawn as its frames, from 0 */
+    u32                     frame_count; /* above 0 */
+    const rb_tilemap_frame *frames;      /* the last one's end is the whole's length, above 0 */
+} rb_tilemap_animation;
+
 typedef struct rb_tilemap_tileset {
-    u32        first_tile; /* the tile number of its first image */
-    u32        tile_count;
-    u32        columns;
-    rb_vec2    tile_size; /* in the image's pixels, the world's too */
-    f32        margin;    /* around the images, in pixels */
-    f32        spacing;   /* between two of them */
-    rb_vec2    offset;    /* where its tiles are drawn, from Tiled's place */
-    rb_string  image;     /* from the assets' folder */
-    rb_texture texture;   /* zero until rb_tilemap_load asks the assets */
+    u32                   first_tile; /* the tile number of its first image */
+    u32                   tile_count;
+    u32                   columns;
+    rb_vec2               tile_size; /* in the image's pixels, the world's too */
+    f32                   margin;    /* around the images, in pixels */
+    f32                   spacing;   /* between two of them */
+    rb_vec2               offset;    /* where its tiles are drawn, from Tiled's place */
+    rb_string             image;     /* from the assets' folder */
+    rb_texture            texture;   /* zero until rb_tilemap_load asks the assets */
+    u32                   animation_count;
+    rb_tilemap_animation *animations; /* by their tile, from the lowest */
 } rb_tilemap_tileset;
 
 typedef struct rb_tilemap_layer {
@@ -112,11 +126,18 @@ rb_vec2 rb_tilemap_tileset_extent(const rb_tilemap_tileset *tileset);
 const rb_tilemap_tileset *rb_tilemap_tileset_of(const rb_tilemap *map, u32 tile);
 
 /*
- * The sprite of a cell of a layer of tiles, its color the layer's opacity.
+ * What a tile of a tileset, both from 0, shows after `time` seconds: itself, unless
+ * it is animated. Before the start it goes on backward, as rb_animation_cell_at.
+ */
+u32 rb_tilemap_tile_at(const rb_tilemap_tileset *tileset, u32 tile, f32 time);
+
+/*
+ * The sprite of a cell of a layer of tiles after `time` seconds, its color the
+ * layer's opacity.
  *
  * @return false for an empty cell
  */
 bool rb_tilemap_cell_sprite(const rb_tilemap *map, const rb_tilemap_layer *layer, i32 x, i32 y,
-                            rb_sprite *out);
+                            f32 time, rb_sprite *out);
 
 #endif /* RB_TILEMAP_TILEMAP_INTERNAL_H */

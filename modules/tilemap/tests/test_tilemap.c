@@ -27,7 +27,12 @@ static const char MAP[] =
     "\"tilewidth\":16,\"tileheight\":16,"
     "\"tilesets\":["
     "{\"firstgid\":1,\"name\":\"sheet\",\"image\":\"sheet.png\",\"tilewidth\":16,"
-    "\"tileheight\":16,\"columns\":4,\"tilecount\":12,\"margin\":1,\"spacing\":2},"
+    "\"tileheight\":16,\"columns\":4,\"tilecount\":12,\"margin\":1,\"spacing\":2,"
+    /* The tile numbered 7 shows 7, 8, then 12; its neighbour, listed before it, 1 and 2. */
+    "\"tiles\":[{\"id\":7,\"animation\":[{\"tileid\":0,\"duration\":50},"
+    "{\"tileid\":1,\"duration\":50}]},{\"id\":6,\"animation\":[{\"tileid\":6,"
+    "\"duration\":100},{\"tileid\":7,\"duration\":200},{\"tileid\":11,"
+    "\"duration\":100}]}]},"
     "{\"firstgid\":13,\"name\":\"big\",\"image\":\"big.png\",\"tilewidth\":32,"
     "\"tileheight\":32,\"columns\":2,\"tilecount\":2}],"
     "\"layers\":["
@@ -99,14 +104,14 @@ RB_TEST(tilemap, a_cell_shows_its_region_of_the_sheet) {
     RB_REQUIRE(map != NULL);
     rb_sprite sprite;
     /* Tile 7: the third column of the second row, past the margin and the spacings between. */
-    RB_REQUIRE(rb_tilemap_cell_sprite(map, &map->layers[0], 0, 1, &sprite));
+    RB_REQUIRE(rb_tilemap_cell_sprite(map, &map->layers[0], 0, 1, 0.0f, &sprite));
     RB_EXPECT_RECT_NEAR(sprite.rect, 0.0f, 16.0f, 16.0f, 16.0f, 0.0f);
     RB_EXPECT_RECT_NEAR(sprite.source, 37.0f, 19.0f, 16.0f, 16.0f, 0.0f);
     RB_EXPECT_NEAR(sprite.color.a, 0.5f, 0.0f);
     RB_EXPECT_NEAR(sprite.color.r, 1.0f, 0.0f);
     RB_EXPECT(!sprite.flip_x && !sprite.flip_y && sprite.rotation == 0.0f);
-    RB_EXPECT(!rb_tilemap_cell_sprite(map, &map->layers[0], 2, 0, &sprite));
-    RB_EXPECT(!rb_tilemap_cell_sprite(map, &map->layers[0], -1, 0, &sprite));
+    RB_EXPECT(!rb_tilemap_cell_sprite(map, &map->layers[0], 2, 0, 0.0f, &sprite));
+    RB_EXPECT(!rb_tilemap_cell_sprite(map, &map->layers[0], -1, 0, 0.0f, &sprite));
     rb_tilemap_destroy(map);
 }
 
@@ -143,7 +148,7 @@ RB_TEST(tilemap, a_tilesets_offset_moves_its_tiles) {
     rb_json_free(doc);
     RB_REQUIRE(map != NULL);
     rb_sprite sprite;
-    RB_REQUIRE(rb_tilemap_cell_sprite(map, &map->layers[0], 1, 1, &sprite));
+    RB_REQUIRE(rb_tilemap_cell_sprite(map, &map->layers[0], 1, 1, 0.0f, &sprite));
     RB_EXPECT_RECT_NEAR(sprite.rect, 8.0f, 20.0f, 16.0f, 16.0f, 0.0f);
     /* A piece of cell (0, 2) by the grid, where the tile of (1, 1) was moved: it reaches (1, 1). */
     rb_tilemap_range range = rb_tilemap_range_of_area(map, (rb_rect){8.0f, 32.0f, 2.0f, 2.0f});
@@ -156,7 +161,7 @@ RB_TEST(tilemap, a_tile_larger_than_its_cell_stands_on_its_bottom_left_corner) {
     rb_tilemap *map = read_map();
     RB_REQUIRE(map != NULL);
     rb_sprite sprite;
-    RB_REQUIRE(rb_tilemap_cell_sprite(map, &map->layers[0], 0, 2, &sprite));
+    RB_REQUIRE(rb_tilemap_cell_sprite(map, &map->layers[0], 0, 2, 0.0f, &sprite));
     RB_EXPECT_RECT_NEAR(sprite.rect, 0.0f, 16.0f, 32.0f, 32.0f, 0.0f);
     RB_EXPECT_RECT_NEAR(sprite.source, 0.0f, 0.0f, 32.0f, 32.0f, 0.0f);
     rb_tilemap_destroy(map);
@@ -200,12 +205,58 @@ RB_TEST(tilemap, a_flipped_cell_is_drawn_as_tiled_shows_it) {
         cells[0] = 1u | (x ? RB_TILEMAP_FLIP_X : 0) | (y ? RB_TILEMAP_FLIP_Y : 0) |
                    (diagonal ? RB_TILEMAP_FLIP_DIAGONAL : 0);
         rb_sprite sprite;
-        RB_REQUIRE(rb_tilemap_cell_sprite(map, &map->layers[0], 0, 0, &sprite));
+        RB_REQUIRE(rb_tilemap_cell_sprite(map, &map->layers[0], 0, 0, 0.0f, &sprite));
         for (u32 i = 0; i < RB_ARRAY_COUNT(points); ++i) {
             rb_vec2 expected = tiled_flip(points[i], x, y, diagonal);
             RB_EXPECT_VEC2_NEAR(sprite_flip(points[i], &sprite), expected.x, expected.y, 1e-5f);
         }
     }
+    rb_tilemap_destroy(map);
+}
+
+/* ============================================================================
+ * Animated tiles
+ * ========================================================================== */
+
+RB_TEST(tilemap, an_animated_tile_shows_each_frame_for_its_time) {
+    rb_tilemap *map = read_map();
+    RB_REQUIRE(map != NULL);
+    const rb_tilemap_tileset *sheet = &map->tilesets[0];
+    const struct {
+        f32 time;
+        u32 tile;
+    } cases[] = {
+        {0.0f, 6},   {0.05f, 6},    {0.15f, 7},
+        {0.25f, 7},  {0.35f, 11},   {0.45f, 6}, /* again from the first */
+        {40.15f, 7}, {-0.05f, 11},              /* before the start, backward */
+        {NAN, 6},    {INFINITY, 6},
+    };
+    for (u32 i = 0; i < RB_ARRAY_COUNT(cases); ++i) {
+        RB_EXPECT_EQ_UINT(rb_tilemap_tile_at(sheet, 6, cases[i].time), cases[i].tile);
+    }
+    /* Each tile its own, a frame not animated in its turn; the others are themselves. */
+    RB_EXPECT_EQ_UINT(rb_tilemap_tile_at(sheet, 7, 0.0f), 0);
+    RB_EXPECT_EQ_UINT(rb_tilemap_tile_at(sheet, 7, 0.075f), 1);
+    RB_EXPECT_EQ_UINT(rb_tilemap_tile_at(sheet, 5, 0.15f), 5);
+    RB_EXPECT_EQ_UINT(rb_tilemap_tile_at(sheet, 8, 0.15f), 8);
+    RB_EXPECT_EQ_UINT(rb_tilemap_tile_at(&map->tilesets[1], 0, 0.15f), 0);
+    rb_tilemap_destroy(map);
+}
+
+/* The place stays the cell's, the picture is the frame's; what the cell holds does not change. */
+RB_TEST(tilemap, an_animated_cell_takes_its_frames_region) {
+    rb_tilemap *map = read_map();
+    RB_REQUIRE(map != NULL);
+    rb_sprite first;
+    rb_sprite later;
+    RB_REQUIRE(rb_tilemap_cell_sprite(map, &map->layers[0], 0, 1, 0.0f, &first));
+    RB_REQUIRE(rb_tilemap_cell_sprite(map, &map->layers[0], 0, 1, 0.35f, &later));
+    RB_EXPECT_NEAR(later.rect.x, first.rect.x, 0.0f);
+    RB_EXPECT_NEAR(later.rect.y, first.rect.y, 0.0f);
+    /* Tile 11: column 3, row 2, with a margin of 1 and a spacing of 2. */
+    RB_EXPECT_NEAR(later.source.x, 1.0f + 3.0f * 18.0f, 0.0f);
+    RB_EXPECT_NEAR(later.source.y, 1.0f + 2.0f * 18.0f, 0.0f);
+    RB_EXPECT_EQ_UINT(rb_tilemap_get_cell(map, 0, 0, 1).tile, 7);
     rb_tilemap_destroy(map);
 }
 

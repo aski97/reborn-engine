@@ -236,6 +236,7 @@ X3, Y4, Z2, AA2.** All the numbers are first values, tuned by playing.
 - **The wind** crosses the garden in a wave: the plants watered or ripe, and the weeds, lean a pixel as
   it passes. The thirsty, the dying and the dead stand still, so the movement too says who wants
   water. It goes by the game's steps: with the menu open it stops, and a replay shows it the same.
+  So does the pond's water, whose tiles are animated in the map, as Tiled does.
 - **Obstacles**, on the player's land and in the lots, where the map puts them: a layer of the map
   for each kind, copied into the rules' cells. What is cleared does not grow back.
 

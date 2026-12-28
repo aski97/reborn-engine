@@ -10,7 +10,7 @@
 /*
  * images/tiles.png: cells of 16x16. After a soil's first, which stands alone, those joined with
  * the hoed cells around: up 1, right 2, down 4, left 8, added up. After a plant or the weeds, the
- * same leaning in the wind. After those with a name, the map's ground.
+ * same leaning in the wind. After those with a name, the map's ground, the pond in its frames.
  */
 #define SEEDLING_TILE_COLUMNS 16
 typedef enum seedling_tile {
@@ -62,7 +62,7 @@ typedef enum seedling_tile {
     SEEDLING_TILE_FENCE_BOTTOM = 85,
     SEEDLING_TILE_FENCE_BOTTOM_RIGHT = 86,
     SEEDLING_TILE_SOLID = 87,
-    SEEDLING_TILE_COUNT = 171,
+    SEEDLING_TILE_COUNT = 201,
 } seedling_tile;
 
 /*
