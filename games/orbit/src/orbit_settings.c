@@ -28,6 +28,7 @@ void orbit_settings_write(const orbit_settings *settings, rb_json_writer *writer
     rb_json_write_u64(writer, RB_STRING("version"), ORBIT_SETTINGS_VERSION);
     rb_json_write_u64(writer, RB_STRING("volume"), settings->volume);
     rb_json_write_bool(writer, RB_STRING("vsync"), settings->vsync);
+    rb_json_write_bool(writer, RB_STRING("fullscreen"), settings->fullscreen);
     rb_json_write_u64(writer, RB_STRING("shake"), settings->shake);
     rb_json_write_object_end(writer);
 }
@@ -42,6 +43,7 @@ orbit_settings orbit_settings_read(const rb_json_value *root) {
     return (orbit_settings){
         .volume = settings_read_percent(root, RB_STRING("volume")),
         .vsync = rb_json_get_bool(rb_json_find(root, RB_STRING("vsync")), true),
+        .fullscreen = rb_json_get_bool(rb_json_find(root, RB_STRING("fullscreen")), false),
         .shake = settings_read_percent(root, RB_STRING("shake")),
     };
 }
@@ -57,8 +59,9 @@ f32 orbit_settings_volume_db(const orbit_settings *settings) {
 }
 
 static void settings_log(const orbit_settings *settings, const char *where) {
-    RB_LOG_INFO("Settings: volume %u, vsync %s, shake %u, %s \"%s\"", settings->volume,
-                settings->vsync ? "on" : "off", settings->shake, where, ORBIT_SETTINGS_FILE);
+    RB_LOG_INFO("Settings: volume %u, vsync %s, fullscreen %s, shake %u, %s \"%s\"",
+                settings->volume, settings->vsync ? "on" : "off",
+                settings->fullscreen ? "on" : "off", settings->shake, where, ORBIT_SETTINGS_FILE);
 }
 
 orbit_settings orbit_settings_load(void) {

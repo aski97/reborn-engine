@@ -30,7 +30,7 @@
 #define ORBIT_SETTINGS_TOP   (-24.0f)
 #define ORBIT_SETTINGS_ROW   24.0f
 #define ORBIT_SETTINGS_WIDTH 216.0f
-#define ORBIT_SETTINGS_LABEL 60.0f
+#define ORBIT_SETTINGS_LABEL 88.0f /* FULLSCREEN and a gap */
 #define ORBIT_SETTINGS_VALUE 24.0f /* three digits */
 #define ORBIT_SETTINGS_GAP   8.0f
 #define ORBIT_SETTINGS_BOX   40.0f               /* the check box: room for ON or OFF */
@@ -50,7 +50,7 @@ orbit_settings_row orbit_settings_row_make(const rb_ui_layout *layout, orbit_set
     rb_rect label = rb_ui_layout_cut(layout, &row, RB_UI_SIDE_LEFT, ORBIT_SETTINGS_LABEL, 0.0f);
     rb_rect value =
         rb_ui_layout_cut(layout, &row, RB_UI_SIDE_RIGHT, ORBIT_SETTINGS_VALUE, ORBIT_SETTINGS_GAP);
-    if (setting == ORBIT_SETTING_VSYNC) {
+    if (setting == ORBIT_SETTING_VSYNC || setting == ORBIT_SETTING_FULLSCREEN) {
         row.width = ORBIT_SETTINGS_BOX * layout->unit;
     }
     return (orbit_settings_row){.label = label, .control = row, .value = value};
@@ -96,15 +96,22 @@ static void add_slider(orbit_buttons *out, const rb_ui_layout *layout, orbit_set
     slider->thumb_width = ORBIT_SETTINGS_THUMB * layout->unit;
 }
 
+/* What is on or off, its action the setting itself. */
+static void add_check_box(orbit_buttons *out, const rb_ui_layout *layout, orbit_setting setting,
+                          rb_string name, bool on) {
+    rb_ui_list_add_check_box(&out->list, orbit_settings_row_make(layout, setting).control, name,
+                             (u32)setting, on)
+        ->label = on ? RB_STRING("ON") : RB_STRING("OFF");
+}
+
 /* The settings' page: what each row changes. */
 static void add_settings(orbit_buttons *out, const rb_ui_layout *layout,
                          const orbit_settings *settings) {
     add_slider(out, layout, ORBIT_SETTING_VOLUME, RB_STRING("volume"), settings->volume);
     add_slider(out, layout, ORBIT_SETTING_SHAKE, RB_STRING("shake"), settings->shake);
-    rb_ui_list_add_check_box(&out->list,
-                             orbit_settings_row_make(layout, ORBIT_SETTING_VSYNC).control,
-                             RB_STRING("vsync"), ORBIT_SETTING_VSYNC, settings->vsync)
-        ->label = settings->vsync ? RB_STRING("ON") : RB_STRING("OFF");
+    add_check_box(out, layout, ORBIT_SETTING_VSYNC, RB_STRING("vsync"), settings->vsync);
+    add_check_box(out, layout, ORBIT_SETTING_FULLSCREEN, RB_STRING("fullscreen"),
+                  settings->fullscreen);
 }
 
 /*
@@ -236,7 +243,11 @@ static bool change_setting(const rb_ui_response *response, orbit_settings *setti
         return true;
     }
     if (response->pressed != NULL && response->pressed->kind == RB_UI_WIDGET_CHECK_BOX) {
-        settings->vsync = !settings->vsync;
+        if (response->pressed->action == ORBIT_SETTING_VSYNC) {
+            settings->vsync = !settings->vsync;
+        } else {
+            settings->fullscreen = !settings->fullscreen;
+        }
         return true;
     }
     return false;
@@ -270,6 +281,11 @@ bool orbit_input_event(orbit_input *input, const rb_event *event, const orbit_st
     case RB_EVENT_KEY_PRESSED:
         /* A held key repeats: it is held already, and only the first press is an action. */
         if (event->key.repeat) {
+            return false;
+        }
+        if (event->key.key == RB_KEY_F11) {
+            /* Anywhere in the game, the same setting as on its page. */
+            settings->fullscreen = !settings->fullscreen;
             return false;
         }
         return orbit_key_action(event->key.key, state, out);

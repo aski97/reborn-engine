@@ -22,7 +22,7 @@ static blink_settings read_text(rb_string text) {
 }
 
 RB_TEST(blink_settings, the_file_holds_its_version_then_the_settings) {
-    blink_settings  settings = {.volume = 80, .vsync = false, .shake = 25};
+    blink_settings  settings = {.volume = 80, .vsync = false, .fullscreen = true, .shake = 25};
     rb_json_writer *writer = rb_json_writer_create(&(rb_json_writer_desc){.pretty = true});
     blink_settings_write(&settings, writer);
     rb_string text = rb_json_writer_get_text(writer);
@@ -31,11 +31,13 @@ RB_TEST(blink_settings, the_file_holds_its_version_then_the_settings) {
                            "  \"version\": 1,\n"
                            "  \"volume\": 80,\n"
                            "  \"vsync\": false,\n"
+                           "  \"fullscreen\": true,\n"
                            "  \"shake\": 25\n"
                            "}\n");
     blink_settings again = read_text(text);
     RB_EXPECT_EQ_UINT(again.volume, 80);
     RB_EXPECT(!again.vsync);
+    RB_EXPECT(again.fullscreen);
     RB_EXPECT_EQ_UINT(again.shake, 25);
     rb_json_writer_destroy(writer);
 }
@@ -45,6 +47,7 @@ RB_TEST(blink_settings, without_a_file_they_are_the_defaults) {
     blink_settings settings = blink_settings_read(NULL);
     RB_EXPECT_EQ_UINT(settings.volume, 100);
     RB_EXPECT(settings.vsync);
+    RB_EXPECT(!settings.fullscreen);
     RB_EXPECT_EQ_UINT(settings.shake, 100);
 }
 
@@ -54,9 +57,11 @@ RB_TEST(blink_settings, a_key_missing_or_wrong_is_its_default) {
     RB_EXPECT_EQ_UINT(settings.volume, 100);
     RB_EXPECT(settings.vsync);
     RB_EXPECT_EQ_UINT(settings.shake, 0);
-    settings = read_text(RB_STRING("{\"volume\": \"loud\", \"vsync\": 0, \"shake\": 40}"));
+    settings = read_text(
+        RB_STRING("{\"volume\": \"loud\", \"vsync\": 0, \"fullscreen\": 1, \"shake\": 40}"));
     RB_EXPECT_EQ_UINT(settings.volume, 100);
     RB_EXPECT(settings.vsync);
+    RB_EXPECT(!settings.fullscreen);
     RB_EXPECT_EQ_UINT(settings.shake, 40);
     settings = read_text(RB_STRING("{\"volume\": 101, \"vsync\": false, \"shake\": -1}"));
     RB_EXPECT_EQ_UINT(settings.volume, 100);

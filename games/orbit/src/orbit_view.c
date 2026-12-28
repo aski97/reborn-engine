@@ -764,13 +764,14 @@ static void orbit_draw_settings(const orbit_settings *settings, const orbit_hud 
         [ORBIT_SETTING_VOLUME] = RB_STRING("VOLUME"),
         [ORBIT_SETTING_SHAKE] = RB_STRING("SHAKE"),
         [ORBIT_SETTING_VSYNC] = RB_STRING("VSYNC"),
+        [ORBIT_SETTING_FULLSCREEN] = RB_STRING("FULLSCREEN"),
     };
     orbit_hud_line(hud, -54.0f, ORBIT_BIG_TEXT, orbit_white(1.0f), RB_STRING("SETTINGS"));
     for (u32 i = 0; i < ORBIT_SETTING_COUNT; ++i) {
         orbit_settings_row row = orbit_settings_row_make(&hud->layout, (orbit_setting)i);
         orbit_hud_print(hud, (rb_vec2){row.label.x, rb_rect_center(row.label).y}, ORBIT_TEXT,
                         RB_TEXT_ALIGN_LEFT, RB_TEXT_ALIGN_MIDDLE, orbit_white(1.0f), NAMES[i]);
-        if (i != ORBIT_SETTING_VSYNC) {
+        if (i == ORBIT_SETTING_VOLUME || i == ORBIT_SETTING_SHAKE) {
             u32 percent = i == ORBIT_SETTING_VOLUME ? settings->volume : settings->shake;
             orbit_hud_print(hud, (rb_vec2){row.value.x, rb_rect_center(row.value).y}, ORBIT_TEXT,
                             RB_TEXT_ALIGN_LEFT, RB_TEXT_ALIGN_MIDDLE, orbit_white(0.6f),

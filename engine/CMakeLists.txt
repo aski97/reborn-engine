@@ -21,6 +21,7 @@ set(REBORN_SOURCES
     src/app/app_renderer.c
     src/app/app_screen.c
     src/app/app_stats.c
+    src/app/app_window.c
     src/app/frame_stats.c
     src/app/frame_timing.c
     src/app/input_queue.c

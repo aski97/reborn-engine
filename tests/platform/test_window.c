@@ -64,6 +64,22 @@ RB_TEST(window, slots_run_out_and_come_back) {
     rb_platform_shutdown(platform);
 }
 
+RB_TEST(window, fullscreen_ignores_a_window_that_is_gone) {
+    rb_platform *platform = rb_platform_startup(rb_heap_allocator());
+    RB_REQUIRE(platform != NULL);
+    rb_window gone = rb_window_create(platform, &SMALL);
+    rb_window_destroy(platform, gone);
+    rb_window_set_fullscreen(platform, gone, true);
+    rb_window_set_fullscreen(platform, (rb_window){0}, true);
+    RB_EXPECT(!rb_window_is_fullscreen(platform, gone));
+    RB_EXPECT(!rb_window_is_fullscreen(platform, (rb_window){0}));
+    /* The slot's next window is not touched by it either. */
+    rb_window next = rb_window_create(platform, &SMALL);
+    rb_window_set_fullscreen(platform, gone, true);
+    RB_EXPECT(!rb_window_is_fullscreen(platform, next));
+    rb_platform_shutdown(platform);
+}
+
 RB_TEST(window, shutdown_closes_the_open_ones_and_frees_everything) {
     rb_failing_allocator counting;
     rb_failing_allocator_init(&counting, rb_heap_allocator(), 0);

@@ -25,7 +25,7 @@ typedef struct blink_game {
     blink_state    rules;
     blink_view     view; /* the effects still playing, the shake */
     blink_sounds   sounds;
-    blink_settings settings;         /* the player's: read at the start, changed on their page */
+    blink_settings settings; /* the player's: read at the start, then changed as they play */
     bool           settings_unsaved; /* changed since they were last in the file */
     bool           volume_moved;     /* its slider moved it: to be heard once let go */
     rb_ui          ui;               /* the mouse and the keys on the buttons */
@@ -40,7 +40,10 @@ static rb_camera2d game_shaken_camera(const blink_game *game) {
     return blink_view_camera(&game->view, &game->camera, (f32)game->settings.shake / 100.0f);
 }
 
-/* What of the settings the engine must be told; the shake is read at each frame. */
+/*
+ * What of the settings the engine must be told, the fullscreen apart (below); the
+ * shake is read at each frame.
+ */
 static void game_apply_settings(const blink_game *game, rb_app *app) {
     rb_audio_set_volume(rb_app_get_audio(app), blink_settings_volume_db(&game->settings));
     rb_renderer_set_vsync(rb_app_get_renderer(app),
@@ -48,9 +51,18 @@ static void game_apply_settings(const blink_game *game, rb_app *app) {
 }
 
 /*
+ * Only when it is to change, unlike the others: on Linux it is asked of the
+ * window manager each time, and the player may have changed it from there.
+ */
+static void game_apply_fullscreen(const blink_game *game, rb_app *app) {
+    rb_window_set_fullscreen(rb_app_get_platform(app), rb_app_get_window(app),
+                             game->settings.fullscreen);
+}
+
+/*
  * What an event did to the settings since `before`: applied at once, written when
- * their page closes. The game has no music: a sound lets a new volume be
- * heard, once its slider is let go.
+ * their page closes, or at once away from it (F11). The game has no music: a
+ * sound lets a new volume be heard, once its slider is let go.
  */
 static void game_follow_settings(blink_game *game, rb_app *app, const blink_settings *before) {
     const blink_settings *now = &game->settings;
@@ -58,6 +70,10 @@ static void game_follow_settings(blink_game *game, rb_app *app, const blink_sett
         now->shake != before->shake) {
         game->settings_unsaved = true;
         game_apply_settings(game, app);
+    }
+    if (now->fullscreen != before->fullscreen) {
+        game->settings_unsaved = true;
+        game_apply_fullscreen(game, app);
     }
     game->volume_moved = game->volume_moved || now->volume != before->volume;
     if (game->volume_moved && !game->ui.mouse_taken) {
@@ -185,6 +201,7 @@ static void reply_settings(rb_json_writer *json, const blink_settings *settings)
     rb_json_write_object_begin(json, RB_STRING("settings"));
     rb_json_write_u64(json, RB_STRING("volume"), settings->volume);
     rb_json_write_bool(json, RB_STRING("vsync"), settings->vsync);
+    rb_json_write_bool(json, RB_STRING("fullscreen"), settings->fullscreen);
     rb_json_write_u64(json, RB_STRING("shake"), settings->shake);
     rb_json_write_object_end(json);
 }
@@ -280,6 +297,9 @@ static bool game_init(void *state, rb_app *app) {
     RB_LOG_INFO("Seed: %llu", (unsigned long long)seed);
     game->settings = blink_settings_load();
     game_apply_settings(game, app);
+    if (game->settings.fullscreen) {
+        game_apply_fullscreen(game, app);
+    }
     blink_progress progress = blink_save_load();
     blink_start(&game->rules, tuning, seed, &progress);
     /* Without text there is no score to show: not worth running (the failure is logged). */

@@ -38,6 +38,13 @@ typedef struct win32_window {
     /* Set with WM_SETICON, which leaves them ours to destroy. NULL: none. */
     HICON icon_small;
     HICON icon_big;
+    /*
+     * Where the window goes back to after the fullscreen. The placement knows whether it was
+     * maximized, and its size when it is not; for one snapped to a side of the screen that is the
+     * size before the snap, so the rectangle it really had is kept too.
+     */
+    WINDOWPLACEMENT windowed;
+    RECT            windowed_rect;
 } win32_window;
 
 struct rb_platform {
@@ -76,6 +83,12 @@ static u32 win32_window_id(const rb_platform *state, HWND hwnd) {
     return RB_HANDLE_INVALID;
 }
 
+/* False for no window (RB_HANDLE_INVALID). */
+static bool win32_is_fullscreen(const rb_platform *state, u32 id) {
+    const rb_window_state *ws = rb_platform_common_get_window_state(&state->common, id);
+    return ws != NULL && ws->fullscreen;
+}
+
 /* Client area in pixels to rb_window_size; logical units at 96 DPI. */
 static rb_window_size win32_window_size(HWND hwnd, u32 pixel_width, u32 pixel_height) {
     int dpi = (int)GetDpiForWindow(hwnd);
@@ -87,6 +100,27 @@ static rb_window_size win32_window_size(HWND hwnd, u32 pixel_width, u32 pixel_he
     };
 }
 
+/* As large as `monitor`, taskbar included. A failure is logged, the window left as it is. */
+static bool win32_cover_monitor(HWND hwnd, HMONITOR monitor) {
+    MONITORINFO info = {.cbSize = sizeof(info)};
+    if (!GetMonitorInfoW(monitor, &info)) {
+        RB_LOG_ERROR("GetMonitorInfoW failed: the window cannot cover its monitor");
+        return false;
+    }
+    const RECT *area = &info.rcMonitor;
+    /* FRAMECHANGED: Windows reads the style again, which may have just lost the borders. */
+    SetWindowPos(hwnd, NULL, area->left, area->top, area->right - area->left,
+                 area->bottom - area->top, SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED);
+    return true;
+}
+
+static bool win32_covers_monitor(HWND hwnd) {
+    MONITORINFO info = {.cbSize = sizeof(info)};
+    RECT        rect;
+    return GetMonitorInfoW(MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST), &info) &&
+           GetWindowRect(hwnd, &rect) && EqualRect(&rect, &info.rcMonitor);
+}
+
 static void win32_handle_size(rb_platform *state, u32 id, HWND hwnd, WPARAM kind, LPARAM lparam) {
     switch (kind) {
     case SIZE_MINIMIZED:
@@ -94,11 +128,18 @@ static void win32_handle_size(rb_platform *state, u32 id, HWND hwnd, WPARAM kind
         rb_platform_common_window_minimized(&state->common, id, true);
         break;
     case SIZE_RESTORED:
-    case SIZE_MAXIMIZED:
+    case SIZE_MAXIMIZED: {
+        RECT client = {.right = LOWORD(lparam), .bottom = HIWORD(lparam)};
         rb_platform_common_window_minimized(&state->common, id, false);
-        rb_platform_common_window_resized(&state->common, id,
-                                          win32_window_size(hwnd, LOWORD(lparam), HIWORD(lparam)));
+        if (win32_is_fullscreen(state, id) && !win32_covers_monitor(hwnd)) {
+            /* The monitor changed while the window was minimized. The message's size is old now. */
+            win32_cover_monitor(hwnd, MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST));
+            GetClientRect(hwnd, &client);
+        }
+        rb_platform_common_window_resized(
+            &state->common, id, win32_window_size(hwnd, (u32)client.right, (u32)client.bottom));
         break;
+    }
     default:
         break; /* SIZE_MAXSHOW / SIZE_MAXHIDE: sent to pop-ups only */
     }
@@ -371,11 +412,25 @@ static LRESULT CALLBACK win32_window_proc(HWND hwnd, UINT msg, WPARAM wparam, LP
         /* The new DPI is in both halves of wparam (X and Y are always equal). */
         RB_LOG_DEBUG("Window moved to a monitor at %u DPI (%u%%)", (unsigned)LOWORD(wparam),
                      (unsigned)MulDiv(LOWORD(wparam), 100, USER_DEFAULT_SCREEN_DPI));
+        if (win32_is_fullscreen(state, id)) {
+            win32_cover_monitor(hwnd, MonitorFromRect(suggested, MONITOR_DEFAULTTONEAREST));
+            return 0;
+        }
         SetWindowPos(hwnd, NULL, suggested->left, suggested->top,
                      suggested->right - suggested->left, suggested->bottom - suggested->top,
                      SWP_NOZORDER | SWP_NOACTIVATE);
         return 0;
     }
+
+    case WM_DISPLAYCHANGE:
+        /*
+         * The player gave the monitor another resolution: a fullscreen window follows it, a
+         * minimized one once it is restored (win32_handle_size).
+         */
+        if (win32_is_fullscreen(state, id) && !IsIconic(hwnd)) {
+            win32_cover_monitor(hwnd, MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST));
+        }
+        return 0;
 
     default:
         return DefWindowProcW(hwnd, msg, wparam, lparam);
@@ -538,6 +593,58 @@ void rb_platform_backend_close_window(rb_platform *state, u32 id) {
     if (icon_big != NULL) {
         DestroyIcon(icon_big);
     }
+}
+
+/*
+ * A window without borders as large as the monitor, not the monitor taken for
+ * itself. Windows recognizes it: the taskbar goes behind it, and the desktop's
+ * composition is usually skipped. The changes of size and place come through the
+ * window procedure, during these calls.
+ */
+void rb_platform_backend_set_fullscreen(rb_platform *state, u32 id, bool fullscreen) {
+    win32_window *slot = &state->windows[rb_handle_index(id)];
+    HWND          hwnd = slot->hwnd;
+    if (win32_is_fullscreen(state, id) == fullscreen) {
+        return;
+    }
+    if (IsIconic(hwnd)) {
+        /* Minimized it has no place on the screen to leave or to go back to. */
+        ShowWindow(hwnd, SW_RESTORE);
+    }
+    LONG_PTR style = GetWindowLongPtrW(hwnd, GWL_STYLE);
+    if (fullscreen) {
+        WINDOWPLACEMENT windowed = {.length = sizeof(windowed)};
+        if (!GetWindowPlacement(hwnd, &windowed)) {
+            RB_WIN32_LOG_LAST_ERROR("GetWindowPlacement");
+            return;
+        }
+        slot->windowed = windowed;
+        GetWindowRect(hwnd, &slot->windowed_rect);
+        /* Not maximized either, or Windows would still say it is: the placement gives that back. */
+        SetWindowLongPtrW(hwnd, GWL_STYLE, style & ~(LONG_PTR)(WS_OVERLAPPEDWINDOW | WS_MAXIMIZE));
+        if (!win32_cover_monitor(hwnd, MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST))) {
+            SetWindowLongPtrW(hwnd, GWL_STYLE, style);
+            return;
+        }
+        rb_platform_common_window_fullscreen(&state->common, id, true);
+        return;
+    }
+    /* First: moved to a monitor at another scale, the window procedure must see a normal window. */
+    rb_platform_common_window_fullscreen(&state->common, id, false);
+    SetWindowLongPtrW(hwnd, GWL_STYLE, style | WS_OVERLAPPEDWINDOW);
+    SetWindowPlacement(hwnd, &slot->windowed);
+    /*
+     * Then the rectangle it really had. Not for a maximized one, which fits its monitor as it is
+     * now, nor where the monitor is gone: the placement found it another place.
+     */
+    const RECT *rect = &slot->windowed_rect;
+    UINT        flags = SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED;
+    if (slot->windowed.showCmd == SW_SHOWMAXIMIZED ||
+        MonitorFromRect(rect, MONITOR_DEFAULTTONULL) == NULL) {
+        flags |= SWP_NOMOVE | SWP_NOSIZE;
+    }
+    SetWindowPos(hwnd, NULL, rect->left, rect->top, rect->right - rect->left,
+                 rect->bottom - rect->top, flags);
 }
 
 /* ============================================================================

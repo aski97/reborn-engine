@@ -136,6 +136,27 @@ RB_API rb_window_position rb_window_get_position(const rb_platform *state, rb_wi
 RB_API bool               rb_window_is_focused(const rb_platform *state, rb_window window);
 RB_API bool               rb_window_is_minimized(const rb_platform *state, rb_window window);
 
+/**
+ * Gives a window the whole monitor it is on, without borders and title bar, or
+ * gives it back the place and the size it had. It stays a window among the
+ * others: the monitor keeps its resolution, and Alt+Tab works as always.
+ *
+ * Windows does it at once, and first restores a window that is minimized. On
+ * Linux it is a request to the window manager, which answers in one of the next
+ * pumps, or never. When it cannot be done (logged) the window stays as it is.
+ * The new size comes with RB_EVENT_WINDOW_RESIZED. Stale or zero handles are
+ * ignored.
+ */
+RB_API void rb_window_set_fullscreen(rb_platform *state, rb_window window, bool fullscreen);
+
+/**
+ * Whether the window has the whole monitor: what it is, not what was asked. On
+ * Windows it follows rb_window_set_fullscreen at once; on Linux it is as of the
+ * last pump, and the desktop's own shortcuts change it too. False for stale or
+ * zero handles.
+ */
+RB_API bool rb_window_is_fullscreen(const rb_platform *state, rb_window window);
+
 /* ============================================================================
  * Events
  * ========================================================================== */

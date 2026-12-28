@@ -153,6 +153,7 @@ input.mouse 900 500
 step 2
 screen.capture frame.png
 renderer.vsync
+window.fullscreen
 input.tap y
 input.tap i
 step 2

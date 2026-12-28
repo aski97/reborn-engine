@@ -12,7 +12,9 @@
  * with it off. The bars sweep across fast: a frame shown while the monitor is
  * halfway through reading the image cuts them in two, offset (the tear). A
  * compositor (Windows' in a window, most Linux desktops) shows whole frames, so
- * they tear only where nothing composes the window.
+ * they tear only where nothing composes the window. F11, in any hall, gives the
+ * window the whole monitor: there the system often stops composing it. The row
+ * says what the window is, not what was asked.
  *
  * The square is drawn where the last pump saw the mouse, its corner on the
  * system cursor's tip. The OS draws its cursor as the monitor reads the image,
@@ -108,8 +110,16 @@ static void frame_draw_text(const sandbox_view *view) {
                         : RB_STRING("read before them: they age it"));
     frame_draw_row(view, 4, RB_STRING("input age"), age, SANDBOX_BLUE, RB_STRING(""));
 
+    rb_platform   *platform = rb_app_get_platform(view->app);
+    bool           full = rb_window_is_fullscreen(platform, rb_app_get_window(view->app));
+    rb_window_size size = rb_window_get_size(platform, rb_app_get_window(view->app));
+    frame_draw_row(
+        view, 5, RB_STRING("screen (F11)"), full ? RB_STRING("FULLSCREEN") : RB_STRING("WINDOW"),
+        full ? SANDBOX_GREEN : SANDBOX_YELLOW,
+        rb_string_format(view->frame, "%ux%u pixels", size.pixel_width, size.pixel_height));
+
     rb_text_style caption = sandbox_style(view->font, SANDBOX_FONT_SIZE, SANDBOX_GRAY);
-    rb_text_draw(view->renderer, SANDBOX_HALL_MARGIN, FRAME_ROWS_TOP + 5.0f * FRAME_ROW + 12.0f,
+    rb_text_draw(view->renderer, SANDBOX_HALL_MARGIN, FRAME_ROWS_TOP + 6.0f * FRAME_ROW + 6.0f,
                  &caption,
                  RB_STRING("Move the mouse fast: the square trails the system cursor.\n"
                            "The bars tear with vsync off, where nothing composes the window."));
@@ -131,7 +141,7 @@ static void frame_draw(const sandbox_state *game, const sandbox_view *view) {
 const sandbox_hall SANDBOX_HALL_FRAME = {
     .name = RB_STRING("frame"),
     .title = RB_STRING("FRAME TIMING"),
-    .keys = RB_STRING("Y vsync  I input early/late"),
+    .keys = RB_STRING("Y vsync  I input early/late  F11 fullscreen"),
     .draw = frame_draw,
     .key = frame_key,
 };

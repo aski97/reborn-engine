@@ -9,8 +9,8 @@
  * mouse's direction). The rules never see a key or a mouse, and a test or a
  * replay feeds them the same actions and controls. Pure: the state, the camera
  * and the window's size come in, the input remembers only what the events told
- * it. The player's settings come in too, and their page changes them here: they
- * are not the rules'.
+ * it. The player's settings come in too, and are changed here, on their page or
+ * by F11: they are not the rules'.
  */
 #ifndef ORBIT_INPUT_H
 #define ORBIT_INPUT_H
@@ -61,6 +61,7 @@ typedef enum orbit_setting {
     ORBIT_SETTING_VOLUME,
     ORBIT_SETTING_SHAKE,
     ORBIT_SETTING_VSYNC,
+    ORBIT_SETTING_FULLSCREEN,
     ORBIT_SETTING_COUNT,
 } orbit_setting;
 
@@ -98,7 +99,8 @@ void orbit_input_buttons(const orbit_state *state, const orbit_settings *setting
  * legend and the credits on the title (again: the menu); P a pause toggle; Escape
  * the same in a game, the menu outside one, the pause from its settings; the
  * window losing the focus or minimized a pause. Repeats of a held key are not
- * actions, nor is what changes `settings` on their page.
+ * actions, nor is what changes `settings`: on their page, and F11 the fullscreen
+ * anywhere.
  */
 bool orbit_input_event(orbit_input *input, const rb_event *event, const orbit_state *state,
                        orbit_settings *settings, rb_vec2 target, orbit_action *out);

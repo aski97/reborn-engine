@@ -19,7 +19,8 @@ orbit.state
 screen.capture credits.png
 input.tap escape
 step 2
-# The settings: the volume dragged, the shake and the vsync by the keys and back
+# The settings: the volume dragged, the shake and the vsync by the keys and back,
+# the fullscreen by F11: with no window manager in the container only the setting changes
 input.click 640.0 480.0
 step 3
 orbit.state
@@ -41,11 +42,13 @@ step 2
 input.tap down
 step 2
 input.tap enter
+input.tap f11
 step 2
 orbit.state
 renderer.vsync
 screen.capture settings_keys.png
 input.tap enter
+input.tap f11
 step 2
 input.tap up
 step 2

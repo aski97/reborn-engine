@@ -5,8 +5,9 @@
 
 /*
  * The glue between the engine and the sandbox: the window, the log of every
- * event, the font and the look the halls share, the clear color and the frame
- * capture's booking. The halls are in gallery.c, the overlay in hud.c.
+ * event, F11 for the fullscreen, the font and the look the halls share, the
+ * clear color and the frame capture's booking. The halls are in gallery.c, the
+ * overlay in hud.c.
  */
 #include "game.h"
 
@@ -105,6 +106,11 @@ static void game_log_event(const sandbox_state *game, rb_app *app, const rb_even
 static void game_on_event(void *state, rb_app *app, const rb_event *ev) {
     sandbox_state *game = state;
     game_log_event(game, app, ev);
+    if (ev->type == RB_EVENT_KEY_PRESSED && !ev->key.repeat && ev->key.key == RB_KEY_F11) {
+        rb_platform *platform = rb_app_get_platform(app);
+        rb_window_set_fullscreen(platform, ev->window,
+                                 !rb_window_is_fullscreen(platform, ev->window));
+    }
     sandbox_gallery_on_event(game, app, ev);
     sandbox_hud_on_event(game, ev);
 }

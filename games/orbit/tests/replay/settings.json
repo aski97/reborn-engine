@@ -1,6 +1,7 @@
 {
   "version": 1,
-  "volume": 25,
+  "volume": 5,
   "vsync": true,
+  "fullscreen": false,
   "shake": 100
 }

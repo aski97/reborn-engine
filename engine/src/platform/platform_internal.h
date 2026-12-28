@@ -39,6 +39,7 @@ typedef struct rb_window_state {
     rb_window_position position;
     bool               focused;
     bool               minimized;
+    bool               fullscreen;
 } rb_window_state;
 
 /*
@@ -110,7 +111,7 @@ bool rb_platform_common_poll_event(rb_platform_common *common, rb_event *out);
  * `id` must be a live window handle.
  * ========================================================================== */
 
-/* Initial state of a new window: `size` and `position`, not focused, not minimized. No event. */
+/* Initial state of a new window: `size` and `position`, nothing else true. No event. */
 void rb_platform_common_window_opened(rb_platform_common *common, u32 id, rb_window_size size,
                                       rb_window_position position);
 
@@ -129,6 +130,8 @@ void rb_platform_common_window_moved(rb_platform_common *common, u32 id,
 /* Losing focus first releases every held key and button (rb_platform_common_release_input). */
 void rb_platform_common_window_focused(rb_platform_common *common, u32 id, bool focused);
 void rb_platform_common_window_minimized(rb_platform_common *common, u32 id, bool minimized);
+/* No event of its own: the resize that comes with it is what the application acts on. */
+void rb_platform_common_window_fullscreen(rb_platform_common *common, u32 id, bool fullscreen);
 
 /* NULL for stale or zero handles. */
 const rb_window_state *rb_platform_common_get_window_state(const rb_platform_common *common,

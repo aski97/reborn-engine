@@ -113,6 +113,9 @@ void rb_app_asset_commands_add(rb_app *app);
 /* The input.* commands (app_input.c), into the registry. */
 void rb_app_input_commands_add(rb_app *app);
 
+/* window.fullscreen (app_window.c), into the registry. */
+void rb_app_window_commands_add(rb_app *app);
+
 /* Right after a step's pump: the injections due by this step. */
 void rb_app_input_apply(rb_app *app);
 

@@ -872,3 +872,32 @@ RB_TEST(app_run, renderer_vsync_switches_it_while_running) {
     RB_EXPECT(g_vsync_off_renders > 0);
     RB_EXPECT_EQ_INT(g_last_vsync, RB_VSYNC_ON);
 }
+
+static u32  g_fullscreen_renders;
+static bool g_last_fullscreen;
+
+static void render_fullscreen(void *state, rb_app *app, f64 alpha) {
+    test_render(state, app, alpha);
+    g_last_fullscreen = rb_window_is_fullscreen(rb_app_get_platform(app), rb_app_get_window(app));
+    g_fullscreen_renders += g_last_fullscreen ? 1u : 0u;
+}
+
+/* On, then a bad word that changes nothing, then off again. */
+RB_TEST(app_run, window_fullscreen_switches_it_while_running) {
+    reset_recorder(true, 1000000);
+    g_fullscreen_renders = 0;
+    g_last_fullscreen = true;
+    rb_app_callbacks callbacks = TEST_CALLBACKS;
+    callbacks.render = render_fullscreen;
+    RB_EXPECT_EQ_INT(run_script(&callbacks, "fullscreen",
+                                "window.fullscreen on\nwait 20\nwindow.fullscreen maybe\nwait 20\n"
+                                "window.fullscreen off\nwait 20\nquit\n"),
+                     0);
+#if defined(RB_PLATFORM_WINDOWS)
+    const bool obeyed = true;
+#else
+    const bool obeyed = false; /* up to the window manager, and the container has none */
+#endif
+    RB_EXPECT(g_fullscreen_renders > 0 || !obeyed);
+    RB_EXPECT(!g_last_fullscreen);
+}

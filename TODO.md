@@ -127,7 +127,8 @@ Seedling's shop and a settings page in each game
 - [x] Reborn's own look, from its sprite sheet for interfaces, in the sandbox: its two halls of
       widgets, its overlay. With the first of the engine's tools it moves into the engine (see the
       debug UI in Text and UI)
-- [ ] Fullscreen, in the settings page
+- [x] Fullscreen: a window as large as its monitor, in Blink's and Orbit's settings pages and by F11
+      (ADR 0086)
 
 **The garden again**, once the interface is there: how it is worked is fine, how it is told is not
 - [x] The map, looked at again before the save writes its cells (ADR seedling-0001)

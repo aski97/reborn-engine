@@ -43,6 +43,12 @@ bool rb_platform_backend_open_window(rb_platform *state, u32 id, const rb_window
  */
 void rb_platform_backend_close_window(rb_platform *state, u32 id);
 
+/*
+ * Asks for the whole monitor, or for the window as it was. Called also when the
+ * state says it is so already: an earlier request may still be on its way.
+ */
+void rb_platform_backend_set_fullscreen(rb_platform *state, u32 id, bool fullscreen);
+
 rb_window_native rb_platform_backend_get_window_native(const rb_platform *state, u32 id);
 
 #endif /* RB_PLATFORM_PLATFORM_BACKEND_H */

@@ -221,6 +221,20 @@ bool rb_window_is_minimized(const rb_platform *state, rb_window window) {
     return ws != NULL && ws->minimized;
 }
 
+void rb_window_set_fullscreen(rb_platform *state, rb_window window, bool fullscreen) {
+    RB_ASSERT(state != NULL);
+    if (rb_window_is_valid(state, window)) {
+        rb_platform_backend_set_fullscreen(state, window.id, fullscreen);
+    }
+}
+
+bool rb_window_is_fullscreen(const rb_platform *state, rb_window window) {
+    RB_ASSERT(state != NULL);
+    const rb_window_state *ws =
+        rb_platform_common_get_window_state(rb_platform_common_of_const(state), window.id);
+    return ws != NULL && ws->fullscreen;
+}
+
 /* ============================================================================
  * Window state
  * ========================================================================== */
@@ -321,4 +335,13 @@ void rb_platform_common_window_minimized(rb_platform_common *common, u32 id, boo
     ws->minimized = minimized;
     platform_push_window_event(common, id,
                                minimized ? RB_EVENT_WINDOW_MINIMIZED : RB_EVENT_WINDOW_RESTORED);
+}
+
+void rb_platform_common_window_fullscreen(rb_platform_common *common, u32 id, bool fullscreen) {
+    rb_window_state *ws = platform_live_state(common, id);
+    if (ws->fullscreen == fullscreen) {
+        return;
+    }
+    ws->fullscreen = fullscreen;
+    RB_LOG_INFO("Window 0x%08x: %s", id, fullscreen ? "fullscreen" : "no longer fullscreen");
 }

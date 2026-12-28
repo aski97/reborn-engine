@@ -51,6 +51,9 @@ struct rb_platform {
     Atom        wm_state;
     Atom        net_wm_name;
     Atom        net_wm_icon;
+    Atom        net_supported;
+    Atom        net_wm_state;
+    Atom        net_wm_state_fullscreen;
     Atom        utf8_string;
     xlib_window windows[RB_PLATFORM_MAX_WINDOWS];
 };
@@ -71,9 +74,9 @@ const usize RB_PLATFORM_BACKEND_STATE_SIZE = sizeof(struct rb_platform);
  * Events each window subscribes to; XSelectInput replaces the whole mask, so it
  * is set once here. StructureNotify: ConfigureNotify (size and position) and
  * ReparentNotify (position). FocusChange: FocusIn/FocusOut. PropertyChange:
- * PropertyNotify, for WM_STATE (minimized). KeyPress/KeyRelease,
- * ButtonPress/ButtonRelease (the wheel too), and PointerMotion: MotionNotify,
- * with or without a button held.
+ * PropertyNotify, for WM_STATE (minimized) and _NET_WM_STATE (fullscreen).
+ * KeyPress/KeyRelease, ButtonPress/ButtonRelease (the wheel too), and
+ * PointerMotion: MotionNotify, with or without a button held.
  */
 #define XLIB_EVENT_MASK                                                                            \
     (StructureNotifyMask | FocusChangeMask | PropertyChangeMask | KeyPressMask | KeyReleaseMask |  \
@@ -285,17 +288,49 @@ static void xlib_handle_motion(rb_platform *state, const XMotionEvent *ev) {
     rb_platform_common_mouse_moved(&state->common, id, (rb_mouse_position){ev->x, ev->y});
 }
 
+/* Whether `property` of `xid`, a list of atoms, has `wanted`; no such property: false. */
+static bool xlib_has_atom(rb_platform *state, Window xid, Atom property, Atom wanted) {
+    Atom           type;
+    int            format;
+    unsigned long  count;
+    unsigned long  bytes_after;
+    unsigned char *data = NULL;
+    /* Up to 1024 atoms: a window manager lists about a hundred. A round trip. */
+    int  result = XGetWindowProperty(state->display, xid, property, 0, 1024, False, XA_ATOM, &type,
+                                     &format, &count, &bytes_after, &data);
+    bool found = false;
+    if (result == Success && type == XA_ATOM && format == 32) {
+        /* Format 32 comes back as an array of C `long`, 64 bits here: the size of an Atom. */
+        const Atom *atoms = (const Atom *)(const void *)data;
+        for (unsigned long i = 0; i < count && !found; ++i) {
+            found = atoms[i] == wanted;
+        }
+    }
+    if (data != NULL) {
+        XFree(data);
+    }
+    return found;
+}
+
 /*
  * X11 has no "minimized" event: the window manager writes the ICCCM WM_STATE
  * property on the client window, and IconicState means minimized. Unmap/Map is
  * not used: compositing window managers may keep minimized windows mapped.
+ * Fullscreen is in another property, _NET_WM_STATE (EWMH), the list of what the
+ * window is now: with the property deleted, an empty one.
  */
 static void xlib_handle_property(rb_platform *state, const XPropertyEvent *ev) {
-    if (ev->atom != state->wm_state || ev->state != PropertyNewValue) {
-        return;
-    }
     u32 id = xlib_window_id(state, ev->window);
     if (id == RB_HANDLE_INVALID) {
+        return;
+    }
+    if (ev->atom == state->net_wm_state) {
+        rb_platform_common_window_fullscreen(
+            &state->common, id,
+            xlib_has_atom(state, ev->window, state->net_wm_state, state->net_wm_state_fullscreen));
+        return;
+    }
+    if (ev->atom != state->wm_state || ev->state != PropertyNewValue) {
         return;
     }
 
@@ -362,6 +397,9 @@ bool rb_platform_backend_startup(rb_platform *state) {
     state->wm_state = XInternAtom(state->display, "WM_STATE", False);
     state->net_wm_name = XInternAtom(state->display, "_NET_WM_NAME", False);
     state->net_wm_icon = XInternAtom(state->display, "_NET_WM_ICON", False);
+    state->net_supported = XInternAtom(state->display, "_NET_SUPPORTED", False);
+    state->net_wm_state = XInternAtom(state->display, "_NET_WM_STATE", False);
+    state->net_wm_state_fullscreen = XInternAtom(state->display, "_NET_WM_STATE_FULLSCREEN", False);
     state->utf8_string = XInternAtom(state->display, "UTF8_STRING", False);
 
     /*
@@ -502,6 +540,31 @@ void rb_platform_backend_close_window(rb_platform *state, u32 id) {
     /* Without it the window would stay on screen until the next pump. */
     XFlush(state->display);
     *slot = (xlib_window){0};
+}
+
+/*
+ * Asked of the window manager, with a message to the root window (EWMH): it is
+ * the one that places windows and draws their borders. It picks the monitor,
+ * keeps the old size to give it back, and tells with _NET_WM_STATE. The server
+ * delivers it after the request to show the window, so a window just created
+ * can ask too.
+ */
+void rb_platform_backend_set_fullscreen(rb_platform *state, u32 id, bool fullscreen) {
+    if (!xlib_has_atom(state, state->root, state->net_supported, state->net_wm_state_fullscreen)) {
+        RB_LOG_WARN("Window 0x%08x: no window manager that can make it fullscreen", id);
+        return;
+    }
+    XEvent message = {0};
+    message.xclient.type = ClientMessage;
+    message.xclient.window = state->windows[rb_handle_index(id)].xid;
+    message.xclient.message_type = state->net_wm_state;
+    message.xclient.format = 32;
+    message.xclient.data.l[0] = fullscreen ? 1 : 0; /* _NET_WM_STATE_ADD, _NET_WM_STATE_REMOVE */
+    message.xclient.data.l[1] = (long)state->net_wm_state_fullscreen;
+    message.xclient.data.l[3] = 1; /* from an application, not from a taskbar */
+    XSendEvent(state->display, state->root, False,
+               SubstructureRedirectMask | SubstructureNotifyMask, &message);
+    XFlush(state->display);
 }
 
 /* ============================================================================

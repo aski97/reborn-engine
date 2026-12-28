@@ -359,9 +359,37 @@ RB_TEST(blink_input, the_keys_change_the_settings) {
     RB_EXPECT_EQ_UINT(g_settings.volume, 95);
     RB_EXPECT(
         !blink_input_translate(&ui, &down, &state, &g_settings, &cam, TARGET, frame(), &action));
+    RB_EXPECT(
+        !blink_input_translate(&ui, &enter, &state, &g_settings, &cam, TARGET, frame(), &action));
+    RB_EXPECT(g_settings.fullscreen);
+    RB_EXPECT(!g_settings.vsync);
+    RB_EXPECT(
+        !blink_input_translate(&ui, &down, &state, &g_settings, &cam, TARGET, frame(), &action));
     RB_REQUIRE(
         blink_input_translate(&ui, &enter, &state, &g_settings, &cam, TARGET, frame(), &action));
     RB_EXPECT(action.type == BLINK_ACTION_PAGE && action.page == BLINK_PAGE_MENU);
+}
+
+/* On the title, in a game, on its own page: never an action; held down, it changes once. */
+RB_TEST(blink_input, f11_changes_the_fullscreen_anywhere) {
+    rb_camera2d  cam = camera();
+    rb_event     f11 = key(RB_EVENT_KEY_PRESSED, RB_KEY_F11, false);
+    rb_event     held = key(RB_EVENT_KEY_PRESSED, RB_KEY_F11, true);
+    blink_state  states[] = {title(), playing(), title()};
+    blink_action action;
+    states[2].page = BLINK_PAGE_SETTINGS;
+    g_settings = (blink_settings){.volume = 100, .vsync = true, .shake = 100};
+    for (u32 i = 0; i < RB_ARRAY_COUNT(states); ++i) {
+        rb_ui ui = {0};
+        bool  before = g_settings.fullscreen;
+        RB_EXPECT(!blink_input_translate(&ui, &f11, &states[i], &g_settings, &cam, TARGET, frame(),
+                                         &action));
+        RB_EXPECT(g_settings.fullscreen == !before);
+        RB_EXPECT(!blink_input_translate(&ui, &held, &states[i], &g_settings, &cam, TARGET, frame(),
+                                         &action));
+        RB_EXPECT(g_settings.fullscreen == !before);
+    }
+    RB_EXPECT(g_settings.vsync);
 }
 
 /* A press beside the thumb, the drag past the end; over a paused game no click reaches it. */

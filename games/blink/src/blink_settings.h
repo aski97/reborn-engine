@@ -20,9 +20,10 @@
 
 /* Not ready when zeroed: the defaults are those blink_settings_read gives for NULL. */
 typedef struct blink_settings {
-    u32  volume; /* 0 (silent) to 100 (as recorded), the default */
-    bool vsync;  /* on by default */
-    u32  shake;  /* the camera's, 0 (still) to 100, the default */
+    u32  volume;     /* 0 (silent) to 100 (as recorded), the default */
+    bool vsync;      /* on by default */
+    bool fullscreen; /* off by default */
+    u32  shake;      /* the camera's, 0 (still) to 100, the default */
 } blink_settings;
 
 /* The settings as an object, its version first, into a writer that has nothing yet. */

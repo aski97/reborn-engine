@@ -929,12 +929,13 @@ static void blink_draw_settings(const blink_settings *settings, const blink_hud 
         [BLINK_SETTING_VOLUME] = RB_STRING("VOLUME"),
         [BLINK_SETTING_SHAKE] = RB_STRING("SHAKE"),
         [BLINK_SETTING_VSYNC] = RB_STRING("VSYNC"),
+        [BLINK_SETTING_FULLSCREEN] = RB_STRING("FULLSCREEN"),
     };
     blink_hud_line(hud, -54.0f, BLINK_TITLE_TEXT, blink_white(1.0f), RB_STRING("SETTINGS"));
     for (u32 i = 0; i < BLINK_SETTING_COUNT; ++i) {
         blink_settings_row row = blink_settings_row_make(&hud->layout, (blink_setting)i);
         blink_hud_print_in(hud, row.label, blink_white(1.0f), NAMES[i]);
-        if (i != BLINK_SETTING_VSYNC) {
+        if (i == BLINK_SETTING_VOLUME || i == BLINK_SETTING_SHAKE) {
             u32 percent = i == BLINK_SETTING_VOLUME ? settings->volume : settings->shake;
             blink_hud_print_in(hud, row.value, blink_white(0.6f),
                                rb_string_format(hud->frame, "%u", percent));

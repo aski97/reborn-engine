@@ -28,7 +28,7 @@ typedef struct orbit_game {
     orbit_state    previous;
     orbit_view     view; /* the effects still playing, the trails, the shake */
     orbit_sounds   sounds;
-    orbit_settings settings;         /* the player's: read at the start, changed on their page */
+    orbit_settings settings; /* the player's: read at the start, then changed as they play */
     bool           settings_unsaved; /* changed since they were last in the file */
     bool           volume_moved;     /* its slider moved it: to be heard once let go */
     orbit_input    input;
@@ -43,7 +43,10 @@ static rb_camera2d game_shaken_camera(const orbit_game *game) {
     return orbit_view_camera(&game->view, &game->camera, (f32)game->settings.shake / 100.0f);
 }
 
-/* What of the settings the engine must be told; the shake is read at each frame. */
+/*
+ * What of the settings the engine must be told, the fullscreen apart (below); the
+ * shake is read at each frame.
+ */
 static void game_apply_settings(const orbit_game *game, rb_app *app) {
     rb_audio_set_volume(rb_app_get_audio(app), orbit_settings_volume_db(&game->settings));
     rb_renderer_set_vsync(rb_app_get_renderer(app),
@@ -51,9 +54,18 @@ static void game_apply_settings(const orbit_game *game, rb_app *app) {
 }
 
 /*
+ * Only when it is to change, unlike the others: on Linux it is asked of the
+ * window manager each time, and the player may have changed it from there.
+ */
+static void game_apply_fullscreen(const orbit_game *game, rb_app *app) {
+    rb_window_set_fullscreen(rb_app_get_platform(app), rb_app_get_window(app),
+                             game->settings.fullscreen);
+}
+
+/*
  * What an event did to the settings since `before`: applied at once, written when
- * their page closes. The game has no music: a sound lets a new volume be
- * heard, once its slider is let go.
+ * their page closes, or at once away from it (F11). The game has no music: a
+ * sound lets a new volume be heard, once its slider is let go.
  */
 static void game_follow_settings(orbit_game *game, rb_app *app, const orbit_settings *before) {
     const orbit_settings *now = &game->settings;
@@ -61,6 +73,10 @@ static void game_follow_settings(orbit_game *game, rb_app *app, const orbit_sett
         now->shake != before->shake) {
         game->settings_unsaved = true;
         game_apply_settings(game, app);
+    }
+    if (now->fullscreen != before->fullscreen) {
+        game->settings_unsaved = true;
+        game_apply_fullscreen(game, app);
     }
     game->volume_moved = game->volume_moved || now->volume != before->volume;
     if (game->volume_moved && !game->input.ui.mouse_taken) {
@@ -174,6 +190,7 @@ static void reply_settings(rb_json_writer *json, const orbit_settings *settings)
     rb_json_write_object_begin(json, RB_STRING("settings"));
     rb_json_write_u64(json, RB_STRING("volume"), settings->volume);
     rb_json_write_bool(json, RB_STRING("vsync"), settings->vsync);
+    rb_json_write_bool(json, RB_STRING("fullscreen"), settings->fullscreen);
     rb_json_write_u64(json, RB_STRING("shake"), settings->shake);
     rb_json_write_object_end(json);
 }
@@ -282,6 +299,9 @@ static bool game_init(void *state, rb_app *app) {
     RB_LOG_INFO("Seed: %llu", (unsigned long long)seed);
     game->settings = orbit_settings_load();
     game_apply_settings(game, app);
+    if (game->settings.fullscreen) {
+        game_apply_fullscreen(game, app);
+    }
     orbit_progress progress = orbit_save_load();
     orbit_start(&game->rules, tuning, seed, &progress);
     game->previous = game->rules;

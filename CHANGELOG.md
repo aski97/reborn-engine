@@ -18,6 +18,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   last run's, `blink.log.1.jsonl` the one before (ADR 0076).
 - Platform: a window has its program's icon with no code: on Windows the executable's, on Linux
   `icon.png` in the assets (ADR 0070).
+- Platform: `rb_window_set_fullscreen`, a window that covers its monitor without borders and goes back
+  to what it was; `rb_window_is_fullscreen` tells which it is now. The monitor keeps its resolution
+  (ADR 0086).
 - Memory: `RB_MEMORY_TAG_MODULE`, what the modules allocate.
 - Files: `background` of `rb_file_write_desc`, for `rb_json_write_file` too: a thread of the engine's
   writes the file, and the game does not wait for the disk, at times over 100 ms. True then means
@@ -63,6 +66,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   press. The focus is of the mouse or of the keys, whichever was used last (ADR 0082).
 - UI: `rb_ui_set_focus`, a screen that opens on a widget of the game's choice, as a menu on what was
   chosen last (ADR 0083).
+- Commands: `window.fullscreen [on|off]`, whether the main window is fullscreen, and its size.
 - Commands: `assets.list`, the game's files loaded: path, kind, filter of an image, bytes, times
   asked for.
 - Tilemap: maps made with Tiled, read from its JSON (`<reborn/tilemap/tilemap.h>`, a module):
@@ -72,9 +76,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   (groups, other encodings, infinite maps, properties...) refuses the map, with the reason in the
   log, and so does an image too small for its tiles (ADR 0075).
 - Blink, Orbit: a settings page, from the title and from the pause: the volume, how much the camera
-  shakes, vsync. They change at once, by the mouse or the arrows, with a sound to hear the volume by,
-  and stay in `settings.json` beside the save (ADR 0085). `blink.state` and `orbit.state` have them
-  under `settings`.
+  shakes, vsync, fullscreen (F11 anywhere). They change at once, by the mouse or the arrows, with a
+  sound to hear the volume by, and stay in `settings.json` beside the save (ADR 0085). `blink.state`
+  and `orbit.state` have them under `settings`.
 - Seedling: the third game (ADR seedling-0001), at its first steps: a farmer walks a garden made with
   Tiled, with the arrows or WASD, stopped by what is solid and followed by the camera, and works the
   cell in front, outlined. Space does what the cell asks for (hoe, water, gather, fill the can at the
@@ -112,6 +116,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   back to the gallery.
 - Sandbox: Reborn's own look for an interface, panels and widgets from a painted sheet, made for the
   engine's tools to come: in the halls 2.2 and 2.3 and in the overlay.
+- Sandbox: F11 makes the window fullscreen, in any hall; the frame timing hall (5.1) shows which it is
+  and its size.
 - Sandbox: a hall for the assets (5.3): the files loaded, their memory, how many times each was
   asked for; R asks for all of them again.
 

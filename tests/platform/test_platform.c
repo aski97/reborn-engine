@@ -119,6 +119,7 @@ RB_TEST(platform, opened_window_has_its_size_and_sends_nothing) {
     RB_EXPECT_EQ_INT(ws->position.y, 50);
     RB_EXPECT(!ws->focused);
     RB_EXPECT(!ws->minimized);
+    RB_EXPECT(!ws->fullscreen);
     RB_EXPECT_EQ_UINT(rb_test_common_drain(&common), 0);
 }
 
@@ -275,6 +276,19 @@ RB_TEST(platform, focus_and_minimize_send_events_only_on_change) {
         RB_EXPECT_EQ_INT(ev.type, expected[i]);
         RB_EXPECT_EQ_UINT(ev.window.id, id);
     }
+    RB_EXPECT_EQ_UINT(rb_test_common_drain(&common), 0);
+}
+
+/* The resize that comes with it is the event. */
+RB_TEST(platform, fullscreen_is_a_state_without_an_event) {
+    rb_platform_common common;
+    RB_REQUIRE(rb_platform_common_init(&common));
+    u32 id = rb_test_common_open_window(&common, make_size(640, 480));
+
+    rb_platform_common_window_fullscreen(&common, id, true);
+    RB_EXPECT(rb_platform_common_get_window_state(&common, id)->fullscreen);
+    rb_platform_common_window_fullscreen(&common, id, false);
+    RB_EXPECT(!rb_platform_common_get_window_state(&common, id)->fullscreen);
     RB_EXPECT_EQ_UINT(rb_test_common_drain(&common), 0);
 }
 

@@ -32,7 +32,7 @@
 #define BLINK_SETTINGS_TOP   (-24.0f)
 #define BLINK_SETTINGS_ROW   24.0f
 #define BLINK_SETTINGS_WIDTH 216.0f
-#define BLINK_SETTINGS_LABEL 60.0f
+#define BLINK_SETTINGS_LABEL 88.0f /* FULLSCREEN and a gap */
 #define BLINK_SETTINGS_VALUE 24.0f /* three digits */
 #define BLINK_SETTINGS_GAP   8.0f
 #define BLINK_SETTINGS_BOX   40.0f /* the check box: room for ON or OFF */
@@ -76,7 +76,7 @@ blink_settings_row blink_settings_row_make(const rb_ui_layout *layout, blink_set
     rb_rect label = rb_ui_layout_cut(layout, &row, RB_UI_SIDE_LEFT, BLINK_SETTINGS_LABEL, 0.0f);
     rb_rect value =
         rb_ui_layout_cut(layout, &row, RB_UI_SIDE_RIGHT, BLINK_SETTINGS_VALUE, BLINK_SETTINGS_GAP);
-    if (setting == BLINK_SETTING_VSYNC) {
+    if (setting == BLINK_SETTING_VSYNC || setting == BLINK_SETTING_FULLSCREEN) {
         row.width = BLINK_SETTINGS_BOX * layout->unit;
     }
     return (blink_settings_row){.label = label, .control = row, .value = value};
@@ -139,15 +139,22 @@ static void add_slider(blink_buttons *out, const rb_ui_layout *layout, blink_set
     slider->thumb_width = BLINK_SETTINGS_THUMB * layout->unit;
 }
 
+/* What is on or off, its action the setting itself. */
+static void add_check_box(blink_buttons *out, const rb_ui_layout *layout, blink_setting setting,
+                          rb_string name, bool on) {
+    rb_ui_list_add_check_box(&out->list, blink_settings_row_make(layout, setting).control, name,
+                             (u32)setting, on)
+        ->label = on ? RB_STRING("ON") : RB_STRING("OFF");
+}
+
 /* The settings' page: what each row changes. */
 static void add_settings(blink_buttons *out, const rb_ui_layout *layout,
                          const blink_settings *settings) {
     add_slider(out, layout, BLINK_SETTING_VOLUME, RB_STRING("volume"), settings->volume);
     add_slider(out, layout, BLINK_SETTING_SHAKE, RB_STRING("shake"), settings->shake);
-    rb_ui_list_add_check_box(&out->list,
-                             blink_settings_row_make(layout, BLINK_SETTING_VSYNC).control,
-                             RB_STRING("vsync"), BLINK_SETTING_VSYNC, settings->vsync)
-        ->label = settings->vsync ? RB_STRING("ON") : RB_STRING("OFF");
+    add_check_box(out, layout, BLINK_SETTING_VSYNC, RB_STRING("vsync"), settings->vsync);
+    add_check_box(out, layout, BLINK_SETTING_FULLSCREEN, RB_STRING("fullscreen"),
+                  settings->fullscreen);
 }
 
 /* BACK, on every page: to the menu, or to the pause. */
@@ -266,7 +273,11 @@ static bool change_setting(const rb_ui_response *response, blink_settings *setti
         return true;
     }
     if (response->pressed != NULL && response->pressed->kind == RB_UI_WIDGET_CHECK_BOX) {
-        settings->vsync = !settings->vsync;
+        if (response->pressed->action == BLINK_SETTING_VSYNC) {
+            settings->vsync = !settings->vsync;
+        } else {
+            settings->fullscreen = !settings->fullscreen;
+        }
         return true;
     }
     return false;
@@ -308,6 +319,11 @@ bool blink_input_translate(rb_ui *ui, const rb_event *event, const blink_state *
     case RB_EVENT_KEY_PRESSED:
         /* A held key repeats: only the first press counts. */
         if (event->key.repeat) {
+            return false;
+        }
+        if (event->key.key == RB_KEY_F11) {
+            /* Anywhere in the game, the same setting as on its page. */
+            settings->fullscreen = !settings->fullscreen;
             return false;
         }
         return translate_key(event->key.key, state, out);

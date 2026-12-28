@@ -7,8 +7,8 @@
  * Blink's input layer: platform events become the game's actions, so the rules
  * never see a mouse or a key, and a test or a replay can feed them the same
  * actions. Pure: the state (which buttons show), the camera and the window's
- * size come in. The player's settings come in too, and their page changes them
- * here: they are not the rules'.
+ * size come in. The player's settings come in too, and are changed here, on
+ * their page or by F11: they are not the rules'.
  */
 #ifndef BLINK_INPUT_H
 #define BLINK_INPUT_H
@@ -48,6 +48,7 @@ typedef enum blink_setting {
     BLINK_SETTING_VOLUME,
     BLINK_SETTING_SHAKE,
     BLINK_SETTING_VSYNC,
+    BLINK_SETTING_FULLSCREEN,
     BLINK_SETTING_COUNT,
 } blink_setting;
 
@@ -99,7 +100,8 @@ void blink_input_buttons(const blink_state *state, const blink_settings *setting
  * game over: the menu; on the settings of a paused game: the pause); S, L and C
  * show the shop, the legend and the credits on the title (again: the menu); the
  * window losing its focus or minimized pauses. False for every other event, those
- * that change `settings` on their page too. `frame` as for blink_input_buttons.
+ * that change `settings` too: on their page, and F11 the fullscreen anywhere.
+ * `frame` as for blink_input_buttons.
  */
 bool blink_input_translate(rb_ui *ui, const rb_event *event, const blink_state *state,
                            blink_settings *settings, const rb_camera2d *camera, rb_vec2 target,

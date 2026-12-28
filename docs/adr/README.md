@@ -97,6 +97,7 @@ names and paths included: how things are today is in the [feature pages](../feat
 | 0037 | [Input latency: input read after the frame's waits](0037-input-latency.md) | Accepted |
 | 0059 | [What the platform is: windows and input, over the system's services in `core`](0059-os-services-and-native-handles.md) | Accepted |
 | 0070 | [A window has its program's icon](0070-the-programs-icon.md) | Accepted |
+| 0086 | [Fullscreen: a window without borders, as large as its monitor](0086-fullscreen.md) | Accepted |
 
 ## Renderer and camera
 
