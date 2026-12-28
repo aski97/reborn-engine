@@ -228,6 +228,11 @@ X3, Y4, Z2, AA2.** All the numbers are first values, tuned by playing.
   the whole can; where it was interrupted it does, or a row begun with Space a moment before the
   direction would miss its first cell. The garden goes on meanwhile: a job that its cell no longer
   takes (the plant died under the water) ends without effect. Faster tools come with the shop.
+- **A job is seen in the farmer:** the body has two poses for each way, arms raised and blow struck,
+  and the tool is a picture of its own in its hands, so a new tool, or a better one, asks for no new
+  figure of the farmer. It turns by a quarter, never by less: pixels stay whole. A job is a whole
+  number of blows, about two a second, whatever its time is tuned to; the last lands at its end, and
+  what is hit shakes. Only a job of a second or more has a bar.
 - **Obstacles**, on the player's land and in the lots, where the map puts them: a layer of the map
   for each kind, copied into the rules' cells. What is cleared does not grow back.
 

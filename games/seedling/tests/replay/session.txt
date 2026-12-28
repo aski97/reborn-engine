@@ -7,7 +7,9 @@ step 2
 # The land in front of the farmer: a carrot and a tulip watered, a pumpkin left dry. Hoed soil takes
 # any seed: Space opens the menu, and time stands still until one is chosen
 input.tap space
-step 20
+step 10
+screen.capture hoe_raised.png
+step 10
 seedling.state
 screen.capture hoeing.png
 step 20
@@ -19,9 +21,13 @@ seedling.state
 screen.capture menu.png
 step 600
 input.tap space
-step 40
+step 10
+screen.capture planting.png
+step 30
 input.tap space
-step 40
+step 20
+screen.capture watering.png
+step 20
 input.key right down
 step 14
 input.key right up
@@ -115,7 +121,9 @@ input.key up up
 seedling.state
 screen.capture well.png
 input.tap space
-step 80
+step 25
+screen.capture filling.png
+step 55
 # Full, it is not filled again: the reason is told
 input.tap space
 step 6

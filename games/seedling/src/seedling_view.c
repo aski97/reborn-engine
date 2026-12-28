@@ -111,13 +111,51 @@ static const u32          VIEW_WALK_CELLS[] = {1, 0, 2, 0};
 static const rb_animation VIEW_WALK = {
     .cells = VIEW_WALK_CELLS, .cell_count = RB_ARRAY_COUNT(VIEW_WALK_CELLS), .cell_time = 0.13f};
 
-seedling_pose seedling_view_pose(const seedling_farmer *farmer) {
+/* How often a tool falls, about: the job's time is cut in a whole number of blows. */
+#define VIEW_BLOW_SECONDS 0.5f
+/* Of each blow: the tool is up until here, and what it hits shakes until there. */
+#define VIEW_BLOW_FALLS 0.55f
+#define VIEW_BLOW_STILL 0.75f
+
+seedling_swing seedling_view_swing(const seedling_state *state) {
+    RB_ASSERT(state != NULL);
+    if (!state->job.active) {
+        return (seedling_swing){0};
+    }
+    switch (state->job.action.type) {
+    case SEEDLING_ACTION_HOE:
+    case SEEDLING_ACTION_CHOP:
+    case SEEDLING_ACTION_BREAK:
+    case SEEDLING_ACTION_MOW:
+        break;
+    case SEEDLING_ACTION_WATER:
+    case SEEDLING_ACTION_FILL:
+    case SEEDLING_ACTION_GATHER:
+    case SEEDLING_ACTION_PULL:
+    case SEEDLING_ACTION_PLANT:
+        return (seedling_swing){.working = true};
+    }
+    f32 blows = fmaxf(roundf(seedling_job_seconds(state) / VIEW_BLOW_SECONDS), 1.0f);
+    f32 at = seedling_job_progress(state) * blows;
+    f32 part = at - floorf(at);
+    return (seedling_swing){.working = true,
+                            .raised = part < VIEW_BLOW_FALLS,
+                            .landed = part >= VIEW_BLOW_FALLS && part < VIEW_BLOW_STILL};
+}
+
+/* What to add to the standing cell for a farmer who works. */
+#define VIEW_RAISED_CELL ((u32)(SEEDLING_FARMER_CELL_DOWN_RAISED - SEEDLING_FARMER_CELL_DOWN))
+#define VIEW_STRUCK_CELL ((u32)(SEEDLING_FARMER_CELL_DOWN_STRUCK - SEEDLING_FARMER_CELL_DOWN))
+
+seedling_pose seedling_view_pose(const seedling_farmer *farmer, seedling_swing swing) {
     RB_ASSERT(farmer != NULL);
     /* Facing left is facing right, mirrored. */
     u32 standing = farmer->facing == SEEDLING_FACING_DOWN ? SEEDLING_FARMER_CELL_DOWN
                    : farmer->facing == SEEDLING_FACING_UP ? SEEDLING_FARMER_CELL_UP
                                                           : SEEDLING_FARMER_CELL_RIGHT;
-    u32 step = farmer->walk_time > 0.0f ? rb_animation_cell_at(&VIEW_WALK, farmer->walk_time) : 0u;
+    u32 step = swing.working              ? (swing.raised ? VIEW_RAISED_CELL : VIEW_STRUCK_CELL)
+               : farmer->walk_time > 0.0f ? rb_animation_cell_at(&VIEW_WALK, farmer->walk_time)
+                                          : 0u;
     return (seedling_pose){.cell = standing + step,
                            .flip_x = farmer->facing == SEEDLING_FACING_LEFT};
 }
@@ -247,6 +285,31 @@ static seedling_picture view_tool_picture(seedling_tool tool, u32 level) {
     return view_tile(level == 0 ? SEEDLING_TILE_HAND : VIEW_TOOLS[tool][level - 1]);
 }
 
+/* What the action is done with. */
+static seedling_picture view_action_picture(const seedling_state *state, seedling_action action) {
+    if (action.type == SEEDLING_ACTION_PLANT) {
+        return view_tile(VIEW_PLANTS[action.plant].seeds);
+    }
+    switch (action.type) {
+    case SEEDLING_ACTION_HOE:
+        return view_tile(SEEDLING_TILE_HOE);
+    case SEEDLING_ACTION_WATER:
+    case SEEDLING_ACTION_FILL:
+        return view_tile(SEEDLING_TILE_CAN);
+    case SEEDLING_ACTION_CHOP:
+        return view_tool_picture(SEEDLING_TOOL_AXE, state->tools[SEEDLING_TOOL_AXE]);
+    case SEEDLING_ACTION_BREAK:
+        return view_tool_picture(SEEDLING_TOOL_PICKAXE, state->tools[SEEDLING_TOOL_PICKAXE]);
+    case SEEDLING_ACTION_MOW:
+        return view_tool_picture(SEEDLING_TOOL_SCYTHE, state->tools[SEEDLING_TOOL_SCYTHE]);
+    case SEEDLING_ACTION_GATHER:
+    case SEEDLING_ACTION_PULL:
+    case SEEDLING_ACTION_PLANT:
+        break;
+    }
+    return view_tile(SEEDLING_TILE_HAND);
+}
+
 seedling_picture seedling_view_lack(seedling_lack lack, seedling_obstacle obstacle,
                                     seedling_plant plant) {
     RB_ASSERT(lack != SEEDLING_LACK_NONE);
@@ -309,16 +372,30 @@ static rb_color view_white(f32 alpha) {
     return rb_color_srgb(1.0f, 1.0f, 1.0f, alpha);
 }
 
-/* A picture that stands on a cell, in its middle: what is larger rises over those behind. */
-static void view_draw_at(const seedling_art *art, seedling_picture picture, seedling_spot spot,
-                         rb_color color, rb_renderer *renderer) {
-    f32 x = (f32)spot.x * SEEDLING_CELL;
+/*
+ * A picture that stands on a cell, in its middle: what is larger rises over those
+ * behind. `shift` moves it sideways, in units.
+ */
+static void view_draw_shaken(const seedling_art *art, seedling_picture picture, seedling_spot spot,
+                             f32 shift, rb_color color, rb_renderer *renderer) {
+    f32 x = (f32)spot.x * SEEDLING_CELL + shift;
     f32 y = (f32)spot.y * SEEDLING_CELL;
     if (picture.sheet == SEEDLING_SHEET_PROPS) {
         x -= (SEEDLING_PROP_WIDTH - SEEDLING_CELL) * 0.5f;
         y -= SEEDLING_PROP_HEIGHT - SEEDLING_PROP_BELOW - SEEDLING_CELL;
     }
     view_draw_picture(art, picture, x, y, 1.0f, color, renderer);
+}
+
+static void view_draw_at(const seedling_art *art, seedling_picture picture, seedling_spot spot,
+                         rb_color color, rb_renderer *renderer) {
+    view_draw_shaken(art, picture, spot, 0.0f, color, renderer);
+}
+
+/* A blow just fell on that cell. */
+static bool view_is_hit(const seedling_state *state, seedling_spot spot) {
+    seedling_spot front = seedling_front_spot(&state->farmer);
+    return spot.x == front.x && spot.y == front.y && seedling_view_swing(state).landed;
 }
 
 /* Something of the map stands in front of the cell: a pine there hides it whole. */
@@ -340,7 +417,8 @@ static void view_draw_cell(const seedling_art *art, const seedling_map *map,
         view_draw_at(art, fence, spot, white, renderer);
     }
     if (cell->obstacle != SEEDLING_OBSTACLE_NONE) {
-        view_draw_at(art, seedling_view_obstacle(cell->obstacle, spot), spot, white, renderer);
+        view_draw_shaken(art, seedling_view_obstacle(cell->obstacle, spot), spot,
+                         view_is_hit(state, spot) ? 1.0f : 0.0f, white, renderer);
     }
     if (cell->wild && !view_is_behind_prop(map, spot)) {
         view_draw_at(art, view_tile(SEEDLING_TILE_WILD_SEEDS), spot, white, renderer);
@@ -362,9 +440,9 @@ i32 seedling_view_row(rb_vec2 feet) {
     return (i32)ceilf(view_farmer_bottom(feet) / SEEDLING_CELL) - 1;
 }
 
-static void view_draw_farmer(const seedling_art *art, const seedling_farmer *farmer, rb_vec2 feet,
+static void view_draw_farmer(const seedling_art *art, const seedling_state *state, rb_vec2 feet,
                              rb_renderer *renderer) {
-    seedling_pose pose = seedling_view_pose(farmer);
+    seedling_pose pose = seedling_view_pose(&state->farmer, seedling_view_swing(state));
     rb_renderer_draw_sprite(renderer,
                             &(rb_sprite){.rect = {feet.x - SEEDLING_CELL * 0.5f,
                                                   view_farmer_bottom(feet) - SEEDLING_FARMER_HEIGHT,
@@ -374,6 +452,115 @@ static void view_draw_farmer(const seedling_art *art, const seedling_farmer *far
                                              &VIEW_SHEETS[SEEDLING_SHEET_FARMER], pose.cell),
                                          .flip_x = pose.flip_x,
                                          .color = view_white(1.0f)});
+}
+
+/*
+ * Where a tool's picture is from the farmer's, both from their top left, so that its
+ * handle is in the hands; facing left is facing right, mirrored.
+ */
+static const rb_vec2 VIEW_TOOL_RAISED = {11.0f, 2.0f};
+static const rb_vec2 VIEW_TOOL_STRUCK[] = {[SEEDLING_FACING_DOWN] = {3.0f, 25.0f},
+                                           [SEEDLING_FACING_UP] = {3.0f, -3.0f},
+                                           [SEEDLING_FACING_LEFT] = {10.0f, 20.0f},
+                                           [SEEDLING_FACING_RIGHT] = {10.0f, 20.0f}};
+/* What is carried in both hands: the can, a packet of seeds. */
+static const rb_vec2 VIEW_LOAD[] = {[SEEDLING_FACING_DOWN] = {1.0f, 20.0f},
+                                    [SEEDLING_FACING_UP] = {5.0f, -1.0f},
+                                    [SEEDLING_FACING_LEFT] = {12.0f, 14.0f},
+                                    [SEEDLING_FACING_RIGHT] = {12.0f, 14.0f}};
+
+/* The can is level at first, then pours until the end; at the well it is dipped this often. */
+#define VIEW_POUR_FROM   0.25f
+#define VIEW_DIP_SECONDS 0.6f
+#define VIEW_DIP_DEPTH   3.0f
+
+static const u32          VIEW_POUR_CELLS[] = {SEEDLING_TILE_POURING_1, SEEDLING_TILE_POURING_2};
+static const rb_animation VIEW_POUR = {
+    .cells = VIEW_POUR_CELLS, .cell_count = RB_ARRAY_COUNT(VIEW_POUR_CELLS), .cell_time = 0.1f};
+
+/* How the farmer holds what it works with. */
+typedef struct view_held {
+    seedling_picture picture;
+    rb_vec2          offset; /* from the farmer's picture, facing right */
+    f32              rotation;
+    bool             flip_x;
+    bool             pours; /* water falls on the cell */
+} view_held;
+
+/* The can is level at first, then pours; at the well it goes down and up. */
+static view_held view_hold_can(const seedling_state *state) {
+    const seedling_job *job = &state->job;
+    view_held           held = {.picture = view_tile(SEEDLING_TILE_CAN),
+                                .offset = VIEW_LOAD[state->farmer.facing],
+                                .flip_x = true}; /* its picture pours to the left */
+    if (job->action.type == SEEDLING_ACTION_FILL) {
+        bool down = fmodf(job->time, VIEW_DIP_SECONDS) >= VIEW_DIP_SECONDS * 0.5f;
+        held.offset.y += down ? VIEW_DIP_DEPTH : 0.0f;
+    } else if (seedling_job_progress(state) >= VIEW_POUR_FROM) {
+        held.picture = view_tile(SEEDLING_TILE_CAN_TILTED);
+        held.pours = true;
+    }
+    return held;
+}
+
+static view_held view_hold_tool(const seedling_state *state) {
+    view_held held = {.picture = view_action_picture(state, state->job.action),
+                      .offset = VIEW_TOOL_RAISED};
+    if (!seedling_view_swing(state).raised) {
+        held.offset = VIEW_TOOL_STRUCK[state->farmer.facing];
+        /* A quarter turn, which keeps the pixels whole; upward the tool is right as it is. */
+        held.rotation = state->farmer.facing == SEEDLING_FACING_UP ? 0.0f : RB_PI * 0.5f;
+    }
+    return held;
+}
+
+/* What the farmer works with, in its hands; nothing without a job or with bare ones. */
+static void view_draw_held(const seedling_art *art, const seedling_state *state, rb_vec2 feet,
+                           rb_renderer *renderer) {
+    const seedling_job *job = &state->job;
+    if (!job->active) {
+        return;
+    }
+    const bool leftward = state->farmer.facing == SEEDLING_FACING_LEFT;
+    view_held  held;
+    switch (job->action.type) {
+    case SEEDLING_ACTION_GATHER:
+    case SEEDLING_ACTION_PULL:
+        return;
+    case SEEDLING_ACTION_WATER:
+    case SEEDLING_ACTION_FILL:
+        held = view_hold_can(state);
+        break;
+    case SEEDLING_ACTION_PLANT:
+        /* The packet of the seeds is not mirrored: what is on it would be. */
+        held = (view_held){.picture = view_action_picture(state, job->action),
+                           .offset = VIEW_LOAD[state->farmer.facing],
+                           .flip_x = leftward};
+        break;
+    case SEEDLING_ACTION_HOE:
+    case SEEDLING_ACTION_CHOP:
+    case SEEDLING_ACTION_BREAK:
+    case SEEDLING_ACTION_MOW:
+    default:
+        held = view_hold_tool(state);
+        break;
+    }
+    const rb_sprite_sheet *sheet = &VIEW_SHEETS[held.picture.sheet];
+    rb_renderer_draw_sprite(
+        renderer,
+        &(rb_sprite){
+            .rect = {feet.x - SEEDLING_CELL * 0.5f + (leftward ? -held.offset.x : held.offset.x),
+                     view_farmer_bottom(feet) - SEEDLING_FARMER_HEIGHT + held.offset.y,
+                     SEEDLING_CELL, SEEDLING_CELL},
+            .rotation = leftward ? -held.rotation : held.rotation,
+            .texture = art->sheets[held.picture.sheet],
+            .source = rb_sprite_sheet_cell_region(sheet, held.picture.cell),
+            .flip_x = held.flip_x != leftward,
+            .color = view_white(1.0f)});
+    if (held.pours) {
+        view_draw_at(art, view_tile(rb_animation_cell_at(&VIEW_POUR, job->time)),
+                     seedling_front_spot(&state->farmer), view_white(1.0f), renderer);
+    }
 }
 
 /* Cells, the last column and row not included. */
@@ -404,13 +591,16 @@ static void view_draw_soil(const seedling_art *art, const seedling_state *state,
 
 /*
  * What stands, from the far row to the near one, the farmer before the row its feet
- * are in: behind what grows where it is, in front of what is farther.
+ * are in: behind what grows where it is, in front of what is farther. What it works with
+ * covers the cell it works, or is behind the farmer who faces up.
  */
 static void view_draw_standing(const seedling_art *art, const seedling_map *map,
                                const seedling_farmer *previous, const seedling_state *state,
                                f32 alpha, rb_rect area, rb_renderer *renderer) {
     rb_vec2 feet = rb_vec2_lerp(previous->position, state->farmer.position, alpha);
     i32     farmer_row = seedling_view_row(feet);
+    bool    upward = state->farmer.facing == SEEDLING_FACING_UP;
+    i32     held_row = farmer_row + (state->farmer.facing == SEEDLING_FACING_DOWN ? 1 : 0);
 
     /* Only the cells shown, the garden is several windows large, and those whose props reach in. */
     const f32  aside = (SEEDLING_PROP_WIDTH - SEEDLING_CELL) * 0.5f;
@@ -419,7 +609,10 @@ static void view_draw_standing(const seedling_art *art, const seedling_map *map,
                                 area.width + 2.0f * aside, area.height + SEEDLING_PROP_HEIGHT});
     for (i32 y = cells.first.y; y < cells.last.y; ++y) {
         if (y == farmer_row) {
-            view_draw_farmer(art, &state->farmer, feet, renderer);
+            if (upward) {
+                view_draw_held(art, state, feet, renderer);
+            }
+            view_draw_farmer(art, state, feet, renderer);
         }
         for (i32 x = cells.first.x; x < cells.last.x; ++x) {
             seedling_spot        spot = {x, y};
@@ -427,6 +620,9 @@ static void view_draw_standing(const seedling_art *art, const seedling_map *map,
             if (cell != NULL) {
                 view_draw_cell(art, map, state, spot, cell, renderer);
             }
+        }
+        if (y == held_row && !upward) {
+            view_draw_held(art, state, feet, renderer);
         }
     }
 }
@@ -471,9 +667,12 @@ static void view_draw_front(const seedling_state *state, seedling_use use, rb_re
 #define VIEW_BAR_MARGIN 2.0f
 #define VIEW_BAR_HEIGHT 3.0f
 
+/* The jobs that take less have no bar: the gesture says enough. */
+#define VIEW_BAR_FROM_SECONDS 1.0f
+
 /* How far the job is, at the bottom of its cell. */
 static void view_draw_job(const seedling_state *state, rb_renderer *renderer) {
-    if (!state->job.active) {
+    if (seedling_job_seconds(state) < VIEW_BAR_FROM_SECONDS) {
         return;
     }
     seedling_spot spot = seedling_front_spot(&state->farmer);
@@ -531,30 +730,6 @@ static void view_draw_bubble(const seedling_art *art, const seedling_bubble *bub
 /* ============================================================================
  * Interface
  * ========================================================================== */
-
-static seedling_picture view_action_picture(const seedling_state *state, seedling_action action) {
-    if (action.type == SEEDLING_ACTION_PLANT) {
-        return view_tile(VIEW_PLANTS[action.plant].seeds);
-    }
-    switch (action.type) {
-    case SEEDLING_ACTION_HOE:
-        return view_tile(SEEDLING_TILE_HOE);
-    case SEEDLING_ACTION_WATER:
-    case SEEDLING_ACTION_FILL:
-        return view_tile(SEEDLING_TILE_CAN);
-    case SEEDLING_ACTION_CHOP:
-        return view_tool_picture(SEEDLING_TOOL_AXE, state->tools[SEEDLING_TOOL_AXE]);
-    case SEEDLING_ACTION_BREAK:
-        return view_tool_picture(SEEDLING_TOOL_PICKAXE, state->tools[SEEDLING_TOOL_PICKAXE]);
-    case SEEDLING_ACTION_MOW:
-        return view_tool_picture(SEEDLING_TOOL_SCYTHE, state->tools[SEEDLING_TOOL_SCYTHE]);
-    case SEEDLING_ACTION_GATHER:
-    case SEEDLING_ACTION_PULL:
-    case SEEDLING_ACTION_PLANT:
-        break;
-    }
-    return view_tile(SEEDLING_TILE_HAND);
-}
 
 /* A row, in units: the picture between two spaces, the text, a space. */
 #define VIEW_ROW_HEIGHT 20.0f

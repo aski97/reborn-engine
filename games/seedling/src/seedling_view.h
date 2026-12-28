@@ -56,6 +56,13 @@ typedef struct seedling_view {
     seedling_bubble bubble;
 } seedling_view;
 
+/* Where the farmer is in the gesture of the job under way. */
+typedef struct seedling_swing {
+    bool working; /* false: no job, the rest is false too */
+    bool raised;  /* the tool is up; without a tool to swing it never is */
+    bool landed;  /* the blow just fell: what it hits shakes */
+} seedling_swing;
+
 /* The cell of the farmer's sheet that shows it, mirrored or not. */
 typedef struct seedling_pose {
     u32  cell;
@@ -83,8 +90,15 @@ void seedling_view_hold(seedling_view *view);
 rb_camera2d seedling_view_camera(const seedling_view *view, const seedling_state *state,
                                  rb_vec2 window, f32 alpha);
 
-/* How the farmer looks: standing or at a point of its walk, the way it faces. */
-seedling_pose seedling_view_pose(const seedling_farmer *farmer);
+/*
+ * The gesture of the job under way. A tool is raised and falls about twice a second,
+ * a whole number of times: the last blow lands just before the job is done, however
+ * long it takes. With the can or bare hands the farmer stays bent over the cell.
+ */
+seedling_swing seedling_view_swing(const seedling_state *state);
+
+/* How the farmer looks, the way it faces: standing, at a point of its walk, or working. */
+seedling_pose seedling_view_pose(const seedling_farmer *farmer, seedling_swing swing);
 
 /*
  * The row of cells the farmer is drawn before, `feet` being its position: what stands
@@ -122,11 +136,11 @@ seedling_picture seedling_view_lack(seedling_lack lack, seedling_obstacle obstac
  * The garden through `camera`: the ground and the hoed soil; what stands on it, row
  * by row from the far one, so that the nearer covers what is behind: the fences of
  * the lots for sale, the trees and the buildings, the obstacles, the plants, and
- * among them the farmer, between `previous` and where it is now. Over all of it, to be
- * read behind a tree too: the wild seeds there, the drops of the plants to water, the
+ * among them the farmer, between `previous` and where it is now, with what it works with. Over all
+ * of it, to be read behind a tree too: the wild seeds there, the drops of the plants to water, the
  * outline of the cell the farmer works, bright when Space would do something there or a
- * job is under way, orange when something is missing for it, the bar of that job, the
- * bubble.
+ * job is under way, orange when something is missing for it, the bar of that job if it
+ * is a long one, the bubble.
  * Then the menu, or in a corner of the window what Space would do, what is missing for
  * it, the job under way, or the bubble's words. Only inside the game's `render`.
  */

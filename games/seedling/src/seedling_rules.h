@@ -333,6 +333,9 @@ seedling_lack seedling_get_refusal(const seedling_state *state, seedling_action 
  */
 bool seedling_can_act(const seedling_state *state, seedling_action action);
 
+/* How long the job under way takes, or 0 without one. */
+f32 seedling_job_seconds(const seedling_state *state);
+
 /* How much of the job is done, from 0 to 1; 0 without one. */
 f32 seedling_job_progress(const seedling_state *state);
 

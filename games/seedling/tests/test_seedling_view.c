@@ -167,7 +167,8 @@ RB_TEST(seedling_view, the_farmer_stands_facing_each_way) {
                  {SEEDLING_FACING_RIGHT, {SEEDLING_FARMER_CELL_RIGHT, false}},
                  {SEEDLING_FACING_LEFT, {SEEDLING_FARMER_CELL_RIGHT, true}}};
     for (u32 i = 0; i < RB_ARRAY_COUNT(cases); ++i) {
-        seedling_pose pose = seedling_view_pose(&(seedling_farmer){.facing = cases[i].facing});
+        seedling_pose pose =
+            seedling_view_pose(&(seedling_farmer){.facing = cases[i].facing}, (seedling_swing){0});
         RB_EXPECT_EQ_UINT(pose.cell, cases[i].pose.cell);
         RB_EXPECT(pose.flip_x == cases[i].pose.flip_x);
     }
@@ -180,7 +181,66 @@ RB_TEST(seedling_view, the_farmer_walks_in_its_own_cells) {
                          SEEDLING_FARMER_CELL_UP_STEP_1};
     for (u32 i = 0; i < RB_ARRAY_COUNT(cells); ++i) {
         seedling_farmer farmer = {.facing = SEEDLING_FACING_UP, .walk_time = DT + (f32)i * 0.13f};
-        RB_EXPECT_EQ_UINT(seedling_view_pose(&farmer).cell, cells[i]);
+        RB_EXPECT_EQ_UINT(seedling_view_pose(&farmer, (seedling_swing){0}).cell, cells[i]);
+    }
+}
+
+/* With what it has in its hands, even if it walked until now. */
+RB_TEST(seedling_view, the_farmer_works_in_its_own_cells) {
+    const seedling_farmer farmer = {.facing = SEEDLING_FACING_LEFT, .walk_time = 0.2f};
+    seedling_pose         pose =
+        seedling_view_pose(&farmer, (seedling_swing){.working = true, .raised = true});
+    RB_EXPECT(pose.cell == SEEDLING_FARMER_CELL_RIGHT_RAISED && pose.flip_x);
+    pose = seedling_view_pose(&farmer, (seedling_swing){.working = true});
+    RB_EXPECT(pose.cell == SEEDLING_FARMER_CELL_RIGHT_STRUCK && pose.flip_x);
+}
+
+/* The blows of a whole job; its last step has the tool down, as if that one did it. */
+static u32 blows(seedling_action_type type, f32 seconds) {
+    seedling_state state = garden((rb_vec2){300.0f, 256.0f});
+    seedling_cell *cell = &state.ground.cells[17 * 48 + 18]; /* in front */
+    state.tuning.job_seconds[SEEDLING_ACTION_HOE] = seconds;
+    state.tuning.clear_seconds[SEEDLING_OBSTACLE_TREE] = seconds;
+    cell->place = SEEDLING_PLACE_LAND;
+    cell->obstacle = type == SEEDLING_ACTION_CHOP ? SEEDLING_OBSTACLE_TREE : SEEDLING_OBSTACLE_NONE;
+    state.tools[SEEDLING_TOOL_AXE] = 1;
+    const seedling_action   action = {.type = type};
+    const seedling_controls still = {0};
+    seedling_events         events;
+    u32                     count = 0;
+    bool                    landed = false;
+    seedling_swing          swing = {0};
+    seedling_step(&state, &action, 1, &still, DT, &events);
+    RB_EXPECT(state.job.active && seedling_view_swing(&state).raised);
+    while (state.job.active) {
+        swing = seedling_view_swing(&state);
+        count += swing.landed && !landed ? 1u : 0u;
+        landed = swing.landed;
+        seedling_step(&state, NULL, 0, &still, DT, &events);
+    }
+    RB_EXPECT(!swing.raised);
+    RB_EXPECT(!seedling_view_swing(&state).working);
+    return count;
+}
+
+/* However long the job: the tuning changes the number of the blows, not that they are whole. */
+RB_TEST(seedling_view, a_job_is_a_whole_number_of_blows) {
+    RB_EXPECT_EQ_UINT(blows(SEEDLING_ACTION_HOE, 0.2f), 1);
+    RB_EXPECT_EQ_UINT(blows(SEEDLING_ACTION_HOE, 0.6f), 1);
+    RB_EXPECT_EQ_UINT(blows(SEEDLING_ACTION_CHOP, 1.3f), 3);
+    RB_EXPECT_EQ_UINT(blows(SEEDLING_ACTION_CHOP, 3.0f), 6);
+}
+
+/* Bent over the cell from the beginning to the end. */
+RB_TEST(seedling_view, bare_hands_and_the_can_do_not_swing) {
+    static const seedling_action_type TYPES[] = {SEEDLING_ACTION_WATER, SEEDLING_ACTION_FILL,
+                                                 SEEDLING_ACTION_GATHER, SEEDLING_ACTION_PULL,
+                                                 SEEDLING_ACTION_PLANT};
+    seedling_state                    state = garden((rb_vec2){300.0f, 256.0f});
+    for (u32 i = 0; i < RB_ARRAY_COUNT(TYPES); ++i) {
+        state.job = (seedling_job){.active = true, .action = {.type = TYPES[i]}};
+        seedling_swing swing = seedling_view_swing(&state);
+        RB_EXPECT(swing.working && !swing.raised && !swing.landed);
     }
 }
 

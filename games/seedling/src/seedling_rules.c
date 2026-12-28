@@ -421,6 +421,11 @@ static f32 job_seconds(const seedling_state *state) {
                                               : state->tuning.job_seconds[state->job.action.type];
 }
 
+f32 seedling_job_seconds(const seedling_state *state) {
+    RB_ASSERT(state != NULL);
+    return state->job.active ? job_seconds(state) : 0.0f;
+}
+
 f32 seedling_job_progress(const seedling_state *state) {
     RB_ASSERT(state != NULL);
     f32 seconds = job_seconds(state);

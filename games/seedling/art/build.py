@@ -257,7 +257,7 @@ def make_layers(grid, places, palette, tiles, prop_names):
     return layers
 
 
-TILE_COLUMNS, FARMER_COLUMNS, PROP_COLUMNS = 16, 3, 7
+TILE_COLUMNS, FARMER_COLUMNS, PROP_COLUMNS = 16, 5, 7
 FARMER_HEIGHT = CELL * 2
 
 
@@ -330,7 +330,10 @@ typedef enum seedling_tile {{
 {values("TILE", named, f"    SEEDLING_TILE_COUNT = {len(tiles)},")}
 }} seedling_tile;
 
-/* images/farmer.png: cells of {CELL}x{FARMER_HEIGHT}. After each way standing, its two steps. */
+/*
+ * images/farmer.png: cells of {CELL}x{FARMER_HEIGHT}. After each way standing: its two steps, the arms
+ * raised, the blow struck.
+ */
 #define SEEDLING_FARMER_COLUMNS {FARMER_COLUMNS}
 #define SEEDLING_FARMER_HEIGHT  {FARMER_HEIGHT}.0f
 typedef enum seedling_farmer_cell {{
@@ -368,10 +371,11 @@ def make_tiles(palette):
 
 
 def check_farmer(farmer):
-    """The code adds one or two to a way's first cell: its steps must follow it."""
-    ways = [name for name in farmer if "_step_" not in name]
-    if list(farmer) != [name + step for name in ways for step in ("", "_step_1", "_step_2")]:
-        raise SystemExit("farmer.txt: each way needs <way>, <way>_step_1, <way>_step_2, in order")
+    """The code adds to a way's first cell: the others must follow it."""
+    cells = ("", "_step_1", "_step_2", "_raised", "_struck")
+    ways = [name for name in farmer if "_" not in name]
+    if list(farmer) != [way + cell for way in ways for cell in cells]:
+        raise SystemExit(f"farmer.txt: each way needs, in order: <way>{', <way>'.join(cells)}")
 
 
 def preview(layers, tiles, props, width):
