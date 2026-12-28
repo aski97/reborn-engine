@@ -15,6 +15,7 @@
 #include <reborn/core/json.h>
 
 #include "assets_fixture.h"
+#include "renderer/renderer_backend.h"
 #include "renderer/renderer_internal.h"
 #include "tilemap_internal.h"
 
@@ -34,7 +35,9 @@ static const char MAP[] =
     "\"duration\":100},{\"tileid\":7,\"duration\":200},{\"tileid\":11,"
     "\"duration\":100}]}]},"
     "{\"firstgid\":13,\"name\":\"big\",\"image\":\"big.png\",\"tilewidth\":32,"
-    "\"tileheight\":32,\"columns\":2,\"tilecount\":2}],"
+    "\"tileheight\":32,\"columns\":2,\"tilecount\":2,"
+    "\"tiles\":[{\"id\":0,\"animation\":[{\"tileid\":0,\"duration\":100},"
+    "{\"tileid\":1,\"duration\":100}]}]}],"
     "\"layers\":["
     "{\"name\":\"ground\",\"type\":\"tilelayer\",\"width\":4,\"height\":3,\"opacity\":0.5,"
     "\"data\":[1,2,0,0, 7,0,0,0, 13,0,0,0]}]}";
@@ -239,7 +242,9 @@ RB_TEST(tilemap, an_animated_tile_shows_each_frame_for_its_time) {
     RB_EXPECT_EQ_UINT(rb_tilemap_tile_at(sheet, 7, 0.075f), 1);
     RB_EXPECT_EQ_UINT(rb_tilemap_tile_at(sheet, 5, 0.15f), 5);
     RB_EXPECT_EQ_UINT(rb_tilemap_tile_at(sheet, 8, 0.15f), 8);
-    RB_EXPECT_EQ_UINT(rb_tilemap_tile_at(&map->tilesets[1], 0, 0.15f), 0);
+    /* The other tileset has its own. */
+    RB_EXPECT_EQ_UINT(rb_tilemap_tile_at(&map->tilesets[1], 0, 0.15f), 1);
+    RB_EXPECT_EQ_UINT(rb_tilemap_tile_at(&map->tilesets[1], 1, 0.15f), 1);
     rb_tilemap_destroy(map);
 }
 
@@ -258,6 +263,41 @@ RB_TEST(tilemap, an_animated_cell_takes_its_frames_region) {
     RB_EXPECT_NEAR(later.source.y, 1.0f + 2.0f * 18.0f, 0.0f);
     RB_EXPECT_EQ_UINT(rb_tilemap_get_cell(map, 0, 0, 1).tile, 7);
     rb_tilemap_destroy(map);
+}
+
+/* The region of the first quad of the last batch drawn. */
+static rb_rect g_drawn_source;
+
+static void keep_source(void *state, const rb_renderer_batch *batch) {
+    (void)state;
+    g_drawn_source = batch->records->quads[0].source;
+}
+
+RB_TEST(tilemap, a_layer_is_drawn_at_the_time_given) {
+    rb_renderer_backend backend = RB_RENDERER_BACKEND_NULL;
+    backend.draw_batch = keep_source;
+    rb_test_window test;
+    RB_REQUIRE(rb_test_window_open(&test));
+    test.renderer = rb_renderer_startup_on(&backend, rb_heap_allocator(), &(rb_renderer_config){0},
+                                           test.platform, test.window);
+    rb_tilemap *map = read_map();
+    RB_REQUIRE(test.renderer != NULL && map != NULL);
+    /* Cell (0, 1), the first of those drawn: tile 6 of the sheet, then 11. */
+    const struct {
+        f32 time;
+        f32 x;
+        f32 y;
+    } cases[] = {{0.0f, 37.0f, 19.0f}, {0.35f, 55.0f, 37.0f}};
+    for (u32 i = 0; i < RB_ARRAY_COUNT(cases); ++i) {
+        const rb_tilemap_draw_desc desc = {.area = {2.0f, 20.0f, 4.0f, 4.0f},
+                                           .time = cases[i].time};
+        RB_REQUIRE(rb_renderer_begin_frame(test.renderer));
+        rb_tilemap_draw_layer(map, test.renderer, 0, &desc);
+        rb_renderer_end_frame(test.renderer);
+        RB_EXPECT_RECT_NEAR(g_drawn_source, cases[i].x, cases[i].y, 16.0f, 16.0f, 0.0f);
+    }
+    rb_tilemap_destroy(map);
+    rb_test_window_close(&test);
 }
 
 /* ============================================================================

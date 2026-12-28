@@ -242,6 +242,9 @@ static bool tiled_tile_has_data(const rb_json_value *tile) {
 static bool tiled_animation(tiled_reader *r, const rb_json_value *tile, const char *what,
                             rb_tilemap_tileset *tileset) {
     const rb_json_value *frames = rb_json_find(tile, RB_STRING("animation"));
+    if (frames != NULL && rb_json_get_type(frames) != RB_JSON_ARRAY) {
+        return tiled_fail(r, "%s: a tile's \"animation\" is not an array", what);
+    }
     if (rb_json_get_count(frames) == 0) {
         return true;
     }

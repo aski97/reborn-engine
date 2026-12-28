@@ -414,31 +414,27 @@ static void action_run(seedling_state *state, seedling_action action, seedling_e
  * Jobs
  * ========================================================================== */
 
-/* How long the job under way takes: its cell stays in front of the farmer until the end. */
-static f32 job_seconds(const seedling_state *state) {
+f32 seedling_job_seconds(const seedling_state *state) {
+    RB_ASSERT(state != NULL);
+    if (!state->job.active) {
+        return 0.0f;
+    }
+    /* The job's cell stays in front of the farmer until the end. */
     seedling_obstacle obstacle = seedling_front_obstacle(state);
     return obstacle != SEEDLING_OBSTACLE_NONE ? state->tuning.clear_seconds[obstacle]
                                               : state->tuning.job_seconds[state->job.action.type];
 }
 
-f32 seedling_job_seconds(const seedling_state *state) {
-    RB_ASSERT(state != NULL);
-    return state->job.active ? job_seconds(state) : 0.0f;
-}
-
 f32 seedling_job_progress(const seedling_state *state) {
     RB_ASSERT(state != NULL);
-    f32 seconds = job_seconds(state);
-    if (!state->job.active || seconds <= 0.0f) {
-        return 0.0f;
-    }
-    return rb_clamp(state->job.time / seconds, 0.0f, 1.0f);
+    f32 seconds = seedling_job_seconds(state);
+    return seconds > 0.0f ? rb_clamp(state->job.time / seconds, 0.0f, 1.0f) : 0.0f;
 }
 
 static void job_advance(seedling_state *state, f32 dt, seedling_events *events) {
     seedling_job *job = &state->job;
     job->time += dt;
-    if (job->time >= job_seconds(state)) {
+    if (job->time >= seedling_job_seconds(state)) {
         job->active = false;
         job->done = true;
         action_run(state, job->action, events);

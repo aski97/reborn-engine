@@ -11,10 +11,10 @@
  * stops at the map's edges, while the farmer goes on; B lets it past them.
  * It draws only the cells it sees, its layers in their order with the objects
  * between them. Below, how many cells it drew; C draws all of them, culling off:
- * the picture is the same. The pond on the right is of animated tiles, on the game's
- * time: paused, its water stands still, and so does the farmer. Low on the map, the farmer in
- * Tiled's eight flips (added here). Under a tree's top, the objects' frames pass beneath what
- * covers them.
+ * the picture is the same. The pond, in the lot at the map's right, is of animated
+ * tiles, on the game's time: paused, its water stands still, and so does the farmer.
+ * Low on the map, the farmer in Tiled's eight flips (added here). Under a tree's top,
+ * the objects' frames pass beneath what covers them.
  */
 #include "sandbox.h"
 

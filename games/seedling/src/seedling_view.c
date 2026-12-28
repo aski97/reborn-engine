@@ -424,7 +424,7 @@ static bool view_is_behind_prop(const seedling_map *map, seedling_spot spot) {
     return seedling_map_get_prop(map, (seedling_spot){spot.x, spot.y + 1}) != SEEDLING_PROP_COUNT;
 }
 
-/* The picture after a plant's or the weeds' is the same, leaning. */
+/* The picture after a living plant's or the weeds' is the same, leaning. */
 static seedling_picture view_lean(seedling_picture picture, bool leans) {
     picture.cell += leans ? 1u : 0u;
     return picture;
@@ -515,7 +515,6 @@ typedef struct view_held {
     bool             pours; /* water falls on the cell */
 } view_held;
 
-/* The can is level at first, then pours; at the well it goes down and up. */
 static view_held view_hold_can(const seedling_state *state) {
     const seedling_job *job = &state->job;
     view_held           held = {.picture = view_tile(SEEDLING_TILE_CAN),
@@ -721,7 +720,7 @@ static void view_draw_job(const seedling_state *state, rb_renderer *renderer) {
 #define VIEW_BUBBLE_TAIL   6.0f
 #define VIEW_BUBBLE_GAP    4.0f
 
-/* What was missing, in a speech bubble whose tail points at the cell. */
+/* Why the last action was refused, in a speech bubble whose tail points at the cell. */
 static void view_draw_bubble(const seedling_art *art, const seedling_bubble *bubble,
                              rb_renderer *renderer) {
     if (bubble->time_left <= 0.0f) {
@@ -917,8 +916,8 @@ static void view_log_event(const seedling_state *state, const seedling_event *ev
                     RB_STRING_ARG(seedling_obstacle_name(event->obstacle)), x, y);
         break;
     case SEEDLING_EVENT_REFUSED:
-        RB_LOG_INFO("Refused at %d, %d, missing: " RB_STRING_FMT, x, y,
-                    RB_STRING_ARG(seedling_lack_name(event->lack)));
+        RB_LOG_INFO("Refused at %d, %d: " RB_STRING_FMT, x, y,
+                    RB_STRING_ARG(seedling_input_lack_label(event->lack, event->obstacle)));
         break;
     case SEEDLING_EVENT_FOUND:
         RB_LOG_INFO("Found: wild " RB_STRING_FMT " seeds at %d, %d", RB_STRING_ARG(plant), x, y);

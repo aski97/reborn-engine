@@ -178,6 +178,8 @@ Seedling's shop and a settings page in each game
       ones, several tiles worked at once
 - [ ] More wells, built by the player: expensive, as each one shortens the walk for water
 - [ ] The lots sold: the price on a sign, the fence gone
+- [ ] The reasons of a refusal under a name of their own: `seedling_lack` holds some that are not
+      lacks (land not the player's, a lot for sale). With the shop, if it adds others
 - [ ] Sprinklers
 - [ ] Prices and times tuned, with a whole economy played in a test
 
@@ -588,6 +590,8 @@ refused with its reason until then; the others are new calls or fields.
 - [ ] Infinite maps, their cells kept in blocks; tilesets of separate images; isometric and
       hexagonal orientations: when a game's map needs them
 - [ ] Several maps side by side (Tiled's `.world`), with a second area (Seedling's greenhouse)
+- [ ] Animated tiles listed out of order sorted in less than quadratic time: when a game opens maps
+      that are not its own (100,000 of them take seconds; Tiled writes them in order)
 
 ### Audio
 The device, the mixer, WAV files and sound effects come with Orbit (v0.3.0, ADR 0036).

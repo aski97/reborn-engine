@@ -172,7 +172,7 @@ seedling_prop seedling_map_get_prop(const seedling_map *map, seedling_spot spot)
     return tile == 0 ? SEEDLING_PROP_COUNT : (seedling_prop)(tile - MAP_FIRST_PROP);
 }
 
-/* The trees among the props: with the axe too they are not to chop, and the farmer is told. */
+/* The props' trees, and the hedge around them: not to chop, axe or not, and the farmer is told. */
 static void map_mark_wood(const seedling_map *map, seedling_ground *ground) {
     for (u32 i = 0; i < ground->width * ground->height; ++i) {
         seedling_spot spot = {(i32)(i % ground->width), (i32)(i / ground->width)};

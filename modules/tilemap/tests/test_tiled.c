@@ -280,6 +280,8 @@ static const refused_case REFUSED[] = {
     {"\"image\":\"../images/sheet.png\",", "", "\"sheet\": tilesets of separate images"},
     {"\"spacing\":0}", "\"spacing\":0,\"tiles\":[{\"id\":0,\"type\":\"rock\"}]}",
      "a tile's own data"},
+    {"\"spacing\":0}", "\"spacing\":0,\"tiles\":[{\"id\":0,\"animation\":\"x\"}]}",
+     "a tile's \"animation\" is not an array"},
     {"\"spacing\":0}",
      "\"spacing\":0,\"tiles\":[{\"id\":0,\"animation\":[{\"tileid\":12,\"duration\":100}]}]}",
      "tile 0 is animated with tile 12, which is not there"},

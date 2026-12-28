@@ -6,11 +6,11 @@
 /*
  * Seedling's presentation layer: reads the rules' state, never changes it, and
  * draws it. It draws between the last two steps, `alpha` of the way, so motion
- * is smooth at any frame rate. What it keeps of its own is where the camera is:
- * it runs after the farmer and stops at the garden's edges, moved by the steps,
- * so a replay shows it the same. The time of what moves by itself, the wind in the
- * plants and the pond's water, for the same reason.
- * And the bubble that says what was missing for the last thing asked, for a moment.
+ * is smooth at any frame rate. What it keeps of its own: where the camera is, which
+ * runs after the farmer and stops at the garden's edges; the time of what moves by
+ * itself, the wind in the plants and the pond's water; for a moment, the bubble that
+ * says why the last thing asked was refused. All of it goes by the steps, so a
+ * replay shows it the same.
  */
 #ifndef SEEDLING_VIEW_H
 #define SEEDLING_VIEW_H
@@ -149,11 +149,11 @@ seedling_picture seedling_view_lack(seedling_lack lack, seedling_obstacle obstac
  * The garden through `camera`: the ground and the hoed soil; what stands on it, row
  * by row from the far one, so that the nearer covers what is behind: the fences of
  * the lots for sale, the trees and the buildings, the obstacles, the plants, and
- * among them the farmer, between `previous` and where it is now, with what it works with. Over all
- * of it, to be read behind a tree too: the wild seeds there, the drops of the plants to water, the
- * outline of the cell the farmer works, bright when Space would do something there or a
- * job is under way, orange when something is missing for it, the bar of that job if it
- * is a long one, the bubble.
+ * among them the farmer, between `previous` and where it is now, with what it works
+ * with. Over all of it, to be read behind a tree too: the wild seeds there, the drops
+ * of the plants to water, the outline of the cell the farmer works, bright when Space
+ * would do something there or a job is under way, orange when something is missing for
+ * it, the bar of that job if it is a long one, the bubble.
  * Then the menu, or in a corner of the window what Space would do, what is missing for
  * it, the job under way, or the bubble's words. Only inside the game's `render`.
  */

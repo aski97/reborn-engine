@@ -174,7 +174,7 @@ typedef struct seedling_clearing {
     u32                  level; /* of the tool, at least */
 } seedling_clearing;
 
-/* What is missing for an action: first where the cell is one for it, then where it is not. */
+/* Why an action is refused: something is missing or, for LAND and LOT, the cell is not for it. */
 typedef enum seedling_lack {
     SEEDLING_LACK_NONE,
     SEEDLING_LACK_TOOL, /* the tool, or a better one */
@@ -182,7 +182,7 @@ typedef enum seedling_lack {
     SEEDLING_LACK_SEEDS,
     SEEDLING_LACK_ROOM, /* in the can, full */
     SEEDLING_LACK_LAND, /* the cell is not the farmer's to hoe */
-    SEEDLING_LACK_LOT,  /* the cell is in one for sale */
+    SEEDLING_LACK_LOT,  /* the cell is in a lot for sale */
 } seedling_lack;
 
 /* Balance numbers, kept out of the logic: the game's from its file, the tests' their own. */
@@ -266,7 +266,7 @@ typedef struct seedling_event {
     seedling_event_type type;
     seedling_spot       spot;
     seedling_plant      plant;    /* NONE where there is none */
-    seedling_obstacle   obstacle; /* CLEARED, and REFUSED for a tool */
+    seedling_obstacle   obstacle; /* CLEARED, and REFUSED if there is one */
     seedling_lack       lack;     /* REFUSED */
 } seedling_event;
 

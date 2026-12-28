@@ -1,6 +1,7 @@
 ; The farmer, five cells for each way, always in this order: standing, a step, the other
 ; step, the arms raised, the blow struck, which is how it bends over a plant too. The tool in its
-; hands is not here: the game draws it, one of figures.txt. On the bottom of the cell as in figures.txt, whose characters are used, and these:
+; hands is not here: the game draws it, one of figures.txt. On the bottom of the cell as in
+; figures.txt, whose characters are used, and these:
 ;   hat h H y Y    boot b B    (the shirt is red, the overalls denim)
 ; Facing left is facing right, mirrored by the game.
 

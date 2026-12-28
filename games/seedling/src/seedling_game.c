@@ -115,8 +115,7 @@ static void reply_use(rb_command_reply *reply, const seedling_game *game, const 
                                                         : RB_STRING("nothing"));
     }
     seedling_lack lack = seedling_get_refusal(&game->rules, action);
-    bool          told = use == SEEDLING_USE_LACK || use == SEEDLING_USE_NOTHING;
-    if (told && lack != SEEDLING_LACK_NONE && !game->rules.job.active) {
+    if (lack != SEEDLING_LACK_NONE && !game->rules.job.active) {
         rb_json_write_string(json, RB_STRING("lacks"), seedling_lack_name(lack));
         rb_json_write_string(
             json, RB_STRING("says"),
@@ -311,7 +310,7 @@ static void cmd_retune(void *state, rb_app *app, const rb_command_args *args,
 static const rb_command_desc SEEDLING_COMMANDS[] = {
     {RB_STRING("seedling.state"), RB_STRING_NONE,
      RB_STRING("the farmer: where, in units, cells and window pixels, facing, walking; the cell in "
-               "front, closed when in a lot for sale, what Space does there or what it lacks, the "
+               "front, closed when in a lot for sale, what Space does there, or why it cannot, the "
                "job under way and how much of it is done (1: all), the menu's buttons, water, "
                "seeds, harvest, the tools' levels (0: not there); the part of the garden shown"),
      0, 0, cmd_state},

@@ -54,9 +54,10 @@ typedef struct rb_tilemap_desc rb_tilemap_desc;
  *
  * Read: orthogonal maps of a fixed size; layers of tiles and of objects;
  * objects that are rectangles or points; tilesets inside the map, one image
- * each, with margin, spacing and offset; cells written as arrays, flipped or
- * not. Anything else the file holds that changes the game refuses the map, with
- * the reason; what only the editor uses is skipped, its background color too.
+ * each, with margin, spacing, offset and animated tiles; cells written as
+ * arrays, flipped or not. Anything else the file holds that changes the game
+ * refuses the map, with the reason; what only the editor uses is skipped, its
+ * background color too.
  *
  * @param renderer the one `assets` loads its textures on: it knows how large the
  *     images are

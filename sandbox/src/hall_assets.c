@@ -16,9 +16,9 @@
 #define ASSETS_TOP          44.0f
 #define ASSETS_WIDTH        (SANDBOX_HALL_WIDTH - 2.0f * SANDBOX_HALL_MARGIN)
 #define ASSETS_ROWS_TOP     (ASSETS_TOP + 24.0f)
-#define ASSETS_ROW          25.0f
-#define ASSETS_ROWS         10u
-#define ASSETS_THUMB        24.0f /* its height; a sheet's width follows */
+#define ASSETS_ROW          20.0f
+#define ASSETS_ROWS         12u
+#define ASSETS_THUMB        19.0f /* its height; a sheet's width follows */
 #define ASSETS_THUMB_COLUMN 88.0f /* the room for it: a sheet up to three times as wide as high */
 #define ASSETS_HEIGHT       (24.0f + (f32)ASSETS_ROWS * ASSETS_ROW + 2.0f)
 #define ASSETS_CELL         104.0f

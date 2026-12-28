@@ -338,8 +338,7 @@ static bool input_take(seedling_input *input, const rb_event *event, const seedl
     if (use == SEEDLING_USE_CHOOSE) {
         menu_open(input);
     }
-    return use == SEEDLING_USE_ACT || use == SEEDLING_USE_LACK ||
-           (use == SEEDLING_USE_NOTHING && seedling_get_refusal(state, *out) != SEEDLING_LACK_NONE);
+    return use == SEEDLING_USE_ACT || seedling_get_refusal(state, *out) != SEEDLING_LACK_NONE;
 }
 
 bool seedling_input_event(seedling_input *input, const rb_event *event, const seedling_state *state,

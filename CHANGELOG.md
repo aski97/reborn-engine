@@ -94,8 +94,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 - Seedling: obstacles on the land and in the lots, cleared one at a time: weeds by hand, trees and
   stones with an axe and a pickaxe, large trunks and boulders with better ones, brambles with a
   scythe. When a tool, water or seeds are missing the cell's outline is orange, the corner of the
-  window says what is needed, and Space shows it in a bubble beside the cell. So does it, words
-  included, where the land is not the farmer's, at a lot for sale and at the well with a full can.
+  window says what is needed, and Space shows it in a bubble beside the cell. Where nothing can be
+  done (land that is not the farmer's, a lot for sale, the well with a full can) Space says why, in
+  the bubble and in the corner.
 - Seedling: art of its own, warm and outlined in each thing's own color. The farmer, the trees and the
   buildings are taller than a cell: who is behind is covered, who is in front covers. What can be
   worked, the farmer's land and the lots, is dry grass, unlike the flowered meadow. Its sources are

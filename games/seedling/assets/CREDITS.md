@@ -7,6 +7,6 @@ the sources beside it.
 | File | Format |
 |---|---|
 | `images/tiles.png` | Cells of 16x16: plants, soil, obstacles, tools, fences, the map's ground |
-| `images/farmer.png` | Cells of 16x32: the farmer, standing and walking |
+| `images/farmer.png` | Cells of 16x32: the farmer, standing, walking and working |
 | `images/props.png` | Cells of 64x80: trees, bushes, buildings |
 | `maps/garden.tmj` | Tiled's JSON, 64x48 cells |

@@ -14,8 +14,9 @@
  * the only thing that can be done, and opens it when there is neither. Held,
  * Space goes on with the same work at each new cell that takes it. Where
  * something is missing, as the tool for a tree, or the land is not the farmer's,
- * they ask for it all the same: the rules refuse, and the player is told why. During a job neither
- * key begins anything. The menu's widgets are here, their look is the view's.
+ * they ask for it all the same: the rules refuse, and the player is told why.
+ * During a job neither key begins anything. The menu's widgets are here, their look
+ * is the view's.
  */
 #ifndef SEEDLING_INPUT_H
 #define SEEDLING_INPUT_H
