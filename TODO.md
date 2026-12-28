@@ -152,7 +152,7 @@ Seedling's shop and a settings page in each game
       one for it: grass that is not the player's, a lot for sale, a can already full
 - [ ] Animations, moved by the game's steps: they stop when its time does
   - [x] The farmer working: the tool raised and struck, the can poured, what is hit shaken
-  - [ ] The plants that are well sway, those that need water stand still
+  - [x] The plants that are well sway, those that need water stand still
   - [ ] The pond's water, from Tiled's animated tiles (see Tile maps)
 - [ ] Sounds, and music in the background: the first game with music (see Audio in the backlog)
 

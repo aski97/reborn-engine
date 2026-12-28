@@ -381,6 +381,48 @@ RB_TEST(seedling_view, a_bubble_shows_what_was_missing_then_goes) {
  * Plants
  * ========================================================================== */
 
+/* Half of the wave each, and those that want water, or are dead, never. */
+RB_TEST(seedling_view, only_what_is_well_leans_in_the_wind) {
+    const struct {
+        seedling_cell cell;
+        bool          sways;
+    } cases[] = {
+        {{.plant = SEEDLING_PLANT_CARROT}, true},
+        {{.plant = SEEDLING_PLANT_CARROT, .grown = 1.0f}, true},
+        {{.plant = SEEDLING_PLANT_CARROT, .dry = 31.0f}, false}, /* thirsty */
+        {{.plant = SEEDLING_PLANT_CARROT, .dry = 91.0f}, false}, /* dying */
+        {{.plant = SEEDLING_PLANT_CARROT, .dead = true}, false},
+        {{.obstacle = SEEDLING_OBSTACLE_WEEDS}, true},
+        {{.obstacle = SEEDLING_OBSTACLE_TREE}, false},
+        {{.hoed = true}, false},
+    };
+    for (u32 i = 0; i < RB_ARRAY_COUNT(cases); ++i) {
+        u32 leaning = 0;
+        for (u32 part = 0; part < 10; ++part) {
+            f32 wind = ((f32)part + 0.5f) / 10.0f;
+            leaning += seedling_view_leans(&TUNING, &cases[i].cell, (seedling_spot){0, 0}, wind);
+        }
+        RB_EXPECT_EQ_UINT(leaning, cases[i].sways ? 5 : 0);
+    }
+}
+
+/* The wave goes on with the steps, and stops with them. */
+RB_TEST(seedling_view, the_wind_stops_when_time_stands_still) {
+    seedling_state state = garden((rb_vec2){300.0f, 256.0f});
+    seedling_view  view = {.wind = 0.9f};
+    seedling_view_start(&view, &state, WINDOW);
+    RB_EXPECT_NEAR(view.wind, 0.0f, 0.0f);
+    seedling_view_update(&view, &state, WINDOW, 0.5f);
+    f32 wind = view.wind;
+    RB_EXPECT(wind > 0.0f);
+    seedling_view_hold(&view);
+    RB_EXPECT_NEAR(view.wind, wind, 0.0f);
+    for (u32 i = 0; i < 20; ++i) {
+        seedling_view_update(&view, &state, WINDOW, 0.5f);
+        RB_EXPECT(view.wind >= 0.0f && view.wind < 1.0f);
+    }
+}
+
 RB_TEST(seedling_view, a_plant_looks_as_far_as_it_is) {
     seedling_cell cell = {.plant = SEEDLING_PLANT_CARROT, .grown = 0.4f};
     RB_EXPECT_EQ_UINT(seedling_view_plant(&cell).cell, SEEDLING_TILE_CARROT_SPROUT);

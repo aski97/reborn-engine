@@ -63,6 +63,9 @@ def read_figures(path, palette, width, height, every=None):
     def finish():
         if name is not None:
             figures[name] = make_figure(path, name, options, rows, palette, width, height)
+            if "sway" in options:
+                top = height - 1 - options.get("up", 0) - len(rows)
+                figures[f"{name}+sway"] = leaning(figures[name], top + options["sway"])
 
     for line in path.read_text(encoding="utf-8").splitlines():
         if line.startswith("= "):
@@ -96,6 +99,14 @@ def make_figure(path, name, options, rows, palette, width, height):
         figure = figure.shadowed(width / 2, height - 1.5 - options.get("up", 0),
                                  options["shadow"], 2)
     return figure
+
+
+def leaning(figure, below):
+    """The rows above `below` a pixel to the right."""
+    out = Canvas(figure.width, figure.height)
+    for y, row in enumerate(figure.rows):
+        out.rows[y] = [None] + row[:-1] if y < below else list(row)
+    return out
 
 
 def sheet(cells, columns):
@@ -322,8 +333,8 @@ def make_header(tiles, named, farmer, props):
 
 /*
  * images/tiles.png: cells of {CELL}x{CELL}. After a soil's first, which stands alone, those joined with
- * the hoed cells around: up 1, right 2, down 4, left 8, added up. After those with a name, the
- * map's ground.
+ * the hoed cells around: up 1, right 2, down 4, left 8, added up. After a plant or the weeds, the
+ * same leaning in the wind. After those with a name, the map's ground.
  */
 #define SEEDLING_TILE_COLUMNS {TILE_COLUMNS}
 typedef enum seedling_tile {{

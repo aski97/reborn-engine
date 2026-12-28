@@ -8,8 +8,8 @@
  * draws it. It draws between the last two steps, `alpha` of the way, so motion
  * is smooth at any frame rate. What it keeps of its own is where the camera is:
  * it runs after the farmer and stops at the garden's edges, moved by the steps,
- * so a replay shows it the same. And the bubble that says what was missing for the
- * last thing asked, for a moment.
+ * so a replay shows it the same. The wind that moves the plants, for the same reason.
+ * And the bubble that says what was missing for the last thing asked, for a moment.
  */
 #ifndef SEEDLING_VIEW_H
 #define SEEDLING_VIEW_H
@@ -54,6 +54,7 @@ typedef struct seedling_view {
     rb_vec2         center; /* the camera's, world units */
     rb_vec2         center_previous;
     seedling_bubble bubble;
+    f32             wind; /* how far its wave is, from 0 to 1, then again */
 } seedling_view;
 
 /* Where the farmer is in the gesture of the job under way. */
@@ -76,10 +77,13 @@ void seedling_view_start(seedling_view *view, const seedling_state *state, rb_ve
 void seedling_view_show(seedling_view *view, const seedling_state *state,
                         const seedling_events *events);
 
-/* Then: the camera runs after the farmer, the bubble's time passes. */
+/* Then: the camera runs after the farmer, the wind blows, the bubble's time passes. */
 void seedling_view_update(seedling_view *view, const seedling_state *state, rb_vec2 window, f32 dt);
 
-/* In its place, for a step in which time stands still: the camera stops, the bubble goes. */
+/*
+ * In its place, for a step in which time stands still: the camera and the wind stop,
+ * the bubble goes.
+ */
 void seedling_view_hold(seedling_view *view);
 
 /*
@@ -120,6 +124,14 @@ bool seedling_view_fence(const seedling_ground *ground, seedling_spot spot, seed
 
 /* A plant as far as it is, or dead; `cell` must have one. */
 seedling_picture seedling_view_plant(const seedling_cell *cell);
+
+/*
+ * Whether what grows at `spot` leans in the wind, a wave that crosses the garden:
+ * `wind` is seedling_view's. Only the plants that are well, watered or ripe, and the
+ * weeds: one that stands still among the others wants water, or is dead.
+ */
+bool seedling_view_leans(const seedling_tuning *tuning, const seedling_cell *cell,
+                         seedling_spot spot, f32 wind);
 
 /* An obstacle, which is not NONE: the trees are of two shapes, by where they are. */
 seedling_picture seedling_view_obstacle(seedling_obstacle obstacle, seedling_spot spot);

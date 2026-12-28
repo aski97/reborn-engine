@@ -87,8 +87,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   Every job takes its time, done at the end and left at no cost by pressing a direction: the farmer
   swings the tool, pours the can or bends over the cell, what is hit shakes, and the long jobs have
   a bar on the cell. Space held does the same work at the next cells.
-  Plants grow while watered, then thirst and die; wild seeds appear in the meadow. Beside the
-  farmer's land three lots, one with a pond, closed by a fence: seen, not entered yet.
+  Plants grow while watered, then thirst and die: those that are well sway in the wind, the others
+  stand still. Wild seeds appear in the meadow. Beside the farmer's land three lots, one with a pond,
+  closed by a fence: seen, not entered yet.
 - Seedling: obstacles on the land and in the lots, cleared one at a time: weeds by hand, trees and
   stones with an axe and a pickaxe, large trunks and boulders with better ones, brambles with a
   scythe. When a tool, water or seeds are missing the cell's outline is orange, the corner of the
