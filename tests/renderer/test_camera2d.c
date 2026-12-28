@@ -560,7 +560,7 @@ RB_TEST(camera2d, blend_moves_size_and_viewport_in_a_line) {
  * Bounds
  * ========================================================================== */
 
-/* Seedling's garden, 768x512 units, and a camera that shows 320x180 of them in 1280x720. */
+/* A garden of 768x512 units, and a camera that shows 320x180 of them in 1280x720. */
 static const rb_rect GARDEN = {0.0f, 0.0f, 768.0f, 512.0f};
 static const rb_vec2 GARDEN_WINDOW = {1280.0f, 720.0f};
 

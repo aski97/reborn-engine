@@ -60,8 +60,8 @@ typedef struct sandbox_sprites {
 } sandbox_sprites;
 
 /*
- * The tile maps hall: Seedling's garden, its three layers of tiles drawn in
- * their order, and a camera that follows a farmer around it.
+ * The tile maps hall: Seedling's first garden, its three layers of tiles drawn
+ * in their order, and a camera that follows a farmer around it.
  */
 #define SANDBOX_TILEMAP_LAYERS 3u
 

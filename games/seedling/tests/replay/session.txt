@@ -86,7 +86,7 @@ input.key down up
 input.tap space
 step 2
 step 1800
-seedling.garden
+seedling.garden 32 16 2 1
 screen.capture ripe.png
 input.tap space
 step 2
@@ -99,12 +99,12 @@ input.key down up
 input.tap space
 step 2
 seedling.state
-# Up to the well, past the stall: the can is filled
+# Up to the well, along the stall: the can is filled
 input.key up down
-step 25
+step 12
 input.key up up
 input.key left down
-step 122
+step 95
 input.key left up
 input.key up down
 step
@@ -113,16 +113,14 @@ seedling.state
 screen.capture well.png
 input.tap space
 step 2
-# Down and left into the meadow, to wild seeds
+# Left and up into the meadow, to wild seeds
 input.key left down
-step 39
+step 133
 input.key left up
-input.key down down
-step 134
-input.key down up
-input.key right down
-step
-input.key right up
+input.key up down
+step 10
+input.key up up
+seedling.state
 screen.capture meadow.png
 input.tap space
 step 2
@@ -175,50 +173,53 @@ seedling.restart 1
 step 2
 seedling.state
 screen.capture start.png
-# Down to the fence of a plot: the camera is behind, then on the farmer
+# Down across the land to the fence of a lot, and its pond, the camera behind the farmer
 input.key down down
-step 40
+step 60
 seedling.state
 screen.capture walking.png
-step 80
+step 110
 seedling.state
-# Still down, and right: along the fence, then past its corner
-input.key right down
+screen.capture lot.png
+# Still down, and left: along the fence to the corner where two lots meet
+input.key left down
 step 60
 seedling.state
 screen.capture sliding.png
 step 90
-input.key right up
+input.key left up
 input.key down up
-step 40
 seedling.state
-# Up and left with the letters to a tree beside the stall, then left to the stall's side
+# Up and right with the letters, then up over the path until the well stops the farmer
 input.key w down
-input.key a down
+input.key d down
 step 70
 seedling.state
-input.key a up
+input.key d up
 step 200
 input.key w up
 seedling.state
-input.key left down
-step 60
-seedling.state
-# Up to the woods and left along them
+# Between the well and the crate, then around a tree, whose top covers the farmer
+input.key right down
+step 3
+input.key right up
 input.key up down
-step 300
-seedling.state
-input.key up up
-input.key left up
-# Down behind a tree, whose top covers the farmer
-input.key down down
 step 90
+input.key up up
+input.key right down
+step 14
+input.key right up
+input.key down down
+step 20
 input.key down up
 seedling.state
 screen.capture behind_a_tree.png
 # To the north-west corner: the camera stops at the garden's edges, the farmer goes on
+input.key up down
+step 44
+input.key up up
 input.key left down
-step 120
+step 400
 input.key left up
 input.key up down
 step 60

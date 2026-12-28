@@ -28,7 +28,10 @@ static const seedling_tuning TUNING = {
 
 #define EXPECT_AT(state, ex, ey) RB_EXPECT_VEC2_NEAR((state).farmer.position, ex, ey, 1e-3)
 
-/* `#` solid, `l` the land, `m` the meadow, `w` the well, solid; every row as long as the first. */
+/*
+ * `#` solid, `l` the land, `c` land in a lot still closed, `m` the meadow, `w` the well, solid;
+ * every row as long as the first.
+ */
 static seedling_ground garden(const char *const *rows, u32 count) {
     seedling_ground ground = {.width = (u32)strlen(rows[0]), .height = count};
     for (u32 y = 0; y < count; ++y) {
@@ -36,10 +39,11 @@ static seedling_ground garden(const char *const *rows, u32 count) {
             char           at = rows[y][x];
             seedling_cell *cell = &ground.cells[y * ground.width + x];
             cell->solid = at == '#' || at == 'w';
-            cell->place = at == 'l'   ? SEEDLING_PLACE_LAND
-                          : at == 'm' ? SEEDLING_PLACE_MEADOW
-                          : at == 'w' ? SEEDLING_PLACE_WELL
-                                      : SEEDLING_PLACE_NONE;
+            cell->closed = at == 'c';
+            cell->place = at == 'l' || at == 'c' ? SEEDLING_PLACE_LAND
+                          : at == 'm'            ? SEEDLING_PLACE_MEADOW
+                          : at == 'w'            ? SEEDLING_PLACE_WELL
+                                                 : SEEDLING_PLACE_NONE;
         }
     }
     return ground;
@@ -512,6 +516,27 @@ RB_TEST(seedling_rules, what_is_solid_is_not_hoed) {
     seedling_state state = farm();
     front(&state)->solid = true;
     RB_EXPECT(refused(&state, HOE));
+}
+
+/* A lot for sale at the farmer's right: seen, never entered nor worked, until it is opened. */
+RB_TEST(seedling_rules, a_closed_lot_is_neither_entered_nor_worked) {
+    static const char *const ROWS[] = {"llcc", "llcc"};
+    seedling_ground          ground = garden(ROWS, RB_ARRAY_COUNT(ROWS));
+    seedling_state           state;
+    seedling_start(&state, &TUNING, &ground, (rb_vec2){24.0f, 8.0f}, 1);
+    walk(&state, 1.0f, 0.0f, 30);
+    EXPECT_AT(state, 27.0f, 8.0f);
+    RB_EXPECT(!seedling_is_place_for(&state, HOE));
+    RB_EXPECT(refused(&state, HOE));
+    /* A pond in there is no nearer. */
+    front(&state)->place = SEEDLING_PLACE_WELL;
+    state.water = 0;
+    RB_EXPECT(refused(&state, FILL));
+    front(&state)->place = SEEDLING_PLACE_LAND;
+    front(&state)->closed = false;
+    RB_EXPECT(act(&state, HOE, SEEDLING_EVENT_HOED));
+    walk(&state, 1.0f, 0.0f, 30);
+    EXPECT_AT(state, 43.0f, 8.0f); /* in it, as far as the next cell still closed */
 }
 
 /* Twice as slow from now on: half way stays half way, ripe stays ripe, dead stays dead. */

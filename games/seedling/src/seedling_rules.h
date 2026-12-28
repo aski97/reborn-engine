@@ -26,8 +26,8 @@
 
 #define SEEDLING_CELL 16.0f
 
-/* Room for a garden of 64x32: the map in assets/ is 48x32. */
-#define SEEDLING_MAX_CELLS 2048u
+/* Room for a garden of 64x48, as large as the map in assets/. */
+#define SEEDLING_MAX_CELLS 3072u
 
 /* Actions in one step: far more than a player can press in 1/60 s. */
 #define SEEDLING_MAX_ACTIONS 16u
@@ -58,15 +58,16 @@ typedef enum seedling_plant {
 /* What the map makes of a cell. */
 typedef enum seedling_place {
     SEEDLING_PLACE_NONE,
-    SEEDLING_PLACE_LAND,   /* the player's: it can be hoed */
+    SEEDLING_PLACE_LAND,   /* the player's, or in a lot for sale: it can be hoed */
     SEEDLING_PLACE_MEADOW, /* wild seeds appear in it */
-    SEEDLING_PLACE_WELL,   /* the can is filled at it */
+    SEEDLING_PLACE_WELL,   /* the can is filled at it: the well, a pond */
 } seedling_place;
 
 /* A cell of the garden: what the map says of it, then what the game made of it. */
 typedef struct seedling_cell {
     seedling_place place;
-    bool           solid; /* stops the farmer */
+    bool           solid;  /* stops the farmer */
+    bool           closed; /* in a lot not bought yet: it stops the farmer, nothing is done in it */
     bool           hoed;
     bool           wild; /* wild seeds to gather */
     bool           dead; /* kept, not worked out from `dry`: new numbers revive no plant */

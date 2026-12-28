@@ -127,30 +127,49 @@ Seedling's shop and a settings page in each game
 - [x] Reborn's own look, from its sprite sheet for interfaces, in the sandbox: its two halls of
       widgets, its overlay. With the first of the engine's tools it moves into the engine (see the
       debug UI in Text and UI)
-- [ ] Fullscreen, in the settings page: last, it may wait for another version
+- [ ] Fullscreen, in the settings page: after the obstacles of the garden, below
 
 **The garden again**, once the interface is there: how it is worked is fine, how it is told is not
-- [ ] The map, looked at again before the save writes its cells: later it can grow only to the right
-      and down (ADR seedling-0001)
-  - [ ] Whether the first garden must be larger
-  - [ ] The fences placed so that they make sense: today they close off two pieces of the garden,
-        the plots for sale, with no way in
+- [x] The map, looked at again before the save writes its cells (ADR seedling-0001)
+  - [x] Larger, 64x48: the meadow, the well and the stall along the north, the player's land below,
+        free to grow on the other sides
+  - [x] Three lots for sale beside the land, as large as it, one with a pond: seen over their fence,
+        closed until they are bought
+  - [x] `seedling.garden` by an area: the land all planted, 192 cells, is too long for one reply
+- [ ] Work that takes time, every job its own: done at the end, a new direction interrupts it; a bar
+      shows how far it is until the animations do
+- [ ] Obstacles, on the player's land and in the lots: weeds by hand, trees, stones, large trunks,
+      boulders, brambles, each with its tool. The tools come from a command until the shop sells
+      them
 - [ ] Art of our own, in a style of our own, in place of Kenney's: what the game needs is drawn, not
       looked for in a pack (the ground, more crops and their seeds, other characters). Before the
       animations, which are drawn in that style
 - [ ] The player's land told apart from the meadow, and why an action cannot be done (not hoed, no
-      seeds, the can empty)
-- [ ] Work that takes time: filling the can, then what else asks for it
+      seeds, the can empty, the tool missing)
 - [ ] Animations: the farmer working, the plants, the water
 - [ ] Sounds, and music in the background: the first game with music (see Audio in the backlog)
 
+**An interface of its own**, before the shop, the first to use it
+- [ ] Seedling's sheet for its interface, drawn with its art and in the same style: panels, buttons
+      in their states, slots for seeds and harvest, coins, tools, a price sign, the bar of a job
+- [ ] A font from an image of the game's, in the engine: today there is only the builtin one
+- [ ] Text wrapped to a width, in the engine: the descriptions of what is for sale
+- [ ] Lists that scroll, in the engine, by the wheel, the keys and a bar: seeds and tools, when they
+      do not fit a page
+
 **The shop and the growth**
 - [ ] The garden's state always on screen: money, seeds, harvest, water
-- [ ] The stall: the harvest sold, seeds bought
-- [ ] Better tools: a larger can, several tiles worked at once
+- [ ] The stall, where customers come on foot (ADR seedling-0001)
+  - [ ] Looked into before the code: how often they come and what they pick, how much the shelves
+        hold, what happens when they are empty, who sets the price
+  - [ ] The rules: the harvest on the shelves, sold a piece at a time
+  - [ ] The customers seen: they come along the path, stop, pay and go
+  - [ ] Seeds bought
+- [ ] Tools: the axe, the pickaxe, the scythe
+- [ ] Better tools: larger cans, an axe and a pickaxe for what the first ones cannot clear, faster
+      ones, several tiles worked at once
 - [ ] More wells, built by the player: expensive, as each one shortens the walk for water
-- [ ] Plots of land for sale
-  - [ ] `seedling.garden` by parts: with both plots worked, 188 cells, its reply is too long
+- [ ] The lots sold: the price on a sign, the fence gone
 - [ ] Sprinklers
 - [ ] Prices and times tuned, with a whole economy played in a test
 
@@ -174,10 +193,17 @@ The three games better in how they play, from playing them, Seedling above all; 
 is chosen when it starts.
 - [ ] Seedling, a larger game: ideas still to open, one at a time. Not all in this version: some wait
       until the core of the game is solid
-  - [ ] Wood: trees cut, growing back in groups on wild land, never on worked tiles; sold, built with
-        or burned as fuel. What else there is to clear
-  - [ ] Land: new blocks next to the garden, generated, different for each player, with no end; each
-        with its climate, so its own crops
+  - [ ] Wood and stone from what is cleared: sold, built with, wood burned as fuel. Trees growing
+        back in groups on wild land, never on worked tiles
+  - [ ] Land: new lots on the grid of the first three, generated from a seed, different for each
+        player, with no end; obstacles of new kinds; each with its climate, so its own crops
+  - [ ] Soil that tires, from how real gardens work: looked into further before choosing
+    - [ ] The harvests a cell has given are counted: demanding crops use it up sooner, each harvest
+          smaller or slower than the last; the same crop again and again tires it more
+    - [ ] Brought back by changing crop, by a legume (it gives back nitrogen), by rest under clover,
+          by compost
+    - [ ] Soil packed down where it is walked on: loosened again with a fork, or paths between the
+          beds
   - [ ] Fertilizers of several kinds, each with its effect: more harvest from the same plant, faster
         growth; whether bought or made
   - [ ] The calendar: seasons, more crops, orchards, a greenhouse heated with wood
@@ -189,7 +215,9 @@ is chosen when it starts.
   - [ ] The town: shops for different things, characters who sell, order and look for work
   - [ ] Beyond one farmer: vehicles, to work and to cross a large map; workers hired for a job and
         paid by the month, some specialized (with the calendar)
-  - [ ] Also: day and night, animals
+  - [ ] Animals, and a pool built by the player for those that need one, ducks and fish; water for
+        the can too
+  - [ ] Also: day and night
   - [ ] The cell to work clicked with the mouse, if playing shows it is needed (ADR seedling-0001)
 - [ ] Orbit, ideas to gather
 - [ ] Blink, ideas to choose from
@@ -531,7 +559,7 @@ refused with its reason until then; the others are new calls or fields.
 - [ ] Groups of layers, their offset, opacity and visibility passed on to what they hold. With Hollow
 - [ ] A layer's offset, tint, parallax and blend mode; image layers, for backgrounds. With Hollow
 - [ ] Properties of the map, layers, tiles and objects: typed getters with a default; the class of a
-      map, a layer or a tileset. With their first user (a plot's price, a solid tile)
+      map, a layer or a tileset. With their first user (a lot's price, a solid tile)
 - [ ] A tile's own data: class, animation (drawn with the time in the description), collision
       shapes. With Hollow, or animated water
 - [ ] Objects of other shapes: ellipses, capsules, polygons, polylines, tiles, text; an object's
@@ -585,7 +613,6 @@ The device, the mixer, WAV files and sound effects come with Orbit (v0.3.0, ADR 
 - [ ] Text layout beyond lines of glyphs (ADR 0021). When a game shows paragraphs (dialogue,
       menus' descriptions)
   - [x] `\n` lines, each aligned on its own; measuring (v0.2.0)
-  - [ ] Word wrapping to a width
   - [ ] Where a character of a drawn text is, with text fields (the cursor)
   - [ ] Colors per character
   - [ ] `rb_text_drawf`, if formatting numbers repeats everywhere
@@ -626,8 +653,7 @@ The device, the mixer, WAV files and sound effects come with Orbit (v0.3.0, ADR 
   - [ ] Panels
   - [x] Buttons: the behavior in the engine, the look in each game (v0.3.3, ADR 0052)
   - [ ] More widgets on that behavior, beyond v0.5.0's, each with its first user: text fields
-        (with a state for the mouse on another widget than the one written in, ADR 0082), lists that
-        scroll
+        (with a state for the mouse on another widget than the one written in, ADR 0082)
   - [ ] Navigation with a pad, with gamepads
   - [ ] Value inspection
   - [ ] A panel that changes a game's numbers while it runs, a slider each, and writes them back to

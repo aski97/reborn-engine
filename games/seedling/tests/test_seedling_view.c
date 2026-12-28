@@ -20,7 +20,7 @@ static const seedling_tuning TUNING = {.walk_speed = 72.0f,
 
 static const rb_vec2 WINDOW = {1280.0f, 720.0f};
 
-/* The size of the real garden, 768x512 units, nothing solid in it. */
+/* A garden of 768x512 units, larger than any window here shows, nothing solid in it. */
 static seedling_state garden(rb_vec2 start) {
     seedling_ground ground = {.width = 48, .height = 32};
     seedling_state  state;
@@ -196,6 +196,27 @@ RB_TEST(seedling_view, hoed_cells_join_into_rows) {
     RB_EXPECT_EQ_UINT(seedling_view_soil(&state, (seedling_spot){11, 5}).cell, 61);
 }
 
+/* A lot of 3x3 cells: a fence all around, inside it, and nothing in the middle nor beside it. */
+RB_TEST(seedling_view, a_closed_lot_has_a_fence_along_its_edges) {
+    seedling_ground ground = {.width = 5, .height = 3};
+    for (u32 y = 0; y < 3; ++y) {
+        for (u32 x = 1; x <= 3; ++x) {
+            ground.cells[y * ground.width + x].closed = true;
+        }
+    }
+    const u32        fences[3][3] = {{44, 45, 46}, {56, 0, 58}, {68, 81, 70}};
+    seedling_picture fence;
+    for (i32 y = 0; y < 3; ++y) {
+        for (i32 x = 0; x < 3; ++x) {
+            bool there = seedling_view_fence(&ground, (seedling_spot){x + 1, y}, &fence);
+            RB_EXPECT(there == (fences[y][x] != 0));
+            RB_EXPECT(!there || (fence.sheet == SEEDLING_SHEET_TOWN && fence.cell == fences[y][x]));
+        }
+        RB_EXPECT(!seedling_view_fence(&ground, (seedling_spot){0, y}, &fence));
+        RB_EXPECT(!seedling_view_fence(&ground, (seedling_spot){4, y}, &fence));
+    }
+}
+
 RB_TEST(seedling_view, a_plant_looks_as_far_as_it_is) {
     seedling_cell cell = {.plant = SEEDLING_PLANT_CARROT, .grown = 0.4f};
     RB_EXPECT_EQ_UINT(seedling_view_plant(&cell).cell, 4);
@@ -209,6 +230,6 @@ RB_TEST(seedling_view, a_plant_looks_as_far_as_it_is) {
     cell.dead = true;
     RB_EXPECT_EQ_UINT(seedling_view_plant(&cell).cell, 7);
     cell.grown = 0.1f;
-    RB_EXPECT(!seedling_view_plant(&cell).farm);
+    RB_EXPECT(seedling_view_plant(&cell).sheet == SEEDLING_SHEET_OWN);
     RB_EXPECT_EQ_UINT(seedling_view_plant(&cell).cell, 40);
 }

@@ -12,4 +12,4 @@ The files are as downloaded (`Tilemap/tilemap_packed.png` in each archive), rena
 
 `images/seedling.png` (192x80, tiles of 16x16, RGBA) is drawn for this game with the colors of those
 two, some of its tiles from theirs: the farmer walking, the tulip, the pumpkin, the sprinkler, the
-stall.
+stall, the pond.

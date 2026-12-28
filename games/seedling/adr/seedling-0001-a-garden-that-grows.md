@@ -52,7 +52,7 @@ built on Seedling's real files.
 1. The rules' own grid of solid cells, copied from the map: it changes as the game goes on, and the
    rules run without a window.
 2. The map, asked at every step, by a function of the tile maps' module — nothing copied; the map
-   does not change, while a fence must go when its plot is bought.
+   does not change, while a fence must go when its lot is bought.
 3. A physics of boxes in the engine — Hollow's, which needs gravity and thin platforms.
 
 **I. Where the game's numbers are**
@@ -97,9 +97,36 @@ built on Seedling's real files.
 1. The one in front of the farmer, outlined — played with the keyboard alone, as walking is.
 2. The one clicked with the mouse — precise; needs how far the farmer reaches, or a walk there.
 
+**P. How the land is divided**
+1. Plots drawn on the map wherever there is room: each a case of its own, fields far apart.
+2. Lots all of one size, on a grid that starts from the player's land: known by column and row,
+   those made by hand and those generated later.
+
+**Q. A lot not bought yet**
+1. Open: one walks in it, nothing can be done there. Why not must be explained.
+2. Fenced: seen from outside, never entered. The fence drawn by the game around what is closed, not
+   on the map: it goes when the lot is bought, and a generated lot has one too.
+
+**R. New land, once it is there**
+1. Ready to be hoed: only money stands between the player and a larger garden.
+2. Covered with weeds, trees and stones, each cleared with its own tool: a goal before the first
+   purchase too, and tools worth buying; more to draw, and slow if there is too much of it.
+
+**S. How long a job takes** (hoeing, planting, watering, gathering, filling the can, clearing)
+1. No time: pressed and done. Work is only the walk between two cells.
+2. As long as the key is held: direct; tiring with tens of plants.
+3. Pressed, and the farmer stands still until the end: simple; a mistake on a tree costs seconds.
+4. Pressed, and another direction interrupts it: comfortable, a mistake can be left; one rule more.
+
+**T. How the harvest is sold**
+1. At once, from a menu at the stall: simple and clear; the stall is only a button.
+2. Put on the stall's shelves, and bought by customers who come on foot: the garden is alive, the
+   stall has a purpose; characters to draw, a pace to tune.
+3. Both, at once for less: a choice between money now and more later; two ways to balance.
+
 ## Decision
-**A3, B2, C2, D1, E1, F1, G1, H1, I1, J1, K1, L3, M2, N4, O1.** All the numbers are first values,
-tuned by playing.
+**A3, B2, C2, D1, E1, F1, G1, H1, I1, J1, K1, L3, M2, N4, O1, P2, Q2, R2, S4, T2.** All the numbers
+are first values, tuned by playing.
 
 - **The loop:** hoe a tile, plant, water, harvest, sell at the stall; the money buys seeds, tools,
   land. The watering can holds a few doses and is filled at the well. Wild seeds, carrots, appear in
@@ -109,6 +136,7 @@ tuned by playing.
 | Stage | What limits the player | What is bought |
 |---|---|---|
 | By hand, a tile at a time | The water | A larger can |
+| The clean soil all worked | The trees and the stones | An axe, a pickaxe |
 | Tools that work several tiles | The space | More land |
 | Sprinklers that water by themselves | What a plant is worth | Dearer seeds |
 
@@ -151,14 +179,54 @@ tuned by playing.
   cells is the feet, 10x6 units, not the whole figure: the head passes in front of a fence, and a gap
   of one tile is easy to enter. An axis at a time, so the farmer slides along a wall. A solid cell is
   solid whole: beside an upright fence some units stay empty.
+- **A job takes its time**, from less than half a second (planting) to a few seconds (a tree), and
+  does its effect at the end: interrupted, it costs nothing and starts again from the beginning. A
+  direction pressed after it began interrupts it; one already held does not, and the walk goes on
+  when it ends, so a row is worked without stopping. Better tools shorten it.
+- **Obstacles**, on the player's land and in the lots, where the map puts them: a layer of the map
+  for each kind, copied into the rules' cells. What is cleared does not grow back.
+
+| Obstacle | Cleared with | Where |
+|---|---|---|
+| Weeds | Bare hands | Everywhere |
+| Trees | The axe | The player's land, lot 1 |
+| Stones | The pickaxe | The player's land, lot 2 |
+| Large trunks | A better axe | Lot 1 |
+| Boulders | A better pickaxe | Lot 2 |
+| Brambles | The scythe | Lot 3, around the pond |
+
+  Weeds are walked through; the others are solid, and can close off a part of the land. The well,
+  the stall and some clean soil are reached from the start, so nobody is stuck without money.
+  Clearing gives space only, for now: wood and stone are v0.5.1's.
 - **Time stands still** while the game is paused, the menu or the stall's shop is open, or the game is
   closed.
-- **The land:** one map made with Tiled holds the ground, what is solid, the well, the stall and the
-  plots for sale. What stands on each tile of the player's land is the game's state, not the map's.
-- **The save:** the money, the seeds and the harvest carried, the tools, the plots owned, the
-  character, and every tile worked with its plant, by column and row (`{"x": 20, "y": 14, "plant":
-  "carrot", "grown": 0.4, "dry": 12.5}`). It is written while playing: a write may take
-  over 100 ms (ADR 0046), so it moves to another thread.
+- **The land:** one map made with Tiled, 64x48, holds the ground, what is solid, the well, the
+  stall, the obstacles and the lots for sale. What stands on each tile of the player's land is the
+  game's state, not the map's. The meadow, the well and the stall are along the north, so that the
+  land can grow on the other three sides without end:
+
+```
+ wood |  meadow     well   stall    barn   | wood
+ -----+-----------+-----------+------------+-----
+      |  lot 1    | the land  |  lot 2     |
+      |  (-1, 0)  | (0, 0)    |  (1, 0)    |
+ -----+-----------+-----------+------------+-----
+      |           |  lot 3    |            |
+      |           |  (0, 1)   |            |
+```
+
+  A lot is 16x12 cells, nearly what a window shows, as the player's own land. The three are made by
+  hand; the next will be generated, in place of the wood.
+- **Customers** are in the rules, not only drawn: each comes, picks a piece among those on the
+  shelves, pays and goes, the same in a test, in a replay and on screen. They walk along the path,
+  which is straight, with nothing to go around. The shelves hold little: more room is
+  something to buy. How often they come, what they pick and who sets the price are decided with the
+  shop.
+- **Water** is taken at any cell marked as a well: the pond in lot 3 is one, larger.
+- **The save:** the money, the seeds and the harvest carried, the tools, the lots owned by column
+  and row, the character, and every tile worked or cleared with its plant, by column and row:
+  `{"x": 30, "y": 20, "plant": "carrot", "grown": 0.4, "dry": 12.5}`. It is written while playing: a
+  write may take over 100 ms (ADR 0046), so it moves to another thread.
 - **The numbers:** `assets/tuning.json`, an object for each subject (`farmer.walk_speed`), read at
   the start, and again by a command, the garden left as it is. It holds what is tuned by playing:
   prices, times, speeds. What the art or the collisions depend on (the feet's box) stays in the
@@ -176,8 +244,11 @@ tuned by playing.
 - The shop needs lists, panels and prices on screen: the interface comes before it.
 - Plants dying makes a garden larger than its owner can water a loss, until the sprinklers: the
   player grows in steps.
-- The map in Tiled may grow to the right and down, never to the left or up: it would move every
-  saved cell. New land goes beside it.
+- Once a save exists, the land and the lots stay where they are on the map: a saved cell must still
+  be soil. If the map had to grow to the left or up, a point in it would say where cells are counted
+  from, and the saves would hold.
+- Every job has a time, so walking and working are both what the player's minutes go to: the times
+  are tuned together with the prices.
 - One map, so no scenes; a second area (the greenhouse) would ask for going between maps.
 - The window shows whole factors only: at sizes in between, more or less of the garden, not larger
   tiles.

@@ -9,9 +9,11 @@
  *
  * What the game looks for by name: the layers of tiles `ground`, `solid` (every
  * cell with a tile stops the farmer) and `above` (drawn over the farmer); the
- * point `start`, where the farmer's feet begin, in a cell that is not solid; the
- * rectangles `land` (the player's), `meadow` (where wild seeds appear) and `well`,
- * each of the cells it touches.
+ * point `start`, where the farmer's feet begin, in a cell neither solid nor in a lot; the
+ * rectangles, one or more of each, that mark the cells they touch: `land` (the
+ * player's), `lot` (land for sale, closed until it is bought; its fence is not in
+ * the map), `meadow` (where wild seeds appear) and `well` (where the can is
+ * filled, a pond in a lot too).
  */
 #ifndef SEEDLING_MAP_H
 #define SEEDLING_MAP_H

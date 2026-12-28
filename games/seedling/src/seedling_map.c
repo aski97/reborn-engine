@@ -44,32 +44,46 @@ static bool map_find_start(const rb_tilemap *tiles, rb_vec2 *out) {
     return true;
 }
 
-/*
- * The cells the rectangle named `name` touches become `place`. False (logged)
- * when it is missing or not whole inside the garden.
- */
-static bool map_mark(const rb_tilemap *tiles, rb_string name, seedling_place place,
-                     seedling_ground *ground) {
-    const rb_tilemap_object *object = map_find_object(tiles, name);
-    if (object == NULL) {
-        return false;
-    }
+/* False (logged) when the object is not a rectangle whole inside the garden. */
+static bool map_check_rect(const rb_tilemap_object *object, const seedling_ground *ground) {
     rb_rect rect = object->rect;
-    f32     right = rect.x + rect.width;
-    f32     bottom = rect.y + rect.height;
-    /* In the garden before the cells: a number too large for them has none. */
+    /* Checked before the cells are worked out: a number too large for a u32 has none. */
     if (!(rect.width > 0.0f && rect.height > 0.0f && rect.x >= 0.0f && rect.y >= 0.0f &&
-          right <= (f32)ground->width * SEEDLING_CELL &&
-          bottom <= (f32)ground->height * SEEDLING_CELL)) {
-        RB_LOG_ERROR("Map: '" RB_STRING_FMT "' is not a rectangle inside the garden",
-                     RB_STRING_ARG(name));
+          rect.x + rect.width <= (f32)ground->width * SEEDLING_CELL &&
+          rect.y + rect.height <= (f32)ground->height * SEEDLING_CELL)) {
+        RB_LOG_ERROR("Map: '" RB_STRING_FMT "' at (%g, %g) is not a rectangle inside the garden",
+                     RB_STRING_ARG(object->name), (double)rect.x, (double)rect.y);
         return false;
     }
-    u32 last_x = (u32)ceilf(right / SEEDLING_CELL);
-    u32 last_y = (u32)ceilf(bottom / SEEDLING_CELL);
-    for (u32 y = (u32)(rect.y / SEEDLING_CELL); y < last_y; ++y) {
-        for (u32 x = (u32)(rect.x / SEEDLING_CELL); x < last_x; ++x) {
-            ground->cells[y * ground->width + x].place = place;
+    return true;
+}
+
+/*
+ * The cells that every rectangle named `name` touches become `place`, closed or
+ * not. False (logged) when there is none, or one is not whole inside the garden.
+ */
+static bool map_mark(const rb_tilemap *tiles, rb_string name, seedling_place place, bool closed,
+                     seedling_ground *ground) {
+    if (map_find_object(tiles, name) == NULL) {
+        return false;
+    }
+    const rb_tilemap_object *object;
+    for (u32 i = 0; (object = rb_tilemap_get_object(tiles, i)) != NULL; ++i) {
+        if (!rb_string_equals(object->name, name)) {
+            continue;
+        }
+        if (!map_check_rect(object, ground)) {
+            return false;
+        }
+        rb_rect rect = object->rect;
+        u32     last_x = (u32)ceilf((rect.x + rect.width) / SEEDLING_CELL);
+        u32     last_y = (u32)ceilf((rect.y + rect.height) / SEEDLING_CELL);
+        for (u32 y = (u32)(rect.y / SEEDLING_CELL); y < last_y; ++y) {
+            for (u32 x = (u32)(rect.x / SEEDLING_CELL); x < last_x; ++x) {
+                seedling_cell *cell = &ground->cells[y * ground->width + x];
+                cell->place = place;
+                cell->closed = cell->closed || closed;
+            }
         }
     }
     return true;
@@ -83,7 +97,7 @@ static bool map_check_start(const seedling_ground *ground, rb_vec2 start) {
     if (!inside || seedling_is_solid(ground, (seedling_spot){(i32)(start.x / SEEDLING_CELL),
                                                              (i32)(start.y / SEEDLING_CELL)})) {
         RB_LOG_ERROR("Map: 'start' at (%g, %g) is %s", (double)start.x, (double)start.y,
-                     inside ? "in a solid cell" : "outside the garden");
+                     inside ? "in a solid cell or in a lot" : "outside the garden");
         return false;
     }
     return true;
@@ -111,9 +125,11 @@ static bool map_read(seedling_map *map, seedling_ground *ground) {
                 rb_tilemap_get_cell(map->tiles, map->solid, (i32)x, (i32)y).tile != 0;
         }
     }
-    return map_mark(map->tiles, RB_STRING("land"), SEEDLING_PLACE_LAND, ground) &&
-           map_mark(map->tiles, RB_STRING("meadow"), SEEDLING_PLACE_MEADOW, ground) &&
-           map_mark(map->tiles, RB_STRING("well"), SEEDLING_PLACE_WELL, ground) &&
+    /* The wells last: a pond is inside a lot. */
+    return map_mark(map->tiles, RB_STRING("land"), SEEDLING_PLACE_LAND, false, ground) &&
+           map_mark(map->tiles, RB_STRING("lot"), SEEDLING_PLACE_LAND, true, ground) &&
+           map_mark(map->tiles, RB_STRING("meadow"), SEEDLING_PLACE_MEADOW, false, ground) &&
+           map_mark(map->tiles, RB_STRING("well"), SEEDLING_PLACE_WELL, false, ground) &&
            map_check_start(ground, map->start);
 }
 

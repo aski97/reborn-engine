@@ -15,7 +15,7 @@
 #include <reborn/text/text.h>
 #include <reborn/ui/ui.h>
 
-/* Both sheets are cut the same way. */
+/* The sheets are all cut the same way. */
 static const rb_sprite_sheet VIEW_SHEET = {
     .columns = 12, .cell_width = SEEDLING_CELL, .cell_height = SEEDLING_CELL};
 
@@ -131,23 +131,35 @@ typedef struct view_plant_pictures {
 } view_plant_pictures;
 
 static const view_plant_pictures VIEW_PLANTS[SEEDLING_PLANT_COUNT] = {
-    [SEEDLING_PLANT_CARROT] = {{true, 4}, {true, 5}, {true, 6}, {true, 7}, {true, 10}},
-    [SEEDLING_PLANT_TULIP] = {{true, 40}, {false, 12}, {false, 13}, {false, 14}, {false, 16}},
-    [SEEDLING_PLANT_PUMPKIN] = {{true, 52}, {false, 24}, {false, 25}, {false, 26}, {false, 28}},
+    [SEEDLING_PLANT_CARROT] = {{SEEDLING_SHEET_FARM, 4},
+                               {SEEDLING_SHEET_FARM, 5},
+                               {SEEDLING_SHEET_FARM, 6},
+                               {SEEDLING_SHEET_FARM, 7},
+                               {SEEDLING_SHEET_FARM, 10}},
+    [SEEDLING_PLANT_TULIP] = {{SEEDLING_SHEET_FARM, 40},
+                              {SEEDLING_SHEET_OWN, 12},
+                              {SEEDLING_SHEET_OWN, 13},
+                              {SEEDLING_SHEET_OWN, 14},
+                              {SEEDLING_SHEET_OWN, 16}},
+    [SEEDLING_PLANT_PUMPKIN] = {{SEEDLING_SHEET_FARM, 52},
+                                {SEEDLING_SHEET_OWN, 24},
+                                {SEEDLING_SHEET_OWN, 25},
+                                {SEEDLING_SHEET_OWN, 26},
+                                {SEEDLING_SHEET_OWN, 28}},
 };
 
 /* Dead before half way: whatever it was going to be. */
-static const seedling_picture VIEW_DEAD_SPROUT = {false, 40};
-static const seedling_picture VIEW_WILD = {true, 81};
-static const seedling_picture VIEW_DROP = {false, 39};
+static const seedling_picture VIEW_DEAD_SPROUT = {SEEDLING_SHEET_OWN, 40};
+static const seedling_picture VIEW_WILD = {SEEDLING_SHEET_FARM, 81};
+static const seedling_picture VIEW_DROP = {SEEDLING_SHEET_OWN, 39};
 
 static const seedling_picture VIEW_TOOLS[] = {
-    [SEEDLING_ACTION_HOE] = {true, 87},
-    [SEEDLING_ACTION_WATER] = {true, 73},
-    [SEEDLING_ACTION_FILL] = {true, 73},
-    [SEEDLING_ACTION_GATHER] = {true, 88},
+    [SEEDLING_ACTION_HOE] = {SEEDLING_SHEET_FARM, 87},
+    [SEEDLING_ACTION_WATER] = {SEEDLING_SHEET_FARM, 73},
+    [SEEDLING_ACTION_FILL] = {SEEDLING_SHEET_FARM, 73},
+    [SEEDLING_ACTION_GATHER] = {SEEDLING_SHEET_FARM, 88},
 };
-static const seedling_picture VIEW_EMPTY_CAN = {true, 72};
+static const seedling_picture VIEW_EMPTY_CAN = {SEEDLING_SHEET_FARM, 72};
 
 static bool view_is_hoed(const seedling_ground *ground, i32 x, i32 y) {
     const seedling_cell *cell = seedling_get_cell(ground, (seedling_spot){x, y});
@@ -162,7 +174,45 @@ seedling_picture seedling_view_soil(const seedling_state *state, seedling_spot s
     bool right = view_is_hoed(&state->ground, spot.x + 1, spot.y);
     u32  piece = left && right ? 1u : left ? 2u : right ? 0u : 3u;
     bool wet = seedling_get_condition(&state->tuning, cell) == SEEDLING_CONDITION_GROWING;
-    return (seedling_picture){true, (wet ? VIEW_SOIL_WET : VIEW_SOIL_DRY) + piece};
+    return (seedling_picture){SEEDLING_SHEET_FARM, (wet ? VIEW_SOIL_WET : VIEW_SOIL_DRY) + piece};
+}
+
+/* Outside the garden is not closed either: a lot at its edge has its fence there too. */
+static bool view_is_closed(const seedling_ground *ground, i32 x, i32 y) {
+    const seedling_cell *cell = seedling_get_cell(ground, (seedling_spot){x, y});
+    return cell != NULL && cell->closed;
+}
+
+/* The town's sheet: a fence's corners and its sides. */
+#define VIEW_FENCE_TOP          45u
+#define VIEW_FENCE_TOP_LEFT     44u
+#define VIEW_FENCE_TOP_RIGHT    46u
+#define VIEW_FENCE_LEFT         56u
+#define VIEW_FENCE_RIGHT        58u
+#define VIEW_FENCE_BOTTOM_LEFT  68u
+#define VIEW_FENCE_BOTTOM_RIGHT 70u
+#define VIEW_FENCE_BOTTOM       81u
+
+bool seedling_view_fence(const seedling_ground *ground, seedling_spot spot, seedling_picture *out) {
+    RB_ASSERT(ground != NULL && out != NULL);
+    if (!view_is_closed(ground, spot.x, spot.y)) {
+        return false;
+    }
+    bool top = !view_is_closed(ground, spot.x, spot.y - 1);
+    bool bottom = !view_is_closed(ground, spot.x, spot.y + 1);
+    bool left = !view_is_closed(ground, spot.x - 1, spot.y);
+    bool right = !view_is_closed(ground, spot.x + 1, spot.y);
+    out->sheet = SEEDLING_SHEET_TOWN;
+    if (top) {
+        out->cell = left ? VIEW_FENCE_TOP_LEFT : right ? VIEW_FENCE_TOP_RIGHT : VIEW_FENCE_TOP;
+    } else if (bottom) {
+        out->cell = left    ? VIEW_FENCE_BOTTOM_LEFT
+                    : right ? VIEW_FENCE_BOTTOM_RIGHT
+                            : VIEW_FENCE_BOTTOM;
+    } else {
+        out->cell = left ? VIEW_FENCE_LEFT : VIEW_FENCE_RIGHT;
+    }
+    return top || bottom || left || right;
 }
 
 seedling_picture seedling_view_plant(const seedling_cell *cell) {
@@ -185,7 +235,7 @@ static void view_draw_picture(const seedling_art *art, seedling_picture picture,
                               f32 scale, rb_color color, rb_renderer *renderer) {
     rb_renderer_draw_sprite(
         renderer, &(rb_sprite){.rect = {x, y, SEEDLING_CELL * scale, SEEDLING_CELL * scale},
-                               .texture = picture.farm ? art->farm : art->seedling,
+                               .texture = art->sheets[picture.sheet],
                                .source = rb_sprite_sheet_cell_region(&VIEW_SHEET, picture.cell),
                                .color = color});
 }
@@ -196,8 +246,12 @@ static rb_color view_white(f32 alpha) {
 
 static void view_draw_cell(const seedling_art *art, const seedling_state *state, seedling_spot spot,
                            const seedling_cell *cell, rb_renderer *renderer) {
-    f32 x = (f32)spot.x * SEEDLING_CELL;
-    f32 y = (f32)spot.y * SEEDLING_CELL;
+    f32              x = (f32)spot.x * SEEDLING_CELL;
+    f32              y = (f32)spot.y * SEEDLING_CELL;
+    seedling_picture fence;
+    if (seedling_view_fence(&state->ground, spot, &fence)) {
+        view_draw_picture(art, fence, x, y, 1.0f, view_white(1.0f), renderer);
+    }
     if (cell->hoed) {
         view_draw_picture(art, seedling_view_soil(state, spot), x, y, 1.0f, view_white(1.0f),
                           renderer);
@@ -349,7 +403,7 @@ void seedling_view_draw(const seedling_map *map, const seedling_art *art,
     rb_renderer_draw_sprite(
         renderer, &(rb_sprite){.rect = {feet.x - SEEDLING_CELL * 0.5f, bottom - SEEDLING_CELL,
                                         SEEDLING_CELL, SEEDLING_CELL},
-                               .texture = art->seedling,
+                               .texture = art->sheets[SEEDLING_SHEET_OWN],
                                .source = rb_sprite_sheet_cell_region(&VIEW_SHEET, pose.cell),
                                .flip_x = pose.flip_x,
                                .color = view_white(1.0f)});

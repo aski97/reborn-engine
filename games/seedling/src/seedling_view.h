@@ -26,17 +26,22 @@ typedef struct seedling_view {
     rb_vec2 center_previous;
 } seedling_view;
 
+typedef enum seedling_sheet {
+    SEEDLING_SHEET_OWN,  /* the game's: the farmer, the tulip, the pumpkin... */
+    SEEDLING_SHEET_FARM, /* Kenney's: the soil, the carrot, the tools */
+    SEEDLING_SHEET_TOWN, /* Kenney's: the fences */
+    SEEDLING_SHEET_COUNT,
+} seedling_sheet;
+
 /* What the garden is drawn with, beside the map's own. */
 typedef struct seedling_art {
-    rb_texture seedling; /* the game's sheet: the farmer, the tulip, the pumpkin... */
-    rb_texture farm;     /* Kenney's: the soil, the carrot, the tools */
-    rb_font   *font;     /* the builtin one, for the menu and what Space does */
+    rb_texture sheets[SEEDLING_SHEET_COUNT];
+    rb_font   *font; /* the builtin one, for the menu and what Space does */
 } seedling_art;
 
-/* A cell of one of the two sheets. */
 typedef struct seedling_picture {
-    bool farm; /* of the farm's sheet; otherwise of the game's */
-    u32  cell;
+    seedling_sheet sheet;
+    u32            cell;
 } seedling_picture;
 
 /* The cell of the game's sheet that shows the farmer, mirrored or not. */
@@ -71,15 +76,21 @@ seedling_pose seedling_view_pose(const seedling_farmer *farmer);
  */
 seedling_picture seedling_view_soil(const seedling_state *state, seedling_spot spot);
 
+/*
+ * The fence at `spot`: it runs along the edges of what is closed, inside it.
+ * False when there is none, `out` then not to be used.
+ */
+bool seedling_view_fence(const seedling_ground *ground, seedling_spot spot, seedling_picture *out);
+
 /* A plant as far as it is, or dead; `cell` must have one. */
 seedling_picture seedling_view_plant(const seedling_cell *cell);
 
 /*
- * The garden through `camera`: the soil and the plants, the cell the farmer
- * works outlined, bright when Space would do something there; the farmer,
- * between `previous` and where it is now, over what is solid, under what covers
- * it. Then, over the garden, the menu, or in a corner of the window what Space
- * would do. Only inside the game's `render`.
+ * The garden through `camera`: the soil and the plants, the fences of the lots
+ * for sale, the cell the farmer works outlined, bright when Space would do
+ * something there; the farmer, between `previous` and where it is now, over what
+ * is solid, under what covers it. Then, over the garden, the menu, or in a corner of the window
+ * what Space would do. Only inside the game's `render`.
  */
 void seedling_view_draw(const seedling_map *map, const seedling_art *art,
                         const seedling_farmer *previous, const seedling_state *state,

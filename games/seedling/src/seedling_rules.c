@@ -35,7 +35,7 @@ const seedling_cell *seedling_get_cell(const seedling_ground *ground, seedling_s
 
 bool seedling_is_solid(const seedling_ground *ground, seedling_spot spot) {
     const seedling_cell *cell = seedling_get_cell(ground, spot);
-    return cell == NULL || cell->solid;
+    return cell == NULL || cell->solid || cell->closed;
 }
 
 seedling_condition seedling_get_condition(const seedling_tuning *tuning,
@@ -165,7 +165,7 @@ bool seedling_is_place_for(const seedling_state *state, seedling_action action) 
     RB_ASSERT(state != NULL);
     const seedling_cell *cell =
         seedling_get_cell(&state->ground, seedling_front_spot(&state->farmer));
-    if (cell == NULL) {
+    if (cell == NULL || cell->closed) {
         return false;
     }
     seedling_condition condition = seedling_get_condition(&state->tuning, cell);

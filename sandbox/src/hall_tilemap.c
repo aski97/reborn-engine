@@ -4,7 +4,7 @@
  */
 
 /*
- * Hall 1.6, tile maps: Seedling's garden, made with Tiled. On the left the whole
+ * Hall 1.6, tile maps: Seedling's first garden, made with Tiled. On the left the whole
  * map, small, with its objects, a farmer who walks along its paths and past their
  * ends, and the frame of what the camera on the right shows. That camera runs
  * after the farmer, a dot at its center: F puts it on the farmer at once. It
@@ -12,7 +12,7 @@
  * It draws only the cells it sees, its layers in their order with the objects
  * between them. Below, how many cells it drew; C draws all of them, culling off:
  * the picture is the same. Low on the map, the farmer in Tiled's eight flips
- * (this copy's own). Under a tree's top, the objects' frames pass beneath what
+ * (added here). Under a tree's top, the objects' frames pass beneath what
  * covers them.
  */
 #include "sandbox.h"

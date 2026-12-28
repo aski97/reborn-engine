@@ -55,6 +55,9 @@ static void reply_cell(rb_json_writer *json, const seedling_state *rules, seedli
     if (cell == NULL) {
         return;
     }
+    if (cell->closed) {
+        rb_json_write_bool(json, RB_STRING("closed"), true);
+    }
     if (cell->hoed) {
         rb_json_write_bool(json, RB_STRING("hoed"), true);
     }
@@ -144,17 +147,27 @@ static void cmd_state(void *state, rb_app *app, const rb_command_args *args,
     rb_json_write_object_end(json);
 }
 
+/* An area, as the land all planted is too long for one reply. */
 static void cmd_garden(void *state, rb_app *app, const rb_command_args *args,
                        rb_command_reply *reply) {
     (void)app;
-    (void)args;
     const seedling_game   *game = state;
     const seedling_ground *ground = &game->rules.ground;
-    rb_json_writer        *json = rb_command_reply_get_json(reply);
+    u32                    area[4] = {0, 0, ground->width, ground->height};
+    if (args->count != 0 && args->count != RB_ARRAY_COUNT(area)) {
+        rb_command_reply_error(reply, "an area is four numbers: x, y, width, height");
+        return;
+    }
+    for (u32 i = 0; i < args->count; ++i) {
+        if (!rb_command_arg_u32(args, i, &area[i], reply)) {
+            return;
+        }
+    }
+    rb_json_writer *json = rb_command_reply_get_json(reply);
     rb_json_write_array_begin(json, RB_STRING("cells"));
-    for (i32 y = 0; y < (i32)ground->height; ++y) {
-        for (i32 x = 0; x < (i32)ground->width; ++x) {
-            seedling_spot        spot = {x, y};
+    for (u32 y = area[1]; y < ground->height && y - area[1] < area[3]; ++y) {
+        for (u32 x = area[0]; x < ground->width && x - area[0] < area[2]; ++x) {
+            seedling_spot        spot = {(i32)x, (i32)y};
             const seedling_cell *cell = seedling_get_cell(ground, spot);
             if (cell->hoed || cell->wild) {
                 rb_json_write_object_begin(json, RB_STRING_NONE);
@@ -232,13 +245,15 @@ static void cmd_retune(void *state, rb_app *app, const rb_command_args *args,
 static const rb_command_desc SEEDLING_COMMANDS[] = {
     {RB_STRING("seedling.state"), RB_STRING_NONE,
      RB_STRING("the farmer: where, in units, cells and window pixels, facing, walking; the cell in "
-               "front, what Space does there, the menu's buttons, water, seeds, harvest; the part "
+               "front, closed when in a lot for sale, what Space does there, the menu's buttons, "
+               "water, seeds, harvest; the part "
                "of the garden shown"),
      0, 0, cmd_state},
-    {RB_STRING("seedling.garden"), RB_STRING_NONE,
-     RB_STRING("the cells hoed or with wild seeds: their plant, its condition, how far it is (1: "
-               "ripe), seconds since it was watered"),
-     0, 0, cmd_garden},
+    {RB_STRING("seedling.garden"), RB_STRING("[<x> <y> <width> <height>]"),
+     RB_STRING("the cells hoed or with wild seeds, in an area or everywhere: their plant, its "
+               "condition, how far it is (1: ripe), seconds since it was watered; about 160 plants "
+               "fill a reply"),
+     0, 4, cmd_garden},
     {RB_STRING("seedling.restart"), RB_STRING("<seed>"),
      RB_STRING("a new garden; the seed decides where wild seeds appear"), 1, 1, cmd_restart},
     {RB_STRING("seedling.give"), RB_STRING("<plant> <count>"),
@@ -260,12 +275,17 @@ static bool game_init(void *state, rb_app *app) {
     if (!seedling_tuning_load(&tuning)) {
         return false;
     }
-    rb_renderer *renderer = rb_app_get_renderer(app);
-    game->art.seedling = rb_assets_load_texture(assets, RB_STRING("images/seedling.png"), NULL);
-    game->art.farm = rb_assets_load_texture(assets, RB_STRING("images/tiny_farm.png"), NULL);
-    if (!rb_texture_is_valid(renderer, game->art.seedling) ||
-        !rb_texture_is_valid(renderer, game->art.farm)) {
-        return false;
+    rb_renderer           *renderer = rb_app_get_renderer(app);
+    static const rb_string SHEETS[SEEDLING_SHEET_COUNT] = {
+        [SEEDLING_SHEET_OWN] = RB_STRING("images/seedling.png"),
+        [SEEDLING_SHEET_FARM] = RB_STRING("images/tiny_farm.png"),
+        [SEEDLING_SHEET_TOWN] = RB_STRING("images/tiny_town.png"),
+    };
+    for (u32 i = 0; i < SEEDLING_SHEET_COUNT; ++i) {
+        game->art.sheets[i] = rb_assets_load_texture(assets, SHEETS[i], NULL);
+        if (!rb_texture_is_valid(renderer, game->art.sheets[i])) {
+            return false;
+        }
     }
     if (!seedling_map_load(&game->map, assets, renderer, &game->ground)) {
         return false;

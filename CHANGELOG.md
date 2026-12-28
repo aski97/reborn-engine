@@ -80,21 +80,22 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   cell in front, outlined. Space does what the cell asks for (hoe, water, gather, fill the can at the
   well); a corner of the window says it first. Hoed soil takes any seed: a menu beside the cell asks
   which one, and Space plants it from then on; Enter does as Space, but always asks for the seed.
-  Plants grow while watered, then thirst and die; wild seeds appear in the meadow.
+  Plants grow while watered, then thirst and die; wild seeds appear in the meadow. Beside the
+  farmer's land three lots, one with a pond, closed by a fence: seen, not entered yet.
 - Seedling: its numbers are in `assets/tuning.json`, changed without compiling (a build only copies
   the file); a mistake there stops the start, with the reason in the log. `tuning.schema.json`
   describes them to a text editor.
-- Seedling: commands `seedling.state`, `seedling.garden` (the cells worked or with wild
-  seeds), `seedling.restart <seed>`, `seedling.give <plant> <count>`, `seedling.retune` (the numbers
-  read again, the garden left as it is).
+- Seedling: commands `seedling.state`, `seedling.garden` (the cells worked or with wild seeds, in an
+  area if asked), `seedling.restart <seed>`, `seedling.give <plant> <count>`, `seedling.retune` (the
+  numbers read again, the garden left as it is).
 - Sandbox: the quads hall draws two pieces of a sheet from a PNG file; T changes its filter too.
 - Sandbox: a hall for sprite sheets (1.5): a sheet with the cells showing framed, a farmer who walks
   there and back, the flips, a sprite placed by its corner and one by its center.
-- Sandbox: a hall for tile maps (1.6): Seedling's garden whole, with its objects and the frame of what
-  a camera beside it shows; that camera draws only the cells it sees, and says how many. C draws
-  every cell, the picture the same. A row of the map shows Tiled's eight flips. The camera runs after
-  a farmer who walks the paths, and stops at the map's edges: F puts it on the farmer at once, B lets
-  it past the edges.
+- Sandbox: a hall for tile maps (1.6): Seedling's first garden whole, with its objects and the frame
+  of what a camera beside it shows; that camera draws only the cells it sees, and says how many. C
+  draws every cell, the picture the same. A row of the map shows Tiled's eight flips. The camera
+  runs after a farmer who walks the paths, and stops at the map's edges: F puts it on the farmer at
+  once, B lets it past the edges.
 - Sandbox: a hall for an image cut in nine (1.7): a painted frame and its cuts, then a panel that
   changes size, stretched whole and cut in nine; C shows the cuts there too. Below, three scales, the
   image flipped, a panel that turns, one smaller than its corners.
