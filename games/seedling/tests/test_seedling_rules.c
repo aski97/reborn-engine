@@ -32,7 +32,8 @@ static const seedling_tuning TUNING = {
 #define EXPECT_AT(state, ex, ey) RB_EXPECT_VEC2_NEAR((state).farmer.position, ex, ey, 1e-3)
 
 /*
- * `#` solid, `l` the land, `c` land in a lot still closed, `m` the meadow, `w` the well, solid;
+ * `#` solid, `l` the land, `c` land in a lot still closed, `m` the meadow, `t` a tree of the wood
+ * and `w` the well, both solid;
  * every row as long as the first.
  */
 static seedling_ground garden(const char *const *rows, u32 count) {
@@ -41,11 +42,12 @@ static seedling_ground garden(const char *const *rows, u32 count) {
         for (u32 x = 0; x < ground.width; ++x) {
             char           at = rows[y][x];
             seedling_cell *cell = &ground.cells[y * ground.width + x];
-            cell->solid = at == '#' || at == 'w';
+            cell->solid = at == '#' || at == 'w' || at == 't';
             cell->closed = at == 'c';
             cell->place = at == 'l' || at == 'c' ? SEEDLING_PLACE_LAND
                           : at == 'm'            ? SEEDLING_PLACE_MEADOW
                           : at == 'w'            ? SEEDLING_PLACE_WELL
+                          : at == 't'            ? SEEDLING_PLACE_WOOD
                                                  : SEEDLING_PLACE_NONE;
         }
     }
@@ -268,10 +270,10 @@ static bool act(seedling_state *state, seedling_action action, seedling_event_ty
     return events.count == 1 && events.items[0].type == type;
 }
 
-/* Whether nothing is done: an event says so when something is missing, none when nothing is. */
+/* Whether nothing is done: an event says why when there is a reason to tell. */
 static bool refused(seedling_state *state, seedling_action action) {
     seedling_events events;
-    seedling_lack   lack = seedling_get_lack(state, action);
+    seedling_lack   lack = seedling_get_refusal(state, action);
     if (seedling_can_act(state, action)) {
         return false;
     }
@@ -523,6 +525,30 @@ RB_TEST(seedling_rules, the_actions_of_a_step_are_done_in_order) {
     RB_EXPECT(events.items[1].type == SEEDLING_EVENT_PLANTED);
     RB_EXPECT(events.items[2].type == SEEDLING_EVENT_WATERED);
     RB_EXPECT(condition(&state) == SEEDLING_CONDITION_GROWING);
+}
+
+/* Told only of ground, or trees, that would be worked if they were the farmer's. */
+RB_TEST(seedling_rules, what_is_not_the_farmers_is_refused_with_the_reason) {
+    const struct {
+        const char     *front;
+        seedling_action action;
+        seedling_lack   lack;
+    } cases[] = {{"m", HOE, SEEDLING_LACK_LAND},  {".", HOE, SEEDLING_LACK_LAND},
+                 {"t", HOE, SEEDLING_LACK_LAND},  {"c", HOE, SEEDLING_LACK_LOT},
+                 {"#", HOE, SEEDLING_LACK_NONE},  {"w", HOE, SEEDLING_LACK_NONE},
+                 {"l", HOE, SEEDLING_LACK_NONE},  {"w", FILL, SEEDLING_LACK_ROOM},
+                 {"m", FILL, SEEDLING_LACK_NONE}, {"l", CARROT, SEEDLING_LACK_NONE}};
+    for (u32 i = 0; i < RB_ARRAY_COUNT(cases); ++i) {
+        const char *const rows[] = {".", cases[i].front};
+        seedling_ground   ground = garden(rows, RB_ARRAY_COUNT(rows));
+        seedling_state    state;
+        seedling_start(&state, &TUNING, &ground, (rb_vec2){8.0f, 8.0f}, 1);
+        RB_EXPECT(seedling_get_refusal(&state, cases[i].action) == cases[i].lack);
+        RB_EXPECT(cases[i].lack == SEEDLING_LACK_NONE || refused(&state, cases[i].action));
+        /* Past the garden's edge there is nothing to tell. */
+        state.farmer.facing = SEEDLING_FACING_UP;
+        RB_EXPECT(seedling_get_refusal(&state, cases[i].action) == SEEDLING_LACK_NONE);
+    }
 }
 
 /* A tree on the land: its cell is not soil. */

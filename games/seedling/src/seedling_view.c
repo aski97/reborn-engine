@@ -250,12 +250,24 @@ static seedling_picture view_tool_picture(seedling_tool tool, u32 level) {
 seedling_picture seedling_view_lack(seedling_lack lack, seedling_obstacle obstacle,
                                     seedling_plant plant) {
     RB_ASSERT(lack != SEEDLING_LACK_NONE);
-    if (lack == SEEDLING_LACK_TOOL) {
+    switch (lack) {
+    case SEEDLING_LACK_TOOL: {
         seedling_clearing clearing = seedling_obstacle_clearing(obstacle);
         return view_tool_picture(clearing.tool, clearing.level);
     }
-    return view_tile(lack == SEEDLING_LACK_WATER ? SEEDLING_TILE_CAN_EMPTY
-                                                 : VIEW_PLANTS[plant].seeds);
+    case SEEDLING_LACK_WATER:
+        return view_tile(SEEDLING_TILE_CAN_EMPTY);
+    case SEEDLING_LACK_ROOM:
+        return view_tile(SEEDLING_TILE_CAN);
+    case SEEDLING_LACK_LAND:
+        return view_tile(SEEDLING_TILE_HOE_CROSSED);
+    case SEEDLING_LACK_LOT:
+        return view_tile(SEEDLING_TILE_SIGN);
+    case SEEDLING_LACK_SEEDS:
+    case SEEDLING_LACK_NONE:
+        break;
+    }
+    return view_tile(VIEW_PLANTS[plant].seeds);
 }
 
 /* Enough to be seen, not to be in the way of the next cells. */
@@ -271,7 +283,8 @@ void seedling_view_show(seedling_view *view, const seedling_state *state,
                 .time_left = VIEW_BUBBLE_SECONDS,
                 .spot = event->spot,
                 .below = state->farmer.facing == SEEDLING_FACING_DOWN,
-                .picture = seedling_view_lack(event->lack, event->obstacle, event->plant)};
+                .picture = seedling_view_lack(event->lack, event->obstacle, event->plant),
+                .says = seedling_input_lack_label(event->lack, event->obstacle)};
         }
     }
 }
@@ -577,20 +590,26 @@ static void view_draw_row(const seedling_art *art, const rb_ui_layout *layout, r
 
 /*
  * What Space would do, what is missing for it, or the job under way, at the bottom
- * left; no box when there is none of them.
+ * left; with none of them why the last thing asked was refused, as long as its bubble
+ * lasts, or no box.
  */
-static void view_draw_use(const seedling_art *art, const seedling_state *state, seedling_use use,
-                          seedling_action action, const rb_camera2d *camera, rb_vec2 window,
-                          rb_arena *frame, rb_renderer *renderer) {
-    if (use == SEEDLING_USE_NOTHING) {
+static void view_draw_use(const seedling_art *art, const seedling_bubble *bubble,
+                          const seedling_state *state, seedling_use use, seedling_action action,
+                          const rb_camera2d *camera, rb_vec2 window, rb_arena *frame,
+                          rb_renderer *renderer) {
+    if (use == SEEDLING_USE_NOTHING && bubble->time_left <= 0.0f) {
         return;
     }
     rb_string        text;
     seedling_picture picture;
-    if (use == SEEDLING_USE_LACK) {
-        text = seedling_input_lack_label(state, action);
-        picture = seedling_view_lack(seedling_get_lack(state, action),
-                                     seedling_front_obstacle(state), action.plant);
+    if (use == SEEDLING_USE_NOTHING) {
+        text = bubble->says;
+        picture = bubble->picture;
+    } else if (use == SEEDLING_USE_LACK) {
+        seedling_lack     lack = seedling_get_lack(state, action);
+        seedling_obstacle obstacle = seedling_front_obstacle(state);
+        text = seedling_input_lack_label(lack, obstacle);
+        picture = seedling_view_lack(lack, obstacle, action.plant);
     } else {
         text = use == SEEDLING_USE_CHOOSE ? seedling_action_name(action.type)
                                           : seedling_input_label(state, action, frame);
@@ -603,8 +622,8 @@ static void view_draw_use(const seedling_art *art, const seedling_state *state, 
     rb_rect box =
         rb_ui_layout_rect(&layout, RB_UI_ANCHOR_BOTTOM_LEFT, 4.0f, 4.0f, width, VIEW_ROW_HEIGHT);
     view_draw_box(box, layout.unit, renderer);
-    view_draw_row(art, &layout, box, picture, text, use == SEEDLING_USE_LACK ? 0.6f : 1.0f,
-                  renderer);
+    bool refused = use == SEEDLING_USE_LACK || use == SEEDLING_USE_NOTHING;
+    view_draw_row(art, &layout, box, picture, text, refused ? 0.6f : 1.0f, renderer);
 }
 
 static void view_draw_menu(const seedling_art *art, const seedling_state *state,
@@ -657,7 +676,7 @@ void seedling_view_draw(const seedling_view *view, const seedling_map *map, cons
         seedling_input_menu(input, state, camera, window, frame, &menu);
         view_draw_menu(art, state, &menu, &input->ui, renderer);
     } else {
-        view_draw_use(art, state, use, action, camera, window, frame, renderer);
+        view_draw_use(art, &view->bubble, state, use, action, camera, window, frame, renderer);
     }
 }
 

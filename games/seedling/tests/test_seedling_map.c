@@ -122,6 +122,12 @@ RB_TEST(seedling_map, the_games_map_has_its_land_its_lots_and_its_water) {
         RB_EXPECT(seedling_map_get_prop(&map, (seedling_spot){32, 13}) == SEEDLING_PROP_STALL);
         RB_EXPECT(seedling_map_get_prop(&map, (seedling_spot){27, 14}) == SEEDLING_PROP_COUNT);
         RB_EXPECT(seedling_map_get_prop(&map, (seedling_spot){-1, 0}) == SEEDLING_PROP_COUNT);
+        /* The wood, and a pine alone in the meadow, are not to chop; the stall is no tree. */
+        const seedling_cell *wood = seedling_get_cell(&ground, (seedling_spot){2, 20});
+        const seedling_cell *pine = seedling_get_cell(&ground, (seedling_spot){11, 7});
+        const seedling_cell *stall = seedling_get_cell(&ground, (seedling_spot){32, 13});
+        RB_EXPECT(wood->place == SEEDLING_PLACE_WOOD && pine->place == SEEDLING_PLACE_WOOD);
+        RB_EXPECT(stall->place == SEEDLING_PLACE_NONE);
         /* A layer with tiles of the other sheet has none of them. */
         RB_EXPECT(seedling_map_check_props(map.tiles, map.props));
         RB_EXPECT(!seedling_map_check_props(map.tiles, map.ground));

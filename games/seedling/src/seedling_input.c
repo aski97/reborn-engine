@@ -74,7 +74,7 @@ rb_string seedling_input_label(const seedling_state *state, seedling_action acti
     return name;
 }
 
-rb_string seedling_input_lack_label(const seedling_state *state, seedling_action action) {
+rb_string seedling_input_lack_label(seedling_lack lack, seedling_obstacle obstacle) {
     /* By level, from the first. */
     static const rb_string TOOLS[SEEDLING_TOOL_COUNT][SEEDLING_TOOL_LEVEL_MAX] = {
         [SEEDLING_TOOL_AXE] = {RB_STRING("needs an axe"), RB_STRING("needs a better axe")},
@@ -82,19 +82,24 @@ rb_string seedling_input_lack_label(const seedling_state *state, seedling_action
                                    RB_STRING("needs a better pickaxe")},
         [SEEDLING_TOOL_SCYTHE] = {RB_STRING("needs a scythe")},
     };
-    RB_ASSERT(state != NULL);
-    switch (seedling_get_lack(state, action)) {
+    switch (lack) {
     case SEEDLING_LACK_NONE:
         break;
     case SEEDLING_LACK_TOOL: {
         /* Only an obstacle asks for a tool, so there is one, and its level is 1 at least. */
-        seedling_clearing clearing = seedling_obstacle_clearing(seedling_front_obstacle(state));
+        seedling_clearing clearing = seedling_obstacle_clearing(obstacle);
         return TOOLS[clearing.tool][clearing.level - 1];
     }
     case SEEDLING_LACK_WATER:
         return RB_STRING("the can is empty");
     case SEEDLING_LACK_SEEDS:
         return RB_STRING("no seeds");
+    case SEEDLING_LACK_ROOM:
+        return RB_STRING("the can is full");
+    case SEEDLING_LACK_LAND:
+        return RB_STRING("not your land");
+    case SEEDLING_LACK_LOT:
+        return RB_STRING("for sale");
     }
     return RB_STRING_NONE;
 }
@@ -126,6 +131,12 @@ seedling_use seedling_input_use(const seedling_input *input, const seedling_stat
         if (seedling_get_lack(state, input_action_at(i)) != SEEDLING_LACK_NONE) {
             *out = input_action_at(i);
             return SEEDLING_USE_LACK;
+        }
+    }
+    for (u32 i = 0; i < SEEDLING_MAX_CHOICES; ++i) {
+        if (seedling_get_refusal(state, input_action_at(i)) != SEEDLING_LACK_NONE) {
+            *out = input_action_at(i);
+            break;
         }
     }
     return SEEDLING_USE_NOTHING;
@@ -327,7 +338,8 @@ static bool input_take(seedling_input *input, const rb_event *event, const seedl
     if (use == SEEDLING_USE_CHOOSE) {
         menu_open(input);
     }
-    return use == SEEDLING_USE_ACT || use == SEEDLING_USE_LACK;
+    return use == SEEDLING_USE_ACT || use == SEEDLING_USE_LACK ||
+           (use == SEEDLING_USE_NOTHING && seedling_get_refusal(state, *out) != SEEDLING_LACK_NONE);
 }
 
 bool seedling_input_event(seedling_input *input, const rb_event *event, const seedling_state *state,

@@ -270,6 +270,21 @@ RB_TEST(seedling_view, what_is_missing_has_a_picture_for_each_level) {
         seedling_view_lack(SEEDLING_LACK_SEEDS, SEEDLING_OBSTACLE_NONE, SEEDLING_PLANT_TULIP)));
 }
 
+RB_TEST(seedling_view, each_reason_of_a_refusal_has_its_own_picture) {
+    const struct {
+        seedling_lack lack;
+        seedling_tile tile;
+    } cases[] = {{SEEDLING_LACK_WATER, SEEDLING_TILE_CAN_EMPTY},
+                 {SEEDLING_LACK_ROOM, SEEDLING_TILE_CAN},
+                 {SEEDLING_LACK_LAND, SEEDLING_TILE_HOE_CROSSED},
+                 {SEEDLING_LACK_LOT, SEEDLING_TILE_SIGN}};
+    for (u32 i = 0; i < RB_ARRAY_COUNT(cases); ++i) {
+        seedling_picture picture =
+            seedling_view_lack(cases[i].lack, SEEDLING_OBSTACLE_NONE, SEEDLING_PLANT_NONE);
+        RB_EXPECT(same(picture, (seedling_picture){SEEDLING_SHEET_TILES, cases[i].tile}));
+    }
+}
+
 /* For a second, on the side of the cell where the farmer is not. */
 RB_TEST(seedling_view, a_bubble_shows_what_was_missing_then_goes) {
     const seedling_events refused = {.items = {{.type = SEEDLING_EVENT_REFUSED,
@@ -291,6 +306,7 @@ RB_TEST(seedling_view, a_bubble_shows_what_was_missing_then_goes) {
         RB_EXPECT(view.bubble.below == (facing == SEEDLING_FACING_DOWN));
     }
     RB_EXPECT(view.bubble.spot.x == 4 && view.bubble.spot.y == 5);
+    RB_EXPECT_EQ_STR(view.bubble.says, "needs an axe");
     for (u32 i = 0; i < 50; ++i) {
         seedling_view_update(&view, &state, WINDOW, DT);
     }

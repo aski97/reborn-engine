@@ -13,9 +13,9 @@
  * is a menu to choose from: Enter always opens it; Space does the last choice, or
  * the only thing that can be done, and opens it when there is neither. Held,
  * Space goes on with the same work at each new cell that takes it. Where
- * something is missing, as the tool for a tree, they ask for it all the same: the
- * rules refuse, and the player is told why. During a job neither key begins
- * anything. The menu's widgets are here, their look is the view's.
+ * something is missing, as the tool for a tree, or the land is not the farmer's,
+ * they ask for it all the same: the rules refuse, and the player is told why. During a job neither
+ * key begins anything. The menu's widgets are here, their look is the view's.
  */
 #ifndef SEEDLING_INPUT_H
 #define SEEDLING_INPUT_H
@@ -88,7 +88,8 @@ bool seedling_input_repeat(seedling_input *input, const seedling_state *state,
 
 /*
  * What Space would do, menu closed: ACT sets `out`, CHOOSE to the first that can
- * be chosen, LACK to what cannot be done. NOTHING during a job.
+ * be chosen, LACK to what cannot be done, NOTHING to what the rules would refuse
+ * with a reason, if there is one. NOTHING during a job.
  */
 seedling_use seedling_input_use(const seedling_input *input, const seedling_state *state,
                                 seedling_action *out);
@@ -105,8 +106,11 @@ void seedling_input_menu(const seedling_input *input, const seedling_state *stat
 rb_string seedling_input_label(const seedling_state *state, seedling_action action,
                                rb_arena *frame);
 
-/* What is missing for the action, as the player reads it: "needs an axe"; empty if nothing is. */
-rb_string seedling_input_lack_label(const seedling_state *state, seedling_action action);
+/*
+ * What is missing, as the player reads it: "needs an axe", for a tool the one that
+ * clears `obstacle`; empty if nothing is.
+ */
+rb_string seedling_input_lack_label(seedling_lack lack, seedling_obstacle obstacle);
 
 /*
  * The window as the interface measures it. A unit is half as large as the

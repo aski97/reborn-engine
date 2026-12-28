@@ -209,6 +209,12 @@ rb_string seedling_lack_name(seedling_lack lack) {
         return RB_STRING("water");
     case SEEDLING_LACK_SEEDS:
         return RB_STRING("seeds");
+    case SEEDLING_LACK_ROOM:
+        return RB_STRING("room");
+    case SEEDLING_LACK_LAND:
+        return RB_STRING("land");
+    case SEEDLING_LACK_LOT:
+        return RB_STRING("lot");
     }
     return RB_STRING("unknown");
 }
@@ -311,11 +317,36 @@ seedling_lack seedling_get_lack(const seedling_state *state, seedling_action act
     return SEEDLING_LACK_NONE;
 }
 
+/* Ground, or trees, that would be worked if it were the farmer's: not a wall, not the stall. */
+static bool action_is_on_others_land(const seedling_cell *cell) {
+    bool ground = !cell->solid &&
+                  (cell->place == SEEDLING_PLACE_NONE || cell->place == SEEDLING_PLACE_MEADOW);
+    return ground || cell->place == SEEDLING_PLACE_WOOD;
+}
+
+seedling_lack seedling_get_refusal(const seedling_state *state, seedling_action action) {
+    RB_ASSERT(state != NULL);
+    const seedling_cell *cell =
+        seedling_get_cell(&state->ground, seedling_front_spot(&state->farmer));
+    if (cell == NULL) {
+        return SEEDLING_LACK_NONE;
+    }
+    if (cell->closed) {
+        return SEEDLING_LACK_LOT;
+    }
+    if (action.type == SEEDLING_ACTION_HOE && action_is_on_others_land(cell)) {
+        return SEEDLING_LACK_LAND;
+    }
+    if (action.type == SEEDLING_ACTION_FILL && seedling_is_place_for(state, action) &&
+        state->water >= state->tuning.can_doses) {
+        return SEEDLING_LACK_ROOM;
+    }
+    return seedling_get_lack(state, action);
+}
+
 bool seedling_can_act(const seedling_state *state, seedling_action action) {
-    /* A full can lacks nothing: there is only no reason to fill it. */
-    bool full = action.type == SEEDLING_ACTION_FILL && state->water >= state->tuning.can_doses;
     return seedling_is_place_for(state, action) &&
-           seedling_get_lack(state, action) == SEEDLING_LACK_NONE && !full;
+           seedling_get_refusal(state, action) == SEEDLING_LACK_NONE;
 }
 
 /* What is taken leaves the soil hoed, ready for another seed. */
@@ -414,7 +445,7 @@ static void job_begin(seedling_state *state, seedling_action action, seedling_ev
     if (state->job.active) {
         return;
     }
-    seedling_lack lack = seedling_get_lack(state, action);
+    seedling_lack lack = seedling_get_refusal(state, action);
     if (lack != SEEDLING_LACK_NONE) {
         event_put(events, (seedling_event){.type = SEEDLING_EVENT_REFUSED,
                                            .spot = seedling_front_spot(&state->farmer),

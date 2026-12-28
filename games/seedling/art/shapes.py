@@ -64,6 +64,21 @@ def shade(palette, mask):
     return tile
 
 
+def field(palette, mask, variant):
+    """The ground of the player's land and of the lots: dry grass, with crumbs of earth."""
+    grass, ramp, inside = palette["grass"], palette["field"], region(mask, 1, 1, 4)
+    tile = Canvas(CELL, CELL, grass[1])
+    edge = mix(ramp[1], grass[3], 0.6)
+    for y in range(CELL):
+        for x in range(CELL):
+            if inside(x, y):
+                tile.put(x, y, ramp[1] if inside(x, y - 1) else edge)
+    rnd = random.Random(variant * 5 + 3)
+    for color, most in ((ramp[2], 3), (ramp[2], 3), (ramp[0], 3), (ramp[3], 2)):
+        tile.rect(rnd.randint(2, 11), rnd.randint(3, 12), rnd.randint(2, most), 1, color)
+    return tile
+
+
 def path(palette, mask, variant):
     grass, ramp, inside = palette["grass"], palette["path"], region(mask, 3, 1.4, 5)
     tile = Canvas(CELL, CELL, grass[1])
@@ -93,10 +108,10 @@ def path(palette, mask, variant):
 
 
 def pond(palette, mask, variant):
-    """`variant`: 0, or 1 and 2, with ripples, which need water on every side."""
-    grass, bank, ramp = palette["grass"], palette["path"], palette["water"]
+    """In a field. `variant`: 0, or 1 and 2, with ripples, which need water on every side."""
+    around, bank, ramp = palette["field"], palette["path"], palette["water"]
     land, water = region(mask, 1, 0.8, 5), region(mask, 3, 0.8, 5)
-    tile = Canvas(CELL, CELL, grass[1])
+    tile = Canvas(CELL, CELL, around[1])
     for y in range(CELL):
         for x in range(CELL):
             if water(x, y):

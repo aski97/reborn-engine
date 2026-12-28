@@ -1,6 +1,7 @@
 ; The colors, four for each material, from the light to the dark. The outline of a
 ; figure is not here: it is the darkest color it touches, darker still.
 grass   b9cf6b a3c05a 8fae4e 7a9944
+field   cdcc82 bebe6e bab065 b08e58
 path    ecd0a0 dfbb86 cda26e b58758
 soil    a9744c 94613f 7c4e35 633c2b
 wet     7a5140 674134 553329 432720

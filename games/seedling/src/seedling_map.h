@@ -9,14 +9,15 @@
  *
  * What the game looks for by name: the layers of tiles `ground` and `details`,
  * drawn under everything; `props`, what stands on the ground and stays, whose tiles
- * are those of the props' sheet; `solid` (every cell with a tile stops the farmer),
- * never drawn; one layer for each kind of obstacle, `weeds`, `trees`, `stones`,
- * `trunks`, `boulders` and `brambles`: their tiles are for who looks at the map, the
- * game draws its own, since they are cleared; the point `start`, where the farmer's feet
- * begin, in a cell that does not stop the farmer; the rectangles, one or more of
- * each, that mark the cells they touch: `land` (the player's), `lot` (land for
- * sale, closed until it is bought; its fence is not in the map), `meadow` (where
- * wild seeds appear) and `well` (where the can is filled, a pond in a lot too).
+ * are those of the props' sheet, the trees among them the wood; `solid` (every cell
+ * with a tile stops the farmer), never drawn; one layer for each kind of obstacle,
+ * `weeds`, `trees`, `stones`, `trunks`, `boulders` and `brambles`: their tiles are for
+ * who looks at the map, the game draws its own, since they are cleared; the point
+ * `start`, where the farmer's feet begin, in a cell that does not stop the farmer; the
+ * rectangles, one or more of each, that mark the cells they touch: `land` (the
+ * player's), `lot` (land for sale, closed until it is bought; its fence is not in the
+ * map), `meadow` (where wild seeds appear) and `well` (where the can is filled, a pond
+ * in a lot too).
  */
 #ifndef SEEDLING_MAP_H
 #define SEEDLING_MAP_H

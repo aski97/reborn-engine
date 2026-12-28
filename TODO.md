@@ -148,8 +148,8 @@ Seedling's shop and a settings page in each game
       thing's own shade (ADR seedling-0001). More crops and the customers are drawn when they come
   - [x] Its sources as text and code, the map too; a script writes the images and the pictures' names
   - [x] A farmer, trees and buildings taller than a cell, drawn by rows, the nearer over the farther
-- [ ] The player's land told apart from the meadow, and why nothing can be done where the cell is not
-      one for it (soil not hoed, grass that is not the player's)
+- [x] The player's land told apart from the meadow, and why nothing can be done where the cell is not
+      one for it: grass that is not the player's, a lot for sale, a can already full
 - [ ] Animations: the farmer working, the plants, the water
 - [ ] Sounds, and music in the background: the first game with music (see Audio in the backlog)
 

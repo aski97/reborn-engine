@@ -138,13 +138,12 @@ def read_garden(path):
 class Garden:
     """The map's layers, whose tiles for the ground are added to the sheet as they are met."""
 
-    def __init__(self, grid, palette, tiles, prop_names):
+    def __init__(self, grid, places, palette, tiles, prop_names):
         self.grid, self.palette, self.tiles, self.prop_names = grid, palette, tiles, prop_names
         self.width, self.height = len(grid[0]), len(grid)
+        self.fields = [numbers for name, numbers in places if name in ("land", "lot")]
         self.added = {}
         self.tufts, self.flowers = shapes.tufts(palette), shapes.flowers(palette)
-        # Flowers grow above the path: the land below is worked.
-        self.path_row = next((y for y, row in enumerate(grid) if "=" in row), 0)
         rnd = random.Random(11)
         self.patches = [(rnd.uniform(0, self.width), rnd.uniform(0, self.height),
                          rnd.uniform(2.0, 4.2)) for _ in range(34)]
@@ -153,9 +152,16 @@ class Garden:
         """Past the edge, what is at the edge."""
         return self.grid[max(0, min(y, self.height - 1))][max(0, min(x, self.width - 1))]
 
+    def is_field(self, x, y):
+        """The player's land, or a lot's: what can be worked looks like no other ground."""
+        return any(left <= x < left + width and top <= y < top + height
+                   for left, top, width, height in self.fields)
+
     def is_shaded(self, x, y):
         if self.at(x, y) == "#":
             return True
+        if self.is_field(x, y):
+            return False
         if any(self.at(x + i, y + j) in "=~" for i in (-1, 0, 1) for j in (-1, 0, 1)):
             return False
         return any(((x - px) / 1.5) ** 2 + (y - py) ** 2 < r * r for px, py, r in self.patches)
@@ -181,19 +187,24 @@ class Garden:
                                     ("pond", shapes.pond, 3 if surrounded else 1))
             variant = self.random_at("ground", x, y).randrange(variants)
             return self.tile(f"{name}_{mask}_{variant}", lambda: draw(self.palette, mask, variant))
+        if self.is_field(x, y):
+            mask = shapes.joins(self.is_field, x, y)
+            variant = self.random_at("ground", x, y).randrange(5)
+            return self.tile(f"field_{mask}_{variant}",
+                             lambda: shapes.field(self.palette, mask, variant))
         if not self.is_shaded(x, y):
             return self.tile("grass", lambda: Canvas(CELL, CELL, self.palette["grass"][1]))
         mask = shapes.joins(self.is_shaded, x, y)
         return self.tile(f"shade_{mask}", lambda: shapes.shade(self.palette, mask))
 
     def detail(self, x, y):
-        if self.at(x, y) != "." and self.at(x, y) not in OBSTACLES:
+        if self.at(x, y) != "." or self.is_field(x, y):
             return 0
         rnd = self.random_at("details", x, y)
         chance = rnd.random()
-        if y < self.path_row and chance < 0.05:
+        if chance < 0.12:
             name, tiles = "flowers", self.flowers
-        elif chance < 0.26:
+        elif chance < 0.5:
             name, tiles = "tufts", self.tufts
         else:
             return 0
@@ -219,9 +230,9 @@ class Garden:
         return self.prop_names.index(name)
 
 
-def make_layers(grid, palette, tiles, prop_names):
+def make_layers(grid, places, palette, tiles, prop_names):
     """By name, the numbers of the cells' tiles. Adds the ground's to `tiles`."""
-    garden = Garden(grid, palette, tiles, prop_names)
+    garden = Garden(grid, places, palette, tiles, prop_names)
     cells = [(x, y) for y in range(garden.height) for x in range(garden.width)]
     names = list(tiles)
     solid = names.index("solid") + 1
@@ -402,7 +413,7 @@ def main():
     check_farmer(farmer)
     props = shapes.props(palette)
     grid, places = read_garden(ART / "garden.txt")
-    layers = make_layers(grid, palette, tiles, list(props))
+    layers = make_layers(grid, places, palette, tiles, list(props))
     garden = make_map(layers, len(grid[0]), len(grid), places, len(tiles), len(props))
 
     # The farmer to the shoulders.

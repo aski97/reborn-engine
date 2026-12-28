@@ -41,12 +41,13 @@ typedef struct seedling_picture {
     u32            cell;
 } seedling_picture;
 
-/* Beside the cell of an action refused: what it needed. */
+/* Beside the cell of an action refused: why. */
 typedef struct seedling_bubble {
     f32              time_left; /* seconds; 0: none */
     seedling_spot    spot;
     bool             below; /* under the cell: over it is the farmer */
     seedling_picture picture;
+    rb_string        says; /* the same in words, for the corner of the window */
 } seedling_bubble;
 
 typedef struct seedling_view {
@@ -111,7 +112,8 @@ seedling_picture seedling_view_obstacle(seedling_obstacle obstacle, seedling_spo
 
 /*
  * What is missing, which is not nothing: the tool that clears `obstacle`, of the
- * level it takes, the empty can, the seeds of `plant`.
+ * level it takes, the seeds of `plant`, the can empty or full, a hoe crossed out
+ * where the land is not the farmer's, the sign of a lot for sale.
  */
 seedling_picture seedling_view_lack(seedling_lack lack, seedling_obstacle obstacle,
                                     seedling_plant plant);
@@ -126,7 +128,7 @@ seedling_picture seedling_view_lack(seedling_lack lack, seedling_obstacle obstac
  * job is under way, orange when something is missing for it, the bar of that job, the
  * bubble.
  * Then the menu, or in a corner of the window what Space would do, what is missing for
- * it, or the job under way. Only inside the game's `render`.
+ * it, the job under way, or the bubble's words. Only inside the game's `render`.
  */
 void seedling_view_draw(const seedling_view *view, const seedling_map *map, const seedling_art *art,
                         const seedling_farmer *previous, const seedling_state *state,

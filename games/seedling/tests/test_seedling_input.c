@@ -183,7 +183,6 @@ RB_TEST(seedling_input, space_does_what_the_cell_asks_for) {
          SEEDLING_USE_ACT,
          SEEDLING_ACTION_GATHER},
         {{.hoed = true}, SEEDLING_USE_CHOOSE, SEEDLING_ACTION_PLANT},
-        {{.place = SEEDLING_PLACE_MEADOW}, SEEDLING_USE_NOTHING, SEEDLING_ACTION_HOE},
         {{.place = SEEDLING_PLACE_LAND, .obstacle = SEEDLING_OBSTACLE_WEEDS},
          SEEDLING_USE_ACT,
          SEEDLING_ACTION_PULL},
@@ -202,6 +201,40 @@ RB_TEST(seedling_input, space_does_what_the_cell_asks_for) {
         RB_EXPECT(tap(&at, RB_KEY_SPACE, &action) == asks);
         RB_EXPECT(!asks || action.type == cases[i].does);
         RB_EXPECT(at.input.menu_open == (cases[i].use == SEEDLING_USE_CHOOSE));
+    }
+}
+
+static rb_string lack_label(scene *at, seedling_action action) {
+    return seedling_input_lack_label(seedling_get_refusal(&at->state, action),
+                                     seedling_front_obstacle(&at->state));
+}
+
+/* Where there is nothing to do: both keys ask, for the rules to say why, but for a building. */
+RB_TEST(seedling_input, where_nothing_can_be_done_the_reason_is_asked_for) {
+    const struct {
+        seedling_cell cell;
+        const char   *says; /* NULL: nothing */
+    } cases[] = {
+        {{.place = SEEDLING_PLACE_MEADOW}, "not your land"},
+        {{.place = SEEDLING_PLACE_WOOD, .solid = true}, "not your land"},
+        {{.place = SEEDLING_PLACE_LAND, .closed = true}, "for sale"},
+        {{.place = SEEDLING_PLACE_LAND, .closed = true, .obstacle = SEEDLING_OBSTACLE_TREE},
+         "for sale"},
+        {{.place = SEEDLING_PLACE_WELL, .solid = true}, "the can is full"},
+        {{.solid = true}, NULL},
+    };
+    static scene at;
+    for (u32 i = 0; i < RB_ARRAY_COUNT(cases); ++i) {
+        scene_start(&at);
+        *front(&at) = cases[i].cell;
+        seedling_action action;
+        RB_EXPECT(seedling_input_use(&at.input, &at.state, &action) == SEEDLING_USE_NOTHING);
+        RB_EXPECT(tap(&at, RB_KEY_ENTER, &action) == (cases[i].says != NULL));
+        RB_EXPECT(tap(&at, RB_KEY_SPACE, &action) == (cases[i].says != NULL));
+        RB_EXPECT(!at.input.menu_open && !at.input.work.any);
+        if (cases[i].says != NULL) {
+            RB_EXPECT_EQ_STR(lack_label(&at, action), cases[i].says);
+        }
     }
 }
 
@@ -232,11 +265,11 @@ RB_TEST(seedling_input, what_is_missing_is_told) {
         }
         seedling_action action;
         RB_EXPECT(seedling_input_use(&at.input, &at.state, &action) == SEEDLING_USE_LACK);
-        RB_EXPECT_EQ_STR(seedling_input_lack_label(&at.state, action), cases[i].says);
+        RB_EXPECT_EQ_STR(lack_label(&at, action), cases[i].says);
         RB_EXPECT(tap(&at, RB_KEY_SPACE, &action) && !at.input.work.any);
         at.state.tools[SEEDLING_TOOL_AXE] = 1;
         at.state.tools[SEEDLING_TOOL_PICKAXE] = 1;
-        rb_string better = seedling_input_lack_label(&at.state, action);
+        rb_string better = lack_label(&at, action);
         if (cases[i].better == NULL) {
             RB_EXPECT_EQ_UINT(better.length, 0);
         } else {
@@ -411,7 +444,7 @@ RB_TEST(seedling_input, a_space_let_go_in_the_menu_is_not_held) {
     RB_EXPECT(!repeats(&at, &action));
 }
 
-/* Pressed where there is nothing to do, it does not go back to an older work. */
+/* Pressed where it is refused, it does not go back to an older work. */
 RB_TEST(seedling_input, a_held_space_that_did_nothing_has_nothing_to_go_on_with) {
     static scene at;
     scene_start(&at);
@@ -419,7 +452,7 @@ RB_TEST(seedling_input, a_held_space_that_did_nothing_has_nothing_to_go_on_with)
     RB_EXPECT(tap(&at, RB_KEY_SPACE, &action));
     move_on(&at);
     front(&at)->place = SEEDLING_PLACE_MEADOW;
-    RB_EXPECT(!press(&at, RB_KEY_SPACE, &action));
+    RB_EXPECT(press(&at, RB_KEY_SPACE, &action) && !seedling_can_act(&at.state, action));
     move_on(&at);
     RB_EXPECT(!repeats(&at, &action));
 }
@@ -496,10 +529,6 @@ RB_TEST(seedling_input, enter_does_the_only_thing_a_cell_is_for) {
     at.state.water = 0;
     RB_EXPECT(tap(&at, RB_KEY_ENTER, &action) && tap(&at, RB_KEY_SPACE, &action));
     RB_EXPECT(action.type == SEEDLING_ACTION_WATER && !at.input.menu_open);
-    /* A full can lacks nothing. */
-    *front(&at) = (seedling_cell){.place = SEEDLING_PLACE_WELL, .solid = true};
-    at.state.water = TUNING.can_doses;
-    RB_EXPECT(!tap(&at, RB_KEY_ENTER, &action) && !tap(&at, RB_KEY_SPACE, &action));
 }
 
 /* The player reads what each is for: at the well the can is filled, no plant is watered. */

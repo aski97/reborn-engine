@@ -116,7 +116,13 @@ seedling.state
 screen.capture well.png
 input.tap space
 step 80
-# Left and up into the meadow, to wild seeds
+# Full, it is not filled again: the reason is told
+input.tap space
+step 6
+seedling.state
+screen.capture full_can.png
+# Left and up into the meadow, to wild seeds; where they were there is nothing to do: it is not the
+# farmer's land
 input.key left down
 step 133
 input.key left up
@@ -128,6 +134,10 @@ screen.capture meadow.png
 input.tap space
 step 40
 seedling.state
+input.tap space
+step 6
+seedling.state
+screen.capture not_your_land.png
 # Numbers read again, seeds given
 seedling.retune
 seedling.give pumpkin 2
@@ -332,6 +342,10 @@ screen.capture walking.png
 step 110
 seedling.state
 screen.capture lot.png
+input.tap space
+step 6
+seedling.state
+screen.capture for_sale.png
 # Still down, and left: along the fence to the corner where two lots meet
 input.key left down
 step 60

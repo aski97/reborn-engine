@@ -114,11 +114,13 @@ static void reply_use(rb_command_reply *reply, const seedling_game *game, const 
                              use == SEEDLING_USE_CHOOSE ? RB_STRING("choose")
                                                         : RB_STRING("nothing"));
     }
-    if (use == SEEDLING_USE_LACK) {
-        rb_json_write_string(json, RB_STRING("lacks"),
-                             seedling_lack_name(seedling_get_lack(&game->rules, action)));
-        rb_json_write_string(json, RB_STRING("says"),
-                             seedling_input_lack_label(&game->rules, action));
+    seedling_lack lack = seedling_get_refusal(&game->rules, action);
+    bool          told = use == SEEDLING_USE_LACK || use == SEEDLING_USE_NOTHING;
+    if (told && lack != SEEDLING_LACK_NONE && !game->rules.job.active) {
+        rb_json_write_string(json, RB_STRING("lacks"), seedling_lack_name(lack));
+        rb_json_write_string(
+            json, RB_STRING("says"),
+            seedling_input_lack_label(lack, seedling_front_obstacle(&game->rules)));
     }
     rb_json_write_object_end(json);
 

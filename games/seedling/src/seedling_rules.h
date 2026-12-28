@@ -88,6 +88,7 @@ typedef enum seedling_place {
     SEEDLING_PLACE_LAND,   /* the player's, or in a lot for sale: it can be hoed */
     SEEDLING_PLACE_MEADOW, /* wild seeds appear in it */
     SEEDLING_PLACE_WELL,   /* the can is filled at it: the well, a pond */
+    SEEDLING_PLACE_WOOD,   /* trees that stay, not the farmer's to chop */
 } seedling_place;
 
 /* A cell of the garden: what the map says of it, then what the game made of it. */
@@ -173,12 +174,15 @@ typedef struct seedling_clearing {
     u32                  level; /* of the tool, at least */
 } seedling_clearing;
 
-/* What is missing for an action where the cell is one for it. */
+/* What is missing for an action: first where the cell is one for it, then where it is not. */
 typedef enum seedling_lack {
     SEEDLING_LACK_NONE,
     SEEDLING_LACK_TOOL, /* the tool, or a better one */
     SEEDLING_LACK_WATER,
     SEEDLING_LACK_SEEDS,
+    SEEDLING_LACK_ROOM, /* in the can, full */
+    SEEDLING_LACK_LAND, /* the cell is not the farmer's to hoe */
+    SEEDLING_LACK_LOT,  /* the cell is in one for sale */
 } seedling_lack;
 
 /* Balance numbers, kept out of the logic: the game's from its file, the tests' their own. */
@@ -251,7 +255,7 @@ typedef enum seedling_event_type {
     SEEDLING_EVENT_HARVESTED, /* a ripe plant */
     SEEDLING_EVENT_REMOVED,   /* a dead one */
     SEEDLING_EVENT_CLEARED,   /* an obstacle, gone */
-    SEEDLING_EVENT_REFUSED,   /* an action whose cell is right, but something is missing */
+    SEEDLING_EVENT_REFUSED,   /* an action, for a reason: seedling_get_refusal */
     SEEDLING_EVENT_FOUND,     /* wild seeds gathered */
     SEEDLING_EVENT_RIPENED,
     SEEDLING_EVENT_DIED,
@@ -286,8 +290,8 @@ void seedling_start(seedling_state *state, const seedling_tuning *tuning,
 /*
  * One step of `dt` seconds: the actions in order (at most SEEDLING_MAX_ACTIONS),
  * where the last step left the farmer. Each begins a job; one that comes during
- * another's, or cannot be done, does nothing. When it cannot because something is
- * missing, an event says so. The job goes on: it ends with its effect, or without
+ * another's, or cannot be done, does nothing. When there is a reason to tell, an
+ * event says it. The job goes on: it ends with its effect, or without
  * when a direction is pressed after the step it began in, or when it can no longer
  * be done. Then the plants grow and thirst, wild seeds may appear, and the farmer,
  * with no job, walks as far as what is solid allows, sliding along it. Standing
@@ -311,10 +315,17 @@ void seedling_retune(seedling_state *state, const seedling_tuning *tuning);
 bool seedling_is_place_for(const seedling_state *state, seedling_action action);
 
 /*
- * What is missing for the action. NONE too when the cell in front is not one for
- * it, and for a full can: it lacks nothing, but cannot be filled.
+ * What the farmer must get for the action: a tool, water, seeds. NONE too when the
+ * cell in front is not one for it, and for a full can.
  */
 seedling_lack seedling_get_lack(const seedling_state *state, seedling_action action);
+
+/*
+ * Why the action would be refused: what seedling_get_lack says, or the can is full,
+ * or the cell to work is not the farmer's. NONE when it can be done, and where there
+ * is nothing to tell: soil hoed already, a building.
+ */
+seedling_lack seedling_get_refusal(const seedling_state *state, seedling_action action);
 
 /*
  * Whether the action would do something: the cell is one for it, nothing is

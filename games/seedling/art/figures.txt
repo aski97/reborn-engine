@@ -238,6 +238,19 @@ sSSssssssssSz.
 .wWx..........
 .Wx...........
 
+= hoe_crossed up 2
+.PPaaaaaaAww..
+..PPdAAAAwWx..
+.aAPPdnnwWx...
+.aAnPPdwWx....
+.aAn.PPdx.....
+.AAn.wPPd.....
+.An.wWxPPd....
+...wWx..PPd...
+..wWx....PPd..
+.wWx......PPd.
+.Wx........PPd
+
 = axe up 2
 ......aa..ww..
 .....aaAAwWx..
@@ -334,6 +347,20 @@ aA.aaNNNNNAA..
 ....aAAAAAnn..
 ....AAAAnnnn..
 ....NNNNNNNN..
+
+= sign up 1
+.wwwwwwwwwwww.
+.wWWWWWWWWWWx.
+.wWWWggggWWWx.
+.wWWgGGGGfWWx.
+.wWWgGcGGfWWx.
+.wWWgGGGGfWWx.
+.wWWWffffWWWx.
+.xXXXXXXXXXXx.
+......Wx......
+......Wx......
+......Wx......
+......Wx......
 
 = carrot_seeds up 1
 ..CeCeCeCeCe..

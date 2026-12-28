@@ -172,6 +172,18 @@ seedling_prop seedling_map_get_prop(const seedling_map *map, seedling_spot spot)
     return tile == 0 ? SEEDLING_PROP_COUNT : (seedling_prop)(tile - MAP_FIRST_PROP);
 }
 
+/* The trees among the props: with the axe too they are not to chop, and the farmer is told. */
+static void map_mark_wood(const seedling_map *map, seedling_ground *ground) {
+    for (u32 i = 0; i < ground->width * ground->height; ++i) {
+        seedling_spot spot = {(i32)(i % ground->width), (i32)(i / ground->width)};
+        seedling_prop prop = seedling_map_get_prop(map, spot);
+        if (prop == SEEDLING_PROP_TREE_1 || prop == SEEDLING_PROP_TREE_2 ||
+            prop == SEEDLING_PROP_PINE || prop == SEEDLING_PROP_HEDGE) {
+            ground->cells[i].place = SEEDLING_PLACE_WOOD;
+        }
+    }
+}
+
 static bool map_read(seedling_map *map, seedling_ground *ground) {
     rb_tilemap_info info = rb_tilemap_get_info(map->tiles);
     if (info.cell_size.x != SEEDLING_CELL || info.cell_size.y != SEEDLING_CELL ||
@@ -197,12 +209,16 @@ static bool map_read(seedling_map *map, seedling_ground *ground) {
                 rb_tilemap_get_cell(map->tiles, solid, (i32)x, (i32)y).tile != 0;
         }
     }
-    /* The wells last: a pond is inside a lot. */
-    return map_mark(map->tiles, RB_STRING("land"), SEEDLING_PLACE_LAND, false, ground) &&
-           map_mark(map->tiles, RB_STRING("lot"), SEEDLING_PLACE_LAND, true, ground) &&
-           map_mark(map->tiles, RB_STRING("meadow"), SEEDLING_PLACE_MEADOW, false, ground) &&
-           map_mark(map->tiles, RB_STRING("well"), SEEDLING_PLACE_WELL, false, ground) &&
-           map_read_obstacles(map->tiles, ground) && map_check_start(ground, map->start);
+    /* The wells after the lots: a pond is inside one. */
+    bool marked = map_mark(map->tiles, RB_STRING("land"), SEEDLING_PLACE_LAND, false, ground) &&
+                  map_mark(map->tiles, RB_STRING("lot"), SEEDLING_PLACE_LAND, true, ground) &&
+                  map_mark(map->tiles, RB_STRING("meadow"), SEEDLING_PLACE_MEADOW, false, ground) &&
+                  map_mark(map->tiles, RB_STRING("well"), SEEDLING_PLACE_WELL, false, ground);
+    if (!marked) {
+        return false;
+    }
+    map_mark_wood(map, ground); /* last: pines stand in the meadow too */
+    return map_read_obstacles(map->tiles, ground) && map_check_start(ground, map->start);
 }
 
 bool seedling_map_load(seedling_map *map, rb_assets *assets, rb_renderer *renderer,

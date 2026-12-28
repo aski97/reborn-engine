@@ -250,6 +250,11 @@ X3, Y4, Z2, AA2.** All the numbers are first values, tuned by playing.
   axe", and Space shows the thing in a bubble beside the cell for a second. So does Enter, but where
   there are seeds to choose from: its menu shows that none is left. Each level of a tool has its
   picture: the bubble shows what to look for in the shop.
+- **Where nothing can be done** Space says why, in the bubble and, as long as it lasts, in the corner:
+  "not your land" (the meadow, the path, the wood), "for sale" (a lot), "the can is full". Only when
+  asked, or the words would follow every walk in the meadow; the outline stays pale, as orange means
+  that something can be got. Nothing is said of a building. What can be worked is seen first: the
+  land and the lots are dry grass, the meadow green and full of flowers.
 - **Time stands still** while the game is paused, the menu or the stall's shop is open, or the game is
   closed.
 - **The art:** `art/` has the palette, the figures and the map as text, a character a pixel or a cell,
