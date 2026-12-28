@@ -124,9 +124,17 @@ built on Seedling's real files.
    stall has a purpose; characters to draw, a pace to tune.
 3. Both, at once for less: a choice between money now and more later; two ways to balance.
 
+**U. Space during a job**
+1. Ignored, and only a press counts: the simplest; a row asks for a press in time at every cell, in
+   front for 0.22 s only.
+2. Remembered, and done after the job: three quick presses hoe, plant and water a cell; one too many
+   opens the menu or plants, and a row is no easier.
+3. Ignored, but held it does the same work again at the next cells: a row is worked by holding two
+   keys, a single press still does one job; one rule more in the input.
+
 ## Decision
-**A3, B2, C2, D1, E1, F1, G1, H1, I1, J1, K1, L3, M2, N4, O1, P2, Q2, R2, S4, T2.** All the numbers
-are first values, tuned by playing.
+**A3, B2, C2, D1, E1, F1, G1, H1, I1, J1, K1, L3, M2, N4, O1, P2, Q2, R2, S4, T2, U3.** All the
+numbers are first values, tuned by playing.
 
 - **The loop:** hoe a tile, plant, water, harvest, sell at the stall; the money buys seeds, tools,
   land. The watering can holds a few doses and is filled at the well. Wild seeds, carrots, appear in
@@ -182,7 +190,11 @@ are first values, tuned by playing.
 - **A job takes its time**, from less than half a second (planting) to a few seconds (a tree), and
   does its effect at the end: interrupted, it costs nothing and starts again from the beginning. A
   direction pressed after it began interrupts it; one already held does not, and the walk goes on
-  when it ends, so a row is worked without stopping. Better tools shorten it.
+  when it ends. Space held does the same work again, never another, at each new cell that takes it,
+  so a row is worked without stopping. Where it was just finished it does not, or a plant would drink
+  the whole can; where it was interrupted it does, or a row begun with Space a moment before the
+  direction would miss its first cell. The garden goes on meanwhile: a job that its cell no longer
+  takes (the plant died under the water) ends without effect. Better tools shorten it.
 - **Obstacles**, on the player's land and in the lots, where the map puts them: a layer of the map
   for each kind, copied into the rules' cells. What is cleared does not grow back.
 

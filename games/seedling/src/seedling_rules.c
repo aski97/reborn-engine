@@ -224,10 +224,8 @@ static void action_gather(seedling_state *state, seedling_cell *cell, seedling_s
     cell->dry = 0.0f;
 }
 
+/* What the action does, to a cell that takes it. */
 static void action_run(seedling_state *state, seedling_action action, seedling_events *events) {
-    if (!seedling_can_act(state, action)) {
-        return;
-    }
     seedling_ground *ground = &state->ground;
     seedling_spot    spot = seedling_front_spot(&state->farmer);
     seedling_cell   *cell = &ground->cells[garden_index(ground, spot)];
@@ -256,6 +254,51 @@ static void action_run(seedling_state *state, seedling_action action, seedling_e
         event_add(events, SEEDLING_EVENT_PLANTED, spot, action.plant);
         break;
     }
+}
+
+/* ============================================================================
+ * Jobs
+ * ========================================================================== */
+
+f32 seedling_job_progress(const seedling_state *state) {
+    RB_ASSERT(state != NULL);
+    f32 seconds = state->tuning.job_seconds[state->job.action.type];
+    if (!state->job.active || seconds <= 0.0f) {
+        return 0.0f;
+    }
+    return rb_clamp(state->job.time / seconds, 0.0f, 1.0f);
+}
+
+static void job_advance(seedling_state *state, f32 dt, seedling_events *events) {
+    seedling_job *job = &state->job;
+    job->time += dt;
+    if (job->time >= state->tuning.job_seconds[job->action.type]) {
+        job->active = false;
+        job->done = true;
+        action_run(state, job->action, events);
+    }
+}
+
+/* One that takes no time is done here, so another of the same step can follow it. */
+static void job_begin(seedling_state *state, seedling_action action, seedling_events *events) {
+    if (state->job.active || !seedling_can_act(state, action)) {
+        return;
+    }
+    state->job = (seedling_job){.active = true, .action = action};
+    job_advance(state, 0.0f, events);
+}
+
+static void job_step(seedling_state *state, f32 dt, seedling_events *events) {
+    seedling_job *job = &state->job;
+    if (!job->active) {
+        return;
+    }
+    /* The garden goes on meanwhile: a plant may ripen or die under the water. */
+    if (!seedling_can_act(state, job->action)) {
+        job->active = false;
+        return;
+    }
+    job_advance(state, dt, events);
 }
 
 /* ============================================================================
@@ -457,13 +500,22 @@ void seedling_step(seedling_state *state, const seedling_action *actions, u32 co
     RB_ASSERT(state != NULL && controls != NULL && events != NULL);
     RB_ASSERT(count <= SEEDLING_MAX_ACTIONS && (actions != NULL || count == 0));
     events->count = 0;
-    for (u32 i = 0; i < count; ++i) {
-        action_run(state, actions[i], events);
+    if (controls->pressed) {
+        /* Before the actions: a job that begins with the press is not left for it. */
+        state->job.active = false;
     }
+    for (u32 i = 0; i < count; ++i) {
+        job_begin(state, actions[i], events);
+    }
+    job_step(state, dt, events);
     seedling_ground *ground = &state->ground;
     for (u32 i = 0; i < ground->width * ground->height; ++i) {
         time_grow(&state->tuning, &ground->cells[i], garden_spot(ground, i), dt, events);
     }
     time_wild(state, dt, events);
-    walk_step(state, controls, dt);
+    if (state->job.active) {
+        state->farmer.walk_time = 0.0f;
+    } else {
+        walk_step(state, controls, dt);
+    }
 }

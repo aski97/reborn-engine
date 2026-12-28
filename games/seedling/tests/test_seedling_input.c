@@ -139,6 +139,26 @@ RB_TEST(seedling_input, two_keys_make_a_diagonal_and_opposite_ones_cancel) {
     EXPECT_WALK(&input, 0.0f, -1.0f);
 }
 
+/* Told once, and only of a key that goes down: neither its repeats nor a release. */
+RB_TEST(seedling_input, a_direction_pressed_is_told_to_one_step) {
+    static scene at;
+    scene_start(&at);
+    seedling_action action;
+    rb_event        event = {.type = RB_EVENT_KEY_PRESSED, .key = {.key = RB_KEY_RIGHT}};
+    send(&at, event, &action);
+    RB_EXPECT(seedling_input_controls(&at.input).pressed);
+    RB_EXPECT(!seedling_input_controls(&at.input).pressed);
+    event.key.repeat = true;
+    send(&at, event, &action);
+    RB_EXPECT(!seedling_input_controls(&at.input).pressed);
+    event.key = (rb_key_event){.key = RB_KEY_LEFT};
+    send(&at, event, &action);
+    RB_EXPECT(seedling_input_controls(&at.input).pressed); /* with right held, walking nowhere */
+    event = (rb_event){.type = RB_EVENT_KEY_RELEASED, .key = {.key = RB_KEY_RIGHT}};
+    send(&at, event, &action);
+    RB_EXPECT(!seedling_input_controls(&at.input).pressed);
+}
+
 /* ============================================================================
  * Space
  * ========================================================================== */
@@ -187,6 +207,158 @@ RB_TEST(seedling_input, the_repeats_of_a_held_space_do_nothing) {
         &at, (rb_event){.type = RB_EVENT_KEY_PRESSED, .key = {.key = RB_KEY_SPACE, .repeat = true}},
         &action));
     RB_EXPECT(tap(&at, RB_KEY_SPACE, &action));
+}
+
+/* ============================================================================
+ * Space held
+ * ========================================================================== */
+
+static bool press(scene *at, rb_key key, seedling_action *out) {
+    return send(at, (rb_event){.type = RB_EVENT_KEY_PRESSED, .key = {.key = key}}, out);
+}
+
+static void release(scene *at, rb_key key) {
+    seedling_action none;
+    RB_EXPECT(!send(at, (rb_event){.type = RB_EVENT_KEY_RELEASED, .key = {.key = key}}, &none));
+}
+
+static bool repeats(scene *at, seedling_action *out) {
+    return seedling_input_repeat(&at->input, &at->state, out);
+}
+
+/* The job done, the farmer in the next cell to the right, facing down. */
+static void move_on(scene *at) {
+    at->state.job.done = true;
+    at->state.farmer.position.x += SEEDLING_CELL;
+}
+
+RB_TEST(seedling_input, a_held_space_goes_on_at_the_next_cells) {
+    static scene at;
+    scene_start(&at);
+    seedling_action action;
+    RB_EXPECT(!repeats(&at, &action));
+    RB_EXPECT(press(&at, RB_KEY_SPACE, &action));
+    at.state.job.done = true;
+    RB_EXPECT(!repeats(&at, &action)); /* the same cell */
+    move_on(&at);
+    at.state.job.active = true;
+    RB_EXPECT(!repeats(&at, &action));
+    at.state.job.active = false;
+    RB_EXPECT(repeats(&at, &action) && action.type == SEEDLING_ACTION_HOE);
+    RB_EXPECT(!repeats(&at, &action)); /* once a cell */
+    move_on(&at);
+    front(&at)->hoed = true; /* no menu, and no other work */
+    RB_EXPECT(!repeats(&at, &action) && !at.input.menu_open);
+    move_on(&at);
+    release(&at, RB_KEY_SPACE);
+    RB_EXPECT(!repeats(&at, &action));
+}
+
+/* Space a moment before the direction, which interrupts: the first cell is not left out. */
+RB_TEST(seedling_input, a_held_space_begins_again_a_job_that_was_left) {
+    static scene at;
+    scene_start(&at);
+    seedling_action action;
+    RB_EXPECT(press(&at, RB_KEY_SPACE, &action));
+    at.state.job.done = false;
+    RB_EXPECT(repeats(&at, &action) && action.type == SEEDLING_ACTION_HOE);
+}
+
+/* The system repeats a held key: that is no other press, which would begin another work. */
+RB_TEST(seedling_input, the_repeats_of_a_held_space_do_not_stop_the_row) {
+    static scene at;
+    scene_start(&at);
+    seedling_action action;
+    RB_EXPECT(press(&at, RB_KEY_SPACE, &action));
+    move_on(&at);
+    front(&at)->place = SEEDLING_PLACE_MEADOW;
+    send(&at,
+         (rb_event){.type = RB_EVENT_KEY_PRESSED, .key = {.key = RB_KEY_SPACE, .repeat = true}},
+         &action);
+    move_on(&at);
+    RB_EXPECT(repeats(&at, &action));
+}
+
+/* Begun with Enter, or with a Space let go; the Space pressed before its end goes on with it. */
+RB_TEST(seedling_input, a_space_pressed_during_a_job_and_held_goes_on_after_it) {
+    static scene at;
+    scene_start(&at);
+    seedling_action action;
+    RB_EXPECT(tap(&at, RB_KEY_ENTER, &action));
+    at.state.job.active = true;
+    RB_EXPECT(!press(&at, RB_KEY_SPACE, &action));
+    at.state.job.active = false;
+    move_on(&at);
+    RB_EXPECT(repeats(&at, &action) && action.type == SEEDLING_ACTION_HOE);
+}
+
+/* A plant takes water at any time: held on it, Space gives it one dose. */
+RB_TEST(seedling_input, a_held_space_waters_a_plant_once) {
+    static scene at;
+    scene_start(&at);
+    *front(&at) = (seedling_cell){.hoed = true, .plant = SEEDLING_PLANT_TULIP};
+    seedling_action action;
+    RB_EXPECT(press(&at, RB_KEY_SPACE, &action) && action.type == SEEDLING_ACTION_WATER);
+    at.state.job.done = true;
+    RB_EXPECT(seedling_can_act(&at.state, action) && !repeats(&at, &action));
+}
+
+/* The Space that chooses a seed, held, goes on sowing it until there is none left. */
+RB_TEST(seedling_input, a_seed_chosen_with_space_is_sown_while_it_is_held) {
+    static scene at;
+    scene_start(&at);
+    front(&at)->hoed = true;
+    seedling_action action;
+    tap(&at, RB_KEY_ENTER, &action);
+    RB_EXPECT(press(&at, RB_KEY_SPACE, &action) && action.type == SEEDLING_ACTION_PLANT);
+    move_on(&at);
+    front(&at)->hoed = true;
+    RB_EXPECT(repeats(&at, &action) && action.plant == SEEDLING_PLANT_CARROT);
+    move_on(&at);
+    front(&at)->hoed = true;
+    at.state.seeds[SEEDLING_PLANT_CARROT] = 0;
+    RB_EXPECT(!repeats(&at, &action));
+}
+
+/* Let go while the menu is open, it is not held any more when the mouse chooses. */
+RB_TEST(seedling_input, a_space_let_go_in_the_menu_is_not_held) {
+    static scene at;
+    scene_start(&at);
+    front(&at)->hoed = true;
+    seedling_action action;
+    RB_EXPECT(!press(&at, RB_KEY_SPACE, &action) && at.input.menu_open);
+    release(&at, RB_KEY_SPACE);
+    RB_EXPECT(click(&at, rb_rect_center(menu_of(&at).list.items[0].rect), &action));
+    move_on(&at);
+    front(&at)->hoed = true;
+    RB_EXPECT(!repeats(&at, &action));
+}
+
+/* Pressed where there is nothing to do, it does not go back to an older work. */
+RB_TEST(seedling_input, a_held_space_that_did_nothing_has_nothing_to_go_on_with) {
+    static scene at;
+    scene_start(&at);
+    seedling_action action;
+    RB_EXPECT(tap(&at, RB_KEY_SPACE, &action));
+    move_on(&at);
+    front(&at)->place = SEEDLING_PLACE_MEADOW;
+    RB_EXPECT(!press(&at, RB_KEY_SPACE, &action));
+    move_on(&at);
+    RB_EXPECT(!repeats(&at, &action));
+}
+
+/* Neither key does anything during a job, nor opens a menu; what is held is still learned. */
+RB_TEST(seedling_input, a_job_leaves_only_the_walk_to_the_keys) {
+    static scene at;
+    scene_start(&at);
+    front(&at)->hoed = true;
+    at.state.job.active = true;
+    seedling_action action;
+    RB_EXPECT(seedling_input_use(&at.input, &at.state, &action) == SEEDLING_USE_NOTHING);
+    RB_EXPECT(!tap(&at, RB_KEY_SPACE, &action) && !tap(&at, RB_KEY_ENTER, &action));
+    RB_EXPECT(!at.input.menu_open);
+    press(&at, RB_KEY_RIGHT, &action);
+    EXPECT_WALK(&at.input, 1.0f, 0.0f);
 }
 
 /* Chosen once, then sown at every Space; what else is done in between does not forget it. */

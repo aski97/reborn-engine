@@ -3,6 +3,13 @@
   "farmer": {
     "walk_speed": 72
   },
+  "jobs": {
+    "hoe_seconds": 0.6,
+    "plant_seconds": 0.3,
+    "water_seconds": 0.5,
+    "gather_seconds": 0.4,
+    "fill_seconds": 1.2
+  },
   "can": {
     "doses": 8
   },

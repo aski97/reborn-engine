@@ -29,8 +29,9 @@ typedef struct seedling_game {
     seedling_map    map;
     seedling_ground ground; /* as the map made it: a restart begins from it */
     seedling_art    art;
-    seedling_action actions[SEEDLING_MAX_ACTIONS]; /* gathered by on_event, for the next update */
-    u32             action_count;
+    seedling_action
+        actions[SEEDLING_MAX_ACTIONS]; /* for the next step: from on_event, or a held Space */
+    u32 action_count;
 } seedling_game;
 
 static bool game_configure(rb_app_config *config) {
@@ -81,19 +82,35 @@ static void reply_counts(rb_json_writer *json, rb_string key, const u32 *counts)
     rb_json_write_object_end(json);
 }
 
-/* What Space would do with the menu closed, and the menu's buttons when it is open. */
+static void reply_action(rb_json_writer *json, seedling_action action) {
+    rb_json_write_string(json, RB_STRING("does"), seedling_action_name(action.type));
+    if (action.type == SEEDLING_ACTION_PLANT) {
+        rb_json_write_string(json, RB_STRING("plant"), seedling_plant_name(action.plant));
+    }
+}
+
+/* What Space would do with the menu closed, the job under way, the menu's buttons if open. */
 static void reply_use(rb_command_reply *reply, const seedling_game *game, const rb_camera2d *camera,
                       rb_vec2 window, rb_arena *frame) {
     rb_json_writer *json = rb_command_reply_get_json(reply);
     seedling_action action;
     seedling_use    use = seedling_input_use(&game->input, &game->rules, &action);
     rb_json_write_object_begin(json, RB_STRING("space"));
-    rb_json_write_string(json, RB_STRING("does"),
-                         use == SEEDLING_USE_NOTHING  ? RB_STRING("nothing")
-                         : use == SEEDLING_USE_CHOOSE ? RB_STRING("choose")
-                                                      : seedling_action_name(action.type));
-    if (use == SEEDLING_USE_ACT && action.type == SEEDLING_ACTION_PLANT) {
-        rb_json_write_string(json, RB_STRING("plant"), seedling_plant_name(action.plant));
+    if (use == SEEDLING_USE_ACT) {
+        reply_action(json, action);
+    } else {
+        rb_json_write_string(json, RB_STRING("does"),
+                             use == SEEDLING_USE_CHOOSE ? RB_STRING("choose")
+                                                        : RB_STRING("nothing"));
+    }
+    rb_json_write_object_end(json);
+
+    const seedling_job *job = &game->rules.job;
+    rb_json_write_object_begin(json, RB_STRING("job"));
+    rb_json_write_bool(json, RB_STRING("active"), job->active);
+    if (job->active) {
+        reply_action(json, job->action);
+        rb_json_write_f32(json, RB_STRING("progress"), seedling_job_progress(&game->rules));
     }
     rb_json_write_object_end(json);
 
@@ -186,6 +203,7 @@ static void game_restart(seedling_game *game, rb_app *app, const seedling_tuning
     game->previous = game->rules.farmer;
     game->input.menu_open = false;
     game->input.choice = (seedling_action){0};
+    game->input.work = (seedling_work){0};
     game->action_count = 0;
     seedling_view_start(&game->view, &game->rules, rb_app_get_window_pixels(app));
     RB_LOG_INFO("Seed: %llu", (unsigned long long)seed);
@@ -245,9 +263,9 @@ static void cmd_retune(void *state, rb_app *app, const rb_command_args *args,
 static const rb_command_desc SEEDLING_COMMANDS[] = {
     {RB_STRING("seedling.state"), RB_STRING_NONE,
      RB_STRING("the farmer: where, in units, cells and window pixels, facing, walking; the cell in "
-               "front, closed when in a lot for sale, what Space does there, the menu's buttons, "
-               "water, seeds, harvest; the part "
-               "of the garden shown"),
+               "front, closed when in a lot for sale, what Space does there, the job under way and "
+               "how much of it is done (1: all), the menu's buttons, water, seeds, harvest; the "
+               "part of the garden shown"),
      0, 0, cmd_state},
     {RB_STRING("seedling.garden"), RB_STRING("[<x> <y> <width> <height>]"),
      RB_STRING("the cells hoed or with wild seeds, in an area or everywhere: their plant, its "
@@ -300,7 +318,8 @@ static bool game_init(void *state, rb_app *app) {
     /* Different every run; logged, it plays the same garden again. */
     game_restart(game, app, &tuning, rb_time_now());
     RB_LOG_INFO(
-        "Arrows or WASD to walk; Space to work the cell in front, Enter to choose the seed");
+        "Arrows or WASD to walk; Space to work the cell in front, held to go on with the next "
+        "ones; Enter to choose the seed");
     return true;
 }
 
@@ -319,7 +338,7 @@ static void game_on_event(void *state, rb_app *app, const rb_event *event) {
     if (!seedling_input_event(&game->input, event, &game->rules, &camera, window,
                               rb_app_get_frame_arena(app), &action)) {
         if (game->action_count > 0) {
-            /* The cell is about to change: not a menu of what it still is. */
+            /* A job is about to begin, and no menu opens during one. */
             game->input.menu_open = false;
         }
         return;
@@ -338,6 +357,10 @@ static void game_update(void *state, rb_app *app, f64 dt) {
         /* Nothing grows or dies while the player chooses. */
         seedling_view_hold(&game->view);
         return;
+    }
+    if (game->action_count == 0 &&
+        seedling_input_repeat(&game->input, &game->rules, &game->actions[0])) {
+        game->action_count = 1;
     }
     seedling_controls controls = seedling_input_controls(&game->input);
     seedling_events   events;

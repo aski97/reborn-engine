@@ -297,6 +297,27 @@ static void view_draw_front(const seedling_state *state, seedling_use use, rb_re
                                .border_color = view_white(can ? 1.0f : 0.25f)});
 }
 
+/* In units. */
+#define VIEW_BAR_MARGIN 2.0f
+#define VIEW_BAR_HEIGHT 3.0f
+
+/* How far the job is, at the bottom of its cell. */
+static void view_draw_job(const seedling_state *state, rb_renderer *renderer) {
+    if (!state->job.active) {
+        return;
+    }
+    seedling_spot spot = seedling_front_spot(&state->farmer);
+    rb_rect       bar = {(f32)spot.x * SEEDLING_CELL + VIEW_BAR_MARGIN,
+                         (f32)(spot.y + 1) * SEEDLING_CELL - VIEW_BAR_MARGIN - VIEW_BAR_HEIGHT,
+                         SEEDLING_CELL - 2.0f * VIEW_BAR_MARGIN, VIEW_BAR_HEIGHT};
+    rb_renderer_draw_sprite(
+        renderer, &(rb_sprite){.rect = bar, .color = rb_color_srgb(0.15f, 0.1f, 0.12f, 0.8f)});
+    rb_rect done = {bar.x + 0.5f, bar.y + 0.5f, (bar.width - 1.0f) * seedling_job_progress(state),
+                    bar.height - 1.0f};
+    rb_renderer_draw_sprite(
+        renderer, &(rb_sprite){.rect = done, .color = rb_color_srgb(1.0f, 0.85f, 0.35f, 1.0f)});
+}
+
 /* ============================================================================
  * Interface
  * ========================================================================== */
@@ -341,7 +362,7 @@ static void view_draw_row(const seedling_art *art, const rb_ui_layout *layout, r
     rb_text_draw(renderer, row.x, middle, &style, rb_text_fit(&style, text, row.width));
 }
 
-/* What Space would do, at the bottom left; no box when it would do nothing. */
+/* What Space would do, or the job under way, at the bottom left; no box when there is neither. */
 static void view_draw_use(const seedling_art *art, const seedling_state *state, seedling_use use,
                           seedling_action action, const rb_camera2d *camera, rb_vec2 window,
                           rb_arena *frame, rb_renderer *renderer) {
@@ -387,8 +408,13 @@ void seedling_view_draw(const seedling_map *map, const seedling_art *art,
                         rb_vec2 window, rb_arena *frame, rb_renderer *renderer) {
     RB_ASSERT(map != NULL && art != NULL && previous != NULL && state != NULL);
     RB_ASSERT(input != NULL && camera != NULL);
-    seedling_action            action;
-    seedling_use               use = seedling_input_use(input, state, &action);
+    seedling_action action;
+    seedling_use    use = seedling_input_use(input, state, &action);
+    if (state->job.active) {
+        /* Space does nothing now: the job under way is shown. */
+        use = SEEDLING_USE_ACT;
+        action = state->job.action;
+    }
     const rb_tilemap_draw_desc shown = {.area = rb_camera2d_shown_rect(camera, window)};
     rb_renderer_set_camera(renderer, camera);
     rb_tilemap_draw_layer(map->tiles, renderer, map->ground, &shown);
@@ -409,6 +435,7 @@ void seedling_view_draw(const seedling_map *map, const seedling_art *art,
                                .color = view_white(1.0f)});
 
     rb_tilemap_draw_layer(map->tiles, renderer, map->above, &shown);
+    view_draw_job(state, renderer);
     rb_renderer_set_camera(renderer, NULL);
     if (input->menu_open) {
         seedling_menu menu;

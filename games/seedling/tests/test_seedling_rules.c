@@ -12,7 +12,10 @@
 
 #define DT (1.0f / 60.0f)
 
-/* The tests' own, so that tuning the game does not change what they expect. */
+/*
+ * The tests' own, so that tuning the game does not change what they expect. The
+ * jobs take no time, but in the tests about them.
+ */
 static const seedling_tuning TUNING = {
     .walk_speed = 72.0f,
     .can_doses = 3,
@@ -574,4 +577,141 @@ RB_TEST(seedling_rules, other_numbers_water_no_plant) {
     /* The one still watered has more of it. */
     RB_EXPECT(seedling_get_condition(&state.tuning, &cells[8]) == SEEDLING_CONDITION_GROWING);
     RB_EXPECT_NEAR(cells[8].dry, 10.0f, 0.0f);
+}
+
+/* ============================================================================
+ * Jobs
+ * ========================================================================== */
+
+/* The farm, where hoeing takes half a second and the rest a quarter. */
+static seedling_state working(void) {
+    seedling_state state = farm();
+    for (u32 i = 0; i < SEEDLING_ACTION_COUNT; ++i) {
+        state.tuning.job_seconds[i] = 0.25f;
+    }
+    state.tuning.job_seconds[SEEDLING_ACTION_HOE] = 0.5f;
+    return state;
+}
+
+/* A step of an eighth of a second, exact in binary: how many events. `action` may be NULL. */
+static u32 work(seedling_state *state, const seedling_action *action, f32 x, f32 y) {
+    seedling_controls controls = {.walk = {x, y}};
+    seedling_events   events;
+    seedling_step(state, action, action != NULL ? 1u : 0u, &controls, 0.125f, &events);
+    return events.count;
+}
+
+RB_TEST(seedling_rules, a_job_does_its_effect_at_the_end) {
+    seedling_state state = working();
+    RB_EXPECT_NEAR(seedling_job_progress(&state), 0.0f, 0.0f);
+    RB_EXPECT_EQ_UINT(work(&state, &HOE, 0.0f, 0.0f), 0);
+    RB_EXPECT(state.job.active && !front(&state)->hoed);
+    RB_EXPECT_NEAR(seedling_job_progress(&state), 0.25f, 0.0f);
+    work(&state, NULL, 0.0f, 0.0f);
+    RB_EXPECT_EQ_UINT(work(&state, NULL, 0.0f, 0.0f), 0);
+    RB_EXPECT_NEAR(seedling_job_progress(&state), 0.75f, 0.0f);
+    RB_EXPECT_EQ_UINT(work(&state, NULL, 0.0f, 0.0f), 1);
+    RB_EXPECT(!state.job.active && front(&state)->hoed);
+    RB_EXPECT_NEAR(seedling_job_progress(&state), 0.0f, 0.0f);
+}
+
+/* Held since before, it does not interrupt; the farmer neither walks nor turns until the end. */
+RB_TEST(seedling_rules, a_direction_already_held_waits_for_the_end_of_the_job) {
+    seedling_state state = working();
+    work(&state, &HOE, 1.0f, 0.0f);
+    for (u32 i = 0; i < 2; ++i) {
+        work(&state, NULL, 1.0f, 0.0f);
+    }
+    RB_EXPECT(state.job.active && state.farmer.facing == SEEDLING_FACING_DOWN);
+    EXPECT_AT(state, 24.0f, 24.0f);
+    RB_EXPECT_EQ_UINT(work(&state, NULL, 1.0f, 0.0f), 1);
+    RB_EXPECT(state.farmer.facing == SEEDLING_FACING_RIGHT);
+    EXPECT_AT(state, 33.0f, 24.0f);
+}
+
+/* The same step, a direction just pressed. */
+static u32 press(seedling_state *state, const seedling_action *action, f32 x, f32 y) {
+    seedling_controls controls = {.walk = {x, y}, .pressed = true};
+    seedling_events   events;
+    seedling_step(state, action, action != NULL ? 1u : 0u, &controls, 0.125f, &events);
+    return events.count;
+}
+
+/* The press counts, not where the keys held lead: two opposite ones lead nowhere. */
+RB_TEST(seedling_rules, a_direction_pressed_interrupts_the_job_which_costs_nothing) {
+    const struct {
+        rb_vec2 held; /* as the job begins */
+        rb_vec2 then;
+        bool    pressed;
+    } cases[] = {
+        {{0.0f, 0.0f}, {1.0f, 0.0f}, true},   /* the first one */
+        {{1.0f, 0.0f}, {0.0f, 0.0f}, true},   /* left, with right held */
+        {{1.0f, 0.0f}, {1.0f, 0.0f}, true},   /* let go and pressed again */
+        {{1.0f, 0.0f}, {0.0f, 0.0f}, false},  /* let go */
+        {{0.0f, 0.0f}, {-1.0f, 0.0f}, false}, /* right let go, with left held */
+    };
+    for (u32 i = 0; i < RB_ARRAY_COUNT(cases); ++i) {
+        seedling_state state = working();
+        front(&state)->hoed = true;
+        work(&state, &CARROT, cases[i].held.x, cases[i].held.y);
+        u32 events = (cases[i].pressed ? press : work)(&state, NULL, cases[i].then.x, 0.0f);
+        RB_EXPECT_EQ_UINT(events, cases[i].pressed ? 0u : 1u);
+        RB_EXPECT(!state.job.active && state.job.done == !cases[i].pressed);
+        RB_EXPECT_EQ_UINT(state.seeds[SEEDLING_PLANT_CARROT], cases[i].pressed ? 2u : 1u);
+        /* It walks at once, in the step that interrupts. */
+        RB_EXPECT((state.farmer.walk_time > 0.0f) == (cases[i].then.x != 0.0f));
+    }
+}
+
+/* Both keys in one step, whichever came first: the job is not lost. */
+RB_TEST(seedling_rules, a_direction_pressed_as_the_job_begins_does_not_interrupt) {
+    seedling_state state = working();
+    press(&state, &HOE, 1.0f, 0.0f);
+    RB_EXPECT(state.job.active);
+    RB_EXPECT_NEAR(seedling_job_progress(&state), 0.25f, 0.0f);
+}
+
+RB_TEST(seedling_rules, a_job_interrupted_begins_again_from_nothing) {
+    seedling_state state = working();
+    work(&state, &HOE, 0.0f, 0.0f);
+    work(&state, NULL, 0.0f, 0.0f);
+    press(&state, NULL, 0.0f, 0.0f);
+    RB_EXPECT(!state.job.active);
+    work(&state, &HOE, 0.0f, 0.0f);
+    RB_EXPECT_NEAR(seedling_job_progress(&state), 0.25f, 0.0f);
+}
+
+RB_TEST(seedling_rules, an_action_during_a_job_does_nothing) {
+    seedling_state state = working();
+    state.water = 0;
+    work(&state, &HOE, 0.0f, 0.0f);
+    work(&state, &HOE, 0.0f, 0.0f);
+    RB_EXPECT_NEAR(seedling_job_progress(&state), 0.5f, 0.0f);
+    work(&state, &CARROT, 0.0f, 0.0f);
+    RB_EXPECT(state.job.action.type == SEEDLING_ACTION_HOE);
+    RB_EXPECT_EQ_UINT(work(&state, &CARROT, 0.0f, 0.0f), 1);
+    RB_EXPECT(front(&state)->plant == SEEDLING_PLANT_NONE && !state.job.active);
+}
+
+/* The garden goes on under the watering: the plant dies a moment before its end. */
+RB_TEST(seedling_rules, a_job_ends_when_the_cell_no_longer_takes_it) {
+    seedling_state state = working();
+    *front(&state) = (seedling_cell){.hoed = true, .plant = SEEDLING_PLANT_CARROT, .dry = 119.95f};
+    RB_EXPECT_EQ_UINT(work(&state, &WATER, 0.0f, 0.0f), 1);
+    RB_EXPECT(front(&state)->dead);
+    RB_EXPECT_EQ_UINT(work(&state, NULL, 0.0f, 0.0f), 0);
+    RB_EXPECT(!state.job.active);
+    RB_EXPECT_EQ_UINT(state.water, 3);
+}
+
+/* Shorter from now on than what is already done: it ends at the next step. */
+RB_TEST(seedling_rules, a_job_under_way_takes_the_new_numbers) {
+    seedling_state  state = working();
+    seedling_tuning faster = state.tuning;
+    faster.job_seconds[SEEDLING_ACTION_HOE] = 0.0f;
+    work(&state, &HOE, 0.0f, 0.0f);
+    seedling_retune(&state, &faster);
+    RB_EXPECT_NEAR(seedling_job_progress(&state), 0.0f, 0.0f);
+    RB_EXPECT_EQ_UINT(work(&state, NULL, 0.0f, 0.0f), 1);
+    RB_EXPECT(front(&state)->hoed);
 }

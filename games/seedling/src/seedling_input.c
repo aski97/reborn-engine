@@ -73,6 +73,9 @@ seedling_use seedling_input_use(const seedling_input *input, const seedling_stat
                                 seedling_action *out) {
     RB_ASSERT(input != NULL && state != NULL && out != NULL);
     *out = input->choice;
+    if (state->job.active) {
+        return SEEDLING_USE_NOTHING;
+    }
     if (seedling_can_act(state, input->choice)) {
         return SEEDLING_USE_ACT;
     }
@@ -183,11 +186,49 @@ static void menu_open(seedling_input *input) {
 static void input_hold(seedling_input *input, const rb_event *event) {
     for (u32 i = 0; i < RB_ARRAY_COUNT(INPUT_KEYS); ++i) {
         if (INPUT_KEYS[i].key == event->key.key) {
-            u32 bit = 1u << i;
-            input->held =
-                event->type == RB_EVENT_KEY_PRESSED ? input->held | bit : input->held & ~bit;
+            u32  bit = 1u << i;
+            bool down = event->type == RB_EVENT_KEY_PRESSED;
+            input->held = down ? input->held | bit : input->held & ~bit;
+            input->pressed = input->pressed || (down && !event->key.repeat);
         }
     }
+}
+
+/* In the menu too: the press that chooses a seed, held, goes on sowing it. */
+static void input_hold_space(seedling_input *input, const rb_event *event,
+                             const seedling_state *state) {
+    bool pressed = event->type == RB_EVENT_KEY_PRESSED;
+    if ((!pressed && event->type != RB_EVENT_KEY_RELEASED) || event->key.key != RB_KEY_SPACE ||
+        event->key.repeat) {
+        return;
+    }
+    input->space_held = pressed;
+    if (pressed && !state->job.active) {
+        /* Another press, another work: if it does nothing, there is nothing to go on with. */
+        input->work.any = false;
+    }
+}
+
+static void input_remember(seedling_input *input, const seedling_state *state,
+                           seedling_action action) {
+    input->work =
+        (seedling_work){.any = true, .action = action, .spot = seedling_front_spot(&state->farmer)};
+}
+
+bool seedling_input_repeat(seedling_input *input, const seedling_state *state,
+                           seedling_action *out) {
+    RB_ASSERT(input != NULL && state != NULL && out != NULL);
+    const seedling_work *work = &input->work;
+    seedling_spot        spot = seedling_front_spot(&state->farmer);
+    /* A job left half way is to be done yet: the row goes on from its cell. */
+    bool finished = state->job.done && spot.x == work->spot.x && spot.y == work->spot.y;
+    if (!input->space_held || !work->any || finished || state->job.active ||
+        !seedling_can_act(state, work->action)) {
+        return false;
+    }
+    *out = work->action;
+    input_remember(input, state, *out);
+    return true;
 }
 
 /* What the menu's buttons did not take: Esc and a click beside its box close it, the rest is lost.
@@ -202,10 +243,10 @@ static void input_leave_menu(seedling_input *input, const rb_event *event, rb_re
     }
 }
 
-bool seedling_input_event(seedling_input *input, const rb_event *event, const seedling_state *state,
-                          const rb_camera2d *camera, rb_vec2 window, rb_arena *frame,
-                          seedling_action *out) {
-    RB_ASSERT(input != NULL && event != NULL && state != NULL && out != NULL);
+/* What the event asks for: true with `out` set. */
+static bool input_take(seedling_input *input, const rb_event *event, const seedling_state *state,
+                       const rb_camera2d *camera, rb_vec2 window, rb_arena *frame,
+                       seedling_action *out) {
     seedling_menu menu;
     seedling_input_menu(input, state, camera, window, frame, &menu);
     /* Closed too: it learns where the mouse is, which key is down. */
@@ -227,7 +268,7 @@ bool seedling_input_event(seedling_input *input, const rb_event *event, const se
         input_leave_menu(input, event, menu.box);
         return false;
     }
-    if (event->type != RB_EVENT_KEY_PRESSED || event->key.repeat) {
+    if (event->type != RB_EVENT_KEY_PRESSED || event->key.repeat || state->job.active) {
         return false;
     }
     if (event->key.key == RB_KEY_ENTER || event->key.key == RB_KEY_KP_ENTER) {
@@ -239,7 +280,7 @@ bool seedling_input_event(seedling_input *input, const rb_event *event, const se
             return false;
         }
         *out = actions[0];
-        return count == 1 && seedling_can_act(state, actions[0]);
+        return count == 1 && seedling_can_act(state, *out);
     }
     if (event->key.key != RB_KEY_SPACE) {
         return false;
@@ -251,7 +292,19 @@ bool seedling_input_event(seedling_input *input, const rb_event *event, const se
     return use == SEEDLING_USE_ACT;
 }
 
-seedling_controls seedling_input_controls(const seedling_input *input) {
+bool seedling_input_event(seedling_input *input, const rb_event *event, const seedling_state *state,
+                          const rb_camera2d *camera, rb_vec2 window, rb_arena *frame,
+                          seedling_action *out) {
+    RB_ASSERT(input != NULL && event != NULL && state != NULL && out != NULL);
+    input_hold_space(input, event, state);
+    if (!input_take(input, event, state, camera, window, frame, out)) {
+        return false;
+    }
+    input_remember(input, state, *out);
+    return true;
+}
+
+seedling_controls seedling_input_controls(seedling_input *input) {
     RB_ASSERT(input != NULL);
     rb_vec2 walk = {0.0f, 0.0f};
     for (u32 i = 0; i < RB_ARRAY_COUNT(INPUT_KEYS); ++i) {
@@ -259,7 +312,9 @@ seedling_controls seedling_input_controls(const seedling_input *input) {
             walk = rb_vec2_add(walk, INPUT_KEYS[i].way);
         }
     }
+    bool pressed = input->pressed;
+    input->pressed = false;
     /* An arrow and its letter together ask for the same thing once. */
     return (seedling_controls){
-        .walk = {rb_clamp(walk.x, -1.0f, 1.0f), rb_clamp(walk.y, -1.0f, 1.0f)}};
+        .walk = {rb_clamp(walk.x, -1.0f, 1.0f), rb_clamp(walk.y, -1.0f, 1.0f)}, .pressed = pressed};
 }

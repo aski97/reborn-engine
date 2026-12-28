@@ -4,6 +4,7 @@
   "type": "object",
   "required": [
     "farmer",
+    "jobs",
     "can",
     "water",
     "wild_seeds",
@@ -28,6 +29,50 @@
           "type": "number",
           "minimum": 1,
           "maximum": 1000
+        }
+      }
+    },
+    "jobs": {
+      "description": "How long each job takes, the farmer standing still; 0: done at once.",
+      "type": "object",
+      "required": [
+        "hoe_seconds",
+        "plant_seconds",
+        "water_seconds",
+        "gather_seconds",
+        "fill_seconds"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "hoe_seconds": {
+          "description": "Hoeing a tile.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 60
+        },
+        "plant_seconds": {
+          "description": "Planting a seed.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 60
+        },
+        "water_seconds": {
+          "description": "Watering a plant.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 60
+        },
+        "gather_seconds": {
+          "description": "Gathering what is ripe or dead, or wild seeds.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 60
+        },
+        "fill_seconds": {
+          "description": "Filling the can at the well.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 60
         }
       }
     },

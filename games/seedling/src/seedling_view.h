@@ -88,9 +88,10 @@ seedling_picture seedling_view_plant(const seedling_cell *cell);
 /*
  * The garden through `camera`: the soil and the plants, the fences of the lots
  * for sale, the cell the farmer works outlined, bright when Space would do
- * something there; the farmer, between `previous` and where it is now, over what
- * is solid, under what covers it. Then, over the garden, the menu, or in a corner of the window
- * what Space would do. Only inside the game's `render`.
+ * something there or a job is under way; the farmer, between `previous` and where it is now, over
+ * what is solid, under what covers it; over all of it the bar of the job under way. Then, over the
+ * garden, the menu, or in a corner of the window what Space would do, or the job under way. Only
+ * inside the game's `render`.
  */
 void seedling_view_draw(const seedling_map *map, const seedling_art *art,
                         const seedling_farmer *previous, const seedling_state *state,

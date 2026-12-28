@@ -3,208 +3,251 @@
 {"id":3,"ok":true,"from":"script:5","line":"seedling.restart 1","result":{"seed":1}}
 {"id":4,"ok":true,"from":"script:6","line":"step 2","result":{"ran":2,"step":2}}
 {"id":5,"ok":true,"from":"script:9","line":"input.tap space","result":{"step":3,"release_step":4}}
-{"id":6,"ok":true,"from":"script:10","line":"step 2","result":{"ran":2,"step":4}}
-{"id":7,"ok":true,"from":"script:11","line":"seedling.state","result":{"farmer":{"x":520,"y":240,"pixel_x":640,"pixel_y":360,"cell_x":32,"cell_y":15,"facing":"down","walking":false},"front":{"x":32,"y":16,"hoed":true},"space":{"does":"choose"},"menu":{"open":false},"water":8,"seeds":{"carrot":6,"tulip":3,"pumpkin":1},"harvest":{"carrot":0,"tulip":0,"pumpkin":0},"shown":{"x":360,"y":150,"width":320,"height":180}}}
-{"id":8,"ok":true,"from":"script:12","line":"screen.capture hoed.png","result":{"path":"hoed.png","width":1280,"height":720,"bytes":25570,"frame":0,"step":4}}
-{"id":9,"ok":true,"from":"script:13","line":"input.tap space","result":{"step":5,"release_step":6}}
-{"id":10,"ok":true,"from":"script:14","line":"step 2","result":{"ran":2,"step":6}}
-{"id":11,"ok":true,"from":"script:15","line":"seedling.state","result":{"farmer":{"x":520,"y":240,"pixel_x":640,"pixel_y":360,"cell_x":32,"cell_y":15,"facing":"down","walking":false},"front":{"x":32,"y":16,"hoed":true},"space":{"does":"choose"},"menu":{"open":true,"focused":"carrot","widgets":{"carrot":{"label":"carrot 6","disabled":false,"x":686,"y":396,"width":248,"height":40,"center_x":810,"center_y":416},"tulip":{"label":"tulip 3","disabled":false,"x":686,"y":436,"width":248,"height":40,"center_x":810,"center_y":456},"pumpkin":{"label":"pumpkin 1","disabled":false,"x":686,"y":476,"width":248,"height":40,"center_x":810,"center_y":496}}},"water":8,"seeds":{"carrot":6,"tulip":3,"pumpkin":1},"harvest":{"carrot":0,"tulip":0,"pumpkin":0},"shown":{"x":360,"y":150,"width":320,"height":180}}}
-{"id":12,"ok":true,"from":"script:16","line":"screen.capture menu.png","result":{"path":"menu.png","width":1280,"height":720,"bytes":26668,"frame":0,"step":6}}
-{"id":13,"ok":true,"from":"script:17","line":"step 600","result":{"ran":600,"step":606}}
-{"id":14,"ok":true,"from":"script:18","line":"input.tap space","result":{"step":607,"release_step":608}}
-{"id":15,"ok":true,"from":"script:19","line":"step 2","result":{"ran":2,"step":608}}
-{"id":16,"ok":true,"from":"script:20","line":"input.tap space","result":{"step":609,"release_step":610}}
-{"id":17,"ok":true,"from":"script:21","line":"step 2","result":{"ran":2,"step":610}}
-{"id":18,"ok":true,"from":"script:22","line":"input.key right down","result":{"step":611}}
-{"id":19,"ok":true,"from":"script:23","line":"step 14","result":{"ran":14,"step":624}}
-{"id":20,"ok":true,"from":"script:24","line":"input.key right up","result":{"step":625}}
-{"id":21,"ok":true,"from":"script:25","line":"input.key down down","result":{"step":625}}
-{"id":22,"ok":true,"from":"script:26","line":"step","result":{"ran":1,"step":625}}
-{"id":23,"ok":true,"from":"script:27","line":"input.key down up","result":{"step":626}}
-{"id":24,"ok":true,"from":"script:28","line":"input.tap enter","result":{"step":626,"release_step":627}}
-{"id":25,"ok":true,"from":"script:29","line":"step 2","result":{"ran":2,"step":627}}
-{"id":26,"ok":true,"from":"script:32","line":"input.tap enter","result":{"step":628,"release_step":629}}
-{"id":27,"ok":true,"from":"script:33","line":"step 2","result":{"ran":2,"step":629}}
-{"id":28,"ok":true,"from":"script:34","line":"input.tap down","result":{"step":630,"release_step":631}}
-{"id":29,"ok":true,"from":"script:35","line":"step 2","result":{"ran":2,"step":631}}
-{"id":30,"ok":true,"from":"script:36","line":"screen.capture menu_moved.png","result":{"path":"menu_moved.png","width":1280,"height":720,"bytes":26617,"frame":0,"step":631}}
-{"id":31,"ok":true,"from":"script:37","line":"input.tap enter","result":{"step":632,"release_step":633}}
-{"id":32,"ok":true,"from":"script:38","line":"step 2","result":{"ran":2,"step":633}}
-{"id":33,"ok":true,"from":"script:39","line":"input.tap space","result":{"step":634,"release_step":635}}
-{"id":34,"ok":true,"from":"script:40","line":"step 2","result":{"ran":2,"step":635}}
-{"id":35,"ok":true,"from":"script:41","line":"input.key right down","result":{"step":636}}
-{"id":36,"ok":true,"from":"script:42","line":"step 14","result":{"ran":14,"step":649}}
-{"id":37,"ok":true,"from":"script:43","line":"input.key right up","result":{"step":650}}
-{"id":38,"ok":true,"from":"script:44","line":"input.key down down","result":{"step":650}}
-{"id":39,"ok":true,"from":"script:45","line":"step","result":{"ran":1,"step":650}}
-{"id":40,"ok":true,"from":"script:46","line":"input.key down up","result":{"step":651}}
-{"id":41,"ok":true,"from":"script:47","line":"input.tap space","result":{"step":651,"release_step":652}}
-{"id":42,"ok":true,"from":"script:48","line":"step 2","result":{"ran":2,"step":652}}
-{"id":43,"ok":true,"from":"script:50","line":"input.tap enter","result":{"step":653,"release_step":654}}
-{"id":44,"ok":true,"from":"script:51","line":"step 2","result":{"ran":2,"step":654}}
-{"id":45,"ok":true,"from":"script:52","line":"input.tap escape","result":{"step":655,"release_step":656}}
-{"id":46,"ok":true,"from":"script:53","line":"step 2","result":{"ran":2,"step":656}}
-{"id":47,"ok":true,"from":"script:54","line":"seedling.state","result":{"farmer":{"x":553.60034,"y":242.4,"pixel_x":655.40137,"pixel_y":362.59998,"cell_x":34,"cell_y":15,"facing":"down","walking":false},"front":{"x":34,"y":16,"hoed":true},"space":{"does":"plant","plant":"tulip"},"menu":{"open":false},"water":6,"seeds":{"carrot":5,"tulip":2,"pumpkin":1},"harvest":{"carrot":0,"tulip":0,"pumpkin":0},"shown":{"x":389.75,"y":151.75,"width":320,"height":180}}}
-{"id":48,"ok":true,"from":"script:55","line":"input.tap enter","result":{"step":657,"release_step":658}}
-{"id":49,"ok":true,"from":"script:56","line":"step 2","result":{"ran":2,"step":658}}
-{"id":50,"ok":true,"from":"script:57","line":"input.click 300 100","result":{"step":659,"release_step":660}}
-{"id":51,"ok":true,"from":"script:58","line":"step 2","result":{"ran":2,"step":660}}
-{"id":52,"ok":true,"from":"script:59","line":"seedling.state","result":{"farmer":{"x":553.60034,"y":242.4,"pixel_x":651.40137,"pixel_y":361.59998,"cell_x":34,"cell_y":15,"facing":"down","walking":false},"front":{"x":34,"y":16,"hoed":true},"space":{"does":"plant","plant":"tulip"},"menu":{"open":false},"water":6,"seeds":{"carrot":5,"tulip":2,"pumpkin":1},"harvest":{"carrot":0,"tulip":0,"pumpkin":0},"shown":{"x":390.75,"y":152,"width":320,"height":180}}}
-{"id":53,"ok":true,"from":"script:60","line":"input.tap enter","result":{"step":661,"release_step":662}}
-{"id":54,"ok":true,"from":"script:61","line":"step 2","result":{"ran":2,"step":662}}
-{"id":55,"ok":true,"from":"script:62","line":"seedling.state","result":{"farmer":{"x":553.60034,"y":242.4,"pixel_x":651.40137,"pixel_y":361.59998,"cell_x":34,"cell_y":15,"facing":"down","walking":false},"front":{"x":34,"y":16,"hoed":true},"space":{"does":"plant","plant":"tulip"},"menu":{"open":true,"focused":"tulip","widgets":{"carrot":{"label":"carrot 5","disabled":false,"x":691,"y":388,"width":248,"height":40,"center_x":815,"center_y":408},"tulip":{"label":"tulip 2","disabled":false,"x":691,"y":428,"width":248,"height":40,"center_x":815,"center_y":448},"pumpkin":{"label":"pumpkin 1","disabled":false,"x":691,"y":468,"width":248,"height":40,"center_x":815,"center_y":488}}},"water":6,"seeds":{"carrot":5,"tulip":2,"pumpkin":1},"harvest":{"carrot":0,"tulip":0,"pumpkin":0},"shown":{"x":390.75,"y":152,"width":320,"height":180}}}
-{"id":56,"ok":true,"from":"script:63","line":"input.click 800 489","result":{"step":663,"release_step":664}}
-{"id":57,"ok":true,"from":"script:64","line":"step 2","result":{"ran":2,"step":664}}
-{"id":58,"ok":true,"from":"script:65","line":"seedling.state","result":{"farmer":{"x":553.60034,"y":242.4,"pixel_x":650.40137,"pixel_y":361.59998,"cell_x":34,"cell_y":15,"facing":"down","walking":false},"front":{"x":34,"y":16,"hoed":true,"plant":"pumpkin","condition":"thirsty","grown":0,"dry":30.016666},"space":{"does":"water"},"menu":{"open":false},"water":6,"seeds":{"carrot":5,"tulip":2,"pumpkin":0},"harvest":{"carrot":0,"tulip":0,"pumpkin":0},"shown":{"x":391,"y":152,"width":320,"height":180}}}
-{"id":59,"ok":true,"from":"script:66","line":"screen.capture planted.png","result":{"path":"planted.png","width":1280,"height":720,"bytes":25551,"frame":0,"step":664}}
-{"id":60,"ok":true,"from":"script:68","line":"step 3600","result":{"ran":3600,"step":4264}}
-{"id":61,"ok":true,"from":"script:69","line":"seedling.garden","result":{"cells":[{"x":15,"y":5,"wild_seeds":true},{"x":10,"y":6,"wild_seeds":true},{"x":17,"y":12,"wild_seeds":true},{"x":32,"y":16,"hoed":true,"plant":"carrot","condition":"thirsty","grown":0.7500243,"dry":60.749245},{"x":33,"y":16,"hoed":true,"plant":"tulip","condition":"thirsty","grown":0.33334333,"dry":60.39925},{"x":34,"y":16,"hoed":true,"plant":"pumpkin","condition":"dying","grown":0,"dry":90.021706}]}}
-{"id":62,"ok":true,"from":"script:70","line":"screen.capture thirsty.png","result":{"path":"thirsty.png","width":1280,"height":720,"bytes":25527,"frame":0,"step":4264}}
-{"id":63,"ok":true,"from":"script:72","line":"input.key left down","result":{"step":4265}}
-{"id":64,"ok":true,"from":"script:73","line":"step 14","result":{"ran":14,"step":4278}}
-{"id":65,"ok":true,"from":"script:74","line":"input.key left up","result":{"step":4279}}
-{"id":66,"ok":true,"from":"script:75","line":"input.key down down","result":{"step":4279}}
-{"id":67,"ok":true,"from":"script:76","line":"step","result":{"ran":1,"step":4279}}
-{"id":68,"ok":true,"from":"script:77","line":"input.key down up","result":{"step":4280}}
-{"id":69,"ok":true,"from":"script:78","line":"input.tap space","result":{"step":4280,"release_step":4281}}
-{"id":70,"ok":true,"from":"script:79","line":"step 2","result":{"ran":2,"step":4281}}
-{"id":71,"ok":true,"from":"script:80","line":"input.key left down","result":{"step":4282}}
-{"id":72,"ok":true,"from":"script:81","line":"step 14","result":{"ran":14,"step":4295}}
-{"id":73,"ok":true,"from":"script:82","line":"input.key left up","result":{"step":4296}}
-{"id":74,"ok":true,"from":"script:83","line":"input.key down down","result":{"step":4296}}
-{"id":75,"ok":true,"from":"script:84","line":"step","result":{"ran":1,"step":4296}}
-{"id":76,"ok":true,"from":"script:85","line":"input.key down up","result":{"step":4297}}
-{"id":77,"ok":true,"from":"script:86","line":"input.tap space","result":{"step":4297,"release_step":4298}}
-{"id":78,"ok":true,"from":"script:87","line":"step 2","result":{"ran":2,"step":4298}}
-{"id":79,"ok":true,"from":"script:88","line":"step 1800","result":{"ran":1800,"step":6098}}
-{"id":80,"ok":true,"from":"script:89","line":"seedling.garden 32 16 2 1","result":{"cells":[{"x":32,"y":16,"hoed":true,"plant":"carrot","condition":"ripe","grown":1,"dry":10.000019},{"x":33,"y":16,"hoed":true,"plant":"tulip","condition":"thirsty","grown":0.6666914,"dry":30.316376}]}}
-{"id":81,"ok":true,"from":"script:90","line":"screen.capture ripe.png","result":{"path":"ripe.png","width":1280,"height":720,"bytes":26021,"frame":0,"step":6098}}
-{"id":82,"ok":true,"from":"script:91","line":"input.tap space","result":{"step":6099,"release_step":6100}}
-{"id":83,"ok":true,"from":"script:92","line":"step 2","result":{"ran":2,"step":6100}}
-{"id":84,"ok":true,"from":"script:93","line":"input.key right down","result":{"step":6101}}
-{"id":85,"ok":true,"from":"script:94","line":"step 28","result":{"ran":28,"step":6128}}
-{"id":86,"ok":true,"from":"script:95","line":"input.key right up","result":{"step":6129}}
-{"id":87,"ok":true,"from":"script:96","line":"input.key down down","result":{"step":6129}}
-{"id":88,"ok":true,"from":"script:97","line":"step","result":{"ran":1,"step":6129}}
-{"id":89,"ok":true,"from":"script:98","line":"input.key down up","result":{"step":6130}}
-{"id":90,"ok":true,"from":"script:99","line":"input.tap space","result":{"step":6130,"release_step":6131}}
-{"id":91,"ok":true,"from":"script:100","line":"step 2","result":{"ran":2,"step":6131}}
-{"id":92,"ok":true,"from":"script:101","line":"seedling.state","result":{"farmer":{"x":553.60034,"y":245.99998,"pixel_x":662.40137,"pixel_y":362.99994,"cell_x":34,"cell_y":15,"facing":"down","walking":false},"front":{"x":34,"y":16,"hoed":true},"space":{"does":"choose"},"menu":{"open":false},"water":4,"seeds":{"carrot":5,"tulip":2,"pumpkin":0},"harvest":{"carrot":1,"tulip":0,"pumpkin":0},"shown":{"x":388,"y":155.25,"width":320,"height":180}}}
-{"id":93,"ok":true,"from":"script:103","line":"input.key up down","result":{"step":6132}}
-{"id":94,"ok":true,"from":"script:104","line":"step 12","result":{"ran":12,"step":6143}}
-{"id":95,"ok":true,"from":"script:105","line":"input.key up up","result":{"step":6144}}
-{"id":96,"ok":true,"from":"script:106","line":"input.key left down","result":{"step":6144}}
-{"id":97,"ok":true,"from":"script:107","line":"step 95","result":{"ran":95,"step":6238}}
-{"id":98,"ok":true,"from":"script:108","line":"input.key left up","result":{"step":6239}}
-{"id":99,"ok":true,"from":"script:109","line":"input.key up down","result":{"step":6239}}
-{"id":100,"ok":true,"from":"script:110","line":"step","result":{"ran":1,"step":6239}}
-{"id":101,"ok":true,"from":"script:111","line":"input.key up up","result":{"step":6240}}
-{"id":102,"ok":true,"from":"script:112","line":"seedling.state","result":{"farmer":{"x":439.59918,"y":230.40002,"pixel_x":610.3967,"pixel_y":355.6001,"cell_x":27,"cell_y":14,"facing":"up","walking":true},"front":{"x":27,"y":13},"space":{"does":"fill"},"menu":{"open":false},"water":4,"seeds":{"carrot":5,"tulip":2,"pumpkin":0},"harvest":{"carrot":1,"tulip":0,"pumpkin":0},"shown":{"x":287,"y":141.5,"width":320,"height":180}}}
-{"id":103,"ok":true,"from":"script:113","line":"screen.capture well.png","result":{"path":"well.png","width":1280,"height":720,"bytes":26277,"frame":0,"step":6239}}
-{"id":104,"ok":true,"from":"script:114","line":"input.tap space","result":{"step":6240,"release_step":6241}}
-{"id":105,"ok":true,"from":"script:115","line":"step 2","result":{"ran":2,"step":6241}}
-{"id":106,"ok":true,"from":"script:117","line":"input.key left down","result":{"step":6242}}
-{"id":107,"ok":true,"from":"script:118","line":"step 133","result":{"ran":133,"step":6374}}
-{"id":108,"ok":true,"from":"script:119","line":"input.key left up","result":{"step":6375}}
-{"id":109,"ok":true,"from":"script:120","line":"input.key up down","result":{"step":6375}}
-{"id":110,"ok":true,"from":"script:121","line":"step 10","result":{"ran":10,"step":6384}}
-{"id":111,"ok":true,"from":"script:122","line":"input.key up up","result":{"step":6385}}
-{"id":112,"ok":true,"from":"script:123","line":"seedling.state","result":{"farmer":{"x":279.99756,"y":218.40005,"pixel_x":630.99023,"pixel_y":335.60022,"cell_x":17,"cell_y":13,"facing":"up","walking":true},"front":{"x":17,"y":12,"wild_seeds":true},"space":{"does":"gather"},"menu":{"open":false},"water":8,"seeds":{"carrot":5,"tulip":2,"pumpkin":0},"harvest":{"carrot":1,"tulip":0,"pumpkin":0},"shown":{"x":122.25,"y":134.5,"width":320,"height":180}}}
-{"id":113,"ok":true,"from":"script:124","line":"screen.capture meadow.png","result":{"path":"meadow.png","width":1280,"height":720,"bytes":26272,"frame":0,"step":6384}}
-{"id":114,"ok":true,"from":"script:125","line":"input.tap space","result":{"step":6385,"release_step":6386}}
-{"id":115,"ok":true,"from":"script:126","line":"step 2","result":{"ran":2,"step":6386}}
-{"id":116,"ok":true,"from":"script:127","line":"seedling.state","result":{"farmer":{"x":279.99756,"y":218.40005,"pixel_x":632.99023,"pixel_y":340.60022,"cell_x":17,"cell_y":13,"facing":"up","walking":false},"front":{"x":17,"y":12},"space":{"does":"nothing"},"menu":{"open":false},"water":8,"seeds":{"carrot":6,"tulip":2,"pumpkin":0},"harvest":{"carrot":1,"tulip":0,"pumpkin":0},"shown":{"x":121.75,"y":133.25,"width":320,"height":180}}}
-{"id":117,"ok":true,"from":"script:129","line":"seedling.retune","result":{}}
-{"id":118,"ok":true,"from":"script:130","line":"seedling.give pumpkin 2","result":{"seeds":{"carrot":6,"tulip":2,"pumpkin":2}}}
-{"id":119,"ok":true,"from":"script:132","line":"seedling.restart 1","result":{"seed":1}}
-{"id":120,"ok":true,"from":"script:133","line":"step 2","result":{"ran":2,"step":6388}}
-{"id":121,"ok":true,"from":"script:134","line":"input.tap space","result":{"step":6389,"release_step":6390}}
-{"id":122,"ok":true,"from":"script:135","line":"step 2","result":{"ran":2,"step":6390}}
-{"id":123,"ok":true,"from":"script:136","line":"input.tap space","result":{"step":6391,"release_step":6392}}
-{"id":124,"ok":true,"from":"script:137","line":"step 2","result":{"ran":2,"step":6392}}
-{"id":125,"ok":true,"from":"script:138","line":"input.tap down","result":{"step":6393,"release_step":6394}}
-{"id":126,"ok":true,"from":"script:139","line":"step 2","result":{"ran":2,"step":6394}}
-{"id":127,"ok":true,"from":"script:140","line":"input.tap enter","result":{"step":6395,"release_step":6396}}
-{"id":128,"ok":true,"from":"script:141","line":"step 2","result":{"ran":2,"step":6396}}
-{"id":129,"ok":true,"from":"script:142","line":"input.key right down","result":{"step":6397}}
-{"id":130,"ok":true,"from":"script:143","line":"step 14","result":{"ran":14,"step":6410}}
-{"id":131,"ok":true,"from":"script:144","line":"input.key right up","result":{"step":6411}}
-{"id":132,"ok":true,"from":"script:145","line":"input.key down down","result":{"step":6411}}
-{"id":133,"ok":true,"from":"script:146","line":"step","result":{"ran":1,"step":6411}}
-{"id":134,"ok":true,"from":"script:147","line":"input.key down up","result":{"step":6412}}
-{"id":135,"ok":true,"from":"script:148","line":"input.tap space","result":{"step":6412,"release_step":6413}}
-{"id":136,"ok":true,"from":"script:149","line":"step 2","result":{"ran":2,"step":6413}}
-{"id":137,"ok":true,"from":"script:150","line":"input.tap space","result":{"step":6414,"release_step":6415}}
-{"id":138,"ok":true,"from":"script:151","line":"input.tap enter","result":{"step":6414,"release_step":6415}}
-{"id":139,"ok":true,"from":"script:152","line":"step 2","result":{"ran":2,"step":6415}}
-{"id":140,"ok":true,"from":"script:153","line":"seedling.state","result":{"farmer":{"x":536.8002,"y":241.2,"pixel_x":654.2007,"pixel_y":362.79996,"cell_x":33,"cell_y":15,"facing":"down","walking":false},"front":{"x":33,"y":16,"hoed":true,"plant":"tulip","condition":"thirsty","grown":0,"dry":30.033333},"space":{"does":"water"},"menu":{"open":false},"water":8,"seeds":{"carrot":6,"tulip":1,"pumpkin":1},"harvest":{"carrot":0,"tulip":0,"pumpkin":0},"shown":{"x":373.25,"y":150.5,"width":320,"height":180}}}
-{"id":141,"ok":true,"from":"script:155","line":"input.key right down","result":{"step":6416}}
-{"id":142,"ok":true,"from":"script:156","line":"step 14","result":{"ran":14,"step":6429}}
-{"id":143,"ok":true,"from":"script:157","line":"input.key right up","result":{"step":6430}}
-{"id":144,"ok":true,"from":"script:158","line":"input.key down down","result":{"step":6430}}
-{"id":145,"ok":true,"from":"script:159","line":"step","result":{"ran":1,"step":6430}}
-{"id":146,"ok":true,"from":"script:160","line":"input.key down up","result":{"step":6431}}
-{"id":147,"ok":true,"from":"script:161","line":"input.tap space","result":{"step":6431,"release_step":6432}}
-{"id":148,"ok":true,"from":"script:162","line":"step 2","result":{"ran":2,"step":6432}}
-{"id":149,"ok":true,"from":"script:163","line":"input.tap enter","result":{"step":6433,"release_step":6434}}
-{"id":150,"ok":true,"from":"script:164","line":"step 2","result":{"ran":2,"step":6434}}
-{"id":151,"ok":true,"from":"script:165","line":"seedling.state","result":{"farmer":{"x":553.60034,"y":242.4,"pixel_x":660.40137,"pixel_y":363.6,"cell_x":34,"cell_y":15,"facing":"down","walking":false},"front":{"x":34,"y":16,"hoed":true},"space":{"does":"plant","plant":"tulip"},"menu":{"open":true,"focused":"tulip","widgets":{"carrot":{"label":"carrot 6","disabled":false,"x":700,"y":390,"width":248,"height":40,"center_x":824,"center_y":410},"tulip":{"label":"tulip 1","disabled":false,"x":700,"y":430,"width":248,"height":40,"center_x":824,"center_y":450},"pumpkin":{"label":"pumpkin 1","disabled":false,"x":700,"y":470,"width":248,"height":40,"center_x":824,"center_y":490}}},"water":8,"seeds":{"carrot":6,"tulip":1,"pumpkin":1},"harvest":{"carrot":0,"tulip":0,"pumpkin":0},"shown":{"x":388.5,"y":151.5,"width":320,"height":180}}}
-{"id":152,"ok":true,"from":"script:166","line":"seedling.restart 1","result":{"seed":1}}
-{"id":153,"ok":true,"from":"script:167","line":"step 2","result":{"ran":2,"step":6436}}
-{"id":154,"ok":true,"from":"script:168","line":"input.tap space","result":{"step":6437,"release_step":6438}}
-{"id":155,"ok":true,"from":"script:169","line":"step 2","result":{"ran":2,"step":6438}}
-{"id":156,"ok":true,"from":"script:170","line":"seedling.state","result":{"farmer":{"x":520,"y":240,"pixel_x":640,"pixel_y":360,"cell_x":32,"cell_y":15,"facing":"down","walking":false},"front":{"x":32,"y":16,"hoed":true},"space":{"does":"choose"},"menu":{"open":false},"water":8,"seeds":{"carrot":6,"tulip":3,"pumpkin":1},"harvest":{"carrot":0,"tulip":0,"pumpkin":0},"shown":{"x":360,"y":150,"width":320,"height":180}}}
-{"id":157,"ok":true,"from":"script:172","line":"seedling.restart 1","result":{"seed":1}}
-{"id":158,"ok":true,"from":"script:173","line":"step 2","result":{"ran":2,"step":6440}}
-{"id":159,"ok":true,"from":"script:174","line":"seedling.state","result":{"farmer":{"x":520,"y":240,"pixel_x":640,"pixel_y":360,"cell_x":32,"cell_y":15,"facing":"down","walking":false},"front":{"x":32,"y":16},"space":{"does":"hoe"},"menu":{"open":false},"water":8,"seeds":{"carrot":6,"tulip":3,"pumpkin":1},"harvest":{"carrot":0,"tulip":0,"pumpkin":0},"shown":{"x":360,"y":150,"width":320,"height":180}}}
-{"id":160,"ok":true,"from":"script:175","line":"screen.capture start.png","result":{"path":"start.png","width":1280,"height":720,"bytes":25321,"frame":0,"step":6440}}
-{"id":161,"ok":true,"from":"script:177","line":"input.key down down","result":{"step":6441}}
-{"id":162,"ok":true,"from":"script:178","line":"step 60","result":{"ran":60,"step":6500}}
-{"id":163,"ok":true,"from":"script:179","line":"seedling.state","result":{"farmer":{"x":520,"y":312.00052,"pixel_x":640,"pixel_y":394.00208,"cell_x":32,"cell_y":19,"facing":"down","walking":true},"front":{"x":32,"y":20},"space":{"does":"hoe"},"menu":{"open":false},"water":8,"seeds":{"carrot":6,"tulip":3,"pumpkin":1},"harvest":{"carrot":0,"tulip":0,"pumpkin":0},"shown":{"x":360,"y":213.5,"width":320,"height":180}}}
-{"id":164,"ok":true,"from":"script:180","line":"screen.capture walking.png","result":{"path":"walking.png","width":1280,"height":720,"bytes":23968,"frame":0,"step":6500}}
-{"id":165,"ok":true,"from":"script:181","line":"step 110","result":{"ran":110,"step":6610}}
-{"id":166,"ok":true,"from":"script:182","line":"seedling.state","result":{"farmer":{"x":520,"y":444.00186,"pixel_x":640,"pixel_y":394.00745,"cell_x":32,"cell_y":27,"facing":"down","walking":true},"front":{"x":32,"y":28,"closed":true},"space":{"does":"nothing"},"menu":{"open":false},"water":8,"seeds":{"carrot":6,"tulip":3,"pumpkin":1},"harvest":{"carrot":0,"tulip":0,"pumpkin":0},"shown":{"x":360,"y":345.5,"width":320,"height":180}}}
-{"id":167,"ok":true,"from":"script:183","line":"screen.capture lot.png","result":{"path":"lot.png","width":1280,"height":720,"bytes":24616,"frame":0,"step":6610}}
-{"id":168,"ok":true,"from":"script:185","line":"input.key left down","result":{"step":6611}}
-{"id":169,"ok":true,"from":"script:186","line":"step 60","result":{"ran":60,"step":6670}}
-{"id":170,"ok":true,"from":"script:187","line":"seedling.state","result":{"farmer":{"x":469.0878,"y":445,"pixel_x":616.3512,"pixel_y":360,"cell_x":29,"cell_y":27,"facing":"down","walking":true},"front":{"x":29,"y":28,"closed":true},"space":{"does":"nothing"},"menu":{"open":false},"water":8,"seeds":{"carrot":6,"tulip":3,"pumpkin":1},"harvest":{"carrot":0,"tulip":0,"pumpkin":0},"shown":{"x":315,"y":355,"width":320,"height":180}}}
-{"id":171,"ok":true,"from":"script:188","line":"screen.capture sliding.png","result":{"path":"sliding.png","width":1280,"height":720,"bytes":24186,"frame":0,"step":6670}}
-{"id":172,"ok":true,"from":"script:189","line":"step 90","result":{"ran":90,"step":6760}}
-{"id":173,"ok":true,"from":"script:190","line":"input.key left up","result":{"step":6761}}
-{"id":174,"ok":true,"from":"script:191","line":"input.key down up","result":{"step":6761}}
-{"id":175,"ok":true,"from":"script:192","line":"seedling.state","result":{"farmer":{"x":392.7191,"y":445,"pixel_x":615.87634,"pixel_y":360,"cell_x":24,"cell_y":27,"facing":"down","walking":true},"front":{"x":24,"y":28,"closed":true},"space":{"does":"nothing"},"menu":{"open":false},"water":8,"seeds":{"carrot":6,"tulip":3,"pumpkin":1},"harvest":{"carrot":0,"tulip":0,"pumpkin":0},"shown":{"x":238.75,"y":355,"width":320,"height":180}}}
-{"id":176,"ok":true,"from":"script:194","line":"input.key w down","result":{"step":6761}}
-{"id":177,"ok":true,"from":"script:195","line":"input.key d down","result":{"step":6761}}
-{"id":178,"ok":true,"from":"script:196","line":"step 70","result":{"ran":70,"step":6830}}
-{"id":179,"ok":true,"from":"script:197","line":"seedling.state","result":{"farmer":{"x":452.11697,"y":385.6021,"pixel_x":663.4679,"pixel_y":336.40845,"cell_x":28,"cell_y":24,"facing":"right","walking":true},"front":{"x":29,"y":24},"space":{"does":"hoe"},"menu":{"open":false},"water":8,"seeds":{"carrot":6,"tulip":3,"pumpkin":1},"harvest":{"carrot":0,"tulip":0,"pumpkin":0},"shown":{"x":286.25,"y":301.5,"width":320,"height":180}}}
-{"id":180,"ok":true,"from":"script:198","line":"input.key d up","result":{"step":6831}}
-{"id":181,"ok":true,"from":"script:199","line":"step 200","result":{"ran":200,"step":7030}}
-{"id":182,"ok":true,"from":"script:200","line":"input.key w up","result":{"step":7031}}
-{"id":183,"ok":true,"from":"script:201","line":"seedling.state","result":{"farmer":{"x":452.11697,"y":227,"pixel_x":640.4679,"pixel_y":360,"cell_x":28,"cell_y":14,"facing":"up","walking":false},"front":{"x":28,"y":13},"space":{"does":"nothing"},"menu":{"open":false},"water":8,"seeds":{"carrot":6,"tulip":3,"pumpkin":1},"harvest":{"carrot":0,"tulip":0,"pumpkin":0},"shown":{"x":292,"y":137,"width":320,"height":180}}}
-{"id":184,"ok":true,"from":"script:203","line":"input.key right down","result":{"step":7031}}
-{"id":185,"ok":true,"from":"script:204","line":"step 3","result":{"ran":3,"step":7033}}
-{"id":186,"ok":true,"from":"script:205","line":"input.key right up","result":{"step":7034}}
-{"id":187,"ok":true,"from":"script:206","line":"input.key up down","result":{"step":7034}}
-{"id":188,"ok":true,"from":"script:207","line":"step 90","result":{"ran":90,"step":7123}}
-{"id":189,"ok":true,"from":"script:208","line":"input.key up up","result":{"step":7124}}
-{"id":190,"ok":true,"from":"script:209","line":"input.key right down","result":{"step":7124}}
-{"id":191,"ok":true,"from":"script:210","line":"step 14","result":{"ran":14,"step":7137}}
-{"id":192,"ok":true,"from":"script:211","line":"input.key right up","result":{"step":7138}}
-{"id":193,"ok":true,"from":"script:212","line":"input.key down down","result":{"step":7138}}
-{"id":194,"ok":true,"from":"script:213","line":"step 20","result":{"ran":20,"step":7157}}
-{"id":195,"ok":true,"from":"script:214","line":"input.key down up","result":{"step":7158}}
-{"id":196,"ok":true,"from":"script:215","line":"seedling.state","result":{"farmer":{"x":472.51718,"y":125,"pixel_x":642.0687,"pixel_y":361.99997,"cell_x":29,"cell_y":7,"facing":"down","walking":false},"front":{"x":29,"y":8},"space":{"does":"nothing"},"menu":{"open":false},"water":8,"seeds":{"carrot":6,"tulip":3,"pumpkin":1},"harvest":{"carrot":0,"tulip":0,"pumpkin":0},"shown":{"x":312,"y":34.5,"width":320,"height":180}}}
-{"id":197,"ok":true,"from":"script:216","line":"screen.capture behind_a_tree.png","result":{"path":"behind_a_tree.png","width":1280,"height":720,"bytes":26097,"frame":0,"step":7157}}
-{"id":198,"ok":true,"from":"script:218","line":"input.key up down","result":{"step":7158}}
-{"id":199,"ok":true,"from":"script:219","line":"step 44","result":{"ran":44,"step":7201}}
-{"id":200,"ok":true,"from":"script:220","line":"input.key up up","result":{"step":7202}}
-{"id":201,"ok":true,"from":"script:221","line":"input.key left down","result":{"step":7202}}
-{"id":202,"ok":true,"from":"script:222","line":"step 400","result":{"ran":400,"step":7601}}
-{"id":203,"ok":true,"from":"script:223","line":"input.key left up","result":{"step":7602}}
-{"id":204,"ok":true,"from":"script:224","line":"input.key up down","result":{"step":7602}}
-{"id":205,"ok":true,"from":"script:225","line":"step 60","result":{"ran":60,"step":7661}}
-{"id":206,"ok":true,"from":"script:226","line":"input.key up up","result":{"step":7662}}
-{"id":207,"ok":true,"from":"script:227","line":"step 60","result":{"ran":60,"step":7721}}
-{"id":208,"ok":true,"from":"script:228","line":"seedling.state","result":{"farmer":{"x":133,"y":51,"pixel_x":532,"pixel_y":204,"cell_x":8,"cell_y":3,"facing":"up","walking":false},"front":{"x":8,"y":2},"space":{"does":"nothing"},"menu":{"open":false},"water":8,"seeds":{"carrot":6,"tulip":3,"pumpkin":1},"harvest":{"carrot":0,"tulip":0,"pumpkin":0},"shown":{"x":0,"y":0,"width":320,"height":180}}}
-{"id":209,"ok":true,"from":"script:229","line":"screen.capture corner.png","result":{"path":"corner.png","width":1280,"height":720,"bytes":28861,"frame":0,"step":7721}}
-{"id":210,"ok":true,"from":"script:230","line":"quit","result":{}}
+{"id":6,"ok":true,"from":"script:10","line":"step 20","result":{"ran":20,"step":22}}
+{"id":7,"ok":true,"from":"script:11","line":"seedling.state","result":{"farmer":{"x":520,"y":240,"pixel_x":640,"pixel_y":360,"cell_x":32,"cell_y":15,"facing":"down","walking":false},"front":{"x":32,"y":16},"space":{"does":"nothing"},"job":{"active":true,"does":"hoe","progress":0.5555554},"menu":{"open":false},"water":8,"seeds":{"carrot":6,"tulip":3,"pumpkin":1},"harvest":{"carrot":0,"tulip":0,"pumpkin":0},"shown":{"x":360,"y":150,"width":320,"height":180}}}
+{"id":8,"ok":true,"from":"script:12","line":"screen.capture hoeing.png","result":{"path":"hoeing.png","width":1280,"height":720,"bytes":25357,"frame":0,"step":22}}
+{"id":9,"ok":true,"from":"script:13","line":"step 20","result":{"ran":20,"step":42}}
+{"id":10,"ok":true,"from":"script:14","line":"seedling.state","result":{"farmer":{"x":520,"y":240,"pixel_x":640,"pixel_y":360,"cell_x":32,"cell_y":15,"facing":"down","walking":false},"front":{"x":32,"y":16,"hoed":true},"space":{"does":"choose"},"job":{"active":false},"menu":{"open":false},"water":8,"seeds":{"carrot":6,"tulip":3,"pumpkin":1},"harvest":{"carrot":0,"tulip":0,"pumpkin":0},"shown":{"x":360,"y":150,"width":320,"height":180}}}
+{"id":11,"ok":true,"from":"script:15","line":"screen.capture hoed.png","result":{"path":"hoed.png","width":1280,"height":720,"bytes":25570,"frame":0,"step":42}}
+{"id":12,"ok":true,"from":"script:16","line":"input.tap space","result":{"step":43,"release_step":44}}
+{"id":13,"ok":true,"from":"script:17","line":"step 2","result":{"ran":2,"step":44}}
+{"id":14,"ok":true,"from":"script:18","line":"seedling.state","result":{"farmer":{"x":520,"y":240,"pixel_x":640,"pixel_y":360,"cell_x":32,"cell_y":15,"facing":"down","walking":false},"front":{"x":32,"y":16,"hoed":true},"space":{"does":"choose"},"job":{"active":false},"menu":{"open":true,"focused":"carrot","widgets":{"carrot":{"label":"carrot 6","disabled":false,"x":686,"y":396,"width":248,"height":40,"center_x":810,"center_y":416},"tulip":{"label":"tulip 3","disabled":false,"x":686,"y":436,"width":248,"height":40,"center_x":810,"center_y":456},"pumpkin":{"label":"pumpkin 1","disabled":false,"x":686,"y":476,"width":248,"height":40,"center_x":810,"center_y":496}}},"water":8,"seeds":{"carrot":6,"tulip":3,"pumpkin":1},"harvest":{"carrot":0,"tulip":0,"pumpkin":0},"shown":{"x":360,"y":150,"width":320,"height":180}}}
+{"id":15,"ok":true,"from":"script:19","line":"screen.capture menu.png","result":{"path":"menu.png","width":1280,"height":720,"bytes":26668,"frame":0,"step":44}}
+{"id":16,"ok":true,"from":"script:20","line":"step 600","result":{"ran":600,"step":644}}
+{"id":17,"ok":true,"from":"script:21","line":"input.tap space","result":{"step":645,"release_step":646}}
+{"id":18,"ok":true,"from":"script:22","line":"step 40","result":{"ran":40,"step":684}}
+{"id":19,"ok":true,"from":"script:23","line":"input.tap space","result":{"step":685,"release_step":686}}
+{"id":20,"ok":true,"from":"script:24","line":"step 40","result":{"ran":40,"step":724}}
+{"id":21,"ok":true,"from":"script:25","line":"input.key right down","result":{"step":725}}
+{"id":22,"ok":true,"from":"script:26","line":"step 14","result":{"ran":14,"step":738}}
+{"id":23,"ok":true,"from":"script:27","line":"input.key right up","result":{"step":739}}
+{"id":24,"ok":true,"from":"script:28","line":"input.key down down","result":{"step":739}}
+{"id":25,"ok":true,"from":"script:29","line":"step","result":{"ran":1,"step":739}}
+{"id":26,"ok":true,"from":"script:30","line":"input.key down up","result":{"step":740}}
+{"id":27,"ok":true,"from":"script:31","line":"input.tap enter","result":{"step":740,"release_step":741}}
+{"id":28,"ok":true,"from":"script:32","line":"step 40","result":{"ran":40,"step":779}}
+{"id":29,"ok":true,"from":"script:35","line":"input.tap enter","result":{"step":780,"release_step":781}}
+{"id":30,"ok":true,"from":"script:36","line":"step 2","result":{"ran":2,"step":781}}
+{"id":31,"ok":true,"from":"script:37","line":"input.tap down","result":{"step":782,"release_step":783}}
+{"id":32,"ok":true,"from":"script:38","line":"step 2","result":{"ran":2,"step":783}}
+{"id":33,"ok":true,"from":"script:39","line":"screen.capture menu_moved.png","result":{"path":"menu_moved.png","width":1280,"height":720,"bytes":26464,"frame":0,"step":783}}
+{"id":34,"ok":true,"from":"script:40","line":"input.tap enter","result":{"step":784,"release_step":785}}
+{"id":35,"ok":true,"from":"script:41","line":"step 40","result":{"ran":40,"step":823}}
+{"id":36,"ok":true,"from":"script:42","line":"input.tap space","result":{"step":824,"release_step":825}}
+{"id":37,"ok":true,"from":"script:43","line":"step 40","result":{"ran":40,"step":863}}
+{"id":38,"ok":true,"from":"script:44","line":"input.key right down","result":{"step":864}}
+{"id":39,"ok":true,"from":"script:45","line":"step 14","result":{"ran":14,"step":877}}
+{"id":40,"ok":true,"from":"script:46","line":"input.key right up","result":{"step":878}}
+{"id":41,"ok":true,"from":"script:47","line":"input.key down down","result":{"step":878}}
+{"id":42,"ok":true,"from":"script:48","line":"step","result":{"ran":1,"step":878}}
+{"id":43,"ok":true,"from":"script:49","line":"input.key down up","result":{"step":879}}
+{"id":44,"ok":true,"from":"script:50","line":"input.tap space","result":{"step":879,"release_step":880}}
+{"id":45,"ok":true,"from":"script:51","line":"step 40","result":{"ran":40,"step":918}}
+{"id":46,"ok":true,"from":"script:53","line":"input.tap enter","result":{"step":919,"release_step":920}}
+{"id":47,"ok":true,"from":"script:54","line":"step 2","result":{"ran":2,"step":920}}
+{"id":48,"ok":true,"from":"script:55","line":"input.tap escape","result":{"step":921,"release_step":922}}
+{"id":49,"ok":true,"from":"script:56","line":"step 2","result":{"ran":2,"step":922}}
+{"id":50,"ok":true,"from":"script:57","line":"seedling.state","result":{"farmer":{"x":553.60034,"y":242.4,"pixel_x":640.40137,"pixel_y":359.59998,"cell_x":34,"cell_y":15,"facing":"down","walking":false},"front":{"x":34,"y":16,"hoed":true},"space":{"does":"plant","plant":"tulip"},"job":{"active":false},"menu":{"open":false},"water":6,"seeds":{"carrot":5,"tulip":2,"pumpkin":1},"harvest":{"carrot":0,"tulip":0,"pumpkin":0},"shown":{"x":393.5,"y":152.5,"width":320,"height":180}}}
+{"id":51,"ok":true,"from":"script:58","line":"input.tap enter","result":{"step":923,"release_step":924}}
+{"id":52,"ok":true,"from":"script:59","line":"step 2","result":{"ran":2,"step":924}}
+{"id":53,"ok":true,"from":"script:60","line":"input.click 300 100","result":{"step":925,"release_step":926}}
+{"id":54,"ok":true,"from":"script:61","line":"step 2","result":{"ran":2,"step":926}}
+{"id":55,"ok":true,"from":"script:62","line":"seedling.state","result":{"farmer":{"x":553.60034,"y":242.4,"pixel_x":640.40137,"pixel_y":359.59998,"cell_x":34,"cell_y":15,"facing":"down","walking":false},"front":{"x":34,"y":16,"hoed":true},"space":{"does":"plant","plant":"tulip"},"job":{"active":false},"menu":{"open":false},"water":6,"seeds":{"carrot":5,"tulip":2,"pumpkin":1},"harvest":{"carrot":0,"tulip":0,"pumpkin":0},"shown":{"x":393.5,"y":152.5,"width":320,"height":180}}}
+{"id":56,"ok":true,"from":"script:63","line":"input.tap enter","result":{"step":927,"release_step":928}}
+{"id":57,"ok":true,"from":"script:64","line":"step 2","result":{"ran":2,"step":928}}
+{"id":58,"ok":true,"from":"script:65","line":"seedling.state","result":{"farmer":{"x":553.60034,"y":242.4,"pixel_x":640.40137,"pixel_y":359.59998,"cell_x":34,"cell_y":15,"facing":"down","walking":false},"front":{"x":34,"y":16,"hoed":true},"space":{"does":"plant","plant":"tulip"},"job":{"active":false},"menu":{"open":true,"focused":"tulip","widgets":{"carrot":{"label":"carrot 5","disabled":false,"x":680,"y":386,"width":248,"height":40,"center_x":804,"center_y":406},"tulip":{"label":"tulip 2","disabled":false,"x":680,"y":426,"width":248,"height":40,"center_x":804,"center_y":446},"pumpkin":{"label":"pumpkin 1","disabled":false,"x":680,"y":466,"width":248,"height":40,"center_x":804,"center_y":486}}},"water":6,"seeds":{"carrot":5,"tulip":2,"pumpkin":1},"harvest":{"carrot":0,"tulip":0,"pumpkin":0},"shown":{"x":393.5,"y":152.5,"width":320,"height":180}}}
+{"id":59,"ok":true,"from":"script:66","line":"input.click 800 489","result":{"step":929,"release_step":930}}
+{"id":60,"ok":true,"from":"script:67","line":"step 40","result":{"ran":40,"step":968}}
+{"id":61,"ok":true,"from":"script:68","line":"seedling.state","result":{"farmer":{"x":553.60034,"y":242.4,"pixel_x":640.40137,"pixel_y":359.59998,"cell_x":34,"cell_y":15,"facing":"down","walking":false},"front":{"x":34,"y":16,"hoed":true,"plant":"pumpkin","condition":"thirsty","grown":0,"dry":30.349995},"space":{"does":"water"},"job":{"active":false},"menu":{"open":false},"water":6,"seeds":{"carrot":5,"tulip":2,"pumpkin":0},"harvest":{"carrot":0,"tulip":0,"pumpkin":0},"shown":{"x":393.5,"y":152.5,"width":320,"height":180}}}
+{"id":62,"ok":true,"from":"script:69","line":"screen.capture planted.png","result":{"path":"planted.png","width":1280,"height":720,"bytes":25458,"frame":0,"step":968}}
+{"id":63,"ok":true,"from":"script:71","line":"step 3600","result":{"ran":3600,"step":4568}}
+{"id":64,"ok":true,"from":"script:72","line":"seedling.garden","result":{"cells":[{"x":15,"y":5,"wild_seeds":true},{"x":10,"y":6,"wild_seeds":true},{"x":17,"y":12,"wild_seeds":true},{"x":32,"y":16,"hoed":true,"plant":"carrot","condition":"thirsty","grown":0.7500243,"dry":64.0492},{"x":33,"y":16,"hoed":true,"plant":"tulip","condition":"thirsty","grown":0.33334333,"dry":61.79923},{"x":34,"y":16,"hoed":true,"plant":"pumpkin","condition":"dying","grown":0,"dry":90.35511}]}}
+{"id":65,"ok":true,"from":"script:73","line":"screen.capture thirsty.png","result":{"path":"thirsty.png","width":1280,"height":720,"bytes":25527,"frame":0,"step":4568}}
+{"id":66,"ok":true,"from":"script:75","line":"input.key left down","result":{"step":4569}}
+{"id":67,"ok":true,"from":"script:76","line":"step 14","result":{"ran":14,"step":4582}}
+{"id":68,"ok":true,"from":"script:77","line":"input.key left up","result":{"step":4583}}
+{"id":69,"ok":true,"from":"script:78","line":"input.key down down","result":{"step":4583}}
+{"id":70,"ok":true,"from":"script:79","line":"step","result":{"ran":1,"step":4583}}
+{"id":71,"ok":true,"from":"script:80","line":"input.key down up","result":{"step":4584}}
+{"id":72,"ok":true,"from":"script:81","line":"input.tap space","result":{"step":4584,"release_step":4585}}
+{"id":73,"ok":true,"from":"script:82","line":"step 40","result":{"ran":40,"step":4623}}
+{"id":74,"ok":true,"from":"script:83","line":"input.key left down","result":{"step":4624}}
+{"id":75,"ok":true,"from":"script:84","line":"step 14","result":{"ran":14,"step":4637}}
+{"id":76,"ok":true,"from":"script:85","line":"input.key left up","result":{"step":4638}}
+{"id":77,"ok":true,"from":"script:86","line":"input.key down down","result":{"step":4638}}
+{"id":78,"ok":true,"from":"script:87","line":"step","result":{"ran":1,"step":4638}}
+{"id":79,"ok":true,"from":"script:88","line":"input.key down up","result":{"step":4639}}
+{"id":80,"ok":true,"from":"script:89","line":"input.tap space","result":{"step":4639,"release_step":4640}}
+{"id":81,"ok":true,"from":"script:90","line":"step 40","result":{"ran":40,"step":4678}}
+{"id":82,"ok":true,"from":"script:91","line":"step 1800","result":{"ran":1800,"step":6478}}
+{"id":83,"ok":true,"from":"script:92","line":"seedling.garden 32 16 2 1","result":{"cells":[{"x":32,"y":16,"hoed":true,"plant":"carrot","condition":"ripe","grown":1,"dry":10.000019},{"x":33,"y":16,"hoed":true,"plant":"tulip","condition":"thirsty","grown":0.6666914,"dry":31.08303}]}}
+{"id":84,"ok":true,"from":"script:93","line":"screen.capture ripe.png","result":{"path":"ripe.png","width":1280,"height":720,"bytes":26021,"frame":0,"step":6478}}
+{"id":85,"ok":true,"from":"script:94","line":"input.tap space","result":{"step":6479,"release_step":6480}}
+{"id":86,"ok":true,"from":"script:95","line":"step 40","result":{"ran":40,"step":6518}}
+{"id":87,"ok":true,"from":"script:96","line":"input.key right down","result":{"step":6519}}
+{"id":88,"ok":true,"from":"script:97","line":"step 28","result":{"ran":28,"step":6546}}
+{"id":89,"ok":true,"from":"script:98","line":"input.key right up","result":{"step":6547}}
+{"id":90,"ok":true,"from":"script:99","line":"input.key down down","result":{"step":6547}}
+{"id":91,"ok":true,"from":"script:100","line":"step","result":{"ran":1,"step":6547}}
+{"id":92,"ok":true,"from":"script:101","line":"input.key down up","result":{"step":6548}}
+{"id":93,"ok":true,"from":"script:102","line":"input.tap space","result":{"step":6548,"release_step":6549}}
+{"id":94,"ok":true,"from":"script:103","line":"step 40","result":{"ran":40,"step":6587}}
+{"id":95,"ok":true,"from":"script:104","line":"seedling.state","result":{"farmer":{"x":553.60034,"y":245.99998,"pixel_x":640.40137,"pixel_y":359.99994,"cell_x":34,"cell_y":15,"facing":"down","walking":false},"front":{"x":34,"y":16,"hoed":true},"space":{"does":"choose"},"job":{"active":false},"menu":{"open":false},"water":4,"seeds":{"carrot":5,"tulip":2,"pumpkin":0},"harvest":{"carrot":1,"tulip":0,"pumpkin":0},"shown":{"x":393.5,"y":156,"width":320,"height":180}}}
+{"id":96,"ok":true,"from":"script:106","line":"input.key up down","result":{"step":6588}}
+{"id":97,"ok":true,"from":"script:107","line":"step 12","result":{"ran":12,"step":6599}}
+{"id":98,"ok":true,"from":"script:108","line":"input.key up up","result":{"step":6600}}
+{"id":99,"ok":true,"from":"script:109","line":"input.key left down","result":{"step":6600}}
+{"id":100,"ok":true,"from":"script:110","line":"step 95","result":{"ran":95,"step":6694}}
+{"id":101,"ok":true,"from":"script:111","line":"input.key left up","result":{"step":6695}}
+{"id":102,"ok":true,"from":"script:112","line":"input.key up down","result":{"step":6695}}
+{"id":103,"ok":true,"from":"script:113","line":"step","result":{"ran":1,"step":6695}}
+{"id":104,"ok":true,"from":"script:114","line":"input.key up up","result":{"step":6696}}
+{"id":105,"ok":true,"from":"script:115","line":"seedling.state","result":{"farmer":{"x":439.59918,"y":230.40002,"pixel_x":610.3967,"pixel_y":355.6001,"cell_x":27,"cell_y":14,"facing":"up","walking":true},"front":{"x":27,"y":13},"space":{"does":"fill"},"job":{"active":false},"menu":{"open":false},"water":4,"seeds":{"carrot":5,"tulip":2,"pumpkin":0},"harvest":{"carrot":1,"tulip":0,"pumpkin":0},"shown":{"x":287,"y":141.5,"width":320,"height":180}}}
+{"id":106,"ok":true,"from":"script:116","line":"screen.capture well.png","result":{"path":"well.png","width":1280,"height":720,"bytes":26277,"frame":0,"step":6695}}
+{"id":107,"ok":true,"from":"script:117","line":"input.tap space","result":{"step":6696,"release_step":6697}}
+{"id":108,"ok":true,"from":"script:118","line":"step 80","result":{"ran":80,"step":6775}}
+{"id":109,"ok":true,"from":"script:120","line":"input.key left down","result":{"step":6776}}
+{"id":110,"ok":true,"from":"script:121","line":"step 133","result":{"ran":133,"step":6908}}
+{"id":111,"ok":true,"from":"script:122","line":"input.key left up","result":{"step":6909}}
+{"id":112,"ok":true,"from":"script:123","line":"input.key up down","result":{"step":6909}}
+{"id":113,"ok":true,"from":"script:124","line":"step 10","result":{"ran":10,"step":6918}}
+{"id":114,"ok":true,"from":"script:125","line":"input.key up up","result":{"step":6919}}
+{"id":115,"ok":true,"from":"script:126","line":"seedling.state","result":{"farmer":{"x":279.99756,"y":218.40005,"pixel_x":630.99023,"pixel_y":335.60022,"cell_x":17,"cell_y":13,"facing":"up","walking":true},"front":{"x":17,"y":12,"wild_seeds":true},"space":{"does":"gather"},"job":{"active":false},"menu":{"open":false},"water":8,"seeds":{"carrot":5,"tulip":2,"pumpkin":0},"harvest":{"carrot":1,"tulip":0,"pumpkin":0},"shown":{"x":122.25,"y":134.5,"width":320,"height":180}}}
+{"id":116,"ok":true,"from":"script:127","line":"screen.capture meadow.png","result":{"path":"meadow.png","width":1280,"height":720,"bytes":26282,"frame":0,"step":6918}}
+{"id":117,"ok":true,"from":"script:128","line":"input.tap space","result":{"step":6919,"release_step":6920}}
+{"id":118,"ok":true,"from":"script:129","line":"step 40","result":{"ran":40,"step":6958}}
+{"id":119,"ok":true,"from":"script:130","line":"seedling.state","result":{"farmer":{"x":279.99756,"y":218.40005,"pixel_x":639.99023,"pixel_y":359.60022,"cell_x":17,"cell_y":13,"facing":"up","walking":false},"front":{"x":17,"y":12},"space":{"does":"nothing"},"job":{"active":false},"menu":{"open":false},"water":8,"seeds":{"carrot":6,"tulip":2,"pumpkin":0},"harvest":{"carrot":1,"tulip":0,"pumpkin":0},"shown":{"x":120,"y":128.5,"width":320,"height":180}}}
+{"id":120,"ok":true,"from":"script:132","line":"seedling.retune","result":{}}
+{"id":121,"ok":true,"from":"script:133","line":"seedling.give pumpkin 2","result":{"seeds":{"carrot":6,"tulip":2,"pumpkin":2}}}
+{"id":122,"ok":true,"from":"script:135","line":"seedling.restart 1","result":{"seed":1}}
+{"id":123,"ok":true,"from":"script:136","line":"step 2","result":{"ran":2,"step":6960}}
+{"id":124,"ok":true,"from":"script:137","line":"input.tap space","result":{"step":6961,"release_step":6962}}
+{"id":125,"ok":true,"from":"script:138","line":"step 40","result":{"ran":40,"step":7000}}
+{"id":126,"ok":true,"from":"script:139","line":"input.tap space","result":{"step":7001,"release_step":7002}}
+{"id":127,"ok":true,"from":"script:140","line":"step 2","result":{"ran":2,"step":7002}}
+{"id":128,"ok":true,"from":"script:141","line":"input.tap down","result":{"step":7003,"release_step":7004}}
+{"id":129,"ok":true,"from":"script:142","line":"step 2","result":{"ran":2,"step":7004}}
+{"id":130,"ok":true,"from":"script:143","line":"input.tap enter","result":{"step":7005,"release_step":7006}}
+{"id":131,"ok":true,"from":"script:144","line":"step 40","result":{"ran":40,"step":7044}}
+{"id":132,"ok":true,"from":"script:145","line":"input.key right down","result":{"step":7045}}
+{"id":133,"ok":true,"from":"script:146","line":"step 14","result":{"ran":14,"step":7058}}
+{"id":134,"ok":true,"from":"script:147","line":"input.key right up","result":{"step":7059}}
+{"id":135,"ok":true,"from":"script:148","line":"input.key down down","result":{"step":7059}}
+{"id":136,"ok":true,"from":"script:149","line":"step","result":{"ran":1,"step":7059}}
+{"id":137,"ok":true,"from":"script:150","line":"input.key down up","result":{"step":7060}}
+{"id":138,"ok":true,"from":"script:151","line":"input.tap space","result":{"step":7060,"release_step":7061}}
+{"id":139,"ok":true,"from":"script:152","line":"step 40","result":{"ran":40,"step":7099}}
+{"id":140,"ok":true,"from":"script:153","line":"input.tap space","result":{"step":7100,"release_step":7101}}
+{"id":141,"ok":true,"from":"script:154","line":"input.tap enter","result":{"step":7100,"release_step":7101}}
+{"id":142,"ok":true,"from":"script:155","line":"step 40","result":{"ran":40,"step":7139}}
+{"id":143,"ok":true,"from":"script:156","line":"seedling.state","result":{"farmer":{"x":536.8002,"y":241.2,"pixel_x":640.2007,"pixel_y":359.8,"cell_x":33,"cell_y":15,"facing":"down","walking":false},"front":{"x":33,"y":16,"hoed":true,"plant":"tulip","condition":"thirsty","grown":0,"dry":30.366661},"space":{"does":"water"},"job":{"active":false},"menu":{"open":false},"water":8,"seeds":{"carrot":6,"tulip":1,"pumpkin":1},"harvest":{"carrot":0,"tulip":0,"pumpkin":0},"shown":{"x":376.75,"y":151.25,"width":320,"height":180}}}
+{"id":144,"ok":true,"from":"script:158","line":"input.key right down","result":{"step":7140}}
+{"id":145,"ok":true,"from":"script:159","line":"step 14","result":{"ran":14,"step":7153}}
+{"id":146,"ok":true,"from":"script:160","line":"input.key right up","result":{"step":7154}}
+{"id":147,"ok":true,"from":"script:161","line":"input.key down down","result":{"step":7154}}
+{"id":148,"ok":true,"from":"script:162","line":"step","result":{"ran":1,"step":7154}}
+{"id":149,"ok":true,"from":"script:163","line":"input.key down up","result":{"step":7155}}
+{"id":150,"ok":true,"from":"script:164","line":"input.tap space","result":{"step":7155,"release_step":7156}}
+{"id":151,"ok":true,"from":"script:165","line":"step 40","result":{"ran":40,"step":7194}}
+{"id":152,"ok":true,"from":"script:166","line":"input.tap enter","result":{"step":7195,"release_step":7196}}
+{"id":153,"ok":true,"from":"script:167","line":"step 2","result":{"ran":2,"step":7196}}
+{"id":154,"ok":true,"from":"script:168","line":"seedling.state","result":{"farmer":{"x":553.60034,"y":242.4,"pixel_x":640.40137,"pixel_y":359.59998,"cell_x":34,"cell_y":15,"facing":"down","walking":false},"front":{"x":34,"y":16,"hoed":true},"space":{"does":"plant","plant":"tulip"},"job":{"active":false},"menu":{"open":true,"focused":"tulip","widgets":{"carrot":{"label":"carrot 6","disabled":false,"x":680,"y":386,"width":248,"height":40,"center_x":804,"center_y":406},"tulip":{"label":"tulip 1","disabled":false,"x":680,"y":426,"width":248,"height":40,"center_x":804,"center_y":446},"pumpkin":{"label":"pumpkin 1","disabled":false,"x":680,"y":466,"width":248,"height":40,"center_x":804,"center_y":486}}},"water":8,"seeds":{"carrot":6,"tulip":1,"pumpkin":1},"harvest":{"carrot":0,"tulip":0,"pumpkin":0},"shown":{"x":393.5,"y":152.5,"width":320,"height":180}}}
+{"id":155,"ok":true,"from":"script:169","line":"seedling.restart 1","result":{"seed":1}}
+{"id":156,"ok":true,"from":"script:170","line":"step 2","result":{"ran":2,"step":7198}}
+{"id":157,"ok":true,"from":"script:171","line":"input.tap space","result":{"step":7199,"release_step":7200}}
+{"id":158,"ok":true,"from":"script:172","line":"step 40","result":{"ran":40,"step":7238}}
+{"id":159,"ok":true,"from":"script:173","line":"seedling.state","result":{"farmer":{"x":520,"y":240,"pixel_x":640,"pixel_y":360,"cell_x":32,"cell_y":15,"facing":"down","walking":false},"front":{"x":32,"y":16,"hoed":true},"space":{"does":"choose"},"job":{"active":false},"menu":{"open":false},"water":8,"seeds":{"carrot":6,"tulip":3,"pumpkin":1},"harvest":{"carrot":0,"tulip":0,"pumpkin":0},"shown":{"x":360,"y":150,"width":320,"height":180}}}
+{"id":160,"ok":true,"from":"script:178","line":"seedling.restart 1","result":{"seed":1}}
+{"id":161,"ok":true,"from":"script:179","line":"step 2","result":{"ran":2,"step":7240}}
+{"id":162,"ok":true,"from":"script:180","line":"input.tap space","result":{"step":7241,"release_step":7242}}
+{"id":163,"ok":true,"from":"script:181","line":"step 20","result":{"ran":20,"step":7260}}
+{"id":164,"ok":true,"from":"script:182","line":"input.key down down","result":{"step":7261}}
+{"id":165,"ok":true,"from":"script:183","line":"step","result":{"ran":1,"step":7261}}
+{"id":166,"ok":true,"from":"script:184","line":"seedling.state","result":{"farmer":{"x":520,"y":241.2,"pixel_x":640,"pixel_y":363.8,"cell_x":32,"cell_y":15,"facing":"down","walking":true},"front":{"x":32,"y":16},"space":{"does":"hoe"},"job":{"active":false},"menu":{"open":false},"water":8,"seeds":{"carrot":6,"tulip":3,"pumpkin":1},"harvest":{"carrot":0,"tulip":0,"pumpkin":0},"shown":{"x":360,"y":150.25,"width":320,"height":180}}}
+{"id":167,"ok":true,"from":"script:185","line":"step 24","result":{"ran":24,"step":7285}}
+{"id":168,"ok":true,"from":"script:186","line":"input.key down up","result":{"step":7286}}
+{"id":169,"ok":true,"from":"script:187","line":"input.key right down","result":{"step":7286}}
+{"id":170,"ok":true,"from":"script:188","line":"step","result":{"ran":1,"step":7286}}
+{"id":171,"ok":true,"from":"script:189","line":"input.key right up","result":{"step":7287}}
+{"id":172,"ok":true,"from":"script:190","line":"input.key space down","result":{"step":7287}}
+{"id":173,"ok":true,"from":"script:191","line":"step 2","result":{"ran":2,"step":7288}}
+{"id":174,"ok":true,"from":"script:192","line":"input.key right down","result":{"step":7289}}
+{"id":175,"ok":true,"from":"script:193","line":"step 200","result":{"ran":200,"step":7488}}
+{"id":176,"ok":true,"from":"script:194","line":"seedling.state","result":{"farmer":{"x":576.4006,"y":270.0001,"pixel_x":647.6023,"pixel_y":360.0004,"cell_x":36,"cell_y":16,"facing":"right","walking":false},"front":{"x":37,"y":16},"space":{"does":"nothing"},"job":{"active":true,"does":"hoe","progress":0.27777776},"menu":{"open":false},"water":8,"seeds":{"carrot":6,"tulip":3,"pumpkin":1},"harvest":{"carrot":0,"tulip":0,"pumpkin":0},"shown":{"x":414.5,"y":180,"width":320,"height":180}}}
+{"id":177,"ok":true,"from":"script:195","line":"screen.capture row.png","result":{"path":"row.png","width":1280,"height":720,"bytes":24324,"frame":0,"step":7488}}
+{"id":178,"ok":true,"from":"script:196","line":"input.key space up","result":{"step":7489}}
+{"id":179,"ok":true,"from":"script:197","line":"input.key right up","result":{"step":7489}}
+{"id":180,"ok":true,"from":"script:198","line":"step 40","result":{"ran":40,"step":7528}}
+{"id":181,"ok":true,"from":"script:199","line":"input.key left down","result":{"step":7529}}
+{"id":182,"ok":true,"from":"script:200","line":"step","result":{"ran":1,"step":7529}}
+{"id":183,"ok":true,"from":"script:201","line":"input.tap space","result":{"step":7530,"release_step":7531}}
+{"id":184,"ok":true,"from":"script:202","line":"step 2","result":{"ran":2,"step":7531}}
+{"id":185,"ok":true,"from":"script:203","line":"input.key space down","result":{"step":7532}}
+{"id":186,"ok":true,"from":"script:204","line":"step 10","result":{"ran":10,"step":7541}}
+{"id":187,"ok":true,"from":"script:205","line":"seedling.state","result":{"farmer":{"x":575.20056,"y":270.0001,"pixel_x":638.80225,"pixel_y":360.0004,"cell_x":35,"cell_y":16,"facing":"left","walking":false},"front":{"x":34,"y":16,"hoed":true},"space":{"does":"nothing"},"job":{"active":true,"does":"plant","plant":"carrot","progress":0.5555555},"menu":{"open":false},"water":8,"seeds":{"carrot":6,"tulip":3,"pumpkin":1},"harvest":{"carrot":0,"tulip":0,"pumpkin":0},"shown":{"x":415.5,"y":180,"width":320,"height":180}}}
+{"id":188,"ok":true,"from":"script:206","line":"step 110","result":{"ran":110,"step":7651}}
+{"id":189,"ok":true,"from":"script:207","line":"screen.capture row_planted.png","result":{"path":"row_planted.png","width":1280,"height":720,"bytes":24427,"frame":0,"step":7651}}
+{"id":190,"ok":true,"from":"script:208","line":"input.key space up","result":{"step":7652}}
+{"id":191,"ok":true,"from":"script:209","line":"input.key left up","result":{"step":7652}}
+{"id":192,"ok":true,"from":"script:210","line":"seedling.garden","result":{"cells":[{"x":33,"y":16,"hoed":true,"plant":"carrot","condition":"thirsty","grown":0,"dry":31.183315},{"x":34,"y":16,"hoed":true,"plant":"carrot","condition":"thirsty","grown":0,"dry":31.699974},{"x":35,"y":16,"hoed":true},{"x":36,"y":16,"hoed":true},{"x":37,"y":16,"hoed":true}]}}
+{"id":193,"ok":true,"from":"script:211","line":"seedling.state","result":{"farmer":{"x":474.39954,"y":270.0001,"pixel_x":606.59814,"pixel_y":360.0004,"cell_x":29,"cell_y":16,"facing":"left","walking":true},"front":{"x":28,"y":16},"space":{"does":"hoe"},"job":{"active":false},"menu":{"open":false},"water":8,"seeds":{"carrot":4,"tulip":3,"pumpkin":1},"harvest":{"carrot":0,"tulip":0,"pumpkin":0},"shown":{"x":322.75,"y":180,"width":320,"height":180}}}
+{"id":194,"ok":true,"from":"script:213","line":"input.key space down","result":{"step":7652}}
+{"id":195,"ok":true,"from":"script:214","line":"step 40","result":{"ran":40,"step":7691}}
+{"id":196,"ok":true,"from":"script:215","line":"seedling.restart 1","result":{"seed":1}}
+{"id":197,"ok":true,"from":"script:216","line":"step 40","result":{"ran":40,"step":7731}}
+{"id":198,"ok":true,"from":"script:217","line":"seedling.state","result":{"farmer":{"x":520,"y":240,"pixel_x":640,"pixel_y":360,"cell_x":32,"cell_y":15,"facing":"down","walking":false},"front":{"x":32,"y":16},"space":{"does":"hoe"},"job":{"active":false},"menu":{"open":false},"water":8,"seeds":{"carrot":6,"tulip":3,"pumpkin":1},"harvest":{"carrot":0,"tulip":0,"pumpkin":0},"shown":{"x":360,"y":150,"width":320,"height":180}}}
+{"id":199,"ok":true,"from":"script:218","line":"input.key space up","result":{"step":7732}}
+{"id":200,"ok":true,"from":"script:220","line":"seedling.restart 1","result":{"seed":1}}
+{"id":201,"ok":true,"from":"script:221","line":"step 2","result":{"ran":2,"step":7733}}
+{"id":202,"ok":true,"from":"script:222","line":"seedling.state","result":{"farmer":{"x":520,"y":240,"pixel_x":640,"pixel_y":360,"cell_x":32,"cell_y":15,"facing":"down","walking":false},"front":{"x":32,"y":16},"space":{"does":"hoe"},"job":{"active":false},"menu":{"open":false},"water":8,"seeds":{"carrot":6,"tulip":3,"pumpkin":1},"harvest":{"carrot":0,"tulip":0,"pumpkin":0},"shown":{"x":360,"y":150,"width":320,"height":180}}}
+{"id":203,"ok":true,"from":"script:223","line":"screen.capture start.png","result":{"path":"start.png","width":1280,"height":720,"bytes":25321,"frame":0,"step":7733}}
+{"id":204,"ok":true,"from":"script:225","line":"input.key down down","result":{"step":7734}}
+{"id":205,"ok":true,"from":"script:226","line":"step 60","result":{"ran":60,"step":7793}}
+{"id":206,"ok":true,"from":"script:227","line":"seedling.state","result":{"farmer":{"x":520,"y":312.00052,"pixel_x":640,"pixel_y":394.00208,"cell_x":32,"cell_y":19,"facing":"down","walking":true},"front":{"x":32,"y":20},"space":{"does":"hoe"},"job":{"active":false},"menu":{"open":false},"water":8,"seeds":{"carrot":6,"tulip":3,"pumpkin":1},"harvest":{"carrot":0,"tulip":0,"pumpkin":0},"shown":{"x":360,"y":213.5,"width":320,"height":180}}}
+{"id":207,"ok":true,"from":"script:228","line":"screen.capture walking.png","result":{"path":"walking.png","width":1280,"height":720,"bytes":23968,"frame":0,"step":7793}}
+{"id":208,"ok":true,"from":"script:229","line":"step 110","result":{"ran":110,"step":7903}}
+{"id":209,"ok":true,"from":"script:230","line":"seedling.state","result":{"farmer":{"x":520,"y":444.00186,"pixel_x":640,"pixel_y":394.00745,"cell_x":32,"cell_y":27,"facing":"down","walking":true},"front":{"x":32,"y":28,"closed":true},"space":{"does":"nothing"},"job":{"active":false},"menu":{"open":false},"water":8,"seeds":{"carrot":6,"tulip":3,"pumpkin":1},"harvest":{"carrot":0,"tulip":0,"pumpkin":0},"shown":{"x":360,"y":345.5,"width":320,"height":180}}}
+{"id":210,"ok":true,"from":"script:231","line":"screen.capture lot.png","result":{"path":"lot.png","width":1280,"height":720,"bytes":24616,"frame":0,"step":7903}}
+{"id":211,"ok":true,"from":"script:233","line":"input.key left down","result":{"step":7904}}
+{"id":212,"ok":true,"from":"script:234","line":"step 60","result":{"ran":60,"step":7963}}
+{"id":213,"ok":true,"from":"script:235","line":"seedling.state","result":{"farmer":{"x":469.0878,"y":445,"pixel_x":616.3512,"pixel_y":360,"cell_x":29,"cell_y":27,"facing":"down","walking":true},"front":{"x":29,"y":28,"closed":true},"space":{"does":"nothing"},"job":{"active":false},"menu":{"open":false},"water":8,"seeds":{"carrot":6,"tulip":3,"pumpkin":1},"harvest":{"carrot":0,"tulip":0,"pumpkin":0},"shown":{"x":315,"y":355,"width":320,"height":180}}}
+{"id":214,"ok":true,"from":"script:236","line":"screen.capture sliding.png","result":{"path":"sliding.png","width":1280,"height":720,"bytes":24186,"frame":0,"step":7963}}
+{"id":215,"ok":true,"from":"script:237","line":"step 90","result":{"ran":90,"step":8053}}
+{"id":216,"ok":true,"from":"script:238","line":"input.key left up","result":{"step":8054}}
+{"id":217,"ok":true,"from":"script:239","line":"input.key down up","result":{"step":8054}}
+{"id":218,"ok":true,"from":"script:240","line":"seedling.state","result":{"farmer":{"x":392.7191,"y":445,"pixel_x":615.87634,"pixel_y":360,"cell_x":24,"cell_y":27,"facing":"down","walking":true},"front":{"x":24,"y":28,"closed":true},"space":{"does":"nothing"},"job":{"active":false},"menu":{"open":false},"water":8,"seeds":{"carrot":6,"tulip":3,"pumpkin":1},"harvest":{"carrot":0,"tulip":0,"pumpkin":0},"shown":{"x":238.75,"y":355,"width":320,"height":180}}}
+{"id":219,"ok":true,"from":"script:242","line":"input.key w down","result":{"step":8054}}
+{"id":220,"ok":true,"from":"script:243","line":"input.key d down","result":{"step":8054}}
+{"id":221,"ok":true,"from":"script:244","line":"step 70","result":{"ran":70,"step":8123}}
+{"id":222,"ok":true,"from":"script:245","line":"seedling.state","result":{"farmer":{"x":452.11697,"y":385.6021,"pixel_x":663.4679,"pixel_y":336.40845,"cell_x":28,"cell_y":24,"facing":"right","walking":true},"front":{"x":29,"y":24},"space":{"does":"hoe"},"job":{"active":false},"menu":{"open":false},"water":8,"seeds":{"carrot":6,"tulip":3,"pumpkin":1},"harvest":{"carrot":0,"tulip":0,"pumpkin":0},"shown":{"x":286.25,"y":301.5,"width":320,"height":180}}}
+{"id":223,"ok":true,"from":"script:246","line":"input.key d up","result":{"step":8124}}
+{"id":224,"ok":true,"from":"script:247","line":"step 200","result":{"ran":200,"step":8323}}
+{"id":225,"ok":true,"from":"script:248","line":"input.key w up","result":{"step":8324}}
+{"id":226,"ok":true,"from":"script:249","line":"seedling.state","result":{"farmer":{"x":452.11697,"y":227,"pixel_x":640.4679,"pixel_y":360,"cell_x":28,"cell_y":14,"facing":"up","walking":false},"front":{"x":28,"y":13},"space":{"does":"nothing"},"job":{"active":false},"menu":{"open":false},"water":8,"seeds":{"carrot":6,"tulip":3,"pumpkin":1},"harvest":{"carrot":0,"tulip":0,"pumpkin":0},"shown":{"x":292,"y":137,"width":320,"height":180}}}
+{"id":227,"ok":true,"from":"script:251","line":"input.key right down","result":{"step":8324}}
+{"id":228,"ok":true,"from":"script:252","line":"step 3","result":{"ran":3,"step":8326}}
+{"id":229,"ok":true,"from":"script:253","line":"input.key right up","result":{"step":8327}}
+{"id":230,"ok":true,"from":"script:254","line":"input.key up down","result":{"step":8327}}
+{"id":231,"ok":true,"from":"script:255","line":"step 90","result":{"ran":90,"step":8416}}
+{"id":232,"ok":true,"from":"script:256","line":"input.key up up","result":{"step":8417}}
+{"id":233,"ok":true,"from":"script:257","line":"input.key right down","result":{"step":8417}}
+{"id":234,"ok":true,"from":"script:258","line":"step 14","result":{"ran":14,"step":8430}}
+{"id":235,"ok":true,"from":"script:259","line":"input.key right up","result":{"step":8431}}
+{"id":236,"ok":true,"from":"script:260","line":"input.key down down","result":{"step":8431}}
+{"id":237,"ok":true,"from":"script:261","line":"step 20","result":{"ran":20,"step":8450}}
+{"id":238,"ok":true,"from":"script:262","line":"input.key down up","result":{"step":8451}}
+{"id":239,"ok":true,"from":"script:263","line":"seedling.state","result":{"farmer":{"x":472.51718,"y":125,"pixel_x":642.0687,"pixel_y":361.99997,"cell_x":29,"cell_y":7,"facing":"down","walking":false},"front":{"x":29,"y":8},"space":{"does":"nothing"},"job":{"active":false},"menu":{"open":false},"water":8,"seeds":{"carrot":6,"tulip":3,"pumpkin":1},"harvest":{"carrot":0,"tulip":0,"pumpkin":0},"shown":{"x":312,"y":34.5,"width":320,"height":180}}}
+{"id":240,"ok":true,"from":"script:264","line":"screen.capture behind_a_tree.png","result":{"path":"behind_a_tree.png","width":1280,"height":720,"bytes":26097,"frame":0,"step":8450}}
+{"id":241,"ok":true,"from":"script:266","line":"input.key up down","result":{"step":8451}}
+{"id":242,"ok":true,"from":"script:267","line":"step 44","result":{"ran":44,"step":8494}}
+{"id":243,"ok":true,"from":"script:268","line":"input.key up up","result":{"step":8495}}
+{"id":244,"ok":true,"from":"script:269","line":"input.key left down","result":{"step":8495}}
+{"id":245,"ok":true,"from":"script:270","line":"step 400","result":{"ran":400,"step":8894}}
+{"id":246,"ok":true,"from":"script:271","line":"input.key left up","result":{"step":8895}}
+{"id":247,"ok":true,"from":"script:272","line":"input.key up down","result":{"step":8895}}
+{"id":248,"ok":true,"from":"script:273","line":"step 60","result":{"ran":60,"step":8954}}
+{"id":249,"ok":true,"from":"script:274","line":"input.key up up","result":{"step":8955}}
+{"id":250,"ok":true,"from":"script:275","line":"step 60","result":{"ran":60,"step":9014}}
+{"id":251,"ok":true,"from":"script:276","line":"seedling.state","result":{"farmer":{"x":133,"y":51,"pixel_x":532,"pixel_y":204,"cell_x":8,"cell_y":3,"facing":"up","walking":false},"front":{"x":8,"y":2},"space":{"does":"nothing"},"job":{"active":false},"menu":{"open":false},"water":8,"seeds":{"carrot":6,"tulip":3,"pumpkin":1},"harvest":{"carrot":0,"tulip":0,"pumpkin":0},"shown":{"x":0,"y":0,"width":320,"height":180}}}
+{"id":252,"ok":true,"from":"script:277","line":"screen.capture corner.png","result":{"path":"corner.png","width":1280,"height":720,"bytes":28861,"frame":0,"step":9014}}
+{"id":253,"ok":true,"from":"script:278","line":"quit","result":{}}

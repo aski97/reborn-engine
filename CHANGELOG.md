@@ -80,6 +80,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   cell in front, outlined. Space does what the cell asks for (hoe, water, gather, fill the can at the
   well); a corner of the window says it first. Hoed soil takes any seed: a menu beside the cell asks
   which one, and Space plants it from then on; Enter does as Space, but always asks for the seed.
+  Every job takes its time, the farmer standing still and a bar on the cell: done at the end, left at
+  no cost by pressing a direction. Space held does the same work at the next cells.
   Plants grow while watered, then thirst and die; wild seeds appear in the meadow. Beside the
   farmer's land three lots, one with a pond, closed by a fence: seen, not entered yet.
 - Seedling: its numbers are in `assets/tuning.json`, changed without compiling (a build only copies

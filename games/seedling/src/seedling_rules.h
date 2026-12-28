@@ -32,7 +32,7 @@
 /* Actions in one step: far more than a player can press in 1/60 s. */
 #define SEEDLING_MAX_ACTIONS 16u
 
-/* One an action, one a cell (a plant ripens or dies), one for wild seeds: always enough. */
+/* One a job done, one a cell (a plant ripens or dies), one for wild seeds: always enough. */
 #define SEEDLING_MAX_EVENTS (SEEDLING_MAX_ACTIONS + SEEDLING_MAX_CELLS + 1u)
 
 /*
@@ -118,6 +118,22 @@ typedef enum seedling_facing {
     SEEDLING_FACING_RIGHT,
 } seedling_facing;
 
+typedef enum seedling_action_type {
+    SEEDLING_ACTION_HOE,
+    SEEDLING_ACTION_WATER,
+    SEEDLING_ACTION_FILL,   /* the can, at the well */
+    SEEDLING_ACTION_GATHER, /* what is ripe, what is dead, wild seeds */
+    SEEDLING_ACTION_PLANT,  /* the last: where all are listed, it is one for each plant */
+} seedling_action_type;
+
+#define SEEDLING_ACTION_COUNT (SEEDLING_ACTION_PLANT + 1u)
+
+/* Something done to the cell in front of the farmer. */
+typedef struct seedling_action {
+    seedling_action_type type;
+    seedling_plant       plant; /* PLANT */
+} seedling_action;
+
 /* Balance numbers, kept out of the logic: the game's from its file, the tests' their own. */
 typedef struct seedling_plant_tuning {
     f32 grow_seconds; /* watered all the time */
@@ -126,7 +142,8 @@ typedef struct seedling_plant_tuning {
 
 typedef struct seedling_tuning {
     f32 walk_speed; /* world units per second, the same in every direction */
-    u32 can_doses;  /* what the watering can holds: a dose waters a plant */
+    f32 job_seconds[SEEDLING_ACTION_COUNT]; /* how long each action takes; 0: done at once */
+    u32 can_doses;                          /* what the watering can holds: a dose waters a plant */
     /* How long each condition of a plant lasts, one after the other from a watering. */
     f32 watered_seconds;
     f32 thirsty_seconds;
@@ -143,10 +160,22 @@ typedef struct seedling_farmer {
     f32             walk_time; /* seconds since the walk began; 0: not moving, or held by a wall */
 } seedling_farmer;
 
+/*
+ * An action under way, or the last one: the farmer stands still, and its effect
+ * comes at the end. Left before, it did nothing and took nothing.
+ */
+typedef struct seedling_job {
+    bool            active;
+    bool            done; /* it had its effect; false when it was left */
+    seedling_action action;
+    f32             time; /* seconds since it began */
+} seedling_job;
+
 typedef struct seedling_state {
     seedling_tuning tuning;
     seedling_ground ground;
     seedling_farmer farmer;
+    seedling_job    job;
     u32             water;                         /* doses in the can */
     u32             seeds[SEEDLING_PLANT_COUNT];   /* carried, by plant */
     u32             harvest[SEEDLING_PLANT_COUNT]; /* carried, by plant */
@@ -154,23 +183,10 @@ typedef struct seedling_state {
     f32             wild_time;                     /* seconds since the last did, or could have */
 } seedling_state;
 
-typedef enum seedling_action_type {
-    SEEDLING_ACTION_HOE,
-    SEEDLING_ACTION_WATER,
-    SEEDLING_ACTION_FILL,   /* the can, at the well */
-    SEEDLING_ACTION_GATHER, /* what is ripe, what is dead, wild seeds */
-    SEEDLING_ACTION_PLANT,  /* the last: where all are listed, it is one for each plant */
-} seedling_action_type;
-
-/* Something done to the cell in front of the farmer. */
-typedef struct seedling_action {
-    seedling_action_type type;
-    seedling_plant       plant; /* PLANT */
-} seedling_action;
-
 /* What is held during a step. */
 typedef struct seedling_controls {
-    rb_vec2 walk; /* the direction; longer than 1 it counts as 1, so diagonals are no faster */
+    rb_vec2 walk;    /* the direction; longer than 1 it counts as 1, so diagonals are no faster */
+    bool    pressed; /* a direction was pressed since the last step: it interrupts a job */
 } seedling_controls;
 
 /* What happened in a step: the view logs it, sounds will follow it. */
@@ -193,7 +209,7 @@ typedef struct seedling_event {
     seedling_plant      plant; /* NONE for HOED and FILLED */
 } seedling_event;
 
-/* A step's events in the order they happened: the actions first, then the time. */
+/* A step's events in the order they happened: the jobs first, then the time. */
 typedef struct seedling_events {
     seedling_event items[SEEDLING_MAX_EVENTS];
     u32            count;
@@ -212,9 +228,12 @@ void seedling_start(seedling_state *state, const seedling_tuning *tuning,
 
 /*
  * One step of `dt` seconds: the actions in order (at most SEEDLING_MAX_ACTIONS),
- * where the last step left the farmer; those that cannot be done do nothing.
- * Then the plants grow and thirst, wild seeds may appear, and the farmer walks as
- * far as what is solid allows, sliding along it. Standing inside a solid cell, it can walk out.
+ * where the last step left the farmer. Each begins a job; one that cannot be done,
+ * or comes during another's, does nothing. The job goes on: it ends with its
+ * effect, or without when a direction is pressed after the step it began in, or
+ * when it can no longer be done. Then the plants grow and thirst, wild seeds may appear, and the
+ * farmer, with no job, walks as far as what is solid allows, sliding along it.
+ * Standing inside a solid cell, it can walk out.
  */
 void seedling_step(seedling_state *state, const seedling_action *actions, u32 count,
                    const seedling_controls *controls, f32 dt, seedling_events *events);
@@ -233,8 +252,14 @@ void seedling_retune(seedling_state *state, const seedling_tuning *tuning);
  */
 bool seedling_is_place_for(const seedling_state *state, seedling_action action);
 
-/* Whether the action would do something: the cell is one for it and nothing is missing. */
+/*
+ * Whether the action would do something: the cell is one for it and nothing is
+ * missing. A job under way is not looked at.
+ */
 bool seedling_can_act(const seedling_state *state, seedling_action action);
+
+/* How much of the job is done, from 0 to 1; 0 without one. */
+f32 seedling_job_progress(const seedling_state *state);
 
 /* The cell the farmer works: the next one, the way it faces, from the one its feet are in. */
 seedling_spot seedling_front_spot(const seedling_farmer *farmer);

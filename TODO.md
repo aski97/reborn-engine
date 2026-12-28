@@ -136,8 +136,9 @@ Seedling's shop and a settings page in each game
   - [x] Three lots for sale beside the land, as large as it, one with a pond: seen over their fence,
         closed until they are bought
   - [x] `seedling.garden` by an area: the land all planted, 192 cells, is too long for one reply
-- [ ] Work that takes time, every job its own: done at the end, a new direction interrupts it; a bar
+- [x] Work that takes time, every job its own: done at the end, a new direction interrupts it; a bar
       shows how far it is until the animations do
+  - [x] Space held does the same work at the next cells: a row without a press at each
 - [ ] Obstacles, on the player's land and in the lots: weeds by hand, trees, stones, large trunks,
       boulders, brambles, each with its tool. The tools come from a command until the shop sells
       them

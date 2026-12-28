@@ -21,6 +21,16 @@
 
 static const seedling_tuning_number TUNING_NUMBERS[] = {
     {RB_STRING("farmer.walk_speed"), TUNING_AT(walk_speed), false, 1.0f, 1000.0f},
+    {RB_STRING("jobs.hoe_seconds"), TUNING_AT(job_seconds[SEEDLING_ACTION_HOE]), false, 0.0f,
+     60.0f},
+    {RB_STRING("jobs.plant_seconds"), TUNING_AT(job_seconds[SEEDLING_ACTION_PLANT]), false, 0.0f,
+     60.0f},
+    {RB_STRING("jobs.water_seconds"), TUNING_AT(job_seconds[SEEDLING_ACTION_WATER]), false, 0.0f,
+     60.0f},
+    {RB_STRING("jobs.gather_seconds"), TUNING_AT(job_seconds[SEEDLING_ACTION_GATHER]), false, 0.0f,
+     60.0f},
+    {RB_STRING("jobs.fill_seconds"), TUNING_AT(job_seconds[SEEDLING_ACTION_FILL]), false, 0.0f,
+     60.0f},
     {RB_STRING("can.doses"), TUNING_AT(can_doses), true, 1.0f, 1000.0f},
     {RB_STRING("water.watered_seconds"), TUNING_AT(watered_seconds), false, 1.0f, 3600.0f},
     {RB_STRING("water.thirsty_seconds"), TUNING_AT(thirsty_seconds), false, 1.0f, 3600.0f},

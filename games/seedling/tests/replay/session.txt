@@ -7,7 +7,10 @@ step 2
 # The land in front of the farmer: a carrot and a tulip watered, a pumpkin left dry. Hoed soil takes
 # any seed: Space opens the menu, and time stands still until one is chosen
 input.tap space
-step 2
+step 20
+seedling.state
+screen.capture hoeing.png
+step 20
 seedling.state
 screen.capture hoed.png
 input.tap space
@@ -16,9 +19,9 @@ seedling.state
 screen.capture menu.png
 step 600
 input.tap space
-step 2
+step 40
 input.tap space
-step 2
+step 40
 input.key right down
 step 14
 input.key right up
@@ -26,7 +29,7 @@ input.key down down
 step
 input.key down up
 input.tap enter
-step 2
+step 40
 # Hoed by Enter, as there is nothing else to do there. Space would plant a carrot without asking;
 # Enter asks again, and the menu is on the carrot
 input.tap enter
@@ -35,9 +38,9 @@ input.tap down
 step 2
 screen.capture menu_moved.png
 input.tap enter
-step 2
+step 40
 input.tap space
-step 2
+step 40
 input.key right down
 step 14
 input.key right up
@@ -45,7 +48,7 @@ input.key down down
 step
 input.key down up
 input.tap space
-step 2
+step 40
 # Left with Esc and with a click beside it, then the pumpkin with the mouse; none is left after it
 input.tap enter
 step 2
@@ -61,7 +64,7 @@ input.tap enter
 step 2
 seedling.state
 input.click 800 489
-step 2
+step 40
 seedling.state
 screen.capture planted.png
 # The carrot and the tulip stop, thirsty; the pumpkin, never watered, is dying
@@ -76,7 +79,7 @@ input.key down down
 step
 input.key down up
 input.tap space
-step 2
+step 40
 input.key left down
 step 14
 input.key left up
@@ -84,12 +87,12 @@ input.key down down
 step
 input.key down up
 input.tap space
-step 2
+step 40
 step 1800
 seedling.garden 32 16 2 1
 screen.capture ripe.png
 input.tap space
-step 2
+step 40
 input.key right down
 step 28
 input.key right up
@@ -97,7 +100,7 @@ input.key down down
 step
 input.key down up
 input.tap space
-step 2
+step 40
 seedling.state
 # Up to the well, along the stall: the can is filled
 input.key up down
@@ -112,7 +115,7 @@ input.key up up
 seedling.state
 screen.capture well.png
 input.tap space
-step 2
+step 80
 # Left and up into the meadow, to wild seeds
 input.key left down
 step 133
@@ -123,7 +126,7 @@ input.key up up
 seedling.state
 screen.capture meadow.png
 input.tap space
-step 2
+step 40
 seedling.state
 # Numbers read again, seeds given
 seedling.retune
@@ -132,13 +135,13 @@ seedling.give pumpkin 2
 seedling.restart 1
 step 2
 input.tap space
-step 2
+step 40
 input.tap space
 step 2
 input.tap down
 step 2
 input.tap enter
-step 2
+step 40
 input.key right down
 step 14
 input.key right up
@@ -146,10 +149,10 @@ input.key down down
 step
 input.key down up
 input.tap space
-step 2
+step 40
 input.tap space
 input.tap enter
-step 2
+step 40
 seedling.state
 # Started again with the menu open and a tulip chosen: neither is left
 input.key right down
@@ -159,15 +162,60 @@ input.key down down
 step
 input.key down up
 input.tap space
-step 2
+step 40
 input.tap enter
 step 2
 seedling.state
 seedling.restart 1
 step 2
 input.tap space
-step 2
+step 40
 seedling.state
+# A job left for a direction pressed during it: nothing is hoed. Then Space held along a row: the
+# farmer, walking right, hoes a cell after the other, the first too, though Space comes before the
+# direction. On the way back the Space that chooses the carrot, held, plants the two cells still in
+# front
+seedling.restart 1
+step 2
+input.tap space
+step 20
+input.key down down
+step
+seedling.state
+step 24
+input.key down up
+input.key right down
+step
+input.key right up
+input.key space down
+step 2
+input.key right down
+step 200
+seedling.state
+screen.capture row.png
+input.key space up
+input.key right up
+step 40
+input.key left down
+step
+input.tap space
+step 2
+input.key space down
+step 10
+seedling.state
+step 110
+screen.capture row_planted.png
+input.key space up
+input.key left up
+seedling.garden
+seedling.state
+# Started again with Space held on a row: the work of the old garden is not done in the new one
+input.key space down
+step 40
+seedling.restart 1
+step 40
+seedling.state
+input.key space up
 # A new garden, and a walk in it
 seedling.restart 1
 step 2
