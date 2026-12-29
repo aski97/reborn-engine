@@ -13,6 +13,8 @@
  */
 #include "rb_test.h"
 
+#include <string.h>
+
 #include <reborn/text/text.h>
 
 #include "text/font_atlas.h"
@@ -148,6 +150,144 @@ RB_TEST(text, what_draws_nothing_fits) {
     RB_EXPECT(rb_text_fit(&style, RB_STRING_NONE, 10.0f).data == NULL);
     style.size = 0.0f;
     RB_EXPECT_EQ_STR(rb_text_fit(&style, RB_STRING("AB"), 0.0f), "AB");
+}
+
+/* ============================================================================
+ * Wrapping
+ * ========================================================================== */
+
+/* Wrapped in so many characters, 16 wide each; good until the next one. */
+static rb_string wrap(const char *text, f32 characters, rb_text_long_word long_word) {
+    static u8     memory[256];
+    rb_arena      arena;
+    rb_text_style style = style16(RB_TEXT_ALIGN_LEFT, RB_TEXT_ALIGN_TOP);
+    rb_arena_init_from_buffer(&arena, memory, sizeof(memory));
+    return rb_text_wrap(&arena, &style, rb_string_from_cstr(text), characters * 16.0f,
+                        &(rb_text_wrap_desc){.long_word = long_word});
+}
+
+RB_TEST(text, wrapped_between_words) {
+    const rb_text_long_word any = RB_TEXT_LONG_WORD_BREAK;
+    RB_EXPECT_EQ_STR(wrap("AB CD EF", 8.0f, any), "AB CD EF");
+    RB_EXPECT_EQ_STR(wrap("AB CD EF", 7.9f, any), "AB CD\nEF");
+    RB_EXPECT_EQ_STR(wrap("AB CD EF", 5.0f, any), "AB CD\nEF");
+    RB_EXPECT_EQ_STR(wrap("AB CD EF", 2.0f, any), "AB\nCD\nEF");
+    RB_EXPECT_EQ_STR(wrap("AB-CD", 3.0f, any), "AB-\nCD"); /* one word, broken where it must */
+}
+
+RB_TEST(text, wrapping_drops_only_the_spaces_where_it_breaks) {
+    const rb_text_long_word any = RB_TEXT_LONG_WORD_BREAK;
+    RB_EXPECT_EQ_STR(wrap("AB   CD", 4.0f, any), "AB\nCD");
+    RB_EXPECT_EQ_STR(wrap("AB   CD", 7.0f, any), "AB   CD");
+    RB_EXPECT_EQ_STR(wrap("  AB CD", 4.0f, any), "  AB\nCD");
+    /* An indent that leaves no room for the first word goes, before the word is broken. */
+    RB_EXPECT_EQ_STR(wrap("  AB CD", 3.0f, any), "AB\nCD");
+    RB_EXPECT_EQ_STR(wrap("  ABCD", 3.0f, any), "ABC\nD");
+    RB_EXPECT_EQ_STR(wrap("  AB", 3.0f, RB_TEXT_LONG_WORD_OVERFLOW), "AB");
+    RB_EXPECT_EQ_STR(wrap("  AB", 3.0f, RB_TEXT_LONG_WORD_TRUNCATE), "AB");
+    /* At the end of a line they stay if they fit, and never make another. */
+    RB_EXPECT_EQ_STR(wrap("AB ", 3.0f, any), "AB ");
+    RB_EXPECT_EQ_STR(wrap("AB  ", 3.0f, any), "AB");
+    RB_EXPECT_EQ_STR(wrap("AB  \nCD", 3.0f, any), "AB\nCD");
+    RB_EXPECT_EQ_STR(wrap("    ", 3.0f, any), "");
+}
+
+RB_TEST(text, wrapping_keeps_the_lines_there_are) {
+    const rb_text_long_word any = RB_TEXT_LONG_WORD_BREAK;
+    RB_EXPECT_EQ_STR(wrap("AB\n\nCD EF", 2.0f, any), "AB\n\nCD\nEF");
+    RB_EXPECT_EQ_STR(wrap("\nAB\n", 2.0f, any), "\nAB\n");
+    RB_EXPECT_EQ_STR(wrap("AB\n  CD", 4.0f, any), "AB\n  CD");
+    RB_EXPECT_EQ_STR(wrap("", 2.0f, any), "");
+}
+
+RB_TEST(text, a_long_word_is_broken) {
+    const rb_text_long_word how = RB_TEXT_LONG_WORD_BREAK;
+    RB_EXPECT_EQ_STR(wrap("A BCDEFG HI", 3.0f, how), "A\nBCD\nEFG\nHI");
+    RB_EXPECT_EQ_STR(wrap("ABCDE F", 3.0f, how), "ABC\nDE\nF");
+    RB_EXPECT_EQ_STR(wrap("ABCD EF", 3.0f, how), "ABC\nD\nEF"); /* "D EF" is 4 */
+    /* e grave is two bytes, never parted; and a line has a character even without room. */
+    RB_EXPECT_EQ_STR(wrap("A\xC3\xA8\xC3\xA8", 2.0f, how), "A\xC3\xA8\n\xC3\xA8");
+    RB_EXPECT_EQ_STR(wrap("\xC3\xA8 AB", 0.0f, how), "\xC3\xA8\nA\nB");
+    RB_EXPECT_EQ_STR(wrap("AB", -1.0f, how), "A\nB");
+}
+
+RB_TEST(text, a_long_word_overflows) {
+    const rb_text_long_word how = RB_TEXT_LONG_WORD_OVERFLOW;
+    RB_EXPECT_EQ_STR(wrap("A BCDEFG HI", 3.0f, how), "A\nBCDEFG\nHI");
+    RB_EXPECT_EQ_STR(wrap("ABCDE  \nF", 3.0f, how), "ABCDE\nF");
+    RB_EXPECT_EQ_STR(wrap("AB C", 0.0f, how), "AB\nC");
+}
+
+RB_TEST(text, a_long_word_is_truncated) {
+    const rb_text_long_word how = RB_TEXT_LONG_WORD_TRUNCATE;
+    RB_EXPECT_EQ_STR(wrap("A BCDEFGH IJ", 5.0f, how), "A\nBC...\nIJ");
+    RB_EXPECT_EQ_STR(wrap("BCDEF", 5.0f, how), "BCDEF");
+    RB_EXPECT_EQ_STR(wrap("BCDEF", 3.0f, how), "...");
+    /* No room for the dots: the letters there is room for, if any. */
+    RB_EXPECT_EQ_STR(wrap("BCDEF G", 2.0f, how), "BC\nG");
+    RB_EXPECT_EQ_STR(wrap("BCDEF\nG", 0.5f, how), "\n");
+}
+
+static u32 count_of(rb_string text, char symbol) {
+    u32 count = 0;
+    for (usize i = 0; i < text.length; ++i) {
+        count += text.data[i] == symbol;
+    }
+    return count;
+}
+
+static u32 longest_line(rb_string text) {
+    u32 longest = 0;
+    u32 line = 0;
+    for (usize i = 0; i < text.length; ++i) {
+        line = text.data[i] == '\n' ? 0 : line + 1;
+        longest = line > longest ? line : longest;
+    }
+    return longest;
+}
+
+/* Every text of up to 7 letters, spaces and line ends: what must hold whatever the text. */
+RB_TEST(text, wrapping_holds_for_every_short_text) {
+    static const char symbols[] = {'A', ' ', '\n'};
+    u32               texts = 1;
+    u32               wrong = 0;
+    for (u32 length = 0; length <= 7; ++length, texts *= 3) {
+        for (u32 n = 0; n < texts; ++n) {
+            char text[8] = {0};
+            for (u32 i = 0, rest = n; i < length; ++i, rest /= 3) {
+                text[i] = symbols[rest % 3];
+            }
+            rb_string whole = rb_string_from_cstr(text);
+            for (u32 width = 1; width <= 4; ++width) {
+                char      once[64] = {0};
+                rb_string out = wrap(text, (f32)width, RB_TEXT_LONG_WORD_BREAK);
+                RB_REQUIRE(out.length < sizeof(once));
+                memcpy(once, out.data, out.length);
+                wrong += longest_line(out) > width;
+                wrong += count_of(out, 'A') != count_of(whole, 'A');
+                wrong += count_of(out, '\n') < count_of(whole, '\n');
+                /* Wrapped already: nothing more to do. */
+                wrong += !rb_string_equals(wrap(once, (f32)width, RB_TEXT_LONG_WORD_BREAK),
+                                           rb_string_from_cstr(once));
+            }
+        }
+    }
+    RB_EXPECT_EQ_UINT(wrong, 0);
+}
+
+RB_TEST(text, wrapping_without_a_size_a_text_or_room) {
+    u8            memory[32]; /* room for the short text also beside a sanitizer's gaps */
+    rb_arena      arena;
+    rb_text_style style = style16(RB_TEXT_ALIGN_LEFT, RB_TEXT_ALIGN_TOP);
+    rb_arena_init_from_buffer(&arena, memory, sizeof(memory));
+    RB_EXPECT_EQ_STR(rb_text_wrap(&arena, &style, RB_STRING_NONE, 32.0f, NULL), "");
+    /* The arena is full: nothing, not a part. */
+    RB_EXPECT_EQ_STR(
+        rb_text_wrap(&arena, &style, RB_STRING("AB CD EF GH IJ KL MN OP QR ST UV WX"), 32.0f, NULL),
+        "");
+    /* What draws nothing is left as it is. */
+    style.size = 0.0f;
+    RB_EXPECT_EQ_STR(rb_text_wrap(&arena, &style, RB_STRING("A BC"), -1.0f, NULL), "A BC");
 }
 
 /* ============================================================================

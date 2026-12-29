@@ -160,7 +160,7 @@ Seedling's shop and a settings page in each game
       the sizes of all the rest come from theirs
 - [ ] Seedling's sheet for its interface, drawn with its art and in the same style: panels, buttons
       in their states, slots for seeds and harvest, coins, tools, a price sign, the bar of a job
-- [ ] Text wrapped to a width, in the engine: the descriptions of what is for sale
+- [x] Text wrapped to a width, in the engine: the descriptions of what is for sale (ADR 0088)
 - [ ] Lists that scroll, in the engine, by the wheel, the keys and a bar: seeds and tools, when they
       do not fit a page
 
@@ -200,7 +200,23 @@ Seedling's shop and a settings page in each game
       step is tried. `games/README.md` says what a game is made of, for who already works in this
       repository
 
-## v0.5.1 — Livelier games
+## Next games
+
+In order; each gets a version when it starts.
+
+- **Hollow** (2D platformer): levels, simple enemies, menus, saves. Likely needs: AABB physics,
+  raycasts, entity model, level files (serialization), streamed music, gamepads, input mapping,
+  menu UI.
+- **Livelier games**: Seedling, Orbit and Blink, better in how they play (below).
+- **Swarm** (2D): thousands of creatures moving as a flock and avoiding the player. Likely needs:
+  job system, profiler, spatial structure for neighbour queries, performance tests.
+- **Gallery** (3D): walk in first person through a room with a few objects and a light. Likely
+  needs: 3D math, depth buffer, meshes from files, first-person camera with a locked mouse, basic
+  lighting, raycasts (what the player looks at).
+- **Archipelago** (3D): a small island to explore, with terrain, shadows and objects to interact
+  with. Likely needs: terrain, shadows, 3D physics, transform hierarchies, larger scenes.
+
+## After Hollow — Livelier games
 
 The three games better in how they play, from playing them, Seedling above all; what each one gets
 is chosen when it starts.
@@ -245,21 +261,6 @@ is chosen when it starts.
   - [ ] More surprises, new kinds: the solid family's next members (ADR blink-0004), armored,
         moving, one that splits
   - [ ] Themes, each with its own targets, colors and sounds
-
-## Next games
-
-In order; each gets a version when it starts.
-
-- **Hollow** (2D platformer): levels, simple enemies, menus, saves. Likely needs: AABB physics,
-  raycasts, entity model, level files (serialization), streamed music, gamepads, input mapping,
-  menu UI.
-- **Swarm** (2D): thousands of creatures moving as a flock and avoiding the player. Likely needs:
-  job system, profiler, spatial structure for neighbour queries, performance tests.
-- **Gallery** (3D): walk in first person through a room with a few objects and a light. Likely
-  needs: 3D math, depth buffer, meshes from files, first-person camera with a locked mouse, basic
-  lighting, raycasts (what the player looks at).
-- **Archipelago** (3D): a small island to explore, with terrain, shadows and objects to interact
-  with. Likely needs: terrain, shadows, 3D physics, transform hierarchies, larger scenes.
 
 ## Backlog
 

@@ -13,9 +13,13 @@
  *   // numbers: composed by the caller, in the frame arena
  *   rb_text_draw(renderer, 24, 24, &hud, rb_string_format(frame, "SCORE %u", points));
  *
+ *   // a paragraph in a box: its lines end where the box does
+ *   rb_text_draw(renderer, box.x, box.y, &small,
+ *                rb_text_wrap(frame, &small, description, box.width, NULL));
+ *
  * Strings are UTF-8; a character the font lacks (a tab, say), or a broken
  * sequence, shows the font's missing glyph. Only '\n' is special: it starts a
- * new line. One glyph per character, left to right: no kerning, no wrapping.
+ * new line. One glyph per character, left to right: no kerning.
  *
  * Sizes and positions are in the current space (rb_renderer_set_camera): window
  * pixels by default, world units through a camera. A bitmap font stays sharp in
@@ -31,6 +35,8 @@
 #include <reborn/core/color.h>
 #include <reborn/core/defines.h>
 #include <reborn/core/math.h>
+#include <reborn/core/memory.h>
+#include <reborn/core/string.h>
 #include <reborn/renderer/renderer.h>
 #include <reborn/text/font.h>
 
@@ -101,6 +107,38 @@ RB_API rb_vec2 rb_text_measure(const rb_text_style *style, rb_string text);
  * @return a part of `text`, whose characters it shares: it lasts as long
  */
 RB_API rb_string rb_text_fit(const rb_text_style *style, rb_string text, f32 width);
+
+/** What rb_text_wrap does with a word that is wider than the room on its own. */
+typedef enum rb_text_long_word {
+    RB_TEXT_LONG_WORD_BREAK, /* broken where the line ends, after a character at least; goes on in
+                                the next */
+    RB_TEXT_LONG_WORD_OVERFLOW, /* stays whole, and sticks out */
+    RB_TEXT_LONG_WORD_TRUNCATE, /* is cut and ends with "...", if they fit; the rest is not shown */
+} rb_text_long_word;
+
+/** How rb_text_wrap does its work. Every field defaults to zero. */
+typedef struct rb_text_wrap_desc {
+    rb_text_long_word long_word;
+} rb_text_wrap_desc;
+
+/**
+ * `text` with a '\n' wherever a line would get wider than `width`: between two
+ * words, whose spaces there are left out, so that a line is aligned by what is
+ * seen of it. To be drawn and measured with the same style. At any time.
+ *
+ * The lines `text` already has stay, and the spaces they start with, as long as
+ * the first word fits after them. Only a space parts two words.
+ *
+ * Keep `text`, not what comes out: with another width or another style the lines
+ * end elsewhere.
+ *
+ * @param arena where the new text goes, until it is reset
+ * @param width in the current space, as the style's size
+ * @param desc NULL: every default
+ * @return the empty text when the arena is full (logged)
+ */
+RB_API rb_string rb_text_wrap(rb_arena *arena, const rb_text_style *style, rb_string text,
+                              f32 width, const rb_text_wrap_desc *desc);
 
 /**
  * The scale for text drawn in window pixels, such as a HUD: the window's height

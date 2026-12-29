@@ -57,6 +57,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   cells. Each character is as wide as what is drawn of it, its color is the text's (ADR 0087).
 - Text: `rb_text_fit`, the part of a text that fits in a width, never cut inside a character
   (ADR 0079).
+- Text: `rb_text_wrap`, a text whose lines end where its box does, between two words. A word wider
+  than the box goes on in the next line, sticks out or is cut with "...", as asked (ADR 0088).
 - UI: `rb_ui_anchor` has every corner and side of the window. `rb_ui_layout_cut` takes a strip off a
   rectangle and leaves the rest: rows, columns and grids, in units (ADR 0079).
 - UI: check boxes and sliders, added with `rb_ui_list_add_check_box` and `rb_ui_list_add_slider`
@@ -127,6 +129,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   while a slider is dragged; one takes any value, one whole numbers, one is a bar without a thumb.
   PAINTED turns Reborn's own look off, for plain shapes. Enter gives the arrows to the widgets, Esc
   back to the gallery.
+- Sandbox: a hall for text in a box (2.4): a paragraph in two boxes that get narrower and wider, on
+  the left and in the middle; B changes what becomes of a word too long.
 - Sandbox: Reborn's own look for an interface, panels and widgets from a painted sheet, made for the
   engine's tools to come: in the halls 2.2 and 2.3 and in the overlay.
 - Sandbox: F11 makes the window fullscreen, in any hall; the frame timing hall (5.1) shows which it is

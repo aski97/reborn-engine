@@ -252,7 +252,7 @@ X3, Y4, Z2, AA2.** All the numbers are first values, tuned by playing.
 
   Weeds are walked through; the others are solid, and can close off a part of the land. The well,
   the stall and some clean soil are reached from the start, so nobody is stuck without money.
-  Clearing gives space only, for now: wood and stone are v0.5.1's. Each takes one cell, and a time of
+  Clearing gives space only, for now: wood and stone come later. Each takes one cell, and a time of
   its own. The trunk and the boulder on the player's land show from the start what better tools are
   for.
 - **What is missing:** the rules say it for an action whose cell is right (the tool or a better one,

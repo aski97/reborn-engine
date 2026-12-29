@@ -19,6 +19,7 @@ add_executable(sandbox
     src/hall_tilemap.c
     src/hall_ui.c
     src/hall_vectors.c
+    src/hall_wrap.c
     src/hud.c
     src/look.c
     src/main.c

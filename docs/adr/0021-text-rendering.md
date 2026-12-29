@@ -2,7 +2,8 @@
 
 - **Status:** Accepted
 - **Changed by:** [0031](0031-hud-scale-and-clamp.md) (G1: the engine computes the HUD's scale);
-  [0068](0068-strings.md) (F1: the caller composes with `rb_string_format` in the frame arena)
+  [0068](0068-strings.md) (F1: the caller composes with `rb_string_format` in the frame arena);
+  [0088](0088-text-wrapped-to-a-width.md) (text wrapped to a width)
 - **Date:** 2026-11-24
 
 ## Context

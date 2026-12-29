@@ -7,6 +7,7 @@
 #include "text/text_internal.h"
 
 #include <math.h>
+#include <string.h>
 
 #include <reborn/core/assert.h>
 
@@ -100,6 +101,166 @@ rb_string rb_text_fit(const rb_text_style *style, rb_string text, f32 width) {
     }
     return text;
 }
+
+/* ============================================================================
+ * Wrapping
+ * ========================================================================== */
+
+/* What does not change from a line to the next. */
+typedef struct text_wrapper {
+    const rb_font    *font;
+    f32               factor;
+    f32               width;
+    f32               ellipsis; /* the width of "...", in the font's pixels */
+    rb_text_long_word long_word;
+    const char       *text_end;
+} text_wrapper;
+
+/* A line, as a part of the text wrapped: where a character shown comes from is not lost. */
+typedef struct text_line {
+    const char *start;
+    const char *end;
+    const char *next; /* where the next one starts; NULL: this is the last */
+    bool        ellipsis;
+} text_line;
+
+/* Scaled after the sum, as rb_text_measure does: a text fits its own measure. */
+static bool text_is_too_wide(const text_wrapper *wrapper, f32 line) {
+    return line * wrapper->factor > wrapper->width;
+}
+
+static const char *text_word_end(const char *cursor, const char *text_end) {
+    while (cursor != text_end && *cursor != ' ' && *cursor != '\n') {
+        ++cursor;
+    }
+    return cursor;
+}
+
+static const char *text_skip_spaces(const char *cursor, const char *text_end) {
+    while (cursor != text_end && *cursor == ' ') {
+        ++cursor;
+    }
+    return cursor;
+}
+
+/*
+ * Past the spaces at the end of a line: they are not shown at the start of the
+ * next, nor do they make an empty one before a '\n' of the text's.
+ */
+static const char *text_next_line(const char *cursor, const char *text_end) {
+    cursor = text_skip_spaces(cursor, text_end);
+    if (cursor == text_end) {
+        return NULL;
+    }
+    return *cursor == '\n' ? cursor + 1 : cursor;
+}
+
+/*
+ * The line that starts at `start`, as long as it can be. Its first word is there
+ * even when it does not fit: that is the long word.
+ */
+static text_line text_wrap_line(const text_wrapper *wrapper, const char *start) {
+    const char *text_end = wrapper->text_end;
+    const char *cursor = start;
+    const char *word_end = NULL;   /* of the last word that is whole and fits */
+    const char *shown_end = start; /* past the last character that is not a space */
+    const char *cut = start;       /* the furthest that leaves room for "..." */
+    f32         width = 0.0f;
+    while (cursor != text_end && *cursor != '\n') {
+        const char *character = cursor;
+        u32         codepoint = rb_utf8_next(&cursor, text_end);
+        width += rb_font_get_glyph(wrapper->font, codepoint).advance;
+        if (codepoint == ' ') {
+            word_end = shown_end != start ? shown_end : NULL;
+            continue;
+        }
+        if (!text_is_too_wide(wrapper, width)) {
+            shown_end = cursor;
+            cut = text_is_too_wide(wrapper, width + wrapper->ellipsis) ? cut : cursor;
+            continue;
+        }
+        if (word_end != NULL) {
+            return (text_line){start, word_end, text_next_line(word_end, text_end), false};
+        }
+        if (*start == ' ') {
+            /* The first word, after an indent. Without it there may be room for the whole word. */
+            return text_wrap_line(wrapper, text_skip_spaces(start, text_end));
+        }
+        const char *rest = text_word_end(cursor, text_end);
+        switch (wrapper->long_word) {
+        case RB_TEXT_LONG_WORD_BREAK:
+            if (character == start) {
+                shown_end = cursor; /* one at least, or the text would never end */
+                continue;
+            }
+            return (text_line){start, character, character, false};
+        case RB_TEXT_LONG_WORD_OVERFLOW:
+            return (text_line){start, rest, text_next_line(rest, text_end), false};
+        case RB_TEXT_LONG_WORD_TRUNCATE: {
+            bool ellipsis = !text_is_too_wide(wrapper, wrapper->ellipsis);
+            return (text_line){start, ellipsis ? cut : character, text_next_line(rest, text_end),
+                               ellipsis};
+        }
+        }
+    }
+    /* All of it but the spaces at its end, when it is they that do not fit. */
+    const char *end = text_is_too_wide(wrapper, width) ? shown_end : cursor;
+    return (text_line){start, end, text_next_line(cursor, text_end), false};
+}
+
+/* The wrapped text into `out`, or only its length when `out` is NULL. */
+static usize text_wrap_write(const text_wrapper *wrapper, const char *text, char *out) {
+    usize     length = 0;
+    text_line line = {.next = text};
+    while (line.next != NULL) {
+        if (line.next != text) {
+            if (out != NULL) {
+                out[length] = '\n';
+            }
+            ++length;
+        }
+        line = text_wrap_line(wrapper, line.next);
+        usize shown = (usize)(line.end - line.start);
+        if (out != NULL) {
+            memcpy(out + length, line.start, shown);
+        }
+        length += shown;
+        if (line.ellipsis) {
+            if (out != NULL) {
+                memcpy(out + length, "...", 3);
+            }
+            length += 3;
+        }
+    }
+    return length;
+}
+
+rb_string rb_text_wrap(rb_arena *arena, const rb_text_style *style, rb_string text, f32 width,
+                       const rb_text_wrap_desc *desc) {
+    RB_ASSERT(arena != NULL);
+    RB_ASSERT(style != NULL);
+    RB_ASSERT(style->font != NULL);
+    text = text_or_empty(text);
+    f32          factor = text_factor(style);
+    text_wrapper wrapper = {.font = style->font,
+                            .factor = factor,
+                            /* What draws nothing fits, whatever the room. */
+                            .width = factor != 0.0f ? width : 0.0f,
+                            .ellipsis = 3.0f * rb_font_get_glyph(style->font, '.').advance,
+                            .long_word = desc != NULL ? desc->long_word : RB_TEXT_LONG_WORD_BREAK,
+                            .text_end = text.data + text.length};
+    usize        length = text_wrap_write(&wrapper, text.data, NULL);
+    char        *out = length != 0 ? rb_arena_push_uninit(arena, length, 1) : NULL;
+    if (out == NULL) {
+        return RB_STRING("");
+    }
+    text_wrap_write(&wrapper, text.data, out);
+    return (rb_string){out, length};
+}
+
+/* ============================================================================
+ * Layout
+ * ========================================================================== */
 
 void rb_text_layout(const rb_text_style *style, f32 x, f32 y, rb_string text, rb_text_emit_fn emit,
                     void *context) {
