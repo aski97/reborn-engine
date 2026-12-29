@@ -184,7 +184,7 @@ RB_API rb_renderer *rb_app_get_renderer(rb_app *app);
 /** The audio, never NULL: without a device, the null backend plays. */
 RB_API rb_audio *rb_app_get_audio(rb_app *app);
 
-/** The game's assets, to load its images and sounds (reborn/asset/assets.h). */
+/** The game's assets, to load its images, sounds and fonts (reborn/asset/assets.h). */
 RB_API rb_assets *rb_app_get_assets(rb_app *app);
 
 /** An arena that lives until the end of the run: memory the game keeps beyond init. */

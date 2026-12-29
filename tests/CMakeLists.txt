@@ -83,6 +83,7 @@ reborn_add_test_executable(reborn_tests
     text/test_font.c
     text/test_font_atlas.c
     text/test_font_builtin.c
+    text/test_font_image.c
     text/test_text.c
     ui/test_ui.c
     # Test helpers and their own tests.

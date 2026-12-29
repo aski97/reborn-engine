@@ -107,7 +107,7 @@ static void assets_key(sandbox_state *game, rb_app *app, rb_key key) {
         if (infos[i].kind == RB_ASSET_TEXTURE) {
             rb_assets_load_texture(assets, infos[i].path,
                                    &(rb_asset_texture_desc){.filter = infos[i].filter});
-        } else {
+        } else if (infos[i].kind == RB_ASSET_SOUND) {
             rb_assets_load_sound(assets, infos[i].path, NULL);
         }
     }

@@ -5,7 +5,7 @@
 
 /*
  * The asset manager: a table of what is loaded, searched by path. The textures
- * and the sounds themselves are the renderer's and the audio's.
+ * and the sounds themselves are the renderer's and the audio's; the fonts are its own.
  */
 #include "asset/assets_internal.h"
 
@@ -15,13 +15,17 @@
 
 #include <string.h>
 
+#include "text/font_image.h"
+
 typedef struct assets_entry {
-    rb_string         path; /* a copy, the manager's */
-    rb_asset_kind     kind;
-    rb_texture        texture;
-    rb_texture_filter filter;
-    rb_sound          sound;
-    u32               requests;
+    rb_string          path; /* a copy, the manager's */
+    rb_asset_kind      kind;
+    rb_texture         texture;
+    rb_texture_filter  filter;
+    rb_sound           sound;
+    rb_asset_font_desc font_desc;
+    rb_font           *font;
+    u32                requests;
 } assets_entry;
 
 struct rb_assets {
@@ -58,6 +62,7 @@ void rb_assets_shutdown(rb_assets *assets) {
         return;
     }
     for (u32 i = 0; i < assets->count; ++i) {
+        rb_font_destroy(assets->entries[i].font);
         assets_free_path(assets, assets->entries[i].path);
     }
     RB_FREE_TYPE(assets->allocator, assets, rb_assets, RB_MEMORY_TAG_ASSET);
@@ -67,14 +72,20 @@ void rb_assets_shutdown(rb_assets *assets) {
  * The table
  * ========================================================================== */
 
+static bool assets_same_font_desc(const rb_asset_font_desc *a, const rb_asset_font_desc *b) {
+    return a->baseline == b->baseline && a->space_width == b->space_width &&
+           a->spacing == b->spacing && a->line_gap == b->line_gap;
+}
+
 /*
- * The entry with the path, the kind and the filter of `wanted`; NULL when it is
- * not in the table. One by one: a game asks while it loads, not at every frame.
+ * The entry with the path, the kind and the description of `wanted`; NULL when it
+ * is not in the table. One by one: a game asks while it loads, not at every frame.
  */
 static assets_entry *assets_find(rb_assets *assets, const assets_entry *wanted) {
     for (u32 i = 0; i < assets->count; ++i) {
         assets_entry *entry = &assets->entries[i];
         if (entry->kind == wanted->kind && entry->filter == wanted->filter &&
+            assets_same_font_desc(&entry->font_desc, &wanted->font_desc) &&
             rb_string_equals(entry->path, wanted->path)) {
             return entry;
         }
@@ -118,10 +129,53 @@ static rb_texture assets_read_texture(rb_assets *assets, rb_string path, rb_text
     return texture;
 }
 
+static rb_font *assets_read_font(rb_assets *assets, rb_string path,
+                                 const rb_asset_font_desc *desc) {
+    rb_image_data file;
+    if (!rb_image_load(path, &(rb_image_load_desc){.root = RB_FILE_ROOT_ASSETS}, &file)) {
+        return NULL;
+    }
+    rb_font *font =
+        rb_font_create_from_image(assets->allocator, assets->renderer, &file.image,
+                                  &(rb_font_image_desc){.baseline = desc->baseline,
+                                                        .space_width = desc->space_width,
+                                                        .spacing = desc->spacing,
+                                                        .line_gap = desc->line_gap},
+                                  path);
+    rb_image_data_free(&file);
+    return font;
+}
+
 /* False when nobody has loaded it, or someone destroyed it by hand. */
 static bool assets_is_loaded(const rb_assets *assets, const assets_entry *entry) {
-    return entry->kind == RB_ASSET_TEXTURE ? rb_texture_is_valid(assets->renderer, entry->texture)
-                                           : rb_sound_is_valid(assets->audio, entry->sound);
+    switch (entry->kind) {
+    case RB_ASSET_TEXTURE:
+        return rb_texture_is_valid(assets->renderer, entry->texture);
+    case RB_ASSET_SOUND:
+        return rb_sound_is_valid(assets->audio, entry->sound);
+    case RB_ASSET_FONT:
+        return entry->font != NULL;
+    case RB_ASSET_COUNT:
+        break;
+    }
+    return false;
+}
+
+static void assets_read(rb_assets *assets, assets_entry *entry) {
+    switch (entry->kind) {
+    case RB_ASSET_TEXTURE:
+        entry->texture = assets_read_texture(assets, entry->path, entry->filter);
+        break;
+    case RB_ASSET_SOUND:
+        entry->sound = rb_sound_load(assets->audio, entry->path,
+                                     &(rb_sound_load_desc){.root = RB_FILE_ROOT_ASSETS});
+        break;
+    case RB_ASSET_FONT:
+        entry->font = assets_read_font(assets, entry->path, &entry->font_desc);
+        break;
+    case RB_ASSET_COUNT:
+        break;
+    }
 }
 
 /*
@@ -140,12 +194,7 @@ static const assets_entry *assets_request(rb_assets *assets, const assets_entry 
         }
     }
     if (!assets_is_loaded(assets, entry)) {
-        if (entry->kind == RB_ASSET_TEXTURE) {
-            entry->texture = assets_read_texture(assets, entry->path, entry->filter);
-        } else {
-            entry->sound = rb_sound_load(assets->audio, entry->path,
-                                         &(rb_sound_load_desc){.root = RB_FILE_ROOT_ASSETS});
-        }
+        assets_read(assets, entry);
         if (!assets_is_loaded(assets, entry)) {
             if (added) {
                 assets_free_path(assets, entry->path);
@@ -175,6 +224,15 @@ rb_sound rb_assets_load_sound(rb_assets *assets, rb_string path, const rb_asset_
     return entry != NULL ? entry->sound : (rb_sound){0};
 }
 
+const rb_font *rb_assets_load_font(rb_assets *assets, rb_string path,
+                                   const rb_asset_font_desc *desc) {
+    const assets_entry *entry = assets_request(
+        assets, &(assets_entry){.path = path,
+                                .kind = RB_ASSET_FONT,
+                                .font_desc = desc != NULL ? *desc : (rb_asset_font_desc){0}});
+    return entry != NULL ? entry->font : NULL;
+}
+
 /* ============================================================================
  * What is loaded
  * ========================================================================== */
@@ -183,14 +241,17 @@ rb_string rb_asset_kind_name(rb_asset_kind kind) {
     static const rb_string names[RB_ASSET_COUNT] = {
         [RB_ASSET_TEXTURE] = RB_STRING("texture"),
         [RB_ASSET_SOUND] = RB_STRING("sound"),
+        [RB_ASSET_FONT] = RB_STRING("font"),
     };
     return (u32)kind < RB_ASSET_COUNT ? names[kind] : RB_STRING("unknown");
 }
 
 /* 0 for one destroyed by hand. */
 static u64 assets_bytes(const rb_assets *assets, const assets_entry *entry) {
-    if (entry->kind == RB_ASSET_TEXTURE) {
-        rb_vec2 size = rb_texture_get_size(assets->renderer, entry->texture);
+    if (entry->kind != RB_ASSET_SOUND) {
+        rb_texture texture =
+            entry->kind == RB_ASSET_FONT ? rb_font_get_atlas(entry->font) : entry->texture;
+        rb_vec2 size = rb_texture_get_size(assets->renderer, texture);
         return (u64)size.x * (u64)size.y * 4u;
     }
     rb_sound_info info;
@@ -208,6 +269,7 @@ u32 rb_assets_get_infos(const rb_assets *assets, rb_asset_info *out, u32 capacit
                                  .texture = entry->texture,
                                  .filter = entry->filter,
                                  .sound = entry->sound,
+                                 .font = entry->font,
                                  .bytes = assets_bytes(assets, entry),
                                  .requests = entry->requests};
     }

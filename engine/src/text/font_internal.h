@@ -6,7 +6,7 @@
 /*
  * Fonts, the engine side: what a glyph source hands to the font.
  *
- * A source (the builtin bitmap font is one) fills an rb_font_source: per glyph
+ * A source (the builtin bitmap font, an image) fills an rb_font_source: per glyph
  * an image and its metrics, plus the font's metrics. The rest is the same for
  * every source, in rb_font_create_from_source: it packs the images into an
  * atlas, uploads it, keeps the glyph table.

@@ -147,7 +147,7 @@ seedling_use seedling_input_use(const seedling_input *input, const seedling_stat
  * ========================================================================== */
 
 /* In units. A row is a picture of 16 and its text, up to "pumpkin 9999". */
-#define MENU_ROW_WIDTH  124.0f
+#define MENU_ROW_WIDTH  104.0f
 #define MENU_ROW_HEIGHT 20.0f
 #define MENU_BORDER     3.0f
 #define MENU_FROM_CELL  4.0f

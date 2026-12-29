@@ -19,14 +19,15 @@
  *   rb_font_destroy(font);
  *
  * Most games draw strings with reborn/text/text.h instead, which does this for
- * every character.
+ * every character. A font drawn by the game comes from rb_assets_load_font.
  *
  * Every value is in pixels at the font's own size, y pointing down: drawing at
  * another size multiplies them all by the same factor. The pen moves along the
  * baseline, the line letters sit on.
  *
- * Only ASCII (32 to 126): any other codepoint gives the missing glyph, an empty
- * box. Pointer parameters must not be NULL (RB_ASSERT in debug builds).
+ * Only ASCII (32 to 126): any other codepoint gives the missing glyph, in the
+ * engine's font an empty box. Pointer parameters must not be NULL (RB_ASSERT in
+ * debug builds).
  */
 #ifndef RB_TEXT_FONT_H
 #define RB_TEXT_FONT_H

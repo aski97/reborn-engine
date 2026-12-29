@@ -3,7 +3,10 @@
  * SPDX-License-Identifier: MIT
  */
 
-/* The pictures of Seedling's sheets, by name. Written by art/build.py: change the art, not this. */
+/*
+ * The pictures of Seedling's sheets, by name, and the measures of its font. Written by
+ * art/build.py: change the art, not this.
+ */
 #ifndef SEEDLING_SHEETS_H
 #define SEEDLING_SHEETS_H
 
@@ -112,5 +115,11 @@ typedef enum seedling_prop {
     SEEDLING_PROP_MUSHROOMS = 12,
     SEEDLING_PROP_COUNT = 13,
 } seedling_prop;
+
+/* images/font.png, for rb_assets_load_font. */
+#define SEEDLING_FONT_BASELINE 8
+#define SEEDLING_FONT_SPACE    3
+#define SEEDLING_FONT_SPACING  1
+#define SEEDLING_FONT_LINE_GAP 1
 
 #endif /* SEEDLING_SHEETS_H */

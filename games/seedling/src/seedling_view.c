@@ -765,8 +765,10 @@ static void view_draw_bubble(const seedling_art *art, const seedling_bubble *bub
 #define VIEW_ROW_AFTER  6.0f
 
 static rb_text_style view_text_style(const seedling_art *art, f32 unit, f32 alpha) {
+    /* At its own size: a pixel of the font is a unit. */
+    rb_font_metrics metrics = rb_font_get_metrics(art->font);
     return (rb_text_style){.font = art->font,
-                           .size = 8.0f * unit,
+                           .size = (metrics.ascent + metrics.descent) * unit,
                            .color = view_white(alpha),
                            .align_y = RB_TEXT_ALIGN_MIDDLE};
 }

@@ -1,6 +1,7 @@
 # 0074 — Asset manager: a file is loaded once, and stays
 
 - **Status:** Accepted
+- **Changed by:** [0087](0087-a-font-from-an-image.md) (fonts too, from an image)
 - **Date:** 2026-12-21
 
 ## Context

@@ -12,7 +12,6 @@
 
 #include <reborn/core/clock.h>
 #include <reborn/core/log.h>
-#include <reborn/text/font.h>
 
 #include "seedling_input.h"
 #include "seedling_map.h"
@@ -339,7 +338,7 @@ static const rb_command_desc SEEDLING_COMMANDS[] = {
 static bool game_init(void *state, rb_app *app) {
     seedling_game *game = state;
     rb_assets     *assets = rb_app_get_assets(app);
-    /* Without its numbers, its garden or its farmer there is no game: the reason is in the log. */
+    /* Without its numbers, pictures, letters or garden there is no game: the log says why. */
     seedling_tuning tuning;
     if (!seedling_tuning_load(&tuning)) {
         return false;
@@ -356,13 +355,18 @@ static bool game_init(void *state, rb_app *app) {
             return false;
         }
     }
+    game->art.font = rb_assets_load_font(assets, RB_STRING("images/font.png"),
+                                         &(rb_asset_font_desc){.baseline = SEEDLING_FONT_BASELINE,
+                                                               .space_width = SEEDLING_FONT_SPACE,
+                                                               .spacing = SEEDLING_FONT_SPACING,
+                                                               .line_gap = SEEDLING_FONT_LINE_GAP});
+    if (game->art.font == NULL) {
+        return false;
+    }
     if (!seedling_map_load(&game->map, assets, renderer, &game->ground)) {
         return false;
     }
-    game->art.font = rb_font_create_builtin(rb_app_get_allocator(app), renderer);
-    if (game->art.font == NULL ||
-        !rb_app_register_commands(app, SEEDLING_COMMANDS, RB_ARRAY_COUNT(SEEDLING_COMMANDS))) {
-        rb_font_destroy(game->art.font);
+    if (!rb_app_register_commands(app, SEEDLING_COMMANDS, RB_ARRAY_COUNT(SEEDLING_COMMANDS))) {
         seedling_map_unload(&game->map);
         return false;
     }
@@ -377,7 +381,6 @@ static bool game_init(void *state, rb_app *app) {
 static void game_shutdown(void *state, rb_app *app) {
     (void)app;
     seedling_game *game = state;
-    rb_font_destroy(game->art.font);
     seedling_map_unload(&game->map);
 }
 

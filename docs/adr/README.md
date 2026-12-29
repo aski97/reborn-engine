@@ -134,6 +134,7 @@ names and paths included: how things are today is in the [feature pages](../feat
 | 0081 | [A function for each kind of widget: what it cannot do without is a parameter](0081-a-function-for-each-widget.md) | Accepted |
 | 0082 | [The keys on the widgets: one focus, of the mouse or of the keys](0082-the-keys-on-the-widgets.md) | Accepted |
 | 0083 | [A screen that opens on a widget of the game's choice](0083-a-screen-that-opens-on-a-widget.md) | Accepted |
+| 0087 | [A font from an image: a grid of cells, each glyph as wide as its pixels](0087-a-font-from-an-image.md) | Accepted |
 
 ## Audio
 

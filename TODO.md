@@ -154,12 +154,12 @@ Seedling's shop and a settings page in each game
   - [x] The farmer working: the tool raised and struck, the can poured, what is hit shaken
   - [x] The plants that are well sway, those that need water stand still
   - [x] The pond's water, from Tiled's animated tiles
-- [ ] Sounds, and music in the background: the first game with music (see Audio in the backlog)
 
 **An interface of its own**, before the shop, the first to use it
+- [x] A font from an image of the game's, in the engine (ADR 0087); Seedling's letters, drawn first as
+      the sizes of all the rest come from theirs
 - [ ] Seedling's sheet for its interface, drawn with its art and in the same style: panels, buttons
       in their states, slots for seeds and harvest, coins, tools, a price sign, the bar of a job
-- [ ] A font from an image of the game's, in the engine: today there is only the builtin one
 - [ ] Text wrapped to a width, in the engine: the descriptions of what is for sale
 - [ ] Lists that scroll, in the engine, by the wheel, the keys and a bar: seeds and tools, when they
       do not fit a page
@@ -189,6 +189,8 @@ Seedling's shop and a settings page in each game
       water the plants that were thirsty, as `seedling.retune` takes care of
 - [ ] A save that failed (a full disk) told to the player, not only to the log: the outcome of a file
       written in the background (ADR 0077)
+- [ ] Sounds, and music in the background, once the rest is there: the first game with music (see
+      Audio in the backlog)
 - [ ] Played by a few agents before the release: where one gets stuck, what is not understood
 - [ ] To weigh when it has them, as Blink and Orbit each write their own: the effects' slots, and
       reading and writing `save.json` and `settings.json` around the game's document
@@ -662,7 +664,8 @@ The device, the mixer, WAV files and sound effects come with Orbit (v0.3.0, ADR 
   - [x] Strings decoded as UTF-8, a missing or broken character shown as the missing glyph
         (ADR 0021)
   - [ ] A codepoint to glyph map behind `rb_font_get_glyph` (the hash map, ADR 0038, or a sorted table)
-  - [ ] Glyphs beyond ASCII in the builtin font or from TrueType
+  - [ ] Glyphs beyond ASCII: in the builtin font, from an image (a field that lists its characters,
+        ADR 0087) or from TrueType
   - [ ] Right-to-left scripts and shaping, much later
 - [ ] Debug UI, immediate mode (rebuilt every frame): base for the in-game console and the
       profiler overlay

@@ -213,7 +213,8 @@ X3, Y4, Z2, AA2.** All the numbers are first values, tuned by playing.
   does it, as Space. The menu lists what the cell is for, beside it; what has run out stays, disabled,
   so that no entry changes place. No key for each tool or seed: it does not hold with more crops.
 - **The interface** is half as large as the garden's pixels, rounded up to a whole factor: it covers
-  less of the garden.
+  less of the garden. Its letters are ours too, strokes two pixels wide: with one they are lost beside
+  figures that have an outline.
 - **Wild seeds** appear one at a time on a free cell of the meadow, up to a few; the farmer also
   starts with some of each kind.
 - **Walking:** 72 units a second, four tiles and a half, the same on a diagonal. What meets the solid
@@ -266,11 +267,11 @@ X3, Y4, Z2, AA2.** All the numbers are first values, tuned by playing.
   land and the lots are dry grass, the meadow green and full of flowers.
 - **Time stands still** while the game is paused, the menu or the stall's shop is open, or the game is
   closed.
-- **The art:** `art/` has the palette, the figures and the map as text, a character a pixel or a cell,
-  and what is drawn by code, the ground's tiles, the trees, the buildings. `art/build.py` writes the
-  images, the icon, the map in Tiled's format and `src/seedling_sheets.h`, the pictures' names for the
-  code: no cell is counted by hand. It needs Python alone, and only who changes the art runs it: what
-  it writes is in the repository.
+- **The art:** `art/` has the palette, the figures, the letters and the map as text, a character a pixel
+  or a cell, and what is drawn by code, the ground's tiles, the trees, the buildings. `art/build.py`
+  writes the images, the icon, the map in Tiled's format and `src/seedling_sheets.h`, the pictures'
+  names and the font's measures for the code: no cell is counted by hand. It needs Python alone, and
+  only who changes the art runs it: what it writes is in the repository.
 - **What covers what:** the ground and the hoed soil first, then what stands, row by row from the far
   one, the farmer among them: behind a tree it is covered, in front it covers. Over everything what
   must always be read: the wild seeds behind a tree, the drops of the thirsty plants, the

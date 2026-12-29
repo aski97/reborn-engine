@@ -9,13 +9,15 @@ What to change:
     palette.txt   the colors
     figures.txt   what fits a cell: plants, obstacles, tools, seeds
     farmer.txt    the farmer
+    font.txt      the letters of the interface
     garden.txt    the map: the ground, what stands on it, the places
     shapes.py     what is drawn by code: the ground's tiles, the trees, the buildings
 
 What it writes, never changed by hand:
-    ../assets/images/{tiles,farmer,props}.png    ../assets/maps/garden.tmj
-    ../assets/icon.png                           ../icon/seedling.ico
-    ../src/seedling_sheets.h                     the pictures' names, for the code
+    ../assets/images/{tiles,farmer,props,font}.png    ../assets/maps/garden.tmj
+    ../assets/icon.png                                ../icon/seedling.ico
+    ../src/seedling_sheets.h                          the pictures' names and the font's
+                                                      measures, for the code
 
 A new figure needs its text, then a name in the code. The build of the game does not run
 this: what is written is in the repository. Python 3.9 or later, no packages.
@@ -115,6 +117,43 @@ def sheet(cells, columns):
     for i, cell in enumerate(cells):
         out.blit(cell, i % columns * width, i // columns * height)
     return out
+
+
+# ----------------------------------------------------------------------------
+# The font
+# ----------------------------------------------------------------------------
+
+FONT_WIDTH, FONT_HEIGHT, FONT_COLUMNS = 8, 10, 16
+# What the image does not say, for the code: see rb_asset_font_desc.
+FONT_BASELINE, FONT_SPACE, FONT_SPACING, FONT_LINE_GAP = 8, 3, 1, 1
+
+
+def read_font(path):
+    """The cells in the order the engine wants them: ASCII, then the missing glyph."""
+    glyphs, names = {}, []
+    for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+        if line.startswith("= "):
+            names = line[2:].split()
+            glyphs.update((name, []) for name in names)
+        elif line.strip() and not line.startswith(";"):
+            words = line.split()
+            if len(words) != len(names) or any(len(word) != FONT_WIDTH or set(word) - set("#.")
+                                               for word in words):
+                raise SystemExit(f"{path.name}:{number}: not {len(names)} rows of {FONT_WIDTH}")
+            for name, word in zip(names, words):
+                glyphs[name].append(word)
+    order = ["space", *map(chr, range(33, 127)), "missing"]
+    if list(glyphs) != order or any(len(rows) != FONT_HEIGHT for rows in glyphs.values()):
+        raise SystemExit(f"{path.name}: not all of ASCII in order, {FONT_HEIGHT} rows each")
+    widths = {max(row.rfind("#") for row in glyphs[digit]) for digit in "0123456789"}
+    if len(widths) != 1:
+        raise SystemExit(f"{path.name}: the digits are not all of one width")
+    cells = []
+    for rows in glyphs.values():
+        cell = Canvas(FONT_WIDTH, FONT_HEIGHT)
+        cell.rows = [[(255, 255, 255, 255) if key == "#" else None for key in row] for row in rows]
+        cells.append(cell)
+    return cells
 
 
 # ----------------------------------------------------------------------------
@@ -344,7 +383,10 @@ def make_header(tiles, named, farmer, props):
  * SPDX-License-Identifier: MIT
  */
 
-/* The pictures of Seedling's sheets, by name. Written by art/build.py: change the art, not this. */
+/*
+ * The pictures of Seedling's sheets, by name, and the measures of its font. Written by
+ * art/build.py: change the art, not this.
+ */
 #ifndef SEEDLING_SHEETS_H
 #define SEEDLING_SHEETS_H
 
@@ -377,6 +419,12 @@ typedef enum seedling_farmer_cell {{
 typedef enum seedling_prop {{
 {values("PROP", props, f"    SEEDLING_PROP_COUNT = {len(props)},")}
 }} seedling_prop;
+
+/* images/font.png, for rb_assets_load_font. */
+#define SEEDLING_FONT_BASELINE {FONT_BASELINE}
+#define SEEDLING_FONT_SPACE    {FONT_SPACE}
+#define SEEDLING_FONT_SPACING  {FONT_SPACING}
+#define SEEDLING_FONT_LINE_GAP {FONT_LINE_GAP}
 
 #endif /* SEEDLING_SHEETS_H */
 """
@@ -458,6 +506,7 @@ def main():
         images / "tiles.png": sheet(list(tiles.values()), TILE_COLUMNS).png(),
         images / "farmer.png": sheet(list(farmer.values()), FARMER_COLUMNS).png(),
         images / "props.png": sheet(list(props.values()), PROP_COLUMNS).png(),
+        images / "font.png": sheet(read_font(ART / "font.txt"), FONT_COLUMNS).png(),
         GAME / "assets" / "icon.png": portrait.resized(256).png(),
         GAME / "icon" / "seedling.ico": ico(portrait, (16, 20, 24, 32, 40, 48, 64, 256)),
         GAME / "assets" / "maps" / "garden.tmj": garden.encode(),

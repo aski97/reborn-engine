@@ -97,6 +97,7 @@ set(REBORN_SOURCES
     src/text/font.c
     src/text/font_atlas.c
     src/text/font_builtin.c
+    src/text/font_image.c
     src/text/text.c
     src/ui/ui.c
 )

@@ -9,4 +9,5 @@ the sources beside it.
 | `images/tiles.png` | Cells of 16x16: plants, soil, obstacles, tools, fences, the map's ground |
 | `images/farmer.png` | Cells of 16x32: the farmer, standing, walking and working |
 | `images/props.png` | Cells of 64x80: trees, bushes, buildings |
+| `images/font.png` | Cells of 8x10: the letters of the interface, all of ASCII |
 | `maps/garden.tmj` | Tiled's JSON, 64x48 cells |

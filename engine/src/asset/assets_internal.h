@@ -18,9 +18,9 @@
 rb_assets *rb_assets_startup(rb_allocator allocator, rb_renderer *renderer, rb_audio *audio);
 
 /*
- * Forgets what was loaded, which the renderer and the audio free when they stop,
- * right after: each texture destroyed here would wait for the GPU once more.
- * NULL does nothing.
+ * Destroys the fonts and forgets the rest, which the renderer and the audio free
+ * when they stop, right after: each texture destroyed here waits for the GPU once
+ * more. NULL does nothing.
  */
 void rb_assets_shutdown(rb_assets *assets);
 

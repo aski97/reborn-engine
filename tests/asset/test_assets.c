@@ -12,6 +12,8 @@
 #include <stdio.h>
 #include <string.h>
 
+#include <reborn/image/image.h>
+
 #include "asset/assets_internal.h"
 #include "assets_fixture.h"
 #include "core/os/os_file.h"
@@ -26,10 +28,10 @@ static u32 textures_alive(const rb_test_assets *test) {
 }
 
 /*
- * Where a sound the tests write goes, for the system. One left by a run that was
+ * Where a file the tests write goes, for the system. One left by a run that was
  * stopped is removed.
  */
-static bool prepare_sound(const char *name, char *full, usize size) {
+static bool prepare_file(const char *name, char *full, usize size) {
     char      data[RB_FILE_PATH_MAX];
     rb_string root = rb_file_root_path(RB_FILE_ROOT_ASSETS, data, sizeof(data));
     if (root.data == NULL) {
@@ -43,7 +45,7 @@ static bool prepare_sound(const char *name, char *full, usize size) {
     return true;
 }
 
-/* The only asset the tests do not find ready: 50 silent frames, stereo, at 48 kHz. */
+/* A sound, which the tests' assets do not have: 50 silent frames, stereo, at 48 kHz. */
 static bool write_sound(const char *full) {
     u8    file[512];
     u8    data[200] = {0};
@@ -55,6 +57,17 @@ static bool write_sound(const char *full) {
                                                         .data = data,
                                                         .data_size = sizeof(data)});
     return bytes > 0 && rb_file_write(rb_string_from_cstr(full), file, bytes, NULL);
+}
+
+/* A font of cells of 4x5, a full block in each but the space's. */
+static bool write_font(const char *full) {
+    static u8 pixels[64 * 30 * 4];
+    memset(pixels, 255, sizeof(pixels));
+    for (u32 y = 0; y < 5; ++y) {
+        memset(&pixels[(usize)y * 64 * 4], 0, 4 * 4);
+    }
+    rb_image image = {.width = 64, .height = 30, .pixels = pixels};
+    return rb_image_write_png(&image, rb_string_from_cstr(full), rb_heap_allocator(), NULL);
 }
 
 RB_TEST(assets, an_image_asked_for_twice_is_one_texture) {
@@ -89,7 +102,7 @@ RB_TEST(assets, a_sound_asked_for_twice_is_one_sound) {
     rb_test_assets test;
     RB_REQUIRE(rb_test_assets_open(&test, rb_heap_allocator()));
     char full[RB_FILE_PATH_MAX];
-    RB_REQUIRE(prepare_sound("test_assets_twice.wav", full, sizeof(full)));
+    RB_REQUIRE(prepare_file("test_assets_twice.wav", full, sizeof(full)));
     RB_REQUIRE(write_sound(full));
     rb_string path = RB_STRING("test_assets_twice.wav");
     rb_sound  first = rb_assets_load_sound(test.assets, path, NULL);
@@ -108,6 +121,61 @@ RB_TEST(assets, a_sound_asked_for_twice_is_one_sound) {
     rb_test_assets_close(&test);
 }
 
+RB_TEST(assets, a_font_asked_for_twice_is_one_font) {
+    rb_test_assets test;
+    RB_REQUIRE(rb_test_assets_open(&test, rb_heap_allocator()));
+    usize before = rb_memory_get_stats(RB_MEMORY_TAG_TEXT).live_blocks;
+    usize images = rb_memory_get_stats(RB_MEMORY_TAG_IMAGE).live_blocks;
+    char  full[RB_FILE_PATH_MAX];
+    RB_REQUIRE(prepare_file("test_assets_font.png", full, sizeof(full)));
+    RB_REQUIRE(write_font(full));
+    const rb_string          path = RB_STRING("test_assets_font.png");
+    const rb_asset_font_desc spaced = {
+        .baseline = 4, .space_width = 2, .spacing = 1, .line_gap = 3};
+    const rb_font *first = rb_assets_load_font(test.assets, path, &spaced);
+    RB_REQUIRE(first != NULL);
+    RB_EXPECT(rb_assets_load_font(test.assets, path, &spaced) == first);
+    RB_EXPECT_EQ_UINT(textures_alive(&test), 1);
+
+    /* The description reaches the font. */
+    rb_font_metrics metrics = rb_font_get_metrics(first);
+    RB_EXPECT_NEAR(metrics.ascent, 4.0, 0.0);
+    RB_EXPECT_NEAR(metrics.descent, 1.0, 0.0);
+    RB_EXPECT_NEAR(metrics.line_gap, 3.0, 0.0);
+    RB_EXPECT_NEAR(rb_font_get_glyph(first, 'A').advance, 5.0, 0.0);
+    RB_EXPECT_NEAR(rb_font_get_glyph(first, ' ').advance, 3.0, 0.0);
+
+    /* Any field another: another font. As an image, the same file is a texture beside them. */
+    rb_asset_font_desc others[] = {spaced, spaced, spaced, spaced};
+    others[0].baseline = 5;
+    others[1].space_width = 0;
+    others[2].spacing = 0;
+    others[3].line_gap = 0;
+    for (u32 i = 0; i < RB_ARRAY_COUNT(others); ++i) {
+        const rb_font *other = rb_assets_load_font(test.assets, path, &others[i]);
+        RB_EXPECT(other != NULL && other != first);
+    }
+    RB_EXPECT(rb_assets_load_font(test.assets, path, NULL) != NULL);
+    RB_EXPECT(rb_assets_load_texture(test.assets, path, NULL).id != 0);
+    rb_os_file_remove(full);
+
+    rb_asset_info infos[8];
+    RB_REQUIRE_EQ_UINT(rb_assets_get_infos(test.assets, infos, 8), 7);
+    RB_EXPECT_EQ_INT(infos[0].kind, RB_ASSET_FONT);
+    RB_EXPECT(infos[0].font == first);
+    RB_EXPECT_EQ_UINT(infos[0].texture.id, 0);
+    RB_EXPECT_EQ_UINT(infos[0].sound.id, 0);
+    RB_EXPECT_EQ_UINT(infos[0].requests, 2);
+    rb_vec2 atlas = rb_texture_get_size(test.window.renderer, rb_font_get_atlas(first));
+    RB_EXPECT(atlas.x > 0.0f && atlas.y > 0.0f);
+    RB_EXPECT_EQ_UINT(infos[0].bytes, (u64)atlas.x * (u64)atlas.y * 4);
+    RB_EXPECT(infos[6].font == NULL);
+    /* What the files were read into is not kept. */
+    RB_EXPECT_EQ_UINT(rb_memory_get_stats(RB_MEMORY_TAG_IMAGE).live_blocks, images);
+    rb_test_assets_close(&test);
+    RB_EXPECT_EQ_UINT(rb_memory_get_stats(RB_MEMORY_TAG_TEXT).live_blocks, before);
+}
+
 RB_TEST(assets, what_cannot_be_loaded_is_not_kept) {
     rb_test_assets test;
     RB_REQUIRE(rb_test_assets_open(&test, rb_heap_allocator()));
@@ -118,12 +186,15 @@ RB_TEST(assets, what_cannot_be_loaded_is_not_kept) {
     RB_EXPECT_EQ_UINT(rb_assets_load_texture(test.assets, RB_STRING("città.txt"), NULL).id, 0);
     RB_EXPECT_EQ_UINT(rb_assets_load_sound(test.assets, RB_STRING("città.txt"), NULL).id, 0);
     RB_EXPECT_EQ_UINT(rb_assets_load_sound(test.assets, RB_STRING(""), NULL).id, 0);
+    RB_EXPECT(rb_assets_load_font(test.assets, RB_STRING("images/missing.png"), NULL) == NULL);
+    /* An image, but not of a font. */
+    RB_EXPECT(rb_assets_load_font(test.assets, TEST_IMAGE, NULL) == NULL);
     RB_EXPECT_EQ_UINT(rb_assets_get_infos(test.assets, NULL, 0), 0);
     RB_EXPECT_EQ_UINT(rb_memory_get_stats(RB_MEMORY_TAG_ASSET).live_blocks, before);
 
     /* Asked again once it is there, it is loaded. */
     char full[RB_FILE_PATH_MAX];
-    RB_REQUIRE(prepare_sound("test_assets_late.wav", full, sizeof(full)));
+    RB_REQUIRE(prepare_file("test_assets_late.wav", full, sizeof(full)));
     RB_EXPECT_EQ_UINT(rb_assets_load_sound(test.assets, RB_STRING("test_assets_late.wav"), NULL).id,
                       0);
     RB_REQUIRE(write_sound(full));
@@ -154,7 +225,7 @@ RB_TEST(assets, a_sound_destroyed_by_hand_is_loaded_again_when_it_can) {
     RB_REQUIRE(rb_test_assets_open(&test, rb_heap_allocator()));
     rb_string path = RB_STRING("test_assets_by_hand.wav");
     char      full[RB_FILE_PATH_MAX];
-    RB_REQUIRE(prepare_sound("test_assets_by_hand.wav", full, sizeof(full)));
+    RB_REQUIRE(prepare_file("test_assets_by_hand.wav", full, sizeof(full)));
     RB_REQUIRE(write_sound(full));
     rb_sound_destroy(test.audio, rb_assets_load_sound(test.assets, path, NULL));
     rb_texture after = rb_assets_load_texture(test.assets, TEST_IMAGE, NULL);
@@ -229,6 +300,7 @@ RB_TEST(assets, the_infos_tell_what_is_loaded) {
 RB_TEST(assets, the_kinds_have_names) {
     RB_EXPECT_EQ_STR(rb_asset_kind_name(RB_ASSET_TEXTURE), "texture");
     RB_EXPECT_EQ_STR(rb_asset_kind_name(RB_ASSET_SOUND), "sound");
+    RB_EXPECT_EQ_STR(rb_asset_kind_name(RB_ASSET_FONT), "font");
     RB_EXPECT_EQ_STR(rb_asset_kind_name(RB_ASSET_COUNT), "unknown");
 }
 

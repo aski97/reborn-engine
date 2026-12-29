@@ -33,8 +33,8 @@ typedef enum seedling_sheet {
 
 /* What the garden is drawn with, beside the map's own. */
 typedef struct seedling_art {
-    rb_texture sheets[SEEDLING_SHEET_COUNT];
-    rb_font   *font; /* the builtin one, for the menu and what Space does */
+    rb_texture     sheets[SEEDLING_SHEET_COUNT];
+    const rb_font *font; /* the game's own, for the menu and what Space does */
 } seedling_art;
 
 typedef struct seedling_picture {

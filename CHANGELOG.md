@@ -53,6 +53,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 - Camera: `rb_camera2d_shown_rect`, the world a camera shows, without the bars: what lies outside it
   need not be drawn (ADR 0075).
 - Camera: `rb_camera2d_keep_inside`, a camera that stops at the edges of the world (ADR 0078).
+- Text: fonts drawn by the game, `rb_assets_load_font`: a PNG file with all of ASCII in a grid of 16x6
+  cells. Each character is as wide as what is drawn of it, its color is the text's (ADR 0087).
 - Text: `rb_text_fit`, the part of a text that fits in a width, never cut inside a character
   (ADR 0079).
 - UI: `rb_ui_anchor` has every corner and side of the window. `rb_ui_layout_cut` takes a strip off a
@@ -67,8 +69,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 - UI: `rb_ui_set_focus`, a screen that opens on a widget of the game's choice, as a menu on what was
   chosen last (ADR 0083).
 - Commands: `window.fullscreen [on|off]`, whether the main window is fullscreen, and its size.
-- Commands: `assets.list`, the game's files loaded: path, kind, filter of an image, bytes, times
-  asked for.
+- Commands: `assets.list`, the game's files loaded, fonts too: path, kind, filter of an image, bytes,
+  times asked for.
 - Tilemap: maps made with Tiled, read from its JSON (`<reborn/tilemap/tilemap.h>`, a module):
   `rb_tilemap_load` takes the images of its tilesets from the asset manager; layers found by name,
   cells with their flips, objects that are rectangles or points with their names and classes;
@@ -99,7 +101,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   the bubble and in the corner.
 - Seedling: art of its own, warm and outlined in each thing's own color. The farmer, the trees and the
   buildings are taller than a cell: who is behind is covered, who is in front covers. What can be
-  worked, the farmer's land and the lots, is dry grass, unlike the flowered meadow. Its sources are
+  worked, the farmer's land and the lots, is dry grass, unlike the flowered meadow. The interface has
+  letters of its own, thick and rounded, each as wide as it is drawn. The sources of it all are
   text and code in `games/seedling/art/`, the map too: `build.py` there writes the images, the icon,
   the map and the pictures' names for the code.
 - Seedling: its numbers are in `assets/tuning.json`, changed without compiling (a build only copies
