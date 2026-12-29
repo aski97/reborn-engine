@@ -156,6 +156,19 @@ static void look_draw_slider(const sandbox_look *look, const rb_ui_widget *widge
     }
 }
 
+/* The bars it has; what is inside is drawn by who has it, cut to its view. */
+static void look_draw_scroll(const sandbox_look *look, const rb_ui_widget *widget,
+                             rb_ui_state state) {
+    for (rb_ui_axis axis = RB_UI_AXIS_X; axis <= RB_UI_AXIS_Y; ++axis) {
+        rb_ui_bar bar;
+        if (rb_ui_scroll_bar(widget, axis, &bar)) {
+            look_draw_piece(look, bar.track, LOOK_GROOVE_IDLE,
+                            (rb_sprite_slice){1.0f, 1.0f, 1.0f, 1.0f});
+            look_draw_face(look, bar.thumb, state);
+        }
+    }
+}
+
 void sandbox_look_draw_widget(const sandbox_look *look, const rb_ui_widget *widget,
                               rb_ui_state state) {
     switch (widget->kind) {
@@ -164,6 +177,9 @@ void sandbox_look_draw_widget(const sandbox_look *look, const rb_ui_widget *widg
         break;
     case RB_UI_WIDGET_SLIDER:
         look_draw_slider(look, widget, state);
+        break;
+    case RB_UI_WIDGET_SCROLL:
+        look_draw_scroll(look, widget, state);
         break;
     case RB_UI_WIDGET_BUTTON:
     default:

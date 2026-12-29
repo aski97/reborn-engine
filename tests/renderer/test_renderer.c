@@ -790,6 +790,8 @@ RB_TEST(renderer, a_batch_is_cut_by_the_clip_of_its_shapes) {
     draw_textured(renderer, texture);
     rb_renderer_set_clip(renderer, &(rb_rect){20.0f, 10.0f, 50.0f, 40.0f});
     draw_textured(renderer, texture);
+    /* The same again is no change: the batch goes on. */
+    rb_renderer_set_clip(renderer, &(rb_rect){20.0f, 10.0f, 50.0f, 40.0f});
     draw_textured(renderer, texture);
     rb_renderer_set_clip(renderer, NULL);
     draw_textured(renderer, texture);

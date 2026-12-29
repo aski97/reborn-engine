@@ -334,11 +334,40 @@ screen.capture wrap_overflow.png
 input.tap b
 step 2
 screen.capture wrap_truncate.png
-# 2.5 Drawn inside a box, last: the rows and the shapes cut by it, then whole without the clip (C)
-sandbox.goto clip
+# 2.5 Panels that scroll, last: as they open; the wheel over the first and a bar of the second
+# dragged; the arrows to the last row, pressed; then without the clip (C)
+sandbox.goto scroll
 step 286
-screen.capture clip.png
+screen.capture scroll.png
+input.mouse 200 340
+step 1
+input.wheel -2
+step 2
+input.button left down 1142 300
+step 1
+input.mouse 1142 330
+step 1
+input.button left up 1142 330
+step 2
+screen.capture scroll_mouse.png
+input.tap enter
+step 2
+input.tap down
+step 2
+input.tap down
+step 2
+input.tap down
+step 2
+input.tap down
+step 2
+input.tap down
+step 2
+input.tap enter
+step 2
+screen.capture scroll_keys.png
+input.tap escape
+step 2
 input.tap c
 step 2
-screen.capture clip_off.png
+screen.capture scroll_no_clip.png
 quit

@@ -81,6 +81,16 @@ rb_rect rb_ui_layout_cut(const rb_ui_layout *layout, rb_rect *rect, rb_ui_side s
  * Widgets
  * ========================================================================== */
 
+/* The place from 1 of the panel not ended yet, 0 if none: only the last one can be. */
+static u32 list_open_panel(const rb_ui_list *list) {
+    for (u32 i = list->count; i > 0; --i) {
+        if (list->items[i - 1].kind == RB_UI_WIDGET_SCROLL) {
+            return list->items[i - 1].open ? i : 0;
+        }
+    }
+    return 0;
+}
+
 /* What every kind asks for; the rest is left at zero. */
 static rb_ui_widget *list_add(rb_ui_list *list, rb_ui_widget_kind kind, rb_rect rect,
                               rb_string name, u32 action) {
@@ -88,8 +98,10 @@ static rb_ui_widget *list_add(rb_ui_list *list, rb_ui_widget_kind kind, rb_rect 
     /* Nameless or twice the same, an agent could not ask for it. */
     RB_ASSERT(name.length > 0 && rb_ui_list_find(list, name) == NULL);
     RB_ASSERT(list->count < RB_UI_MAX_WIDGETS);
+    const u32     panel = list_open_panel(list); /* before the new one, still to be filled */
     rb_ui_widget *added = &list->items[list->count++];
-    *added = (rb_ui_widget){.kind = kind, .rect = rect, .name = name, .action = action};
+    *added =
+        (rb_ui_widget){.kind = kind, .rect = rect, .name = name, .action = action, .panel = panel};
     return added;
 }
 
@@ -114,6 +126,78 @@ rb_ui_widget *rb_ui_list_add_slider(rb_ui_list *list, rb_rect rect, rb_string na
     return slider;
 }
 
+/* How far the contents can go: what of them the view leaves out. */
+static rb_vec2 scroll_limit(const rb_ui_widget *panel) {
+    return (rb_vec2){fmaxf(panel->content.width - panel->view.width, 0.0f),
+                     fmaxf(panel->content.height - panel->view.height, 0.0f)};
+}
+
+rb_rect rb_ui_list_scroll_begin(rb_ui_list *list, rb_rect rect, rb_string name, u32 action,
+                                const rb_ui_scroll_desc *desc) {
+    RB_ASSERT(list != NULL && desc != NULL);
+    RB_ASSERT(list_open_panel(list) == 0);
+    RB_ASSERT(desc->bar_width >= 0.0f && desc->wheel_step >= 0.0f);
+    rb_ui_widget *panel = list_add(list, RB_UI_WIDGET_SCROLL, rect, name, action);
+    panel->open = true;
+    panel->bar_width = desc->bar_width;
+
+    /* A bar takes room from the other way, which may then need one in turn. */
+    const f32 bar = desc->bar_width;
+    bool      down = desc->content.y > rect.height;
+    bool      across = desc->content.x > rect.width - (down ? bar : 0.0f);
+    down = down || desc->content.y > rect.height - (across ? bar : 0.0f);
+    rb_rect view = rect;
+    view.width = fmaxf(rect.width - (down ? bar : 0.0f), 0.0f);
+    view.height = fmaxf(rect.height - (across ? bar : 0.0f), 0.0f);
+    panel->view = view;
+
+    panel->content.width = fmaxf(desc->content.x, view.width);
+    panel->content.height = fmaxf(desc->content.y, view.height);
+    const rb_vec2 limit = scroll_limit(panel);
+    panel->scroll.x = rb_clamp(desc->scroll.x, 0.0f, limit.x);
+    panel->scroll.y = rb_clamp(desc->scroll.y, 0.0f, limit.y);
+    /* Whole pixels only here: a fine wheel moves by less, and must add up. */
+    panel->content.x = view.x - roundf(panel->scroll.x);
+    panel->content.y = view.y - roundf(panel->scroll.y);
+    panel->wheel_step = desc->wheel_step > 0.0f
+                            ? desc->wheel_step
+                            : (limit.y > 0.0f ? view.height : view.width) * 0.25f;
+    return panel->content;
+}
+
+void rb_ui_list_scroll_end(rb_ui_list *list) {
+    RB_ASSERT(list != NULL);
+    const u32 open = list_open_panel(list);
+    RB_ASSERT(open != 0);
+    if (open != 0) {
+        list->items[open - 1].open = false;
+    }
+}
+
+const rb_ui_widget *rb_ui_list_get_panel(const rb_ui_list *list, const rb_ui_widget *widget) {
+    RB_ASSERT(list != NULL && widget != NULL);
+    return widget->panel != 0 ? &list->items[widget->panel - 1] : NULL;
+}
+
+/*
+ * The part of a widget that its panel shows, all of it without one; false when
+ * there is none. `out` is then at the edge of the view it is beyond.
+ */
+static bool list_shown_rect(const rb_ui_list *list, const rb_ui_widget *widget, rb_rect *out) {
+    const rb_ui_widget *panel = rb_ui_list_get_panel(list, widget);
+    const rb_rect       r = widget->rect;
+    *out = r;
+    if (panel == NULL) {
+        return true;
+    }
+    const rb_rect view = panel->view;
+    out->x = rb_clamp(r.x, view.x, view.x + view.width);
+    out->y = rb_clamp(r.y, view.y, view.y + view.height);
+    out->width = rb_clamp(r.x + r.width, view.x, view.x + view.width) - out->x;
+    out->height = rb_clamp(r.y + r.height, view.y, view.y + view.height) - out->y;
+    return out->width > 0.0f && out->height > 0.0f;
+}
+
 const rb_ui_widget *rb_ui_list_find(const rb_ui_list *list, rb_string name) {
     RB_ASSERT(list != NULL);
     for (u32 i = 0; i < list->count; ++i) {
@@ -127,7 +211,8 @@ const rb_ui_widget *rb_ui_list_find(const rb_ui_list *list, rb_string name) {
 const rb_ui_widget *rb_ui_list_at(const rb_ui_list *list, rb_vec2 point) {
     RB_ASSERT(list != NULL);
     for (u32 i = list->count; i > 0; --i) {
-        if (rb_rect_contains(list->items[i - 1].rect, point)) {
+        rb_rect shown;
+        if (list_shown_rect(list, &list->items[i - 1], &shown) && rb_rect_contains(shown, point)) {
             return &list->items[i - 1];
         }
     }
@@ -209,34 +294,139 @@ rb_rect rb_ui_slider_thumb(const rb_ui_widget *slider) {
 }
 
 /* ============================================================================
+ * Scroll panels
+ * ========================================================================== */
+
+/*
+ * A panel's bar is a slider along its side: this one, lying on its back whichever
+ * the bar, so its x is a place along the axis. False when the panel has no such bar.
+ */
+static bool scroll_as_slider(const rb_ui_widget *panel, rb_ui_axis axis, rb_ui_widget *out) {
+    RB_ASSERT(panel->kind == RB_UI_WIDGET_SCROLL);
+    const bool    across = axis == RB_UI_AXIS_X;
+    const rb_vec2 limit = scroll_limit(panel);
+    const rb_rect view = panel->view;
+    const f32     room = across ? view.width : view.height;
+    const f32     max = across ? limit.x : limit.y;
+    *out = (rb_ui_widget){.kind = RB_UI_WIDGET_SLIDER,
+                          .rect = {across ? view.x : view.y, 0.0f, room, panel->bar_width},
+                          .value = across ? panel->scroll.x : panel->scroll.y,
+                          .max = max};
+    if (max <= 0.0f || panel->bar_width <= 0.0f) {
+        return false;
+    }
+    out->thumb_width = fminf(fmaxf(roundf(room * room / (room + max)), panel->bar_width), room);
+    return true;
+}
+
+bool rb_ui_scroll_bar(const rb_ui_widget *panel, rb_ui_axis axis, rb_ui_bar *out) {
+    RB_ASSERT(panel != NULL && out != NULL);
+    rb_ui_widget slider;
+    *out = (rb_ui_bar){0};
+    if (!scroll_as_slider(panel, axis, &slider)) {
+        return false;
+    }
+    const rb_rect thumb = rb_ui_slider_thumb(&slider);
+    const rb_rect view = panel->view;
+    const f32     wide = panel->bar_width;
+    if (axis == RB_UI_AXIS_X) {
+        const f32 y = view.y + view.height;
+        out->track = (rb_rect){view.x, y, view.width, wide};
+        out->thumb = (rb_rect){thumb.x, y, thumb.width, wide};
+    } else {
+        const f32 x = view.x + view.width;
+        out->track = (rb_rect){x, view.y, wide, view.height};
+        out->thumb = (rb_rect){x, thumb.x, wide, thumb.width};
+    }
+    return true;
+}
+
+/* The bar of `panel` under `point`; false if none is. */
+static bool scroll_bar_at(const rb_ui_widget *panel, rb_vec2 point, rb_ui_axis *axis) {
+    rb_ui_bar bar;
+    *axis = RB_UI_AXIS_X;
+    if (rb_ui_scroll_bar(panel, *axis, &bar) && rb_rect_contains(bar.track, point)) {
+        return true;
+    }
+    *axis = RB_UI_AXIS_Y;
+    return rb_ui_scroll_bar(panel, *axis, &bar) && rb_rect_contains(bar.track, point);
+}
+
+/* Along one axis, the scroll nearest to `scroll` with all of the widget in view, or its start. */
+static f32 scroll_to_show(f32 start, f32 size, f32 room, f32 scroll) {
+    if (start < scroll || size > room) {
+        return start;
+    }
+    return fmaxf(scroll, start + size - room);
+}
+
+/* The response to a new place asked for, if the panel can go there and is not there yet. */
+static void scroll_change(const rb_ui_widget *panel, rb_vec2 scroll, rb_ui_response *response) {
+    const rb_vec2 limit = scroll_limit(panel);
+    scroll.x = rb_clamp(scroll.x, 0.0f, limit.x);
+    scroll.y = rb_clamp(scroll.y, 0.0f, limit.y);
+    if (scroll.x != panel->scroll.x || scroll.y != panel->scroll.y) {
+        response->changed = panel;
+        response->scroll = scroll;
+    }
+}
+
+/* Asks the widget's panel, if it is in one, to go just as far as to show it. */
+static void scroll_reveal(const rb_ui_list *list, const rb_ui_widget *widget,
+                          rb_ui_response *response) {
+    const rb_ui_widget *panel = rb_ui_list_get_panel(list, widget);
+    if (panel == NULL) {
+        return;
+    }
+    const rb_rect r = widget->rect;
+    const rb_rect all = panel->content;
+    const rb_vec2 to = {
+        scroll_to_show(r.x - all.x, r.width, panel->view.width, panel->scroll.x),
+        scroll_to_show(r.y - all.y, r.height, panel->view.height, panel->scroll.y),
+    };
+    scroll_change(panel, to, response);
+}
+
+/* ============================================================================
  * Focus
  * ========================================================================== */
 
 /*
  * The widget a press begun now would act on, NULL if none. The one the keys went
- * to may not be in this list, or not work any more: then the first that does.
+ * to may not be in this list, or not work any more: then the first that does, of
+ * those that show if any.
  */
 static const rb_ui_widget *ui_find_focused(const rb_ui *ui, const rb_ui_list *list) {
     RB_ASSERT(list->keys <= RB_UI_KEYS_ARROWS_AND_WASD); /* a list not zeroed */
     if (list->keys == RB_UI_KEYS_NONE || ui->mouse_leads) {
         /* The topmost one only: one covered by another is not what a press would reach. */
         const rb_ui_widget *under = ui->has_mouse ? rb_ui_list_at(list, ui->mouse) : NULL;
-        return under != NULL && !under->disabled ? under : NULL;
+        rb_ui_axis          axis;
+        if (under == NULL || under->disabled ||
+            (under->kind == RB_UI_WIDGET_SCROLL && !scroll_bar_at(under, ui->mouse, &axis))) {
+            return NULL;
+        }
+        return under;
     }
     const rb_ui_widget *first = NULL;
+    const rb_ui_widget *first_shown = NULL;
     for (u32 i = 0; i < list->count; ++i) {
         const rb_ui_widget *widget = &list->items[i];
-        if (widget->disabled) {
+        if (widget->disabled || widget->kind == RB_UI_WIDGET_SCROLL) {
             continue;
         }
         if (ui->focused != 0 && rb_hash_string(widget->name) == ui->focused) {
             return widget;
         }
+        rb_rect shown;
         if (first == NULL) {
             first = widget;
         }
+        if (first_shown == NULL && list_shown_rect(list, widget, &shown)) {
+            first_shown = widget;
+        }
     }
-    return first;
+    return first_shown != NULL ? first_shown : first;
 }
 
 /*
@@ -286,19 +476,35 @@ static f32 focus_distance(rb_rect from, rb_rect to, rb_vec2 way) {
     return along + pixel > beside ? along + 2.0f * beside : -1.0f;
 }
 
-/* The nearest widget that works going `way`, NULL if none; as near, the one less aside. */
-static const rb_ui_widget *ui_find_beside(const rb_ui_list *list, const rb_ui_widget *from,
-                                          rb_vec2 way) {
+/*
+ * The nearest widget that works going `way`, NULL if none; as near, the one less
+ * aside. Among those in the panel of `from`, where they are; or among all others,
+ * where they show: what a panel hides lies under what is around it.
+ */
+static const rb_ui_widget *ui_find_nearest(const rb_ui_list *list, const rb_ui_widget *from,
+                                           rb_vec2 way, bool in_panel) {
+    rb_rect start = from->rect;
+    if (!in_panel) {
+        list_shown_rect(list, from, &start);
+    }
     const rb_ui_widget *best = NULL;
     f32                 best_distance = 0.0f;
     f32                 best_aside = 0.0f;
     for (u32 i = 0; i < list->count; ++i) {
         const rb_ui_widget *widget = &list->items[i];
-        f32                 distance = focus_distance(from->rect, widget->rect, way);
-        if (widget == from || widget->disabled || distance < 0.0f) {
+        const bool          same = from->panel != 0 && widget->panel == from->panel;
+        rb_rect             rect;
+        bool                shown = list_shown_rect(list, widget, &rect);
+        if (widget == from || widget->disabled || widget->kind == RB_UI_WIDGET_SCROLL ||
+            same != in_panel || (!shown && !in_panel)) {
             continue;
         }
-        rb_vec2 offset = rb_vec2_sub(rb_rect_center(widget->rect), rb_rect_center(from->rect));
+        rect = in_panel ? widget->rect : rect;
+        f32 distance = focus_distance(start, rect, way);
+        if (distance < 0.0f) {
+            continue;
+        }
+        rb_vec2 offset = rb_vec2_sub(rb_rect_center(rect), rb_rect_center(start));
         f32     aside = fabsf(way.x != 0.0f ? offset.y : offset.x);
         /* Under a pixel apart they are the same: the first in the list, at every window size. */
         if (best == NULL || distance < best_distance - 1.0f ||
@@ -309,6 +515,13 @@ static const rb_ui_widget *ui_find_beside(const rb_ui_list *list, const rb_ui_wi
         }
     }
     return best;
+}
+
+/* The widget an arrow goes to: all of a panel comes before what is out of it. */
+static const rb_ui_widget *ui_find_beside(const rb_ui_list *list, const rb_ui_widget *from,
+                                          rb_vec2 way) {
+    const rb_ui_widget *next = from->panel != 0 ? ui_find_nearest(list, from, way, true) : NULL;
+    return next != NULL ? next : ui_find_nearest(list, from, way, false);
 }
 
 /* ============================================================================
@@ -332,36 +545,111 @@ static bool ui_is_held(const rb_ui *ui, const rb_ui_widget *widget) {
     return ui->held != 0 && ui->held == rb_hash_string(widget->name);
 }
 
-/* The slider being dragged, if the list still has it and it still works; or NULL. */
-static const rb_ui_widget *ui_held_slider(const rb_ui *ui, const rb_ui_list *list) {
+/* What is moved by dragging: a slider, or a panel by a bar. */
+static bool ui_is_dragged(const rb_ui_widget *widget) {
+    return widget->kind == RB_UI_WIDGET_SLIDER || widget->kind == RB_UI_WIDGET_SCROLL;
+}
+
+/* The slider or the panel being dragged, if the list still has it and it still works; or NULL. */
+static const rb_ui_widget *ui_held_drag(const rb_ui *ui, const rb_ui_list *list) {
     for (u32 i = 0; i < list->count; ++i) {
         const rb_ui_widget *widget = &list->items[i];
-        if (widget->kind == RB_UI_WIDGET_SLIDER && ui_is_held(ui, widget)) {
+        if (ui_is_dragged(widget) && ui_is_held(ui, widget)) {
             return widget->disabled ? NULL : widget;
         }
     }
     return NULL;
 }
 
-/* The slider brought to the mouse: the response has what changes, if anything. */
-static void ui_bring(rb_ui *ui, const rb_ui_widget *slider, rb_ui_response *response) {
-    ui->drag_x = ui->mouse.x;
-    f32 value = slider_value_at(slider, ui->mouse.x - ui->grab);
-    if (value != slider->value) {
-        response->changed = slider;
+/* The mouse's place the way the held thumb goes. */
+static f32 ui_mouse_along(const rb_ui *ui) {
+    return ui->axis == RB_UI_AXIS_X ? ui->mouse.x : ui->mouse.y;
+}
+
+/* What a drag of `widget` moves; false when a panel has no such bar any more. */
+static bool ui_drag_slider(const rb_ui *ui, const rb_ui_widget *widget, rb_ui_widget *out) {
+    if (widget->kind == RB_UI_WIDGET_SCROLL) {
+        return scroll_as_slider(widget, ui->axis, out);
+    }
+    *out = *widget;
+    return true;
+}
+
+/* The thumb brought to the mouse: the response has what changes, if anything. */
+static void ui_bring(rb_ui *ui, const rb_ui_widget *widget, rb_ui_response *response) {
+    rb_ui_widget slider;
+    ui->drag = ui_mouse_along(ui);
+    if (!ui_drag_slider(ui, widget, &slider)) {
+        return;
+    }
+    f32 value = slider_value_at(&slider, ui->drag - ui->grab);
+    if (widget->kind == RB_UI_WIDGET_SCROLL) {
+        rb_vec2 scroll = widget->scroll;
+        *(ui->axis == RB_UI_AXIS_X ? &scroll.x : &scroll.y) = value;
+        scroll_change(widget, scroll, response);
+    } else if (value != slider.value) {
+        response->changed = widget;
         response->value = value;
     }
 }
 
 /*
- * The held slider follows the mouse, only if it moved along it: a value between
- * two steps stays when its thumb is just clicked. Moved since the last drag, not
- * since the last event: another button's press may have told of the new place.
+ * The held thumb follows the mouse, only if it moved along its way: a value
+ * between two steps stays when its thumb is just clicked. Moved since the last
+ * drag, not since the last event: another button's press may have told of the new
+ * place.
  */
-static void ui_drag(rb_ui *ui, const rb_ui_widget *slider, rb_ui_response *response) {
-    if (ui->mouse.x != ui->drag_x) {
-        ui_bring(ui, slider, response);
+static void ui_drag(rb_ui *ui, const rb_ui_widget *widget, rb_ui_response *response) {
+    if (ui_mouse_along(ui) != ui->drag) {
+        ui_bring(ui, widget, response);
     }
+}
+
+/* The left button goes down on a slider, or on a panel's bar. */
+static void ui_begin_drag(rb_ui *ui, const rb_ui_widget *widget, rb_ui_response *response) {
+    rb_ui_widget slider;
+    ui->axis = RB_UI_AXIS_X;
+    if (widget->kind == RB_UI_WIDGET_SCROLL) {
+        scroll_bar_at(widget, ui->mouse, &ui->axis);
+    }
+    ui->grab = 0.0f;
+    ui->drag = ui_mouse_along(ui);
+    if (!ui_drag_slider(ui, widget, &slider)) {
+        return;
+    }
+    const rb_rect thumb = rb_ui_slider_thumb(&slider);
+    if (ui->drag >= thumb.x && ui->drag <= thumb.x + thumb.width) {
+        /* Taken off its middle, the thumb must not jump under the mouse. */
+        ui->grab = ui->drag - slider_middle(&slider);
+    } else {
+        ui_bring(ui, widget, response);
+    }
+}
+
+/* The wheel over a panel, or over what it holds. */
+static rb_ui_response ui_wheel(rb_ui *ui, const rb_ui_list *list, rb_mouse_wheel wheel) {
+    rb_ui_response      response = {0};
+    const rb_ui_widget *panel = ui->has_mouse ? rb_ui_list_at(list, ui->mouse) : NULL;
+    if (panel != NULL && panel->kind != RB_UI_WIDGET_SCROLL) {
+        panel = rb_ui_list_get_panel(list, panel);
+    }
+    if (panel == NULL) {
+        return response;
+    }
+    response.taken = true;
+    if (ui->mouse_taken || panel->disabled) {
+        return response;
+    }
+    /* The focus is what comes under the mouse: the keys' may be going out of view. */
+    ui->mouse_leads = true;
+    rb_vec2 turned = {wheel.x, -wheel.y};
+    if (scroll_limit(panel).y == 0.0f) {
+        /* Most mice have the one wheel. */
+        turned.x += turned.y;
+    }
+    scroll_change(panel, rb_vec2_add(panel->scroll, rb_vec2_scale(turned, panel->wheel_step)),
+                  &response);
+    return response;
 }
 
 /* What a key does in `list`: a way to go, or a press; false when it is the game's. */
@@ -420,6 +708,9 @@ static rb_ui_response ui_key_pressed(rb_ui *ui, const rb_ui_list *list, const rb
         return response;
     }
     const rb_ui_widget *focused = ui_find_focused(ui, list);
+    if (focused != NULL && focused->kind == RB_UI_WIDGET_SCROLL) {
+        focused = NULL; /* the mouse on a bar: nothing the keys go on from */
+    }
     if (!key->repeat) {
         ui->key = RB_KEY_UNKNOWN;
         if (ui->mouse_leads) {
@@ -435,16 +726,27 @@ static rb_ui_response ui_key_pressed(rb_ui *ui, const rb_ui_list *list, const rb
     ui->key = key->key;
     if (focused == NULL) {
         /* An arrow after the mouse was beside them all: it only shows where the keys are. */
+        focused = ui_find_focused(ui, list);
+        if (focused != NULL) {
+            scroll_reveal(list, focused, &response);
+        }
         return response;
     }
     ui_settle_focus(ui, list, focused);
+    const bool slides = focused->kind == RB_UI_WIDGET_SLIDER && way.x != 0.0f;
+    rb_rect    shown;
+    if ((press || slides) && !list_shown_rect(list, focused, &shown)) {
+        /* Nothing is done to what the player does not see. */
+        scroll_reveal(list, focused, &response);
+        return response;
+    }
     if (press) {
         if (!key->repeat && focused->kind != RB_UI_WIDGET_SLIDER) {
             response.pressed = focused;
         }
         return response;
     }
-    if (focused->kind == RB_UI_WIDGET_SLIDER && way.x != 0.0f) {
+    if (slides) {
         f32 value = slider_value_beside(focused, way.x > 0.0f);
         if (value != focused->value) {
             response.changed = focused;
@@ -455,6 +757,7 @@ static rb_ui_response ui_key_pressed(rb_ui *ui, const rb_ui_list *list, const rb
     const rb_ui_widget *next = ui_find_beside(list, focused, way);
     if (next != NULL) {
         ui->focused = rb_hash_string(next->name);
+        scroll_reveal(list, next, &response);
     }
     return response;
 }
@@ -463,6 +766,7 @@ rb_ui_response rb_ui_handle_event(rb_ui *ui, const rb_ui_list *list, const rb_ev
     RB_ASSERT(ui != NULL);
     RB_ASSERT(list != NULL);
     RB_ASSERT(event != NULL);
+    RB_ASSERT(list_open_panel(list) == 0); /* a begin without its end */
     rb_ui_response response = {0};
     if (event->type == RB_EVENT_KEY_PRESSED) {
         return ui_key_pressed(ui, list, &event->key);
@@ -476,12 +780,15 @@ rb_ui_response rb_ui_handle_event(rb_ui *ui, const rb_ui_list *list, const rb_ev
     }
     if (event->type == RB_EVENT_MOUSE_MOVED) {
         ui_mouse_at(ui, event->move.x, event->move.y);
-        const rb_ui_widget *slider = ui_held_slider(ui, list);
-        if (slider != NULL) {
+        const rb_ui_widget *dragged = ui_held_drag(ui, list);
+        if (dragged != NULL) {
             response.taken = true;
-            ui_drag(ui, slider, &response);
+            ui_drag(ui, dragged, &response);
         }
         return response;
+    }
+    if (event->type == RB_EVENT_MOUSE_WHEEL) {
+        return ui_wheel(ui, list, event->wheel);
     }
     if (event->type != RB_EVENT_MOUSE_BUTTON_PRESSED &&
         event->type != RB_EVENT_MOUSE_BUTTON_RELEASED) {
@@ -493,30 +800,23 @@ rb_ui_response rb_ui_handle_event(rb_ui *ui, const rb_ui_list *list, const rb_ev
     if (event->button.button != RB_MOUSE_BUTTON_LEFT) {
         return response;
     }
-    const rb_ui_widget *widget = rb_ui_list_at(list, ui->mouse);
-    bool                enabled = widget != NULL && !widget->disabled;
+    /* What a press acts on: not all that the mouse may be on, which still takes the event. */
+    const rb_ui_widget *widget = ui_find_focused(ui, list);
     if (event->type == RB_EVENT_MOUSE_BUTTON_PRESSED) {
-        ui->mouse_taken = widget != NULL;
-        ui->held = enabled ? rb_hash_string(widget->name) : 0;
-        ui->grab = 0.0f;
-        ui->drag_x = ui->mouse.x;
+        ui->mouse_taken = rb_ui_list_at(list, ui->mouse) != NULL;
+        ui->held = widget != NULL ? rb_hash_string(widget->name) : 0;
         response.taken = ui->mouse_taken;
-        if (enabled && widget->kind == RB_UI_WIDGET_SLIDER) {
-            if (rb_rect_contains(rb_ui_slider_thumb(widget), ui->mouse)) {
-                /* Taken off its middle, the thumb must not jump under the mouse. */
-                ui->grab = ui->mouse.x - slider_middle(widget);
-            } else {
-                ui_bring(ui, widget, &response);
-            }
+        if (widget != NULL && ui_is_dragged(widget)) {
+            ui_begin_drag(ui, widget, &response);
         }
     } else {
         response.taken = ui->mouse_taken;
-        const rb_ui_widget *slider = ui_held_slider(ui, list);
+        const rb_ui_widget *dragged = ui_held_drag(ui, list);
         if (event->button.canceled) {
             /* Not the player's: what the press had begun is not to be done. */
-        } else if (slider != NULL) {
-            ui_drag(ui, slider, &response);
-        } else if (enabled && ui_is_held(ui, widget)) {
+        } else if (dragged != NULL) {
+            ui_drag(ui, dragged, &response);
+        } else if (widget != NULL && ui_is_held(ui, widget)) {
             response.pressed = widget;
         }
         ui->mouse_taken = false;
@@ -539,7 +839,7 @@ rb_ui_state rb_ui_get_state(const rb_ui *ui, const rb_ui_list *list, const rb_ui
     if (widget->disabled) {
         return RB_UI_STATE_DISABLED;
     }
-    if (widget->kind == RB_UI_WIDGET_SLIDER && ui_is_held(ui, widget)) {
+    if (ui_is_dragged(widget) && ui_is_held(ui, widget)) {
         return RB_UI_STATE_HELD;
     }
     if (ui_find_focused(ui, list) != widget) {
@@ -576,12 +876,25 @@ void rb_ui_list_reply(const rb_ui *ui, const rb_ui_list *list, rb_command_reply 
             rb_json_write_f32(json, RB_STRING("max"), widget->max);
             rb_json_write_f32(json, RB_STRING("step"), widget->step);
             rb_json_write_f32(json, RB_STRING("thumb_width"), widget->thumb_width);
+        } else if (widget->kind == RB_UI_WIDGET_SCROLL) {
+            const rb_vec2 limit = scroll_limit(widget);
+            rb_json_write_f32(json, RB_STRING("scroll_x"), widget->scroll.x);
+            rb_json_write_f32(json, RB_STRING("scroll_y"), widget->scroll.y);
+            rb_json_write_f32(json, RB_STRING("scroll_max_x"), limit.x);
+            rb_json_write_f32(json, RB_STRING("scroll_max_y"), limit.y);
+        }
+        rb_rect             shown;
+        const bool          shows = list_shown_rect(list, widget, &shown);
+        const rb_ui_widget *panel = rb_ui_list_get_panel(list, widget);
+        if (panel != NULL) {
+            rb_json_write_string(json, RB_STRING("panel"), panel->name);
+            rb_json_write_bool(json, RB_STRING("shown"), shows);
         }
         rb_json_write_f32(json, RB_STRING("x"), r.x);
         rb_json_write_f32(json, RB_STRING("y"), r.y);
         rb_json_write_f32(json, RB_STRING("width"), r.width);
         rb_json_write_f32(json, RB_STRING("height"), r.height);
-        rb_vec2 center = rb_rect_center(r);
+        rb_vec2 center = rb_rect_center(shown);
         rb_json_write_f32(json, RB_STRING("center_x"), center.x);
         rb_json_write_f32(json, RB_STRING("center_y"), center.y);
         rb_json_write_object_end(json);

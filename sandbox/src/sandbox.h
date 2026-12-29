@@ -163,11 +163,15 @@ typedef struct sandbox_wrap {
     u32 choice;
 } sandbox_wrap;
 
-/* Drawn inside a box: C takes the clip off, and what is larger than its box comes out. */
-typedef struct sandbox_clip {
+/* Panels that scroll: how far each is, which the engine asks for and the hall keeps. */
+typedef struct sandbox_scroll {
     rb_texture sheet;
-    bool       off;
-} sandbox_clip;
+    rb_ui      ui;
+    rb_vec2    rows;
+    rb_vec2    shapes;
+    u32        taken; /* the row pressed last, from 1; 0: none */
+    bool       off;   /* without the clip (C): what the panels hide comes out */
+} sandbox_scroll;
 
 /*
  * Audio: the test tone the hall asks for, the meter (the last block's peak,
@@ -273,7 +277,7 @@ typedef struct sandbox_state {
     sandbox_ui      ui;
     sandbox_sliders sliders;
     sandbox_wrap    wrap;
-    sandbox_clip    clip;
+    sandbox_scroll  scroll;
     sandbox_vectors vectors;
     sandbox_random  random;
     sandbox_sounds  sounds;
@@ -311,8 +315,9 @@ typedef struct sandbox_view {
  * widgets until Esc or another hall: true for one they took; `click` for the left
  * button going down on the current hall; `move` for the mouse moving and
  * `release` for the button coming up, both wherever: the mouse may have been
- * dragged out of the hall, or the gallery have left it meanwhile; `leave` when
- * the hall stops being the current one, paused or not.
+ * dragged out of the hall, or the gallery have left it meanwhile; `wheel` for the
+ * wheel on the current hall, true when it was the hall's, else the gallery zooms;
+ * `leave` when the hall stops being the current one, paused or not.
  */
 typedef struct sandbox_hall {
     rb_string name;  /* for sandbox.goto and the log: lowercase, one word */
@@ -327,6 +332,7 @@ typedef struct sandbox_hall {
     void (*click)(sandbox_state *game, const sandbox_view *view);
     void (*move)(sandbox_state *game, const sandbox_view *view);
     void (*release)(sandbox_state *game, const sandbox_view *view, bool canceled);
+    bool (*wheel)(sandbox_state *game, const sandbox_view *view, rb_mouse_wheel wheel);
     void (*leave)(sandbox_state *game, rb_app *app);
 } sandbox_hall;
 
@@ -341,7 +347,7 @@ extern const sandbox_hall SANDBOX_HALL_TEXT;
 extern const sandbox_hall SANDBOX_HALL_UI;
 extern const sandbox_hall SANDBOX_HALL_SLIDERS;
 extern const sandbox_hall SANDBOX_HALL_WRAP;
-extern const sandbox_hall SANDBOX_HALL_CLIP;
+extern const sandbox_hall SANDBOX_HALL_SCROLL;
 extern const sandbox_hall SANDBOX_HALL_VECTORS;
 extern const sandbox_hall SANDBOX_HALL_RANDOM;
 extern const sandbox_hall SANDBOX_HALL_SOUNDS;

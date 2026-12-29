@@ -289,9 +289,9 @@ static i32 renderer_pixel_edge(f32 at, f32 scale, f32 offset, u32 limit) {
 void rb_renderer_set_clip(rb_renderer *renderer, const rb_rect *rect) {
     RB_ASSERT(renderer != NULL);
     RB_ASSERT(renderer->draws_allowed);
-    u32 width = renderer->frame_width;
-    u32 height = renderer->frame_height;
-    renderer->clip = (rb_camera2d_field){0, 0, width, height};
+    u32               width = renderer->frame_width;
+    u32               height = renderer->frame_height;
+    rb_camera2d_field clip = {0, 0, width, height};
     if (rect != NULL) {
         const rb_vec2 scale = renderer->space.scale;
         const rb_vec2 offset = renderer->space.offset;
@@ -300,9 +300,15 @@ void rb_renderer_set_clip(rb_renderer *renderer, const rb_rect *rect) {
         i32 top = renderer_pixel_edge(rect->y, scale.y, offset.y, height);
         i32 right = renderer_pixel_edge(rect->x + rect->width, scale.x, offset.x, width);
         i32 bottom = renderer_pixel_edge(rect->y + rect->height, scale.y, offset.y, height);
-        renderer->clip = (rb_camera2d_field){left, top, right > left ? (u32)(right - left) : 0,
-                                             bottom > top ? (u32)(bottom - top) : 0};
+        clip = (rb_camera2d_field){left, top, right > left ? (u32)(right - left) : 0,
+                                   bottom > top ? (u32)(bottom - top) : 0};
     }
+    const rb_camera2d_field *now = &renderer->clip;
+    if (clip.x == now->x && clip.y == now->y && clip.width == now->width &&
+        clip.height == now->height) {
+        return; /* set for each of a panel's widgets, it does not end the batch at each */
+    }
+    renderer->clip = clip;
     renderer_use_space(renderer);
 }
 

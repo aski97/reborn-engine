@@ -35,7 +35,7 @@ static const sandbox_hall *const GRAPHICS_HALLS[] = {
     &SANDBOX_HALL_SPRITES, &SANDBOX_HALL_TILEMAP, &SANDBOX_HALL_SLICES};
 static const sandbox_hall *const TEXT_HALLS[] = {&SANDBOX_HALL_TEXT, &SANDBOX_HALL_UI,
                                                  &SANDBOX_HALL_SLIDERS, &SANDBOX_HALL_WRAP,
-                                                 &SANDBOX_HALL_CLIP};
+                                                 &SANDBOX_HALL_SCROLL};
 static const sandbox_hall *const MATH_HALLS[] = {&SANDBOX_HALL_VECTORS, &SANDBOX_HALL_RANDOM};
 static const sandbox_hall *const SOUND_HALLS[] = {&SANDBOX_HALL_SOUNDS, &SANDBOX_HALL_AUDIO};
 static const sandbox_hall *const CONTROL_HALLS[] = {&SANDBOX_HALL_FRAME, &SANDBOX_HALL_OUTSIDE,
@@ -559,6 +559,22 @@ static void gallery_release(sandbox_state *game, rb_app *app, bool canceled) {
     }
 }
 
+/* The current hall's, if it takes it; else it zooms on what is under the mouse. */
+static void gallery_wheel(sandbox_state *game, rb_app *app, rb_mouse_wheel wheel) {
+    sandbox_gallery    *gallery = &game->gallery;
+    const sandbox_hall *hall = gallery_current(gallery);
+    rb_vec2             window = gallery_window(app);
+    if (hall != NULL && hall->wheel != NULL) {
+        rb_camera2d  camera = gallery_camera(gallery, window);
+        sandbox_view view = gallery_view(game, app, &camera, window, gallery->hall, 0.0);
+        if (hall->wheel(game, &view, wheel)) {
+            return;
+        }
+    }
+    rb_mouse_position mouse = rb_mouse_get_position(rb_app_get_platform(app));
+    gallery_zoom_at(gallery, window, (rb_vec2){(f32)mouse.x, (f32)mouse.y}, wheel.y);
+}
+
 void sandbox_gallery_on_event(sandbox_state *game, rb_app *app, const rb_event *ev) {
     sandbox_gallery *gallery = &game->gallery;
     switch (ev->type) {
@@ -596,12 +612,9 @@ void sandbox_gallery_on_event(sandbox_state *game, rb_app *app, const rb_event *
     case RB_EVENT_MOUSE_MOVED:
         gallery_mouse_move(game, app);
         break;
-    case RB_EVENT_MOUSE_WHEEL: {
-        rb_mouse_position mouse = rb_mouse_get_position(rb_app_get_platform(app));
-        gallery_zoom_at(gallery, gallery_window(app), (rb_vec2){(f32)mouse.x, (f32)mouse.y},
-                        ev->wheel.y);
+    case RB_EVENT_MOUSE_WHEEL:
+        gallery_wheel(game, app, ev->wheel);
         break;
-    }
     default:
         break;
     }

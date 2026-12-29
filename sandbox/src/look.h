@@ -46,7 +46,8 @@ void sandbox_look_draw_panel(const sandbox_look *look, rb_rect rect, rb_string t
 
 /*
  * A widget of any kind. The label of a button is inside it, a check box's beside
- * the box; a slider's is not drawn: each screen has its own place for it.
+ * the box; a slider's is not drawn: each screen has its own place for it. Of a
+ * panel that scrolls, its bars.
  */
 void sandbox_look_draw_widget(const sandbox_look *look, const rb_ui_widget *widget,
                               rb_ui_state state);

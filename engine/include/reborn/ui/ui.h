@@ -28,7 +28,7 @@
  *   if (response.pressed != NULL) {
  *       my_do(response.pressed->action);
  *   } else if (response.changed != NULL) {
- *       my_set(response.changed->action, response.value);
+ *       my_set(response.changed->action, response.value);   // a panel: response.scroll
  *   } else if (!response.taken) {
  *       my_game_event(event);
  *   }
@@ -38,7 +38,8 @@
  *       my_draw_widget(&list.items[i], rb_ui_get_state(&ui, &list, &list.items[i]));
  *   }
  *
- * Widgets are buttons, check boxes and sliders. Nothing is allocated. No global
+ * Widgets are buttons, check boxes, sliders and panels that scroll, which hold
+ * the others (rb_ui_list_scroll_begin). Nothing is allocated. No global
  * state: callable at any time, an rb_ui by one thread at a time. Pointer
  * parameters must not be NULL (RB_ASSERT in debug builds).
  */
@@ -137,6 +138,8 @@ typedef enum rb_ui_widget_kind {
     RB_UI_WIDGET_BUTTON,
     RB_UI_WIDGET_CHECK_BOX, /* pressed as a button is; the game flips what it shows */
     RB_UI_WIDGET_SLIDER,    /* never pressed: changed, by a drag or a key */
+    RB_UI_WIDGET_SCROLL,    /* a panel larger inside than out. Never pressed: changed, by the wheel,
+                               by a drag of a bar, or by the keys going to a widget it hides */
 } rb_ui_widget_kind;
 
 /**
@@ -168,9 +171,19 @@ typedef struct rb_ui_widget {
     f32 max;         /* at the right end, above min (RB_ASSERT) */
     f32 step;        /* at least 0 (RB_ASSERT). 0: any value; a key goes by twentieths */
     f32 thumb_width; /* pixels, at least 0 (RB_ASSERT). 0: a bar that fills, with nothing to grab */
+
+    /* A scroll panel's, in window pixels: worked out by rb_ui_list_scroll_begin, to read. */
+    rb_rect view;       /* where its contents show, the bars left out: what to clip them to */
+    rb_rect content;    /* all of them, where they are now: around the view, or as large */
+    rb_vec2 scroll;     /* how far they are scrolled, within what they can be */
+    f32     bar_width;  /* as given */
+    f32     wheel_step; /* as given, or what stands for 0 */
+    bool    open;       /* between its begin and its end */
+
+    u32 panel; /* the scroll panel it is in: its place in the list, from 1. 0: none */
 } rb_ui_widget;
 
-/* What one screen shows: more asks for a list that scrolls, not for more room. */
+/* What one screen lists, the rows its panels hide too. */
 #define RB_UI_MAX_WIDGETS 32u
 
 /**
@@ -224,10 +237,66 @@ RB_API rb_ui_widget *rb_ui_list_add_check_box(rb_ui_list *list, rb_rect rect, rb
 RB_API rb_ui_widget *rb_ui_list_add_slider(rb_ui_list *list, rb_rect rect, rb_string name,
                                            u32 action, f32 value, f32 min, f32 max);
 
-/** The widget called `name`, NULL if it does not show. */
+/** What a panel that scrolls is made of, in window pixels. Zeroed, it has nothing to scroll. */
+typedef struct rb_ui_scroll_desc {
+    /*
+     * How large what is inside is. It scrolls the way it is larger than the panel,
+     * both if need be; 0 is as large as what shows of it, so never that way.
+     */
+    rb_vec2 content;
+    rb_vec2 scroll;    /* how far right and down it is; past the end, it shows at the end */
+    f32     bar_width; /* at least 0 (RB_ASSERT): a bar's, on the right and at the bottom, taken
+                          from the panel only when there is something to scroll. 0: no bars */
+    f32 wheel_step;    /* at least 0 (RB_ASSERT): for a notch of the wheel. 0: a quarter of the
+                          view */
+} rb_ui_scroll_desc;
+
+/**
+ * Appends a panel that scrolls, as rb_ui_list_add_button does a button: the
+ * widgets added from here to rb_ui_list_scroll_end are inside it. All of them are
+ * added, wherever they fall: those out of its view are neither pressed nor given
+ * the focus by the mouse, and the keys that go to one bring it in view.
+ *
+ *   rb_rect rows = rb_ui_list_scroll_begin(
+ *       &list, panel, RB_STRING("seeds"), MY_SEEDS,
+ *       &(rb_ui_scroll_desc){.content = {0.0f, 20.0f * layout.unit * (f32)count},
+ *                            .scroll = my_scroll,
+ *                            .bar_width = 6.0f * layout.unit});
+ *   for (u32 i = 0; i < count; ++i) {
+ *       rb_rect row = rb_ui_layout_cut(&layout, &rows, RB_UI_SIDE_TOP, 20.0f, 0.0f);
+ *       rb_ui_list_add_button(&list, row, names[i], i);
+ *   }
+ *   rb_ui_list_scroll_end(&list);
+ *
+ *   // on_event: the game keeps how far it is, as a slider's value
+ *   my_scroll = response.scroll;
+ *
+ *   // render: what is inside, cut to the view
+ *   const rb_ui_widget *panel = rb_ui_list_get_panel(&list, widget);
+ *   rb_renderer_set_clip(renderer, panel != NULL ? &panel->view : NULL);
+ *
+ * @param list with no other panel open (RB_ASSERT): one is not put inside another
+ * @param rect the panel, bars included
+ * @param desc not kept
+ * @return where all that is inside goes, at a whole number of pixels from the view: to
+ *     cut the widgets from
+ */
+RB_API rb_rect rb_ui_list_scroll_begin(rb_ui_list *list, rb_rect rect, rb_string name, u32 action,
+                                       const rb_ui_scroll_desc *desc);
+
+/** Closes the panel open (RB_ASSERT): what is added next is outside it. */
+RB_API void rb_ui_list_scroll_end(rb_ui_list *list);
+
+/** The panel that `widget`, one of `list`'s, is in; NULL if none. */
+RB_API const rb_ui_widget *rb_ui_list_get_panel(const rb_ui_list *list, const rb_ui_widget *widget);
+
+/** The widget called `name`, NULL if it is not listed. */
 RB_API const rb_ui_widget *rb_ui_list_find(const rb_ui_list *list, rb_string name);
 
-/** The topmost widget under `point` (window pixels, edges included), NULL if none. */
+/**
+ * The topmost widget under `point` (window pixels, edges included), NULL if none.
+ * One in a panel is there only where the panel shows it.
+ */
 RB_API const rb_ui_widget *rb_ui_list_at(const rb_ui_list *list, rb_vec2 point);
 
 /**
@@ -240,29 +309,55 @@ RB_API const rb_ui_widget *rb_ui_list_at(const rb_ui_list *list, rb_vec2 point);
  */
 RB_API rb_rect rb_ui_slider_thumb(const rb_ui_widget *slider);
 
+/** One of the two ways of a plane. */
+typedef enum rb_ui_axis {
+    RB_UI_AXIS_X, /* left and right */
+    RB_UI_AXIS_Y, /* up and down */
+} rb_ui_axis;
+
+/** A scroll panel's bar, in window pixels. */
+typedef struct rb_ui_bar {
+    rb_rect track; /* all of it, beside the view */
+    rb_rect thumb; /* the piece to grab: as long to the track as the view to the contents, but
+                      never shorter than it is wide */
+} rb_ui_bar;
+
+/**
+ * Where a panel's bar along `axis` is, to draw it: the one along Y is on the
+ * right, the one along X at the bottom.
+ *
+ * @param panel a scroll panel (RB_ASSERT)
+ * @param out zeroed when there is none
+ * @return false when there is none: nothing to scroll that way, or no `bar_width`
+ */
+RB_API bool rb_ui_scroll_bar(const rb_ui_widget *panel, rb_ui_axis axis, rb_ui_bar *out);
+
 /* ============================================================================
  * Behavior
  * ========================================================================== */
 
 /** What the interface remembers between events. Zeroed, it has seen no input yet. */
 typedef struct rb_ui {
-    rb_vec2 mouse; /* window pixels */
-    bool    has_mouse;
-    bool    mouse_leads; /* the mouse was used after the keys: the focus is what it is on */
-    bool    mouse_taken; /* the left button went down on a widget and is still down */
-    u64     held;        /* that widget's name, hashed: the list is made again meanwhile. 0: none */
-    f32     grab;        /* a slider held: how far right of the thumb's middle it was taken */
-    f32     drag_x;      /* a slider held: the mouse's x it was last brought to */
-    u64     focused;     /* the widget the keys went to, its name hashed. 0: none */
-    rb_key  key;         /* the last key taken, while it is down: its repeats are taken too */
+    rb_vec2    mouse; /* window pixels */
+    bool       has_mouse;
+    bool       mouse_leads; /* the mouse was used after the keys: the focus is what it is on */
+    bool       mouse_taken; /* the left button went down on a widget and is still down */
+    u64        held;    /* that widget's name, hashed: the list is made again meanwhile. 0: none */
+    rb_ui_axis axis;    /* a slider or a bar held: the way it goes */
+    f32        grab;    /* a slider or a bar held: how far past the thumb's middle it was taken */
+    f32        drag;    /* a slider or a bar held: the mouse's place it was last brought to */
+    u64        focused; /* the widget the keys went to, its name hashed. 0: none */
+    rb_key     key;     /* the last key taken, while it is down: its repeats are taken too */
 } rb_ui;
 
 /** What an event did to the interface. */
 typedef struct rb_ui_response {
     const rb_ui_widget *pressed; /* in the list given: what to do now; NULL: nothing */
-    const rb_ui_widget *changed; /* in the list given: the slider that moved; NULL: none */
-    f32                 value;   /* the new value of `changed`, for the game to keep */
-    bool                taken;   /* the event was the interface's: not for the game beneath */
+    const rb_ui_widget *changed; /* in the list given: the slider or the panel that moved; NULL:
+                                    none */
+    f32     value;               /* a slider changed: its new value, for the game to keep */
+    rb_vec2 scroll;              /* a panel changed: how far it is now, for the game to keep */
+    bool    taken;               /* the event was the interface's: not for the game beneath */
 } rb_ui_response;
 
 /**
@@ -274,20 +369,27 @@ typedef struct rb_ui_response {
  * mouse goes: pressed beside its thumb, the thumb comes there; on it, nothing
  * moves until the mouse does. Canceled, it keeps the last value given.
  *
+ * A panel scrolls by the wheel, the mouse being on it or on what it holds, and by
+ * its bars, which are dragged as a slider is. One that scrolls only sideways goes
+ * by the ordinary wheel too. Disabled, it does neither.
+ *
  * Both events of the left button are taken when it went down on a widget, a
  * disabled one too, which is never pressed: the game beneath does not mistake
- * them for its own. So are the mouse's moves while a slider is held.
+ * them for its own. So are the mouse's moves while a slider or a bar is held, and
+ * the wheel over a panel, at its end too.
  *
  * With the list's `keys` one widget at most has the focus, of whichever was used
- * last. The mouse, once it moves or presses: the widget it is on, or none. The
- * keys, any of them, and before anything is used: where the mouse had it, or
- * where the keys left it on this screen, or the first enabled widget, unless
- * rb_ui_set_focus names another.
+ * last. The mouse, once it moves, presses or scrolls: the widget it is on, or
+ * none; a panel only on a bar. The keys, any of them, and before anything is used:
+ * where the mouse had it, or where the keys left it on this screen, or the first
+ * enabled widget that shows, unless rb_ui_set_focus names another. Never a panel.
  *
  * An arrow moves the focus to the nearest enabled widget that way, if any; left
- * and right bring a slider to its next step instead. Enter and Space press at
- * once. A key held goes on moving, never pressing. While the mouse holds a widget
- * they do nothing.
+ * and right bring a slider to its next step instead. In a panel it goes through
+ * all that is inside before it goes out, and the panel scrolls just enough to show
+ * the widget reached. Enter and Space press at once. On a widget its panel hides,
+ * what would act on it only brings it in view. A key held goes on moving, never
+ * pressing. While the mouse holds a widget they do nothing.
  *
  * Those keys are taken, except when Enter or Space finds nothing with the focus
  * (the mouse beside every widget): it is the game's. So are the releases, any
@@ -314,7 +416,7 @@ typedef enum rb_ui_state {
     RB_UI_STATE_IDLE,
     RB_UI_STATE_FOCUSED, /* the mouse or the keys are on it: a press would act. One at most */
     RB_UI_STATE_HELD,    /* the mouse is on it, its button down: the release will press it. A
-                            slider: being dragged, wherever the mouse is */
+                            slider, a panel's bar: being dragged, wherever the mouse is */
     RB_UI_STATE_DISABLED,
 } rb_ui_state;
 
@@ -329,7 +431,10 @@ RB_API rb_ui_state rb_ui_get_state(const rb_ui *ui, const rb_ui_list *list,
  * agent clicks; `checked` for a check box; for a slider `value`, `min`, `max`,
  * `step` and `thumb_width`: from half a thumb inside one end to half inside the
  * other, a click gives the values in between, except on the thumb, where it
- * changes nothing.
+ * changes nothing. For a panel `scroll_x` and `scroll_y`, and `scroll_max_x` and
+ * `scroll_max_y`, how far they can go. A widget inside one has the panel's name as
+ * `panel`, and `shown`, false when nothing of it is in view: it is to be scrolled
+ * to first. Its center is that of the part that shows.
  */
 RB_API void rb_ui_list_reply(const rb_ui *ui, const rb_ui_list *list, rb_command_reply *reply);
 

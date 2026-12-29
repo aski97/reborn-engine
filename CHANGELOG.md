@@ -72,6 +72,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   press. The focus is of the mouse or of the keys, whichever was used last (ADR 0082).
 - UI: `rb_ui_set_focus`, a screen that opens on a widget of the game's choice, as a menu on what was
   chosen last (ADR 0083).
+- UI: panels that scroll, the way their contents are larger, by the wheel, by their bars and by the
+  arrows, which bring in view the widget they go to. The widgets added between
+  `rb_ui_list_scroll_begin` and `rb_ui_list_scroll_end` are inside; the game keeps how far each panel
+  is (`scroll` of `rb_ui_response`), draws the bars where `rb_ui_scroll_bar` says and cuts the rest to
+  the panel's `view` (ADR 0090).
 - Commands: `window.fullscreen [on|off]`, whether the main window is fullscreen, and its size.
 - Commands: `assets.list`, the game's files loaded, fonts too: path, kind, filter of an image, bytes,
   times asked for.
@@ -133,8 +138,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   back to the gallery.
 - Sandbox: a hall for text in a box (2.4): a paragraph in two boxes that get narrower and wider, on
   the left and in the middle; B changes what becomes of a word too long.
-- Sandbox: a hall for what is drawn inside a box (2.5): a list that scrolls, large shapes and a large
-  text, all cut by it; C takes the clip off.
+- Sandbox: a hall for panels that scroll (2.5): eight rows in room for five, and large shapes seen a
+  part at a time, both ways; C takes the clip off, and what the panels hide comes out.
 - Sandbox: Reborn's own look for an interface, panels and widgets from a painted sheet, made for the
   engine's tools to come: in the halls 2.2 and 2.3 and in the overlay.
 - Sandbox: F11 makes the window fullscreen, in any hall; the frame timing hall (5.1) shows which it is

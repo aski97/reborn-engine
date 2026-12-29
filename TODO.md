@@ -161,8 +161,8 @@ Seedling's shop and a settings page in each game
 - [ ] Seedling's sheet for its interface, drawn with its art and in the same style: panels, buttons
       in their states, slots for seeds and harvest, coins, tools, a price sign, the bar of a job
 - [x] Text wrapped to a width, in the engine: the descriptions of what is for sale (ADR 0088)
-- [ ] A panel that scrolls, in the engine, by the wheel, the keys and a bar, the way its contents are
-      larger: seeds and tools, when they do not fit a page
+- [x] A panel that scrolls, in the engine, by the wheel, the keys and a bar, the way its contents are
+      larger: seeds and tools, when they do not fit a page (ADR 0090)
   - [x] Draws cut to a rectangle (ADR 0089)
 
 **The shop and the growth**
@@ -679,6 +679,9 @@ The device, the mixer, WAV files and sound effects come with Orbit (v0.3.0, ADR 
   - [x] Buttons: the behavior in the engine, the look in each game (v0.3.3, ADR 0052)
   - [ ] More widgets on that behavior, beyond v0.5.0's, each with its first user: text fields
         (with a state for the mouse on another widget than the one written in, ADR 0082)
+  - [ ] More of the panels that scroll (ADR 0090), each with its first user: one that opens on a row
+        out of view (a shop on what was chosen last), Page Up and Down and the arrows on a long text,
+        contents dragged by a finger, each of two bars lit by itself, a panel inside another
   - [ ] Navigation with a pad, with gamepads
   - [ ] Value inspection
   - [ ] A panel that changes a game's numbers while it runs, a slider each, and writes them back to

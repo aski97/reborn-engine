@@ -1013,6 +1013,335 @@ RB_TEST(ui, a_slider_goes_through_all_its_steps_by_key) {
 }
 
 /* ============================================================================
+ * Scroll panels
+ * ========================================================================== */
+
+/*
+ * Eight rows of 20 in a panel 100 high from (10, 50), with a bar 10 wide: 60 to
+ * scroll, a thumb 63 long. A button above it, one below.
+ */
+static rb_ui_list a_shop(rb_vec2 scroll) {
+    static const char *const NAMES[] = {"row0", "row1", "row2", "row3",
+                                        "row4", "row5", "row6", "row7"};
+    rb_ui_list               list = {.keys = RB_UI_KEYS_ARROWS};
+    add_at(&list, RB_STRING("top"), 10.0f, 10.0f, 100.0f);
+    rb_rect rows = rb_ui_list_scroll_begin(
+        &list, (rb_rect){10.0f, 50.0f, 110.0f, 100.0f}, RB_STRING("rows"), 9,
+        &(rb_ui_scroll_desc){.content = {0.0f, 160.0f}, .scroll = scroll, .bar_width = 10.0f});
+    for (u32 i = 0; i < RB_ARRAY_COUNT(NAMES); ++i) {
+        rb_rect row = rb_ui_layout_cut(&PIXELS, &rows, RB_UI_SIDE_TOP, 20.0f, 0.0f);
+        rb_ui_list_add_button(&list, row, rb_string_from_cstr(NAMES[i]), i);
+    }
+    rb_ui_list_scroll_end(&list);
+    add_at(&list, RB_STRING("bottom"), 10.0f, 160.0f, 100.0f);
+    return list;
+}
+
+/* The event on the shop as it is scrolled, then the game keeping what comes of it. */
+static rb_ui_response shop(rb_ui *ui, rb_vec2 *scroll, rb_event event) {
+    static rb_ui_list list; /* the response points into it */
+    list = a_shop(*scroll);
+    rb_ui_response response = rb_ui_handle_event(ui, &list, &event);
+    if (response.changed != NULL) {
+        RB_EXPECT_EQ_STR(response.changed->name, "rows");
+        RB_EXPECT(response.scroll.x != scroll->x || response.scroll.y != scroll->y);
+        *scroll = response.scroll;
+    }
+    return response;
+}
+
+static rb_event wheel(f32 x, f32 y) {
+    return (rb_event){.type = RB_EVENT_MOUSE_WHEEL, .wheel = {x, y}};
+}
+
+static rb_event key_down(rb_key key) {
+    return (rb_event){.type = RB_EVENT_KEY_PRESSED, .key = {.key = key}};
+}
+
+static rb_string shop_focused(const rb_ui *ui, rb_vec2 scroll) {
+    rb_ui_list list = a_shop(scroll);
+    return focused(ui, &list);
+}
+
+RB_TEST(ui, a_panel_places_its_contents_by_how_far_it_is_scrolled) {
+    rb_ui_list          list = a_shop((rb_vec2){0.0f, 30.4f});
+    const rb_ui_widget *panel = rb_ui_list_find(&list, RB_STRING("rows"));
+    RB_REQUIRE(panel != NULL && panel->kind == RB_UI_WIDGET_SCROLL);
+    RB_EXPECT_EQ_UINT(panel->action, 9);
+    RB_EXPECT_RECT_NEAR(panel->view, 10, 50, 100, 100, 0.0);
+    /* At whole pixels, though the wheel's fractions are kept. */
+    RB_EXPECT_RECT_NEAR(panel->content, 10, 20, 100, 160, 0.0);
+    RB_EXPECT_NEAR(panel->scroll.y, 30.4, 1e-4);
+    const rb_ui_widget *row = rb_ui_list_find(&list, RB_STRING("row2"));
+    RB_EXPECT_RECT_NEAR(row->rect, 10, 60, 100, 20, 0.0);
+    RB_EXPECT(rb_ui_list_get_panel(&list, row) == panel);
+    /* Only what is between the begin and the end is inside. */
+    RB_EXPECT(rb_ui_list_get_panel(&list, panel) == NULL);
+    RB_EXPECT(rb_ui_list_get_panel(&list, rb_ui_list_find(&list, RB_STRING("top"))) == NULL);
+    RB_EXPECT(rb_ui_list_get_panel(&list, rb_ui_list_find(&list, RB_STRING("bottom"))) == NULL);
+}
+
+/* Rows sold, or a smaller window: how far the game says may be too far. */
+RB_TEST(ui, a_panel_scrolled_past_its_end_shows_the_end) {
+    rb_ui_list list = a_shop((rb_vec2){50.0f, 500.0f});
+    RB_EXPECT_NEAR(list.items[1].scroll.x, 0.0, 0.0);
+    RB_EXPECT_NEAR(list.items[1].scroll.y, 60.0, 0.0);
+    list = a_shop((rb_vec2){0.0f, -20.0f});
+    RB_EXPECT_NEAR(list.items[1].scroll.y, 0.0, 0.0);
+    /* And the wheel goes from there, not from where the game was. */
+    rb_ui   ui = {.mouse = {50.0f, 100.0f}, .has_mouse = true};
+    rb_vec2 scroll = {0.0f, 500.0f};
+    shop(&ui, &scroll, wheel(0.0f, 1.0f));
+    RB_EXPECT_NEAR(scroll.y, 35.0, 1e-4);
+}
+
+static const rb_ui_widget *add_panel(rb_ui_list *list, rb_vec2 content, f32 bar_width) {
+    *list = (rb_ui_list){0};
+    rb_ui_list_scroll_begin(list, (rb_rect){0.0f, 0.0f, 100.0f, 50.0f}, RB_STRING("panel"), 0,
+                            &(rb_ui_scroll_desc){.content = content, .bar_width = bar_width});
+    rb_ui_list_scroll_end(list);
+    return &list->items[0];
+}
+
+RB_TEST(ui, a_panel_has_a_bar_only_the_way_it_scrolls) {
+    rb_ui_list list;
+    rb_ui_bar  bar;
+    /* As large as the panel: none, and no room taken. */
+    const rb_ui_widget *panel = add_panel(&list, (rb_vec2){100.0f, 50.0f}, 10.0f);
+    RB_EXPECT_RECT_NEAR(panel->view, 0, 0, 100, 50, 0.0);
+    RB_EXPECT(!rb_ui_scroll_bar(panel, RB_UI_AXIS_X, &bar));
+    RB_EXPECT(!rb_ui_scroll_bar(panel, RB_UI_AXIS_Y, &bar));
+    RB_EXPECT_RECT_NEAR(bar.track, 0, 0, 0, 0, 0.0);
+    /* Higher: on the right. */
+    panel = add_panel(&list, (rb_vec2){90.0f, 100.0f}, 10.0f);
+    RB_EXPECT_RECT_NEAR(panel->view, 0, 0, 90, 50, 0.0);
+    RB_EXPECT(!rb_ui_scroll_bar(panel, RB_UI_AXIS_X, &bar));
+    RB_EXPECT(rb_ui_scroll_bar(panel, RB_UI_AXIS_Y, &bar));
+    RB_EXPECT_RECT_NEAR(bar.track, 90, 0, 10, 50, 0.0);
+    RB_EXPECT_RECT_NEAR(bar.thumb, 90, 0, 10, 25, 0.0);
+    /* Wider: at the bottom, whose room the height then lacks: both. */
+    panel = add_panel(&list, (rb_vec2){180.0f, 45.0f}, 10.0f);
+    RB_EXPECT_RECT_NEAR(panel->view, 0, 0, 90, 40, 0.0);
+    RB_EXPECT(rb_ui_scroll_bar(panel, RB_UI_AXIS_X, &bar));
+    RB_EXPECT_RECT_NEAR(bar.track, 0, 40, 90, 10, 0.0);
+    RB_EXPECT_RECT_NEAR(bar.thumb, 0, 40, 45, 10, 0.0);
+    RB_EXPECT(rb_ui_scroll_bar(panel, RB_UI_AXIS_Y, &bar));
+    /* Very long: the thumb can still be grabbed. */
+    panel = add_panel(&list, (rb_vec2){0.0f, 100000.0f}, 10.0f);
+    RB_EXPECT(rb_ui_scroll_bar(panel, RB_UI_AXIS_Y, &bar));
+    RB_EXPECT_NEAR(bar.thumb.height, 10.0, 0.0);
+    /* No width: it scrolls without. */
+    panel = add_panel(&list, (rb_vec2){0.0f, 100.0f}, 0.0f);
+    RB_EXPECT(!rb_ui_scroll_bar(panel, RB_UI_AXIS_Y, &bar));
+    /* A window with no room for it. */
+    list = (rb_ui_list){0};
+    rb_ui_list_scroll_begin(&list, (rb_rect){0}, RB_STRING("none"), 0,
+                            &(rb_ui_scroll_desc){.content = {20.0f, 20.0f}, .bar_width = 10.0f});
+    rb_ui_list_scroll_end(&list);
+    RB_EXPECT_RECT_NEAR(list.items[0].view, 0, 0, 0, 0, 0.0);
+}
+
+RB_TEST(ui, what_a_panel_hides_is_not_under_the_mouse) {
+    rb_ui_list list = a_shop((rb_vec2){0.0f, 30.0f});
+    /* The second row is half in: from 40 to 60, the view from 50. */
+    RB_EXPECT_EQ_STR(rb_ui_list_at(&list, (rb_vec2){50.0f, 55.0f})->name, "row1");
+    RB_EXPECT(rb_ui_list_at(&list, (rb_vec2){50.0f, 45.0f}) == NULL);
+    /* The last one is wholly out, over what is below. */
+    RB_EXPECT_EQ_STR(rb_ui_list_at(&list, (rb_vec2){50.0f, 165.0f})->name, "bottom");
+    list = a_shop((rb_vec2){0});
+    RB_EXPECT(rb_ui_list_at(&list, (rb_vec2){50.0f, 155.0f}) == NULL);
+    /* The bar is the panel's. */
+    RB_EXPECT_EQ_STR(rb_ui_list_at(&list, (rb_vec2){115.0f, 100.0f})->name, "rows");
+}
+
+RB_TEST(ui, the_wheel_scrolls_the_panel_it_is_over) {
+    rb_ui   ui = {0};
+    rb_vec2 scroll = {0};
+    /* No mouse yet, then beside the panel: the game's. */
+    RB_EXPECT(!shop(&ui, &scroll, wheel(0.0f, -1.0f)).taken);
+    shop(&ui, &scroll, move(50, 20));
+    RB_EXPECT(!shop(&ui, &scroll, wheel(0.0f, -1.0f)).taken);
+    RB_EXPECT_NEAR(scroll.y, 0.0, 0.0);
+    /* Over a row, a quarter of the view a notch; fractions add up. */
+    shop(&ui, &scroll, move(50, 100));
+    RB_EXPECT(shop(&ui, &scroll, wheel(0.0f, -1.0f)).taken);
+    RB_EXPECT_NEAR(scroll.y, 25.0, 1e-4);
+    for (u32 i = 0; i < 100; ++i) {
+        shop(&ui, &scroll, wheel(0.0f, 0.01f));
+    }
+    RB_EXPECT_NEAR(scroll.y, 0.0, 1e-2);
+    /* To the end, where it is still not the game's. */
+    shop(&ui, &scroll, wheel(0.0f, -9.0f));
+    RB_EXPECT_NEAR(scroll.y, 60.0, 0.0);
+    rb_ui_response response = shop(&ui, &scroll, wheel(0.0f, -1.0f));
+    RB_EXPECT(response.taken && response.changed == NULL);
+}
+
+/* The mouse still, the rows under it are others: so is the focus, even the keys' before. */
+RB_TEST(ui, the_focus_is_on_the_row_the_wheel_brings_under_the_mouse) {
+    rb_ui   ui = {0};
+    rb_vec2 scroll = {0};
+    shop(&ui, &scroll, move(50, 20));
+    shop(&ui, &scroll, move(50, 100));
+    shop(&ui, &scroll, key_down(RB_KEY_UP));
+    RB_EXPECT_EQ_STR(shop_focused(&ui, scroll), "row1");
+    shop(&ui, &scroll, wheel(0.0f, -2.0f));
+    RB_EXPECT_NEAR(scroll.y, 50.0, 1e-4);
+    RB_EXPECT_EQ_STR(shop_focused(&ui, scroll), "row5");
+}
+
+RB_TEST(ui, a_panel_that_scrolls_sideways_goes_by_either_wheel) {
+    rb_ui      ui = {.mouse = {50.0f, 20.0f}, .has_mouse = true};
+    rb_ui_list list;
+    add_panel(&list, (rb_vec2){300.0f, 0.0f}, 0.0f);
+    rb_event event = wheel(0.0f, -1.0f);
+    RB_EXPECT_NEAR(rb_ui_handle_event(&ui, &list, &event).scroll.x, 25.0, 1e-4);
+    event = wheel(2.0f, 0.0f);
+    RB_EXPECT_NEAR(rb_ui_handle_event(&ui, &list, &event).scroll.x, 50.0, 1e-4);
+    /* Both ways: each its own, by the step given. */
+    list = (rb_ui_list){0};
+    rb_ui_list_scroll_begin(&list, (rb_rect){0.0f, 0.0f, 100.0f, 50.0f}, RB_STRING("map"), 0,
+                            &(rb_ui_scroll_desc){.content = {300.0f, 300.0f}, .wheel_step = 7.0f});
+    rb_ui_list_scroll_end(&list);
+    event = wheel(1.0f, -2.0f);
+    rb_ui_response response = rb_ui_handle_event(&ui, &list, &event);
+    RB_EXPECT_NEAR(response.scroll.x, 7.0, 1e-4);
+    RB_EXPECT_NEAR(response.scroll.y, 14.0, 1e-4);
+    list.items[0].disabled = true;
+    response = rb_ui_handle_event(&ui, &list, &event);
+    RB_EXPECT(response.taken && response.changed == NULL);
+}
+
+RB_TEST(ui, a_bar_is_dragged_as_a_slider_is) {
+    rb_ui   ui = {0};
+    rb_vec2 scroll = {0};
+    /* The thumb is 63 of 100 long: 37 pixels are 60 of the contents. On it, nothing jumps. */
+    rb_ui_response response = shop(&ui, &scroll, press(RB_MOUSE_BUTTON_LEFT, 115, 60));
+    RB_EXPECT(response.taken && response.changed == NULL);
+    RB_EXPECT(shop(&ui, &scroll, move(300, 60)).changed == NULL);
+    shop(&ui, &scroll, move(300, 79));
+    RB_EXPECT_NEAR(scroll.y, 19.0 * 60.0 / 37.0, 1e-3);
+    RB_EXPECT_EQ_STR(shop_focused(&ui, scroll), "");
+    rb_ui_list list = a_shop(scroll);
+    RB_EXPECT(rb_ui_get_state(&ui, &list, &list.items[1]) == RB_UI_STATE_HELD);
+    /* One hand at a time. */
+    shop(&ui, &scroll, move(50, 79));
+    response = shop(&ui, &scroll, wheel(0.0f, -1.0f));
+    RB_EXPECT(response.taken && response.changed == NULL);
+    /* Let go over a row, it presses nothing. */
+    response = shop(&ui, &scroll, release(RB_MOUSE_BUTTON_LEFT, 50, 500));
+    RB_EXPECT(response.taken && response.pressed == NULL);
+    RB_EXPECT_NEAR(scroll.y, 60.0, 0.0);
+    RB_EXPECT(!shop(&ui, &scroll, move(50, 60)).taken);
+    /* Beside the thumb, which is at the end: it comes there. */
+    shop(&ui, &scroll, press(RB_MOUSE_BUTTON_LEFT, 115, 52));
+    RB_EXPECT_NEAR(scroll.y, 0.0, 0.0);
+}
+
+/* Between the rows and in the corner of the bars: the panel's, not the game's, and no press. */
+RB_TEST(ui, a_panel_is_never_pressed) {
+    rb_ui          ui = {0};
+    rb_ui_list     list;
+    rb_vec2        inside = {50.0f, 20.0f}, corner = {95.0f, 45.0f};
+    rb_ui_response response;
+    add_panel(&list, (rb_vec2){300.0f, 300.0f}, 10.0f);
+    response = click(&ui, &list, inside, inside);
+    RB_EXPECT(response.taken && response.pressed == NULL && response.changed == NULL);
+    response = click(&ui, &list, corner, corner);
+    RB_EXPECT(response.taken && response.pressed == NULL && response.changed == NULL);
+    RB_EXPECT_EQ_STR(focused(&ui, &list), "");
+    rb_event event = move(95, 10);
+    rb_ui_handle_event(&ui, &list, &event);
+    RB_EXPECT_EQ_STR(focused(&ui, &list), "panel");
+}
+
+/* A bar taken, then no more rows than fit: nothing to drag, and no slider without a range. */
+RB_TEST(ui, a_bar_may_go_while_it_is_held) {
+    rb_ui      ui = {0};
+    rb_ui_list list;
+    add_panel(&list, (rb_vec2){0.0f, 100.0f}, 10.0f);
+    rb_event event = press(RB_MOUSE_BUTTON_LEFT, 95, 10);
+    rb_ui_handle_event(&ui, &list, &event);
+    add_panel(&list, (rb_vec2){0}, 10.0f);
+    event = move(95, 40);
+    RB_EXPECT(rb_ui_handle_event(&ui, &list, &event).changed == NULL);
+    event = release(RB_MOUSE_BUTTON_LEFT, 95, 45);
+    rb_ui_response response = rb_ui_handle_event(&ui, &list, &event);
+    RB_EXPECT(response.taken && response.changed == NULL && response.pressed == NULL);
+}
+
+/* Down through every row, hidden ones too, the panel following by just enough; then up. */
+RB_TEST(ui, the_arrows_go_through_a_panel_which_follows) {
+    static const char *const NAMES[] = {"top",  "row0", "row1", "row2", "row3",
+                                        "row4", "row5", "row6", "row7", "bottom"};
+    static const f32         DOWN[] = {0, 0, 0, 0, 0, 0, 20, 40, 60, 60};
+    static const f32         UP[] = {0, 0, 20, 40, 60, 60, 60, 60, 60, 60};
+    rb_ui                    ui = {0};
+    rb_vec2                  scroll = {0};
+    for (u32 i = 0; i < RB_ARRAY_COUNT(NAMES); ++i) {
+        RB_EXPECT_EQ_STR(shop_focused(&ui, scroll), NAMES[i]);
+        RB_EXPECT_NEAR(scroll.y, DOWN[i], 0.0);
+        RB_EXPECT(shop(&ui, &scroll, key_down(RB_KEY_DOWN)).taken);
+    }
+    for (u32 i = RB_ARRAY_COUNT(NAMES); i > 0; --i) {
+        RB_EXPECT_EQ_STR(shop_focused(&ui, scroll), NAMES[i - 1]);
+        RB_EXPECT_NEAR(scroll.y, UP[i - 1], 0.0);
+        shop(&ui, &scroll, key_down(RB_KEY_UP));
+    }
+}
+
+/* From outside, what a panel hides is not there: the row that shows nearest is. */
+RB_TEST(ui, an_arrow_enters_a_panel_where_it_shows) {
+    rb_ui   ui = {0};
+    rb_vec2 scroll = {0};
+    rb_ui_set_focus(&ui, RB_STRING("bottom"));
+    /* Rows go on under the button and past it. */
+    shop(&ui, &scroll, key_down(RB_KEY_DOWN));
+    RB_EXPECT_EQ_STR(shop_focused(&ui, scroll), "bottom");
+    shop(&ui, &scroll, key_down(RB_KEY_UP));
+    RB_EXPECT_EQ_STR(shop_focused(&ui, scroll), "row4");
+    RB_EXPECT_NEAR(scroll.y, 0.0, 0.0);
+    scroll.y = 50.0f;
+    rb_ui_set_focus(&ui, RB_STRING("top"));
+    shop(&ui, &scroll, key_down(RB_KEY_DOWN));
+    RB_EXPECT_EQ_STR(shop_focused(&ui, scroll), "row2");
+    RB_EXPECT_NEAR(scroll.y, 40.0, 0.0);
+}
+
+/* The focus may be left on a row out of view, by the game: what is not seen is not pressed. */
+RB_TEST(ui, a_key_on_a_hidden_widget_only_shows_it) {
+    rb_ui   ui = {0};
+    rb_vec2 scroll = {0};
+    rb_ui_set_focus(&ui, RB_STRING("row6"));
+    rb_ui_response response = shop(&ui, &scroll, key_down(RB_KEY_ENTER));
+    RB_EXPECT(response.taken && response.pressed == NULL);
+    RB_EXPECT_NEAR(scroll.y, 40.0, 0.0);
+    response = shop(&ui, &scroll, key_down(RB_KEY_ENTER));
+    RB_REQUIRE(response.pressed != NULL);
+    RB_EXPECT_EQ_STR(response.pressed->name, "row6");
+}
+
+/* The mouse was on the bar: the keys start from a row that shows, not from the first of all. */
+RB_TEST(ui, the_keys_start_from_what_a_panel_shows) {
+    rb_ui      ui = {.mouse = {95.0f, 10.0f}, .has_mouse = true, .mouse_leads = true};
+    rb_ui_list list = {.keys = RB_UI_KEYS_ARROWS};
+    rb_rect    rows = rb_ui_list_scroll_begin(
+        &list, (rb_rect){0.0f, 0.0f, 100.0f, 50.0f}, RB_STRING("panel"), 0,
+        &(rb_ui_scroll_desc){
+            .content = {0.0f, 100.0f}, .scroll = {0.0f, 30.0f}, .bar_width = 10.0f});
+    add_at(&list, RB_STRING("hidden"), rows.x, rows.y, 90.0f);
+    add_at(&list, RB_STRING("cut"), rows.x, rows.y + 20.0f, 90.0f);
+    add_at(&list, RB_STRING("whole"), rows.x, rows.y + 40.0f, 90.0f);
+    rb_ui_list_scroll_end(&list);
+    RB_EXPECT_EQ_STR(focused(&ui, &list), "panel");
+    rb_ui_response response = tap(&ui, &list, RB_KEY_DOWN);
+    RB_EXPECT_EQ_STR(focused(&ui, &list), "cut");
+    /* And all of it. */
+    RB_EXPECT(response.changed == &list.items[0]);
+    RB_EXPECT_NEAR(response.scroll.y, 20.0, 0.0);
+}
+
+/* ============================================================================
  * The reply
  * ========================================================================== */
 
@@ -1049,6 +1378,29 @@ RB_TEST(ui, a_reply_lists_the_widgets_by_name_with_their_pixels) {
     RB_EXPECT(rb_test_contains(
         reply, "\"volume\":{\"label\":\"\",\"disabled\":false,\"value\":70,\"min\":0,"
                "\"max\":100,\"step\":5,\"thumb_width\":20,\"x\":100"));
+    rb_commands_deinit(&commands);
+}
+
+/* What an agent needs to know to click a row, or to scroll to it first. */
+RB_TEST(ui, a_reply_says_what_a_panel_shows) {
+    static rb_commands commands;
+    RB_REQUIRE(rb_commands_init(&commands, rb_heap_allocator()));
+    rb_command_desc desc = {
+        RB_STRING("test.widgets"), RB_STRING_NONE, RB_STRING("the widgets"), 0, 0, cmd_widgets};
+    RB_REQUIRE(rb_commands_add(&commands, &desc, true));
+    rb_ui_list list = a_shop((rb_vec2){0.0f, 30.0f});
+    rb_string  reply =
+        rb_commands_run(&commands, RB_STRING("test.widgets"), RB_STRING("socket"), &list, NULL);
+    RB_REQUIRE(reply.data != NULL);
+    RB_EXPECT(rb_test_contains(reply, "\"rows\":{\"label\":\"\",\"disabled\":false,"
+                                      "\"scroll_x\":0,\"scroll_y\":30,\"scroll_max_x\":0,"
+                                      "\"scroll_max_y\":60,\"x\":10"));
+    RB_EXPECT(rb_test_contains(reply, "\"row0\":{\"label\":\"\",\"disabled\":false,"
+                                      "\"panel\":\"rows\",\"shown\":false"));
+    RB_EXPECT(rb_test_contains(reply, "\"row1\":{\"label\":\"\",\"disabled\":false,"
+                                      "\"panel\":\"rows\",\"shown\":true,\"x\":10,\"y\":40,"
+                                      "\"width\":100,\"height\":20,\"center_x\":60,"
+                                      "\"center_y\":55}"));
     rb_commands_deinit(&commands);
 }
 
