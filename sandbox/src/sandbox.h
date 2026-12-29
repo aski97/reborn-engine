@@ -163,6 +163,12 @@ typedef struct sandbox_wrap {
     u32 choice;
 } sandbox_wrap;
 
+/* Drawn inside a box: C takes the clip off, and what is larger than its box comes out. */
+typedef struct sandbox_clip {
+    rb_texture sheet;
+    bool       off;
+} sandbox_clip;
+
 /*
  * Audio: the test tone the hall asks for, the meter (the last block's peak,
  * falling slowly), and the audio thread's rate once a second.
@@ -267,6 +273,7 @@ typedef struct sandbox_state {
     sandbox_ui      ui;
     sandbox_sliders sliders;
     sandbox_wrap    wrap;
+    sandbox_clip    clip;
     sandbox_vectors vectors;
     sandbox_random  random;
     sandbox_sounds  sounds;
@@ -334,6 +341,7 @@ extern const sandbox_hall SANDBOX_HALL_TEXT;
 extern const sandbox_hall SANDBOX_HALL_UI;
 extern const sandbox_hall SANDBOX_HALL_SLIDERS;
 extern const sandbox_hall SANDBOX_HALL_WRAP;
+extern const sandbox_hall SANDBOX_HALL_CLIP;
 extern const sandbox_hall SANDBOX_HALL_VECTORS;
 extern const sandbox_hall SANDBOX_HALL_RANDOM;
 extern const sandbox_hall SANDBOX_HALL_SOUNDS;

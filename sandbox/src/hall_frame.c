@@ -60,17 +60,16 @@ static void frame_draw_bars(const sandbox_view *view) {
     const f32    spacing = width / (f32)FRAME_BARS;
     sandbox_draw_panel(renderer, left, FRAME_BARS_TOP, width, FRAME_BARS_HEIGHT);
     f32 offset = sandbox_game_phase(view->app, view->alpha, 1) * FRAME_SWEEPS * width;
+    rb_renderer_set_clip(renderer, &(rb_rect){left, FRAME_BARS_TOP, width, FRAME_BARS_HEIGHT});
     for (u32 i = 0; i < FRAME_BARS; ++i) {
-        /* Wrapped into the panel: a bar leaving on the right comes back on the left, cut in two. */
-        f32 x = fmodf(offset + (f32)i * spacing, width);
-        f32 inside = fminf(FRAME_BAR_WIDTH, width - x);
-        rb_renderer_draw_quad(renderer, left + x, FRAME_BARS_TOP, inside, FRAME_BARS_HEIGHT,
+        /* A bar leaving on the right comes back on the left: drawn at both, cut by the panel. */
+        f32 x = left + fmodf(offset + (f32)i * spacing, width);
+        rb_renderer_draw_quad(renderer, x, FRAME_BARS_TOP, FRAME_BAR_WIDTH, FRAME_BARS_HEIGHT,
                               SANDBOX_WHITE);
-        if (inside < FRAME_BAR_WIDTH) {
-            rb_renderer_draw_quad(renderer, left, FRAME_BARS_TOP, FRAME_BAR_WIDTH - inside,
-                                  FRAME_BARS_HEIGHT, SANDBOX_WHITE);
-        }
+        rb_renderer_draw_quad(renderer, x - width, FRAME_BARS_TOP, FRAME_BAR_WIDTH,
+                              FRAME_BARS_HEIGHT, SANDBOX_WHITE);
     }
+    rb_renderer_set_clip(renderer, NULL);
 }
 
 /* A label, a large value and a note, which may be empty. */

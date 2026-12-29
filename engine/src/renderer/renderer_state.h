@@ -46,6 +46,12 @@ struct rb_renderer {
      * this far past them, so the fade fits.
      */
     f32 pixel_size;
+    /*
+     * The current space. Its clip is the camera's field, off the frame too: the
+     * backend gets the part of it inside `clip`, the game's.
+     */
+    rb_renderer_space space;
+    rb_camera2d_field clip; /* inside the frame; the whole frame when the game sets none */
 
     /*
      * The open batch: the shapes drawn and not yet handed to the backend, none when

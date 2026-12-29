@@ -16,8 +16,8 @@
  *   rb_renderer_draw_quad(renderer, 16, 16, 200, 24, white);
  *
  * Each frame starts filled with the clear color, its draws in window pixels
- * until a camera is set. Every draw goes on top of the ones before it, blending
- * by alpha.
+ * until a camera is set, over the whole window until a clip is. Every draw goes
+ * on top of the ones before it, blending by alpha.
  *
  * A GPU error while drawing (device lost, out of memory) is logged once; from
  * then on `render` is not called and the rest of the game goes on. Pointer
@@ -98,6 +98,23 @@ RB_API void rb_renderer_set_clear_color(rb_renderer *renderer, rb_color color);
  *     the top left, y pointing down, like rb_mouse_position
  */
 RB_API void rb_renderer_set_camera(rb_renderer *renderer, const rb_camera2d *camera);
+
+/**
+ * Cuts the draws that follow to a rectangle: only what falls inside shows, half a
+ * letter too. For what is larger than the room it has, as the rows of a list that
+ * scrolls. Only inside `render`; each frame begins without.
+ *
+ *   rb_renderer_set_clip(renderer, &panel);
+ *   ...                                       // the rows, as if there were room for all
+ *   rb_renderer_set_clip(renderer, NULL);
+ *
+ * One at a time: another takes its place. A camera set later moves the draws, not
+ * the clip, and they show where the clip and the camera's field meet.
+ *
+ * @param rect in the current space (rb_renderer_set_camera), copied; its edges
+ *     round to whole pixels. Without an area nothing shows. NULL: no clip
+ */
+RB_API void rb_renderer_set_clip(rb_renderer *renderer, const rb_rect *rect);
 
 /**
  * Draws a filled rectangle: rb_renderer_draw_sprite with nothing but a place

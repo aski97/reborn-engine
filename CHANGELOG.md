@@ -41,6 +41,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 - Renderer: `slice` of a sprite, an image cut in nine: a painted frame on a panel of any size, its
   corners in shape, its sides and middle stretched; `slice_scale` is how large its pixels are
   (ADR 0084).
+- Renderer: `rb_renderer_set_clip`, draws cut to a rectangle: what is larger than the room it has, as
+  the rows of a list that scrolls (ADR 0089).
 - Renderer: `rb_sprite_sheet_cell_region` (`<reborn/renderer/sprite_sheet.h>`), where a cell of a sheet
   is in its texture; `rb_animation_cell_at` (`<reborn/renderer/animation.h>`), which cell an animation
   shows at a time, kept by the game (ADR 0071).
@@ -131,6 +133,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   back to the gallery.
 - Sandbox: a hall for text in a box (2.4): a paragraph in two boxes that get narrower and wider, on
   the left and in the middle; B changes what becomes of a word too long.
+- Sandbox: a hall for what is drawn inside a box (2.5): a list that scrolls, large shapes and a large
+  text, all cut by it; C takes the clip off.
 - Sandbox: Reborn's own look for an interface, panels and widgets from a painted sheet, made for the
   engine's tools to come: in the halls 2.2 and 2.3 and in the overlay.
 - Sandbox: F11 makes the window fullscreen, in any hall; the frame timing hall (5.1) shows which it is

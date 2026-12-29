@@ -161,8 +161,9 @@ Seedling's shop and a settings page in each game
 - [ ] Seedling's sheet for its interface, drawn with its art and in the same style: panels, buttons
       in their states, slots for seeds and harvest, coins, tools, a price sign, the bar of a job
 - [x] Text wrapped to a width, in the engine: the descriptions of what is for sale (ADR 0088)
-- [ ] Lists that scroll, in the engine, by the wheel, the keys and a bar: seeds and tools, when they
-      do not fit a page
+- [ ] A panel that scrolls, in the engine, by the wheel, the keys and a bar, the way its contents are
+      larger: seeds and tools, when they do not fit a page
+  - [x] Draws cut to a rectangle (ADR 0089)
 
 **The shop and the growth**
 - [ ] How other simulators pace money and rewards, looked into before the prices and the shop
@@ -452,8 +453,9 @@ is chosen when it starts.
 - [ ] An arc given by where it starts, which can be empty: a timer. Today an arc is given by its
       middle and no sweep is the whole circle, so Orbit's pickups stop just short of zero and the
       circles hall skips the draw. How to say it, zero being the whole circle: to decide
-- [ ] Draws cut to a rectangle (a clip): only a camera's viewport cuts today. With lists that
-      scroll; the sandbox's frame hall cuts its bars by hand
+- [x] Draws cut to a rectangle (a clip) (v0.5.0, ADR 0089)
+  - [ ] Clips one inside the other, their meeting worked out by the engine: with panels inside panels
+        (the editor's)
 - [ ] Several draws faded as one: each fades alone, so what overlaps shows through (Blink's targets
       as they go), and Orbit fades its ring by painting the background over it. Needs the offscreen
       images above; whether the flaw is worth their cost: to decide

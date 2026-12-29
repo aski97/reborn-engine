@@ -120,6 +120,7 @@ names and paths included: how things are today is in the [feature pages](../feat
 | 0073 | [The renderer's textures and buffers in its info](0073-gpu-memory-in-the-renderer-info.md) | Accepted |
 | 0078 | [A camera that follows: two functions, not a controller](0078-a-camera-that-follows.md) | Accepted |
 | 0084 | [An image cut in nine: painted frames of any size](0084-an-image-cut-in-nine.md) | Accepted |
+| 0089 | [Draws cut to a rectangle: one clip, set and taken off](0089-draws-cut-to-a-rectangle.md) | Accepted |
 
 ## Text and user interface
 

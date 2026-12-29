@@ -10,6 +10,8 @@
  */
 #include "rb_test.h"
 
+#include <math.h>
+
 #include <reborn/core/clock.h>
 
 #include "failing_allocator.h"
@@ -35,6 +37,7 @@ typedef struct record_batch {
     u32               texture;
     u32               count;
     f32               scale; /* of the space it was drawn in */
+    u32               clip_width;
 } record_batch;
 
 typedef struct record_state {
@@ -94,7 +97,8 @@ static void record_draw_batch(void *state, const rb_renderer_batch *batch) {
     RB_REQUIRE(batch->count > 0 && batch->count <= RB_RENDERER_MAX_BATCH_SHAPES);
     if (record->batch_count < RECORD_MAX_BATCHES) {
         record->batches[record->batch_count] =
-            (record_batch){batch->shape, batch->texture, batch->count, record->space.scale.x};
+            (record_batch){batch->shape, batch->texture, batch->count, record->space.scale.x,
+                           record->space.clip.width};
     }
     ++record->batch_count;
     u32 last = batch->count - 1;
@@ -428,6 +432,81 @@ RB_TEST(renderer, a_viewport_is_clipped_to_the_frame) {
     rb_test_window_close(&test);
 }
 
+static void expect_clip(const rb_renderer *renderer, i32 x, i32 y, u32 width, u32 height) {
+    rb_camera2d_field clip = recorded(renderer)->space.clip;
+    RB_EXPECT_EQ_INT(clip.x, x);
+    RB_EXPECT_EQ_INT(clip.y, y);
+    RB_EXPECT_EQ_UINT(clip.width, width);
+    RB_EXPECT_EQ_UINT(clip.height, height);
+}
+
+RB_TEST(renderer, a_clip_is_whole_pixels_inside_the_frame) {
+    rb_test_window test;
+    rb_renderer   *renderer = open_recording(&test);
+    RB_REQUIRE(renderer != NULL);
+    static const struct {
+        rb_rect           rect;
+        rb_camera2d_field clip;
+    } cases[] = {
+        {{20.0f, 10.0f, 50.0f, 40.0f}, {20, 10, 50, 40}},
+        {{20.4f, 9.6f, 50.4f, 40.0f}, {20, 10, 51, 40}}, /* the right edge, at 70.8, goes to 71 */
+        {{-30.0f, 90.0f, 50.0f, 50.0f}, {0, 90, 20, 10}},
+        {{500.0f, 10.0f, 50.0f, 50.0f}, {RECORD_WIDTH, 10, 0, 50}},
+        {{20.0f, 10.0f, 0.0f, 40.0f}, {20, 10, 0, 40}},
+        {{20.0f, 10.0f, -5.0f, 40.0f}, {20, 10, 0, 40}},
+        {{-1e30f, -1e30f, 2e30f, 2e30f}, {0, 0, RECORD_WIDTH, RECORD_HEIGHT}},
+        {{NAN, 10.0f, 50.0f, 40.0f}, {0, 10, 0, 40}},
+    };
+    RB_REQUIRE(rb_renderer_begin_frame(renderer));
+    for (usize i = 0; i < RB_ARRAY_COUNT(cases); ++i) {
+        const rb_camera2d_field *clip = &cases[i].clip;
+        rb_renderer_set_clip(renderer, &cases[i].rect);
+        expect_clip(renderer, clip->x, clip->y, clip->width, clip->height);
+    }
+    rb_renderer_set_clip(renderer, NULL);
+    expect_pixel_space(renderer);
+    /* Forgotten at the end of the frame. */
+    rb_renderer_set_clip(renderer, &cases[0].rect);
+    rb_renderer_end_frame(renderer);
+    RB_REQUIRE(rb_renderer_begin_frame(renderer));
+    expect_pixel_space(renderer);
+    rb_renderer_end_frame(renderer);
+    rb_test_window_close(&test);
+}
+
+/* A field of 100 x 100 pixels at (50, 0), 10 units a side: a unit is 10 pixels. */
+RB_TEST(renderer, a_clip_is_in_the_space_it_is_set_in_and_stays_there) {
+    rb_test_window test;
+    rb_renderer   *renderer = open_recording(&test);
+    RB_REQUIRE(renderer != NULL);
+    rb_camera2d camera = rb_camera2d_make((rb_vec2){5.0f, 5.0f}, (rb_vec2){10.0f, 10.0f});
+    RB_REQUIRE(rb_renderer_begin_frame(renderer));
+    rb_renderer_set_camera(renderer, &camera);
+    rb_renderer_set_clip(renderer, &(rb_rect){1.0f, 2.0f, 4.0f, 3.0f});
+    expect_clip(renderer, 60, 20, 40, 30);
+    /* Another space: the same pixels. */
+    rb_renderer_set_camera(renderer, NULL);
+    expect_clip(renderer, 60, 20, 40, 30);
+    RB_EXPECT_VEC2_NEAR(recorded(renderer)->space.scale, 2.0f / RECORD_WIDTH, 2.0f / RECORD_HEIGHT,
+                        1e-6f);
+
+    /* Half on the bars: only what the camera shows. The clip itself is still whole. */
+    rb_renderer_set_clip(renderer, &(rb_rect){20.0f, 10.0f, 60.0f, 50.0f});
+    rb_renderer_set_camera(renderer, &camera);
+    expect_clip(renderer, 50, 10, 30, 50);
+    rb_renderer_set_camera(renderer, NULL);
+    expect_clip(renderer, 20, 10, 60, 50);
+    /* On the bars alone: nothing. */
+    rb_renderer_set_clip(renderer, &(rb_rect){0.0f, 0.0f, 40.0f, 50.0f});
+    rb_renderer_set_camera(renderer, &camera);
+    RB_EXPECT_EQ_UINT(recorded(renderer)->space.clip.width, 0);
+    /* Without one, the camera's field again. */
+    rb_renderer_set_clip(renderer, NULL);
+    expect_clip(renderer, 50, 0, 100, 100);
+    rb_renderer_end_frame(renderer);
+    rb_test_window_close(&test);
+}
+
 RB_TEST(renderer, the_backend_hears_of_vsync_only_when_it_changes) {
     rb_test_window test;
     rb_renderer   *renderer = open_recording(&test);
@@ -699,6 +778,27 @@ RB_TEST(renderer, a_batch_is_drawn_in_the_space_of_its_shapes) {
     RB_REQUIRE(recorded(renderer)->batch_count == 2);
     RB_EXPECT_NEAR(recorded(renderer)->batches[0].scale, 2.0f / RECORD_WIDTH, 1e-6f);
     RB_EXPECT_NEAR(recorded(renderer)->batches[1].scale, 1.0f, 1e-6f);
+    rb_test_window_close(&test);
+}
+
+RB_TEST(renderer, a_batch_is_cut_by_the_clip_of_its_shapes) {
+    rb_test_window test;
+    rb_renderer   *renderer = open_recording(&test);
+    RB_REQUIRE(renderer != NULL);
+    rb_texture texture = create_texture(renderer, 4, 4);
+    RB_REQUIRE(rb_renderer_begin_frame(renderer));
+    draw_textured(renderer, texture);
+    rb_renderer_set_clip(renderer, &(rb_rect){20.0f, 10.0f, 50.0f, 40.0f});
+    draw_textured(renderer, texture);
+    draw_textured(renderer, texture);
+    rb_renderer_set_clip(renderer, NULL);
+    draw_textured(renderer, texture);
+    rb_renderer_end_frame(renderer);
+    RB_REQUIRE(recorded(renderer)->batch_count == 3);
+    RB_EXPECT_EQ_UINT(recorded(renderer)->batches[0].clip_width, RECORD_WIDTH);
+    RB_EXPECT_EQ_UINT(recorded(renderer)->batches[1].clip_width, 50);
+    RB_EXPECT_EQ_UINT(recorded(renderer)->batches[1].count, 2);
+    RB_EXPECT_EQ_UINT(recorded(renderer)->batches[2].clip_width, RECORD_WIDTH);
     rb_test_window_close(&test);
 }
 

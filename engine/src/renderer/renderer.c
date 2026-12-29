@@ -12,6 +12,7 @@
 #include <reborn/core/assert.h>
 #include <reborn/core/log.h>
 
+#include <math.h>
 #include <stddef.h>
 
 #include "renderer/renderer_internal.h"
@@ -228,21 +229,31 @@ static u32 renderer_add_shape(rb_renderer *renderer, rb_renderer_shape shape, u3
  * ========================================================================== */
 
 /*
- * One axis of a rectangle cut to an image `limit` pixels long: a scissor may
- * not begin before it. An axis wholly outside is left with no pixels.
+ * One axis of a camera's field cut to the clip, which is inside the image: a
+ * scissor may not begin before it. An axis wholly outside is left with no pixels.
  */
-static void renderer_clip_axis(i32 *start, u32 *size, u32 limit) {
-    i64 from = *start > 0 ? *start : 0;
+static void renderer_clip_axis(i32 *start, u32 *size, i32 clip_start, u32 clip_size) {
+    i64 clip_end = (i64)clip_start + (i64)clip_size;
+    i64 from = *start > clip_start ? *start : clip_start;
     i64 to = (i64)*start + (i64)*size;
-    to = to < (i64)limit ? to : (i64)limit;
-    *start = (i32)(from < (i64)limit ? from : (i64)limit);
+    to = to < clip_end ? to : clip_end;
+    *start = (i32)(from < clip_end ? from : clip_end);
     *size = to > from ? (u32)(to - from) : 0;
 }
 
-/* Points the draws that follow at the camera's space; NULL: the whole image, in pixels. */
-static void renderer_use_space(rb_renderer *renderer, const rb_camera2d *camera) {
+/* Tells the backend the space and the clip the next draws are in. */
+static void renderer_use_space(rb_renderer *renderer) {
     /* What was drawn so far belongs to the space it was drawn in. */
     renderer_flush(renderer);
+    rb_renderer_space        space = renderer->space;
+    const rb_camera2d_field *clip = &renderer->clip;
+    renderer_clip_axis(&space.clip.x, &space.clip.width, clip->x, clip->width);
+    renderer_clip_axis(&space.clip.y, &space.clip.height, clip->y, clip->height);
+    renderer->backend->set_space(renderer->backend_state, &space);
+}
+
+/* The camera's space; NULL: the whole image, in pixels. */
+static void renderer_set_space(rb_renderer *renderer, const rb_camera2d *camera) {
     u32               width = renderer->frame_width;
     u32               height = renderer->frame_height;
     rb_camera2d_field field = {0, 0, width, height};
@@ -254,19 +265,45 @@ static void renderer_use_space(rb_renderer *renderer, const rb_camera2d *camera)
         /* 0 for a field with no pixels: the empty clip draws nothing anyway. */
         renderer->pixel_size = rb_camera2d_pixel_size(camera, width, height);
     }
-    renderer_clip_axis(&field.x, &field.width, width);
-    renderer_clip_axis(&field.y, &field.height, height);
     /* A 2D space only stretches and moves: of the matrix, the scale and the offset say it all. */
-    renderer->backend->set_space(renderer->backend_state,
-                                 &(rb_renderer_space){.scale = {view.m[0], view.m[5]},
-                                                      .offset = {view.m[12], view.m[13]},
-                                                      .clip = field});
+    renderer->space = (rb_renderer_space){
+        .scale = {view.m[0], view.m[5]}, .offset = {view.m[12], view.m[13]}, .clip = field};
 }
 
 void rb_renderer_set_camera(rb_renderer *renderer, const rb_camera2d *camera) {
     RB_ASSERT(renderer != NULL);
     RB_ASSERT(renderer->draws_allowed);
-    renderer_use_space(renderer, camera);
+    renderer_set_space(renderer, camera);
+    renderer_use_space(renderer);
+}
+
+/* Where `at` falls on an axis `limit` pixels long, at a whole pixel; 0 for what is not a number. */
+static i32 renderer_pixel_edge(f32 at, f32 scale, f32 offset, u32 limit) {
+    f32 pixel = (at * scale + offset + 1.0f) * 0.5f * (f32)limit;
+    if (!(pixel > 0.0f)) {
+        return 0;
+    }
+    return pixel < (f32)limit ? (i32)lroundf(pixel) : (i32)limit;
+}
+
+void rb_renderer_set_clip(rb_renderer *renderer, const rb_rect *rect) {
+    RB_ASSERT(renderer != NULL);
+    RB_ASSERT(renderer->draws_allowed);
+    u32 width = renderer->frame_width;
+    u32 height = renderer->frame_height;
+    renderer->clip = (rb_camera2d_field){0, 0, width, height};
+    if (rect != NULL) {
+        const rb_vec2 scale = renderer->space.scale;
+        const rb_vec2 offset = renderer->space.offset;
+        /* Each edge rounded, not the size: two clips side by side leave no gap. */
+        i32 left = renderer_pixel_edge(rect->x, scale.x, offset.x, width);
+        i32 top = renderer_pixel_edge(rect->y, scale.y, offset.y, height);
+        i32 right = renderer_pixel_edge(rect->x + rect->width, scale.x, offset.x, width);
+        i32 bottom = renderer_pixel_edge(rect->y + rect->height, scale.y, offset.y, height);
+        renderer->clip = (rb_camera2d_field){left, top, right > left ? (u32)(right - left) : 0,
+                                             bottom > top ? (u32)(bottom - top) : 0};
+    }
+    renderer_use_space(renderer);
 }
 
 /* ============================================================================
@@ -293,8 +330,10 @@ bool rb_renderer_begin_frame(rb_renderer *renderer) {
     renderer->in_frame = true;
     renderer->draws_allowed = true;
     renderer->counts = (rb_renderer_frame_counts){0};
-    /* Window pixels until the game sets a camera: a forgotten reset lasts one frame at most. */
-    renderer_use_space(renderer, NULL);
+    /* Window pixels and no clip until the game says so: what it forgets lasts one frame at most. */
+    renderer_set_space(renderer, NULL);
+    renderer->clip = (rb_camera2d_field){0, 0, renderer->frame_width, renderer->frame_height};
+    renderer_use_space(renderer);
     return true;
 }
 
