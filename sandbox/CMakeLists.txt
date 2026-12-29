@@ -6,12 +6,12 @@ add_executable(sandbox
     src/hall_audio.c
     src/hall_camera.c
     src/hall_circles.c
-    src/hall_scroll.c
     src/hall_corners.c
     src/hall_frame.c
     src/hall_outside.c
     src/hall_quads.c
     src/hall_random.c
+    src/hall_scroll.c
     src/hall_slices.c
     src/hall_sliders.c
     src/hall_sounds.c

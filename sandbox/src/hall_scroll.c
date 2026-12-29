@@ -72,33 +72,34 @@ static void scroll_list(const sandbox_scroll *hall, const sandbox_view *view, rb
  * Input
  * ========================================================================== */
 
-/* The event on the widgets, and what comes of it: the hall's to keep. */
+/* What comes of an event, for the hall to keep. */
+static void scroll_apply(sandbox_scroll *hall, const rb_ui_response *response) {
+    if (response->changed != NULL) {
+        bool rows = response->changed->action == SCROLL_ACTION_ROWS;
+        *(rows ? &hall->rows : &hall->shapes) = response->scroll;
+    }
+    if (response->pressed != NULL) {
+        hall->taken = response->pressed->action + 1;
+        RB_LOG_INFO("Row %u of the panel pressed", hall->taken);
+    }
+}
+
 static bool scroll_event(sandbox_state *game, const sandbox_view *view, const rb_event *ev) {
     sandbox_scroll *hall = &game->scroll;
     rb_ui_list      list;
     scroll_list(hall, view, &list);
     rb_ui_response response = rb_ui_handle_event(&hall->ui, &list, ev);
-    if (response.changed != NULL) {
-        bool rows = response.changed->action == SCROLL_ACTION_ROWS;
-        *(rows ? &hall->rows : &hall->shapes) = response.scroll;
-    }
-    if (response.pressed != NULL) {
-        hall->taken = response.pressed->action + 1;
-        RB_LOG_INFO("Row %u of the panel pressed", hall->taken);
-    }
+    scroll_apply(hall, &response);
     return response.taken;
 }
 
-static rb_event scroll_button(rb_event_type type, rb_vec2 at, bool canceled) {
-    return (rb_event){
-        .type = type,
-        .button = {
-            .button = RB_MOUSE_BUTTON_LEFT, .x = (i32)at.x, .y = (i32)at.y, .canceled = canceled}};
-}
-
 static void scroll_click(sandbox_state *game, const sandbox_view *view) {
-    rb_event ev = scroll_button(RB_EVENT_MOUSE_BUTTON_PRESSED, view->mouse, false);
-    scroll_event(game, view, &ev);
+    sandbox_scroll *hall = &game->scroll;
+    rb_ui_list      list;
+    scroll_list(hall, view, &list);
+    rb_ui_response response =
+        sandbox_ui_button(&hall->ui, &list, RB_EVENT_MOUSE_BUTTON_PRESSED, view->mouse, false);
+    scroll_apply(hall, &response);
 }
 
 static void scroll_move(sandbox_state *game, const sandbox_view *view) {
@@ -107,8 +108,12 @@ static void scroll_move(sandbox_state *game, const sandbox_view *view) {
 }
 
 static void scroll_release(sandbox_state *game, const sandbox_view *view, bool canceled) {
-    rb_event ev = scroll_button(RB_EVENT_MOUSE_BUTTON_RELEASED, view->mouse, canceled);
-    scroll_event(game, view, &ev);
+    sandbox_scroll *hall = &game->scroll;
+    rb_ui_list      list;
+    scroll_list(hall, view, &list);
+    rb_ui_response response =
+        sandbox_ui_button(&hall->ui, &list, RB_EVENT_MOUSE_BUTTON_RELEASED, view->mouse, canceled);
+    scroll_apply(hall, &response);
 }
 
 static bool scroll_wheel(sandbox_state *game, const sandbox_view *view, rb_mouse_wheel wheel) {

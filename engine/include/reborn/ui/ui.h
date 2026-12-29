@@ -255,7 +255,9 @@ typedef struct rb_ui_scroll_desc {
  * Appends a panel that scrolls, as rb_ui_list_add_button does a button: the
  * widgets added from here to rb_ui_list_scroll_end are inside it. All of them are
  * added, wherever they fall: those out of its view are neither pressed nor given
- * the focus by the mouse, and the keys that go to one bring it in view.
+ * the focus by the mouse, and the keys that go to one bring it in view. They
+ * count too among the list's RB_UI_MAX_WIDGETS. To disable the panel, set
+ * `disabled` on the list's last widget just after this call.
  *
  *   rb_rect rows = rb_ui_list_scroll_begin(
  *       &list, panel, RB_STRING("seeds"), MY_SEEDS,
@@ -269,7 +271,9 @@ typedef struct rb_ui_scroll_desc {
  *   rb_ui_list_scroll_end(&list);
  *
  *   // on_event: the game keeps how far it is, as a slider's value
- *   my_scroll = response.scroll;
+ *   if (response.changed != NULL && response.changed->action == MY_SEEDS) {
+ *       my_scroll = response.scroll;
+ *   }
  *
  *   // render: what is inside, cut to the view
  *   const rb_ui_widget *panel = rb_ui_list_get_panel(&list, widget);
@@ -356,8 +360,8 @@ typedef struct rb_ui_response {
     const rb_ui_widget *changed; /* in the list given: the slider or the panel that moved; NULL:
                                     none */
     f32     value;               /* a slider changed: its new value, for the game to keep */
-    rb_vec2 scroll;              /* a panel changed: how far it is now, for the game to keep */
-    bool    taken;               /* the event was the interface's: not for the game beneath */
+    rb_vec2 scroll; /* a panel changed: how far it is now, for the game to keep; else 0 */
+    bool    taken;  /* the event was the interface's: not for the game beneath */
 } rb_ui_response;
 
 /**
@@ -371,12 +375,13 @@ typedef struct rb_ui_response {
  *
  * A panel scrolls by the wheel, the mouse being on it or on what it holds, and by
  * its bars, which are dragged as a slider is. One that scrolls only sideways goes
- * by the ordinary wheel too. Disabled, it does neither.
+ * by the ordinary wheel too. Disabled, it does neither; nor does the wheel do
+ * anything while the mouse holds a widget.
  *
  * Both events of the left button are taken when it went down on a widget, a
  * disabled one too, which is never pressed: the game beneath does not mistake
- * them for its own. So are the mouse's moves while a slider or a bar is held, and
- * the wheel over a panel, at its end too.
+ * them for its own. So are the mouse's moves and the wheel while a slider or a bar
+ * is held, and the wheel over a panel, at its end too.
  *
  * With the list's `keys` one widget at most has the focus, of whichever was used
  * last. The mouse, once it moves, presses or scrolls: the widget it is on, or
@@ -387,9 +392,10 @@ typedef struct rb_ui_response {
  * An arrow moves the focus to the nearest enabled widget that way, if any; left
  * and right bring a slider to its next step instead. In a panel it goes through
  * all that is inside before it goes out, and the panel scrolls just enough to show
- * the widget reached. Enter and Space press at once. On a widget its panel hides,
- * what would act on it only brings it in view. A key held goes on moving, never
- * pressing. While the mouse holds a widget they do nothing.
+ * the widget reached, or the one it is on when there is none that way. Enter and
+ * Space press at once. On a widget its panel hides, what would act on it only
+ * brings it in view. A key held goes on moving, never pressing. While the mouse
+ * holds a widget they do nothing.
  *
  * Those keys are taken, except when Enter or Space finds nothing with the focus
  * (the mouse beside every widget): it is the game's. So are the releases, any
@@ -405,7 +411,7 @@ RB_API rb_ui_response rb_ui_handle_event(rb_ui *ui, const rb_ui_list *list, cons
  * move it, and the mouse takes it as soon as it is used.
  *
  * Nothing shows until a list has `keys`. One where that widget is missing or
- * disabled starts from its first enabled one.
+ * disabled starts from its first enabled one that shows.
  *
  * @param name not empty (RB_ASSERT); not kept
  */

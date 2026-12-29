@@ -158,7 +158,7 @@ typedef struct sandbox_sliders {
     rb_ui     ui;
 } sandbox_sliders;
 
-/* Text in a box: which of the three things becomes of a word too long. */
+/* Text in a box: what B chose for a word too long, by its place among the hall's choices. */
 typedef struct sandbox_wrap {
     u32 choice;
 } sandbox_wrap;

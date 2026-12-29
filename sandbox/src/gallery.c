@@ -6,11 +6,11 @@
 /*
  * The gallery: halls in rows by area, a camera that visits them. 1-9 fly to an
  * area's first hall, the arrows along a row or between rows, 0 to the overview,
- * a click to the hall clicked; WASD and the wheel move freely. In a hall with
- * widgets Enter gives them the arrows, Esc takes them back. Every other key goes
- * to the current hall alone, so two halls may use the same. The camera's size is
- * the window's in pixels, so its zoom is screen pixels per world unit, and a
- * whole zoom keeps the bitmap text sharp.
+ * a click to the hall clicked; WASD and the wheel move freely, unless the current
+ * hall takes the wheel. In a hall with widgets Enter gives them the arrows, Esc
+ * takes them back. Every other key goes to the current hall alone, so two halls
+ * may use the same. The camera's size is the window's in pixels, so its zoom is
+ * screen pixels per world unit, and a whole zoom keeps the bitmap text sharp.
  */
 #include "sandbox.h"
 

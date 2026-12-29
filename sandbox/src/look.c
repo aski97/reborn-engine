@@ -4,10 +4,11 @@
  */
 
 /*
- * The sheet is 64x64, its cells 16x16. Row 0: a button, which is a slider's
- * thumb too. Rows 1 and 2: a check box, empty and checked, 12x12 in its cell. In
- * those a column for each state, in rb_ui_state's order. Row 3: the panel, its
- * title's bar, a slider's groove and what fills it, the icon's squares.
+ * The sheet is 64x64, its cells 16x16. Row 0: a button, which is the thumb of a
+ * slider and of a scroll bar too. Rows 1 and 2: a check box, empty and checked,
+ * 12x12 in its cell. In those a column for each state, in rb_ui_state's order.
+ * Row 3: the panel, its title's bar, the groove of a slider and of a scroll bar and
+ * what fills it, the icon's squares.
  */
 #include "look.h"
 

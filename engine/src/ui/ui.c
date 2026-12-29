@@ -198,6 +198,18 @@ static bool list_shown_rect(const rb_ui_list *list, const rb_ui_widget *widget, 
     return out->width > 0.0f && out->height > 0.0f;
 }
 
+/* Whether `point` is on what shows of a widget. */
+static bool list_shows_at(const rb_ui_list *list, const rb_ui_widget *widget, rb_vec2 point) {
+    rb_rect shown;
+    if (!list_shown_rect(list, widget, &shown) || !rb_rect_contains(shown, point)) {
+        return false;
+    }
+    /* A rectangle has both its edges, but at the view's far ones the bars begin. */
+    const rb_ui_widget *panel = rb_ui_list_get_panel(list, widget);
+    return panel == NULL || (point.x < panel->view.x + panel->view.width &&
+                             point.y < panel->view.y + panel->view.height);
+}
+
 const rb_ui_widget *rb_ui_list_find(const rb_ui_list *list, rb_string name) {
     RB_ASSERT(list != NULL);
     for (u32 i = 0; i < list->count; ++i) {
@@ -211,8 +223,7 @@ const rb_ui_widget *rb_ui_list_find(const rb_ui_list *list, rb_string name) {
 const rb_ui_widget *rb_ui_list_at(const rb_ui_list *list, rb_vec2 point) {
     RB_ASSERT(list != NULL);
     for (u32 i = list->count; i > 0; --i) {
-        rb_rect shown;
-        if (list_shown_rect(list, &list->items[i - 1], &shown) && rb_rect_contains(shown, point)) {
+        if (list_shows_at(list, &list->items[i - 1], point)) {
             return &list->items[i - 1];
         }
     }
@@ -628,7 +639,12 @@ static void ui_begin_drag(rb_ui *ui, const rb_ui_widget *widget, rb_ui_response 
 
 /* The wheel over a panel, or over what it holds. */
 static rb_ui_response ui_wheel(rb_ui *ui, const rb_ui_list *list, rb_mouse_wheel wheel) {
-    rb_ui_response      response = {0};
+    rb_ui_response response = {0};
+    if (ui_held_drag(ui, list) != NULL) {
+        /* As the mouse's moves: a drag goes on out of the panel, over the game. */
+        response.taken = true;
+        return response;
+    }
     const rb_ui_widget *panel = ui->has_mouse ? rb_ui_list_at(list, ui->mouse) : NULL;
     if (panel != NULL && panel->kind != RB_UI_WIDGET_SCROLL) {
         panel = rb_ui_list_get_panel(list, panel);
@@ -757,8 +773,9 @@ static rb_ui_response ui_key_pressed(rb_ui *ui, const rb_ui_list *list, const rb
     const rb_ui_widget *next = ui_find_beside(list, focused, way);
     if (next != NULL) {
         ui->focused = rb_hash_string(next->name);
-        scroll_reveal(list, next, &response);
     }
+    /* With nowhere to go, the one it is on may still be cut by the panel's edge. */
+    scroll_reveal(list, next != NULL ? next : focused, &response);
     return response;
 }
 

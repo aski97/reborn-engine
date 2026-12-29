@@ -26,8 +26,8 @@
  * pixels at a whole multiple of its own height, from a whole-pixel anchor: the
  * builtin font at 8, 16, 24, 32...
  *
- * Nothing is allocated or kept. Pointer parameters must not be NULL (RB_ASSERT
- * in debug builds).
+ * Nothing is kept, and only rb_text_wrap allocates, in the arena it is given.
+ * Pointer parameters must not be NULL (RB_ASSERT in debug builds).
  */
 #ifndef RB_TEXT_TEXT_H
 #define RB_TEXT_TEXT_H
@@ -126,8 +126,9 @@ typedef struct rb_text_wrap_desc {
  * words, whose spaces there are left out, so that a line is aligned by what is
  * seen of it. To be drawn and measured with the same style. At any time.
  *
- * The lines `text` already has stay, and the spaces they start with, as long as
- * the first word fits after them. Only a space parts two words.
+ * The lines `text` already has stay; so do the spaces they start with, as long as
+ * the first word fits after them, and those they end with, if they fit. Only a
+ * space parts two words.
  *
  * Keep `text`, not what comes out: with another width or another style the lines
  * end elsewhere.

@@ -186,7 +186,6 @@ static text_line text_wrap_line(const text_wrapper *wrapper, const char *start) 
             /* The first word, after an indent. Without it there may be room for the whole word. */
             return text_wrap_line(wrapper, text_skip_spaces(start, text_end));
         }
-        const char *rest = text_word_end(cursor, text_end);
         switch (wrapper->long_word) {
         case RB_TEXT_LONG_WORD_BREAK:
             if (character == start) {
@@ -194,10 +193,13 @@ static text_line text_wrap_line(const text_wrapper *wrapper, const char *start) 
                 continue;
             }
             return (text_line){start, character, character, false};
-        case RB_TEXT_LONG_WORD_OVERFLOW:
+        case RB_TEXT_LONG_WORD_OVERFLOW: {
+            const char *rest = text_word_end(cursor, text_end);
             return (text_line){start, rest, text_next_line(rest, text_end), false};
+        }
         case RB_TEXT_LONG_WORD_TRUNCATE: {
-            bool ellipsis = !text_is_too_wide(wrapper, wrapper->ellipsis);
+            const char *rest = text_word_end(cursor, text_end);
+            bool        ellipsis = !text_is_too_wide(wrapper, wrapper->ellipsis);
             return (text_line){start, ellipsis ? cut : character, text_next_line(rest, text_end),
                                ellipsis};
         }

@@ -311,8 +311,8 @@ step 2
 input.tap down
 step 2
 screen.capture ui_keys.png
-# 1.7 An image cut in nine, after the others: the panels at their largest, then near their smallest, one of them
-# smaller than its corners; C adds the cuts
+# 1.7 An image cut in nine, late too: the panels at their largest, then near their smallest, one of
+# them smaller than its corners; C adds the cuts
 input.tap escape
 step 2
 sandbox.goto slices
@@ -321,8 +321,8 @@ screen.capture slices.png
 input.tap c
 step 195
 screen.capture slices_cuts.png
-# 2.4 Text in a box, after the others: wide, then narrow with each of the three things that become of a word
-# too long (B)
+# 2.4 Text in a box, late too: wide, then narrow, with each choice for a word too long: broken,
+# sticking out, cut (B)
 sandbox.goto wrap
 step 511
 screen.capture wrap.png
@@ -334,7 +334,7 @@ screen.capture wrap_overflow.png
 input.tap b
 step 2
 screen.capture wrap_truncate.png
-# 2.5 Panels that scroll, last: as they open; the wheel over the first and a bar of the second
+# 2.5 Panels that scroll, late too: as they open; the wheel over the first and a bar of the second
 # dragged; the arrows to the last row, pressed; then without the clip (C)
 sandbox.goto scroll
 step 286

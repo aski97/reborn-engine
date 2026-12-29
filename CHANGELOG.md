@@ -136,8 +136,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   while a slider is dragged; one takes any value, one whole numbers, one is a bar without a thumb.
   PAINTED turns Reborn's own look off, for plain shapes. Enter gives the arrows to the widgets, Esc
   back to the gallery.
-- Sandbox: a hall for text in a box (2.4): a paragraph in two boxes that get narrower and wider, on
-  the left and in the middle; B changes what becomes of a word too long.
+- Sandbox: a hall for text in a box (2.4): a paragraph, aligned to the left and centered, in two
+  boxes that get narrower and wider; B changes what becomes of a word too long.
 - Sandbox: a hall for panels that scroll (2.5): eight rows in room for five, and large shapes seen a
   part at a time, both ways; C takes the clip off, and what the panels hide comes out.
 - Sandbox: Reborn's own look for an interface, panels and widgets from a painted sheet, made for the

@@ -682,6 +682,8 @@ The device, the mixer, WAV files and sound effects come with Orbit (v0.3.0, ADR 
   - [ ] More of the panels that scroll (ADR 0090), each with its first user: one that opens on a row
         out of view (a shop on what was chosen last), Page Up and Down and the arrows on a long text,
         contents dragged by a finger, each of two bars lit by itself, a panel inside another
+    - [ ] Disabled rows out of view reached by the keys alone: the arrows pass over them, so the
+          panel never gets there. To decide with Seedling's shop, if what costs too much is disabled
   - [ ] Navigation with a pad, with gamepads
   - [ ] Value inspection
   - [ ] A panel that changes a game's numbers while it runs, a slider each, and writes them back to
