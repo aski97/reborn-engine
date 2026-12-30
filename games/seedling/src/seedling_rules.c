@@ -925,16 +925,34 @@ static seedling_facing walk_facing(seedling_facing facing, rb_vec2 walk) {
     return facing;
 }
 
+/* Turns to where `walk` goes; how much of `dt` is left to walk. */
+static f32 walk_turn(seedling_farmer *farmer, rb_vec2 walk, f32 turn_seconds, f32 dt) {
+    const seedling_facing facing = walk_facing(farmer->facing, walk);
+    if (walk.x == 0.0f && walk.y == 0.0f) {
+        farmer->turn_left = 0.0f;
+        farmer->going = false;
+        return 0.0f;
+    }
+    if (facing != farmer->facing && !farmer->going) {
+        farmer->turn_left = turn_seconds;
+    }
+    farmer->facing = facing;
+    const f32 waited = fminf(farmer->turn_left, dt);
+    farmer->turn_left -= waited;
+    farmer->going = farmer->turn_left <= 0.0f;
+    return dt - waited;
+}
+
 static void walk_step(seedling_state *state, const seedling_controls *controls, f32 dt) {
     seedling_farmer *farmer = &state->farmer;
     rb_vec2          walk = controls->walk;
     if (rb_vec2_length(walk) > 1.0f) {
         walk = rb_vec2_normalize(walk);
     }
-    farmer->facing = walk_facing(farmer->facing, walk);
+    const f32 left = walk_turn(farmer, walk, state->tuning.turn_seconds, dt);
 
     /* An axis at a time: what stops one leaves the other, and the farmer slides along a wall. */
-    rb_vec2 way = rb_vec2_scale(walk, state->tuning.walk_speed * dt);
+    rb_vec2 way = rb_vec2_scale(walk, state->tuning.walk_speed * left);
     rb_vec2 before = farmer->position;
     rb_vec2 half = rb_vec2_scale(SEEDLING_FEET, 0.5f);
     farmer->position.x = walk_axis(&state->ground, true, (walk_span){before.x, half.x},
@@ -942,7 +960,13 @@ static void walk_step(seedling_state *state, const seedling_controls *controls, 
     farmer->position.y = walk_axis(&state->ground, false, (walk_span){before.y, half.y},
                                    (walk_span){farmer->position.x, half.x}, way.y);
     bool moved = farmer->position.x != before.x || farmer->position.y != before.y;
-    farmer->walk_time = moved ? farmer->walk_time + dt : 0.0f;
+    farmer->walk_time = moved ? farmer->walk_time + left : 0.0f;
+}
+
+static void farmer_stand(seedling_farmer *farmer) {
+    farmer->walk_time = 0.0f;
+    farmer->turn_left = 0.0f;
+    farmer->going = false;
 }
 
 /* ============================================================================
@@ -979,7 +1003,7 @@ static void can_spill(seedling_state *state) {
 void seedling_settle(seedling_state *state) {
     RB_ASSERT(state != NULL);
     state->job = (seedling_job){0};
-    state->farmer.walk_time = 0.0f;
+    farmer_stand(&state->farmer);
     state->customer_count = 0;
 }
 
@@ -1043,7 +1067,7 @@ void seedling_step(seedling_state *state, const seedling_action *actions, u32 co
     time_wild(state, dt, events);
     customers_step(state, dt, events);
     if (state->job.active) {
-        state->farmer.walk_time = 0.0f;
+        farmer_stand(&state->farmer);
     } else {
         walk_step(state, controls, dt);
     }

@@ -384,11 +384,17 @@ built on Seedling's real files.
 1. The words alone, as in the opening scene: still a narrator.
 2. The farmer, its portrait beside them: it is clear who speaks, and the drawing is there already.
 
+**BS. How the farmer turns to another cell without leaving its own**
+1. A short press turns, a longer one walks: nothing to learn; who stands sets out a little later
+   another way.
+2. A key held to turn: no wait; it has to be found and remembered.
+3. Steps of a whole cell: exact; the whole walk is another.
+
 ## Decision
 **A3, B2, C2, D1, E1, F1, G1, H1, I1, J1, K1, L3, M2, N4, O1, P2, Q2, R2, S4, T2, U3, V1, W2,
 X3, Y4, Z2, AA2, AB4, AC2, AD2, AE1, AF2, AG2, AH4, AI2, AJ3, AK2, AL2, AM2, AN2, AO2, AP2, AQ2,
 AR2, AS2, AT3, AU2, AV2, AW2, AX2, AY2, AZ2, BA3, BB2, BC2, BD1, BE1, BF2, BG1, BH2,
-BI1, BJ1, BK1, BL1, BM1, BN1, BO1, BP1, BQ2, BR2.**
+BI1, BJ1, BK1, BL1, BM1, BN1, BO1, BP1, BQ2, BR2, BS1.**
 The numbers are tuned with a whole game played in a test.
 
 - **The loop:** hoe a tile, plant, water, harvest, sell at the stall; the money buys seeds, tools,
@@ -486,6 +492,9 @@ The numbers are tuned with a whole game played in a test.
 - **Always on screen:** the money and the water at the top left, the seeds, what is to be built and
   the harvest at the bottom, only those there are and the seeds chosen last: nearly empty at first,
   it grows with the garden. The middle of the top is the hints'.
+- **Turning:** who stands and is told another direction turns at once, and walks after 0.12 s; who walks
+  already turns without a wait. In a tenth of a second the farmer walks nearly half a cell, enough to
+  change the one in front.
 - **Wild seeds** appear one at a time on a free cell of the meadow, up to a few; the farmer also
   starts with some, of carrots only: the others are the first things to buy.
 - **Walking:** 72 units a second, four tiles and a half, the same on a diagonal. What meets the solid

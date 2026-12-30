@@ -1,6 +1,7 @@
 {
   "farmer": {
-    "walk_speed": 72
+    "walk_speed": 72,
+    "turn_seconds": 0
   },
   "jobs": {
     "hoe_seconds": 0.6,

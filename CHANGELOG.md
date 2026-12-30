@@ -105,7 +105,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   and `orbit.state` have them under `settings`.
 - Seedling: the third game (ADR seedling-0001), at its first steps: a farmer walks a garden, a map in
   Tiled's format, with the arrows or WASD, stopped by what is solid and followed by the camera, and
-  works the cell in front, outlined. Space does what the cell asks for (hoe, water, gather, fill the
+  works the cell in front, outlined. A short press only turns, to choose another cell from there. Space does what the cell asks for (hoe, water, gather, fill the
   can at the well); a corner of the window says it first. Hoed soil takes any seed: a menu beside the
   cell asks which one, and Space plants it from then on; Enter does as Space, but asks again when
   there are several.

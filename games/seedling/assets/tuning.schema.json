@@ -25,7 +25,8 @@
       "description": "The farmer.",
       "type": "object",
       "required": [
-        "walk_speed"
+        "walk_speed",
+        "turn_seconds"
       ],
       "additionalProperties": false,
       "properties": {
@@ -34,6 +35,12 @@
           "type": "number",
           "minimum": 1,
           "maximum": 1000
+        },
+        "turn_seconds": {
+          "description": "Standing, how long a new direction is held before walking there: a shorter press only turns; 0: the farmer walks at once.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
         }
       }
     },

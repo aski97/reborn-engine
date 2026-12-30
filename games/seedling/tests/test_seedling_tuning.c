@@ -28,7 +28,7 @@ static bool read_text(rb_string text, seedling_tuning *out) {
 /* A whole document, with one part of it put in place of another. */
 static bool read_with(const char *part, const char *instead, seedling_tuning *out) {
     static const char WHOLE[] =
-        "{\"farmer\": {\"walk_speed\": 80.5},"
+        "{\"farmer\": {\"walk_speed\": 80.5, \"turn_seconds\": 0.75},"
         " \"jobs\": {\"hoe_seconds\": 0.5, \"plant_seconds\": 1.5, \"water_seconds\": 2.5,"
         " \"gather_seconds\": 3.5, \"fill_seconds\": 0, \"build_seconds\": 4.5,"
         " \"take_seconds\": 5.5},"
@@ -69,6 +69,7 @@ RB_TEST(seedling_tuning, every_number_goes_to_its_place) {
     seedling_tuning tuning;
     RB_REQUIRE(read_with("", "", &tuning));
     RB_EXPECT_NEAR(tuning.walk_speed, 80.5f, 0.0f);
+    RB_EXPECT_NEAR(tuning.turn_seconds, 0.75f, 0.0f);
     RB_EXPECT_NEAR(tuning.job_seconds[SEEDLING_ACTION_HOE], 0.5f, 0.0f);
     RB_EXPECT_NEAR(tuning.job_seconds[SEEDLING_ACTION_PLANT], 1.5f, 0.0f);
     RB_EXPECT_NEAR(tuning.job_seconds[SEEDLING_ACTION_WATER], 2.5f, 0.0f);
@@ -143,9 +144,11 @@ RB_TEST(seedling_tuning, a_file_that_is_not_whole_is_refused) {
         const char *instead;
         const char *error;
     } CASES[] = {
-        {"\"farmer\": {\"walk_speed\": 80.5},", "", "tuning.json: the file has no \"farmer\""},
-        {"{\"walk_speed\": 80.5}", "72", "tuning.json: farmer is not an object"},
-        {"\"walk_speed\": 80.5", "", "tuning.json: farmer has no \"walk_speed\""},
+        {"\"farmer\": {\"walk_speed\": 80.5, \"turn_seconds\": 0.75},", "",
+         "tuning.json: the file has no \"farmer\""},
+        {"{\"walk_speed\": 80.5, \"turn_seconds\": 0.75}", "72",
+         "tuning.json: farmer is not an object"},
+        {"\"walk_speed\": 80.5, ", "", "tuning.json: farmer has no \"walk_speed\""},
         {"walk_speed", "walk_sped", "tuning.json: farmer has an unknown \"walk_sped\""},
         {"80.5", "72, \"walk_speed\": 90", "tuning.json: farmer has \"walk_speed\" twice"},
         {"\"can\"", "\"shop\": {}, \"can\"", "tuning.json: the file has an unknown \"shop\""},

@@ -111,6 +111,27 @@ RB_TEST(seedling_rules, the_walk_has_a_time_until_it_ends) {
     RB_EXPECT_NEAR(state.farmer.walk_time, 0.0f, 0.0f);
 }
 
+/* A tap chooses the cell to work; held, it is a walk. */
+RB_TEST(seedling_rules, a_short_press_turns_on_the_spot) {
+    seedling_state state = walled((rb_vec2){20.0f, 40.0f});
+    state.tuning.turn_seconds = 3.5f * DT;
+    walk(&state, 1.0f, 0.0f, 3);
+    RB_EXPECT(state.farmer.facing == SEEDLING_FACING_RIGHT);
+    EXPECT_AT(state, 20.0f, 40.0f);
+    RB_EXPECT_NEAR(state.farmer.walk_time, 0.0f, 0.0f);
+    /* Let go, then the way it faces already: nothing to wait for. */
+    walk(&state, 0.0f, 0.0f, 1);
+    walk(&state, 1.0f, 0.0f, 1);
+    EXPECT_AT(state, 21.2f, 40.0f);
+    /* Walking, it turns without stopping. */
+    walk(&state, 0.0f, 1.0f, 1);
+    EXPECT_AT(state, 21.2f, 41.2f);
+    /* Another way, held: what is left of the step that ends the wait is walked. */
+    walk(&state, 0.0f, 0.0f, 1);
+    walk(&state, -1.0f, 0.0f, 4);
+    EXPECT_AT(state, 20.6f, 41.2f);
+}
+
 RB_TEST(seedling_rules, the_farmer_faces_where_it_walks) {
     seedling_state state = walled((rb_vec2){20.0f, 40.0f});
     RB_EXPECT(state.farmer.facing == SEEDLING_FACING_DOWN);

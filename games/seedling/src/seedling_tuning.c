@@ -21,6 +21,7 @@
 
 static const seedling_tuning_number TUNING_NUMBERS[] = {
     {RB_STRING("farmer.walk_speed"), TUNING_AT(walk_speed), false, 1.0f, 1000.0f},
+    {RB_STRING("farmer.turn_seconds"), TUNING_AT(turn_seconds), false, 0.0f, 1.0f},
     {RB_STRING("jobs.hoe_seconds"), TUNING_AT(job_seconds[SEEDLING_ACTION_HOE]), false, 0.0f,
      60.0f},
     {RB_STRING("jobs.plant_seconds"), TUNING_AT(job_seconds[SEEDLING_ACTION_PLANT]), false, 0.0f,

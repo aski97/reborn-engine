@@ -1,7 +1,8 @@
 {
   "$schema": "./tuning.schema.json",
   "farmer": {
-    "walk_speed": 72
+    "walk_speed": 72,
+    "turn_seconds": 0.12
   },
   "jobs": {
     "hoe_seconds": 0.6,

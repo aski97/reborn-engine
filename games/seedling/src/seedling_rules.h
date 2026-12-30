@@ -260,6 +260,11 @@ typedef struct seedling_stall_tuning {
 
 typedef struct seedling_tuning {
     f32 walk_speed; /* world units per second, the same in every direction */
+    /*
+     * Who stands and is told another direction turns at once and walks only after this: a short
+     * press chooses the cell to work without leaving the place. 0: it walks at once.
+     */
+    f32 turn_seconds;
     /* How long each action takes; 0: done at once, as buying always is. */
     f32 job_seconds[SEEDLING_ACTION_COUNT];
     /*
@@ -293,6 +298,8 @@ typedef struct seedling_farmer {
     rb_vec2         position; /* the middle of the feet */
     seedling_facing facing;
     f32             walk_time; /* seconds since the walk began; 0: not moving, or held by a wall */
+    f32             turn_left; /* seconds to wait, turned, before walking */
+    bool            going;     /* a direction is held and nothing is waited for: turning is free */
 } seedling_farmer;
 
 /*
