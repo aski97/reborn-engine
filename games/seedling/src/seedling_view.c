@@ -394,6 +394,21 @@ static rb_color view_white(f32 alpha) {
 }
 
 /*
+ * A piece of the interface as large as `rect`. `scale` is for one cut in nine: how large a
+ * pixel of its corners is, in units of the space.
+ */
+static void view_draw_piece(const seedling_art *art, seedling_piece piece, rb_rect rect, f32 scale,
+                            rb_renderer *renderer) {
+    const seedling_piece_region *region = &SEEDLING_PIECES[piece];
+    rb_renderer_draw_sprite(renderer, &(rb_sprite){.rect = rect,
+                                                   .texture = art->pieces,
+                                                   .source = region->source,
+                                                   .slice = region->slice,
+                                                   .slice_scale = scale,
+                                                   .color = view_white(1.0f)});
+}
+
+/*
  * A picture that stands on a cell, in its middle: what is larger rises over those
  * behind. `shift` moves it sideways, in units.
  */
@@ -691,14 +706,16 @@ static void view_draw_front(const seedling_state *state, seedling_use use, rb_re
 }
 
 /* In units. */
-#define VIEW_BAR_MARGIN 2.0f
-#define VIEW_BAR_HEIGHT 3.0f
+#define VIEW_BAR_MARGIN 1.0f
+#define VIEW_BAR_HEIGHT 5.0f
+#define VIEW_BAR_BORDER 1.0f
 
 /* The jobs that take less have no bar: the gesture says enough. */
 #define VIEW_BAR_FROM_SECONDS 1.0f
 
-/* How far the job is, at the bottom of its cell. */
-static void view_draw_job(const seedling_state *state, rb_renderer *renderer) {
+/* How far the job is, at the bottom of its cell: it fills by whole pixels of the art. */
+static void view_draw_job(const seedling_art *art, const seedling_state *state,
+                          rb_renderer *renderer) {
     if (seedling_job_seconds(state) < VIEW_BAR_FROM_SECONDS) {
         return;
     }
@@ -706,18 +723,19 @@ static void view_draw_job(const seedling_state *state, rb_renderer *renderer) {
     rb_rect       bar = {(f32)spot.x * SEEDLING_CELL + VIEW_BAR_MARGIN,
                          (f32)(spot.y + 1) * SEEDLING_CELL - VIEW_BAR_MARGIN - VIEW_BAR_HEIGHT,
                          SEEDLING_CELL - 2.0f * VIEW_BAR_MARGIN, VIEW_BAR_HEIGHT};
-    rb_renderer_draw_sprite(
-        renderer, &(rb_sprite){.rect = bar, .color = rb_color_srgb(0.15f, 0.1f, 0.12f, 0.8f)});
-    rb_rect done = {bar.x + 0.5f, bar.y + 0.5f, (bar.width - 1.0f) * seedling_job_progress(state),
-                    bar.height - 1.0f};
-    rb_renderer_draw_sprite(
-        renderer, &(rb_sprite){.rect = done, .color = rb_color_srgb(1.0f, 0.85f, 0.35f, 1.0f)});
+    const f32     inside = bar.width - 2.0f * VIEW_BAR_BORDER;
+    rb_rect       done = {bar.x + VIEW_BAR_BORDER, bar.y + VIEW_BAR_BORDER,
+                          floorf(inside * seedling_job_progress(state)),
+                          bar.height - 2.0f * VIEW_BAR_BORDER};
+    view_draw_piece(art, SEEDLING_PIECE_BAR, bar, 1.0f, renderer);
+    if (done.width > 0.0f) {
+        view_draw_piece(art, SEEDLING_PIECE_BAR_DONE, done, 1.0f, renderer);
+    }
 }
 
 /* In units; the bubble holds a picture of 16. */
 #define VIEW_BUBBLE_SIZE   22.0f
 #define VIEW_BUBBLE_BORDER 1.0f
-#define VIEW_BUBBLE_TAIL   6.0f
 #define VIEW_BUBBLE_GAP    4.0f
 
 /* Why the last action was refused, in a speech bubble whose tail points at the cell. */
@@ -726,30 +744,23 @@ static void view_draw_bubble(const seedling_art *art, const seedling_bubble *bub
     if (bubble->time_left <= 0.0f) {
         return;
     }
-    const rb_color line = rb_color_srgb(0.25f, 0.15f, 0.19f, 1.0f);
-    const rb_color paper = rb_color_srgb(1.0f, 0.97f, 0.9f, 1.0f);
-    const f32      top = (f32)bubble->spot.y * SEEDLING_CELL;
-    const f32      middle = ((f32)bubble->spot.x + 0.5f) * SEEDLING_CELL;
-    rb_rect        box = {middle - VIEW_BUBBLE_SIZE * 0.5f,
-                          bubble->below ? top + SEEDLING_CELL + VIEW_BUBBLE_GAP
-                                        : top - VIEW_BUBBLE_GAP - VIEW_BUBBLE_SIZE,
-                          VIEW_BUBBLE_SIZE, VIEW_BUBBLE_SIZE};
-    /* A square on its corner, half of it under the box, which leaves it a triangle. */
-    const f32 edge = bubble->below ? box.y : box.y + box.height;
-    rb_sprite tail = {.rect = {middle, edge, VIEW_BUBBLE_TAIL, VIEW_BUBBLE_TAIL},
-                      .centered = true,
-                      .rotation = RB_PI * 0.25f,
-                      .color = paper,
-                      .border_width = VIEW_BUBBLE_BORDER,
-                      .border_color = line};
-    rb_sprite body = {.rect = box,
-                      .color = paper,
-                      .corner_radius = 4.0f,
-                      .border_width = VIEW_BUBBLE_BORDER,
-                      .border_color = line};
-    rb_renderer_draw_sprite(renderer, &tail);
-    rb_renderer_draw_sprite(renderer, &body);
+    const f32 top = (f32)bubble->spot.y * SEEDLING_CELL;
+    const f32 left = (f32)bubble->spot.x * SEEDLING_CELL;
     const f32 inside = (VIEW_BUBBLE_SIZE - SEEDLING_CELL) * 0.5f;
+    rb_rect   box = {left - inside,
+                     bubble->below ? top + SEEDLING_CELL + VIEW_BUBBLE_GAP
+                                   : top - VIEW_BUBBLE_GAP - VIEW_BUBBLE_SIZE,
+                     VIEW_BUBBLE_SIZE, VIEW_BUBBLE_SIZE};
+    /* The tail's base covers the box's outline there: the two are one shape. */
+    seedling_piece piece =
+        bubble->below ? SEEDLING_PIECE_BUBBLE_TAIL_UP : SEEDLING_PIECE_BUBBLE_TAIL_DOWN;
+    const rb_rect source = SEEDLING_PIECES[piece].source;
+    rb_rect       tail = {box.x + (box.width - source.width) * 0.5f,
+                          bubble->below ? box.y + VIEW_BUBBLE_BORDER - source.height
+                                        : box.y + box.height - VIEW_BUBBLE_BORDER,
+                          source.width, source.height};
+    view_draw_piece(art, SEEDLING_PIECE_PANEL_PAPER, box, 1.0f, renderer);
+    view_draw_piece(art, piece, tail, 1.0f, renderer);
     view_draw_picture(art, bubble->picture, box.x + inside, box.y + inside, 1.0f, view_white(1.0f),
                       renderer);
 }
@@ -764,31 +775,31 @@ static void view_draw_bubble(const seedling_art *art, const seedling_bubble *bub
 #define VIEW_ROW_GAP    5.0f
 #define VIEW_ROW_AFTER  6.0f
 
-static rb_text_style view_text_style(const seedling_art *art, f32 unit, f32 alpha) {
+/* Paper around a row that is alone in its box, in units. */
+#define VIEW_BOX_BORDER 2.0f
+
+/* How much of a picture is seen when what it stands for cannot be had now. */
+#define VIEW_FADED 0.6f
+
+static rb_text_style view_text_style(const seedling_art *art, f32 unit, bool faded) {
     /* At its own size: a pixel of the font is a unit. */
     rb_font_metrics metrics = rb_font_get_metrics(art->font);
     return (rb_text_style){.font = art->font,
                            .size = (metrics.ascent + metrics.descent) * unit,
-                           .color = view_white(alpha),
+                           .color = faded ? SEEDLING_INK_FADED : SEEDLING_INK,
                            .align_y = RB_TEXT_ALIGN_MIDDLE};
-}
-
-static void view_draw_box(rb_rect box, f32 unit, rb_renderer *renderer) {
-    rb_renderer_draw_sprite(renderer, &(rb_sprite){.rect = box,
-                                                   .color = rb_color_srgb(0.15f, 0.1f, 0.12f, 0.8f),
-                                                   .corner_radius = 3.0f * unit});
 }
 
 /* A picture and a text in `row`, which the text never leaves. */
 static void view_draw_row(const seedling_art *art, const rb_ui_layout *layout, rb_rect row,
-                          seedling_picture picture, rb_string text, f32 alpha,
+                          seedling_picture picture, rb_string text, bool faded,
                           rb_renderer *renderer) {
-    rb_text_style style = view_text_style(art, layout->unit, alpha);
+    rb_text_style style = view_text_style(art, layout->unit, faded);
     f32           middle = rb_rect_center(row).y;
     rb_ui_layout_cut(layout, &row, RB_UI_SIDE_LEFT, VIEW_ROW_BEFORE, 0.0f);
     rb_rect slot = rb_ui_layout_cut(layout, &row, RB_UI_SIDE_LEFT, SEEDLING_CELL, VIEW_ROW_GAP);
     view_draw_picture(art, picture, slot.x, middle - SEEDLING_CELL * 0.5f * layout->unit,
-                      layout->unit, view_white(alpha), renderer);
+                      layout->unit, view_white(faded ? VIEW_FADED : 1.0f), renderer);
     rb_text_draw(renderer, row.x, middle, &style, rb_text_fit(&style, text, row.width));
 }
 
@@ -820,34 +831,37 @@ static void view_draw_use(const seedling_art *art, const seedling_bubble *bubble
         picture = view_action_picture(state, action);
     }
     const rb_ui_layout layout = seedling_input_layout(camera, window);
-    rb_text_style      style = view_text_style(art, 1.0f, 1.0f); /* measured in units */
+    rb_text_style      style = view_text_style(art, 1.0f, false); /* measured in units */
     f32 width = VIEW_ROW_BEFORE + SEEDLING_CELL + VIEW_ROW_GAP + rb_text_measure(&style, text).x +
                 VIEW_ROW_AFTER;
     rb_rect box =
-        rb_ui_layout_rect(&layout, RB_UI_ANCHOR_BOTTOM_LEFT, 4.0f, 4.0f, width, VIEW_ROW_HEIGHT);
-    view_draw_box(box, layout.unit, renderer);
+        rb_ui_layout_rect(&layout, RB_UI_ANCHOR_BOTTOM_LEFT, 4.0f, 4.0f,
+                          width + 2.0f * VIEW_BOX_BORDER, VIEW_ROW_HEIGHT + 2.0f * VIEW_BOX_BORDER);
+    view_draw_piece(art, SEEDLING_PIECE_PANEL_PAPER, box, layout.unit, renderer);
+    rb_rect row = box;
+    for (rb_ui_side side = RB_UI_SIDE_LEFT; side <= RB_UI_SIDE_BOTTOM; ++side) {
+        rb_ui_layout_cut(&layout, &row, side, VIEW_BOX_BORDER, 0.0f);
+    }
     bool refused = use == SEEDLING_USE_LACK || use == SEEDLING_USE_NOTHING;
-    view_draw_row(art, &layout, box, picture, text, refused ? 0.6f : 1.0f, renderer);
+    view_draw_row(art, &layout, row, picture, text, refused, renderer);
 }
 
 static void view_draw_menu(const seedling_art *art, const seedling_state *state,
                            const seedling_menu *menu, const rb_ui *ui, rb_renderer *renderer) {
     const f32 unit = menu->layout.unit;
-    view_draw_box(menu->box, unit, renderer);
+    view_draw_piece(art, SEEDLING_PIECE_PANEL_PAPER, menu->box, unit, renderer);
     for (u32 i = 0; i < menu->list.count; ++i) {
         const rb_ui_widget *button = &menu->list.items[i];
         rb_ui_state         look = rb_ui_get_state(ui, &menu->list, button);
         if (look == RB_UI_STATE_FOCUSED || look == RB_UI_STATE_HELD) {
-            rb_renderer_draw_sprite(
-                renderer, &(rb_sprite){.rect = button->rect,
-                                       .color = view_white(look == RB_UI_STATE_HELD ? 0.1f : 0.25f),
-                                       .corner_radius = 2.0f * unit,
-                                       .border_width = unit,
-                                       .border_color = view_white(1.0f)});
+            view_draw_piece(art,
+                            look == RB_UI_STATE_HELD ? SEEDLING_PIECE_ROW_HELD
+                                                     : SEEDLING_PIECE_ROW_FOCUSED,
+                            button->rect, unit, renderer);
         }
         view_draw_row(art, &menu->layout, button->rect,
                       view_action_picture(state, menu->actions[button->action]), button->label,
-                      look == RB_UI_STATE_DISABLED ? 0.35f : 1.0f, renderer);
+                      look == RB_UI_STATE_DISABLED, renderer);
     }
 }
 
@@ -873,7 +887,7 @@ void seedling_view_draw(const seedling_view *view, const seedling_map *map, cons
     view_draw_standing(art, map, previous, state, view->time, alpha, shown.area, renderer);
     view_draw_signs(art, map, state, view_cells_in(shown.area), renderer);
     view_draw_front(state, use, renderer);
-    view_draw_job(state, renderer);
+    view_draw_job(art, state, renderer);
     view_draw_bubble(art, &view->bubble, renderer);
     rb_renderer_set_camera(renderer, NULL);
     if (input->menu_open) {

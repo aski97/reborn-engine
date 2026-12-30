@@ -158,8 +158,10 @@ Seedling's shop and a settings page in each game
 **An interface of its own**, before the shop, the first to use it
 - [x] A font from an image of the game's, in the engine (ADR 0087); Seedling's letters, drawn first as
       the sizes of all the rest come from theirs
-- [ ] Seedling's sheet for its interface, drawn with its art and in the same style: panels, buttons
-      in their states, slots for seeds and harvest, coins, tools, a price sign, the bar of a job
+- [x] Seedling's sheet for its interface, drawn with its art and in the same style: panels, buttons
+      in their states, slots for seeds and harvest, coins, a price sign, the bar of a job (ADR
+      seedling-0001). What the menu, the corner, the bubble and the bar use is seen already, the rest
+      with the shop
 - [x] Text wrapped to a width, in the engine: the descriptions of what is for sale (ADR 0088)
 - [x] A panel that scrolls, in the engine, by the wheel, the keys and a bar, the way its contents are
       larger: seeds and tools, when they do not fit a page (ADR 0090)

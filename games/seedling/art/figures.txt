@@ -7,7 +7,7 @@
 ;
 ;   leaf l L m M    wood w W x X    stone a A n N    orange g G f F    red p P d D
 ;   cream c C e E   skin s S z Z    water i I j J    denim o O u U     violet v V q Q
-;   hair r R t T    withered 1 2 3 4                 black k
+;   hair r R t T    withered 1 2 3 4                 dark K k
 
 = carrot_sprout up 2 sway 2
 .....l..l.....

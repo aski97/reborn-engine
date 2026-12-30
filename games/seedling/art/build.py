@@ -10,14 +10,15 @@ What to change:
     figures.txt   what fits a cell: plants, obstacles, tools, seeds
     farmer.txt    the farmer
     font.txt      the letters of the interface
+    interface.txt its panels, buttons, bars and coins
     garden.txt    the map: the ground, what stands on it, the places
     shapes.py     what is drawn by code: the ground's tiles, the trees, the buildings
 
 What it writes, never changed by hand:
-    ../assets/images/{tiles,farmer,props,font}.png    ../assets/maps/garden.tmj
-    ../assets/icon.png                                ../icon/seedling.ico
-    ../src/seedling_sheets.h                          the pictures' names and the font's
-                                                      measures, for the code
+    ../assets/images/{tiles,farmer,props,font,interface}.png
+    ../assets/maps/garden.tmj    ../assets/icon.png    ../icon/seedling.ico
+    ../src/seedling_sheets.h     the pictures' names, the font's measures and colors, where the
+                                 interface's pieces are cut, for the code
 
 A new figure needs its text, then a name in the code. The build of the game does not run
 this: what is written is in the repository. Python 3.9 or later, no packages.
@@ -49,7 +50,7 @@ KEYS = {
     "h": ("hat", 0), "H": ("hat", 1), "y": ("hat", 2), "Y": ("hat", 3),
     "b": ("boot", 0), "B": ("boot", 1),
     "1": ("withered", 0), "2": ("withered", 1), "3": ("withered", 2), "4": ("withered", 3),
-    "k": ("dark", 1),
+    "K": ("dark", 0), "k": ("dark", 1),
 }
 
 
@@ -57,29 +58,39 @@ KEYS = {
 # Figures from text
 # ----------------------------------------------------------------------------
 
+def read_texts(path):
+    """By name, in the order of the file: the options and the rows of each figure."""
+    texts, rows = {}, None
+    for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+        if line.startswith("="):
+            name, *words = line[1:].split() or [""]
+            if not name.isidentifier() or name in texts:
+                raise SystemExit(f"{path.name}:{number}: '{name}' is no name, or is there twice")
+            if len(words) % 2 or not all(word.isdecimal() for word in words[1::2]):
+                raise SystemExit(f"{path.name}:{number}: {name}: after each option goes its "
+                                 f"number, 0 or more")
+            rows = []
+            texts[name] = (dict(zip(words[::2], map(int, words[1::2]))), rows)
+        elif line.strip() and not line.startswith(";"):
+            if rows is None:
+                raise SystemExit(f"{path.name}:{number}: a row before the first name")
+            rows.append(line.rstrip())
+    for name, (_, rows) in texts.items():
+        if not rows:
+            raise SystemExit(f"{path.name}: {name} has no rows")
+    return texts
+
+
 def read_figures(path, palette, width, height, every=None):
     """By name, in the order of the file: each one standing on the bottom of its cell. `every`: the
     options all of them have."""
-    figures, name, options, rows = {}, None, {}, []
-
-    def finish():
-        if name is not None:
-            figures[name] = make_figure(path, name, options, rows, palette, width, height)
-            if "sway" in options:
-                top = height - 1 - options.get("up", 0) - len(rows)
-                figures[f"{name}+sway"] = leaning(figures[name], top + options["sway"])
-
-    for line in path.read_text(encoding="utf-8").splitlines():
-        if line.startswith("= "):
-            finish()
-            words = line[2:].split()
-            name, rows = words[0], []
-            options = {**(every or {}), **dict(zip(words[1::2], map(int, words[2::2])))}
-            if name in figures:
-                raise SystemExit(f"{path.name}: two figures named {name}")
-        elif line.strip() and not line.startswith(";"):
-            rows.append(line.rstrip())
-    finish()
+    figures = {}
+    for name, (options, rows) in read_texts(path).items():
+        options = {**(every or {}), **options}
+        figures[name] = make_figure(path, name, options, rows, palette, width, height)
+        if "sway" in options:
+            top = height - 1 - options.get("up", 0) - len(rows)
+            figures[f"{name}+sway"] = leaning(figures[name], top + options["sway"])
     return figures
 
 
@@ -89,6 +100,15 @@ def make_figure(path, name, options, rows, palette, width, height):
     if left < 0 or top < 0:
         raise SystemExit(f"{path.name}: {name} does not fit {width}x{height}")
     figure = Canvas(width, height)
+    draw_rows(figure, path, name, rows, palette, left, top)
+    figure = figure.outlined()
+    if "shadow" in options:
+        figure = figure.shadowed(width / 2, height - 1.5 - options.get("up", 0),
+                                 options["shadow"], 2)
+    return figure
+
+
+def draw_rows(figure, path, name, rows, palette, left, top):
     for y, row in enumerate(rows):
         for x, key in enumerate(row):
             if key in KEYS:
@@ -96,11 +116,6 @@ def make_figure(path, name, options, rows, palette, width, height):
                 figure.put(left + x, top + y, palette[ramp][shade])
             elif key != ".":
                 raise SystemExit(f"{path.name}: {name}, row {y + 1}: no color for '{key}'")
-    figure = figure.outlined()
-    if "shadow" in options:
-        figure = figure.shadowed(width / 2, height - 1.5 - options.get("up", 0),
-                                 options["shadow"], 2)
-    return figure
 
 
 def leaning(figure, below):
@@ -120,12 +135,51 @@ def sheet(cells, columns):
 
 
 # ----------------------------------------------------------------------------
+# The interface's pieces
+# ----------------------------------------------------------------------------
+
+PIECE_CELL, PIECE_COLUMNS = 24, 8
+PIECE_SIDES = ("left", "top", "right", "bottom")
+
+
+def read_pieces(path, palette):
+    """By name: the piece, no larger than what is drawn, and its cuts."""
+    pieces = {}
+    for name, (options, rows) in read_texts(path).items():
+        around = options.pop("outline", 0)
+        cuts = [options.pop(side, 0) for side in PIECE_SIDES]
+        if options or around > 1:
+            raise SystemExit(f"{path.name}: {name}: the options are outline, 0 or 1, and "
+                             f"{', '.join(PIECE_SIDES)}")
+        columns = len(rows[0])
+        if any(len(row) != columns for row in rows):
+            raise SystemExit(f"{path.name}: {name}: rows of different lengths")
+        piece = Canvas(columns + 2 * around, len(rows) + 2 * around)
+        draw_rows(piece, path, name, rows, palette, around, around)
+        if piece.width > PIECE_CELL or piece.height > PIECE_CELL:
+            raise SystemExit(f"{path.name}: {name} is larger than {PIECE_CELL}x{PIECE_CELL}")
+        # What is left between the cuts is what stretches.
+        if cuts[0] + cuts[2] >= piece.width or cuts[1] + cuts[3] >= piece.height:
+            raise SystemExit(f"{path.name}: {name}: nothing left between the cuts")
+        pieces[name] = (piece.outlined() if around else piece, cuts)
+    return pieces
+
+
+def piece_sheet(pieces):
+    """Each at the top left of a cell."""
+    cells = [piece.crop(0, 0, PIECE_CELL, PIECE_CELL) for piece, _ in pieces.values()]
+    return sheet(cells, PIECE_COLUMNS)
+
+
+# ----------------------------------------------------------------------------
 # The font
 # ----------------------------------------------------------------------------
 
 FONT_WIDTH, FONT_HEIGHT, FONT_COLUMNS = 8, 10, 16
 # What the image does not say, for the code: see rb_asset_font_desc.
 FONT_BASELINE, FONT_SPACE, FONT_SPACING, FONT_LINE_GAP = 8, 3, 1, 1
+# On paper: the outlines' brown, and a lighter one.
+INK, INK_FADED = ("dark", 0), ("wood", 2)
 
 
 def read_font(path):
@@ -372,11 +426,23 @@ def make_map(layers, animations, width, height, places, tile_count, prop_count):
 # The header
 # ----------------------------------------------------------------------------
 
-def make_header(tiles, named, farmer, props):
+def make_header(tiles, named, farmer, props, pieces, palette):
     # With their numbers: those of the soil that follow its first have no name of their own.
     def values(prefix, names, count):
         return "".join(f"    SEEDLING_{prefix}_{name.upper()} = {i},\n"
                        for i, name in enumerate(names) if "+" not in name) + count
+
+    def region(i, name, piece, cuts):
+        numbers = (i % PIECE_COLUMNS * PIECE_CELL, i // PIECE_COLUMNS * PIECE_CELL, piece.width,
+                   piece.height)
+        source, cut = (", ".join(f"{n}.0f" for n in four) for four in (numbers, cuts))
+        return f"    [SEEDLING_PIECE_{name.upper()}] = {{{{{source}}}, {{{cut}}}}},"
+
+    regions = "\n".join(region(i, name, *piece) for i, (name, piece) in enumerate(pieces.items()))
+
+    def color(ramp, shade):
+        red, green, blue, _ = palette[ramp][shade]
+        return f"rb_color_srgb({red / 255:.3f}f, {green / 255:.3f}f, {blue / 255:.3f}f, 1.0f)"
 
     return f"""/*
  * SPDX-FileCopyrightText: 2026 Vittorio Belardo
@@ -384,11 +450,14 @@ def make_header(tiles, named, farmer, props):
  */
 
 /*
- * The pictures of Seedling's sheets, by name, and the measures of its font. Written by
- * art/build.py: change the art, not this.
+ * The pictures of Seedling's sheets, by name, the measures and colors of its font and the
+ * pieces of its interface. Written by art/build.py: change the art, not this.
  */
 #ifndef SEEDLING_SHEETS_H
 #define SEEDLING_SHEETS_H
+
+#include <reborn/core/color.h>
+#include <reborn/renderer/renderer.h>
 
 /*
  * images/tiles.png: cells of {CELL}x{CELL}. After a soil's first, which stands alone, those joined with
@@ -425,6 +494,25 @@ typedef enum seedling_prop {{
 #define SEEDLING_FONT_SPACE    {FONT_SPACE}
 #define SEEDLING_FONT_SPACING  {FONT_SPACING}
 #define SEEDLING_FONT_LINE_GAP {FONT_LINE_GAP}
+
+/* The letters on paper; faded, for what cannot be had now. */
+#define SEEDLING_INK       {color(*INK)}
+#define SEEDLING_INK_FADED {color(*INK_FADED)}
+
+/* images/interface.png: panels, buttons, bars, coins, each of a size of its own. */
+typedef enum seedling_piece {{
+{values("PIECE", pieces, f"    SEEDLING_PIECE_COUNT = {len(pieces)},")}
+}} seedling_piece;
+
+/* Where a piece is in the image, and where a frame is cut in nine to be drawn at any size. */
+typedef struct seedling_piece_region {{
+    rb_rect         source;
+    rb_sprite_slice slice; /* all 0: no cuts, stretched whole */
+}} seedling_piece_region;
+
+static const seedling_piece_region SEEDLING_PIECES[SEEDLING_PIECE_COUNT] = {{
+{regions}
+}};
 
 #endif /* SEEDLING_SHEETS_H */
 """
@@ -493,6 +581,7 @@ def main():
     farmer = read_figures(ART / "farmer.txt", palette, CELL, FARMER_HEIGHT, {"shadow": 7})
     check_farmer(farmer)
     props = shapes.props(palette)
+    pieces = read_pieces(ART / "interface.txt", palette)
     grid, places = read_garden(ART / "garden.txt")
     layers, animations = make_layers(grid, places, palette, tiles, list(props))
     garden = make_map(layers, animations, len(grid[0]), len(grid), places, len(tiles), len(props))
@@ -507,10 +596,12 @@ def main():
         images / "farmer.png": sheet(list(farmer.values()), FARMER_COLUMNS).png(),
         images / "props.png": sheet(list(props.values()), PROP_COLUMNS).png(),
         images / "font.png": sheet(read_font(ART / "font.txt"), FONT_COLUMNS).png(),
+        images / "interface.png": piece_sheet(pieces).png(),
         GAME / "assets" / "icon.png": portrait.resized(256).png(),
         GAME / "icon" / "seedling.ico": ico(portrait, (16, 20, 24, 32, 40, 48, 64, 256)),
         GAME / "assets" / "maps" / "garden.tmj": garden.encode(),
-        GAME / "src" / "seedling_sheets.h": make_header(tiles, named, farmer, props).encode(),
+        GAME / "src" / "seedling_sheets.h": make_header(tiles, named, farmer, props, pieces,
+                                                        palette).encode(),
     }
     if options.preview:
         files[options.preview] = preview(layers, tiles, props, len(grid[0])).png()
@@ -518,7 +609,8 @@ def main():
         if not path.exists() or path.read_bytes() != data:
             path.write_bytes(data)
             print("written:", path)
-    print(f"{len(tiles)} tiles, {len(farmer)} of the farmer, {len(props)} props")
+    print(f"{len(tiles)} tiles, {len(farmer)} of the farmer, {len(props)} props, "
+          f"{len(pieces)} pieces of the interface")
 
 
 if __name__ == "__main__":

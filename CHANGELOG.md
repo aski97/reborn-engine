@@ -111,7 +111,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 - Seedling: art of its own, warm and outlined in each thing's own color. The farmer, the trees and the
   buildings are taller than a cell: who is behind is covered, who is in front covers. What can be
   worked, the farmer's land and the lots, is dry grass, unlike the flowered meadow. The interface has
-  letters of its own, thick and rounded, each as wide as it is drawn. The sources of it all are
+  letters of its own, thick and rounded, each as wide as it is drawn, and is painted too: the menu, the
+  corner of the window and the bubble are paper, what is chosen is orange. The sources of it all are
   text and code in `games/seedling/art/`, the map too: `build.py` there writes the images, the icon,
   the map and the pictures' names for the code.
 - Seedling: its numbers are in `assets/tuning.json`, changed without compiling (a build only copies

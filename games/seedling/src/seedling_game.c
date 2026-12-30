@@ -355,6 +355,10 @@ static bool game_init(void *state, rb_app *app) {
             return false;
         }
     }
+    game->art.pieces = rb_assets_load_texture(assets, RB_STRING("images/interface.png"), NULL);
+    if (!rb_texture_is_valid(renderer, game->art.pieces)) {
+        return false;
+    }
     game->art.font = rb_assets_load_font(assets, RB_STRING("images/font.png"),
                                          &(rb_asset_font_desc){.baseline = SEEDLING_FONT_BASELINE,
                                                                .space_width = SEEDLING_FONT_SPACE,

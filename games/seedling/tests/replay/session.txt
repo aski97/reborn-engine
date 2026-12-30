@@ -337,6 +337,37 @@ input.tap space
 step 6
 seedling.state
 screen.capture empty_can.png
+# The menu with a row held by the mouse, the tulip's, and one that cannot be chosen: the only pumpkin
+# seed is in the ground
+seedling.restart 1
+step 2
+input.tap space
+step 40
+input.tap space
+step 2
+input.tap down
+step 2
+input.tap down
+step 2
+input.tap enter
+step 40
+input.key right down
+step 14
+input.key right up
+input.key down down
+step
+input.key down up
+input.tap space
+step 40
+input.tap enter
+step 2
+input.button left down 790 450
+step 2
+seedling.state
+screen.capture menu_held.png
+input.button left up
+step 40
+seedling.state
 # A new garden, and a walk in it
 seedling.restart 1
 step 2

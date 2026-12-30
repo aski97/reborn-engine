@@ -165,9 +165,17 @@ built on Seedling's real files.
 2. In text and code, the images written by a script: a pixel, a color, a cell of the map is a line
    changed and seen in a diff; a script to keep, and the images are not to be touched by hand.
 
+**AB. What the interface is made of**
+1. Paper, cream with a thin dark outline: the easiest to read; a large page is bare.
+2. Wood, a frame of planks around paper: like the stall and the fences; around a small box the frame
+   takes the room of what is inside.
+3. Dark soil with light letters: close to the plain boxes there were; heavy in a relaxed game.
+4. Wood for a page that is all there is to look at (the shop, the title, the pause), paper for what
+   lies over the garden (the menu, the corner, the bubble): two panels to draw.
+
 ## Decision
 **A3, B2, C2, D1, E1, F1, G1, H1, I1, J1, K1, L3, M2, N4, O1, P2, Q2, R2, S4, T2, U3, V1, W2,
-X3, Y4, Z2, AA2.** All the numbers are first values, tuned by playing.
+X3, Y4, Z2, AA2, AB4.** All the numbers are first values, tuned by playing.
 
 - **The loop:** hoe a tile, plant, water, harvest, sell at the stall; the money buys seeds, tools,
   land. The watering can holds a few doses and is filled at the well. Wild seeds, carrots, appear in
@@ -214,7 +222,10 @@ X3, Y4, Z2, AA2.** All the numbers are first values, tuned by playing.
   so that no entry changes place. No key for each tool or seed: it does not hold with more crops.
 - **The interface** is half as large as the garden's pixels, rounded up to a whole factor: it covers
   less of the garden. Its letters are ours too, strokes two pixels wide: with one they are lost beside
-  figures that have an outline.
+  figures that have an outline. On paper they are brown as the outlines, lighter for what cannot be
+  had now; what is chosen is orange. The frames are cut in nine, so their details are in the corners:
+  along a side they would become stripes. The bubble and the bar of a job are in the garden, and have
+  its pixels.
 - **Wild seeds** appear one at a time on a free cell of the meadow, up to a few; the farmer also
   starts with some of each kind.
 - **Walking:** 72 units a second, four tiles and a half, the same on a diagonal. What meets the solid
@@ -267,11 +278,12 @@ X3, Y4, Z2, AA2.** All the numbers are first values, tuned by playing.
   land and the lots are dry grass, the meadow green and full of flowers.
 - **Time stands still** while the game is paused, the menu or the stall's shop is open, or the game is
   closed.
-- **The art:** `art/` has the palette, the figures, the letters and the map as text, a character a pixel
-  or a cell, and what is drawn by code, the ground's tiles, the trees, the buildings. `art/build.py`
-  writes the images, the icon, the map in Tiled's format and `src/seedling_sheets.h`, the pictures'
-  names and the font's measures for the code: no cell is counted by hand. It needs Python alone, and
-  only who changes the art runs it: what it writes is in the repository.
+- **The art:** `art/` has the palette, the figures, the letters, the interface and the map as text, a
+  character a pixel or a cell, and what is drawn by code, the ground's tiles, the trees, the
+  buildings. `art/build.py` writes the images, the icon, the map in Tiled's format and
+  `src/seedling_sheets.h`, the pictures' names, the font's measures and colors, the frames' cuts
+  for the code: no cell is counted by hand. It needs Python alone, and only who changes the art runs
+  it: what it writes is in the repository.
 - **What covers what:** the ground and the hoed soil first, then what stands, row by row from the far
   one, the farmer among them: behind a tree it is covered, in front it covers. Over everything what
   must always be read: the wild seeds behind a tree, the drops of the thirsty plants, the

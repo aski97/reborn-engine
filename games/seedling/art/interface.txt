@@ -1,0 +1,169 @@
+; The pieces of the interface, a character a pixel, with the keys of figures.txt and the hat's,
+; h H y Y. After "=" the name, which the code uses in capitals: SEEDLING_PIECE_PANEL_PAPER.
+; "left", "top", "right" and "bottom" say where a frame is cut in nine, in pixels from each side:
+; the corners keep their shape, what is left between them stretches to the size of what is
+; drawn, so there a detail would become a stripe. Without cuts a piece is stretched whole.
+; "outline 1" adds the outline by itself, a pixel around. Up to 24x24.
+;
+;   Wood is for a page that is all there is to look at; paper for what lies over the garden.
+
+= panel_paper left 3 top 3 right 3 bottom 3
+...K...
+..KcK..
+.KcccK.
+KcccccK
+.KeeeK.
+..KeK..
+...K...
+
+= panel_wood left 10 top 10 right 10 bottom 10
+..KKKKKKKKKKKKKKKKK..
+.KwwwwwwwxwxwwwwwwwK.
+KWWWWWWWWxWxWWWWWWWWK
+KWWXWWWWWxWxWWWWWXWWK
+KWWWWWWWWxWxWWWWWWWWK
+KWWWWWXXXXXXXXXWWWWWK
+KWWWWXCCCCCCCCCXWWWWK
+KWWWWXcccccccccXWWWWK
+KWWWWXcccccccccXWWWWK
+KxxxxXcccccccccXxxxxK
+KWWWWXcccccccccXWWWWK
+KxxxxXcccccccccXxxxxK
+KWWWWXcccccccccXWWWWK
+KWWWWXcccccccccXWWWWK
+KWWWWWXXXXXXXXXWWWWWK
+KWWWWWWWWWWWWWWWWWWWK
+KWWXWWWWWXWXWWWWWXWWK
+KWWWWWWWWXWXWWWWWWWWK
+KxxxxxxxxXxXxxxxxxxxK
+.KxxxxxxxXxXxxxxxxxK.
+..KKKKKKKKKKKKKKKKK..
+
+; On the upper side of a page.
+= title_board left 5 top 5 right 5 bottom 4
+..KKKKKKK..
+.KwwwwwwwK.
+KWWWWWWWWWK
+KWWXWWWXWWK
+KWWWWWWWWWK
+KWWWWWWWWWK
+KWWWWWWWWWK
+KxxxxxxxxxK
+.KxxxxxxxK.
+..KKKKKKK..
+
+; In the order of rb_ui_state.
+= button_idle left 2 top 3 right 2 bottom 3
+..K..
+.KwK.
+KWWWK
+KWWWK
+KxxxK
+.KxK.
+..K..
+
+= button_focused left 2 top 3 right 2 bottom 3
+..K..
+.KgK.
+KGGGK
+KGGGK
+KfffK
+.KfK.
+..K..
+
+= button_held left 2 top 3 right 2 bottom 3
+.....
+..K..
+.KXK.
+KxxxK
+KxxxK
+.KxK.
+..K..
+
+= button_disabled left 2 top 3 right 2 bottom 3
+..E..
+.EeE.
+EeeeE
+EeeeE
+EeeeE
+.EeE.
+..E..
+
+; Behind a row of a list, focused or held: the others have the bare paper.
+= row_focused left 2 top 2 right 2 bottom 2
+..f..
+.fgf.
+fgggf
+.fgf.
+..f..
+
+= row_held left 2 top 2 right 2 bottom 2
+..F..
+.FGF.
+FGGGF
+.FGF.
+..F..
+
+; Holds a picture of 16x16: seeds, harvest, tools.
+= slot left 2 top 2 right 2 bottom 2
+..E..
+.EeE.
+ECCCE
+.ECE.
+..E..
+
+; The price of a lot, in the garden: as wide as the number.
+= sign_board left 2 top 2 right 2 bottom 3
+.KKK.
+KwwwK
+KWWWK
+KWWWK
+KxxxK
+KxxxK
+.KKK.
+
+= sign_post outline 1
+Wx
+Wx
+Wx
+Wx
+Wx
+Wx
+Wx
+Wx
+Wx
+
+= coin outline 1
+..hhhh..
+.hhHHHH.
+hhHyyHHH
+hHHyHHHy
+hHHyHHHy
+HHHyyHHy
+.HHHHHy.
+..Hyyy..
+
+; How far a job is: what is done stretches along the groove, inside its outline.
+= bar left 1 top 1 right 1 bottom 1
+.k.
+kTk
+.k.
+
+= bar_done
+g
+g
+G
+
+; The tail of a bubble: down from its lower edge, or up from its upper one when the bubble is
+; below its cell. As wide as an even number of pixels, like a cell, or it would not be centered.
+= bubble_tail_down
+KeeeeeeK
+.KeeeeK.
+..KeeK..
+...KK...
+
+= bubble_tail_up
+...KK...
+..KccK..
+.KccccK.
+KccccccK

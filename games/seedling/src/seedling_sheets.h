@@ -4,11 +4,14 @@
  */
 
 /*
- * The pictures of Seedling's sheets, by name, and the measures of its font. Written by
- * art/build.py: change the art, not this.
+ * The pictures of Seedling's sheets, by name, the measures and colors of its font and the
+ * pieces of its interface. Written by art/build.py: change the art, not this.
  */
 #ifndef SEEDLING_SHEETS_H
 #define SEEDLING_SHEETS_H
+
+#include <reborn/core/color.h>
+#include <reborn/renderer/renderer.h>
 
 /*
  * images/tiles.png: cells of 16x16. After a soil's first, which stands alone, those joined with
@@ -121,5 +124,57 @@ typedef enum seedling_prop {
 #define SEEDLING_FONT_SPACE    3
 #define SEEDLING_FONT_SPACING  1
 #define SEEDLING_FONT_LINE_GAP 1
+
+/* The letters on paper; faded, for what cannot be had now. */
+#define SEEDLING_INK       rb_color_srgb(0.290f, 0.184f, 0.227f, 1.0f)
+#define SEEDLING_INK_FADED rb_color_srgb(0.576f, 0.353f, 0.224f, 1.0f)
+
+/* images/interface.png: panels, buttons, bars, coins, each of a size of its own. */
+typedef enum seedling_piece {
+    SEEDLING_PIECE_PANEL_PAPER = 0,
+    SEEDLING_PIECE_PANEL_WOOD = 1,
+    SEEDLING_PIECE_TITLE_BOARD = 2,
+    SEEDLING_PIECE_BUTTON_IDLE = 3,
+    SEEDLING_PIECE_BUTTON_FOCUSED = 4,
+    SEEDLING_PIECE_BUTTON_HELD = 5,
+    SEEDLING_PIECE_BUTTON_DISABLED = 6,
+    SEEDLING_PIECE_ROW_FOCUSED = 7,
+    SEEDLING_PIECE_ROW_HELD = 8,
+    SEEDLING_PIECE_SLOT = 9,
+    SEEDLING_PIECE_SIGN_BOARD = 10,
+    SEEDLING_PIECE_SIGN_POST = 11,
+    SEEDLING_PIECE_COIN = 12,
+    SEEDLING_PIECE_BAR = 13,
+    SEEDLING_PIECE_BAR_DONE = 14,
+    SEEDLING_PIECE_BUBBLE_TAIL_DOWN = 15,
+    SEEDLING_PIECE_BUBBLE_TAIL_UP = 16,
+    SEEDLING_PIECE_COUNT = 17,
+} seedling_piece;
+
+/* Where a piece is in the image, and where a frame is cut in nine to be drawn at any size. */
+typedef struct seedling_piece_region {
+    rb_rect         source;
+    rb_sprite_slice slice; /* all 0: no cuts, stretched whole */
+} seedling_piece_region;
+
+static const seedling_piece_region SEEDLING_PIECES[SEEDLING_PIECE_COUNT] = {
+    [SEEDLING_PIECE_PANEL_PAPER] = {{0.0f, 0.0f, 7.0f, 7.0f}, {3.0f, 3.0f, 3.0f, 3.0f}},
+    [SEEDLING_PIECE_PANEL_WOOD] = {{24.0f, 0.0f, 21.0f, 21.0f}, {10.0f, 10.0f, 10.0f, 10.0f}},
+    [SEEDLING_PIECE_TITLE_BOARD] = {{48.0f, 0.0f, 11.0f, 10.0f}, {5.0f, 5.0f, 5.0f, 4.0f}},
+    [SEEDLING_PIECE_BUTTON_IDLE] = {{72.0f, 0.0f, 5.0f, 7.0f}, {2.0f, 3.0f, 2.0f, 3.0f}},
+    [SEEDLING_PIECE_BUTTON_FOCUSED] = {{96.0f, 0.0f, 5.0f, 7.0f}, {2.0f, 3.0f, 2.0f, 3.0f}},
+    [SEEDLING_PIECE_BUTTON_HELD] = {{120.0f, 0.0f, 5.0f, 7.0f}, {2.0f, 3.0f, 2.0f, 3.0f}},
+    [SEEDLING_PIECE_BUTTON_DISABLED] = {{144.0f, 0.0f, 5.0f, 7.0f}, {2.0f, 3.0f, 2.0f, 3.0f}},
+    [SEEDLING_PIECE_ROW_FOCUSED] = {{168.0f, 0.0f, 5.0f, 5.0f}, {2.0f, 2.0f, 2.0f, 2.0f}},
+    [SEEDLING_PIECE_ROW_HELD] = {{0.0f, 24.0f, 5.0f, 5.0f}, {2.0f, 2.0f, 2.0f, 2.0f}},
+    [SEEDLING_PIECE_SLOT] = {{24.0f, 24.0f, 5.0f, 5.0f}, {2.0f, 2.0f, 2.0f, 2.0f}},
+    [SEEDLING_PIECE_SIGN_BOARD] = {{48.0f, 24.0f, 5.0f, 7.0f}, {2.0f, 2.0f, 2.0f, 3.0f}},
+    [SEEDLING_PIECE_SIGN_POST] = {{72.0f, 24.0f, 4.0f, 11.0f}, {0.0f, 0.0f, 0.0f, 0.0f}},
+    [SEEDLING_PIECE_COIN] = {{96.0f, 24.0f, 10.0f, 10.0f}, {0.0f, 0.0f, 0.0f, 0.0f}},
+    [SEEDLING_PIECE_BAR] = {{120.0f, 24.0f, 3.0f, 3.0f}, {1.0f, 1.0f, 1.0f, 1.0f}},
+    [SEEDLING_PIECE_BAR_DONE] = {{144.0f, 24.0f, 1.0f, 3.0f}, {0.0f, 0.0f, 0.0f, 0.0f}},
+    [SEEDLING_PIECE_BUBBLE_TAIL_DOWN] = {{168.0f, 24.0f, 8.0f, 4.0f}, {0.0f, 0.0f, 0.0f, 0.0f}},
+    [SEEDLING_PIECE_BUBBLE_TAIL_UP] = {{0.0f, 48.0f, 8.0f, 4.0f}, {0.0f, 0.0f, 0.0f, 0.0f}},
+};
 
 #endif /* SEEDLING_SHEETS_H */
