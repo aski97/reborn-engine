@@ -12,6 +12,8 @@
 #include <reborn/text/text.h>
 #include <reborn/ui/ui.h>
 
+#include "seedling_names.h"
+
 /* A row, in units: the picture between two spaces, the text, a space. */
 #define INTERFACE_ROW_HEIGHT 20.0f
 #define INTERFACE_ROW_BEFORE 3.0f
@@ -90,23 +92,33 @@ u32 seedling_interface_get_goods(const seedling_state *state, const seedling_inp
                       input->choice.plant == (seedling_plant)plant;
         if (state->seeds[plant] > 0 || chosen) {
             out[count++] = (seedling_good){
+                .kind = SEEDLING_GOOD_SEEDS,
                 .picture = seedling_art_tile(seedling_art_plant((seedling_plant)plant)->seeds),
                 .count = state->seeds[plant],
                 .chosen = chosen};
         }
     }
+    for (u32 building = SEEDLING_BUILDING_NONE + 1; building < SEEDLING_BUILDING_COUNT;
+         ++building) {
+        if (state->buildings[building] > 0) {
+            out[count++] =
+                (seedling_good){.kind = SEEDLING_GOOD_BUILDING,
+                                .picture = seedling_art_building((seedling_building)building),
+                                .count = state->buildings[building]};
+        }
+    }
     for (u32 plant = SEEDLING_PLANT_NONE + 1; plant < SEEDLING_PLANT_COUNT; ++plant) {
         if (state->harvest[plant] > 0) {
             out[count++] = (seedling_good){
+                .kind = SEEDLING_GOOD_HARVEST,
                 .picture = seedling_art_tile(seedling_art_plant((seedling_plant)plant)->ripe),
-                .count = state->harvest[plant],
-                .harvest = true};
+                .count = state->harvest[plant]};
         }
     }
     return count;
 }
 
-/* A picture and its number, in units; more space between the seeds and the harvest. */
+/* A picture and its number, in units; more space between a kind and the next. */
 #define INTERFACE_COUNT_GAP   2.0f
 #define INTERFACE_COUNT_AFTER 4.0f
 #define INTERFACE_GOODS_AFTER 12.0f
@@ -162,14 +174,14 @@ static void interface_draw_purse(const seedling_art *art, const seedling_state *
 
 /* Between two goods. */
 static f32 interface_good_gap(const seedling_good *good, const seedling_good *next) {
-    return good->harvest == next->harvest ? INTERFACE_COUNT_AFTER : INTERFACE_GOODS_AFTER;
+    return good->kind == next->kind ? INTERFACE_COUNT_AFTER : INTERFACE_GOODS_AFTER;
 }
 
 /* Around the seeds chosen, in units. */
 #define INTERFACE_CHOSEN_ASIDE 2.0f
 
 /*
- * The seeds and the harvest, in the middle of the bottom, or as near as the box of what
+ * What the farmer carries, in the middle of the bottom, or as near as the box of what
  * Space does allows in a narrow window. The seeds chosen are marked, faded when they have run
  * out. No box for who has nothing.
  */
@@ -214,19 +226,20 @@ static void interface_draw_goods(const seedling_art *art, const seedling_state *
 
 /*
  * What Space would do, what is missing for it, or the job under way, at the bottom
- * left; with none of them why the last thing asked was refused, as long as its bubble
- * lasts, or no box.
+ * left; but why the last thing asked was refused, as long as its bubble lasts: a picture
+ * alone may not be understood. With nothing to say, no box.
  */
 static void interface_draw_use(const seedling_art *art, const seedling_bubble *bubble,
                                const seedling_state *state, seedling_use use,
                                seedling_action action, const rb_ui_layout *layout, rb_arena *frame,
                                rb_renderer *renderer) {
-    if (use == SEEDLING_USE_NOTHING && bubble->time_left <= 0.0f) {
+    const bool answers = bubble->time_left > 0.0f && !state->job.active;
+    if (use == SEEDLING_USE_NOTHING && !answers) {
         return;
     }
     rb_string        text;
     seedling_picture picture;
-    if (use == SEEDLING_USE_NOTHING) {
+    if (answers) {
         text = bubble->says;
         picture = bubble->picture;
     } else if (use == SEEDLING_USE_LACK) {
@@ -257,7 +270,7 @@ static void interface_draw_use(const seedling_art *art, const seedling_bubble *b
     for (rb_ui_side side = RB_UI_SIDE_LEFT; side <= RB_UI_SIDE_BOTTOM; ++side) {
         rb_ui_layout_cut(layout, &row, side, INTERFACE_BOX_BORDER, 0.0f);
     }
-    bool refused = use == SEEDLING_USE_LACK || use == SEEDLING_USE_NOTHING;
+    bool refused = answers || use == SEEDLING_USE_LACK;
     interface_draw_row(art, layout, row, picture, text, refused, renderer);
 }
 
@@ -276,7 +289,7 @@ static void interface_draw_menu(const seedling_art *art, const seedling_state *s
         }
         interface_draw_row(art, &menu->layout, button->rect,
                            seedling_art_action(state, menu->actions[button->action]), button->label,
-                           look == RB_UI_STATE_DISABLED, renderer);
+                           !seedling_can_act(state, menu->actions[button->action]), renderer);
     }
 }
 
@@ -418,6 +431,8 @@ static seedling_picture page_ware_picture(const seedling_state *state, seedling_
     case SEEDLING_ORDER_TOOL:
         return seedling_art_tool(order.tool, state->tools[order.tool] +
                                                  (seedling_is_for_sale(state, order) ? 1u : 0u));
+    case SEEDLING_ORDER_BUILDING:
+        return seedling_art_building(order.building);
     case SEEDLING_ORDER_PUT:
     case SEEDLING_ORDER_TAKE:
     case SEEDLING_ORDER_FILL:

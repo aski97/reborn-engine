@@ -10,9 +10,11 @@
 
 static const seedling_tuning TUNING = {
     .can_doses = {8, 24, 60},
+    .sprinkler_reach = 6,
     .stall = {{.shelf_room = 24},
-              {.shelf_room = 36, .customer_seconds = 5.0f, .price = 500},
-              {.shelf_room = 48, .customer_seconds = 3.0f, .price = 2000}},
+              {.shelf_room = 36, .customer_seconds = 5.0f, .customer_most = 5, .price = 500},
+              {.shelf_room = 48, .customer_seconds = 3.0f, .customer_most = 8, .price = 2000}},
+    .building_price = {[SEEDLING_BUILDING_SPRINKLER] = 400, [SEEDLING_BUILDING_WELL] = 1000},
     .tool_price = {[SEEDLING_TOOL_CAN] = {0, 300, 1500}, [SEEDLING_TOOL_SCYTHE] = {800}},
     .plants =
         {[SEEDLING_PLANT_CARROT] = {.grow_seconds = 40.0f, .yield = 3, .seed_price = 5, .price = 4},
@@ -157,8 +159,12 @@ RB_TEST(seedling_page, each_tab_of_the_shop_has_its_wares) {
     RB_EXPECT_EQ_STR(seedling_page_get_first(&page), "can");
 
     page = shop_of(&at, SEEDLING_TAB_GARDEN, 0.0f);
-    RB_EXPECT_EQ_UINT(page.row_count, 1);
+    RB_REQUIRE_EQ_UINT(page.row_count, 3);
     RB_EXPECT_EQ_STR(find(&page, "stall")->label, "500");
+    RB_EXPECT_EQ_STR(find(&page, "sprinkler")->label, "400");
+    RB_EXPECT_EQ_STR(find(&page, "well")->label, "1000");
+    /* How many are still to be built. */
+    RB_EXPECT_EQ_STR(page.rows[1].name, "sprinkler (0)");
 }
 
 /* The player finds everything where it was: only the rows change. */
@@ -205,7 +211,7 @@ RB_TEST(seedling_page, a_ware_becomes_the_next_one) {
     RB_EXPECT_EQ_UINT(page.row_count, SEEDLING_TOOL_COUNT - 1);
     page = shop_of(&at, SEEDLING_TAB_GARDEN, 0.0f);
     RB_EXPECT(find(&page, "stall") == NULL);
-    RB_EXPECT_EQ_STR(seedling_page_get_first(&page), "tab_garden");
+    RB_EXPECT_EQ_STR(seedling_page_get_first(&page), "sprinkler");
 }
 
 RB_TEST(seedling_page, a_ware_says_what_it_does_and_what_is_missing) {
@@ -225,7 +231,12 @@ RB_TEST(seedling_page, a_ware_says_what_it_does_and_what_is_missing) {
     const seedling_order enlarge = {.type = SEEDLING_ORDER_ENLARGE};
     at.state.money = 500;
     RB_EXPECT_EQ_STR(seedling_page_describe(&at.state, enlarge, &at.frame),
-                     "Shelves for 36, and a customer every 5 seconds.");
+                     "Shelves for 36, and a customer every 5 seconds, who buys up to 5.");
+    const seedling_order sprinkler = {.type = SEEDLING_ORDER_BUILDING,
+                                      .building = SEEDLING_BUILDING_SPRINKLER};
+    RB_EXPECT_EQ_STR(seedling_page_describe(&at.state, sprinkler, &at.frame),
+                     "Waters the 8 cells around it, if a well or a pond is within 6 cells. "
+                     "Built in hoed soil, with Enter.");
 }
 
 /* The smallest window shows part of the rows; what is out of the panel is not to press there. */

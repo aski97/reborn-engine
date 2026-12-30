@@ -66,6 +66,16 @@ seedling_picture seedling_art_tool(seedling_tool tool, u32 level) {
     return seedling_art_tile(level == 0 ? SEEDLING_TILE_HAND : ART_TOOLS[tool][level - 1]);
 }
 
+static const seedling_tile ART_BUILDINGS[SEEDLING_BUILDING_COUNT] = {
+    [SEEDLING_BUILDING_SPRINKLER] = SEEDLING_TILE_SPRINKLER,
+    [SEEDLING_BUILDING_WELL] = SEEDLING_TILE_WELL,
+};
+
+seedling_picture seedling_art_building(seedling_building building) {
+    RB_ASSERT(seedling_is_building(building));
+    return seedling_art_tile(ART_BUILDINGS[building]);
+}
+
 seedling_picture seedling_art_action(const seedling_state *state, seedling_action action) {
     if (action.type == SEEDLING_ACTION_PLANT) {
         return seedling_art_tile(ART_PLANTS[action.plant].seeds);
@@ -84,6 +94,9 @@ seedling_picture seedling_art_action(const seedling_state *state, seedling_actio
         return seedling_art_tool(SEEDLING_TOOL_SCYTHE, state->tools[SEEDLING_TOOL_SCYTHE]);
     case SEEDLING_ACTION_BUY:
         return seedling_art_tile(SEEDLING_TILE_SIGN);
+    case SEEDLING_ACTION_BUILD:
+        return seedling_art_building(action.building);
+    case SEEDLING_ACTION_TAKE:
     case SEEDLING_ACTION_GATHER:
     case SEEDLING_ACTION_PULL:
     case SEEDLING_ACTION_PLANT:
@@ -108,6 +121,8 @@ seedling_picture seedling_art_refusal(const seedling_state *state, seedling_refu
         return seedling_art_tile(SEEDLING_TILE_HOE_CROSSED);
     case SEEDLING_REFUSAL_MONEY:
         return seedling_art_tile(SEEDLING_TILE_SIGN);
+    case SEEDLING_REFUSAL_FAR_FROM_WATER:
+        return seedling_art_building(SEEDLING_BUILDING_WELL);
     case SEEDLING_REFUSAL_SEEDS:
     case SEEDLING_REFUSAL_NONE:
         break;

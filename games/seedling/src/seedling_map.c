@@ -11,6 +11,8 @@
 #include <reborn/core/assert.h>
 #include <reborn/core/log.h>
 
+#include "seedling_names.h"
+
 #define MAP_PATH RB_STRING("maps/garden.tmj")
 
 /* False (logged) when there is no such layer of tiles. */

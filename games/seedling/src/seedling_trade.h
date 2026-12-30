@@ -26,16 +26,18 @@ typedef enum seedling_order_type {
     SEEDLING_ORDER_OPEN, /* the stall, with something on its shelves */
     SEEDLING_ORDER_CLOSE,
     /* These cost money, seedling_order_price: */
-    SEEDLING_ORDER_UNLOCK,  /* `plant`: from then on its seeds are for sale */
-    SEEDLING_ORDER_SEEDS,   /* `count` of `plant` */
-    SEEDLING_ORDER_ENLARGE, /* the stall, by a level */
-    SEEDLING_ORDER_TOOL,    /* `tool`, or the next better one */
+    SEEDLING_ORDER_UNLOCK,   /* `plant`: from then on its seeds are for sale */
+    SEEDLING_ORDER_SEEDS,    /* `count` of `plant` */
+    SEEDLING_ORDER_ENLARGE,  /* the stall, by a level */
+    SEEDLING_ORDER_TOOL,     /* `tool`, or the next better one */
+    SEEDLING_ORDER_BUILDING, /* one `building`, carried until it is built */
 } seedling_order_type;
 
 typedef struct seedling_order {
     seedling_order_type type;
     seedling_plant      plant;
     seedling_tool       tool;
+    seedling_building   building;
     u32                 count; /* PUT, TAKE, SEEDS */
 } seedling_order;
 
@@ -57,5 +59,8 @@ bool seedling_run_order(seedling_state *state, seedling_order order);
 
 /* "put", "unlock"... */
 rb_string seedling_order_name(seedling_order_type type);
+
+/* What the order is about, whatever level it is at: "tulip", "can", "sprinkler", "stall". */
+rb_string seedling_order_subject(seedling_order order);
 
 #endif /* SEEDLING_TRADE_H */

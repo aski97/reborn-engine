@@ -190,7 +190,7 @@ built on Seedling's real files.
    does, but punishes who sells a lot.
 
 **AF. In what order the garden grows**
-1. Tools and land, then sprinklers: by hand a farmer keeps 24-40 cells watered, and 142 are free from
+1. Tools and land, then sprinklers: by hand a farmer keeps 24-40 cells watered, and more are free from
    the start, so land would be bought that nobody can work.
 2. Water first, then land, when there is a use for it.
 
@@ -224,7 +224,8 @@ built on Seedling's real files.
 
 **AL. How much a customer buys**
 1. A piece: simple; the stall sells one every 8 seconds, however much is grown.
-2. One to three of its kind, or what there is: a larger garden has who buys what it grows.
+2. Some of its kind, more at a larger stall, or what there is: a larger garden has who buys what it
+   grows.
 
 **AM. Where seeds and tools are bought**
 1. In a page of the stall: a single place; who sells flowers also sells axes.
@@ -266,10 +267,28 @@ built on Seedling's real files.
 4. The categories in a column at the left: room for ten; the rows lose the width they need in a small
    window.
 
+**AU. Where a sprinkler has its water from**
+1. Nowhere, it waters wherever it is: simple; once there are a few, a well is worth nothing.
+2. A well or a pond within some cells: where to build is a choice, and wells have a second use; a
+   rule more to make plain.
+
+**AV. How something is built**
+1. In a mode of its own, a cursor on the garden: made for large things; another screen to learn.
+2. As a seed is planted: bought, carried, put in hoed soil from the same menu. Nothing new to learn.
+
+**AW. What was built in the wrong place**
+1. Stays there: a mistake costs its price.
+2. Is taken back for nothing, from a menu: the garden can be laid out again as it grows.
+
+**AX. What a lot is for**, when the first land has more cells than are needed
+1. Soil of its own, better or for other plants: a reason that is felt; a rule more, and more to draw.
+2. More room, because it runs out: larger stalls sell more, the plants worth more take longer, the
+   first land is half under trees, stones, trunks and boulders. Only numbers and the map change.
+
 ## Decision
 **A3, B2, C2, D1, E1, F1, G1, H1, I1, J1, K1, L3, M2, N4, O1, P2, Q2, R2, S4, T2, U3, V1, W2,
 X3, Y4, Z2, AA2, AB4, AC2, AD2, AE1, AF2, AG2, AH4, AI2, AJ3, AK2, AL2, AM2, AN2, AO2, AP2, AQ2,
-AR2, AS2, AT3.** All the numbers are first values, tuned by playing.
+AR2, AS2, AT3, AU2, AV2, AW2, AX2.** The numbers are tuned with a whole game played in a test.
 
 - **The loop:** hoe a tile, plant, water, harvest, sell at the stall; the money buys seeds, tools,
   land. The watering can holds a few doses and is filled at the well. Wild seeds, carrots, appear in
@@ -281,7 +300,7 @@ AR2, AS2, AT3.** All the numbers are first values, tuned by playing.
 | Carrots alone | What a plant is worth | The tulip's seeds, later the pumpkin's |
 | By hand, a tile at a time | The water | Two better cans, each larger and wider |
 | More harvest than room for it | The stall | A larger one: more shelves, more customers |
-| All the cells a farmer can water | The farmer's time | Sprinklers that water by themselves |
+| All the cells a farmer can water | The farmer's time | Sprinklers, and wells to feed them |
 | The clean soil all worked | The trees, the stones, the space | An axe, a pickaxe, more land |
 
 - **Plants:**
@@ -289,33 +308,44 @@ AR2, AS2, AT3.** All the numbers are first values, tuned by playing.
 | Plant | Unlocked for | Seed | Gives | Sold for, each | Grows in |
 |---|---|---|---|---|---|
 | Carrot | - | 5 | 3 | 4 | 40 s |
-| Tulip | 150 | 20 | 2 | 28 | 90 s |
-| Pumpkin | 1200 | 100 | 2 | 150 | 4 min |
+| Tulip | 150 | 12 | 2 | 28 | 150 s |
+| Pumpkin | 1500 | 40 | 2 | 90 | 8 min |
 
 - **What else is bought:**
 
 | | Price | What it does |
 |---|---|---|
-| Better can | 300 | 24 doses in place of 8, 3 cells side by side |
-| Best can | 1500 | 60 doses, 5 cells |
-| Larger stall | 500 | 36 pieces in place of 24, a customer every 5 s in place of 8 |
-| Largest stall | 2000 | 48 pieces, a customer every 3 s |
+| Better can | 250 | 24 doses in place of 8, 3 cells side by side |
+| Best can | 2000 | 60 doses, 5 cells |
+| Larger stall | 500 | 60 pieces, not 24; a customer every 5 s, not 7, for up to 5, not 3 |
+| Largest stall | 3500 | 160 pieces; a customer every 3 s, for up to 8 |
 | Axe, pickaxe | 600 each | Trees; stones |
-| Better axe, pickaxe | 2500 each | Large trunks; boulders; the rest in half the time |
-| Scythe | 800 | Brambles |
-| A lot | 1500 | Twice as much after each one bought |
+| Better axe, pickaxe | 4000 each | Large trunks; boulders; the rest in half the time |
+| Scythe | 1500 | Brambles |
+| Sprinkler | 300 | Waters the 8 cells around it |
+| Well | 800 | Fills the can, and feeds the sprinklers up to 6 cells away |
+| A lot | 2000 | Half as much again after each one bought |
 
-  With one piece a plant and one piece a customer, a dozen cells gave all that could be sold, and
-  better cans were not worth buying. As it is, the largest stall sells what about 27 cells give. The
-  first land has 142 clean ones, so a lot earns nothing yet: that is for when the numbers are tuned.
+- **The whole game, played in a test** by a player that is never distracted, on the game's map and with
+  its numbers: all is bought in 63 to 73 minutes, so about an hour and a half for a person, and the
+  longest wait between two purchases is of 6 to 9. What it showed, and what was changed for it:
+  - Land did not run out: 40 cells grew all that was sold. Now more pumpkins are asked for, which
+    take land and little work, and the first land has 69 clean cells and 57 that ask for better tools.
+    Without the lots it runs out around the fiftieth minute, and about 100 cells are sown at the most,
+    in place of 150 or more.
+  - The farmer's time is then the limit. That is what sprinklers are worth: after an hour and a half
+    the garden has earned from 1.3 to 1.7 times what it does without them, their cost taken away.
+  - The lots do not pay back in that time: with the better tools the first land alone earns as much.
+    They are room, not more money; new crops may change this.
+  - Hoeing takes 4 minutes in a hundred: a hoe that works several cells is not missed.
 
 - **Water**, for a plant not yet ripe:
 
 | State | What happens | Lasts |
 |---|---|---|
-| Watered | It grows | 30 s a watering |
-| Thirsty | It stands still | 60 s |
-| Dying | It stands still, darker | 30 s |
+| Watered | It grows | 60 s a watering |
+| Thirsty | It stands still | 75 s |
+| Dying | It stands still, darker | 45 s |
 | Dead | The seed is lost; it takes up its tile | Until removed |
 
   Watered while thirsty or dying, it goes on from where it stopped. Removing a dead plant leaves the
@@ -325,13 +355,21 @@ AR2, AS2, AT3.** All the numbers are first values, tuned by playing.
   just planted begins where a watering ends); thirsty and dying are worked out from these. Dead is
   kept: other numbers do not bring a plant back, nor water one.
 - **Working a cell:** hoe, water, gather (what is ripe, what is dead, wild seeds), plant one of the
-  three, clear an obstacle; at the well, fill the can; at a lot, buy it. The rules take an action and
-  find the cell themselves; what cannot be done does nothing, and the outline of the cell says it
-  before. What is done in a page, at the stall and in the shop, is an order: it takes no time and
-  needs no cell.
+  three, build, take back what was built, clear an obstacle; at a well, fill the can; at a lot, buy
+  it. The rules take an action and find the cell themselves; what cannot be done does nothing, and
+  the outline of the cell says it before. What is done in a page, at the stall and in the shop, is
+  an order: it takes no time and needs no cell.
 - **A wide can** waters the cell in front if it has something to water, then the nearest beside it, as
   long as there is water: a dose a plant, none where nothing drinks. The cells it would water are
   outlined.
+- **A sprinkler** waters the eight cells around it every 6 seconds, all of them together, if there is
+  water within 6 cells on both axes: the well, one built, the pond once its lot is bought. The farmer
+  walks over it. Built where there is none it would do nothing, so it is refused there; one left dry,
+  its well taken back, stays and shows a drop. The cells it waters, or a well feeds, are framed before
+  it is built, in orange where it cannot be. **A well** built is as the map's: solid, it fills the can;
+  the farmer steps back from it, whose feet may already be in its cell.
+- **Building:** in hoed soil with nothing in it, from the menu, after the seeds. Never with a single
+  Space, and neither is taking back: a press too many must do neither. The soil stays hoed.
 - **Space and the menu:** Space plants the last seed chosen if the cell takes it; or else does the
   only thing that can be done; with several (the seeds in hoed soil), or for a lot, it opens the
   menu. At the stall and at the shop it opens their page. A corner of the window says first what it
@@ -344,9 +382,9 @@ AR2, AS2, AT3.** All the numbers are first values, tuned by playing.
   had now; what is chosen is orange. The frames are cut in nine, so their details are in the corners:
   along a side they would become stripes. The bubble and the bar of a job are in the garden, and have
   its pixels.
-- **Always on screen:** the money and the water at the top left, the seeds and the harvest at the
-  bottom, only those there are and the seeds chosen last: nearly empty at first, it grows with the
-  garden. The middle of the top is left free for the hints.
+- **Always on screen:** the money and the water at the top left, the seeds, what is to be built and
+  the harvest at the bottom, only those there are and the seeds chosen last: nearly empty at first,
+  it grows with the garden. The middle of the top is left free for the hints.
 - **Wild seeds** appear one at a time on a free cell of the meadow, up to a few; the farmer also
   starts with some, of carrots only: the others are the first things to buy.
 - **Walking:** 72 units a second, four tiles and a half, the same on a diagonal. What meets the solid
@@ -378,14 +416,14 @@ AR2, AS2, AT3.** All the numbers are first values, tuned by playing.
 | Weeds | Bare hands | Everywhere |
 | Trees | The axe | The player's land, lot 1 |
 | Stones | The pickaxe | The player's land, lot 2 |
-| Large trunks | A better axe | Lot 1, one on the player's land |
-| Boulders | A better pickaxe | Lot 2, one on the player's land |
+| Large trunks | A better axe | The player's land, lot 1 |
+| Boulders | A better pickaxe | The player's land, lot 2 |
 | Brambles | The scythe | Lot 3, around the pond |
 
   Weeds are walked through; the others are solid, and can close off a part of the land. The well,
   the stall and some clean soil are reached from the start, so nobody is stuck without money.
   Clearing gives space only, for now: wood and stone come later. Each takes one cell, and a time of
-  its own. The trunk and the boulder on the player's land show from the start what better tools are
+  its own. The trunks and the boulders on the player's land show from the start what better tools are
   for.
 - **What is missing:** the rules say it for an action whose cell is right (the tool or a better one,
   water, seeds, money). The outline of the cell is then orange, the corner of the window reads "needs
@@ -433,7 +471,7 @@ AR2, AS2, AT3.** All the numbers are first values, tuned by playing.
 - **Customers** are in the rules, not only drawn: each comes, stops at the stall, buys what it came
   for or not, pays and goes, the same in a test, in a replay and on screen. They walk along the path,
   which is straight, with nothing to go around. Each wants one kind among those the farmer can grow,
-  by how much it is asked for (carrot 50, tulip 35, pumpkin 15 in a hundred). One comes every 8 seconds
+  by how much it is asked for (carrot 35, tulip 35, pumpkin 30 in a hundred). One comes every 7 seconds
   while the stall is open, every 45 while it is closed, the first sooner. Whether it is open counts
   when they have looked, not when they come: who set out to a closed stall buys if it was opened
   meanwhile, and who finds it closed says so and goes. When what is wanted is not there, nothing is
@@ -449,24 +487,24 @@ AR2, AS2, AT3.** All the numbers are first values, tuned by playing.
   the same key opens the page, fills and opens the stall. The shelves hold 24 pieces, a minute and a
   half of customers: long enough to work in the garden meanwhile. Open, its pieces are seen on it,
   twelve at the most, some of each kind; closed, the awning is rolled up and boards hide them.
-- **The shop** is the building beside it. Its page has a row for each ware: the seeds of a plant or what
-  unlocks them, by one and by five; the stall; each tool, whose row becomes the better one once it is
-  bought. What is too dear can still be reached and read: how many coins are missing is a goal too.
-  They are in three tabs: seeds; tools; garden, for what is built. It opens on the seeds, what is
-  bought most often, and is as large in all three, so that nothing moves from one to the other. Q and
-  E change tab from any row, as the arrows are for the wares. After a purchase the keys stay on the
-  same button; when a ware has nothing more to buy they go to the tab, where a Space too many spends
-  nothing.
+- **The shop** is the building beside it. Its page has a row for each ware: the seeds of a plant or
+  what unlocks them, by one and by five; the stall; the sprinkler and the well; each tool, whose row
+  becomes the better one once it is bought. What is too dear can still be reached and read: how many
+  coins are missing is a goal too. They are in three tabs: seeds; tools; garden, for the stall and
+  what is built. It opens on the seeds, what is bought most often, and is as large in all three, so
+  that nothing moves from one to the other. Q and E change tab from any row, as the arrows are for
+  the wares. After a purchase the keys stay on the same button; when a ware has nothing more to buy
+  they go to the tab, where a Space too many spends nothing.
 - **Signs**, in English as the rest of the game: over the stall and the shop, one that says whether the
   stall is open, a board with what is sold, two posts along the path. Their letters are drawn in the
   art, three pixels wide, not the interface's.
 - **Water** is taken at any cell marked as a well: the pond in lot 3 is one, larger.
 - **The save:** the money, the seeds and the harvest carried, what is on the shelves, whether the
-  stall is open and how large it is, the plants unlocked, the tools, the lots owned by column and row,
-  the character,
-  and every tile worked or cleared with its plant, by column and row:
-  `{"x": 30, "y": 20, "plant": "carrot", "grown": 0.4, "dry": 12.5}`. It is written while playing: a
-  write may take over 100 ms (ADR 0046), so it moves to another thread.
+  stall is open and how large it is, the plants unlocked, the tools, the sprinklers and wells
+  carried, the lots owned by column and row, the character, and every tile worked or cleared with
+  its plant or what is built there, by column and row: `{"x": 30, "y": 20, "plant": "carrot",
+  "grown": 0.4, "dry": 12.5}`. It is written while playing: a write may take over 100 ms (ADR 0046),
+  so it moves to another thread.
 - **The numbers:** `assets/tuning.json`, an object for each subject (`farmer.walk_speed`), read at
   the start, and again by a command, the garden left as it is. It holds what is tuned by playing:
   prices, times, speeds. What the art or the collisions depend on (the feet's box) stays in the

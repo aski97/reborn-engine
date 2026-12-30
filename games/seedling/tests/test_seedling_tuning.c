@@ -30,21 +30,26 @@ static bool read_with(const char *part, const char *instead, seedling_tuning *ou
     static const char WHOLE[] =
         "{\"farmer\": {\"walk_speed\": 80.5},"
         " \"jobs\": {\"hoe_seconds\": 0.5, \"plant_seconds\": 1.5, \"water_seconds\": 2.5,"
-        " \"gather_seconds\": 3.5, \"fill_seconds\": 0},"
+        " \"gather_seconds\": 3.5, \"fill_seconds\": 0, \"build_seconds\": 4.5,"
+        " \"take_seconds\": 5.5},"
         " \"clearing\": {\"weeds_seconds\": 51, \"tree_seconds\": 52, \"stone_seconds\": 53,"
         " \"trunk_seconds\": 54, \"boulder_seconds\": 55, \"brambles_seconds\": 56,"
         " \"better_tool_times\": 0.25},"
         " \"can\": {\"doses\": 7, \"better_doses\": 8, \"best_doses\": 9},"
         " \"water\": {\"watered_seconds\": 11, \"thirsty_seconds\": 12, \"dying_seconds\": 13},"
+        " \"sprinklers\": {\"every_seconds\": 6, \"water_reach\": 5},"
         " \"wild_seeds\": {\"every_seconds\": 14, \"most\": 15},"
-        " \"stall\": {\"small\": {\"shelf_room\": 16, \"customers_every_seconds\": 17},"
-        " \"medium\": {\"shelf_room\": 26, \"customers_every_seconds\": 27, \"price\": 28},"
-        " \"large\": {\"shelf_room\": 36, \"customers_every_seconds\": 37, \"price\": 38}},"
+        " \"stall\": {\"small\": {\"shelf_room\": 16, \"customers_every_seconds\": 17,"
+        " \"most_pieces\": 4},"
+        " \"medium\": {\"shelf_room\": 26, \"customers_every_seconds\": 27,"
+        " \"most_pieces\": 5, \"price\": 28},"
+        " \"large\": {\"shelf_room\": 36, \"customers_every_seconds\": 37,"
+        " \"most_pieces\": 6, \"price\": 38}},"
         " \"customers\": {\"walk_speed\": 18, \"look_seconds\": 19,"
-        " \"closed_every_seconds\": 20, \"most_pieces\": 4},"
+        " \"closed_every_seconds\": 20},"
         " \"prices\": {\"better_can\": 61, \"best_can\": 62, \"axe\": 63, \"better_axe\": 64,"
         " \"pickaxe\": 65, \"better_pickaxe\": 66, \"scythe\": 67, \"lot\": 68,"
-        " \"lot_times\": 1.5},"
+        " \"lot_times\": 1.5, \"sprinkler\": 69, \"well\": 70},"
         " \"plants\": {\"carrot\": {\"grow_seconds\": 21, \"yield\": 2, \"start_seeds\": 22,"
         " \"unlock_price\": 0, \"seed_price\": 25, \"price\": 23, \"wanted\": 24},"
         " \"tulip\": {\"grow_seconds\": 31, \"yield\": 3, \"start_seeds\": 32,"
@@ -69,6 +74,10 @@ RB_TEST(seedling_tuning, every_number_goes_to_its_place) {
     RB_EXPECT_NEAR(tuning.job_seconds[SEEDLING_ACTION_WATER], 2.5f, 0.0f);
     RB_EXPECT_NEAR(tuning.job_seconds[SEEDLING_ACTION_GATHER], 3.5f, 0.0f);
     RB_EXPECT_NEAR(tuning.job_seconds[SEEDLING_ACTION_FILL], 0.0f, 0.0f);
+    RB_EXPECT_NEAR(tuning.job_seconds[SEEDLING_ACTION_BUILD], 4.5f, 0.0f);
+    RB_EXPECT_NEAR(tuning.job_seconds[SEEDLING_ACTION_TAKE], 5.5f, 0.0f);
+    RB_EXPECT_NEAR(tuning.sprinkler_seconds, 6.0f, 0.0f);
+    RB_EXPECT_EQ_UINT(tuning.sprinkler_reach, 5);
     for (u32 kind = SEEDLING_OBSTACLE_NONE + 1; kind < SEEDLING_OBSTACLE_COUNT; ++kind) {
         RB_EXPECT_NEAR(tuning.clear_seconds[kind], 50.0f + (f32)kind, 0.0f); /* in their order */
     }
@@ -84,12 +93,12 @@ RB_TEST(seedling_tuning, every_number_goes_to_its_place) {
     for (u32 level = 0; level < SEEDLING_STALL_LEVELS; ++level) {
         RB_EXPECT_EQ_UINT(tuning.stall[level].shelf_room, 16 + 10 * level);
         RB_EXPECT_NEAR(tuning.stall[level].customer_seconds, 17.0f + 10.0f * (f32)level, 0.0f);
+        RB_EXPECT_EQ_UINT(tuning.stall[level].customer_most, 4 + level);
         RB_EXPECT_EQ_UINT(tuning.stall[level].price, level == 0 ? 0 : 18 + 10 * level);
     }
     RB_EXPECT_NEAR(tuning.customer_speed, 18.0f, 0.0f);
     RB_EXPECT_NEAR(tuning.customer_look_seconds, 19.0f, 0.0f);
     RB_EXPECT_NEAR(tuning.customer_closed_seconds, 20.0f, 0.0f);
-    RB_EXPECT_EQ_UINT(tuning.customer_most, 4);
     /* By the level one has: the first can is the farmer's already. */
     const struct {
         seedling_tool tool;
@@ -104,6 +113,8 @@ RB_TEST(seedling_tuning, every_number_goes_to_its_place) {
     }
     RB_EXPECT_EQ_UINT(tuning.lot_price, 68);
     RB_EXPECT_NEAR(tuning.lot_times, 1.5f, 0.0f);
+    RB_EXPECT_EQ_UINT(tuning.building_price[SEEDLING_BUILDING_SPRINKLER], 69);
+    RB_EXPECT_EQ_UINT(tuning.building_price[SEEDLING_BUILDING_WELL], 70);
     const u32 unlock[] = {0, 71, 72};
     for (u32 i = 0; i < RB_ARRAY_COUNT(unlock); ++i) {
         const seedling_plant_tuning *plant = &tuning.plants[SEEDLING_PLANT_CARROT + i];

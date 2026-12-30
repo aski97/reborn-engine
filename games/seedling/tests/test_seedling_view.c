@@ -16,7 +16,9 @@ static const seedling_tuning TUNING = {.walk_speed = 72.0f,
                                        .watered_seconds = 30.0f,
                                        .thirsty_seconds = 60.0f,
                                        .dying_seconds = 30.0f,
-                                       .wild_seconds = 20.0f};
+                                       .wild_seconds = 20.0f,
+                                       .sprinkler_seconds = 6.0f,
+                                       .sprinkler_reach = 2};
 
 static const rb_vec2 WINDOW = {1280.0f, 720.0f};
 
@@ -424,7 +426,8 @@ RB_TEST(seedling_view, each_reason_of_a_refusal_has_its_own_picture) {
     } cases[] = {{SEEDLING_REFUSAL_WATER, SEEDLING_TILE_CAN_EMPTY},
                  {SEEDLING_REFUSAL_FULL_CAN, SEEDLING_TILE_CAN},
                  {SEEDLING_REFUSAL_LAND, SEEDLING_TILE_HOE_CROSSED},
-                 {SEEDLING_REFUSAL_MONEY, SEEDLING_TILE_SIGN}};
+                 {SEEDLING_REFUSAL_MONEY, SEEDLING_TILE_SIGN},
+                 {SEEDLING_REFUSAL_FAR_FROM_WATER, SEEDLING_TILE_WELL}};
     for (u32 i = 0; i < RB_ARRAY_COUNT(cases); ++i) {
         seedling_picture picture = seedling_art_refusal(
             &state, cases[i].refusal, SEEDLING_OBSTACLE_NONE, SEEDLING_PLANT_NONE);
@@ -508,6 +511,21 @@ RB_TEST(seedling_view, what_moves_by_itself_stops_with_the_steps) {
     RB_EXPECT(view.time == 0.5);
     seedling_view_hold(&view);
     RB_EXPECT(view.time == 0.5);
+}
+
+/* For a moment after each watering it took part in; not one built since, nor what is no sprinkler.
+ */
+RB_TEST(seedling_view, a_sprinkler_sprays_as_it_waters) {
+    seedling_state      state = garden((rb_vec2){40.0f, 40.0f});
+    const seedling_spot spot = {5, 5};
+    seedling_cell      *cell = &state.ground.cells[5 * state.ground.width + 5];
+    RB_EXPECT(!seedling_view_sprays(&state, spot));
+    cell->building = SEEDLING_BUILDING_SPRINKLER;
+    RB_EXPECT(!seedling_view_sprays(&state, spot));
+    cell->sprays = true;
+    RB_EXPECT(seedling_view_sprays(&state, spot));
+    state.sprinkler_time = 3.0f;
+    RB_EXPECT(!seedling_view_sprays(&state, spot));
 }
 
 RB_TEST(seedling_view, a_plant_looks_as_far_as_it_is) {

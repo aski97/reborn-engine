@@ -7,6 +7,7 @@ reborn_add_game(seedling
         src/seedling_input.c
         src/seedling_interface.c
         src/seedling_map.c
+        src/seedling_names.c
         src/seedling_page.c
         src/seedling_rules.c
         src/seedling_trade.c
@@ -16,6 +17,7 @@ reborn_add_game(seedling
         src/seedling_game.c
         src/main.c
     TESTS
+        tests/test_seedling_economy.c
         tests/test_seedling_input.c
         tests/test_seedling_interface.c
         tests/test_seedling_map.c

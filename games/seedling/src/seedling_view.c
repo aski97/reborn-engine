@@ -13,6 +13,8 @@
 #include <reborn/renderer/animation.h>
 #include <reborn/text/text.h>
 
+#include "seedling_names.h"
+
 /* ============================================================================
  * Camera
  * ========================================================================== */
@@ -121,6 +123,8 @@ seedling_swing seedling_view_swing(const seedling_state *state) {
     case SEEDLING_ACTION_GATHER:
     case SEEDLING_ACTION_PULL:
     case SEEDLING_ACTION_BUY:
+    case SEEDLING_ACTION_TAKE:
+    case SEEDLING_ACTION_BUILD:
     case SEEDLING_ACTION_PLANT:
         return (seedling_swing){.working = true};
     }
@@ -338,6 +342,16 @@ seedling_picture seedling_view_obstacle(seedling_obstacle obstacle, seedling_spo
     return seedling_art_tile(VIEW_OBSTACLES[obstacle]);
 }
 
+/* Shorter than the least there can be between two waterings. */
+#define VIEW_SPRAY_SECONDS 0.9f
+
+bool seedling_view_sprays(const seedling_state *state, seedling_spot spot) {
+    RB_ASSERT(state != NULL);
+    const seedling_cell *cell = seedling_get_cell(&state->ground, spot);
+    return cell != NULL && cell->building == SEEDLING_BUILDING_SPRINKLER && cell->sprays &&
+           state->sprinkler_time < VIEW_SPRAY_SECONDS;
+}
+
 /* Enough to be seen, not to be in the way of the next cells. */
 #define VIEW_BUBBLE_SECONDS 1.0f
 
@@ -477,6 +491,13 @@ static void view_draw_cell(const seedling_art *art, const seedling_map *map,
     if (cell->wild && !view_is_behind_prop(map, spot)) {
         view_draw_at(art, seedling_art_tile(SEEDLING_TILE_WILD_SEEDS), spot, white, renderer);
     }
+    if (cell->building != SEEDLING_BUILDING_NONE) {
+        view_draw_at(art,
+                     seedling_view_sprays(state, spot)
+                         ? seedling_art_tile(SEEDLING_TILE_SPRINKLER_ON)
+                         : seedling_art_building(cell->building),
+                     spot, white, renderer);
+    }
     if (cell->plant != SEEDLING_PLANT_NONE) {
         bool dying = seedling_get_condition(&state->tuning, cell) == SEEDLING_CONDITION_DYING;
         view_draw_at(art, view_lean(seedling_view_plant(cell), leans), spot,
@@ -529,7 +550,7 @@ static const rb_vec2 VIEW_TOOL_STRUCK[] = {[SEEDLING_FACING_DOWN] = {3.0f, 25.0f
                                            [SEEDLING_FACING_UP] = {3.0f, -3.0f},
                                            [SEEDLING_FACING_LEFT] = {10.0f, 20.0f},
                                            [SEEDLING_FACING_RIGHT] = {10.0f, 20.0f}};
-/* What is carried in both hands: the can, a packet of seeds. */
+/* What is carried in both hands: the can, a packet of seeds, what is to be built. */
 static const rb_vec2 VIEW_LOAD[] = {[SEEDLING_FACING_DOWN] = {1.0f, 20.0f},
                                     [SEEDLING_FACING_UP] = {5.0f, -1.0f},
                                     [SEEDLING_FACING_LEFT] = {12.0f, 14.0f},
@@ -596,11 +617,13 @@ static void view_draw_held(const seedling_art *art, const seedling_state *state,
     case SEEDLING_ACTION_GATHER:
     case SEEDLING_ACTION_PULL:
     case SEEDLING_ACTION_BUY:
+    case SEEDLING_ACTION_TAKE:
         return;
     case SEEDLING_ACTION_WATER:
     case SEEDLING_ACTION_FILL:
         held = view_hold_can(state);
         break;
+    case SEEDLING_ACTION_BUILD:
     case SEEDLING_ACTION_PLANT:
         /* The packet of the seeds is not mirrored: what is on it would be. */
         held = (view_held){.picture = seedling_art_action(state, job->action),
@@ -709,9 +732,33 @@ static void view_draw_standing(const seedling_art *art, const seedling_map *map,
     }
 }
 
+/* The water that falls on the cells around a sprinkler, whatever is in them. */
+static void view_draw_spray(const seedling_art *art, const seedling_state *state,
+                            seedling_spot spot, rb_renderer *renderer) {
+    seedling_spot spots[SEEDLING_MAX_SPRINKLED];
+    for (u32 i = seedling_get_sprinkled(&state->ground, spot, spots); i-- > 0;) {
+        view_draw_at(art,
+                     seedling_art_tile(rb_animation_cell_at(&VIEW_POUR, state->sprinkler_time)),
+                     spots[i], seedling_art_white(1.0f), renderer);
+    }
+}
+
+/* A sprinkler just out of the window waters cells inside it: a cell more on each side. */
+static void view_draw_sprays(const seedling_art *art, const seedling_state *state, view_cells shown,
+                             rb_renderer *renderer) {
+    for (i32 y = shown.first.y - 1; y < shown.last.y + 1; ++y) {
+        for (i32 x = shown.first.x - 1; x < shown.last.x + 1; ++x) {
+            if (seedling_view_sprays(state, (seedling_spot){x, y})) {
+                view_draw_spray(art, state, (seedling_spot){x, y}, renderer);
+            }
+        }
+    }
+}
+
 /*
- * What a tree would hide, over all: a drop on each plant that asks for water, and the
- * wild seeds behind a prop. The others stay in their row, or they would cover the farmer.
+ * What a tree would hide, over all: a drop on each plant that asks for water and on each
+ * sprinkler that has none, and the wild seeds behind a prop. The others stay in their row, or they
+ * would cover the farmer.
  */
 static void view_draw_signs(const seedling_art *art, const seedling_map *map,
                             const seedling_state *state, view_cells shown, rb_renderer *renderer) {
@@ -726,7 +773,10 @@ static void view_draw_signs(const seedling_art *art, const seedling_map *map,
                 view_draw_at(art, seedling_art_tile(SEEDLING_TILE_WILD_SEEDS), spot,
                              seedling_art_white(1.0f), renderer);
             }
-            if (condition == SEEDLING_CONDITION_THIRSTY || condition == SEEDLING_CONDITION_DYING) {
+            bool dry = cell != NULL && cell->building == SEEDLING_BUILDING_SPRINKLER &&
+                       !seedling_has_water_near(state, spot);
+            if (dry || condition == SEEDLING_CONDITION_THIRSTY ||
+                condition == SEEDLING_CONDITION_DYING) {
                 view_draw_at(art, seedling_art_tile(SEEDLING_TILE_DROP), spot,
                              seedling_art_white(1.0f), renderer);
             }
@@ -734,12 +784,48 @@ static void view_draw_signs(const seedling_art *art, const seedling_map *map,
     }
 }
 
-static void view_draw_outline(seedling_spot spot, rb_color color, rb_renderer *renderer) {
+/* Around the cells up to `reach` away from `spot`, 0 is that one alone, `fill` over them. */
+static void view_draw_outline(seedling_spot spot, u32 reach, rb_color color, rb_color fill,
+                              rb_renderer *renderer) {
+    const f32 side = (f32)(2 * reach + 1) * SEEDLING_CELL;
     rb_renderer_draw_sprite(
-        renderer, &(rb_sprite){.rect = {(f32)spot.x * SEEDLING_CELL, (f32)spot.y * SEEDLING_CELL,
-                                        SEEDLING_CELL, SEEDLING_CELL},
+        renderer, &(rb_sprite){.rect = {(f32)(spot.x - (i32)reach) * SEEDLING_CELL,
+                                        (f32)(spot.y - (i32)reach) * SEEDLING_CELL, side, side},
+                               .color = fill,
                                .border_width = 1.0f,
                                .border_color = color});
+}
+
+/* What asks for something that can be got. */
+static rb_color view_lack_color(void) {
+    return rb_color_srgb(1.0f, 0.55f, 0.15f, 1.0f);
+}
+
+/*
+ * What a building in the cell in front serves: the one the menu would build, before it is, or the
+ * sprinkler that is there; orange when it has no water.
+ */
+static void view_draw_reach(const seedling_state *state, const seedling_input *input,
+                            const seedling_menu *menu, rb_renderer *renderer) {
+    seedling_spot        front = seedling_front_spot(&state->farmer);
+    const seedling_cell *cell = seedling_get_cell(&state->ground, front);
+    seedling_action      action;
+    seedling_building    building = SEEDLING_BUILDING_NONE;
+    if (cell != NULL && cell->building == SEEDLING_BUILDING_SPRINKLER) {
+        building = cell->building;
+    } else if (seedling_input_get_focused(input, menu, &action) &&
+               action.type == SEEDLING_ACTION_BUILD) {
+        building = action.building;
+    }
+    if (building == SEEDLING_BUILDING_NONE) {
+        return;
+    }
+    bool     well = building == SEEDLING_BUILDING_WELL;
+    bool     fed = well || seedling_has_water_near(state, front);
+    rb_color color = fed ? seedling_art_white(0.6f) : view_lack_color();
+    rb_color fill = color;
+    fill.a = 0.12f; /* a well's frame is larger than a small window: the cells in it still tell */
+    view_draw_outline(front, well ? state->tuning.sprinkler_reach : 1, color, fill, renderer);
 }
 
 /* The cell in front; the others a watering reaches, fainter: they go with it. */
@@ -749,14 +835,14 @@ static void view_draw_front(const seedling_state *state, seedling_use use, seedl
         seedling_spot spots[SEEDLING_MAX_WATERED];
         u32           count = seedling_get_watered(state, spots);
         for (u32 i = 1; i < count; ++i) {
-            view_draw_outline(spots[i], seedling_art_white(0.5f), renderer);
+            view_draw_outline(spots[i], 0, seedling_art_white(0.5f), (rb_color){0}, renderer);
         }
     }
-    view_draw_outline(seedling_front_spot(&state->farmer),
+    view_draw_outline(seedling_front_spot(&state->farmer), 0,
                       use == SEEDLING_USE_NOTHING ? seedling_art_white(0.25f)
-                      : use == SEEDLING_USE_LACK  ? rb_color_srgb(1.0f, 0.55f, 0.15f, 1.0f)
+                      : use == SEEDLING_USE_LACK  ? view_lack_color()
                                                   : seedling_art_white(1.0f),
-                      renderer);
+                      (rb_color){0}, renderer);
 }
 
 /* In units. */
@@ -935,8 +1021,12 @@ void seedling_view_draw(const seedling_view *view, const seedling_map *map, cons
     rb_tilemap_draw_layer(map->tiles, renderer, map->details, &shown);
     view_draw_soil(art, state, view_cells_in(shown.area), renderer);
     view_draw_standing(art, map, previous, state, view->time, alpha, shown.area, renderer);
+    view_draw_sprays(art, state, view_cells_in(shown.area), renderer);
     view_draw_signs(art, map, state, view_cells_in(shown.area), renderer);
     view_draw_prices(art, state, view_cells_in(shown.area), frame, renderer);
+    seedling_menu menu;
+    seedling_input_menu(input, state, camera, window, frame, &menu);
+    view_draw_reach(state, input, &menu, renderer);
     view_draw_front(state, use, action, renderer);
     view_draw_job(art, state, renderer);
     view_draw_customer_bubbles(art, previous, state, alpha, frame, renderer);
@@ -996,6 +1086,17 @@ static void view_log_event(const seedling_state *state, const seedling_event *ev
         break;
     case SEEDLING_EVENT_BOUGHT:
         RB_LOG_INFO("Bought: the lot at %d, %d, money left: %u", x, y, state->money);
+        break;
+    case SEEDLING_EVENT_BUILT:
+        RB_LOG_INFO("Built: a " RB_STRING_FMT " at %d, %d",
+                    RB_STRING_ARG(seedling_building_name(event->building)), x, y);
+        break;
+    case SEEDLING_EVENT_TAKEN:
+        RB_LOG_INFO("Taken back: the " RB_STRING_FMT " at %d, %d",
+                    RB_STRING_ARG(seedling_building_name(event->building)), x, y);
+        break;
+    case SEEDLING_EVENT_SPRINKLED:
+        RB_LOG_DEBUG("Sprinklers: %u watered", event->count);
         break;
     case SEEDLING_EVENT_CLOSED:
         RB_LOG_INFO("The stall closes: all is sold");

@@ -18,15 +18,19 @@ RB_TEST(seedling_interface, the_goods_are_only_what_there_is) {
     state.harvest[SEEDLING_PLANT_CARROT] = 4;
     state.seeds[SEEDLING_PLANT_CARROT] = 6;
     state.seeds[SEEDLING_PLANT_PUMPKIN] = 2;
-    /* The seeds first, then the harvest. */
-    RB_REQUIRE(seedling_interface_get_goods(&state, &input, goods) == 3);
+    state.buildings[SEEDLING_BUILDING_WELL] = 1;
+    /* The seeds first, then what can be built, then the harvest. */
+    RB_REQUIRE(seedling_interface_get_goods(&state, &input, goods) == 4);
     RB_EXPECT_EQ_UINT(goods[0].picture.cell, SEEDLING_TILE_CARROT_SEEDS);
     RB_EXPECT_EQ_UINT(goods[0].count, 6);
     RB_EXPECT_EQ_UINT(goods[1].picture.cell, SEEDLING_TILE_PUMPKIN_SEEDS);
     RB_EXPECT_EQ_UINT(goods[1].count, 2);
-    RB_EXPECT_EQ_UINT(goods[2].picture.cell, SEEDLING_TILE_CARROT_RIPE);
-    RB_EXPECT_EQ_UINT(goods[2].count, 4);
-    RB_EXPECT(!goods[0].harvest && !goods[1].harvest && goods[2].harvest);
+    RB_EXPECT_EQ_UINT(goods[2].picture.cell, SEEDLING_TILE_WELL);
+    RB_EXPECT_EQ_UINT(goods[2].count, 1);
+    RB_EXPECT_EQ_UINT(goods[3].picture.cell, SEEDLING_TILE_CARROT_RIPE);
+    RB_EXPECT_EQ_UINT(goods[3].count, 4);
+    RB_EXPECT(goods[0].kind == SEEDLING_GOOD_SEEDS && goods[1].kind == SEEDLING_GOOD_SEEDS);
+    RB_EXPECT(goods[2].kind == SEEDLING_GOOD_BUILDING && goods[3].kind == SEEDLING_GOOD_HARVEST);
 }
 
 RB_TEST(seedling_interface, the_seeds_chosen_stay_when_they_run_out) {

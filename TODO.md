@@ -181,7 +181,7 @@ Seedling's shop and a settings page in each game
         that it will come another time
   - [x] Its page: the places on the shelves, filled piece by piece or all at once, and the button that
         opens
-  - [x] A plant gives more than a piece, a customer buys from one to three
+  - [x] A plant gives more than a piece, a customer buys some, more at a larger stall
 - [x] The shop, a building of its own beside the stall
   - [x] Its wares by category, a tab each: they can grow in number and the page stays short
   - [x] Seeds bought, the tulip and the pumpkin unlocked first
@@ -192,15 +192,17 @@ Seedling's shop and a settings page in each game
 - [x] The menu of the seeds and the bar at the bottom: only what the farmer has
   - [ ] The menu scrolled, when there are more plants than fit beside a cell
 - [x] Signs on the stall, on the shop and along the path
-- [ ] A hoe that works several cells at once, if the economy played in a test shows that it is missed
-- [ ] More wells, built by the player: expensive, as each one shortens the walk for water
+- [x] A hoe that works several cells at once: not missed, as the economy played in a test shows
+- [x] More wells, built by the player: they fill the can, and feed the sprinklers around them
 - [x] The lots sold: the price on a sign, the fence gone, each dearer than the last bought
 - [x] The reasons of a refusal under a name of their own: some are not lacks (land not the player's, a
       full can)
 - [x] The interface out of the view's file, the longest of the three games'
-- [ ] Sprinklers
-- [ ] Prices and times tuned, with a whole economy played in a test
-  - [ ] A reason to buy the lots: the first land already gives more than the largest stall sells
+- [x] Sprinklers: the cells around each, with water near
+  - [x] Built in hoed soil from the menu, as a seed is planted, and taken back for nothing
+- [x] Prices and times tuned, with a whole economy played in a test
+  - [x] A reason to buy the lots: larger stalls sell more, and the first land runs out
+  - [ ] Lots that pay back too, with new crops: the first land alone still earns as much
 
 **The rest of the game**
 - [ ] The beginning, a short animated scene when a new game starts: a stall shut for years, that

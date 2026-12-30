@@ -61,13 +61,17 @@ seedling_picture seedling_art_prop(seedling_prop prop);
 /* The tool at `level`, one it has; a hand at 0, for who has none. */
 seedling_picture seedling_art_tool(seedling_tool tool, u32 level);
 
+/* What is built, as it stands in the garden; not NONE. */
+seedling_picture seedling_art_building(seedling_building building);
+
 /* What the action is done with. */
 seedling_picture seedling_art_action(const seedling_state *state, seedling_action action);
 
 /*
  * Why something was refused, which is not NONE: the tool that clears `obstacle`, of the
  * level it takes, the seeds of `plant`, the can empty, or the farmer's full, a hoe crossed out
- * where the land is not the farmer's, the sign of a lot too dear.
+ * where the land is not the farmer's, the sign of a lot too dear, a well where a sprinkler has
+ * no water.
  */
 seedling_picture seedling_art_refusal(const seedling_state *state, seedling_refusal refusal,
                                       seedling_obstacle obstacle, seedling_plant plant);

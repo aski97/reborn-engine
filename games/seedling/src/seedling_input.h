@@ -12,9 +12,11 @@
  * Space and Enter do what the cell asks for. Where it takes several things there
  * is a menu to choose from: Enter always opens it; Space plants the last seed
  * chosen, or does the only thing that can be done, and opens it when there is
- * neither; for a lot it always does, as a purchase cannot be undone. Held, Space goes
- * on with the same work at each new cell that takes it. At the stall and at the shop both
- * open its page; in the shop's, Q and E change the tab from wherever the focus is.
+ * neither. A lot is bought, and what is built is put there or taken back, only from
+ * the menu: a press too many must not spend, nor undo. At a well the farmer built
+ * Space only fills the can. Held, it goes on with the same work at each new cell that
+ * takes it. At the stall and at the shop both open its page; in the shop's, Q and E
+ * change the tab from wherever the focus is.
  * Where something is missing, as the tool for a tree, or the land is not the
  * farmer's, they ask for it all the same: the rules refuse, and the player is told
  * why.
@@ -33,8 +35,9 @@
 #include "seedling_rules.h"
 #include "seedling_trade.h"
 
-/* Every action, planting once for each plant. */
-#define SEEDLING_MAX_CHOICES (SEEDLING_ACTION_PLANT + SEEDLING_PLANT_COUNT - 1u)
+/* Every action, planting once for each plant, building once for each building. */
+#define SEEDLING_MAX_CHOICES                                                                       \
+    (SEEDLING_ACTION_PLANT + SEEDLING_PLANT_COUNT - 1u + SEEDLING_BUILDING_COUNT - 1u)
 
 /* What the player had the farmer do last, and where. */
 typedef struct seedling_work {
@@ -90,8 +93,9 @@ typedef struct seedling_request {
 
 /*
  * The menu, beside the cell in front: a button for each action the cell is for, disabled
- * when what it takes is missing; of the seeds, only those the farmer has. Its labels live
- * in the frame arena.
+ * when what it takes is missing; of the seeds and the buildings, only those the farmer has. A
+ * sprinkler too far from water can be pressed all the same: the rules say why not. Its labels
+ * live in the frame arena.
  */
 typedef struct seedling_menu {
     rb_ui_list      list;                          /* empty when it is closed */
@@ -157,9 +161,13 @@ void seedling_input_menu(const seedling_input *input, const seedling_state *stat
                          const rb_camera2d *camera, rb_vec2 window, rb_arena *frame,
                          seedling_menu *out);
 
+/* The action of the menu's row with the focus; false, `out` untouched, when none has it. */
+bool seedling_input_get_focused(const seedling_input *input, const seedling_menu *menu,
+                                seedling_action *out);
+
 /*
  * An action on the cell in front as the player reads it, with what is left for it
- * or what it clears: "hoe", "fill can 5/8", "carrot 6", "chop tree", "buy for 1500".
+ * or what it clears: "hoe", "fill can 5/8", "carrot 6", "chop tree", "buy for 1500", "sprinkler 2".
  */
 rb_string seedling_input_label(const seedling_state *state, seedling_action action,
                                rb_arena *frame);

@@ -438,6 +438,45 @@ H.....HHHyyY..
 ...i.......I..
 ...I..........
 
+; What the player builds: in the garden, in the menu and in the shop.
+= sprinkler up 2
+.....aAAn.....
+.aAAAAAAAAAAn.
+.A...nAAn...n.
+......An......
+......An......
+......An......
+.....aAAn.....
+...oOOOOOOu...
+..oOOOOOOOOu..
+..uuuuuuuuuu..
+
+= sprinkler_on up 2
+i............i
+.i..aAAAAn..i.
+i.i..nAAn..i.i
+......An......
+......An......
+......An......
+.....aAAn.....
+...oOOOOOOu...
+..oOOOOOOOOu..
+..uuuuuuuuuu..
+
+= well up 1
+.wwwwwwwwwwww.
+.xWWWWWWWWWWx.
+..W...cc...x..
+..W...ww...x..
+..WaaaWxaaax..
+.aaIiiWxiIIAA.
+.aIjjjjjjjjIA.
+.AajjjjjjjjAn.
+.AAaaaaaaaAnn.
+.AnAAnAAnAAnn.
+.nAAnAAnAAnnN.
+..nnNnnNnnNN..
+
 = sign up 1
 .wwwwwwwwwwww.
 .wWWWWWWWWWWx.

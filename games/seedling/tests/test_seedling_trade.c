@@ -13,7 +13,7 @@ static const seedling_tuning TUNING = {
     .walk_speed = 72.0f,
     .can_doses = {3, 9, 20},
     .stall = {{.shelf_room = 5}, {.shelf_room = 8, .price = 500}, {.shelf_room = 12, .price = 900}},
-    .customer_most = 1,
+    .building_price = {[SEEDLING_BUILDING_SPRINKLER] = 400, [SEEDLING_BUILDING_WELL] = 1000},
     .tool_price = {[SEEDLING_TOOL_CAN] = {0, 300, 1500},
                    [SEEDLING_TOOL_AXE] = {600, 2500},
                    [SEEDLING_TOOL_SCYTHE] = {800}},
@@ -49,6 +49,24 @@ static bool refused(seedling_state *state, seedling_order order) {
     u32 shelved = seedling_count_shelved(state);
     return !seedling_can_order(state, order) && !seedling_run_order(state, order) &&
            state->money == money && seedling_count_shelved(state) == shelved;
+}
+
+/* As many as one wants, at the same price: carried, not built. */
+RB_TEST(seedling_trade, sprinklers_and_wells_are_bought_one_at_a_time) {
+    seedling_state state = trader(1500);
+    seedling_order sprinkler = {.type = SEEDLING_ORDER_BUILDING,
+                                .building = SEEDLING_BUILDING_SPRINKLER};
+    seedling_order well = {.type = SEEDLING_ORDER_BUILDING, .building = SEEDLING_BUILDING_WELL};
+    RB_EXPECT(seedling_run_order(&state, sprinkler) && seedling_run_order(&state, well));
+    RB_EXPECT_EQ_UINT(state.money, 100);
+    RB_EXPECT_EQ_UINT(state.buildings[SEEDLING_BUILDING_SPRINKLER], 1);
+    RB_EXPECT_EQ_UINT(state.buildings[SEEDLING_BUILDING_WELL], 1);
+    RB_EXPECT_EQ_UINT(seedling_order_price(&state, sprinkler), 400);
+    RB_EXPECT(refused(&state, sprinkler));
+    state.money = 9000;
+    state.buildings[SEEDLING_BUILDING_WELL] = SEEDLING_MOST;
+    RB_EXPECT(refused(&state, well));
+    RB_EXPECT(refused(&state, (seedling_order){.type = SEEDLING_ORDER_BUILDING}));
 }
 
 /* ============================================================================

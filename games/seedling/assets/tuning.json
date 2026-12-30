@@ -5,10 +5,12 @@
   },
   "jobs": {
     "hoe_seconds": 0.6,
-    "plant_seconds": 0.3,
-    "water_seconds": 0.5,
-    "gather_seconds": 0.4,
-    "fill_seconds": 1.2
+    "plant_seconds": 0.2,
+    "water_seconds": 0.4,
+    "gather_seconds": 0.3,
+    "fill_seconds": 1.2,
+    "build_seconds": 1,
+    "take_seconds": 0.5
   },
   "clearing": {
     "weeds_seconds": 0.5,
@@ -25,9 +27,13 @@
     "best_doses": 60
   },
   "water": {
-    "watered_seconds": 30,
-    "thirsty_seconds": 60,
-    "dying_seconds": 30
+    "watered_seconds": 60,
+    "thirsty_seconds": 75,
+    "dying_seconds": 45
+  },
+  "sprinklers": {
+    "every_seconds": 6,
+    "water_reach": 6
   },
   "wild_seeds": {
     "every_seconds": 20,
@@ -36,35 +42,39 @@
   "stall": {
     "small": {
       "shelf_room": 24,
-      "customers_every_seconds": 8
+      "customers_every_seconds": 7,
+      "most_pieces": 3
     },
     "medium": {
-      "shelf_room": 36,
+      "shelf_room": 60,
       "customers_every_seconds": 5,
+      "most_pieces": 5,
       "price": 500
     },
     "large": {
-      "shelf_room": 48,
+      "shelf_room": 160,
       "customers_every_seconds": 3,
-      "price": 2000
+      "most_pieces": 8,
+      "price": 3500
     }
   },
   "customers": {
     "closed_every_seconds": 45,
     "walk_speed": 40,
-    "look_seconds": 1.5,
-    "most_pieces": 3
+    "look_seconds": 1.5
   },
   "prices": {
-    "better_can": 300,
-    "best_can": 1500,
+    "better_can": 250,
+    "best_can": 2000,
     "axe": 600,
-    "better_axe": 2500,
+    "better_axe": 4000,
     "pickaxe": 600,
-    "better_pickaxe": 2500,
-    "scythe": 800,
-    "lot": 1500,
-    "lot_times": 2
+    "better_pickaxe": 4000,
+    "scythe": 1500,
+    "sprinkler": 300,
+    "well": 800,
+    "lot": 2000,
+    "lot_times": 1.5
   },
   "plants": {
     "carrot": {
@@ -74,25 +84,25 @@
       "unlock_price": 0,
       "seed_price": 5,
       "price": 4,
-      "wanted": 50
+      "wanted": 35
     },
     "tulip": {
-      "grow_seconds": 90,
+      "grow_seconds": 150,
       "yield": 2,
       "start_seeds": 0,
       "unlock_price": 150,
-      "seed_price": 20,
+      "seed_price": 12,
       "price": 28,
       "wanted": 35
     },
     "pumpkin": {
-      "grow_seconds": 240,
+      "grow_seconds": 480,
       "yield": 2,
       "start_seeds": 0,
-      "unlock_price": 1200,
-      "seed_price": 100,
-      "price": 150,
-      "wanted": 15
+      "unlock_price": 1500,
+      "seed_price": 40,
+      "price": 90,
+      "wanted": 30
     }
   }
 }

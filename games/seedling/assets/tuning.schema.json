@@ -8,6 +8,7 @@
     "clearing",
     "can",
     "water",
+    "sprinklers",
     "wild_seeds",
     "stall",
     "customers",
@@ -44,7 +45,9 @@
         "plant_seconds",
         "water_seconds",
         "gather_seconds",
-        "fill_seconds"
+        "fill_seconds",
+        "build_seconds",
+        "take_seconds"
       ],
       "additionalProperties": false,
       "properties": {
@@ -74,6 +77,18 @@
         },
         "fill_seconds": {
           "description": "Filling the can at the well.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 60
+        },
+        "build_seconds": {
+          "description": "Building a sprinkler or a well in hoed soil.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 60
+        },
+        "take_seconds": {
+          "description": "Taking back what was built.",
           "type": "number",
           "minimum": 0,
           "maximum": 60
@@ -198,6 +213,29 @@
         }
       }
     },
+    "sprinklers": {
+      "description": "What waters the eight tiles around it by itself.",
+      "type": "object",
+      "required": [
+        "every_seconds",
+        "water_reach"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "every_seconds": {
+          "description": "All of them water this often; less than a watering lasts, or the plants thirst in between.",
+          "type": "number",
+          "minimum": 1,
+          "maximum": 3600
+        },
+        "water_reach": {
+          "description": "How many tiles away its well or pond can be, on both axes: 6 is a square of 13.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 64
+        }
+      }
+    },
     "wild_seeds": {
       "description": "Carrot seeds found in the meadow, for who has run out of money.",
       "type": "object",
@@ -236,7 +274,8 @@
           "type": "object",
           "required": [
             "shelf_room",
-            "customers_every_seconds"
+            "customers_every_seconds",
+            "most_pieces"
           ],
           "additionalProperties": false,
           "properties": {
@@ -251,6 +290,12 @@
               "type": "number",
               "minimum": 1,
               "maximum": 3600
+            },
+            "most_pieces": {
+              "description": "A customer wants from 1 to this many pieces, each number as likely.",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
             }
           }
         },
@@ -260,6 +305,7 @@
           "required": [
             "shelf_room",
             "customers_every_seconds",
+            "most_pieces",
             "price"
           ],
           "additionalProperties": false,
@@ -275,6 +321,12 @@
               "type": "number",
               "minimum": 1,
               "maximum": 3600
+            },
+            "most_pieces": {
+              "description": "A customer wants from 1 to this many pieces, each number as likely.",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
             },
             "price": {
               "description": "What it costs to make it so.",
@@ -290,6 +342,7 @@
           "required": [
             "shelf_room",
             "customers_every_seconds",
+            "most_pieces",
             "price"
           ],
           "additionalProperties": false,
@@ -305,6 +358,12 @@
               "type": "number",
               "minimum": 1,
               "maximum": 3600
+            },
+            "most_pieces": {
+              "description": "A customer wants from 1 to this many pieces, each number as likely.",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
             },
             "price": {
               "description": "What it costs to make it so.",
@@ -322,8 +381,7 @@
       "required": [
         "closed_every_seconds",
         "walk_speed",
-        "look_seconds",
-        "most_pieces"
+        "look_seconds"
       ],
       "additionalProperties": false,
       "properties": {
@@ -344,17 +402,11 @@
           "type": "number",
           "minimum": 0,
           "maximum": 60
-        },
-        "most_pieces": {
-          "description": "One wants from 1 to so many pieces of a plant.",
-          "type": "integer",
-          "minimum": 1,
-          "maximum": 100
         }
       }
     },
     "prices": {
-      "description": "What the shop asks for the tools, and what land costs.",
+      "description": "What the shop asks for tools, sprinklers and wells, and what land costs.",
       "type": "object",
       "required": [
         "better_can",
@@ -364,6 +416,8 @@
         "pickaxe",
         "better_pickaxe",
         "scythe",
+        "sprinkler",
+        "well",
         "lot",
         "lot_times"
       ],
@@ -407,6 +461,18 @@
         },
         "scythe": {
           "description": "The scythe, for the brambles.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100000
+        },
+        "sprinkler": {
+          "description": "One sprinkler.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100000
+        },
+        "well": {
+          "description": "One well.",
           "type": "integer",
           "minimum": 1,
           "maximum": 100000

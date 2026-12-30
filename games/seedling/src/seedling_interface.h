@@ -19,19 +19,26 @@
 #include "seedling_rules.h"
 #include "seedling_view.h"
 
+/* In the order they are shown, a space between one kind and the next. */
+typedef enum seedling_good_kind {
+    SEEDLING_GOOD_SEEDS,
+    SEEDLING_GOOD_BUILDING, /* to be built */
+    SEEDLING_GOOD_HARVEST,
+} seedling_good_kind;
+
 /* Something the farmer has: a picture and how many. */
 typedef struct seedling_good {
-    seedling_picture picture;
-    u32              count;
-    bool             harvest; /* or else seeds */
-    bool             chosen;  /* the seeds Space plants */
+    seedling_good_kind kind;
+    seedling_picture   picture;
+    u32                count;
+    bool               chosen; /* the seeds Space plants */
 } seedling_good;
 
-/* Seeds and harvest of each plant. */
-#define SEEDLING_MAX_GOODS (2u * (SEEDLING_PLANT_COUNT - 1u))
+/* Seeds and harvest of each plant, and the buildings. */
+#define SEEDLING_MAX_GOODS (2u * (SEEDLING_PLANT_COUNT - 1u) + SEEDLING_BUILDING_COUNT - 1u)
 
 /*
- * The seeds the farmer has, then the harvest, each in the plants' order: only what there is, so
+ * The seeds the farmer has, then what it can build, then the harvest: only what there is, so
  * that with many plants they are still few. The seeds chosen last stay when they run out, to be
  * seen running out. How many there are in `out`.
  */
@@ -40,7 +47,7 @@ u32 seedling_interface_get_goods(const seedling_state *state, const seedling_inp
 
 /*
  * Over the garden drawn through `camera`: the customers' words; the money and the water at the
- * top left, the seeds and the harvest at the bottom; a page, the menu, or in a corner what
+ * top left, what the farmer carries at the bottom; a page, the menu, or in a corner what
  * Space would do, what is missing for it, the job under way, or why the last thing asked was
  * refused, as long as `bubble` lasts. Only inside the game's `render`.
  */

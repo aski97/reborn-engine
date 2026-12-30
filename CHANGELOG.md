@@ -113,22 +113,26 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 - Seedling: the stall sells the harvest, two or three pieces from each plant. Its page, where time
   stands still, puts on the shelves what the farmer carries, a piece at a time or all that fits, and
   opens it; it closes with the last piece sold or taken back, or when the player says so. While it is
-  open customers of four looks come along the path out of the wood, each for one to three pieces of
-  one kind of plant, shown in a bubble while they look for them. They pay, a coin in the bubble, or go
-  without when there is none. What is on the shelves is seen while the stall is open; closed, its
-  awning is rolled up and boards cover it, and the few who pass say that they will come another time.
-  They are in `seedling.state` too, with the money, the shelves and whether the stall is open;
-  `seedling.harvest` gives pieces to sell. A new garden has carrot seeds only.
+  open customers of four looks come along the path out of the wood, each for some pieces of one kind
+  of plant, more at a larger stall, shown in a bubble while they look for them. They pay, a coin in
+  the bubble, or go without when there is none. What is on the shelves is seen while the stall is
+  open; closed, its awning is rolled up and boards cover it, and the few who pass say that they will
+  come another time. They are in `seedling.state` too, with the money, the shelves and whether the
+  stall is open; `seedling.harvest` gives pieces to sell. A new garden has carrot seeds only.
 - Seedling: a shop beside the stall, its wares in three tabs (seeds, tools, garden), changed with the
-  mouse, the arrows or Q and E. It sells seeds, by one and by five, the tulip's and the pumpkin's
-  once they are unlocked; two larger stalls, with more shelves and more customers; two better cans,
-  which hold more and water three and five plants side by side; the axe, the pickaxe and the scythe, and
-  better ones, faster too. Its page says what each does, and how many coins are missing for it.
+  mouse, the arrows or Q and E. It sells seeds, by one and by five, the tulip's and the pumpkin's once
+  they are unlocked; two larger stalls, with more shelves and more customers; sprinklers and wells;
+  two better cans, which hold more and water three and five plants side by side; the axe, the pickaxe
+  and the scythe, and better ones, faster too. Its page says what each does, and how many coins are
+  missing for it.
+- Seedling: sprinklers and wells, built in hoed soil from the menu and taken back for nothing. A
+  sprinkler waters the eight cells around it by itself, with a well or the pond within six cells; the
+  menu frames what it would water, and one without water shows a drop. A well built fills the can too.
 - Seedling: signs over the stall and the shop, one that says whether the stall is open, a board with
   what is sold and two posts along the path that point to the shop.
-- Seedling: always on screen, the money and the water at the top left, the seeds and the harvest at the
-  bottom: only what the farmer has, and the seeds Space plants, highlighted. The menu lists only the
-  seeds there are.
+- Seedling: always on screen, the money and the water at the top left, the seeds, what is to be built
+  and the harvest at the bottom: only what the farmer has, and the seeds Space plants, highlighted.
+  The menu lists only the seeds and the buildings there are.
 - Seedling: art of its own, warm and outlined in each thing's own color. The farmer, the trees and the
   buildings are taller than a cell: who is behind is covered, who is in front covers. What can be
   worked, the farmer's land and the lots, is dry grass, unlike the flowered meadow. The interface has
@@ -137,12 +141,14 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   text and code in `games/seedling/art/`, the map too: `build.py` there writes the images, the icon,
   the map and the pictures' names for the code.
 - Seedling: its numbers are in `assets/tuning.json`, changed without compiling (a build only copies
-  the file); a mistake there stops the start, with the reason in the log. `tuning.schema.json`
-  describes them to a text editor.
-- Seedling: commands `seedling.state`, `seedling.garden` (the cells worked, with wild seeds or
-  an obstacle, in an area if asked), `seedling.restart <seed>`, `seedling.give <plant> <count>`,
-  `seedling.tool <can|axe|pickaxe|scythe> <level>` (0: none), `seedling.money <coins>`,
-  `seedling.retune` (the numbers read again, the garden left as it is).
+  the file); a mistake there stops the start, with the reason in the log. They are tuned with a whole
+  game played in a test: a person takes about an hour and a half to buy everything.
+  `tuning.schema.json` describes them to a text editor.
+- Seedling: commands `seedling.state`, `seedling.garden` (the cells worked, with wild seeds or an
+  obstacle, in an area if asked), `seedling.restart <seed>`, `seedling.give <plant> <count>`,
+  `seedling.tool <can|axe|pickaxe|scythe> <level>` (0: none), `seedling.building <sprinkler|well>
+  <count>`, `seedling.money <coins>`, `seedling.retune` (the numbers read again, the garden left as it
+  is).
 - Sandbox: the quads hall draws two pieces of a sheet from a PNG file; T changes its filter too.
 - Sandbox: a hall for sprite sheets (1.5): a sheet with the cells showing framed, a farmer who walks
   there and back, the flips, a sprite placed by its corner and one by its center.

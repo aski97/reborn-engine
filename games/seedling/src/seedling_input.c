@@ -11,6 +11,8 @@
 #include <reborn/core/assert.h>
 #include <reborn/core/hash.h>
 
+#include "seedling_names.h"
+
 typedef struct input_key {
     rb_key  key;
     rb_vec2 way;
@@ -27,20 +29,32 @@ static const input_key INPUT_KEYS[] = {
  * What can be done
  * ========================================================================== */
 
-/* Every action, in the order the menu lists them. */
+/* Every action, in the order the menu lists them: the seeds, chosen far more often, first. */
 static seedling_action input_action_at(u32 index) {
     if (index < SEEDLING_ACTION_PLANT) {
         return (seedling_action){.type = (seedling_action_type)index};
     }
-    return (seedling_action){
-        .type = SEEDLING_ACTION_PLANT,
-        .plant = (seedling_plant)(SEEDLING_PLANT_NONE + 1u + index - SEEDLING_ACTION_PLANT)};
+    index -= SEEDLING_ACTION_PLANT;
+    if (index < SEEDLING_PLANT_COUNT - 1u) {
+        return (seedling_action){.type = SEEDLING_ACTION_PLANT,
+                                 .plant = (seedling_plant)(SEEDLING_PLANT_NONE + 1u + index)};
+    }
+    index -= SEEDLING_PLANT_COUNT - 1u;
+    return (seedling_action){.type = SEEDLING_ACTION_BUILD,
+                             .building = (seedling_building)(SEEDLING_BUILDING_NONE + 1u + index)};
+}
+
+/* Only from the menu, and never done again by a held Space: a press too many must do nothing. */
+static bool input_is_deliberate(seedling_action_type type) {
+    return type == SEEDLING_ACTION_BUY || type == SEEDLING_ACTION_BUILD ||
+           type == SEEDLING_ACTION_TAKE;
 }
 
 /* Unique: an agent asks for a button by it, and the focus is given by it. */
 static rb_string input_action_name(seedling_action action) {
-    return action.type == SEEDLING_ACTION_PLANT ? seedling_plant_name(action.plant)
-                                                : seedling_action_name(action.type);
+    return action.type == SEEDLING_ACTION_PLANT   ? seedling_plant_name(action.plant)
+           : action.type == SEEDLING_ACTION_BUILD ? seedling_building_name(action.building)
+                                                  : seedling_action_name(action.type);
 }
 
 /*
@@ -66,6 +80,13 @@ rb_string seedling_input_label(const seedling_state *state, seedling_action acti
     if (action.type == SEEDLING_ACTION_PLANT) {
         return rb_string_format(frame, RB_STRING_FMT " %u", RB_STRING_ARG(name),
                                 state->seeds[action.plant]);
+    }
+    if (action.type == SEEDLING_ACTION_BUILD) {
+        return rb_string_format(frame, RB_STRING_FMT " %u", RB_STRING_ARG(name),
+                                state->buildings[action.building]);
+    }
+    if (action.type == SEEDLING_ACTION_TAKE) {
+        return RB_STRING("take back");
     }
     if (action.type == SEEDLING_ACTION_WATER || action.type == SEEDLING_ACTION_FILL) {
         return rb_string_format(frame, "%s %u/%u",
@@ -106,6 +127,8 @@ rb_string seedling_input_refusal_label(seedling_refusal refusal, seedling_obstac
         return RB_STRING("no seeds");
     case SEEDLING_REFUSAL_MONEY:
         return RB_STRING("not enough money");
+    case SEEDLING_REFUSAL_FAR_FROM_WATER:
+        return RB_STRING("too far from water");
     case SEEDLING_REFUSAL_FULL_CAN:
         return RB_STRING("the can is full");
     case SEEDLING_REFUSAL_LAND:
@@ -145,14 +168,23 @@ seedling_use seedling_input_use(const seedling_input *input, const seedling_stat
     u32 count = 0;
     for (u32 i = 0; i < SEEDLING_MAX_CHOICES; ++i) {
         seedling_action action = input_action_at(i);
-        if (seedling_can_act(state, action) && count++ == 0) {
+        /* Not to take back, or a built well would ask each time whether to fill the can. */
+        if (action.type != SEEDLING_ACTION_TAKE && seedling_can_act(state, action) &&
+            count++ == 0) {
             *out = action;
         }
     }
     if (count > 0) {
-        /* A Space too many must not spend all there is. */
-        return count == 1 && out->type != SEEDLING_ACTION_BUY ? SEEDLING_USE_ACT
-                                                              : SEEDLING_USE_CHOOSE;
+        return count == 1 && !input_is_deliberate(out->type) ? SEEDLING_USE_ACT
+                                                             : SEEDLING_USE_CHOOSE;
+    }
+    /* What could be built with water near is chosen all the same: the menu shows how far it is. */
+    for (u32 i = 0; i < SEEDLING_MAX_CHOICES; ++i) {
+        seedling_action action = input_action_at(i);
+        if (action.type == SEEDLING_ACTION_BUILD && seedling_is_place_for(state, action)) {
+            *out = action;
+            return SEEDLING_USE_CHOOSE;
+        }
     }
     if (seedling_refusal_is_lack(seedling_get_refusal(state, input->choice))) {
         return SEEDLING_USE_LACK; /* the seed chosen last, not the first of the list */
@@ -166,8 +198,13 @@ seedling_use seedling_input_use(const seedling_input *input, const seedling_stat
     for (u32 i = 0; i < SEEDLING_MAX_CHOICES; ++i) {
         if (seedling_get_refusal(state, input_action_at(i)) != SEEDLING_REFUSAL_NONE) {
             *out = input_action_at(i);
-            break;
+            return SEEDLING_USE_NOTHING;
         }
+    }
+    const seedling_action take = {.type = SEEDLING_ACTION_TAKE};
+    if (seedling_can_act(state, take)) {
+        *out = take;
+        return SEEDLING_USE_CHOOSE;
     }
     return SEEDLING_USE_NOTHING;
 }
@@ -258,8 +295,25 @@ void seedling_input_menu(const seedling_input *input, const seedling_state *stat
         rb_ui_widget *button =
             rb_ui_list_add_button(&out->list, row, input_action_name(out->actions[i]), i);
         button->label = seedling_input_label(state, out->actions[i], frame);
-        button->disabled = !seedling_can_act(state, out->actions[i]);
+        /* Too far from water is said when it is asked for: a row that is off explains nothing. */
+        button->disabled =
+            !seedling_can_act(state, out->actions[i]) &&
+            seedling_get_refusal(state, out->actions[i]) != SEEDLING_REFUSAL_FAR_FROM_WATER;
     }
+}
+
+bool seedling_input_get_focused(const seedling_input *input, const seedling_menu *menu,
+                                seedling_action *out) {
+    RB_ASSERT(input != NULL && menu != NULL && out != NULL);
+    for (u32 i = 0; i < menu->list.count; ++i) {
+        const rb_ui_widget *button = &menu->list.items[i];
+        rb_ui_state         look = rb_ui_get_state(&input->ui, &menu->list, button);
+        if (look == RB_UI_STATE_FOCUSED || look == RB_UI_STATE_HELD) {
+            *out = menu->actions[button->action];
+            return true;
+        }
+    }
+    return false;
 }
 
 /* On the seed chosen last, for who wants it again. */
@@ -547,7 +601,7 @@ seedling_request seedling_input_event(seedling_input *input, const rb_event *eve
     } else {
         request = input_garden_event(input, event, state, camera, window, frame);
     }
-    if (request.type == SEEDLING_REQUEST_ACTION && request.action.type != SEEDLING_ACTION_BUY &&
+    if (request.type == SEEDLING_REQUEST_ACTION && !input_is_deliberate(request.action.type) &&
         seedling_can_act(state, request.action)) {
         input_remember(input, state, request.action);
     }

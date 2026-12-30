@@ -36,6 +36,7 @@ const seedling_cell *seedling_get_cell(const seedling_ground *ground, seedling_s
 bool seedling_is_solid(const seedling_ground *ground, seedling_spot spot) {
     const seedling_cell *cell = seedling_get_cell(ground, spot);
     return cell == NULL || cell->solid || cell->closed ||
+           cell->building == SEEDLING_BUILDING_WELL ||
            (cell->obstacle != SEEDLING_OBSTACLE_NONE && cell->obstacle != SEEDLING_OBSTACLE_WEEDS);
 }
 
@@ -99,167 +100,41 @@ u32 seedling_tool_top_level(seedling_tool tool) {
 }
 
 /* ============================================================================
- * Names
+ * Buildings
  * ========================================================================== */
 
-rb_string seedling_facing_name(seedling_facing facing) {
-    switch (facing) {
-    case SEEDLING_FACING_DOWN:
-        return RB_STRING("down");
-    case SEEDLING_FACING_UP:
-        return RB_STRING("up");
-    case SEEDLING_FACING_LEFT:
-        return RB_STRING("left");
-    case SEEDLING_FACING_RIGHT:
-        return RB_STRING("right");
-    }
-    return RB_STRING("unknown");
+/* Where the can is filled, and what a sprinkler takes its water from. */
+static bool building_is_water(const seedling_cell *cell) {
+    return cell->place == SEEDLING_PLACE_WELL || cell->building == SEEDLING_BUILDING_WELL;
 }
 
-rb_string seedling_plant_name(seedling_plant plant) {
-    switch (plant) {
-    case SEEDLING_PLANT_NONE:
-        return RB_STRING("none");
-    case SEEDLING_PLANT_CARROT:
-        return RB_STRING("carrot");
-    case SEEDLING_PLANT_TULIP:
-        return RB_STRING("tulip");
-    case SEEDLING_PLANT_PUMPKIN:
-        return RB_STRING("pumpkin");
-    case SEEDLING_PLANT_COUNT:
-        break;
+bool seedling_has_water_near(const seedling_state *state, seedling_spot spot) {
+    RB_ASSERT(state != NULL);
+    const i32 reach = (i32)state->tuning.sprinkler_reach;
+    for (i32 y = spot.y - reach; y <= spot.y + reach; ++y) {
+        for (i32 x = spot.x - reach; x <= spot.x + reach; ++x) {
+            const seedling_cell *cell = seedling_get_cell(&state->ground, (seedling_spot){x, y});
+            if (cell != NULL && !cell->closed && building_is_water(cell)) {
+                return true;
+            }
+        }
     }
-    return RB_STRING("unknown");
+    return false;
 }
 
-rb_string seedling_condition_name(seedling_condition condition) {
-    switch (condition) {
-    case SEEDLING_CONDITION_NONE:
-        return RB_STRING("none");
-    case SEEDLING_CONDITION_GROWING:
-        return RB_STRING("growing");
-    case SEEDLING_CONDITION_THIRSTY:
-        return RB_STRING("thirsty");
-    case SEEDLING_CONDITION_DYING:
-        return RB_STRING("dying");
-    case SEEDLING_CONDITION_DEAD:
-        return RB_STRING("dead");
-    case SEEDLING_CONDITION_RIPE:
-        return RB_STRING("ripe");
+u32 seedling_get_sprinkled(const seedling_ground *ground, seedling_spot spot,
+                           seedling_spot out[SEEDLING_MAX_SPRINKLED]) {
+    RB_ASSERT(ground != NULL && out != NULL);
+    u32 count = 0;
+    for (i32 y = spot.y - 1; y <= spot.y + 1; ++y) {
+        for (i32 x = spot.x - 1; x <= spot.x + 1; ++x) {
+            const seedling_cell *cell = seedling_get_cell(ground, (seedling_spot){x, y});
+            if (cell != NULL && !cell->closed && (x != spot.x || y != spot.y)) {
+                out[count++] = (seedling_spot){x, y};
+            }
+        }
     }
-    return RB_STRING("unknown");
-}
-
-rb_string seedling_action_name(seedling_action_type type) {
-    switch (type) {
-    case SEEDLING_ACTION_HOE:
-        return RB_STRING("hoe");
-    case SEEDLING_ACTION_WATER:
-        return RB_STRING("water");
-    case SEEDLING_ACTION_FILL:
-        return RB_STRING("fill");
-    case SEEDLING_ACTION_GATHER:
-        return RB_STRING("gather");
-    case SEEDLING_ACTION_PULL:
-        return RB_STRING("pull");
-    case SEEDLING_ACTION_CHOP:
-        return RB_STRING("chop");
-    case SEEDLING_ACTION_BREAK:
-        return RB_STRING("break");
-    case SEEDLING_ACTION_MOW:
-        return RB_STRING("mow");
-    case SEEDLING_ACTION_BUY:
-        return RB_STRING("buy");
-    case SEEDLING_ACTION_PLANT:
-        return RB_STRING("plant");
-    }
-    return RB_STRING("unknown");
-}
-
-rb_string seedling_obstacle_name(seedling_obstacle obstacle) {
-    switch (obstacle) {
-    case SEEDLING_OBSTACLE_NONE:
-        return RB_STRING("none");
-    case SEEDLING_OBSTACLE_WEEDS:
-        return RB_STRING("weeds");
-    case SEEDLING_OBSTACLE_TREE:
-        return RB_STRING("tree");
-    case SEEDLING_OBSTACLE_STONE:
-        return RB_STRING("stone");
-    case SEEDLING_OBSTACLE_TRUNK:
-        return RB_STRING("trunk");
-    case SEEDLING_OBSTACLE_BOULDER:
-        return RB_STRING("boulder");
-    case SEEDLING_OBSTACLE_BRAMBLES:
-        return RB_STRING("brambles");
-    case SEEDLING_OBSTACLE_COUNT:
-        break;
-    }
-    return RB_STRING("unknown");
-}
-
-rb_string seedling_tool_name(seedling_tool tool) {
-    switch (tool) {
-    case SEEDLING_TOOL_HANDS:
-        return RB_STRING("hands");
-    case SEEDLING_TOOL_CAN:
-        return RB_STRING("can");
-    case SEEDLING_TOOL_AXE:
-        return RB_STRING("axe");
-    case SEEDLING_TOOL_PICKAXE:
-        return RB_STRING("pickaxe");
-    case SEEDLING_TOOL_SCYTHE:
-        return RB_STRING("scythe");
-    case SEEDLING_TOOL_COUNT:
-        break;
-    }
-    return RB_STRING("unknown");
-}
-
-rb_string seedling_refusal_name(seedling_refusal refusal) {
-    switch (refusal) {
-    case SEEDLING_REFUSAL_NONE:
-        return RB_STRING("none");
-    case SEEDLING_REFUSAL_TOOL:
-        return RB_STRING("tool");
-    case SEEDLING_REFUSAL_WATER:
-        return RB_STRING("water");
-    case SEEDLING_REFUSAL_SEEDS:
-        return RB_STRING("seeds");
-    case SEEDLING_REFUSAL_MONEY:
-        return RB_STRING("money");
-    case SEEDLING_REFUSAL_FULL_CAN:
-        return RB_STRING("full_can");
-    case SEEDLING_REFUSAL_LAND:
-        return RB_STRING("land");
-    }
-    return RB_STRING("unknown");
-}
-
-rb_string seedling_customer_phase_name(seedling_customer_phase phase) {
-    switch (phase) {
-    case SEEDLING_CUSTOMER_PHASE_COMING:
-        return RB_STRING("coming");
-    case SEEDLING_CUSTOMER_PHASE_LOOKING:
-        return RB_STRING("looking");
-    case SEEDLING_CUSTOMER_PHASE_LEAVING:
-        return RB_STRING("leaving");
-    }
-    return RB_STRING("unknown");
-}
-
-rb_string seedling_outcome_name(seedling_outcome outcome) {
-    switch (outcome) {
-    case SEEDLING_OUTCOME_NONE:
-        return RB_STRING("none");
-    case SEEDLING_OUTCOME_SERVED:
-        return RB_STRING("served");
-    case SEEDLING_OUTCOME_MISSED:
-        return RB_STRING("missed");
-    case SEEDLING_OUTCOME_CLOSED:
-        return RB_STRING("closed");
-    }
-    return RB_STRING("unknown");
+    return count;
 }
 
 /* ============================================================================
@@ -306,8 +181,18 @@ static void count_add(u32 *count, u32 more) {
     *count = more < SEEDLING_MOST - *count ? *count + more : SEEDLING_MOST;
 }
 
-static bool action_is_plant(seedling_plant plant) {
+bool seedling_is_plant(seedling_plant plant) {
     return plant > SEEDLING_PLANT_NONE && plant < SEEDLING_PLANT_COUNT;
+}
+
+bool seedling_is_building(seedling_building building) {
+    return building > SEEDLING_BUILDING_NONE && building < SEEDLING_BUILDING_COUNT;
+}
+
+/* Hoed soil with nothing in it, not even a dead plant. */
+static bool action_is_free(const seedling_cell *cell) {
+    return cell->hoed && cell->plant == SEEDLING_PLANT_NONE &&
+           cell->building == SEEDLING_BUILDING_NONE;
 }
 
 /* A living plant that is not ripe: watered now or not, a watering starts its time again. */
@@ -336,12 +221,17 @@ bool seedling_is_place_for(const seedling_state *state, seedling_action action) 
     case SEEDLING_ACTION_WATER:
         return action_drinks(&state->tuning, cell);
     case SEEDLING_ACTION_FILL:
-        return cell->place == SEEDLING_PLACE_WELL;
+        return building_is_water(cell);
     case SEEDLING_ACTION_GATHER:
         return cell->wild || condition == SEEDLING_CONDITION_RIPE ||
                condition == SEEDLING_CONDITION_DEAD;
     case SEEDLING_ACTION_PLANT:
-        return cell->hoed && condition == SEEDLING_CONDITION_NONE && action_is_plant(action.plant);
+        return action_is_free(cell) && seedling_is_plant(action.plant);
+    case SEEDLING_ACTION_BUILD:
+        return action_is_free(cell) && seedling_is_building(action.building) &&
+               state->buildings[action.building] > 0;
+    case SEEDLING_ACTION_TAKE:
+        return cell->building != SEEDLING_BUILDING_NONE;
     case SEEDLING_ACTION_BUY:
     case SEEDLING_ACTION_PULL:
     case SEEDLING_ACTION_CHOP:
@@ -462,15 +352,22 @@ seedling_refusal seedling_get_refusal(const seedling_state *state, seedling_acti
     case SEEDLING_ACTION_FILL:
         return state->water >= seedling_can_room(state) ? SEEDLING_REFUSAL_FULL_CAN
                                                         : SEEDLING_REFUSAL_NONE;
+    case SEEDLING_ACTION_BUILD:
+        /* Where it would do nothing it is not built: whoever bought it would not know why. */
+        return action.building == SEEDLING_BUILDING_SPRINKLER &&
+                       !seedling_has_water_near(state, seedling_front_spot(&state->farmer))
+                   ? SEEDLING_REFUSAL_FAR_FROM_WATER
+                   : SEEDLING_REFUSAL_NONE;
     case SEEDLING_ACTION_HOE:
     case SEEDLING_ACTION_GATHER:
+    case SEEDLING_ACTION_TAKE:
         break;
     }
     return SEEDLING_REFUSAL_NONE;
 }
 
 bool seedling_refusal_is_lack(seedling_refusal refusal) {
-    return refusal >= SEEDLING_REFUSAL_TOOL && refusal <= SEEDLING_REFUSAL_MONEY;
+    return refusal >= SEEDLING_REFUSAL_TOOL && refusal <= SEEDLING_REFUSAL_FAR_FROM_WATER;
 }
 
 bool seedling_can_act(const seedling_state *state, seedling_action action) {
@@ -530,6 +427,51 @@ static void action_buy(seedling_state *state, seedling_spot spot, seedling_event
     event_add(events, SEEDLING_EVENT_BOUGHT, spot, SEEDLING_PLANT_NONE);
 }
 
+/*
+ * Off the cell in front, where the feet may already be: walking looks only at the cells they enter,
+ * and would go through what has become solid under them.
+ */
+static void farmer_step_back(seedling_farmer *farmer) {
+    const seedling_spot front = seedling_front_spot(farmer);
+    const rb_vec2       half = rb_vec2_scale(SEEDLING_FEET, 0.5f);
+    rb_vec2            *at = &farmer->position;
+    switch (farmer->facing) {
+    case SEEDLING_FACING_DOWN:
+        at->y = fminf(at->y, (f32)front.y * SEEDLING_CELL - half.y);
+        break;
+    case SEEDLING_FACING_UP:
+        at->y = fmaxf(at->y, (f32)(front.y + 1) * SEEDLING_CELL + half.y);
+        break;
+    case SEEDLING_FACING_LEFT:
+        at->x = fmaxf(at->x, (f32)(front.x + 1) * SEEDLING_CELL + half.x);
+        break;
+    case SEEDLING_FACING_RIGHT:
+        at->x = fminf(at->x, (f32)front.x * SEEDLING_CELL - half.x);
+        break;
+    }
+}
+
+static void action_build(seedling_state *state, seedling_cell *cell, seedling_spot spot,
+                         seedling_building building, seedling_events *events) {
+    state->buildings[building] -= 1;
+    cell->building = building;
+    cell->sprays = false;
+    if (building == SEEDLING_BUILDING_WELL) {
+        farmer_step_back(&state->farmer);
+    }
+    event_put(events,
+              (seedling_event){.type = SEEDLING_EVENT_BUILT, .spot = spot, .building = building});
+}
+
+/* The soil under it is still hoed. */
+static void action_take(seedling_state *state, seedling_cell *cell, seedling_spot spot,
+                        seedling_events *events) {
+    event_put(events, (seedling_event){
+                          .type = SEEDLING_EVENT_TAKEN, .spot = spot, .building = cell->building});
+    count_add(&state->buildings[cell->building], 1);
+    cell->building = SEEDLING_BUILDING_NONE;
+}
+
 /* What the action does, to a cell that takes it. */
 static void action_run(seedling_state *state, seedling_action action, seedling_events *events) {
     seedling_ground *ground = &state->ground;
@@ -559,6 +501,12 @@ static void action_run(seedling_state *state, seedling_action action, seedling_e
         break;
     case SEEDLING_ACTION_BUY:
         action_buy(state, spot, events);
+        break;
+    case SEEDLING_ACTION_BUILD:
+        action_build(state, cell, spot, action.building, events);
+        break;
+    case SEEDLING_ACTION_TAKE:
+        action_take(state, cell, spot, events);
         break;
     case SEEDLING_ACTION_PULL:
     case SEEDLING_ACTION_CHOP:
@@ -670,6 +618,38 @@ static void time_grow(const seedling_tuning *tuning, seedling_cell *cell, seedli
     }
 }
 
+/* All the sprinklers at once: a new one waits for the others, and the garden has one rhythm. */
+static void time_sprinkle(seedling_state *state, f32 dt, seedling_events *events) {
+    seedling_ground *ground = &state->ground;
+    state->sprinkler_time += dt;
+    if (state->sprinkler_time < state->tuning.sprinkler_seconds) {
+        return;
+    }
+    state->sprinkler_time = 0.0f;
+    u32 watered = 0;
+    for (u32 i = 0; i < ground->width * ground->height; ++i) {
+        seedling_spot spot = garden_spot(ground, i);
+        if (ground->cells[i].building != SEEDLING_BUILDING_SPRINKLER) {
+            continue;
+        }
+        ground->cells[i].sprays = seedling_has_water_near(state, spot);
+        if (!ground->cells[i].sprays) {
+            continue;
+        }
+        seedling_spot spots[SEEDLING_MAX_SPRINKLED];
+        for (u32 j = seedling_get_sprinkled(ground, spot, spots); j-- > 0;) {
+            seedling_cell *cell = &ground->cells[garden_index(ground, spots[j])];
+            if (action_drinks(&state->tuning, cell)) {
+                cell->dry = 0.0f;
+                ++watered;
+            }
+        }
+    }
+    if (watered > 0) {
+        event_put(events, (seedling_event){.type = SEEDLING_EVENT_SPRINKLED, .count = watered});
+    }
+}
+
 /* Where wild seeds could be. */
 static bool time_is_wild_place(const seedling_cell *cell) {
     return cell->place == SEEDLING_PLACE_MEADOW && !cell->solid && !cell->wild &&
@@ -732,7 +712,8 @@ static void customer_come(seedling_state *state, f32 dt) {
     /* Not in the initializer, where C leaves open which would be drawn first. */
     seedling_plant wants =
         (seedling_plant)rb_rng_pick_weighted(&state->customer_rng, wanted, SEEDLING_PLANT_COUNT);
-    u32 count = rb_rng_range_u32(&state->customer_rng, 1, state->tuning.customer_most + 1);
+    u32 count = rb_rng_range_u32(&state->customer_rng, 1,
+                                 state->tuning.stall[state->stall_level].customer_most + 1);
     state->customers[state->customer_count++] = (seedling_customer){
         .id = state->next_customer_id++, .wants = wants, .count = count, .x = road->from_x};
 }
@@ -964,7 +945,7 @@ bool seedling_set_tool(seedling_state *state, seedling_tool tool, u32 level) {
 }
 
 bool seedling_give(seedling_state *state, seedling_plant plant, u32 seeds, u32 harvest) {
-    RB_ASSERT(state != NULL && action_is_plant(plant));
+    RB_ASSERT(state != NULL && seedling_is_plant(plant));
     if (seeds > SEEDLING_MOST - state->seeds[plant] ||
         harvest > SEEDLING_MOST - state->harvest[plant]) {
         return false;
@@ -988,6 +969,7 @@ void seedling_step(seedling_state *state, const seedling_action *actions, u32 co
         job_begin(state, actions[i], events);
     }
     job_step(state, dt, events);
+    time_sprinkle(state, dt, events);
     seedling_ground *ground = &state->ground;
     for (u32 i = 0; i < ground->width * ground->height; ++i) {
         time_grow(&state->tuning, &ground->cells[i], garden_spot(ground, i), dt, events);

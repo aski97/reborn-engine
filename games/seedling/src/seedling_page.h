@@ -29,7 +29,7 @@
 typedef enum seedling_tab {
     SEEDLING_TAB_SEEDS,
     SEEDLING_TAB_TOOLS,
-    SEEDLING_TAB_GARDEN, /* what is built: for now, the stall */
+    SEEDLING_TAB_GARDEN, /* the stall, and what is built */
     SEEDLING_TAB_COUNT,
 } seedling_tab;
 

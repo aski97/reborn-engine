@@ -18,6 +18,8 @@ static const seedling_tuning TUNING = {
     .thirsty_seconds = 60.0f,
     .dying_seconds = 30.0f,
     .wild_seconds = 20.0f,
+    .sprinkler_seconds = 6.0f,
+    .sprinkler_reach = 2,
     .stall = {{.shelf_room = 2}, {.shelf_room = 4}, {.shelf_room = 6}},
     .lot_price = 1500,
     .lot_times = 2.0f,
@@ -597,6 +599,93 @@ RB_TEST(seedling_input, a_lot_is_bought_only_from_the_menu) {
         RB_EXPECT_EQ_STR(menu.list.items[0].label, "buy for 1500");
         RB_EXPECT(tap(&at, keys[i], &action) && action.type == SEEDLING_ACTION_BUY);
         RB_EXPECT(at.input.choice.plant == SEEDLING_PLANT_TULIP && !at.input.work.any);
+    }
+}
+
+/* A sprinkler in the hands, a well near: after the seeds in the menu, and Space goes on sowing. */
+RB_TEST(seedling_input, a_building_is_built_only_from_the_menu) {
+    static scene at;
+    scene_start(&at);
+    front(&at)->hoed = true;
+    front(&at)[2].building = SEEDLING_BUILDING_WELL;
+    at.state.buildings[SEEDLING_BUILDING_SPRINKLER] = 3;
+    at.input.choice =
+        (seedling_action){.type = SEEDLING_ACTION_PLANT, .plant = SEEDLING_PLANT_TULIP};
+    seedling_action action;
+    RB_EXPECT(tap(&at, RB_KEY_SPACE, &action) && action.type == SEEDLING_ACTION_PLANT);
+    tap(&at, RB_KEY_ENTER, &action);
+    seedling_menu menu = menu_of(&at);
+    RB_REQUIRE_EQ_UINT(menu.list.count, 4);
+    RB_EXPECT_EQ_STR(menu.list.items[3].label, "sprinkler 3");
+    RB_EXPECT_EQ_STR(menu.list.items[3].name, "sprinkler");
+    tap(&at, RB_KEY_DOWN, &action);
+    tap(&at, RB_KEY_DOWN, &action);
+    RB_EXPECT(seedling_input_get_focused(&at.input, &menu, &action));
+    RB_EXPECT(action.building == SEEDLING_BUILDING_SPRINKLER);
+    RB_EXPECT(tap(&at, RB_KEY_SPACE, &action) && action.type == SEEDLING_ACTION_BUILD);
+    RB_EXPECT(action.building == SEEDLING_BUILDING_SPRINKLER);
+    /* The seed stays in hand, and a held Space builds no row of them. */
+    RB_EXPECT(at.input.choice.plant == SEEDLING_PLANT_TULIP && !at.input.work.any);
+    /* Alone in the menu, it still has to be chosen. */
+    for (u32 plant = 0; plant < SEEDLING_PLANT_COUNT; ++plant) {
+        at.state.seeds[plant] = 0;
+    }
+    RB_EXPECT(seedling_input_use(&at.input, &at.state, &action) == SEEDLING_USE_CHOOSE);
+    RB_EXPECT(!tap(&at, RB_KEY_SPACE, &action) && at.input.screen == SEEDLING_SCREEN_MENU);
+}
+
+/* It can be asked for: the rules then say what is missing. */
+RB_TEST(seedling_input, a_sprinkler_far_from_water_is_asked_for_to_know_why) {
+    static scene at;
+    scene_start(&at);
+    front(&at)->hoed = true;
+    at.state.buildings[SEEDLING_BUILDING_SPRINKLER] = 1;
+    seedling_action action;
+    tap(&at, RB_KEY_ENTER, &action);
+    seedling_menu menu = menu_of(&at);
+    RB_REQUIRE_EQ_UINT(menu.list.count, 4);
+    RB_EXPECT(!menu.list.items[3].disabled);
+    RB_EXPECT(click(&at, rb_rect_center(menu.list.items[3].rect), &action));
+    RB_EXPECT(action.type == SEEDLING_ACTION_BUILD);
+    RB_EXPECT(seedling_get_refusal(&at.state, action) == SEEDLING_REFUSAL_FAR_FROM_WATER);
+    RB_EXPECT_EQ_STR(
+        seedling_input_refusal_label(SEEDLING_REFUSAL_FAR_FROM_WATER, SEEDLING_OBSTACLE_NONE),
+        "too far from water");
+    /* Without a seed too, by Space as by Enter: seeds are not what is missing. */
+    for (u32 plant = 0; plant < SEEDLING_PLANT_COUNT; ++plant) {
+        at.state.seeds[plant] = 0;
+    }
+    const rb_key keys[] = {RB_KEY_SPACE, RB_KEY_ENTER};
+    for (u32 i = 0; i < RB_ARRAY_COUNT(keys); ++i) {
+        RB_EXPECT(!tap(&at, keys[i], &action) && at.input.screen == SEEDLING_SCREEN_MENU);
+        RB_EXPECT(tap(&at, keys[i], &action) && action.type == SEEDLING_ACTION_BUILD);
+    }
+}
+
+/* Space goes on filling the can, a full one too: only Enter offers to take the well. */
+RB_TEST(seedling_input, what_was_built_is_taken_back_from_the_menu) {
+    static scene at;
+    scene_start(&at);
+    front(&at)->hoed = true;
+    front(&at)->building = SEEDLING_BUILDING_WELL;
+    at.state.water = 1;
+    seedling_action action;
+    RB_EXPECT(tap(&at, RB_KEY_SPACE, &action) && action.type == SEEDLING_ACTION_FILL);
+    at.state.water = 8;
+    RB_EXPECT(tap(&at, RB_KEY_SPACE, &action) && action.type == SEEDLING_ACTION_FILL);
+    RB_EXPECT(at.input.screen == SEEDLING_SCREEN_GARDEN);
+    RB_EXPECT(!tap(&at, RB_KEY_ENTER, &action));
+    seedling_menu menu = menu_of(&at);
+    RB_REQUIRE_EQ_UINT(menu.list.count, 2);
+    RB_EXPECT_EQ_STR(menu.list.items[1].label, "take back");
+    tap(&at, RB_KEY_ESCAPE, &action);
+    /* A sprinkler does nothing else: both keys ask, and a second press takes it. */
+    const rb_key keys[] = {RB_KEY_SPACE, RB_KEY_ENTER};
+    for (u32 i = 0; i < RB_ARRAY_COUNT(keys); ++i) {
+        front(&at)->building = SEEDLING_BUILDING_SPRINKLER;
+        RB_EXPECT(!tap(&at, keys[i], &action) && at.input.screen == SEEDLING_SCREEN_MENU);
+        RB_EXPECT(tap(&at, keys[i], &action) && action.type == SEEDLING_ACTION_TAKE);
+        RB_EXPECT(!at.input.work.any);
     }
 }
 

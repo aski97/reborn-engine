@@ -7,7 +7,9 @@
     "plant_seconds": 0.3,
     "water_seconds": 0.5,
     "gather_seconds": 0.4,
-    "fill_seconds": 1.2
+    "fill_seconds": 1.2,
+    "build_seconds": 1,
+    "take_seconds": 0.5
   },
   "clearing": {
     "weeds_seconds": 0.5,
@@ -28,6 +30,10 @@
     "thirsty_seconds": 60,
     "dying_seconds": 30
   },
+  "sprinklers": {
+    "every_seconds": 6,
+    "water_reach": 6
+  },
   "wild_seeds": {
     "every_seconds": 20,
     "most": 5
@@ -35,24 +41,26 @@
   "stall": {
     "small": {
       "shelf_room": 24,
-      "customers_every_seconds": 8
+      "customers_every_seconds": 8,
+      "most_pieces": 3
     },
     "medium": {
       "shelf_room": 36,
       "customers_every_seconds": 5,
+      "most_pieces": 3,
       "price": 500
     },
     "large": {
       "shelf_room": 48,
       "customers_every_seconds": 3,
+      "most_pieces": 3,
       "price": 2000
     }
   },
   "customers": {
     "closed_every_seconds": 45,
     "walk_speed": 40,
-    "look_seconds": 1.5,
-    "most_pieces": 3
+    "look_seconds": 1.5
   },
   "prices": {
     "better_can": 300,
@@ -62,6 +70,8 @@
     "pickaxe": 600,
     "better_pickaxe": 2500,
     "scythe": 800,
+    "sprinkler": 400,
+    "well": 1000,
     "lot": 1500,
     "lot_times": 2
   },

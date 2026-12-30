@@ -26,8 +26,11 @@ static const seedling_tuning TUNING = {
     .wild_seconds = 20.0f,
     .wild_most = 2,
     .better_tool_times = 1.0f,
-    .stall = {{.shelf_room = 5}, {.shelf_room = 8}, {.shelf_room = 12}},
-    .customer_most = 1,
+    .sprinkler_seconds = 6.0f,
+    .sprinkler_reach = 2,
+    .stall = {{.shelf_room = 5, .customer_most = 1},
+              {.shelf_room = 8, .customer_most = 1},
+              {.shelf_room = 12, .customer_most = 1}},
     .plants = {[SEEDLING_PLANT_CARROT] = {.grow_seconds = 40.0f, .yield = 1, .start_seeds = 2},
                [SEEDLING_PLANT_TULIP] =
                    {.grow_seconds = 90.0f, .yield = 2, .start_seeds = 1, .unlock_price = 150},
@@ -315,6 +318,168 @@ static seedling_state planted(void) {
     RB_EXPECT(act(&state, CARROT, SEEDLING_EVENT_PLANTED));
     return state;
 }
+
+/* ============================================================================
+ * Sprinklers and wells
+ * ========================================================================== */
+
+static const seedling_action SPRINKLER = {.type = SEEDLING_ACTION_BUILD,
+                                          .building = SEEDLING_BUILDING_SPRINKLER};
+static const seedling_action WELL = {.type = SEEDLING_ACTION_BUILD,
+                                     .building = SEEDLING_BUILDING_WELL};
+static const seedling_action TAKE = {.type = SEEDLING_ACTION_TAKE};
+
+/*
+ * A field of 7x7, the farmer over its middle: the cell in front is 3, 3. The well at the top
+ * left is 3 cells away from it, one too many.
+ */
+static seedling_state field(void) {
+    static const char *const ROWS[] = {"wllllll", "lllllll", "lllllll", "lllllll",
+                                       "lllllll", "lllllll", "lllllll"};
+    seedling_ground          ground = garden(ROWS, RB_ARRAY_COUNT(ROWS));
+    seedling_state           state;
+    seedling_start(&state, &TUNING, &ground, (rb_vec2){56.0f, 40.0f}, 1);
+    state.buildings[SEEDLING_BUILDING_SPRINKLER] = 2;
+    state.buildings[SEEDLING_BUILDING_WELL] = 1;
+    return state;
+}
+
+static seedling_cell *cell_at(seedling_state *state, u32 x, u32 y) {
+    return &state->ground.cells[y * state->ground.width + x];
+}
+
+RB_TEST(seedling_rules, a_building_takes_hoed_soil_with_nothing_in_it) {
+    seedling_state state = field();
+    RB_EXPECT(!seedling_is_place_for(&state, WELL));
+    RB_EXPECT(act(&state, HOE, SEEDLING_EVENT_HOED));
+    front(&state)->plant = SEEDLING_PLANT_CARROT;
+    front(&state)->dead = true;
+    RB_EXPECT(!seedling_is_place_for(&state, WELL));
+    *front(&state) = (seedling_cell){.place = SEEDLING_PLACE_LAND, .hoed = true};
+    RB_EXPECT(act(&state, WELL, SEEDLING_EVENT_BUILT));
+    RB_EXPECT_EQ_UINT(state.buildings[SEEDLING_BUILDING_WELL], 0);
+    RB_EXPECT(front(&state)->building == SEEDLING_BUILDING_WELL);
+    RB_EXPECT(!seedling_is_place_for(&state, SPRINKLER));
+    RB_EXPECT(!seedling_is_place_for(&state, CARROT) && !seedling_is_place_for(&state, HOE));
+}
+
+RB_TEST(seedling_rules, what_was_built_is_taken_back_and_leaves_the_soil_hoed) {
+    seedling_state state = field();
+    front(&state)->hoed = true;
+    RB_EXPECT(!seedling_is_place_for(&state, TAKE));
+    RB_EXPECT(act(&state, WELL, SEEDLING_EVENT_BUILT));
+    RB_EXPECT(act(&state, TAKE, SEEDLING_EVENT_TAKEN));
+    RB_EXPECT_EQ_UINT(state.buildings[SEEDLING_BUILDING_WELL], 1);
+    RB_EXPECT(front(&state)->building == SEEDLING_BUILDING_NONE);
+    RB_EXPECT(seedling_can_act(&state, CARROT));
+    /* What the farmer does not carry is not even asked for. */
+    state.buildings[SEEDLING_BUILDING_WELL] = 0;
+    RB_EXPECT(!seedling_is_place_for(&state, WELL) && refused(&state, WELL));
+}
+
+RB_TEST(seedling_rules, a_well_built_fills_the_can_and_stops_the_farmer) {
+    seedling_state state = field();
+    front(&state)->hoed = true;
+    state.water = 0;
+    RB_EXPECT(!seedling_is_place_for(&state, FILL));
+    RB_EXPECT(act(&state, WELL, SEEDLING_EVENT_BUILT));
+    RB_EXPECT(act(&state, FILL, SEEDLING_EVENT_FILLED));
+    RB_EXPECT_EQ_UINT(state.water, 3);
+    RB_EXPECT(seedling_get_refusal(&state, FILL) == SEEDLING_REFUSAL_FULL_CAN);
+    walk(&state, 0.0f, 1.0f, 60);
+    EXPECT_AT(state, 56.0f, 45.0f);
+    /* A sprinkler is walked over. */
+    RB_EXPECT(act(&state, TAKE, SEEDLING_EVENT_TAKEN));
+    front(&state)->building = SEEDLING_BUILDING_SPRINKLER;
+    walk(&state, 0.0f, 1.0f, 60);
+    RB_EXPECT(state.farmer.position.y > 64.0f);
+}
+
+/* Built where the feet already are, it is not walked through: the farmer steps back from it. */
+RB_TEST(seedling_rules, a_well_is_solid_for_who_builds_it_close) {
+    const struct {
+        rb_vec2 way;
+        rb_vec2 stops;
+    } cases[] = {{{1.0f, 0.0f}, {59.0f, 40.0f}},
+                 {{-1.0f, 0.0f}, {53.0f, 40.0f}},
+                 {{0.0f, 1.0f}, {56.0f, 45.0f}},
+                 {{0.0f, -1.0f}, {56.0f, 35.0f}}};
+    for (u32 i = 0; i < RB_ARRAY_COUNT(cases); ++i) {
+        for (u32 steps = 0; steps < 8; ++steps) {
+            seedling_state state = field();
+            state.farmer.position = (rb_vec2){56.0f, 40.0f};
+            walk(&state, cases[i].way.x * 0.01f, cases[i].way.y * 0.01f, 1); /* it turns */
+            state.farmer.position =
+                rb_vec2_add((rb_vec2){56.0f, 40.0f}, rb_vec2_scale(cases[i].way, (f32)steps));
+            front(&state)->hoed = true;
+            RB_EXPECT(act(&state, WELL, SEEDLING_EVENT_BUILT));
+            walk(&state, cases[i].way.x, cases[i].way.y, 60);
+            EXPECT_AT(state, cases[i].stops.x, cases[i].stops.y);
+        }
+    }
+}
+
+/* The reach is of 2 cells on both axes: a corner counts as a side. */
+RB_TEST(seedling_rules, a_sprinkler_needs_water_near) {
+    seedling_state state = field();
+    front(&state)->hoed = true;
+    RB_EXPECT(seedling_get_refusal(&state, SPRINKLER) == SEEDLING_REFUSAL_FAR_FROM_WATER);
+    RB_EXPECT(seedling_refusal_is_lack(SEEDLING_REFUSAL_FAR_FROM_WATER) &&
+              refused(&state, SPRINKLER));
+    RB_EXPECT_EQ_UINT(state.buildings[SEEDLING_BUILDING_SPRINKLER], 2);
+    RB_EXPECT(seedling_has_water_near(&state, (seedling_spot){2, 2}));
+    RB_EXPECT(!seedling_has_water_near(&state, (seedling_spot){3, 0}));
+    cell_at(&state, 5, 5)->building = SEEDLING_BUILDING_WELL;
+    RB_EXPECT(act(&state, SPRINKLER, SEEDLING_EVENT_BUILT));
+    /* Behind the fence of a lot for sale it is not the farmer's water. */
+    cell_at(&state, 5, 5)->closed = true;
+    RB_EXPECT(!seedling_has_water_near(&state, (seedling_spot){3, 3}));
+}
+
+/* Eight around it, and no farther: they are watered at once, together. */
+RB_TEST(seedling_rules, a_sprinkler_waters_the_cells_around_it) {
+    seedling_state state = field();
+    for (u32 i = 1; i < 49; ++i) {
+        state.ground.cells[i].hoed = true;
+        state.ground.cells[i].plant = SEEDLING_PLANT_PUMPKIN;
+        state.ground.cells[i].dry = 30.0f;
+    }
+    *cell_at(&state, 2, 2) = (seedling_cell){
+        .place = SEEDLING_PLACE_LAND, .hoed = true, .building = SEEDLING_BUILDING_SPRINKLER};
+    cell_at(&state, 1, 1)->closed = true;
+    cell_at(&state, 3, 3)->dead = true;
+    RB_EXPECT_EQ_UINT(wait(&state, 5, SEEDLING_EVENT_SPRINKLED), 0);
+    RB_EXPECT_EQ_UINT(wait(&state, 2, SEEDLING_EVENT_SPRINKLED), 1);
+    for (u32 y = 0; y < 7; ++y) {
+        for (u32 x = 0; x < 7; ++x) {
+            bool around = x >= 1 && x <= 3 && y >= 1 && y <= 3 && !(x == 2 && y == 2) &&
+                          !(x == 1 && y == 1) && !(x == 3 && y == 3);
+            RB_EXPECT(around == (cell_at(&state, x, y)->plant != SEEDLING_PLANT_NONE &&
+                                 cell_at(&state, x, y)->dry < 2.0f));
+        }
+    }
+}
+
+/* Never touched by the can, in the time it takes and the first wait for the sprinkler. */
+RB_TEST(seedling_rules, by_a_sprinkler_a_plant_grows_alone_until_its_water_goes) {
+    seedling_state state = field();
+    cell_at(&state, 4, 3)->building = SEEDLING_BUILDING_SPRINKLER;
+    cell_at(&state, 6, 3)->building = SEEDLING_BUILDING_WELL;
+    front(&state)->hoed = true;
+    RB_EXPECT(act(&state, CARROT, SEEDLING_EVENT_PLANTED));
+    RB_EXPECT_EQ_UINT(wait(&state, 47, SEEDLING_EVENT_RIPENED), 1);
+    RB_EXPECT(act(&state, GATHER, SEEDLING_EVENT_HARVESTED));
+    RB_EXPECT(act(&state, CARROT, SEEDLING_EVENT_PLANTED));
+    wait(&state, 10, SEEDLING_EVENT_SPRINKLED);
+    RB_EXPECT(condition(&state) == SEEDLING_CONDITION_GROWING);
+    cell_at(&state, 6, 3)->building = SEEDLING_BUILDING_NONE;
+    RB_EXPECT_EQ_UINT(wait(&state, 31, SEEDLING_EVENT_SPRINKLED), 0);
+    RB_EXPECT(condition(&state) == SEEDLING_CONDITION_THIRSTY);
+}
+
+/* ============================================================================
+ * What is missing
+ * ========================================================================== */
 
 /* What has run out: the cell is still the one for it, as a menu shows. */
 RB_TEST(seedling_rules, a_cell_is_for_an_action_even_when_something_is_missing) {
@@ -1192,10 +1357,29 @@ RB_TEST(seedling_rules, a_customer_takes_nothing_else_than_what_it_wants) {
     RB_EXPECT_EQ_UINT(state.shelves[SEEDLING_PLANT_PUMPKIN], 1);
 }
 
+/* A larger stall draws who wants more. */
+RB_TEST(seedling_rules, how_many_pieces_are_wanted_depends_on_the_stall) {
+    for (u32 level = 0; level < SEEDLING_STALL_LEVELS; ++level) {
+        seedling_state state = market(3);
+        state.stall_level = level;
+        u32 most = 0;
+        for (u32 i = 0; i < SEEDLING_STALL_LEVELS; ++i) {
+            state.tuning.stall[i].customer_most = 1 + 2 * i;
+            state.tuning.stall[i].customer_seconds = state.tuning.stall[0].customer_seconds;
+        }
+        for (u32 i = 0; i < 100; ++i) {
+            state.shelves[SEEDLING_PLANT_CARROT] = 100;
+            seedling_event sold = pass(&state, 10.0f);
+            most = sold.type == SEEDLING_EVENT_SOLD && sold.count > most ? sold.count : most;
+        }
+        RB_EXPECT_EQ_UINT(most, 1 + 2 * level);
+    }
+}
+
 /* From one to the most, all as often; and as many as there are, when they are fewer. */
 RB_TEST(seedling_rules, a_customer_buys_some_pieces_or_what_there_is) {
     seedling_state state = market(3);
-    state.tuning.customer_most = 3;
+    state.tuning.stall[0].customer_most = 3;
     u32 asked[4] = {0};
     for (u32 i = 0; i < 300; ++i) {
         state.shelves[SEEDLING_PLANT_CARROT] = 100;

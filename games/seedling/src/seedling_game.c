@@ -16,6 +16,7 @@
 #include "seedling_input.h"
 #include "seedling_interface.h"
 #include "seedling_map.h"
+#include "seedling_names.h"
 #include "seedling_rules.h"
 #include "seedling_trade.h"
 #include "seedling_tuning.h"
@@ -69,6 +70,12 @@ static void reply_cell(rb_json_writer *json, const seedling_state *rules, seedli
     if (cell->wild) {
         rb_json_write_bool(json, RB_STRING("wild_seeds"), true);
     }
+    if (cell->building != SEEDLING_BUILDING_NONE) {
+        rb_json_write_string(json, RB_STRING("building"), seedling_building_name(cell->building));
+    }
+    if (cell->building == SEEDLING_BUILDING_SPRINKLER) {
+        rb_json_write_bool(json, RB_STRING("water_near"), seedling_has_water_near(rules, spot));
+    }
     if (cell->plant != SEEDLING_PLANT_NONE) {
         rb_json_write_string(json, RB_STRING("plant"), seedling_plant_name(cell->plant));
         rb_json_write_string(json, RB_STRING("condition"),
@@ -90,6 +97,14 @@ static void reply_tools(rb_json_writer *json, const seedling_state *rules) {
     rb_json_write_object_begin(json, RB_STRING("tools"));
     for (u32 tool = SEEDLING_TOOL_HANDS + 1; tool < SEEDLING_TOOL_COUNT; ++tool) {
         rb_json_write_u64(json, seedling_tool_name((seedling_tool)tool), rules->tools[tool]);
+    }
+    rb_json_write_object_end(json);
+}
+
+static void reply_buildings(rb_json_writer *json, const seedling_state *rules) {
+    rb_json_write_object_begin(json, RB_STRING("buildings"));
+    for (u32 i = SEEDLING_BUILDING_NONE + 1; i < SEEDLING_BUILDING_COUNT; ++i) {
+        rb_json_write_u64(json, seedling_building_name((seedling_building)i), rules->buildings[i]);
     }
     rb_json_write_object_end(json);
 }
@@ -119,6 +134,9 @@ static void reply_action(rb_json_writer *json, seedling_action action) {
     rb_json_write_string(json, RB_STRING("does"), seedling_action_name(action.type));
     if (action.type == SEEDLING_ACTION_PLANT) {
         rb_json_write_string(json, RB_STRING("plant"), seedling_plant_name(action.plant));
+    }
+    if (action.type == SEEDLING_ACTION_BUILD) {
+        rb_json_write_string(json, RB_STRING("building"), seedling_building_name(action.building));
     }
 }
 
@@ -203,6 +221,7 @@ static void cmd_state(void *state, rb_app *app, const rb_command_args *args,
     reply_counts(json, RB_STRING("seeds"), game->rules.seeds);
     reply_counts(json, RB_STRING("harvest"), game->rules.harvest);
     reply_tools(json, &game->rules);
+    reply_buildings(json, &game->rules);
     rb_json_write_u64(json, RB_STRING("money"), game->rules.money);
     reply_counts(json, RB_STRING("shelves"), game->rules.shelves);
     rb_json_write_bool(json, RB_STRING("stall_open"), game->rules.stall_open);
@@ -354,6 +373,29 @@ static void cmd_tool(void *state, rb_app *app, const rb_command_args *args,
     reply_tools(rb_command_reply_get_json(reply), &game->rules);
 }
 
+/* As game_give: carried, to be built from the menu. */
+static void cmd_building(void *state, rb_app *app, const rb_command_args *args,
+                         rb_command_reply *reply) {
+    (void)app;
+    seedling_game *game = state;
+    rb_string      names[SEEDLING_BUILDING_COUNT - 1];
+    for (u32 i = 0; i < RB_ARRAY_COUNT(names); ++i) {
+        names[i] = seedling_building_name((seedling_building)(i + 1));
+    }
+    u32 building;
+    u32 count;
+    if (!rb_command_arg_choice(args, 0, names, RB_ARRAY_COUNT(names), &building, reply) ||
+        !rb_command_arg_u32(args, 1, &count, reply)) {
+        return;
+    }
+    if (count > SEEDLING_MOST) {
+        rb_command_reply_error(reply, "the farmer cannot have that many");
+        return;
+    }
+    game->rules.buildings[building + 1] = count;
+    reply_buildings(rb_command_reply_get_json(reply), &game->rules);
+}
+
 static void cmd_retune(void *state, rb_app *app, const rb_command_args *args,
                        rb_command_reply *reply) {
     (void)app;
@@ -376,15 +418,17 @@ static const rb_command_desc SEEDLING_COMMANDS[] = {
          "front, closed when in a lot for sale, what Space does there, or why it cannot, the "
          "job under way and how much of it is done (1: all), the screen (garden, menu, stall, "
          "shop, and its tab) and its buttons, water, seeds, harvest, the tools' levels (0: not "
-         "there), money, "
+         "there), the sprinklers and wells to build, money, "
          "what is on the stall's shelves, whether it is open, its level, what the next lot costs, "
          "the customers on the road, each with its id, what it wants and how many; the part of "
          "the garden shown"),
      0, 0, cmd_state},
     {RB_STRING("seedling.garden"), RB_STRING("[<x> <y> <width> <height>]"),
-     RB_STRING("the cells hoed, with wild seeds or an obstacle, in an area or everywhere but the "
-               "lots for sale: their plant, its condition, how far it is (1: ripe), seconds since "
-               "it was watered; about 140 plants fill a reply"),
+     RB_STRING(
+         "the cells hoed, with wild seeds or an obstacle, in an area or everywhere but the "
+         "lots for sale: their plant, its condition, how far it is (1: ripe), seconds since "
+         "it was watered; what is built there, and whether a sprinkler has water near; about 140 "
+         "plants fill a reply"),
      0, 4, cmd_garden},
     {RB_STRING("seedling.restart"), RB_STRING("<seed>"),
      RB_STRING("a new garden; the seed decides where wild seeds appear and what the customers "
@@ -403,6 +447,10 @@ static const rb_command_desc SEEDLING_COMMANDS[] = {
      RB_STRING("gives the farmer a tool, or takes it: 1 the first, 2 a better can, axe or pickaxe, "
                "3 the best can, 0 none, but for the can"),
      2, 2, cmd_tool},
+    {RB_STRING("seedling.building"), RB_STRING("<sprinkler|well> <count>"),
+     RB_STRING("the farmer carries that many, whatever there were; they are built from the menu, "
+               "in hoed soil"),
+     2, 2, cmd_building},
     {RB_STRING("seedling.retune"), RB_STRING_NONE,
      RB_STRING("reads assets/tuning.json again: the numbers change, the garden stays as it is"), 0,
      0, cmd_retune},
@@ -473,9 +521,7 @@ static void game_run_order(seedling_game *game, seedling_order order, const rb_c
     if (!seedling_run_order(&game->rules, order)) {
         return; /* too dear: the page says how much is missing */
     }
-    rb_string what = order.plant != SEEDLING_PLANT_NONE  ? seedling_plant_name(order.plant)
-                     : order.tool != SEEDLING_TOOL_HANDS ? seedling_tool_name(order.tool)
-                                                         : RB_STRING("the stall");
+    rb_string what = seedling_order_subject(order);
     if (order.count > 0) {
         what = rb_string_format(frame, "%u " RB_STRING_FMT, order.count, RB_STRING_ARG(what));
     }

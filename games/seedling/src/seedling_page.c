@@ -10,6 +10,8 @@
 
 #include <reborn/core/assert.h>
 
+#include "seedling_names.h"
+
 /* In units. The border is of the wood, the title's board covers part of it. */
 #define PAGE_BORDER        12.0f
 #define PAGE_TITLE         4.0f /* more of it on the upper side */
@@ -233,6 +235,10 @@ static rb_string shop_ware_name(const seedling_state *state, seedling_order orde
         return SHOP_TOOLS[order.tool][shop_next_level(state, order.tool) - 1];
     case SEEDLING_ORDER_ENLARGE:
         return RB_STRING("larger stall");
+    case SEEDLING_ORDER_BUILDING:
+        return rb_string_format(frame, RB_STRING_FMT " (%u)",
+                                RB_STRING_ARG(seedling_building_name(order.building)),
+                                state->buildings[order.building]);
     case SEEDLING_ORDER_PUT:
     case SEEDLING_ORDER_TAKE:
     case SEEDLING_ORDER_FILL:
@@ -243,8 +249,12 @@ static rb_string shop_ware_name(const seedling_state *state, seedling_order orde
     return RB_STRING_NONE;
 }
 
-/* What is built in the garden, in the order of the rows. */
-static const seedling_order_type SHOP_BUILT[] = {SEEDLING_ORDER_ENLARGE};
+/* The stall and what is built, in the order of the rows. */
+static const seedling_order SHOP_BUILT[] = {
+    {.type = SEEDLING_ORDER_ENLARGE},
+    {.type = SEEDLING_ORDER_BUILDING, .building = SEEDLING_BUILDING_SPRINKLER},
+    {.type = SEEDLING_ORDER_BUILDING, .building = SEEDLING_BUILDING_WELL},
+};
 
 /* How many wares each tab has. */
 static const u32 SHOP_WARES[SEEDLING_TAB_COUNT] = {
@@ -265,34 +275,14 @@ static seedling_order shop_ware_at(const seedling_state *state, seedling_tab tab
         return (seedling_order){.type = SEEDLING_ORDER_TOOL,
                                 .tool = (seedling_tool)(SEEDLING_TOOL_HANDS + 1u + index)};
     }
-    return (seedling_order){.type = SHOP_BUILT[index]};
-}
-
-/* Unique, whatever the ware has become: "tulip", "can". */
-static rb_string shop_ware_id(seedling_order order) {
-    switch (order.type) {
-    case SEEDLING_ORDER_UNLOCK:
-    case SEEDLING_ORDER_SEEDS:
-        return seedling_plant_name(order.plant);
-    case SEEDLING_ORDER_ENLARGE:
-        return RB_STRING("stall");
-    case SEEDLING_ORDER_TOOL:
-        return seedling_tool_name(order.tool);
-    case SEEDLING_ORDER_PUT:
-    case SEEDLING_ORDER_TAKE:
-    case SEEDLING_ORDER_FILL:
-    case SEEDLING_ORDER_OPEN:
-    case SEEDLING_ORDER_CLOSE:
-        break;
-    }
-    return RB_STRING_NONE;
+    return SHOP_BUILT[index];
 }
 
 /* The buttons of a row, from the right: what is left of it is the ware's. */
 static void shop_add_row(const seedling_state *state, seedling_order order, rb_rect row,
                          rb_arena *frame, seedling_page *out) {
     const rb_ui_layout *layout = &out->layout;
-    rb_string           id = shop_ware_id(order);
+    rb_string           id = seedling_order_subject(order);
     rb_ui_layout_cut(layout, &row, RB_UI_SIDE_TOP, 1.0f, 0.0f);
     rb_ui_layout_cut(layout, &row, RB_UI_SIDE_BOTTOM, 1.0f, 0.0f);
     bool    seeds = order.type == SEEDLING_ORDER_SEEDS || order.type == SEEDLING_ORDER_UNLOCK;
@@ -413,8 +403,31 @@ static rb_string shop_describe_stall(const seedling_state *state, rb_arena *fram
     u32 level = state->stall_level + 1 < SEEDLING_STALL_LEVELS ? state->stall_level + 1
                                                                : SEEDLING_STALL_LEVELS - 1;
     const seedling_stall_tuning *stall = &state->tuning.stall[level];
-    return rb_string_format(frame, "Shelves for %u, and a customer every %g seconds.",
-                            stall->shelf_room, (double)stall->customer_seconds);
+    return rb_string_format(
+        frame, "Shelves for %u, and a customer every %g seconds, who buys up to %u.",
+        stall->shelf_room, (double)stall->customer_seconds, stall->customer_most);
+}
+
+static rb_string shop_describe_building(const seedling_state *state, seedling_building building,
+                                        rb_arena *frame) {
+    const u32   reach = state->tuning.sprinkler_reach;
+    const char *cells = reach == 1 ? "cell" : "cells";
+    switch (building) {
+    case SEEDLING_BUILDING_SPRINKLER:
+        return rb_string_format(frame,
+                                "Waters the 8 cells around it, if a well or a pond is within "
+                                "%u %s. Built in hoed soil, with Enter.",
+                                reach, cells);
+    case SEEDLING_BUILDING_WELL:
+        return rb_string_format(frame,
+                                "Fills the can, and feeds the sprinklers up to %u %s away. "
+                                "Built in hoed soil, with Enter.",
+                                reach, cells);
+    case SEEDLING_BUILDING_NONE:
+    case SEEDLING_BUILDING_COUNT:
+        break;
+    }
+    return RB_STRING_NONE;
 }
 
 rb_string seedling_page_describe(const seedling_state *state, seedling_order order,
@@ -431,6 +444,9 @@ rb_string seedling_page_describe(const seedling_state *state, seedling_order ord
         break;
     case SEEDLING_ORDER_TOOL:
         words = shop_describe_tool(state, order.tool, frame);
+        break;
+    case SEEDLING_ORDER_BUILDING:
+        words = shop_describe_building(state, order.building, frame);
         break;
     case SEEDLING_ORDER_PUT:
     case SEEDLING_ORDER_TAKE:

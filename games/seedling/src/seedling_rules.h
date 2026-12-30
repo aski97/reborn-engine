@@ -42,10 +42,11 @@
 
 /*
  * One an action (its job done, or refused), one a cell (a plant ripens or dies),
- * one a customer, one for wild seeds, one for the stall sold out: always enough.
+ * one a customer, one for wild seeds, one for the stall sold out, one for the sprinklers:
+ * always enough.
  */
 #define SEEDLING_MAX_EVENTS                                                                        \
-    (SEEDLING_MAX_ACTIONS + SEEDLING_MAX_CELLS + SEEDLING_MAX_CUSTOMERS + 2u)
+    (SEEDLING_MAX_ACTIONS + SEEDLING_MAX_CELLS + SEEDLING_MAX_CUSTOMERS + 3u)
 
 /*
  * The box that meets what is solid: the feet, not the whole figure, so the head
@@ -79,6 +80,14 @@ typedef enum seedling_obstacle {
     SEEDLING_OBSTACLE_COUNT,
 } seedling_obstacle;
 
+/* What the player builds in hoed soil, and can take back. */
+typedef enum seedling_building {
+    SEEDLING_BUILDING_NONE,
+    SEEDLING_BUILDING_SPRINKLER, /* waters the cells around it, with water near; walked over */
+    SEEDLING_BUILDING_WELL,      /* as the map's: it fills the can, and stops the farmer */
+    SEEDLING_BUILDING_COUNT,
+} seedling_building;
+
 /* What the farmer works with, each at a level: 0 without it, 1 the first, then the better ones. */
 typedef enum seedling_tool {
     SEEDLING_TOOL_HANDS, /* always there, without levels */
@@ -100,7 +109,7 @@ typedef enum seedling_place {
     SEEDLING_PLACE_WELL,   /* the can is filled at it: the well, a pond */
     SEEDLING_PLACE_WOOD,   /* trees that stay, not the farmer's to chop */
     SEEDLING_PLACE_STALL,  /* the harvest is put on its shelves */
-    SEEDLING_PLACE_SHOP,   /* seeds and tools are bought there */
+    SEEDLING_PLACE_SHOP,   /* all is bought there, but for the lots */
 } seedling_place;
 
 /* A cell of the garden: what the map says of it, then what the game made of it. */
@@ -112,6 +121,8 @@ typedef struct seedling_cell {
     bool           wild;        /* wild seeds to gather */
     bool           dead;        /* kept, not worked out from `dry`: new numbers revive no plant */
     seedling_obstacle obstacle; /* nothing else is done in the cell until it is cleared */
+    seedling_building building; /* in hoed soil, in place of a plant */
+    bool              sprays;   /* a sprinkler: it had water when they last watered */
     seedling_plant    plant;
     /*
      * How far the plant is, from 0 to 1, ripe: a part and not seconds, so that new
@@ -189,15 +200,19 @@ typedef enum seedling_action_type {
     SEEDLING_ACTION_BREAK,  /* with the pickaxe */
     SEEDLING_ACTION_MOW,    /* with the scythe */
     SEEDLING_ACTION_BUY,    /* the lot whose fence is in front */
-    SEEDLING_ACTION_PLANT,  /* the last: where all are listed, it is one for each plant */
+    SEEDLING_ACTION_TAKE,   /* what was built there, back with the farmer */
+    /* The last two: where all are listed, one for each plant and each building. */
+    SEEDLING_ACTION_PLANT,
+    SEEDLING_ACTION_BUILD,
 } seedling_action_type;
 
-#define SEEDLING_ACTION_COUNT (SEEDLING_ACTION_PLANT + 1u)
+#define SEEDLING_ACTION_COUNT (SEEDLING_ACTION_BUILD + 1u)
 
 /* Something done to the cell in front of the farmer. */
 typedef struct seedling_action {
     seedling_action_type type;
-    seedling_plant       plant; /* PLANT */
+    seedling_plant       plant;    /* PLANT */
+    seedling_building    building; /* BUILD */
 } seedling_action;
 
 /* What an obstacle takes to be cleared. */
@@ -215,6 +230,7 @@ typedef enum seedling_refusal {
     SEEDLING_REFUSAL_WATER,
     SEEDLING_REFUSAL_SEEDS,
     SEEDLING_REFUSAL_MONEY,
+    SEEDLING_REFUSAL_FAR_FROM_WATER, /* no water near enough for a sprinkler: a well */
     /* Nothing is missing: */
     SEEDLING_REFUSAL_FULL_CAN,
     SEEDLING_REFUSAL_LAND, /* the cell is not the farmer's to hoe */
@@ -237,6 +253,7 @@ typedef struct seedling_plant_tuning {
 typedef struct seedling_stall_tuning {
     u32 shelf_room;       /* pieces on its shelves, of all kinds together */
     f32 customer_seconds; /* one comes this often while it is open */
+    u32 customer_most;    /* pieces one may want; at least 1 */
     u32 price;            /* of making it so; the first's is not read */
 } seedling_stall_tuning;
 
@@ -255,6 +272,8 @@ typedef struct seedling_tuning {
     f32 watered_seconds;
     f32 thirsty_seconds;
     f32 dying_seconds;
+    f32 sprinkler_seconds; /* the sprinklers water this often, all together */
+    u32 sprinkler_reach;   /* cells from one to its water, at the most, on both axes */
     /* Wild carrot seeds: one appears this often, unless there are already `wild_most`. */
     f32                   wild_seconds;
     u32                   wild_most;
@@ -262,8 +281,8 @@ typedef struct seedling_tuning {
     f32                   customer_closed_seconds; /* one comes this often to a closed stall */
     f32                   customer_speed;          /* world units per second */
     f32                   customer_look_seconds;   /* at the stall, before buying or going */
-    u32                   customer_most;           /* pieces one may want; at least 1 */
     u32 tool_price[SEEDLING_TOOL_COUNT][SEEDLING_TOOL_LEVEL_MAX]; /* by level, from the first */
+    u32 building_price[SEEDLING_BUILDING_COUNT];                  /* for one; NONE's is not read */
     u32 lot_price;                                                /* the first bought */
     f32 lot_times; /* each one after costs the last one's price by it; at least 1 */
     seedling_plant_tuning plants[SEEDLING_PLANT_COUNT]; /* NONE's is not read */
@@ -319,10 +338,12 @@ typedef struct seedling_state {
     seedling_ground ground;
     seedling_farmer farmer;
     seedling_job    job;
-    u32             water;                         /* doses in the can */
-    u32             seeds[SEEDLING_PLANT_COUNT];   /* carried, by plant */
-    u32             harvest[SEEDLING_PLANT_COUNT]; /* carried, by plant */
-    u32             tools[SEEDLING_TOOL_COUNT];    /* the level of each; HANDS' is not read */
+    u32             water;                              /* doses in the can */
+    u32             seeds[SEEDLING_PLANT_COUNT];        /* carried, by plant */
+    u32             harvest[SEEDLING_PLANT_COUNT];      /* carried, by plant */
+    u32             tools[SEEDLING_TOOL_COUNT];         /* the level of each; HANDS' is not read */
+    u32             buildings[SEEDLING_BUILDING_COUNT]; /* carried, to be built */
+    f32             sprinkler_time; /* seconds since the sprinklers watered, or could have */
     u32             lots_bought;
     u32             shelves[SEEDLING_PLANT_COUNT]; /* on the stall, by plant */
     u32             stall_level;                   /* below SEEDLING_STALL_LEVELS: the first is 0 */
@@ -360,18 +381,22 @@ typedef enum seedling_event_type {
     SEEDLING_EVENT_DIED,
     SEEDLING_EVENT_APPEARED, /* wild seeds, in the meadow */
     SEEDLING_EVENT_BOUGHT,   /* a lot */
-    SEEDLING_EVENT_CLOSED,   /* the stall, with the last piece sold */
-    SEEDLING_EVENT_SOLD,     /* some pieces, to a customer who wanted them */
-    SEEDLING_EVENT_MISSED,   /* a customer wanted what is not on the shelves */
-    SEEDLING_EVENT_PASSED,   /* a customer found the stall closed */
+    SEEDLING_EVENT_BUILT,
+    SEEDLING_EVENT_TAKEN,     /* what was built, back with the farmer */
+    SEEDLING_EVENT_SPRINKLED, /* one, however many the sprinklers and the plants */
+    SEEDLING_EVENT_CLOSED,    /* the stall, with the last piece sold */
+    SEEDLING_EVENT_SOLD,      /* some pieces, to a customer who wanted them */
+    SEEDLING_EVENT_MISSED,    /* a customer wanted what is not on the shelves */
+    SEEDLING_EVENT_PASSED,    /* a customer found the stall closed */
 } seedling_event_type;
 
 typedef struct seedling_event {
     seedling_event_type type;
     seedling_spot       spot;
     seedling_plant      plant;    /* NONE where there is none */
-    u32                 count;    /* HARVESTED, SOLD: pieces */
+    u32                 count;    /* HARVESTED, SOLD: pieces; SPRINKLED: plants */
     seedling_obstacle   obstacle; /* CLEARED, and REFUSED if there is one */
+    seedling_building   building; /* BUILT, TAKEN */
     seedling_refusal    refusal;  /* REFUSED */
 } seedling_event;
 
@@ -400,9 +425,9 @@ void seedling_start(seedling_state *state, const seedling_tuning *tuning,
  * another's, or cannot be done, does nothing. When there is a reason to tell, an
  * event says it. The job goes on: it ends with its effect, or without when a
  * direction is pressed after the step it began in, or when it can no longer be done.
- * Then the plants grow and thirst, wild seeds may appear, the customers come, buy and
- * go, and the farmer, with no job, walks as far as what is solid allows, sliding along
- * it. Standing inside a solid cell, it can walk out.
+ * Then the sprinklers water, the plants grow and thirst, wild seeds may appear, the customers
+ * come, buy and go, and the farmer, with no job, walks as far as what is solid allows, sliding
+ * along it. Standing inside a solid cell, it can walk out.
  */
 void seedling_step(seedling_state *state, const seedling_action *actions, u32 count,
                    const seedling_controls *controls, f32 dt, seedling_events *events);
@@ -429,7 +454,8 @@ bool seedling_set_tool(seedling_state *state, seedling_tool tool, u32 level);
 
 /*
  * Whether the cell in front of the farmer is one for the action, even if what it
- * takes is missing: the tool, the seeds, the water, the money, room in the can.
+ * takes is missing: the tool, the seeds, the water, the money, room in the can. Not
+ * for a building the farmer does not carry: nobody misses what was never bought.
  */
 bool seedling_is_place_for(const seedling_state *state, seedling_action action);
 
@@ -440,7 +466,11 @@ bool seedling_is_place_for(const seedling_state *state, seedling_action action);
  */
 seedling_refusal seedling_get_refusal(const seedling_state *state, seedling_action action);
 
-/* Whether something can be got for it: a tool, water, seeds, money. */
+/* Whether it is one of them: neither NONE nor a value out of the list. */
+bool seedling_is_plant(seedling_plant plant);
+bool seedling_is_building(seedling_building building);
+
+/* Whether something can be got for it: a tool, water, seeds, money, a well. */
 bool seedling_refusal_is_lack(seedling_refusal refusal);
 
 /*
@@ -496,6 +526,21 @@ u32 seedling_can_width(u32 level);
 u32 seedling_get_watered(const seedling_state *state, seedling_spot out[SEEDLING_MAX_WATERED]);
 
 /*
+ * Whether there is water for a sprinkler at `spot`: a well, the map's or built, or a pond, within
+ * the sprinklers' reach. What is in a lot not bought yet does not count.
+ */
+bool seedling_has_water_near(const seedling_state *state, seedling_spot spot);
+
+#define SEEDLING_MAX_SPRINKLED 8u
+
+/*
+ * The cells a sprinkler at `spot` waters, the eight around it inside the garden and not in a
+ * closed lot: how many are in `out`, whatever is in them.
+ */
+u32 seedling_get_sprinkled(const seedling_ground *ground, seedling_spot spot,
+                           seedling_spot out[SEEDLING_MAX_SPRINKLED]);
+
+/*
  * The lot the cell is in, by column and row of lots: 0, 0 is the farmer's first land,
  * -1, 0 what is at its left.
  */
@@ -509,16 +554,5 @@ seedling_clearing seedling_obstacle_clearing(seedling_obstacle obstacle);
 
 /* How many levels the tool has; 0 for the hands. */
 u32 seedling_tool_top_level(seedling_tool tool);
-
-/* Names for the commands and the log: "left", "carrot", "thirsty", "hoe"... */
-rb_string seedling_facing_name(seedling_facing facing);
-rb_string seedling_plant_name(seedling_plant plant);
-rb_string seedling_condition_name(seedling_condition condition);
-rb_string seedling_action_name(seedling_action_type type);
-rb_string seedling_obstacle_name(seedling_obstacle obstacle);
-rb_string seedling_tool_name(seedling_tool tool);
-rb_string seedling_refusal_name(seedling_refusal refusal);
-rb_string seedling_customer_phase_name(seedling_customer_phase phase);
-rb_string seedling_outcome_name(seedling_outcome outcome);
 
 #endif /* SEEDLING_RULES_H */

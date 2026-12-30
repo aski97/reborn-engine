@@ -412,13 +412,20 @@ step 90
 input.key left up
 input.key down up
 seedling.state
-# Up and right with the letters, then up over the path until the well stops the farmer
-input.key w down
+# Right with the letters, then up too, over the path and left, until the well stops the farmer
 input.key d down
-step 70
+step 88
+input.key w down
+step 6
 seedling.state
 input.key d up
-step 200
+step 165
+input.key w up
+input.key a down
+step 43
+input.key a up
+input.key w down
+step 40
 input.key w up
 seedling.state
 # Between the well and the crate, then around a tree, whose top covers the farmer
@@ -615,4 +622,136 @@ screen.capture shop_garden.png
 input.tap escape
 step 2
 seedling.state
+# A sprinkler and a well bought in the garden's tab
+seedling.money 5000
+input.tap space
+step 2
+input.tap e
+step 2
+input.tap e
+step 2
+input.tap down
+step 2
+input.tap space
+step 2
+input.tap down
+step 2
+input.tap space
+step 2
+seedling.state
+screen.capture shop_buildings.png
+input.tap escape
+step 2
+# The cells a sprinkler would water are shown before it is built. It waters what is planted beside it,
+# without the can
+seedling.restart 1
+step 2
+seedling.building sprinkler 2
+seedling.building well 1
+input.tap space
+step 40
+input.tap space
+step 2
+input.tap down
+step 2
+input.tap down
+step 2
+seedling.state
+screen.capture sprinkler_menu.png
+input.tap space
+step 70
+seedling.state
+screen.capture sprinkler_built.png
+input.key right down
+step 14
+input.key right up
+input.key down down
+step
+input.key down up
+input.tap space
+step 40
+input.tap space
+step 2
+input.tap space
+step 225
+seedling.garden 30 16 6 6
+screen.capture sprinkler_sprays.png
+# Far from the well it is refused; a well built there gives it water, and fills the can too
+input.key down down
+step 90
+input.key down up
+input.tap space
+step 40
+input.tap enter
+step 2
+input.tap down
+step 2
+input.tap down
+step 2
+screen.capture sprinkler_too_far.png
+input.tap space
+step 6
+seedling.state
+screen.capture too_far_from_water.png
+input.tap enter
+step 2
+input.tap down
+step 2
+input.tap down
+step 2
+input.tap down
+step 2
+screen.capture well_menu.png
+input.tap space
+step 70
+seedling.state
+screen.capture well_built.png
+input.tap enter
+step 2
+seedling.state
+input.tap escape
+step 2
+input.key right down
+step 14
+input.key right up
+input.key down down
+step
+input.key down up
+input.tap space
+step 40
+input.tap enter
+step 2
+input.tap down
+step 2
+input.tap down
+step 2
+input.tap space
+step 70
+seedling.state
+# The well taken back from its menu: the sprinkler has no water left, and says it
+input.key up down
+step 3
+input.key up up
+input.key left down
+step 14
+input.key left up
+input.key down down
+step
+input.key down up
+input.tap enter
+step 2
+input.tap down
+step 2
+input.tap space
+step 60
+seedling.state
+input.key right down
+step 14
+input.key right up
+input.key down down
+step
+input.key down up
+step 30
+seedling.state
+screen.capture sprinkler_dry.png
 quit
