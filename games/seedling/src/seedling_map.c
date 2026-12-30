@@ -167,8 +167,8 @@ static bool map_check_start(const seedling_ground *ground, rb_vec2 start) {
     return true;
 }
 
-/* The props' sheet comes after the tiles', whose numbers begin at 1. */
-#define MAP_FIRST_PROP ((u32)SEEDLING_TILE_COUNT + 1u)
+/* The first prop's sign: the numbers of the map's tiles begin at 1. */
+#define MAP_FIRST_PROP ((u32)SEEDLING_TILE_PROPS + 1u)
 
 bool seedling_map_check_props(const rb_tilemap *tiles, u32 layer) {
     rb_tilemap_info info = rb_tilemap_get_info(tiles);
@@ -177,8 +177,8 @@ bool seedling_map_check_props(const rb_tilemap *tiles, u32 layer) {
             u32 tile = rb_tilemap_get_cell(tiles, layer, (i32)x, (i32)y).tile;
             if (tile != 0 &&
                 (tile < MAP_FIRST_PROP || tile - MAP_FIRST_PROP >= (u32)SEEDLING_PROP_COUNT)) {
-                RB_LOG_ERROR("Map: tile %u at %u, %u of 'props' is not in the props' sheet", tile,
-                             x, y);
+                RB_LOG_ERROR("Map: tile %u at %u, %u of 'props' is not the sign of a prop", tile, x,
+                             y);
                 return false;
             }
         }

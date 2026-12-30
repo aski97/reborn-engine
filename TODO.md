@@ -148,6 +148,7 @@ Seedling's shop and a settings page in each game
       thing's own shade (ADR seedling-0001). More crops are drawn when they come
   - [x] Its sources as text and code, the map too; a script writes the images and the pictures' names
   - [x] A farmer, trees and buildings taller than a cell, drawn by rows, the nearer over the farther
+  - [x] The props and the interface's pieces in atlases, each as large as it is drawn
 - [x] The player's land told apart from the meadow, and why nothing can be done where the cell is not
       one for it: grass that is not the player's, a lot for sale, a can already full
 - [x] Animations, moved by the game's steps: they stop when its time does
@@ -305,6 +306,8 @@ the editor.
         on another widget than the one written in (ADR 0082)
 - [ ] Hot reload: a game's asset files watched and loaded again while it runs, images first. From the
       project's folder, not from the copy beside the executable
+  - [ ] An atlas's places in a file beside its image, read by the engine, so that the two change
+        together: Seedling's are compiled in the game
 
 **Gamepads and actions**
 - [ ] Gamepads: buttons and sticks, on Windows and on Linux

@@ -133,7 +133,7 @@ RB_TEST(seedling_map, the_games_map_has_its_land_its_lots_and_its_water) {
         RB_EXPECT_NEAR(ground.road.from_x, 8.0f * SEEDLING_CELL, 0.0f);
         RB_EXPECT_NEAR(ground.road.stall_x, 33.5f * SEEDLING_CELL, 0.0f);
         RB_EXPECT_NEAR(ground.road.to_x, 56.0f * SEEDLING_CELL, 0.0f);
-        /* A layer with tiles of the other sheet has none of them. */
+        /* The ground has the sign of none. */
         RB_EXPECT(seedling_map_check_props(map.tiles, map.props));
         RB_EXPECT(!seedling_map_check_props(map.tiles, map.ground));
         /* The well, and the pond of the lot below. */

@@ -18,8 +18,8 @@ What to change:
 What it writes, never changed by hand:
     ../assets/images/{tiles,farmer,customers,props,font,interface}.png
     ../assets/maps/garden.tmj    ../assets/icon.png    ../icon/seedling.ico
-    ../src/seedling_sheets.h     the pictures' names, the font's measures and colors, where the
-                                 interface's pieces are cut, for the code
+    ../src/seedling_sheets.h     for the code: the pictures' names, where the props and the
+                                 interface's pieces are, the font's measures and colors
 
 A new figure needs its text, then a name in the code. The build of the game does not run
 this: what is written is in the repository. Python 3.9 or later, no packages.
@@ -135,11 +135,35 @@ def sheet(cells, columns):
     return out
 
 
+def pack(pictures):
+    """An atlas: pictures of any size close together, in rows, the tallest first. The image, and
+    where the top left of each is. Nothing between them: the engine draws no pixel outside a
+    sprite's region."""
+    order = sorted(range(len(pictures)), key=lambda i: (-pictures[i].height, -pictures[i].width, i))
+
+    def place(width):
+        spots, x, y, row = [None] * len(pictures), 0, 0, 0
+        for i in order:
+            if x + pictures[i].width > width:
+                x, y, row = 0, y + row, 0
+            spots[i] = (x, y)
+            x, row = x + pictures[i].width, max(row, pictures[i].height)
+        return width, y + row, spots
+
+    widest, whole = max(p.width for p in pictures), sum(p.width for p in pictures)
+    # The smallest image; of those as small, the nearest to a square.
+    width, height, spots = min(map(place, range(widest, whole + 1)),
+                               key=lambda made: (made[0] * made[1], abs(made[0] - made[1])))
+    out = Canvas(width, height)
+    for picture, spot in zip(pictures, spots):
+        out.blit(picture, *spot)
+    return out, spots
+
+
 # ----------------------------------------------------------------------------
 # The interface's pieces
 # ----------------------------------------------------------------------------
 
-PIECE_CELL, PIECE_COLUMNS = 24, 8
 PIECE_SIDES = ("left", "top", "right", "bottom")
 
 
@@ -157,19 +181,11 @@ def read_pieces(path, palette):
             raise SystemExit(f"{path.name}: {name}: rows of different lengths")
         piece = Canvas(columns + 2 * around, len(rows) + 2 * around)
         draw_rows(piece, path, name, rows, palette, around, around)
-        if piece.width > PIECE_CELL or piece.height > PIECE_CELL:
-            raise SystemExit(f"{path.name}: {name} is larger than {PIECE_CELL}x{PIECE_CELL}")
         # What is left between the cuts is what stretches.
         if cuts[0] + cuts[2] >= piece.width or cuts[1] + cuts[3] >= piece.height:
             raise SystemExit(f"{path.name}: {name}: nothing left between the cuts")
         pieces[name] = (piece.outlined() if around else piece, cuts)
     return pieces
-
-
-def piece_sheet(pieces):
-    """Each at the top left of a cell."""
-    cells = [piece.crop(0, 0, PIECE_CELL, PIECE_CELL) for piece, _ in pieces.values()]
-    return sheet(cells, PIECE_COLUMNS)
 
 
 # ----------------------------------------------------------------------------
@@ -356,7 +372,7 @@ def make_layers(grid, places, palette, tiles, prop_names):
     solid = names.index("solid") + 1
     layers = [("ground", [garden.ground(x, y) for x, y in cells]),
               ("details", [garden.detail(x, y) for x, y in cells])]
-    first_prop = len(tiles) + 1
+    first_prop = names.index("props") + 1
 
     def standing(x, y, wanted):
         prop = garden.prop(x, y) if wanted(grid[y][x]) else None
@@ -376,21 +392,15 @@ def make_layers(grid, places, palette, tiles, prop_names):
 
 
 POND_FRAME_MS = 300
-TILE_COLUMNS, PROP_COLUMNS = 16, 7
+TILE_COLUMNS = 16
 PERSON_HEIGHT = CELL * 2
 # After the first cell of each way of the farmer, and of each customer: a row of the sheet.
 FARMER_CELLS = ("", "_step_1", "_step_2", "_raised", "_struck")
 CUSTOMER_CELLS = ("", "_step_1", "_step_2", "_back")
 
 
-def make_map(layers, animations, width, height, places, tile_count, prop_count):
+def make_map(layers, animations, width, height, places, tile_count):
     """Tiled's JSON, a row of cells a line."""
-    def tileset(first, name, width, height, columns, count, **more):
-        return {"firstgid": first, "name": name, "image": f"../images/{name}.png",
-                "imagewidth": columns * width, "imageheight": -(-count // columns) * height,
-                "tilewidth": width, "tileheight": height, "columns": columns, "tilecount": count,
-                "margin": 0, "spacing": 0, **more}
-
     animated = [{"id": tile, "animation": [{"duration": POND_FRAME_MS, "tileid": frame}
                                            for frame in frames]}
                 for tile, frames in sorted(animations.items())]
@@ -407,9 +417,11 @@ def make_map(layers, animations, width, height, places, tile_count, prop_count):
             "tilewidth": CELL, "tileheight": CELL, "nextlayerid": len(layers) + 2,
             "nextobjectid": len(objects) + 1,
             "tilesets": [
-                tileset(1, "tiles", CELL, CELL, TILE_COLUMNS, tile_count, tiles=animated),
-                tileset(tile_count + 1, "props", PROP_WIDTH, PROP_HEIGHT, PROP_COLUMNS, prop_count,
-                        tileoffset={"x": (CELL - PROP_WIDTH) // 2, "y": PROP_BELOW})]}
+                {"firstgid": 1, "name": "tiles", "image": "../images/tiles.png",
+                 "imagewidth": TILE_COLUMNS * CELL,
+                 "imageheight": -(-tile_count // TILE_COLUMNS) * CELL,
+                 "tilewidth": CELL, "tileheight": CELL, "columns": TILE_COLUMNS,
+                 "tilecount": tile_count, "margin": 0, "spacing": 0, "tiles": animated}]}
     lines = [f" {json.dumps(key)}: {json.dumps(value)}," for key, value in head.items()]
     lines.append(' "layers": [')
     for i, (name, data) in enumerate(layers):
@@ -430,19 +442,32 @@ def make_map(layers, animations, width, height, places, tile_count, prop_count):
 # The header
 # ----------------------------------------------------------------------------
 
-def make_header(tiles, named, farmer, customers, props, pieces, palette):
+def make_header(tiles, named, farmer, customers, props, prop_spots, pieces, piece_spots,
+                palette):
     # With their numbers: those of the soil that follow its first have no name of their own.
     def values(prefix, names, count):
         return "".join(f"    SEEDLING_{prefix}_{name.upper()} = {i},\n"
                        for i, name in enumerate(names) if "+" not in name) + count
 
-    def region(i, name, piece, cuts):
-        numbers = (i % PIECE_COLUMNS * PIECE_CELL, i // PIECE_COLUMNS * PIECE_CELL, piece.width,
-                   piece.height)
-        source, cut = (", ".join(f"{n}.0f" for n in four) for four in (numbers, cuts))
+    def prop_region(name, prop, foot, spot):
+        source, point = (", ".join(f"{n}.0f" for n in numbers)
+                         for numbers in ((*spot, prop.width, prop.height), foot))
+        return f"    [SEEDLING_PROP_{name.upper()}] = {{{{{source}}}, {{{point}}}}},"
+
+    prop_regions = "\n".join(prop_region(name, *prop, spot)
+                             for (name, prop), spot in zip(props.items(), prop_spots))
+    # How far the largest go out of the cell they stand on.
+    aside = max(max(foot[0], prop.width - foot[0]) for prop, foot in props.values()) - CELL // 2
+    above = max(foot[1] for _, foot in props.values()) - CELL
+    below = max(prop.height - foot[1] for prop, foot in props.values())
+
+    def region(name, piece, cuts, spot):
+        source, cut = (", ".join(f"{n}.0f" for n in four)
+                       for four in ((*spot, piece.width, piece.height), cuts))
         return f"    [SEEDLING_PIECE_{name.upper()}] = {{{{{source}}}, {{{cut}}}}},"
 
-    regions = "\n".join(region(i, name, *piece) for i, (name, piece) in enumerate(pieces.items()))
+    regions = "\n".join(region(name, *piece, spot)
+                        for (name, piece), spot in zip(pieces.items(), piece_spots))
 
     def color(ramp, shade):
         red, green, blue, _ = palette[ramp][shade]
@@ -454,8 +479,8 @@ def make_header(tiles, named, farmer, customers, props, pieces, palette):
  */
 
 /*
- * The pictures of Seedling's sheets, by name, the measures and colors of its font and the
- * pieces of its interface. Written by art/build.py: change the art, not this.
+ * The pictures of Seedling's sheets, by name, where those of a size of their own are in their
+ * image, the measures and colors of the font. Written by art/build.py: change the art, not this.
  */
 #ifndef SEEDLING_SHEETS_H
 #define SEEDLING_SHEETS_H
@@ -466,8 +491,9 @@ def make_header(tiles, named, farmer, customers, props, pieces, palette):
 /*
  * images/tiles.png: cells of {CELL}x{CELL}. After a soil's first, which stands alone, those joined with
  * the hoed cells around: up 1, right 2, down 4, left 8, added up. After a living plant or the
- * weeds, the same leaning in the wind. After those with a name, the map's ground, the pond in its
- * frames.
+ * weeds, the same leaning in the wind. From SEEDLING_TILE_PROPS, a sign in the map for each
+ * seedling_prop, never drawn by the game. After those with a name, the map's ground, the pond in
+ * its frames.
  */
 #define SEEDLING_TILE_COLUMNS {TILE_COLUMNS}
 typedef enum seedling_tile {{
@@ -493,14 +519,24 @@ typedef enum seedling_customer_cell {{
 {values("CUSTOMER_CELL", customers, f"    SEEDLING_CUSTOMER_CELL_COUNT = {len(customers)},")}
 }} seedling_customer_cell;
 
-/* images/props.png: what is larger than a cell, in cells of {PROP_WIDTH}x{PROP_HEIGHT}. */
-#define SEEDLING_PROP_COLUMNS {PROP_COLUMNS}
-#define SEEDLING_PROP_WIDTH   {PROP_WIDTH}.0f
-#define SEEDLING_PROP_HEIGHT  {PROP_HEIGHT}.0f
-#define SEEDLING_PROP_BELOW   {PROP_BELOW}.0f /* under what stands: its shadow */
+/* images/props.png: what stands on a cell and may be larger, an atlas. */
 typedef enum seedling_prop {{
 {values("PROP", props, f"    SEEDLING_PROP_COUNT = {len(props)},")}
 }} seedling_prop;
+
+typedef struct seedling_prop_region {{
+    rb_rect source;
+    rb_vec2 foot; /* from its top left, what goes to the middle of its cell's bottom edge */
+}} seedling_prop_region;
+
+static const seedling_prop_region SEEDLING_PROPS[SEEDLING_PROP_COUNT] = {{
+{prop_regions}
+}};
+
+/* How far the largest go out of the cell they stand on. */
+#define SEEDLING_PROP_ASIDE {aside}.0f
+#define SEEDLING_PROP_ABOVE {above}.0f
+#define SEEDLING_PROP_BELOW {below}.0f
 
 /* images/font.png, for rb_assets_load_font. */
 #define SEEDLING_FONT_BASELINE {FONT_BASELINE}
@@ -512,7 +548,7 @@ typedef enum seedling_prop {{
 #define SEEDLING_INK       {color(*INK)}
 #define SEEDLING_INK_FADED {color(*INK_FADED)}
 
-/* images/interface.png: panels, buttons, bars, coins, each of a size of its own. */
+/* images/interface.png: panels, buttons, bars, coins, an atlas: each of a size of its own. */
 typedef enum seedling_piece {{
 {values("PIECE", pieces, f"    SEEDLING_PIECE_COUNT = {len(pieces)},")}
 }} seedling_piece;
@@ -533,7 +569,7 @@ static const seedling_piece_region SEEDLING_PIECES[SEEDLING_PIECE_COUNT] = {{
 
 # ----------------------------------------------------------------------------
 
-def make_tiles(palette):
+def make_tiles(palette, props):
     """Those the code knows by name: the ground's come after, with the map."""
     tiles = read_figures(ART / "figures.txt", palette, CELL, CELL)
     # How far after the first: the sides it joins, as N, E, S and W are numbered.
@@ -545,7 +581,25 @@ def make_tiles(palette):
                         ("bottom_right", N | W)):
         tiles[f"fence_{name}"] = shapes.fence(palette, sides)
     tiles["solid"] = shapes.blocked()
+    # Tiled wants cells all of one size: in the map a small copy stands for each prop.
+    for i, (prop, _) in enumerate(props.values()):
+        size = max(prop.width, prop.height)
+        square = Canvas(size, size)
+        square.blit(prop, (size - prop.width) // 2, size - prop.height)
+        tiles[f"props+{i}" if i else "props"] = square.resized(CELL)
     return tiles
+
+
+def make_props(palette):
+    """By name: the prop, no larger than what is drawn, and the point in it that goes to the middle
+    of its cell's bottom edge."""
+    props = {}
+    for name, whole in shapes.props(palette).items():
+        ys = [y for y, row in enumerate(whole.rows) if any(row)]
+        xs = [x for x in range(whole.width) if any(row[x] for row in whole.rows)]
+        prop = whole.crop(xs[0], ys[0], xs[-1] - xs[0] + 1, ys[-1] - ys[0] + 1)
+        props[name] = prop, (PROP_WIDTH // 2 - xs[0], PROP_HEIGHT - PROP_BELOW - ys[0])
+    return props
 
 
 def read_people(path, palette, cells):
@@ -561,6 +615,7 @@ def preview(layers, tiles, props, width):
     """A look at the map: the garden at the start, without the fences and with the trees to chop
     all of one shape."""
     tile_list, prop_list = list(tiles.values()), list(props.values())
+    first_prop = list(tiles).index("props")
     out = Canvas(width * CELL, len(layers[0][1]) // width * CELL, (0, 0, 0, 255))
 
     def over(cell, left, top):
@@ -576,11 +631,12 @@ def preview(layers, tiles, props, width):
             for name, data in layers:
                 if data[i] and name != "solid" and (name in ("ground", "details")) == flat:
                     x, y = i % width * CELL, (i // width + 1) * CELL
-                    if data[i] <= len(tile_list):
-                        over(tile_list[data[i] - 1], x, y - CELL)
+                    prop = data[i] - 1 - first_prop
+                    if 0 <= prop < len(prop_list):
+                        picture, foot = prop_list[prop]
+                        over(picture, x + CELL // 2 - foot[0], y - foot[1])
                     else:
-                        over(prop_list[data[i] - 1 - len(tile_list)], x + (CELL - PROP_WIDTH) // 2,
-                             y + PROP_BELOW - PROP_HEIGHT)
+                        over(tile_list[data[i] - 1], x, y - CELL)
     return out
 
 
@@ -590,15 +646,17 @@ def main():
     options = parser.parse_args()
 
     palette = read_palette(ART / "palette.txt")
-    tiles = make_tiles(palette)
+    props = make_props(palette)
+    props_image, prop_spots = pack([prop for prop, _ in props.values()])
+    tiles = make_tiles(palette, props)
     named = list(tiles)
     farmer = read_people(ART / "farmer.txt", palette, FARMER_CELLS)
     customers = read_people(ART / "customers.txt", palette, CUSTOMER_CELLS)
-    props = shapes.props(palette)
     pieces = read_pieces(ART / "interface.txt", palette)
+    interface, piece_spots = pack([piece for piece, _ in pieces.values()])
     grid, places = read_garden(ART / "garden.txt")
     layers, animations = make_layers(grid, places, palette, tiles, list(props))
-    garden = make_map(layers, animations, len(grid[0]), len(grid), places, len(tiles), len(props))
+    garden = make_map(layers, animations, len(grid[0]), len(grid), places, len(tiles))
 
     # The farmer to the shoulders.
     down = farmer["down"]
@@ -609,14 +667,15 @@ def main():
         images / "tiles.png": sheet(list(tiles.values()), TILE_COLUMNS).png(),
         images / "farmer.png": sheet(list(farmer.values()), len(FARMER_CELLS)).png(),
         images / "customers.png": sheet(list(customers.values()), len(CUSTOMER_CELLS)).png(),
-        images / "props.png": sheet(list(props.values()), PROP_COLUMNS).png(),
+        images / "props.png": props_image.png(),
         images / "font.png": sheet(read_font(ART / "font.txt"), FONT_COLUMNS).png(),
-        images / "interface.png": piece_sheet(pieces).png(),
+        images / "interface.png": interface.png(),
         GAME / "assets" / "icon.png": portrait.resized(256).png(),
         GAME / "icon" / "seedling.ico": ico(portrait, (16, 20, 24, 32, 40, 48, 64, 256)),
         GAME / "assets" / "maps" / "garden.tmj": garden.encode(),
-        GAME / "src" / "seedling_sheets.h": make_header(tiles, named, farmer, customers, props,
-                                                        pieces, palette).encode(),
+        GAME / "src" / "seedling_sheets.h": make_header(
+            tiles, named, farmer, customers, props, prop_spots, pieces, piece_spots,
+            palette).encode(),
     }
     if options.preview:
         files[options.preview] = preview(layers, tiles, props, len(grid[0])).png()

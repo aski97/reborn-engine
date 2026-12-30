@@ -4,8 +4,8 @@
  */
 
 /*
- * The pictures of Seedling's sheets, by name, the measures and colors of its font and the
- * pieces of its interface. Written by art/build.py: change the art, not this.
+ * The pictures of Seedling's sheets, by name, where those of a size of their own are in their
+ * image, the measures and colors of the font. Written by art/build.py: change the art, not this.
  */
 #ifndef SEEDLING_SHEETS_H
 #define SEEDLING_SHEETS_H
@@ -16,8 +16,9 @@
 /*
  * images/tiles.png: cells of 16x16. After a soil's first, which stands alone, those joined with
  * the hoed cells around: up 1, right 2, down 4, left 8, added up. After a living plant or the
- * weeds, the same leaning in the wind. After those with a name, the map's ground, the pond in its
- * frames.
+ * weeds, the same leaning in the wind. From SEEDLING_TILE_PROPS, a sign in the map for each
+ * seedling_prop, never drawn by the game. After those with a name, the map's ground, the pond in
+ * its frames.
  */
 #define SEEDLING_TILE_COLUMNS 16
 typedef enum seedling_tile {
@@ -72,7 +73,8 @@ typedef enum seedling_tile {
     SEEDLING_TILE_FENCE_BOTTOM = 88,
     SEEDLING_TILE_FENCE_BOTTOM_RIGHT = 89,
     SEEDLING_TILE_SOLID = 90,
-    SEEDLING_TILE_COUNT = 204,
+    SEEDLING_TILE_PROPS = 91,
+    SEEDLING_TILE_COUNT = 218,
 } seedling_tile;
 
 /*
@@ -125,11 +127,7 @@ typedef enum seedling_customer_cell {
     SEEDLING_CUSTOMER_CELL_COUNT = 16,
 } seedling_customer_cell;
 
-/* images/props.png: what is larger than a cell, in cells of 64x80. */
-#define SEEDLING_PROP_COLUMNS 7
-#define SEEDLING_PROP_WIDTH   64.0f
-#define SEEDLING_PROP_HEIGHT  80.0f
-#define SEEDLING_PROP_BELOW   3.0f /* under what stands: its shadow */
+/* images/props.png: what stands on a cell and may be larger, an atlas. */
 typedef enum seedling_prop {
     SEEDLING_PROP_TREE_1 = 0,
     SEEDLING_PROP_TREE_2 = 1,
@@ -148,6 +146,33 @@ typedef enum seedling_prop {
     SEEDLING_PROP_COUNT = 14,
 } seedling_prop;
 
+typedef struct seedling_prop_region {
+    rb_rect source;
+    rb_vec2 foot; /* from its top left, what goes to the middle of its cell's bottom edge */
+} seedling_prop_region;
+
+static const seedling_prop_region SEEDLING_PROPS[SEEDLING_PROP_COUNT] = {
+    [SEEDLING_PROP_TREE_1] = {{23.0f, 188.0f, 22.0f, 32.0f}, {11.0f, 31.0f}},
+    [SEEDLING_PROP_TREE_2] = {{0.0f, 188.0f, 23.0f, 32.0f}, {11.0f, 31.0f}},
+    [SEEDLING_PROP_PINE] = {{0.0f, 152.0f, 24.0f, 36.0f}, {12.0f, 35.0f}},
+    [SEEDLING_PROP_BUSH] = {{0.0f, 239.0f, 24.0f, 16.0f}, {12.0f, 15.0f}},
+    [SEEDLING_PROP_HEDGE] = {{14.0f, 220.0f, 23.0f, 17.0f}, {11.0f, 16.0f}},
+    [SEEDLING_PROP_STALL] = {{0.0f, 75.0f, 52.0f, 41.0f}, {26.0f, 40.0f}},
+    [SEEDLING_PROP_WELL] = {{24.0f, 152.0f, 24.0f, 35.0f}, {12.0f, 34.0f}},
+    [SEEDLING_PROP_BARN] = {{0.0f, 0.0f, 54.0f, 75.0f}, {27.0f, 74.0f}},
+    [SEEDLING_PROP_CRATE] = {{24.0f, 239.0f, 16.0f, 16.0f}, {8.0f, 15.0f}},
+    [SEEDLING_PROP_HAY] = {{0.0f, 255.0f, 16.0f, 16.0f}, {8.0f, 15.0f}},
+    [SEEDLING_PROP_BARREL] = {{0.0f, 220.0f, 14.0f, 19.0f}, {7.0f, 18.0f}},
+    [SEEDLING_PROP_ROCKS] = {{32.0f, 255.0f, 18.0f, 12.0f}, {9.0f, 11.0f}},
+    [SEEDLING_PROP_MUSHROOMS] = {{16.0f, 255.0f, 16.0f, 13.0f}, {8.0f, 12.0f}},
+    [SEEDLING_PROP_STALL_CLOSED] = {{0.0f, 116.0f, 52.0f, 36.0f}, {26.0f, 35.0f}},
+};
+
+/* How far the largest go out of the cell they stand on. */
+#define SEEDLING_PROP_ASIDE 19.0f
+#define SEEDLING_PROP_ABOVE 58.0f
+#define SEEDLING_PROP_BELOW 1.0f
+
 /* images/font.png, for rb_assets_load_font. */
 #define SEEDLING_FONT_BASELINE 8
 #define SEEDLING_FONT_SPACE    3
@@ -158,7 +183,7 @@ typedef enum seedling_prop {
 #define SEEDLING_INK       rb_color_srgb(0.290f, 0.184f, 0.227f, 1.0f)
 #define SEEDLING_INK_FADED rb_color_srgb(0.576f, 0.353f, 0.224f, 1.0f)
 
-/* images/interface.png: panels, buttons, bars, coins, each of a size of its own. */
+/* images/interface.png: panels, buttons, bars, coins, an atlas: each of a size of its own. */
 typedef enum seedling_piece {
     SEEDLING_PIECE_PANEL_PAPER = 0,
     SEEDLING_PIECE_PANEL_WOOD = 1,
@@ -187,23 +212,23 @@ typedef struct seedling_piece_region {
 } seedling_piece_region;
 
 static const seedling_piece_region SEEDLING_PIECES[SEEDLING_PIECE_COUNT] = {
-    [SEEDLING_PIECE_PANEL_PAPER] = {{0.0f, 0.0f, 7.0f, 7.0f}, {3.0f, 3.0f, 3.0f, 3.0f}},
-    [SEEDLING_PIECE_PANEL_WOOD] = {{24.0f, 0.0f, 21.0f, 21.0f}, {10.0f, 10.0f, 10.0f, 10.0f}},
-    [SEEDLING_PIECE_TITLE_BOARD] = {{48.0f, 0.0f, 11.0f, 10.0f}, {5.0f, 5.0f, 5.0f, 4.0f}},
-    [SEEDLING_PIECE_BUTTON_IDLE] = {{72.0f, 0.0f, 5.0f, 7.0f}, {2.0f, 3.0f, 2.0f, 3.0f}},
-    [SEEDLING_PIECE_BUTTON_FOCUSED] = {{96.0f, 0.0f, 5.0f, 7.0f}, {2.0f, 3.0f, 2.0f, 3.0f}},
-    [SEEDLING_PIECE_BUTTON_HELD] = {{120.0f, 0.0f, 5.0f, 7.0f}, {2.0f, 3.0f, 2.0f, 3.0f}},
-    [SEEDLING_PIECE_BUTTON_DISABLED] = {{144.0f, 0.0f, 5.0f, 7.0f}, {2.0f, 3.0f, 2.0f, 3.0f}},
-    [SEEDLING_PIECE_ROW_FOCUSED] = {{168.0f, 0.0f, 5.0f, 5.0f}, {2.0f, 2.0f, 2.0f, 2.0f}},
-    [SEEDLING_PIECE_ROW_HELD] = {{0.0f, 24.0f, 5.0f, 5.0f}, {2.0f, 2.0f, 2.0f, 2.0f}},
-    [SEEDLING_PIECE_SLOT] = {{24.0f, 24.0f, 5.0f, 5.0f}, {2.0f, 2.0f, 2.0f, 2.0f}},
-    [SEEDLING_PIECE_SIGN_BOARD] = {{48.0f, 24.0f, 5.0f, 7.0f}, {2.0f, 2.0f, 2.0f, 3.0f}},
-    [SEEDLING_PIECE_SIGN_POST] = {{72.0f, 24.0f, 4.0f, 11.0f}, {0.0f, 0.0f, 0.0f, 0.0f}},
-    [SEEDLING_PIECE_COIN] = {{96.0f, 24.0f, 10.0f, 10.0f}, {0.0f, 0.0f, 0.0f, 0.0f}},
-    [SEEDLING_PIECE_BAR] = {{120.0f, 24.0f, 3.0f, 3.0f}, {1.0f, 1.0f, 1.0f, 1.0f}},
-    [SEEDLING_PIECE_BAR_DONE] = {{144.0f, 24.0f, 1.0f, 3.0f}, {0.0f, 0.0f, 0.0f, 0.0f}},
-    [SEEDLING_PIECE_BUBBLE_TAIL_DOWN] = {{168.0f, 24.0f, 8.0f, 4.0f}, {0.0f, 0.0f, 0.0f, 0.0f}},
-    [SEEDLING_PIECE_BUBBLE_TAIL_UP] = {{0.0f, 48.0f, 8.0f, 4.0f}, {0.0f, 0.0f, 0.0f, 0.0f}},
+    [SEEDLING_PIECE_PANEL_PAPER] = {{0.0f, 31.0f, 7.0f, 7.0f}, {3.0f, 3.0f, 3.0f, 3.0f}},
+    [SEEDLING_PIECE_PANEL_WOOD] = {{0.0f, 0.0f, 21.0f, 21.0f}, {10.0f, 10.0f, 10.0f, 10.0f}},
+    [SEEDLING_PIECE_TITLE_BOARD] = {{0.0f, 21.0f, 11.0f, 10.0f}, {5.0f, 5.0f, 5.0f, 4.0f}},
+    [SEEDLING_PIECE_BUTTON_IDLE] = {{7.0f, 31.0f, 5.0f, 7.0f}, {2.0f, 3.0f, 2.0f, 3.0f}},
+    [SEEDLING_PIECE_BUTTON_FOCUSED] = {{12.0f, 31.0f, 5.0f, 7.0f}, {2.0f, 3.0f, 2.0f, 3.0f}},
+    [SEEDLING_PIECE_BUTTON_HELD] = {{17.0f, 31.0f, 5.0f, 7.0f}, {2.0f, 3.0f, 2.0f, 3.0f}},
+    [SEEDLING_PIECE_BUTTON_DISABLED] = {{0.0f, 38.0f, 5.0f, 7.0f}, {2.0f, 3.0f, 2.0f, 3.0f}},
+    [SEEDLING_PIECE_ROW_FOCUSED] = {{10.0f, 38.0f, 5.0f, 5.0f}, {2.0f, 2.0f, 2.0f, 2.0f}},
+    [SEEDLING_PIECE_ROW_HELD] = {{15.0f, 38.0f, 5.0f, 5.0f}, {2.0f, 2.0f, 2.0f, 2.0f}},
+    [SEEDLING_PIECE_SLOT] = {{20.0f, 38.0f, 5.0f, 5.0f}, {2.0f, 2.0f, 2.0f, 2.0f}},
+    [SEEDLING_PIECE_SIGN_BOARD] = {{5.0f, 38.0f, 5.0f, 7.0f}, {2.0f, 2.0f, 2.0f, 3.0f}},
+    [SEEDLING_PIECE_SIGN_POST] = {{21.0f, 0.0f, 4.0f, 11.0f}, {0.0f, 0.0f, 0.0f, 0.0f}},
+    [SEEDLING_PIECE_COIN] = {{11.0f, 21.0f, 10.0f, 10.0f}, {0.0f, 0.0f, 0.0f, 0.0f}},
+    [SEEDLING_PIECE_BAR] = {{16.0f, 45.0f, 3.0f, 3.0f}, {1.0f, 1.0f, 1.0f, 1.0f}},
+    [SEEDLING_PIECE_BAR_DONE] = {{19.0f, 45.0f, 1.0f, 3.0f}, {0.0f, 0.0f, 0.0f, 0.0f}},
+    [SEEDLING_PIECE_BUBBLE_TAIL_DOWN] = {{0.0f, 45.0f, 8.0f, 4.0f}, {0.0f, 0.0f, 0.0f, 0.0f}},
+    [SEEDLING_PIECE_BUBBLE_TAIL_UP] = {{8.0f, 45.0f, 8.0f, 4.0f}, {0.0f, 0.0f, 0.0f, 0.0f}},
 };
 
 #endif /* SEEDLING_SHEETS_H */

@@ -9,7 +9,7 @@
  *
  * What the game looks for by name: the layers of tiles `ground` and `details`,
  * drawn under everything; `props`, what stands on the ground and stays, whose tiles
- * are those of the props' sheet, its trees and its hedge the wood; `solid` (every
+ * are the signs of the props, its trees and its hedge the wood; `solid` (every
  * cell with a tile stops the farmer), never drawn; one layer for each kind of
  * obstacle, `weeds`, `trees`, `stones`, `trunks`, `boulders` and `brambles`: their
  * tiles are for who looks at the map, the game draws its own, since they are cleared;
@@ -54,7 +54,7 @@ bool seedling_map_load(seedling_map *map, rb_assets *assets, rb_renderer *render
 bool seedling_map_put_obstacle(seedling_ground *ground, seedling_spot spot,
                                seedling_obstacle obstacle);
 
-/* False (logged) when a cell of `layer` has a tile that is not one of the props' sheet. */
+/* False (logged) when a cell of `layer` has a tile that is not the sign of a prop. */
 bool seedling_map_check_props(const rb_tilemap *tiles, u32 layer);
 
 /* What stands at `spot`, and stays; SEEDLING_PROP_COUNT: nothing, as outside the garden. */

@@ -3,7 +3,7 @@
 ; "left", "top", "right" and "bottom" say where a frame is cut in nine, in pixels from each side:
 ; the corners keep their shape, what is left between them stretches to the size of what is
 ; drawn, so there a detail would become a stripe. Without cuts a piece is stretched whole.
-; "outline 1" adds the outline by itself, a pixel around. Up to 24x24.
+; "outline 1" adds the outline by itself, a pixel around. Of any size.
 ;
 ;   Wood is for a page that is all there is to look at; paper for what lies over the garden.
 

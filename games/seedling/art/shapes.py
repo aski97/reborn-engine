@@ -235,7 +235,7 @@ def blocked():
 
 
 # ----------------------------------------------------------------------------
-# Props: in a cell of the sheet, standing on its bottom
+# Props: standing on the bottom of a canvas large enough for each, whose empty sides are cut
 # ----------------------------------------------------------------------------
 
 PROP_WIDTH, PROP_HEIGHT = 64, 80

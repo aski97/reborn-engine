@@ -15,6 +15,7 @@
 #include <reborn/text/text.h>
 #include <reborn/ui/ui.h>
 
+/* The props are not in cells: SEEDLING_PROPS. */
 static const rb_sprite_sheet VIEW_SHEETS[SEEDLING_SHEET_COUNT] = {
     [SEEDLING_SHEET_TILES] = {.columns = SEEDLING_TILE_COLUMNS,
                               .cell_width = SEEDLING_CELL,
@@ -25,9 +26,6 @@ static const rb_sprite_sheet VIEW_SHEETS[SEEDLING_SHEET_COUNT] = {
     [SEEDLING_SHEET_CUSTOMERS] = {.columns = SEEDLING_CUSTOMER_COLUMNS,
                                   .cell_width = SEEDLING_CELL,
                                   .cell_height = SEEDLING_PERSON_HEIGHT},
-    [SEEDLING_SHEET_PROPS] = {.columns = SEEDLING_PROP_COLUMNS,
-                              .cell_width = SEEDLING_PROP_WIDTH,
-                              .cell_height = SEEDLING_PROP_HEIGHT},
 };
 
 /* ============================================================================
@@ -481,13 +479,15 @@ void seedling_view_show(seedling_view *view, const seedling_state *state,
 /* A picture with its top left at (x, y), a pixel of the art `scale` units of the space large. */
 static void view_draw_picture(const seedling_art *art, seedling_picture picture, f32 x, f32 y,
                               f32 scale, rb_color color, rb_renderer *renderer) {
-    const rb_sprite_sheet *sheet = &VIEW_SHEETS[picture.sheet];
+    const rb_rect source =
+        picture.sheet == SEEDLING_SHEET_PROPS
+            ? SEEDLING_PROPS[picture.cell].source
+            : rb_sprite_sheet_cell_region(&VIEW_SHEETS[picture.sheet], picture.cell);
     rb_renderer_draw_sprite(
-        renderer,
-        &(rb_sprite){.rect = {x, y, sheet->cell_width * scale, sheet->cell_height * scale},
-                     .texture = art->sheets[picture.sheet],
-                     .source = rb_sprite_sheet_cell_region(sheet, picture.cell),
-                     .color = color});
+        renderer, &(rb_sprite){.rect = {x, y, source.width * scale, source.height * scale},
+                               .texture = art->sheets[picture.sheet],
+                               .source = source,
+                               .color = color});
 }
 
 static rb_color view_white(f32 alpha) {
@@ -528,8 +528,9 @@ static void view_draw_shaken(const seedling_art *art, seedling_picture picture, 
     f32 x = (f32)spot.x * SEEDLING_CELL + shift;
     f32 y = (f32)spot.y * SEEDLING_CELL;
     if (picture.sheet == SEEDLING_SHEET_PROPS) {
-        x -= (SEEDLING_PROP_WIDTH - SEEDLING_CELL) * 0.5f;
-        y -= SEEDLING_PROP_HEIGHT - SEEDLING_PROP_BELOW - SEEDLING_CELL;
+        const rb_vec2 foot = SEEDLING_PROPS[picture.cell].foot;
+        x += SEEDLING_CELL * 0.5f - foot.x;
+        y += SEEDLING_CELL - foot.y;
     }
     view_draw_picture(art, picture, x, y, 1.0f, color, renderer);
 }
@@ -809,10 +810,10 @@ static void view_draw_standing(const seedling_art *art, const seedling_map *map,
     i32     held_row = farmer_row + (state->farmer.facing == SEEDLING_FACING_DOWN ? 1 : 0);
 
     /* Only the cells shown, the garden is several windows large, and those whose props reach in. */
-    const f32  aside = (SEEDLING_PROP_WIDTH - SEEDLING_CELL) * 0.5f;
     view_cells cells =
-        view_cells_in((rb_rect){area.x - aside, area.y - SEEDLING_PROP_BELOW,
-                                area.width + 2.0f * aside, area.height + SEEDLING_PROP_HEIGHT});
+        view_cells_in((rb_rect){area.x - SEEDLING_PROP_ASIDE, area.y - SEEDLING_PROP_BELOW,
+                                area.width + 2.0f * SEEDLING_PROP_ASIDE,
+                                area.height + SEEDLING_PROP_BELOW + SEEDLING_PROP_ABOVE});
     for (i32 y = cells.first.y; y < cells.last.y; ++y) {
         if (y == road_row && beyond) {
             view_draw_customers(art, previous, state, alpha, renderer);

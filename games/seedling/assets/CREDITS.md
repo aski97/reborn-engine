@@ -9,7 +9,7 @@ the sources beside it.
 | `images/tiles.png` | Cells of 16x16: plants, soil, obstacles, tools, fences, the map's ground |
 | `images/farmer.png` | Cells of 16x32: the farmer, standing, walking and working |
 | `images/customers.png` | Cells of 16x32: who buys at the stall, walking and from the back |
-| `images/props.png` | Cells of 64x80: trees, bushes, buildings |
+| `images/props.png` | Trees, bushes, buildings, close together, each of its own size |
 | `images/font.png` | Cells of 8x10: the letters of the interface, all of ASCII |
-| `images/interface.png` | Panels, buttons, bars, coins, a price sign, each at the top left of a cell of 24x24 |
+| `images/interface.png` | Panels, buttons, bars, coins, a price sign, close together, each of its own size |
 | `maps/garden.tmj` | Tiled's JSON, 64x48 cells |

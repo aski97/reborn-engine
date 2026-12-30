@@ -28,7 +28,7 @@ typedef enum seedling_sheet {
     SEEDLING_SHEET_TILES, /* what fits a cell: plants, soil, fences, tools; seedling_tile */
     SEEDLING_SHEET_FARMER,
     SEEDLING_SHEET_CUSTOMERS,
-    SEEDLING_SHEET_PROPS, /* what is larger than a cell: trees, buildings; seedling_prop */
+    SEEDLING_SHEET_PROPS, /* what may be larger than a cell: trees, buildings; seedling_prop */
     SEEDLING_SHEET_COUNT,
 } seedling_sheet;
 
