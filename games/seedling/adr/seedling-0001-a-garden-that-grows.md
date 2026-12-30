@@ -327,17 +327,17 @@ AR2, AS2, AT3, AU2, AV2, AW2, AX2.** The numbers are tuned with a whole game pla
 | A lot | 2000 | Half as much again after each one bought |
 
 - **The whole game, played in a test** by a player that is never distracted, on the game's map and with
-  its numbers: all is bought in 63 to 73 minutes, so about an hour and a half for a person, and the
-  longest wait between two purchases is of 6 to 9. What it showed, and what was changed for it:
+  its numbers: all is bought in 65 to 72 minutes, so about an hour and a half for a person, and the
+  longest wait between two purchases is of 5 to 8. What it showed, and what was changed for it:
   - Land did not run out: 40 cells grew all that was sold. Now more pumpkins are asked for, which
     take land and little work, and the first land has 69 clean cells and 57 that ask for better tools.
     Without the lots it runs out around the fiftieth minute, and about 100 cells are sown at the most,
-    in place of 150 or more.
+    in place of 140 or more.
   - The farmer's time is then the limit. That is what sprinklers are worth: after an hour and a half
-    the garden has earned from 1.3 to 1.7 times what it does without them, their cost taken away.
-  - The lots do not pay back in that time: with the better tools the first land alone earns as much.
-    They are room, not more money; new crops may change this.
-  - Hoeing takes 4 minutes in a hundred: a hoe that works several cells is not missed.
+    the garden has earned from 1.4 to 1.7 times what it does without them, their cost taken away.
+  - The lots do not pay back in that time: with the better tools the first land alone earns about as
+    much. They are room, not more money; new crops may change this.
+  - Hoeing takes 2 minutes in a hundred: a hoe that works several cells is not missed.
 
 - **Water**, for a plant not yet ripe:
 

@@ -42,4 +42,10 @@ if(REBORN_BUILD_TESTS)
     )
     # The game's own files: the tests read its numbers and its map.
     reborn_add_assets(seedling_tests assets)
+    # Two games played whole: under ASan, on a busy machine, they can outlast the presets' timeout.
+    # Read by CTest after the list of the tests, which is only known once they are built.
+    set(economy_limit ${CMAKE_CURRENT_BINARY_DIR}/seedling_economy_limit.cmake)
+    file(WRITE ${economy_limit}
+        "set_tests_properties(seedling_economy.sprinklers_pay_back PROPERTIES TIMEOUT 180)\n")
+    set_property(DIRECTORY APPEND PROPERTY TEST_INCLUDE_FILES ${economy_limit})
 endif()

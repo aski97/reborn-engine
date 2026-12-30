@@ -725,7 +725,7 @@ static void do_task(player *me, const task *what) {
 static void play_a_task(player *me) {
     task next = choose_task(me);
     if (next.type == TASK_NONE) {
-        take_step(me, NULL, (rb_vec2){0}, THINK_SECONDS);
+        take_step(me, NULL, (rb_vec2){0}, LONGEST_STEP);
     } else {
         do_task(me, &next);
     }
