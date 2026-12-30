@@ -203,6 +203,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 - Renderer: a sprite never shows the pixels beside its region (`source`): a line of them could appear
   on one mirrored or turned by quarters, and the linear filter blended them in along the edges. The
   images of a sheet need no margin (ADR 0071).
+- UI: `rb_ui_layout_rect` places what is in the middle on a whole pixel. With an odd size, as at
+  1600x900, it was between two, and the edges of images and letters lost their shape.
 - Sandbox: the names of the GPU and of the audio device are cut to the room they have, never inside a
   character.
 

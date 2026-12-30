@@ -34,13 +34,14 @@ rb_rect rb_ui_layout_rect(const rb_ui_layout *layout, rb_ui_anchor anchor, f32 x
     bool bottom = anchor == RB_UI_ANCHOR_BOTTOM_LEFT || anchor == RB_UI_ANCHOR_BOTTOM ||
                   anchor == RB_UI_ANCHOR_BOTTOM_RIGHT;
     f32  u = layout->unit;
+    /* Half of an odd size ends between two pixels, where a bitmap's edges lose their shape. */
     return (rb_rect){
         .x = left    ? x * u
              : right ? layout->window.x - (x + width) * u
-                     : layout->center.x + (x - width * 0.5f) * u,
+                     : roundf(layout->center.x + (x - width * 0.5f) * u),
         .y = top      ? y * u
              : bottom ? layout->window.y - (y + height) * u
-                      : layout->center.y + (y - height * 0.5f) * u,
+                      : roundf(layout->center.y + (y - height * 0.5f) * u),
         .width = width * u,
         .height = height * u,
     };

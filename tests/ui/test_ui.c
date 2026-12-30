@@ -60,6 +60,18 @@ RB_TEST(ui, every_corner_and_side_is_an_anchor) {
     }
 }
 
+/* 31x11 units of 3 pixels, 93x33: half of them is no whole number. */
+RB_TEST(ui, an_odd_rectangle_in_the_middle_starts_on_a_whole_pixel) {
+    rb_ui_layout layout = rb_ui_layout_make((rb_vec2){1600.0f, 600.0f}, 180.0f);
+    RB_EXPECT_NEAR(layout.unit, 3.0, 0.0);
+    rb_rect r = rb_ui_layout_rect(&layout, RB_UI_ANCHOR_CENTER, 0.0f, 0.0f, 31.0f, 11.0f);
+    RB_EXPECT_RECT_NEAR(r, 754, 284, 93, 33, 0.0);
+    r = rb_ui_layout_rect(&layout, RB_UI_ANCHOR_BOTTOM, 0.0f, 4.0f, 31.0f, 11.0f);
+    RB_EXPECT_RECT_NEAR(r, 754, 555, 93, 33, 0.0);
+    r = rb_ui_layout_rect(&layout, RB_UI_ANCHOR_LEFT, 4.0f, 0.0f, 31.0f, 11.0f);
+    RB_EXPECT_RECT_NEAR(r, 12, 284, 93, 33, 0.0);
+}
+
 /* A unit is a pixel: the cuts' own numbers. */
 static const rb_ui_layout PIXELS = {
     .window = {320.0f, 180.0f}, .center = {160.0f, 90.0f}, .unit = 1.0f};

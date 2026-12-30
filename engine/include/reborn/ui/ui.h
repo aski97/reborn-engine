@@ -95,6 +95,8 @@ typedef enum rb_ui_anchor {
 /**
  * The rectangle `width` by `height` units at `x`, `y` units from `anchor`, in
  * window pixels. Rows, columns and grids are cut from one (rb_ui_layout_cut).
+ * From the middle its corner is rounded to a whole pixel, as an odd size would
+ * put it between two.
  */
 RB_API rb_rect rb_ui_layout_rect(const rb_ui_layout *layout, rb_ui_anchor anchor, f32 x, f32 y,
                                  f32 width, f32 height);
