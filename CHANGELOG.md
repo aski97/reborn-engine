@@ -181,10 +181,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   what to do with the first plant, the first harvest, the first coins, and where to find what is
   missing, the first two times for each thing. Each leaves when it is done or after some seconds; the
   save remembers those told. `seedling.state` has the one on screen.
-- Seedling: a pause, with Esc or when the window loses the focus or is minimized.
+- Seedling: a pause, with Esc or when the window is minimized or loses the focus; for the focus it can
+  be turned off in the settings.
 - Seedling: a garden the disk refuses to save is told to the player, until a save succeeds: it is tried
   again every ten seconds, and "save and leave" asks before leaving without one.
-- Seedling: settings, from the title and the pause: the language and the full screen, F11 anywhere too.
+- Seedling: settings, from the title and the pause: the language, the full screen, F11
+  anywhere too, and whether the window left pauses the game.
 - Seedling: commands `seedling.state`, `seedling.garden` (the cells worked, with wild seeds or an
   obstacle, in an area if asked), `seedling.restart <seed>`, `seedling.give <plant> <count>`,
   `seedling.tool <can|axe|pickaxe|scythe> <level>` (0: none), `seedling.building <sprinkler|well>

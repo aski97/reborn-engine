@@ -200,5 +200,7 @@
     "settings.language": "language: English",
     "@settings.fullscreen": "A box to tick",
     "settings.fullscreen": "full screen",
+    "@settings.unfocused": "A box to tick: the game pauses when another window comes in front",
+    "settings.unfocused": "pause if I leave the window",
     "settings.leave": "back"
 }

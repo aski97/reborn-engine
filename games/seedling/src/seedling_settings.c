@@ -33,13 +33,16 @@ void seedling_settings_write(const seedling_settings *settings, rb_json_writer *
         rb_json_write_string(writer, RB_STRING("language"), settings->language);
     }
     rb_json_write_bool(writer, RB_STRING("fullscreen"), settings->fullscreen);
+    rb_json_write_bool(writer, RB_STRING("pause_unfocused"), !settings->plays_unfocused);
     rb_json_write_u64(writer, RB_STRING("slot"), settings->slot + 1u);
     rb_json_write_object_end(writer);
 }
 
 seedling_settings seedling_settings_read(const rb_json_value *root) {
     seedling_settings settings = {
-        .fullscreen = rb_json_get_bool(rb_json_find(root, RB_STRING("fullscreen")), false)};
+        .fullscreen = rb_json_get_bool(rb_json_find(root, RB_STRING("fullscreen")), false),
+        .plays_unfocused =
+            !rb_json_get_bool(rb_json_find(root, RB_STRING("pause_unfocused")), true)};
     rb_string language =
         rb_json_get_string(rb_json_find(root, RB_STRING("language")), RB_STRING_NONE);
     for (u32 i = 0; i < SEEDLING_LANGUAGE_COUNT; ++i) {
@@ -57,10 +60,11 @@ seedling_settings seedling_settings_read(const rb_json_value *root) {
 static void settings_log(const seedling_settings *settings, const char *where) {
     const rb_string language =
         settings->language.length > 0 ? settings->language : RB_STRING("the system's");
-    RB_LOG_INFO("Settings: language " RB_STRING_FMT ", fullscreen %s, slot %u, %s \"" RB_STRING_FMT
-                "\"",
-                RB_STRING_ARG(language), settings->fullscreen ? "on" : "off", settings->slot + 1u,
-                where, RB_STRING_ARG(SETTINGS_FILE));
+    RB_LOG_INFO("Settings: language " RB_STRING_FMT
+                ", fullscreen %s, pause unfocused %s, slot %u, %s \"" RB_STRING_FMT "\"",
+                RB_STRING_ARG(language), settings->fullscreen ? "on" : "off",
+                settings->plays_unfocused ? "off" : "on", settings->slot + 1u, where,
+                RB_STRING_ARG(SETTINGS_FILE));
 }
 
 seedling_settings seedling_settings_load(void) {

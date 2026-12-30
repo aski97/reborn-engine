@@ -662,6 +662,9 @@ static seedling_request input_press_button(seedling_input *input, u32 action,
     case SEEDLING_PAGE_FULLSCREEN:
         input->settings.fullscreen = !input->settings.fullscreen;
         break;
+    case SEEDLING_PAGE_UNFOCUSED:
+        input->settings.plays_unfocused = !input->settings.plays_unfocused;
+        break;
     case SEEDLING_PAGE_LEAVE:
         input_go_back(input);
         break;
@@ -720,13 +723,19 @@ static bool input_is_enter(const rb_event *event) {
     return event->key.key == RB_KEY_ENTER || event->key.key == RB_KEY_KP_ENTER;
 }
 
+/* Nobody is there to look: out of sight, or without the focus unless the player goes on so. */
+static bool input_window_left(const seedling_input *input, const rb_event *event) {
+    return event->type == RB_EVENT_WINDOW_MINIMIZED ||
+           (event->type == RB_EVENT_WINDOW_FOCUS_LOST && !input->settings.plays_unfocused);
+}
+
 static seedling_request input_garden_event(seedling_input *input, const rb_event *event,
                                            const seedling_state *state, const rb_camera2d *camera,
                                            rb_vec2 window, const seedling_texts *texts) {
     const seedling_request nothing = {0};
     /* With no widgets: it learns where the mouse is, which key is down. */
     rb_ui_handle_event(&input->ui, &(rb_ui_list){0}, event);
-    if (event->type == RB_EVENT_WINDOW_FOCUS_LOST || event->type == RB_EVENT_WINDOW_MINIMIZED ||
+    if (input_window_left(input, event) ||
         (event->type == RB_EVENT_KEY_PRESSED && event->key.key == RB_KEY_ESCAPE &&
          !event->key.repeat)) {
         input_open_small(input, SEEDLING_SCREEN_PAUSE);
@@ -763,7 +772,7 @@ static seedling_request input_garden_event(seedling_input *input, const rb_event
 static seedling_request input_scene_event(seedling_input *input, const rb_event *event) {
     rb_ui_handle_event(&input->ui, &(rb_ui_list){0}, event);
     /* Nobody misses a part of it, nor finds the garden after it played with nobody there. */
-    if (event->type == RB_EVENT_WINDOW_FOCUS_LOST || event->type == RB_EVENT_WINDOW_MINIMIZED) {
+    if (input_window_left(input, event)) {
         input->scene_held = true;
     } else if (event->type == RB_EVENT_WINDOW_FOCUS_GAINED ||
                event->type == RB_EVENT_WINDOW_RESTORED) {

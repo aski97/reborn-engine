@@ -394,6 +394,8 @@ void seedling_page_make_unsaved(const rb_ui_layout *layout, const seedling_texts
                             RB_ARRAY_COUNT(BUTTONS), layout, texts, out);
 }
 
+#define SETTINGS_WIDTH 172.0f /* in units: a box's words are longer than a button's */
+
 void seedling_page_make_settings(const seedling_settings *settings, bool titled,
                                  const rb_ui_layout *layout, const seedling_texts *texts,
                                  seedling_page *out) {
@@ -407,17 +409,21 @@ void seedling_page_make_settings(const seedling_settings *settings, bool titled,
          .key = RB_STRING("settings.fullscreen"),
          .check = true,
          .checked = settings->fullscreen},
+        {.name = RB_STRING("unfocused"),
+         .action = SEEDLING_PAGE_UNFOCUSED,
+         .key = RB_STRING("settings.unfocused"),
+         .check = true,
+         .checked = !settings->plays_unfocused},
         {.name = RB_STRING("leave"),
          .action = SEEDLING_PAGE_LEAVE,
          .key = RB_STRING("settings.leave")},
     };
     const u32 count = RB_ARRAY_COUNT(buttons);
-    if (titled) {
-        around_make_under_logo(RB_STRING_NONE, buttons, count, layout, texts, out);
-    } else {
-        around_make_over_garden(RB_STRING("settings.title"), RB_STRING_NONE, buttons, count, layout,
-                                texts, out);
-    }
+    const f32 height = around_height(RB_STRING_NONE, count);
+    rb_rect inside = titled ? around_begin_under_logo(layout, SETTINGS_WIDTH, height, out)
+                            : page_begin(layout, seedling_text(texts, RB_STRING("settings.title")),
+                                         SETTINGS_WIDTH, height, out);
+    around_fill(inside, RB_STRING_NONE, buttons, count, texts, out);
 }
 
 /* In units: six lines, for the four of the scene. */

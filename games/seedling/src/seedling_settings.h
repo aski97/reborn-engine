@@ -19,6 +19,7 @@ typedef struct seedling_settings {
     /* One of SEEDLING_LANGUAGES, chosen by the player. None: the system's, whichever it is then. */
     rb_string language;
     bool      fullscreen;
+    bool      plays_unfocused; /* the garden goes on while another window has the focus */
     u32       slot; /* of the garden played last: the title goes on with it if it is there */
 } seedling_settings;
 

@@ -32,6 +32,7 @@
 #define SEEDLING_PAGE_SETTINGS      905u
 #define SEEDLING_PAGE_LANGUAGE      906u /* the next one */
 #define SEEDLING_PAGE_FULLSCREEN    907u /* the whole screen, or a window */
+#define SEEDLING_PAGE_UNFOCUSED     911u /* whether leaving the window pauses the garden */
 #define SEEDLING_PAGE_LEAVE_UNSAVED 908u /* to the title without the save the disk refuses */
 #define SEEDLING_PAGE_STORY         909u /* what the opening scene tells */
 #define SEEDLING_PAGE_GARDENS       910u
@@ -147,7 +148,8 @@ void seedling_page_make_unsaved(const rb_ui_layout *layout, const seedling_texts
                                 seedling_page *out);
 
 /*
- * The settings': "language" goes to the next one, "fullscreen" is a check box, "leave" goes back.
+ * The settings': "language" goes to the next one, "fullscreen" and "unfocused" are check boxes,
+ * "leave" goes back.
  * `titled`: opened from the title, whose place it takes under the game's name.
  */
 void seedling_page_make_settings(const seedling_settings *settings, bool titled,

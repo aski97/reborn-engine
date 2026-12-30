@@ -263,13 +263,18 @@ static void game_change_language(seedling_game *game) {
 }
 
 /*
- * What an event did to the whole screen, `before` it as it was: seen at once. The settings are
- * written when their page is left, or at once away from it (F11); the slot, in game_begin.
+ * What an event did to the boxes of the settings, `before` it as they were: the whole screen is
+ * seen at once. They are written when their page is left, or at once away from it (F11); the slot,
+ * in game_begin.
  */
-static void game_follow_settings(seedling_game *game, rb_app *app, bool before) {
-    if (game->input.settings.fullscreen != before) {
+static void game_follow_settings(seedling_game *game, rb_app *app, seedling_settings before) {
+    const seedling_settings *now = &game->input.settings;
+    if (now->fullscreen != before.fullscreen) {
         game->settings_unsaved = true;
         game_apply_fullscreen(game, app);
+    }
+    if (now->plays_unfocused != before.plays_unfocused) {
+        game->settings_unsaved = true;
     }
     if (!seedling_screen_is_settings(game->input.screen)) {
         game_store_settings(game);
@@ -894,15 +899,15 @@ static void game_run_order(seedling_game *game, seedling_order order, const rb_c
 }
 
 static void game_on_event(void *state, rb_app *app, const rb_event *event) {
-    seedling_game        *game = state;
-    const seedling_screen screen = game->input.screen;
-    const bool            fullscreen = game->input.settings.fullscreen;
-    rb_vec2               window = rb_app_get_window_pixels(app);
-    const seedling_texts  texts = game_texts(game, app);
-    rb_camera2d           camera = seedling_view_camera(&game->view, &game->rules, window, 1.0f);
-    seedling_request      request =
+    seedling_game          *game = state;
+    const seedling_screen   screen = game->input.screen;
+    const seedling_settings settings = game->input.settings;
+    rb_vec2                 window = rb_app_get_window_pixels(app);
+    const seedling_texts    texts = game_texts(game, app);
+    rb_camera2d             camera = seedling_view_camera(&game->view, &game->rules, window, 1.0f);
+    seedling_request        request =
         seedling_input_event(&game->input, event, &game->rules, &camera, window, &texts);
-    game_follow_settings(game, app, fullscreen);
+    game_follow_settings(game, app, settings);
     switch (request.type) {
     case SEEDLING_REQUEST_NONE:
         if (game->input.screen == SEEDLING_SCREEN_PAUSE) {

@@ -390,11 +390,15 @@ built on Seedling's real files.
 2. A key held to turn: no wait; it has to be found and remembered.
 3. Steps of a whole cell: exact; the whole walk is another.
 
+**BT. The window left but still in sight**
+1. It pauses, always: nothing dies unseen; who keeps the garden beside other work cannot.
+2. It pauses unless the player turns it off in the settings.
+
 ## Decision
 **A3, B2, C2, D1, E1, F1, G1, H1, I1, J1, K1, L3, M2, N4, O1, P2, Q2, R2, S4, T2, U3, V1, W2,
 X3, Y4, Z2, AA2, AB4, AC2, AD2, AE1, AF2, AG2, AH4, AI2, AJ3, AK2, AL2, AM2, AN2, AO2, AP2, AQ2,
 AR2, AS2, AT3, AU2, AV2, AW2, AX2, AY2, AZ2, BA3, BB2, BC2, BD1, BE1, BF2, BG1, BH2,
-BI1, BJ1, BK1, BL1, BM1, BN1, BO1, BP1, BQ2, BR2, BS1.**
+BI1, BJ1, BK1, BL1, BM1, BN1, BO1, BP1, BQ2, BR2, BS1, BT2.**
 The numbers are tuned with a whole game played in a test.
 
 - **The loop:** hoe a tile, plant, water, harvest, sell at the stall; the money buys seeds, tools,
@@ -646,7 +650,8 @@ The numbers are tuned with a whole game played in a test.
   are comes from the tuning. Under the title of who has no garden yet the stall is the abandoned one.
   Its four lines are in the pause too, a page of their own.
 - **The pause** opens with Esc, and when the window loses the focus or is minimized: plants would die
-  while nobody looks. A click beside it does not close it: it may be the one that comes back.
+  while nobody looks. The first of the two can be turned off in the settings
+  (`"pause_unfocused": false`): then they may die in sight. A click beside it does not close it: it may be the one that comes back.
 - **A garden saved** is told by a disk in a corner, for a moment, once the system has it written; words
   every minute would tire. The pause says it in words: it is where who wants to stop looks.
 - **A save that fails** is told over the garden, and tried again after ten seconds of play instead of
@@ -654,7 +659,8 @@ The numbers are tuned with a whole game played in a test.
   without; the garden then stays in memory, to go on with, and closing the game tries once more. A
   window that is closed is not held.
 - **The settings**, from the title and the pause: the language, a button that goes to the next one and
-  is read in it at once; the whole screen, F11 anywhere too. In `settings.json`
+  is read in it at once; the whole screen, F11 anywhere too; the pause when the window is left. In
+  `settings.json`
   ([ADR 0085](../../../docs/adr/0085-the-players-settings.md)), written when the page is left; the slot
   played last is there too, written when its garden is played. No
   vsync, always on: here nobody plays against time. The volumes come with the sounds.

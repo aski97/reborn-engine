@@ -147,5 +147,6 @@
     "settings.title": "Impostazioni",
     "settings.language": "lingua: italiano",
     "settings.fullscreen": "schermo intero",
+    "settings.unfocused": "pausa se lasci la finestra",
     "settings.leave": "indietro"
 }

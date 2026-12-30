@@ -18,8 +18,9 @@ static seedling_settings read_text(rb_string text) {
 }
 
 RB_TEST(seedling_settings, the_file_holds_its_version_then_the_settings) {
-    const seedling_settings settings = {.language = RB_STRING("it"), .fullscreen = true, .slot = 2};
-    rb_json_writer         *writer = rb_json_writer_create(&(rb_json_writer_desc){.pretty = true});
+    const seedling_settings settings = {
+        .language = RB_STRING("it"), .fullscreen = true, .plays_unfocused = true, .slot = 2};
+    rb_json_writer *writer = rb_json_writer_create(&(rb_json_writer_desc){.pretty = true});
     seedling_settings_write(&settings, writer);
     rb_string text = rb_json_writer_get_text(writer);
     RB_REQUIRE(text.data != NULL);
@@ -27,12 +28,13 @@ RB_TEST(seedling_settings, the_file_holds_its_version_then_the_settings) {
                            "  \"version\": 1,\n"
                            "  \"language\": \"it\",\n"
                            "  \"fullscreen\": true,\n"
+                           "  \"pause_unfocused\": false,\n"
                            "  \"slot\": 3\n"
                            "}\n");
     seedling_settings again = read_text(text);
     rb_json_writer_destroy(writer);
     RB_EXPECT_EQ_STR(again.language, "it"); /* not a piece of the document, gone by now */
-    RB_EXPECT(again.fullscreen);
+    RB_EXPECT(again.fullscreen && again.plays_unfocused);
     RB_EXPECT_EQ_UINT(again.slot, 2);
 }
 
@@ -41,7 +43,7 @@ RB_TEST(seedling_settings, a_language_not_chosen_is_not_written) {
     rb_json_writer *writer = rb_json_writer_create(NULL);
     seedling_settings_write(&(seedling_settings){0}, writer);
     RB_EXPECT_EQ_STR(rb_json_writer_get_text(writer),
-                     "{\"version\":1,\"fullscreen\":false,\"slot\":1}");
+                     "{\"version\":1,\"fullscreen\":false,\"pause_unfocused\":true,\"slot\":1}");
     rb_json_writer_destroy(writer);
 }
 
@@ -58,6 +60,9 @@ RB_TEST(seedling_settings, what_cannot_be_is_the_default) {
     RB_EXPECT(!settings.fullscreen);
     settings = read_text(RB_STRING("{\"slot\": 2}"));
     RB_EXPECT_EQ_UINT(settings.slot, 1);
+    RB_EXPECT(!settings.plays_unfocused); /* a file from before there was the choice */
+    settings = read_text(RB_STRING("{\"pause_unfocused\": 0}"));
+    RB_EXPECT(!settings.plays_unfocused);
     static const char *const WRONG[] = {"{\"slot\": 0}", "{\"slot\": 4}", "{\"slot\": -1}",
                                         "{\"slot\": \"2\"}"};
     for (u32 i = 0; i < RB_ARRAY_COUNT(WRONG); ++i) {

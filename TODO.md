@@ -229,14 +229,14 @@ Seedling's shop and a settings page in each game
 - [x] Hints that say what to do and not only what is missing, the farmer talking to itself in a box at
       the top (the can is empty, it is filled at the well): the first two times for each reason, and
       for what is new (the keys, the first thirsty plant, the first harvest to sell)
-- [ ] What playing it showed to be awkward, before the sounds, which follow what is seen
+- [x] What playing it showed to be awkward, before the sounds, which follow what is seen
   - [x] The cell to work chosen without walking back and forth: a short press turns on the spot
   - [x] The stall not closed by mistake: after filling the keys go on to leave, and the button says
         what it closes
   - [x] A sale that is seen to be one: what was earned, on the customer and beside the money, and
         what the customer carries away
   - [x] The garden saved, told to the player: a sign in a corner, and in words in the pause
-  - [ ] The window left but still in sight, another program over a part of it: a check box in the
+  - [x] The window left but still in sight, another program over a part of it: a check box in the
         settings, whether the game pauses, on at the start. Minimized it always does
 - [ ] Sounds, and music in the background, once the rest is there: the first game with music (see
       Audio in the backlog); their two volumes on the settings page

@@ -1307,6 +1307,7 @@ RB_TEST(seedling_input, the_settings_go_back_to_where_they_were_opened) {
             if (ways[way] == RB_KEY_ENTER) {
                 press_page(&at, RB_KEY_DOWN);
                 press_page(&at, RB_KEY_DOWN);
+                press_page(&at, RB_KEY_DOWN);
                 RB_EXPECT(is_on(&at, "leave"));
             }
             RB_EXPECT(press_page(&at, ways[way]) == SEEDLING_REQUEST_NONE);
@@ -1338,6 +1339,23 @@ RB_TEST(seedling_input, the_settings_change_on_their_page) {
     RB_EXPECT(rb_ui_list_find(&page.list, RB_STRING("fullscreen"))->checked);
     press_page(&at, RB_KEY_SPACE);
     RB_EXPECT(!at.input.settings.fullscreen);
+    press_page(&at, RB_KEY_DOWN);
+    page = page_of(&at);
+    RB_EXPECT(rb_ui_list_find(&page.list, RB_STRING("unfocused"))->checked);
+    press_page(&at, RB_KEY_SPACE);
+    RB_EXPECT(at.input.settings.plays_unfocused);
+}
+
+/* Beside another window the garden goes on; out of sight it never does. */
+RB_TEST(seedling_input, a_window_only_covered_goes_on_if_the_player_wants) {
+    static scene    at;
+    seedling_action action;
+    scene_start(&at);
+    at.input.settings.plays_unfocused = true;
+    send(&at, (rb_event){.type = RB_EVENT_WINDOW_FOCUS_LOST}, &action);
+    RB_EXPECT(at.input.screen == SEEDLING_SCREEN_GARDEN);
+    send(&at, (rb_event){.type = RB_EVENT_WINDOW_MINIMIZED}, &action);
+    RB_EXPECT(at.input.screen == SEEDLING_SCREEN_PAUSE);
 }
 
 RB_TEST(seedling_input, f11_is_the_whole_screen_anywhere) {
