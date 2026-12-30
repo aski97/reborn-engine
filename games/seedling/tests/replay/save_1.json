@@ -41,6 +41,19 @@
       "pumpkin": 0
     }
   },
+  "hints": {
+    "keys": 1,
+    "thirsty": 0,
+    "dying": 0,
+    "harvest": 0,
+    "stall": 0,
+    "sale": 0,
+    "tool": 0,
+    "water": 0,
+    "seeds": 0,
+    "money": 0,
+    "far_from_water": 0
+  },
   "lots": [],
   "cells": [
     {

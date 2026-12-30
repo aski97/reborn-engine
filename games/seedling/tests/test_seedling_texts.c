@@ -284,6 +284,17 @@ static void expect_story_fits(scene *at) {
     expect_fits(at, seedling_text(&at->texts, RB_STRING("story.skip")), 100.0f);
 }
 
+/* What the farmer says to itself, in the smallest window too. */
+static void expect_hints_fit(scene *at) {
+    const f32 line = 12.0f;
+    rb_arena_reset(&at->frame);
+    for (u32 i = SEEDLING_HINT_NONE + 1; i < SEEDLING_HINT_COUNT; ++i) {
+        expect_words_fit(at, seedling_hint_words((seedling_hint)i, &at->texts),
+                         (rb_rect){.width = SEEDLING_INTERFACE_HINT_WIDTH,
+                                   .height = (f32)SEEDLING_INTERFACE_HINT_LINES * line});
+    }
+}
+
 static void expect_stall_fits(scene *at) {
     seedling_page page;
     rb_arena_reset(&at->frame);
@@ -314,6 +325,7 @@ RB_TEST(seedling_texts, every_text_fits_its_place_in_every_language) {
         expect_refusals_fit(&at);
         expect_pages_around_fit(&at);
         expect_story_fits(&at);
+        expect_hints_fit(&at);
         /* As a new game begins, without a coin; then with more of everything, to the last. */
         at.state = start;
         at.state.money = 0;
@@ -351,16 +363,20 @@ RB_TEST(seedling_texts, every_text_fits_its_place_in_every_language) {
  * ========================================================================== */
 
 /* The interface as it is now, on the null renderer. */
-static void draw(scene *at, const seedling_input *input) {
+static void draw_with(scene *at, const seedling_input *input, seedling_hint hint) {
     static const seedling_people previous;
     const seedling_bubble        bubble = {0};
     rb_renderer                 *renderer = at->test.window.renderer;
     rb_camera2d camera = rb_camera2d_make((rb_vec2){160.0f, 90.0f}, (rb_vec2){320.0f, 180.0f});
     rb_arena_reset(&at->frame);
     RB_REQUIRE(rb_renderer_begin_frame(renderer));
-    seedling_interface_draw(&at->art, &bubble, &previous, &at->state, input, 3.0, 1.0f, &camera,
-                            (rb_vec2){1280.0f, 720.0f}, &at->texts, renderer);
+    seedling_interface_draw(&at->art, &bubble, hint, &previous, &at->state, input, 3.0, 1.0f,
+                            &camera, (rb_vec2){1280.0f, 720.0f}, &at->texts, renderer);
     rb_renderer_end_frame(renderer);
+}
+
+static void draw(scene *at, const seedling_input *input) {
+    draw_with(at, input, SEEDLING_HINT_NONE);
 }
 
 /* Hours of play may be at stake: it is seen as long as the last save is a failed one. */
@@ -375,6 +391,24 @@ RB_TEST(seedling_texts, a_garden_not_saved_is_told_over_it) {
     draw(&at, &input);
     /* At least a shape for each letter. */
     RB_EXPECT(rb_renderer_get_frame_counts(at.test.window.renderer).draws > saved + 30);
+    scene_end(&at);
+}
+
+/* Over the garden and its menu; a page tells what there is by itself. */
+RB_TEST(seedling_texts, a_hint_is_over_the_garden_and_not_over_a_page) {
+    static scene at;
+    static u8    memory[65536];
+    RB_REQUIRE(scene_start(&at, memory, sizeof(memory)));
+    const seedling_screen screens[] = {SEEDLING_SCREEN_GARDEN, SEEDLING_SCREEN_MENU,
+                                       SEEDLING_SCREEN_PAUSE};
+    for (u32 i = 0; i < RB_ARRAY_COUNT(screens); ++i) {
+        const seedling_input input = {.screen = screens[i]};
+        draw(&at, &input);
+        const u32 without = rb_renderer_get_frame_counts(at.test.window.renderer).draws;
+        draw_with(&at, &input, SEEDLING_HINT_WATER);
+        const u32 with = rb_renderer_get_frame_counts(at.test.window.renderer).draws;
+        RB_EXPECT(screens[i] == SEEDLING_SCREEN_PAUSE ? with == without : with > without + 30);
+    }
     scene_end(&at);
 }
 

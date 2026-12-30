@@ -370,11 +370,25 @@ built on Seedling's real files.
 1. A new garden begins in its place, after a question.
 2. Emptied too: the engine has no function that removes a file, and the player gains nothing more.
 
+**BP. Where it is kept which hints were told**
+1. In the garden's save: three people on three gardens have each their own; who begins a second garden
+   sees them again.
+2. In the settings: once on a computer; whoever plays there next has none.
+
+**BQ. When a hint leaves**
+1. After some seconds: simple; it may stay when what it says is done already.
+2. When it is done, or after some seconds.
+3. With a key: surely read; it interrupts a game that wants to be relaxed.
+
+**BR. Who gives the hints**
+1. The words alone, as in the opening scene: still a narrator.
+2. The farmer, its portrait beside them: it is clear who speaks, and the drawing is there already.
+
 ## Decision
 **A3, B2, C2, D1, E1, F1, G1, H1, I1, J1, K1, L3, M2, N4, O1, P2, Q2, R2, S4, T2, U3, V1, W2,
 X3, Y4, Z2, AA2, AB4, AC2, AD2, AE1, AF2, AG2, AH4, AI2, AJ3, AK2, AL2, AM2, AN2, AO2, AP2, AQ2,
 AR2, AS2, AT3, AU2, AV2, AW2, AX2, AY2, AZ2, BA3, BB2, BC2, BD1, BE1, BF2, BG1, BH2,
-BI1, BJ1, BK1, BL1, BM1, BN1, BO1.**
+BI1, BJ1, BK1, BL1, BM1, BN1, BO1, BP1, BQ2, BR2.**
 The numbers are tuned with a whole game played in a test.
 
 - **The loop:** hoe a tile, plant, water, harvest, sell at the stall; the money buys seeds, tools,
@@ -471,7 +485,7 @@ The numbers are tuned with a whole game played in a test.
   its pixels.
 - **Always on screen:** the money and the water at the top left, the seeds, what is to be built and
   the harvest at the bottom, only those there are and the seeds chosen last: nearly empty at first,
-  it grows with the garden. The middle of the top is left free for the hints.
+  it grows with the garden. The middle of the top is the hints'.
 - **Wild seeds** appear one at a time on a free cell of the meadow, up to a few; the farmer also
   starts with some, of carrots only: the others are the first things to buy.
 - **Walking:** 72 units a second, four tiles and a half, the same on a diagonal. What meets the solid
@@ -516,6 +530,14 @@ The numbers are tuned with a whole game played in a test.
   water, seeds, money). The outline of the cell is then orange, the corner of the window reads "needs
   an axe", and Space shows the thing in a bubble beside the cell for a second. So does Enter. Each
   level of a tool has its picture: the bubble shows what to look for in the shop.
+- **The hints** say what to do, the farmer talking to itself at the top of the window while the garden
+  goes on. Once each, for what is new: the keys (until a cell is hoed: nothing else names them), the
+  first plant to water, the first one dying, the first harvest, the shelves filled with the stall
+  closed, the first coins. Twice each, for what is refused: a tool, water, seeds, money, a sprinkler
+  far from water. One at a time: a refusal comes first, as it answers what was just asked, and the one
+  it covers is told again after it. Each leaves when it is done or after 8 seconds. They are told by
+  how the garden is, not by what happened: what the player did already is not explained. How often each
+  was told is in the save, by name: `"hints": {"keys": 1, "water": 2}`. The rules know nothing of them.
 - **Where nothing can be done** Space says why, in the bubble and, as long as it lasts, in the
   corner: "not your land" (the meadow, the path, the wood), "the can is full". Only when asked, or the
   words would follow every walk in the meadow; the outline stays pale, as orange means that something

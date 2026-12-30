@@ -175,6 +175,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   for, and the farmer who gives it back its colors. It waits while the window is left, Space or Esc
   skips it, and the pause has its words.
   `seedling.scene <seed>` plays it.
+- Seedling: hints, the farmer talking to itself at the top of the window: the keys at the beginning,
+  what to do with the first plant, the first harvest, the first coins, and where to find what is
+  missing, the first two times for each thing. Each leaves when it is done or after some seconds; the
+  save remembers those told. `seedling.state` has the one on screen.
 - Seedling: a pause, with Esc or when the window loses the focus or is minimized.
 - Seedling: a garden the disk refuses to save is told to the player, until a save succeeds: it is tried
   again every ten seconds, and "save and leave" asks before leaving without one.

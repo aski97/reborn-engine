@@ -4,6 +4,7 @@ reborn_add_game(seedling
     COMMENT "Walk a garden, plant, water and harvest"
     LAYERS
         src/seedling_art.c
+        src/seedling_hints.c
         src/seedling_input.c
         src/seedling_interface.c
         src/seedling_map.c
@@ -23,6 +24,7 @@ reborn_add_game(seedling
         src/main.c
     TESTS
         tests/test_seedling_economy.c
+        tests/test_seedling_hints.c
         tests/test_seedling_input.c
         tests/test_seedling_interface.c
         tests/test_seedling_map.c

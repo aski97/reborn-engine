@@ -140,18 +140,19 @@ static rb_rect interface_draw_count(const seedling_art *art, const rb_ui_layout 
     return slot;
 }
 
-/* The money and the water, at the top left. */
-static void interface_draw_purse(const seedling_art *art, const seedling_state *state,
-                                 const rb_ui_layout *layout, const seedling_texts *texts,
-                                 rb_renderer *renderer) {
+/* The money and the water, at the top left: its box, for what goes beside it. */
+static rb_rect interface_draw_purse(const seedling_art *art, const seedling_state *state,
+                                    const rb_ui_layout *layout, const seedling_texts *texts,
+                                    rb_renderer *renderer) {
     rb_string money = rb_string_format(texts->frame, "%u", state->money);
     rb_string water =
         rb_string_format(texts->frame, "%u/%u", state->water, seedling_can_room(state));
-    f32     width = SEEDLING_INTERFACE_ROW_BEFORE + interface_count_width(art, money) +
-                    INTERFACE_GOODS_AFTER + interface_count_width(art, water) +
-                    SEEDLING_INTERFACE_ROW_AFTER;
-    rb_rect box = rb_ui_layout_rect(layout, RB_UI_ANCHOR_TOP_LEFT, INTERFACE_EDGE, INTERFACE_EDGE,
-                                    width, INTERFACE_BOX_HEIGHT);
+    f32           width = SEEDLING_INTERFACE_ROW_BEFORE + interface_count_width(art, money) +
+                          INTERFACE_GOODS_AFTER + interface_count_width(art, water) +
+                          SEEDLING_INTERFACE_ROW_AFTER;
+    const rb_rect whole = rb_ui_layout_rect(layout, RB_UI_ANCHOR_TOP_LEFT, INTERFACE_EDGE,
+                                            INTERFACE_EDGE, width, INTERFACE_BOX_HEIGHT);
+    rb_rect       box = whole;
     seedling_art_draw_piece(art, SEEDLING_PIECE_PANEL_PAPER, box, layout->unit, renderer);
     rb_ui_layout_cut(layout, &box, RB_UI_SIDE_LEFT, SEEDLING_INTERFACE_ROW_BEFORE, 0.0f);
     rb_rect coin = interface_draw_count(art, layout, &box, money, false, renderer);
@@ -164,6 +165,7 @@ static void interface_draw_purse(const seedling_art *art, const seedling_state *
         empty ? seedling_art_tile(SEEDLING_TILE_CAN_EMPTY)
               : seedling_art_tool(SEEDLING_TOOL_CAN, state->tools[SEEDLING_TOOL_CAN]),
         can, layout->unit, false, renderer);
+    return whole;
 }
 
 /* Between two goods. */
@@ -282,6 +284,37 @@ static void interface_draw_unsaved(const seedling_art *art, const rb_ui_layout *
     const rb_text_style style = seedling_art_text_style(art, layout->unit, false);
     rb_text_draw(renderer, box.x + SEEDLING_INTERFACE_ROW_AFTER * layout->unit,
                  rb_rect_center(box).y, &style, words);
+}
+
+/*
+ * What the farmer says to itself, at the top, in the middle; under the money where the window has
+ * no room beside it, and under what is said there of a garden not saved.
+ */
+static void interface_draw_hint(const seedling_art *art, seedling_hint hint, bool unsaved,
+                                rb_rect purse, const rb_ui_layout *layout,
+                                const seedling_texts *texts, rb_renderer *renderer) {
+    const f32 before = SEEDLING_INTERFACE_ROW_AFTER + SEEDLING_CELL + SEEDLING_INTERFACE_ROW_GAP;
+    const rb_text_style measured = seedling_art_text_style(art, 1.0f, false);
+    const rb_string words = rb_text_wrap(texts->frame, &measured, seedling_hint_words(hint, texts),
+                                         SEEDLING_INTERFACE_HINT_WIDTH, NULL);
+    const rb_vec2   text = rb_text_measure(&measured, words);
+    const rb_vec2   size = {
+        before + ceilf(text.x) + SEEDLING_INTERFACE_ROW_AFTER,
+        fmaxf(text.y + INTERFACE_WORDS_ABOVE + INTERFACE_WORDS_BELOW, INTERFACE_BOX_HEIGHT)};
+    const f32 row = INTERFACE_EDGE + INTERFACE_BOX_HEIGHT;
+    rb_rect box = rb_ui_layout_rect(layout, RB_UI_ANCHOR_TOP, 0.0f, INTERFACE_EDGE, size.x, size.y);
+    const bool beside = box.x >= purse.x + purse.width + INTERFACE_EDGE * layout->unit;
+    box.y += (unsaved ? 2.0f * row : beside ? 0.0f : row) * layout->unit;
+    seedling_art_draw_piece(art, SEEDLING_PIECE_PANEL_PAPER, box, layout->unit, renderer);
+    /* On whole pixels, for the art and the letters to be sharp. */
+    const f32 x = roundf(box.x);
+    seedling_art_draw_portrait(art, x + SEEDLING_INTERFACE_ROW_AFTER * layout->unit,
+                               roundf(rb_rect_center(box).y - SEEDLING_CELL * 0.5f * layout->unit),
+                               layout->unit, renderer);
+    rb_text_style style = seedling_art_text_style(art, layout->unit, false);
+    style.align_y = RB_TEXT_ALIGN_TOP;
+    rb_text_draw(renderer, x + before * layout->unit,
+                 roundf(rb_rect_center(box).y - text.y * 0.5f * layout->unit), &style, words);
 }
 
 static void interface_draw_menu(const seedling_art *art, const seedling_state *state,
@@ -610,10 +643,10 @@ static void page_draw_shop(const seedling_art *art, const seedling_state *state,
 }
 
 void seedling_interface_draw(const seedling_art *art, const seedling_bubble *bubble,
-                             const seedling_people *previous, const seedling_state *state,
-                             const seedling_input *input, f64 title_time, f32 alpha,
-                             const rb_camera2d *camera, rb_vec2 window, const seedling_texts *texts,
-                             rb_renderer *renderer) {
+                             seedling_hint hint, const seedling_people *previous,
+                             const seedling_state *state, const seedling_input *input,
+                             f64 title_time, f32 alpha, const rb_camera2d *camera, rb_vec2 window,
+                             const seedling_texts *texts, rb_renderer *renderer) {
     RB_ASSERT(art != NULL && bubble != NULL && previous != NULL && state != NULL);
     RB_ASSERT(input != NULL && camera != NULL && texts != NULL);
     const rb_ui_layout layout = seedling_input_layout(camera, window);
@@ -632,7 +665,10 @@ void seedling_interface_draw(const seedling_art *art, const seedling_bubble *bub
     if (input->save_failed) {
         interface_draw_unsaved(art, &layout, texts, renderer);
     }
-    interface_draw_purse(art, state, &layout, texts, renderer);
+    const rb_rect purse = interface_draw_purse(art, state, &layout, texts, renderer);
+    if (hint != SEEDLING_HINT_NONE) {
+        interface_draw_hint(art, hint, input->save_failed, purse, &layout, texts, renderer);
+    }
     interface_draw_goods(art, state, input, &layout, texts, renderer);
     if (input->screen == SEEDLING_SCREEN_MENU) {
         seedling_menu menu;

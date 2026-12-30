@@ -91,6 +91,10 @@ rb_color seedling_art_white(f32 alpha);
 void seedling_art_draw_picture(const seedling_art *art, seedling_picture picture, f32 x, f32 y,
                                f32 scale, rb_color color, rb_renderer *renderer);
 
+/* The farmer to the shoulders, SEEDLING_CELL wide and high, its top left at (x, y): who speaks. */
+void seedling_art_draw_portrait(const seedling_art *art, f32 x, f32 y, f32 scale,
+                                rb_renderer *renderer);
+
 /*
  * A piece of the interface as large as `rect`. `scale` is for one cut in nine: how large a
  * pixel of its corners is, in units of the space.

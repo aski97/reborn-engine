@@ -151,6 +151,22 @@ void seedling_art_draw_picture(const seedling_art *art, seedling_picture picture
                                .color = color});
 }
 
+/* In the farmer's cell: the hat begins there. */
+#define ART_PORTRAIT_TOP 8.0f
+
+void seedling_art_draw_portrait(const seedling_art *art, f32 x, f32 y, f32 scale,
+                                rb_renderer *renderer) {
+    rb_rect source =
+        seedling_art_source((seedling_picture){SEEDLING_SHEET_FARMER, SEEDLING_FARMER_CELL_DOWN});
+    source.y += ART_PORTRAIT_TOP;
+    source.height = SEEDLING_CELL;
+    rb_renderer_draw_sprite(
+        renderer, &(rb_sprite){.rect = {x, y, source.width * scale, source.height * scale},
+                               .texture = art->sheets[SEEDLING_SHEET_FARMER],
+                               .source = source,
+                               .color = seedling_art_white(1.0f)});
+}
+
 rb_color seedling_art_white(f32 alpha) {
     return rb_color_srgb(1.0f, 1.0f, 1.0f, alpha);
 }

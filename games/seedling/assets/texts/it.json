@@ -33,6 +33,18 @@
     "refusal.full_can": "hai già tutta l'acqua",
     "refusal.land": "il terreno non è tuo",
 
+    "hint.keys": "Frecce o WASD per camminare,\nSpazio per lavorare la terra davanti.",
+    "hint.thirsty": "Senz'acqua non cresce: lo annaffio subito.",
+    "hint.dying": "Una pianta sta morendo di sete:\ndevo annaffiarla.",
+    "hint.harvest": "Questo si vende:\nlo porto alla bancarella, sulla strada.",
+    "hint.stall": "I ripiani sono pronti: ora devo aprire.",
+    "hint.sale": "Le prime monete!\nAl negozio ci sono altri semi.",
+    "hint.tool": "Non ho l'attrezzo giusto: li vende il negozio.",
+    "hint.water": "L'annaffiatoio è vuoto: lo riempio al pozzo.",
+    "hint.seeds": "Semi finiti: li vende il negozio,\ne nel prato ne spuntano di selvatici.",
+    "hint.money": "Costa troppo, per ora:\nprima vendo altro raccolto.",
+    "hint.far_from_water": "Qui l'acqua non arriva:\nserve un pozzo più vicino.",
+
     "customer.closed_1": "Chiuso?\nSarà per un'altra volta.",
     "customer.closed_2": "È chiuso...\nRiproverò.",
     "customer.closed_3": "Ripasserò!",

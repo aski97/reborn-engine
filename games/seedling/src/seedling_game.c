@@ -14,6 +14,7 @@
 #include <reborn/core/clock.h>
 #include <reborn/core/log.h>
 
+#include "seedling_hints.h"
 #include "seedling_input.h"
 #include "seedling_interface.h"
 #include "seedling_map.h"
@@ -32,6 +33,7 @@ typedef struct seedling_game {
     seedling_state rules; /* on the title too, where they stand still: what Continue goes on with */
     /* Who walks, before the last step: render draws `alpha` of the way from there to now. */
     seedling_people  previous;
+    seedling_hints   hints; /* of the garden in the rules */
     seedling_view    view;
     seedling_input   input;
     seedling_map     map;
@@ -82,7 +84,8 @@ static void game_note_save(seedling_game *game, bool ok) {
 /* To the disk before it returns when it is to `wait`, which may take a while. */
 static bool game_save(seedling_game *game, bool wait) {
     game->save_time = 0.0;
-    bool ok = seedling_save_store(game->input.slot, &game->rules, &game->ground, wait);
+    bool ok =
+        seedling_save_store(game->input.slot, &game->rules, &game->hints, &game->ground, wait);
     game->save_waiting = ok && !wait;
     if (!game->save_waiting) {
         game_note_save(game, ok);
@@ -133,6 +136,7 @@ static void game_begin(seedling_game *game) {
 static void game_make_new(seedling_game *game, u64 seed) {
     const seedling_tuning tuning = game->rules.tuning;
     seedling_start(&game->rules, &tuning, &game->ground, game->map.start, seed);
+    game->hints = (seedling_hints){0};
     RB_LOG_INFO("Seed: %llu", (unsigned long long)seed);
 }
 
@@ -157,7 +161,7 @@ static void game_open_scene(seedling_game *game, rb_app *app) {
 static seedling_saved game_load(seedling_game *game, u32 slot) {
     const seedling_tuning tuning = game->rules.tuning;
     seedling_saved        saved = seedling_save_load(slot, &tuning, &game->ground, game->map.start,
-                                                     rb_time_now(), &game->rules);
+                                                     rb_time_now(), &game->rules, &game->hints);
     game->input.slot = slot;
     game->input.slots[slot] = seedling_slot_describe(saved, &game->rules);
     /* How the last save went was of the garden that was there. */
@@ -385,6 +389,15 @@ static void reply_use(rb_command_reply *reply, const seedling_game *game, const 
             seedling_input_refusal_label(refusal, seedling_front_obstacle(&game->rules), texts));
     }
     rb_json_write_object_end(json);
+
+    /* None on the title and in the scene, where it would be of the garden under them. */
+    if (game->hints.shown != SEEDLING_HINT_NONE && game_is_playing(game)) {
+        rb_json_write_object_begin(json, RB_STRING("hint"));
+        rb_json_write_string(json, RB_STRING("name"), seedling_hint_name(game->hints.shown));
+        rb_json_write_string(json, RB_STRING("words"),
+                             seedling_hint_words(game->hints.shown, texts));
+        rb_json_write_object_end(json);
+    }
 
     const seedling_job *job = &game->rules.job;
     rb_json_write_object_begin(json, RB_STRING("job"));
@@ -714,10 +727,11 @@ static const rb_command_desc SEEDLING_COMMANDS[] = {
     {RB_STRING("seedling.state"), RB_STRING_NONE,
      RB_STRING(
          "the farmer: where, in units, cells and window pixels, facing, walking; the cell in "
-         "front, closed when in a lot for sale, what Space does there, or why it cannot, the "
-         "job under way and how much of it is done (1: all), the screen (garden, menu, stall, "
-         "shop and its tab, pause, settings, story, scene, unsaved: leave without a save?; title, "
-         "gardens, confirm, settings, with what every slot has), the slot of the garden, the "
+         "front, closed when in a lot for sale, what Space does there, or why it cannot, the hint "
+         "at the top when there is one, the job under way and how much of it is done (1: all), the "
+         "screen (garden, menu, stall, shop and its tab, pause, settings, story, scene, unsaved: "
+         "leave without a save?; title, gardens, confirm, settings, with what every slot has), the "
+         "slot of the garden, the "
          "buttons, save_failed when the last save did, water, seeds, harvest, the tools' levels "
          "(0: not there), the sprinklers and wells to "
          "build, money, what is on the stall's shelves, whether it is open, its level, what the "
@@ -954,6 +968,16 @@ static void game_update_scene(seedling_game *game, rb_app *app, f32 dt) {
                         rb_app_get_window_pixels(app), dt);
 }
 
+/* What the farmer says to itself after a step. */
+static void game_update_hints(seedling_game *game, const seedling_events *events, f32 dt) {
+    const seedling_hint before = game->hints.shown;
+    seedling_hints_update(&game->hints, &game->rules, events, dt);
+    const seedling_hint hint = game->hints.shown;
+    if (hint != before && hint != SEEDLING_HINT_NONE) {
+        RB_LOG_INFO("Hint: " RB_STRING_FMT, RB_STRING_ARG(seedling_hint_name(hint)));
+    }
+}
+
 static void game_update(void *state, rb_app *app, f64 dt) {
     seedling_game *game = state;
     game_follow_save(game);
@@ -986,6 +1010,7 @@ static void game_update(void *state, rb_app *app, f64 dt) {
     game->action_count = 0;
     seedling_view_log(&game->rules, &events);
     seedling_view_show(&game->view, &game->rules, &events);
+    game_update_hints(game, &events, (f32)dt);
     seedling_view_update(&game->view, &game->rules, rb_app_get_window_pixels(app), (f32)dt);
     game->save_time += dt;
     if (seedling_save_is_due(game->save_time, game->input.save_failed)) {
@@ -1016,9 +1041,9 @@ static void game_render(void *state, rb_app *app, f64 alpha) {
     if (title) {
         seedling_title_draw_air(&game->art, &game->ground, &camera, title_time, renderer);
     }
-    seedling_interface_draw(&game->art, &game->view.bubble, &game->previous, &game->rules,
-                            &game->input, title_time, (f32)alpha, &camera, window, &texts,
-                            renderer);
+    seedling_interface_draw(&game->art, &game->view.bubble, game->hints.shown, &game->previous,
+                            &game->rules, &game->input, title_time, (f32)alpha, &camera, window,
+                            &texts, renderer);
 }
 
 const rb_app_callbacks SEEDLING_GAME_CALLBACKS = {

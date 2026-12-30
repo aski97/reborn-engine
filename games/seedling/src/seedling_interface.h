@@ -15,6 +15,7 @@
 #include <reborn/renderer/renderer.h>
 
 #include "seedling_art.h"
+#include "seedling_hints.h"
 #include "seedling_input.h"
 #include "seedling_rules.h"
 #include "seedling_scene.h"
@@ -37,6 +38,9 @@
 /* The words of the opening scene, at the most, and in how many lines. */
 #define SEEDLING_INTERFACE_SCENE_WIDTH 280.0f
 #define SEEDLING_INTERFACE_SCENE_LINES 2u
+/* The words of a hint, beside the farmer's portrait, at the most, and in how many lines. */
+#define SEEDLING_INTERFACE_HINT_WIDTH 272.0f
+#define SEEDLING_INTERFACE_HINT_LINES 2u
 /* Between a price and its coin. */
 #define SEEDLING_INTERFACE_COIN_GAP 3.0f
 
@@ -70,15 +74,15 @@ u32 seedling_interface_get_goods(const seedling_state *state, const seedling_inp
  * Over the garden drawn through `camera`: the customers' words; the money and the water at the
  * top left, what the farmer carries at the bottom; a page, the menu, or in a corner what
  * Space would do, what is missing for it, the job under way, or why the last thing asked was
- * refused, as long as `bubble` lasts; under the money, that the garden is not being saved. On the
- * title screen its page alone, under the game's name as it is at `title_time`. Only inside the
- * game's `render`.
+ * refused, as long as `bubble` lasts; at the top `hint`, if it is not NONE; under the money, that
+ * the garden is not being saved. On the title screen its page alone, under the game's name as it
+ * is at `title_time`. Only inside the game's `render`.
  */
 void seedling_interface_draw(const seedling_art *art, const seedling_bubble *bubble,
-                             const seedling_people *previous, const seedling_state *state,
-                             const seedling_input *input, f64 title_time, f32 alpha,
-                             const rb_camera2d *camera, rb_vec2 window, const seedling_texts *texts,
-                             rb_renderer *renderer);
+                             seedling_hint hint, const seedling_people *previous,
+                             const seedling_state *state, const seedling_input *input,
+                             f64 title_time, f32 alpha, const rb_camera2d *camera, rb_vec2 window,
+                             const seedling_texts *texts, rb_renderer *renderer);
 
 /*
  * In its place during the opening scene: what is told, at the top, and how to skip it; under them

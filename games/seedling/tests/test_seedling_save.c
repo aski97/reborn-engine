@@ -36,6 +36,10 @@ static const seedling_tuning TUNING = {
 
 static const rb_vec2 START = {72.0f, 72.0f};
 
+/* Saved with every garden, and as the last one read had them. */
+static seedling_hints g_hints;
+static seedling_hints g_hints_read;
+
 /* 12x8 cells: land at 4, 4, a lot at its left with a tree at 1, 5, a meadow along the top. */
 static seedling_ground the_map(void) {
     static seedling_ground map;
@@ -99,14 +103,15 @@ static void played(seedling_state *state, const seedling_ground *map) {
 static rb_json_writer *text_of(const seedling_state *state, const seedling_ground *map) {
     rb_json_writer *writer = rb_json_writer_create(
         &(rb_json_writer_desc){.capacity = SEEDLING_SAVE_MAX, .pretty = true});
-    seedling_save_write(state, map, writer);
+    seedling_save_write(state, &g_hints, map, writer);
     return writer;
 }
 
 static bool read_with(rb_string text, const seedling_tuning *tuning, seedling_state *out) {
     seedling_ground map = the_map();
     rb_json_doc    *doc = rb_json_parse(text, NULL);
-    bool            read = seedling_save_read(rb_json_get_root(doc), tuning, &map, START, 2, out);
+    bool            read =
+        seedling_save_read(rb_json_get_root(doc), tuning, &map, START, 2, out, &g_hints_read);
     rb_json_free(doc);
     return read;
 }
@@ -154,6 +159,28 @@ RB_TEST(seedling_save, a_garden_comes_back_as_it_was) {
     }
     /* About to ripen is not ripe. */
     RB_EXPECT(seedling_get_condition(&TUNING, cell_at(&read, 4, 5)) != SEEDLING_CONDITION_RIPE);
+}
+
+/* What was told is not told again; the one on screen, not told in full yet, is. */
+RB_TEST(seedling_save, the_hints_told_are_kept_with_the_garden) {
+    static seedling_state state;
+    static seedling_state read;
+    seedling_ground       map = the_map();
+    played(&state, &map);
+    for (u32 i = SEEDLING_HINT_NONE + 1; i < SEEDLING_HINT_COUNT; ++i) {
+        g_hints.told[i] = i % 3;
+    }
+    g_hints.shown = SEEDLING_HINT_WATER;
+    rb_json_writer *writer = text_of(&state, &map);
+    RB_EXPECT(read_with(rb_json_writer_get_text(writer), &TUNING, &read));
+    rb_json_writer_destroy(writer);
+    for (u32 i = SEEDLING_HINT_NONE + 1; i < SEEDLING_HINT_COUNT; ++i) {
+        RB_EXPECT_EQ_UINT(g_hints_read.told[i], i % 3);
+    }
+    RB_EXPECT(g_hints_read.shown == SEEDLING_HINT_NONE);
+    /* A garden with none of them has nothing of the one read before it. */
+    RB_EXPECT(read_with(RB_STRING("{\"version\": 1}"), &TUNING, &read));
+    RB_EXPECT_EQ_UINT(g_hints_read.told[SEEDLING_HINT_KEYS], 0);
 }
 
 /* The map's own cells are not in it: a new garden is a few lines. */
@@ -298,7 +325,7 @@ static void put_file(rb_string path, rb_string text) {
 
 static seedling_saved load(seedling_state *out) {
     seedling_ground map = the_map();
-    return seedling_save_load(0, &TUNING, &map, START, 2, out);
+    return seedling_save_load(0, &TUNING, &map, START, 2, out, &g_hints_read);
 }
 
 RB_TEST(seedling_save, a_first_run_finds_nothing) {
@@ -314,7 +341,7 @@ RB_TEST(seedling_save, a_damaged_save_leaves_the_one_before_it) {
     saves_begin(RB_STRING(SAVES "_damaged"));
     seedling_ground map = the_map();
     played(&state, &map);
-    RB_EXPECT(seedling_save_store(0, &state, &map, false));
+    RB_EXPECT(seedling_save_store(0, &state, &g_hints, &map, false));
     RB_EXPECT(load(&read) == SEEDLING_SAVED_GAME); /* and its copy is made */
     RB_EXPECT_EQ_UINT(read.money, 321);
 
@@ -339,7 +366,7 @@ RB_TEST(seedling_save, a_save_not_read_is_kept_aside) {
     const rb_string later = RB_STRING("{\"version\": 2, \"money\": 700}");
     put_file(RB_STRING("save_1.json"), later);
     RB_EXPECT(load(&read) == SEEDLING_SAVED_LOST);
-    RB_EXPECT(seedling_save_store(0, &state, &map, true));
+    RB_EXPECT(seedling_save_store(0, &state, &g_hints, &map, true));
     RB_EXPECT(load(&read) == SEEDLING_SAVED_GAME);
     rb_file_data kept;
     RB_REQUIRE(rb_file_read(RB_STRING("save_1.unread.json"),
@@ -355,16 +382,19 @@ RB_TEST(seedling_save, a_slot_leaves_the_others_as_they_are) {
     saves_begin(RB_STRING(SAVES "_slots"));
     seedling_ground map = the_map();
     played(&state, &map);
-    RB_EXPECT(seedling_save_store(0, &state, &map, true));
-    RB_EXPECT(seedling_save_load(1, &TUNING, &map, START, 2, &read) == SEEDLING_SAVED_NOTHING);
+    RB_EXPECT(seedling_save_store(0, &state, &g_hints, &map, true));
+    RB_EXPECT(seedling_save_load(1, &TUNING, &map, START, 2, &read, &g_hints_read) ==
+              SEEDLING_SAVED_NOTHING);
     state.money = 7;
-    RB_EXPECT(seedling_save_store(1, &state, &map, true));
+    RB_EXPECT(seedling_save_store(1, &state, &g_hints, &map, true));
     RB_EXPECT(load(&read) == SEEDLING_SAVED_GAME);
     RB_EXPECT_EQ_UINT(read.money, 321);
-    RB_EXPECT(seedling_save_load(1, &TUNING, &map, START, 2, &read) == SEEDLING_SAVED_GAME);
+    RB_EXPECT(seedling_save_load(1, &TUNING, &map, START, 2, &read, &g_hints_read) ==
+              SEEDLING_SAVED_GAME);
     RB_EXPECT_EQ_UINT(read.money, 7);
     put_file(RB_STRING("save_2.json"), RB_STRING("not a save"));
-    RB_EXPECT(seedling_save_load(1, &TUNING, &map, START, 2, &read) == SEEDLING_SAVED_COPY);
+    RB_EXPECT(seedling_save_load(1, &TUNING, &map, START, 2, &read, &g_hints_read) ==
+              SEEDLING_SAVED_COPY);
     RB_EXPECT(load(&read) == SEEDLING_SAVED_GAME);
 }
 
@@ -397,8 +427,9 @@ RB_TEST(seedling_save, the_largest_garden_has_room) {
         cell->dry = 1.23456789f + (f32)i * 1e-3f;
     }
     saves_begin(RB_STRING(SAVES "_largest"));
-    RB_EXPECT(seedling_save_store(0, &state, &map, false));
-    RB_EXPECT(seedling_save_load(0, &TUNING, &map, START, 2, &read) == SEEDLING_SAVED_GAME);
+    RB_EXPECT(seedling_save_store(0, &state, &g_hints, &map, false));
+    RB_EXPECT(seedling_save_load(0, &TUNING, &map, START, 2, &read, &g_hints_read) ==
+              SEEDLING_SAVED_GAME);
     for (u32 i = 0; i < SEEDLING_MAX_CELLS; ++i) {
         RB_EXPECT(read.ground.cells[i].plant == SEEDLING_PLANT_PUMPKIN);
     }
@@ -413,22 +444,24 @@ RB_TEST(seedling_save, a_save_refused_is_known_and_the_one_before_it_stays) {
     saves_begin(RB_STRING(SAVES "_refused"));
     seedling_ground map = the_map();
     played(&state, &map);
-    RB_EXPECT(seedling_save_store(0, &state, &map, true));
+    RB_EXPECT(seedling_save_store(0, &state, &g_hints, &map, true));
     RB_EXPECT(seedling_save_get_state(0) == RB_FILE_WRITE_DONE);
 
     rb_os_dir_create(in_the_way);
     state.money = 999;
-    RB_EXPECT(!seedling_save_store(0, &state, &map, true));
+    RB_EXPECT(!seedling_save_store(0, &state, &g_hints, &map, true));
     RB_EXPECT(seedling_save_get_state(0) == RB_FILE_WRITE_FAILED);
-    RB_EXPECT(seedling_save_store(0, &state, &map, false)); /* accepted; then the disk is asked */
+    RB_EXPECT(seedling_save_store(0, &state, &g_hints, &map,
+                                  false)); /* accepted; then the disk is asked */
     RB_EXPECT(load(&read) == SEEDLING_SAVED_GAME);
     RB_EXPECT_EQ_UINT(read.money, 321);
-    RB_EXPECT(seedling_save_store(1, &state, &map, true)); /* another slot's file is well */
+    RB_EXPECT(
+        seedling_save_store(1, &state, &g_hints, &map, true)); /* another slot's file is well */
     RB_EXPECT(seedling_save_get_state(1) == RB_FILE_WRITE_DONE);
     RB_EXPECT(seedling_save_get_state(0) == RB_FILE_WRITE_FAILED);
 
     rb_test_remove_folders(in_the_way);
-    RB_EXPECT(seedling_save_store(0, &state, &map, true));
+    RB_EXPECT(seedling_save_store(0, &state, &g_hints, &map, true));
     RB_EXPECT(seedling_save_get_state(0) == RB_FILE_WRITE_DONE);
 }
 

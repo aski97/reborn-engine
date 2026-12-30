@@ -226,9 +226,19 @@ Seedling's shop and a settings page in each game
       read again from the pause
   - [x] Its steps one after the other or together, each with how long it lasts and what it waits for:
         in the game, a candidate for the engine when a second game wants it (Hollow)
-- [ ] Hints that say what to do and not only what is missing, the farmer talking to itself in a box at
+- [x] Hints that say what to do and not only what is missing, the farmer talking to itself in a box at
       the top (the can is empty, it is filled at the well): the first two times for each reason, and
-      for what is new (the first thirsty plant, the first harvest to sell)
+      for what is new (the keys, the first thirsty plant, the first harvest to sell)
+- [ ] What playing it showed to be awkward, before the sounds, which follow what is seen
+  - [ ] The cell to work chosen without walking back and forth: today turning is walking, and moves
+        the farmer off its place. A short press that turns on the spot: to decide
+  - [ ] The stall closed by mistake: "close" takes the place of "open" under the same key, right after
+        filling. The keys go on to leave, and the button says what it closes
+  - [ ] A sale that is seen to be one: today a coin over the customer, for a second. What was earned,
+        what the customer carries away
+  - [ ] The garden saved, told to the player: today only a save that failed is
+  - [ ] The window left but still in sight, another program over a part of it: a check box in the
+        settings, whether the game pauses, on at the start. Minimized it always does
 - [ ] Sounds, and music in the background, once the rest is there: the first game with music (see
       Audio in the backlog); their two volumes on the settings page
 - [ ] README, icon, package, the replay session whole
@@ -253,6 +263,19 @@ is chosen when it starts.
   - [ ] Played by agents as different people would, by keys and images alone; and by real people,
         for what agents cannot tell: whether it is fun
   - [ ] What comes out in one list, by weight: what to add, change or drop
+- [ ] A page in the browser to edit Seedling's `tuning.json`, made from its schema: first, as the
+      progression below changes most of the numbers
+- [ ] Seedling's progression, one economy to balance once
+  - [ ] Goals beside the main game, all listed for the player: what is grown, sold, cleared, built,
+        how varied the stall is. Not time played, which rewards waiting. The list, and how much fame
+        each one gives: to decide
+  - [ ] Fame, always on screen: five stars, empty at the beginning, filled by the goals reached. It
+        never goes down; a new star is told to the player, with what it brings
+  - [ ] Customers few at the beginning, more with each star: time to grow before there is somebody to
+        sell to. A larger stall then gives room and more pieces a customer, no longer more customers
+  - [ ] Seeds, and perhaps tools, unlocked by a star, others only bought; what is locked is shown in
+        the shop with what unlocks it. With the new crops: today there are two to unlock
+  - [ ] A garden of v0.5.0 keeps what it has unlocked
 - [ ] Seedling, a larger game: ideas still to open, one at a time. Not all in this version: some wait
       until the core of the game is solid
   - [ ] Wood and stone from what is cleared: sold, built with, wood burned as fuel. Trees growing
@@ -280,7 +303,8 @@ is chosen when it starts.
   - [ ] Animals, and a pool built by the player for those that need one, ducks and fish; water for
         the can too
   - [ ] Also: day and night
-  - [ ] The cell to work clicked with the mouse, if playing shows it is needed (ADR seedling-0001)
+  - [ ] The cell to work clicked with the mouse, if it is still awkward by the keys after v0.5.0
+        (ADR seedling-0001)
 - [ ] Seedling's lots that pay back too, with new crops: the first land alone still earns as much
   - [ ] The menu of the seeds scrolled, when there are more plants than fit beside a cell
 - [ ] Orbit, ideas to gather
@@ -321,7 +345,8 @@ the editor.
         interval the loop already measures
 - [ ] A panel that changes a game's numbers while it runs, a slider each, and writes them back to the
       project's file, not to the copy beside the executable. On the table that describes Seedling's,
-      the only ones in a file; to decide whether that table moves to the engine
+      the only ones in a file; to decide whether that table moves to the engine, and whether the page
+      in the browser (v0.5.1) stays
 
 **Trying things while a game runs**
 - [ ] In-game console: a command line with the replies next to it (ADR 0022), its input and history
