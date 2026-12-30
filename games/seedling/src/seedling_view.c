@@ -228,15 +228,15 @@ seedling_say seedling_view_customer_say(const seedling_customer *customer, bool 
     return SEEDLING_SAY_NOTHING;
 }
 
-rb_string seedling_view_customer_words(const seedling_customer *customer) {
-    /* The plainest first: it is what a new player reads. No "tomorrow": there are no days. */
-    static const rb_string WORDS[] = {
-        RB_STRING("Closed?\nAnother time, then."), RB_STRING("Shut...\nI'll try again."),
-        RB_STRING("I'll come by again!"),          RB_STRING("Still closed?\nI'll be back."),
-        RB_STRING("Not open.\nNext time, maybe."),
-    };
-    RB_ASSERT(customer != NULL);
-    return WORDS[customer->id % RB_ARRAY_COUNT(WORDS)];
+/* "customer.closed_1" and on: the plainest first, as it is what a new player reads. */
+#define VIEW_CLOSED_WORDS 5u
+
+rb_string seedling_view_customer_words(const seedling_customer *customer,
+                                       const seedling_texts    *texts) {
+    RB_ASSERT(customer != NULL && texts != NULL);
+    return seedling_text_in(
+        texts, RB_STRING("customer"),
+        rb_string_format(texts->frame, "closed_%u", customer->id % VIEW_CLOSED_WORDS + 1));
 }
 
 /* ============================================================================
@@ -361,13 +361,14 @@ void seedling_view_show(seedling_view *view, const seedling_state *state,
     for (u32 i = 0; i < events->count; ++i) {
         const seedling_event *event = &events->items[i];
         if (event->type == SEEDLING_EVENT_REFUSED) {
-            view->bubble = (seedling_bubble){
-                .time_left = VIEW_BUBBLE_SECONDS,
-                .spot = event->spot,
-                .below = state->farmer.facing == SEEDLING_FACING_DOWN,
-                .picture =
-                    seedling_art_refusal(state, event->refusal, event->obstacle, event->plant),
-                .says = seedling_input_refusal_label(event->refusal, event->obstacle)};
+            view->bubble =
+                (seedling_bubble){.time_left = VIEW_BUBBLE_SECONDS,
+                                  .spot = event->spot,
+                                  .below = state->farmer.facing == SEEDLING_FACING_DOWN,
+                                  .picture = seedling_art_refusal(state, event->refusal,
+                                                                  event->obstacle, event->plant),
+                                  .refusal = event->refusal,
+                                  .obstacle = event->obstacle};
         }
     }
 }
@@ -1009,9 +1010,9 @@ static void view_draw_prices(const seedling_art *art, const seedling_state *stat
 void seedling_view_draw(const seedling_view *view, const seedling_map *map, const seedling_art *art,
                         const seedling_people *previous, const seedling_state *state,
                         const seedling_input *input, f32 alpha, const rb_camera2d *camera,
-                        rb_vec2 window, rb_arena *frame, rb_renderer *renderer) {
+                        rb_vec2 window, const seedling_texts *texts, rb_renderer *renderer) {
     RB_ASSERT(view != NULL && map != NULL && art != NULL && previous != NULL && state != NULL);
-    RB_ASSERT(input != NULL && camera != NULL);
+    RB_ASSERT(input != NULL && camera != NULL && texts != NULL);
     seedling_action            action;
     seedling_use               use = seedling_input_shown_use(input, state, &action);
     const rb_tilemap_draw_desc shown = {.area = rb_camera2d_shown_rect(camera, window),
@@ -1023,13 +1024,13 @@ void seedling_view_draw(const seedling_view *view, const seedling_map *map, cons
     view_draw_standing(art, map, previous, state, view->time, alpha, shown.area, renderer);
     view_draw_sprays(art, state, view_cells_in(shown.area), renderer);
     view_draw_signs(art, map, state, view_cells_in(shown.area), renderer);
-    view_draw_prices(art, state, view_cells_in(shown.area), frame, renderer);
+    view_draw_prices(art, state, view_cells_in(shown.area), texts->frame, renderer);
     seedling_menu menu;
-    seedling_input_menu(input, state, camera, window, frame, &menu);
+    seedling_input_menu(input, state, camera, window, texts, &menu);
     view_draw_reach(state, input, &menu, renderer);
     view_draw_front(state, use, action, renderer);
     view_draw_job(art, state, renderer);
-    view_draw_customer_bubbles(art, previous, state, alpha, frame, renderer);
+    view_draw_customer_bubbles(art, previous, state, alpha, texts->frame, renderer);
     view_draw_refusal(art, &view->bubble, renderer);
     rb_renderer_set_camera(renderer, NULL);
 }
@@ -1068,8 +1069,9 @@ static void view_log_event(const seedling_state *state, const seedling_event *ev
                     RB_STRING_ARG(seedling_obstacle_name(event->obstacle)), x, y);
         break;
     case SEEDLING_EVENT_REFUSED:
-        RB_LOG_INFO("Refused at %d, %d: " RB_STRING_FMT, x, y,
-                    RB_STRING_ARG(seedling_input_refusal_label(event->refusal, event->obstacle)));
+        RB_LOG_INFO("Refused at %d, %d: " RB_STRING_FMT ", obstacle: " RB_STRING_FMT, x, y,
+                    RB_STRING_ARG(seedling_refusal_name(event->refusal)),
+                    RB_STRING_ARG(seedling_obstacle_name(event->obstacle)));
         break;
     case SEEDLING_EVENT_FOUND:
         RB_LOG_INFO("Found: wild " RB_STRING_FMT " seeds at %d, %d", RB_STRING_ARG(plant), x, y);

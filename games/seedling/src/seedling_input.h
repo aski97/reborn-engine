@@ -26,13 +26,13 @@
 #ifndef SEEDLING_INPUT_H
 #define SEEDLING_INPUT_H
 
-#include <reborn/core/memory.h>
 #include <reborn/platform/platform.h>
 #include <reborn/renderer/camera2d.h>
 #include <reborn/ui/ui.h>
 
 #include "seedling_page.h"
 #include "seedling_rules.h"
+#include "seedling_texts.h"
 #include "seedling_trade.h"
 
 /* Every action, planting once for each plant, building once for each building. */
@@ -111,7 +111,7 @@ typedef struct seedling_menu {
  */
 seedling_request seedling_input_event(seedling_input *input, const rb_event *event,
                                       const seedling_state *state, const rb_camera2d *camera,
-                                      rb_vec2 window, rb_arena *frame);
+                                      rb_vec2 window, const seedling_texts *texts);
 
 /*
  * After an order asked for was run, for who uses the keys: the focus stays on the button
@@ -119,7 +119,7 @@ seedling_request seedling_input_event(seedling_input *input, const rb_event *eve
  * do; in the shop to the tab, where a press too many buys nothing.
  */
 void seedling_input_settle(seedling_input *input, const seedling_state *state,
-                           const rb_camera2d *camera, rb_vec2 window, rb_arena *frame);
+                           const rb_camera2d *camera, rb_vec2 window, const seedling_texts *texts);
 
 /* The garden on screen again, whatever was over it. */
 void seedling_input_close(seedling_input *input);
@@ -153,12 +153,12 @@ seedling_use seedling_input_shown_use(const seedling_input *input, const seedlin
  * there is none.
  */
 bool seedling_input_page(const seedling_input *input, const seedling_state *state,
-                         const rb_camera2d *camera, rb_vec2 window, rb_arena *frame,
+                         const rb_camera2d *camera, rb_vec2 window, const seedling_texts *texts,
                          seedling_page *out);
 
 /* The menu as it is now, for the events and for the interface; empty when it is closed. */
 void seedling_input_menu(const seedling_input *input, const seedling_state *state,
-                         const rb_camera2d *camera, rb_vec2 window, rb_arena *frame,
+                         const rb_camera2d *camera, rb_vec2 window, const seedling_texts *texts,
                          seedling_menu *out);
 
 /* The action of the menu's row with the focus; false, `out` untouched, when none has it. */
@@ -167,16 +167,18 @@ bool seedling_input_get_focused(const seedling_input *input, const seedling_menu
 
 /*
  * An action on the cell in front as the player reads it, with what is left for it
- * or what it clears: "hoe", "fill can 5/8", "carrot 6", "chop tree", "buy for 1500", "sprinkler 2".
+ * or what it clears: "hoe", "refill 5/8", "carrot 6", "chop tree", "buy for 1500", "sprinkler
+ * 2".
  */
 rb_string seedling_input_label(const seedling_state *state, seedling_action action,
-                               rb_arena *frame);
+                               const seedling_texts *texts);
 
 /*
  * Why an action is refused, as the player reads it: "needs an axe", for a tool the one that
  * clears `obstacle`; empty for NONE.
  */
-rb_string seedling_input_refusal_label(seedling_refusal refusal, seedling_obstacle obstacle);
+rb_string seedling_input_refusal_label(seedling_refusal refusal, seedling_obstacle obstacle,
+                                       const seedling_texts *texts);
 
 /* "garden", "menu"... */
 rb_string seedling_screen_name(seedling_screen screen);

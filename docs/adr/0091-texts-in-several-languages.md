@@ -81,9 +81,12 @@ rb_string line = rb_localization_format(texts, frame, RB_STRING("stall.sold"), a
 - **Notes for who translates** are in the reference's file, under the key with a `@` in front:
   `"@stall.open": "The button that opens the stall: a verb"`. The game ignores them.
 - **`rb_localization_check`** compares each language with the reference: keys missing or too many,
-  values with other names, plural forms missing. A game calls it in a test.
-- **The interface**, in `<reborn/localization/localization.h>`; names and fields are confirmed with the
-  code:
+  values with other names, plural forms missing, a language that could not be read. A game calls it
+  in a test.
+- **A value not given** leaves its `{name}` as it is written, to be seen, and is logged once.
+- **Numbers** have two decimals at the most, none if whole; the plural follows the number as it is
+  written.
+- **The interface**, in `<reborn/localization/localization.h>`:
 
 | Function | What |
 |---|---|
@@ -100,11 +103,12 @@ rb_string line = rb_localization_format(texts, frame, RB_STRING("stall.sold"), a
     ([ADR 0059](0059-os-services-and-native-handles.md)).
 - **The game's:** which languages, the texts, the row on the settings page, the choice kept in
   `settings.json`.
-- **Never translated:** the log, the commands and their replies, the names of the widgets.
+- **Never translated:** the log, the commands, the names in their replies and those of the widgets. A
+  reply that tells what is on screen has it as the player reads it.
 
 ## Consequences
 - What a game calls a thing (`carrot`, in commands, files and widgets) and what it shows are two texts.
-  Seedling's `seedling_plant_name` and the like are both today: they stay as the first, the second
+  Seedling's `seedling_plant_name` and the like were both: they stay as the first, the second
   comes from the files.
 - The format of the files is known to the module alone. For a team that works on `.po` files or on a
   platform of its own, a script converts them; the keys and the code stay.

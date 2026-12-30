@@ -234,6 +234,7 @@ typedef enum seedling_refusal {
     /* Nothing is missing: */
     SEEDLING_REFUSAL_FULL_CAN,
     SEEDLING_REFUSAL_LAND, /* the cell is not the farmer's to hoe */
+    SEEDLING_REFUSAL_COUNT,
 } seedling_refusal;
 
 /* Balance numbers, kept out of the logic: the game's from its file, the tests' their own. */

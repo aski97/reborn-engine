@@ -125,6 +125,7 @@ seedling_picture seedling_art_refusal(const seedling_state *state, seedling_refu
         return seedling_art_building(SEEDLING_BUILDING_WELL);
     case SEEDLING_REFUSAL_SEEDS:
     case SEEDLING_REFUSAL_NONE:
+    case SEEDLING_REFUSAL_COUNT:
         break;
     }
     return seedling_art_tile(seedling_art_plant(plant)->seeds);
@@ -196,6 +197,16 @@ rb_rect seedling_art_draw_bubble(const seedling_art *art, rb_vec2 point, bool be
                   below ? box.y + border - tail.y : box.y + box.height - border, tail.x, tail.y},
         unit, renderer);
     return box;
+}
+
+const rb_font *seedling_art_load_font(rb_assets *assets) {
+    return rb_assets_load_font(
+        assets, RB_STRING("images/font.png"),
+        &(rb_asset_font_desc){.characters = RB_STRING(SEEDLING_FONT_CHARACTERS),
+                              .baseline = SEEDLING_FONT_BASELINE,
+                              .space_width = SEEDLING_FONT_SPACE,
+                              .spacing = SEEDLING_FONT_SPACING,
+                              .line_gap = SEEDLING_FONT_LINE_GAP});
 }
 
 rb_text_style seedling_art_text_style(const seedling_art *art, f32 unit, bool faded) {

@@ -81,6 +81,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 - Commands: `window.fullscreen [on|off]`, whether the main window is fullscreen, and its size.
 - Commands: `assets.list`, the game's files loaded, fonts too: path, kind, filter of an image, bytes,
   times asked for.
+- Localization: a game's texts in several languages (`<reborn/localization/localization.h>`, a module,
+  `Reborn::Localization`), a JSON file for each, English and Italian so far. `rb_localization_get`
+  gives a text by its key, `rb_localization_format` puts its values in by name, chooses the plural by
+  the number called `count` and writes decimals as the language does. The language changes at once; a
+  text it lacks comes from the first one listed, and is logged once. `rb_localization_check` compares
+  the languages, for a game's tests (ADR 0091).
 - Tilemap: maps made with Tiled, read from its JSON (`<reborn/tilemap/tilemap.h>`, a module):
   `rb_tilemap_load` takes the images of its tilesets from the asset manager; layers found by name,
   cells with their flips, objects that are rectangles or points with their names and classes;
@@ -145,6 +151,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   the file); a mistake there stops the start, with the reason in the log. They are tuned with a whole
   game played in a test: a person takes about an hour and a half to buy everything.
   `tuning.schema.json` describes them to a text editor.
+- Seedling: in English and in Italian, changed while it runs by the command `seedling.language
+  [en|it]`; it starts in English. Its texts are in `assets/texts/`, a file for each language, and the
+  tests check that none is missing and that each fits its place. The commands, the names in their
+  replies, the log and the signs painted in the garden stay in English.
 - Seedling: commands `seedling.state`, `seedling.garden` (the cells worked, with wild seeds or an
   obstacle, in an area if asked), `seedling.restart <seed>`, `seedling.give <plant> <count>`,
   `seedling.tool <can|axe|pickaxe|scythe> <level>` (0: none), `seedling.building <sprinkler|well>
@@ -170,6 +180,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   boxes that get narrower and wider; B changes what becomes of a word too long.
 - Sandbox: a hall for panels that scroll (2.5): eight rows in room for five, and large shapes seen a
   part at a time, both ways; C takes the clip off, and what the panels hide comes out.
+- Sandbox: a hall for texts in several languages (2.6): the same five in English and in Italian, as
+  their files have them and with their values. N changes the number, and with it the plural; one is not
+  translated, on purpose.
 - Sandbox: Reborn's own look for an interface, panels and widgets from a painted sheet, made for the
   engine's tools to come: in the halls 2.2 and 2.3 and in the overlay.
 - Sandbox: F11 makes the window fullscreen, in any hall; the frame timing hall (5.1) shows which it is

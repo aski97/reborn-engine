@@ -13,3 +13,4 @@ the sources beside it.
 | `images/font.png` | Cells of 8x10: the letters of the interface, all of ASCII and Italian's accents |
 | `images/interface.png` | Panels, buttons, bars, coins, a price sign, close together, each of its own size |
 | `maps/garden.tmj` | Tiled's JSON, 64x48 cells |
+| `texts/en.json`, `texts/it.json` | JSON: the game's texts, written by hand |

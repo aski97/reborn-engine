@@ -18,6 +18,7 @@
 #include "seedling_map.h"
 #include "seedling_names.h"
 #include "seedling_rules.h"
+#include "seedling_texts.h"
 #include "seedling_trade.h"
 #include "seedling_tuning.h"
 #include "seedling_view.h"
@@ -25,16 +26,21 @@
 typedef struct seedling_game {
     seedling_state rules;
     /* Who walks, before the last step: render draws `alpha` of the way from there to now. */
-    seedling_people previous;
-    seedling_view   view;
-    seedling_input  input;
-    seedling_map    map;
-    seedling_ground ground; /* as the map made it: a restart begins from it */
-    seedling_art    art;
+    seedling_people  previous;
+    seedling_view    view;
+    seedling_input   input;
+    seedling_map     map;
+    seedling_ground  ground; /* as the map made it: a restart begins from it */
+    seedling_art     art;
+    rb_localization *texts;
     seedling_action
         actions[SEEDLING_MAX_ACTIONS]; /* for the next step: from on_event, or a held Space */
     u32 action_count;
 } seedling_game;
+
+static seedling_texts game_texts(const seedling_game *game, rb_app *app) {
+    return (seedling_texts){.all = game->texts, .frame = rb_app_get_frame_arena(app)};
+}
 
 static bool game_configure(rb_app_config *config) {
     /* The game's name, written once: NAME in games/seedling/CMakeLists.txt. */
@@ -142,7 +148,7 @@ static void reply_action(rb_json_writer *json, seedling_action action) {
 
 /* What Space would do in the garden, the job under way, what is on screen and its buttons. */
 static void reply_use(rb_command_reply *reply, const seedling_game *game, const rb_camera2d *camera,
-                      rb_vec2 window, rb_arena *frame) {
+                      rb_vec2 window, const seedling_texts *texts) {
     rb_json_writer *json = rb_command_reply_get_json(reply);
     seedling_action action;
     seedling_use    use = seedling_input_use(&game->input, &game->rules, &action);
@@ -160,7 +166,7 @@ static void reply_use(rb_command_reply *reply, const seedling_game *game, const 
         rb_json_write_string(json, RB_STRING("refused"), seedling_refusal_name(refusal));
         rb_json_write_string(
             json, RB_STRING("says"),
-            seedling_input_refusal_label(refusal, seedling_front_obstacle(&game->rules)));
+            seedling_input_refusal_label(refusal, seedling_front_obstacle(&game->rules), texts));
     }
     rb_json_write_object_end(json);
 
@@ -177,13 +183,13 @@ static void reply_use(rb_command_reply *reply, const seedling_game *game, const 
     rb_json_write_string(json, RB_STRING("name"), seedling_screen_name(game->input.screen));
     seedling_page page;
     seedling_menu menu;
-    if (seedling_input_page(&game->input, &game->rules, camera, window, frame, &page)) {
+    if (seedling_input_page(&game->input, &game->rules, camera, window, texts, &page)) {
         if (game->input.screen == SEEDLING_SCREEN_SHOP) {
             rb_json_write_string(json, RB_STRING("tab"), seedling_tab_name(page.tab));
         }
         rb_ui_list_reply(&game->input.ui, &page.list, reply);
     } else if (game->input.screen == SEEDLING_SCREEN_MENU) {
-        seedling_input_menu(&game->input, &game->rules, camera, window, frame, &menu);
+        seedling_input_menu(&game->input, &game->rules, camera, window, texts, &menu);
         rb_ui_list_reply(&game->input.ui, &menu.list, reply);
     }
     rb_json_write_object_end(json);
@@ -216,7 +222,8 @@ static void cmd_state(void *state, rb_app *app, const rb_command_args *args,
     rb_json_write_object_begin(json, RB_STRING("front"));
     reply_cell(json, &game->rules, seedling_front_spot(farmer));
     rb_json_write_object_end(json);
-    reply_use(reply, game, &camera, window, rb_app_get_frame_arena(app));
+    const seedling_texts texts = game_texts(game, app);
+    reply_use(reply, game, &camera, window, &texts);
     rb_json_write_u64(json, RB_STRING("water"), game->rules.water);
     reply_counts(json, RB_STRING("seeds"), game->rules.seeds);
     reply_counts(json, RB_STRING("harvest"), game->rules.harvest);
@@ -411,6 +418,26 @@ static void cmd_retune(void *state, rb_app *app, const rb_command_args *args,
     RB_LOG_INFO("Numbers read again from tuning.json");
 }
 
+static void cmd_language(void *state, rb_app *app, const rb_command_args *args,
+                         rb_command_reply *reply) {
+    (void)app;
+    seedling_game *game = state;
+    if (args->count > 0) {
+        u32 language;
+        if (!rb_command_arg_choice(args, 0, SEEDLING_LANGUAGES, SEEDLING_LANGUAGE_COUNT, &language,
+                                   reply)) {
+            return;
+        }
+        if (!rb_localization_set_language(game->texts, SEEDLING_LANGUAGES[language])) {
+            rb_command_reply_error(reply, "its file could not be read at the start: the log says "
+                                          "why");
+            return;
+        }
+    }
+    rb_json_write_string(rb_command_reply_get_json(reply), RB_STRING("language"),
+                         rb_localization_get_language(game->texts));
+}
+
 static const rb_command_desc SEEDLING_COMMANDS[] = {
     {RB_STRING("seedling.state"), RB_STRING_NONE,
      RB_STRING(
@@ -454,6 +481,10 @@ static const rb_command_desc SEEDLING_COMMANDS[] = {
     {RB_STRING("seedling.retune"), RB_STRING_NONE,
      RB_STRING("reads assets/tuning.json again: the numbers change, the garden stays as it is"), 0,
      0, cmd_retune},
+    {RB_STRING("seedling.language"), RB_STRING("[en|it]"),
+     RB_STRING("the language the player reads, changed at once when one is given; what "
+               "seedling.state tells of the screen follows it, names, commands and the log do not"),
+     0, 1, cmd_language},
 };
 
 /* ============================================================================
@@ -485,21 +516,21 @@ static bool game_init(void *state, rb_app *app) {
     if (!rb_texture_is_valid(renderer, game->art.pieces)) {
         return false;
     }
-    game->art.font =
-        rb_assets_load_font(assets, RB_STRING("images/font.png"),
-                            &(rb_asset_font_desc){.characters = RB_STRING(SEEDLING_FONT_CHARACTERS),
-                                                  .baseline = SEEDLING_FONT_BASELINE,
-                                                  .space_width = SEEDLING_FONT_SPACE,
-                                                  .spacing = SEEDLING_FONT_SPACING,
-                                                  .line_gap = SEEDLING_FONT_LINE_GAP});
+    game->art.font = seedling_art_load_font(assets);
     if (game->art.font == NULL) {
         return false;
     }
+    game->texts = seedling_texts_load();
+    if (game->texts == NULL) {
+        return false;
+    }
     if (!seedling_map_load(&game->map, assets, renderer, &game->ground)) {
+        rb_localization_destroy(game->texts);
         return false;
     }
     if (!rb_app_register_commands(app, SEEDLING_COMMANDS, RB_ARRAY_COUNT(SEEDLING_COMMANDS))) {
         seedling_map_unload(&game->map);
+        rb_localization_destroy(game->texts);
         return false;
     }
     /* Different every run; logged, it plays the same garden again. */
@@ -515,31 +546,33 @@ static void game_shutdown(void *state, rb_app *app) {
     (void)app;
     seedling_game *game = state;
     seedling_map_unload(&game->map);
+    rb_localization_destroy(game->texts);
 }
 
 /* At once, time standing still: no step runs it. */
 static void game_run_order(seedling_game *game, seedling_order order, const rb_camera2d *camera,
-                           rb_vec2 window, rb_arena *frame) {
+                           rb_vec2 window, const seedling_texts *texts) {
     if (!seedling_run_order(&game->rules, order)) {
         return; /* too dear: the page says how much is missing */
     }
     rb_string what = seedling_order_subject(order);
     if (order.count > 0) {
-        what = rb_string_format(frame, "%u " RB_STRING_FMT, order.count, RB_STRING_ARG(what));
+        what =
+            rb_string_format(texts->frame, "%u " RB_STRING_FMT, order.count, RB_STRING_ARG(what));
     }
     RB_LOG_INFO("Order: " RB_STRING_FMT ", " RB_STRING_FMT "; on the shelves: %u, money left: %u",
                 RB_STRING_ARG(seedling_order_name(order.type)), RB_STRING_ARG(what),
                 seedling_count_shelved(&game->rules), game->rules.money);
-    seedling_input_settle(&game->input, &game->rules, camera, window, frame);
+    seedling_input_settle(&game->input, &game->rules, camera, window, texts);
 }
 
 static void game_on_event(void *state, rb_app *app, const rb_event *event) {
-    seedling_game   *game = state;
-    rb_vec2          window = rb_app_get_window_pixels(app);
-    rb_arena        *frame = rb_app_get_frame_arena(app);
-    rb_camera2d      camera = seedling_view_camera(&game->view, &game->rules, window, 1.0f);
-    seedling_request request =
-        seedling_input_event(&game->input, event, &game->rules, &camera, window, frame);
+    seedling_game       *game = state;
+    rb_vec2              window = rb_app_get_window_pixels(app);
+    const seedling_texts texts = game_texts(game, app);
+    rb_camera2d          camera = seedling_view_camera(&game->view, &game->rules, window, 1.0f);
+    seedling_request     request =
+        seedling_input_event(&game->input, event, &game->rules, &camera, window, &texts);
     switch (request.type) {
     case SEEDLING_REQUEST_NONE:
         if (game->action_count > 0) {
@@ -548,7 +581,7 @@ static void game_on_event(void *state, rb_app *app, const rb_event *event) {
         }
         break;
     case SEEDLING_REQUEST_ORDER:
-        game_run_order(game, request.order, &camera, window, frame);
+        game_run_order(game, request.order, &camera, window, &texts);
         break;
     case SEEDLING_REQUEST_ACTION:
         if (game->action_count == SEEDLING_MAX_ACTIONS) {
@@ -585,12 +618,12 @@ static void game_render(void *state, rb_app *app, f64 alpha) {
     seedling_game *game = state;
     rb_vec2        window = rb_app_get_window_pixels(app);
     rb_camera2d    camera = seedling_view_camera(&game->view, &game->rules, window, (f32)alpha);
-    rb_arena      *frame = rb_app_get_frame_arena(app);
-    rb_renderer   *renderer = rb_app_get_renderer(app);
+    const seedling_texts texts = game_texts(game, app);
+    rb_renderer         *renderer = rb_app_get_renderer(app);
     seedling_view_draw(&game->view, &game->map, &game->art, &game->previous, &game->rules,
-                       &game->input, (f32)alpha, &camera, window, frame, renderer);
+                       &game->input, (f32)alpha, &camera, window, &texts, renderer);
     seedling_interface_draw(&game->art, &game->view.bubble, &game->previous, &game->rules,
-                            &game->input, (f32)alpha, &camera, window, frame, renderer);
+                            &game->input, (f32)alpha, &camera, window, &texts, renderer);
 }
 
 const rb_app_callbacks SEEDLING_GAME_CALLBACKS = {

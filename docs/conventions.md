@@ -142,7 +142,7 @@ Each entry opens with its label, and those on the same subject sit together, in 
 engine from the lowest layer up (`Project`, `Build`, `Tests`, `Core`, `Containers`, `Log`,
 `Platform`, `Clock`, `Memory`, `Threads`, `Files`, `JSON`, `App`, `Math`, `Color`, `Renderer`,
 `Image`, `Camera`, `Text`, `UI`, `Audio`, `Random`, `Commands`, `Tools`, `Docs`), the modules
-(`Tilemap`), the games, then `Sandbox`.
+(`Localization`, `Tilemap`), the games, then `Sandbox`.
 
 ## Checked by tools
 

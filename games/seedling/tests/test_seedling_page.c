@@ -7,6 +7,7 @@
 #include "rb_test.h"
 
 #include "seedling_page.h"
+#include "texts_fixture.h"
 
 static const seedling_tuning TUNING = {
     .can_doses = {8, 24, 60},
@@ -27,6 +28,7 @@ typedef struct scene {
     seedling_state state;
     rb_ui_layout   layout;
     rb_arena       frame;
+    seedling_texts texts;
 } scene;
 
 static void scene_start(scene *at) {
@@ -36,19 +38,20 @@ static void scene_start(scene *at) {
         (scene){.layout = {.window = {1280.0f, 720.0f}, .center = {640.0f, 360.0f}, .unit = 2.0f}};
     seedling_start(&at->state, &TUNING, &ground, (rb_vec2){8.0f, 8.0f}, 1);
     rb_arena_init_from_buffer(&at->frame, memory, sizeof(memory));
+    at->texts = texts_fixture(&at->frame);
 }
 
 static seedling_page stall_of(scene *at) {
     seedling_page page;
     rb_arena_reset(&at->frame);
-    seedling_page_make_stall(&at->state, &at->layout, &at->frame, &page);
+    seedling_page_make_stall(&at->state, &at->layout, &at->texts, &page);
     return page;
 }
 
 static seedling_page shop_of(scene *at, seedling_tab tab, f32 scroll) {
     seedling_page page;
     rb_arena_reset(&at->frame);
-    seedling_page_make_shop(&at->state, &at->layout, tab, scroll, &at->frame, &page);
+    seedling_page_make_shop(&at->state, &at->layout, tab, scroll, &at->texts, &page);
     return page;
 }
 
@@ -207,7 +210,7 @@ RB_TEST(seedling_page, a_ware_becomes_the_next_one) {
     at.state.tools[SEEDLING_TOOL_CAN] = 3;
     page = shop_of(&at, SEEDLING_TAB_TOOLS, 0.0f);
     RB_EXPECT(find(&page, "can") == NULL);
-    RB_EXPECT_EQ_STR(page.rows[0].name, "best watering can");
+    RB_EXPECT_EQ_STR(page.rows[0].name, "mister");
     RB_EXPECT_EQ_UINT(page.row_count, SEEDLING_TOOL_COUNT - 1);
     page = shop_of(&at, SEEDLING_TAB_GARDEN, 0.0f);
     RB_EXPECT(find(&page, "stall") == NULL);
@@ -219,22 +222,22 @@ RB_TEST(seedling_page, a_ware_says_what_it_does_and_what_is_missing) {
     scene_start(&at);
     at.state.money = 100;
     const seedling_order can_order = {.type = SEEDLING_ORDER_TOOL, .tool = SEEDLING_TOOL_CAN};
-    RB_EXPECT_EQ_STR(seedling_page_describe(&at.state, can_order, &at.frame),
+    RB_EXPECT_EQ_STR(seedling_page_describe(&at.state, can_order, &at.texts),
                      "Holds water for 24 plants, and waters 3 side by side.\nCoins missing: 200.");
     at.state.money = 300;
-    RB_EXPECT_EQ_STR(seedling_page_describe(&at.state, can_order, &at.frame),
+    RB_EXPECT_EQ_STR(seedling_page_describe(&at.state, can_order, &at.texts),
                      "Holds water for 24 plants, and waters 3 side by side.");
     const seedling_order seeds = {
         .type = SEEDLING_ORDER_SEEDS, .plant = SEEDLING_PLANT_CARROT, .count = 1};
-    RB_EXPECT_EQ_STR(seedling_page_describe(&at.state, seeds, &at.frame),
+    RB_EXPECT_EQ_STR(seedling_page_describe(&at.state, seeds, &at.texts),
                      "Ripe after 40 seconds watered: 3 to sell at 4.");
     const seedling_order enlarge = {.type = SEEDLING_ORDER_ENLARGE};
     at.state.money = 500;
-    RB_EXPECT_EQ_STR(seedling_page_describe(&at.state, enlarge, &at.frame),
+    RB_EXPECT_EQ_STR(seedling_page_describe(&at.state, enlarge, &at.texts),
                      "Shelves for 36, and a customer every 5 seconds, who buys up to 5.");
     const seedling_order sprinkler = {.type = SEEDLING_ORDER_BUILDING,
                                       .building = SEEDLING_BUILDING_SPRINKLER};
-    RB_EXPECT_EQ_STR(seedling_page_describe(&at.state, sprinkler, &at.frame),
+    RB_EXPECT_EQ_STR(seedling_page_describe(&at.state, sprinkler, &at.texts),
                      "Waters the 8 cells around it, if a well or a pond is within 6 cells. "
                      "Built in hoed soil, with Enter.");
 }

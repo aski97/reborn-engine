@@ -754,4 +754,66 @@ input.key down up
 step 30
 seedling.state
 screen.capture sprinkler_dry.png
+# In Italian, last, in a new garden: the menu, why nothing is done on the
+# road, the stall's page, the shop's
+seedling.restart 1
+seedling.language it
+seedling.give tulip 2
+seedling.building sprinkler 1
+step 2
+input.tap space
+step 40
+seedling.state
+input.tap enter
+step 2
+seedling.state
+screen.capture italian_menu.png
+input.tap escape
+step 2
+input.key right down
+step
+input.key right up
+input.tap space
+step 2
+seedling.state
+screen.capture italian_not_yours.png
+input.key up down
+step 12
+input.key up up
+step 2
+screen.capture italian_front.png
+input.tap space
+step 2
+screen.capture italian_stall.png
+input.tap escape
+step 2
+seedling.harvest carrot 5
+input.tap space
+step 2
+screen.capture italian_stall_full.png
+input.tap escape
+step 2
+input.key right down
+step 65
+input.key right up
+input.key up down
+step
+input.key up up
+input.tap space
+step 2
+screen.capture italian_shop.png
+input.tap down
+step 2
+input.tap down
+step 2
+screen.capture italian_shop_pumpkin.png
+input.tap e
+step 2
+screen.capture italian_shop_tools.png
+input.tap e
+step 2
+input.tap down
+step 2
+seedling.state
+screen.capture italian_shop_garden.png
 quit

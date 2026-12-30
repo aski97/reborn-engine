@@ -49,15 +49,14 @@ static void page_add_row(seedling_page *page, seedling_page_row row) {
     page->rows[page->row_count++] = row;
 }
 
-/* How the shop's tabs are called: by an agent, by the player. */
+/* The shop's tabs: what an agent calls each, and its widget, whose name ends its text's key. */
 static const struct {
     rb_string name;
     rb_string widget;
-    rb_string label;
 } SHOP_TABS[SEEDLING_TAB_COUNT] = {
-    [SEEDLING_TAB_SEEDS] = {RB_STRING("seeds"), RB_STRING("tab_seeds"), RB_STRING("Seeds")},
-    [SEEDLING_TAB_TOOLS] = {RB_STRING("tools"), RB_STRING("tab_tools"), RB_STRING("Tools")},
-    [SEEDLING_TAB_GARDEN] = {RB_STRING("garden"), RB_STRING("tab_garden"), RB_STRING("Garden")},
+    [SEEDLING_TAB_SEEDS] = {RB_STRING("seeds"), RB_STRING("tab_seeds")},
+    [SEEDLING_TAB_TOOLS] = {RB_STRING("tools"), RB_STRING("tab_tools")},
+    [SEEDLING_TAB_GARDEN] = {RB_STRING("garden"), RB_STRING("tab_garden")},
 };
 
 rb_string seedling_tab_name(seedling_tab tab) {
@@ -65,9 +64,9 @@ rb_string seedling_tab_name(seedling_tab tab) {
     return SHOP_TABS[tab].name;
 }
 
-static void page_add_leave(seedling_page *page, rb_rect rect) {
+static void page_add_leave(seedling_page *page, rb_rect rect, const seedling_texts *texts) {
     rb_ui_list_add_button(&page->list, rect, RB_STRING("leave"), SEEDLING_PAGE_LEAVE)->label =
-        RB_STRING("leave");
+        seedling_text(texts, RB_STRING("page.leave"));
 }
 
 const seedling_order *seedling_page_get_order(const seedling_page *page,
@@ -132,8 +131,8 @@ const rb_ui_widget *seedling_page_find_near(const seedling_page *page, rb_vec2 p
 #define STALL_BUTTONS      3.0f
 
 void seedling_page_make_stall(const seedling_state *state, const rb_ui_layout *layout,
-                              rb_arena *frame, seedling_page *out) {
-    RB_ASSERT(state != NULL && layout != NULL && frame != NULL && out != NULL);
+                              const seedling_texts *texts, seedling_page *out) {
+    RB_ASSERT(state != NULL && layout != NULL && texts != NULL && out != NULL);
     seedling_plant plants[SEEDLING_PLANT_COUNT];
     u32            count = 0;
     for (u32 plant = SEEDLING_PLANT_NONE + 1; plant < SEEDLING_PLANT_COUNT; ++plant) {
@@ -143,9 +142,11 @@ void seedling_page_make_stall(const seedling_state *state, const rb_ui_layout *l
     }
     /* Two rows at least: the words in their place take as much. */
     f32     rows = fmaxf((f32)count, 2.0f) * STALL_ROW_HEIGHT;
-    rb_rect inside = page_begin(
-        layout, state->stall_open ? RB_STRING("The stall: open") : RB_STRING("The stall: closed"),
-        STALL_WIDTH, STALL_HEAD_HEIGHT + rows + PAGE_GAP + PAGE_BUTTON_HEIGHT, out);
+    rb_rect inside =
+        page_begin(layout,
+                   seedling_text(texts, state->stall_open ? RB_STRING("stall.title_open")
+                                                          : RB_STRING("stall.title_closed")),
+                   STALL_WIDTH, STALL_HEAD_HEIGHT + rows + PAGE_GAP + PAGE_BUTTON_HEIGHT, out);
 
     rb_rect heads = rb_ui_layout_cut(layout, &inside, RB_UI_SIDE_TOP, STALL_HEAD_HEIGHT, 0.0f);
     out->harvest = rb_ui_layout_cut(layout, &heads, RB_UI_SIDE_LEFT, STALL_COLUMN_WIDTH, 0.0f);
@@ -164,12 +165,12 @@ void seedling_page_make_stall(const seedling_state *state, const rb_ui_layout *l
         seedling_order put = {.type = SEEDLING_ORDER_PUT, .plant = plants[i], .count = 1};
         seedling_order take = {.type = SEEDLING_ORDER_TAKE, .plant = plants[i], .count = 1};
         page_add_order(out, left,
-                       rb_string_format(frame, "put_" RB_STRING_FMT, RB_STRING_ARG(name)), put,
-                       rb_string_format(frame, "%u", state->harvest[plants[i]]))
+                       rb_string_format(texts->frame, "put_" RB_STRING_FMT, RB_STRING_ARG(name)),
+                       put, rb_string_format(texts->frame, "%u", state->harvest[plants[i]]))
             ->disabled = !seedling_can_order(state, put);
         page_add_order(out, right,
-                       rb_string_format(frame, "take_" RB_STRING_FMT, RB_STRING_ARG(name)), take,
-                       rb_string_format(frame, "%u", state->shelves[plants[i]]))
+                       rb_string_format(texts->frame, "take_" RB_STRING_FMT, RB_STRING_ARG(name)),
+                       take, rb_string_format(texts->frame, "%u", state->shelves[plants[i]]))
             ->disabled = !seedling_can_order(state, take);
         page_add_row(out, (seedling_page_row){.rect = row, .plant = plants[i]});
     }
@@ -178,12 +179,13 @@ void seedling_page_make_stall(const seedling_state *state, const rb_ui_layout *l
     seedling_order fill = {.type = SEEDLING_ORDER_FILL};
     seedling_order turn = {.type = state->stall_open ? SEEDLING_ORDER_CLOSE : SEEDLING_ORDER_OPEN};
     rb_rect at = rb_ui_layout_cut(layout, &buttons, RB_UI_SIDE_LEFT, floorf(width), PAGE_GAP);
-    page_add_order(out, at, RB_STRING("fill"), fill, RB_STRING("fill"))->disabled =
-        !seedling_can_order(state, fill);
+    page_add_order(out, at, RB_STRING("fill"), fill, seedling_text(texts, RB_STRING("stall.fill")))
+        ->disabled = !seedling_can_order(state, fill);
     at = rb_ui_layout_cut(layout, &buttons, RB_UI_SIDE_LEFT, floorf(width), PAGE_GAP);
-    page_add_order(out, at, seedling_order_name(turn.type), turn, seedling_order_name(turn.type))
+    page_add_order(out, at, seedling_order_name(turn.type), turn,
+                   seedling_text_in(texts, RB_STRING("stall"), seedling_order_name(turn.type)))
         ->disabled = !seedling_can_order(state, turn);
-    page_add_leave(out, buttons);
+    page_add_leave(out, buttons, texts);
 }
 
 /* ============================================================================
@@ -206,39 +208,45 @@ void seedling_page_make_stall(const seedling_state *state, const rb_ui_layout *l
 /* Seeds are sold by one and by so many. */
 #define SHOP_MANY 5u
 
-/* By level, from the first: a better one is another thing for who buys it. */
-static const rb_string SHOP_TOOLS[SEEDLING_TOOL_COUNT][SEEDLING_TOOL_LEVEL_MAX] = {
-    [SEEDLING_TOOL_CAN] = {RB_STRING("watering can"), RB_STRING("better watering can"),
-                           RB_STRING("best watering can")},
-    [SEEDLING_TOOL_AXE] = {RB_STRING("axe"), RB_STRING("better axe")},
-    [SEEDLING_TOOL_PICKAXE] = {RB_STRING("pickaxe"), RB_STRING("better pickaxe")},
-    [SEEDLING_TOOL_SCYTHE] = {RB_STRING("scythe")},
-};
-
 /* The level the order brings to, or the last there is. */
 static u32 shop_next_level(const seedling_state *state, seedling_tool tool) {
     u32 top = seedling_tool_top_level(tool);
     return state->tools[tool] < top ? state->tools[tool] + 1 : top;
 }
 
+/* The key's last part for a tool at a level, a thing of its own for who buys it: "axe_2". */
+static rb_string shop_tool_key(const seedling_texts *texts, seedling_tool tool, u32 level) {
+    return rb_string_format(texts->frame, RB_STRING_FMT "_%u",
+                            RB_STRING_ARG(seedling_tool_name(tool)), level);
+}
+
+static rb_string shop_seeds_name(const seedling_texts *texts, seedling_plant plant) {
+    return seedling_text_in(texts, RB_STRING("shop"),
+                            rb_string_format(texts->frame, "seeds_" RB_STRING_FMT,
+                                             RB_STRING_ARG(seedling_plant_name(plant))));
+}
+
 static rb_string shop_ware_name(const seedling_state *state, seedling_order order,
-                                rb_arena *frame) {
+                                const seedling_texts *texts) {
     switch (order.type) {
     case SEEDLING_ORDER_UNLOCK:
-        return rb_string_format(frame, RB_STRING_FMT " seeds",
-                                RB_STRING_ARG(seedling_plant_name(order.plant)));
+        return shop_seeds_name(texts, order.plant);
     case SEEDLING_ORDER_SEEDS:
-        return rb_string_format(frame, RB_STRING_FMT " seeds (%u)",
-                                RB_STRING_ARG(seedling_plant_name(order.plant)),
+        return rb_string_format(texts->frame, RB_STRING_FMT " (%u)",
+                                RB_STRING_ARG(shop_seeds_name(texts, order.plant)),
                                 state->seeds[order.plant]);
     case SEEDLING_ORDER_TOOL:
-        return SHOP_TOOLS[order.tool][shop_next_level(state, order.tool) - 1];
+        return seedling_text_in(
+            texts, RB_STRING("shop"),
+            shop_tool_key(texts, order.tool, shop_next_level(state, order.tool)));
     case SEEDLING_ORDER_ENLARGE:
-        return RB_STRING("larger stall");
+        return seedling_text(texts, RB_STRING("shop.stall"));
     case SEEDLING_ORDER_BUILDING:
-        return rb_string_format(frame, RB_STRING_FMT " (%u)",
-                                RB_STRING_ARG(seedling_building_name(order.building)),
-                                state->buildings[order.building]);
+        return rb_string_format(
+            texts->frame, RB_STRING_FMT " (%u)",
+            RB_STRING_ARG(seedling_text_in(texts, RB_STRING("building"),
+                                           seedling_building_name(order.building))),
+            state->buildings[order.building]);
     case SEEDLING_ORDER_PUT:
     case SEEDLING_ORDER_TAKE:
     case SEEDLING_ORDER_FILL:
@@ -278,9 +286,15 @@ static seedling_order shop_ware_at(const seedling_state *state, seedling_tab tab
     return SHOP_BUILT[index];
 }
 
+static rb_string shop_price_label(const seedling_texts *texts, u32 pieces, u32 price) {
+    const rb_localization_arg args[] = {{.name = RB_STRING("pieces"), .number = pieces},
+                                        {.name = RB_STRING("price"), .number = price}};
+    return seedling_text_with(texts, RB_STRING("shop.price"), args, RB_ARRAY_COUNT(args));
+}
+
 /* The buttons of a row, from the right: what is left of it is the ware's. */
 static void shop_add_row(const seedling_state *state, seedling_order order, rb_rect row,
-                         rb_arena *frame, seedling_page *out) {
+                         const seedling_texts *texts, seedling_page *out) {
     const rb_ui_layout *layout = &out->layout;
     rb_string           id = seedling_order_subject(order);
     rb_ui_layout_cut(layout, &row, RB_UI_SIDE_TOP, 1.0f, 0.0f);
@@ -290,30 +304,33 @@ static void shop_add_row(const seedling_state *state, seedling_order order, rb_r
     rb_rect buttons = rb_ui_layout_cut(layout, &row, RB_UI_SIDE_RIGHT, width, SHOP_BUTTON_GAP);
     page_add_row(out, (seedling_page_row){.rect = row,
                                           .order = order,
-                                          .name = shop_ware_name(state, order, frame)});
+                                          .name = shop_ware_name(state, order, texts)});
     if (!seedling_is_for_sale(state, order)) {
         return; /* none better */
     }
     u32 price = seedling_order_price(state, order);
     if (order.type == SEEDLING_ORDER_UNLOCK) {
-        page_add_order(out, buttons, id, order, rb_string_format(frame, "unlock for %u", price));
+        page_add_order(
+            out, buttons, id, order,
+            seedling_text_number(texts, RB_STRING("shop.unlock"), RB_STRING("price"), price));
         return;
     }
     if (order.type != SEEDLING_ORDER_SEEDS) {
-        page_add_order(out, buttons, id, order, rb_string_format(frame, "%u", price));
+        page_add_order(out, buttons, id, order, rb_string_format(texts->frame, "%u", price));
         return;
     }
     rb_rect one =
         rb_ui_layout_cut(layout, &buttons, RB_UI_SIDE_LEFT, SHOP_BUTTON_WIDTH, SHOP_BUTTON_GAP);
-    page_add_order(out, one, id, order, rb_string_format(frame, "1 for %u", price));
+    page_add_order(out, one, id, order, shop_price_label(texts, 1, price));
     order.count = SHOP_MANY;
     page_add_order(
-        out, buttons, rb_string_format(frame, RB_STRING_FMT "_%u", RB_STRING_ARG(id), SHOP_MANY),
-        order, rb_string_format(frame, "%u for %u", SHOP_MANY, seedling_order_price(state, order)));
+        out, buttons,
+        rb_string_format(texts->frame, RB_STRING_FMT "_%u", RB_STRING_ARG(id), SHOP_MANY), order,
+        shop_price_label(texts, SHOP_MANY, seedling_order_price(state, order)));
 }
 
 /* The tabs in the middle of `row`, between the keys that change them, and the line under them. */
-static void shop_add_tabs(rb_rect row, seedling_page *out) {
+static void shop_add_tabs(rb_rect row, const seedling_texts *texts, seedling_page *out) {
     const rb_ui_layout *layout = &out->layout;
     const f32           tabs = (f32)SEEDLING_TAB_COUNT;
     const f32 width = tabs * SHOP_TAB_WIDTH + (tabs - 1.0f) * SHOP_TAB_GAP + 2.0f * SHOP_KEY_WIDTH;
@@ -324,14 +341,15 @@ static void shop_add_tabs(rb_rect row, seedling_page *out) {
         rb_rect at = rb_ui_layout_cut(layout, &row, RB_UI_SIDE_LEFT, SHOP_TAB_WIDTH,
                                       tab + 1 < SEEDLING_TAB_COUNT ? SHOP_TAB_GAP : 0.0f);
         rb_ui_list_add_button(&out->list, at, SHOP_TABS[tab].widget, SEEDLING_PAGE_TAB + tab)
-            ->label = SHOP_TABS[tab].label;
+            ->label = seedling_text_in(texts, RB_STRING("shop"), SHOP_TABS[tab].widget);
     }
     out->tab_keys[1] = rb_ui_layout_cut(layout, &row, RB_UI_SIDE_LEFT, SHOP_KEY_WIDTH, 0.0f);
 }
 
 void seedling_page_make_shop(const seedling_state *state, const rb_ui_layout *layout,
-                             seedling_tab tab, f32 scroll, rb_arena *frame, seedling_page *out) {
-    RB_ASSERT(state != NULL && layout != NULL && frame != NULL && out != NULL);
+                             seedling_tab tab, f32 scroll, const seedling_texts *texts,
+                             seedling_page *out) {
+    RB_ASSERT(state != NULL && layout != NULL && texts != NULL && out != NULL);
     RB_ASSERT(tab < SEEDLING_TAB_COUNT);
     u32 most = 0; /* of any tab: the page does not change size from one to the other */
     for (u32 i = 0; i < SEEDLING_TAB_COUNT; ++i) {
@@ -344,11 +362,12 @@ void seedling_page_make_shop(const seedling_state *state, const rb_ui_layout *la
     f32     room = floorf(layout->window.y / layout->unit) - 2.0f * (PAGE_EDGE + PAGE_BORDER) -
                    PAGE_TITLE - others;
     f32     shown = fmaxf(fminf(rows, room), 2.0f * SHOP_ROW_HEIGHT);
-    rb_rect inside = page_begin(layout, RB_STRING("The shop"), SHOP_WIDTH, shown + others, out);
+    rb_rect inside = page_begin(layout, seedling_text(texts, RB_STRING("shop.title")), SHOP_WIDTH,
+                                shown + others, out);
 
     out->tab = tab;
     shop_add_tabs(rb_ui_layout_cut(layout, &inside, RB_UI_SIDE_TOP, SHOP_TAB_HEIGHT, PAGE_GAP),
-                  out);
+                  texts, out);
     rb_rect panel = rb_ui_layout_cut(layout, &inside, RB_UI_SIDE_TOP, shown, PAGE_GAP);
     out->words = rb_ui_layout_cut(layout, &inside, RB_UI_SIDE_TOP, SHOP_WORDS_HEIGHT, PAGE_GAP);
     rb_rect content = rb_ui_list_scroll_begin(
@@ -360,93 +379,78 @@ void seedling_page_make_shop(const seedling_state *state, const rb_ui_layout *la
             .wheel_step = SHOP_ROW_HEIGHT * layout->unit});
     for (u32 i = 0; i < SHOP_WARES[tab]; ++i) {
         rb_rect row = rb_ui_layout_cut(layout, &content, RB_UI_SIDE_TOP, SHOP_ROW_HEIGHT, 0.0f);
-        shop_add_row(state, shop_ware_at(state, tab, i), row, frame, out);
+        shop_add_row(state, shop_ware_at(state, tab, i), row, texts, out);
     }
     rb_ui_list_scroll_end(&out->list);
     page_add_leave(out,
-                   rb_ui_layout_cut(layout, &inside, RB_UI_SIDE_RIGHT, SHOP_LEAVE_WIDTH, PAGE_GAP));
+                   rb_ui_layout_cut(layout, &inside, RB_UI_SIDE_RIGHT, SHOP_LEAVE_WIDTH, PAGE_GAP),
+                   texts);
     out->purse = inside;
 }
 
 static rb_string shop_describe_plant(const seedling_state *state, seedling_order order,
-                                     rb_arena *frame) {
+                                     const seedling_texts *texts) {
     const seedling_plant_tuning *plant = &state->tuning.plants[order.plant];
-    if (order.type == SEEDLING_ORDER_UNLOCK) {
-        return rb_string_format(frame,
-                                "Paid once, to buy its seeds at %u. Ripe after %g seconds "
-                                "watered: %u to sell at %u.",
-                                plant->seed_price, (double)plant->grow_seconds, plant->yield,
-                                plant->price);
-    }
-    return rb_string_format(frame, "Ripe after %g seconds watered: %u to sell at %u.",
-                            (double)plant->grow_seconds, plant->yield, plant->price);
+    const rb_localization_arg    args[] = {
+        {.name = RB_STRING("seconds"), .number = (f64)plant->grow_seconds},
+        {.name = RB_STRING("pieces"), .number = plant->yield},
+        {.name = RB_STRING("price"), .number = plant->price},
+        {.name = RB_STRING("seed_price"), .number = plant->seed_price}};
+    return seedling_text_with(texts,
+                              order.type == SEEDLING_ORDER_UNLOCK ? RB_STRING("shop.about_unlock")
+                                                                  : RB_STRING("shop.about_seeds"),
+                              args, RB_ARRAY_COUNT(args));
 }
 
 static rb_string shop_describe_tool(const seedling_state *state, seedling_tool tool,
-                                    rb_arena *frame) {
-    static const rb_string WORDS[SEEDLING_TOOL_COUNT][SEEDLING_TOOL_LEVEL_MAX] = {
-        [SEEDLING_TOOL_AXE] = {RB_STRING("Chops down trees."),
-                               RB_STRING("Chops up large trunks, and trees sooner.")},
-        [SEEDLING_TOOL_PICKAXE] = {RB_STRING("Breaks stones."),
-                                   RB_STRING("Breaks boulders, and stones sooner.")},
-        [SEEDLING_TOOL_SCYTHE] = {RB_STRING("Mows down brambles.")},
-    };
+                                    const seedling_texts *texts) {
     u32 level = shop_next_level(state, tool);
     if (tool == SEEDLING_TOOL_CAN) {
-        return rb_string_format(frame, "Holds water for %u plants, and waters %u side by side.",
-                                state->tuning.can_doses[level - 1], seedling_can_width(level));
+        const rb_localization_arg args[] = {
+            {.name = RB_STRING("plants"), .number = state->tuning.can_doses[level - 1]},
+            {.name = RB_STRING("cells"), .number = seedling_can_width(level)}};
+        return seedling_text_with(texts, RB_STRING("shop.about_can"), args, RB_ARRAY_COUNT(args));
     }
-    return WORDS[tool][level - 1];
+    return seedling_text_in(texts, RB_STRING("shop"),
+                            rb_string_format(texts->frame, "about_" RB_STRING_FMT,
+                                             RB_STRING_ARG(shop_tool_key(texts, tool, level))));
 }
 
-static rb_string shop_describe_stall(const seedling_state *state, rb_arena *frame) {
+static rb_string shop_describe_stall(const seedling_state *state, const seedling_texts *texts) {
     u32 level = state->stall_level + 1 < SEEDLING_STALL_LEVELS ? state->stall_level + 1
                                                                : SEEDLING_STALL_LEVELS - 1;
     const seedling_stall_tuning *stall = &state->tuning.stall[level];
-    return rb_string_format(
-        frame, "Shelves for %u, and a customer every %g seconds, who buys up to %u.",
-        stall->shelf_room, (double)stall->customer_seconds, stall->customer_most);
+    const rb_localization_arg    args[] = {
+        {.name = RB_STRING("room"), .number = stall->shelf_room},
+        {.name = RB_STRING("seconds"), .number = (f64)stall->customer_seconds},
+        {.name = RB_STRING("pieces"), .number = stall->customer_most}};
+    return seedling_text_with(texts, RB_STRING("shop.about_stall"), args, RB_ARRAY_COUNT(args));
 }
 
 static rb_string shop_describe_building(const seedling_state *state, seedling_building building,
-                                        rb_arena *frame) {
-    const u32   reach = state->tuning.sprinkler_reach;
-    const char *cells = reach == 1 ? "cell" : "cells";
-    switch (building) {
-    case SEEDLING_BUILDING_SPRINKLER:
-        return rb_string_format(frame,
-                                "Waters the 8 cells around it, if a well or a pond is within "
-                                "%u %s. Built in hoed soil, with Enter.",
-                                reach, cells);
-    case SEEDLING_BUILDING_WELL:
-        return rb_string_format(frame,
-                                "Fills the can, and feeds the sprinklers up to %u %s away. "
-                                "Built in hoed soil, with Enter.",
-                                reach, cells);
-    case SEEDLING_BUILDING_NONE:
-    case SEEDLING_BUILDING_COUNT:
-        break;
-    }
-    return RB_STRING_NONE;
+                                        const seedling_texts *texts) {
+    rb_string key = rb_string_format(texts->frame, "shop.about_" RB_STRING_FMT,
+                                     RB_STRING_ARG(seedling_building_name(building)));
+    return seedling_text_number(texts, key, RB_STRING("count"), state->tuning.sprinkler_reach);
 }
 
 rb_string seedling_page_describe(const seedling_state *state, seedling_order order,
-                                 rb_arena *frame) {
-    RB_ASSERT(state != NULL && frame != NULL);
+                                 const seedling_texts *texts) {
+    RB_ASSERT(state != NULL && texts != NULL);
     rb_string words = RB_STRING_NONE;
     switch (order.type) {
     case SEEDLING_ORDER_UNLOCK:
     case SEEDLING_ORDER_SEEDS:
-        words = shop_describe_plant(state, order, frame);
+        words = shop_describe_plant(state, order, texts);
         break;
     case SEEDLING_ORDER_ENLARGE:
-        words = shop_describe_stall(state, frame);
+        words = shop_describe_stall(state, texts);
         break;
     case SEEDLING_ORDER_TOOL:
-        words = shop_describe_tool(state, order.tool, frame);
+        words = shop_describe_tool(state, order.tool, texts);
         break;
     case SEEDLING_ORDER_BUILDING:
-        words = shop_describe_building(state, order.building, frame);
+        words = shop_describe_building(state, order.building, texts);
         break;
     case SEEDLING_ORDER_PUT:
     case SEEDLING_ORDER_TAKE:
@@ -457,8 +461,10 @@ rb_string seedling_page_describe(const seedling_state *state, seedling_order ord
     }
     u32 price = seedling_order_price(state, order);
     if (price > state->money) {
-        words = rb_string_format(frame, RB_STRING_FMT "\nCoins missing: %u.", RB_STRING_ARG(words),
-                                 price - state->money);
+        rb_string missing = seedling_text_number(texts, RB_STRING("shop.missing"),
+                                                 RB_STRING("coins"), price - state->money);
+        words = rb_string_format(texts->frame, RB_STRING_FMT "\n" RB_STRING_FMT,
+                                 RB_STRING_ARG(words), RB_STRING_ARG(missing));
     }
     return words;
 }

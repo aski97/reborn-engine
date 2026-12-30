@@ -156,6 +156,8 @@ rb_string seedling_refusal_name(seedling_refusal refusal) {
         return RB_STRING("full_can");
     case SEEDLING_REFUSAL_LAND:
         return RB_STRING("land");
+    case SEEDLING_REFUSAL_COUNT:
+        break;
     }
     return RB_STRING("unknown");
 }

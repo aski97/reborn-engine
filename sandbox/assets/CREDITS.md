@@ -15,4 +15,4 @@ keeps where each file came from.
 The files are as downloaded, renamed. `images/seedling.png` is Seedling's own sheet, as it was
 before its pond, and `images/font.png` its letters. `images/frame.png`, `images/look.png` and
 `images/water.png` are the sandbox's own. `maps/garden.tmj` is Seedling's first garden, with a row of
-the farmer in Tiled's eight flips and an animated pond.
+the farmer in Tiled's eight flips and an animated pond. The files in `texts/` are the sandbox's own.

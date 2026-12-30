@@ -1,0 +1,6 @@
+{
+    "garden.title": "Il giardino",
+    "garden.harvested": { "one": "{count} carota raccolta", "other": "{count} carote raccolte" },
+    "garden.sale": "Per {price} monete {name} vende {pieces} pezzi",
+    "garden.wait": "Maturerà tra {seconds} secondi"
+}

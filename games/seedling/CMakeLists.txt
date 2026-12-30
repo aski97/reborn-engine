@@ -10,6 +10,7 @@ reborn_add_game(seedling
         src/seedling_names.c
         src/seedling_page.c
         src/seedling_rules.c
+        src/seedling_texts.c
         src/seedling_trade.c
         src/seedling_tuning.c
         src/seedling_view.c
@@ -23,15 +24,18 @@ reborn_add_game(seedling
         tests/test_seedling_map.c
         tests/test_seedling_page.c
         tests/test_seedling_rules.c
+        tests/test_seedling_texts.c
         tests/test_seedling_trade.c
         tests/test_seedling_tuning.c
         tests/test_seedling_view.c
+        tests/texts_fixture.c
 )
-# The garden is a map in Tiled's format.
-target_link_libraries(seedling PRIVATE Reborn::Tilemap)
+# Its texts in two languages, its garden a map in Tiled's format.
+target_link_libraries(seedling PRIVATE Reborn::Localization Reborn::Tilemap)
 if(REBORN_BUILD_TESTS)
-    target_link_libraries(seedling_tests PRIVATE Reborn::Tilemap)
-    # The map is loaded by an asset manager on a window with the null renderer.
+    target_link_libraries(seedling_tests PRIVATE Reborn::Localization Reborn::Tilemap)
+    # The map and the font are loaded by an asset manager on a window with the null renderer, which the
+    # interface is drawn on too.
     target_sources(seedling_tests PRIVATE
         ${PROJECT_SOURCE_DIR}/tests/support/assets_fixture.c
         ${PROJECT_SOURCE_DIR}/tests/support/window_fixture.c
@@ -40,7 +44,7 @@ if(REBORN_BUILD_TESTS)
         ${PROJECT_SOURCE_DIR}/tests/support
         ${PROJECT_SOURCE_DIR}/engine/src
     )
-    # The game's own files: the tests read its numbers and its map.
+    # The game's own files: the tests read its numbers, its map and its texts.
     reborn_add_assets(seedling_tests assets)
     # Two games played whole: under ASan, on a busy machine, they can outlast the presets' timeout.
     # Read by CTest after the list of the tests, which is only known once they are built.

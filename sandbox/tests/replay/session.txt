@@ -370,4 +370,17 @@ step 2
 input.tap c
 step 2
 screen.capture scroll_no_clip.png
+# 2.6 Texts in several languages, late too: three, then one (N), then one and a half, with its
+# comma
+sandbox.goto languages
+step 2
+screen.capture languages.png
+input.tap n
+step 2
+screen.capture languages_one.png
+input.tap n
+step 2
+input.tap n
+step 2
+screen.capture languages_part.png
 quit

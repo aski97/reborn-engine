@@ -11,6 +11,7 @@
 #ifndef SEEDLING_ART_H
 #define SEEDLING_ART_H
 
+#include <reborn/asset/assets.h>
 #include <reborn/renderer/renderer.h>
 #include <reborn/text/font.h>
 #include <reborn/text/text.h>
@@ -107,6 +108,9 @@ void seedling_art_draw_coin(const seedling_art *art, rb_vec2 middle, f32 scale,
  */
 rb_rect seedling_art_draw_bubble(const seedling_art *art, rb_vec2 point, bool below, rb_vec2 size,
                                  f32 unit, rb_renderer *renderer);
+
+/* The game's letters, for `font`: the asset manager's. NULL (logged) when they cannot be loaded. */
+const rb_font *seedling_art_load_font(rb_assets *assets);
 
 /*
  * The game's letters at their own size, a pixel of the font being a `unit`, their middle at

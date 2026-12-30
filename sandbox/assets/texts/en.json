@@ -1,0 +1,8 @@
+{
+    "garden.title": "The garden",
+    "garden.harvested": { "one": "{count} carrot harvested", "other": "{count} carrots harvested" },
+    "garden.sale": "{name} sells {pieces} pieces for {price} coins",
+    "garden.wait": "Ripe in {seconds} seconds",
+    "@garden.new": "Left out of the Italian on purpose: the hall shows what happens then",
+    "garden.new": "Not translated yet"
+}

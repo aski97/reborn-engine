@@ -8,6 +8,7 @@ add_executable(sandbox
     src/hall_circles.c
     src/hall_corners.c
     src/hall_frame.c
+    src/hall_languages.c
     src/hall_outside.c
     src/hall_quads.c
     src/hall_random.c
@@ -26,8 +27,8 @@ add_executable(sandbox
     src/main.c
 )
 
-# The tile maps hall shows a module.
-target_link_libraries(sandbox PRIVATE Reborn::Engine Reborn::Tilemap)
+# The tile maps and the languages halls each show a module.
+target_link_libraries(sandbox PRIVATE Reborn::Engine Reborn::Localization Reborn::Tilemap)
 
 reborn_set_compiler_options(sandbox)
 

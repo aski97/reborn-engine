@@ -7,6 +7,7 @@
 #include "rb_test.h"
 
 #include "seedling_view.h"
+#include "texts_fixture.h"
 
 #include <math.h>
 
@@ -324,14 +325,18 @@ RB_TEST(seedling_view, a_customer_says_what_it_wants_and_pays_for_it) {
 }
 
 RB_TEST(seedling_view, who_finds_the_stall_closed_says_it_in_its_own_words) {
-    seedling_customer one = {.id = 0};
-    seedling_customer next = {.id = 1};
-    RB_EXPECT_EQ_STR(seedling_view_customer_words(&one), "Closed?\nAnother time, then.");
-    RB_EXPECT(
-        !rb_string_equals(seedling_view_customer_words(&one), seedling_view_customer_words(&next)));
+    static u8 memory[4096];
+    rb_arena  frame;
+    rb_arena_init_from_buffer(&frame, memory, sizeof(memory));
+    const seedling_texts texts = texts_fixture(&frame);
+    seedling_customer    one = {.id = 0};
+    seedling_customer    next = {.id = 1};
+    RB_EXPECT_EQ_STR(seedling_view_customer_words(&one, &texts), "Closed?\nAnother time, then.");
+    RB_EXPECT(!rb_string_equals(seedling_view_customer_words(&one, &texts),
+                                seedling_view_customer_words(&next, &texts)));
     for (u32 id = 0; id < 20; ++id) {
         seedling_customer customer = {.id = id};
-        RB_EXPECT(seedling_view_customer_words(&customer).length > 0);
+        RB_EXPECT(seedling_view_customer_words(&customer, &texts).length > 0);
     }
 }
 
@@ -461,7 +466,8 @@ RB_TEST(seedling_view, a_bubble_shows_what_was_missing_then_goes) {
         RB_EXPECT(view.bubble.below == (facing == SEEDLING_FACING_DOWN));
     }
     RB_EXPECT(view.bubble.spot.x == 4 && view.bubble.spot.y == 5);
-    RB_EXPECT_EQ_STR(view.bubble.says, "needs an axe");
+    RB_EXPECT(view.bubble.refusal == SEEDLING_REFUSAL_TOOL);
+    RB_EXPECT(view.bubble.obstacle == SEEDLING_OBSTACLE_TREE);
     for (u32 i = 0; i < 50; ++i) {
         seedling_view_update(&view, &state, WINDOW, DT);
     }

@@ -73,68 +73,55 @@ static u32 input_list(const seedling_state *state, seedling_action out[SEEDLING_
     return count;
 }
 
+/* What there is of something, after its name: "carrot 6". */
+static rb_string input_count_label(const seedling_texts *texts, rb_string group, rb_string name,
+                                   u32 count) {
+    return rb_string_format(texts->frame, RB_STRING_FMT " %u",
+                            RB_STRING_ARG(seedling_text_in(texts, group, name)), count);
+}
+
 rb_string seedling_input_label(const seedling_state *state, seedling_action action,
-                               rb_arena *frame) {
-    RB_ASSERT(state != NULL && frame != NULL);
+                               const seedling_texts *texts) {
+    RB_ASSERT(state != NULL && texts != NULL);
     rb_string name = input_action_name(action);
     if (action.type == SEEDLING_ACTION_PLANT) {
-        return rb_string_format(frame, RB_STRING_FMT " %u", RB_STRING_ARG(name),
-                                state->seeds[action.plant]);
+        return input_count_label(texts, RB_STRING("plant"), name, state->seeds[action.plant]);
     }
     if (action.type == SEEDLING_ACTION_BUILD) {
-        return rb_string_format(frame, RB_STRING_FMT " %u", RB_STRING_ARG(name),
-                                state->buildings[action.building]);
-    }
-    if (action.type == SEEDLING_ACTION_TAKE) {
-        return RB_STRING("take back");
+        return input_count_label(texts, RB_STRING("building"), name,
+                                 state->buildings[action.building]);
     }
     if (action.type == SEEDLING_ACTION_WATER || action.type == SEEDLING_ACTION_FILL) {
-        return rb_string_format(frame, "%s %u/%u",
-                                action.type == SEEDLING_ACTION_FILL ? "fill can" : "water",
+        return rb_string_format(texts->frame, RB_STRING_FMT " %u/%u",
+                                RB_STRING_ARG(seedling_text_in(texts, RB_STRING("action"), name)),
                                 state->water, seedling_can_room(state));
     }
     if (action.type == SEEDLING_ACTION_BUY) {
-        return rb_string_format(frame, RB_STRING_FMT " for %u", RB_STRING_ARG(name),
-                                seedling_lot_price(state));
+        return seedling_text_number(texts, RB_STRING("action.buy"), RB_STRING("price"),
+                                    seedling_lot_price(state));
     }
     seedling_obstacle obstacle = seedling_front_obstacle(state);
-    if (obstacle != SEEDLING_OBSTACLE_NONE) {
-        return rb_string_format(frame, RB_STRING_FMT " " RB_STRING_FMT, RB_STRING_ARG(name),
-                                RB_STRING_ARG(seedling_obstacle_name(obstacle)));
+    if (obstacle != SEEDLING_OBSTACLE_NONE && action.type != SEEDLING_ACTION_TAKE) {
+        /* Whole: the verb and its thing do not go together the same way in every language. */
+        return seedling_text_in(texts, RB_STRING("clear"), seedling_obstacle_name(obstacle));
     }
-    return name;
+    return seedling_text_in(texts, RB_STRING("action"), name);
 }
 
-rb_string seedling_input_refusal_label(seedling_refusal refusal, seedling_obstacle obstacle) {
-    /* By level, from the first. */
-    static const rb_string TOOLS[SEEDLING_TOOL_COUNT][SEEDLING_TOOL_LEVEL_MAX] = {
-        [SEEDLING_TOOL_AXE] = {RB_STRING("needs an axe"), RB_STRING("needs a better axe")},
-        [SEEDLING_TOOL_PICKAXE] = {RB_STRING("needs a pickaxe"),
-                                   RB_STRING("needs a better pickaxe")},
-        [SEEDLING_TOOL_SCYTHE] = {RB_STRING("needs a scythe")},
-    };
-    switch (refusal) {
-    case SEEDLING_REFUSAL_NONE:
-        break;
-    case SEEDLING_REFUSAL_TOOL: {
+rb_string seedling_input_refusal_label(seedling_refusal refusal, seedling_obstacle obstacle,
+                                       const seedling_texts *texts) {
+    RB_ASSERT(texts != NULL);
+    rb_string name = seedling_refusal_name(refusal);
+    if (refusal == SEEDLING_REFUSAL_NONE) {
+        return RB_STRING_NONE;
+    }
+    if (refusal == SEEDLING_REFUSAL_TOOL) {
         /* Only an obstacle asks for a tool, so there is one, and its level is 1 at least. */
         seedling_clearing clearing = seedling_obstacle_clearing(obstacle);
-        return TOOLS[clearing.tool][clearing.level - 1];
+        name = rb_string_format(texts->frame, RB_STRING_FMT "_%u",
+                                RB_STRING_ARG(seedling_tool_name(clearing.tool)), clearing.level);
     }
-    case SEEDLING_REFUSAL_WATER:
-        return RB_STRING("the can is empty");
-    case SEEDLING_REFUSAL_SEEDS:
-        return RB_STRING("no seeds");
-    case SEEDLING_REFUSAL_MONEY:
-        return RB_STRING("not enough money");
-    case SEEDLING_REFUSAL_FAR_FROM_WATER:
-        return RB_STRING("too far from water");
-    case SEEDLING_REFUSAL_FULL_CAN:
-        return RB_STRING("the can is full");
-    case SEEDLING_REFUSAL_LAND:
-        return RB_STRING("not your land");
-    }
-    return RB_STRING_NONE;
+    return seedling_text_in(texts, RB_STRING("refusal"), name);
 }
 
 rb_string seedling_screen_name(seedling_screen screen) {
@@ -269,9 +256,9 @@ rb_ui_layout seedling_input_layout(const rb_camera2d *camera, rb_vec2 window) {
 }
 
 void seedling_input_menu(const seedling_input *input, const seedling_state *state,
-                         const rb_camera2d *camera, rb_vec2 window, rb_arena *frame,
+                         const rb_camera2d *camera, rb_vec2 window, const seedling_texts *texts,
                          seedling_menu *out) {
-    RB_ASSERT(input != NULL && state != NULL && camera != NULL && frame != NULL && out != NULL);
+    RB_ASSERT(input != NULL && state != NULL && camera != NULL && texts != NULL && out != NULL);
     *out = (seedling_menu){0};
     if (input->screen != SEEDLING_SCREEN_MENU) {
         return;
@@ -294,7 +281,7 @@ void seedling_input_menu(const seedling_input *input, const seedling_state *stat
         rb_rect       row = rb_ui_layout_cut(&layout, &rows, RB_UI_SIDE_TOP, MENU_ROW_HEIGHT, 0.0f);
         rb_ui_widget *button =
             rb_ui_list_add_button(&out->list, row, input_action_name(out->actions[i]), i);
-        button->label = seedling_input_label(state, out->actions[i], frame);
+        button->label = seedling_input_label(state, out->actions[i], texts);
         /* Too far from water is said when it is asked for: a row that is off explains nothing. */
         button->disabled =
             !seedling_can_act(state, out->actions[i]) &&
@@ -327,16 +314,16 @@ static void menu_open(seedling_input *input) {
  * ========================================================================== */
 
 bool seedling_input_page(const seedling_input *input, const seedling_state *state,
-                         const rb_camera2d *camera, rb_vec2 window, rb_arena *frame,
+                         const rb_camera2d *camera, rb_vec2 window, const seedling_texts *texts,
                          seedling_page *out) {
-    RB_ASSERT(input != NULL && state != NULL && camera != NULL && frame != NULL && out != NULL);
+    RB_ASSERT(input != NULL && state != NULL && camera != NULL && texts != NULL && out != NULL);
     const rb_ui_layout layout = seedling_input_layout(camera, window);
     if (input->screen == SEEDLING_SCREEN_STALL) {
-        seedling_page_make_stall(state, &layout, frame, out);
+        seedling_page_make_stall(state, &layout, texts, out);
         return true;
     }
     if (input->screen == SEEDLING_SCREEN_SHOP) {
-        seedling_page_make_shop(state, &layout, input->shop_tab, input->shop_scroll, frame, out);
+        seedling_page_make_shop(state, &layout, input->shop_tab, input->shop_scroll, texts, out);
         return true;
     }
     *out = (seedling_page){0};
@@ -345,13 +332,13 @@ bool seedling_input_page(const seedling_input *input, const seedling_state *stat
 
 /* The page of what is in front. */
 static void page_open(seedling_input *input, const seedling_state *state, const rb_camera2d *camera,
-                      rb_vec2 window, rb_arena *frame) {
+                      rb_vec2 window, const seedling_texts *texts) {
     input->screen = seedling_front_place(state) == SEEDLING_PLACE_SHOP ? SEEDLING_SCREEN_SHOP
                                                                        : SEEDLING_SCREEN_STALL;
     input->shop_tab = SEEDLING_TAB_SEEDS; /* what is bought most often */
     input->shop_scroll = 0.0f;
     seedling_page page;
-    seedling_input_page(input, state, camera, window, frame, &page);
+    seedling_input_page(input, state, camera, window, texts, &page);
     rb_ui_set_focus(&input->ui, seedling_page_get_first(&page));
 }
 
@@ -367,9 +354,9 @@ static bool input_can_repeat(const seedling_input *input, const seedling_page *p
 }
 
 void seedling_input_settle(seedling_input *input, const seedling_state *state,
-                           const rb_camera2d *camera, rb_vec2 window, rb_arena *frame) {
+                           const rb_camera2d *camera, rb_vec2 window, const seedling_texts *texts) {
     seedling_page page;
-    if (!seedling_input_page(input, state, camera, window, frame, &page) || input->ui.mouse_leads ||
+    if (!seedling_input_page(input, state, camera, window, texts, &page) || input->ui.mouse_leads ||
         input_can_repeat(input, &page)) {
         return;
     }
@@ -471,7 +458,7 @@ static void input_show_tab(seedling_input *input, seedling_tab tab) {
  */
 static bool input_turn_tab(seedling_input *input, const rb_event *event, const seedling_page *page,
                            const seedling_state *state, const rb_camera2d *camera, rb_vec2 window,
-                           rb_arena *frame) {
+                           const seedling_texts *texts) {
     if (input->screen != SEEDLING_SCREEN_SHOP || event->type != RB_EVENT_KEY_PRESSED ||
         (event->key.key != RB_KEY_Q && event->key.key != RB_KEY_E)) {
         return false;
@@ -488,7 +475,7 @@ static bool input_turn_tab(seedling_input *input, const rb_event *event, const s
     u32 way = event->key.key == RB_KEY_E ? 1u : SEEDLING_TAB_COUNT - 1u;
     input_show_tab(input, (seedling_tab)((page->tab + way) % SEEDLING_TAB_COUNT));
     seedling_page next;
-    seedling_input_page(input, state, camera, window, frame, &next);
+    seedling_input_page(input, state, camera, window, texts, &next);
     rb_ui_set_focus(&input->ui,
                     on_tabs ? seedling_page_get_tab(&next) : seedling_page_get_first(&next));
     return true;
@@ -549,7 +536,7 @@ static bool input_is_enter(const rb_event *event) {
 
 static seedling_request input_garden_event(seedling_input *input, const rb_event *event,
                                            const seedling_state *state, const rb_camera2d *camera,
-                                           rb_vec2 window, rb_arena *frame) {
+                                           rb_vec2 window, const seedling_texts *texts) {
     const seedling_request nothing = {0};
     /* With no widgets: it learns where the mouse is, which key is down. */
     rb_ui_handle_event(&input->ui, &(rb_ui_list){0}, event);
@@ -569,7 +556,7 @@ static seedling_request input_garden_event(seedling_input *input, const rb_event
     seedling_action action;
     seedling_use    use = seedling_input_use(input, state, &action);
     if (use == SEEDLING_USE_OPEN) {
-        page_open(input, state, camera, window, frame);
+        page_open(input, state, camera, window, texts);
         return nothing;
     }
     if (use == SEEDLING_USE_CHOOSE) {
@@ -582,7 +569,7 @@ static seedling_request input_garden_event(seedling_input *input, const rb_event
 
 seedling_request seedling_input_event(seedling_input *input, const rb_event *event,
                                       const seedling_state *state, const rb_camera2d *camera,
-                                      rb_vec2 window, rb_arena *frame) {
+                                      rb_vec2 window, const seedling_texts *texts) {
     RB_ASSERT(input != NULL && event != NULL && state != NULL);
     input_hold_space(input, event, state);
     if (event->type == RB_EVENT_KEY_RELEASED) {
@@ -590,16 +577,16 @@ seedling_request seedling_input_event(seedling_input *input, const rb_event *eve
     }
     seedling_request request;
     seedling_page    page;
-    if (seedling_input_page(input, state, camera, window, frame, &page)) {
-        request = input_turn_tab(input, event, &page, state, camera, window, frame)
+    if (seedling_input_page(input, state, camera, window, texts, &page)) {
+        request = input_turn_tab(input, event, &page, state, camera, window, texts)
                       ? (seedling_request){0}
                       : input_page_event(input, event, &page);
     } else if (input->screen == SEEDLING_SCREEN_MENU) {
         seedling_menu menu;
-        seedling_input_menu(input, state, camera, window, frame, &menu);
+        seedling_input_menu(input, state, camera, window, texts, &menu);
         request = input_menu_event(input, event, &menu);
     } else {
-        request = input_garden_event(input, event, state, camera, window, frame);
+        request = input_garden_event(input, event, state, camera, window, texts);
     }
     if (request.type == SEEDLING_REQUEST_ACTION && !input_is_deliberate(request.action.type) &&
         seedling_can_act(state, request.action)) {

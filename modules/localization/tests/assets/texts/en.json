@@ -1,0 +1,5 @@
+{
+    "@shop.title": "Over the shop's page",
+    "shop.title": "The shop",
+    "stall.sold": { "one": "{count} piece sold", "other": "{count} pieces sold" }
+}

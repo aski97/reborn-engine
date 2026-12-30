@@ -17,7 +17,22 @@
 #include "seedling_art.h"
 #include "seedling_input.h"
 #include "seedling_rules.h"
+#include "seedling_texts.h"
 #include "seedling_view.h"
+
+/*
+ * What is beside a text, in units, for who measures whether a text has room. In a row: the
+ * picture between two spaces, the text, a space.
+ */
+#define SEEDLING_INTERFACE_ROW_BEFORE 3.0f
+#define SEEDLING_INTERFACE_ROW_GAP    5.0f
+#define SEEDLING_INTERFACE_ROW_AFTER  6.0f
+/* The paper around a row that is alone in its box. */
+#define SEEDLING_INTERFACE_BOX_BORDER 2.0f
+/* The box of what Space does, at the most: the goods, on the same line, stay out of it. */
+#define SEEDLING_INTERFACE_USE_WIDTH 160.0f
+/* Between a price and its coin. */
+#define SEEDLING_INTERFACE_COIN_GAP 3.0f
 
 /* In the order they are shown, a space between one kind and the next. */
 typedef enum seedling_good_kind {
@@ -54,6 +69,6 @@ u32 seedling_interface_get_goods(const seedling_state *state, const seedling_inp
 void seedling_interface_draw(const seedling_art *art, const seedling_bubble *bubble,
                              const seedling_people *previous, const seedling_state *state,
                              const seedling_input *input, f32 alpha, const rb_camera2d *camera,
-                             rb_vec2 window, rb_arena *frame, rb_renderer *renderer);
+                             rb_vec2 window, const seedling_texts *texts, rb_renderer *renderer);
 
 #endif /* SEEDLING_INTERFACE_H */

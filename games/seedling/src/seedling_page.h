@@ -15,9 +15,9 @@
 #ifndef SEEDLING_PAGE_H
 #define SEEDLING_PAGE_H
 
-#include <reborn/core/memory.h>
 #include <reborn/ui/ui.h>
 
+#include "seedling_texts.h"
 #include "seedling_trade.h"
 
 /* A widget's `action` when it is not the place of its order. */
@@ -64,10 +64,10 @@ typedef struct seedling_page {
 
 /*
  * The stall's: a row for each plant harvested or on the shelves, whose harvest goes on the
- * shelves a piece at a press, and back. The words live in `frame`, as those of the next.
+ * shelves a piece at a press, and back. The words live in the frame arena, as those of the next.
  */
 void seedling_page_make_stall(const seedling_state *state, const rb_ui_layout *layout,
-                              rb_arena *frame, seedling_page *out);
+                              const seedling_texts *texts, seedling_page *out);
 
 /*
  * The shop's, as large whatever `tab` is shown: everything of its category, what is locked too,
@@ -75,7 +75,8 @@ void seedling_page_make_stall(const seedling_state *state, const rb_ui_layout *l
  * window not all of them show.
  */
 void seedling_page_make_shop(const seedling_state *state, const rb_ui_layout *layout,
-                             seedling_tab tab, f32 scroll, rb_arena *frame, seedling_page *out);
+                             seedling_tab tab, f32 scroll, const seedling_texts *texts,
+                             seedling_page *out);
 
 /* "seeds", "tools"...; its widget is called "tab_seeds". */
 rb_string seedling_tab_name(seedling_tab tab);
@@ -104,6 +105,6 @@ const rb_ui_widget *seedling_page_find_near(const seedling_page *page, rb_vec2 p
  * For one of the shop's.
  */
 rb_string seedling_page_describe(const seedling_state *state, seedling_order order,
-                                 rb_arena *frame);
+                                 const seedling_texts *texts);
 
 #endif /* SEEDLING_PAGE_H */

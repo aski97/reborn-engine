@@ -11,6 +11,7 @@
 #include "rb_test.h"
 
 #include "seedling_input.h"
+#include "texts_fixture.h"
 
 static const seedling_tuning TUNING = {
     .can_doses = {8, 24, 60},
@@ -34,6 +35,7 @@ typedef struct scene {
     rb_camera2d    camera;
     rb_vec2        window;
     rb_arena       frame;
+    seedling_texts texts;
     seedling_order order; /* the last asked for; count 99: none */
 } scene;
 
@@ -53,6 +55,7 @@ static void scene_start(scene *at) {
     at->camera = rb_camera2d_make((rb_vec2){160.0f, 90.0f}, (rb_vec2){320.0f, 180.0f});
     at->window = WINDOW;
     rb_arena_init_from_buffer(&at->frame, memory, sizeof(memory));
+    at->texts = texts_fixture(&at->frame);
 }
 
 /* The cell the farmer works, to be made what a test needs. */
@@ -65,7 +68,7 @@ static seedling_cell *front(scene *at) {
 static bool send(scene *at, rb_event event, seedling_action *out) {
     rb_arena_reset(&at->frame);
     seedling_request request =
-        seedling_input_event(&at->input, &event, &at->state, &at->camera, at->window, &at->frame);
+        seedling_input_event(&at->input, &event, &at->state, &at->camera, at->window, &at->texts);
     if (request.type == SEEDLING_REQUEST_ORDER) {
         at->order = request.order;
     }
@@ -93,14 +96,14 @@ static bool click(scene *at, rb_vec2 point, seedling_action *out) {
 static seedling_menu menu_of(scene *at) {
     seedling_menu menu;
     rb_arena_reset(&at->frame);
-    seedling_input_menu(&at->input, &at->state, &at->camera, at->window, &at->frame, &menu);
+    seedling_input_menu(&at->input, &at->state, &at->camera, at->window, &at->texts, &menu);
     return menu;
 }
 
 static seedling_page page_of(scene *at) {
     seedling_page page;
     rb_arena_reset(&at->frame);
-    seedling_input_page(&at->input, &at->state, &at->camera, at->window, &at->frame, &page);
+    seedling_input_page(&at->input, &at->state, &at->camera, at->window, &at->texts, &page);
     return page;
 }
 
@@ -239,7 +242,7 @@ RB_TEST(seedling_input, space_does_what_the_cell_asks_for) {
 
 static rb_string refusal_label(const scene *at, seedling_action action) {
     return seedling_input_refusal_label(seedling_get_refusal(&at->state, action),
-                                        seedling_front_obstacle(&at->state));
+                                        seedling_front_obstacle(&at->state), &at->texts);
 }
 
 /* Where there is nothing to do: both keys ask, for the rules to say why, but for a building. */
@@ -250,7 +253,7 @@ RB_TEST(seedling_input, where_nothing_can_be_done_the_reason_is_asked_for) {
     } cases[] = {
         {{.place = SEEDLING_PLACE_MEADOW}, "not your land"},
         {{.place = SEEDLING_PLACE_WOOD, .solid = true}, "not your land"},
-        {{.place = SEEDLING_PLACE_WELL, .solid = true}, "the can is full"},
+        {{.place = SEEDLING_PLACE_WELL, .solid = true}, "no room for more water"},
         {{.solid = true}, NULL},
     };
     static scene at;
@@ -287,7 +290,7 @@ RB_TEST(seedling_input, what_is_missing_is_told) {
          "needs a better pickaxe"},
         {{.obstacle = SEEDLING_OBSTACLE_BRAMBLES}, "needs a scythe", "needs a scythe"},
         {{.hoed = true}, "no seeds", "no seeds"},
-        {{.hoed = true, .plant = SEEDLING_PLANT_TULIP}, "the can is empty", "the can is empty"},
+        {{.hoed = true, .plant = SEEDLING_PLANT_TULIP}, "out of water", "out of water"},
     };
     static scene at;
     for (u32 i = 0; i < RB_ARRAY_COUNT(cases); ++i) {
@@ -570,14 +573,14 @@ RB_TEST(seedling_input, an_action_says_what_is_left_for_it) {
     scene_start(&at);
     at.state.water = 4;
     RB_EXPECT_EQ_STR(seedling_input_label(
-                         &at.state, (seedling_action){.type = SEEDLING_ACTION_WATER}, &at.frame),
+                         &at.state, (seedling_action){.type = SEEDLING_ACTION_WATER}, &at.texts),
                      "water 4/8");
     RB_EXPECT_EQ_STR(
-        seedling_input_label(&at.state, (seedling_action){.type = SEEDLING_ACTION_FILL}, &at.frame),
-        "fill can 4/8");
+        seedling_input_label(&at.state, (seedling_action){.type = SEEDLING_ACTION_FILL}, &at.texts),
+        "refill 4/8");
     front(&at)->obstacle = SEEDLING_OBSTACLE_BOULDER;
     RB_EXPECT_EQ_STR(seedling_input_label(
-                         &at.state, (seedling_action){.type = SEEDLING_ACTION_BREAK}, &at.frame),
+                         &at.state, (seedling_action){.type = SEEDLING_ACTION_BREAK}, &at.texts),
                      "break boulder");
 }
 
@@ -648,9 +651,9 @@ RB_TEST(seedling_input, a_sprinkler_far_from_water_is_asked_for_to_know_why) {
     RB_EXPECT(click(&at, rb_rect_center(menu.list.items[3].rect), &action));
     RB_EXPECT(action.type == SEEDLING_ACTION_BUILD);
     RB_EXPECT(seedling_get_refusal(&at.state, action) == SEEDLING_REFUSAL_FAR_FROM_WATER);
-    RB_EXPECT_EQ_STR(
-        seedling_input_refusal_label(SEEDLING_REFUSAL_FAR_FROM_WATER, SEEDLING_OBSTACLE_NONE),
-        "too far from water");
+    RB_EXPECT_EQ_STR(seedling_input_refusal_label(SEEDLING_REFUSAL_FAR_FROM_WATER,
+                                                  SEEDLING_OBSTACLE_NONE, &at.texts),
+                     "too far from water");
     /* Without a seed too, by Space as by Enter: seeds are not what is missing. */
     for (u32 plant = 0; plant < SEEDLING_PLANT_COUNT; ++plant) {
         at.state.seeds[plant] = 0;
@@ -812,7 +815,7 @@ RB_TEST(seedling_input, both_keys_open_the_page_of_what_is_in_front) {
 static void run_order(scene *at) {
     RB_EXPECT(seedling_run_order(&at->state, at->order));
     rb_arena_reset(&at->frame);
-    seedling_input_settle(&at->input, &at->state, &at->camera, at->window, &at->frame);
+    seedling_input_settle(&at->input, &at->state, &at->camera, at->window, &at->texts);
 }
 
 /* Three presses of the same key: open the page, fill the shelves, open the stall. */
@@ -1098,6 +1101,6 @@ RB_TEST(seedling_input, the_menu_stays_inside_the_window) {
     front(&at)->hoed = true;
     at.input.screen = SEEDLING_SCREEN_MENU;
     seedling_menu menu;
-    seedling_input_menu(&at.input, &at.state, &at.camera, (rb_vec2){0.0f, 0.0f}, &at.frame, &menu);
+    seedling_input_menu(&at.input, &at.state, &at.camera, (rb_vec2){0.0f, 0.0f}, &at.texts, &menu);
     RB_EXPECT(menu.layout.unit >= 1.0f && menu.list.count == 3);
 }

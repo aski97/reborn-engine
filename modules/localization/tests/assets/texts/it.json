@@ -1,0 +1,4 @@
+{
+    "shop.title": "Il negozio",
+    "stall.sold": { "one": "{count} pezzo venduto", "other": "{count} pezzi venduti" }
+}

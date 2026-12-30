@@ -173,6 +173,13 @@ typedef struct sandbox_scroll {
     bool       off;   /* without the clip (C): what the panels hide comes out */
 } sandbox_scroll;
 
+/* Texts in several languages: the same in each, with the number that N chose. */
+typedef struct sandbox_languages {
+    struct rb_localization *texts;       /* NULL when they could not be loaded */
+    u32                     count;       /* by its place among the hall's */
+    u32                     differences; /* between the two languages: one, on purpose */
+} sandbox_languages;
+
 /*
  * Audio: the test tone the hall asks for, the meter (the last block's peak,
  * falling slowly), and the audio thread's rate once a second.
@@ -265,26 +272,27 @@ typedef struct sandbox_state {
     u64        last_stats_log; /* the engine's frame statistics are logged once per second */
     rb_font   *font;           /* the builtin font; NULL on failure, text skipped */
     rb_texture look_sheet;     /* look.h's */
-    /* From an image, with accents: the text hall's; NULL on failure. */
+    /* From an image, with accents: the text and the languages halls'; NULL on failure. */
     const rb_font *image_font;
 
     sandbox_gallery gallery;
     sandbox_hud     hud;
 
-    sandbox_quads   quads;
-    sandbox_sprites sprites;
-    sandbox_tilemap tilemap;
-    sandbox_slices  slices;
-    sandbox_field   field;
-    sandbox_ui      ui;
-    sandbox_sliders sliders;
-    sandbox_wrap    wrap;
-    sandbox_scroll  scroll;
-    sandbox_vectors vectors;
-    sandbox_random  random;
-    sandbox_sounds  sounds;
-    sandbox_audio   audio;
-    sandbox_outside outside;
+    sandbox_quads     quads;
+    sandbox_sprites   sprites;
+    sandbox_tilemap   tilemap;
+    sandbox_slices    slices;
+    sandbox_field     field;
+    sandbox_ui        ui;
+    sandbox_sliders   sliders;
+    sandbox_wrap      wrap;
+    sandbox_scroll    scroll;
+    sandbox_languages languages;
+    sandbox_vectors   vectors;
+    sandbox_random    random;
+    sandbox_sounds    sounds;
+    sandbox_audio     audio;
+    sandbox_outside   outside;
 } sandbox_state;
 
 /* ============================================================================
@@ -350,6 +358,7 @@ extern const sandbox_hall SANDBOX_HALL_UI;
 extern const sandbox_hall SANDBOX_HALL_SLIDERS;
 extern const sandbox_hall SANDBOX_HALL_WRAP;
 extern const sandbox_hall SANDBOX_HALL_SCROLL;
+extern const sandbox_hall SANDBOX_HALL_LANGUAGES;
 extern const sandbox_hall SANDBOX_HALL_VECTORS;
 extern const sandbox_hall SANDBOX_HALL_RANDOM;
 extern const sandbox_hall SANDBOX_HALL_SOUNDS;

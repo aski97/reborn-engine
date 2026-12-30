@@ -190,7 +190,6 @@ Seedling's shop and a settings page in each game
   - [x] Better tools: two cans, each larger and watering more cells at once, an axe and a pickaxe for
         what the first ones cannot clear, faster on the rest
 - [x] The menu of the seeds and the bar at the bottom: only what the farmer has
-  - [ ] The menu scrolled, when there are more plants than fit beside a cell
 - [x] Signs on the stall, on the shop and along the path
 - [x] A hoe that works several cells at once: not missed, as the economy played in a test shows
 - [x] More wells, built by the player: they fill the can, and feed the sprinklers around them
@@ -202,15 +201,14 @@ Seedling's shop and a settings page in each game
   - [x] Built in hoed soil from the menu, as a seed is planted, and taken back for nothing
 - [x] Prices and times tuned, with a whole economy played in a test
   - [x] A reason to buy the lots: larger stalls sell more, and the first land runs out
-  - [ ] Lots that pay back too, with new crops: the first land alone still earns as much
 
 **Two languages**, English and Italian, before the scene and the hints bring more texts (ADR 0091)
 - [x] Letters with accents, in a font from an image: a field that lists its characters (ADR 0092);
       Seedling's drawn
-- [ ] What Seedling shows apart from the names its commands and widgets use
-- [ ] The module, `modules/localization/`: texts by key, a JSON file for each language, values by name,
+- [x] What Seedling shows apart from the names its commands and widgets use
+- [x] The module, `modules/localization/`: texts by key, a JSON file for each language, values by name,
       plurals; a hall of the sandbox
-- [ ] Seedling's texts in both, a test that compares them
+- [x] Seedling's texts in both, tests that compare them and measure whether each fits its place
 - [ ] The system's language, asked of the engine; the choice on Seedling's settings page, with that page
 
 **The rest of the game**
@@ -278,6 +276,8 @@ is chosen when it starts.
         the can too
   - [ ] Also: day and night
   - [ ] The cell to work clicked with the mouse, if playing shows it is needed (ADR seedling-0001)
+- [ ] Seedling's lots that pay back too, with new crops: the first land alone still earns as much
+  - [ ] The menu of the seeds scrolled, when there are more plants than fit beside a cell
 - [ ] Orbit, ideas to gather
 - [ ] Blink, ideas to choose from
   - [ ] The clear from a higher level

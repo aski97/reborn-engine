@@ -21,6 +21,7 @@
 #include "seedling_input.h"
 #include "seedling_map.h"
 #include "seedling_rules.h"
+#include "seedling_texts.h"
 
 /* Beside the cell of an action refused: why. */
 typedef struct seedling_bubble {
@@ -28,7 +29,9 @@ typedef struct seedling_bubble {
     seedling_spot    spot;
     bool             below; /* under the cell: over it is the farmer */
     seedling_picture picture;
-    rb_string        says; /* the same in words, for the corner of the window */
+    /* The same for the corner of the window, which says it in words. */
+    seedling_refusal  refusal;
+    seedling_obstacle obstacle;
 } seedling_bubble;
 
 typedef struct seedling_view {
@@ -126,7 +129,8 @@ seedling_pose seedling_view_customer_pose(const seedling_customer *customer);
 seedling_say seedling_view_customer_say(const seedling_customer *customer, bool open);
 
 /* What a customer says of a closed stall: that it will come another time, each in its own way. */
-rb_string seedling_view_customer_words(const seedling_customer *customer);
+rb_string seedling_view_customer_words(const seedling_customer *customer,
+                                       const seedling_texts    *texts);
 
 /*
  * The pieces seen on the shelves of the open stall, the plants in their order, from the
@@ -194,7 +198,7 @@ seedling_spot seedling_view_sign(const seedling_ground *ground, seedling_spot sp
 void seedling_view_draw(const seedling_view *view, const seedling_map *map, const seedling_art *art,
                         const seedling_people *previous, const seedling_state *state,
                         const seedling_input *input, f32 alpha, const rb_camera2d *camera,
-                        rb_vec2 window, rb_arena *frame, rb_renderer *renderer);
+                        rb_vec2 window, const seedling_texts *texts, rb_renderer *renderer);
 
 /* From the feet to the top of the head, in units: the customers are all about as tall. */
 #define SEEDLING_CUSTOMER_HEAD 21.0f

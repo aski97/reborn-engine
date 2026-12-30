@@ -4,8 +4,9 @@
  */
 
 /*
- * What the rules' things are called, for the commands and the log, and on screen where the
- * plain word will do: "left", "carrot", "thirsty", "hoe"...
+ * What the rules' things are called by the commands, the log and the widgets, whatever the
+ * language: "left", "carrot", "thirsty", "hoe"... What the player reads is seedling_texts.h's:
+ * many of its keys end with these names.
  */
 #ifndef SEEDLING_NAMES_H
 #define SEEDLING_NAMES_H
