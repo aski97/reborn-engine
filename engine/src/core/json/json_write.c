@@ -9,6 +9,7 @@
 #include <reborn/core/assert.h>
 #include <reborn/core/log.h>
 
+#include <float.h>
 #include <inttypes.h>
 #include <math.h>
 #include <stdio.h>
@@ -146,12 +147,14 @@ void rb_json_write_u64(rb_json_writer *writer, rb_string key, u64 value) {
 #define JSON_EXACT_WHOLE 9007199254740992.0
 
 /*
- * Tries 1, 2, ... significant digits until the text reads back as `value`:
- * 9 always suffice for a float, 17 for a double. %g never writes a form JSON
- * refuses for a finite value ("1e+20" is valid JSON), but it turns to an
- * exponent as soon as the digits are fewer than the number's: 160 would be
- * "1.6e+02". A whole number below 2^53 is written whole instead, for people
- * reading the file; it reads back the same.
+ * Tries more significant digits until the text reads back as `value`: 9 always
+ * suffice for a float, 17 for a double. Not from the first digit, as a try costs
+ * about a microsecond: a decimal of 6 digits, 15 in a double, always comes back,
+ * and %g drops the zeros at its end, so the text is the shortest all the same.
+ * %g never writes a form JSON refuses for a finite value ("1e+20" is valid JSON),
+ * but it turns to an exponent as soon as the digits are fewer than the number's:
+ * 1600000 would be "1.6e+06". A whole number below 2^53 is written whole instead,
+ * for people reading the file; it reads back the same.
  */
 static void json_number(rb_json_writer *writer, f64 value, bool is_f32) {
     if (!isfinite(value)) {
@@ -163,8 +166,8 @@ static void json_number(rb_json_writer *writer, f64 value, bool is_f32) {
         return;
     }
     char text[32];
-    int  max_digits = is_f32 ? 9 : 17;
-    for (int digits = 1; digits <= max_digits; ++digits) {
+    int  max_digits = is_f32 ? FLT_DECIMAL_DIG : DBL_DECIMAL_DIG;
+    for (int digits = is_f32 ? FLT_DIG : DBL_DIG; digits <= max_digits; ++digits) {
         snprintf(text, sizeof(text), "%.*g", digits, value);
         bool same = is_f32 ? strtof(text, NULL) == (f32)value : strtod(text, NULL) == value;
         if (same) {

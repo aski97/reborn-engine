@@ -198,6 +198,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 - Build: `scripts/setup.ps1` stops before installing anything when Windows 11's Smart App Control is
   on, which would block the linker and the programs built; when the final check fails, it points to
   Clang's error instead of always blaming the Windows SDK.
+- JSON: numbers with decimals are written faster, the text the same: a file full of them takes about
+  60% of the time.
 - App: a game's log is no longer overwritten at each start: those of the 5 runs before are kept, a
   crash's among them. Two copies of a game at once have a file each (ADR 0076).
 - Renderer: shapes that follow one another, of the same kind, with the same texture and in the same

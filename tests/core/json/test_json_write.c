@@ -112,6 +112,23 @@ RB_TEST(json_write, whole_floats_have_no_exponent) {
     rb_json_writer_destroy(writer);
 }
 
+/* As short as they were typed, and with every digit only when it takes them all. */
+RB_TEST(json_write, decimals_have_the_fewest_digits) {
+    rb_json_writer *writer = rb_json_writer_create(NULL);
+    RB_REQUIRE(writer != NULL);
+    rb_json_write_array_begin(writer, RB_STRING_NONE);
+    rb_json_write_f32(writer, RB_STRING_NONE, 0.1f);
+    rb_json_write_f32(writer, RB_STRING_NONE, 1234.5f);
+    rb_json_write_f32(writer, RB_STRING_NONE, 1.5e-7f);
+    rb_json_write_f32(writer, RB_STRING_NONE, 1.0f / 3.0f);
+    rb_json_write_f64(writer, RB_STRING_NONE, 0.1);
+    rb_json_write_f64(writer, RB_STRING_NONE, 0.1 + 0.2);
+    rb_json_write_array_end(writer);
+    RB_EXPECT_EQ_STR(rb_json_writer_get_text(writer),
+                     "[0.1,1234.5,1.5e-07,0.33333334,0.1,0.30000000000000004]");
+    rb_json_writer_destroy(writer);
+}
+
 RB_TEST(json_write, a_document_not_whole_is_refused) {
     rb_json_writer *writer = rb_json_writer_create(NULL);
     RB_REQUIRE(writer != NULL);
