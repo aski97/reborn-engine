@@ -285,10 +285,37 @@ built on Seedling's real files.
 2. More room, because it runs out: larger stalls sell more, the plants worth more take longer, the
    first land is half under trees, stones, trunks and boulders. Only numbers and the map change.
 
+**AY. How many gardens are saved**
+1. One: who opens the game goes on with a press; another begins in its place, after a question.
+2. A few, chosen from a list: several people on one computer; a screen more to go through each time,
+   and to draw.
+
+**AZ. How a plant's thirst is saved**
+1. The seconds since it was watered: what the rules keep; with a watering that lasts longer from the
+   next version, the thirsty plants would be watered by reading the file.
+2. Its condition and how much of it has passed, from 0 to 1, as its growth: other numbers change how
+   fast it goes on, never where it is.
+
+**BA. When the game saves**
+1. When the player asks: known from old games; who forgets loses an evening.
+2. At each thing done: nothing is ever lost; hundreds of writes for a row of plants.
+3. Each minute of play, when the pause opens and on leaving: a power cut takes a minute at the most.
+
+**BB. When the save cannot be read**
+1. A new garden: simple; a damaged file costs hours of play.
+2. The save of the run before, copied at the start once it has been read whole, and the title says
+   so. A damaged file never takes the good copy's place.
+
+**BC. What is behind the title**
+1. A picture made for it: the same for all, and one more to draw.
+2. The player's own garden, seen by a camera that goes slowly around: what was grown is what
+   welcomes. The rules stand still: nothing grows, nothing dies. A garden nobody has touched the
+   first time.
+
 ## Decision
 **A3, B2, C2, D1, E1, F1, G1, H1, I1, J1, K1, L3, M2, N4, O1, P2, Q2, R2, S4, T2, U3, V1, W2,
 X3, Y4, Z2, AA2, AB4, AC2, AD2, AE1, AF2, AG2, AH4, AI2, AJ3, AK2, AL2, AM2, AN2, AO2, AP2, AQ2,
-AR2, AS2, AT3, AU2, AV2, AW2, AX2.** The numbers are tuned with a whole game played in a test.
+AR2, AS2, AT3, AU2, AV2, AW2, AX2, AY1, AZ2, BA3, BB2, BC2.** The numbers are tuned with a whole game played in a test.
 
 - **The loop:** hoe a tile, plant, water, harvest, sell at the stall; the money buys seeds, tools,
   land. The watering can holds a few doses and is filled at the well. Wild seeds, carrots, appear in
@@ -502,9 +529,18 @@ AR2, AS2, AT3, AU2, AV2, AW2, AX2.** The numbers are tuned with a whole game pla
 - **The save:** the money, the seeds and the harvest carried, what is on the shelves, whether the
   stall is open and how large it is, the plants unlocked, the tools, the sprinklers and wells
   carried, the lots owned by column and row, the character, and every tile worked or cleared with
-  its plant or what is built there, by column and row: `{"x": 30, "y": 20, "plant": "carrot",
-  "grown": 0.4, "dry": 12.5}`. It is written while playing: a write may take over 100 ms (ADR 0046),
-  so it moves to another thread.
+  its plant or what is built there, by column and row: `{"x": 30, "y": 20, "hoed": true, "plant":
+  "carrot", "grown": 0.4, "condition": "thirsty", "part": 0.13}`. Not the customers on the road, nor
+  a job half way. What is missing is as in a new garden, and so is what cannot be: a count over the
+  most, a carrot in the wood. A file of a later version of the game is not read. It is written while
+  playing, by the engine's thread, as the disk may take over 100 ms (ADR 0046); preparing it takes
+  about 3 ms with 600 plants.
+- **The title:** the game's name grows from the soil letter after letter over the garden, where the
+  camera goes around, people pass on the road, butterflies fly and clouds cast their shadow. All of
+  it goes by the screen's time alone: the rules know nothing of it. It continues the garden there
+  is, or begins another, asked twice when one would be lost; then the camera glides to the farmer.
+- **The pause** opens with Esc, and when the window loses the focus or is minimized: plants would die
+  while nobody looks. A click beside it does not close it: it may be the one that comes back.
 - **The numbers:** `assets/tuning.json`, an object for each subject (`farmer.walk_speed`), read at
   the start, and again by a command, the garden left as it is. It holds what is tuned by playing:
   prices, times, speeds. What the art or the collisions depend on (the feet's box) stays in the

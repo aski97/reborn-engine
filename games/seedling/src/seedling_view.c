@@ -26,6 +26,9 @@
 /* How ready the camera is, per second: behind a farmer who walks by the speed divided by this. */
 #define VIEW_FOLLOW_RATE 8.0f
 
+/* Once let go, it is as ready again after this long. */
+#define VIEW_READY_SECONDS 1.4f
+
 /*
  * Window pixels per world unit: whole, so that every pixel of the art is as
  * large as the others. In a window smaller than the least, 1: less is shown.
@@ -50,18 +53,39 @@ static rb_camera2d view_camera_at(rb_vec2 center, const seedling_state *state, r
 }
 
 void seedling_view_start(seedling_view *view, const seedling_state *state, rb_vec2 window) {
+    RB_ASSERT(state != NULL);
+    seedling_view_start_at(view, state, state->farmer.position, window);
+}
+
+void seedling_view_start_at(seedling_view *view, const seedling_state *state, rb_vec2 point,
+                            rb_vec2 window) {
     RB_ASSERT(view != NULL && state != NULL);
-    view->center = view_camera_at(state->farmer.position, state, window).center;
+    view->center = view_camera_at(point, state, window).center;
     view->center_previous = view->center;
+    view->ready = 1.0f;
     view->bubble = (seedling_bubble){0};
     view->time = 0.0;
 }
 
+void seedling_view_let_go(seedling_view *view) {
+    RB_ASSERT(view != NULL);
+    view->ready = 0.0f;
+    view->bubble.time_left = 0.0f;
+}
+
 void seedling_view_update(seedling_view *view, const seedling_state *state, rb_vec2 window,
                           f32 dt) {
+    RB_ASSERT(state != NULL);
+    seedling_view_drift(view, state, state->farmer.position, window, dt);
+}
+
+void seedling_view_drift(seedling_view *view, const seedling_state *state, rb_vec2 point,
+                         rb_vec2 window, f32 dt) {
     RB_ASSERT(view != NULL && state != NULL);
     view->center_previous = view->center;
-    rb_vec2 center = rb_vec2_damp(view->center, state->farmer.position, VIEW_FOLLOW_RATE, dt);
+    view->ready = fminf(view->ready + dt / VIEW_READY_SECONDS, 1.0f);
+    f32     rate = VIEW_FOLLOW_RATE * view->ready * view->ready;
+    rb_vec2 center = rb_vec2_damp(view->center, point, rate, dt);
     view->center = view_camera_at(center, state, window).center;
     view->bubble.time_left = fmaxf(view->bubble.time_left - dt, 0.0f);
     view->time += (f64)dt;
@@ -529,10 +553,11 @@ static void view_draw_person(const seedling_art *art, seedling_sheet sheet, seed
 }
 
 static void view_draw_customers(const seedling_art *art, const seedling_people *previous,
-                                const seedling_state *state, f32 alpha, rb_renderer *renderer) {
+                                const seedling_people *people, const seedling_state *state,
+                                f32 alpha, rb_renderer *renderer) {
     const seedling_road *road = &state->ground.road;
-    for (u32 i = 0; i < state->customer_count; ++i) {
-        const seedling_customer *customer = &state->customers[i];
+    for (u32 i = 0; i < people->customer_count; ++i) {
+        const seedling_customer *customer = &people->customers[i];
         rb_vec2 feet = seedling_view_customer_feet(previous, state, customer, alpha);
         /* The road ends at the wood, inside the garden: they fade in and out there, in a cell. */
         f32 inside = fminf(feet.x - road->from_x, road->to_x - feet.x);
@@ -691,8 +716,9 @@ static void view_draw_soil(const seedling_art *art, const seedling_state *state,
  * What the farmer works with covers the cell it works, or is behind the farmer who faces up.
  */
 static void view_draw_standing(const seedling_art *art, const seedling_map *map,
-                               const seedling_people *previous, const seedling_state *state,
-                               f64 time, f32 alpha, rb_rect area, rb_renderer *renderer) {
+                               const seedling_people *previous, const seedling_people *people,
+                               const seedling_state *state, f64 time, f32 alpha, rb_rect area,
+                               rb_renderer *renderer) {
     rb_vec2 feet = rb_vec2_lerp(previous->farmer.position, state->farmer.position, alpha);
     i32     farmer_row = seedling_view_row(feet);
     i32     road_row = seedling_view_row((rb_vec2){0.0f, state->ground.road.y});
@@ -707,7 +733,7 @@ static void view_draw_standing(const seedling_art *art, const seedling_map *map,
                                 area.height + SEEDLING_PROP_BELOW + SEEDLING_PROP_ABOVE});
     for (i32 y = cells.first.y; y < cells.last.y; ++y) {
         if (y == road_row && beyond) {
-            view_draw_customers(art, previous, state, alpha, renderer);
+            view_draw_customers(art, previous, people, state, alpha, renderer);
         }
         if (y == farmer_row) {
             if (upward) {
@@ -718,7 +744,7 @@ static void view_draw_standing(const seedling_art *art, const seedling_map *map,
                              seedling_art_white(1.0f), renderer);
         }
         if (y == road_row && !beyond) {
-            view_draw_customers(art, previous, state, alpha, renderer);
+            view_draw_customers(art, previous, people, state, alpha, renderer);
         }
         for (i32 x = cells.first.x; x < cells.last.x; ++x) {
             seedling_spot        spot = {x, y};
@@ -1008,11 +1034,12 @@ static void view_draw_prices(const seedling_art *art, const seedling_state *stat
 }
 
 void seedling_view_draw(const seedling_view *view, const seedling_map *map, const seedling_art *art,
-                        const seedling_people *previous, const seedling_state *state,
-                        const seedling_input *input, f32 alpha, const rb_camera2d *camera,
-                        rb_vec2 window, const seedling_texts *texts, rb_renderer *renderer) {
+                        const seedling_people *previous, const seedling_people *people,
+                        const seedling_state *state, const seedling_input *input, f32 alpha,
+                        const rb_camera2d *camera, rb_vec2 window, const seedling_texts *texts,
+                        rb_renderer *renderer) {
     RB_ASSERT(view != NULL && map != NULL && art != NULL && previous != NULL && state != NULL);
-    RB_ASSERT(input != NULL && camera != NULL && texts != NULL);
+    RB_ASSERT(people != NULL && input != NULL && camera != NULL && texts != NULL);
     seedling_action            action;
     seedling_use               use = seedling_input_shown_use(input, state, &action);
     const rb_tilemap_draw_desc shown = {.area = rb_camera2d_shown_rect(camera, window),
@@ -1021,8 +1048,12 @@ void seedling_view_draw(const seedling_view *view, const seedling_map *map, cons
     rb_tilemap_draw_layer(map->tiles, renderer, map->ground, &shown);
     rb_tilemap_draw_layer(map->tiles, renderer, map->details, &shown);
     view_draw_soil(art, state, view_cells_in(shown.area), renderer);
-    view_draw_standing(art, map, previous, state, view->time, alpha, shown.area, renderer);
+    view_draw_standing(art, map, previous, people, state, view->time, alpha, shown.area, renderer);
     view_draw_sprays(art, state, view_cells_in(shown.area), renderer);
+    if (seedling_screen_is_title(input->screen)) {
+        rb_renderer_set_camera(renderer, NULL);
+        return; /* the rest is for who plays: a price would look like a button */
+    }
     view_draw_signs(art, map, state, view_cells_in(shown.area), renderer);
     view_draw_prices(art, state, view_cells_in(shown.area), texts->frame, renderer);
     seedling_menu menu;

@@ -6,10 +6,10 @@
 /*
  * Seedling's garden on screen: reads the rules' state, never changes it, and draws it. It draws
  * between the last two steps, `alpha` of the way, so motion is smooth at any frame rate. What it
- * keeps of its own: where the camera is, which runs after the farmer and stops at the garden's
- * edges; the time of what moves by itself, the wind in the plants and the pond's water; for a
- * moment, the bubble that says why the last thing asked was refused. All of it goes by the steps,
- * so a replay shows it the same.
+ * keeps of its own: where the camera is, which runs after the farmer, or goes around on the title
+ * screen, and stops at the garden's edges; the time of what moves by itself, the wind in the plants
+ * and the pond's water; for a moment, the bubble that says why the last thing asked was refused.
+ * All of it goes by the steps, so a replay shows it the same.
  */
 #ifndef SEEDLING_VIEW_H
 #define SEEDLING_VIEW_H
@@ -37,6 +37,7 @@ typedef struct seedling_bubble {
 typedef struct seedling_view {
     rb_vec2         center; /* the camera's, world units */
     rb_vec2         center_previous;
+    f32             ready; /* how much it runs after what it looks at: from 0, let go, to 1 */
     seedling_bubble bubble;
     f64             time; /* seconds of the steps run: the wind's and the water's */
 } seedling_view;
@@ -75,12 +76,26 @@ typedef enum seedling_say {
 /* The camera on the farmer at once, not on its way there; no bubble. `window` in pixels. */
 void seedling_view_start(seedling_view *view, const seedling_state *state, rb_vec2 window);
 
+/* The same on `point`. */
+void seedling_view_start_at(seedling_view *view, const seedling_state *state, rb_vec2 point,
+                            rb_vec2 window);
+
+/*
+ * The camera sets out slowly for what it looks at from now on, which may be far: a glide of
+ * about a second, not a jump. No bubble.
+ */
+void seedling_view_let_go(seedling_view *view);
+
 /* Once per step, after seedling_step: a bubble for what it refused, over the one there was. */
 void seedling_view_show(seedling_view *view, const seedling_state *state,
                         const seedling_events *events);
 
 /* Then: the camera runs after the farmer, wind and water move, the bubble's time passes. */
 void seedling_view_update(seedling_view *view, const seedling_state *state, rb_vec2 window, f32 dt);
+
+/* In its place on the title screen: the camera after `point`; wind and water move there too. */
+void seedling_view_drift(seedling_view *view, const seedling_state *state, rb_vec2 point,
+                         rb_vec2 window, f32 dt);
 
 /*
  * In its place, for a step in which time stands still: the camera, the wind and the
@@ -186,19 +201,21 @@ seedling_spot seedling_view_sign(const seedling_ground *ground, seedling_spot sp
  * by row from the far one, so that the nearer covers what is behind: the fences of
  * the lots for sale, the trees and the buildings, the obstacles, the plants, and
  * among them the farmer, with what it works with, and the customers, between `previous`
- * and where they are now. Over all of it, to be read behind a tree too: the lots' prices,
+ * and `people`, where they are now. Over all of it, to be read behind a tree too: the lots' prices,
  * the wild seeds there, the drops of the plants to water, the outline of the cell the farmer
  * works, bright when Space would do something there or a job is under way, orange when
  * something is missing for it, fainter around the plants a wide can waters with it; a frame
  * around what the sprinkler there, or the building chosen in the menu, would serve, orange
  * without water; the water that falls from the sprinklers, and a drop on those that have
  * none; the bar of that job if it is a long one, the customers' bubbles and the farmer's.
+ * On the title screen none of what is over all: there is nothing to do.
  * What is over the window is seedling_interface.h's. Only inside the game's `render`.
  */
 void seedling_view_draw(const seedling_view *view, const seedling_map *map, const seedling_art *art,
-                        const seedling_people *previous, const seedling_state *state,
-                        const seedling_input *input, f32 alpha, const rb_camera2d *camera,
-                        rb_vec2 window, const seedling_texts *texts, rb_renderer *renderer);
+                        const seedling_people *previous, const seedling_people *people,
+                        const seedling_state *state, const seedling_input *input, f32 alpha,
+                        const rb_camera2d *camera, rb_vec2 window, const seedling_texts *texts,
+                        rb_renderer *renderer);
 
 /* From the feet to the top of the head, in units: the customers are all about as tall. */
 #define SEEDLING_CUSTOMER_HEAD 21.0f

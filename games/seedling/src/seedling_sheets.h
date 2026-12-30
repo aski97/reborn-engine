@@ -201,7 +201,10 @@ static const seedling_prop_region SEEDLING_PROPS[SEEDLING_PROP_COUNT] = {
 #define SEEDLING_INK       rb_color_srgb(0.290f, 0.184f, 0.227f, 1.0f)
 #define SEEDLING_INK_FADED rb_color_srgb(0.576f, 0.353f, 0.224f, 1.0f)
 
-/* images/interface.png: panels, buttons, bars, coins, an atlas: each of a size of its own. */
+/*
+ * images/interface.png: panels, buttons, bars, coins, the title's letters and what crosses the
+ * garden behind them, an atlas: each of a size of its own.
+ */
 typedef enum seedling_piece {
     SEEDLING_PIECE_PANEL_PAPER = 0,
     SEEDLING_PIECE_PANEL_WOOD = 1,
@@ -224,7 +227,20 @@ typedef enum seedling_piece {
     SEEDLING_PIECE_BAR_DONE = 18,
     SEEDLING_PIECE_BUBBLE_TAIL_DOWN = 19,
     SEEDLING_PIECE_BUBBLE_TAIL_UP = 20,
-    SEEDLING_PIECE_COUNT = 21,
+    SEEDLING_PIECE_LETTER_S = 21,
+    SEEDLING_PIECE_LETTER_E = 22,
+    SEEDLING_PIECE_LETTER_D = 23,
+    SEEDLING_PIECE_LETTER_L = 24,
+    SEEDLING_PIECE_LETTER_I = 25,
+    SEEDLING_PIECE_LETTER_N = 26,
+    SEEDLING_PIECE_LETTER_G = 27,
+    SEEDLING_PIECE_LETTER_BED = 28,
+    SEEDLING_PIECE_LETTER_SPROUT = 29,
+    SEEDLING_PIECE_BUTTERFLY_OPEN = 30,
+    SEEDLING_PIECE_BUTTERFLY_CLOSED = 31,
+    SEEDLING_PIECE_CLOUD_1 = 32,
+    SEEDLING_PIECE_CLOUD_2 = 33,
+    SEEDLING_PIECE_COUNT = 34,
 } seedling_piece;
 
 /* Where a piece is in the image, and where a frame is cut in nine to be drawn at any size. */
@@ -234,27 +250,40 @@ typedef struct seedling_piece_region {
 } seedling_piece_region;
 
 static const seedling_piece_region SEEDLING_PIECES[SEEDLING_PIECE_COUNT] = {
-    [SEEDLING_PIECE_PANEL_PAPER] = {{21.0f, 21.0f, 7.0f, 7.0f}, {3.0f, 3.0f, 3.0f, 3.0f}},
-    [SEEDLING_PIECE_PANEL_WOOD] = {{0.0f, 0.0f, 21.0f, 21.0f}, {10.0f, 10.0f, 10.0f, 10.0f}},
-    [SEEDLING_PIECE_TITLE_BOARD] = {{0.0f, 21.0f, 11.0f, 10.0f}, {5.0f, 5.0f, 5.0f, 4.0f}},
-    [SEEDLING_PIECE_BUTTON_IDLE] = {{0.0f, 31.0f, 5.0f, 7.0f}, {2.0f, 3.0f, 2.0f, 3.0f}},
-    [SEEDLING_PIECE_BUTTON_FOCUSED] = {{5.0f, 31.0f, 5.0f, 7.0f}, {2.0f, 3.0f, 2.0f, 3.0f}},
-    [SEEDLING_PIECE_BUTTON_HELD] = {{10.0f, 31.0f, 5.0f, 7.0f}, {2.0f, 3.0f, 2.0f, 3.0f}},
-    [SEEDLING_PIECE_BUTTON_DISABLED] = {{15.0f, 31.0f, 5.0f, 7.0f}, {2.0f, 3.0f, 2.0f, 3.0f}},
-    [SEEDLING_PIECE_TAB] = {{0.0f, 38.0f, 5.0f, 5.0f}, {2.0f, 3.0f, 2.0f, 1.0f}},
-    [SEEDLING_PIECE_TAB_SHOWN] = {{5.0f, 38.0f, 5.0f, 5.0f}, {2.0f, 3.0f, 2.0f, 1.0f}},
-    [SEEDLING_PIECE_TAB_FOCUSED] = {{10.0f, 38.0f, 5.0f, 5.0f}, {2.0f, 3.0f, 2.0f, 1.0f}},
-    [SEEDLING_PIECE_TAB_LINE] = {{25.0f, 43.0f, 1.0f, 1.0f}, {0.0f, 0.0f, 0.0f, 0.0f}},
-    [SEEDLING_PIECE_ROW_FOCUSED] = {{15.0f, 38.0f, 5.0f, 5.0f}, {2.0f, 2.0f, 2.0f, 2.0f}},
-    [SEEDLING_PIECE_ROW_HELD] = {{20.0f, 38.0f, 5.0f, 5.0f}, {2.0f, 2.0f, 2.0f, 2.0f}},
-    [SEEDLING_PIECE_SLOT] = {{0.0f, 43.0f, 5.0f, 5.0f}, {2.0f, 2.0f, 2.0f, 2.0f}},
-    [SEEDLING_PIECE_SIGN_BOARD] = {{20.0f, 31.0f, 5.0f, 7.0f}, {2.0f, 2.0f, 2.0f, 3.0f}},
-    [SEEDLING_PIECE_SIGN_POST] = {{21.0f, 0.0f, 4.0f, 11.0f}, {0.0f, 0.0f, 0.0f, 0.0f}},
-    [SEEDLING_PIECE_COIN] = {{11.0f, 21.0f, 10.0f, 10.0f}, {0.0f, 0.0f, 0.0f, 0.0f}},
-    [SEEDLING_PIECE_BAR] = {{21.0f, 43.0f, 3.0f, 3.0f}, {1.0f, 1.0f, 1.0f, 1.0f}},
-    [SEEDLING_PIECE_BAR_DONE] = {{24.0f, 43.0f, 1.0f, 3.0f}, {0.0f, 0.0f, 0.0f, 0.0f}},
-    [SEEDLING_PIECE_BUBBLE_TAIL_DOWN] = {{5.0f, 43.0f, 8.0f, 4.0f}, {0.0f, 0.0f, 0.0f, 0.0f}},
-    [SEEDLING_PIECE_BUBBLE_TAIL_UP] = {{13.0f, 43.0f, 8.0f, 4.0f}, {0.0f, 0.0f, 0.0f, 0.0f}},
+    [SEEDLING_PIECE_PANEL_PAPER] = {{61.0f, 135.0f, 7.0f, 7.0f}, {3.0f, 3.0f, 3.0f, 3.0f}},
+    [SEEDLING_PIECE_PANEL_WOOD] = {{66.0f, 100.0f, 21.0f, 21.0f}, {10.0f, 10.0f, 10.0f, 10.0f}},
+    [SEEDLING_PIECE_TITLE_BOARD] = {{22.0f, 135.0f, 11.0f, 10.0f}, {5.0f, 5.0f, 5.0f, 4.0f}},
+    [SEEDLING_PIECE_BUTTON_IDLE] = {{68.0f, 135.0f, 5.0f, 7.0f}, {2.0f, 3.0f, 2.0f, 3.0f}},
+    [SEEDLING_PIECE_BUTTON_FOCUSED] = {{73.0f, 135.0f, 5.0f, 7.0f}, {2.0f, 3.0f, 2.0f, 3.0f}},
+    [SEEDLING_PIECE_BUTTON_HELD] = {{78.0f, 135.0f, 5.0f, 7.0f}, {2.0f, 3.0f, 2.0f, 3.0f}},
+    [SEEDLING_PIECE_BUTTON_DISABLED] = {{83.0f, 135.0f, 5.0f, 7.0f}, {2.0f, 3.0f, 2.0f, 3.0f}},
+    [SEEDLING_PIECE_TAB] = {{93.0f, 135.0f, 5.0f, 5.0f}, {2.0f, 3.0f, 2.0f, 1.0f}},
+    [SEEDLING_PIECE_TAB_SHOWN] = {{98.0f, 135.0f, 5.0f, 5.0f}, {2.0f, 3.0f, 2.0f, 1.0f}},
+    [SEEDLING_PIECE_TAB_FOCUSED] = {{103.0f, 135.0f, 5.0f, 5.0f}, {2.0f, 3.0f, 2.0f, 1.0f}},
+    [SEEDLING_PIECE_TAB_LINE] = {{20.0f, 146.0f, 1.0f, 1.0f}, {0.0f, 0.0f, 0.0f, 0.0f}},
+    [SEEDLING_PIECE_ROW_FOCUSED] = {{108.0f, 135.0f, 5.0f, 5.0f}, {2.0f, 2.0f, 2.0f, 2.0f}},
+    [SEEDLING_PIECE_ROW_HELD] = {{113.0f, 135.0f, 5.0f, 5.0f}, {2.0f, 2.0f, 2.0f, 2.0f}},
+    [SEEDLING_PIECE_SLOT] = {{118.0f, 135.0f, 5.0f, 5.0f}, {2.0f, 2.0f, 2.0f, 2.0f}},
+    [SEEDLING_PIECE_SIGN_BOARD] = {{88.0f, 135.0f, 5.0f, 7.0f}, {2.0f, 2.0f, 2.0f, 3.0f}},
+    [SEEDLING_PIECE_SIGN_POST] = {{18.0f, 135.0f, 4.0f, 11.0f}, {0.0f, 0.0f, 0.0f, 0.0f}},
+    [SEEDLING_PIECE_COIN] = {{33.0f, 135.0f, 10.0f, 10.0f}, {0.0f, 0.0f, 0.0f, 0.0f}},
+    [SEEDLING_PIECE_BAR] = {{16.0f, 146.0f, 3.0f, 3.0f}, {1.0f, 1.0f, 1.0f, 1.0f}},
+    [SEEDLING_PIECE_BAR_DONE] = {{19.0f, 146.0f, 1.0f, 3.0f}, {0.0f, 0.0f, 0.0f, 0.0f}},
+    [SEEDLING_PIECE_BUBBLE_TAIL_DOWN] = {{0.0f, 146.0f, 8.0f, 4.0f}, {0.0f, 0.0f, 0.0f, 0.0f}},
+    [SEEDLING_PIECE_BUBBLE_TAIL_UP] = {{8.0f, 146.0f, 8.0f, 4.0f}, {0.0f, 0.0f, 0.0f, 0.0f}},
+    [SEEDLING_PIECE_LETTER_S] = {{104.0f, 56.0f, 15.0f, 22.0f}, {0.0f, 0.0f, 0.0f, 0.0f}},
+    [SEEDLING_PIECE_LETTER_E] = {{0.0f, 100.0f, 15.0f, 22.0f}, {0.0f, 0.0f, 0.0f, 0.0f}},
+    [SEEDLING_PIECE_LETTER_D] = {{15.0f, 100.0f, 15.0f, 22.0f}, {0.0f, 0.0f, 0.0f, 0.0f}},
+    [SEEDLING_PIECE_LETTER_L] = {{30.0f, 100.0f, 15.0f, 22.0f}, {0.0f, 0.0f, 0.0f, 0.0f}},
+    [SEEDLING_PIECE_LETTER_I] = {{60.0f, 100.0f, 6.0f, 22.0f}, {0.0f, 0.0f, 0.0f, 0.0f}},
+    [SEEDLING_PIECE_LETTER_N] = {{88.0f, 56.0f, 16.0f, 22.0f}, {0.0f, 0.0f, 0.0f, 0.0f}},
+    [SEEDLING_PIECE_LETTER_G] = {{45.0f, 100.0f, 15.0f, 22.0f}, {0.0f, 0.0f, 0.0f, 0.0f}},
+    [SEEDLING_PIECE_LETTER_BED] = {{0.0f, 122.0f, 130.0f, 13.0f}, {0.0f, 0.0f, 0.0f, 0.0f}},
+    [SEEDLING_PIECE_LETTER_SPROUT] = {{0.0f, 135.0f, 18.0f, 11.0f}, {0.0f, 0.0f, 0.0f, 0.0f}},
+    [SEEDLING_PIECE_BUTTERFLY_OPEN] = {{43.0f, 135.0f, 9.0f, 8.0f}, {0.0f, 0.0f, 0.0f, 0.0f}},
+    [SEEDLING_PIECE_BUTTERFLY_CLOSED] = {{52.0f, 135.0f, 9.0f, 8.0f}, {0.0f, 0.0f, 0.0f, 0.0f}},
+    [SEEDLING_PIECE_CLOUD_1] = {{0.0f, 0.0f, 120.0f, 56.0f}, {0.0f, 0.0f, 0.0f, 0.0f}},
+    [SEEDLING_PIECE_CLOUD_2] = {{0.0f, 56.0f, 88.0f, 44.0f}, {0.0f, 0.0f, 0.0f, 0.0f}},
 };
 
 #endif /* SEEDLING_SHEETS_H */

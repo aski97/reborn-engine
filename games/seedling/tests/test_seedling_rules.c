@@ -1052,7 +1052,7 @@ RB_TEST(seedling_rules, other_numbers_leave_the_garden_as_it_is) {
     RB_EXPECT_NEAR(front(&state)->grown, 0.6f, 1e-3f);
 }
 
-/* A watering that lasts longer from now on waters no plant: who was thirsty still is. */
+/* A watering that lasts longer from now on waters no plant: who was thirsty or dying still is. */
 RB_TEST(seedling_rules, other_numbers_water_no_plant) {
     seedling_state state = planted();
     seedling_cell *cells = state.ground.cells;
@@ -1062,10 +1062,45 @@ RB_TEST(seedling_rules, other_numbers_water_no_plant) {
     longer.watered_seconds = 300.0f;
     seedling_retune(&state, &longer);
     RB_EXPECT(condition(&state) == SEEDLING_CONDITION_THIRSTY);
-    RB_EXPECT(seedling_get_condition(&state.tuning, &cells[6]) == SEEDLING_CONDITION_THIRSTY);
-    /* The one still watered has more of it. */
+    RB_EXPECT(seedling_get_condition(&state.tuning, &cells[6]) == SEEDLING_CONDITION_DYING);
+    /* The one still watered has as large a part of it left. */
     RB_EXPECT(seedling_get_condition(&state.tuning, &cells[8]) == SEEDLING_CONDITION_GROWING);
-    RB_EXPECT_NEAR(cells[8].dry, 10.0f, 0.0f);
+    RB_EXPECT_NEAR(cells[8].dry, 10.0f / TUNING.watered_seconds * 300.0f, 1e-3f);
+}
+
+RB_TEST(seedling_rules, a_garden_left_has_nobody_on_the_road_nor_a_job) {
+    seedling_state state = planted();
+    state.job = (seedling_job){.active = true, .time = 0.1f};
+    state.farmer.walk_time = 0.3f;
+    state.customer_count = 2;
+    seedling_settle(&state);
+    RB_EXPECT(!state.job.active);
+    RB_EXPECT_NEAR(state.farmer.walk_time, 0.0f, 0.0f);
+    RB_EXPECT_EQ_UINT(state.customer_count, 0);
+    RB_EXPECT(front(&state)->plant != SEEDLING_PLANT_NONE);
+}
+
+/* What a save keeps of a plant, whatever the numbers are when it is read. */
+RB_TEST(seedling_rules, a_condition_is_set_as_far_as_it_was) {
+    static const seedling_condition PASSING[] = {
+        SEEDLING_CONDITION_GROWING, SEEDLING_CONDITION_THIRSTY, SEEDLING_CONDITION_DYING};
+    static const f32 PARTS[] = {0.0f, 0.25f, 0.99f};
+    seedling_cell    cell = {.hoed = true, .plant = SEEDLING_PLANT_CARROT, .grown = 0.5f};
+    for (u32 i = 0; i < RB_ARRAY_COUNT(PASSING); ++i) {
+        for (u32 part = 0; part < RB_ARRAY_COUNT(PARTS); ++part) {
+            seedling_set_condition(&TUNING, &cell, PASSING[i], PARTS[part]);
+            RB_EXPECT(seedling_get_condition(&TUNING, &cell) == PASSING[i]);
+            RB_EXPECT_NEAR(seedling_get_condition_part(&TUNING, &cell), PARTS[part], 1e-4f);
+        }
+        /* Whole, it is about to end: not the next one yet. */
+        seedling_set_condition(&TUNING, &cell, PASSING[i], 1.0f);
+        RB_EXPECT(seedling_get_condition(&TUNING, &cell) == PASSING[i]);
+    }
+    seedling_set_condition(&TUNING, &cell, SEEDLING_CONDITION_DEAD, 0.0f);
+    RB_EXPECT(cell.dead);
+    RB_EXPECT_NEAR(seedling_get_condition_part(&TUNING, &cell), 0.0f, 0.0f);
+    seedling_set_condition(&TUNING, &cell, SEEDLING_CONDITION_RIPE, 0.0f);
+    RB_EXPECT(seedling_get_condition(&TUNING, &cell) == SEEDLING_CONDITION_RIPE);
 }
 
 /* ============================================================================

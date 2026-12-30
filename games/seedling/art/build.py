@@ -14,6 +14,7 @@ What to change:
     interface.txt its panels, buttons, bars and coins
     garden.txt    the map: the ground, what stands on it, the places
     shapes.py     what is drawn by code: the ground's tiles, the trees, the buildings
+    title.py      the game's name, and what crosses the garden behind it
 
 What it writes, never changed by hand:
     ../assets/images/{tiles,farmer,customers,props,font,interface}.png
@@ -31,6 +32,7 @@ import pathlib
 import random
 
 import shapes
+import title
 from canvas import Canvas, ico, read_palette
 from shapes import CELL, E, N, PROP_BELOW, PROP_HEIGHT, PROP_WIDTH, S, W
 
@@ -559,7 +561,10 @@ static const seedling_prop_region SEEDLING_PROPS[SEEDLING_PROP_COUNT] = {{
 #define SEEDLING_INK       {color(*INK)}
 #define SEEDLING_INK_FADED {color(*INK_FADED)}
 
-/* images/interface.png: panels, buttons, bars, coins, an atlas: each of a size of its own. */
+/*
+ * images/interface.png: panels, buttons, bars, coins, the title's letters and what crosses the
+ * garden behind them, an atlas: each of a size of its own.
+ */
 typedef enum seedling_piece {{
 {values("PIECE", pieces, f"    SEEDLING_PIECE_COUNT = {len(pieces)},")}
 }} seedling_piece;
@@ -663,7 +668,7 @@ def main():
     named = list(tiles)
     farmer = read_people(ART / "farmer.txt", palette, FARMER_CELLS)
     customers = read_people(ART / "customers.txt", palette, CUSTOMER_CELLS)
-    pieces = read_pieces(ART / "interface.txt", palette)
+    pieces = {**read_pieces(ART / "interface.txt", palette), **title.pieces(palette)}
     font, font_characters = read_font(ART / "font.txt")
     interface, piece_spots = pack([piece for piece, _ in pieces.values()])
     grid, places = read_garden(ART / "garden.txt")

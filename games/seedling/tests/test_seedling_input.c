@@ -1104,3 +1104,94 @@ RB_TEST(seedling_input, the_menu_stays_inside_the_window) {
     seedling_input_menu(&at.input, &at.state, &at.camera, (rb_vec2){0.0f, 0.0f}, &at.texts, &menu);
     RB_EXPECT(menu.layout.unit >= 1.0f && menu.list.count == 3);
 }
+
+/* ============================================================================
+ * Around the game
+ * ========================================================================== */
+
+/* As `tap`, for what the pages around the game ask for. */
+static seedling_request_type press_page(scene *at, rb_key key) {
+    rb_arena_reset(&at->frame);
+    seedling_request_type asked = SEEDLING_REQUEST_NONE;
+    const rb_event_type   types[] = {RB_EVENT_KEY_PRESSED, RB_EVENT_KEY_RELEASED};
+    for (u32 i = 0; i < RB_ARRAY_COUNT(types); ++i) {
+        rb_event         event = {types[i], .key = {.key = key}};
+        seedling_request request = seedling_input_event(&at->input, &event, &at->state, &at->camera,
+                                                        at->window, &at->texts);
+        asked = request.type != SEEDLING_REQUEST_NONE ? request.type : asked;
+    }
+    return asked;
+}
+
+RB_TEST(seedling_input, esc_opens_the_pause_and_closes_it) {
+    static scene at;
+    scene_start(&at);
+    at.state.job.active = true; /* a job does not hold it back */
+    RB_EXPECT(press_page(&at, RB_KEY_ESCAPE) == SEEDLING_REQUEST_NONE);
+    RB_EXPECT(at.input.screen == SEEDLING_SCREEN_PAUSE);
+    RB_EXPECT(press_page(&at, RB_KEY_ESCAPE) == SEEDLING_REQUEST_NONE);
+    RB_EXPECT(at.input.screen == SEEDLING_SCREEN_GARDEN);
+    press_page(&at, RB_KEY_ESCAPE);
+    RB_EXPECT(press_page(&at, RB_KEY_ENTER) == SEEDLING_REQUEST_NONE); /* on what goes on */
+    RB_EXPECT(at.input.screen == SEEDLING_SCREEN_GARDEN);
+    press_page(&at, RB_KEY_ESCAPE);
+    press_page(&at, RB_KEY_DOWN);
+    RB_EXPECT(press_page(&at, RB_KEY_ENTER) == SEEDLING_REQUEST_TITLE);
+}
+
+/* The click that comes back to the window finds the pause still there. */
+RB_TEST(seedling_input, a_window_left_pauses_the_garden) {
+    static scene        at;
+    seedling_action     action;
+    const rb_event_type left[] = {RB_EVENT_WINDOW_FOCUS_LOST, RB_EVENT_WINDOW_MINIMIZED};
+    for (u32 i = 0; i < RB_ARRAY_COUNT(left); ++i) {
+        scene_start(&at);
+        send(&at, (rb_event){.type = left[i]}, &action);
+        RB_EXPECT(at.input.screen == SEEDLING_SCREEN_PAUSE);
+        RB_EXPECT(!click(&at, (rb_vec2){2.0f, 2.0f}, &action));
+        RB_EXPECT(at.input.screen == SEEDLING_SCREEN_PAUSE);
+    }
+    /* In the menu the time already stands still. */
+    scene_start(&at);
+    at.input.screen = SEEDLING_SCREEN_MENU;
+    send(&at, (rb_event){.type = RB_EVENT_WINDOW_FOCUS_LOST}, &action);
+    RB_EXPECT(at.input.screen == SEEDLING_SCREEN_MENU);
+}
+
+RB_TEST(seedling_input, the_title_opens_on_the_garden_there_is) {
+    static scene at;
+    scene_start(&at);
+    at.input.choice = (seedling_action){.type = SEEDLING_ACTION_PLANT};
+    seedling_input_open_title(&at.input, SEEDLING_SAVED_GAME);
+    RB_EXPECT(at.input.choice.type == SEEDLING_ACTION_HOE);
+    press_page(&at, RB_KEY_ESCAPE); /* there is nothing to go back to */
+    RB_EXPECT(at.input.screen == SEEDLING_SCREEN_TITLE);
+    RB_EXPECT(press_page(&at, RB_KEY_ENTER) == SEEDLING_REQUEST_CONTINUE);
+    RB_EXPECT(at.input.screen == SEEDLING_SCREEN_GARDEN);
+
+    seedling_input_open_title(&at.input, SEEDLING_SAVED_NOTHING);
+    RB_EXPECT(press_page(&at, RB_KEY_ENTER) == SEEDLING_REQUEST_NEW);
+    RB_EXPECT(at.input.screen == SEEDLING_SCREEN_GARDEN);
+
+    seedling_input_open_title(&at.input, SEEDLING_SAVED_LOST);
+    press_page(&at, RB_KEY_DOWN);
+    RB_EXPECT(press_page(&at, RB_KEY_ENTER) == SEEDLING_REQUEST_QUIT);
+}
+
+RB_TEST(seedling_input, a_garden_is_not_lost_for_a_press_too_many) {
+    static scene at;
+    scene_start(&at);
+    seedling_input_open_title(&at.input, SEEDLING_SAVED_COPY);
+    press_page(&at, RB_KEY_DOWN);
+    RB_EXPECT(press_page(&at, RB_KEY_ENTER) == SEEDLING_REQUEST_NONE);
+    RB_EXPECT(at.input.screen == SEEDLING_SCREEN_CONFIRM);
+    RB_EXPECT(press_page(&at, RB_KEY_ENTER) == SEEDLING_REQUEST_NONE); /* on what keeps it */
+    RB_EXPECT(at.input.screen == SEEDLING_SCREEN_TITLE);
+    press_page(&at, RB_KEY_ENTER);
+    press_page(&at, RB_KEY_ESCAPE);
+    RB_EXPECT(at.input.screen == SEEDLING_SCREEN_TITLE);
+    press_page(&at, RB_KEY_ENTER);
+    press_page(&at, RB_KEY_UP);
+    RB_EXPECT(press_page(&at, RB_KEY_ENTER) == SEEDLING_REQUEST_NEW);
+    RB_EXPECT(at.input.screen == SEEDLING_SCREEN_GARDEN);
+}

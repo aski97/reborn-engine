@@ -1,0 +1,438 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/* The garden to a JSON document and back, the file and its copy. */
+#include "seedling_save.h"
+
+#include <math.h>
+
+#include <reborn/core/assert.h>
+#include <reborn/core/log.h>
+
+#include "seedling_names.h"
+
+/* Under the saves root: <user data>/reborn/seedling/, or --save-dir. */
+#define SAVE_FILE RB_STRING("save.json")
+#define SAVE_COPY RB_STRING("save.backup.json")
+
+/*
+ * Written first in the file. It changes only when a key changes meaning: a
+ * key added reads as its default from older files.
+ */
+#define SAVE_VERSION 1u
+
+/* ============================================================================
+ * Names
+ * ========================================================================== */
+
+/* By name in the file, not by number: more plants or tools may come between these. */
+typedef rb_string (*save_name)(u32 value);
+
+static rb_string save_plant(u32 value) {
+    return seedling_plant_name((seedling_plant)value);
+}
+
+static rb_string save_tool(u32 value) {
+    return seedling_tool_name((seedling_tool)value);
+}
+
+static rb_string save_building(u32 value) {
+    return seedling_building_name((seedling_building)value);
+}
+
+static rb_string save_condition(u32 value) {
+    return seedling_condition_name((seedling_condition)value);
+}
+
+static rb_string save_facing(u32 value) {
+    return seedling_facing_name((seedling_facing)value);
+}
+
+/* The value from `first` to before `count` whose name is in `json`; `other` when none is. */
+static u32 save_find_name(const rb_json_value *json, save_name name, u32 first, u32 count,
+                          u32 other) {
+    rb_string text = rb_json_get_string(json, RB_STRING(""));
+    for (u32 i = first; i < count; ++i) {
+        if (rb_string_equals(text, name(i))) {
+            return i;
+        }
+    }
+    return other;
+}
+
+/* ============================================================================
+ * Writing
+ * ========================================================================== */
+
+/* An object with a count for each name; the first value, "none", has none. */
+static void save_write_counts(rb_json_writer *writer, rb_string key, save_name name, u32 count,
+                              const u32 *counts) {
+    rb_json_write_object_begin(writer, key);
+    for (u32 i = 1; i < count; ++i) {
+        rb_json_write_u64(writer, name(i), counts[i]);
+    }
+    rb_json_write_object_end(writer);
+}
+
+static void save_write_spot(rb_json_writer *writer, seedling_spot spot) {
+    rb_json_write_i64(writer, RB_STRING("x"), spot.x);
+    rb_json_write_i64(writer, RB_STRING("y"), spot.y);
+}
+
+/* The lots whose fence is gone. */
+static void save_write_lots(rb_json_writer *writer, const seedling_ground *ground,
+                            const seedling_ground *map) {
+    const seedling_land *land = &map->land;
+    rb_json_write_array_begin(writer, RB_STRING("lots"));
+    for (u32 i = 0; i < map->width * map->height; ++i) {
+        if (!map->cells[i].closed || ground->cells[i].closed) {
+            continue;
+        }
+        seedling_spot spot = {(i32)(i % map->width), (i32)(i / map->width)};
+        seedling_spot lot = seedling_lot_at(map, spot);
+        /* Once each: at its first cell. */
+        if (spot.x == land->first.x + lot.x * land->width &&
+            spot.y == land->first.y + lot.y * land->height) {
+            rb_json_write_object_begin(writer, RB_STRING_NONE);
+            save_write_spot(writer, lot);
+            rb_json_write_object_end(writer);
+        }
+    }
+    rb_json_write_array_end(writer);
+}
+
+/*
+ * Four decimals of what goes from 0 to 1: a hundredth of a second of a plant's life. More would be
+ * noise to read, and time in the step that saves. Never up: a plant about to ripen is not ripe.
+ */
+static f32 save_part(f32 part) {
+    return floorf(part * 10000.0f) / 10000.0f;
+}
+
+static void save_write_plant(rb_json_writer *writer, const seedling_tuning *tuning,
+                             const seedling_cell *cell) {
+    seedling_condition condition = seedling_get_condition(tuning, cell);
+    rb_json_write_string(writer, RB_STRING("plant"), seedling_plant_name(cell->plant));
+    rb_json_write_f32(writer, RB_STRING("grown"), save_part(cell->grown));
+    rb_json_write_string(writer, RB_STRING("condition"), seedling_condition_name(condition));
+    if (condition != SEEDLING_CONDITION_DEAD && condition != SEEDLING_CONDITION_RIPE) {
+        rb_json_write_f32(writer, RB_STRING("part"),
+                          save_part(seedling_get_condition_part(tuning, cell)));
+    }
+}
+
+/* What the game made of the map's cells, those it left alone apart. */
+static void save_write_cells(rb_json_writer *writer, const seedling_state *state,
+                             const seedling_ground *map) {
+    rb_json_write_array_begin(writer, RB_STRING("cells"));
+    for (u32 i = 0; i < map->width * map->height; ++i) {
+        const seedling_cell *cell = &state->ground.cells[i];
+        bool                 cleared = map->cells[i].obstacle != SEEDLING_OBSTACLE_NONE &&
+                                       cell->obstacle == SEEDLING_OBSTACLE_NONE;
+        if (!cleared && !cell->hoed && !cell->wild) {
+            continue;
+        }
+        rb_json_write_object_begin(writer, RB_STRING_NONE);
+        save_write_spot(writer, (seedling_spot){(i32)(i % map->width), (i32)(i / map->width)});
+        if (cleared) {
+            rb_json_write_bool(writer, RB_STRING("cleared"), true);
+        }
+        if (cell->hoed) {
+            rb_json_write_bool(writer, RB_STRING("hoed"), true);
+        }
+        if (cell->wild) {
+            rb_json_write_bool(writer, RB_STRING("wild_seeds"), true);
+        }
+        if (cell->building != SEEDLING_BUILDING_NONE) {
+            rb_json_write_string(writer, RB_STRING("building"),
+                                 seedling_building_name(cell->building));
+        }
+        if (cell->plant != SEEDLING_PLANT_NONE) {
+            save_write_plant(writer, &state->tuning, cell);
+        }
+        rb_json_write_object_end(writer);
+    }
+    rb_json_write_array_end(writer);
+}
+
+void seedling_save_write(const seedling_state *state, const seedling_ground *map,
+                         rb_json_writer *writer) {
+    RB_ASSERT(state != NULL && map != NULL && writer != NULL);
+    RB_ASSERT(state->ground.width == map->width && state->ground.height == map->height);
+    rb_json_write_object_begin(writer, RB_STRING_NONE);
+    rb_json_write_u64(writer, RB_STRING("version"), SAVE_VERSION);
+    rb_json_write_u64(writer, RB_STRING("money"), state->money);
+
+    rb_json_write_object_begin(writer, RB_STRING("farmer"));
+    rb_json_write_f32(writer, RB_STRING("x"), state->farmer.position.x);
+    rb_json_write_f32(writer, RB_STRING("y"), state->farmer.position.y);
+    rb_json_write_string(writer, RB_STRING("facing"), seedling_facing_name(state->farmer.facing));
+    rb_json_write_object_end(writer);
+
+    rb_json_write_u64(writer, RB_STRING("water"), state->water);
+    save_write_counts(writer, RB_STRING("tools"), save_tool, SEEDLING_TOOL_COUNT, state->tools);
+    save_write_counts(writer, RB_STRING("seeds"), save_plant, SEEDLING_PLANT_COUNT, state->seeds);
+    save_write_counts(writer, RB_STRING("harvest"), save_plant, SEEDLING_PLANT_COUNT,
+                      state->harvest);
+    save_write_counts(writer, RB_STRING("buildings"), save_building, SEEDLING_BUILDING_COUNT,
+                      state->buildings);
+
+    rb_json_write_object_begin(writer, RB_STRING("unlocked"));
+    for (u32 plant = SEEDLING_PLANT_NONE + 1; plant < SEEDLING_PLANT_COUNT; ++plant) {
+        rb_json_write_bool(writer, save_plant(plant), state->unlocked[plant]);
+    }
+    rb_json_write_object_end(writer);
+
+    rb_json_write_object_begin(writer, RB_STRING("stall"));
+    rb_json_write_u64(writer, RB_STRING("level"), state->stall_level + 1u);
+    rb_json_write_bool(writer, RB_STRING("open"), state->stall_open);
+    save_write_counts(writer, RB_STRING("shelves"), save_plant, SEEDLING_PLANT_COUNT,
+                      state->shelves);
+    rb_json_write_object_end(writer);
+
+    save_write_lots(writer, &state->ground, map);
+    save_write_cells(writer, state, map);
+    rb_json_write_object_end(writer);
+}
+
+/* ============================================================================
+ * Reading
+ * ========================================================================== */
+
+static u32 save_read_count(const rb_json_value *object, rb_string key, u32 other, u32 most) {
+    u32 count = rb_json_get_u32(rb_json_find(object, key), other);
+    return count < most ? count : most;
+}
+
+static void save_read_counts(const rb_json_value *object, save_name name, u32 count, u32 *out) {
+    for (u32 i = 1; i < count; ++i) {
+        out[i] = save_read_count(object, name(i), out[i], SEEDLING_MOST);
+    }
+}
+
+static void save_read_farmer(const rb_json_value *json, seedling_state *out) {
+    const seedling_ground *ground = &out->ground;
+    seedling_farmer       *farmer = &out->farmer;
+    rb_vec2                at = {rb_json_get_f32(rb_json_find(json, RB_STRING("x")), -1.0f),
+                                 rb_json_get_f32(rb_json_find(json, RB_STRING("y")), -1.0f)};
+    /* Outside the garden, or where the map has now a wall, it would be stuck: back to the start. */
+    bool inside = at.x >= 0.0f && at.x < (f32)ground->width * SEEDLING_CELL && at.y >= 0.0f &&
+                  at.y < (f32)ground->height * SEEDLING_CELL;
+    if (inside && !seedling_is_solid(ground, (seedling_spot){(i32)(at.x / SEEDLING_CELL),
+                                                             (i32)(at.y / SEEDLING_CELL)})) {
+        farmer->position = at;
+    }
+    farmer->facing = (seedling_facing)save_find_name(rb_json_find(json, RB_STRING("facing")),
+                                                     save_facing, SEEDLING_FACING_DOWN,
+                                                     SEEDLING_FACING_RIGHT + 1u, farmer->facing);
+}
+
+static void save_read_goods(const rb_json_value *root, seedling_state *out) {
+    out->money = save_read_count(root, RB_STRING("money"), out->money, SEEDLING_MOST);
+    const rb_json_value *tools = rb_json_find(root, RB_STRING("tools"));
+    for (u32 tool = SEEDLING_TOOL_HANDS + 1; tool < SEEDLING_TOOL_COUNT; ++tool) {
+        out->tools[tool] = save_read_count(tools, save_tool(tool), out->tools[tool],
+                                           seedling_tool_top_level((seedling_tool)tool));
+    }
+    if (out->tools[SEEDLING_TOOL_CAN] == 0) {
+        out->tools[SEEDLING_TOOL_CAN] = 1; /* never without one */
+    }
+    out->water = save_read_count(root, RB_STRING("water"), out->water, seedling_can_room(out));
+    save_read_counts(rb_json_find(root, RB_STRING("seeds")), save_plant, SEEDLING_PLANT_COUNT,
+                     out->seeds);
+    save_read_counts(rb_json_find(root, RB_STRING("harvest")), save_plant, SEEDLING_PLANT_COUNT,
+                     out->harvest);
+    save_read_counts(rb_json_find(root, RB_STRING("buildings")), save_building,
+                     SEEDLING_BUILDING_COUNT, out->buildings);
+    const rb_json_value *unlocked = rb_json_find(root, RB_STRING("unlocked"));
+    for (u32 plant = SEEDLING_PLANT_NONE + 1; plant < SEEDLING_PLANT_COUNT; ++plant) {
+        out->unlocked[plant] = out->unlocked[plant] ||
+                               rb_json_get_bool(rb_json_find(unlocked, save_plant(plant)), false);
+    }
+
+    const rb_json_value *stall = rb_json_find(root, RB_STRING("stall"));
+    u32 level = save_read_count(stall, RB_STRING("level"), 1, SEEDLING_STALL_LEVELS);
+    out->stall_level = level > 0 ? level - 1 : 0;
+    save_read_counts(rb_json_find(stall, RB_STRING("shelves")), save_plant, SEEDLING_PLANT_COUNT,
+                     out->shelves);
+    out->stall_open = seedling_count_shelved(out) > 0 &&
+                      rb_json_get_bool(rb_json_find(stall, RB_STRING("open")), false);
+}
+
+/* False when it has no place there: outside the garden, or on what is not to be worked. */
+static bool save_read_cell(const rb_json_value *json, seedling_state *out) {
+    seedling_ground *ground = &out->ground;
+    i64              x = rb_json_get_i64(rb_json_find(json, RB_STRING("x")), -1);
+    i64              y = rb_json_get_i64(rb_json_find(json, RB_STRING("y")), -1);
+    if (x < 0 || y < 0 || x >= (i64)ground->width || y >= (i64)ground->height) {
+        return false;
+    }
+    seedling_cell *cell = &ground->cells[(u32)y * ground->width + (u32)x];
+    if (cell->solid || cell->closed) {
+        return false;
+    }
+    if (cell->place == SEEDLING_PLACE_MEADOW) {
+        cell->wild = rb_json_get_bool(rb_json_find(json, RB_STRING("wild_seeds")), false);
+        return true;
+    }
+    if (cell->place != SEEDLING_PLACE_LAND) {
+        return false;
+    }
+    cell->hoed = rb_json_get_bool(rb_json_find(json, RB_STRING("hoed")), false);
+    if (cell->hoed || rb_json_get_bool(rb_json_find(json, RB_STRING("cleared")), false)) {
+        cell->obstacle = SEEDLING_OBSTACLE_NONE;
+    }
+    if (!cell->hoed) {
+        return true;
+    }
+    cell->building = (seedling_building)save_find_name(
+        rb_json_find(json, RB_STRING("building")), save_building, SEEDLING_BUILDING_NONE + 1u,
+        SEEDLING_BUILDING_COUNT, SEEDLING_BUILDING_NONE);
+    u32 plant = save_find_name(rb_json_find(json, RB_STRING("plant")), save_plant,
+                               SEEDLING_PLANT_NONE + 1u, SEEDLING_PLANT_COUNT, SEEDLING_PLANT_NONE);
+    if (plant == SEEDLING_PLANT_NONE || cell->building != SEEDLING_BUILDING_NONE) {
+        return true;
+    }
+    cell->plant = (seedling_plant)plant;
+    cell->grown =
+        rb_clamp(rb_json_get_f32(rb_json_find(json, RB_STRING("grown")), 0.0f), 0.0f, 1.0f);
+    /* Without a condition it is thirsty, as one just planted. */
+    seedling_set_condition(&out->tuning, cell,
+                           (seedling_condition)save_find_name(
+                               rb_json_find(json, RB_STRING("condition")), save_condition,
+                               SEEDLING_CONDITION_GROWING, SEEDLING_CONDITION_RIPE + 1u,
+                               SEEDLING_CONDITION_THIRSTY),
+                           rb_json_get_f32(rb_json_find(json, RB_STRING("part")), 0.0f));
+    return true;
+}
+
+bool seedling_save_read(const rb_json_value *root, const seedling_tuning *tuning,
+                        const seedling_ground *map, rb_vec2 start, u64 seed, seedling_state *out) {
+    seedling_start(out, tuning, map, start, seed);
+    u32 version = rb_json_get_u32(rb_json_find(root, RB_STRING("version")), 0);
+    if (version == 0 || version > SAVE_VERSION) {
+        RB_LOG_ERROR("Save: %s", version == 0 ? "it has no version: it is not one of the game's"
+                                              : "it is of a later version of the game");
+        return false;
+    }
+    save_read_goods(root, out);
+    /* The lots before their cells, and those before the farmer, who may stand on one. */
+    for (const rb_json_value *lot = rb_json_first(rb_json_find(root, RB_STRING("lots")));
+         lot != NULL; lot = rb_json_next(lot)) {
+        i64 x = rb_json_get_i64(rb_json_find(lot, RB_STRING("x")), 0);
+        i64 y = rb_json_get_i64(rb_json_find(lot, RB_STRING("y")), 0);
+        if (x < -(i64)map->width || x > (i64)map->width || y < -(i64)map->height ||
+            y > (i64)map->height || !seedling_open_lot(out, (seedling_spot){(i32)x, (i32)y})) {
+            RB_LOG_WARN("Save: there is no lot to buy at %lld, %lld", (long long)x, (long long)y);
+        }
+    }
+    u32 lost = 0;
+    for (const rb_json_value *cell = rb_json_first(rb_json_find(root, RB_STRING("cells")));
+         cell != NULL; cell = rb_json_next(cell)) {
+        lost += save_read_cell(cell, out) ? 0u : 1u;
+    }
+    if (lost > 0) {
+        RB_LOG_WARN("Save: %u cells are not where the map has soil, left out", lost);
+    }
+    save_read_farmer(rb_json_find(root, RB_STRING("farmer")), out);
+    return true;
+}
+
+/* ============================================================================
+ * Files
+ * ========================================================================== */
+
+rb_string seedling_saved_name(seedling_saved saved) {
+    switch (saved) {
+    case SEEDLING_SAVED_NOTHING:
+        return RB_STRING("nothing");
+    case SEEDLING_SAVED_GAME:
+        return RB_STRING("game");
+    case SEEDLING_SAVED_COPY:
+        return RB_STRING("copy");
+    case SEEDLING_SAVED_LOST:
+        return RB_STRING("lost");
+    }
+    return RB_STRING("unknown");
+}
+
+/* How a file was found. */
+typedef enum save_found {
+    SAVE_FOUND_NONE,
+    SAVE_FOUND_GOOD,
+    SAVE_FOUND_BAD, /* logged */
+} save_found;
+
+/* `bytes`, to be freed, only when it is good. */
+static save_found save_read_file(rb_string path, const seedling_tuning *tuning,
+                                 const seedling_ground *map, rb_vec2 start, u64 seed,
+                                 seedling_state *out, rb_file_data *bytes) {
+    rb_file_read_desc file = {
+        .root = RB_FILE_ROOT_SAVES, .max_size = SEEDLING_SAVE_MAX, .optional = true};
+    if (!rb_file_read(path, &file, bytes)) {
+        return SAVE_FOUND_BAD;
+    }
+    if (bytes->bytes == NULL) {
+        return SAVE_FOUND_NONE;
+    }
+    rb_json_doc *doc =
+        rb_json_parse(rb_file_data_get_text(bytes), &(rb_json_parse_desc){.name = path});
+    bool good =
+        doc != NULL && seedling_save_read(rb_json_get_root(doc), tuning, map, start, seed, out);
+    rb_json_free(doc);
+    if (!good) {
+        rb_file_data_free(bytes);
+        return SAVE_FOUND_BAD;
+    }
+    RB_LOG_INFO("Save: money %u, %u lots, from \"" RB_STRING_FMT "\"", out->money, out->lots_bought,
+                RB_STRING_ARG(path));
+    return SAVE_FOUND_GOOD;
+}
+
+seedling_saved seedling_save_load(const seedling_tuning *tuning, const seedling_ground *map,
+                                  rb_vec2 start, u64 seed, seedling_state *out) {
+    RB_ASSERT(tuning != NULL && map != NULL && out != NULL);
+    rb_file_data bytes;
+    save_found   save = save_read_file(SAVE_FILE, tuning, map, start, seed, out, &bytes);
+    if (save == SAVE_FOUND_GOOD) {
+        /* Only of one that was read: a damaged one must not take the good copy's place. */
+        rb_file_write(SAVE_COPY, bytes.bytes, bytes.size,
+                      &(rb_file_write_desc){.root = RB_FILE_ROOT_SAVES, .background = true});
+        rb_file_data_free(&bytes);
+        return SEEDLING_SAVED_GAME;
+    }
+    save_found copy = save_read_file(SAVE_COPY, tuning, map, start, seed, out, &bytes);
+    if (copy == SAVE_FOUND_GOOD) {
+        rb_file_data_free(&bytes);
+        RB_LOG_WARN("Save: \"" RB_STRING_FMT "\" is %s, its copy is used", RB_STRING_ARG(SAVE_FILE),
+                    save == SAVE_FOUND_NONE ? "not there" : "damaged");
+        return SEEDLING_SAVED_COPY;
+    }
+    seedling_start(out, tuning, map, start, seed);
+    if (save == SAVE_FOUND_NONE && copy == SAVE_FOUND_NONE) {
+        RB_LOG_INFO("Save: none yet, a first run");
+        return SEEDLING_SAVED_NOTHING;
+    }
+    return SEEDLING_SAVED_LOST;
+}
+
+bool seedling_save_store(const seedling_state *state, const seedling_ground *map) {
+    rb_json_writer *writer = rb_json_writer_create(
+        &(rb_json_writer_desc){.capacity = SEEDLING_SAVE_MAX, .pretty = true});
+    if (writer == NULL) {
+        RB_LOG_ERROR("Save: no memory to write \"" RB_STRING_FMT "\"", RB_STRING_ARG(SAVE_FILE));
+        return false;
+    }
+    seedling_save_write(state, map, writer);
+    /* In the background: the farmer walks on while the disk takes its time. */
+    bool ok = rb_json_write_file(
+        writer, SAVE_FILE, &(rb_file_write_desc){.root = RB_FILE_ROOT_SAVES, .background = true});
+    rb_json_writer_destroy(writer);
+    if (ok) {
+        RB_LOG_INFO("Save: money %u, %u lots, to \"" RB_STRING_FMT "\"", state->money,
+                    state->lots_bought, RB_STRING_ARG(SAVE_FILE));
+    }
+    return ok;
+}

@@ -211,7 +211,15 @@ Seedling's shop and a settings page in each game
 - [x] Seedling's texts in both, tests that compare them and measure whether each fits its place
 - [ ] The system's language, asked of the engine; the choice on Seedling's settings page, with that page
 
-**The rest of the game**
+**The rest of the game**, in this order
+- [x] Save, title and pause
+  - [x] The garden saved by itself, a copy for when the file is damaged; read with other numbers, a
+        plant is as far as it was
+  - [x] A title over the player's own garden, alive; a new garden asked twice; the pause
+- [ ] Settings, from the title and the pause: volumes, full screen, the language, the system's at the
+      first start
+- [ ] A save that failed (a full disk) told to the player, not only to the log: the outcome of a file
+      written in the background (ADR 0077)
 - [ ] The beginning, a short animated scene when a new game starts: a stall shut for years, that
       people still slow down for, and the farmer who opens it again. Skipped with Space, its text
       read again from the pause
@@ -220,13 +228,9 @@ Seedling's shop and a settings page in each game
 - [ ] Hints that say what to do and not only what is missing, the farmer talking to itself in a box at
       the top (the can is empty, it is filled at the well): the first two times for each reason, and
       for what is new (the first thirsty plant, the first harvest to sell)
-- [ ] Title, pause, settings, save, commands, icon, README, replay session, package
-- [ ] The save read with other numbers than it was written with: a watering that lasts longer must not
-      water the plants that were thirsty, as `seedling.retune` takes care of
-- [ ] A save that failed (a full disk) told to the player, not only to the log: the outcome of a file
-      written in the background (ADR 0077)
 - [ ] Sounds, and music in the background, once the rest is there: the first game with music (see
       Audio in the backlog)
+- [ ] README, icon, package, the replay session whole
 - [ ] Played by a few agents before the release: where one gets stuck, what is not understood
 - [ ] To weigh when Seedling has them, as Blink and Orbit each write their own: which effect gives up
       its place when all are taken, and how a JSON file is read and written (missing, damaged, in the

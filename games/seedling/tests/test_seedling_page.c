@@ -71,6 +71,52 @@ static bool is_inside(rb_rect in, rb_rect out) {
 }
 
 /* ============================================================================
+ * Around the game
+ * ========================================================================== */
+
+static seedling_page title_of(scene *at, seedling_saved saved) {
+    seedling_page page;
+    rb_arena_reset(&at->frame);
+    seedling_page_make_title(saved, &at->layout, &at->texts, &page);
+    return page;
+}
+
+RB_TEST(seedling_page, the_title_goes_on_only_with_a_garden_there_is) {
+    static scene at;
+    scene_start(&at);
+    seedling_page page = title_of(&at, SEEDLING_SAVED_NOTHING);
+    RB_EXPECT(!can(&page, "continue") && can(&page, "new") && can(&page, "quit"));
+    RB_EXPECT_EQ_UINT(page.says.length, 0);
+    page = title_of(&at, SEEDLING_SAVED_GAME);
+    RB_EXPECT(can(&page, "continue"));
+    RB_EXPECT_EQ_UINT(page.says.length, 0);
+    page = title_of(&at, SEEDLING_SAVED_COPY);
+    RB_EXPECT(can(&page, "continue"));
+    RB_EXPECT(page.says.length > 0);
+    page = title_of(&at, SEEDLING_SAVED_LOST);
+    RB_EXPECT(!can(&page, "continue"));
+    RB_EXPECT(page.says.length > 0);
+}
+
+/* The name over the page, both whole in the window: smaller when it is low. */
+RB_TEST(seedling_page, the_title_is_whole_in_every_window) {
+    static scene at;
+    scene_start(&at);
+    const rb_vec2 windows[] = {{320.0f, 180.0f}, {640.0f, 360.0f}, {1024.0f, 768.0f}};
+    for (u32 i = 0; i < RB_ARRAY_COUNT(windows); ++i) {
+        at.layout = (rb_ui_layout){
+            .window = windows[i], .center = rb_vec2_scale(windows[i], 0.5f), .unit = 1.0f};
+        seedling_page page = title_of(&at, SEEDLING_SAVED_GAME);
+        rb_rect       window = {0.0f, 0.0f, windows[i].x, windows[i].y};
+        RB_EXPECT(is_inside(page.logo, window) && is_inside(page.box, window));
+        RB_EXPECT(page.logo.y + page.logo.height <= page.box.y);
+        for (u32 b = 0; b < page.list.count; ++b) {
+            RB_EXPECT(is_inside(page.list.items[b].rect, page.box));
+        }
+    }
+}
+
+/* ============================================================================
  * The stall
  * ========================================================================== */
 

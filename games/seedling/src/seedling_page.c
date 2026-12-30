@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-/* Where everything on the two pages goes, and what the wares are called. */
+/* Where everything on the pages goes, and what the wares are called. */
 #include "seedling_page.h"
 
 #include <math.h>
@@ -116,6 +116,110 @@ const rb_ui_widget *seedling_page_find_near(const seedling_page *page, rb_vec2 p
         }
     }
     return near;
+}
+
+/* ============================================================================
+ * Around the game
+ * ========================================================================== */
+
+/* In units: as wide as the longest label asks. */
+#define AROUND_WIDTH        140.0f
+#define AROUND_WORDS_HEIGHT 36.0f /* three lines */
+
+/* A button of a column, as wide as the page. */
+typedef struct around_button {
+    rb_string name;
+    u32       action;
+    rb_string key; /* of its label */
+} around_button;
+
+static f32 around_height(rb_string says, u32 count) {
+    f32 words = says.length > 0 ? AROUND_WORDS_HEIGHT + PAGE_GAP : 0.0f;
+    return words + (f32)count * (PAGE_BUTTON_HEIGHT + PAGE_GAP) - PAGE_GAP;
+}
+
+/* What it says, if anything, then its buttons one under the other. */
+static void around_fill(rb_rect inside, rb_string says, const around_button *buttons, u32 count,
+                        const seedling_texts *texts, seedling_page *out) {
+    const rb_ui_layout *layout = &out->layout;
+    if (says.length > 0) {
+        out->says = says;
+        out->words =
+            rb_ui_layout_cut(layout, &inside, RB_UI_SIDE_TOP, AROUND_WORDS_HEIGHT, PAGE_GAP);
+    }
+    for (u32 i = 0; i < count; ++i) {
+        rb_rect rect =
+            rb_ui_layout_cut(layout, &inside, RB_UI_SIDE_TOP, PAGE_BUTTON_HEIGHT, PAGE_GAP);
+        rb_ui_list_add_button(&out->list, rect, buttons[i].name, buttons[i].action)->label =
+            seedling_text(texts, buttons[i].key);
+    }
+}
+
+/*
+ * The game's name over the page, the two in the middle of the window. A pixel of it is two units,
+ * or one where they would not fit.
+ */
+static void around_make_under_logo(rb_string says, const around_button *buttons, u32 count,
+                                   const rb_ui_layout *layout, const seedling_texts *texts,
+                                   seedling_page *out) {
+    const f32 height = around_height(says, count);
+    const f32 box = height + 2.0f * PAGE_BORDER;
+    const f32 room = floorf(layout->window.y / layout->unit) - 2.0f * PAGE_EDGE;
+    const f32 scale = box + PAGE_GAP + 2.0f * SEEDLING_PAGE_LOGO_HEIGHT <= room ? 2.0f : 1.0f;
+    const f32 logo = SEEDLING_PAGE_LOGO_HEIGHT * scale;
+    const f32 top = roundf((layout->window.y / layout->unit - logo - PAGE_GAP - box) * 0.5f);
+    *out = (seedling_page){.layout = *layout};
+    out->list.keys = RB_UI_KEYS_ARROWS_AND_WASD;
+    out->logo = rb_ui_layout_rect(layout, RB_UI_ANCHOR_TOP, 0.0f, top,
+                                  SEEDLING_PAGE_LOGO_WIDTH * scale, logo);
+    out->box = rb_ui_layout_rect(layout, RB_UI_ANCHOR_TOP, 0.0f, top + logo + PAGE_GAP,
+                                 AROUND_WIDTH + 2.0f * PAGE_BORDER, box);
+    rb_rect inside = out->box;
+    for (rb_ui_side side = RB_UI_SIDE_LEFT; side <= RB_UI_SIDE_BOTTOM; ++side) {
+        rb_ui_layout_cut(layout, &inside, side, PAGE_BORDER, 0.0f);
+    }
+    around_fill(inside, says, buttons, count, texts, out);
+}
+
+void seedling_page_make_title(seedling_saved saved, const rb_ui_layout *layout,
+                              const seedling_texts *texts, seedling_page *out) {
+    static const around_button BUTTONS[] = {
+        {RB_STRING("continue"), SEEDLING_PAGE_CONTINUE, RB_STRING("title.continue")},
+        {RB_STRING("new"), SEEDLING_PAGE_NEW, RB_STRING("title.new")},
+        {RB_STRING("quit"), SEEDLING_PAGE_QUIT, RB_STRING("title.quit")},
+    };
+    RB_ASSERT(layout != NULL && texts != NULL && out != NULL);
+    rb_string says =
+        saved == SEEDLING_SAVED_COPY   ? seedling_text(texts, RB_STRING("title.says_copy"))
+        : saved == SEEDLING_SAVED_LOST ? seedling_text(texts, RB_STRING("title.says_lost"))
+                                       : RB_STRING_NONE;
+    u32 first = saved == SEEDLING_SAVED_GAME || saved == SEEDLING_SAVED_COPY ? 0u : 1u;
+    around_make_under_logo(says, &BUTTONS[first], RB_ARRAY_COUNT(BUTTONS) - first, layout, texts,
+                           out);
+}
+
+void seedling_page_make_confirm(const rb_ui_layout *layout, const seedling_texts *texts,
+                                seedling_page *out) {
+    static const around_button BUTTONS[] = {
+        {RB_STRING("replace"), SEEDLING_PAGE_REPLACE, RB_STRING("confirm.replace")},
+        {RB_STRING("leave"), SEEDLING_PAGE_LEAVE, RB_STRING("confirm.leave")},
+    };
+    RB_ASSERT(layout != NULL && texts != NULL && out != NULL);
+    around_make_under_logo(seedling_text(texts, RB_STRING("confirm.says")), BUTTONS,
+                           RB_ARRAY_COUNT(BUTTONS), layout, texts, out);
+}
+
+void seedling_page_make_pause(const rb_ui_layout *layout, const seedling_texts *texts,
+                              seedling_page *out) {
+    static const around_button BUTTONS[] = {
+        {RB_STRING("leave"), SEEDLING_PAGE_LEAVE, RB_STRING("pause.leave")},
+        {RB_STRING("title"), SEEDLING_PAGE_TITLE, RB_STRING("pause.to_title")},
+    };
+    RB_ASSERT(layout != NULL && texts != NULL && out != NULL);
+    const u32 count = RB_ARRAY_COUNT(BUTTONS);
+    rb_rect   inside = page_begin(layout, seedling_text(texts, RB_STRING("pause.title")),
+                                  AROUND_WIDTH, around_height(RB_STRING_NONE, count), out);
+    around_fill(inside, RB_STRING_NONE, BUTTONS, count, texts, out);
 }
 
 /* ============================================================================

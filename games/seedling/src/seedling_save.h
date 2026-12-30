@@ -1,0 +1,68 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
+ * Seedling's save layer: the player's garden, in the saves folder. It becomes a JSON document
+ * and back (seedling_save_write, seedling_save_read: pure, tested without a disk); then the
+ * engine reads and writes the file.
+ *
+ *   seedling_saved found = seedling_save_load(&tuning, &ground, start, seed, &state);   // init
+ *   seedling_save_store(&state, &ground);   // now and then, and on leaving
+ *
+ * The file has what the game made of the map, not the map: the lots bought, the cells worked
+ * or cleared, by column and row. A plant is as far as it is, never in seconds, so other
+ * numbers in tuning.json leave it there. Not kept: the customers on the road, a job half way.
+ */
+#ifndef SEEDLING_SAVE_H
+#define SEEDLING_SAVE_H
+
+#include <reborn/core/json.h>
+
+#include "seedling_rules.h"
+
+/* What there was of an earlier run. */
+typedef enum seedling_saved {
+    SEEDLING_SAVED_NOTHING, /* a first run */
+    SEEDLING_SAVED_GAME,
+    SEEDLING_SAVED_COPY, /* the save cannot be read: the game is the one before it */
+    SEEDLING_SAVED_LOST, /* nor can its copy */
+} seedling_saved;
+
+/* "nothing", "game"... */
+rb_string seedling_saved_name(seedling_saved saved);
+
+/* Room for the text of the largest garden, all of it planted. */
+#define SEEDLING_SAVE_MAX RB_MIB(1)
+
+/*
+ * The garden as an object, its version first, into a writer that has nothing yet and room for
+ * SEEDLING_SAVE_MAX. `map` is the ground as the map made it.
+ */
+void seedling_save_write(const seedling_state *state, const seedling_ground *map,
+                         rb_json_writer *writer);
+
+/*
+ * The garden in a document's top value, into `out`: what is not in it is as in a new one of
+ * seedling_start, and so is what cannot be: a count over the most, a carrot in the wood. False
+ * (logged), with a new garden in `out`, when it is not a save or is of a later version.
+ */
+bool seedling_save_read(const rb_json_value *root, const seedling_tuning *tuning,
+                        const seedling_ground *map, rb_vec2 start, u64 seed, seedling_state *out);
+
+/*
+ * The garden of save.json, under the saves root, and at once a copy of the file in
+ * save.backup.json; of the copy when the first cannot be read. A new garden in `out` when there
+ * is neither (logged when one is there).
+ */
+seedling_saved seedling_save_load(const seedling_tuning *tuning, const seedling_ground *map,
+                                  rb_vec2 start, u64 seed, seedling_state *out);
+
+/*
+ * Writes save.json in the background, pretty, for people to read. False (logged) when it
+ * cannot be asked for; what the disk refuses is only logged.
+ */
+bool seedling_save_store(const seedling_state *state, const seedling_ground *map);
+
+#endif /* SEEDLING_SAVE_H */

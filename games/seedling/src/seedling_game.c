@@ -6,7 +6,8 @@
 /*
  * The glue between the engine and the game's layers: events become actions and
  * held input, each fixed step runs the rules on them, each frame draws between
- * the last two steps. And the game's commands.
+ * the last two steps. When the garden is saved, how a game begins and ends. And the game's
+ * commands.
  */
 #include "seedling_game.h"
 
@@ -18,13 +19,18 @@
 #include "seedling_map.h"
 #include "seedling_names.h"
 #include "seedling_rules.h"
+#include "seedling_save.h"
 #include "seedling_texts.h"
+#include "seedling_title.h"
 #include "seedling_trade.h"
 #include "seedling_tuning.h"
 #include "seedling_view.h"
 
+/* Seconds of play between one save and the next: what a power cut takes away at the most. */
+#define GAME_SAVE_SECONDS 60.0
+
 typedef struct seedling_game {
-    seedling_state rules;
+    seedling_state rules; /* on the title too, where they stand still: what Continue goes on with */
     /* Who walks, before the last step: render draws `alpha` of the way from there to now. */
     seedling_people  previous;
     seedling_view    view;
@@ -36,6 +42,9 @@ typedef struct seedling_game {
     seedling_action
         actions[SEEDLING_MAX_ACTIONS]; /* for the next step: from on_event, or a held Space */
     u32 action_count;
+    f64 save_time;  /* seconds played since the last save */
+    f64 title_time; /* seconds since the title opened */
+    f64 title_time_previous;
 } seedling_game;
 
 static seedling_texts game_texts(const seedling_game *game, rb_app *app) {
@@ -50,6 +59,51 @@ static bool game_configure(rb_app_config *config) {
     config->log.file_level = RB_LOG_LEVEL_DEBUG;
     RB_APP_STATE(config, seedling_game);
     return true;
+}
+
+/* ============================================================================
+ * A game: begun, saved, left
+ * ========================================================================== */
+
+static bool game_is_playing(const seedling_game *game) {
+    return !seedling_screen_is_title(game->input.screen);
+}
+
+static bool game_save(seedling_game *game) {
+    game->save_time = 0.0;
+    return seedling_save_store(&game->rules, &game->ground);
+}
+
+/* The garden in the rules is played from now on, nothing chosen yet. */
+static void game_begin(seedling_game *game) {
+    seedling_input_close(&game->input);
+    game->input.choice = (seedling_action){0};
+    game->input.work = (seedling_work){0};
+    game->action_count = 0;
+    game->save_time = 0.0;
+    game->previous = seedling_view_people(&game->rules);
+}
+
+/* The garden as the map made it. */
+static void game_begin_new(seedling_game *game, const seedling_tuning *tuning, u64 seed) {
+    seedling_start(&game->rules, tuning, &game->ground, game->map.start, seed);
+    game_begin(game);
+    RB_LOG_INFO("Seed: %llu", (unsigned long long)seed);
+}
+
+/* What there is in the saves; its seed is another each time, as what it decides is not saved. */
+static seedling_saved game_load(seedling_game *game, const seedling_tuning *tuning) {
+    return seedling_save_load(tuning, &game->ground, game->map.start, rb_time_now(), &game->rules);
+}
+
+/* The title over the garden in the rules, at rest. */
+static void game_open_title(seedling_game *game, seedling_saved saved) {
+    seedling_settle(&game->rules);
+    seedling_input_open_title(&game->input, saved);
+    game->action_count = 0;
+    game->title_time = 0.0;
+    game->title_time_previous = 0.0;
+    game->previous = seedling_title_people(&game->rules, 0.0);
 }
 
 /* ============================================================================
@@ -183,6 +237,9 @@ static void reply_use(rb_command_reply *reply, const seedling_game *game, const 
     rb_json_write_string(json, RB_STRING("name"), seedling_screen_name(game->input.screen));
     seedling_page page;
     seedling_menu menu;
+    if (seedling_screen_is_title(game->input.screen)) {
+        rb_json_write_string(json, RB_STRING("saved"), seedling_saved_name(game->input.saved));
+    }
     if (seedling_input_page(&game->input, &game->rules, camera, window, texts, &page)) {
         if (game->input.screen == SEEDLING_SCREEN_SHOP) {
             rb_json_write_string(json, RB_STRING("tab"), seedling_tab_name(page.tab));
@@ -281,19 +338,6 @@ static void cmd_garden(void *state, rb_app *app, const rb_command_args *args,
     rb_json_write_array_end(json);
 }
 
-/* The garden as the map made it and on screen, nothing chosen. */
-static void game_restart(seedling_game *game, rb_app *app, const seedling_tuning *tuning,
-                         u64 seed) {
-    seedling_start(&game->rules, tuning, &game->ground, game->map.start, seed);
-    game->previous = seedling_view_people(&game->rules);
-    seedling_input_close(&game->input);
-    game->input.choice = (seedling_action){0};
-    game->input.work = (seedling_work){0};
-    game->action_count = 0;
-    seedling_view_start(&game->view, &game->rules, rb_app_get_window_pixels(app));
-    RB_LOG_INFO("Seed: %llu", (unsigned long long)seed);
-}
-
 static void cmd_restart(void *state, rb_app *app, const rb_command_args *args,
                         rb_command_reply *reply) {
     seedling_game *game = state;
@@ -302,8 +346,35 @@ static void cmd_restart(void *state, rb_app *app, const rb_command_args *args,
         return;
     }
     const seedling_tuning tuning = game->rules.tuning;
-    game_restart(game, app, &tuning, seed);
+    game_begin_new(game, &tuning, seed);
+    seedling_view_start(&game->view, &game->rules, rb_app_get_window_pixels(app));
     rb_json_write_u64(rb_command_reply_get_json(reply), RB_STRING("seed"), seed);
+}
+
+static void cmd_save(void *state, rb_app *app, const rb_command_args *args,
+                     rb_command_reply *reply) {
+    (void)app;
+    (void)args;
+    seedling_game *game = state;
+    if (!game_is_playing(game)) {
+        rb_command_reply_error(reply, "no garden is being played: the title is on screen");
+        return;
+    }
+    if (!game_save(game)) {
+        rb_command_reply_error(reply, "it could not be saved: the log says why");
+    }
+}
+
+static void cmd_load(void *state, rb_app *app, const rb_command_args *args,
+                     rb_command_reply *reply) {
+    (void)args;
+    seedling_game        *game = state;
+    const seedling_tuning tuning = game->rules.tuning;
+    seedling_saved        saved = game_load(game, &tuning);
+    game_begin(game);
+    seedling_view_start(&game->view, &game->rules, rb_app_get_window_pixels(app));
+    rb_json_write_string(rb_command_reply_get_json(reply), RB_STRING("saved"),
+                         seedling_saved_name(saved));
 }
 
 /* To try what the farmer has not earned yet: a plant and how many, seeds or pieces harvested. */
@@ -444,7 +515,8 @@ static const rb_command_desc SEEDLING_COMMANDS[] = {
          "the farmer: where, in units, cells and window pixels, facing, walking; the cell in "
          "front, closed when in a lot for sale, what Space does there, or why it cannot, the "
          "job under way and how much of it is done (1: all), the screen (garden, menu, stall, "
-         "shop, and its tab) and its buttons, water, seeds, harvest, the tools' levels (0: not "
+         "shop and its tab, pause, title and what it found in the saves, confirm) and its buttons, "
+         "water, seeds, harvest, the tools' levels (0: not "
          "there), the sprinklers and wells to build, money, "
          "what is on the stall's shelves, whether it is open, its level, what the next lot costs, "
          "the customers on the road, each with its id, what it wants and how many; the part of "
@@ -459,8 +531,16 @@ static const rb_command_desc SEEDLING_COMMANDS[] = {
      0, 4, cmd_garden},
     {RB_STRING("seedling.restart"), RB_STRING("<seed>"),
      RB_STRING("a new garden; the seed decides where wild seeds appear and what the customers "
-               "want"),
+               "want. It is played at once, without the title"),
      1, 1, cmd_restart},
+    {RB_STRING("seedling.save"), RB_STRING_NONE,
+     RB_STRING("writes the garden to save.json, as the game does every minute, at the pause and on "
+               "leaving"),
+     0, 0, cmd_save},
+    {RB_STRING("seedling.load"), RB_STRING_NONE,
+     RB_STRING("reads the garden again as at the start, and plays it at once; says what there was: "
+               "a game, its copy when the save is damaged, nothing, or lost: a new garden then"),
+     0, 0, cmd_load},
     {RB_STRING("seedling.give"), RB_STRING("<plant> <count>"),
      RB_STRING("adds seeds of a plant to those carried; from then on it is unlocked"), 2, 2,
      cmd_give},
@@ -533,18 +613,22 @@ static bool game_init(void *state, rb_app *app) {
         rb_localization_destroy(game->texts);
         return false;
     }
-    /* Different every run; logged, it plays the same garden again. */
-    game_restart(game, app, &tuning, rb_time_now());
+    game_open_title(game, game_load(game, &tuning));
+    seedling_view_start_at(&game->view, &game->rules, seedling_title_center(&game->ground, 0.0),
+                           rb_app_get_window_pixels(app));
     RB_LOG_INFO(
         "Arrows or WASD to walk; Space to work the cell in front, held to go on with the next "
         "ones, and to open the stall and the shop; Enter to choose where there are several things "
-        "to do");
+        "to do; Esc for the pause");
     return true;
 }
 
 static void game_shutdown(void *state, rb_app *app) {
     (void)app;
     seedling_game *game = state;
+    if (game_is_playing(game)) {
+        game_save(game); /* never from the title: it was, or there is only a new garden */
+    }
     seedling_map_unload(&game->map);
     rb_localization_destroy(game->texts);
 }
@@ -566,8 +650,38 @@ static void game_run_order(seedling_game *game, seedling_order order, const rb_c
     seedling_input_settle(&game->input, &game->rules, camera, window, texts);
 }
 
+/* What the title and the pause ask for. */
+static void game_answer(seedling_game *game, rb_app *app, seedling_request_type type) {
+    switch (type) {
+    case SEEDLING_REQUEST_CONTINUE:
+        game_begin(game);
+        seedling_view_let_go(&game->view);
+        break;
+    case SEEDLING_REQUEST_NEW: {
+        const seedling_tuning tuning = game->rules.tuning;
+        /* Different every time; logged, it plays the same garden again. */
+        game_begin_new(game, &tuning, rb_time_now());
+        seedling_view_let_go(&game->view);
+        break;
+    }
+    case SEEDLING_REQUEST_TITLE:
+        game_save(game);
+        game_open_title(game, SEEDLING_SAVED_GAME);
+        seedling_view_let_go(&game->view);
+        break;
+    case SEEDLING_REQUEST_QUIT:
+        rb_app_quit(app);
+        break;
+    case SEEDLING_REQUEST_NONE:
+    case SEEDLING_REQUEST_ACTION:
+    case SEEDLING_REQUEST_ORDER:
+        break;
+    }
+}
+
 static void game_on_event(void *state, rb_app *app, const rb_event *event) {
     seedling_game       *game = state;
+    bool                 was_paused = game->input.screen == SEEDLING_SCREEN_PAUSE;
     rb_vec2              window = rb_app_get_window_pixels(app);
     const seedling_texts texts = game_texts(game, app);
     rb_camera2d          camera = seedling_view_camera(&game->view, &game->rules, window, 1.0f);
@@ -575,7 +689,12 @@ static void game_on_event(void *state, rb_app *app, const rb_event *event) {
         seedling_input_event(&game->input, event, &game->rules, &camera, window, &texts);
     switch (request.type) {
     case SEEDLING_REQUEST_NONE:
-        if (game->action_count > 0) {
+        if (game->input.screen == SEEDLING_SCREEN_PAUSE) {
+            game->action_count = 0; /* the pause does not wait for a step */
+            if (!was_paused) {
+                game_save(game);
+            }
+        } else if (game->action_count > 0) {
             /* What was asked for in this step comes first: nothing opens over it. */
             seedling_input_close(&game->input);
         }
@@ -590,11 +709,26 @@ static void game_on_event(void *state, rb_app *app, const rb_event *event) {
         }
         game->actions[game->action_count++] = request.action;
         break;
+    case SEEDLING_REQUEST_CONTINUE:
+    case SEEDLING_REQUEST_NEW:
+    case SEEDLING_REQUEST_TITLE:
+    case SEEDLING_REQUEST_QUIT:
+        game_answer(game, app, request.type);
+        break;
     }
 }
 
 static void game_update(void *state, rb_app *app, f64 dt) {
     seedling_game *game = state;
+    if (!game_is_playing(game)) {
+        game->previous = seedling_title_people(&game->rules, game->title_time);
+        game->title_time_previous = game->title_time;
+        game->title_time += dt;
+        seedling_view_drift(&game->view, &game->rules,
+                            seedling_title_center(&game->ground, game->title_time),
+                            rb_app_get_window_pixels(app), (f32)dt);
+        return;
+    }
     game->previous = seedling_view_people(&game->rules);
     if (game->input.screen != SEEDLING_SCREEN_GARDEN) {
         /* Nothing grows or dies while the player chooses. */
@@ -612,18 +746,31 @@ static void game_update(void *state, rb_app *app, f64 dt) {
     seedling_view_log(&game->rules, &events);
     seedling_view_show(&game->view, &game->rules, &events);
     seedling_view_update(&game->view, &game->rules, rb_app_get_window_pixels(app), (f32)dt);
+    game->save_time += dt;
+    if (game->save_time >= GAME_SAVE_SECONDS) {
+        game_save(game);
+    }
 }
 
 static void game_render(void *state, rb_app *app, f64 alpha) {
     seedling_game *game = state;
     rb_vec2        window = rb_app_get_window_pixels(app);
     rb_camera2d    camera = seedling_view_camera(&game->view, &game->rules, window, (f32)alpha);
-    const seedling_texts texts = game_texts(game, app);
-    rb_renderer         *renderer = rb_app_get_renderer(app);
-    seedling_view_draw(&game->view, &game->map, &game->art, &game->previous, &game->rules,
+    const seedling_texts  texts = game_texts(game, app);
+    rb_renderer          *renderer = rb_app_get_renderer(app);
+    const bool            playing = game_is_playing(game);
+    const seedling_people people = playing ? seedling_view_people(&game->rules)
+                                           : seedling_title_people(&game->rules, game->title_time);
+    f64                   title_time =
+        game->title_time_previous + (game->title_time - game->title_time_previous) * alpha;
+    seedling_view_draw(&game->view, &game->map, &game->art, &game->previous, &people, &game->rules,
                        &game->input, (f32)alpha, &camera, window, &texts, renderer);
+    if (!playing) {
+        seedling_title_draw_air(&game->art, &game->ground, &camera, title_time, renderer);
+    }
     seedling_interface_draw(&game->art, &game->view.bubble, &game->previous, &game->rules,
-                            &game->input, (f32)alpha, &camera, window, &texts, renderer);
+                            &game->input, title_time, (f32)alpha, &camera, window, &texts,
+                            renderer);
 }
 
 const rb_app_callbacks SEEDLING_GAME_CALLBACKS = {

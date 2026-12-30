@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-/* The boxes over the garden, the menu, the two pages: where things go, and their look. */
+/* The boxes over the garden, the menu, the pages: where things go, and their look. */
 #include "seedling_interface.h"
 
 #include <math.h>
@@ -11,6 +11,8 @@
 #include <reborn/core/assert.h>
 #include <reborn/text/text.h>
 #include <reborn/ui/ui.h>
+
+#include "seedling_title.h"
 
 /* In units; the other measures of a row and of its box are in the header. */
 #define INTERFACE_ROW_HEIGHT 20.0f
@@ -304,6 +306,9 @@ static void page_draw_frame(const seedling_art *art, const seedling_page *page,
     rb_rect       board = {roundf(rb_rect_center(page->box).x - width * 0.5f),
                            page->box.y - PAGE_TITLE_ABOVE * unit, width, PAGE_TITLE_HEIGHT * unit};
     seedling_art_draw_piece(art, SEEDLING_PIECE_PANEL_WOOD, page->box, unit, renderer);
+    if (page->title.length == 0) {
+        return;
+    }
     seedling_art_draw_piece(art, SEEDLING_PIECE_TITLE_BOARD, board, unit, renderer);
     rb_text_draw(renderer, board.x + PAGE_TITLE_ASIDE * unit, rb_rect_center(board).y, &style,
                  page->title);
@@ -380,6 +385,23 @@ static void page_draw_words(const seedling_art *art, const rb_ui_layout *layout,
     style.align_y = RB_TEXT_ALIGN_TOP;
     rb_text_draw(renderer, rect.x, rect.y, &style,
                  rb_text_wrap(texts->frame, &style, words, rect.width, NULL));
+}
+
+/* The title, what it asks, the pause: words, if any, and buttons. */
+static void page_draw_around(const seedling_art *art, const rb_ui *ui, const seedling_page *page,
+                             f64 title_time, const seedling_texts *texts, rb_renderer *renderer) {
+    if (page->logo.width > 0.0f) {
+        seedling_title_draw_logo(art, page->logo, title_time, renderer);
+    }
+    page_draw_frame(art, page, renderer);
+    if (page->says.length > 0) {
+        page_draw_words(art, &page->layout, page->words, page->says, texts, renderer);
+    }
+    for (u32 i = 0; i < page->list.count; ++i) {
+        const rb_ui_widget *button = &page->list.items[i];
+        rb_rect             face = page_draw_button(art, ui, page, button, false, renderer);
+        page_draw_label(art, face, page->layout.unit, button->label, false, false, renderer);
+    }
 }
 
 static void page_draw_stall(const seedling_art *art, const seedling_state *state, const rb_ui *ui,
@@ -550,8 +572,9 @@ static void page_draw_shop(const seedling_art *art, const seedling_state *state,
 
 void seedling_interface_draw(const seedling_art *art, const seedling_bubble *bubble,
                              const seedling_people *previous, const seedling_state *state,
-                             const seedling_input *input, f32 alpha, const rb_camera2d *camera,
-                             rb_vec2 window, const seedling_texts *texts, rb_renderer *renderer) {
+                             const seedling_input *input, f64 title_time, f32 alpha,
+                             const rb_camera2d *camera, rb_vec2 window, const seedling_texts *texts,
+                             rb_renderer *renderer) {
     RB_ASSERT(art != NULL && bubble != NULL && previous != NULL && state != NULL);
     RB_ASSERT(input != NULL && camera != NULL && texts != NULL);
     const rb_ui_layout layout = seedling_input_layout(camera, window);
@@ -560,6 +583,8 @@ void seedling_interface_draw(const seedling_art *art, const seedling_bubble *bub
     if (seedling_input_page(input, state, camera, window, texts, &page)) {
         if (input->screen == SEEDLING_SCREEN_SHOP) {
             page_draw_shop(art, state, &input->ui, &page, texts, renderer);
+        } else if (input->screen != SEEDLING_SCREEN_STALL) {
+            page_draw_around(art, &input->ui, &page, title_time, texts, renderer);
         } else {
             page_draw_stall(art, state, &input->ui, &page, texts, renderer);
         }

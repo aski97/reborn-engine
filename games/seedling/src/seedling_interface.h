@@ -64,11 +64,13 @@ u32 seedling_interface_get_goods(const seedling_state *state, const seedling_inp
  * Over the garden drawn through `camera`: the customers' words; the money and the water at the
  * top left, what the farmer carries at the bottom; a page, the menu, or in a corner what
  * Space would do, what is missing for it, the job under way, or why the last thing asked was
- * refused, as long as `bubble` lasts. Only inside the game's `render`.
+ * refused, as long as `bubble` lasts. On the title screen its page alone, under the game's name
+ * as it is at `title_time`. Only inside the game's `render`.
  */
 void seedling_interface_draw(const seedling_art *art, const seedling_bubble *bubble,
                              const seedling_people *previous, const seedling_state *state,
-                             const seedling_input *input, f32 alpha, const rb_camera2d *camera,
-                             rb_vec2 window, const seedling_texts *texts, rb_renderer *renderer);
+                             const seedling_input *input, f64 title_time, f32 alpha,
+                             const rb_camera2d *camera, rb_vec2 window, const seedling_texts *texts,
+                             rb_renderer *renderer);
 
 #endif /* SEEDLING_INTERFACE_H */

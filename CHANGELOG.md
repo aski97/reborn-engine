@@ -155,11 +155,18 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   [en|it]`; it starts in English. Its texts are in `assets/texts/`, a file for each language, and the
   tests check that none is missing and that each fits its place. The commands, the names in their
   replies, the log and the signs painted in the garden stay in English.
+- Seedling: the garden is saved in `save.json`, by itself: each minute of play, when the pause opens and
+  on leaving. A plant is as far as it was even when a new version changes the numbers. If the file is
+  damaged the game goes on with the one of the run before, `save.backup.json`, and says so.
+- Seedling: a title screen over the player's own garden: the name grows from the soil letter after
+  letter, the camera goes slowly around, people pass on the road, butterflies fly, clouds cast their
+  shadow. It continues the garden or begins another, asked twice when one would be lost.
+- Seedling: a pause, with Esc or when the window loses the focus or is minimized.
 - Seedling: commands `seedling.state`, `seedling.garden` (the cells worked, with wild seeds or an
   obstacle, in an area if asked), `seedling.restart <seed>`, `seedling.give <plant> <count>`,
   `seedling.tool <can|axe|pickaxe|scythe> <level>` (0: none), `seedling.building <sprinkler|well>
-  <count>`, `seedling.money <coins>`, `seedling.retune` (the numbers read again, the garden left as it
-  is).
+  <count>`, `seedling.money <coins>`, `seedling.save` and `seedling.load`, `seedling.retune` (the
+  numbers read again, the garden left as it is).
 - Sandbox: the text hall (2.1) shows a font from an image too: a line with accents, and its atlas.
 - Sandbox: the quads hall draws two pieces of a sheet from a PNG file; T changes its filter too.
 - Sandbox: a hall for sprite sheets (1.5): a sheet with the cells showing framed, a farmer who walks

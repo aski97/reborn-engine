@@ -113,5 +113,23 @@
         "other": "Gives water, and feeds the sprinklers up to {count} cells away. Built in hoed soil, with Enter."
     },
     "@shop.missing": "On a line of its own, after a description",
-    "shop.missing": "Coins missing: {coins}."
+    "shop.missing": "Coins missing: {coins}.",
+
+    "@title.continue": "The buttons of the title screen: small letters. The game's name is a picture and stays as it is",
+    "title.continue": "continue",
+    "title.new": "new garden",
+    "title.quit": "quit",
+    "@title.says_copy": "Over the buttons, three short lines at the most, as the other two: the last save is damaged, and the game goes on from the one before",
+    "title.says_copy": "The last save is damaged: here is the one before.",
+    "@title.says_lost": "Neither can be read: there is only a new garden to start",
+    "title.says_lost": "The saved garden cannot be read. A new one takes its place.",
+    "confirm.says": "The garden you have will be lost, and a new one begins.",
+    "@confirm.replace": "The answer that loses the garden there is",
+    "confirm.replace": "start again",
+    "confirm.leave": "keep my garden",
+    "@pause.title": "On the board over the page, with a capital",
+    "pause.title": "Pause",
+    "pause.leave": "resume",
+    "@pause.to_title": "The garden is saved, then the title screen",
+    "pause.to_title": "save and leave"
 }

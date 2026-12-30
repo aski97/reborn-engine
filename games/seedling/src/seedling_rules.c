@@ -71,6 +71,59 @@ seedling_condition seedling_get_condition(const seedling_tuning *tuning,
                : SEEDLING_CONDITION_DYING;
 }
 
+/* When a condition begins and ends, in seconds since the watering; false for one that does not
+ * pass. */
+static bool condition_span(const seedling_tuning *tuning, seedling_condition condition, f32 *from,
+                           f32 *to) {
+    const f32 thirsty = tuning->watered_seconds;
+    const f32 dying = thirsty + tuning->thirsty_seconds;
+    switch (condition) {
+    case SEEDLING_CONDITION_GROWING:
+        *from = 0.0f;
+        *to = thirsty;
+        return true;
+    case SEEDLING_CONDITION_THIRSTY:
+        *from = thirsty;
+        *to = dying;
+        return true;
+    case SEEDLING_CONDITION_DYING:
+        *from = dying;
+        *to = dying + tuning->dying_seconds;
+        return true;
+    case SEEDLING_CONDITION_NONE:
+    case SEEDLING_CONDITION_DEAD:
+    case SEEDLING_CONDITION_RIPE:
+        break;
+    }
+    return false;
+}
+
+f32 seedling_get_condition_part(const seedling_tuning *tuning, const seedling_cell *cell) {
+    f32 from;
+    f32 to;
+    if (!condition_span(tuning, seedling_get_condition(tuning, cell), &from, &to) || to <= from) {
+        return 0.0f;
+    }
+    return rb_clamp((cell->dry - from) / (to - from), 0.0f, 1.0f);
+}
+
+void seedling_set_condition(const seedling_tuning *tuning, seedling_cell *cell,
+                            seedling_condition condition, f32 part) {
+    RB_ASSERT(tuning != NULL && cell != NULL && cell->plant != SEEDLING_PLANT_NONE);
+    RB_ASSERT(condition != SEEDLING_CONDITION_NONE);
+    f32 from;
+    f32 to;
+    cell->dead = condition == SEEDLING_CONDITION_DEAD;
+    if (condition == SEEDLING_CONDITION_RIPE) {
+        cell->grown = 1.0f;
+    }
+    if (condition_span(tuning, condition, &from, &to)) {
+        /* Just before the end at the most: there the next condition has begun. */
+        f32 dry = rb_lerp(from, to, rb_clamp(part, 0.0f, 1.0f));
+        cell->dry = fmaxf(fminf(dry, nextafterf(to, 0.0f)), from);
+    }
+}
+
 /* ============================================================================
  * Obstacles and tools
  * ========================================================================== */
@@ -412,18 +465,24 @@ static void action_water(seedling_state *state, seedling_spot front, seedling_ev
               state->ground.cells[garden_index(&state->ground, front)].plant);
 }
 
-/* The fence of the lot goes: its cells are the farmer's, with all that covers them. */
-static void action_buy(seedling_state *state, seedling_spot spot, seedling_events *events) {
+bool seedling_open_lot(seedling_state *state, seedling_spot lot) {
+    RB_ASSERT(state != NULL);
     seedling_ground *ground = &state->ground;
-    seedling_spot    lot = seedling_lot_at(ground, spot);
+    bool             opened = false;
     for (u32 i = 0; i < ground->width * ground->height; ++i) {
         seedling_spot in = seedling_lot_at(ground, garden_spot(ground, i));
-        if (in.x == lot.x && in.y == lot.y) {
+        if (ground->cells[i].closed && in.x == lot.x && in.y == lot.y) {
             ground->cells[i].closed = false;
+            opened = true;
         }
     }
-    state->money -= seedling_lot_price(state);
-    state->lots_bought += 1;
+    state->lots_bought += opened ? 1u : 0u;
+    return opened;
+}
+
+static void action_buy(seedling_state *state, seedling_spot spot, seedling_events *events) {
+    state->money -= seedling_lot_price(state); /* before it is bought: then the next costs more */
+    seedling_open_lot(state, seedling_lot_at(&state->ground, spot));
     event_add(events, SEEDLING_EVENT_BOUGHT, spot, SEEDLING_PLANT_NONE);
 }
 
@@ -917,17 +976,24 @@ static void can_spill(seedling_state *state) {
     }
 }
 
+void seedling_settle(seedling_state *state) {
+    RB_ASSERT(state != NULL);
+    state->job = (seedling_job){0};
+    state->farmer.walk_time = 0.0f;
+    state->customer_count = 0;
+}
+
 void seedling_retune(seedling_state *state, const seedling_tuning *tuning) {
     RB_ASSERT(state != NULL && tuning != NULL);
-    /* Water that lasts longer would reach plants whose water was over: none is given for free. */
+    /* The seconds since a watering would mean another condition: a longer one would water plants.
+     */
     seedling_ground *ground = &state->ground;
     for (u32 i = 0; i < ground->width * ground->height; ++i) {
         seedling_cell     *cell = &ground->cells[i];
         seedling_condition condition = seedling_get_condition(&state->tuning, cell);
-        bool               needs_water =
-            condition == SEEDLING_CONDITION_THIRSTY || condition == SEEDLING_CONDITION_DYING;
-        if (needs_water && cell->dry < tuning->watered_seconds) {
-            cell->dry = tuning->watered_seconds;
+        if (condition != SEEDLING_CONDITION_NONE) {
+            seedling_set_condition(tuning, cell, condition,
+                                   seedling_get_condition_part(&state->tuning, cell));
         }
     }
     state->tuning = *tuning;

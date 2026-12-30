@@ -2,6 +2,12 @@
 # what comes out with the files beside this one. Window 1280x720.
 input.real off
 pause
+# The title, over a garden nobody has touched: the letters growing, then all of it
+step 40
+screen.capture title_growing.png
+step 140
+seedling.state
+screen.capture title.png
 seedling.restart 1
 seedling.give pumpkin 1
 step 2
@@ -816,4 +822,41 @@ input.tap down
 step 2
 seedling.state
 screen.capture italian_shop_garden.png
+# The pause; the garden saved and read again, the same but for who was on the road; the title over
+# it, where a new garden is asked twice, and back
+input.tap escape
+step 2
+input.tap escape
+step 2
+seedling.state
+screen.capture italian_pause.png
+input.tap enter
+step 2
+seedling.garden 24 16 16 12
+seedling.save
+seedling.load
+seedling.state
+seedling.garden 24 16 16 12
+input.tap escape
+step 2
+input.tap down
+step 2
+input.tap enter
+step 200
+seedling.state
+screen.capture italian_title.png
+input.tap down
+step 2
+input.tap enter
+step 2
+seedling.state
+screen.capture italian_confirm.png
+input.tap escape
+step 2
+input.tap up
+step 2
+input.tap enter
+step 90
+seedling.state
+screen.capture italian_continued.png
 quit

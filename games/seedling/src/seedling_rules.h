@@ -435,11 +435,17 @@ void seedling_step(seedling_state *state, const seedling_action *actions, u32 co
 
 /*
  * Other numbers from now on, the garden left as it is: a plant is as far as it
- * was, and one that needed water still does. One that would have died by the new
- * numbers dies at the next step; a can that became smaller loses what it does not
- * hold, while shelves keep what they have and take no more until there is room.
+ * was, in its growth and in its condition, so none is watered nor dies of it. A can
+ * that became smaller loses what it does not hold, while shelves keep what they
+ * have and take no more until there is room.
  */
 void seedling_retune(seedling_state *state, const seedling_tuning *tuning);
+
+/*
+ * As a save keeps the garden, for who leaves it and may come back: the job under way is not
+ * done, the farmer stands still, nobody is on the road.
+ */
+void seedling_settle(seedling_state *state);
 
 /*
  * So many seeds and so many pieces of the harvest more, of a plant that is unlocked from
@@ -504,6 +510,18 @@ bool seedling_is_solid(const seedling_ground *ground, seedling_spot spot);
 /* How the cell's plant is, by the numbers of `tuning`. */
 seedling_condition seedling_get_condition(const seedling_tuning *tuning, const seedling_cell *cell);
 
+/*
+ * How much of its condition has passed, from 0 to 1: a thirsty plant at 0.5 is half way to
+ * dying. With the condition it says how a plant is whatever the numbers; 0 for those that do
+ * not pass (NONE, DEAD, RIPE).
+ */
+f32 seedling_get_condition_part(const seedling_tuning *tuning, const seedling_cell *cell);
+
+/* The way back: the cell's plant, which must be there, in `condition`, not NONE, for `part` of it.
+ */
+void seedling_set_condition(const seedling_tuning *tuning, seedling_cell *cell,
+                            seedling_condition condition, f32 part);
+
 /* The pieces on the stall's shelves, of all kinds. */
 u32 seedling_count_shelved(const seedling_state *state);
 
@@ -546,6 +564,12 @@ u32 seedling_get_sprinkled(const seedling_ground *ground, seedling_spot spot,
  * -1, 0 what is at its left.
  */
 seedling_spot seedling_lot_at(const seedling_ground *ground, seedling_spot spot);
+
+/*
+ * The fence of the lot goes, for nothing: its cells are the farmer's, with all that covers them.
+ * It counts for the price of the next. False, with nothing changed, when none of it is closed.
+ */
+bool seedling_open_lot(seedling_state *state, seedling_spot lot);
 
 /* What the next lot costs, whichever it is. */
 u32 seedling_lot_price(const seedling_state *state);

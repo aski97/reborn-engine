@@ -234,6 +234,31 @@ static void expect_shop_fits(scene *at) {
     }
 }
 
+/* The title, whatever it found, what it asks, the pause: the words above, the buttons. */
+static void expect_pages_around_fit(scene *at) {
+    static const seedling_input PAGES[] = {
+        {.screen = SEEDLING_SCREEN_TITLE, .saved = SEEDLING_SAVED_COPY},
+        {.screen = SEEDLING_SCREEN_TITLE, .saved = SEEDLING_SAVED_LOST},
+        {.screen = SEEDLING_SCREEN_CONFIRM},
+        {.screen = SEEDLING_SCREEN_PAUSE},
+    };
+    rb_camera2d camera = rb_camera2d_make((rb_vec2){160.0f, 90.0f}, (rb_vec2){320.0f, 180.0f});
+    for (u32 i = 0; i < RB_ARRAY_COUNT(PAGES); ++i) {
+        seedling_page page;
+        rb_arena_reset(&at->frame);
+        RB_EXPECT(seedling_input_page(&PAGES[i], &at->state, &camera, (rb_vec2){320.0f, 180.0f},
+                                      &at->texts, &page));
+        if (PAGES[i].screen == SEEDLING_SCREEN_PAUSE) {
+            expect_fits(at, page.title, page.box.width);
+        } else {
+            expect_words_fit(at, page.says, page.words);
+        }
+        for (u32 b = 0; b < page.list.count; ++b) {
+            expect_fits(at, page.list.items[b].label, page.list.items[b].rect.width - 8.0f);
+        }
+    }
+}
+
 static void expect_stall_fits(scene *at) {
     seedling_page page;
     rb_arena_reset(&at->frame);
@@ -262,6 +287,7 @@ RB_TEST(seedling_texts, every_text_fits_its_place_in_every_language) {
         RB_EXPECT(rb_localization_set_language(at.texts.all, SEEDLING_LANGUAGES[i]));
         expect_actions_fit(&at);
         expect_refusals_fit(&at);
+        expect_pages_around_fit(&at);
         /* As a new game begins, without a coin; then with more of everything, to the last. */
         at.state = start;
         at.state.money = 0;
@@ -304,7 +330,7 @@ static void draw(scene *at, const seedling_input *input) {
     rb_camera2d camera = rb_camera2d_make((rb_vec2){160.0f, 90.0f}, (rb_vec2){320.0f, 180.0f});
     rb_arena_reset(&at->frame);
     RB_REQUIRE(rb_renderer_begin_frame(renderer));
-    seedling_interface_draw(&at->art, &bubble, &previous, &at->state, input, 1.0f, &camera,
+    seedling_interface_draw(&at->art, &bubble, &previous, &at->state, input, 3.0, 1.0f, &camera,
                             (rb_vec2){1280.0f, 720.0f}, &at->texts, renderer);
     rb_renderer_end_frame(renderer);
 }
@@ -328,6 +354,10 @@ RB_TEST(seedling_texts, what_is_drawn_asks_for_texts_that_are_there) {
     }
     input.shop_tab = SEEDLING_TAB_TOOLS;
     draw(&at, &input); /* nothing better to buy */
+    for (u32 screen = SEEDLING_SCREEN_PAUSE; screen <= SEEDLING_SCREEN_CONFIRM; ++screen) {
+        input.screen = (seedling_screen)screen;
+        draw(&at, &input);
+    }
     /* The corner of the window: a page to open, seeds to choose. */
     input = (seedling_input){0};
     seedling_action action;

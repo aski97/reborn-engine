@@ -89,5 +89,17 @@
         "one": "Dà acqua, e serve gli irrigatori entro {count} cella. Va su terra zappata, con Invio.",
         "other": "Dà acqua, e serve gli irrigatori entro {count} celle. Va su terra zappata, con Invio."
     },
-    "shop.missing": "Monete mancanti: {coins}."
+    "shop.missing": "Monete mancanti: {coins}.",
+
+    "title.continue": "continua",
+    "title.new": "nuovo giardino",
+    "title.quit": "esci",
+    "title.says_copy": "L'ultimo salvataggio è rovinato: questo è quello prima.",
+    "title.says_lost": "Il giardino salvato non si legge. Uno nuovo ne prende il posto.",
+    "confirm.says": "Il giardino che hai andrà perso, e ne comincia uno nuovo.",
+    "confirm.replace": "ricomincia",
+    "confirm.leave": "tieni il mio",
+    "pause.title": "Pausa",
+    "pause.leave": "riprendi",
+    "pause.to_title": "salva ed esci"
 }
