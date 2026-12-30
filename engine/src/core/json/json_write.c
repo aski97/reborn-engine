@@ -150,7 +150,8 @@ void rb_json_write_u64(rb_json_writer *writer, rb_string key, u64 value) {
  * Tries more significant digits until the text reads back as `value`: 9 always
  * suffice for a float, 17 for a double. Not from the first digit, as a try costs
  * about a microsecond: a decimal of 6 digits, 15 in a double, always comes back,
- * and %g drops the zeros at its end, so the text is the shortest all the same.
+ * and %g drops the zeros at its end, so the text is the shortest all the same,
+ * but for the numbers below FLT_MIN (DBL_MIN), which have fewer true digits.
  * %g never writes a form JSON refuses for a finite value ("1e+20" is valid JSON),
  * but it turns to an exponent as soon as the digits are fewer than the number's:
  * 1600000 would be "1.6e+06". A whole number below 2^53 is written whole instead,

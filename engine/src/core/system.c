@@ -25,7 +25,8 @@ static rb_string system_next_name(rb_string list, usize *at) {
 
 /*
  * "it_IT.UTF-8@euro" is "it_IT", as an encoding or a variant says nothing of what is read. Empty
- * for "C" and "POSIX", the absence of a choice.
+ * for "C" and "POSIX", the absence of a choice, and for what is too long to be a language: the
+ * environment holds anything.
  */
 static rb_string system_trim_name(rb_string name) {
     usize length = 0;
@@ -33,8 +34,8 @@ static rb_string system_trim_name(rb_string name) {
         ++length;
     }
     name = rb_string_slice(name, 0, length);
-    bool none =
-        rb_string_equals(name, RB_STRING("C")) || rb_string_equals(name, RB_STRING("POSIX"));
+    bool none = name.length > RB_SYSTEM_LANGUAGE_MAX || rb_string_equals(name, RB_STRING("C")) ||
+                rb_string_equals(name, RB_STRING("POSIX"));
     return none ? RB_STRING_NONE : name;
 }
 

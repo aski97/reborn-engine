@@ -159,10 +159,11 @@ typedef enum rb_file_write_state {
  * for the disk.
  *
  * A write asked for again after a failure is WAITING, then what comes of it: who
- * shows the failure keeps showing it until DONE.
+ * shows the failure keeps showing it until DONE. The failures of 16 files are
+ * remembered, the latest: past them the oldest is told as DONE.
  *
  * @param path as given to rb_file_write, from the same `root`. One that is wrong
- *     was never written: DONE
+ *     was never written: DONE (logged, at each call)
  */
 RB_API rb_file_write_state rb_file_get_write_state(rb_string path, rb_file_root root);
 

@@ -54,6 +54,15 @@ RB_TEST(system, a_list_may_name_no_language) {
     RB_EXPECT_EQ_STR(pick_all(RB_STRING("::it::C:en"), all), "it en");
 }
 
+/* The environment holds anything: it must not hide the languages after it. */
+RB_TEST(system, what_is_too_long_for_a_language_is_passed_over) {
+    char list[RB_SYSTEM_LANGUAGE_MAX + 4];
+    memset(list, 'x', sizeof(list));
+    memcpy(list + sizeof(list) - 3, ":it", 3);
+    char all[256];
+    RB_EXPECT_EQ_STR(pick_all((rb_string){list, sizeof(list)}, all), "it");
+}
+
 RB_TEST(system, a_language_that_does_not_fit_is_none) {
     char name[4];
     RB_EXPECT_EQ_UINT(rb_system_pick_language(RB_STRING("it-IT"), 0, name, sizeof(name)).length, 0);

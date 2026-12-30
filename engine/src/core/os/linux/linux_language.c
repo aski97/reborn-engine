@@ -42,7 +42,8 @@ static const char *language_get_locale(void) {
 usize rb_os_get_languages(char *out, usize size) {
     RB_ASSERT(out != NULL && size > 0);
     const char *locale = language_get_locale();
-    if (strcmp(locale, "C") == 0 || strcmp(locale, "POSIX") == 0) {
+    /* "C.UTF-8" too: only its letters are other ones. */
+    if (strcmp(locale, "C") == 0 || strncmp(locale, "C.", 2) == 0 || strcmp(locale, "POSIX") == 0) {
         return 0; /* no translation is wanted: $LANGUAGE is not to be looked at */
     }
     /* A list, where the desktop lets more than one be chosen; the locale has the first alone. */

@@ -33,7 +33,7 @@
  * @param out where it is written; RB_SYSTEM_LANGUAGE_MAX is enough for any
  * @return in `out`, the language and, if the system says it, the script and the country: "it",
  *     "it-IT", "zh-Hans-CN". Empty past the last one, also at 0 where none was ever chosen, as on
- *     a server
+ *     a server; and (logged) when it does not fit in a smaller `out`
  */
 RB_API rb_string rb_system_get_language(u32 index, char *out, usize size);
 

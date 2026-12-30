@@ -69,9 +69,9 @@ Layers, each using only those below:
 | `image` | |
 | `core` | What the rest is written with: math, memory, containers, files, JSON, log; uses no one |
 
-- **The system's services** (console, memory, files, libraries, threads, sockets, clock) are in
-  `core/os/`: headers `os_<subject>.h`, the code in `win32/` and `linux/`. System calls are only
-  there, in `platform/<os>/` and in the backends.
+- **The system's services** (console, memory, files, libraries, threads, sockets, clock, the user's
+  languages) are in `core/os/`: headers `os_<subject>.h`, the code in `win32/` and `linux/`. System
+  calls are only there, in `platform/<os>/` and in the backends.
 - **A backend** is one implementation behind a public API, in its subsystem's folder
   (`audio/wasapi/`). No public header shows a type of its library.
 - **A module** is an optional library in `modules/<name>/`, which a game asks for in CMake: what an

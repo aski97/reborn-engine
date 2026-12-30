@@ -122,7 +122,7 @@ static void languages_draw(const sandbox_state *game, const sandbox_view *view) 
     }
     sandbox_caption(
         view, SANDBOX_HALL_MARGIN, LANGUAGES_ROWS_TOP + height + 4.0f, RB_TEXT_ALIGN_LEFT,
-        rb_string_format(view->frame, "COUNT %g   DIFFERENCES FOUND: %u   THE SYSTEM'S: %s",
+        rb_string_format(view->frame, "COUNT %g   DIFFERENCES FOUND: %u   SYSTEM LANGUAGES: %s",
                          LANGUAGES_COUNTS[game->languages.count], game->languages.differences,
                          game->languages.system[0] != '\0' ? game->languages.system : "none"));
 }

@@ -12,6 +12,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   (ADR 0075).
 - Tests: a replay session can have files of its own in `tests/replay/assets/`, played in place of
   the game's: Seedling's has its numbers, so tuning the game asks for no new reference.
+- Core: `rb_system_get_language` (`<reborn/core/system.h>`), the languages the user of the computer
+  reads, from the one preferred: `it-IT`, then the others (ADR 0093).
 - Log: every line of the file has the `frame` and the `step` it was written in, the numbers of the
   commands' replies; `rb_log_record` has them too (ADR 0076).
 - Log: `previous_files` of `rb_log_config`, how many earlier files are kept: `blink.log.jsonl` is the
@@ -28,8 +30,6 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   (ADR 0077).
 - Files: `rb_file_get_write_state`, how the last write of a file went: done, waiting or failed. A game
   can tell the player of a save the disk refused in the background (ADR 0094).
-- System: `rb_system_get_language` (`<reborn/core/system.h>`), the languages the user of the computer
-  reads, from the one preferred: `it-IT`, then the others (ADR 0093).
 - App: `rb_app_get_assets`, the game's assets (`<reborn/asset/assets.h>`): `rb_assets_load_texture`
   and `rb_assets_load_sound` load a file once, whoever asks for it, and keep it until the end of the
   run; `rb_assets_get_infos` tells what is loaded (ADR 0074).
@@ -213,8 +213,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 - Build: `scripts/setup.ps1` stops before installing anything when Windows 11's Smart App Control is
   on, which would block the linker and the programs built; when the final check fails, it points to
   Clang's error instead of always blaming the Windows SDK.
-- JSON: numbers with decimals are written faster, the text the same: a file full of them takes about
-  60% of the time.
+- JSON: numbers with decimals are written faster, the text the same but for the tiniest, below
+  1.2e-38: a file full of them takes about 60% of the time.
 - App: a game's log is no longer overwritten at each start: those of the 5 runs before are kept, a
   crash's among them. Two copies of a game at once have a file each (ADR 0076).
 - Renderer: shapes that follow one another, of the same kind, with the same texture and in the same

@@ -133,7 +133,7 @@ static void file_writer_free_oldest(void) {
     file_writer_note(job->path_hash, job->ok);
     rb_free(rb_heap_allocator(), job->block, job->block_size, 1, RB_MEMORY_TAG_FILE);
     *job = (file_job){0};
-    /* Its failure, if any, is told only there: not to be dropped by those that follow. */
+    /* Why it failed, if it did, is only in the log: not to be dropped by those that follow. */
     rb_log_drain();
 }
 

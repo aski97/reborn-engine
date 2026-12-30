@@ -2,6 +2,8 @@
 
 - **Status:** Accepted
 - **Date:** 2026-12-25
+- **Changed by:** [0094](0094-the-outcome-of-a-files-last-write.md) (B1: how a file's last write went
+  can be asked, by its path)
 
 ## Context
 `rb_file_write` returns once the disk has the file (ADR 0046): 7–10 ms most of the time, 60–170 ms in

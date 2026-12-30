@@ -34,6 +34,7 @@ rb_file_write_state rb_file_get_write_state(rb_string path, rb_file_root root);
   forgotten.
 
 ## Consequences
-- A failure is told until the same file is written: a game that tries again needs no state of its own.
+- A failure is told until the same file is written again. While a new try is WAITING, a game that
+  shows the failure remembers it was showing it.
 - Two paths for one file (`a.json`, `x/../a.json`) are two files here: a game asks as it wrote.
 - Blink and Orbit do not ask: they save a best score, and their next game over tries again.

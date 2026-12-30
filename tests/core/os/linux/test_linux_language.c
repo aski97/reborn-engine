@@ -29,6 +29,8 @@ RB_TEST(linux_language, the_environment_is_read_as_gettext_does) {
     /* Without a locale the list does not count. */
     RB_REQUIRE(setenv("LANGUAGE", "de:it", 1) == 0);
     RB_EXPECT_EQ_UINT(languages(out, sizeof(out)).length, 0);
+    RB_REQUIRE(setenv("LANG", "C.UTF-8", 1) == 0);
+    RB_EXPECT_EQ_UINT(languages(out, sizeof(out)).length, 0);
     RB_REQUIRE(setenv("LANG", "it_IT.UTF-8", 1) == 0);
     RB_EXPECT_EQ_STR(languages(out, sizeof(out)), "de:it:it_IT.UTF-8");
     unsetenv("LANGUAGE");
