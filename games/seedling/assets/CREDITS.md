@@ -6,7 +6,7 @@ the sources beside it.
 
 | File | Format |
 |---|---|
-| `images/tiles.png` | Cells of 16x16: plants, soil, obstacles, tools, fences, the map's ground |
+| `images/tiles.png` | Cells of 16x16: plants, soil, obstacles, tools, fences, the map's ground, a small copy of each prop |
 | `images/farmer.png` | Cells of 16x32: the farmer, standing, walking and working |
 | `images/customers.png` | Cells of 16x32: who buys at the stall, walking and from the back |
 | `images/props.png` | Trees, bushes, buildings, close together, each of its own size |

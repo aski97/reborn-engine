@@ -189,7 +189,8 @@ Seedling's shop and a settings page in each game
 - [ ] More wells, built by the player: expensive, as each one shortens the walk for water
 - [ ] The lots sold: the price on a sign, the fence gone
 - [ ] The reasons of a refusal under a name of their own: `seedling_lack` holds some that are not
-      lacks (land not the player's, a lot for sale). With the shop, if it adds others
+      lacks (land not the player's, a lot for sale, full shelves). With the stall's page
+- [ ] The interface out of the view's file, the longest of the three games'. With the stall's page
 - [ ] Sprinklers
 - [ ] Prices and times tuned, with a whole economy played in a test
 
@@ -275,7 +276,7 @@ the editor.
       debug panel changes what it holds all the time, and today a row more in a game's menu means its
       sums made again by hand
   - [ ] Blink's and Orbit's menus and pages, and Blink's shop, moved to them: they look the same
-- [ ] More widgets than 32 in a screen (`RB_UI_MAX_WIDGETS`): Seedling's numbers alone are 24
+- [ ] More widgets than 32 in a screen (`RB_UI_MAX_WIDGETS`): Seedling's numbers alone are 38
 - [ ] Sections that open and close, to find one's way in a long panel
 
 **Debug UI and statistics**

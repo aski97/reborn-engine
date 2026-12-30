@@ -157,7 +157,7 @@ seedling_use seedling_input_use(const seedling_input *input, const seedling_stat
  * Menu
  * ========================================================================== */
 
-/* In units. A row is a picture of 16 and its text, up to "pumpkin 9999". */
+/* In units. A row is a picture of 16 and its text, up to "shelves 99/99". */
 #define MENU_ROW_WIDTH  104.0f
 #define MENU_ROW_HEIGHT 20.0f
 #define MENU_BORDER     5.0f
@@ -233,7 +233,7 @@ void seedling_input_menu(const seedling_input *input, const seedling_state *stat
     }
 }
 
-/* On what was chosen last, for who wants it again. */
+/* On the seed chosen last, for who wants it again. */
 static void menu_open(seedling_input *input) {
     input->menu_open = true;
     rb_ui_set_focus(&input->ui, input_action_name(input->choice));

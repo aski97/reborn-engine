@@ -260,9 +260,9 @@ typedef struct seedling_job {
 } seedling_job;
 
 typedef enum seedling_customer_phase {
-    SEEDLING_CUSTOMER_COMING,
-    SEEDLING_CUSTOMER_LOOKING, /* at the stall */
-    SEEDLING_CUSTOMER_LEAVING, /* on along the road */
+    SEEDLING_CUSTOMER_PHASE_COMING,
+    SEEDLING_CUSTOMER_PHASE_LOOKING, /* at the stall */
+    SEEDLING_CUSTOMER_PHASE_LEAVING, /* on along the road */
 } seedling_customer_phase;
 
 /* How it went at the stall. */
@@ -276,7 +276,7 @@ typedef enum seedling_outcome {
 /* Who wants one piece of one kind: nothing else will do, and going without costs nothing. */
 typedef struct seedling_customer {
     seedling_customer_phase phase;
-    u32                     number; /* how many came before: tells one from the others */
+    u32                     id; /* how many came before: its own for the whole game */
     seedling_plant          wants;
     seedling_outcome        outcome; /* once LEAVING */
     f32                     x;       /* along the road */
@@ -293,7 +293,7 @@ typedef struct seedling_state {
     u32             harvest[SEEDLING_PLANT_COUNT]; /* carried, by plant */
     u32             tools[SEEDLING_TOOL_COUNT];    /* the level of each; HANDS' is not read */
     u32             shelves[SEEDLING_PLANT_COUNT]; /* on the stall, by plant */
-    bool            open; /* the stall: customers buy, and there is something on the shelves */
+    bool            stall_open; /* customers buy, and there is something on the shelves */
     u32             money;
     bool            unlocked[SEEDLING_PLANT_COUNT]; /* what customers may ask for */
     rb_rng          rng;                            /* where wild seeds appear */
@@ -301,7 +301,7 @@ typedef struct seedling_state {
     /* The first to come first. Their own generator: other customers move no wild seed. */
     seedling_customer customers[SEEDLING_MAX_CUSTOMERS];
     u32               customer_count;
-    u32               customers_come; /* since the start, those gone too */
+    u32               next_customer_id;
     rb_rng            customer_rng;
     f32               customer_time; /* seconds since the last came, or could have */
 } seedling_state;
@@ -368,8 +368,8 @@ void seedling_start(seedling_state *state, const seedling_tuning *tuning,
  * event says it. The job goes on: it ends with its effect, or without
  * when a direction is pressed after the step it began in, or when it can no longer
  * be done. Then the plants grow and thirst, wild seeds may appear, the customers
- * come, buy and go, and the farmer, with no job, walks as far as what is solid allows, sliding
- * along it. Standing inside a solid cell, it can walk out.
+ * come, buy and go, and the farmer, with no job, walks as far as what is solid
+ * allows, sliding along it. Standing inside a solid cell, it can walk out.
  */
 void seedling_step(seedling_state *state, const seedling_action *actions, u32 count,
                    const seedling_controls *controls, f32 dt, seedling_events *events);
@@ -383,27 +383,36 @@ void seedling_step(seedling_state *state, const seedling_action *actions, u32 co
 void seedling_retune(seedling_state *state, const seedling_tuning *tuning);
 
 /*
+ * So many seeds and so many pieces of the harvest more, of a plant that is unlocked from
+ * then on. False, with nothing changed, when they would be too many to count.
+ */
+bool seedling_give(seedling_state *state, seedling_plant plant, u32 seeds, u32 harvest);
+
+/*
  * Whether the cell in front of the farmer is one for the action, even if what it
- * takes is missing: the tool, the seeds, the water, room in the can.
+ * takes is missing: the tool, the seeds, the water, the harvest, room in the can or
+ * on the shelves.
  */
 bool seedling_is_place_for(const seedling_state *state, seedling_action action);
 
 /*
- * What the farmer must get for the action: a tool, water, seeds. NONE too when the
- * cell in front is not one for it, and for a full can.
+ * What the farmer must get for the action: a tool, water, seeds, something to sell.
+ * NONE too when the cell in front is not one for it, and where there is no room for
+ * more: a full can, full shelves.
  */
 seedling_lack seedling_get_lack(const seedling_state *state, seedling_action action);
 
 /*
- * Why the action would be refused: what seedling_get_lack says, or the can is full,
- * or the cell to work is not the farmer's. NONE when it can be done, and where there
- * is nothing to tell: soil hoed already, a building.
+ * Why the action would be refused: what seedling_get_lack says, or the can or the
+ * shelves are full, or the cell to work is not the farmer's. NONE when it can be done,
+ * and where there is nothing to tell: soil hoed already, a building with nothing to do.
  */
 seedling_lack seedling_get_refusal(const seedling_state *state, seedling_action action);
 
 /*
  * Whether the action would do something: the cell is one for it, nothing is
- * missing, and the can to fill is not full. A job under way is not looked at.
+ * missing, and there is room for more in the can or on the shelves. A job under way
+ * is not looked at.
  */
 bool seedling_can_act(const seedling_state *state, seedling_action action);
 

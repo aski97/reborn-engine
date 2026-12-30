@@ -163,7 +163,7 @@ RB_TEST(seedling_input, a_direction_pressed_is_told_to_one_step) {
  * Space
  * ========================================================================== */
 
-/* Each cell asks for one thing, but the hoed soil, which takes any seed. */
+/* Each cell asks for one thing, but the hoed soil, which takes any seed; the stall is below. */
 RB_TEST(seedling_input, space_does_what_the_cell_asks_for) {
     const struct {
         seedling_cell        cell;
@@ -230,7 +230,7 @@ RB_TEST(seedling_input, space_at_the_stall_puts_the_harvest_on_its_shelves) {
     seedling_action stock = {.type = SEEDLING_ACTION_STOCK};
     RB_EXPECT_EQ_STR(lack_label(&at, stock), "the shelves are full");
     RB_EXPECT_EQ_STR(seedling_input_label(&at.state, stock, &at.frame), "shelves 2/2");
-    at.state.open = true;
+    at.state.stall_open = true;
     RB_EXPECT(seedling_input_use(&at.input, &at.state, &action) == SEEDLING_USE_ACT);
     RB_EXPECT(action.type == SEEDLING_ACTION_CLOSE);
 }

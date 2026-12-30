@@ -313,7 +313,7 @@
               "maximum": 100000
             },
             "wanted": {
-              "description": "How often customers ask for it, beside the others': with 50 and 25, two ask for the first and one for the second. 0: never.",
+              "description": "How often customers ask for it, once the farmer has had some, beside the others': with 50 and 25, two ask for the first and one for the second. 0: never.",
               "type": "integer",
               "minimum": 0,
               "maximum": 1000
@@ -350,7 +350,7 @@
               "maximum": 100000
             },
             "wanted": {
-              "description": "How often customers ask for it, beside the others': with 50 and 25, two ask for the first and one for the second. 0: never.",
+              "description": "How often customers ask for it, once the farmer has had some, beside the others': with 50 and 25, two ask for the first and one for the second. 0: never.",
               "type": "integer",
               "minimum": 0,
               "maximum": 1000
@@ -387,7 +387,7 @@
               "maximum": 100000
             },
             "wanted": {
-              "description": "How often customers ask for it, beside the others': with 50 and 25, two ask for the first and one for the second. 0: never.",
+              "description": "How often customers ask for it, once the farmer has had some, beside the others': with 50 and 25, two ask for the first and one for the second. 0: never.",
               "type": "integer",
               "minimum": 0,
               "maximum": 1000

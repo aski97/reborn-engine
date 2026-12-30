@@ -444,7 +444,7 @@ def make_map(layers, animations, width, height, places, tile_count):
 
 def make_header(tiles, named, farmer, customers, props, prop_spots, pieces, piece_spots,
                 palette):
-    # With their numbers: those of the soil that follow its first have no name of their own.
+    # With their numbers: those that only follow another, with a "+", have no name of their own.
     def values(prefix, names, count):
         return "".join(f"    SEEDLING_{prefix}_{name.upper()} = {i},\n"
                        for i, name in enumerate(names) if "+" not in name) + count
@@ -612,8 +612,8 @@ def read_people(path, palette, cells):
 
 
 def preview(layers, tiles, props, width):
-    """A look at the map: the garden at the start, without the fences and with the trees to chop
-    all of one shape."""
+    """A look at the map: the garden at the start, without the fences, with the stall open and the
+    trees to chop all of one shape."""
     tile_list, prop_list = list(tiles.values()), list(props.values())
     first_prop = list(tiles).index("props")
     out = Canvas(width * CELL, len(layers[0][1]) // width * CELL, (0, 0, 0, 255))

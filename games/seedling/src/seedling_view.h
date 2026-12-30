@@ -36,7 +36,7 @@ typedef enum seedling_sheet {
 typedef struct seedling_art {
     rb_texture     sheets[SEEDLING_SHEET_COUNT];
     rb_texture     pieces; /* of the interface; seedling_piece */
-    const rb_font *font;   /* the game's own, for the menu and what Space does */
+    const rb_font *font;   /* the game's own, for all it writes */
 } seedling_art;
 
 typedef struct seedling_picture {
@@ -54,10 +54,10 @@ typedef struct seedling_bubble {
 } seedling_bubble;
 
 /* Something the farmer has, always on screen: a picture and how many. */
-typedef struct seedling_count {
+typedef struct seedling_good {
     seedling_picture picture;
     u32              count;
-} seedling_count;
+} seedling_good;
 
 /* Seeds and harvest of each plant. */
 #define SEEDLING_MAX_GOODS (2u * (SEEDLING_PLANT_COUNT - 1u))
@@ -145,7 +145,7 @@ rb_vec2 seedling_view_customer_feet(const seedling_people *previous, const seedl
 
 /*
  * How a customer looks: at a point of its walk, or from the back, at the shelves. Who it
- * is goes by its number, never the same as the one before.
+ * is goes by its id, never the same as the one before.
  */
 seedling_pose seedling_view_customer_pose(const seedling_customer *customer);
 
@@ -201,7 +201,8 @@ seedling_picture seedling_view_obstacle(seedling_obstacle obstacle, seedling_spo
 /*
  * What is missing, which is not nothing: the tool that clears `obstacle`, of the
  * level it takes, the seeds of `plant`, the can empty or full, a hoe crossed out
- * where the land is not the farmer's, the sign of a lot for sale.
+ * where the land is not the farmer's, the sign of a lot for sale, a bare hand with
+ * nothing to sell, a pumpkin for full shelves.
  */
 seedling_picture seedling_view_lack(seedling_lack lack, seedling_obstacle obstacle,
                                     seedling_plant plant);
@@ -210,7 +211,7 @@ seedling_picture seedling_view_lack(seedling_lack lack, seedling_obstacle obstac
  * The seeds and the harvest carried, in this order for each plant the farmer can grow:
  * those with none too, so that nothing changes place. How many there are in `out`.
  */
-u32 seedling_view_goods(const seedling_state *state, seedling_count out[SEEDLING_MAX_GOODS]);
+u32 seedling_view_goods(const seedling_state *state, seedling_good out[SEEDLING_MAX_GOODS]);
 
 /*
  * The garden through `camera`: the ground and the hoed soil; what stands on it, row

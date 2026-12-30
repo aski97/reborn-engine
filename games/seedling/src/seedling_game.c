@@ -98,10 +98,11 @@ static void reply_customers(rb_json_writer *json, const seedling_state *rules) {
     for (u32 i = 0; i < rules->customer_count; ++i) {
         const seedling_customer *customer = &rules->customers[i];
         rb_json_write_object_begin(json, RB_STRING_NONE);
+        rb_json_write_u64(json, RB_STRING("id"), customer->id);
         rb_json_write_string(json, RB_STRING("wants"), seedling_plant_name(customer->wants));
         rb_json_write_string(json, RB_STRING("phase"),
                              seedling_customer_phase_name(customer->phase));
-        if (customer->phase == SEEDLING_CUSTOMER_LEAVING) {
+        if (customer->phase == SEEDLING_CUSTOMER_PHASE_LEAVING) {
             rb_json_write_string(json, RB_STRING("outcome"),
                                  seedling_outcome_name(customer->outcome));
         }
@@ -194,7 +195,7 @@ static void cmd_state(void *state, rb_app *app, const rb_command_args *args,
     reply_tools(json, &game->rules);
     rb_json_write_u64(json, RB_STRING("money"), game->rules.money);
     reply_counts(json, RB_STRING("shelves"), game->rules.shelves);
-    rb_json_write_bool(json, RB_STRING("open"), game->rules.open);
+    rb_json_write_bool(json, RB_STRING("stall_open"), game->rules.stall_open);
     reply_customers(json, &game->rules);
 
     rb_json_write_object_begin(json, RB_STRING("shown"));
@@ -267,12 +268,10 @@ static void cmd_restart(void *state, rb_app *app, const rb_command_args *args,
     rb_json_write_u64(rb_command_reply_get_json(reply), RB_STRING("seed"), seed);
 }
 
-/* To try what the farmer has not earned yet. */
-static void cmd_give(void *state, rb_app *app, const rb_command_args *args,
-                     rb_command_reply *reply) {
-    (void)app;
-    seedling_game *game = state;
-    rb_string      names[SEEDLING_PLANT_COUNT - 1];
+/* To try what the farmer has not earned yet: a plant and how many, seeds or pieces harvested. */
+static void game_give(seedling_game *game, const rb_command_args *args, bool harvested,
+                      rb_command_reply *reply) {
+    rb_string names[SEEDLING_PLANT_COUNT - 1];
     for (u32 i = 0; i < RB_ARRAY_COUNT(names); ++i) {
         names[i] = seedling_plant_name((seedling_plant)(i + 1));
     }
@@ -282,17 +281,29 @@ static void cmd_give(void *state, rb_app *app, const rb_command_args *args,
         !rb_command_arg_u32(args, 1, &count, reply)) {
         return;
     }
-    u32 *seeds = &game->rules.seeds[plant + 1];
-    if (count > UINT32_MAX - *seeds) {
-        rb_command_reply_error(reply, "too many seeds");
+    if (!seedling_give(&game->rules, (seedling_plant)(plant + 1), harvested ? 0 : count,
+                       harvested ? count : 0)) {
+        rb_command_reply_error(reply, "too many to count");
         return;
     }
-    *seeds += count;
-    game->rules.unlocked[plant + 1] = true;
-    reply_counts(rb_command_reply_get_json(reply), RB_STRING("seeds"), game->rules.seeds);
+    reply_counts(rb_command_reply_get_json(reply),
+                 harvested ? RB_STRING("harvest") : RB_STRING("seeds"),
+                 harvested ? game->rules.harvest : game->rules.seeds);
 }
 
-/* As cmd_give, until the shop sells them. */
+static void cmd_give(void *state, rb_app *app, const rb_command_args *args,
+                     rb_command_reply *reply) {
+    (void)app;
+    game_give(state, args, false, reply);
+}
+
+static void cmd_harvest(void *state, rb_app *app, const rb_command_args *args,
+                        rb_command_reply *reply) {
+    (void)app;
+    game_give(state, args, true, reply);
+}
+
+/* As game_give, until the shop sells them. */
 static void cmd_tool(void *state, rb_app *app, const rb_command_args *args,
                      rb_command_reply *reply) {
     (void)app;
@@ -337,8 +348,8 @@ static const rb_command_desc SEEDLING_COMMANDS[] = {
          "front, closed when in a lot for sale, what Space does there, or why it cannot, the "
          "job under way and how much of it is done (1: all), the menu's buttons, water, "
          "seeds, harvest, the tools' levels (0: not there), money, what is on the stall's shelves, "
-         "whether it is open, "
-         "the customers on the road and what each wants; the part of the garden shown"),
+         "whether it is open, the customers on the road, each with its id and what it wants; the "
+         "part of the garden shown"),
      0, 0, cmd_state},
     {RB_STRING("seedling.garden"), RB_STRING("[<x> <y> <width> <height>]"),
      RB_STRING("the cells hoed, with wild seeds or an obstacle, in an area or everywhere but the "
@@ -346,10 +357,16 @@ static const rb_command_desc SEEDLING_COMMANDS[] = {
                "it was watered; about 140 plants fill a reply"),
      0, 4, cmd_garden},
     {RB_STRING("seedling.restart"), RB_STRING("<seed>"),
-     RB_STRING("a new garden; the seed decides where wild seeds appear"), 1, 1, cmd_restart},
+     RB_STRING("a new garden; the seed decides where wild seeds appear and what the customers "
+               "want"),
+     1, 1, cmd_restart},
     {RB_STRING("seedling.give"), RB_STRING("<plant> <count>"),
      RB_STRING("adds seeds of a plant to those carried; from then on customers ask for it"), 2, 2,
      cmd_give},
+    {RB_STRING("seedling.harvest"), RB_STRING("<plant> <count>"),
+     RB_STRING("adds pieces of a plant to the harvest carried, as if gathered; from then on "
+               "customers ask for it"),
+     2, 2, cmd_harvest},
     {RB_STRING("seedling.tool"), RB_STRING("<axe|pickaxe|scythe> <level>"),
      RB_STRING("gives the farmer a tool, or takes it: 1 the first, 2 a better axe or pickaxe, 0 "
                "none"),
@@ -407,7 +424,7 @@ static bool game_init(void *state, rb_app *app) {
     game_restart(game, app, &tuning, rb_time_now());
     RB_LOG_INFO(
         "Arrows or WASD to walk; Space to work the cell in front, held to go on with the next "
-        "ones; Enter to choose the seed");
+        "ones; Enter to choose where there are several things to do");
     return true;
 }
 

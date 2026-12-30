@@ -133,11 +133,10 @@ static bool map_read_obstacles(const rb_tilemap *tiles, seedling_ground *ground)
     return true;
 }
 
-/* False (logged) when there is no road, or it does not pass by the stall. */
-static bool map_read_road(const rb_tilemap *tiles, seedling_ground *ground) {
-    const rb_tilemap_object *road = map_find_object(tiles, RB_STRING("road"));
-    const rb_tilemap_object *stall = map_find_object(tiles, RB_STRING("stall"));
-    if (road == NULL || stall == NULL || !map_check_rect(road, ground)) {
+bool seedling_map_put_road(seedling_ground *ground, const rb_tilemap_object *road,
+                           const rb_tilemap_object *stall) {
+    RB_ASSERT(ground != NULL && road != NULL && stall != NULL);
+    if (!map_check_rect(road, ground)) {
         return false;
     }
     /* At the stall's last cell: the others are left to the farmer, whom a customer would hide. */
@@ -147,10 +146,16 @@ static bool map_read_road(const rb_tilemap *tiles, seedling_ground *ground) {
                         .stall_x = stall->rect.x + stall->rect.width - SEEDLING_CELL * 0.5f,
                         .to_x = road->rect.x + road->rect.width};
     if (ground->road.stall_x <= ground->road.from_x || ground->road.stall_x >= ground->road.to_x) {
-        RB_LOG_ERROR("Map: 'road' does not pass by 'stall'");
+        RB_LOG_ERROR("Map: the stop at 'stall' is not between the ends of 'road'");
         return false;
     }
     return true;
+}
+
+static bool map_read_road(const rb_tilemap *tiles, seedling_ground *ground) {
+    const rb_tilemap_object *road = map_find_object(tiles, RB_STRING("road"));
+    const rb_tilemap_object *stall = map_find_object(tiles, RB_STRING("stall"));
+    return road != NULL && stall != NULL && seedling_map_put_road(ground, road, stall);
 }
 
 /* False (logged) when the farmer could not move from there. */

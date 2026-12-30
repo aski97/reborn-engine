@@ -231,11 +231,11 @@ rb_string seedling_lack_name(seedling_lack lack) {
 
 rb_string seedling_customer_phase_name(seedling_customer_phase phase) {
     switch (phase) {
-    case SEEDLING_CUSTOMER_COMING:
+    case SEEDLING_CUSTOMER_PHASE_COMING:
         return RB_STRING("coming");
-    case SEEDLING_CUSTOMER_LOOKING:
+    case SEEDLING_CUSTOMER_PHASE_LOOKING:
         return RB_STRING("looking");
-    case SEEDLING_CUSTOMER_LEAVING:
+    case SEEDLING_CUSTOMER_PHASE_LEAVING:
         return RB_STRING("leaving");
     }
     return RB_STRING("unknown");
@@ -321,9 +321,9 @@ bool seedling_is_place_for(const seedling_state *state, seedling_action action) 
     case SEEDLING_ACTION_STOCK:
         return cell->place == SEEDLING_PLACE_STALL;
     case SEEDLING_ACTION_OPEN:
-        return cell->place == SEEDLING_PLACE_STALL && !state->open;
+        return cell->place == SEEDLING_PLACE_STALL && !state->stall_open;
     case SEEDLING_ACTION_CLOSE:
-        return cell->place == SEEDLING_PLACE_STALL && state->open;
+        return cell->place == SEEDLING_PLACE_STALL && state->stall_open;
     case SEEDLING_ACTION_PULL:
     case SEEDLING_ACTION_CHOP:
     case SEEDLING_ACTION_BREAK:
@@ -485,11 +485,11 @@ static void action_run(seedling_state *state, seedling_action action, seedling_e
         event_add(events, SEEDLING_EVENT_STOCKED, spot, SEEDLING_PLANT_NONE);
         break;
     case SEEDLING_ACTION_OPEN:
-        state->open = true;
+        state->stall_open = true;
         event_add(events, SEEDLING_EVENT_OPENED, spot, SEEDLING_PLANT_NONE);
         break;
     case SEEDLING_ACTION_CLOSE:
-        state->open = false;
+        state->stall_open = false;
         event_add(events, SEEDLING_EVENT_CLOSED, spot, SEEDLING_PLANT_NONE);
         break;
     case SEEDLING_ACTION_PULL:
@@ -642,8 +642,8 @@ static void customer_come(seedling_state *state, f32 dt) {
         return;
     }
     state->customer_time += dt;
-    if (state->customer_time <
-        (state->open ? state->tuning.customer_seconds : state->tuning.customer_closed_seconds)) {
+    if (state->customer_time < (state->stall_open ? state->tuning.customer_seconds
+                                                  : state->tuning.customer_closed_seconds)) {
         return;
     }
     state->customer_time = 0.0f;
@@ -655,7 +655,7 @@ static void customer_come(seedling_state *state, f32 dt) {
         return;
     }
     state->customers[state->customer_count++] =
-        (seedling_customer){.number = state->customers_come++,
+        (seedling_customer){.id = state->next_customer_id++,
                             .wants = (seedling_plant)rb_rng_pick_weighted(
                                 &state->customer_rng, wanted, SEEDLING_PLANT_COUNT),
                             .x = road->from_x};
@@ -666,7 +666,7 @@ static void customer_buy(seedling_state *state, seedling_customer *customer,
                          seedling_events *events) {
     seedling_spot spot = {(i32)floorf(customer->x / SEEDLING_CELL),
                           (i32)floorf(state->ground.road.y / SEEDLING_CELL)};
-    if (!state->open) {
+    if (!state->stall_open) {
         customer->outcome = SEEDLING_OUTCOME_CLOSED;
         event_add(events, SEEDLING_EVENT_PASSED, spot, SEEDLING_PLANT_NONE);
         return;
@@ -681,7 +681,7 @@ static void customer_buy(seedling_state *state, seedling_customer *customer,
     state->money += state->tuning.plants[customer->wants].price;
     event_add(events, SEEDLING_EVENT_SOLD, spot, customer->wants);
     if (seedling_count_shelved(state) == 0) {
-        state->open = false;
+        state->stall_open = false;
         event_add(events, SEEDLING_EVENT_CLOSED, spot, SEEDLING_PLANT_NONE);
     }
 }
@@ -693,22 +693,22 @@ static bool customer_step(seedling_state *state, seedling_customer *customer, f3
     f32                  way = state->tuning.customer_speed * dt;
     customer->time += dt;
     switch (customer->phase) {
-    case SEEDLING_CUSTOMER_COMING:
+    case SEEDLING_CUSTOMER_PHASE_COMING:
         customer->x += way;
         if (customer->x >= road->stall_x) {
             customer->x = road->stall_x;
-            customer->phase = SEEDLING_CUSTOMER_LOOKING;
+            customer->phase = SEEDLING_CUSTOMER_PHASE_LOOKING;
             customer->time = 0.0f;
         }
         break;
-    case SEEDLING_CUSTOMER_LOOKING:
+    case SEEDLING_CUSTOMER_PHASE_LOOKING:
         if (customer->time >= state->tuning.customer_look_seconds) {
             customer_buy(state, customer, events);
-            customer->phase = SEEDLING_CUSTOMER_LEAVING;
+            customer->phase = SEEDLING_CUSTOMER_PHASE_LEAVING;
             customer->time = 0.0f;
         }
         break;
-    case SEEDLING_CUSTOMER_LEAVING:
+    case SEEDLING_CUSTOMER_PHASE_LEAVING:
         customer->x += way;
         break;
     }
@@ -862,6 +862,19 @@ void seedling_retune(seedling_state *state, const seedling_tuning *tuning) {
     if (state->water > tuning->can_doses) {
         state->water = tuning->can_doses;
     }
+}
+
+bool seedling_give(seedling_state *state, seedling_plant plant, u32 seeds, u32 harvest) {
+    RB_ASSERT(state != NULL && action_is_plant(plant));
+    /* All kinds together: they are summed to know whether there is anything to sell. */
+    if (seeds > UINT32_MAX - plants_sum(state->seeds) ||
+        harvest > UINT32_MAX - plants_sum(state->harvest)) {
+        return false;
+    }
+    state->seeds[plant] += seeds;
+    state->harvest[plant] += harvest;
+    state->unlocked[plant] = true;
+    return true;
 }
 
 void seedling_step(seedling_state *state, const seedling_action *actions, u32 count,

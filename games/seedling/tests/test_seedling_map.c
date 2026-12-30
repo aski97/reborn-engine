@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-/* The game's own map as the rules get it: the land, the lots for sale, the water. No window. */
+/* The game's own map as the rules get it: the land, the lots, the water, the road. */
 #include "rb_test.h"
 
 #include "assets_fixture.h"
@@ -52,6 +52,31 @@ static void reach(const seedling_ground *ground, seedling_spot spot, bool *reach
                 reached[index] = true;
                 queue[count++] = index;
             }
+        }
+    }
+}
+
+/* A garden of 10x4 cells, the stall's last cell in the middle of the road or not. */
+RB_TEST(seedling_map, a_road_passes_by_the_stall_inside_the_garden) {
+    static seedling_ground  ground; /* too large for the stack */
+    const rb_tilemap_object stall = {.name = RB_STRING("stall"), .rect = {48, 16, 48, 16}};
+    const struct {
+        rb_rect road;
+        bool    good;
+    } cases[] = {
+        {{0, 32, 160, 32}, true},    {{0, 32, 176, 32}, false}, /* out at the right */
+        {{-16, 32, 160, 32}, false}, {{0, 48, 160, 32}, false}, /* and below */
+        {{0, 32, 0, 0}, false},                                 /* a point */
+        {{0, 32, 88, 32}, false},                               /* it ends where they stop */
+        {{88, 32, 72, 32}, false},                              /* it begins there */
+    };
+    for (u32 i = 0; i < RB_ARRAY_COUNT(cases); ++i) {
+        ground = (seedling_ground){.width = 10, .height = 4};
+        const rb_tilemap_object road = {.name = RB_STRING("road"), .rect = cases[i].road};
+        RB_EXPECT(seedling_map_put_road(&ground, &road, &stall) == cases[i].good);
+        if (cases[i].good) {
+            RB_EXPECT_NEAR(ground.road.y, 48.0f, 0.0f);
+            RB_EXPECT_NEAR(ground.road.stall_x, 88.0f, 0.0f);
         }
     }
 }

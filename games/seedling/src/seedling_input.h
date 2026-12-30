@@ -10,11 +10,12 @@
  * feeds them the same.
  *
  * Space and Enter do what the cell asks for. Where it takes several things there
- * is a menu to choose from: Enter always opens it; Space plants the last seed chosen, or
- * the only thing that can be done, and opens it when there is neither. Held,
- * Space goes on with the same work at each new cell that takes it. Where
- * something is missing, as the tool for a tree, or the land is not the farmer's,
- * they ask for it all the same: the rules refuse, and the player is told why.
+ * is a menu to choose from: Enter always opens it; Space plants the last seed
+ * chosen, or does the only thing that can be done, and opens it when there is
+ * neither. Held, Space goes on with the same work at each new cell that takes it.
+ * Where something is missing, as the tool for a tree, or the land is not the
+ * farmer's, they ask for it all the same: the rules refuse, and the player is told
+ * why.
  * During a job neither key begins anything. The menu's widgets are here, their look
  * is the view's.
  */

@@ -54,6 +54,13 @@ bool seedling_map_load(seedling_map *map, rb_assets *assets, rb_renderer *render
 bool seedling_map_put_obstacle(seedling_ground *ground, seedling_spot spot,
                                seedling_obstacle obstacle);
 
+/*
+ * Where the customers walk and stop, as told above. False (logged) when `road` is not a
+ * rectangle whole inside the garden, or the stop is not between its ends.
+ */
+bool seedling_map_put_road(seedling_ground *ground, const rb_tilemap_object *road,
+                           const rb_tilemap_object *stall);
+
 /* False (logged) when a cell of `layer` has a tile that is not the sign of a prop. */
 bool seedling_map_check_props(const rb_tilemap *tiles, u32 layer);
 

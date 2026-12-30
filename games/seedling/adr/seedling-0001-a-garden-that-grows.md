@@ -258,9 +258,9 @@ tuned by playing.
   just planted begins where a watering ends); thirsty and dying are worked out from these. Dead is
   kept: other numbers do not bring a plant back, nor water one.
 - **Working a cell:** hoe, water, gather (what is ripe, what is dead, wild seeds), plant one of the
-  three, clear an obstacle; at the well, fill the can; at the stall, fill
-  the shelves. The rules take an action and find the cell
-  themselves; what cannot be done does nothing, and the outline of the cell says it before.
+  three, clear an obstacle; at the well, fill the can; at the stall, fill its shelves, open it or
+  close it. The rules take an action and find the cell themselves; what cannot be done does nothing,
+  and the outline of the cell says it before.
 - **Space and the menu:** Space plants the last seed chosen if the cell takes it; or else does the
   only thing that can be done; with several (the seeds in hoed soil, filling and opening at the
   stall) it opens the menu. A corner of the window says first what it would do. Enter opens the menu
@@ -317,15 +317,15 @@ tuned by playing.
   its own. The trunk and the boulder on the player's land show from the start what better tools are
   for.
 - **What is missing:** the rules say it for an action whose cell is right (the tool or a better one,
-  water, seeds). The outline of the cell is then orange, the corner of the window reads "needs an
-  axe", and Space shows the thing in a bubble beside the cell for a second. So does Enter, but where
-  there are seeds to choose from: its menu shows that none is left. Each level of a tool has its
-  picture: the bubble shows what to look for in the shop.
-- **Where nothing can be done** Space says why, in the bubble and, as long as it lasts, in the corner:
-  "not your land" (the meadow, the path, the wood), "for sale" (a lot), "the can is full". Only when
-  asked, or the words would follow every walk in the meadow; the outline stays pale, as orange means
-  that something can be got. Nothing is said of a building. What can be worked is seen first: the
-  land and the lots are dry grass, the meadow green and full of flowers.
+  water, seeds, something to sell). The outline of the cell is then orange, the corner of the window
+  reads "needs an axe", and Space shows the thing in a bubble beside the cell for a second. So does
+  Enter, but where there are seeds to choose from: its menu shows that none is left. Each level of a
+  tool has its picture: the bubble shows what to look for in the shop.
+- **Where nothing can be done** Space says why, in the bubble and, as long as it lasts, in the
+  corner: "not your land" (the meadow, the path, the wood), "for sale" (a lot), "the can is full".
+  Only when asked, or the words would follow every walk in the meadow; the outline stays pale, as
+  orange means that something can be got. Nothing is said of the other buildings. What can be worked
+  is seen first: the land and the lots are dry grass, the meadow green and full of flowers.
 - **Time stands still** while the game is paused, the menu or the stall's shop is open, or the game is
   closed.
 - **The art:** `art/` has the palette, the figures, the letters, the interface and the map as text, a
@@ -337,12 +337,12 @@ tuned by playing.
   pieces, is in an atlas, its places in that header and not in a file: nobody tunes them, and a
   wrong name does not compile. The rest stays in cells, for the animations and the map; there a small
   copy of each prop, in a cell, says which one stands.
-- **What covers what:** the ground and the hoed soil first, then what stands, row by row from the far
-  one, the farmer among them: behind a tree it is covered, in front it covers. Over everything what
-  must always be read: the wild seeds behind a tree, the drops of the thirsty plants, the
-  outline of the cell in front, the bar, the bubble. The trees that stay alone in the meadow are
-  pines, never those to chop. The wood is made of single trees, low where it closes the land from
-  below, so that nothing is hidden there.
+- **What covers what:** the ground and the hoed soil first, then what stands, row by row from the
+  far one, the farmer and the customers among them: behind a tree they are covered, in front they
+  cover. Over everything what must always be read: the wild seeds behind a tree, the drops of the
+  thirsty plants, the outline of the cell in front, the bar, the bubbles. The trees that stay alone
+  in the meadow are pines, never those to chop. The wood is made of single trees, low where it
+  closes the land from below, so that nothing is hidden there.
 - **The land:** one map in Tiled's format, 64x48, holds the ground, what is solid, the well, the
   stall, the obstacles and the lots for sale. What stands on each tile of the player's land is the
   game's state, not the map's. The meadow, the well and the stall are along the north, so that the

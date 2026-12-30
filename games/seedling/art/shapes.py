@@ -513,7 +513,7 @@ def mushrooms(palette):
 
 
 def props(palette):
-    """Every prop, in the order of the sheet."""
+    """Every prop, in the order of seedling_prop."""
     return {
         "tree_1": tree(palette, ((-5, 14, 5.5), (5, 14, 5.5), (0, 13, 6), (-5, 20, 5.5),
                                  (5, 20, 5.5), (0, 24, 6)), 1),

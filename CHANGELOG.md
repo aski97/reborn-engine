@@ -115,7 +115,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   bubble, or go without when there is none. What is on the shelves is seen while the stall is open;
   closed, its awning is rolled up and boards cover it, and the few who pass say that they will come
   another time. They are in `seedling.state` too, with the money, the shelves and whether the stall
-  is open. A new garden has carrot seeds only.
+  is open; `seedling.harvest` gives pieces to sell. A new garden has carrot seeds only.
 - Seedling: always on screen, the money and the water at the top left, the seeds and the harvest at the
   bottom, for the plants the farmer can grow; what has run out is faded.
 - Seedling: art of its own, warm and outlined in each thing's own color. The farmer, the trees and the

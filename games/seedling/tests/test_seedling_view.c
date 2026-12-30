@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-/* Seedling's view: where the camera is, how the farmer and the plants look. No window. */
+/* Seedling's view: where the camera is, how who walks and what grows look. No window. */
 #include "rb_test.h"
 
 #include "seedling_view.h"
@@ -260,12 +260,12 @@ RB_TEST(seedling_view, the_farmer_is_drawn_with_the_row_its_feet_are_in) {
 RB_TEST(seedling_view, a_customer_is_drawn_between_where_it_was_and_is) {
     seedling_state state = garden((rb_vec2){360.0f, 192.0f});
     state.ground.road = (seedling_road){.y = 232.0f, .from_x = 0, .stall_x = 300, .to_x = 768};
-    state.customers[0] = (seedling_customer){.number = 4, .x = 760.0f};
-    state.customers[1] = (seedling_customer){.number = 5, .x = 100.0f};
+    state.customers[0] = (seedling_customer){.id = 4, .x = 760.0f};
+    state.customers[1] = (seedling_customer){.id = 5, .x = 100.0f};
     state.customer_count = 2;
     seedling_people previous = seedling_view_people(&state);
-    state.customers[0] = (seedling_customer){.number = 5, .x = 104.0f};
-    state.customers[1] = (seedling_customer){.number = 6, .x = 0.0f};
+    state.customers[0] = (seedling_customer){.id = 5, .x = 104.0f};
+    state.customers[1] = (seedling_customer){.id = 6, .x = 0.0f};
     RB_EXPECT_VEC2_NEAR(seedling_view_customer_feet(&previous, &state, &state.customers[0], 0.25f),
                         101.0f, 232.0f, 1e-4f);
     RB_EXPECT_VEC2_NEAR(seedling_view_customer_feet(&previous, &state, &state.customers[1], 0.25f),
@@ -278,14 +278,14 @@ RB_TEST(seedling_view, customers_look_different_from_the_one_before) {
     const u32 looks = SEEDLING_CUSTOMER_CELL_COUNT / SEEDLING_CUSTOMER_COLUMNS;
     u32       seen[SEEDLING_CUSTOMER_CELL_COUNT] = {0};
     u32       last = looks;
-    for (u32 number = 0; number < 100; ++number) {
-        seedling_customer customer = {.number = number, .phase = SEEDLING_CUSTOMER_LOOKING};
+    for (u32 id = 0; id < 100; ++id) {
+        seedling_customer customer = {.id = id, .phase = SEEDLING_CUSTOMER_PHASE_LOOKING};
         u32               back = seedling_view_customer_pose(&customer).cell;
         u32               look = back / SEEDLING_CUSTOMER_COLUMNS;
         RB_REQUIRE(look < looks);
         RB_EXPECT_EQ_UINT(back % SEEDLING_CUSTOMER_COLUMNS, 3);
         RB_EXPECT(look != last);
-        customer.phase = SEEDLING_CUSTOMER_LEAVING;
+        customer.phase = SEEDLING_CUSTOMER_PHASE_LEAVING;
         for (f32 time = 0.0f; time < 1.0f; time += 0.05f) {
             customer.time = time;
             u32 cell = seedling_view_customer_pose(&customer).cell;
@@ -301,12 +301,12 @@ RB_TEST(seedling_view, customers_look_different_from_the_one_before) {
 }
 
 RB_TEST(seedling_view, a_customer_says_what_it_wants_and_pays_for_it) {
-    seedling_customer customer = {.phase = SEEDLING_CUSTOMER_COMING};
+    seedling_customer customer = {.phase = SEEDLING_CUSTOMER_PHASE_COMING};
     RB_EXPECT(seedling_view_customer_say(&customer, true) == SEEDLING_SAY_NOTHING);
-    customer.phase = SEEDLING_CUSTOMER_LOOKING;
+    customer.phase = SEEDLING_CUSTOMER_PHASE_LOOKING;
     RB_EXPECT(seedling_view_customer_say(&customer, true) == SEEDLING_SAY_WANTS);
     RB_EXPECT(seedling_view_customer_say(&customer, false) == SEEDLING_SAY_CLOSED);
-    customer.phase = SEEDLING_CUSTOMER_LEAVING;
+    customer.phase = SEEDLING_CUSTOMER_PHASE_LEAVING;
     customer.outcome = SEEDLING_OUTCOME_CLOSED;
     RB_EXPECT(seedling_view_customer_say(&customer, true) == SEEDLING_SAY_CLOSED);
     /* Whatever the stall is by now: the last piece sold closes it. */
@@ -319,6 +319,18 @@ RB_TEST(seedling_view, a_customer_says_what_it_wants_and_pays_for_it) {
     RB_EXPECT(seedling_view_customer_say(&customer, true) == SEEDLING_SAY_NOTHING);
     customer.outcome = SEEDLING_OUTCOME_MISSED;
     RB_EXPECT(seedling_view_customer_say(&customer, true) == SEEDLING_SAY_NOTHING);
+}
+
+RB_TEST(seedling_view, who_finds_the_stall_closed_says_it_in_its_own_words) {
+    seedling_customer one = {.id = 0};
+    seedling_customer next = {.id = 1};
+    RB_EXPECT_EQ_STR(seedling_view_customer_words(&one), "Closed?\nAnother time, then.");
+    RB_EXPECT(
+        !rb_string_equals(seedling_view_customer_words(&one), seedling_view_customer_words(&next)));
+    for (u32 id = 0; id < 20; ++id) {
+        seedling_customer customer = {.id = id};
+        RB_EXPECT(seedling_view_customer_words(&customer).length > 0);
+    }
 }
 
 /* ============================================================================
@@ -505,17 +517,9 @@ RB_TEST(seedling_view, a_plant_looks_as_far_as_it_is) {
     RB_EXPECT_EQ_UINT(seedling_view_plant(&cell).cell, SEEDLING_TILE_SPROUT_DEAD);
 }
 
-RB_TEST(seedling_view, who_finds_the_stall_closed_says_it_in_its_own_words) {
-    seedling_customer one = {.number = 0};
-    seedling_customer next = {.number = 1};
-    RB_EXPECT_EQ_STR(seedling_view_customer_words(&one), "Closed?\nAnother time, then.");
-    RB_EXPECT(
-        !rb_string_equals(seedling_view_customer_words(&one), seedling_view_customer_words(&next)));
-    for (u32 number = 0; number < 20; ++number) {
-        seedling_customer customer = {.number = number};
-        RB_EXPECT(seedling_view_customer_words(&customer).length > 0);
-    }
-}
+/* ============================================================================
+ * The stall, the goods
+ * ========================================================================== */
 
 /* Behind the boards nothing shows; more pieces than places show as many as the places. */
 RB_TEST(seedling_view, the_open_stall_shows_what_is_on_its_shelves) {
@@ -524,7 +528,7 @@ RB_TEST(seedling_view, the_open_stall_shows_what_is_on_its_shelves) {
     state.shelves[SEEDLING_PLANT_CARROT] = 2;
     state.shelves[SEEDLING_PLANT_PUMPKIN] = 1;
     RB_EXPECT_EQ_UINT(seedling_view_shelves(&state, pieces), 0);
-    state.open = true;
+    state.stall_open = true;
     RB_REQUIRE(seedling_view_shelves(&state, pieces) == 3);
     RB_EXPECT_EQ_UINT(pieces[1].cell, SEEDLING_TILE_CARROT_PIECE);
     RB_EXPECT_EQ_UINT(pieces[2].cell, SEEDLING_TILE_PUMPKIN_PIECE);
@@ -536,7 +540,7 @@ RB_TEST(seedling_view, the_open_stall_shows_what_is_on_its_shelves) {
 RB_TEST(seedling_view, the_goods_are_those_of_the_plants_unlocked) {
     seedling_state state = garden((rb_vec2){360.0f, 192.0f});
     state.harvest[SEEDLING_PLANT_CARROT] = 4;
-    seedling_count goods[SEEDLING_MAX_GOODS];
+    seedling_good goods[SEEDLING_MAX_GOODS];
     RB_REQUIRE(seedling_view_goods(&state, goods) == 2);
     RB_EXPECT_EQ_UINT(goods[0].picture.cell, SEEDLING_TILE_CARROT_SEEDS);
     RB_EXPECT_EQ_UINT(goods[0].count, 0);

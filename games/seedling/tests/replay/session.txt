@@ -474,4 +474,25 @@ screen.capture nothing_to_sell.png
 step 474
 seedling.state
 screen.capture customer_finds_it_closed.png
+# With some on the shelves and more to put there the corner names the stall, and Space asks which
+seedling.harvest carrot 1
+input.tap space
+step 60
+seedling.harvest carrot 6
+seedling.harvest tulip 5
+seedling.harvest pumpkin 4
+step
+seedling.state
+screen.capture stall_to_choose.png
+input.tap space
+step
+seedling.state
+screen.capture stall_menu.png
+# The shelves filled, a piece of each in turn, then opened: all twelve are seen
+input.tap space
+step 60
+input.tap space
+step 60
+seedling.state
+screen.capture full_shelves.png
 quit
