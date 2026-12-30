@@ -18,12 +18,16 @@
 /* Width and height of every glyph, in pixels. */
 #define RB_FONT_BUILTIN_CELL 8u
 
+/* The missing glyph, then ASCII, from the space (32) to ~ (126). */
+#define RB_FONT_BUILTIN_INDEX(codepoint) ((codepoint) - ' ' + 1u)
+#define RB_FONT_BUILTIN_COUNT            (RB_FONT_BUILTIN_INDEX('~') + 1u)
+
 /*
- * Each glyph's rows, top first, indexed like rb_font_glyph_index. A row is 8
+ * Each glyph's rows, top first, indexed by RB_FONT_BUILTIN_INDEX. A row is 8
  * characters and the terminating '\0' of its string literal. Exposed for the
  * tests, which check every row's shape.
  */
-extern const char rb_font_builtin_glyphs[RB_FONT_GLYPH_COUNT][RB_FONT_BUILTIN_CELL]
+extern const char rb_font_builtin_glyphs[RB_FONT_BUILTIN_COUNT][RB_FONT_BUILTIN_CELL]
                                         [RB_FONT_BUILTIN_CELL + 1];
 
 /*
@@ -33,6 +37,6 @@ extern const char rb_font_builtin_glyphs[RB_FONT_GLYPH_COUNT][RB_FONT_BUILTIN_CE
  */
 void rb_font_builtin_source(
     rb_font_source *source,
-    u8              coverage[RB_FONT_GLYPH_COUNT][RB_FONT_BUILTIN_CELL * RB_FONT_BUILTIN_CELL]);
+    u8              coverage[RB_FONT_BUILTIN_COUNT][RB_FONT_BUILTIN_CELL * RB_FONT_BUILTIN_CELL]);
 
 #endif /* RB_TEXT_FONT_BUILTIN_H */

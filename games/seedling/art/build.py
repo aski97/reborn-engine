@@ -19,7 +19,8 @@ What it writes, never changed by hand:
     ../assets/images/{tiles,farmer,customers,props,font,interface}.png
     ../assets/maps/garden.tmj    ../assets/icon.png    ../icon/seedling.ico
     ../src/seedling_sheets.h     for the code: the pictures' names, where the props and the
-                                 interface's pieces are, the font's measures and colors
+                                 interface's pieces are, the font's characters, measures
+                                 and colors
 
 A new figure needs its text, then a name in the code. The build of the game does not run
 this: what is written is in the repository. Python 3.9 or later, no packages.
@@ -202,7 +203,7 @@ INK, INK_FADED = ("dark", 0), ("wood", 2)
 
 
 def read_font(path):
-    """The cells in the order the engine wants them: ASCII, then the missing glyph."""
+    """The cells in their order, the missing glyph's last, and the characters after ASCII."""
     glyphs, names = {}, []
     for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
         if line.startswith("= "):
@@ -215,9 +216,14 @@ def read_font(path):
                 raise SystemExit(f"{path.name}:{number}: not {len(names)} rows of {FONT_WIDTH}")
             for name, word in zip(names, words):
                 glyphs[name].append(word)
-    order = ["space", *map(chr, range(33, 127)), "missing"]
-    if list(glyphs) != order or any(len(rows) != FONT_HEIGHT for rows in glyphs.values()):
-        raise SystemExit(f"{path.name}: not all of ASCII in order, {FONT_HEIGHT} rows each")
+    order, basic = list(glyphs), ["space", *map(chr, range(33, 127))]
+    if (order[:len(basic)] != basic or order[-1] != "missing" or
+            any(len(rows) != FONT_HEIGHT for rows in glyphs.values())):
+        raise SystemExit(f"{path.name}: not all of ASCII in order, then the others, then "
+                         f"'missing', {FONT_HEIGHT} rows each")
+    others = order[len(basic):-1]
+    if any(len(name) != 1 for name in others):
+        raise SystemExit(f"{path.name}: a name after ASCII that is not a character")
     widths = {max(row.rfind("#") for row in glyphs[digit]) for digit in "0123456789"}
     if len(widths) != 1:
         raise SystemExit(f"{path.name}: the digits are not all of one width")
@@ -226,7 +232,7 @@ def read_font(path):
         cell = Canvas(FONT_WIDTH, FONT_HEIGHT)
         cell.rows = [[(255, 255, 255, 255) if key == "#" else None for key in row] for row in rows]
         cells.append(cell)
-    return cells
+    return cells, "".join(others)
 
 
 # ----------------------------------------------------------------------------
@@ -446,7 +452,7 @@ def make_map(layers, animations, width, height, places, tile_count):
 # ----------------------------------------------------------------------------
 
 def make_header(tiles, named, farmer, customers, props, prop_spots, pieces, piece_spots,
-                palette):
+                font_characters, palette):
     # With their numbers: those that only follow another, with a "+", have no name of their own.
     def values(prefix, names, count):
         return "".join(f"    SEEDLING_{prefix}_{name.upper()} = {i},\n"
@@ -490,6 +496,7 @@ def make_header(tiles, named, farmer, customers, props, prop_spots, pieces, piec
 
 #include <reborn/core/color.h>
 #include <reborn/renderer/renderer.h>
+#include <reborn/text/font.h>
 
 /*
  * images/tiles.png: cells of {CELL}x{CELL}. After a soil's first, which stands alone, those joined with
@@ -542,10 +549,11 @@ static const seedling_prop_region SEEDLING_PROPS[SEEDLING_PROP_COUNT] = {{
 #define SEEDLING_PROP_BELOW {below}.0f
 
 /* images/font.png, for rb_assets_load_font. */
-#define SEEDLING_FONT_BASELINE {FONT_BASELINE}
-#define SEEDLING_FONT_SPACE    {FONT_SPACE}
-#define SEEDLING_FONT_SPACING  {FONT_SPACING}
-#define SEEDLING_FONT_LINE_GAP {FONT_LINE_GAP}
+#define SEEDLING_FONT_CHARACTERS RB_FONT_ASCII "{font_characters}"
+#define SEEDLING_FONT_BASELINE   {FONT_BASELINE}
+#define SEEDLING_FONT_SPACE      {FONT_SPACE}
+#define SEEDLING_FONT_SPACING    {FONT_SPACING}
+#define SEEDLING_FONT_LINE_GAP   {FONT_LINE_GAP}
 
 /* The letters on paper; faded, for what cannot be had now. */
 #define SEEDLING_INK       {color(*INK)}
@@ -656,6 +664,7 @@ def main():
     farmer = read_people(ART / "farmer.txt", palette, FARMER_CELLS)
     customers = read_people(ART / "customers.txt", palette, CUSTOMER_CELLS)
     pieces = read_pieces(ART / "interface.txt", palette)
+    font, font_characters = read_font(ART / "font.txt")
     interface, piece_spots = pack([piece for piece, _ in pieces.values()])
     grid, places = read_garden(ART / "garden.txt")
     layers, animations = make_layers(grid, places, palette, tiles, list(props))
@@ -671,14 +680,14 @@ def main():
         images / "farmer.png": sheet(list(farmer.values()), len(FARMER_CELLS)).png(),
         images / "customers.png": sheet(list(customers.values()), len(CUSTOMER_CELLS)).png(),
         images / "props.png": props_image.png(),
-        images / "font.png": sheet(read_font(ART / "font.txt"), FONT_COLUMNS).png(),
+        images / "font.png": sheet(font, FONT_COLUMNS).png(),
         images / "interface.png": interface.png(),
         GAME / "assets" / "icon.png": portrait.resized(256).png(),
         GAME / "icon" / "seedling.ico": ico(portrait, (16, 20, 24, 32, 40, 48, 64, 256)),
         GAME / "assets" / "maps" / "garden.tmj": garden.encode(),
         GAME / "src" / "seedling_sheets.h": make_header(
             tiles, named, farmer, customers, props, prop_spots, pieces, piece_spots,
-            palette).encode(),
+            font_characters, palette).encode(),
     }
     if options.preview:
         files[options.preview] = preview(layers, tiles, props, len(grid[0])).png()

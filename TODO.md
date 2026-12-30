@@ -205,7 +205,7 @@ Seedling's shop and a settings page in each game
   - [ ] Lots that pay back too, with new crops: the first land alone still earns as much
 
 **Two languages**, English and Italian, before the scene and the hints bring more texts (ADR 0091)
-- [ ] Letters with accents, in a font from an image: a field that lists its characters (ADR 0087);
+- [x] Letters with accents, in a font from an image: a field that lists its characters (ADR 0092);
       Seedling's drawn
 - [ ] What Seedling shows apart from the names its commands and widgets use
 - [ ] The module, `modules/localization/`: texts by key, a JSON file for each language, values by name,
@@ -749,9 +749,9 @@ The device, the mixer, WAV files and sound effects come with Orbit (v0.3.0, ADR 
 - [ ] Glyphs beyond ASCII
   - [x] Strings decoded as UTF-8, a missing or broken character shown as the missing glyph
         (ADR 0021)
-  - [ ] A codepoint to glyph map behind `rb_font_get_glyph` (the hash map, ADR 0038, or a sorted table)
-  - [ ] Glyphs beyond ASCII: in the builtin font, from an image (a field that lists its characters,
-        ADR 0087) or from TrueType
+  - [x] A codepoint to glyph map behind `rb_font_get_glyph`: a sorted table (ADR 0092)
+  - [x] From an image: a field that lists its characters (ADR 0092)
+  - [ ] In the builtin font, or from TrueType
   - [ ] Right-to-left scripts and shaping, much later
 - [ ] Debug UI and widgets, beyond v0.6.0's
   - [x] Buttons: the behavior in the engine, the look in each game (v0.3.3, ADR 0052)

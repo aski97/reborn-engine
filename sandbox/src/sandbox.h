@@ -265,6 +265,8 @@ typedef struct sandbox_state {
     u64        last_stats_log; /* the engine's frame statistics are logged once per second */
     rb_font   *font;           /* the builtin font; NULL on failure, text skipped */
     rb_texture look_sheet;     /* look.h's */
+    /* From an image, with accents: the text hall's; NULL on failure. */
+    const rb_font *image_font;
 
     sandbox_gallery gallery;
     sandbox_hud     hud;

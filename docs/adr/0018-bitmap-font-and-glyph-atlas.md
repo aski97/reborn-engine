@@ -2,7 +2,9 @@
 
 - **Status:** Accepted
 - **Changed by:** [0062](0062-public-functions-read-again.md) (A1: `rb_renderer_draw_sprite` draws a
-  region, `rb_renderer_draw_texture_region` is gone)
+  region, `rb_renderer_draw_texture_region` is gone);
+  [0092](0092-the-characters-of-a-font-from-an-image.md) (D1: the table is sorted by codepoint, of any
+  characters)
 - **Date:** 2026-11-24
 
 ## Context

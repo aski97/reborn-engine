@@ -25,9 +25,9 @@
  * another size multiplies them all by the same factor. The pen moves along the
  * baseline, the line letters sit on.
  *
- * Only ASCII (32 to 126): any other codepoint gives the missing glyph, in the
- * engine's font an empty box. Pointer parameters must not be NULL (RB_ASSERT in
- * debug builds).
+ * The engine's font has only ASCII, a game's the characters the game lists. Any
+ * other codepoint gives the missing glyph, in the engine's font an empty box.
+ * Pointer parameters must not be NULL (RB_ASSERT in debug builds).
  */
 #ifndef RB_TEXT_FONT_H
 #define RB_TEXT_FONT_H
@@ -36,6 +36,20 @@
 #include <reborn/core/math.h>
 #include <reborn/core/memory.h>
 #include <reborn/renderer/renderer.h>
+
+/**
+ * The printable characters of ASCII in order, from the space (32) to ~ (126): a
+ * literal, so that more can be written after it.
+ *
+ *   RB_STRING(RB_FONT_ASCII "àèéìòù")
+ */
+#define RB_FONT_ASCII                                                                              \
+    " !\"#$%&'()*+,-./0123456789:;<=>?"                                                            \
+    "@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_"                                                            \
+    "`abcdefghijklmnopqrstuvwxyz{|}~"
+
+/** The most characters a font has: ASCII and the accents of many languages. */
+#define RB_FONT_MAX_CHARACTERS 255u
 
 /** A font: its atlas and its glyphs. */
 typedef struct rb_font rb_font;

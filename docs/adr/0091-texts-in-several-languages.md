@@ -94,8 +94,8 @@ rb_string line = rb_localization_format(texts, frame, RB_STRING("stall.sold"), a
 | `rb_localization_check` | How many differences there are, each logged |
 
 - **In the engine**, as a game in one language may want them too:
-  - The letters beyond ASCII of a font from an image: the field that
-    [ADR 0087](0087-a-font-from-an-image.md) left for them.
+  - The letters beyond ASCII of a font from an image
+    ([ADR 0092](0092-the-characters-of-a-font-from-an-image.md)).
   - The system's language, among the system's services in `core`
     ([ADR 0059](0059-os-services-and-native-handles.md)).
 - **The game's:** which languages, the texts, the row on the settings page, the choice kept in

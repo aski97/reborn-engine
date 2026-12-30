@@ -13,6 +13,6 @@ keeps where each file came from.
 | `sounds/coins.wav` | [transaction](https://freesound.org/people/SelectDetail57/sounds/759276/) | SelectDetail57 | CC0 | 32-bit float, 48 kHz, mono |
 
 The files are as downloaded, renamed. `images/seedling.png` is Seedling's own sheet, as it was
-before its pond. `images/frame.png`, `images/look.png` and `images/water.png` are the sandbox's own.
-`maps/garden.tmj` is Seedling's first garden, with a row of the farmer in Tiled's eight flips and an
-animated pond.
+before its pond, and `images/font.png` its letters. `images/frame.png`, `images/look.png` and
+`images/water.png` are the sandbox's own. `maps/garden.tmj` is Seedling's first garden, with a row of
+the farmer in Tiled's eight flips and an animated pond.

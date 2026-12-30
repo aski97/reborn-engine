@@ -123,6 +123,7 @@ RB_TEST(assets, a_sound_asked_for_twice_is_one_sound) {
 
 RB_TEST(assets, a_font_asked_for_twice_is_one_font) {
     rb_test_assets test;
+    usize          assets = rb_memory_get_stats(RB_MEMORY_TAG_ASSET).live_blocks;
     RB_REQUIRE(rb_test_assets_open(&test, rb_heap_allocator()));
     usize before = rb_memory_get_stats(RB_MEMORY_TAG_TEXT).live_blocks;
     usize images = rb_memory_get_stats(RB_MEMORY_TAG_IMAGE).live_blocks;
@@ -156,11 +157,24 @@ RB_TEST(assets, a_font_asked_for_twice_is_one_font) {
         RB_EXPECT(other != NULL && other != first);
     }
     RB_EXPECT(rb_assets_load_font(test.assets, path, NULL) != NULL);
+    /* The characters are compared, and copied: the caller's go. */
+    char               characters[] = RB_FONT_ASCII;
+    rb_asset_font_desc listed = spaced;
+    listed.characters = (rb_string){characters, sizeof(characters) - 1};
+    characters[0] = '\t'; /* in place of the space */
+    const rb_font *other = rb_assets_load_font(test.assets, path, &listed);
+    RB_REQUIRE(other != NULL && other != first);
+    RB_EXPECT_NEAR(rb_font_get_glyph(other, ' ').advance, 5.0, 0.0); /* not listed: missing */
+    characters[0] = '\r';
+    const rb_font *another = rb_assets_load_font(test.assets, path, &listed);
+    RB_EXPECT(another != NULL && another != other);
+    characters[0] = '\t';
+    RB_EXPECT(rb_assets_load_font(test.assets, path, &listed) == other);
     RB_EXPECT(rb_assets_load_texture(test.assets, path, NULL).id != 0);
     rb_os_file_remove(full);
 
-    rb_asset_info infos[8];
-    RB_REQUIRE_EQ_UINT(rb_assets_get_infos(test.assets, infos, 8), 7);
+    rb_asset_info infos[9];
+    RB_REQUIRE_EQ_UINT(rb_assets_get_infos(test.assets, infos, 9), 9);
     RB_EXPECT_EQ_INT(infos[0].kind, RB_ASSET_FONT);
     RB_EXPECT(infos[0].font == first);
     RB_EXPECT_EQ_UINT(infos[0].texture.id, 0);
@@ -169,11 +183,12 @@ RB_TEST(assets, a_font_asked_for_twice_is_one_font) {
     rb_vec2 atlas = rb_texture_get_size(test.window.renderer, rb_font_get_atlas(first));
     RB_EXPECT(atlas.x > 0.0f && atlas.y > 0.0f);
     RB_EXPECT_EQ_UINT(infos[0].bytes, (u64)atlas.x * (u64)atlas.y * 4);
-    RB_EXPECT(infos[6].font == NULL);
+    RB_EXPECT(infos[8].font == NULL);
     /* What the files were read into is not kept. */
     RB_EXPECT_EQ_UINT(rb_memory_get_stats(RB_MEMORY_TAG_IMAGE).live_blocks, images);
     rb_test_assets_close(&test);
     RB_EXPECT_EQ_UINT(rb_memory_get_stats(RB_MEMORY_TAG_TEXT).live_blocks, before);
+    RB_EXPECT_EQ_UINT(rb_memory_get_stats(RB_MEMORY_TAG_ASSET).live_blocks, assets);
 }
 
 RB_TEST(assets, what_cannot_be_loaded_is_not_kept) {
@@ -304,7 +319,7 @@ RB_TEST(assets, the_kinds_have_names) {
     RB_EXPECT_EQ_STR(rb_asset_kind_name(RB_ASSET_COUNT), "unknown");
 }
 
-/* The manager, then the copy of the path: each refused in turn. */
+/* The manager, then the copy of the path, then of a font's characters: each refused in turn. */
 RB_TEST(assets, out_of_memory_leaves_nothing) {
     rb_failing_allocator failing;
     rb_test_assets       test;
@@ -317,6 +332,15 @@ RB_TEST(assets, out_of_memory_leaves_nothing) {
     RB_EXPECT_EQ_UINT(rb_assets_load_texture(test.assets, TEST_IMAGE, NULL).id, 0);
     RB_EXPECT_EQ_UINT(textures_alive(&test), 0);
     RB_EXPECT(rb_assets_load_texture(test.assets, TEST_IMAGE, NULL).id != 0);
+    rb_test_assets_close(&test);
+    RB_EXPECT_EQ_UINT(failing.live_bytes, 0);
+
+    rb_failing_allocator_init(&failing, rb_heap_allocator(), 3);
+    RB_REQUIRE(rb_test_assets_open(&test, rb_failing_allocator_get(&failing)));
+    RB_EXPECT(rb_assets_load_font(test.assets, TEST_IMAGE,
+                                  &(rb_asset_font_desc){.characters = RB_STRING("0123")}) == NULL);
+    RB_EXPECT_EQ_UINT(failing.failure_count, 1);
+    RB_EXPECT_EQ_UINT(rb_assets_get_infos(test.assets, NULL, 0), 0);
     rb_test_assets_close(&test);
     RB_EXPECT_EQ_UINT(failing.live_bytes, 0);
 }

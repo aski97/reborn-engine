@@ -14,24 +14,6 @@
 #include "text/font_builtin.h"
 
 /* ============================================================================
- * Glyph lookup
- * ========================================================================== */
-
-RB_TEST(font_builtin, printable_ascii_maps_after_the_missing_glyph) {
-    RB_EXPECT_EQ_UINT(rb_font_glyph_index(' '), 1);
-    RB_EXPECT_EQ_UINT(rb_font_glyph_index('A'), 'A' - 31);
-    RB_EXPECT_EQ_UINT(rb_font_glyph_index('~'), RB_FONT_GLYPH_COUNT - 1);
-}
-
-RB_TEST(font_builtin, other_codepoints_map_to_the_missing_glyph) {
-    RB_EXPECT_EQ_UINT(rb_font_glyph_index(0), RB_FONT_GLYPH_MISSING);
-    RB_EXPECT_EQ_UINT(rb_font_glyph_index('\n'), RB_FONT_GLYPH_MISSING);
-    RB_EXPECT_EQ_UINT(rb_font_glyph_index(127), RB_FONT_GLYPH_MISSING);  /* DEL */
-    RB_EXPECT_EQ_UINT(rb_font_glyph_index(0xE8), RB_FONT_GLYPH_MISSING); /* è */
-    RB_EXPECT_EQ_UINT(rb_font_glyph_index(0xFFFFFFFFu), RB_FONT_GLYPH_MISSING);
-}
-
-/* ============================================================================
  * The drawings
  * ========================================================================== */
 
@@ -40,7 +22,7 @@ RB_TEST(font_builtin, other_codepoints_map_to_the_missing_glyph) {
  * typo would shift or corrupt a glyph without any compiler error.
  */
 RB_TEST(font_builtin, every_row_is_eight_dots_or_hashes) {
-    for (u32 g = 0; g < RB_FONT_GLYPH_COUNT; ++g) {
+    for (u32 g = 0; g < RB_FONT_BUILTIN_COUNT; ++g) {
         for (u32 row = 0; row < RB_FONT_BUILTIN_CELL; ++row) {
             const char *line = rb_font_builtin_glyphs[g][row];
             for (u32 col = 0; col < RB_FONT_BUILTIN_CELL; ++col) {
@@ -56,20 +38,20 @@ RB_TEST(font_builtin, every_row_is_eight_dots_or_hashes) {
 
 /* Only the space is blank; a glyph forgotten in the table would be all '\0' and fail above. */
 RB_TEST(font_builtin, every_glyph_but_the_space_has_ink) {
-    for (u32 g = 0; g < RB_FONT_GLYPH_COUNT; ++g) {
+    for (u32 g = 0; g < RB_FONT_BUILTIN_COUNT; ++g) {
         bool ink = false;
         for (u32 row = 0; row < RB_FONT_BUILTIN_CELL; ++row) {
             for (u32 col = 0; col < RB_FONT_BUILTIN_CELL; ++col) {
                 ink = ink || rb_font_builtin_glyphs[g][row][col] == '#';
             }
         }
-        RB_EXPECT(ink == (g != rb_font_glyph_index(' ')));
+        RB_EXPECT(ink == (g != RB_FONT_BUILTIN_INDEX(' ')));
     }
 }
 
 /* Column 7 is the gap between neighbors: ink there would touch the next glyph. */
 RB_TEST(font_builtin, the_last_column_stays_empty) {
-    for (u32 g = 0; g < RB_FONT_GLYPH_COUNT; ++g) {
+    for (u32 g = 0; g < RB_FONT_BUILTIN_COUNT; ++g) {
         for (u32 row = 0; row < RB_FONT_BUILTIN_CELL; ++row) {
             RB_EXPECT(rb_font_builtin_glyphs[g][row][RB_FONT_BUILTIN_CELL - 1] == '.');
         }
@@ -80,12 +62,12 @@ RB_TEST(font_builtin, the_last_column_stays_empty) {
  * The source
  * ========================================================================== */
 
-static u8             g_coverage[RB_FONT_GLYPH_COUNT][RB_FONT_BUILTIN_CELL * RB_FONT_BUILTIN_CELL];
+static u8 g_coverage[RB_FONT_BUILTIN_COUNT][RB_FONT_BUILTIN_CELL * RB_FONT_BUILTIN_CELL];
 static rb_font_source g_source;
 
 RB_TEST(font_builtin, source_decodes_hashes_to_full_coverage) {
     rb_font_builtin_source(&g_source, g_coverage);
-    u32                   a = rb_font_glyph_index('A');
+    u32                   a = RB_FONT_BUILTIN_INDEX('A');
     const rb_glyph_image *image = &g_source.images[a];
     RB_REQUIRE_EQ_UINT(image->width, 8);
     RB_REQUIRE_EQ_UINT(image->height, 8);
@@ -99,9 +81,20 @@ RB_TEST(font_builtin, source_decodes_hashes_to_full_coverage) {
     RB_EXPECT_EQ_UINT(image->coverage[4 * 8 + 6], 0);
 }
 
+/* The missing glyph, then the characters a game's font has when it lists none. */
+RB_TEST(font_builtin, source_has_ascii_in_order) {
+    const rb_string ascii = RB_STRING(RB_FONT_ASCII);
+    rb_font_builtin_source(&g_source, g_coverage);
+    RB_REQUIRE_EQ_UINT(g_source.count, ascii.length + 1);
+    for (u32 i = 0; i < ascii.length; ++i) {
+        RB_EXPECT_EQ_UINT(g_source.codepoints[i + 1], (u32)' ' + i);
+        RB_EXPECT_EQ_UINT(g_source.codepoints[i + 1], (u8)ascii.data[i]);
+    }
+}
+
 RB_TEST(font_builtin, source_gives_the_space_no_image) {
     rb_font_builtin_source(&g_source, g_coverage);
-    u32 space = rb_font_glyph_index(' ');
+    u32 space = RB_FONT_BUILTIN_INDEX(' ');
     RB_EXPECT_EQ_UINT(g_source.images[space].width, 0);
     RB_EXPECT_EQ_UINT(g_source.images[space].height, 0);
     RB_EXPECT_NEAR(g_source.glyphs[space].advance, 8.0, 0.0);
@@ -110,7 +103,7 @@ RB_TEST(font_builtin, source_gives_the_space_no_image) {
 /* Every glyph a cell wide, its top-left corner 7 pixels above the baseline. */
 RB_TEST(font_builtin, source_metrics_describe_the_cell) {
     rb_font_builtin_source(&g_source, g_coverage);
-    for (u32 g = 0; g < RB_FONT_GLYPH_COUNT; ++g) {
+    for (u32 g = 0; g < RB_FONT_BUILTIN_COUNT; ++g) {
         RB_EXPECT_NEAR(g_source.glyphs[g].advance, 8.0, 0.0);
         RB_EXPECT_NEAR(g_source.glyphs[g].offset.x, 0.0, 0.0);
         RB_EXPECT_NEAR(g_source.glyphs[g].offset.y, -7.0, 0.0);
@@ -124,9 +117,9 @@ RB_TEST(font_builtin, source_metrics_describe_the_cell) {
 /* The real glyphs through the real packer: 95 images, 14 per row, 7 rows of 9 pixels less one. */
 RB_TEST(font_builtin, source_packs_into_its_atlas_width) {
     rb_font_builtin_source(&g_source, g_coverage);
-    rb_rect rects[RB_FONT_GLYPH_COUNT];
+    rb_rect rects[RB_FONT_BUILTIN_COUNT];
     u32     height = 0;
-    RB_REQUIRE(rb_font_atlas_pack(g_source.images, RB_FONT_GLYPH_COUNT, g_source.atlas_width, 1,
+    RB_REQUIRE(rb_font_atlas_pack(g_source.images, RB_FONT_BUILTIN_COUNT, g_source.atlas_width, 1,
                                   rects, &height));
     RB_EXPECT_EQ_UINT(g_source.atlas_width, 128);
     RB_EXPECT_EQ_UINT(height, 62);

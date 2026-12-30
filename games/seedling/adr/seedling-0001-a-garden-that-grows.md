@@ -439,11 +439,11 @@ AR2, AS2, AT3, AU2, AV2, AW2, AX2.** The numbers are tuned with a whole game pla
 - **The art:** `art/` has the palette, the figures, the letters, the interface and the map as text, a
   character a pixel or a cell, and what is drawn by code, the ground's tiles, the trees, the
   buildings. `art/build.py` writes the images, the icon, the map in Tiled's format and
-  `src/seedling_sheets.h`, the pictures' names, the font's measures and colors, the frames' cuts
-  for the code: no cell is counted by hand. It needs Python alone, and only who changes the art runs
-  it: what it writes is in the repository. What is of many sizes, the props and the interface's
-  pieces, is in an atlas, its places in that header and not in a file: nobody tunes them, and a
-  wrong name does not compile. The rest stays in cells, for the animations and the map; there a small
+  `src/seedling_sheets.h`, the pictures' names, the font's characters, measures and colors, the
+  frames' cuts for the code: no cell is counted by hand. It needs Python alone, and only who changes
+  the art runs it: what it writes is in the repository. What is of many sizes, the props and the
+  interface's pieces, is in an atlas, its places in that header and not in a file: nobody tunes them,
+  and a wrong name does not compile. The rest stays in cells, for the animations and the map; there a small
   copy of each prop, in a cell, says which one stands.
 - **What covers what:** the ground and the hoed soil first, then what stands, row by row from the
   far one, the farmer and the customers among them: behind a tree they are covered, in front they

@@ -77,10 +77,16 @@ RB_API rb_sound rb_assets_load_sound(rb_assets *assets, rb_string path,
                                      const rb_asset_sound_desc *desc);
 
 /**
- * What the image of a font does not say, in its pixels. Every field defaults to
- * zero, which only a few fonts want: the letters touch, a space has no width.
+ * What the image of a font does not say, in its pixels. Every field may be left
+ * out: the characters are then ASCII, but the letters touch and a space has no
+ * width, which only a few fonts want.
  */
 typedef struct rb_asset_font_desc {
+    /*
+     * The characters drawn, in the order of their cells: RB_FONT_MAX_CHARACTERS at
+     * most, each once. Copied. Empty: RB_FONT_ASCII.
+     */
+    rb_string characters;
     /* Rows of a cell above the line the letters sit on; those below are for g, p, y. 0: all. */
     u32 baseline;
     u32 space_width; /* how wide a space is, as if it had been drawn */
@@ -92,9 +98,9 @@ typedef struct rb_asset_font_desc {
  * The font drawn in a PNG file (rb_image_load says which), loaded if it is not
  * yet.
  *
- * The image is a grid of 16 columns and 6 rows of equal cells, of any size: the
- * ASCII characters in order, from the space (32) to ~ (126), then the one shown
- * for those that are missing.
+ * The image is a grid of 16 columns of equal cells, of any size, and as many rows
+ * as it takes: the characters of `desc->characters` in order, then the one shown
+ * for those that are missing, then nothing. ASCII alone takes 6 rows.
  *
  *       ! " # $ % & ' ( ) * + , - . /
  *     0 1 2 3 4 5 6 7 8 9 : ; < = > ?
@@ -112,9 +118,11 @@ typedef struct rb_asset_font_desc {
  * @param desc NULL: every default. With another one the same image is another
  *     font, loaded on its own
  * @return until the end of the run, not to be destroyed; NULL (logged) when the
- *     image cannot be loaded, is not such a grid, has something in the space's
- *     cell or nothing in the last, the baseline is more than a cell's rows, or
- *     the font cannot be made. Asking again tries again
+ *     image cannot be loaded or is not such a grid; when something is drawn in the
+ *     space's cell or after the missing one's, or nothing in the missing one's;
+ *     when the characters are too many, not UTF-8, or one is there twice; when the
+ *     baseline is more than a cell's rows, or the font cannot be made. Asking again
+ *     tries again
  */
 RB_API const rb_font *rb_assets_load_font(rb_assets *assets, rb_string path,
                                           const rb_asset_font_desc *desc);

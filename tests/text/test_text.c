@@ -27,12 +27,12 @@ static rb_font *test_font(void) {
     static rb_font font;
     static bool    ready;
     if (!ready) {
-        static u8      coverage[RB_FONT_GLYPH_COUNT][RB_FONT_BUILTIN_CELL * RB_FONT_BUILTIN_CELL];
+        static u8      coverage[RB_FONT_BUILTIN_COUNT][RB_FONT_BUILTIN_CELL * RB_FONT_BUILTIN_CELL];
         rb_font_source source;
-        rb_rect        rects[RB_FONT_GLYPH_COUNT];
+        rb_rect        rects[RB_FONT_BUILTIN_COUNT];
         u32            height;
         rb_font_builtin_source(&source, coverage);
-        RB_EXPECT(rb_font_atlas_pack(source.images, RB_FONT_GLYPH_COUNT, source.atlas_width, 1,
+        RB_EXPECT(rb_font_atlas_pack(source.images, RB_FONT_BUILTIN_COUNT, source.atlas_width, 1,
                                      rects, &height));
         rb_font_set_glyphs(&font, &source, rects);
         ready = true;

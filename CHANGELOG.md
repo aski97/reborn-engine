@@ -55,8 +55,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 - Camera: `rb_camera2d_shown_rect`, the world a camera shows, without the bars: what lies outside it
   need not be drawn (ADR 0075).
 - Camera: `rb_camera2d_keep_inside`, a camera that stops at the edges of the world (ADR 0078).
-- Text: fonts drawn by the game, `rb_assets_load_font`: a PNG file with all of ASCII in a grid of 16x6
-  cells. Each character is as wide as what is drawn of it, its color is the text's (ADR 0087).
+- Text: fonts drawn by the game, `rb_assets_load_font`: a PNG file with the characters in a grid of 16
+  columns: ASCII, or those listed in `characters`, letters with accents too (`RB_FONT_ASCII "àèéìòù"`,
+  ADR 0092). Each is as wide as what is drawn of it, its color is the text's (ADR 0087).
 - Text: `rb_text_fit`, the part of a text that fits in a width, never cut inside a character
   (ADR 0079).
 - Text: `rb_text_wrap`, a text whose lines end where its box does, between two words. A word wider
@@ -149,6 +150,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   `seedling.tool <can|axe|pickaxe|scythe> <level>` (0: none), `seedling.building <sprinkler|well>
   <count>`, `seedling.money <coins>`, `seedling.retune` (the numbers read again, the garden left as it
   is).
+- Sandbox: the text hall (2.1) shows a font from an image too: a line with accents, and its atlas.
 - Sandbox: the quads hall draws two pieces of a sheet from a PNG file; T changes its filter too.
 - Sandbox: a hall for sprite sheets (1.5): a sheet with the cells showing framed, a farmer who walks
   there and back, the flips, a sprite placed by its corner and one by its center.
@@ -173,7 +175,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 - Sandbox: F11 makes the window fullscreen, in any hall; the frame timing hall (5.1) shows which it is
   and its size.
 - Sandbox: a hall for the assets (5.3): the files loaded, their memory, how many times each was
-  asked for; R asks for all of them again.
+  asked for; R asks for the images and the sounds again.
 
 ### Changed
 - Project: a game's ADRs are in its folder, `games/<name>/adr/`, numbered on their own with

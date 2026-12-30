@@ -23,7 +23,7 @@ typedef struct assets_entry {
     rb_texture         texture;
     rb_texture_filter  filter;
     rb_sound           sound;
-    rb_asset_font_desc font_desc;
+    rb_asset_font_desc font_desc; /* its characters a copy too */
     rb_font           *font;
     u32                requests;
 } assets_entry;
@@ -52,9 +52,30 @@ rb_assets *rb_assets_startup(rb_allocator allocator, rb_renderer *renderer, rb_a
     return assets;
 }
 
-static void assets_free_path(rb_assets *assets, rb_string path) {
-    /* The cast drops the const of a view: the bytes are the manager's own. */
-    rb_free(assets->allocator, (void *)path.data, path.length, 1, RB_MEMORY_TAG_ASSET);
+/* `*text` becomes a copy, the manager's; false (logged) when there is no memory. */
+static bool assets_copy_text(rb_assets *assets, rb_string *text) {
+    if (text->length == 0) {
+        *text = RB_STRING(""); /* nothing to copy, nor to free */
+        return true;
+    }
+    char *copy = rb_alloc_uninit(assets->allocator, text->length, 1, RB_MEMORY_TAG_ASSET);
+    if (copy == NULL) {
+        return false;
+    }
+    memcpy(copy, text->data, text->length);
+    *text = (rb_string){copy, text->length};
+    return true;
+}
+
+static void assets_free_texts(rb_assets *assets, const assets_entry *entry) {
+    const rb_string texts[] = {entry->path, entry->font_desc.characters};
+    for (u32 i = 0; i < RB_ARRAY_COUNT(texts); ++i) {
+        if (texts[i].length != 0) {
+            /* The cast drops the const of a view: the bytes are the manager's own. */
+            rb_free(assets->allocator, (void *)texts[i].data, texts[i].length, 1,
+                    RB_MEMORY_TAG_ASSET);
+        }
+    }
 }
 
 void rb_assets_shutdown(rb_assets *assets) {
@@ -63,7 +84,7 @@ void rb_assets_shutdown(rb_assets *assets) {
     }
     for (u32 i = 0; i < assets->count; ++i) {
         rb_font_destroy(assets->entries[i].font);
-        assets_free_path(assets, assets->entries[i].path);
+        assets_free_texts(assets, &assets->entries[i]);
     }
     RB_FREE_TYPE(assets->allocator, assets, rb_assets, RB_MEMORY_TAG_ASSET);
 }
@@ -74,7 +95,8 @@ void rb_assets_shutdown(rb_assets *assets) {
 
 static bool assets_same_font_desc(const rb_asset_font_desc *a, const rb_asset_font_desc *b) {
     return a->baseline == b->baseline && a->space_width == b->space_width &&
-           a->spacing == b->spacing && a->line_gap == b->line_gap;
+           a->spacing == b->spacing && a->line_gap == b->line_gap &&
+           rb_string_equals(a->characters, b->characters);
 }
 
 /*
@@ -93,21 +115,24 @@ static assets_entry *assets_find(rb_assets *assets, const assets_entry *wanted) 
     return NULL;
 }
 
-/* A new entry with its own copy of the path; NULL (logged) when there is no room. */
+/* A new entry with its own copy of the texts; NULL (logged) when there is no room. */
 static assets_entry *assets_add(rb_assets *assets, const assets_entry *wanted) {
     if (assets->count == RB_ASSETS_MAX_COUNT) {
         RB_LOG_ERROR("Asset \"" RB_STRING_FMT "\" refused, %u loaded already",
                      RB_STRING_ARG(wanted->path), assets->count);
         return NULL;
     }
-    char *path = rb_alloc_uninit(assets->allocator, wanted->path.length, 1, RB_MEMORY_TAG_ASSET);
-    if (path == NULL) {
+    assets_entry added = *wanted;
+    if (!assets_copy_text(assets, &added.path)) {
         return NULL;
     }
-    memcpy(path, wanted->path.data, wanted->path.length);
+    if (!assets_copy_text(assets, &added.font_desc.characters)) {
+        added.font_desc.characters = RB_STRING_NONE; /* still the caller's */
+        assets_free_texts(assets, &added);
+        return NULL;
+    }
     assets_entry *entry = &assets->entries[assets->count++];
-    *entry = *wanted;
-    entry->path = (rb_string){path, wanted->path.length};
+    *entry = added;
     return entry;
 }
 
@@ -137,7 +162,8 @@ static rb_font *assets_read_font(rb_assets *assets, rb_string path,
     }
     rb_font *font =
         rb_font_create_from_image(assets->allocator, assets->renderer, &file.image,
-                                  &(rb_font_image_desc){.baseline = desc->baseline,
+                                  &(rb_font_image_desc){.characters = desc->characters,
+                                                        .baseline = desc->baseline,
                                                         .space_width = desc->space_width,
                                                         .spacing = desc->spacing,
                                                         .line_gap = desc->line_gap},
@@ -197,7 +223,7 @@ static const assets_entry *assets_request(rb_assets *assets, const assets_entry 
         assets_read(assets, entry);
         if (!assets_is_loaded(assets, entry)) {
             if (added) {
-                assets_free_path(assets, entry->path);
+                assets_free_texts(assets, entry);
                 --assets->count;
             }
             return NULL;

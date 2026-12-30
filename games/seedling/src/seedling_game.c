@@ -485,11 +485,13 @@ static bool game_init(void *state, rb_app *app) {
     if (!rb_texture_is_valid(renderer, game->art.pieces)) {
         return false;
     }
-    game->art.font = rb_assets_load_font(assets, RB_STRING("images/font.png"),
-                                         &(rb_asset_font_desc){.baseline = SEEDLING_FONT_BASELINE,
-                                                               .space_width = SEEDLING_FONT_SPACE,
-                                                               .spacing = SEEDLING_FONT_SPACING,
-                                                               .line_gap = SEEDLING_FONT_LINE_GAP});
+    game->art.font =
+        rb_assets_load_font(assets, RB_STRING("images/font.png"),
+                            &(rb_asset_font_desc){.characters = RB_STRING(SEEDLING_FONT_CHARACTERS),
+                                                  .baseline = SEEDLING_FONT_BASELINE,
+                                                  .space_width = SEEDLING_FONT_SPACE,
+                                                  .spacing = SEEDLING_FONT_SPACING,
+                                                  .line_gap = SEEDLING_FONT_LINE_GAP});
     if (game->art.font == NULL) {
         return false;
     }

@@ -15,7 +15,7 @@
 #include "text/font_builtin.h"
 
 /* Short, for the table below. */
-#define GLYPH(c) RB_FONT_GLYPH_INDEX(c)
+#define GLYPH(c) RB_FONT_BUILTIN_INDEX(c)
 
 /* Baseline under row 6: rows 0-6 rise above it, row 7 hangs below. */
 #define BUILTIN_ASCENT   7.0f
@@ -26,7 +26,7 @@
 
 /* Laid out by hand: clang-format would pack the rows into lines and lose the pictures. */
 /* clang-format off */
-const char rb_font_builtin_glyphs[RB_FONT_GLYPH_COUNT][RB_FONT_BUILTIN_CELL]
+const char rb_font_builtin_glyphs[RB_FONT_BUILTIN_COUNT][RB_FONT_BUILTIN_CELL]
                                  [RB_FONT_BUILTIN_CELL + 1] = {
     /* Drawn for any character the font has no glyph for: an empty box. */
     [RB_FONT_GLYPH_MISSING] = {
@@ -898,9 +898,11 @@ const char rb_font_builtin_glyphs[RB_FONT_GLYPH_COUNT][RB_FONT_BUILTIN_CELL]
 
 void rb_font_builtin_source(
     rb_font_source *source,
-    u8              coverage[RB_FONT_GLYPH_COUNT][RB_FONT_BUILTIN_CELL * RB_FONT_BUILTIN_CELL]) {
+    u8              coverage[RB_FONT_BUILTIN_COUNT][RB_FONT_BUILTIN_CELL * RB_FONT_BUILTIN_CELL]) {
     const f32 cell = (f32)RB_FONT_BUILTIN_CELL;
-    for (u32 g = 0; g < RB_FONT_GLYPH_COUNT; ++g) {
+    source->count = RB_FONT_BUILTIN_COUNT;
+    for (u32 g = 0; g < RB_FONT_BUILTIN_COUNT; ++g) {
+        source->codepoints[g] = g != RB_FONT_GLYPH_MISSING ? ' ' + g - 1u : 0;
         bool ink = false;
         for (u32 row = 0; row < RB_FONT_BUILTIN_CELL; ++row) {
             for (u32 col = 0; col < RB_FONT_BUILTIN_CELL; ++col) {

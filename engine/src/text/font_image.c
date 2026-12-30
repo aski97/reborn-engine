@@ -9,8 +9,7 @@
 #include <reborn/core/assert.h>
 #include <reborn/core/log.h>
 
-_Static_assert(RB_FONT_IMAGE_COLUMNS *RB_FONT_IMAGE_ROWS == RB_FONT_GLYPH_COUNT,
-               "a cell for each glyph");
+#include "core/utf8.h"
 
 /* A cell of the image: its first pixel and its size. */
 typedef struct image_cell {
@@ -40,29 +39,74 @@ static u32 image_measure(const image_cell *cell, u32 *first) {
     return end > begin ? end - begin : 0;
 }
 
+/*
+ * The codepoints of `characters` after the missing glyph's, and how many glyphs
+ * they make with it. Why they are not a font's; NULL when they are.
+ */
+static const char *image_read_characters(rb_font_source *source, rb_string characters) {
+    source->count = RB_FONT_GLYPH_MISSING + 1u;
+    source->codepoints[RB_FONT_GLYPH_MISSING] = 0;
+    const char *cursor = characters.data;
+    const char *end = characters.data + characters.length;
+    while (cursor < end) {
+        const u32 codepoint = rb_utf8_next(&cursor, end);
+        if (codepoint == RB_UTF8_REPLACEMENT) {
+            return "its characters are not valid UTF-8, or U+FFFD is among them";
+        }
+        if (source->count == RB_FONT_MAX_GLYPHS) {
+            return "its characters are more than the 255 a font can have";
+        }
+        for (u32 g = RB_FONT_GLYPH_MISSING + 1u; g < source->count; ++g) {
+            if (source->codepoints[g] == codepoint) {
+                return "one of its characters is listed twice";
+            }
+        }
+        source->codepoints[source->count++] = codepoint;
+    }
+    return NULL;
+}
+
 const char *rb_font_image_source(rb_font_source *source, u8 *coverage, const rb_image *image,
                                  const rb_font_image_desc *desc) {
-    if (image->width % RB_FONT_IMAGE_COLUMNS != 0 || image->height % RB_FONT_IMAGE_ROWS != 0) {
-        return "its size is not that of 16 columns and 6 rows of equal cells";
+    const char *reason = image_read_characters(
+        source, desc->characters.length != 0 ? desc->characters : RB_STRING(RB_FONT_ASCII));
+    if (reason != NULL) {
+        return reason;
+    }
+    const u32 rows = (source->count + RB_FONT_IMAGE_COLUMNS - 1u) / RB_FONT_IMAGE_COLUMNS;
+    if (image->width % RB_FONT_IMAGE_COLUMNS != 0 || image->height % rows != 0) {
+        return "its size is not that of 16 columns, and the rows its characters need, of equal "
+               "cells";
     }
     const u32 width = image->width / RB_FONT_IMAGE_COLUMNS;
-    const u32 height = image->height / RB_FONT_IMAGE_ROWS;
+    const u32 height = image->height / rows;
     const u32 baseline = desc->baseline != 0 ? desc->baseline : height;
     if (baseline > height) {
         return "its baseline is below the cells";
     }
     const usize stride = (usize)image->width * 4;
-    for (u32 i = 0; i < RB_FONT_GLYPH_COUNT; ++i) {
+    u32         space = RB_FONT_GLYPH_MISSING; /* where it is, if it is there */
+    for (u32 i = 0; i < rows * RB_FONT_IMAGE_COLUMNS; ++i) {
         const image_cell cell = {.pixels = image->pixels +
                                            (usize)(i / RB_FONT_IMAGE_COLUMNS) * height * stride +
                                            (usize)(i % RB_FONT_IMAGE_COLUMNS) * width * 4,
                                  .stride = stride,
                                  .width = width,
                                  .height = height};
-        /* The last cell is the missing glyph, which is the table's first. */
-        const u32 g = i + 1 < RB_FONT_GLYPH_COUNT ? i + 1 : RB_FONT_GLYPH_MISSING;
-        u32       first;
-        u32       ink = image_measure(&cell, &first);
+        u32              first;
+        u32              ink = image_measure(&cell, &first);
+        if (i >= source->count) {
+            if (ink != 0) {
+                return "something is drawn after the missing glyph's cell: a character is not "
+                       "listed, or the background is not transparent";
+            }
+            continue;
+        }
+        /* The missing glyph is after the characters in the image, before them in the table. */
+        const u32 g = i + 1 < source->count ? i + 1 : RB_FONT_GLYPH_MISSING;
+        if (g != RB_FONT_GLYPH_MISSING && source->codepoints[g] == ' ') {
+            space = g;
+        }
         source->images[g] = (rb_glyph_image){ink, height, coverage};
         source->glyphs[g] =
             (rb_glyph){.offset = {0.0f, -(f32)baseline}, .advance = (f32)ink + (f32)desc->spacing};
@@ -73,16 +117,18 @@ const char *rb_font_image_source(rb_font_source *source, u8 *coverage, const rb_
         }
     }
 
-    const u32 space = RB_FONT_GLYPH_INDEX(' ');
-    if (source->images[space].width != 0) {
-        return "the first cell, the space's, is not empty: the background must be transparent";
-    }
     if (source->images[RB_FONT_GLYPH_MISSING].width == 0) {
-        return "the last cell is empty: it is shown in place of the characters that are missing";
+        return "the missing glyph's cell, after its last character, is empty: it is shown in place "
+               "of the characters it does not have";
     }
-    source->glyphs[space].advance = (f32)desc->space_width + (f32)desc->spacing;
-    for (u32 g = space + 1; g < RB_FONT_GLYPH_COUNT; ++g) {
-        if (source->images[g].width == 0) {
+    if (space != RB_FONT_GLYPH_MISSING) {
+        if (source->images[space].width != 0) {
+            return "the space's cell is not empty: the background must be transparent";
+        }
+        source->glyphs[space].advance = (f32)desc->space_width + (f32)desc->spacing;
+    }
+    for (u32 g = RB_FONT_GLYPH_MISSING + 1u; g < source->count; ++g) {
+        if (g != space && source->images[g].width == 0) {
             source->images[g] = source->images[RB_FONT_GLYPH_MISSING];
             source->glyphs[g] = source->glyphs[RB_FONT_GLYPH_MISSING];
         }

@@ -5,9 +5,10 @@
 
 /*
  * Hall 5.3, the assets: every file the halls have loaded, the images shown, what
- * each takes and how many times it was asked for. R asks for all of them again:
- * the requests go up, the files and the memory stay. An image with two filters
- * is there twice (T in the quads' hall).
+ * each takes and how many times it was asked for. R asks for the images and the
+ * sounds again: their requests go up, the files and the memory stay. Not for the
+ * fonts, which their paths alone do not give. An image with two filters is there
+ * twice (T in the quads' hall).
  */
 #include "sandbox.h"
 
@@ -33,7 +34,7 @@ static sandbox_table assets_table(const sandbox_view *view) {
     return table;
 }
 
-/* The whole image, small; a sound has none. */
+/* The whole image, small: a font's is its atlas. A sound has none. */
 static void assets_draw_thumb(const sandbox_view *view, rb_texture texture, f32 y) {
     rb_vec2 size = rb_texture_get_size(view->renderer, texture);
     if (size.y == 0.0f) {
@@ -78,6 +79,9 @@ static void assets_draw(const sandbox_state *game, const sandbox_view *view) {
             assets_draw_thumb(view, info->texture, ASSETS_ROWS_TOP + (f32)i * ASSETS_ROW);
             kind = info->filter == RB_TEXTURE_FILTER_LINEAR ? RB_STRING("image, linear")
                                                             : RB_STRING("image, nearest");
+        } else if (info->kind == RB_ASSET_FONT) {
+            assets_draw_thumb(view, rb_font_get_atlas(info->font),
+                              ASSETS_ROWS_TOP + (f32)i * ASSETS_ROW);
         }
         sandbox_table_row(&table, i, info->path, kind,
                           rb_string_format(view->frame, "%.0f KiB", (f64)info->bytes / 1024.0),
@@ -103,15 +107,18 @@ static void assets_key(sandbox_state *game, rb_app *app, rb_key key) {
     rb_assets    *assets = rb_app_get_assets(app);
     rb_asset_info infos[RB_ASSETS_MAX_COUNT];
     u32           count = rb_assets_get_infos(assets, infos, RB_ASSETS_MAX_COUNT);
+    u32           asked = 0;
     for (u32 i = 0; i < count; ++i) {
         if (infos[i].kind == RB_ASSET_TEXTURE) {
             rb_assets_load_texture(assets, infos[i].path,
                                    &(rb_asset_texture_desc){.filter = infos[i].filter});
+            ++asked;
         } else if (infos[i].kind == RB_ASSET_SOUND) {
             rb_assets_load_sound(assets, infos[i].path, NULL);
+            ++asked;
         }
     }
-    RB_LOG_INFO("Assets: %u asked for again (R)", count);
+    RB_LOG_INFO("Assets: %u asked for again (R)", asked);
 }
 
 const sandbox_hall SANDBOX_HALL_ASSETS = {

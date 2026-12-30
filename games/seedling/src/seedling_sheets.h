@@ -12,6 +12,7 @@
 
 #include <reborn/core/color.h>
 #include <reborn/renderer/renderer.h>
+#include <reborn/text/font.h>
 
 /*
  * images/tiles.png: cells of 16x16. After a soil's first, which stands alone, those joined with
@@ -190,10 +191,11 @@ static const seedling_prop_region SEEDLING_PROPS[SEEDLING_PROP_COUNT] = {
 #define SEEDLING_PROP_BELOW 1.0f
 
 /* images/font.png, for rb_assets_load_font. */
-#define SEEDLING_FONT_BASELINE 8
-#define SEEDLING_FONT_SPACE    3
-#define SEEDLING_FONT_SPACING  1
-#define SEEDLING_FONT_LINE_GAP 1
+#define SEEDLING_FONT_CHARACTERS RB_FONT_ASCII "àèéìòùÀÈÉÌÒÙ"
+#define SEEDLING_FONT_BASELINE   8
+#define SEEDLING_FONT_SPACE      3
+#define SEEDLING_FONT_SPACING    1
+#define SEEDLING_FONT_LINE_GAP   1
 
 /* The letters on paper; faded, for what cannot be had now. */
 #define SEEDLING_INK       rb_color_srgb(0.290f, 0.184f, 0.227f, 1.0f)

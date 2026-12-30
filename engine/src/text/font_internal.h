@@ -19,26 +19,17 @@
 
 #include "text/font_atlas.h"
 
-/* The missing glyph, then ASCII 32 (space) to 126 (~). */
-#define RB_FONT_GLYPH_MISSING   0u
-#define RB_FONT_FIRST_CODEPOINT 32u
-#define RB_FONT_LAST_CODEPOINT  126u
-/* Where a codepoint between the two is in the table: a macro, to size and fill tables with it. */
-#define RB_FONT_GLYPH_INDEX(codepoint) ((codepoint) - RB_FONT_FIRST_CODEPOINT + 1u)
-#define RB_FONT_GLYPH_COUNT            (RB_FONT_GLYPH_INDEX(RB_FONT_LAST_CODEPOINT) + 1u)
-
-/* Where any `codepoint` is in the table: RB_FONT_GLYPH_MISSING if it has none. */
-static inline u32 rb_font_glyph_index(u32 codepoint) {
-    if (codepoint < RB_FONT_FIRST_CODEPOINT || codepoint > RB_FONT_LAST_CODEPOINT) {
-        return RB_FONT_GLYPH_MISSING;
-    }
-    return RB_FONT_GLYPH_INDEX(codepoint);
-}
+/* The first glyph is the one shown for the characters that are missing. */
+#define RB_FONT_GLYPH_MISSING 0u
+#define RB_FONT_MAX_GLYPHS    (RB_FONT_MAX_CHARACTERS + 1u)
 
 typedef struct rb_font_source {
-    rb_glyph_image images[RB_FONT_GLYPH_COUNT]; /* indexed like rb_font_glyph_index */
+    u32 count; /* glyphs, the missing one included */
+    /* The character of each glyph, in any order, none twice; the missing one's is 0. */
+    u32            codepoints[RB_FONT_MAX_GLYPHS];
+    rb_glyph_image images[RB_FONT_MAX_GLYPHS];
     /* Offset and advance of each image; `source` is left to the packer. */
-    rb_glyph          glyphs[RB_FONT_GLYPH_COUNT];
+    rb_glyph          glyphs[RB_FONT_MAX_GLYPHS];
     rb_font_metrics   metrics;
     u32               atlas_width; /* at least the widest image */
     rb_texture_filter filter;      /* nearest for pixel fonts, linear for smooth ones */
@@ -53,7 +44,10 @@ struct rb_font {
     rb_renderer    *renderer;  /* owns the atlas texture */
     rb_texture      atlas;
     rb_font_metrics metrics;
-    rb_glyph        glyphs[RB_FONT_GLYPH_COUNT];
+    u32             count;
+    /* After the missing one, ascending: searched by halves. */
+    u32      codepoints[RB_FONT_MAX_GLYPHS];
+    rb_glyph glyphs[RB_FONT_MAX_GLYPHS];
 };
 
 /* The metrics and glyph table from `source`, each glyph's atlas rectangle from `rects`. */

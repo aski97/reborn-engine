@@ -17,16 +17,16 @@
 
 #include "text/font_internal.h"
 
-/* Every printable ASCII character in order, then the missing glyph: 96 cells. */
+/* The rows are as many as the characters, and the missing glyph after them, need. */
 #define RB_FONT_IMAGE_COLUMNS 16u
-#define RB_FONT_IMAGE_ROWS    6u
 
 /* In the image's pixels; the fields of rb_asset_font_desc, which says more. */
 typedef struct rb_font_image_desc {
-    u32 baseline; /* 0: the cell's bottom */
-    u32 space_width;
-    u32 spacing;
-    u32 line_gap;
+    rb_string characters; /* empty: RB_FONT_ASCII */
+    u32       baseline;   /* 0: the cell's bottom */
+    u32       space_width;
+    u32       spacing;
+    u32       line_gap;
 } rb_font_image_desc;
 
 /*

@@ -1,6 +1,8 @@
 # 0087 — A font from an image: a grid of cells, each glyph as wide as its pixels
 
 - **Status:** Accepted
+- **Changed by:** [0092](0092-the-characters-of-a-font-from-an-image.md) (A1: the characters are
+  listed, the rows as many as they take)
 - **Date:** 2026-12-28
 
 ## Context
