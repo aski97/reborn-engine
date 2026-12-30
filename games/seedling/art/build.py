@@ -151,9 +151,11 @@ def pack(pictures):
         return width, y + row, spots
 
     widest, whole = max(p.width for p in pictures), sum(p.width for p in pictures)
-    # The smallest image; of those as small, the nearest to a square.
-    width, height, spots = min(map(place, range(widest, whole + 1)),
-                               key=lambda made: (made[0] * made[1], abs(made[0] - made[1])))
+    # The smallest image that is no strip, to be looked at whole; of those as small, the nearest
+    # to a square.
+    made = [place(width) for width in range(widest, whole + 1)]
+    width, height, spots = min(made, key=lambda m: (max(m[:2]) > 2 * min(m[:2]), m[0] * m[1],
+                                                    abs(m[0] - m[1])))
     out = Canvas(width, height)
     for picture, spot in zip(pictures, spots):
         out.blit(picture, *spot)
@@ -235,7 +237,8 @@ OBSTACLES = {"w": "weeds", "T": "trees", "o": "stones", "U": "trunks", "B": "bou
              "b": "brambles"}
 OBSTACLE_TILES = {"w": "weeds", "o": "stone", "U": "trunk", "B": "boulder", "b": "brambles"}
 PROPS = {"P": "pine", "u": "bush", "m": "mushrooms", "r": "rocks", "H": "hay",
-         "R": "barrel", "W": "well", "C": "crate", "S": "stall", "A": "barn"}
+         "R": "barrel", "W": "well", "C": "crate", "S": "stall", "A": "barn",
+         "G": "shop", ">": "signpost", "<": "signpost_left", "E": "easel"}
 GROUND = ".=~#s"
 
 

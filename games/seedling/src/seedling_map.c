@@ -152,6 +152,57 @@ bool seedling_map_put_road(seedling_ground *ground, const rb_tilemap_object *roa
     return true;
 }
 
+/* False when `rect` does not begin and end at the edges of cells. */
+static bool map_is_whole_cells(rb_rect rect) {
+    return fmodf(rect.x, SEEDLING_CELL) == 0.0f && fmodf(rect.y, SEEDLING_CELL) == 0.0f &&
+           fmodf(rect.width, SEEDLING_CELL) == 0.0f && fmodf(rect.height, SEEDLING_CELL) == 0.0f;
+}
+
+bool seedling_map_put_land(seedling_ground *ground, const rb_tilemap_object *land) {
+    RB_ASSERT(ground != NULL && land != NULL);
+    if (!map_check_rect(land, ground)) {
+        return false;
+    }
+    if (!map_is_whole_cells(land->rect)) {
+        RB_LOG_ERROR("Map: 'land' is not of whole cells");
+        return false;
+    }
+    ground->land = (seedling_land){
+        .first = {(i32)(land->rect.x / SEEDLING_CELL), (i32)(land->rect.y / SEEDLING_CELL)},
+        .width = (i32)(land->rect.width / SEEDLING_CELL),
+        .height = (i32)(land->rect.height / SEEDLING_CELL)};
+    return true;
+}
+
+bool seedling_map_check_lot(const seedling_ground *ground, const rb_tilemap_object *lot) {
+    RB_ASSERT(ground != NULL && lot != NULL && ground->land.width > 0);
+    const f32 width = (f32)ground->land.width * SEEDLING_CELL;
+    const f32 height = (f32)ground->land.height * SEEDLING_CELL;
+    if (lot->rect.width != width || lot->rect.height != height ||
+        fmodf(lot->rect.x - (f32)ground->land.first.x * SEEDLING_CELL, width) != 0.0f ||
+        fmodf(lot->rect.y - (f32)ground->land.first.y * SEEDLING_CELL, height) != 0.0f) {
+        RB_LOG_ERROR("Map: 'lot' at (%g, %g) is not as large as 'land', or not whole lots from it",
+                     (double)lot->rect.x, (double)lot->rect.y);
+        return false;
+    }
+    return true;
+}
+
+static bool map_read_land(const rb_tilemap *tiles, seedling_ground *ground) {
+    const rb_tilemap_object *land = map_find_object(tiles, RB_STRING("land"));
+    if (land == NULL || !seedling_map_put_land(ground, land)) {
+        return false;
+    }
+    const rb_tilemap_object *object;
+    for (u32 i = 0; (object = rb_tilemap_get_object(tiles, i)) != NULL; ++i) {
+        if (rb_string_equals(object->name, RB_STRING("lot")) &&
+            !seedling_map_check_lot(ground, object)) {
+            return false;
+        }
+    }
+    return true;
+}
+
 static bool map_read_road(const rb_tilemap *tiles, seedling_ground *ground) {
     const rb_tilemap_object *road = map_find_object(tiles, RB_STRING("road"));
     const rb_tilemap_object *stall = map_find_object(tiles, RB_STRING("stall"));
@@ -239,8 +290,9 @@ static bool map_read(seedling_map *map, seedling_ground *ground) {
                   map_mark(map->tiles, RB_STRING("lot"), SEEDLING_PLACE_LAND, true, ground) &&
                   map_mark(map->tiles, RB_STRING("meadow"), SEEDLING_PLACE_MEADOW, false, ground) &&
                   map_mark(map->tiles, RB_STRING("well"), SEEDLING_PLACE_WELL, false, ground) &&
-                  map_mark(map->tiles, RB_STRING("stall"), SEEDLING_PLACE_STALL, false, ground);
-    if (!marked || !map_read_road(map->tiles, ground)) {
+                  map_mark(map->tiles, RB_STRING("stall"), SEEDLING_PLACE_STALL, false, ground) &&
+                  map_mark(map->tiles, RB_STRING("shop"), SEEDLING_PLACE_SHOP, false, ground);
+    if (!marked || !map_read_land(map->tiles, ground) || !map_read_road(map->tiles, ground)) {
         return false;
     }
     map_mark_wood(map, ground); /* last: pines stand in the meadow too */

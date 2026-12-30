@@ -323,9 +323,53 @@ def bush(palette, puffs, seed, berries=()):
     return stand(figure, 9, 2.5)
 
 
+# What is painted on the signs: 3x5 pixels, only the letters they use.
+SIGN_LETTERS = {
+    "A": ("###", "#.#", "###", "#.#", "#.#"), "C": ("###", "#..", "#..", "#..", "###"),
+    "D": ("##.", "#.#", "#.#", "#.#", "##."), "E": ("###", "#..", "##.", "#..", "###"),
+    "F": ("###", "#..", "##.", "#..", "#.."), "G": ("###", "#..", "#.#", "#.#", "###"),
+    "H": ("#.#", "#.#", "###", "#.#", "#.#"), "L": ("#..", "#..", "#..", "#..", "###"),
+    "N": ("##.", "#.#", "#.#", "#.#", "#.#"), "O": ("###", "#.#", "#.#", "#.#", "###"),
+    "P": ("###", "#.#", "###", "#..", "#.."), "R": ("##.", "#.#", "##.", "#.#", "#.#"),
+    "S": ("###", "#..", "###", "..#", "###"),
+}
+
+
+def letters(c, text, x, y, color):
+    for letter in text:
+        for j, row in enumerate(SIGN_LETTERS[letter]):
+            for i, key in enumerate(row):
+                if key == "#":
+                    c.put(x + i, y + j, color)
+        x += 4
+
+
+def sign(c, palette, x, y, width, height, ramp="cream"):
+    """A board in its frame, to be painted on: its face begins a pixel inside."""
+    c.rect(x, y, width, height, palette["wood"][3])
+    c.rect(x + 1, y + 1, width - 2, height - 2, palette[ramp][1])
+    c.rect(x + 1, y + 1, width - 2, 1, palette[ramp][0])
+    c.rect(x + 1, y + height - 2, width - 2, 1, palette[ramp][2])
+
+
+def small_carrot(c, palette, x, y):
+    c.rect(x + 1, y, 1, 2, palette["leaf"][1])
+    c.put(x, y, palette["leaf"][1])
+    c.put(x + 2, y, palette["leaf"][1])
+    c.rect(x, y + 2, 3, 2, palette["orange"][1])
+    c.rect(x + 1, y + 4, 1, 2, palette["orange"][2])
+
+
+def small_tulip(c, palette, x, y):
+    c.rect(x, y, 3, 3, palette["red"][1])
+    c.put(x + 1, y, palette["red"][0])
+    c.rect(x + 1, y + 3, 1, 3, palette["leaf"][2])
+    c.put(x, y + 4, palette["leaf"][1])
+
+
 def stall(palette, closed=False):
-    """Three cells wide. Its shelves are empty: the game draws what is on them. Closed, the awning
-    is rolled up and boards cover them."""
+    """Three cells wide, its sign over the awning. Its shelves are empty: the game draws what is on
+    them. Closed, the awning is rolled up and boards cover them."""
     width, height = 48, 38
     c, wood = Canvas(PROP_WIDTH, PROP_HEIGHT), palette["wood"]
     left, top = MIDDLE - width // 2, FLOOR - height
@@ -360,6 +404,18 @@ def stall(palette, closed=False):
     for x in range(7, width, 8):
         c.rect(left + x, top + 26, 1, 12, wood[2])
     c.rect(left, top + 36, width, 2, wood[2])
+    # The sign, as high as the awning lets it: closed, on longer posts.
+    for x in (12, 34):
+        c.rect(left + x, top - 3, 2, 8 if closed else 3, wood[2])
+    sign(c, palette, left + 6, top - 12, 36, 10)
+    small_carrot(c, palette, left + 8, top - 10)
+    letters(c, "FRESH", left + 14, top - 10, wood[3])
+    small_tulip(c, palette, left + 37, top - 10)
+    # Hung on the counter, on the right: who works at the stall covers only part of it.
+    words = "CLOSED" if closed else "OPEN"
+    board = 4 * len(words) + 3
+    sign(c, palette, left + 46 - board, top + 27, board, 9)
+    letters(c, words, left + 48 - board, top + 29, palette["red" if closed else "leaf"][2])
     return stand(c, 26, 2.5)
 
 
@@ -498,6 +554,107 @@ def rocks(palette):
     return stand(c, 9, 2.5)
 
 
+def shop(palette):
+    """Three cells wide: a house with a counter under an awning, seeds and tools in its window."""
+    width, height = 46, 52
+    c, wood = Canvas(PROP_WIDTH, PROP_HEIGHT), palette["wood"]
+    roof, cream, leaf = palette["denim"], palette["cream"], palette["leaf"]
+    left, top = MIDDLE - width // 2, FLOOR - height
+    c.rect(left + 34, top - 2, 6, 9, palette["stone"][1])
+    c.rect(left + 34, top - 2, 6, 2, palette["stone"][0])
+    c.rect(left + 38, top, 2, 7, palette["stone"][2])
+    for y in range(20):
+        rise = max(0, 6 - y // 2)
+        for x in range(rise, width - rise):
+            tile = (y + (x // 4 % 2) * 2) % 5
+            c.put(left + x, top + y, roof[0 if y == 0 else 3 if tile == 4 else 1 if tile < 2 else 2])
+    c.rect(left, top + 20, width, 1, roof[3])
+    # The wall, its corners and its foot of wood.
+    c.rect(left + 2, top + 21, width - 4, height - 21, cream[1])
+    c.rect(left + 2, top + 21, width - 4, 1, cream[3])
+    for x in (2, width - 4):
+        c.rect(left + x, top + 21, 2, height - 21, wood[1])
+    c.rect(left + 2, top + height - 3, width - 4, 3, wood[2])
+    # The door, on the right.
+    c.rect(left + 32, top + 30, 9, 22, wood[3])
+    c.rect(left + 33, top + 31, 7, 21, wood[1])
+    c.rect(left + 34, top + 32, 5, 6, palette["water"][1])
+    c.rect(left + 34, top + 32, 5, 1, palette["water"][0])
+    c.put(left + 34, top + 43, palette["hat"][1])
+    # The window: a plant, a packet, a can on the counter.
+    c.rect(left + 6, top + 31, 24, 13, wood[3])
+    c.rect(left + 7, top + 32, 22, 11, mix(wood[3], palette["dark"][3], 0.4))
+    c.rect(left + 5, top + 43, 26, 3, wood[0])
+    c.rect(left + 5, top + 45, 26, 1, wood[2])
+    for x, y in ((9, 38), (10, 37), (11, 39), (12, 37), (13, 38), (11, 38)):
+        c.put(left + x, top + y, leaf[0 if y == 37 else 1])
+    c.rect(left + 9, top + 40, 5, 3, palette["orange"][2])
+    c.rect(left + 16, top + 37, 5, 6, cream[0])
+    c.rect(left + 16, top + 37, 5, 1, palette["red"][1])
+    c.rect(left + 18, top + 40, 1, 2, palette["orange"][1])
+    c.rect(left + 23, top + 39, 5, 4, palette["denim"][1])
+    c.rect(left + 24, top + 37, 3, 1, palette["denim"][0])
+    c.rect(left + 23, top + 38, 1, 1, palette["denim"][0])
+    c.rect(left + 27, top + 38, 1, 1, palette["denim"][0])
+    for x in range(28):
+        ramp = cream if x // 4 % 2 else leaf
+        for y in range(7):
+            c.put(left + 4 + x, top + 26 + y, ramp[0 if y < 2 else 1 if y < 5 else 2])
+        if x % 4 in (1, 2):
+            c.put(left + 4 + x, top + 33, ramp[2])
+    # The sign on the roof, a sprout beside the words.
+    sign(c, palette, left + 4, top + 4, 38, 16)
+    letters(c, "GARDEN", left + 16, top + 6, leaf[3])
+    letters(c, "SHOP", left + 20, top + 13, leaf[3])
+    c.rect(left + 9, top + 10, 2, 7, leaf[2])
+    for x, y in ((6, 8), (7, 8), (7, 9), (8, 9), (8, 10), (13, 8), (12, 8), (12, 9), (11, 9),
+                 (11, 10)):
+        c.put(left + x, top + y, leaf[1])
+    # Flowers at the foot of the window.
+    c.rect(left + 6, top + 47, 24, 3, wood[1])
+    c.rect(left + 6, top + 49, 24, 1, wood[2])
+    for x in range(24):
+        c.put(left + 6 + x, top + 46, leaf[1 if x % 3 else 2])
+        if x % 4 == 1:
+            c.put(left + 6 + x, top + 45, palette[("red", "hat", "cream")[x // 4 % 3]][1])
+    return stand(c, 25, 2.5)
+
+
+def signpost(palette, leftward=False):
+    """By the road, the way to the shop; turned the other way, its words are not mirrored."""
+    c, wood = Canvas(PROP_WIDTH, PROP_HEIGHT), palette["wood"]
+    top = FLOOR - 24
+    c.rect(MIDDLE - 1, top, 2, 24, wood[1])
+    c.rect(MIDDLE, top, 1, 24, wood[3])
+    for y in range(9):
+        point = min(y, 8 - y)
+        for x in range(-10, 9 + point):
+            at = MIDDLE - 1 - x if leftward else MIDDLE + x
+            c.put(at, top + 2 + y, wood[0 if y == 0 else 2 if y == 8 else 1])
+    letters(c, "SHOP", MIDDLE - (9 if leftward else 8), top + 4, palette["cream"][0])
+    for x in (-3, 2):
+        c.rect(MIDDLE + x, FLOOR - 2, 1, 2, palette["leaf"][1])
+    return stand(c, 6, 2)
+
+
+def easel(palette):
+    """A blackboard on its legs, before the shop: what is sold, in chalk."""
+    c, wood, slate = Canvas(PROP_WIDTH, PROP_HEIGHT), palette["wood"], palette["dark"]
+    left, top = MIDDLE - 7, FLOOR - 18
+    for x in (1, 11):
+        c.rect(left + x, top + 14, 2, 4, wood[2])
+    c.rect(left, top, 14, 15, wood[1])
+    c.rect(left, top, 14, 1, wood[0])
+    c.rect(left + 1, top + 1, 12, 13, slate[2])
+    small_carrot(c, palette, left + 2, top + 3)
+    small_tulip(c, palette, left + 9, top + 3)
+    chalk = palette["cream"][1]
+    c.rect(left + 6, top + 4, 2, 1, chalk)
+    c.rect(left + 6, top + 6, 2, 1, chalk)
+    c.rect(left + 3, top + 11, 8, 1, chalk)
+    return stand(c, 8, 2)
+
+
 def mushrooms(palette):
     c, red, cream = Canvas(PROP_WIDTH, PROP_HEIGHT), palette["red"], palette["cream"]
     for x, height, r in ((2, 9, 4), (-4, 5, 3)):
@@ -532,4 +689,8 @@ def props(palette):
         "rocks": rocks(palette),
         "mushrooms": mushrooms(palette),
         "stall_closed": stall(palette, closed=True),
+        "shop": shop(palette),
+        "signpost": signpost(palette),
+        "signpost_left": signpost(palette, leftward=True),
+        "easel": easel(palette),
     }

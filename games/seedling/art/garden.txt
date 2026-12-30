@@ -4,7 +4,8 @@
 ;   #  forest           P  pine             u  bush                 m  mushrooms
 ;   r  rocks            H  hay              R  barrel
 ;   W  well             C  crate            S  stall                A  barn
-;   s  nothing drawn, but solid: what the stall and the barn cover beside their cell
+;   G  shop             >  signpost         <  one that points left    E  easel
+;   s  nothing drawn, but solid: what the stall, the shop and the barn cover beside their cell
 ;
 ; Cleared by the farmer, and walked through only the weeds:
 ;   w  weeds   T  tree   o  stone   U  trunk   B  boulder   b  brambles
@@ -26,7 +27,7 @@
 ######........P......................P........sss.........######
 ######............P....................u......sss..P......######
 ########.u....................................sss....r..########
-########...................W.C.sSs..........H.sAsR......########
+########................>..W.C.sSs...sGs.E..H.sAsR.<....########
 ########================================================########
 ########================================================########
 ########................TwT..........wT.................########
@@ -70,5 +71,6 @@ lot 24 28 16 12
 well 27 13 1 1
 well 30 32 6 4
 stall 31 13 3 1
+shop 37 13 3 1
 road 8 14 48 2
 meadow 8 4 16 10

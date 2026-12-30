@@ -3,6 +3,7 @@
 input.real off
 pause
 seedling.restart 1
+seedling.give pumpkin 1
 step 2
 # The land in front of the farmer: a carrot and a tulip watered, a pumpkin left dry. Hoed soil takes
 # any seed: Space opens the menu, and time stands still until one is chosen
@@ -227,6 +228,22 @@ input.key space up
 input.key left up
 seedling.garden
 seedling.state
+# With the largest can the one in front and those beside it are watered together
+seedling.tool can 3
+input.key up down
+step 22
+input.key up up
+input.key right down
+step 38
+input.key right up
+input.key down down
+step
+input.key down up
+input.tap space
+step 10
+screen.capture watering_a_row.png
+step 40
+seedling.state
 # Started again with Space held on a row: the work of the old garden is not done in the new one
 input.key space down
 step 40
@@ -337,9 +354,10 @@ input.tap space
 step 6
 seedling.state
 screen.capture empty_can.png
-# The menu with a row held by the mouse, the tulip's, and one that cannot be chosen: the only pumpkin
-# seed is in the ground
+# The menu with a row held by the mouse, the tulip's; the only pumpkin seed is in the ground, and its
+# row is no more there
 seedling.restart 1
+seedling.give pumpkin 1
 step 2
 input.tap space
 step 40
@@ -361,7 +379,7 @@ input.tap space
 step 40
 input.tap enter
 step 2
-input.button left down 790 450
+input.button left down 790 471
 step 2
 seedling.state
 screen.capture menu_held.png
@@ -384,7 +402,7 @@ screen.capture lot.png
 input.tap space
 step 6
 seedling.state
-screen.capture for_sale.png
+screen.capture lot_too_dear.png
 # Still down, and left: along the fence to the corner where two lots meet
 input.key left down
 step 60
@@ -431,7 +449,40 @@ input.key up up
 step 60
 seedling.state
 screen.capture corner.png
-# A carrot grown and gathered, then sold: on the stall's shelves, and the stall opened
+# A lot bought: a menu first, which can be left; then its fence is gone, and the farmer walks in. The
+# next ones cost more
+seedling.restart 1
+step 2
+seedling.money 2000
+input.key down down
+step 170
+input.key down up
+input.tap space
+step 2
+seedling.state
+screen.capture lot_menu.png
+input.tap space
+step 2
+seedling.state
+input.key down down
+step 40
+input.key down up
+seedling.state
+screen.capture lot_bought.png
+# The stall's page with nothing to sell, left with Esc
+seedling.restart 1
+step 2
+input.key up down
+step 12
+input.key up up
+input.tap space
+step 2
+seedling.state
+screen.capture stall_page_empty.png
+input.tap escape
+step 2
+# A carrot grown and gathered; at the stall the same key opens its page, fills the shelves and opens
+# it. Time stands still meanwhile
 seedling.restart 1
 step 2
 input.tap space
@@ -450,49 +501,118 @@ input.key up down
 step 12
 input.key up up
 step 2
+seedling.harvest tulip 3
 seedling.state
 screen.capture stall.png
 input.tap space
-step 60
+step 200
 seedling.state
-screen.capture open_the_stall.png
+screen.capture stall_page.png
 input.tap space
-# Who wants a tulip goes without; the next takes the carrot and pays, and with the last piece the
-# stall closes
-step 780
+step 2
 seedling.state
-screen.capture customer_goes_without.png
-step 420
-screen.capture customer_looks.png
-step 60
+input.tap space
+step 2
+seedling.state
+screen.capture stall_open.png
+# One buys a tulip; the next wants two, a number in its bubble; who comes after them goes without
+step 740
 seedling.state
 screen.capture customer_pays.png
-# With nothing left to put there the reason is told; who was on the way finds it closed
+step 400
+screen.capture customer_wants_two.png
+step 560
+seedling.state
+screen.capture customer_goes_without.png
+# Closed from its page, for who is on the way
 input.tap space
-step 6
-screen.capture nothing_to_sell.png
-step 474
+step 2
+input.tap space
+step 2
+seedling.state
+input.tap escape
+step 480
 seedling.state
 screen.capture customer_finds_it_closed.png
-# With some on the shelves and more to put there the corner names the stall, and Space asks which
-seedling.harvest carrot 1
+# More than the shelves take: filled, a piece of each in turn, a tulip taken back with the mouse
+seedling.harvest carrot 30
+seedling.harvest tulip 6
 input.tap space
-step 60
-seedling.harvest carrot 6
-seedling.harvest tulip 5
-seedling.harvest pumpkin 4
-step
+step 2
+input.tap space
+step 2
 seedling.state
-screen.capture stall_to_choose.png
-input.tap space
-step
+screen.capture stall_page_full.png
+input.click 750 374
+step 2
 seedling.state
-screen.capture stall_menu.png
-# The shelves filled, a piece of each in turn, then opened: all twelve are seen
+input.tap escape
+step 2
 input.tap space
-step 60
+step 2
 input.tap space
-step 60
+step 2
+input.tap space
+step 2
 seedling.state
+step 40
 screen.capture full_shelves.png
+# To the shop: what is too dear says how much is missing. The pumpkin is not unlocked yet
+input.key right down
+step 65
+input.key right up
+input.key up down
+step
+input.key up up
+seedling.state
+screen.capture shop_front.png
+input.tap space
+step 2
+seedling.state
+screen.capture shop.png
+input.tap down
+step 2
+input.tap down
+step 2
+screen.capture shop_too_dear.png
+input.tap space
+step 2
+seedling.state
+# With money: the pumpkin unlocked, five of its seeds; in the next tab a can, twice; in the last, by
+# its own button, a larger stall. After each the focus stays there, or goes to the nearest
+seedling.money 9000
+input.tap space
+step 2
+seedling.state
+input.tap right
+step 2
+input.tap space
+step 2
+seedling.state
+input.tap e
+step 2
+seedling.state
+screen.capture shop_tools.png
+input.tap space
+step 2
+input.tap space
+step 2
+seedling.state
+screen.capture shop_bought.png
+input.tap up
+step 2
+input.tap right
+step 2
+screen.capture shop_tab_focused.png
+input.tap space
+step 2
+input.tap down
+step 2
+input.tap space
+step 2
+seedling.state
+screen.capture shop_garden.png
+input.tap escape
+step 2
+seedling.state
 quit

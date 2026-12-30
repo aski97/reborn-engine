@@ -336,6 +336,19 @@ i.oOoOOOOOuu.O
 ....OOOOuuuu..
 ....UUUUUUUU..
 
+= can_tilted up 3
+.......ooo....
+.....oo..oO...
+....oo.....O..
+....oIiI..uO..
+...ooIIIIOuuO.
+..oOoOOOOOuuuO
+.oO.oOOOOOOuuO
+oO...OOOOOuuO.
+O.....OOOuuU..
+.......OUUU...
+........UU....
+
 = can_empty up 2
 .....aaaaa....
 ....a.....A...
@@ -349,18 +362,57 @@ aA.aaNNNNNAA..
 ....AAAAnnnn..
 ....NNNNNNNN..
 
-= can_tilted up 3
-.......ooo....
-.....oo..oO...
-....oo.....O..
-....oIiI..uO..
-...ooIIIIOuuO.
-..oOoOOOOOuuuO
-.oO.oOOOOOOuuO
-oO...OOOOOuuO.
-O.....OOOuuU..
-.......OUUU...
-........UU....
+= can_better up 2
+.....ggggg....
+....g.....G...
+i...g.....G...
+gG.ggIiIIIGG..
+.gGggIIIIIGfG.
+i.gGgGGGGGff.G
+...GgGGGGGff.G
+.i..gGGGGGffG.
+....gGGGGGff..
+....GGGGffff..
+....FFFFFFFF..
+
+= can_better_tilted up 3
+.......ggg....
+.....gg..gG...
+....gg.....G..
+....gIiI..fG..
+...ggIIIIGffG.
+..gGgGGGGGfffG
+.gG.gGGGGGGffG
+gG...GGGGGffG.
+G.....GGGffF..
+.......GFFF...
+........FF....
+
+= can_best up 2
+.....hhhhh....
+....h.....H...
+i...h.....H...
+hH.hhIiIIIHH..
+.hHhhIIIIIHyH.
+i.hHhHHHHHyy.H
+...HhHHHHHyy.H
+.i..hHHHHHyyH.
+....hHHHHHyy..
+....HHHHyyyy..
+....YYYYYYYY..
+
+= can_best_tilted up 3
+.......hhh....
+.....hh..hH...
+....hh.....H..
+....hIiI..yH..
+...hhIIIIHyyH.
+..hHhHHHHHyyyH
+.hH.hHHHHHHyyH
+hH...HHHHHyyH.
+H.....HHHyyY..
+.......HYYY...
+........YY....
 
 = pouring_1 up 3
 ....i.........
@@ -399,6 +451,20 @@ O.....OOOuuU..
 ......Wx......
 ......Wx......
 ......Wx......
+
+; The stall, small: in the shop and in the corner of the window.
+= stall_sign up 1
+.PPccPPccPPcc.
+PPPcccPPPcccPP
+PPPcccPPPcccPP
+.d.CC.dd.CC.d.
+.W..........W.
+.WG.lP..gGG.W.
+.WGG.PP.GGf.W.
+wwwwwwwwwwwwww
+WWWxWWWWxWWWWx
+WWWxWWWWxWWWWx
+XXXXXXXXXXXXXX
 
 ; A piece of each on the stall's shelves, where there are six in a row of 42.
 = carrot_piece

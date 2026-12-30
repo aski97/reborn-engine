@@ -233,10 +233,10 @@ RB_TEST(seedling_view, a_job_is_a_whole_number_of_blows) {
 
 /* Bent over the cell from the beginning to the end. */
 RB_TEST(seedling_view, bare_hands_and_the_can_do_not_swing) {
-    static const seedling_action_type TYPES[] = {
-        SEEDLING_ACTION_WATER, SEEDLING_ACTION_FILL, SEEDLING_ACTION_GATHER, SEEDLING_ACTION_PULL,
-        SEEDLING_ACTION_STOCK, SEEDLING_ACTION_OPEN, SEEDLING_ACTION_CLOSE,  SEEDLING_ACTION_PLANT};
-    seedling_state state = garden((rb_vec2){300.0f, 256.0f});
+    static const seedling_action_type TYPES[] = {SEEDLING_ACTION_WATER,  SEEDLING_ACTION_FILL,
+                                                 SEEDLING_ACTION_GATHER, SEEDLING_ACTION_PULL,
+                                                 SEEDLING_ACTION_BUY,    SEEDLING_ACTION_PLANT};
+    seedling_state                    state = garden((rb_vec2){300.0f, 256.0f});
     for (u32 i = 0; i < RB_ARRAY_COUNT(TYPES); ++i) {
         state.job = (seedling_job){.active = true, .action = {.type = TYPES[i]}};
         seedling_swing swing = seedling_view_swing(&state);
@@ -398,34 +398,43 @@ static bool same(seedling_picture a, seedling_picture b) {
 
 /* The better axe looks like no other: what the player will look for in the shop. */
 RB_TEST(seedling_view, what_is_missing_has_a_picture_for_each_level) {
-    seedling_picture axe =
-        seedling_view_lack(SEEDLING_LACK_TOOL, SEEDLING_OBSTACLE_TREE, SEEDLING_PLANT_NONE);
-    seedling_picture better =
-        seedling_view_lack(SEEDLING_LACK_TOOL, SEEDLING_OBSTACLE_TRUNK, SEEDLING_PLANT_NONE);
+    static seedling_state state;
+    state = garden((rb_vec2){300.0f, 256.0f});
+    seedling_picture axe = seedling_art_refusal(&state, SEEDLING_REFUSAL_TOOL,
+                                                SEEDLING_OBSTACLE_TREE, SEEDLING_PLANT_NONE);
+    seedling_picture better = seedling_art_refusal(&state, SEEDLING_REFUSAL_TOOL,
+                                                   SEEDLING_OBSTACLE_TRUNK, SEEDLING_PLANT_NONE);
     RB_EXPECT(!same(axe, better));
-    RB_EXPECT(!same(
-        seedling_view_lack(SEEDLING_LACK_TOOL, SEEDLING_OBSTACLE_STONE, SEEDLING_PLANT_NONE),
-        seedling_view_lack(SEEDLING_LACK_TOOL, SEEDLING_OBSTACLE_BOULDER, SEEDLING_PLANT_NONE)));
-    RB_EXPECT(!same(
-        seedling_view_lack(SEEDLING_LACK_SEEDS, SEEDLING_OBSTACLE_NONE, SEEDLING_PLANT_CARROT),
-        seedling_view_lack(SEEDLING_LACK_SEEDS, SEEDLING_OBSTACLE_NONE, SEEDLING_PLANT_TULIP)));
+    RB_EXPECT(!same(seedling_art_refusal(&state, SEEDLING_REFUSAL_TOOL, SEEDLING_OBSTACLE_STONE,
+                                         SEEDLING_PLANT_NONE),
+                    seedling_art_refusal(&state, SEEDLING_REFUSAL_TOOL, SEEDLING_OBSTACLE_BOULDER,
+                                         SEEDLING_PLANT_NONE)));
+    RB_EXPECT(!same(seedling_art_refusal(&state, SEEDLING_REFUSAL_SEEDS, SEEDLING_OBSTACLE_NONE,
+                                         SEEDLING_PLANT_CARROT),
+                    seedling_art_refusal(&state, SEEDLING_REFUSAL_SEEDS, SEEDLING_OBSTACLE_NONE,
+                                         SEEDLING_PLANT_TULIP)));
 }
 
 RB_TEST(seedling_view, each_reason_of_a_refusal_has_its_own_picture) {
+    static seedling_state state;
+    state = garden((rb_vec2){300.0f, 256.0f});
     const struct {
-        seedling_lack lack;
-        seedling_tile tile;
-    } cases[] = {{SEEDLING_LACK_WATER, SEEDLING_TILE_CAN_EMPTY},
-                 {SEEDLING_LACK_ROOM, SEEDLING_TILE_CAN},
-                 {SEEDLING_LACK_LAND, SEEDLING_TILE_HOE_CROSSED},
-                 {SEEDLING_LACK_LOT, SEEDLING_TILE_SIGN},
-                 {SEEDLING_LACK_HARVEST, SEEDLING_TILE_HAND},
-                 {SEEDLING_LACK_SHELVES, SEEDLING_TILE_PUMPKIN_RIPE}};
+        seedling_refusal refusal;
+        seedling_tile    tile;
+    } cases[] = {{SEEDLING_REFUSAL_WATER, SEEDLING_TILE_CAN_EMPTY},
+                 {SEEDLING_REFUSAL_FULL_CAN, SEEDLING_TILE_CAN},
+                 {SEEDLING_REFUSAL_LAND, SEEDLING_TILE_HOE_CROSSED},
+                 {SEEDLING_REFUSAL_MONEY, SEEDLING_TILE_SIGN}};
     for (u32 i = 0; i < RB_ARRAY_COUNT(cases); ++i) {
-        seedling_picture picture =
-            seedling_view_lack(cases[i].lack, SEEDLING_OBSTACLE_NONE, SEEDLING_PLANT_NONE);
+        seedling_picture picture = seedling_art_refusal(
+            &state, cases[i].refusal, SEEDLING_OBSTACLE_NONE, SEEDLING_PLANT_NONE);
         RB_EXPECT(same(picture, (seedling_picture){SEEDLING_SHEET_TILES, cases[i].tile}));
     }
+    /* Full is the one in the farmer's hand. */
+    state.tools[SEEDLING_TOOL_CAN] = 3;
+    RB_EXPECT(same(seedling_art_refusal(&state, SEEDLING_REFUSAL_FULL_CAN, SEEDLING_OBSTACLE_NONE,
+                                        SEEDLING_PLANT_NONE),
+                   (seedling_picture){SEEDLING_SHEET_TILES, SEEDLING_TILE_CAN_BEST}));
 }
 
 /* For a second, on the side of the cell where the farmer is not. */
@@ -433,7 +442,7 @@ RB_TEST(seedling_view, a_bubble_shows_what_was_missing_then_goes) {
     const seedling_events refused = {.items = {{.type = SEEDLING_EVENT_REFUSED,
                                                 .spot = {4, 5},
                                                 .obstacle = SEEDLING_OBSTACLE_TREE,
-                                                .lack = SEEDLING_LACK_TOOL}},
+                                                .refusal = SEEDLING_REFUSAL_TOOL}},
                                      .count = 1};
     const seedling_events hoed = {.items = {{.type = SEEDLING_EVENT_HOED}}, .count = 1};
     seedling_state        state = garden((rb_vec2){300.0f, 256.0f});
@@ -518,10 +527,10 @@ RB_TEST(seedling_view, a_plant_looks_as_far_as_it_is) {
 }
 
 /* ============================================================================
- * The stall, the goods
+ * The stall, the lots
  * ========================================================================== */
 
-/* Behind the boards nothing shows; more pieces than places show as many as the places. */
+/* Behind the boards nothing shows. */
 RB_TEST(seedling_view, the_open_stall_shows_what_is_on_its_shelves) {
     seedling_state   state = garden((rb_vec2){360.0f, 192.0f});
     seedling_picture pieces[SEEDLING_MAX_SHOWN_PIECES];
@@ -532,23 +541,44 @@ RB_TEST(seedling_view, the_open_stall_shows_what_is_on_its_shelves) {
     RB_REQUIRE(seedling_view_shelves(&state, pieces) == 3);
     RB_EXPECT_EQ_UINT(pieces[1].cell, SEEDLING_TILE_CARROT_PIECE);
     RB_EXPECT_EQ_UINT(pieces[2].cell, SEEDLING_TILE_PUMPKIN_PIECE);
-    state.shelves[SEEDLING_PLANT_TULIP] = 50;
-    RB_EXPECT_EQ_UINT(seedling_view_shelves(&state, pieces), SEEDLING_MAX_SHOWN_PIECES);
 }
 
-/* What has run out stays; a plant not unlocked is not there. */
-RB_TEST(seedling_view, the_goods_are_those_of_the_plants_unlocked) {
-    seedling_state state = garden((rb_vec2){360.0f, 192.0f});
-    state.harvest[SEEDLING_PLANT_CARROT] = 4;
-    seedling_good goods[SEEDLING_MAX_GOODS];
-    RB_REQUIRE(seedling_view_goods(&state, goods) == 2);
-    RB_EXPECT_EQ_UINT(goods[0].picture.cell, SEEDLING_TILE_CARROT_SEEDS);
-    RB_EXPECT_EQ_UINT(goods[0].count, 0);
-    RB_EXPECT_EQ_UINT(goods[1].picture.cell, SEEDLING_TILE_CARROT_RIPE);
-    RB_EXPECT_EQ_UINT(goods[1].count, 4);
-    state.unlocked[SEEDLING_PLANT_PUMPKIN] = true;
-    state.seeds[SEEDLING_PLANT_PUMPKIN] = 2;
-    RB_REQUIRE(seedling_view_goods(&state, goods) == 4);
-    RB_EXPECT_EQ_UINT(goods[2].picture.cell, SEEDLING_TILE_PUMPKIN_SEEDS);
-    RB_EXPECT_EQ_UINT(goods[2].count, 2);
+/* Some of each, however few they are among the others: what is for sale is seen. */
+RB_TEST(seedling_view, shelves_with_more_than_shows_show_some_of_each) {
+    seedling_state   state = garden((rb_vec2){360.0f, 192.0f});
+    seedling_picture pieces[SEEDLING_MAX_SHOWN_PIECES];
+    state.stall_open = true;
+    state.shelves[SEEDLING_PLANT_CARROT] = 40;
+    state.shelves[SEEDLING_PLANT_TULIP] = 7;
+    state.shelves[SEEDLING_PLANT_PUMPKIN] = 1;
+    u32 shown = seedling_view_shelves(&state, pieces);
+    RB_REQUIRE(shown >= SEEDLING_MAX_SHOWN_PIECES - 2 && shown <= SEEDLING_MAX_SHOWN_PIECES);
+    u32 carrots = 0;
+    u32 tulips = 0;
+    u32 pumpkins = 0;
+    for (u32 i = 0; i < shown; ++i) {
+        carrots += pieces[i].cell == SEEDLING_TILE_CARROT_PIECE ? 1u : 0u;
+        tulips += pieces[i].cell == SEEDLING_TILE_TULIP_PIECE ? 1u : 0u;
+        pumpkins += pieces[i].cell == SEEDLING_TILE_PUMPKIN_PIECE ? 1u : 0u;
+    }
+    RB_EXPECT(carrots > tulips && tulips >= pumpkins && pumpkins >= 1);
+    RB_EXPECT_EQ_UINT(carrots + tulips + pumpkins, shown);
+}
+
+/* Lots of 4x4 around the land: each sign in its own lot, on the side toward the land. */
+RB_TEST(seedling_view, the_sign_of_a_lot_is_on_the_side_of_the_land) {
+    const seedling_ground ground = {.width = 12, .height = 12, .land = {{4, 4}, 4, 4}};
+    const struct {
+        seedling_spot spot;
+        i32           column; /* of the edge the sign is on; -1: any */
+        i32           row;
+    } cases[] = {{{1, 6}, 3, -1}, {{10, 5}, 8, -1}, {{5, 10}, -1, 8}, {{6, 1}, -1, 3}};
+    for (u32 i = 0; i < RB_ARRAY_COUNT(cases); ++i) {
+        seedling_spot sign = seedling_view_sign(&ground, cases[i].spot);
+        seedling_spot lot = seedling_lot_at(&ground, cases[i].spot);
+        seedling_spot own = seedling_lot_at(&ground, sign);
+        RB_EXPECT(own.x == lot.x && own.y == lot.y);
+        RB_EXPECT(cases[i].column < 0 || sign.x == cases[i].column);
+        RB_EXPECT(cases[i].row < 0 || sign.y == cases[i].row);
+    }
 }

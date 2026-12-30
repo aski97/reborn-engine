@@ -4,45 +4,23 @@
  */
 
 /*
- * Seedling's presentation layer: reads the rules' state, never changes it, and
- * draws it. It draws between the last two steps, `alpha` of the way, so motion
- * is smooth at any frame rate. What it keeps of its own: where the camera is, which
- * runs after the farmer and stops at the garden's edges; the time of what moves by
- * itself, the wind in the plants and the pond's water; for a moment, the bubble that
- * says why the last thing asked was refused. All of it goes by the steps, so a
- * replay shows it the same.
+ * Seedling's garden on screen: reads the rules' state, never changes it, and draws it. It draws
+ * between the last two steps, `alpha` of the way, so motion is smooth at any frame rate. What it
+ * keeps of its own: where the camera is, which runs after the farmer and stops at the garden's
+ * edges; the time of what moves by itself, the wind in the plants and the pond's water; for a
+ * moment, the bubble that says why the last thing asked was refused. All of it goes by the steps,
+ * so a replay shows it the same.
  */
 #ifndef SEEDLING_VIEW_H
 #define SEEDLING_VIEW_H
 
 #include <reborn/renderer/camera2d.h>
 #include <reborn/renderer/renderer.h>
-#include <reborn/text/font.h>
 
+#include "seedling_art.h"
 #include "seedling_input.h"
 #include "seedling_map.h"
 #include "seedling_rules.h"
-#include "seedling_sheets.h"
-
-typedef enum seedling_sheet {
-    SEEDLING_SHEET_TILES, /* what fits a cell: plants, soil, fences, tools; seedling_tile */
-    SEEDLING_SHEET_FARMER,
-    SEEDLING_SHEET_CUSTOMERS,
-    SEEDLING_SHEET_PROPS, /* what may be larger than a cell: trees, buildings; seedling_prop */
-    SEEDLING_SHEET_COUNT,
-} seedling_sheet;
-
-/* What the garden is drawn with, beside the map's own. */
-typedef struct seedling_art {
-    rb_texture     sheets[SEEDLING_SHEET_COUNT];
-    rb_texture     pieces; /* of the interface; seedling_piece */
-    const rb_font *font;   /* the game's own, for all it writes */
-} seedling_art;
-
-typedef struct seedling_picture {
-    seedling_sheet sheet;
-    u32            cell;
-} seedling_picture;
 
 /* Beside the cell of an action refused: why. */
 typedef struct seedling_bubble {
@@ -52,15 +30,6 @@ typedef struct seedling_bubble {
     seedling_picture picture;
     rb_string        says; /* the same in words, for the corner of the window */
 } seedling_bubble;
-
-/* Something the farmer has, always on screen: a picture and how many. */
-typedef struct seedling_good {
-    seedling_picture picture;
-    u32              count;
-} seedling_good;
-
-/* Seeds and harvest of each plant. */
-#define SEEDLING_MAX_GOODS (2u * (SEEDLING_PLANT_COUNT - 1u))
 
 typedef struct seedling_view {
     rb_vec2         center; /* the camera's, world units */
@@ -92,7 +61,7 @@ typedef struct seedling_people {
 /* What a customer has in the bubble over its head. */
 typedef enum seedling_say {
     SEEDLING_SAY_NOTHING,
-    SEEDLING_SAY_WANTS,  /* a piece of the plant it came for */
+    SEEDLING_SAY_WANTS,  /* the plant it came for, and how many pieces if more than one */
     SEEDLING_SAY_PAYS,   /* a coin */
     SEEDLING_SAY_CLOSED, /* that the stall is, in words: seedling_view_customer_words */
 } seedling_say;
@@ -160,8 +129,9 @@ seedling_say seedling_view_customer_say(const seedling_customer *customer, bool 
 rb_string seedling_view_customer_words(const seedling_customer *customer);
 
 /*
- * The pieces on the shelves of the open stall, the plants in their order, from the counter's
- * first place; how many there are in `out`. None while it is closed: boards cover them.
+ * The pieces seen on the shelves of the open stall, the plants in their order, from the
+ * counter's first place; how many there are in `out`. When they do not all fit, some of each
+ * plant, in proportion. None while it is closed: boards cover them.
  */
 u32 seedling_view_shelves(const seedling_state *state,
                           seedling_picture      out[SEEDLING_MAX_SHOWN_PIECES]);
@@ -199,39 +169,30 @@ bool seedling_view_leans(const seedling_tuning *tuning, const seedling_cell *cel
 seedling_picture seedling_view_obstacle(seedling_obstacle obstacle, seedling_spot spot);
 
 /*
- * What is missing, which is not nothing: the tool that clears `obstacle`, of the
- * level it takes, the seeds of `plant`, the can empty or full, a hoe crossed out
- * where the land is not the farmer's, the sign of a lot for sale, a bare hand with
- * nothing to sell, a pumpkin for full shelves.
+ * The cell where the sign of the lot `spot` is in stands: in the middle of the side toward
+ * the farmer's first land.
  */
-seedling_picture seedling_view_lack(seedling_lack lack, seedling_obstacle obstacle,
-                                    seedling_plant plant);
-
-/*
- * The seeds and the harvest carried, in this order for each plant the farmer can grow:
- * those with none too, so that nothing changes place. How many there are in `out`.
- */
-u32 seedling_view_goods(const seedling_state *state, seedling_good out[SEEDLING_MAX_GOODS]);
+seedling_spot seedling_view_sign(const seedling_ground *ground, seedling_spot spot);
 
 /*
  * The garden through `camera`: the ground and the hoed soil; what stands on it, row
  * by row from the far one, so that the nearer covers what is behind: the fences of
  * the lots for sale, the trees and the buildings, the obstacles, the plants, and
  * among them the farmer, with what it works with, and the customers, between `previous`
- * and where they are now. Over all of it, to be read behind a tree too: the wild seeds
- * there, the drops of the plants to water, the outline of the cell the farmer works, bright
- * when Space would do something there or a job is under way, orange when something is
- * missing for it, the bar of that job if it is a long one, the customers' bubbles and the
- * farmer's.
- *
- * Then, still in the window: the money and the water at the top left, the seeds and the
- * harvest at the bottom; the menu, or in a corner what Space would do, what is missing for
- * it, the job under way, or the bubble's words. Only inside the game's `render`.
+ * and where they are now. Over all of it, to be read behind a tree too: the lots' prices,
+ * the wild seeds there, the drops of the plants to water, the outline of the cell the farmer
+ * works, bright when Space would do something there or a job is under way, orange when
+ * something is missing for it, fainter around the plants a wide can waters with it; the bar
+ * of that job if it is a long one, the customers' bubbles and the farmer's. What is over the
+ * window is seedling_interface.h's. Only inside the game's `render`.
  */
 void seedling_view_draw(const seedling_view *view, const seedling_map *map, const seedling_art *art,
                         const seedling_people *previous, const seedling_state *state,
                         const seedling_input *input, f32 alpha, const rb_camera2d *camera,
                         rb_vec2 window, rb_arena *frame, rb_renderer *renderer);
+
+/* From the feet to the top of the head, in units: the customers are all about as tall. */
+#define SEEDLING_CUSTOMER_HEAD 21.0f
 
 /* A line in the log for each thing that happened: what an agent reads. */
 void seedling_view_log(const seedling_state *state, const seedling_events *events);

@@ -11,6 +11,7 @@
     "wild_seeds",
     "stall",
     "customers",
+    "prices",
     "plants"
   ],
   "additionalProperties": false,
@@ -43,10 +44,7 @@
         "plant_seconds",
         "water_seconds",
         "gather_seconds",
-        "fill_seconds",
-        "stock_seconds",
-        "open_seconds",
-        "close_seconds"
+        "fill_seconds"
       ],
       "additionalProperties": false,
       "properties": {
@@ -79,24 +77,6 @@
           "type": "number",
           "minimum": 0,
           "maximum": 60
-        },
-        "stock_seconds": {
-          "description": "Putting the harvest on the stall's shelves.",
-          "type": "number",
-          "minimum": 0,
-          "maximum": 60
-        },
-        "open_seconds": {
-          "description": "Opening the stall.",
-          "type": "number",
-          "minimum": 0,
-          "maximum": 60
-        },
-        "close_seconds": {
-          "description": "Closing it.",
-          "type": "number",
-          "minimum": 0,
-          "maximum": 60
         }
       }
     },
@@ -109,7 +89,8 @@
         "stone_seconds",
         "trunk_seconds",
         "boulder_seconds",
-        "brambles_seconds"
+        "brambles_seconds",
+        "better_tool_times"
       ],
       "additionalProperties": false,
       "properties": {
@@ -148,19 +129,39 @@
           "type": "number",
           "minimum": 0,
           "maximum": 60
+        },
+        "better_tool_times": {
+          "description": "Those times are multiplied by it with a tool better than needed.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
         }
       }
     },
     "can": {
-      "description": "The watering can.",
+      "description": "What each watering can holds.",
       "type": "object",
       "required": [
-        "doses"
+        "doses",
+        "better_doses",
+        "best_doses"
       ],
       "additionalProperties": false,
       "properties": {
         "doses": {
-          "description": "Plants watered before the can must be filled at the well.",
+          "description": "The first one: a dose waters a plant.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000
+        },
+        "better_doses": {
+          "description": "The better one, which waters three plants side by side.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000
+        },
+        "best_doses": {
+          "description": "The best one, which waters five.",
           "type": "integer",
           "minimum": 1,
           "maximum": 1000
@@ -221,55 +222,206 @@
       }
     },
     "stall": {
-      "description": "Where the harvest is sold.",
+      "description": "The stall, as it is enlarged in the shop.",
       "type": "object",
       "required": [
-        "shelf_room"
+        "small",
+        "medium",
+        "large"
       ],
       "additionalProperties": false,
       "properties": {
-        "shelf_room": {
-          "description": "Pieces on its shelves, of all kinds together.",
-          "type": "integer",
-          "minimum": 1,
-          "maximum": 1000
+        "small": {
+          "description": "As it is when a game starts.",
+          "type": "object",
+          "required": [
+            "shelf_room",
+            "customers_every_seconds"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "shelf_room": {
+              "description": "Pieces on the shelves, of all kinds together.",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000
+            },
+            "customers_every_seconds": {
+              "description": "One comes this often while it is open.",
+              "type": "number",
+              "minimum": 1,
+              "maximum": 3600
+            }
+          }
+        },
+        "medium": {
+          "description": "Enlarged once.",
+          "type": "object",
+          "required": [
+            "shelf_room",
+            "customers_every_seconds",
+            "price"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "shelf_room": {
+              "description": "Pieces on the shelves, of all kinds together.",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000
+            },
+            "customers_every_seconds": {
+              "description": "One comes this often while it is open.",
+              "type": "number",
+              "minimum": 1,
+              "maximum": 3600
+            },
+            "price": {
+              "description": "What it costs to make it so.",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100000
+            }
+          }
+        },
+        "large": {
+          "description": "Enlarged twice.",
+          "type": "object",
+          "required": [
+            "shelf_room",
+            "customers_every_seconds",
+            "price"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "shelf_room": {
+              "description": "Pieces on the shelves, of all kinds together.",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000
+            },
+            "customers_every_seconds": {
+              "description": "One comes this often while it is open.",
+              "type": "number",
+              "minimum": 1,
+              "maximum": 3600
+            },
+            "price": {
+              "description": "What it costs to make it so.",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100000
+            }
+          }
         }
       }
     },
     "customers": {
-      "description": "Who comes along the road, each for one piece of one kind.",
+      "description": "Who comes along the road, each for some pieces of one kind.",
       "type": "object",
       "required": [
-        "every_seconds",
         "closed_every_seconds",
         "walk_speed",
-        "look_seconds"
+        "look_seconds",
+        "most_pieces"
       ],
       "additionalProperties": false,
       "properties": {
-        "every_seconds": {
-          "description": "Seconds between a customer and the next, while the stall is open.",
-          "type": "number",
-          "minimum": 1,
-          "maximum": 3600
-        },
         "closed_every_seconds": {
-          "description": "The same while it is closed; the first of a new garden comes in half of it.",
+          "description": "One passes this often by a closed stall.",
           "type": "number",
           "minimum": 1,
           "maximum": 3600
         },
         "walk_speed": {
-          "description": "In world units a second: a cell is 16.",
+          "description": "Units a second; a tile is 16.",
           "type": "number",
           "minimum": 1,
           "maximum": 1000
         },
         "look_seconds": {
-          "description": "How long one stands at the stall before buying or going.",
+          "description": "How long one looks at the stall, before buying or going.",
           "type": "number",
           "minimum": 0,
           "maximum": 60
+        },
+        "most_pieces": {
+          "description": "One wants from 1 to so many pieces of a plant.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        }
+      }
+    },
+    "prices": {
+      "description": "What the shop asks for the tools, and what land costs.",
+      "type": "object",
+      "required": [
+        "better_can",
+        "best_can",
+        "axe",
+        "better_axe",
+        "pickaxe",
+        "better_pickaxe",
+        "scythe",
+        "lot",
+        "lot_times"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "better_can": {
+          "description": "The better watering can.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100000
+        },
+        "best_can": {
+          "description": "The best watering can.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100000
+        },
+        "axe": {
+          "description": "The axe, for the trees.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100000
+        },
+        "better_axe": {
+          "description": "The better axe, for the large trunks.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100000
+        },
+        "pickaxe": {
+          "description": "The pickaxe, for the stones.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100000
+        },
+        "better_pickaxe": {
+          "description": "The better pickaxe, for the boulders.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100000
+        },
+        "scythe": {
+          "description": "The scythe, for the brambles.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100000
+        },
+        "lot": {
+          "description": "The first lot bought.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100000
+        },
+        "lot_times": {
+          "description": "Each lot after costs so many times the last one bought.",
+          "type": "number",
+          "minimum": 1,
+          "maximum": 10
         }
       }
     },
@@ -288,7 +440,10 @@
           "type": "object",
           "required": [
             "grow_seconds",
+            "yield",
             "start_seeds",
+            "unlock_price",
+            "seed_price",
             "price",
             "wanted"
           ],
@@ -300,20 +455,38 @@
               "minimum": 1,
               "maximum": 3600
             },
+            "yield": {
+              "description": "The pieces a ripe one gives.",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
             "start_seeds": {
               "description": "Seeds a new garden's farmer carries.",
               "type": "integer",
               "minimum": 0,
               "maximum": 1000
             },
+            "unlock_price": {
+              "description": "Paid once in the shop, before its seeds are for sale; 0: they are from the start.",
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100000
+            },
+            "seed_price": {
+              "description": "For a packet of its seeds, which plants a tile.",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100000
+            },
             "price": {
-              "description": "What a customer pays for one.",
+              "description": "What a customer pays for a piece.",
               "type": "integer",
               "minimum": 1,
               "maximum": 100000
             },
             "wanted": {
-              "description": "How often customers ask for it, once the farmer has had some, beside the others': with 50 and 25, two ask for the first and one for the second. 0: never.",
+              "description": "How often customers ask for it, once it is unlocked, beside the others': with 50 and 25, two ask for the first and one for the second. 0: never.",
               "type": "integer",
               "minimum": 0,
               "maximum": 1000
@@ -325,7 +498,10 @@
           "type": "object",
           "required": [
             "grow_seconds",
+            "yield",
             "start_seeds",
+            "unlock_price",
+            "seed_price",
             "price",
             "wanted"
           ],
@@ -337,20 +513,38 @@
               "minimum": 1,
               "maximum": 3600
             },
+            "yield": {
+              "description": "The pieces a ripe one gives.",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
             "start_seeds": {
               "description": "Seeds a new garden's farmer carries.",
               "type": "integer",
               "minimum": 0,
               "maximum": 1000
             },
+            "unlock_price": {
+              "description": "Paid once in the shop, before its seeds are for sale; 0: they are from the start.",
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100000
+            },
+            "seed_price": {
+              "description": "For a packet of its seeds, which plants a tile.",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100000
+            },
             "price": {
-              "description": "What a customer pays for one.",
+              "description": "What a customer pays for a piece.",
               "type": "integer",
               "minimum": 1,
               "maximum": 100000
             },
             "wanted": {
-              "description": "How often customers ask for it, once the farmer has had some, beside the others': with 50 and 25, two ask for the first and one for the second. 0: never.",
+              "description": "How often customers ask for it, once it is unlocked, beside the others': with 50 and 25, two ask for the first and one for the second. 0: never.",
               "type": "integer",
               "minimum": 0,
               "maximum": 1000
@@ -362,7 +556,10 @@
           "type": "object",
           "required": [
             "grow_seconds",
+            "yield",
             "start_seeds",
+            "unlock_price",
+            "seed_price",
             "price",
             "wanted"
           ],
@@ -374,20 +571,38 @@
               "minimum": 1,
               "maximum": 3600
             },
+            "yield": {
+              "description": "The pieces a ripe one gives.",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
             "start_seeds": {
               "description": "Seeds a new garden's farmer carries.",
               "type": "integer",
               "minimum": 0,
               "maximum": 1000
             },
+            "unlock_price": {
+              "description": "Paid once in the shop, before its seeds are for sale; 0: they are from the start.",
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100000
+            },
+            "seed_price": {
+              "description": "For a packet of its seeds, which plants a tile.",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100000
+            },
             "price": {
-              "description": "What a customer pays for one.",
+              "description": "What a customer pays for a piece.",
               "type": "integer",
               "minimum": 1,
               "maximum": 100000
             },
             "wanted": {
-              "description": "How often customers ask for it, once the farmer has had some, beside the others': with 50 and 25, two ask for the first and one for the second. 0: never.",
+              "description": "How often customers ask for it, once it is unlocked, beside the others': with 50 and 25, two ask for the first and one for the second. 0: never.",
               "type": "integer",
               "minimum": 0,
               "maximum": 1000

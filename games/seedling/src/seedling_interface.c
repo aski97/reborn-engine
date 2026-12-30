@@ -1,0 +1,563 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/* The boxes over the garden, the menu, the two pages: where things go, and their look. */
+#include "seedling_interface.h"
+
+#include <math.h>
+
+#include <reborn/core/assert.h>
+#include <reborn/text/text.h>
+#include <reborn/ui/ui.h>
+
+/* A row, in units: the picture between two spaces, the text, a space. */
+#define INTERFACE_ROW_HEIGHT 20.0f
+#define INTERFACE_ROW_BEFORE 3.0f
+#define INTERFACE_ROW_GAP    5.0f
+#define INTERFACE_ROW_AFTER  6.0f
+
+/* Paper around a row that is alone in its box, in units. */
+#define INTERFACE_BOX_BORDER 2.0f
+#define INTERFACE_BOX_HEIGHT (INTERFACE_ROW_HEIGHT + 2.0f * INTERFACE_BOX_BORDER)
+
+/* How much of a picture is seen when what it stands for cannot be had now. */
+#define INTERFACE_FADED 0.6f
+
+/* `picture` in the middle of `slot`, as wide as it is. */
+static void interface_draw_in_slot(const seedling_art *art, seedling_picture picture, rb_rect slot,
+                                   f32 unit, bool faded, rb_renderer *renderer) {
+    seedling_art_draw_picture(art, picture, slot.x,
+                              rb_rect_center(slot).y - SEEDLING_CELL * 0.5f * unit, unit,
+                              seedling_art_white(faded ? INTERFACE_FADED : 1.0f), renderer);
+}
+
+/* A picture and a text in `row`, which the text never leaves. */
+static void interface_draw_row(const seedling_art *art, const rb_ui_layout *layout, rb_rect row,
+                               seedling_picture picture, rb_string text, bool faded,
+                               rb_renderer *renderer) {
+    rb_text_style style = seedling_art_text_style(art, layout->unit, faded);
+    rb_ui_layout_cut(layout, &row, RB_UI_SIDE_LEFT, INTERFACE_ROW_BEFORE, 0.0f);
+    rb_rect slot =
+        rb_ui_layout_cut(layout, &row, RB_UI_SIDE_LEFT, SEEDLING_CELL, INTERFACE_ROW_GAP);
+    interface_draw_in_slot(art, picture, slot, layout->unit, faded, renderer);
+    rb_text_draw(renderer, row.x, rb_rect_center(row).y, &style,
+                 rb_text_fit(&style, text, row.width));
+}
+
+/* The paper around the words, in units. */
+#define INTERFACE_WORDS_ASIDE 6.0f
+#define INTERFACE_WORDS_ABOVE 4.0f
+/* The font's space over its letters is less than the paper's shade under them. */
+#define INTERFACE_WORDS_BELOW 5.0f
+
+/* What the customers say in words, over their heads: as large as the interface, not the garden. */
+static void interface_draw_customer_words(const seedling_art *art, const seedling_people *previous,
+                                          const seedling_state *state, f32 alpha,
+                                          const rb_camera2d *camera, const rb_ui_layout *layout,
+                                          rb_renderer *renderer) {
+    const f32     unit = layout->unit;
+    rb_text_style style = seedling_art_text_style(art, unit, false);
+    style.align_y = RB_TEXT_ALIGN_TOP;
+    for (u32 i = 0; i < state->customer_count; ++i) {
+        const seedling_customer *customer = &state->customers[i];
+        if (seedling_view_customer_say(customer, state->stall_open) != SEEDLING_SAY_CLOSED) {
+            continue;
+        }
+        rb_string words = seedling_view_customer_words(customer);
+        rb_vec2   size = rb_text_measure(&style, words);
+        size.x += 2.0f * INTERFACE_WORDS_ASIDE * unit;
+        size.y += (INTERFACE_WORDS_ABOVE + INTERFACE_WORDS_BELOW) * unit;
+        rb_vec2 feet = seedling_view_customer_feet(previous, state, customer, alpha);
+        rb_vec2 head = rb_camera2d_world_to_screen(
+            camera, layout->window, (rb_vec2){feet.x, feet.y - SEEDLING_CUSTOMER_HEAD});
+        /* The left edge on a whole pixel, for the letters to be sharp. */
+        head.x = roundf(head.x - size.x * 0.5f) + size.x * 0.5f;
+        rb_rect box = seedling_art_draw_bubble(art, (rb_vec2){head.x, roundf(head.y)}, false, size,
+                                               unit, renderer);
+        rb_text_draw(renderer, box.x + INTERFACE_WORDS_ASIDE * unit,
+                     box.y + INTERFACE_WORDS_ABOVE * unit, &style, words);
+    }
+}
+
+u32 seedling_interface_get_goods(const seedling_state *state, const seedling_input *input,
+                                 seedling_good out[SEEDLING_MAX_GOODS]) {
+    RB_ASSERT(state != NULL && input != NULL && out != NULL);
+    u32 count = 0;
+    for (u32 plant = SEEDLING_PLANT_NONE + 1; plant < SEEDLING_PLANT_COUNT; ++plant) {
+        bool chosen = input->choice.type == SEEDLING_ACTION_PLANT &&
+                      input->choice.plant == (seedling_plant)plant;
+        if (state->seeds[plant] > 0 || chosen) {
+            out[count++] = (seedling_good){
+                .picture = seedling_art_tile(seedling_art_plant((seedling_plant)plant)->seeds),
+                .count = state->seeds[plant],
+                .chosen = chosen};
+        }
+    }
+    for (u32 plant = SEEDLING_PLANT_NONE + 1; plant < SEEDLING_PLANT_COUNT; ++plant) {
+        if (state->harvest[plant] > 0) {
+            out[count++] = (seedling_good){
+                .picture = seedling_art_tile(seedling_art_plant((seedling_plant)plant)->ripe),
+                .count = state->harvest[plant],
+                .harvest = true};
+        }
+    }
+    return count;
+}
+
+/* A picture and its number, in units; more space between the seeds and the harvest. */
+#define INTERFACE_COUNT_GAP   2.0f
+#define INTERFACE_COUNT_AFTER 4.0f
+#define INTERFACE_GOODS_AFTER 12.0f
+
+/* From the window's edges, in units, as the box of what Space does. */
+#define INTERFACE_EDGE 4.0f
+/* What that box takes at the most: the goods, on the same line, stay out of it. */
+#define INTERFACE_USE_WIDTH 160.0f
+
+/* In units: at least two digits, so that the box does not change size at every ten. */
+static f32 interface_count_width(const seedling_art *art, rb_string text) {
+    rb_text_style style = seedling_art_text_style(art, 1.0f, false);
+    return SEEDLING_CELL + INTERFACE_COUNT_GAP +
+           fmaxf(rb_text_measure(&style, text).x, rb_text_measure(&style, RB_STRING("00")).x);
+}
+
+/* A picture's place cut from the left of `row`, the number drawn beside it. */
+static rb_rect interface_draw_count(const seedling_art *art, const rb_ui_layout *layout,
+                                    rb_rect *row, rb_string text, bool faded,
+                                    rb_renderer *renderer) {
+    rb_text_style style = seedling_art_text_style(art, layout->unit, faded);
+    rb_rect       whole =
+        rb_ui_layout_cut(layout, row, RB_UI_SIDE_LEFT, interface_count_width(art, text), 0);
+    rb_rect slot =
+        rb_ui_layout_cut(layout, &whole, RB_UI_SIDE_LEFT, SEEDLING_CELL, INTERFACE_COUNT_GAP);
+    rb_text_draw(renderer, whole.x, rb_rect_center(whole).y, &style, text);
+    return slot;
+}
+
+/* The money and the water, at the top left. */
+static void interface_draw_purse(const seedling_art *art, const seedling_state *state,
+                                 const rb_ui_layout *layout, rb_arena *frame,
+                                 rb_renderer *renderer) {
+    rb_string money = rb_string_format(frame, "%u", state->money);
+    rb_string water = rb_string_format(frame, "%u/%u", state->water, seedling_can_room(state));
+    f32 width = INTERFACE_ROW_BEFORE + interface_count_width(art, money) + INTERFACE_GOODS_AFTER +
+                interface_count_width(art, water) + INTERFACE_ROW_AFTER;
+    rb_rect box = rb_ui_layout_rect(layout, RB_UI_ANCHOR_TOP_LEFT, INTERFACE_EDGE, INTERFACE_EDGE,
+                                    width, INTERFACE_BOX_HEIGHT);
+    seedling_art_draw_piece(art, SEEDLING_PIECE_PANEL_PAPER, box, layout->unit, renderer);
+    rb_ui_layout_cut(layout, &box, RB_UI_SIDE_LEFT, INTERFACE_ROW_BEFORE, 0.0f);
+    rb_rect coin = interface_draw_count(art, layout, &box, money, false, renderer);
+    seedling_art_draw_coin(art, rb_rect_center(coin), layout->unit, renderer);
+    rb_ui_layout_cut(layout, &box, RB_UI_SIDE_LEFT, INTERFACE_GOODS_AFTER, 0.0f);
+    bool    empty = state->water == 0;
+    rb_rect can = interface_draw_count(art, layout, &box, water, empty, renderer);
+    interface_draw_in_slot(
+        art,
+        empty ? seedling_art_tile(SEEDLING_TILE_CAN_EMPTY)
+              : seedling_art_tool(SEEDLING_TOOL_CAN, state->tools[SEEDLING_TOOL_CAN]),
+        can, layout->unit, false, renderer);
+}
+
+/* Between two goods. */
+static f32 interface_good_gap(const seedling_good *good, const seedling_good *next) {
+    return good->harvest == next->harvest ? INTERFACE_COUNT_AFTER : INTERFACE_GOODS_AFTER;
+}
+
+/* Around the seeds chosen, in units. */
+#define INTERFACE_CHOSEN_ASIDE 2.0f
+
+/*
+ * The seeds and the harvest, in the middle of the bottom, or as near as the box of what
+ * Space does allows in a narrow window. The seeds chosen are marked, faded when they have run
+ * out. No box for who has nothing.
+ */
+static void interface_draw_goods(const seedling_art *art, const seedling_state *state,
+                                 const seedling_input *input, const rb_ui_layout *layout,
+                                 rb_arena *frame, rb_renderer *renderer) {
+    seedling_good goods[SEEDLING_MAX_GOODS];
+    rb_string     texts[SEEDLING_MAX_GOODS];
+    u32           count = seedling_interface_get_goods(state, input, goods);
+    f32           width = 2.0f * INTERFACE_ROW_AFTER;
+    if (count == 0) {
+        return;
+    }
+    for (u32 i = 0; i < count; ++i) {
+        texts[i] = rb_string_format(frame, "%u", goods[i].count);
+        width += interface_count_width(art, texts[i]);
+        width += i + 1 < count ? interface_good_gap(&goods[i], &goods[i + 1]) : 0.0f;
+    }
+    rb_rect box = rb_ui_layout_rect(layout, RB_UI_ANCHOR_BOTTOM, 0.0f, INTERFACE_EDGE, width,
+                                    INTERFACE_BOX_HEIGHT);
+    box.x = fmaxf(box.x, (INTERFACE_USE_WIDTH + 2.0f * INTERFACE_EDGE) * layout->unit);
+    box.x = fminf(box.x, layout->window.x - box.width - INTERFACE_EDGE * layout->unit);
+    seedling_art_draw_piece(art, SEEDLING_PIECE_PANEL_PAPER, box, layout->unit, renderer);
+    rb_ui_layout_cut(layout, &box, RB_UI_SIDE_LEFT, INTERFACE_ROW_AFTER, 0.0f);
+    for (u32 i = 0; i < count; ++i) {
+        bool none = goods[i].count == 0;
+        if (goods[i].chosen) {
+            const f32 aside = INTERFACE_CHOSEN_ASIDE * layout->unit;
+            rb_rect   mark = {box.x - aside, box.y + aside,
+                              interface_count_width(art, texts[i]) * layout->unit + 2.0f * aside,
+                              box.height - 2.0f * aside};
+            seedling_art_draw_piece(art, SEEDLING_PIECE_ROW_FOCUSED, mark, layout->unit, renderer);
+        }
+        rb_rect slot = interface_draw_count(art, layout, &box, texts[i], none, renderer);
+        interface_draw_in_slot(art, goods[i].picture, slot, layout->unit, none, renderer);
+        if (i + 1 < count) {
+            rb_ui_layout_cut(layout, &box, RB_UI_SIDE_LEFT,
+                             interface_good_gap(&goods[i], &goods[i + 1]), 0.0f);
+        }
+    }
+}
+
+/*
+ * What Space would do, what is missing for it, or the job under way, at the bottom
+ * left; with none of them why the last thing asked was refused, as long as its bubble
+ * lasts, or no box.
+ */
+static void interface_draw_use(const seedling_art *art, const seedling_bubble *bubble,
+                               const seedling_state *state, seedling_use use,
+                               seedling_action action, const rb_ui_layout *layout, rb_arena *frame,
+                               rb_renderer *renderer) {
+    if (use == SEEDLING_USE_NOTHING && bubble->time_left <= 0.0f) {
+        return;
+    }
+    rb_string        text;
+    seedling_picture picture;
+    if (use == SEEDLING_USE_NOTHING) {
+        text = bubble->says;
+        picture = bubble->picture;
+    } else if (use == SEEDLING_USE_LACK) {
+        seedling_refusal  refusal = seedling_get_refusal(state, action);
+        seedling_obstacle obstacle = seedling_front_obstacle(state);
+        text = seedling_input_refusal_label(refusal, obstacle);
+        picture = seedling_art_refusal(state, refusal, obstacle, action.plant);
+    } else if (use == SEEDLING_USE_OPEN) {
+        bool shop = seedling_front_place(state) == SEEDLING_PLACE_SHOP;
+        text = shop ? RB_STRING("the shop") : RB_STRING("the stall");
+        picture = shop ? seedling_art_tile(seedling_art_plant(SEEDLING_PLANT_CARROT)->seeds)
+                       : seedling_art_tile(SEEDLING_TILE_STALL_SIGN);
+    } else {
+        /* Which seeds is still to be chosen. */
+        bool seeds = use == SEEDLING_USE_CHOOSE && action.type == SEEDLING_ACTION_PLANT;
+        text =
+            seeds ? seedling_action_name(action.type) : seedling_input_label(state, action, frame);
+        picture = seedling_art_action(state, action);
+    }
+    rb_text_style style = seedling_art_text_style(art, 1.0f, false); /* measured in units */
+    f32           width = INTERFACE_ROW_BEFORE + SEEDLING_CELL + INTERFACE_ROW_GAP +
+                          rb_text_measure(&style, text).x + INTERFACE_ROW_AFTER;
+    rb_rect       box =
+        rb_ui_layout_rect(layout, RB_UI_ANCHOR_BOTTOM_LEFT, INTERFACE_EDGE, INTERFACE_EDGE,
+                          width + 2.0f * INTERFACE_BOX_BORDER, INTERFACE_BOX_HEIGHT);
+    seedling_art_draw_piece(art, SEEDLING_PIECE_PANEL_PAPER, box, layout->unit, renderer);
+    rb_rect row = box;
+    for (rb_ui_side side = RB_UI_SIDE_LEFT; side <= RB_UI_SIDE_BOTTOM; ++side) {
+        rb_ui_layout_cut(layout, &row, side, INTERFACE_BOX_BORDER, 0.0f);
+    }
+    bool refused = use == SEEDLING_USE_LACK || use == SEEDLING_USE_NOTHING;
+    interface_draw_row(art, layout, row, picture, text, refused, renderer);
+}
+
+static void interface_draw_menu(const seedling_art *art, const seedling_state *state,
+                                const seedling_menu *menu, const rb_ui *ui, rb_renderer *renderer) {
+    const f32 unit = menu->layout.unit;
+    seedling_art_draw_piece(art, SEEDLING_PIECE_PANEL_PAPER, menu->box, unit, renderer);
+    for (u32 i = 0; i < menu->list.count; ++i) {
+        const rb_ui_widget *button = &menu->list.items[i];
+        rb_ui_state         look = rb_ui_get_state(ui, &menu->list, button);
+        if (look == RB_UI_STATE_FOCUSED || look == RB_UI_STATE_HELD) {
+            seedling_art_draw_piece(art,
+                                    look == RB_UI_STATE_HELD ? SEEDLING_PIECE_ROW_HELD
+                                                             : SEEDLING_PIECE_ROW_FOCUSED,
+                                    button->rect, unit, renderer);
+        }
+        interface_draw_row(art, &menu->layout, button->rect,
+                           seedling_art_action(state, menu->actions[button->action]), button->label,
+                           look == RB_UI_STATE_DISABLED, renderer);
+    }
+}
+
+/* ============================================================================
+ * Pages
+ * ========================================================================== */
+
+/* In units: how much of the title's board is over the page's edge, and around its words. */
+#define PAGE_TITLE_HEIGHT 18.0f
+#define PAGE_TITLE_ABOVE  5.0f
+#define PAGE_TITLE_ASIDE  10.0f
+/* A button's face is over its shade, at the bottom: what is on it is higher by this. */
+#define PAGE_BUTTON_FOOT 1.0f
+#define PAGE_COIN_GAP    3.0f
+
+static void page_draw_frame(const seedling_art *art, const seedling_page *page,
+                            rb_renderer *renderer) {
+    const f32     unit = page->layout.unit;
+    rb_text_style style = seedling_art_text_style(art, unit, false);
+    f32           width = rb_text_measure(&style, page->title).x + 2.0f * PAGE_TITLE_ASIDE * unit;
+    rb_rect       board = {roundf(rb_rect_center(page->box).x - width * 0.5f),
+                           page->box.y - PAGE_TITLE_ABOVE * unit, width, PAGE_TITLE_HEIGHT * unit};
+    seedling_art_draw_piece(art, SEEDLING_PIECE_PANEL_WOOD, page->box, unit, renderer);
+    seedling_art_draw_piece(art, SEEDLING_PIECE_TITLE_BOARD, board, unit, renderer);
+    rb_text_draw(renderer, board.x + PAGE_TITLE_ASIDE * unit, rb_rect_center(board).y, &style,
+                 page->title);
+}
+
+/*
+ * The button alone; where its face is, to write on. `dear`: it can be pressed, but there is not
+ * the money for it, so it looks disabled until the focus is on it.
+ */
+static rb_rect page_draw_button(const seedling_art *art, const rb_ui *ui, const seedling_page *page,
+                                const rb_ui_widget *button, bool dear, rb_renderer *renderer) {
+    static const seedling_piece LOOKS[] = {
+        [RB_UI_STATE_IDLE] = SEEDLING_PIECE_BUTTON_IDLE,
+        [RB_UI_STATE_FOCUSED] = SEEDLING_PIECE_BUTTON_FOCUSED,
+        [RB_UI_STATE_HELD] = SEEDLING_PIECE_BUTTON_HELD,
+        [RB_UI_STATE_DISABLED] = SEEDLING_PIECE_BUTTON_DISABLED,
+    };
+    rb_ui_state look = rb_ui_get_state(ui, &page->list, button);
+    if (dear && look == RB_UI_STATE_IDLE) {
+        look = RB_UI_STATE_DISABLED;
+    }
+    seedling_art_draw_piece(art, LOOKS[look], button->rect, page->layout.unit, renderer);
+    rb_rect face = button->rect;
+    rb_ui_layout_cut(&page->layout, &face, RB_UI_SIDE_BOTTOM, 2.0f * PAGE_BUTTON_FOOT, 0.0f);
+    return face;
+}
+
+/* Words in the middle of `rect`, and a coin after them if they are a price. */
+static void page_draw_label(const seedling_art *art, rb_rect rect, f32 unit, rb_string label,
+                            bool priced, bool faded, rb_renderer *renderer) {
+    rb_text_style style = seedling_art_text_style(art, unit, faded);
+    const f32     coin = SEEDLING_PIECES[SEEDLING_PIECE_COIN].source.width * unit;
+    const f32     more = priced ? coin + PAGE_COIN_GAP * unit : 0.0f;
+    rb_vec2       middle = rb_rect_center(rect);
+    f32           width = rb_text_measure(&style, label).x;
+    f32           x = roundf(middle.x - (width + more) * 0.5f);
+    rb_text_draw(renderer, x, middle.y, &style, label);
+    if (priced) {
+        seedling_art_draw_coin(
+            art, (rb_vec2){x + width + PAGE_COIN_GAP * unit + coin * 0.5f, roundf(middle.y)}, unit,
+            renderer);
+    }
+}
+
+/* In units, from the sides of a button of the stall. */
+#define STALL_INSIDE 4.0f
+
+/* A kind and how many pieces, and the way they go: to the shelves on the right, or back. */
+static void page_draw_pieces(const seedling_art *art, const seedling_page *page,
+                             const rb_ui_widget *button, rb_rect face, const seedling_order *order,
+                             rb_renderer *renderer) {
+    const rb_ui_layout *layout = &page->layout;
+    const bool          back = order->type == SEEDLING_ORDER_TAKE;
+    rb_text_style       style = seedling_art_text_style(art, layout->unit, button->disabled);
+    rb_string           way = back ? RB_STRING("<") : RB_STRING(">");
+    f32                 way_width = rb_text_measure(&style, way).x / layout->unit;
+    rb_ui_layout_cut(layout, &face, RB_UI_SIDE_LEFT, STALL_INSIDE, 0.0f);
+    rb_ui_layout_cut(layout, &face, RB_UI_SIDE_RIGHT, STALL_INSIDE, 0.0f);
+    rb_rect arrow = rb_ui_layout_cut(layout, &face, back ? RB_UI_SIDE_LEFT : RB_UI_SIDE_RIGHT,
+                                     way_width, STALL_INSIDE);
+    rb_rect slot =
+        rb_ui_layout_cut(layout, &face, RB_UI_SIDE_LEFT, SEEDLING_CELL, INTERFACE_COUNT_GAP);
+    interface_draw_in_slot(art, seedling_art_tile(seedling_art_plant(order->plant)->ripe), slot,
+                           layout->unit, button->disabled, renderer);
+    rb_text_draw(renderer, face.x, rb_rect_center(face).y, &style, button->label);
+    rb_text_draw(renderer, arrow.x, rb_rect_center(arrow).y, &style, way);
+}
+
+static void page_draw_words(const seedling_art *art, const rb_ui_layout *layout, rb_rect rect,
+                            rb_string words, rb_arena *frame, rb_renderer *renderer) {
+    rb_text_style style = seedling_art_text_style(art, layout->unit, false);
+    style.align_y = RB_TEXT_ALIGN_TOP;
+    rb_text_draw(renderer, rect.x, rect.y, &style,
+                 rb_text_wrap(frame, &style, words, rect.width, NULL));
+}
+
+static void page_draw_stall(const seedling_art *art, const seedling_state *state, const rb_ui *ui,
+                            const seedling_page *page, rb_arena *frame, rb_renderer *renderer) {
+    const f32 unit = page->layout.unit;
+    page_draw_frame(art, page, renderer);
+    page_draw_label(art, page->harvest, unit, RB_STRING("harvest"), false, false, renderer);
+    page_draw_label(art, page->shelves, unit,
+                    rb_string_format(frame, "shelves %u/%u", seedling_count_shelved(state),
+                                     seedling_shelf_room(state)),
+                    false, false, renderer);
+    for (u32 i = 0; i < page->row_count; ++i) {
+        const seedling_page_row *row = &page->rows[i];
+        rb_string price = rb_string_format(frame, "%u", state->tuning.plants[row->plant].price);
+        page_draw_label(art, row->rect, unit, price, true, false, renderer);
+    }
+    if (page->row_count == 0) {
+        page_draw_words(art, &page->layout, page->words,
+                        RB_STRING("Nothing to sell yet. What is harvested comes here."), frame,
+                        renderer);
+    }
+    for (u32 i = 0; i < page->list.count; ++i) {
+        const rb_ui_widget   *button = &page->list.items[i];
+        const seedling_order *order = seedling_page_get_order(page, button);
+        rb_rect               face = page_draw_button(art, ui, page, button, false, renderer);
+        if (order != NULL &&
+            (order->type == SEEDLING_ORDER_PUT || order->type == SEEDLING_ORDER_TAKE)) {
+            page_draw_pieces(art, page, button, face, order, renderer);
+        } else {
+            page_draw_label(art, face, unit, button->label, false, button->disabled, renderer);
+        }
+    }
+}
+
+static seedling_picture page_ware_picture(const seedling_state *state, seedling_order order) {
+    switch (order.type) {
+    case SEEDLING_ORDER_UNLOCK:
+    case SEEDLING_ORDER_SEEDS:
+        return seedling_art_tile(seedling_art_plant(order.plant)->seeds);
+    case SEEDLING_ORDER_ENLARGE:
+        return seedling_art_tile(SEEDLING_TILE_STALL_SIGN);
+    case SEEDLING_ORDER_TOOL:
+        return seedling_art_tool(order.tool, state->tools[order.tool] +
+                                                 (seedling_is_for_sale(state, order) ? 1u : 0u));
+    case SEEDLING_ORDER_PUT:
+    case SEEDLING_ORDER_TAKE:
+    case SEEDLING_ORDER_FILL:
+    case SEEDLING_ORDER_OPEN:
+    case SEEDLING_ORDER_CLOSE:
+        break; /* the stall's, not for sale */
+    }
+    return seedling_art_tile(SEEDLING_TILE_HAND);
+}
+
+static void page_draw_ware(const seedling_art *art, const seedling_state *state,
+                           const seedling_page *page, const seedling_page_row *row,
+                           rb_renderer *renderer) {
+    const rb_ui_layout *layout = &page->layout;
+    bool                there = seedling_is_for_sale(state, row->order);
+    bool                locked = row->order.type == SEEDLING_ORDER_UNLOCK;
+    rb_text_style       style = seedling_art_text_style(art, layout->unit, locked);
+    interface_draw_row(art, layout, row->rect, page_ware_picture(state, row->order), row->name,
+                       locked, renderer);
+    if (!there) {
+        /* Where its button was. */
+        rb_string words = RB_STRING("yours");
+        style.align_x = RB_TEXT_ALIGN_RIGHT;
+        const rb_ui_widget *panel = rb_ui_list_find(&page->list, RB_STRING("wares"));
+        rb_text_draw(renderer,
+                     panel->view.x + panel->view.width - INTERFACE_ROW_AFTER * layout->unit,
+                     rb_rect_center(row->rect).y, &style, words);
+    }
+}
+
+static void page_draw_bar(const seedling_art *art, const rb_ui *ui, const seedling_page *page,
+                          const rb_ui_widget *panel, rb_renderer *renderer) {
+    rb_ui_bar bar;
+    if (rb_ui_scroll_bar(panel, RB_UI_AXIS_Y, &bar)) {
+        rb_ui_state look = rb_ui_get_state(ui, &page->list, panel);
+        seedling_art_draw_piece(art, SEEDLING_PIECE_SLOT, bar.track, page->layout.unit, renderer);
+        seedling_art_draw_piece(art,
+                                look == RB_UI_STATE_IDLE ? SEEDLING_PIECE_BUTTON_IDLE
+                                                         : SEEDLING_PIECE_BUTTON_FOCUSED,
+                                bar.thumb, page->layout.unit, renderer);
+    }
+}
+
+/* The tab shown is one with the page under it, even with the focus on it. */
+static void page_draw_tabs(const seedling_art *art, const rb_ui *ui, const seedling_page *page,
+                           rb_renderer *renderer) {
+    const rb_ui_layout    *layout = &page->layout;
+    const seedling_picture pictures[SEEDLING_TAB_COUNT] = {
+        [SEEDLING_TAB_SEEDS] = seedling_art_tile(seedling_art_plant(SEEDLING_PLANT_CARROT)->seeds),
+        [SEEDLING_TAB_TOOLS] = seedling_art_tool(SEEDLING_TOOL_AXE, 1),
+        [SEEDLING_TAB_GARDEN] = seedling_art_tile(SEEDLING_TILE_STALL_SIGN),
+    };
+    seedling_art_draw_piece(art, SEEDLING_PIECE_TAB_LINE, page->tab_line, layout->unit, renderer);
+    page_draw_label(art, page->tab_keys[0], layout->unit, RB_STRING("Q"), false, true, renderer);
+    page_draw_label(art, page->tab_keys[1], layout->unit, RB_STRING("E"), false, true, renderer);
+    for (u32 i = 0; i < page->list.count; ++i) {
+        const rb_ui_widget *button = &page->list.items[i];
+        if (button->action < SEEDLING_PAGE_TAB) {
+            continue;
+        }
+        const u32   tab = button->action - SEEDLING_PAGE_TAB;
+        rb_ui_state look = rb_ui_get_state(ui, &page->list, button);
+        rb_rect     rect = button->rect;
+        bool        shown = tab == (u32)page->tab;
+        if (shown) {
+            rect.height += page->tab_line.height;
+        }
+        seedling_art_draw_piece(art,
+                                look != RB_UI_STATE_IDLE ? SEEDLING_PIECE_TAB_FOCUSED
+                                : shown                  ? SEEDLING_PIECE_TAB_SHOWN
+                                                         : SEEDLING_PIECE_TAB,
+                                rect, layout->unit, renderer);
+        interface_draw_row(art, layout, button->rect, pictures[tab], button->label, false,
+                           renderer);
+    }
+}
+
+static void page_draw_shop(const seedling_art *art, const seedling_state *state, const rb_ui *ui,
+                           const seedling_page *page, rb_arena *frame, rb_renderer *renderer) {
+    const f32           unit = page->layout.unit;
+    const rb_ui_widget *panel = rb_ui_list_find(&page->list, RB_STRING("wares"));
+    rb_string           words = RB_STRING("Good day! What does the garden need?");
+    page_draw_frame(art, page, renderer);
+    page_draw_tabs(art, ui, page, renderer);
+    rb_renderer_set_clip(renderer, &panel->view);
+    for (u32 i = 0; i < page->row_count; ++i) {
+        page_draw_ware(art, state, page, &page->rows[i], renderer);
+    }
+    for (u32 i = 0; i < page->list.count; ++i) {
+        const rb_ui_widget *widget = &page->list.items[i];
+        if (widget->kind != RB_UI_WIDGET_BUTTON || widget->action >= SEEDLING_PAGE_TAB) {
+            continue;
+        }
+        const rb_ui_widget *around = rb_ui_list_get_panel(&page->list, widget);
+        rb_renderer_set_clip(renderer, around != NULL ? &around->view : NULL);
+        const seedling_order *order = seedling_page_get_order(page, widget);
+        bool                  dear = order != NULL && !seedling_can_order(state, *order);
+        rb_rect               face = page_draw_button(art, ui, page, widget, dear, renderer);
+        rb_ui_state           look = rb_ui_get_state(ui, &page->list, widget);
+        bool                  on = look == RB_UI_STATE_FOCUSED || look == RB_UI_STATE_HELD;
+        page_draw_label(art, face, unit, widget->label, order != NULL, dear && !on, renderer);
+        if (order != NULL && on) {
+            words = seedling_page_describe(state, *order, frame);
+        }
+    }
+    rb_renderer_set_clip(renderer, NULL);
+    page_draw_bar(art, ui, page, panel, renderer);
+    page_draw_words(art, &page->layout, page->words, words, frame, renderer);
+    rb_rect purse = page->purse;
+    rb_rect coin = interface_draw_count(
+        art, &page->layout, &purse, rb_string_format(frame, "%u", state->money), false, renderer);
+    seedling_art_draw_coin(art, rb_rect_center(coin), unit, renderer);
+}
+
+void seedling_interface_draw(const seedling_art *art, const seedling_bubble *bubble,
+                             const seedling_people *previous, const seedling_state *state,
+                             const seedling_input *input, f32 alpha, const rb_camera2d *camera,
+                             rb_vec2 window, rb_arena *frame, rb_renderer *renderer) {
+    RB_ASSERT(art != NULL && bubble != NULL && previous != NULL && state != NULL);
+    RB_ASSERT(input != NULL && camera != NULL && frame != NULL);
+    const rb_ui_layout layout = seedling_input_layout(camera, window);
+    interface_draw_customer_words(art, previous, state, alpha, camera, &layout, renderer);
+    seedling_page page;
+    if (seedling_input_page(input, state, camera, window, frame, &page)) {
+        if (input->screen == SEEDLING_SCREEN_SHOP) {
+            page_draw_shop(art, state, &input->ui, &page, frame, renderer);
+        } else {
+            page_draw_stall(art, state, &input->ui, &page, frame, renderer);
+        }
+        return; /* the page tells what there is: no boxes that stick out from behind it */
+    }
+    interface_draw_purse(art, state, &layout, frame, renderer);
+    interface_draw_goods(art, state, input, &layout, frame, renderer);
+    if (input->screen == SEEDLING_SCREEN_MENU) {
+        seedling_menu menu;
+        seedling_input_menu(input, state, camera, window, frame, &menu);
+        interface_draw_menu(art, state, &menu, &input->ui, renderer);
+        return;
+    }
+    seedling_action action;
+    seedling_use    use = seedling_input_shown_use(input, state, &action);
+    interface_draw_use(art, bubble, state, use, action, &layout, frame, renderer);
+}

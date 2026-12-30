@@ -30,22 +30,29 @@ static bool read_with(const char *part, const char *instead, seedling_tuning *ou
     static const char WHOLE[] =
         "{\"farmer\": {\"walk_speed\": 80.5},"
         " \"jobs\": {\"hoe_seconds\": 0.5, \"plant_seconds\": 1.5, \"water_seconds\": 2.5,"
-        " \"gather_seconds\": 3.5, \"fill_seconds\": 0, \"stock_seconds\": 4.5,"
-        " \"open_seconds\": 5.5, \"close_seconds\": 6.5},"
+        " \"gather_seconds\": 3.5, \"fill_seconds\": 0},"
         " \"clearing\": {\"weeds_seconds\": 51, \"tree_seconds\": 52, \"stone_seconds\": 53,"
-        " \"trunk_seconds\": 54, \"boulder_seconds\": 55, \"brambles_seconds\": 56}, \"can\": "
-        "{\"doses\": 7},"
+        " \"trunk_seconds\": 54, \"boulder_seconds\": 55, \"brambles_seconds\": 56,"
+        " \"better_tool_times\": 0.25},"
+        " \"can\": {\"doses\": 7, \"better_doses\": 8, \"best_doses\": 9},"
         " \"water\": {\"watered_seconds\": 11, \"thirsty_seconds\": 12, \"dying_seconds\": 13},"
         " \"wild_seeds\": {\"every_seconds\": 14, \"most\": 15},"
-        " \"stall\": {\"shelf_room\": 16},"
-        " \"customers\": {\"every_seconds\": 17, \"walk_speed\": 18, \"look_seconds\": 19,"
-        " \"closed_every_seconds\": 20},"
-        " \"plants\": {\"carrot\": {\"grow_seconds\": 21, \"start_seeds\": 22, \"price\": 23, "
-        "\"wanted\": 24},"
-        " \"tulip\": {\"grow_seconds\": 31, \"start_seeds\": 32, \"price\": 33, \"wanted\": 34},"
-        " \"pumpkin\": {\"grow_seconds\": 41, \"start_seeds\": 0, \"price\": 43, \"wanted\": 0}}}";
+        " \"stall\": {\"small\": {\"shelf_room\": 16, \"customers_every_seconds\": 17},"
+        " \"medium\": {\"shelf_room\": 26, \"customers_every_seconds\": 27, \"price\": 28},"
+        " \"large\": {\"shelf_room\": 36, \"customers_every_seconds\": 37, \"price\": 38}},"
+        " \"customers\": {\"walk_speed\": 18, \"look_seconds\": 19,"
+        " \"closed_every_seconds\": 20, \"most_pieces\": 4},"
+        " \"prices\": {\"better_can\": 61, \"best_can\": 62, \"axe\": 63, \"better_axe\": 64,"
+        " \"pickaxe\": 65, \"better_pickaxe\": 66, \"scythe\": 67, \"lot\": 68,"
+        " \"lot_times\": 1.5},"
+        " \"plants\": {\"carrot\": {\"grow_seconds\": 21, \"yield\": 2, \"start_seeds\": 22,"
+        " \"unlock_price\": 0, \"seed_price\": 25, \"price\": 23, \"wanted\": 24},"
+        " \"tulip\": {\"grow_seconds\": 31, \"yield\": 3, \"start_seeds\": 32,"
+        " \"unlock_price\": 71, \"seed_price\": 35, \"price\": 33, \"wanted\": 34},"
+        " \"pumpkin\": {\"grow_seconds\": 41, \"yield\": 4, \"start_seeds\": 0,"
+        " \"unlock_price\": 72, \"seed_price\": 45, \"price\": 43, \"wanted\": 0}}}";
     const char *at = strstr(WHOLE, part);
-    char        text[2048];
+    char        text[4096];
     if (at == NULL) {
         return false;
     }
@@ -65,20 +72,45 @@ RB_TEST(seedling_tuning, every_number_goes_to_its_place) {
     for (u32 kind = SEEDLING_OBSTACLE_NONE + 1; kind < SEEDLING_OBSTACLE_COUNT; ++kind) {
         RB_EXPECT_NEAR(tuning.clear_seconds[kind], 50.0f + (f32)kind, 0.0f); /* in their order */
     }
-    RB_EXPECT_NEAR(tuning.job_seconds[SEEDLING_ACTION_STOCK], 4.5f, 0.0f);
-    RB_EXPECT_NEAR(tuning.job_seconds[SEEDLING_ACTION_OPEN], 5.5f, 0.0f);
-    RB_EXPECT_NEAR(tuning.job_seconds[SEEDLING_ACTION_CLOSE], 6.5f, 0.0f);
-    RB_EXPECT_EQ_UINT(tuning.can_doses, 7);
+    RB_EXPECT_NEAR(tuning.better_tool_times, 0.25f, 0.0f);
+    for (u32 level = 0; level < SEEDLING_TOOL_LEVEL_MAX; ++level) {
+        RB_EXPECT_EQ_UINT(tuning.can_doses[level], 7 + level);
+    }
     RB_EXPECT_NEAR(tuning.watered_seconds, 11.0f, 0.0f);
     RB_EXPECT_NEAR(tuning.thirsty_seconds, 12.0f, 0.0f);
     RB_EXPECT_NEAR(tuning.dying_seconds, 13.0f, 0.0f);
     RB_EXPECT_NEAR(tuning.wild_seconds, 14.0f, 0.0f);
     RB_EXPECT_EQ_UINT(tuning.wild_most, 15);
-    RB_EXPECT_EQ_UINT(tuning.shelf_room, 16);
-    RB_EXPECT_NEAR(tuning.customer_seconds, 17.0f, 0.0f);
+    for (u32 level = 0; level < SEEDLING_STALL_LEVELS; ++level) {
+        RB_EXPECT_EQ_UINT(tuning.stall[level].shelf_room, 16 + 10 * level);
+        RB_EXPECT_NEAR(tuning.stall[level].customer_seconds, 17.0f + 10.0f * (f32)level, 0.0f);
+        RB_EXPECT_EQ_UINT(tuning.stall[level].price, level == 0 ? 0 : 18 + 10 * level);
+    }
     RB_EXPECT_NEAR(tuning.customer_speed, 18.0f, 0.0f);
     RB_EXPECT_NEAR(tuning.customer_look_seconds, 19.0f, 0.0f);
     RB_EXPECT_NEAR(tuning.customer_closed_seconds, 20.0f, 0.0f);
+    RB_EXPECT_EQ_UINT(tuning.customer_most, 4);
+    /* By the level one has: the first can is the farmer's already. */
+    const struct {
+        seedling_tool tool;
+        u32           level;
+        u32           price;
+    } prices[] = {{SEEDLING_TOOL_CAN, 0, 0},      {SEEDLING_TOOL_CAN, 1, 61},
+                  {SEEDLING_TOOL_CAN, 2, 62},     {SEEDLING_TOOL_AXE, 0, 63},
+                  {SEEDLING_TOOL_AXE, 1, 64},     {SEEDLING_TOOL_PICKAXE, 0, 65},
+                  {SEEDLING_TOOL_PICKAXE, 1, 66}, {SEEDLING_TOOL_SCYTHE, 0, 67}};
+    for (u32 i = 0; i < RB_ARRAY_COUNT(prices); ++i) {
+        RB_EXPECT_EQ_UINT(tuning.tool_price[prices[i].tool][prices[i].level], prices[i].price);
+    }
+    RB_EXPECT_EQ_UINT(tuning.lot_price, 68);
+    RB_EXPECT_NEAR(tuning.lot_times, 1.5f, 0.0f);
+    const u32 unlock[] = {0, 71, 72};
+    for (u32 i = 0; i < RB_ARRAY_COUNT(unlock); ++i) {
+        const seedling_plant_tuning *plant = &tuning.plants[SEEDLING_PLANT_CARROT + i];
+        RB_EXPECT_EQ_UINT(plant->yield, 2 + i);
+        RB_EXPECT_EQ_UINT(plant->seed_price, 25 + 10 * i);
+        RB_EXPECT_EQ_UINT(plant->unlock_price, unlock[i]);
+    }
     RB_EXPECT_NEAR(tuning.plants[SEEDLING_PLANT_CARROT].grow_seconds, 21.0f, 0.0f);
     RB_EXPECT_EQ_UINT(tuning.plants[SEEDLING_PLANT_CARROT].start_seeds, 22);
     RB_EXPECT_NEAR(tuning.plants[SEEDLING_PLANT_TULIP].grow_seconds, 31.0f, 0.0f);
@@ -145,8 +177,8 @@ RB_TEST(seedling_tuning, a_number_keeps_to_its_limits) {
     RB_EXPECT_EQ_STR(error, "tuning.json: farmer.walk_speed is not a number from 1 to 1000");
     for (u32 i = 0; i < RB_ARRAY_COUNT(DOSES); ++i) {
         char instead[32];
-        snprintf(instead, sizeof(instead), "%s}", DOSES[i].instead);
-        RB_EXPECT(read_with("7}", instead, &tuning) == DOSES[i].ok);
+        snprintf(instead, sizeof(instead), "%s, \"better", DOSES[i].instead);
+        RB_EXPECT(read_with("7, \"better", instead, &tuning) == DOSES[i].ok);
     }
     RB_EXPECT_EQ_STR(error, "tuning.json: can.doses is not a whole number from 1 to 1000");
     rb_log_remove_sink(last_error_sink, error);

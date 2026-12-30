@@ -171,7 +171,7 @@ Seedling's shop and a settings page in each game
 **The shop and the growth**
 - [x] How other simulators pace money and rewards, looked into before the prices and the shop
 - [x] The garden's state always on screen: money, seeds, harvest, water
-- [ ] The stall, where customers come on foot (ADR seedling-0001)
+- [x] The stall, where customers come on foot (ADR seedling-0001)
   - [x] Looked into before the code: how often they come and what they pick, how much the shelves
         hold, what happens when they are empty, who sets the price
   - [x] The rules: the harvest on the shelves, sold a piece at a time to who wants that kind
@@ -179,20 +179,28 @@ Seedling's shop and a settings page in each game
   - [x] Opened and closed by the player, by itself when all is sold; few pass by a closed one
   - [x] The closed stall drawn, and what is on its shelves; what who finds it closed says, in words:
         that it will come another time
-  - [ ] Its page: the places on the shelves, filled piece by piece or all at once, and the button that
-        opens. The menu there does it until then
-  - [ ] Seeds bought, the tulip and the pumpkin unlocked first
-  - [ ] More shelves
-- [ ] Tools: the axe, the pickaxe, the scythe
-- [ ] Better tools: two cans, each larger and watering more cells at once, an axe and a pickaxe for
-      what the first ones cannot clear, faster ones, several tiles worked at once
+  - [x] Its page: the places on the shelves, filled piece by piece or all at once, and the button that
+        opens
+  - [x] A plant gives more than a piece, a customer buys from one to three
+- [x] The shop, a building of its own beside the stall
+  - [x] Its wares by category, a tab each: they can grow in number and the page stays short
+  - [x] Seeds bought, the tulip and the pumpkin unlocked first
+  - [x] A larger stall, twice: more shelves, more customers
+  - [x] Tools: the axe, the pickaxe, the scythe
+  - [x] Better tools: two cans, each larger and watering more cells at once, an axe and a pickaxe for
+        what the first ones cannot clear, faster on the rest
+- [x] The menu of the seeds and the bar at the bottom: only what the farmer has
+  - [ ] The menu scrolled, when there are more plants than fit beside a cell
+- [x] Signs on the stall, on the shop and along the path
+- [ ] A hoe that works several cells at once, if the economy played in a test shows that it is missed
 - [ ] More wells, built by the player: expensive, as each one shortens the walk for water
-- [ ] The lots sold: the price on a sign, the fence gone
-- [ ] The reasons of a refusal under a name of their own: `seedling_lack` holds some that are not
-      lacks (land not the player's, a lot for sale, full shelves). With the stall's page
-- [ ] The interface out of the view's file, the longest of the three games'. With the stall's page
+- [x] The lots sold: the price on a sign, the fence gone, each dearer than the last bought
+- [x] The reasons of a refusal under a name of their own: some are not lacks (land not the player's, a
+      full can)
+- [x] The interface out of the view's file, the longest of the three games'
 - [ ] Sprinklers
 - [ ] Prices and times tuned, with a whole economy played in a test
+  - [ ] A reason to buy the lots: the first land already gives more than the largest stall sells
 
 **The rest of the game**
 - [ ] The beginning, a short animated scene when a new game starts: a stall shut for years, that
@@ -276,7 +284,7 @@ the editor.
       debug panel changes what it holds all the time, and today a row more in a game's menu means its
       sums made again by hand
   - [ ] Blink's and Orbit's menus and pages, and Blink's shop, moved to them: they look the same
-- [ ] More widgets than 32 in a screen (`RB_UI_MAX_WIDGETS`): Seedling's numbers alone are 38
+- [ ] More widgets than 32 in a screen (`RB_UI_MAX_WIDGETS`): Seedling's numbers alone are 63
 - [ ] Sections that open and close, to find one's way in a long panel
 
 **Debug UI and statistics**
@@ -737,12 +745,14 @@ The device, the mixer, WAV files and sound effects come with Orbit (v0.3.0, ADR 
 - [ ] Debug UI and widgets, beyond v0.6.0's
   - [x] Buttons: the behavior in the engine, the look in each game (v0.3.3, ADR 0052)
   - [ ] More widgets on that behavior, each with its first user
+  - [ ] The same border taken off the four sides of a rectangle: three times by hand in Seedling, once in
+        the sandbox
   - [ ] More of the panels that scroll (ADR 0090), each with its first user: one that opens on a row
         out of view (a shop on what was chosen last), Page Up and Down and the arrows on a long text,
         contents dragged by a finger, each of two bars lit by itself, a panel inside another
     - [ ] Disabled rows out of view reached by the keys alone: the arrows pass over them, so the
-          panel never gets there. To decide with Seedling's shop, if what costs too much is disabled;
-          if it stays open, with v0.6.0's interface
+          panel never gets there. Seedling's shop does not need it, as what costs too much is not
+          disabled there: with v0.6.0's interface
   - [ ] Value inspection
 
 ### Collision

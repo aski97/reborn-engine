@@ -7,10 +7,7 @@
     "plant_seconds": 0.3,
     "water_seconds": 0.5,
     "gather_seconds": 0.4,
-    "fill_seconds": 1.2,
-    "stock_seconds": 0.6,
-    "open_seconds": 0.6,
-    "close_seconds": 0.6
+    "fill_seconds": 1.2
   },
   "clearing": {
     "weeds_seconds": 0.5,
@@ -18,10 +15,13 @@
     "stone_seconds": 2,
     "trunk_seconds": 4,
     "boulder_seconds": 4,
-    "brambles_seconds": 1
+    "brambles_seconds": 1,
+    "better_tool_times": 0.5
   },
   "can": {
-    "doses": 8
+    "doses": 8,
+    "better_doses": 24,
+    "best_doses": 60
   },
   "water": {
     "watered_seconds": 30,
@@ -33,31 +33,64 @@
     "most": 5
   },
   "stall": {
-    "shelf_room": 12
+    "small": {
+      "shelf_room": 24,
+      "customers_every_seconds": 8
+    },
+    "medium": {
+      "shelf_room": 36,
+      "customers_every_seconds": 5,
+      "price": 500
+    },
+    "large": {
+      "shelf_room": 48,
+      "customers_every_seconds": 3,
+      "price": 2000
+    }
   },
   "customers": {
-    "every_seconds": 8,
     "closed_every_seconds": 45,
     "walk_speed": 40,
-    "look_seconds": 1.5
+    "look_seconds": 1.5,
+    "most_pieces": 3
+  },
+  "prices": {
+    "better_can": 300,
+    "best_can": 1500,
+    "axe": 600,
+    "better_axe": 2500,
+    "pickaxe": 600,
+    "better_pickaxe": 2500,
+    "scythe": 800,
+    "lot": 1500,
+    "lot_times": 2
   },
   "plants": {
     "carrot": {
       "grow_seconds": 40,
+      "yield": 3,
       "start_seeds": 6,
-      "price": 12,
+      "unlock_price": 0,
+      "seed_price": 5,
+      "price": 4,
       "wanted": 50
     },
     "tulip": {
       "grow_seconds": 90,
+      "yield": 2,
       "start_seeds": 3,
-      "price": 55,
+      "unlock_price": 150,
+      "seed_price": 20,
+      "price": 28,
       "wanted": 35
     },
     "pumpkin": {
       "grow_seconds": 240,
-      "start_seeds": 1,
-      "price": 300,
+      "yield": 2,
+      "start_seeds": 0,
+      "unlock_price": 1200,
+      "seed_price": 100,
+      "price": 150,
       "wanted": 15
     }
   }

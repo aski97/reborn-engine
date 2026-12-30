@@ -16,10 +16,11 @@
  * the point `start`, where the farmer's feet begin, in a cell that does not stop the
  * farmer; the rectangle `road`, along whose middle the customers walk from its left end
  * to its right one, stopping at the last cell of the first `stall`; the rectangles,
- * one or more of each, that mark the cells they touch: `land` (the player's), `lot`
- * (land for sale, closed until it is bought; its fence is not in the map), `meadow`
- * (where wild seeds appear), `well` (where the can is filled, a pond in a lot too) and
- * `stall` (where the harvest is sold).
+ * one or more of each, that mark the cells they touch: `land` (the player's, one only),
+ * `lot` (land for sale, closed until it is bought; its fence is not in the map), as large
+ * as the land and on the grid that starts from it, `meadow` (where wild seeds appear),
+ * `well` (where the can is filled, a pond in a lot too), `stall` (where the harvest is
+ * sold) and `shop`.
  */
 #ifndef SEEDLING_MAP_H
 #define SEEDLING_MAP_H
@@ -60,6 +61,18 @@ bool seedling_map_put_obstacle(seedling_ground *ground, seedling_spot spot,
  */
 bool seedling_map_put_road(seedling_ground *ground, const rb_tilemap_object *road,
                            const rb_tilemap_object *stall);
+
+/*
+ * The farmer's first land, from which the lots are counted. False (logged) when it is not
+ * a rectangle of whole cells inside the garden.
+ */
+bool seedling_map_put_land(seedling_ground *ground, const rb_tilemap_object *land);
+
+/*
+ * False (logged) when `lot` is not one of the grid of `ground`'s land: as large as it, and
+ * whole lots away.
+ */
+bool seedling_map_check_lot(const seedling_ground *ground, const rb_tilemap_object *lot);
 
 /* False (logged) when a cell of `layer` has a tile that is not the sign of a prop. */
 bool seedling_map_check_props(const rb_tilemap *tiles, u32 layer);

@@ -95,29 +95,40 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   Tiled's format, with the arrows or WASD, stopped by what is solid and followed by the camera, and
   works the cell in front, outlined. Space does what the cell asks for (hoe, water, gather, fill the
   can at the well); a corner of the window says it first. Hoed soil takes any seed: a menu beside the
-  cell asks which one, and Space plants it from then on; Enter does as Space, but always asks for the seed.
+  cell asks which one, and Space plants it from then on; Enter does as Space, but asks again when
+  there are several.
   Every job takes its time, done at the end and left at no cost by pressing a direction: the farmer
   swings the tool, pours the can or bends over the cell, what is hit shakes, and the long jobs have
   a bar on the cell. Space held does the same work at the next cells.
   Plants grow while watered, then thirst and die: those that are well sway in the wind, the others
   stand still. Wild seeds appear in the meadow. Beside the farmer's land three lots, one with a pond,
-  its water moving, closed by a fence: seen, not entered yet.
+  its water moving, closed by a fence, their price on a sign: bought from a menu there, the fence
+  goes, and the next costs more.
 - Seedling: obstacles on the land and in the lots, cleared one at a time: weeds by hand, trees and
   stones with an axe and a pickaxe, large trunks and boulders with better ones, brambles with a
-  scythe. When a tool, water or seeds are missing the cell's outline is orange, the corner of the
-  window says what is needed, and Space shows it in a bubble beside the cell. Where nothing can be
-  done (land that is not the farmer's, a lot for sale, the well with a full can) Space says why, in
-  the bubble and in the corner.
-- Seedling: the stall sells the harvest. Closed at the start: the player puts on its shelves what the
-  farmer carries, 12 pieces at most, and opens it; it closes with the last piece sold, or when the
-  player says so. While it is open customers of four looks come along the path out of the wood, each
-  for one kind of plant, shown in a bubble while they look for it. They pay for a piece, a coin in the
-  bubble, or go without when there is none. What is on the shelves is seen while the stall is open;
-  closed, its awning is rolled up and boards cover it, and the few who pass say that they will come
-  another time. They are in `seedling.state` too, with the money, the shelves and whether the stall
-  is open; `seedling.harvest` gives pieces to sell. A new garden has carrot seeds only.
+  scythe. When a tool, water, seeds or money are missing the cell's outline is orange, the corner of
+  the window says what is needed, and Space shows it in a bubble beside the cell. Where nothing can be
+  done (land that is not the farmer's, the well with a full can) Space says why, in the bubble and in
+  the corner.
+- Seedling: the stall sells the harvest, two or three pieces from each plant. Its page, where time
+  stands still, puts on the shelves what the farmer carries, a piece at a time or all that fits, and
+  opens it; it closes with the last piece sold or taken back, or when the player says so. While it is
+  open customers of four looks come along the path out of the wood, each for one to three pieces of
+  one kind of plant, shown in a bubble while they look for them. They pay, a coin in the bubble, or go
+  without when there is none. What is on the shelves is seen while the stall is open; closed, its
+  awning is rolled up and boards cover it, and the few who pass say that they will come another time.
+  They are in `seedling.state` too, with the money, the shelves and whether the stall is open;
+  `seedling.harvest` gives pieces to sell. A new garden has carrot seeds only.
+- Seedling: a shop beside the stall, its wares in three tabs (seeds, tools, garden), changed with the
+  mouse, the arrows or Q and E. It sells seeds, by one and by five, the tulip's and the pumpkin's
+  once they are unlocked; two larger stalls, with more shelves and more customers; two better cans,
+  which hold more and water three and five plants side by side; the axe, the pickaxe and the scythe, and
+  better ones, faster too. Its page says what each does, and how many coins are missing for it.
+- Seedling: signs over the stall and the shop, one that says whether the stall is open, a board with
+  what is sold and two posts along the path that point to the shop.
 - Seedling: always on screen, the money and the water at the top left, the seeds and the harvest at the
-  bottom, for the plants the farmer can grow; what has run out is faded.
+  bottom: only what the farmer has, and the seeds Space plants, highlighted. The menu lists only the
+  seeds there are.
 - Seedling: art of its own, warm and outlined in each thing's own color. The farmer, the trees and the
   buildings are taller than a cell: who is behind is covered, who is in front covers. What can be
   worked, the farmer's land and the lots, is dry grass, unlike the flowered meadow. The interface has
@@ -130,7 +141,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   describes them to a text editor.
 - Seedling: commands `seedling.state`, `seedling.garden` (the cells worked, with wild seeds or
   an obstacle, in an area if asked), `seedling.restart <seed>`, `seedling.give <plant> <count>`,
-  `seedling.tool <axe|pickaxe|scythe> <level>` (0: none, until a shop sells them),
+  `seedling.tool <can|axe|pickaxe|scythe> <level>` (0: none), `seedling.money <coins>`,
   `seedling.retune` (the numbers read again, the garden left as it is).
 - Sandbox: the quads hall draws two pieces of a sheet from a PNG file; T changes its filter too.
 - Sandbox: a hall for sprite sheets (1.5): a sheet with the cells showing framed, a farmer who walks

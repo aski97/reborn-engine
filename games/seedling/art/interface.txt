@@ -89,6 +89,31 @@ EeeeE
 .EeE.
 ..E..
 
+; The categories of a page, over a line: the one shown is open below, one with the page.
+= tab left 2 top 3 right 2 bottom 1
+..K..
+.KwK.
+KWWWK
+KWWWK
+KWWWK
+
+= tab_shown left 2 top 3 right 2 bottom 1
+..K..
+.KCK.
+KcccK
+KcccK
+KcccK
+
+= tab_focused left 2 top 3 right 2 bottom 1
+..K..
+.KgK.
+KGGGK
+KGGGK
+KGGGK
+
+= tab_line
+K
+
 ; Behind a row of a list, focused or held: the others have the bare paper.
 = row_focused left 2 top 2 right 2 bottom 2
 ..f..
@@ -104,7 +129,7 @@ FGGGF
 .FGF.
 ..F..
 
-; Holds a picture of 16x16: seeds, harvest, tools.
+; The track of a scroll bar.
 = slot left 2 top 2 right 2 bottom 2
 ..E..
 .EeE.

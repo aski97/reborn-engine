@@ -3,12 +3,13 @@
  * SPDX-License-Identifier: MIT
  */
 
-/* Which keys walk and where; what Space does, and the menu it chooses from. */
+/* Which keys walk and where; what Space does, the menu it chooses from, the pages it opens. */
 #include "seedling_input.h"
 
 #include <math.h>
 
 #include <reborn/core/assert.h>
+#include <reborn/core/hash.h>
 
 typedef struct input_key {
     rb_key  key;
@@ -42,12 +43,17 @@ static rb_string input_action_name(seedling_action action) {
                                                 : seedling_action_name(action.type);
 }
 
-/* The actions the cell in front is for, even if something is missing: how many. */
+/*
+ * The actions the cell in front is for, even if something is missing: how many. Not the seeds
+ * the farmer has none of: with many plants the list would be of what is not there.
+ */
 static u32 input_list(const seedling_state *state, seedling_action out[SEEDLING_MAX_CHOICES]) {
     u32 count = 0;
     for (u32 i = 0; i < SEEDLING_MAX_CHOICES; ++i) {
-        if (seedling_is_place_for(state, input_action_at(i))) {
-            out[count++] = input_action_at(i);
+        seedling_action action = input_action_at(i);
+        bool out_of_it = action.type == SEEDLING_ACTION_PLANT && state->seeds[action.plant] == 0;
+        if (!out_of_it && seedling_is_place_for(state, action)) {
+            out[count++] = action;
         }
     }
     return count;
@@ -64,14 +70,11 @@ rb_string seedling_input_label(const seedling_state *state, seedling_action acti
     if (action.type == SEEDLING_ACTION_WATER || action.type == SEEDLING_ACTION_FILL) {
         return rb_string_format(frame, "%s %u/%u",
                                 action.type == SEEDLING_ACTION_FILL ? "fill can" : "water",
-                                state->water, state->tuning.can_doses);
+                                state->water, seedling_can_room(state));
     }
-    if (action.type == SEEDLING_ACTION_STOCK) {
-        return rb_string_format(frame, "shelves %u/%u", seedling_count_shelved(state),
-                                state->tuning.shelf_room);
-    }
-    if (action.type == SEEDLING_ACTION_OPEN || action.type == SEEDLING_ACTION_CLOSE) {
-        return rb_string_format(frame, RB_STRING_FMT " the stall", RB_STRING_ARG(name));
+    if (action.type == SEEDLING_ACTION_BUY) {
+        return rb_string_format(frame, RB_STRING_FMT " for %u", RB_STRING_ARG(name),
+                                seedling_lot_price(state));
     }
     seedling_obstacle obstacle = seedling_front_obstacle(state);
     if (obstacle != SEEDLING_OBSTACLE_NONE) {
@@ -81,7 +84,7 @@ rb_string seedling_input_label(const seedling_state *state, seedling_action acti
     return name;
 }
 
-rb_string seedling_input_lack_label(seedling_lack lack, seedling_obstacle obstacle) {
+rb_string seedling_input_refusal_label(seedling_refusal refusal, seedling_obstacle obstacle) {
     /* By level, from the first. */
     static const rb_string TOOLS[SEEDLING_TOOL_COUNT][SEEDLING_TOOL_LEVEL_MAX] = {
         [SEEDLING_TOOL_AXE] = {RB_STRING("needs an axe"), RB_STRING("needs a better axe")},
@@ -89,30 +92,40 @@ rb_string seedling_input_lack_label(seedling_lack lack, seedling_obstacle obstac
                                    RB_STRING("needs a better pickaxe")},
         [SEEDLING_TOOL_SCYTHE] = {RB_STRING("needs a scythe")},
     };
-    switch (lack) {
-    case SEEDLING_LACK_NONE:
+    switch (refusal) {
+    case SEEDLING_REFUSAL_NONE:
         break;
-    case SEEDLING_LACK_TOOL: {
+    case SEEDLING_REFUSAL_TOOL: {
         /* Only an obstacle asks for a tool, so there is one, and its level is 1 at least. */
         seedling_clearing clearing = seedling_obstacle_clearing(obstacle);
         return TOOLS[clearing.tool][clearing.level - 1];
     }
-    case SEEDLING_LACK_WATER:
+    case SEEDLING_REFUSAL_WATER:
         return RB_STRING("the can is empty");
-    case SEEDLING_LACK_SEEDS:
+    case SEEDLING_REFUSAL_SEEDS:
         return RB_STRING("no seeds");
-    case SEEDLING_LACK_ROOM:
+    case SEEDLING_REFUSAL_MONEY:
+        return RB_STRING("not enough money");
+    case SEEDLING_REFUSAL_FULL_CAN:
         return RB_STRING("the can is full");
-    case SEEDLING_LACK_LAND:
+    case SEEDLING_REFUSAL_LAND:
         return RB_STRING("not your land");
-    case SEEDLING_LACK_LOT:
-        return RB_STRING("for sale");
-    case SEEDLING_LACK_HARVEST:
-        return RB_STRING("nothing to sell");
-    case SEEDLING_LACK_SHELVES:
-        return RB_STRING("the shelves are full");
     }
     return RB_STRING_NONE;
+}
+
+rb_string seedling_screen_name(seedling_screen screen) {
+    switch (screen) {
+    case SEEDLING_SCREEN_GARDEN:
+        return RB_STRING("garden");
+    case SEEDLING_SCREEN_MENU:
+        return RB_STRING("menu");
+    case SEEDLING_SCREEN_STALL:
+        return RB_STRING("stall");
+    case SEEDLING_SCREEN_SHOP:
+        return RB_STRING("shop");
+    }
+    return RB_STRING("unknown");
 }
 
 seedling_use seedling_input_use(const seedling_input *input, const seedling_state *state,
@@ -121,6 +134,10 @@ seedling_use seedling_input_use(const seedling_input *input, const seedling_stat
     *out = input->choice;
     if (state->job.active) {
         return SEEDLING_USE_NOTHING;
+    }
+    seedling_place place = seedling_front_place(state);
+    if (place == SEEDLING_PLACE_STALL || place == SEEDLING_PLACE_SHOP) {
+        return SEEDLING_USE_OPEN;
     }
     if (seedling_can_act(state, input->choice)) {
         return SEEDLING_USE_ACT;
@@ -133,19 +150,21 @@ seedling_use seedling_input_use(const seedling_input *input, const seedling_stat
         }
     }
     if (count > 0) {
-        return count == 1 ? SEEDLING_USE_ACT : SEEDLING_USE_CHOOSE;
+        /* A Space too many must not spend all there is. */
+        return count == 1 && out->type != SEEDLING_ACTION_BUY ? SEEDLING_USE_ACT
+                                                              : SEEDLING_USE_CHOOSE;
     }
-    if (seedling_get_lack(state, input->choice) != SEEDLING_LACK_NONE) {
+    if (seedling_refusal_is_lack(seedling_get_refusal(state, input->choice))) {
         return SEEDLING_USE_LACK; /* the seed chosen last, not the first of the list */
     }
     for (u32 i = 0; i < SEEDLING_MAX_CHOICES; ++i) {
-        if (seedling_get_lack(state, input_action_at(i)) != SEEDLING_LACK_NONE) {
+        if (seedling_refusal_is_lack(seedling_get_refusal(state, input_action_at(i)))) {
             *out = input_action_at(i);
             return SEEDLING_USE_LACK;
         }
     }
     for (u32 i = 0; i < SEEDLING_MAX_CHOICES; ++i) {
-        if (seedling_get_refusal(state, input_action_at(i)) != SEEDLING_LACK_NONE) {
+        if (seedling_get_refusal(state, input_action_at(i)) != SEEDLING_REFUSAL_NONE) {
             *out = input_action_at(i);
             break;
         }
@@ -153,12 +172,22 @@ seedling_use seedling_input_use(const seedling_input *input, const seedling_stat
     return SEEDLING_USE_NOTHING;
 }
 
+seedling_use seedling_input_shown_use(const seedling_input *input, const seedling_state *state,
+                                      seedling_action *out) {
+    seedling_use use = seedling_input_use(input, state, out);
+    if (state->job.active) {
+        *out = state->job.action;
+        return SEEDLING_USE_ACT;
+    }
+    return use;
+}
+
 /* ============================================================================
  * Menu
  * ========================================================================== */
 
-/* In units. A row is a picture of 16 and its text, up to "shelves 99/99". */
-#define MENU_ROW_WIDTH  104.0f
+/* In units. A row is a picture of 16 and its text, up to "buy for 999999". */
+#define MENU_ROW_WIDTH  108.0f
 #define MENU_ROW_HEIGHT 20.0f
 #define MENU_BORDER     5.0f
 #define MENU_FROM_CELL  4.0f
@@ -207,7 +236,7 @@ void seedling_input_menu(const seedling_input *input, const seedling_state *stat
                          seedling_menu *out) {
     RB_ASSERT(input != NULL && state != NULL && camera != NULL && frame != NULL && out != NULL);
     *out = (seedling_menu){0};
-    if (!input->menu_open) {
+    if (input->screen != SEEDLING_SCREEN_MENU) {
         return;
     }
     u32          count = input_list(state, out->actions);
@@ -235,8 +264,72 @@ void seedling_input_menu(const seedling_input *input, const seedling_state *stat
 
 /* On the seed chosen last, for who wants it again. */
 static void menu_open(seedling_input *input) {
-    input->menu_open = true;
+    input->screen = SEEDLING_SCREEN_MENU;
     rb_ui_set_focus(&input->ui, input_action_name(input->choice));
+}
+
+/* ============================================================================
+ * Pages
+ * ========================================================================== */
+
+bool seedling_input_page(const seedling_input *input, const seedling_state *state,
+                         const rb_camera2d *camera, rb_vec2 window, rb_arena *frame,
+                         seedling_page *out) {
+    RB_ASSERT(input != NULL && state != NULL && camera != NULL && frame != NULL && out != NULL);
+    const rb_ui_layout layout = seedling_input_layout(camera, window);
+    if (input->screen == SEEDLING_SCREEN_STALL) {
+        seedling_page_make_stall(state, &layout, frame, out);
+        return true;
+    }
+    if (input->screen == SEEDLING_SCREEN_SHOP) {
+        seedling_page_make_shop(state, &layout, input->shop_tab, input->shop_scroll, frame, out);
+        return true;
+    }
+    *out = (seedling_page){0};
+    return false;
+}
+
+/* The page of what is in front. */
+static void page_open(seedling_input *input, const seedling_state *state, const rb_camera2d *camera,
+                      rb_vec2 window, rb_arena *frame) {
+    input->screen = seedling_front_place(state) == SEEDLING_PLACE_SHOP ? SEEDLING_SCREEN_SHOP
+                                                                       : SEEDLING_SCREEN_STALL;
+    input->shop_tab = SEEDLING_TAB_SEEDS; /* what is bought most often */
+    input->shop_scroll = 0.0f;
+    seedling_page page;
+    seedling_input_page(input, state, camera, window, frame, &page);
+    rb_ui_set_focus(&input->ui, seedling_page_get_first(&page));
+}
+
+/* Whether the button pressed last is still there, and can be pressed again. */
+static bool input_can_repeat(const seedling_input *input, const seedling_page *page) {
+    for (u32 i = 0; i < page->list.count; ++i) {
+        const rb_ui_widget *widget = &page->list.items[i];
+        if (rb_hash_string(widget->name) == input->pressed_button) {
+            return !widget->disabled;
+        }
+    }
+    return false;
+}
+
+void seedling_input_settle(seedling_input *input, const seedling_state *state,
+                           const rb_camera2d *camera, rb_vec2 window, rb_arena *frame) {
+    seedling_page page;
+    if (!seedling_input_page(input, state, camera, window, frame, &page) || input->ui.mouse_leads ||
+        input_can_repeat(input, &page)) {
+        return;
+    }
+    if (input->screen == SEEDLING_SCREEN_SHOP) {
+        rb_ui_set_focus(&input->ui, seedling_page_get_tab(&page));
+        return;
+    }
+    const rb_ui_widget *near = seedling_page_find_near(&page, input->pressed_at);
+    rb_ui_set_focus(&input->ui, near != NULL ? near->name : seedling_page_get_first(&page));
+}
+
+void seedling_input_close(seedling_input *input) {
+    RB_ASSERT(input != NULL);
+    input->screen = SEEDLING_SCREEN_GARDEN;
 }
 
 /* ============================================================================
@@ -295,78 +388,170 @@ bool seedling_input_repeat(seedling_input *input, const seedling_state *state,
     return true;
 }
 
-/* What the menu's buttons did not take: Esc and a click beside its box close it, the rest is lost.
+/*
+ * What the buttons over the garden did not take: Esc and a click beside their box close it,
+ * the rest is lost.
  */
-static void input_leave_menu(seedling_input *input, const rb_event *event, rb_rect box) {
+static void input_leave(seedling_input *input, const rb_event *event, rb_rect box) {
     bool escape = event->type == RB_EVENT_KEY_PRESSED && event->key.key == RB_KEY_ESCAPE;
     bool click = event->type == RB_EVENT_MOUSE_BUTTON_PRESSED &&
                  event->button.button == RB_MOUSE_BUTTON_LEFT &&
                  !rb_rect_contains(box, (rb_vec2){(f32)event->button.x, (f32)event->button.y});
     if (escape || click) {
-        input->menu_open = false;
+        seedling_input_close(input);
     }
 }
 
-/* What the event asks for: true with `out` set. */
-static bool input_take(seedling_input *input, const rb_event *event, const seedling_state *state,
-                       const rb_camera2d *camera, rb_vec2 window, rb_arena *frame,
-                       seedling_action *out) {
-    seedling_menu menu;
-    seedling_input_menu(input, state, camera, window, frame, &menu);
-    /* Closed too: it learns where the mouse is, which key is down. */
-    rb_ui_response response = rb_ui_handle_event(&input->ui, &menu.list, event);
-    if (response.pressed != NULL) {
-        *out = menu.actions[response.pressed->action];
-        if (out->type == SEEDLING_ACTION_PLANT) {
-            /* The seed alone: opening the stall is no reason to forget it, or to open it again. */
-            input->choice = *out;
-        }
-        input->menu_open = false;
+static seedling_request input_ask(seedling_action action) {
+    return (seedling_request){.type = SEEDLING_REQUEST_ACTION, .action = action};
+}
+
+static void input_show_tab(seedling_input *input, seedling_tab tab) {
+    input->shop_tab = tab;
+    input->shop_scroll = 0.0f;
+}
+
+/*
+ * Q and E go around the shop's tabs: true if `event` is one of them. The focus goes to the first
+ * ware there, or with the tabs if it is on them.
+ */
+static bool input_turn_tab(seedling_input *input, const rb_event *event, const seedling_page *page,
+                           const seedling_state *state, const rb_camera2d *camera, rb_vec2 window,
+                           rb_arena *frame) {
+    if (input->screen != SEEDLING_SCREEN_SHOP || event->type != RB_EVENT_KEY_PRESSED ||
+        (event->key.key != RB_KEY_Q && event->key.key != RB_KEY_E)) {
+        return false;
+    }
+    if (event->key.repeat) {
         return true;
     }
-    if (response.taken) {
-        return false;
+    bool on_tabs = false;
+    for (u32 i = 0; i < page->list.count; ++i) {
+        const rb_ui_widget *widget = &page->list.items[i];
+        on_tabs = on_tabs || (widget->action >= SEEDLING_PAGE_TAB &&
+                              rb_ui_get_state(&input->ui, &page->list, widget) != RB_UI_STATE_IDLE);
     }
-    if (event->type == RB_EVENT_KEY_RELEASED ||
-        (event->type == RB_EVENT_KEY_PRESSED && !input->menu_open)) {
-        input_hold(input, event);
-    }
-    if (input->menu_open) {
-        input_leave_menu(input, event, menu.box);
-        return false;
-    }
-    if (event->type != RB_EVENT_KEY_PRESSED || event->key.repeat || state->job.active) {
-        return false;
-    }
-    if (event->key.key == RB_KEY_ENTER || event->key.key == RB_KEY_KP_ENTER) {
-        seedling_action actions[SEEDLING_MAX_CHOICES];
-        if (input_list(state, actions) > 1) {
-            menu_open(input);
-            return false;
-        }
-        /* Nothing to choose from: as Space. */
-    } else if (event->key.key != RB_KEY_SPACE) {
-        return false;
-    }
-    seedling_use use = seedling_input_use(input, state, out);
-    if (use == SEEDLING_USE_CHOOSE) {
-        menu_open(input);
-    }
-    return use == SEEDLING_USE_ACT || seedling_get_refusal(state, *out) != SEEDLING_LACK_NONE;
+    u32 way = event->key.key == RB_KEY_E ? 1u : SEEDLING_TAB_COUNT - 1u;
+    input_show_tab(input, (seedling_tab)((page->tab + way) % SEEDLING_TAB_COUNT));
+    seedling_page next;
+    seedling_input_page(input, state, camera, window, frame, &next);
+    rb_ui_set_focus(&input->ui,
+                    on_tabs ? seedling_page_get_tab(&next) : seedling_page_get_first(&next));
+    return true;
 }
 
-bool seedling_input_event(seedling_input *input, const rb_event *event, const seedling_state *state,
-                          const rb_camera2d *camera, rb_vec2 window, rb_arena *frame,
-                          seedling_action *out) {
-    RB_ASSERT(input != NULL && event != NULL && state != NULL && out != NULL);
+static seedling_request input_page_event(seedling_input *input, const rb_event *event,
+                                         const seedling_page *page) {
+    const seedling_request nothing = {0};
+    rb_ui_response         response = rb_ui_handle_event(&input->ui, &page->list, event);
+    if (response.changed != NULL) {
+        input->shop_scroll = response.scroll.y;
+        return nothing;
+    }
+    if (response.pressed == NULL) {
+        if (!response.taken) {
+            input_leave(input, event, page->box);
+        }
+        return nothing;
+    }
+    const seedling_order *order = seedling_page_get_order(page, response.pressed);
+    if (order == NULL) {
+        if (response.pressed->action >= SEEDLING_PAGE_TAB) {
+            input_show_tab(input, (seedling_tab)(response.pressed->action - SEEDLING_PAGE_TAB));
+        } else {
+            seedling_input_close(input);
+        }
+        return nothing;
+    }
+    input->pressed_button = rb_hash_string(response.pressed->name);
+    input->pressed_at = rb_rect_center(response.pressed->rect);
+    if (order->type == SEEDLING_ORDER_OPEN) {
+        seedling_input_close(input); /* the last thing to do there: now it is time to sell */
+    }
+    return (seedling_request){.type = SEEDLING_REQUEST_ORDER, .order = *order};
+}
+
+static seedling_request input_menu_event(seedling_input *input, const rb_event *event,
+                                         const seedling_menu *menu) {
+    rb_ui_response response = rb_ui_handle_event(&input->ui, &menu->list, event);
+    if (response.pressed == NULL) {
+        if (!response.taken) {
+            input_leave(input, event, menu->box);
+        }
+        return (seedling_request){0};
+    }
+    seedling_action action = menu->actions[response.pressed->action];
+    if (action.type == SEEDLING_ACTION_PLANT) {
+        /* The seed alone: buying a lot is no reason to forget it. */
+        input->choice = action;
+    }
+    seedling_input_close(input);
+    return input_ask(action);
+}
+
+static bool input_is_enter(const rb_event *event) {
+    return event->key.key == RB_KEY_ENTER || event->key.key == RB_KEY_KP_ENTER;
+}
+
+static seedling_request input_garden_event(seedling_input *input, const rb_event *event,
+                                           const seedling_state *state, const rb_camera2d *camera,
+                                           rb_vec2 window, rb_arena *frame) {
+    const seedling_request nothing = {0};
+    /* With no widgets: it learns where the mouse is, which key is down. */
+    rb_ui_handle_event(&input->ui, &(rb_ui_list){0}, event);
+    if (event->type == RB_EVENT_KEY_PRESSED) {
+        input_hold(input, event);
+    }
+    if (event->type != RB_EVENT_KEY_PRESSED || event->key.repeat || state->job.active ||
+        (!input_is_enter(event) && event->key.key != RB_KEY_SPACE)) {
+        return nothing;
+    }
+    seedling_action choices[SEEDLING_MAX_CHOICES];
+    if (input_is_enter(event) && input_list(state, choices) > 1) {
+        menu_open(input);
+        return nothing;
+    }
+    /* Nothing to choose from: Enter is as Space. */
+    seedling_action action;
+    seedling_use    use = seedling_input_use(input, state, &action);
+    if (use == SEEDLING_USE_OPEN) {
+        page_open(input, state, camera, window, frame);
+        return nothing;
+    }
+    if (use == SEEDLING_USE_CHOOSE) {
+        menu_open(input);
+        return nothing;
+    }
+    bool refused = seedling_get_refusal(state, action) != SEEDLING_REFUSAL_NONE;
+    return use == SEEDLING_USE_ACT || refused ? input_ask(action) : nothing;
+}
+
+seedling_request seedling_input_event(seedling_input *input, const rb_event *event,
+                                      const seedling_state *state, const rb_camera2d *camera,
+                                      rb_vec2 window, rb_arena *frame) {
+    RB_ASSERT(input != NULL && event != NULL && state != NULL);
     input_hold_space(input, event, state);
-    if (!input_take(input, event, state, camera, window, frame, out)) {
-        return false;
+    if (event->type == RB_EVENT_KEY_RELEASED) {
+        input_hold(input, event); /* whatever is over the garden */
     }
-    if (seedling_can_act(state, *out)) {
-        input_remember(input, state, *out);
+    seedling_request request;
+    seedling_page    page;
+    if (seedling_input_page(input, state, camera, window, frame, &page)) {
+        request = input_turn_tab(input, event, &page, state, camera, window, frame)
+                      ? (seedling_request){0}
+                      : input_page_event(input, event, &page);
+    } else if (input->screen == SEEDLING_SCREEN_MENU) {
+        seedling_menu menu;
+        seedling_input_menu(input, state, camera, window, frame, &menu);
+        request = input_menu_event(input, event, &menu);
+    } else {
+        request = input_garden_event(input, event, state, camera, window, frame);
     }
-    return true;
+    if (request.type == SEEDLING_REQUEST_ACTION && request.action.type != SEEDLING_ACTION_BUY &&
+        seedling_can_act(state, request.action)) {
+        input_remember(input, state, request.action);
+    }
+    return request;
 }
 
 seedling_controls seedling_input_controls(seedling_input *input) {

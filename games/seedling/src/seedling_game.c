@@ -14,8 +14,10 @@
 #include <reborn/core/log.h>
 
 #include "seedling_input.h"
+#include "seedling_interface.h"
 #include "seedling_map.h"
 #include "seedling_rules.h"
+#include "seedling_trade.h"
 #include "seedling_tuning.h"
 #include "seedling_view.h"
 
@@ -100,6 +102,7 @@ static void reply_customers(rb_json_writer *json, const seedling_state *rules) {
         rb_json_write_object_begin(json, RB_STRING_NONE);
         rb_json_write_u64(json, RB_STRING("id"), customer->id);
         rb_json_write_string(json, RB_STRING("wants"), seedling_plant_name(customer->wants));
+        rb_json_write_u64(json, RB_STRING("count"), customer->count);
         rb_json_write_string(json, RB_STRING("phase"),
                              seedling_customer_phase_name(customer->phase));
         if (customer->phase == SEEDLING_CUSTOMER_PHASE_LEAVING) {
@@ -119,7 +122,7 @@ static void reply_action(rb_json_writer *json, seedling_action action) {
     }
 }
 
-/* What Space would do with the menu closed, the job under way, the menu's buttons if open. */
+/* What Space would do in the garden, the job under way, what is on screen and its buttons. */
 static void reply_use(rb_command_reply *reply, const seedling_game *game, const rb_camera2d *camera,
                       rb_vec2 window, rb_arena *frame) {
     rb_json_writer *json = rb_command_reply_get_json(reply);
@@ -131,14 +134,15 @@ static void reply_use(rb_command_reply *reply, const seedling_game *game, const 
     } else {
         rb_json_write_string(json, RB_STRING("does"),
                              use == SEEDLING_USE_CHOOSE ? RB_STRING("choose")
+                             : use == SEEDLING_USE_OPEN ? RB_STRING("open")
                                                         : RB_STRING("nothing"));
     }
-    seedling_lack lack = seedling_get_refusal(&game->rules, action);
-    if (lack != SEEDLING_LACK_NONE && !game->rules.job.active) {
-        rb_json_write_string(json, RB_STRING("lacks"), seedling_lack_name(lack));
+    seedling_refusal refusal = seedling_get_refusal(&game->rules, action);
+    if (refusal != SEEDLING_REFUSAL_NONE && !game->rules.job.active) {
+        rb_json_write_string(json, RB_STRING("refused"), seedling_refusal_name(refusal));
         rb_json_write_string(
             json, RB_STRING("says"),
-            seedling_input_lack_label(lack, seedling_front_obstacle(&game->rules)));
+            seedling_input_refusal_label(refusal, seedling_front_obstacle(&game->rules)));
     }
     rb_json_write_object_end(json);
 
@@ -151,11 +155,17 @@ static void reply_use(rb_command_reply *reply, const seedling_game *game, const 
     }
     rb_json_write_object_end(json);
 
+    rb_json_write_object_begin(json, RB_STRING("screen"));
+    rb_json_write_string(json, RB_STRING("name"), seedling_screen_name(game->input.screen));
+    seedling_page page;
     seedling_menu menu;
-    seedling_input_menu(&game->input, &game->rules, camera, window, frame, &menu);
-    rb_json_write_object_begin(json, RB_STRING("menu"));
-    rb_json_write_bool(json, RB_STRING("open"), game->input.menu_open);
-    if (game->input.menu_open) {
+    if (seedling_input_page(&game->input, &game->rules, camera, window, frame, &page)) {
+        if (game->input.screen == SEEDLING_SCREEN_SHOP) {
+            rb_json_write_string(json, RB_STRING("tab"), seedling_tab_name(page.tab));
+        }
+        rb_ui_list_reply(&game->input.ui, &page.list, reply);
+    } else if (game->input.screen == SEEDLING_SCREEN_MENU) {
+        seedling_input_menu(&game->input, &game->rules, camera, window, frame, &menu);
         rb_ui_list_reply(&game->input.ui, &menu.list, reply);
     }
     rb_json_write_object_end(json);
@@ -196,6 +206,8 @@ static void cmd_state(void *state, rb_app *app, const rb_command_args *args,
     rb_json_write_u64(json, RB_STRING("money"), game->rules.money);
     reply_counts(json, RB_STRING("shelves"), game->rules.shelves);
     rb_json_write_bool(json, RB_STRING("stall_open"), game->rules.stall_open);
+    rb_json_write_u64(json, RB_STRING("stall_level"), game->rules.stall_level + 1);
+    rb_json_write_u64(json, RB_STRING("lot_price"), seedling_lot_price(&game->rules));
     reply_customers(json, &game->rules);
 
     rb_json_write_object_begin(json, RB_STRING("shown"));
@@ -243,12 +255,12 @@ static void cmd_garden(void *state, rb_app *app, const rb_command_args *args,
     rb_json_write_array_end(json);
 }
 
-/* The garden as the map made it, the menu closed, nothing chosen. */
+/* The garden as the map made it and on screen, nothing chosen. */
 static void game_restart(seedling_game *game, rb_app *app, const seedling_tuning *tuning,
                          u64 seed) {
     seedling_start(&game->rules, tuning, &game->ground, game->map.start, seed);
     game->previous = seedling_view_people(&game->rules);
-    game->input.menu_open = false;
+    seedling_input_close(&game->input);
     game->input.choice = (seedling_action){0};
     game->input.work = (seedling_work){0};
     game->action_count = 0;
@@ -303,7 +315,24 @@ static void cmd_harvest(void *state, rb_app *app, const rb_command_args *args,
     game_give(state, args, true, reply);
 }
 
-/* As game_give, until the shop sells them. */
+/* As game_give, for what is dear. */
+static void cmd_money(void *state, rb_app *app, const rb_command_args *args,
+                      rb_command_reply *reply) {
+    (void)app;
+    seedling_game *game = state;
+    u32            money;
+    if (!rb_command_arg_u32(args, 0, &money, reply)) {
+        return;
+    }
+    if (money > SEEDLING_MOST) {
+        rb_command_reply_error(reply, "the farmer cannot have that much");
+        return;
+    }
+    game->rules.money = money;
+    rb_json_write_u64(rb_command_reply_get_json(reply), RB_STRING("money"), money);
+}
+
+/* As game_give. */
 static void cmd_tool(void *state, rb_app *app, const rb_command_args *args,
                      rb_command_reply *reply) {
     (void)app;
@@ -318,11 +347,10 @@ static void cmd_tool(void *state, rb_app *app, const rb_command_args *args,
         !rb_command_arg_u32(args, 1, &level, reply)) {
         return;
     }
-    if (level > seedling_tool_top_level((seedling_tool)(tool + 1))) {
+    if (!seedling_set_tool(&game->rules, (seedling_tool)(tool + 1), level)) {
         rb_command_reply_error(reply, "the tool has no such level");
         return;
     }
-    game->rules.tools[tool + 1] = level;
     reply_tools(rb_command_reply_get_json(reply), &game->rules);
 }
 
@@ -346,10 +374,12 @@ static const rb_command_desc SEEDLING_COMMANDS[] = {
      RB_STRING(
          "the farmer: where, in units, cells and window pixels, facing, walking; the cell in "
          "front, closed when in a lot for sale, what Space does there, or why it cannot, the "
-         "job under way and how much of it is done (1: all), the menu's buttons, water, "
-         "seeds, harvest, the tools' levels (0: not there), money, what is on the stall's shelves, "
-         "whether it is open, the customers on the road, each with its id and what it wants; the "
-         "part of the garden shown"),
+         "job under way and how much of it is done (1: all), the screen (garden, menu, stall, "
+         "shop, and its tab) and its buttons, water, seeds, harvest, the tools' levels (0: not "
+         "there), money, "
+         "what is on the stall's shelves, whether it is open, its level, what the next lot costs, "
+         "the customers on the road, each with its id, what it wants and how many; the part of "
+         "the garden shown"),
      0, 0, cmd_state},
     {RB_STRING("seedling.garden"), RB_STRING("[<x> <y> <width> <height>]"),
      RB_STRING("the cells hoed, with wild seeds or an obstacle, in an area or everywhere but the "
@@ -361,15 +391,17 @@ static const rb_command_desc SEEDLING_COMMANDS[] = {
                "want"),
      1, 1, cmd_restart},
     {RB_STRING("seedling.give"), RB_STRING("<plant> <count>"),
-     RB_STRING("adds seeds of a plant to those carried; from then on customers ask for it"), 2, 2,
+     RB_STRING("adds seeds of a plant to those carried; from then on it is unlocked"), 2, 2,
      cmd_give},
     {RB_STRING("seedling.harvest"), RB_STRING("<plant> <count>"),
-     RB_STRING("adds pieces of a plant to the harvest carried, as if gathered; from then on "
-               "customers ask for it"),
+     RB_STRING("adds pieces of a plant to the harvest carried, as if gathered; from then on it is "
+               "unlocked"),
      2, 2, cmd_harvest},
-    {RB_STRING("seedling.tool"), RB_STRING("<axe|pickaxe|scythe> <level>"),
-     RB_STRING("gives the farmer a tool, or takes it: 1 the first, 2 a better axe or pickaxe, 0 "
-               "none"),
+    {RB_STRING("seedling.money"), RB_STRING("<coins>"),
+     RB_STRING("the farmer has that much, whatever there was"), 1, 1, cmd_money},
+    {RB_STRING("seedling.tool"), RB_STRING("<can|axe|pickaxe|scythe> <level>"),
+     RB_STRING("gives the farmer a tool, or takes it: 1 the first, 2 a better can, axe or pickaxe, "
+               "3 the best can, 0 none, but for the can"),
      2, 2, cmd_tool},
     {RB_STRING("seedling.retune"), RB_STRING_NONE,
      RB_STRING("reads assets/tuning.json again: the numbers change, the garden stays as it is"), 0,
@@ -424,7 +456,8 @@ static bool game_init(void *state, rb_app *app) {
     game_restart(game, app, &tuning, rb_time_now());
     RB_LOG_INFO(
         "Arrows or WASD to walk; Space to work the cell in front, held to go on with the next "
-        "ones; Enter to choose where there are several things to do");
+        "ones, and to open the stall and the shop; Enter to choose where there are several things "
+        "to do");
     return true;
 }
 
@@ -434,30 +467,55 @@ static void game_shutdown(void *state, rb_app *app) {
     seedling_map_unload(&game->map);
 }
 
+/* At once, time standing still: no step runs it. */
+static void game_run_order(seedling_game *game, seedling_order order, const rb_camera2d *camera,
+                           rb_vec2 window, rb_arena *frame) {
+    if (!seedling_run_order(&game->rules, order)) {
+        return; /* too dear: the page says how much is missing */
+    }
+    rb_string what = order.plant != SEEDLING_PLANT_NONE  ? seedling_plant_name(order.plant)
+                     : order.tool != SEEDLING_TOOL_HANDS ? seedling_tool_name(order.tool)
+                                                         : RB_STRING("the stall");
+    if (order.count > 0) {
+        what = rb_string_format(frame, "%u " RB_STRING_FMT, order.count, RB_STRING_ARG(what));
+    }
+    RB_LOG_INFO("Order: " RB_STRING_FMT ", " RB_STRING_FMT "; on the shelves: %u, money left: %u",
+                RB_STRING_ARG(seedling_order_name(order.type)), RB_STRING_ARG(what),
+                seedling_count_shelved(&game->rules), game->rules.money);
+    seedling_input_settle(&game->input, &game->rules, camera, window, frame);
+}
+
 static void game_on_event(void *state, rb_app *app, const rb_event *event) {
-    seedling_game  *game = state;
-    seedling_action action;
-    rb_vec2         window = rb_app_get_window_pixels(app);
-    rb_camera2d     camera = seedling_view_camera(&game->view, &game->rules, window, 1.0f);
-    if (!seedling_input_event(&game->input, event, &game->rules, &camera, window,
-                              rb_app_get_frame_arena(app), &action)) {
+    seedling_game   *game = state;
+    rb_vec2          window = rb_app_get_window_pixels(app);
+    rb_arena        *frame = rb_app_get_frame_arena(app);
+    rb_camera2d      camera = seedling_view_camera(&game->view, &game->rules, window, 1.0f);
+    seedling_request request =
+        seedling_input_event(&game->input, event, &game->rules, &camera, window, frame);
+    switch (request.type) {
+    case SEEDLING_REQUEST_NONE:
         if (game->action_count > 0) {
-            /* What was asked for in this step comes first: no menu opens over it. */
-            game->input.menu_open = false;
+            /* What was asked for in this step comes first: nothing opens over it. */
+            seedling_input_close(&game->input);
         }
-        return;
+        break;
+    case SEEDLING_REQUEST_ORDER:
+        game_run_order(game, request.order, &camera, window, frame);
+        break;
+    case SEEDLING_REQUEST_ACTION:
+        if (game->action_count == SEEDLING_MAX_ACTIONS) {
+            RB_LOG_WARN("More than %u actions in one step: dropped", SEEDLING_MAX_ACTIONS);
+            break;
+        }
+        game->actions[game->action_count++] = request.action;
+        break;
     }
-    if (game->action_count == SEEDLING_MAX_ACTIONS) {
-        RB_LOG_WARN("More than %u actions in one step: dropped", SEEDLING_MAX_ACTIONS);
-        return;
-    }
-    game->actions[game->action_count++] = action;
 }
 
 static void game_update(void *state, rb_app *app, f64 dt) {
     seedling_game *game = state;
     game->previous = seedling_view_people(&game->rules);
-    if (game->input.menu_open) {
+    if (game->input.screen != SEEDLING_SCREEN_GARDEN) {
         /* Nothing grows or dies while the player chooses. */
         seedling_view_hold(&game->view);
         return;
@@ -479,9 +537,12 @@ static void game_render(void *state, rb_app *app, f64 alpha) {
     seedling_game *game = state;
     rb_vec2        window = rb_app_get_window_pixels(app);
     rb_camera2d    camera = seedling_view_camera(&game->view, &game->rules, window, (f32)alpha);
+    rb_arena      *frame = rb_app_get_frame_arena(app);
+    rb_renderer   *renderer = rb_app_get_renderer(app);
     seedling_view_draw(&game->view, &game->map, &game->art, &game->previous, &game->rules,
-                       &game->input, (f32)alpha, &camera, window, rb_app_get_frame_arena(app),
-                       rb_app_get_renderer(app));
+                       &game->input, (f32)alpha, &camera, window, frame, renderer);
+    seedling_interface_draw(&game->art, &game->view.bubble, &game->previous, &game->rules,
+                            &game->input, (f32)alpha, &camera, window, frame, renderer);
 }
 
 const rb_app_callbacks SEEDLING_GAME_CALLBACKS = {

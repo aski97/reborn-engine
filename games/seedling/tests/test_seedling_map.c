@@ -56,6 +56,33 @@ static void reach(const seedling_ground *ground, seedling_spot spot, bool *reach
     }
 }
 
+/* The land in whole cells, inside the garden; then lots as large, whole lots away from it. */
+RB_TEST(seedling_map, lots_are_on_the_grid_of_the_land) {
+    static seedling_ground ground; /* too large for the stack */
+    const struct {
+        rb_rect rect;
+        bool    good;
+    } lands[] = {{{64, 48, 64, 32}, true},
+                 {{64, 48, 0, 0}, false},
+                 {{60, 48, 64, 32}, false},
+                 {{64, 48, 60, 32}, false}},
+      lots[] = {{{0, 48, 64, 32}, true},    {{128, 48, 64, 32}, true}, {{64, 16, 64, 32}, true},
+                {{0, 80, 64, 32}, true},    {{16, 48, 64, 32}, false}, {{64, 64, 64, 32}, false},
+                {{128, 48, 32, 32}, false}, {{128, 48, 64, 48}, false}};
+    for (u32 i = RB_ARRAY_COUNT(lands); i-- > 0;) { /* the good one last, for the lots */
+        ground = (seedling_ground){.width = 12, .height = 10};
+        const rb_tilemap_object land = {.name = RB_STRING("land"), .rect = lands[i].rect};
+        RB_EXPECT(seedling_map_put_land(&ground, &land) == lands[i].good);
+    }
+    RB_EXPECT_EQ_INT(ground.land.first.x, 4);
+    RB_EXPECT_EQ_INT(ground.land.first.y, 3);
+    RB_EXPECT(ground.land.width == 4 && ground.land.height == 2);
+    for (u32 i = 0; i < RB_ARRAY_COUNT(lots); ++i) {
+        const rb_tilemap_object lot = {.name = RB_STRING("lot"), .rect = lots[i].rect};
+        RB_EXPECT(seedling_map_check_lot(&ground, &lot) == lots[i].good);
+    }
+}
+
 /* A garden of 10x4 cells, the stall's last cell in the middle of the road or not. */
 RB_TEST(seedling_map, a_road_passes_by_the_stall_inside_the_garden) {
     static seedling_ground  ground; /* too large for the stack */
@@ -145,6 +172,7 @@ RB_TEST(seedling_map, the_games_map_has_its_land_its_lots_and_its_water) {
         /* What stands is told by its picture's name; outside there is nothing. */
         RB_EXPECT(seedling_map_get_prop(&map, (seedling_spot){27, 13}) == SEEDLING_PROP_WELL);
         RB_EXPECT(seedling_map_get_prop(&map, (seedling_spot){32, 13}) == SEEDLING_PROP_STALL);
+        RB_EXPECT(seedling_map_get_prop(&map, (seedling_spot){38, 13}) == SEEDLING_PROP_SHOP);
         RB_EXPECT(seedling_map_get_prop(&map, (seedling_spot){27, 14}) == SEEDLING_PROP_COUNT);
         RB_EXPECT(seedling_map_get_prop(&map, (seedling_spot){-1, 0}) == SEEDLING_PROP_COUNT);
         /* The wood, and a pine alone in the meadow, are not to chop; the stall is no tree. */
@@ -153,6 +181,14 @@ RB_TEST(seedling_map, the_games_map_has_its_land_its_lots_and_its_water) {
         const seedling_cell *stall = seedling_get_cell(&ground, (seedling_spot){32, 13});
         RB_EXPECT(wood->place == SEEDLING_PLACE_WOOD && pine->place == SEEDLING_PLACE_WOOD);
         RB_EXPECT(stall->place == SEEDLING_PLACE_STALL);
+        /* As wide as its counter and its door, all of it from the path. */
+        for (i32 x = 37; x <= 39; ++x) {
+            const seedling_cell *shop = seedling_get_cell(&ground, (seedling_spot){x, 13});
+            RB_EXPECT(shop->place == SEEDLING_PLACE_SHOP && shop->solid);
+            RB_EXPECT(!seedling_is_solid(&ground, (seedling_spot){x, 14}));
+        }
+        RB_EXPECT(ground.land.first.x == 24 && ground.land.first.y == 16);
+        RB_EXPECT(ground.land.width == 16 && ground.land.height == 12);
         /* The customers' road: the middle of the path, from one wood to the other. */
         RB_EXPECT_NEAR(ground.road.y, 15.0f * SEEDLING_CELL, 0.0f);
         RB_EXPECT_NEAR(ground.road.from_x, 8.0f * SEEDLING_CELL, 0.0f);
