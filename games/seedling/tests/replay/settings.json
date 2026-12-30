@@ -2,5 +2,6 @@
   "version": 1,
   "language": "it",
   "fullscreen": false,
+  "pause_unfocused": true,
   "slot": 2
 }

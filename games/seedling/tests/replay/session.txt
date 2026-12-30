@@ -882,6 +882,7 @@ seedling.state
 screen.capture italian_pause.png
 input.tap enter
 step 2
+screen.capture italian_saved.png
 seedling.garden 24 16 16 12
 seedling.save
 seedling.load
