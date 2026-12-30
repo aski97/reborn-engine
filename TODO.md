@@ -204,6 +204,15 @@ Seedling's shop and a settings page in each game
   - [x] A reason to buy the lots: larger stalls sell more, and the first land runs out
   - [ ] Lots that pay back too, with new crops: the first land alone still earns as much
 
+**Two languages**, English and Italian, before the scene and the hints bring more texts (ADR 0091)
+- [ ] Letters with accents, in a font from an image: a field that lists its characters (ADR 0087);
+      Seedling's drawn
+- [ ] What Seedling shows apart from the names its commands and widgets use
+- [ ] The module, `modules/localization/`: texts by key, a JSON file for each language, values by name,
+      plurals; a hall of the sandbox
+- [ ] Seedling's texts in both, a test that compares them
+- [ ] The system's language, asked of the engine; the choice on Seedling's settings page, with that page
+
 **The rest of the game**
 - [ ] The beginning, a short animated scene when a new game starts: a stall shut for years, that
       people still slow down for, and the farmer who opens it again. Skipped with Space, its text
