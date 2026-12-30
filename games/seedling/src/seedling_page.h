@@ -173,8 +173,8 @@ const seedling_order *seedling_page_get_order(const seedling_page *page,
                                               const rb_ui_widget  *widget);
 
 /*
- * The widget a page opens on. At the stall what can be done next: fill, open, close, or else
- * leave. In the shop the first ware, or the tab shown when all of its wares are the farmer's.
+ * The widget a page opens on. At the stall what can be done next: fill, open, or else leave,
+ * never close. In the shop the first ware, or the tab shown when all of its wares are the farmer's.
  */
 rb_string seedling_page_get_first(const seedling_page *page);
 

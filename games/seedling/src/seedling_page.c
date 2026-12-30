@@ -76,13 +76,16 @@ const seedling_order *seedling_page_get_order(const seedling_page *page,
 }
 
 rb_string seedling_page_get_first(const seedling_page *page) {
-    static const rb_string STALL[] = {RB_STRING("fill"), RB_STRING("open"), RB_STRING("close")};
+    static const rb_string STALL[] = {RB_STRING("fill"), RB_STRING("open")};
     RB_ASSERT(page != NULL);
     for (u32 i = 0; i < RB_ARRAY_COUNT(STALL); ++i) {
         const rb_ui_widget *widget = rb_ui_list_find(&page->list, STALL[i]);
         if (widget != NULL && !widget->disabled) {
             return widget->name;
         }
+    }
+    if (rb_ui_list_find(&page->list, RB_STRING("close")) != NULL) {
+        return RB_STRING("leave"); /* open and full: selling goes on by itself */
     }
     for (u32 i = 0; i < page->list.count; ++i) {
         const rb_ui_widget *widget = &page->list.items[i];
@@ -451,12 +454,12 @@ void seedling_page_make_story(const seedling_tuning *tuning, const rb_ui_layout 
  * ========================================================================== */
 
 /* In units. Between the two columns, the price of a piece. */
-#define STALL_COLUMN_WIDTH 74.0f
+#define STALL_COLUMN_WIDTH 90.0f
 #define STALL_PRICE_WIDTH  36.0f
 #define STALL_HEAD_HEIGHT  12.0f
 #define STALL_ROW_HEIGHT   20.0f
 #define STALL_WIDTH        (2.0f * STALL_COLUMN_WIDTH + STALL_PRICE_WIDTH)
-#define STALL_BUTTONS      3.0f
+#define STALL_SIDE_WIDTH   44.0f /* of "fill" and "leave"; between them, what opens or closes */
 
 void seedling_page_make_stall(const seedling_state *state, const rb_ui_layout *layout,
                               const seedling_texts *texts, seedling_page *out) {
@@ -503,17 +506,17 @@ void seedling_page_make_stall(const seedling_state *state, const rb_ui_layout *l
         page_add_row(out, (seedling_page_row){.rect = row, .plant = plants[i]});
     }
 
-    const f32      width = (STALL_WIDTH - (STALL_BUTTONS - 1.0f) * PAGE_GAP) / STALL_BUTTONS;
     seedling_order fill = {.type = SEEDLING_ORDER_FILL};
     seedling_order turn = {.type = state->stall_open ? SEEDLING_ORDER_CLOSE : SEEDLING_ORDER_OPEN};
-    rb_rect at = rb_ui_layout_cut(layout, &buttons, RB_UI_SIDE_LEFT, floorf(width), PAGE_GAP);
+    rb_rect at = rb_ui_layout_cut(layout, &buttons, RB_UI_SIDE_LEFT, STALL_SIDE_WIDTH, PAGE_GAP);
+    rb_rect leave =
+        rb_ui_layout_cut(layout, &buttons, RB_UI_SIDE_RIGHT, STALL_SIDE_WIDTH, PAGE_GAP);
     page_add_order(out, at, RB_STRING("fill"), fill, seedling_text(texts, RB_STRING("stall.fill")))
         ->disabled = !seedling_can_order(state, fill);
-    at = rb_ui_layout_cut(layout, &buttons, RB_UI_SIDE_LEFT, floorf(width), PAGE_GAP);
-    page_add_order(out, at, seedling_order_name(turn.type), turn,
+    page_add_order(out, buttons, seedling_order_name(turn.type), turn,
                    seedling_text_in(texts, RB_STRING("stall"), seedling_order_name(turn.type)))
         ->disabled = !seedling_can_order(state, turn);
-    page_add_leave(out, buttons, texts);
+    page_add_leave(out, leave, texts);
 }
 
 /* ============================================================================

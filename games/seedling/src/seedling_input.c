@@ -424,6 +424,10 @@ void seedling_input_settle(seedling_input *input, const seedling_state *state,
         return;
     }
     const rb_ui_widget *near = seedling_page_find_near(&page, input->pressed_at);
+    /* The same key, pressed once more after filling, would close an open stall. */
+    if (near != NULL && seedling_page_get_order(&page, near)->type == SEEDLING_ORDER_CLOSE) {
+        near = NULL;
+    }
     rb_ui_set_focus(&input->ui, near != NULL ? near->name : seedling_page_get_first(&page));
 }
 

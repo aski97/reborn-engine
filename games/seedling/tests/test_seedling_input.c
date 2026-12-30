@@ -837,6 +837,23 @@ RB_TEST(seedling_input, the_harvest_is_put_on_sale_with_one_key) {
     RB_EXPECT(!at.input.work.any);
 }
 
+/* Filled again while it sells, the same key goes on to leave: it does not close it. */
+RB_TEST(seedling_input, an_open_stall_is_not_closed_with_the_key_that_fills_it) {
+    static scene at;
+    scene_at(&at, SEEDLING_PLACE_STALL);
+    at.state.harvest[SEEDLING_PLANT_CARROT] = 5;
+    at.state.shelves[SEEDLING_PLANT_CARROT] = 1;
+    at.state.stall_open = true;
+    seedling_action action;
+    tap(&at, RB_KEY_SPACE, &action);
+    tap(&at, RB_KEY_SPACE, &action);
+    RB_REQUIRE(at.order.type == SEEDLING_ORDER_FILL);
+    run_order(&at);
+    RB_EXPECT_EQ_STR(focused(&at), "leave");
+    tap(&at, RB_KEY_SPACE, &action);
+    RB_EXPECT(at.state.stall_open && at.input.screen == SEEDLING_SCREEN_GARDEN);
+}
+
 RB_TEST(seedling_input, a_page_is_left_in_four_ways) {
     static scene at;
     for (u32 way = 0; way < 4; ++way) {

@@ -602,7 +602,8 @@ The numbers are tuned with a whole game played in a test.
   does not open.
   Its page has a row for each plant, its harvest on one side and its shelves on the other: a press
   moves a piece, a button fills with a piece of each kind in turn. It opens on the next thing to do, so
-  the same key opens the page, fills and opens the stall. The shelves hold 24 pieces, a minute and a
+  the same key opens the page, fills and opens the stall; it never comes to "close" by itself: filled
+  again while it sells, the same key leaves. The shelves hold 24 pieces, a minute and a
   half of customers: long enough to work in the garden meanwhile. Open, its pieces are seen on it,
   twelve at the most, some of each kind; closed, the awning is rolled up and boards hide them.
 - **The shop** is the building beside it. Its page has a row for each ware: the seeds of a plant or

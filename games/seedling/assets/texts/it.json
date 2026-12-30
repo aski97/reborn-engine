@@ -60,8 +60,8 @@
     "stall.shelves": "ripiani {used}/{room}",
     "stall.empty": "Ancora niente da vendere. Quello che raccogli arriva qui.",
     "stall.fill": "riempi",
-    "stall.open": "apri",
-    "stall.close": "chiudi",
+    "stall.open": "apri la bancarella",
+    "stall.close": "chiudi la bancarella",
 
     "shop.place": "il negozio",
     "shop.title": "Il negozio",

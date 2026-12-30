@@ -539,8 +539,10 @@ screen.capture customer_wants_two.png
 step 560
 seedling.state
 screen.capture customer_goes_without.png
-# Closed from its page, for who is on the way
+# Closed from its page, for who is on the way: never where the keys start
 input.tap space
+step 2
+input.tap left
 step 2
 input.tap space
 step 2

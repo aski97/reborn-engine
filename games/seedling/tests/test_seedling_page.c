@@ -226,8 +226,8 @@ RB_TEST(seedling_page, the_stall_opens_on_the_next_thing_to_do) {
     RB_EXPECT_EQ_STR(seedling_page_get_first(&page), "open");
     at.state.stall_open = true;
     page = stall_of(&at);
-    RB_EXPECT_EQ_STR(seedling_page_get_first(&page), "close");
-    RB_EXPECT(find(&page, "open") == NULL);
+    RB_EXPECT_EQ_STR(seedling_page_get_first(&page), "leave");
+    RB_EXPECT(find(&page, "open") == NULL && can(&page, "close"));
 }
 
 /* ============================================================================

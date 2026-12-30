@@ -231,8 +231,8 @@ Seedling's shop and a settings page in each game
       for what is new (the keys, the first thirsty plant, the first harvest to sell)
 - [ ] What playing it showed to be awkward, before the sounds, which follow what is seen
   - [x] The cell to work chosen without walking back and forth: a short press turns on the spot
-  - [ ] The stall closed by mistake: "close" takes the place of "open" under the same key, right after
-        filling. The keys go on to leave, and the button says what it closes
+  - [x] The stall not closed by mistake: after filling the keys go on to leave, and the button says
+        what it closes
   - [ ] A sale that is seen to be one: today a coin over the customer, for a second. What was earned,
         what the customer carries away
   - [ ] The garden saved, told to the player: today only a save that failed is

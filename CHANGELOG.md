@@ -124,7 +124,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   the corner.
 - Seedling: the stall sells the harvest, two or three pieces from each plant. Its page, where time
   stands still, puts on the shelves what the farmer carries, a piece at a time or all that fits, and
-  opens it; it closes with the last piece sold or taken back, or when the player says so. While it is
+  opens it; it closes with the last piece sold or taken back, or when the player says so, never
+  with the key that has just filled it. While it is
   open customers of four looks come along the path out of the wood, each for some pieces of one kind
   of plant, more at a larger stall, shown in a bubble while they look for them. They pay, a coin in
   the bubble, or go without when there is none. What is on the shelves is seen while the stall is
