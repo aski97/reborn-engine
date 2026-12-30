@@ -143,6 +143,8 @@ rb_string seedling_screen_name(seedling_screen screen) {
     case SEEDLING_SCREEN_SETTINGS:
     case SEEDLING_SCREEN_TITLE_SETTINGS:
         return RB_STRING("settings");
+    case SEEDLING_SCREEN_UNSAVED:
+        return RB_STRING("unsaved");
     }
     return RB_STRING("unknown");
 }
@@ -346,6 +348,9 @@ bool seedling_input_page(const seedling_input *input, const seedling_state *stat
     case SEEDLING_SCREEN_PAUSE:
         seedling_page_make_pause(&layout, texts, out);
         return true;
+    case SEEDLING_SCREEN_UNSAVED:
+        seedling_page_make_unsaved(&layout, texts, out);
+        return true;
     case SEEDLING_SCREEN_TITLE:
         seedling_page_make_title(input->saved, &layout, texts, out);
         return true;
@@ -428,6 +433,12 @@ static void input_open_small(seedling_input *input, seedling_screen screen) {
     rb_ui_set_focus(&input->ui, RB_STRING("leave"));
 }
 
+void seedling_input_open_unsaved(seedling_input *input) {
+    RB_ASSERT(input != NULL);
+    input->screen = SEEDLING_SCREEN_UNSAVED;
+    rb_ui_set_focus(&input->ui, RB_STRING("title"));
+}
+
 /* Out of what is on screen, to what it was opened from; out of the title only its buttons go. */
 static void input_go_back(seedling_input *input) {
     if (input->screen == SEEDLING_SCREEN_CONFIRM) {
@@ -437,6 +448,9 @@ static void input_go_back(seedling_input *input) {
         input->screen = input->screen == SEEDLING_SCREEN_SETTINGS ? SEEDLING_SCREEN_PAUSE
                                                                   : SEEDLING_SCREEN_TITLE;
         rb_ui_set_focus(&input->ui, RB_STRING("settings"));
+    } else if (input->screen == SEEDLING_SCREEN_UNSAVED) {
+        input->screen = SEEDLING_SCREEN_PAUSE;
+        rb_ui_set_focus(&input->ui, RB_STRING("title"));
     } else if (input->screen != SEEDLING_SCREEN_TITLE) {
         seedling_input_close(input);
     }
@@ -508,9 +522,9 @@ static void input_leave(seedling_input *input, const rb_event *event, rb_rect bo
     bool click = event->type == RB_EVENT_MOUSE_BUTTON_PRESSED &&
                  event->button.button == RB_MOUSE_BUTTON_LEFT &&
                  !rb_rect_contains(box, (rb_vec2){(f32)event->button.x, (f32)event->button.y});
-    bool around = input->screen == SEEDLING_SCREEN_PAUSE ||
-                  seedling_screen_is_settings(input->screen) ||
-                  seedling_screen_is_title(input->screen);
+    bool around =
+        input->screen == SEEDLING_SCREEN_PAUSE || input->screen == SEEDLING_SCREEN_UNSAVED ||
+        seedling_screen_is_settings(input->screen) || seedling_screen_is_title(input->screen);
     if (escape || (click && !around)) {
         input_go_back(input);
     }
@@ -573,6 +587,8 @@ static seedling_request input_press_button(seedling_input *input, u32 action,
         return (seedling_request){.type = SEEDLING_REQUEST_NEW};
     case SEEDLING_PAGE_TITLE:
         return (seedling_request){.type = SEEDLING_REQUEST_TITLE};
+    case SEEDLING_PAGE_UNSAVED:
+        return (seedling_request){.type = SEEDLING_REQUEST_UNSAVED};
     case SEEDLING_PAGE_QUIT:
         return (seedling_request){.type = SEEDLING_REQUEST_QUIT};
     case SEEDLING_PAGE_SETTINGS:

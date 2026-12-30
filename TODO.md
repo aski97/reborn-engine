@@ -218,8 +218,8 @@ Seedling's shop and a settings page in each game
   - [x] A title over the player's own garden, alive; a new garden asked twice; the pause
 - [x] Settings, from the title and the pause: the language, the system's until one is chosen; the full
       screen
-- [ ] A save that failed (a full disk) told to the player, not only to the log: the outcome of a file
-      written in the background (ADR 0077)
+- [x] A save that failed (a full disk) told to the player, not only to the log: the outcome of a file
+      written in the background (ADR 0094)
 - [ ] The beginning, a short animated scene when a new game starts: a stall shut for years, that
       people still slow down for, and the farmer who opens it again. Skipped with Space, its text
       read again from the pause

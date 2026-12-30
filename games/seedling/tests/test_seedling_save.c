@@ -14,6 +14,7 @@
 
 #include "core/file/file_internal.h"
 #include "core/os/os_file.h"
+#include "folders.h"
 #include "seedling_save.h"
 
 static const seedling_tuning TUNING = {
@@ -287,7 +288,7 @@ RB_TEST(seedling_save, a_damaged_save_leaves_the_one_before_it) {
     saves_begin(RB_STRING(SAVES "_damaged"));
     seedling_ground map = the_map();
     played(&state, &map);
-    RB_EXPECT(seedling_save_store(&state, &map));
+    RB_EXPECT(seedling_save_store(&state, &map, false));
     RB_EXPECT(load(&read) == SEEDLING_SAVED_GAME); /* and its copy is made */
     RB_EXPECT_EQ_UINT(read.money, 321);
 
@@ -322,9 +323,35 @@ RB_TEST(seedling_save, the_largest_garden_has_room) {
         cell->dry = 1.23456789f + (f32)i * 1e-3f;
     }
     saves_begin(RB_STRING(SAVES "_largest"));
-    RB_EXPECT(seedling_save_store(&state, &map));
+    RB_EXPECT(seedling_save_store(&state, &map, false));
     RB_EXPECT(seedling_save_load(&TUNING, &map, START, 2, &read) == SEEDLING_SAVED_GAME);
     for (u32 i = 0; i < SEEDLING_MAX_CELLS; ++i) {
         RB_EXPECT(read.ground.cells[i].plant == SEEDLING_PLANT_PUMPKIN);
     }
+}
+
+/* A folder where the file goes first stands for a disk that refuses it. */
+RB_TEST(seedling_save, a_save_refused_is_known_and_the_one_before_it_stays) {
+    static seedling_state state;
+    static seedling_state read;
+    const char           *in_the_way = SAVES "_refused/save.json.tmp";
+    rb_test_remove_folders(in_the_way);
+    saves_begin(RB_STRING(SAVES "_refused"));
+    seedling_ground map = the_map();
+    played(&state, &map);
+    RB_EXPECT(seedling_save_store(&state, &map, true));
+    RB_EXPECT(seedling_save_get_state() == RB_FILE_WRITE_DONE);
+
+    rb_os_dir_create(in_the_way);
+    state.money = 999;
+    RB_EXPECT(!seedling_save_store(&state, &map, true));
+    RB_EXPECT(seedling_save_get_state() == RB_FILE_WRITE_FAILED);
+    RB_EXPECT(seedling_save_store(&state, &map, false)); /* accepted; then the disk is asked */
+    RB_EXPECT(load(&read) == SEEDLING_SAVED_GAME);
+    RB_EXPECT_EQ_UINT(read.money, 321);
+    RB_EXPECT(seedling_save_get_state() == RB_FILE_WRITE_FAILED);
+
+    rb_test_remove_folders(in_the_way);
+    RB_EXPECT(seedling_save_store(&state, &map, true));
+    RB_EXPECT(seedling_save_get_state() == RB_FILE_WRITE_DONE);
 }

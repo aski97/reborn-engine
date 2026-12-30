@@ -317,11 +317,17 @@ built on Seedling's real files.
    changes the computer's finds the game changed too.
 2. The system's, written at the first start: the game stays in it whatever the computer does.
 
+**BE. A save the disk refuses**
+1. A notice over the garden until a save succeeds, tried again by itself: the player goes on, and
+   knows. Leaving the garden waits for the disk, and asks when it refuses.
+2. A page that stops the game: it cannot be missed; nothing is lost yet, and it would come back at
+   each try.
+
 ## Decision
 **A3, B2, C2, D1, E1, F1, G1, H1, I1, J1, K1, L3, M2, N4, O1, P2, Q2, R2, S4, T2, U3, V1, W2,
 X3, Y4, Z2, AA2, AB4, AC2, AD2, AE1, AF2, AG2, AH4, AI2, AJ3, AK2, AL2, AM2, AN2, AO2, AP2, AQ2,
 AR2, AS2, AT3, AU2, AV2, AW2, AX2, AY1, AZ2, BA3, BB2, BC2,
-BD1.** The numbers are tuned with a whole game played in a test.
+BD1, BE1.** The numbers are tuned with a whole game played in a test.
 
 - **The loop:** hoe a tile, plant, water, harvest, sell at the stall; the money buys seeds, tools,
   land. The watering can holds a few doses and is filled at the well. Wild seeds, carrots, appear in
@@ -547,6 +553,10 @@ BD1.** The numbers are tuned with a whole game played in a test.
   is, or begins another, asked twice when one would be lost; then the camera glides to the farmer.
 - **The pause** opens with Esc, and when the window loses the focus or is minimized: plants would die
   while nobody looks. A click beside it does not close it: it may be the one that comes back.
+- **A save that fails** is told over the garden, and tried again after ten seconds of play instead of
+  a minute. "Save and leave" writes before it leaves: refused, it asks whether to try again or leave
+  without; the garden then stays in memory, to go on with, and closing the game tries once more. A
+  window that is closed is not held.
 - **The settings**, from the title and the pause: the language, a button that goes to the next one and
   is read in it at once; the whole screen, F11 anywhere too. In `settings.json`
   ([ADR 0085](../../../docs/adr/0085-the-players-settings.md)), written when the page is left. No

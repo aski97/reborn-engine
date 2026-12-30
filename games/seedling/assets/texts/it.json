@@ -103,6 +103,11 @@
     "pause.leave": "riprendi",
     "pause.to_title": "salva ed esci",
 
+    "unsaved.garden": "Il giardino non si salva: il disco è pieno?",
+    "unsaved.says": "Il giardino non si può salvare: il disco è pieno?",
+    "unsaved.retry": "riprova",
+    "unsaved.leave": "esci senza salvare",
+
     "settings.open": "impostazioni",
     "settings.title": "Impostazioni",
     "settings.language": "lingua: italiano",

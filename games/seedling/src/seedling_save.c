@@ -418,7 +418,7 @@ seedling_saved seedling_save_load(const seedling_tuning *tuning, const seedling_
     return SEEDLING_SAVED_LOST;
 }
 
-bool seedling_save_store(const seedling_state *state, const seedling_ground *map) {
+bool seedling_save_store(const seedling_state *state, const seedling_ground *map, bool wait) {
     rb_json_writer *writer = rb_json_writer_create(
         &(rb_json_writer_desc){.capacity = SEEDLING_SAVE_MAX, .pretty = true});
     if (writer == NULL) {
@@ -426,13 +426,17 @@ bool seedling_save_store(const seedling_state *state, const seedling_ground *map
         return false;
     }
     seedling_save_write(state, map, writer);
-    /* In the background: the farmer walks on while the disk takes its time. */
+    /* In the background the farmer walks on while the disk takes its time. */
     bool ok = rb_json_write_file(
-        writer, SAVE_FILE, &(rb_file_write_desc){.root = RB_FILE_ROOT_SAVES, .background = true});
+        writer, SAVE_FILE, &(rb_file_write_desc){.root = RB_FILE_ROOT_SAVES, .background = !wait});
     rb_json_writer_destroy(writer);
     if (ok) {
         RB_LOG_INFO("Save: money %u, %u lots, to \"" RB_STRING_FMT "\"", state->money,
                     state->lots_bought, RB_STRING_ARG(SAVE_FILE));
     }
     return ok;
+}
+
+rb_file_write_state seedling_save_get_state(void) {
+    return rb_file_get_write_state(SAVE_FILE, RB_FILE_ROOT_SAVES);
 }

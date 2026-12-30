@@ -1267,3 +1267,20 @@ RB_TEST(seedling_input, f11_is_the_whole_screen_anywhere) {
         RB_EXPECT(at.input.settings.fullscreen); /* held, it does not flicker */
     }
 }
+
+/* It could not be saved before leaving: tried again, left all the same, or not left. */
+RB_TEST(seedling_input, a_garden_not_saved_is_not_left_by_mistake) {
+    static scene at;
+    scene_start(&at);
+    seedling_input_open_unsaved(&at.input);
+    RB_EXPECT(!seedling_screen_is_title(at.input.screen));
+    RB_EXPECT(press_page(&at, RB_KEY_ENTER) == SEEDLING_REQUEST_TITLE);
+    RB_EXPECT(at.input.screen == SEEDLING_SCREEN_UNSAVED); /* until the game has an answer */
+    press_page(&at, RB_KEY_DOWN);
+    RB_EXPECT(press_page(&at, RB_KEY_ENTER) == SEEDLING_REQUEST_UNSAVED);
+    seedling_action action;
+    RB_EXPECT(!click(&at, (rb_vec2){2.0f, 2.0f}, &action));
+    RB_EXPECT(at.input.screen == SEEDLING_SCREEN_UNSAVED);
+    press_page(&at, RB_KEY_ESCAPE);
+    RB_EXPECT(at.input.screen == SEEDLING_SCREEN_PAUSE);
+}

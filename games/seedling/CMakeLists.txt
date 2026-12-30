@@ -44,6 +44,7 @@ if(REBORN_BUILD_TESTS)
     # interface is drawn on too.
     target_sources(seedling_tests PRIVATE
         ${PROJECT_SOURCE_DIR}/tests/support/assets_fixture.c
+        ${PROJECT_SOURCE_DIR}/tests/support/folders.c
         ${PROJECT_SOURCE_DIR}/tests/support/window_fixture.c
     )
     target_include_directories(seedling_tests PRIVATE

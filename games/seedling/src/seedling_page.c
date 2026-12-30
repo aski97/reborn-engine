@@ -187,13 +187,13 @@ static void around_make_under_logo(rb_string says, const around_button *buttons,
     around_fill(inside, says, buttons, count, texts, out);
 }
 
-/* In the middle of the window, with the text of `title` on its board. */
-static void around_make_over_garden(rb_string title, const around_button *buttons, u32 count,
-                                    const rb_ui_layout *layout, const seedling_texts *texts,
-                                    seedling_page *out) {
+/* In the middle of the window, with the text of `title` on its board; `says` may be empty. */
+static void around_make_over_garden(rb_string title, rb_string says, const around_button *buttons,
+                                    u32 count, const rb_ui_layout *layout,
+                                    const seedling_texts *texts, seedling_page *out) {
     rb_rect inside = page_begin(layout, seedling_text(texts, title), AROUND_WIDTH,
-                                around_height(RB_STRING_NONE, count), out);
-    around_fill(inside, RB_STRING_NONE, buttons, count, texts, out);
+                                around_height(says, count), out);
+    around_fill(inside, says, buttons, count, texts, out);
 }
 
 void seedling_page_make_title(seedling_saved saved, const rb_ui_layout *layout,
@@ -247,8 +247,24 @@ void seedling_page_make_pause(const rb_ui_layout *layout, const seedling_texts *
          .key = RB_STRING("pause.to_title")},
     };
     RB_ASSERT(layout != NULL && texts != NULL && out != NULL);
-    around_make_over_garden(RB_STRING("pause.title"), BUTTONS, RB_ARRAY_COUNT(BUTTONS), layout,
-                            texts, out);
+    around_make_over_garden(RB_STRING("pause.title"), RB_STRING_NONE, BUTTONS,
+                            RB_ARRAY_COUNT(BUTTONS), layout, texts, out);
+}
+
+void seedling_page_make_unsaved(const rb_ui_layout *layout, const seedling_texts *texts,
+                                seedling_page *out) {
+    static const around_button BUTTONS[] = {
+        {.name = RB_STRING("title"),
+         .action = SEEDLING_PAGE_TITLE,
+         .key = RB_STRING("unsaved.retry")},
+        {.name = RB_STRING("unsaved"),
+         .action = SEEDLING_PAGE_UNSAVED,
+         .key = RB_STRING("unsaved.leave")},
+    };
+    RB_ASSERT(layout != NULL && texts != NULL && out != NULL);
+    around_make_over_garden(RB_STRING("pause.title"),
+                            seedling_text(texts, RB_STRING("unsaved.says")), BUTTONS,
+                            RB_ARRAY_COUNT(BUTTONS), layout, texts, out);
 }
 
 void seedling_page_make_settings(const seedling_settings *settings, bool titled,
@@ -272,7 +288,8 @@ void seedling_page_make_settings(const seedling_settings *settings, bool titled,
     if (titled) {
         around_make_under_logo(RB_STRING_NONE, buttons, count, layout, texts, out);
     } else {
-        around_make_over_garden(RB_STRING("settings.title"), buttons, count, layout, texts, out);
+        around_make_over_garden(RB_STRING("settings.title"), RB_STRING_NONE, buttons, count, layout,
+                                texts, out);
     }
 }
 

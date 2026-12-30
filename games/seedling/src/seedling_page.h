@@ -32,6 +32,7 @@
 #define SEEDLING_PAGE_SETTINGS 905u
 #define SEEDLING_PAGE_LANGUAGE 906u /* the next one */
 #define SEEDLING_PAGE_FULL     907u /* the whole screen, or a window */
+#define SEEDLING_PAGE_UNSAVED  908u /* to the title without the save the disk refuses */
 #define SEEDLING_PAGE_LEAVE    1000u
 #define SEEDLING_PAGE_WARES    1001u /* the panel the shop's rows scroll in */
 #define SEEDLING_PAGE_TAB      1002u /* and those after it: the tabs, in their order */
@@ -109,6 +110,13 @@ void seedling_page_make_confirm(const rb_ui_layout *layout, const seedling_texts
 /* The pause's: "leave" goes back to the garden, "settings", "title" leaves the game. */
 void seedling_page_make_pause(const rb_ui_layout *layout, const seedling_texts *texts,
                               seedling_page *out);
+
+/*
+ * In the pause's place when the garden could not be saved before leaving it: "title" tries again,
+ * "unsaved" leaves all the same.
+ */
+void seedling_page_make_unsaved(const rb_ui_layout *layout, const seedling_texts *texts,
+                                seedling_page *out);
 
 /*
  * The settings': "language" goes to the next one, "full" is a check box, "leave" goes back.

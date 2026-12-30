@@ -242,6 +242,7 @@ static void expect_pages_around_fit(scene *at) {
         {.screen = SEEDLING_SCREEN_CONFIRM},
         {.screen = SEEDLING_SCREEN_PAUSE},
         {.screen = SEEDLING_SCREEN_SETTINGS},
+        {.screen = SEEDLING_SCREEN_UNSAVED},
         {.screen = SEEDLING_SCREEN_TITLE_SETTINGS},
     };
     rb_camera2d camera = rb_camera2d_make((rb_vec2){160.0f, 90.0f}, (rb_vec2){320.0f, 180.0f});
@@ -312,6 +313,8 @@ RB_TEST(seedling_texts, every_text_fits_its_place_in_every_language) {
         }
         at.state.stall_open = true;
         expect_stall_fits(&at);
+        expect_fits(&at, seedling_text(&at.texts, RB_STRING("unsaved.garden")),
+                    SEEDLING_INTERFACE_UNSAVED_WIDTH);
         const rb_string alone[] = {RB_STRING("shop.place"), RB_STRING("stall.place"),
                                    RB_STRING("action.plant")};
         for (u32 key = 0; key < RB_ARRAY_COUNT(alone); ++key) {

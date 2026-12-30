@@ -57,6 +57,7 @@ typedef enum seedling_screen {
     SEEDLING_SCREEN_SHOP,
     SEEDLING_SCREEN_PAUSE,
     SEEDLING_SCREEN_SETTINGS, /* from the pause */
+    SEEDLING_SCREEN_UNSAVED,  /* the garden was to be left, and could not be saved */
     /* No garden is played, seedling_screen_is_title: */
     SEEDLING_SCREEN_TITLE,
     SEEDLING_SCREEN_CONFIRM, /* a new garden in place of the one there is */
@@ -70,7 +71,8 @@ typedef struct seedling_input {
     u32             held;    /* a bit per walking key */
     bool            pressed; /* one was, since the last step */
     seedling_screen screen;
-    seedling_saved  saved; /* what the title has to go on with */
+    seedling_saved  saved;   /* what the title has to go on with */
+    bool            unsaved; /* the last save failed: told over the garden until one does not */
     seedling_tab    shop_tab;
     f32             shop_scroll;    /* window pixels */
     u64             pressed_button; /* the page's button pressed last: its name, hashed */
@@ -98,7 +100,8 @@ typedef enum seedling_request_type {
     /* Of the title, whose page is closed, and of the pause: */
     SEEDLING_REQUEST_CONTINUE,
     SEEDLING_REQUEST_NEW,
-    SEEDLING_REQUEST_TITLE,
+    SEEDLING_REQUEST_TITLE,   /* once the garden is saved */
+    SEEDLING_REQUEST_UNSAVED, /* the same without */
     SEEDLING_REQUEST_QUIT,
 } seedling_request_type;
 
@@ -143,6 +146,9 @@ void seedling_input_close(seedling_input *input);
 
 /* The title on screen, with what there is to go on with; nothing of the last game is chosen. */
 void seedling_input_open_title(seedling_input *input, seedling_saved saved);
+
+/* In the pause's place: the garden could not be saved, is it left all the same? */
+void seedling_input_open_unsaved(seedling_input *input);
 
 /* Whether it is the title or what is opened from it: no garden is being played. */
 bool seedling_screen_is_title(seedling_screen screen);

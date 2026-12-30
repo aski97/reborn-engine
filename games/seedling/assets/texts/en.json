@@ -133,6 +133,14 @@
     "@pause.to_title": "The garden is saved, then the title screen",
     "pause.to_title": "save and leave",
 
+    "@unsaved.garden": "On a line over the garden, while it is played: the file cannot be written",
+    "unsaved.garden": "The garden is not being saved: is the disk full?",
+    "@unsaved.says": "Three short lines at the most: the player is leaving, and the garden could not be saved",
+    "unsaved.says": "The garden cannot be saved: is the disk full?",
+    "unsaved.retry": "try again",
+    "@unsaved.leave": "What was done since the last save is lost, unless the disk has room when the game is closed",
+    "unsaved.leave": "leave without saving",
+
     "@settings.open": "The button of the title and of the pause: small letters",
     "settings.open": "settings",
     "@settings.title": "On the board over the page, with a capital",

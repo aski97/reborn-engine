@@ -167,6 +167,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   letter, the camera goes slowly around, people pass on the road, butterflies fly, clouds cast their
   shadow. It continues the garden or begins another, asked twice when one would be lost.
 - Seedling: a pause, with Esc or when the window loses the focus or is minimized.
+- Seedling: a garden the disk refuses to save is told to the player, until a save succeeds: it is tried
+  again every ten seconds, and "save and leave" asks before leaving without one.
 - Seedling: settings, from the title and the pause: the language and the full screen, F11 anywhere too.
 - Seedling: commands `seedling.state`, `seedling.garden` (the cells worked, with wild seeds or an
   obstacle, in an area if asked), `seedling.restart <seed>`, `seedling.give <plant> <count>`,

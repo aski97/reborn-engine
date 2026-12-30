@@ -18,6 +18,7 @@
 #ifndef SEEDLING_SAVE_H
 #define SEEDLING_SAVE_H
 
+#include <reborn/core/file.h>
 #include <reborn/core/json.h>
 
 #include "seedling_rules.h"
@@ -60,9 +61,13 @@ seedling_saved seedling_save_load(const seedling_tuning *tuning, const seedling_
                                   rb_vec2 start, u64 seed, seedling_state *out);
 
 /*
- * Writes save.json in the background, pretty, for people to read. False (logged) when it
- * cannot be asked for; what the disk refuses is only logged.
+ * Writes save.json, pretty, for people to read. In the background, unless told to `wait` for the
+ * disk: false (logged) is then the disk's answer too, for who is about to leave the garden. The
+ * file there was stays when it fails.
  */
-bool seedling_save_store(const seedling_state *state, const seedling_ground *map);
+bool seedling_save_store(const seedling_state *state, const seedling_ground *map, bool wait);
+
+/* How the last one went. */
+rb_file_write_state seedling_save_get_state(void);
 
 #endif /* SEEDLING_SAVE_H */

@@ -29,6 +29,8 @@
 
 /* Seconds of play between one save and the next: what a power cut takes away at the most. */
 #define GAME_SAVE_SECONDS 60.0
+/* After one that failed: the disk may have room again. */
+#define GAME_RETRY_SECONDS 10.0
 
 typedef struct seedling_game {
     seedling_state rules; /* on the title too, where they stand still: what Continue goes on with */
@@ -44,8 +46,9 @@ typedef struct seedling_game {
          actions[SEEDLING_MAX_ACTIONS]; /* for the next step: from on_event, or a held Space */
     u32  action_count;
     bool settings_unsaved;
-    f64  save_time;  /* seconds played since the last save */
-    f64  title_time; /* seconds since the title opened */
+    bool save_waiting; /* how the last save went is not known yet */
+    f64  save_time;    /* seconds played since the last save */
+    f64  title_time;   /* seconds since the title opened */
     f64  title_time_previous;
 } seedling_game;
 
@@ -71,9 +74,35 @@ static bool game_is_playing(const seedling_game *game) {
     return !seedling_screen_is_title(game->input.screen);
 }
 
-static bool game_save(seedling_game *game) {
+/* What is known of it: the player is told until one succeeds. */
+static void game_note_save(seedling_game *game, bool ok) {
+    if (ok && game->input.unsaved) {
+        RB_LOG_INFO("Save: the garden is saved again");
+    }
+    game->input.unsaved = !ok;
+}
+
+/* To the disk before it returns when it is to `wait`, which may take a while. */
+static bool game_save(seedling_game *game, bool wait) {
     game->save_time = 0.0;
-    return seedling_save_store(&game->rules, &game->ground);
+    bool ok = seedling_save_store(&game->rules, &game->ground, wait);
+    game->save_waiting = ok && !wait;
+    if (!game->save_waiting) {
+        game_note_save(game, ok);
+    }
+    return ok;
+}
+
+/* In the background the disk's answer comes some steps later. */
+static void game_follow_save(seedling_game *game) {
+    if (!game->save_waiting) {
+        return;
+    }
+    rb_file_write_state state = seedling_save_get_state();
+    if (state != RB_FILE_WRITE_WAITING) {
+        game->save_waiting = false;
+        game_note_save(game, state == RB_FILE_WRITE_DONE);
+    }
 }
 
 /* The garden in the rules is played from now on, nothing chosen yet. */
@@ -277,6 +306,9 @@ static void reply_use(rb_command_reply *reply, const seedling_game *game, const 
 
     rb_json_write_object_begin(json, RB_STRING("screen"));
     rb_json_write_string(json, RB_STRING("name"), seedling_screen_name(game->input.screen));
+    if (game->input.unsaved) {
+        rb_json_write_bool(json, RB_STRING("unsaved"), true);
+    }
     seedling_page page;
     seedling_menu menu;
     if (seedling_screen_is_title(game->input.screen)) {
@@ -402,7 +434,7 @@ static void cmd_save(void *state, rb_app *app, const rb_command_args *args,
         rb_command_reply_error(reply, "no garden is being played: the title is on screen");
         return;
     }
-    if (!game_save(game)) {
+    if (!game_save(game, true)) {
         rb_command_reply_error(reply, "it could not be saved: the log says why");
     }
 }
@@ -676,8 +708,12 @@ static bool game_init(void *state, rb_app *app) {
 static void game_shutdown(void *state, rb_app *app) {
     (void)app;
     seedling_game *game = state;
-    if (game_is_playing(game)) {
-        game_save(game); /* never from the title: it was, or there is only a new garden */
+    /*
+     * From the title only the one left without a save, should the disk have room by now: otherwise
+     * it was saved, or there is only a new garden.
+     */
+    if (game_is_playing(game) || game->input.unsaved) {
+        game_save(game, false);
     }
     game_store_settings(game); /* closed on their page */
     seedling_map_unload(&game->map);
@@ -716,7 +752,15 @@ static void game_answer(seedling_game *game, rb_app *app, seedling_request_type 
         break;
     }
     case SEEDLING_REQUEST_TITLE:
-        game_save(game);
+        if (!game_save(game, true)) {
+            seedling_input_open_unsaved(&game->input);
+            break;
+        }
+        game_open_title(game, SEEDLING_SAVED_GAME);
+        seedling_view_let_go(&game->view);
+        break;
+    case SEEDLING_REQUEST_UNSAVED:
+        /* The garden stays in memory, to go on with until the game is closed. */
         game_open_title(game, SEEDLING_SAVED_GAME);
         seedling_view_let_go(&game->view);
         break;
@@ -745,7 +789,7 @@ static void game_on_event(void *state, rb_app *app, const rb_event *event) {
         if (game->input.screen == SEEDLING_SCREEN_PAUSE) {
             game->action_count = 0;                 /* the pause does not wait for a step */
             if (screen == SEEDLING_SCREEN_GARDEN) { /* not back from the settings */
-                game_save(game);
+                game_save(game, false);
             }
         } else if (game->action_count > 0) {
             /* What was asked for in this step comes first: nothing opens over it. */
@@ -765,6 +809,7 @@ static void game_on_event(void *state, rb_app *app, const rb_event *event) {
     case SEEDLING_REQUEST_CONTINUE:
     case SEEDLING_REQUEST_NEW:
     case SEEDLING_REQUEST_TITLE:
+    case SEEDLING_REQUEST_UNSAVED:
     case SEEDLING_REQUEST_QUIT:
         game_answer(game, app, request.type);
         break;
@@ -773,6 +818,7 @@ static void game_on_event(void *state, rb_app *app, const rb_event *event) {
 
 static void game_update(void *state, rb_app *app, f64 dt) {
     seedling_game *game = state;
+    game_follow_save(game);
     if (!game_is_playing(game)) {
         game->previous = seedling_title_people(&game->rules, game->title_time);
         game->title_time_previous = game->title_time;
@@ -800,8 +846,8 @@ static void game_update(void *state, rb_app *app, f64 dt) {
     seedling_view_show(&game->view, &game->rules, &events);
     seedling_view_update(&game->view, &game->rules, rb_app_get_window_pixels(app), (f32)dt);
     game->save_time += dt;
-    if (game->save_time >= GAME_SAVE_SECONDS) {
-        game_save(game);
+    if (game->save_time >= (game->input.unsaved ? GAME_RETRY_SECONDS : GAME_SAVE_SECONDS)) {
+        game_save(game, false);
     }
 }
 

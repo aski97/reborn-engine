@@ -268,6 +268,22 @@ static void interface_draw_use(const seedling_art *art, const seedling_bubble *b
     interface_draw_row(art, layout, row, picture, text, refused, renderer);
 }
 
+/* In the middle, under the money and the water: what the player loses hours to is not in a corner.
+ */
+static void interface_draw_unsaved(const seedling_art *art, const rb_ui_layout *layout,
+                                   const seedling_texts *texts, rb_renderer *renderer) {
+    const rb_string     words = seedling_text(texts, RB_STRING("unsaved.garden"));
+    const rb_text_style measured = seedling_art_text_style(art, 1.0f, false);
+    const rb_rect       box = rb_ui_layout_rect(
+        layout, RB_UI_ANCHOR_TOP, 0.0f, 2.0f * INTERFACE_EDGE + INTERFACE_BOX_HEIGHT,
+        ceilf(rb_text_measure(&measured, words).x) + 2.0f * SEEDLING_INTERFACE_ROW_AFTER,
+        INTERFACE_BOX_HEIGHT);
+    seedling_art_draw_piece(art, SEEDLING_PIECE_PANEL_PAPER, box, layout->unit, renderer);
+    const rb_text_style style = seedling_art_text_style(art, layout->unit, false);
+    rb_text_draw(renderer, box.x + SEEDLING_INTERFACE_ROW_AFTER * layout->unit,
+                 rb_rect_center(box).y, &style, words);
+}
+
 static void interface_draw_menu(const seedling_art *art, const seedling_state *state,
                                 const seedling_menu *menu, const rb_ui *ui, rb_renderer *renderer) {
     const f32 unit = menu->layout.unit;
@@ -612,6 +628,9 @@ void seedling_interface_draw(const seedling_art *art, const seedling_bubble *bub
             page_draw_stall(art, state, &input->ui, &page, texts, renderer);
         }
         return; /* the page tells what there is: no boxes that stick out from behind it */
+    }
+    if (input->unsaved) {
+        interface_draw_unsaved(art, &layout, texts, renderer);
     }
     interface_draw_purse(art, state, &layout, texts, renderer);
     interface_draw_goods(art, state, input, &layout, texts, renderer);
