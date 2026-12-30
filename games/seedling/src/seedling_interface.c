@@ -629,7 +629,7 @@ void seedling_interface_draw(const seedling_art *art, const seedling_bubble *bub
         }
         return; /* the page tells what there is: no boxes that stick out from behind it */
     }
-    if (input->unsaved) {
+    if (input->save_failed) {
         interface_draw_unsaved(art, &layout, texts, renderer);
     }
     interface_draw_purse(art, state, &layout, texts, renderer);

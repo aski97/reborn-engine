@@ -213,7 +213,7 @@ void seedling_page_make_title(seedling_saved saved, const rb_ui_layout *layout,
         saved == SEEDLING_SAVED_COPY   ? seedling_text(texts, RB_STRING("title.says_copy"))
         : saved == SEEDLING_SAVED_LOST ? seedling_text(texts, RB_STRING("title.says_lost"))
                                        : RB_STRING_NONE;
-    u32 first = saved == SEEDLING_SAVED_GAME || saved == SEEDLING_SAVED_COPY ? 0u : 1u;
+    u32 first = seedling_saved_has_game(saved) ? 0u : 1u;
     around_make_under_logo(says, &BUTTONS[first], RB_ARRAY_COUNT(BUTTONS) - first, layout, texts,
                            out);
 }
@@ -257,8 +257,8 @@ void seedling_page_make_unsaved(const rb_ui_layout *layout, const seedling_texts
         {.name = RB_STRING("title"),
          .action = SEEDLING_PAGE_TITLE,
          .key = RB_STRING("unsaved.retry")},
-        {.name = RB_STRING("unsaved"),
-         .action = SEEDLING_PAGE_UNSAVED,
+        {.name = RB_STRING("leave_unsaved"),
+         .action = SEEDLING_PAGE_LEAVE_UNSAVED,
          .key = RB_STRING("unsaved.leave")},
     };
     RB_ASSERT(layout != NULL && texts != NULL && out != NULL);
@@ -275,9 +275,9 @@ void seedling_page_make_settings(const seedling_settings *settings, bool titled,
         {.name = RB_STRING("language"),
          .action = SEEDLING_PAGE_LANGUAGE,
          .key = RB_STRING("settings.language")},
-        {.name = RB_STRING("full"),
-         .action = SEEDLING_PAGE_FULL,
-         .key = RB_STRING("settings.full"),
+        {.name = RB_STRING("fullscreen"),
+         .action = SEEDLING_PAGE_FULLSCREEN,
+         .key = RB_STRING("settings.fullscreen"),
          .check = true,
          .checked = settings->fullscreen},
         {.name = RB_STRING("leave"),

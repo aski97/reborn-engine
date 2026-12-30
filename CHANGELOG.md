@@ -161,8 +161,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   fits its place. The commands, the names in their replies, the log and the signs painted in the
   garden stay in English.
 - Seedling: the garden is saved in `save.json`, by itself: each minute of play, when the pause opens and
-  on leaving. A plant is as far as it was even when a new version changes the numbers. If the file is
-  damaged the game goes on with the one of the run before, `save.backup.json`, and says so.
+  on leaving. A plant is as far as it was even when a new version changes the numbers. If the file
+  cannot be read the game goes on with the one of the run before, `save.backup.json`, and says so; the
+  one not read is kept as `save.unread.json`.
 - Seedling: a title screen over the player's own garden: the name grows from the soil letter after
   letter, the camera goes slowly around, people pass on the road, butterflies fly, clouds cast their
   shadow. It continues the garden or begins another, asked twice when one would be lost.

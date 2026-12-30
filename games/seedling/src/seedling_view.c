@@ -1049,11 +1049,12 @@ void seedling_view_draw(const seedling_view *view, const seedling_map *map, cons
     rb_tilemap_draw_layer(map->tiles, renderer, map->details, &shown);
     view_draw_soil(art, state, view_cells_in(shown.area), renderer);
     view_draw_standing(art, map, previous, people, state, view->time, alpha, shown.area, renderer);
-    view_draw_sprays(art, state, view_cells_in(shown.area), renderer);
     if (seedling_screen_is_title(input->screen)) {
         rb_renderer_set_camera(renderer, NULL);
-        return; /* the rest is for who plays: a price would look like a button */
+        /* The rest is for who plays: a price would look like a button, water would hang still. */
+        return;
     }
+    view_draw_sprays(art, state, view_cells_in(shown.area), renderer);
     view_draw_signs(art, map, state, view_cells_in(shown.area), renderer);
     view_draw_prices(art, state, view_cells_in(shown.area), texts->frame, renderer);
     seedling_menu menu;

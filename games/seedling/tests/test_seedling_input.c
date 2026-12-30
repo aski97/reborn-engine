@@ -1123,6 +1123,23 @@ static seedling_request_type press_page(scene *at, rb_key key) {
     return asked;
 }
 
+/* A press goes one page back, however long it lasts. */
+RB_TEST(seedling_input, a_held_esc_does_not_close_what_it_opened) {
+    static scene          at;
+    const seedling_screen from[] = {SEEDLING_SCREEN_GARDEN, SEEDLING_SCREEN_SETTINGS};
+    for (u32 i = 0; i < RB_ARRAY_COUNT(from); ++i) {
+        scene_start(&at);
+        at.input.screen = from[i];
+        seedling_action action;
+        rb_event        event = {RB_EVENT_KEY_PRESSED, .key = {.key = RB_KEY_ESCAPE}};
+        send(&at, event, &action);
+        RB_EXPECT(at.input.screen == SEEDLING_SCREEN_PAUSE);
+        event.key.repeat = true;
+        send(&at, event, &action);
+        RB_EXPECT(at.input.screen == SEEDLING_SCREEN_PAUSE);
+    }
+}
+
 RB_TEST(seedling_input, esc_opens_the_pause_and_closes_it) {
     static scene at;
     scene_start(&at);
@@ -1235,7 +1252,10 @@ RB_TEST(seedling_input, the_settings_change_on_their_page) {
     at.input.screen = SEEDLING_SCREEN_SETTINGS;
     rb_ui_set_focus(&at.input.ui, RB_STRING("language"));
     RB_EXPECT_EQ_UINT(at.input.settings.language.length, 0);
-    press_page(&at, RB_KEY_ENTER);
+    RB_EXPECT(press_page(&at, RB_KEY_ENTER) == SEEDLING_REQUEST_LANGUAGE);
+    RB_EXPECT_EQ_STR(at.input.settings.language, "it");
+    /* The texts are still in English, as a command may leave them: it is asked again. */
+    RB_EXPECT(press_page(&at, RB_KEY_ENTER) == SEEDLING_REQUEST_LANGUAGE);
     RB_EXPECT_EQ_STR(at.input.settings.language, "it");
     rb_localization_set_language(at.texts.all, at.input.settings.language); /* the game does */
     RB_EXPECT(is_on(&at, "language"));
@@ -1245,7 +1265,7 @@ RB_TEST(seedling_input, the_settings_change_on_their_page) {
     press_page(&at, RB_KEY_SPACE);
     RB_EXPECT(at.input.settings.fullscreen);
     seedling_page page = page_of(&at);
-    RB_EXPECT(rb_ui_list_find(&page.list, RB_STRING("full"))->checked);
+    RB_EXPECT(rb_ui_list_find(&page.list, RB_STRING("fullscreen"))->checked);
     press_page(&at, RB_KEY_SPACE);
     RB_EXPECT(!at.input.settings.fullscreen);
 }
@@ -1277,7 +1297,7 @@ RB_TEST(seedling_input, a_garden_not_saved_is_not_left_by_mistake) {
     RB_EXPECT(press_page(&at, RB_KEY_ENTER) == SEEDLING_REQUEST_TITLE);
     RB_EXPECT(at.input.screen == SEEDLING_SCREEN_UNSAVED); /* until the game has an answer */
     press_page(&at, RB_KEY_DOWN);
-    RB_EXPECT(press_page(&at, RB_KEY_ENTER) == SEEDLING_REQUEST_UNSAVED);
+    RB_EXPECT(press_page(&at, RB_KEY_ENTER) == SEEDLING_REQUEST_LEAVE_UNSAVED);
     seedling_action action;
     RB_EXPECT(!click(&at, (rb_vec2){2.0f, 2.0f}, &action));
     RB_EXPECT(at.input.screen == SEEDLING_SCREEN_UNSAVED);

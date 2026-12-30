@@ -899,4 +899,6 @@ input.tap enter
 step 90
 seedling.state
 screen.capture italian_continued.png
+# Closed while it is played: the garden is saved, with what changed since
+seedling.money 77
 quit

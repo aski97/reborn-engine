@@ -9,7 +9,7 @@
  * engine reads and writes the file.
  *
  *   seedling_saved found = seedling_save_load(&tuning, &ground, start, seed, &state);   // init
- *   seedling_save_store(&state, &ground);   // now and then, and on leaving
+ *   seedling_save_store(&state, &ground, false);   // now and then; true to leave the garden
  *
  * The file has what the game made of the map, not the map: the lots bought, the cells worked
  * or cleared, by column and row. A plant is as far as it is, never in seconds, so other
@@ -30,6 +30,9 @@ typedef enum seedling_saved {
     SEEDLING_SAVED_COPY, /* the save cannot be read: the game is the one before it */
     SEEDLING_SAVED_LOST, /* nor can its copy */
 } seedling_saved;
+
+/* Whether there is a garden to go on with. */
+bool seedling_saved_has_game(seedling_saved saved);
 
 /* "nothing", "game"... */
 rb_string seedling_saved_name(seedling_saved saved);
@@ -54,8 +57,10 @@ bool seedling_save_read(const rb_json_value *root, const seedling_tuning *tuning
 
 /*
  * The garden of save.json, under the saves root, and at once a copy of the file in
- * save.backup.json; of the copy when the first cannot be read. A new garden in `out` when there
- * is neither (logged when one is there).
+ * save.backup.json; of the copy when the first cannot be read. That one is then kept as
+ * save.unread.json, as the next save takes its place: it may be good, of a later version of the
+ * game. A new garden in `out` when there is neither (logged when one is there). A file that
+ * cannot be opened is tried again for about a second.
  */
 seedling_saved seedling_save_load(const seedling_tuning *tuning, const seedling_ground *map,
                                   rb_vec2 start, u64 seed, seedling_state *out);
@@ -69,5 +74,11 @@ bool seedling_save_store(const seedling_state *state, const seedling_ground *map
 
 /* How the last one went. */
 rb_file_write_state seedling_save_get_state(void);
+
+/*
+ * Whether it is time for another, `seconds` of play after the last: each minute, which is what a
+ * power cut takes away at the most; sooner after one that `failed`, as the disk may have room.
+ */
+bool seedling_save_is_due(f64 seconds, bool failed);
 
 #endif /* SEEDLING_SAVE_H */

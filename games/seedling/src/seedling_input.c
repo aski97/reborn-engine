@@ -413,18 +413,14 @@ void seedling_input_close(seedling_input *input) {
     input->screen = SEEDLING_SCREEN_GARDEN;
 }
 
-/* There is a garden to go on with. */
-static bool input_has_game(const seedling_input *input) {
-    return input->saved == SEEDLING_SAVED_GAME || input->saved == SEEDLING_SAVED_COPY;
-}
-
 void seedling_input_open_title(seedling_input *input, seedling_saved saved) {
     RB_ASSERT(input != NULL);
     input->screen = SEEDLING_SCREEN_TITLE;
     input->saved = saved;
     input->choice = (seedling_action){0};
     input->work = (seedling_work){0};
-    rb_ui_set_focus(&input->ui, input_has_game(input) ? RB_STRING("continue") : RB_STRING("new"));
+    rb_ui_set_focus(&input->ui,
+                    seedling_saved_has_game(saved) ? RB_STRING("continue") : RB_STRING("new"));
 }
 
 /* On the button that loses nothing. */
@@ -514,11 +510,13 @@ bool seedling_input_repeat(seedling_input *input, const seedling_state *state,
 
 /*
  * What the buttons over the garden did not take: Esc and a click beside their box close it,
- * the rest is lost. Not a click beside the pause, the title or what is opened from them: the one
- * that gives the window the focus again must not set the time going.
+ * the rest is lost. Not a held Esc: it would close at once the pause it has just opened. Not a
+ * click beside the pause, the title or what is opened from them: the one that gives the window the
+ * focus again must not set the time going.
  */
 static void input_leave(seedling_input *input, const rb_event *event, rb_rect box) {
-    bool escape = event->type == RB_EVENT_KEY_PRESSED && event->key.key == RB_KEY_ESCAPE;
+    bool escape = event->type == RB_EVENT_KEY_PRESSED && event->key.key == RB_KEY_ESCAPE &&
+                  !event->key.repeat;
     bool click = event->type == RB_EVENT_MOUSE_BUTTON_PRESSED &&
                  event->button.button == RB_MOUSE_BUTTON_LEFT &&
                  !rb_rect_contains(box, (rb_vec2){(f32)event->button.x, (f32)event->button.y});
@@ -576,7 +574,7 @@ static seedling_request input_press_button(seedling_input *input, u32 action,
         seedling_input_close(input);
         return (seedling_request){.type = SEEDLING_REQUEST_CONTINUE};
     case SEEDLING_PAGE_NEW:
-        if (input_has_game(input)) {
+        if (seedling_saved_has_game(input->saved)) {
             input_open_small(input, SEEDLING_SCREEN_CONFIRM);
             break;
         }
@@ -587,8 +585,8 @@ static seedling_request input_press_button(seedling_input *input, u32 action,
         return (seedling_request){.type = SEEDLING_REQUEST_NEW};
     case SEEDLING_PAGE_TITLE:
         return (seedling_request){.type = SEEDLING_REQUEST_TITLE};
-    case SEEDLING_PAGE_UNSAVED:
-        return (seedling_request){.type = SEEDLING_REQUEST_UNSAVED};
+    case SEEDLING_PAGE_LEAVE_UNSAVED:
+        return (seedling_request){.type = SEEDLING_REQUEST_LEAVE_UNSAVED};
     case SEEDLING_PAGE_QUIT:
         return (seedling_request){.type = SEEDLING_REQUEST_QUIT};
     case SEEDLING_PAGE_SETTINGS:
@@ -598,8 +596,8 @@ static seedling_request input_press_button(seedling_input *input, u32 action,
         break;
     case SEEDLING_PAGE_LANGUAGE:
         input->settings.language = seedling_texts_next_language(texts->all);
-        break;
-    case SEEDLING_PAGE_FULL:
+        return (seedling_request){.type = SEEDLING_REQUEST_LANGUAGE};
+    case SEEDLING_PAGE_FULLSCREEN:
         input->settings.fullscreen = !input->settings.fullscreen;
         break;
     case SEEDLING_PAGE_LEAVE:

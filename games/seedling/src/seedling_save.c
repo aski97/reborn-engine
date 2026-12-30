@@ -9,6 +9,7 @@
 #include <math.h>
 
 #include <reborn/core/assert.h>
+#include <reborn/core/clock.h>
 #include <reborn/core/log.h>
 
 #include "seedling_names.h"
@@ -16,6 +17,11 @@
 /* Under the saves root: <user data>/reborn/seedling/, or --save-dir. */
 #define SAVE_FILE RB_STRING("save.json")
 #define SAVE_COPY RB_STRING("save.backup.json")
+/* A save that could not be read, kept from the next one. */
+#define SAVE_UNREAD RB_STRING("save.unread.json")
+
+#define SAVE_SECONDS       60.0
+#define SAVE_RETRY_SECONDS 10.0
 
 /*
  * Written first in the file. It changes only when a key changes meaning: a
@@ -104,7 +110,7 @@ static void save_write_lots(rb_json_writer *writer, const seedling_ground *groun
 }
 
 /*
- * Four decimals of what goes from 0 to 1: a hundredth of a second of a plant's life. More would be
+ * Four decimals of what goes from 0 to 1: hundredths of a second of a plant's life. More would be
  * noise to read, and time in the step that saves. Never up: a plant about to ripen is not ripe.
  */
 static f32 save_part(f32 part) {
@@ -262,7 +268,8 @@ static void save_read_goods(const rb_json_value *root, seedling_state *out) {
 }
 
 /* False when it has no place there: outside the garden, or on what is not to be worked. */
-static bool save_read_cell(const rb_json_value *json, seedling_state *out) {
+static bool save_read_cell(const rb_json_value *json, const seedling_ground *map,
+                           seedling_state *out) {
     seedling_ground *ground = &out->ground;
     i64              x = rb_json_get_i64(rb_json_find(json, RB_STRING("x")), -1);
     i64              y = rb_json_get_i64(rb_json_find(json, RB_STRING("y")), -1);
@@ -273,6 +280,9 @@ static bool save_read_cell(const rb_json_value *json, seedling_state *out) {
     if (cell->solid || cell->closed) {
         return false;
     }
+    /* From the map's again: of a cell that comes twice, the two would mix. */
+    *cell = map->cells[(u32)y * ground->width + (u32)x];
+    cell->closed = false;
     if (cell->place == SEEDLING_PLACE_MEADOW) {
         cell->wild = rb_json_get_bool(rb_json_find(json, RB_STRING("wild_seeds")), false);
         return true;
@@ -319,19 +329,26 @@ bool seedling_save_read(const rb_json_value *root, const seedling_tuning *tuning
     }
     save_read_goods(root, out);
     /* The lots before their cells, and those before the farmer, who may stand on one. */
+    u32 lots_lost = 0;
     for (const rb_json_value *lot = rb_json_first(rb_json_find(root, RB_STRING("lots")));
          lot != NULL; lot = rb_json_next(lot)) {
         i64 x = rb_json_get_i64(rb_json_find(lot, RB_STRING("x")), 0);
         i64 y = rb_json_get_i64(rb_json_find(lot, RB_STRING("y")), 0);
         if (x < -(i64)map->width || x > (i64)map->width || y < -(i64)map->height ||
             y > (i64)map->height || !seedling_open_lot(out, (seedling_spot){(i32)x, (i32)y})) {
-            RB_LOG_WARN("Save: there is no lot to buy at %lld, %lld", (long long)x, (long long)y);
+            ++lots_lost;
         }
+        if (lots_lost > map->width * map->height) {
+            break; /* more than there can be: each takes a look at the whole garden */
+        }
+    }
+    if (lots_lost > 0) {
+        RB_LOG_WARN("Save: %u lots are not there to buy, left out", lots_lost);
     }
     u32 lost = 0;
     for (const rb_json_value *cell = rb_json_first(rb_json_find(root, RB_STRING("cells")));
          cell != NULL; cell = rb_json_next(cell)) {
-        lost += save_read_cell(cell, out) ? 0u : 1u;
+        lost += save_read_cell(cell, map, out) ? 0u : 1u;
     }
     if (lost > 0) {
         RB_LOG_WARN("Save: %u cells are not where the map has soil, left out", lost);
@@ -343,6 +360,10 @@ bool seedling_save_read(const rb_json_value *root, const seedling_tuning *tuning
 /* ============================================================================
  * Files
  * ========================================================================== */
+
+bool seedling_saved_has_game(seedling_saved saved) {
+    return saved == SEEDLING_SAVED_GAME || saved == SEEDLING_SAVED_COPY;
+}
 
 rb_string seedling_saved_name(seedling_saved saved) {
     switch (saved) {
@@ -365,13 +386,27 @@ typedef enum save_found {
     SAVE_FOUND_BAD, /* logged */
 } save_found;
 
-/* `bytes`, to be freed, only when it is good. */
+/* Another program may have it open for a moment: an antivirus, a copy to the cloud. */
+#define SAVE_OPEN_TRIES 5u
+#define SAVE_OPEN_PAUSE (200 * RB_NS_PER_MS)
+
+static bool save_open_file(rb_string path, rb_file_data *bytes) {
+    rb_file_read_desc file = {
+        .root = RB_FILE_ROOT_SAVES, .max_size = SEEDLING_SAVE_MAX, .optional = true};
+    for (u32 i = 1; !rb_file_read(path, &file, bytes); ++i) {
+        if (i == SAVE_OPEN_TRIES) {
+            return false;
+        }
+        rb_time_sleep(SAVE_OPEN_PAUSE);
+    }
+    return true;
+}
+
+/* `bytes`, to be freed, are there whenever the file could be opened, good or not. */
 static save_found save_read_file(rb_string path, const seedling_tuning *tuning,
                                  const seedling_ground *map, rb_vec2 start, u64 seed,
                                  seedling_state *out, rb_file_data *bytes) {
-    rb_file_read_desc file = {
-        .root = RB_FILE_ROOT_SAVES, .max_size = SEEDLING_SAVE_MAX, .optional = true};
-    if (!rb_file_read(path, &file, bytes)) {
+    if (!save_open_file(path, bytes)) {
         return SAVE_FOUND_BAD;
     }
     if (bytes->bytes == NULL) {
@@ -383,7 +418,6 @@ static save_found save_read_file(rb_string path, const seedling_tuning *tuning,
         doc != NULL && seedling_save_read(rb_json_get_root(doc), tuning, map, start, seed, out);
     rb_json_free(doc);
     if (!good) {
-        rb_file_data_free(bytes);
         return SAVE_FOUND_BAD;
     }
     RB_LOG_INFO("Save: money %u, %u lots, from \"" RB_STRING_FMT "\"", out->money, out->lots_bought,
@@ -396,18 +430,20 @@ seedling_saved seedling_save_load(const seedling_tuning *tuning, const seedling_
     RB_ASSERT(tuning != NULL && map != NULL && out != NULL);
     rb_file_data bytes;
     save_found   save = save_read_file(SAVE_FILE, tuning, map, start, seed, out, &bytes);
-    if (save == SAVE_FOUND_GOOD) {
-        /* Only of one that was read: a damaged one must not take the good copy's place. */
-        rb_file_write(SAVE_COPY, bytes.bytes, bytes.size,
+    if (bytes.bytes != NULL) {
+        /* One that was not read must not take the good copy's place. */
+        rb_file_write(save == SAVE_FOUND_GOOD ? SAVE_COPY : SAVE_UNREAD, bytes.bytes, bytes.size,
                       &(rb_file_write_desc){.root = RB_FILE_ROOT_SAVES, .background = true});
         rb_file_data_free(&bytes);
+    }
+    if (save == SAVE_FOUND_GOOD) {
         return SEEDLING_SAVED_GAME;
     }
     save_found copy = save_read_file(SAVE_COPY, tuning, map, start, seed, out, &bytes);
+    rb_file_data_free(&bytes);
     if (copy == SAVE_FOUND_GOOD) {
-        rb_file_data_free(&bytes);
-        RB_LOG_WARN("Save: \"" RB_STRING_FMT "\" is %s, its copy is used", RB_STRING_ARG(SAVE_FILE),
-                    save == SAVE_FOUND_NONE ? "not there" : "damaged");
+        RB_LOG_WARN("Save: \"" RB_STRING_FMT "\" %s, its copy is used", RB_STRING_ARG(SAVE_FILE),
+                    save == SAVE_FOUND_NONE ? "is not there" : "cannot be read");
         return SEEDLING_SAVED_COPY;
     }
     seedling_start(out, tuning, map, start, seed);
@@ -439,4 +475,8 @@ bool seedling_save_store(const seedling_state *state, const seedling_ground *map
 
 rb_file_write_state seedling_save_get_state(void) {
     return rb_file_get_write_state(SAVE_FILE, RB_FILE_ROOT_SAVES);
+}
+
+bool seedling_save_is_due(f64 seconds, bool failed) {
+    return seconds >= (failed ? SAVE_RETRY_SECONDS : SAVE_SECONDS);
 }

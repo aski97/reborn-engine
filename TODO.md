@@ -370,6 +370,8 @@ the editor.
       from the center so that zero is the center. The hands of Orbit's clock and the vectors hall's
       needle are placed by their middle, half their length away, worked out by hand; so is a turned
       object of a tile map, which Tiled turns about its top-left corner (the tile maps hall)
+- [ ] A rectangle without its border, the same on the four sides: Seedling's pages and the interface
+      hall (2.2) cut it a side at a time, five times over
 - [ ] A rectangle from the world to window pixels: `blink.state`, the sandbox and Seedling's menu
       convert two corners
 - [ ] The interface's unit from the window's width too: it comes from the height alone, so Blink

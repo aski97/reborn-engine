@@ -323,11 +323,17 @@ built on Seedling's real files.
 2. A page that stops the game: it cannot be missed; nothing is lost yet, and it would come back at
    each try.
 
+**BF. What becomes of the file that was not read**
+1. The next save takes its place: nothing more to keep; a good file, of a later version of the game,
+   is lost by opening an older one.
+2. It is kept beside the others as `save.unread.json`, the last one: one file more, which who helps
+   the player can look at.
+
 ## Decision
 **A3, B2, C2, D1, E1, F1, G1, H1, I1, J1, K1, L3, M2, N4, O1, P2, Q2, R2, S4, T2, U3, V1, W2,
 X3, Y4, Z2, AA2, AB4, AC2, AD2, AE1, AF2, AG2, AH4, AI2, AJ3, AK2, AL2, AM2, AN2, AO2, AP2, AQ2,
-AR2, AS2, AT3, AU2, AV2, AW2, AX2, AY1, AZ2, BA3, BB2, BC2,
-BD1, BE1.** The numbers are tuned with a whole game played in a test.
+AR2, AS2, AT3, AU2, AV2, AW2, AX2, AY1, AZ2, BA3, BB2, BC2, BD1, BE1, BF2.** The numbers are tuned
+with a whole game played in a test.
 
 - **The loop:** hoe a tile, plant, water, harvest, sell at the stall; the money buys seeds, tools,
   land. The watering can holds a few doses and is filled at the well. Wild seeds, carrots, appear in
@@ -534,9 +540,9 @@ BD1, BE1.** The numbers are tuned with a whole game played in a test.
   that nothing moves from one to the other. Q and E change tab from any row, as the arrows are for
   the wares. After a purchase the keys stay on the same button; when a ware has nothing more to buy
   they go to the tab, where a Space too many spends nothing.
-- **Signs**, in English as the rest of the game: over the stall and the shop, one that says whether the
-  stall is open, a board with what is sold, two posts along the path. Their letters are drawn in the
-  art, three pixels wide, not the interface's.
+- **Signs**, in English whatever the game's language: over the stall and the shop, one that says
+  whether the stall is open, a board with what is sold, two posts along the path. Their letters are
+  drawn in the art, three pixels wide, not the interface's.
 - **Water** is taken at any cell marked as a well: the pond in lot 3 is one, larger.
 - **The save:** the money, the seeds and the harvest carried, what is on the shelves, whether the
   stall is open and how large it is, the plants unlocked, the tools, the sprinklers and wells
@@ -544,7 +550,8 @@ BD1, BE1.** The numbers are tuned with a whole game played in a test.
   its plant or what is built there, by column and row: `{"x": 30, "y": 20, "hoed": true, "plant":
   "carrot", "grown": 0.4, "condition": "thirsty", "part": 0.13}`. Not the customers on the road, nor
   a job half way. What is missing is as in a new garden, and so is what cannot be: a count over the
-  most, a carrot in the wood. A file of a later version of the game is not read. It is written while
+  most, a carrot in the wood. A file of a later version of the game is not read, but kept (BF); one
+  that another program holds open is tried again for about a second. The save is written while
   playing, by the engine's thread, as the disk may take over 100 ms (ADR 0046); preparing it takes
   about 3 ms with 600 plants.
 - **The title:** the game's name grows from the soil letter after letter over the garden, where the

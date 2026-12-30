@@ -64,15 +64,15 @@ typedef enum seedling_screen {
     SEEDLING_SCREEN_TITLE_SETTINGS,
 } seedling_screen;
 
-/* Zeroed, nothing is held, the garden is on screen, nothing was chosen, the settings are theirs. */
+/* Zeroed, nothing is held, the garden is on screen, nothing chosen, the settings the defaults. */
 typedef struct seedling_input {
     seedling_settings settings;
 
     u32             held;    /* a bit per walking key */
     bool            pressed; /* one was, since the last step */
     seedling_screen screen;
-    seedling_saved  saved;   /* what the title has to go on with */
-    bool            unsaved; /* the last save failed: told over the garden until one does not */
+    seedling_saved  saved;       /* what the title has to go on with */
+    bool            save_failed; /* the last one: told over the garden until one does not */
     seedling_tab    shop_tab;
     f32             shop_scroll;    /* window pixels */
     u64             pressed_button; /* the page's button pressed last: its name, hashed */
@@ -100,9 +100,10 @@ typedef enum seedling_request_type {
     /* Of the title, whose page is closed, and of the pause: */
     SEEDLING_REQUEST_CONTINUE,
     SEEDLING_REQUEST_NEW,
-    SEEDLING_REQUEST_TITLE,   /* once the garden is saved */
-    SEEDLING_REQUEST_UNSAVED, /* the same without */
+    SEEDLING_REQUEST_TITLE,         /* once the garden is saved */
+    SEEDLING_REQUEST_LEAVE_UNSAVED, /* the same without */
     SEEDLING_REQUEST_QUIT,
+    SEEDLING_REQUEST_LANGUAGE, /* the texts in that of the settings, just chosen */
 } seedling_request_type;
 
 typedef struct seedling_request {

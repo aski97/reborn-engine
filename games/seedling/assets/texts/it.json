@@ -94,16 +94,16 @@
     "title.continue": "continua",
     "title.new": "nuovo giardino",
     "title.quit": "esci",
-    "title.says_copy": "L'ultimo salvataggio è rovinato: questo è quello prima.",
+    "title.says_copy": "L'ultimo salvataggio non si legge: questo è il precedente.",
     "title.says_lost": "Il giardino salvato non si legge. Uno nuovo ne prende il posto.",
     "confirm.says": "Il giardino che hai andrà perso, e ne comincia uno nuovo.",
     "confirm.replace": "ricomincia",
-    "confirm.leave": "tieni il mio",
+    "confirm.leave": "tieni il mio giardino",
     "pause.title": "Pausa",
     "pause.leave": "riprendi",
     "pause.to_title": "salva ed esci",
 
-    "unsaved.garden": "Il giardino non si salva: il disco è pieno?",
+    "unsaved.garden": "Il giardino non viene salvato: il disco è pieno?",
     "unsaved.says": "Il giardino non si può salvare: il disco è pieno?",
     "unsaved.retry": "riprova",
     "unsaved.leave": "esci senza salvare",
@@ -111,6 +111,6 @@
     "settings.open": "impostazioni",
     "settings.title": "Impostazioni",
     "settings.language": "lingua: italiano",
-    "settings.full": "schermo intero",
+    "settings.fullscreen": "schermo intero",
     "settings.leave": "indietro"
 }

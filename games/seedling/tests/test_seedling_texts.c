@@ -343,6 +343,21 @@ static void draw(scene *at, const seedling_input *input) {
     rb_renderer_end_frame(renderer);
 }
 
+/* Hours of play may be at stake: it is seen as long as the last save is a failed one. */
+RB_TEST(seedling_texts, a_garden_not_saved_is_told_over_it) {
+    static scene at;
+    static u8    memory[65536];
+    RB_REQUIRE(scene_start(&at, memory, sizeof(memory)));
+    seedling_input input = {0};
+    draw(&at, &input);
+    const u32 saved = rb_renderer_get_frame_counts(at.test.window.renderer).draws;
+    input.save_failed = true;
+    draw(&at, &input);
+    /* At least a shape for each letter. */
+    RB_EXPECT(rb_renderer_get_frame_counts(at.test.window.renderer).draws > saved + 30);
+    scene_end(&at);
+}
+
 /* Some texts are asked for only while drawing: a key misspelled there is in no other test. */
 RB_TEST(seedling_texts, what_is_drawn_asks_for_texts_that_are_there) {
     static scene at;

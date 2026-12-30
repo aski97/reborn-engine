@@ -139,7 +139,7 @@ names and paths included: how things are today is in the [feature pages](../feat
 | 0087 | [A font from an image: a grid of cells, each glyph as wide as its pixels](0087-a-font-from-an-image.md) | Accepted |
 | 0088 | [Text wrapped to a width: a copy with its lines, the text itself untouched](0088-text-wrapped-to-a-width.md) | Accepted |
 | 0090 | [Panels that scroll: a widget that holds the others](0090-panels-that-scroll.md) | Accepted |
-| 0091 | [Texts in several languages: a module, a JSON file for each](0091-texts-in-several-languages.md) | Proposed |
+| 0091 | [Texts in several languages: a module, a JSON file for each](0091-texts-in-several-languages.md) | Accepted |
 | 0092 | [The characters of a font from an image: listed in the order of their cells](0092-the-characters-of-a-font-from-an-image.md) | Accepted |
 | 0093 | [The system's language: all those the user reads, one at a time](0093-the-systems-language.md) | Accepted |
 

@@ -119,8 +119,8 @@
     "title.continue": "continue",
     "title.new": "new garden",
     "title.quit": "quit",
-    "@title.says_copy": "Over the buttons, three short lines at the most, as the other two: the last save is damaged, and the game goes on from the one before",
-    "title.says_copy": "The last save is damaged: here is the one before.",
+    "@title.says_copy": "Over the buttons, three short lines at the most, as the other two: the last save cannot be read, and the game goes on from the one before",
+    "title.says_copy": "The last save cannot be read: here is the one before.",
     "@title.says_lost": "Neither can be read: there is only a new garden to start",
     "title.says_lost": "The saved garden cannot be read. A new one takes its place.",
     "confirm.says": "The garden you have will be lost, and a new one begins.",
@@ -147,7 +147,7 @@
     "settings.title": "Settings",
     "@settings.language": "A button that goes to the next language: the name is this file's language, as it is written in it",
     "settings.language": "language: English",
-    "@settings.full": "A box to tick",
-    "settings.full": "full screen",
+    "@settings.fullscreen": "A box to tick",
+    "settings.fullscreen": "full screen",
     "settings.leave": "back"
 }

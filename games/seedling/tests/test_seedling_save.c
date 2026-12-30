@@ -87,6 +87,10 @@ static void played(seedling_state *state, const seedling_ground *map) {
     dead->hoed = true;
     dead->plant = SEEDLING_PLANT_CARROT;
     dead->dead = true;
+    seedling_cell *nearly = cell_at(state, 4, 5);
+    nearly->hoed = true;
+    nearly->plant = SEEDLING_PLANT_CARROT;
+    nearly->grown = 0.99996f;
     cell_at(state, 6, 5)->hoed = true;
     cell_at(state, 6, 5)->building = SEEDLING_BUILDING_WELL;
 }
@@ -148,6 +152,8 @@ RB_TEST(seedling_save, a_garden_comes_back_as_it_was) {
         RB_EXPECT(was->dead || was->plant == SEEDLING_PLANT_NONE ||
                   fabsf(is->dry - was->dry) < 1e-2f);
     }
+    /* About to ripen is not ripe. */
+    RB_EXPECT(seedling_get_condition(&TUNING, cell_at(&read, 4, 5)) != SEEDLING_CONDITION_RIPE);
 }
 
 /* The map's own cells are not in it: a new garden is a few lines. */
@@ -247,6 +253,25 @@ RB_TEST(seedling_save, what_cannot_be_is_brought_back_within_the_rules) {
     RB_EXPECT(seedling_get_condition(&TUNING, cell_at(&read, 4, 5)) == SEEDLING_CONDITION_THIRSTY);
 }
 
+/* The last one counts, whole: a plant in soil not hoed, or with a well on it, cannot be. */
+RB_TEST(seedling_save, a_cell_that_comes_twice_is_not_a_mix) {
+    static seedling_state read;
+    RB_EXPECT(read_with(RB_STRING("{\"version\": 1, \"cells\": ["
+                                  "{\"x\": 4, \"y\": 4, \"hoed\": true, \"plant\": \"carrot\"},"
+                                  "{\"x\": 4, \"y\": 4},"
+                                  "{\"x\": 5, \"y\": 4, \"hoed\": true, \"plant\": \"carrot\"},"
+                                  "{\"x\": 5, \"y\": 4, \"hoed\": true, \"building\": \"well\"}]}"),
+                        &TUNING, &read));
+    RB_EXPECT(!cell_at(&read, 4, 4)->hoed && cell_at(&read, 4, 4)->plant == SEEDLING_PLANT_NONE);
+    RB_EXPECT(cell_at(&read, 5, 4)->building == SEEDLING_BUILDING_WELL);
+    RB_EXPECT(cell_at(&read, 5, 4)->plant == SEEDLING_PLANT_NONE);
+}
+
+RB_TEST(seedling_save, a_minute_between_two_or_less_after_a_failure) {
+    RB_EXPECT(!seedling_save_is_due(59.9, false) && seedling_save_is_due(60.0, false));
+    RB_EXPECT(!seedling_save_is_due(9.9, true) && seedling_save_is_due(10.0, true));
+}
+
 /* ============================================================================
  * The file and its copy
  * ========================================================================== */
@@ -256,7 +281,7 @@ RB_TEST(seedling_save, what_cannot_be_is_brought_back_within_the_rules) {
 
 /* What an earlier run left there is removed. */
 static void saves_begin(rb_string folder) {
-    static const char *const FILES[] = {"save.json", "save.backup.json"};
+    static const char *const FILES[] = {"save.json", "save.backup.json", "save.unread.json"};
     RB_EXPECT(rb_file_set_saves_dir(folder));
     for (u32 i = 0; i < RB_ARRAY_COUNT(FILES); ++i) {
         char path[128];
@@ -301,6 +326,25 @@ RB_TEST(seedling_save, a_damaged_save_leaves_the_one_before_it) {
     put_file(RB_STRING("save.backup.json"), RB_STRING("not a save"));
     RB_EXPECT(load(&read) == SEEDLING_SAVED_LOST);
     RB_EXPECT_EQ_UINT(read.money, 0);
+}
+
+/* It may be a good one, of a later version: the next save must not be the end of it. */
+RB_TEST(seedling_save, a_save_not_read_is_kept_aside) {
+    static seedling_state state;
+    static seedling_state read;
+    saves_begin(RB_STRING(SAVES "_unread"));
+    seedling_ground map = the_map();
+    played(&state, &map);
+    const rb_string later = RB_STRING("{\"version\": 2, \"money\": 700}");
+    put_file(RB_STRING("save.json"), later);
+    RB_EXPECT(load(&read) == SEEDLING_SAVED_LOST);
+    RB_EXPECT(seedling_save_store(&state, &map, true));
+    RB_EXPECT(load(&read) == SEEDLING_SAVED_GAME);
+    rb_file_data kept;
+    RB_REQUIRE(rb_file_read(RB_STRING("save.unread.json"),
+                            &(rb_file_read_desc){.root = RB_FILE_ROOT_SAVES}, &kept));
+    RB_EXPECT(rb_string_equals(rb_file_data_get_text(&kept), later));
+    rb_file_data_free(&kept);
 }
 
 /* As large as a garden can be: every cell planted, all of it in the file. */

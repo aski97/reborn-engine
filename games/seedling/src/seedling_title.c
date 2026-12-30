@@ -138,7 +138,7 @@ static f32 title_grown(f64 time, f64 from) {
 }
 
 /* In pixels of the art. The letters stand in the bed, which covers their feet. */
-#define TITLE_LETTERS_LEFT   4.0f
+#define TITLE_LETTERS_LEFT   9.0f
 #define TITLE_LETTERS_FEET   36.0f
 #define TITLE_SPROUT_LETTER  5u
 #define TITLE_SPROUT_IN_FOOT 1.0f

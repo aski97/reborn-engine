@@ -82,7 +82,8 @@ RB_TEST(seedling_title, clouds_never_jump_in_sight) {
 
 /* All underground at first; then up, in their order, and never out of the logo's room. */
 RB_TEST(seedling_title, the_letters_grow_one_after_the_other) {
-    f32 last = 0.0f;
+    const f32 left = seedling_title_get_piece(0, 60.0).rect.x;
+    f32       last = 0.0f;
     for (u32 i = 0; i < SEEDLING_TITLE_PIECES; ++i) {
         RB_EXPECT_NEAR(seedling_title_get_piece(i, 0.0).rect.height, 0.0f, 1e-3f);
         seedling_title_piece piece = seedling_title_get_piece(i, 60.0);
@@ -92,7 +93,7 @@ RB_TEST(seedling_title, the_letters_grow_one_after_the_other) {
             last = piece.rect.x + piece.rect.width;
         }
     }
-    RB_EXPECT(last <= SEEDLING_PAGE_LOGO_WIDTH);
+    RB_EXPECT_NEAR(last, SEEDLING_PAGE_LOGO_WIDTH - left, 1e-3f); /* in the middle */
     for (f64 time = 0.0; time < 8.0; time += DT) {
         for (u32 i = 0; i < SEEDLING_TITLE_PIECES; ++i) {
             rb_rect rect = seedling_title_get_piece(i, time).rect;
