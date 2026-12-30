@@ -876,6 +876,8 @@ input.tap escape
 step 2
 input.tap escape
 step 2
+# On the disk before the picture: the pause says so
+seedling.save
 seedling.state
 screen.capture italian_pause.png
 input.tap enter

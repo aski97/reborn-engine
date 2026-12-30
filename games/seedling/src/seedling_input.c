@@ -356,7 +356,10 @@ bool seedling_input_page(const seedling_input *input, const seedling_state *stat
         seedling_page_make_shop(state, &layout, input->shop_tab, input->shop_scroll, texts, out);
         return true;
     case SEEDLING_SCREEN_PAUSE:
-        seedling_page_make_pause(&layout, texts, out);
+        seedling_page_make_pause(input->saved         ? RB_STRING("pause.saved")
+                                 : input->save_failed ? RB_STRING("pause.not_saved")
+                                                      : RB_STRING("pause.saving"),
+                                 &layout, texts, out);
         return true;
     case SEEDLING_SCREEN_UNSAVED:
         seedling_page_make_unsaved(&layout, texts, out);

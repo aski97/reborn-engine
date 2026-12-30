@@ -235,7 +235,7 @@ Seedling's shop and a settings page in each game
         what it closes
   - [x] A sale that is seen to be one: what was earned, on the customer and beside the money, and
         what the customer carries away
-  - [ ] The garden saved, told to the player: today only a save that failed is
+  - [x] The garden saved, told to the player: a sign in a corner, and in words in the pause
   - [ ] The window left but still in sight, another program over a part of it: a check box in the
         settings, whether the game pauses, on at the start. Minimized it always does
 - [ ] Sounds, and music in the background, once the rest is there: the first game with music (see

@@ -122,6 +122,9 @@
     "confirm.leave": "tieni il mio giardino",
     "pause.title": "Pausa",
     "pause.leave": "riprendi",
+    "pause.saving": "Salvo il giardino...",
+    "pause.saved": "Il giardino è salvato.",
+    "pause.not_saved": "Giardino non salvato!",
     "pause.to_title": "salva ed esci",
 
     "story.open": "la storia",

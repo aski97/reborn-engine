@@ -647,6 +647,8 @@ The numbers are tuned with a whole game played in a test.
   Its four lines are in the pause too, a page of their own.
 - **The pause** opens with Esc, and when the window loses the focus or is minimized: plants would die
   while nobody looks. A click beside it does not close it: it may be the one that comes back.
+- **A garden saved** is told by a disk in a corner, for a moment, once the system has it written; words
+  every minute would tire. The pause says it in words: it is where who wants to stop looks.
 - **A save that fails** is told over the garden, and tried again after ten seconds of play instead of
   a minute. "Save and leave" writes before it leaves: refused, it asks whether to try again or leave
   without; the garden then stays in memory, to go on with, and closing the game tries once more. A

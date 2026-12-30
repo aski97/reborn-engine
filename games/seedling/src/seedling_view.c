@@ -65,6 +65,7 @@ void seedling_view_start_at(seedling_view *view, const seedling_state *state, rb
     view->ready = 1.0f;
     view->bubble = (seedling_bubble){0};
     view->gain = (seedling_gain){0};
+    view->saved = false;
     view->time = 0.0;
 }
 

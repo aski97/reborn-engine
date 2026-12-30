@@ -46,7 +46,8 @@ typedef struct seedling_view {
     f32             ready; /* how much it runs after what it looks at: from 0, let go, to 1 */
     seedling_bubble bubble;
     seedling_gain   gain;
-    f64             time; /* seconds of the steps run: the wind's and the water's */
+    bool            saved; /* the garden just was, on the disk: the game's to set */
+    f64             time;  /* seconds of the steps run: the wind's and the water's */
     /*
      * How much the stall is as it was before anybody opened it again, from 0 to 1: under the
      * title of who has no garden yet, and in the opening scene. The game's to set.

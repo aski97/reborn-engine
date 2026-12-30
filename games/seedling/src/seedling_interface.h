@@ -75,9 +75,9 @@ u32 seedling_interface_get_goods(const seedling_state *state, const seedling_inp
  * top left, what the farmer carries at the bottom; a page, the menu, or in a corner what
  * Space would do, what is missing for it, the job under way, or why the last thing asked was
  * refused, as long as the bubble of `view` lasts; under the money what was just earned; at the top
- * `hint`, if it is not NONE; under the money, that the garden is not being saved. On the title
- * screen its page alone, under the game's name as it is at `title_time`. Only inside the game's
- * `render`.
+ * right the sign that the garden was just saved; at the top `hint`, if it is not NONE; under the
+ * money, that the garden is not being saved. On the title screen its page alone, under the game's
+ * name as it is at `title_time`. Only inside the game's `render`.
  */
 void seedling_interface_draw(const seedling_art *art, const seedling_view *view, seedling_hint hint,
                              const seedling_people *previous, const seedling_state *state,

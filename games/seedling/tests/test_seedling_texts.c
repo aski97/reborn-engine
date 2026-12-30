@@ -247,6 +247,8 @@ static void expect_pages_around_fit(scene *at) {
         {.screen = SEEDLING_SCREEN_GARDENS, .save_failed = true},
         {.screen = SEEDLING_SCREEN_CONFIRM},
         {.screen = SEEDLING_SCREEN_PAUSE},
+        {.screen = SEEDLING_SCREEN_PAUSE, .saved = true},
+        {.screen = SEEDLING_SCREEN_PAUSE, .save_failed = true},
         {.screen = SEEDLING_SCREEN_SETTINGS},
         {.screen = SEEDLING_SCREEN_UNSAVED},
         {.screen = SEEDLING_SCREEN_STORY},
@@ -365,7 +367,7 @@ RB_TEST(seedling_texts, every_text_fits_its_place_in_every_language) {
 /* The interface as it is now, on the null renderer. */
 static void draw_with(scene *at, const seedling_input *input, seedling_hint hint) {
     static const seedling_people previous;
-    const seedling_view          view = {.gain = {.time_left = 1.0f, .coins = 28}};
+    const seedling_view          view = {.saved = true, .gain = {.time_left = 1.0f, .coins = 28}};
     rb_renderer                 *renderer = at->test.window.renderer;
     rb_camera2d camera = rb_camera2d_make((rb_vec2){160.0f, 90.0f}, (rb_vec2){320.0f, 180.0f});
     rb_arena_reset(&at->frame);

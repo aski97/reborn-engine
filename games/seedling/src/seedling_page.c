@@ -352,8 +352,10 @@ void seedling_page_make_confirm(u32 slot, const rb_ui_layout *layout, const seed
         BUTTONS, RB_ARRAY_COUNT(BUTTONS), layout, texts, out);
 }
 
-void seedling_page_make_pause(const rb_ui_layout *layout, const seedling_texts *texts,
-                              seedling_page *out) {
+#define PAUSE_WORDS_HEIGHT 12.0f /* a line */
+
+void seedling_page_make_pause(rb_string says, const rb_ui_layout *layout,
+                              const seedling_texts *texts, seedling_page *out) {
     static const around_button BUTTONS[] = {
         {.name = RB_STRING("leave"),
          .action = SEEDLING_PAGE_LEAVE,
@@ -367,8 +369,13 @@ void seedling_page_make_pause(const rb_ui_layout *layout, const seedling_texts *
          .key = RB_STRING("pause.to_title")},
     };
     RB_ASSERT(layout != NULL && texts != NULL && out != NULL);
-    around_make_over_garden(RB_STRING("pause.title"), RB_STRING_NONE, BUTTONS,
-                            RB_ARRAY_COUNT(BUTTONS), layout, texts, out);
+    const u32 count = RB_ARRAY_COUNT(BUTTONS);
+    rb_rect   inside =
+        page_begin(layout, seedling_text(texts, RB_STRING("pause.title")), AROUND_WIDTH,
+                   PAUSE_WORDS_HEIGHT + PAGE_GAP + around_height(RB_STRING_NONE, count), out);
+    out->says = seedling_text(texts, says);
+    out->words = rb_ui_layout_cut(layout, &inside, RB_UI_SIDE_TOP, PAUSE_WORDS_HEIGHT, PAGE_GAP);
+    around_fill(inside, RB_STRING_NONE, BUTTONS, count, texts, out);
 }
 
 void seedling_page_make_unsaved(const rb_ui_layout *layout, const seedling_texts *texts,

@@ -319,6 +319,22 @@ static rb_rect interface_draw_hint(const seedling_art *art, seedling_hint hint, 
     return box;
 }
 
+/* The garden is on the disk: a sign alone, in a corner, as it comes every minute. */
+static void interface_draw_saved(const seedling_art *art, const rb_ui_layout *layout,
+                                 rb_renderer *renderer) {
+    const rb_rect box =
+        rb_ui_layout_rect(layout, RB_UI_ANCHOR_TOP_RIGHT, INTERFACE_EDGE, INTERFACE_EDGE,
+                          INTERFACE_BOX_HEIGHT, INTERFACE_BOX_HEIGHT);
+    const rb_rect source = SEEDLING_PIECES[SEEDLING_PIECE_SAVED].source;
+    const rb_vec2 size = {source.width * layout->unit, source.height * layout->unit};
+    const rb_vec2 middle = rb_rect_center(box);
+    seedling_art_draw_piece(art, SEEDLING_PIECE_PANEL_PAPER, box, layout->unit, renderer);
+    seedling_art_draw_piece(
+        art, SEEDLING_PIECE_SAVED,
+        (rb_rect){middle.x - size.x * 0.5f, middle.y - size.y * 0.5f, size.x, size.y}, 1.0f,
+        renderer);
+}
+
 static bool interface_overlaps(rb_rect a, rb_rect b) {
     return a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height &&
            b.y < a.y + a.height;
@@ -702,6 +718,9 @@ void seedling_interface_draw(const seedling_art *art, const seedling_view *view,
     if (hint != SEEDLING_HINT_NONE) {
         words[word_count++] =
             interface_draw_hint(art, hint, input->save_failed, purse, &layout, texts, renderer);
+    }
+    if (view->saved) {
+        interface_draw_saved(art, &layout, renderer);
     }
     if (view->gain.time_left > 0.0f) {
         interface_draw_gain(art, &view->gain, words, word_count, &layout, texts, renderer);

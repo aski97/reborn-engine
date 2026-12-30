@@ -77,6 +77,7 @@ typedef struct seedling_input {
     u32             slot;        /* of the garden played, or that the title goes on with */
     u32             asked_slot;  /* the one a new garden is about to take */
     bool            save_failed; /* the last one: told over the garden until one does not */
+    bool            saved;       /* the last one asked for is on the disk: what the pause says */
     bool            scene_held;  /* the opening scene waits: the window was left */
     seedling_tab    shop_tab;
     f32             shop_scroll;    /* window pixels */

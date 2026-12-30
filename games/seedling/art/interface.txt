@@ -168,6 +168,19 @@ HHHyyHHy
 .HHHHHy.
 ..Hyyy..
 
+; The garden saved: a disk, with its shutter and its label.
+= saved outline 1
+oOaAnAOOu.
+OOaAnAOOuu
+OOaAnAOOOu
+OOnnnnOOOu
+OOOOOOOOOu
+OcccccccOu
+OceeeeccOu
+OcccccccOu
+OceeecccOu
+uCCCCCCCuU
+
 ; The setting that is on or off, at the right of its words. The tick is in the leaves' green.
 = check_box outline 1
 eCCCCCCe

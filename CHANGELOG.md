@@ -164,7 +164,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   fits its place. The commands, the names in their replies, the log and the signs painted in the
   garden stay in English.
 - Seedling: the garden is saved in `save_1.json`, by itself: each minute of play, when the pause opens
-  and on leaving. A plant is as far as it was even when a new version changes the numbers. If the file
+  and on leaving; a sign in a corner says when it was, and the pause in words. A plant is as far as it was even when a new version changes the numbers. If the file
   cannot be read the game goes on with the one of the run before, `save_1.backup.json`, and says so;
   the one not read is kept as `save_1.unread.json`.
 - Seedling: three gardens, each in a slot with its own files: a page from the title shows their coins

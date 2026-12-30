@@ -79,6 +79,7 @@ static void game_note_save(seedling_game *game, bool ok) {
         RB_LOG_INFO("Save: the garden is saved again");
     }
     game->input.save_failed = !ok;
+    game->input.saved = ok;
 }
 
 /* To the disk before it returns when it is to `wait`, which may take a while. */
@@ -87,6 +88,7 @@ static bool game_save(seedling_game *game, bool wait) {
     bool ok =
         seedling_save_store(game->input.slot, &game->rules, &game->hints, &game->ground, wait);
     game->save_waiting = ok && !wait;
+    game->input.saved = false;
     if (!game->save_waiting) {
         game_note_save(game, ok);
     }
@@ -137,6 +139,7 @@ static void game_make_new(seedling_game *game, u64 seed) {
     const seedling_tuning tuning = game->rules.tuning;
     seedling_start(&game->rules, &tuning, &game->ground, game->map.start, seed);
     game->hints = (seedling_hints){0};
+    game->input.saved = false;
     RB_LOG_INFO("Seed: %llu", (unsigned long long)seed);
 }
 
@@ -167,6 +170,7 @@ static seedling_saved game_load(seedling_game *game, u32 slot) {
     /* How the last save went was of the garden that was there. */
     game->save_waiting = false;
     game->input.save_failed = false;
+    game->input.saved = false;
     return saved;
 }
 
@@ -979,6 +983,9 @@ static void game_update_hints(seedling_game *game, const seedling_events *events
     }
 }
 
+/* How long the sign of a garden saved is shown. */
+#define GAME_SAVED_SECONDS 2.5
+
 static void game_update(void *state, rb_app *app, f64 dt) {
     seedling_game *game = state;
     game_follow_save(game);
@@ -1017,6 +1024,8 @@ static void game_update(void *state, rb_app *app, f64 dt) {
     if (seedling_save_is_due(game->save_time, game->input.save_failed)) {
         game_save(game, false);
     }
+    /* Counted from when it was asked for: how soon the disk answers does not move its end. */
+    game->view.saved = game->input.saved && game->save_time < GAME_SAVED_SECONDS;
 }
 
 static void game_render(void *state, rb_app *app, f64 alpha) {

@@ -134,10 +134,10 @@ void seedling_page_make_confirm(u32 slot, const rb_ui_layout *layout, const seed
 
 /*
  * The pause's: "leave" goes back to the garden, "settings", "story", "title" saves it and
- * leaves it.
+ * leaves it. `says` is the key of what it tells of the garden's save, made as it opens.
  */
-void seedling_page_make_pause(const rb_ui_layout *layout, const seedling_texts *texts,
-                              seedling_page *out);
+void seedling_page_make_pause(rb_string says, const rb_ui_layout *layout,
+                              const seedling_texts *texts, seedling_page *out);
 
 /*
  * In the pause's place when the garden could not be saved before leaving it: "title" tries again,

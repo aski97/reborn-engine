@@ -161,6 +161,10 @@
     "@pause.title": "On the board over the page, with a capital",
     "pause.title": "Pause",
     "pause.leave": "resume",
+    "@pause.saving": "A short line, as the next two: for a moment, as the pause opens",
+    "pause.saving": "Saving the garden...",
+    "pause.saved": "The garden is saved.",
+    "pause.not_saved": "The garden is not saved!",
     "@pause.to_title": "The garden is saved, then the title screen",
     "pause.to_title": "save and leave",
 
