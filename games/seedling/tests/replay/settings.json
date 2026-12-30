@@ -1,5 +1,6 @@
 {
   "version": 1,
   "language": "it",
-  "fullscreen": false
+  "fullscreen": false,
+  "slot": 2
 }

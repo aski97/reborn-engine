@@ -216,6 +216,7 @@ Seedling's shop and a settings page in each game
   - [x] The garden saved by itself, a copy for when the file is damaged; read with other numbers, a
         plant is as far as it was
   - [x] A title over the player's own garden, alive; a new garden asked twice; the pause
+  - [x] Three gardens, each in its slot: one can be begun without losing another
 - [x] Settings, from the title and the pause: the language, the system's until one is chosen; the full
       screen
 - [x] A save that failed (a full disk) told to the player, not only to the log: the outcome of a file

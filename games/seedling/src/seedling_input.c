@@ -138,6 +138,8 @@ rb_string seedling_screen_name(seedling_screen screen) {
         return RB_STRING("pause");
     case SEEDLING_SCREEN_TITLE:
         return RB_STRING("title");
+    case SEEDLING_SCREEN_GARDENS:
+        return RB_STRING("gardens");
     case SEEDLING_SCREEN_CONFIRM:
         return RB_STRING("confirm");
     case SEEDLING_SCREEN_SETTINGS:
@@ -154,8 +156,8 @@ rb_string seedling_screen_name(seedling_screen screen) {
 }
 
 bool seedling_screen_is_title(seedling_screen screen) {
-    return screen == SEEDLING_SCREEN_TITLE || screen == SEEDLING_SCREEN_CONFIRM ||
-           screen == SEEDLING_SCREEN_TITLE_SETTINGS;
+    return screen == SEEDLING_SCREEN_TITLE || screen == SEEDLING_SCREEN_GARDENS ||
+           screen == SEEDLING_SCREEN_CONFIRM || screen == SEEDLING_SCREEN_TITLE_SETTINGS;
 }
 
 bool seedling_screen_is_played(seedling_screen screen) {
@@ -360,10 +362,15 @@ bool seedling_input_page(const seedling_input *input, const seedling_state *stat
         seedling_page_make_unsaved(&layout, texts, out);
         return true;
     case SEEDLING_SCREEN_TITLE:
-        seedling_page_make_title(input->saved, &layout, texts, out);
+        seedling_page_make_title(input->slots, input->slot, input->settings.slot, &layout, texts,
+                                 out);
+        return true;
+    case SEEDLING_SCREEN_GARDENS:
+        seedling_page_make_gardens(input->slots, input->slot, input->save_failed, &layout, texts,
+                                   out);
         return true;
     case SEEDLING_SCREEN_CONFIRM:
-        seedling_page_make_confirm(&layout, texts, out);
+        seedling_page_make_confirm(input->asked_slot, &layout, texts, out);
         return true;
     case SEEDLING_SCREEN_SETTINGS:
     case SEEDLING_SCREEN_TITLE_SETTINGS:
@@ -425,19 +432,20 @@ void seedling_input_close(seedling_input *input) {
     input->screen = SEEDLING_SCREEN_GARDEN;
 }
 
-void seedling_input_open_title(seedling_input *input, seedling_saved saved) {
+void seedling_input_open_title(seedling_input *input) {
     RB_ASSERT(input != NULL);
     input->screen = SEEDLING_SCREEN_TITLE;
-    input->saved = saved;
     input->choice = (seedling_action){0};
     input->work = (seedling_work){0};
-    rb_ui_set_focus(&input->ui,
-                    seedling_saved_has_game(saved) ? RB_STRING("continue") : RB_STRING("new"));
+    rb_ui_set_focus(&input->ui, seedling_saved_has_game(input->slots[input->slot].saved)
+                                    ? RB_STRING("continue")
+                                    : RB_STRING("new"));
 }
 
 void seedling_input_open_scene(seedling_input *input) {
     RB_ASSERT(input != NULL);
     input->screen = SEEDLING_SCREEN_SCENE;
+    input->scene_held = false;
 }
 
 /* On the button that loses nothing. */
@@ -452,11 +460,19 @@ void seedling_input_open_unsaved(seedling_input *input) {
     rb_ui_set_focus(&input->ui, RB_STRING("title"));
 }
 
+void seedling_input_open_gardens(seedling_input *input, u32 slot) {
+    RB_ASSERT(input != NULL);
+    input->screen = SEEDLING_SCREEN_GARDENS;
+    rb_ui_set_focus(&input->ui, seedling_page_get_slot(slot)); /* not on what loses it */
+}
+
 /* Out of what is on screen, to what it was opened from; out of the title only its buttons go. */
 static void input_go_back(seedling_input *input) {
     if (input->screen == SEEDLING_SCREEN_CONFIRM) {
+        seedling_input_open_gardens(input, input->asked_slot);
+    } else if (input->screen == SEEDLING_SCREEN_GARDENS) {
         input->screen = SEEDLING_SCREEN_TITLE;
-        rb_ui_set_focus(&input->ui, RB_STRING("new"));
+        rb_ui_set_focus(&input->ui, RB_STRING("gardens"));
     } else if (seedling_screen_is_settings(input->screen)) {
         input->screen = input->screen == SEEDLING_SCREEN_SETTINGS ? SEEDLING_SCREEN_PAUSE
                                                                   : SEEDLING_SCREEN_TITLE;
@@ -587,23 +603,38 @@ static bool input_turn_tab(seedling_input *input, const rb_event *event, const s
     return true;
 }
 
+/* A slot's button: its garden, or a new one; asked first when the slot has or had another. */
+static seedling_request input_press_slot(seedling_input *input, u32 slot, bool restart) {
+    const seedling_saved saved = input->slots[slot].saved;
+    if (restart || saved == SEEDLING_SAVED_LOST) {
+        input->asked_slot = slot;
+        input_open_small(input, SEEDLING_SCREEN_CONFIRM);
+        return (seedling_request){0};
+    }
+    return (seedling_request){.type = seedling_saved_has_game(saved) ? SEEDLING_REQUEST_CONTINUE
+                                                                     : SEEDLING_REQUEST_NEW,
+                              .slot = slot};
+}
+
 /* A button that is no order: of the pages around the game, a tab, or the one that leaves. */
 static seedling_request input_press_button(seedling_input *input, u32 action,
                                            const seedling_texts *texts) {
+    if (action >= SEEDLING_PAGE_SLOT && action < SEEDLING_PAGE_SLOT + SEEDLING_SLOT_COUNT) {
+        return input_press_slot(input, action - SEEDLING_PAGE_SLOT, false);
+    }
+    if (action >= SEEDLING_PAGE_RESTART && action < SEEDLING_PAGE_RESTART + SEEDLING_SLOT_COUNT) {
+        return input_press_slot(input, action - SEEDLING_PAGE_RESTART, true);
+    }
     switch (action) {
     case SEEDLING_PAGE_CONTINUE:
-        seedling_input_close(input);
-        return (seedling_request){.type = SEEDLING_REQUEST_CONTINUE};
+        return (seedling_request){.type = SEEDLING_REQUEST_CONTINUE, .slot = input->slot};
     case SEEDLING_PAGE_NEW:
-        if (seedling_saved_has_game(input->saved)) {
-            input_open_small(input, SEEDLING_SCREEN_CONFIRM);
-            break;
-        }
-        seedling_input_close(input);
-        return (seedling_request){.type = SEEDLING_REQUEST_NEW};
+        return input_press_slot(input, input->slot, false);
     case SEEDLING_PAGE_REPLACE:
-        seedling_input_close(input);
-        return (seedling_request){.type = SEEDLING_REQUEST_NEW};
+        return (seedling_request){.type = SEEDLING_REQUEST_NEW, .slot = input->asked_slot};
+    case SEEDLING_PAGE_GARDENS:
+        seedling_input_open_gardens(input, input->slot);
+        break;
     case SEEDLING_PAGE_TITLE:
         return (seedling_request){.type = SEEDLING_REQUEST_TITLE};
     case SEEDLING_PAGE_LEAVE_UNSAVED:
@@ -724,6 +755,13 @@ static seedling_request input_garden_event(seedling_input *input, const rb_event
 /* The walking keys are followed: one still down when the scene ends sets the farmer going. */
 static seedling_request input_scene_event(seedling_input *input, const rb_event *event) {
     rb_ui_handle_event(&input->ui, &(rb_ui_list){0}, event);
+    /* Nobody misses a part of it, nor finds the garden after it played with nobody there. */
+    if (event->type == RB_EVENT_WINDOW_FOCUS_LOST || event->type == RB_EVENT_WINDOW_MINIMIZED) {
+        input->scene_held = true;
+    } else if (event->type == RB_EVENT_WINDOW_FOCUS_GAINED ||
+               event->type == RB_EVENT_WINDOW_RESTORED) {
+        input->scene_held = false;
+    }
     if (event->type != RB_EVENT_KEY_PRESSED) {
         return (seedling_request){0};
     }

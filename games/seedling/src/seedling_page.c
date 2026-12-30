@@ -11,7 +11,6 @@
 #include <reborn/core/assert.h>
 
 #include "seedling_names.h"
-#include "seedling_scene.h"
 
 /* In units. The border is of the wood, the title's board covers part of it. */
 #define PAGE_BORDER        12.0f
@@ -141,15 +140,20 @@ static f32 around_height(rb_string says, u32 count) {
     return words + (f32)count * (PAGE_BUTTON_HEIGHT + PAGE_GAP) - PAGE_GAP;
 }
 
+/* What the page says, if anything, at the top of `inside`, which loses it. */
+static void around_add_words(rb_rect *inside, rb_string says, seedling_page *out) {
+    if (says.length > 0) {
+        out->says = says;
+        out->words =
+            rb_ui_layout_cut(&out->layout, inside, RB_UI_SIDE_TOP, AROUND_WORDS_HEIGHT, PAGE_GAP);
+    }
+}
+
 /* What it says, if anything, then its buttons one under the other. */
 static void around_fill(rb_rect inside, rb_string says, const around_button *buttons, u32 count,
                         const seedling_texts *texts, seedling_page *out) {
     const rb_ui_layout *layout = &out->layout;
-    if (says.length > 0) {
-        out->says = says;
-        out->words =
-            rb_ui_layout_cut(layout, &inside, RB_UI_SIDE_TOP, AROUND_WORDS_HEIGHT, PAGE_GAP);
-    }
+    around_add_words(&inside, says, out);
     for (u32 i = 0; i < count; ++i) {
         rb_rect rect =
             rb_ui_layout_cut(layout, &inside, RB_UI_SIDE_TOP, PAGE_BUTTON_HEIGHT, PAGE_GAP);
@@ -163,13 +167,11 @@ static void around_fill(rb_rect inside, rb_string says, const around_button *but
 }
 
 /*
- * The game's name over the page, the two in the middle of the window. A pixel of it is two units,
- * or one where they would not fit.
+ * The game's name over the page, `width` by `height` units inside its border, the two in the
+ * middle of the window. A pixel of it is two units, or one where they would not fit.
  */
-static void around_make_under_logo(rb_string says, const around_button *buttons, u32 count,
-                                   const rb_ui_layout *layout, const seedling_texts *texts,
-                                   seedling_page *out) {
-    const f32 height = around_height(says, count);
+static rb_rect around_begin_under_logo(const rb_ui_layout *layout, f32 width, f32 height,
+                                       seedling_page *out) {
     const f32 box = height + 2.0f * PAGE_BORDER;
     const f32 room = floorf(layout->window.y / layout->unit) - 2.0f * PAGE_EDGE;
     const f32 scale = box + PAGE_GAP + 2.0f * SEEDLING_PAGE_LOGO_HEIGHT <= room ? 2.0f : 1.0f;
@@ -180,11 +182,18 @@ static void around_make_under_logo(rb_string says, const around_button *buttons,
     out->logo = rb_ui_layout_rect(layout, RB_UI_ANCHOR_TOP, 0.0f, top,
                                   SEEDLING_PAGE_LOGO_WIDTH * scale, logo);
     out->box = rb_ui_layout_rect(layout, RB_UI_ANCHOR_TOP, 0.0f, top + logo + PAGE_GAP,
-                                 AROUND_WIDTH + 2.0f * PAGE_BORDER, box);
+                                 width + 2.0f * PAGE_BORDER, box);
     rb_rect inside = out->box;
     for (rb_ui_side side = RB_UI_SIDE_LEFT; side <= RB_UI_SIDE_BOTTOM; ++side) {
         rb_ui_layout_cut(layout, &inside, side, PAGE_BORDER, 0.0f);
     }
+    return inside;
+}
+
+static void around_make_under_logo(rb_string says, const around_button *buttons, u32 count,
+                                   const rb_ui_layout *layout, const seedling_texts *texts,
+                                   seedling_page *out) {
+    rb_rect inside = around_begin_under_logo(layout, AROUND_WIDTH, around_height(says, count), out);
     around_fill(inside, says, buttons, count, texts, out);
 }
 
@@ -197,29 +206,134 @@ static void around_make_over_garden(rb_string title, rb_string says, const aroun
     around_fill(inside, says, buttons, count, texts, out);
 }
 
-void seedling_page_make_title(seedling_saved saved, const rb_ui_layout *layout,
-                              const seedling_texts *texts, seedling_page *out) {
-    static const around_button BUTTONS[] = {
-        {.name = RB_STRING("continue"),
-         .action = SEEDLING_PAGE_CONTINUE,
-         .key = RB_STRING("title.continue")},
-        {.name = RB_STRING("new"), .action = SEEDLING_PAGE_NEW, .key = RB_STRING("title.new")},
-        {.name = RB_STRING("settings"),
-         .action = SEEDLING_PAGE_SETTINGS,
-         .key = RB_STRING("settings.open")},
-        {.name = RB_STRING("quit"), .action = SEEDLING_PAGE_QUIT, .key = RB_STRING("title.quit")},
-    };
+/* What became of a save that could not be read; the one played last comes before the title's. */
+static rb_string title_says(const seedling_slot *slots, u32 slot, u32 last,
+                            const seedling_texts *texts) {
+    const u32 lost = slots[last].saved == SEEDLING_SAVED_LOST ? last : slot;
+    if (slots[lost].saved == SEEDLING_SAVED_LOST) {
+        return seedling_text_number(texts,
+                                    seedling_saved_has_game(slots[slot].saved)
+                                        ? RB_STRING("title.says_other")
+                                        : RB_STRING("title.says_lost"),
+                                    RB_STRING("slot"), lost + 1u);
+    }
+    return slots[slot].saved == SEEDLING_SAVED_COPY
+               ? seedling_text(texts, RB_STRING("title.says_copy"))
+               : RB_STRING_NONE;
+}
+
+void seedling_page_make_title(const seedling_slot *slots, u32 slot, u32 last,
+                              const rb_ui_layout *layout, const seedling_texts *texts,
+                              seedling_page *out) {
+    static const around_button CONTINUE = {.name = RB_STRING("continue"),
+                                           .action = SEEDLING_PAGE_CONTINUE,
+                                           .key = RB_STRING("title.continue")};
+    static const around_button NEW = {
+        .name = RB_STRING("new"), .action = SEEDLING_PAGE_NEW, .key = RB_STRING("title.new")};
+    static const around_button GARDENS = {.name = RB_STRING("gardens"),
+                                          .action = SEEDLING_PAGE_GARDENS,
+                                          .key = RB_STRING("title.gardens")};
+    static const around_button SETTINGS = {.name = RB_STRING("settings"),
+                                           .action = SEEDLING_PAGE_SETTINGS,
+                                           .key = RB_STRING("settings.open")};
+    static const around_button QUIT = {
+        .name = RB_STRING("quit"), .action = SEEDLING_PAGE_QUIT, .key = RB_STRING("title.quit")};
+    RB_ASSERT(slots != NULL && slot < SEEDLING_SLOT_COUNT && last < SEEDLING_SLOT_COUNT);
     RB_ASSERT(layout != NULL && texts != NULL && out != NULL);
-    rb_string says =
-        saved == SEEDLING_SAVED_COPY   ? seedling_text(texts, RB_STRING("title.says_copy"))
-        : saved == SEEDLING_SAVED_LOST ? seedling_text(texts, RB_STRING("title.says_lost"))
-                                       : RB_STRING_NONE;
-    u32 first = seedling_saved_has_game(saved) ? 0u : 1u;
-    around_make_under_logo(says, &BUTTONS[first], RB_ARRAY_COUNT(BUTTONS) - first, layout, texts,
+    bool any = false;
+    for (u32 i = 0; i < SEEDLING_SLOT_COUNT; ++i) {
+        any = any || slots[i].saved != SEEDLING_SAVED_NOTHING;
+    }
+    around_button buttons[4];
+    u32           count = 0;
+    buttons[count++] = seedling_saved_has_game(slots[slot].saved) ? CONTINUE : NEW;
+    if (any) {
+        buttons[count++] = GARDENS;
+    }
+    buttons[count++] = SETTINGS;
+    buttons[count++] = QUIT;
+    around_make_under_logo(title_says(slots, slot, last, texts), buttons, count, layout, texts,
                            out);
 }
 
-void seedling_page_make_confirm(const rb_ui_layout *layout, const seedling_texts *texts,
+/* In units: a slot's button, and the one beside it. */
+#define GARDENS_SLOT_WIDTH    190.0f
+#define GARDENS_RESTART_WIDTH 76.0f
+#define GARDENS_WIDTH         (GARDENS_SLOT_WIDTH + PAGE_GAP + GARDENS_RESTART_WIDTH)
+
+/* What a slot's button says: the garden it has, or that it has none. */
+static rb_string gardens_label(const seedling_slot *slot, u32 number, const seedling_texts *texts) {
+    const rb_localization_arg args[] = {{.name = RB_STRING("slot"), .number = number},
+                                        {.name = RB_STRING("money"), .number = slot->money},
+                                        {.name = RB_STRING("lots"), .number = slot->lots}};
+    if (seedling_saved_has_game(slot->saved)) {
+        return seedling_text_with(texts,
+                                  slot->saved == SEEDLING_SAVED_COPY ? RB_STRING("gardens.copy")
+                                                                     : RB_STRING("gardens.slot"),
+                                  args, RB_ARRAY_COUNT(args));
+    }
+    return seedling_text_with(texts,
+                              slot->saved == SEEDLING_SAVED_LOST ? RB_STRING("gardens.lost")
+                                                                 : RB_STRING("gardens.empty"),
+                              args, 1);
+}
+
+static rb_string gardens_says(const seedling_slot *slots, u32 slot, bool unsaved,
+                              const seedling_texts *texts) {
+    if (unsaved) {
+        return seedling_text_number(texts, RB_STRING("gardens.says_unsaved"), RB_STRING("slot"),
+                                    slot + 1u);
+    }
+    for (u32 i = 0; i < SEEDLING_SLOT_COUNT; ++i) {
+        if (slots[i].saved == SEEDLING_SAVED_COPY) {
+            return seedling_text(texts, RB_STRING("gardens.says_copy"));
+        }
+    }
+    return RB_STRING_NONE;
+}
+
+/* The gardens' page: the widgets of a slot. */
+static const struct {
+    rb_string slot;
+    rb_string restart;
+} GARDENS_NAMES[SEEDLING_SLOT_COUNT] = {
+    {RB_STRING("slot_1"), RB_STRING("restart_1")},
+    {RB_STRING("slot_2"), RB_STRING("restart_2")},
+    {RB_STRING("slot_3"), RB_STRING("restart_3")},
+};
+
+rb_string seedling_page_get_slot(u32 slot) {
+    RB_ASSERT(slot < SEEDLING_SLOT_COUNT);
+    return GARDENS_NAMES[slot].slot;
+}
+
+void seedling_page_make_gardens(const seedling_slot *slots, u32 slot, bool unsaved,
+                                const rb_ui_layout *layout, const seedling_texts *texts,
+                                seedling_page *out) {
+    RB_ASSERT(slots != NULL && slot < SEEDLING_SLOT_COUNT);
+    RB_ASSERT(layout != NULL && texts != NULL && out != NULL);
+    const rb_string says = gardens_says(slots, slot, unsaved, texts);
+    rb_rect inside = around_begin_under_logo(layout, GARDENS_WIDTH,
+                                             around_height(says, SEEDLING_SLOT_COUNT + 1u), out);
+    around_add_words(&inside, says, out);
+    for (u32 i = 0; i < SEEDLING_SLOT_COUNT; ++i) {
+        rb_rect row =
+            rb_ui_layout_cut(layout, &inside, RB_UI_SIDE_TOP, PAGE_BUTTON_HEIGHT, PAGE_GAP);
+        rb_rect left =
+            rb_ui_layout_cut(layout, &row, RB_UI_SIDE_LEFT, GARDENS_SLOT_WIDTH, PAGE_GAP);
+        rb_ui_list_add_button(&out->list, left, GARDENS_NAMES[i].slot, SEEDLING_PAGE_SLOT + i)
+            ->label = gardens_label(&slots[i], i + 1u, texts);
+        if (seedling_saved_has_game(slots[i].saved)) {
+            rb_ui_list_add_button(&out->list, row, GARDENS_NAMES[i].restart,
+                                  SEEDLING_PAGE_RESTART + i)
+                ->label = seedling_text(texts, RB_STRING("gardens.restart"));
+        }
+    }
+    rb_ui_list_add_button(&out->list, inside, RB_STRING("leave"), SEEDLING_PAGE_LEAVE)->label =
+        seedling_text(texts, RB_STRING("settings.leave"));
+}
+
+void seedling_page_make_confirm(u32 slot, const rb_ui_layout *layout, const seedling_texts *texts,
                                 seedling_page *out) {
     static const around_button BUTTONS[] = {
         {.name = RB_STRING("replace"),
@@ -230,8 +344,9 @@ void seedling_page_make_confirm(const rb_ui_layout *layout, const seedling_texts
          .key = RB_STRING("confirm.leave")},
     };
     RB_ASSERT(layout != NULL && texts != NULL && out != NULL);
-    around_make_under_logo(seedling_text(texts, RB_STRING("confirm.says")), BUTTONS,
-                           RB_ARRAY_COUNT(BUTTONS), layout, texts, out);
+    around_make_under_logo(
+        seedling_text_number(texts, RB_STRING("confirm.says"), RB_STRING("slot"), slot + 1u),
+        BUTTONS, RB_ARRAY_COUNT(BUTTONS), layout, texts, out);
 }
 
 void seedling_page_make_pause(const rb_ui_layout *layout, const seedling_texts *texts,
@@ -299,6 +414,22 @@ void seedling_page_make_settings(const seedling_settings *settings, bool titled,
 #define STORY_WIDTH        250.0f
 #define STORY_WORDS_HEIGHT 72.0f
 
+rb_string seedling_line_words(seedling_line line, const seedling_tuning *tuning,
+                              const seedling_texts *texts) {
+    static const rb_string KEYS[SEEDLING_LINE_COUNT] = {
+        [SEEDLING_LINE_CLOSED] = RB_STRING("story.closed"),
+        [SEEDLING_LINE_SLOW] = RB_STRING("story.slow"),
+        [SEEDLING_LINE_STAY] = RB_STRING("story.stay"),
+        [SEEDLING_LINE_START] = RB_STRING("story.start"),
+    };
+    RB_ASSERT(line < SEEDLING_LINE_COUNT && tuning != NULL && texts != NULL);
+    if (line == SEEDLING_LINE_START) {
+        return seedling_text_number(texts, KEYS[line], RB_STRING("count"),
+                                    tuning->plants[SEEDLING_PLANT_CARROT].start_seeds);
+    }
+    return seedling_text(texts, KEYS[line]);
+}
+
 void seedling_page_make_story(const seedling_tuning *tuning, const rb_ui_layout *layout,
                               const seedling_texts *texts, seedling_page *out) {
     RB_ASSERT(tuning != NULL && layout != NULL && texts != NULL && out != NULL);
@@ -306,7 +437,7 @@ void seedling_page_make_story(const seedling_tuning *tuning, const rb_ui_layout 
                                 STORY_WORDS_HEIGHT + PAGE_GAP + PAGE_BUTTON_HEIGHT, out);
     out->words = rb_ui_layout_cut(layout, &inside, RB_UI_SIDE_TOP, STORY_WORDS_HEIGHT, PAGE_GAP);
     for (u32 line = 0; line < SEEDLING_LINE_COUNT; ++line) {
-        rb_string words = seedling_scene_words((seedling_line)line, tuning, texts);
+        rb_string words = seedling_line_words((seedling_line)line, tuning, texts);
         out->says = line == 0 ? words
                               : rb_string_format(texts->frame, RB_STRING_FMT "\n" RB_STRING_FMT,
                                                  RB_STRING_ARG(out->says), RB_STRING_ARG(words));

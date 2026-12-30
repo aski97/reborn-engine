@@ -1,0 +1,52 @@
+{
+  "version": 1,
+  "money": 0,
+  "farmer": {
+    "x": 599.2008,
+    "y": 227,
+    "facing": "up"
+  },
+  "water": 8,
+  "tools": {
+    "can": 1,
+    "axe": 0,
+    "pickaxe": 0,
+    "scythe": 0
+  },
+  "seeds": {
+    "carrot": 6,
+    "tulip": 5,
+    "pumpkin": 0
+  },
+  "harvest": {
+    "carrot": 5,
+    "tulip": 0,
+    "pumpkin": 0
+  },
+  "buildings": {
+    "sprinkler": 1,
+    "well": 0
+  },
+  "unlocked": {
+    "carrot": true,
+    "tulip": true,
+    "pumpkin": false
+  },
+  "stall": {
+    "level": 1,
+    "open": false,
+    "shelves": {
+      "carrot": 0,
+      "tulip": 0,
+      "pumpkin": 0
+    }
+  },
+  "lots": [],
+  "cells": [
+    {
+      "x": 32,
+      "y": 16,
+      "hoed": true
+    }
+  ]
+}

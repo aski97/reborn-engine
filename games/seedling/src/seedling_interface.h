@@ -5,7 +5,7 @@
 
 /*
  * What Seedling draws over the garden, in the window: what the farmer has, what Space would
- * do, the menu, the pages of the stall and of the shop, what the customers say in words. It
+ * do, the menu, the pages, what the customers say in words, what the opening scene tells. It
  * reads the rules' state and never changes it, as seedling_view.h, which draws the garden.
  */
 #ifndef SEEDLING_INTERFACE_H

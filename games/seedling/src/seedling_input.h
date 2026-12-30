@@ -17,12 +17,12 @@
  * Space only fills the can. Held, it goes on with the same work at each new cell that
  * takes it. At the stall and at the shop both open its page; in the shop's, Q and E
  * change the tab from wherever the focus is. Esc in the garden opens the pause, as does the
- * window that loses the focus or is minimized; in the opening scene Esc and Space skip it. The
- * player's settings are changed here, on their page and, for the whole screen, with F11 anywhere:
- * the game does what they say. Where something is missing, as the tool for a tree, or the land is
- * not the farmer's, they ask for it all the same: the rules refuse, and the player is told why.
- * During a job neither key begins anything. The menu's widgets are here, the pages' in
- * seedling_page.h, the look of both in seedling_interface.h.
+ * window that loses the focus or is minimized; in the opening scene, which waits for that window,
+ * Esc and Space skip it. The player's settings are changed here, on their page and, for the whole
+ * screen, with F11 anywhere: the game does what they say. Where something is missing, as the tool
+ * for a tree, or the land is not the farmer's, they ask for it all the same: the rules refuse, and
+ * the player is told why. During a job neither key begins anything. The menu's widgets are here,
+ * the pages' in seedling_page.h, the look of both in seedling_interface.h.
  */
 #ifndef SEEDLING_INPUT_H
 #define SEEDLING_INPUT_H
@@ -58,8 +58,9 @@ typedef enum seedling_screen {
     SEEDLING_SCREEN_SETTINGS, /* from the pause */
     SEEDLING_SCREEN_STORY,    /* from the pause too */
     SEEDLING_SCREEN_UNSAVED,  /* the garden was to be left, and could not be saved */
-    /* No garden is played, seedling_screen_is_title: */
+    /* No garden is played; seedling_screen_is_title for all but the last: */
     SEEDLING_SCREEN_TITLE,
+    SEEDLING_SCREEN_GARDENS, /* one for each slot */
     SEEDLING_SCREEN_CONFIRM, /* a new garden in place of the one there is */
     SEEDLING_SCREEN_TITLE_SETTINGS,
     SEEDLING_SCREEN_SCENE, /* a new garden's, before it is played: seedling_scene.h */
@@ -72,8 +73,11 @@ typedef struct seedling_input {
     u32             held;    /* a bit per walking key */
     bool            pressed; /* one was, since the last step */
     seedling_screen screen;
-    seedling_saved  saved;       /* what the title has to go on with */
+    seedling_slot   slots[SEEDLING_SLOT_COUNT]; /* as they were last found or left */
+    u32             slot;        /* of the garden played, or that the title goes on with */
+    u32             asked_slot;  /* the one a new garden is about to take */
     bool            save_failed; /* the last one: told over the garden until one does not */
+    bool            scene_held;  /* the opening scene waits: the window was left */
     seedling_tab    shop_tab;
     f32             shop_scroll;    /* window pixels */
     u64             pressed_button; /* the page's button pressed last: its name, hashed */
@@ -98,9 +102,9 @@ typedef enum seedling_request_type {
     SEEDLING_REQUEST_NONE,
     SEEDLING_REQUEST_ACTION, /* for the next step, which may refuse it */
     SEEDLING_REQUEST_ORDER,  /* at once: time stands still. It may be too dear */
-    /* Of the title, whose page is closed, and of the pause: */
-    SEEDLING_REQUEST_CONTINUE,
-    SEEDLING_REQUEST_NEW,
+    /* Of the title and the pause, whose page stays until the game goes on: */
+    SEEDLING_REQUEST_CONTINUE,      /* with the garden of `slot` */
+    SEEDLING_REQUEST_NEW,           /* in `slot` */
     SEEDLING_REQUEST_TITLE,         /* once the garden is saved */
     SEEDLING_REQUEST_LEAVE_UNSAVED, /* the same without */
     SEEDLING_REQUEST_QUIT,
@@ -112,6 +116,7 @@ typedef struct seedling_request {
     seedling_request_type type;
     seedling_action       action;
     seedling_order        order;
+    u32                   slot;
 } seedling_request;
 
 /*
@@ -147,8 +152,11 @@ void seedling_input_settle(seedling_input *input, const seedling_state *state,
 /* The garden on screen again, whatever was over it. */
 void seedling_input_close(seedling_input *input);
 
-/* The title on screen, with what there is to go on with; nothing of the last game is chosen. */
-void seedling_input_open_title(seedling_input *input, seedling_saved saved);
+/* The title on screen, to go on with `slot`; nothing of the last game is chosen. */
+void seedling_input_open_title(seedling_input *input);
+
+/* The page of the gardens on screen, on `slot`. */
+void seedling_input_open_gardens(seedling_input *input, u32 slot);
 
 /* The opening scene on screen. */
 void seedling_input_open_scene(seedling_input *input);

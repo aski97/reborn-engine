@@ -11,7 +11,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   CMake; the engine includes none, as the sources' rules check. The first is `Reborn::Tilemap`
   (ADR 0075).
 - Tests: a replay session can have files of its own in `tests/replay/assets/`, played in place of
-  the game's: Seedling's has its numbers, so tuning the game asks for no new reference.
+  the game's: Seedling's has its numbers, so tuning the game asks for no new reference. Those in
+  `tests/replay/saves/` are in the player's folder from the start.
 - Core: `rb_system_get_language` (`<reborn/core/system.h>`), the languages the user of the computer
   reads, from the one preferred: `it-IT`, then the others (ADR 0093).
 - Log: every line of the file has the `frame` and the `step` it was written in, the numbers of the
@@ -160,15 +161,19 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   `assets/texts/`, a file for each language, and the tests check that none is missing and that each
   fits its place. The commands, the names in their replies, the log and the signs painted in the
   garden stay in English.
-- Seedling: the garden is saved in `save.json`, by itself: each minute of play, when the pause opens and
-  on leaving. A plant is as far as it was even when a new version changes the numbers. If the file
-  cannot be read the game goes on with the one of the run before, `save.backup.json`, and says so; the
-  one not read is kept as `save.unread.json`.
+- Seedling: the garden is saved in `save_1.json`, by itself: each minute of play, when the pause opens
+  and on leaving. A plant is as far as it was even when a new version changes the numbers. If the file
+  cannot be read the game goes on with the one of the run before, `save_1.backup.json`, and says so;
+  the one not read is kept as `save_1.unread.json`.
+- Seedling: three gardens, each in a slot with its own files: a page from the title shows their coins
+  and lots, plays one, begins another where there is none, or in the place of one, asked twice. The title
+  goes on with the one played last.
 - Seedling: a title screen over the player's own garden: the name grows from the soil letter after
   letter, the camera goes slowly around, people pass on the road, butterflies fly, clouds cast their
-  shadow. It continues the garden or begins another, asked twice when one would be lost.
+  shadow. It continues the garden, or begins the first.
 - Seedling: a new garden begins with a short scene: a stall shut for years, that people still slow down
-  for, and the farmer who opens it again. Space or Esc skips it, and the pause has its words.
+  for, and the farmer who gives it back its colors. It waits while the window is left, Space or Esc
+  skips it, and the pause has its words.
   `seedling.scene <seed>` plays it.
 - Seedling: a pause, with Esc or when the window loses the focus or is minimized.
 - Seedling: a garden the disk refuses to save is told to the player, until a save succeeds: it is tried
@@ -177,7 +182,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 - Seedling: commands `seedling.state`, `seedling.garden` (the cells worked, with wild seeds or an
   obstacle, in an area if asked), `seedling.restart <seed>`, `seedling.give <plant> <count>`,
   `seedling.tool <can|axe|pickaxe|scythe> <level>` (0: none), `seedling.building <sprinkler|well>
-  <count>`, `seedling.money <coins>`, `seedling.save` and `seedling.load`, `seedling.retune` (the
+  <count>`, `seedling.money <coins>`, `seedling.save` and `seedling.load [1|2|3]`, `seedling.retune` (the
   numbers read again, the garden left as it is).
 - Sandbox: the text hall (2.1) shows a font from an image too: a line with accents, and its atlas.
 - Sandbox: the quads hall draws two pieces of a sheet from a PNG file; T changes its filter too.

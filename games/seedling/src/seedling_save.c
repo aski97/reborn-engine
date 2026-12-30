@@ -14,11 +14,16 @@
 
 #include "seedling_names.h"
 
-/* Under the saves root: <user data>/reborn/seedling/, or --save-dir. */
-#define SAVE_FILE RB_STRING("save.json")
-#define SAVE_COPY RB_STRING("save.backup.json")
-/* A save that could not be read, kept from the next one. */
-#define SAVE_UNREAD RB_STRING("save.unread.json")
+/* A slot's files, under the saves root: <user data>/reborn/seedling/, or --save-dir. */
+static const struct {
+    rb_string save;
+    rb_string copy;
+    rb_string unread; /* a save that could not be read, kept from the next one */
+} SAVE_FILES[SEEDLING_SLOT_COUNT] = {
+    {RB_STRING("save_1.json"), RB_STRING("save_1.backup.json"), RB_STRING("save_1.unread.json")},
+    {RB_STRING("save_2.json"), RB_STRING("save_2.backup.json"), RB_STRING("save_2.unread.json")},
+    {RB_STRING("save_3.json"), RB_STRING("save_3.backup.json"), RB_STRING("save_3.unread.json")},
+};
 
 #define SAVE_SECONDS       60.0
 #define SAVE_RETRY_SECONDS 10.0
@@ -379,6 +384,27 @@ rb_string seedling_saved_name(seedling_saved saved) {
     return RB_STRING("unknown");
 }
 
+seedling_slot seedling_slot_describe(seedling_saved saved, const seedling_state *state) {
+    RB_ASSERT(state != NULL);
+    if (!seedling_saved_has_game(saved)) {
+        return (seedling_slot){.saved = saved};
+    }
+    return (seedling_slot){.saved = saved, .money = state->money, .lots = state->lots_bought + 1};
+}
+
+u32 seedling_slot_choose(const seedling_slot *slots, u32 last) {
+    RB_ASSERT(slots != NULL && last < SEEDLING_SLOT_COUNT);
+    if (seedling_saved_has_game(slots[last].saved)) {
+        return last;
+    }
+    for (u32 slot = 0; slot < SEEDLING_SLOT_COUNT; ++slot) {
+        if (seedling_saved_has_game(slots[slot].saved)) {
+            return slot;
+        }
+    }
+    return last;
+}
+
 /* How a file was found. */
 typedef enum save_found {
     SAVE_FOUND_NONE,
@@ -425,56 +451,63 @@ static save_found save_read_file(rb_string path, const seedling_tuning *tuning,
     return SAVE_FOUND_GOOD;
 }
 
-seedling_saved seedling_save_load(const seedling_tuning *tuning, const seedling_ground *map,
-                                  rb_vec2 start, u64 seed, seedling_state *out) {
-    RB_ASSERT(tuning != NULL && map != NULL && out != NULL);
-    rb_file_data bytes;
-    save_found   save = save_read_file(SAVE_FILE, tuning, map, start, seed, out, &bytes);
+seedling_saved seedling_save_load(u32 slot, const seedling_tuning *tuning,
+                                  const seedling_ground *map, rb_vec2 start, u64 seed,
+                                  seedling_state *out) {
+    RB_ASSERT(slot < SEEDLING_SLOT_COUNT && tuning != NULL && map != NULL && out != NULL);
+    const rb_string file = SAVE_FILES[slot].save;
+    rb_file_data    bytes;
+    save_found      save = save_read_file(file, tuning, map, start, seed, out, &bytes);
     if (bytes.bytes != NULL) {
         /* One that was not read must not take the good copy's place. */
-        rb_file_write(save == SAVE_FOUND_GOOD ? SAVE_COPY : SAVE_UNREAD, bytes.bytes, bytes.size,
+        rb_file_write(save == SAVE_FOUND_GOOD ? SAVE_FILES[slot].copy : SAVE_FILES[slot].unread,
+                      bytes.bytes, bytes.size,
                       &(rb_file_write_desc){.root = RB_FILE_ROOT_SAVES, .background = true});
         rb_file_data_free(&bytes);
     }
     if (save == SAVE_FOUND_GOOD) {
         return SEEDLING_SAVED_GAME;
     }
-    save_found copy = save_read_file(SAVE_COPY, tuning, map, start, seed, out, &bytes);
+    save_found copy = save_read_file(SAVE_FILES[slot].copy, tuning, map, start, seed, out, &bytes);
     rb_file_data_free(&bytes);
     if (copy == SAVE_FOUND_GOOD) {
-        RB_LOG_WARN("Save: \"" RB_STRING_FMT "\" %s, its copy is used", RB_STRING_ARG(SAVE_FILE),
+        RB_LOG_WARN("Save: \"" RB_STRING_FMT "\" %s, its copy is used", RB_STRING_ARG(file),
                     save == SAVE_FOUND_NONE ? "is not there" : "cannot be read");
         return SEEDLING_SAVED_COPY;
     }
     seedling_start(out, tuning, map, start, seed);
     if (save == SAVE_FOUND_NONE && copy == SAVE_FOUND_NONE) {
-        RB_LOG_INFO("Save: none yet, a first run");
+        RB_LOG_INFO("Save: no \"" RB_STRING_FMT "\" yet", RB_STRING_ARG(file));
         return SEEDLING_SAVED_NOTHING;
     }
     return SEEDLING_SAVED_LOST;
 }
 
-bool seedling_save_store(const seedling_state *state, const seedling_ground *map, bool wait) {
+bool seedling_save_store(u32 slot, const seedling_state *state, const seedling_ground *map,
+                         bool wait) {
+    RB_ASSERT(slot < SEEDLING_SLOT_COUNT);
+    const rb_string file = SAVE_FILES[slot].save;
     rb_json_writer *writer = rb_json_writer_create(
         &(rb_json_writer_desc){.capacity = SEEDLING_SAVE_MAX, .pretty = true});
     if (writer == NULL) {
-        RB_LOG_ERROR("Save: no memory to write \"" RB_STRING_FMT "\"", RB_STRING_ARG(SAVE_FILE));
+        RB_LOG_ERROR("Save: no memory to write \"" RB_STRING_FMT "\"", RB_STRING_ARG(file));
         return false;
     }
     seedling_save_write(state, map, writer);
     /* In the background the farmer walks on while the disk takes its time. */
     bool ok = rb_json_write_file(
-        writer, SAVE_FILE, &(rb_file_write_desc){.root = RB_FILE_ROOT_SAVES, .background = !wait});
+        writer, file, &(rb_file_write_desc){.root = RB_FILE_ROOT_SAVES, .background = !wait});
     rb_json_writer_destroy(writer);
     if (ok) {
         RB_LOG_INFO("Save: money %u, %u lots, to \"" RB_STRING_FMT "\"", state->money,
-                    state->lots_bought, RB_STRING_ARG(SAVE_FILE));
+                    state->lots_bought, RB_STRING_ARG(file));
     }
     return ok;
 }
 
-rb_file_write_state seedling_save_get_state(void) {
-    return rb_file_get_write_state(SAVE_FILE, RB_FILE_ROOT_SAVES);
+rb_file_write_state seedling_save_get_state(u32 slot) {
+    RB_ASSERT(slot < SEEDLING_SLOT_COUNT);
+    return rb_file_get_write_state(SAVE_FILES[slot].save, RB_FILE_ROOT_SAVES);
 }
 
 bool seedling_save_is_due(f64 seconds, bool failed) {

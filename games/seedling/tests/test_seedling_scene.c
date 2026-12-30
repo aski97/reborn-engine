@@ -11,6 +11,8 @@
 #include "seedling_scene.h"
 
 #define DT (1.0f / 60.0f)
+/* World units of the road in the window: 1280x720. */
+#define SEEN 320.0f
 
 /* 64x48 cells with a road, as the game's map. */
 static const seedling_state *garden(void) {
@@ -31,7 +33,7 @@ RB_TEST(seedling_scene, it_tells_its_lines_in_their_order) {
     f32            seconds[SEEDLING_LINE_COUNT] = {0};
     u32            last = 0;
     f32            time = 0.0f;
-    seedling_scene_start(&scene, garden());
+    seedling_scene_start(&scene, garden(), SEEN);
     do {
         RB_REQUIRE((u32)scene.line < SEEDLING_LINE_COUNT);
         RB_EXPECT((u32)scene.line == last || (u32)scene.line == last + 1);
@@ -51,7 +53,7 @@ RB_TEST(seedling_scene, it_tells_its_lines_in_their_order) {
 RB_TEST(seedling_scene, it_ends_as_the_garden_begins) {
     const seedling_state *state = garden();
     seedling_scene        scene;
-    seedling_scene_start(&scene, state);
+    seedling_scene_start(&scene, state, SEEN);
     RB_EXPECT_NEAR(scene.stall_age, 1.0f, 0.0f);
     while (seedling_scene_update(&scene, DT)) {
     }
@@ -67,7 +69,7 @@ RB_TEST(seedling_scene, it_ends_as_the_garden_begins) {
 
 RB_TEST(seedling_scene, nobody_jumps) {
     seedling_scene scene;
-    seedling_scene_start(&scene, garden());
+    seedling_scene_start(&scene, garden(), SEEN);
     seedling_people last = seedling_scene_people(&scene);
     f32             age = scene.stall_age;
     RB_EXPECT_NEAR(seedling_scene_darkness(&scene), 1.0f, 0.0f);
@@ -88,7 +90,7 @@ RB_TEST(seedling_scene, the_elder_looks_and_the_farmer_works) {
     seedling_scene        scene;
     u32                   looked = 0;
     u32                   worked = 0;
-    seedling_scene_start(&scene, state);
+    seedling_scene_start(&scene, state, SEEN);
     while (seedling_scene_update(&scene, DT)) {
         seedling_people          people = seedling_scene_people(&scene);
         const seedling_customer *elder = &people.customers[0];
@@ -113,10 +115,32 @@ RB_TEST(seedling_scene, long_steps_reach_the_end_too) {
     const seedling_state *state = garden();
     seedling_scene        scene;
     u32                   steps = 0;
-    seedling_scene_start(&scene, state);
+    seedling_scene_start(&scene, state, SEEN);
     while (seedling_scene_update(&scene, 100.0f) && steps < 100) {
         ++steps;
     }
     RB_EXPECT(steps < 20);
     RB_EXPECT_NEAR(seedling_scene_people(&scene).farmer.position.x, state->farmer.position.x, 0.0f);
+}
+
+/* Who comes and goes does it out of sight, however wide the window: 16:9, 950x530, 32:9. */
+RB_TEST(seedling_scene, nobody_appears_in_a_wide_window) {
+    const f32 half_body = 16.0f;
+    const f32 seen[] = {320.0f, 475.0f, 640.0f};
+    for (u32 i = 0; i < RB_ARRAY_COUNT(seen); ++i) {
+        seedling_scene scene;
+        seedling_scene_start(&scene, garden(), seen[i]);
+        const f32       edge = seen[i] * 0.5f + half_body;
+        seedling_people people = seedling_scene_people(&scene);
+        RB_EXPECT(people.farmer.position.x - scene.camera.x >= edge);
+        RB_EXPECT(scene.camera.x - people.customers[0].x >= edge);
+        f32 elder = 0.0f;
+        while (seedling_scene_update(&scene, DT)) {
+            people = seedling_scene_people(&scene);
+            if (people.customers[0].x > 0.0f) {
+                elder = people.customers[0].x;
+            }
+        }
+        RB_EXPECT(elder - scene.camera.x >= edge);
+    }
 }

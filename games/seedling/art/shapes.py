@@ -386,7 +386,7 @@ def tall_grass(c, palette, x, floor, heights):
 def stall(palette, closed=False, abandoned=False):
     """Three cells wide, its sign over the awning. Its shelves are empty: the game draws what is on
     them. Closed, the awning is rolled up and boards cover them. Abandoned, which is closed too, it
-    has lost its colors and a board, and the weeds have grown up to the counter."""
+    has lost its colors and half a board, and the weeds have grown up to the counter."""
     width, height = 48, 38
     c, wood = Canvas(PROP_WIDTH, PROP_HEIGHT), palette["wood"]
     left, top = MIDDLE - width // 2, FLOOR - height

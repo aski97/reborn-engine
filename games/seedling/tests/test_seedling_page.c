@@ -77,7 +77,8 @@ static bool is_inside(rb_rect in, rb_rect out) {
 static seedling_page title_of(scene *at, seedling_saved saved) {
     seedling_page page;
     rb_arena_reset(&at->frame);
-    seedling_page_make_title(saved, &at->layout, &at->texts, &page);
+    const seedling_slot slots[SEEDLING_SLOT_COUNT] = {{.saved = saved}};
+    seedling_page_make_title(slots, 0, 0, &at->layout, &at->texts, &page);
     return page;
 }
 
@@ -86,15 +87,61 @@ RB_TEST(seedling_page, the_title_goes_on_only_with_a_garden_there_is) {
     scene_start(&at);
     seedling_page page = title_of(&at, SEEDLING_SAVED_NOTHING);
     RB_EXPECT(!can(&page, "continue") && can(&page, "new") && can(&page, "quit"));
+    RB_EXPECT(!can(&page, "gardens")); /* a first run has nothing to choose from */
     RB_EXPECT_EQ_UINT(page.says.length, 0);
     page = title_of(&at, SEEDLING_SAVED_GAME);
-    RB_EXPECT(can(&page, "continue"));
+    RB_EXPECT(can(&page, "continue") && !can(&page, "new") && can(&page, "gardens"));
     RB_EXPECT_EQ_UINT(page.says.length, 0);
     page = title_of(&at, SEEDLING_SAVED_COPY);
     RB_EXPECT(can(&page, "continue"));
     RB_EXPECT(page.says.length > 0);
     page = title_of(&at, SEEDLING_SAVED_LOST);
     RB_EXPECT(!can(&page, "continue"));
+    RB_EXPECT(can(&page, "gardens")); /* the other slots are there to begin in */
+    RB_EXPECT(page.says.length > 0);
+}
+
+/* Another garden than the one played last is not shown as if it were that one. */
+RB_TEST(seedling_page, the_title_says_when_the_last_garden_cannot_be_read) {
+    static scene at;
+    scene_start(&at);
+    const seedling_slot slots[SEEDLING_SLOT_COUNT] = {
+        {.saved = SEEDLING_SAVED_GAME}, {.saved = SEEDLING_SAVED_LOST}, {0}};
+    seedling_page page;
+    seedling_page_make_title(slots, 0, 1, &at.layout, &at.texts, &page);
+    RB_EXPECT(can(&page, "continue"));
+    RB_EXPECT_EQ_STR(page.says, "Garden 2 cannot be read: here is another.");
+    seedling_page_make_title(slots, 0, 2, &at.layout, &at.texts, &page); /* it had none */
+    RB_EXPECT_EQ_UINT(page.says.length, 0);
+    seedling_page_make_title(slots, 1, 0, &at.layout, &at.texts, &page); /* found so just now */
+    RB_EXPECT_EQ_STR(page.says, "Garden 2 cannot be read. A new one can take its place.");
+}
+
+RB_TEST(seedling_page, every_slot_has_its_garden_or_room_for_one) {
+    static scene at;
+    scene_start(&at);
+    seedling_slot slots[SEEDLING_SLOT_COUNT] = {
+        {.saved = SEEDLING_SAVED_GAME, .money = 40, .lots = 2},
+        {0},
+        {.saved = SEEDLING_SAVED_LOST}};
+    seedling_page page;
+    seedling_page_make_gardens(slots, 0, false, &at.layout, &at.texts, &page);
+    RB_EXPECT(can(&page, "slot_1") && can(&page, "slot_2") && can(&page, "slot_3"));
+    RB_EXPECT(can(&page, "restart_1") && !can(&page, "restart_2") && !can(&page, "restart_3"));
+    RB_EXPECT(can(&page, "leave"));
+    RB_EXPECT_EQ_STR(find(&page, "slot_1")->label, "1: coins 40, lots 2");
+    RB_EXPECT_EQ_UINT(page.says.length, 0);
+    const rb_rect window = {0.0f, 0.0f, at.layout.window.x, at.layout.window.y};
+    RB_EXPECT(is_inside(page.logo, window) && is_inside(page.box, window));
+    for (u32 i = 0; i < page.list.count; ++i) {
+        RB_EXPECT(is_inside(page.list.items[i].rect, page.box));
+    }
+    slots[1].saved = SEEDLING_SAVED_COPY;
+    seedling_page_make_gardens(slots, 0, false, &at.layout, &at.texts, &page);
+    RB_EXPECT(page.says.length > 0);
+    RB_EXPECT_EQ_STR(find(&page, "slot_2")->label, "2: coins 0, lots 0 *"); /* which one */
+    slots[1].saved = SEEDLING_SAVED_GAME;
+    seedling_page_make_gardens(slots, 0, true, &at.layout, &at.texts, &page);
     RB_EXPECT(page.says.length > 0);
 }
 

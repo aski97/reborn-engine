@@ -422,7 +422,7 @@ static void page_draw_check_box(const seedling_art *art, rb_rect rect, f32 unit,
                             unit, renderer);
 }
 
-/* The title, what it asks, the pause, the settings: words, if any, and buttons. */
+/* The title and its pages, the pause, the settings, the story: words, if any, and buttons. */
 static void page_draw_around(const seedling_art *art, const rb_ui *ui, const seedling_page *page,
                              f64 title_time, const seedling_texts *texts, rb_renderer *renderer) {
     if (page->logo.width > 0.0f) {
@@ -649,15 +649,15 @@ void seedling_interface_draw(const seedling_art *art, const seedling_bubble *bub
  * The opening scene
  * ========================================================================== */
 
-/* Words on paper, at `anchor`, no wider than `width` units with what is around them. */
+/* Words on paper, at `anchor`. */
 static void scene_draw_words(const seedling_art *art, const rb_ui_layout *layout,
-                             rb_ui_anchor anchor, rb_string words, f32 width,
-                             const seedling_texts *texts, rb_renderer *renderer) {
+                             rb_ui_anchor anchor, rb_string words, const seedling_texts *texts,
+                             rb_renderer *renderer) {
     rb_text_style measured = seedling_art_text_style(art, 1.0f, false);
     const f32     room = layout->window.x / layout->unit - 2.0f * INTERFACE_EDGE;
-    const f32     inside = fminf(width, room) - 2.0f * INTERFACE_WORDS_ASIDE;
-    rb_string     lines = rb_text_wrap(texts->frame, &measured, words, inside, NULL);
-    rb_vec2       size = rb_text_measure(&measured, lines);
+    const f32 inside = fminf(SEEDLING_INTERFACE_SCENE_WIDTH, room) - 2.0f * INTERFACE_WORDS_ASIDE;
+    rb_string lines = rb_text_wrap(texts->frame, &measured, words, inside, NULL);
+    rb_vec2   size = rb_text_measure(&measured, lines);
     const rb_rect box =
         rb_ui_layout_rect(layout, anchor, anchor == RB_UI_ANCHOR_TOP ? 0.0f : INTERFACE_EDGE,
                           INTERFACE_EDGE, ceilf(size.x) + 2.0f * INTERFACE_WORDS_ASIDE,
@@ -680,12 +680,8 @@ void seedling_interface_draw_scene(const seedling_art *art, const seedling_scene
         rb_renderer_draw_quad(renderer, 0.0f, 0.0f, window.x, window.y,
                               rb_color_srgb(0.0f, 0.0f, 0.0f, darkness));
     }
-    if (scene->line < SEEDLING_LINE_COUNT) {
-        scene_draw_words(art, &layout, RB_UI_ANCHOR_TOP,
-                         seedling_scene_words(scene->line, tuning, texts),
-                         SEEDLING_INTERFACE_SCENE_WIDTH, texts, renderer);
-    }
+    scene_draw_words(art, &layout, RB_UI_ANCHOR_TOP,
+                     seedling_line_words(scene->line, tuning, texts), texts, renderer);
     scene_draw_words(art, &layout, RB_UI_ANCHOR_BOTTOM_RIGHT,
-                     seedling_text(texts, RB_STRING("story.skip")), SEEDLING_INTERFACE_SCENE_WIDTH,
-                     texts, renderer);
+                     seedling_text(texts, RB_STRING("story.skip")), texts, renderer);
 }

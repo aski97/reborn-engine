@@ -281,7 +281,8 @@ RB_TEST(seedling_save, a_minute_between_two_or_less_after_a_failure) {
 
 /* What an earlier run left there is removed. */
 static void saves_begin(rb_string folder) {
-    static const char *const FILES[] = {"save.json", "save.backup.json", "save.unread.json"};
+    static const char *const FILES[] = {"save_1.json", "save_1.backup.json", "save_1.unread.json",
+                                        "save_2.json", "save_2.backup.json", "save_2.unread.json"};
     RB_EXPECT(rb_file_set_saves_dir(folder));
     for (u32 i = 0; i < RB_ARRAY_COUNT(FILES); ++i) {
         char path[128];
@@ -297,7 +298,7 @@ static void put_file(rb_string path, rb_string text) {
 
 static seedling_saved load(seedling_state *out) {
     seedling_ground map = the_map();
-    return seedling_save_load(&TUNING, &map, START, 2, out);
+    return seedling_save_load(0, &TUNING, &map, START, 2, out);
 }
 
 RB_TEST(seedling_save, a_first_run_finds_nothing) {
@@ -313,17 +314,17 @@ RB_TEST(seedling_save, a_damaged_save_leaves_the_one_before_it) {
     saves_begin(RB_STRING(SAVES "_damaged"));
     seedling_ground map = the_map();
     played(&state, &map);
-    RB_EXPECT(seedling_save_store(&state, &map, false));
+    RB_EXPECT(seedling_save_store(0, &state, &map, false));
     RB_EXPECT(load(&read) == SEEDLING_SAVED_GAME); /* and its copy is made */
     RB_EXPECT_EQ_UINT(read.money, 321);
 
     /* Twice: finding it damaged does not put it in the copy's place. */
-    put_file(RB_STRING("save.json"), RB_STRING("{\"version\": 1, \"mon"));
+    put_file(RB_STRING("save_1.json"), RB_STRING("{\"version\": 1, \"mon"));
     for (u32 i = 0; i < 2; ++i) {
         RB_EXPECT(load(&read) == SEEDLING_SAVED_COPY);
         RB_EXPECT_EQ_UINT(read.money, 321);
     }
-    put_file(RB_STRING("save.backup.json"), RB_STRING("not a save"));
+    put_file(RB_STRING("save_1.backup.json"), RB_STRING("not a save"));
     RB_EXPECT(load(&read) == SEEDLING_SAVED_LOST);
     RB_EXPECT_EQ_UINT(read.money, 0);
 }
@@ -336,15 +337,44 @@ RB_TEST(seedling_save, a_save_not_read_is_kept_aside) {
     seedling_ground map = the_map();
     played(&state, &map);
     const rb_string later = RB_STRING("{\"version\": 2, \"money\": 700}");
-    put_file(RB_STRING("save.json"), later);
+    put_file(RB_STRING("save_1.json"), later);
     RB_EXPECT(load(&read) == SEEDLING_SAVED_LOST);
-    RB_EXPECT(seedling_save_store(&state, &map, true));
+    RB_EXPECT(seedling_save_store(0, &state, &map, true));
     RB_EXPECT(load(&read) == SEEDLING_SAVED_GAME);
     rb_file_data kept;
-    RB_REQUIRE(rb_file_read(RB_STRING("save.unread.json"),
+    RB_REQUIRE(rb_file_read(RB_STRING("save_1.unread.json"),
                             &(rb_file_read_desc){.root = RB_FILE_ROOT_SAVES}, &kept));
     RB_EXPECT(rb_string_equals(rb_file_data_get_text(&kept), later));
     rb_file_data_free(&kept);
+}
+
+/* Each its own: another garden, begun or damaged, takes nothing from the first. */
+RB_TEST(seedling_save, a_slot_leaves_the_others_as_they_are) {
+    static seedling_state state;
+    static seedling_state read;
+    saves_begin(RB_STRING(SAVES "_slots"));
+    seedling_ground map = the_map();
+    played(&state, &map);
+    RB_EXPECT(seedling_save_store(0, &state, &map, true));
+    RB_EXPECT(seedling_save_load(1, &TUNING, &map, START, 2, &read) == SEEDLING_SAVED_NOTHING);
+    state.money = 7;
+    RB_EXPECT(seedling_save_store(1, &state, &map, true));
+    RB_EXPECT(load(&read) == SEEDLING_SAVED_GAME);
+    RB_EXPECT_EQ_UINT(read.money, 321);
+    RB_EXPECT(seedling_save_load(1, &TUNING, &map, START, 2, &read) == SEEDLING_SAVED_GAME);
+    RB_EXPECT_EQ_UINT(read.money, 7);
+    put_file(RB_STRING("save_2.json"), RB_STRING("not a save"));
+    RB_EXPECT(seedling_save_load(1, &TUNING, &map, START, 2, &read) == SEEDLING_SAVED_COPY);
+    RB_EXPECT(load(&read) == SEEDLING_SAVED_GAME);
+}
+
+RB_TEST(seedling_save, a_slot_tells_of_a_garden_only_when_it_has_one) {
+    static seedling_state state;
+    state = (seedling_state){.money = 40, .lots_bought = 2};
+    seedling_slot slot = seedling_slot_describe(SEEDLING_SAVED_COPY, &state);
+    RB_EXPECT(slot.saved == SEEDLING_SAVED_COPY && slot.money == 40 && slot.lots == 3);
+    slot = seedling_slot_describe(SEEDLING_SAVED_LOST, &state);
+    RB_EXPECT(slot.saved == SEEDLING_SAVED_LOST && slot.money == 0 && slot.lots == 0);
 }
 
 /* As large as a garden can be: every cell planted, all of it in the file. */
@@ -367,8 +397,8 @@ RB_TEST(seedling_save, the_largest_garden_has_room) {
         cell->dry = 1.23456789f + (f32)i * 1e-3f;
     }
     saves_begin(RB_STRING(SAVES "_largest"));
-    RB_EXPECT(seedling_save_store(&state, &map, false));
-    RB_EXPECT(seedling_save_load(&TUNING, &map, START, 2, &read) == SEEDLING_SAVED_GAME);
+    RB_EXPECT(seedling_save_store(0, &state, &map, false));
+    RB_EXPECT(seedling_save_load(0, &TUNING, &map, START, 2, &read) == SEEDLING_SAVED_GAME);
     for (u32 i = 0; i < SEEDLING_MAX_CELLS; ++i) {
         RB_EXPECT(read.ground.cells[i].plant == SEEDLING_PLANT_PUMPKIN);
     }
@@ -378,24 +408,39 @@ RB_TEST(seedling_save, the_largest_garden_has_room) {
 RB_TEST(seedling_save, a_save_refused_is_known_and_the_one_before_it_stays) {
     static seedling_state state;
     static seedling_state read;
-    const char           *in_the_way = SAVES "_refused/save.json.tmp";
+    const char           *in_the_way = SAVES "_refused/save_1.json.tmp";
     rb_test_remove_folders(in_the_way);
     saves_begin(RB_STRING(SAVES "_refused"));
     seedling_ground map = the_map();
     played(&state, &map);
-    RB_EXPECT(seedling_save_store(&state, &map, true));
-    RB_EXPECT(seedling_save_get_state() == RB_FILE_WRITE_DONE);
+    RB_EXPECT(seedling_save_store(0, &state, &map, true));
+    RB_EXPECT(seedling_save_get_state(0) == RB_FILE_WRITE_DONE);
 
     rb_os_dir_create(in_the_way);
     state.money = 999;
-    RB_EXPECT(!seedling_save_store(&state, &map, true));
-    RB_EXPECT(seedling_save_get_state() == RB_FILE_WRITE_FAILED);
-    RB_EXPECT(seedling_save_store(&state, &map, false)); /* accepted; then the disk is asked */
+    RB_EXPECT(!seedling_save_store(0, &state, &map, true));
+    RB_EXPECT(seedling_save_get_state(0) == RB_FILE_WRITE_FAILED);
+    RB_EXPECT(seedling_save_store(0, &state, &map, false)); /* accepted; then the disk is asked */
     RB_EXPECT(load(&read) == SEEDLING_SAVED_GAME);
     RB_EXPECT_EQ_UINT(read.money, 321);
-    RB_EXPECT(seedling_save_get_state() == RB_FILE_WRITE_FAILED);
+    RB_EXPECT(seedling_save_store(1, &state, &map, true)); /* another slot's file is well */
+    RB_EXPECT(seedling_save_get_state(1) == RB_FILE_WRITE_DONE);
+    RB_EXPECT(seedling_save_get_state(0) == RB_FILE_WRITE_FAILED);
 
     rb_test_remove_folders(in_the_way);
-    RB_EXPECT(seedling_save_store(&state, &map, true));
-    RB_EXPECT(seedling_save_get_state() == RB_FILE_WRITE_DONE);
+    RB_EXPECT(seedling_save_store(0, &state, &map, true));
+    RB_EXPECT(seedling_save_get_state(0) == RB_FILE_WRITE_DONE);
+}
+
+/* The garden played last; without one there, the first there is. */
+RB_TEST(seedling_save, the_slot_to_go_on_with_has_a_garden) {
+    seedling_slot slots[SEEDLING_SLOT_COUNT] = {0};
+    RB_EXPECT_EQ_UINT(seedling_slot_choose(slots, 2), 2);
+    slots[1].saved = SEEDLING_SAVED_COPY;
+    slots[2].saved = SEEDLING_SAVED_LOST;
+    RB_EXPECT_EQ_UINT(seedling_slot_choose(slots, 0), 1);
+    RB_EXPECT_EQ_UINT(seedling_slot_choose(slots, 2), 1);
+    slots[0].saved = SEEDLING_SAVED_GAME;
+    RB_EXPECT_EQ_UINT(seedling_slot_choose(slots, 1), 1);
+    RB_EXPECT_EQ_UINT(seedling_slot_choose(slots, 2), 0);
 }

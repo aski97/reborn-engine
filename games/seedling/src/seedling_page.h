@@ -5,10 +5,10 @@
 
 /*
  * The pages the player opens at the stall and in the shop, and those around the game: the title,
- * the pause, the settings, the story. Their widgets, where each goes in the window, the order each
- * stands for, the words that go with it. Made again from the rules' state at each use, for the
- * events (seedling_input.h) and for the drawing (seedling_interface.h): what is seen and what is
- * pressed always agree.
+ * the gardens, the pause, the settings, the story. Their widgets, where each goes in the window,
+ * the order each stands for, the words that go with it. Made again from the rules' state at each
+ * use, for the events (seedling_input.h) and for the drawing (seedling_interface.h): what is seen
+ * and what is pressed always agree.
  *
  * What cannot be done is disabled; not what is only too dear, whose words say what it is and
  * how much is missing: a disabled button cannot be reached with the keys to be read.
@@ -24,8 +24,8 @@
 #include "seedling_trade.h"
 
 /* A widget's `action` when it is not the place of its order. */
-#define SEEDLING_PAGE_CONTINUE      900u /* the garden there is */
-#define SEEDLING_PAGE_NEW           901u /* another: asked again when there is one already */
+#define SEEDLING_PAGE_CONTINUE      900u /* the garden of the title's slot */
+#define SEEDLING_PAGE_NEW           901u /* one in the title's slot, which has none to go on with */
 #define SEEDLING_PAGE_REPLACE       902u /* the answer: in place of the one there is */
 #define SEEDLING_PAGE_TITLE         903u /* the garden saved, then the title */
 #define SEEDLING_PAGE_QUIT          904u
@@ -34,9 +34,12 @@
 #define SEEDLING_PAGE_FULLSCREEN    907u /* the whole screen, or a window */
 #define SEEDLING_PAGE_LEAVE_UNSAVED 908u /* to the title without the save the disk refuses */
 #define SEEDLING_PAGE_STORY         909u /* what the opening scene tells */
-#define SEEDLING_PAGE_LEAVE         1000u
-#define SEEDLING_PAGE_WARES         1001u /* the panel the shop's rows scroll in */
-#define SEEDLING_PAGE_TAB           1002u /* and those after it: the tabs, in their order */
+#define SEEDLING_PAGE_GARDENS       910u
+#define SEEDLING_PAGE_SLOT    920u /* and those after it: a slot's garden, or a new one there */
+#define SEEDLING_PAGE_RESTART 930u /* and those after it: a new one in a slot that has one */
+#define SEEDLING_PAGE_LEAVE   1000u
+#define SEEDLING_PAGE_WARES   1001u /* the panel the shop's rows scroll in */
+#define SEEDLING_PAGE_TAB     1002u /* and those after it: the tabs, in their order */
 
 /* The shop's categories: a page each, so that more wares do not make a longer list. */
 typedef enum seedling_tab {
@@ -55,6 +58,15 @@ typedef struct seedling_page_row {
 } seedling_page_row;
 
 #define SEEDLING_PAGE_MAX_ROWS 8u
+
+/* What the opening scene tells, in its order: a page has it too. */
+typedef enum seedling_line {
+    SEEDLING_LINE_CLOSED,
+    SEEDLING_LINE_SLOW,
+    SEEDLING_LINE_STAY,
+    SEEDLING_LINE_START,
+    SEEDLING_LINE_COUNT,
+} seedling_line;
 
 /* The game's name on the title, in pixels of its art: room for the letters that spring up. */
 #define SEEDLING_PAGE_LOGO_WIDTH  130.0f
@@ -98,14 +110,26 @@ void seedling_page_make_shop(const seedling_state *state, const rb_ui_layout *la
                              seedling_page *out);
 
 /*
- * The title's, under the game's name: "continue" when `saved` is a game, "new", "settings" and
- * "quit". When the save could not be read, words say what became of it.
+ * The title's, under the game's name: "continue" when `slot`, of the SEEDLING_SLOT_COUNT there are,
+ * has a garden, or else "new"; "gardens" when any has or had one; "settings" and "quit". When the
+ * slot's save, or that of `last`, the one played last, could not be read, words say so.
  */
-void seedling_page_make_title(seedling_saved saved, const rb_ui_layout *layout,
-                              const seedling_texts *texts, seedling_page *out);
+void seedling_page_make_title(const seedling_slot *slots, u32 slot, u32 last,
+                              const rb_ui_layout *layout, const seedling_texts *texts,
+                              seedling_page *out);
 
-/* In its place, before a new garden takes the place of the one there is: "replace" or "leave". */
-void seedling_page_make_confirm(const rb_ui_layout *layout, const seedling_texts *texts,
+/*
+ * In its place, a row for each slot: "slot_1" is its garden, or a new one, and beside it
+ * "restart_1" when it has one; "leave" goes back. A row says when its save could not be read, and
+ * words what the mark of a copy is, or, with `unsaved`, that the garden of `slot` is in memory
+ * alone.
+ */
+void seedling_page_make_gardens(const seedling_slot *slots, u32 slot, bool unsaved,
+                                const rb_ui_layout *layout, const seedling_texts *texts,
+                                seedling_page *out);
+
+/* In its place, before a new garden takes the place of the one in `slot`: "replace" or "leave". */
+void seedling_page_make_confirm(u32 slot, const rb_ui_layout *layout, const seedling_texts *texts,
                                 seedling_page *out);
 
 /*
@@ -133,6 +157,13 @@ void seedling_page_make_settings(const seedling_settings *settings, bool titled,
 /* The lines of the opening scene, for who skipped it or wants them again; "leave" goes back. */
 void seedling_page_make_story(const seedling_tuning *tuning, const rb_ui_layout *layout,
                               const seedling_texts *texts, seedling_page *out);
+
+/* A line of the scene as the player reads it. */
+rb_string seedling_line_words(seedling_line line, const seedling_tuning *tuning,
+                              const seedling_texts *texts);
+
+/* The widget of a slot on the gardens' page. */
+rb_string seedling_page_get_slot(u32 slot);
 
 /* "seeds", "tools"...; its widget is called "tab_seeds". */
 rb_string seedling_tab_name(seedling_tab tab);

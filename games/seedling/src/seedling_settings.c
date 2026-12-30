@@ -10,6 +10,7 @@
 #include <reborn/core/file.h>
 #include <reborn/core/log.h>
 
+#include "seedling_save.h"
 #include "seedling_texts.h"
 
 /* Under the saves root: <user data>/reborn/seedling/, or --save-dir. */
@@ -32,6 +33,7 @@ void seedling_settings_write(const seedling_settings *settings, rb_json_writer *
         rb_json_write_string(writer, RB_STRING("language"), settings->language);
     }
     rb_json_write_bool(writer, RB_STRING("fullscreen"), settings->fullscreen);
+    rb_json_write_u64(writer, RB_STRING("slot"), settings->slot + 1u);
     rb_json_write_object_end(writer);
 }
 
@@ -45,15 +47,20 @@ seedling_settings seedling_settings_read(const rb_json_value *root) {
             settings.language = SEEDLING_LANGUAGES[i]; /* the document's goes with it */
         }
     }
+    const i64 slot = rb_json_get_i64(rb_json_find(root, RB_STRING("slot")), 1);
+    if (slot >= 1 && slot <= (i64)SEEDLING_SLOT_COUNT) {
+        settings.slot = (u32)slot - 1u;
+    }
     return settings;
 }
 
 static void settings_log(const seedling_settings *settings, const char *where) {
     const rb_string language =
         settings->language.length > 0 ? settings->language : RB_STRING("the system's");
-    RB_LOG_INFO("Settings: language " RB_STRING_FMT ", fullscreen %s, %s \"" RB_STRING_FMT "\"",
-                RB_STRING_ARG(language), settings->fullscreen ? "on" : "off", where,
-                RB_STRING_ARG(SETTINGS_FILE));
+    RB_LOG_INFO("Settings: language " RB_STRING_FMT ", fullscreen %s, slot %u, %s \"" RB_STRING_FMT
+                "\"",
+                RB_STRING_ARG(language), settings->fullscreen ? "on" : "off", settings->slot + 1u,
+                where, RB_STRING_ARG(SETTINGS_FILE));
 }
 
 seedling_settings seedling_settings_load(void) {

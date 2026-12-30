@@ -1177,43 +1177,95 @@ RB_TEST(seedling_input, a_window_left_pauses_the_garden) {
     RB_EXPECT(at.input.screen == SEEDLING_SCREEN_MENU);
 }
 
+/* The title, with what the first slot has; the others are empty. */
+static void open_title(scene *at, seedling_saved saved) {
+    at->input.slot = 0;
+    at->input.slots[0] = (seedling_slot){.saved = saved, .money = 40, .lots = 1};
+    seedling_input_open_title(&at->input);
+}
+
+/* As press_page, with the slot asked for. */
+static seedling_request press_slot(scene *at, rb_key key) {
+    const rb_event event = {.type = RB_EVENT_KEY_PRESSED, .key = {.key = key}};
+    return seedling_input_event(&at->input, &event, &at->state, &at->camera, at->window,
+                                &at->texts);
+}
+
 RB_TEST(seedling_input, the_title_opens_on_the_garden_there_is) {
     static scene at;
     scene_start(&at);
     at.input.choice = (seedling_action){.type = SEEDLING_ACTION_PLANT};
-    seedling_input_open_title(&at.input, SEEDLING_SAVED_GAME);
+    open_title(&at, SEEDLING_SAVED_GAME);
     RB_EXPECT(at.input.choice.type == SEEDLING_ACTION_HOE);
     press_page(&at, RB_KEY_ESCAPE); /* there is nothing to go back to */
     RB_EXPECT(at.input.screen == SEEDLING_SCREEN_TITLE);
     RB_EXPECT(press_page(&at, RB_KEY_ENTER) == SEEDLING_REQUEST_CONTINUE);
-    RB_EXPECT(at.input.screen == SEEDLING_SCREEN_GARDEN);
 
-    seedling_input_open_title(&at.input, SEEDLING_SAVED_NOTHING);
+    open_title(&at, SEEDLING_SAVED_NOTHING);
     RB_EXPECT(press_page(&at, RB_KEY_ENTER) == SEEDLING_REQUEST_NEW);
-    RB_EXPECT(at.input.screen == SEEDLING_SCREEN_GARDEN);
 
-    seedling_input_open_title(&at.input, SEEDLING_SAVED_LOST);
+    open_title(&at, SEEDLING_SAVED_LOST);
+    press_page(&at, RB_KEY_DOWN);
     press_page(&at, RB_KEY_DOWN);
     press_page(&at, RB_KEY_DOWN);
     RB_EXPECT(press_page(&at, RB_KEY_ENTER) == SEEDLING_REQUEST_QUIT);
 }
 
+/* Another slot is played, or begun when it is empty, with nothing asked. */
+RB_TEST(seedling_input, a_garden_is_chosen_from_the_slots) {
+    static scene at;
+    scene_start(&at);
+    open_title(&at, SEEDLING_SAVED_GAME);
+    at.input.slots[2] = (seedling_slot){.saved = SEEDLING_SAVED_COPY, .money = 9, .lots = 1};
+    press_page(&at, RB_KEY_DOWN);
+    RB_EXPECT(press_page(&at, RB_KEY_ENTER) == SEEDLING_REQUEST_NONE);
+    RB_EXPECT(at.input.screen == SEEDLING_SCREEN_GARDENS);
+    seedling_request request = press_slot(&at, RB_KEY_ENTER); /* on the one played last */
+    RB_EXPECT(request.type == SEEDLING_REQUEST_CONTINUE && request.slot == 0);
+    press_page(&at, RB_KEY_DOWN);
+    request = press_slot(&at, RB_KEY_ENTER);
+    RB_EXPECT(request.type == SEEDLING_REQUEST_NEW && request.slot == 1);
+    press_page(&at, RB_KEY_DOWN);
+    request = press_slot(&at, RB_KEY_ENTER);
+    RB_EXPECT(request.type == SEEDLING_REQUEST_CONTINUE && request.slot == 2);
+    press_page(&at, RB_KEY_ESCAPE);
+    RB_EXPECT(at.input.screen == SEEDLING_SCREEN_TITLE);
+}
+
 RB_TEST(seedling_input, a_garden_is_not_lost_for_a_press_too_many) {
     static scene at;
     scene_start(&at);
-    seedling_input_open_title(&at.input, SEEDLING_SAVED_COPY);
+    open_title(&at, SEEDLING_SAVED_COPY);
     press_page(&at, RB_KEY_DOWN);
+    press_page(&at, RB_KEY_ENTER);
+    press_page(&at, RB_KEY_RIGHT); /* start again */
     RB_EXPECT(press_page(&at, RB_KEY_ENTER) == SEEDLING_REQUEST_NONE);
     RB_EXPECT(at.input.screen == SEEDLING_SCREEN_CONFIRM);
     RB_EXPECT(press_page(&at, RB_KEY_ENTER) == SEEDLING_REQUEST_NONE); /* on what keeps it */
-    RB_EXPECT(at.input.screen == SEEDLING_SCREEN_TITLE);
+    RB_EXPECT(at.input.screen == SEEDLING_SCREEN_GARDENS);
+    press_page(&at, RB_KEY_RIGHT); /* the focus was back on the garden */
     press_page(&at, RB_KEY_ENTER);
     press_page(&at, RB_KEY_ESCAPE);
-    RB_EXPECT(at.input.screen == SEEDLING_SCREEN_TITLE);
+    RB_EXPECT(at.input.screen == SEEDLING_SCREEN_GARDENS);
+    press_page(&at, RB_KEY_RIGHT);
     press_page(&at, RB_KEY_ENTER);
     press_page(&at, RB_KEY_UP);
-    RB_EXPECT(press_page(&at, RB_KEY_ENTER) == SEEDLING_REQUEST_NEW);
-    RB_EXPECT(at.input.screen == SEEDLING_SCREEN_GARDEN);
+    const seedling_request request = press_slot(&at, RB_KEY_ENTER);
+    RB_EXPECT(request.type == SEEDLING_REQUEST_NEW && request.slot == 0);
+
+    /* One that cannot be read is asked for too: it may be good, for a later version. */
+    at.input.slots[1].saved = SEEDLING_SAVED_LOST;
+    seedling_input_open_title(&at.input);
+    press_page(&at, RB_KEY_DOWN);
+    press_page(&at, RB_KEY_ENTER);
+    press_page(&at, RB_KEY_DOWN);
+    RB_EXPECT(press_page(&at, RB_KEY_ENTER) == SEEDLING_REQUEST_NONE);
+    RB_EXPECT(at.input.screen == SEEDLING_SCREEN_CONFIRM && at.input.asked_slot == 1);
+
+    /* From the title's "new" too. */
+    open_title(&at, SEEDLING_SAVED_LOST);
+    RB_EXPECT(press_page(&at, RB_KEY_ENTER) == SEEDLING_REQUEST_NONE);
+    RB_EXPECT(at.input.screen == SEEDLING_SCREEN_CONFIRM && at.input.asked_slot == 0);
 }
 
 /* Whether what has the focus is called `name`. */
@@ -1324,6 +1376,39 @@ RB_TEST(seedling_input, the_opening_scene_is_skipped_with_space_or_esc) {
         SEEDLING_REQUEST_NONE);
     RB_EXPECT(press_page(&at, RB_KEY_SPACE) == SEEDLING_REQUEST_SKIP);
     RB_EXPECT(press_page(&at, RB_KEY_ESCAPE) == SEEDLING_REQUEST_SKIP);
+}
+
+/* The garden after it would be played with nobody there. */
+RB_TEST(seedling_input, the_opening_scene_waits_for_a_window_left) {
+    static scene        at;
+    seedling_action     action;
+    const rb_event_type ways[][2] = {{RB_EVENT_WINDOW_FOCUS_LOST, RB_EVENT_WINDOW_FOCUS_GAINED},
+                                     {RB_EVENT_WINDOW_MINIMIZED, RB_EVENT_WINDOW_RESTORED}};
+    scene_start(&at);
+    for (u32 i = 0; i < RB_ARRAY_COUNT(ways); ++i) {
+        seedling_input_open_scene(&at.input);
+        RB_EXPECT(!at.input.scene_held);
+        send(&at, (rb_event){.type = ways[i][0]}, &action);
+        RB_EXPECT(at.input.scene_held && at.input.screen == SEEDLING_SCREEN_SCENE);
+        send(&at, (rb_event){.type = ways[i][1]}, &action);
+        RB_EXPECT(!at.input.scene_held && at.input.screen == SEEDLING_SCREEN_SCENE);
+    }
+    send(&at, (rb_event){.type = RB_EVENT_WINDOW_FOCUS_LOST}, &action);
+    seedling_input_open_scene(&at.input); /* the next one does not wait for what is past */
+    RB_EXPECT(!at.input.scene_held);
+}
+
+/* The farmer sets out with the keys held when it ends, not with those let go meanwhile. */
+RB_TEST(seedling_input, the_opening_scene_follows_the_walking_keys) {
+    static scene    at;
+    seedling_action action;
+    scene_start(&at);
+    send(&at, (rb_event){RB_EVENT_KEY_PRESSED, .key = {.key = RB_KEY_LEFT}}, &action);
+    seedling_input_open_scene(&at.input);
+    send(&at, (rb_event){RB_EVENT_KEY_RELEASED, .key = {.key = RB_KEY_LEFT}}, &action);
+    send(&at, (rb_event){RB_EVENT_KEY_PRESSED, .key = {.key = RB_KEY_DOWN}}, &action);
+    seedling_input_close(&at.input);
+    EXPECT_WALK(&at.input, 0.0f, 1.0f);
 }
 
 /* It could not be saved before leaving: tried again, left all the same, or not left. */

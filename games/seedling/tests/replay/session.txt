@@ -798,9 +798,10 @@ input.tap escape
 step 2
 input.tap escape
 step 2
-# Skipped: the same garden
+# Skipped: the same garden. Nothing is saved meanwhile
 seedling.scene 1
 step 100
+seedling.save
 input.tap space
 step 100
 seedling.state
@@ -868,7 +869,7 @@ step 2
 seedling.state
 screen.capture italian_shop_garden.png
 # The pause; the garden saved and read again, the same but for who was on the road; the title over
-# it, where a new garden is asked twice, and back
+# it, the page of the gardens, where one in the place of another is asked twice, and back
 input.tap escape
 step 2
 input.tap escape
@@ -928,9 +929,11 @@ input.tap escape
 step 2
 input.tap up
 step 2
-input.tap up
+input.tap enter
 step 2
-input.tap down
+seedling.state
+screen.capture italian_gardens.png
+input.tap right
 step 2
 input.tap enter
 step 2
@@ -938,12 +941,99 @@ seedling.state
 screen.capture italian_confirm.png
 input.tap escape
 step 2
+# Another garden, in the second slot, its scene skipped; the title goes on with that one; then back
+# to the first, as it was
+input.tap down
+step 2
+input.tap enter
+step 30
+seedling.state
+input.tap space
+step 2
+seedling.money 12
+input.tap escape
+step 2
+input.tap down
+step 2
+input.tap down
+step 2
+input.tap down
+step 2
+input.tap enter
+step 100
+seedling.state
+input.tap down
+step 2
+input.tap enter
+step 2
+screen.capture italian_gardens_two.png
 input.tap up
 step 2
 input.tap enter
 step 90
 seedling.state
 screen.capture italian_continued.png
-# Closed while it is played: the garden is saved, with what changed since
+# The third slot, which cannot be saved (saves/): left all the same, its garden is in memory alone, and
+# no other is opened over it, nor begun: the page of the gardens says why
+input.tap escape
+step 2
+input.tap down
+step 2
+input.tap down
+step 2
+input.tap down
+step 2
+input.tap enter
+step 100
+input.tap down
+step 2
+input.tap enter
+step 2
+input.tap down
+step 2
+input.tap down
+step 2
+input.tap enter
+step 30
+input.tap space
+step 2
+seedling.money 5
+input.tap escape
+step 2
+input.tap down
+step 2
+input.tap down
+step 2
+input.tap down
+step 2
+input.tap enter
+step 2
+seedling.state
+input.tap down
+step 2
+input.tap enter
+step 100
+input.tap down
+step 2
+input.tap enter
+step 2
+input.tap up
+step 2
+input.tap enter
+step 2
+seedling.state
+input.tap right
+step 2
+input.tap enter
+step 2
+input.tap up
+step 2
+input.tap enter
+step 2
+seedling.state
+screen.capture italian_gardens_unsaved.png
+# Closed while the second is played: the garden is saved, with what changed since, and is the one to
+# go on with
+seedling.load 2
 seedling.money 77
 quit

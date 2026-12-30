@@ -287,8 +287,8 @@ built on Seedling's real files.
 
 **AY. How many gardens are saved**
 1. One: who opens the game goes on with a press; another begins in its place, after a question.
-2. A few, chosen from a list: several people on one computer; a screen more to go through each time,
-   and to draw.
+2. A few, each in its slot: another is tried without losing one, or several people play on one
+   computer; a page more to draw.
 
 **AZ. How a plant's thirst is saved**
 1. The seconds since it was watered: what the rules keep; with a watering that lasts longer from the
@@ -326,8 +326,8 @@ built on Seedling's real files.
 **BF. What becomes of the file that was not read**
 1. The next save takes its place: nothing more to keep; a good file, of a later version of the game,
    is lost by opening an older one.
-2. It is kept beside the others as `save.unread.json`, the last one: one file more, which who helps
-   the player can look at.
+2. It is kept beside the others as `save_<slot>.unread.json`, the last one: one file more, which who
+   helps the player can look at.
 
 **BG. How the opening scene goes on**
 1. By itself, and Space skips it whole: nothing to learn; who reads slowly finds the words again in
@@ -353,10 +353,28 @@ built on Seedling's real files.
    new one is played.
 2. The new garden is saved at once: simple; the scene is not seen again.
 
+**BL. Where a garden is chosen**, when there are a few
+1. On a page opened from the title, which goes on with the one played last: who has one garden goes
+   through nothing more.
+2. On the title: a page less; a longer menu, and a choice each time.
+
+**BM. The files of a few gardens**
+1. One each, by the slot's number, with a copy of its own: a damaged one leaves the others.
+2. One with all of them: damaged, they are all lost.
+
+**BN. How the one played last is known**
+1. Its slot in the settings; when it has no garden, the first slot that has one.
+2. A date in each save: it could be shown too; it is as right as the computer's clock.
+
+**BO. How a slot is freed**
+1. A new garden begins in its place, after a question.
+2. Emptied too: the engine has no function that removes a file, and the player gains nothing more.
+
 ## Decision
 **A3, B2, C2, D1, E1, F1, G1, H1, I1, J1, K1, L3, M2, N4, O1, P2, Q2, R2, S4, T2, U3, V1, W2,
 X3, Y4, Z2, AA2, AB4, AC2, AD2, AE1, AF2, AG2, AH4, AI2, AJ3, AK2, AL2, AM2, AN2, AO2, AP2, AQ2,
-AR2, AS2, AT3, AU2, AV2, AW2, AX2, AY1, AZ2, BA3, BB2, BC2, BD1, BE1, BF2, BG1, BH2, BI1, BJ1, BK1.**
+AR2, AS2, AT3, AU2, AV2, AW2, AX2, AY2, AZ2, BA3, BB2, BC2, BD1, BE1, BF2, BG1, BH2,
+BI1, BJ1, BK1, BL1, BM1, BN1, BO1.**
 The numbers are tuned with a whole game played in a test.
 
 - **The loop:** hoe a tile, plant, water, harvest, sell at the stall; the money buys seeds, tools,
@@ -580,13 +598,19 @@ The numbers are tuned with a whole game played in a test.
   about 3 ms with 600 plants.
 - **The title:** the game's name grows from the soil letter after letter over the garden, where the
   camera goes around, people pass on the road, butterflies fly and clouds cast their shadow. All of
-  it goes by the screen's time alone: the rules know nothing of it. It continues the garden there
-  is, or begins another, asked twice when one would be lost; then the camera glides to the farmer.
+  it goes by the screen's time alone: the rules know nothing of it. It continues the garden
+  played last, or begins the first; then the camera glides to the farmer.
+- **The gardens** are three, each in a slot, on a page from the title: a line for each, its coins and
+  its lots, that plays it or begins one where there is none; beside it "start again", asked twice, as
+  one in the place of a save that cannot be read. A garden the disk refused is in memory alone:
+  another is not opened until it is saved, and the page says so; begun again in its own slot, it is
+  lost as the scene starts, as nothing else holds it.
 - **The opening scene**, about 18 seconds before a new garden: the stall gray and overgrown, an elder
   who slows down, looks and goes on, the farmer who comes the other way, pulls the weeds and gives it
   back its colors, then turns to the land. The stall stays closed: opening it is the player's, the
   first thing to aim for. The rules stand still, and the farmer ends where they have it, so who skips
-  it, with Space or Esc, plays the same garden. Its steps are a table in the code; how many seeds there
+  it, with Space or Esc, plays the same garden. It waits while the window is left, or the garden after
+  it would be played, and saved over the old one, with nobody there. Its steps are a table in the code; how many seeds there
   are comes from the tuning. Under the title of who has no garden yet the stall is the abandoned one.
   Its four lines are in the pause too, a page of their own.
 - **The pause** opens with Esc, and when the window loses the focus or is minimized: plants would die
@@ -597,7 +621,8 @@ The numbers are tuned with a whole game played in a test.
   window that is closed is not held.
 - **The settings**, from the title and the pause: the language, a button that goes to the next one and
   is read in it at once; the whole screen, F11 anywhere too. In `settings.json`
-  ([ADR 0085](../../../docs/adr/0085-the-players-settings.md)), written when the page is left. No
+  ([ADR 0085](../../../docs/adr/0085-the-players-settings.md)), written when the page is left; the slot
+  played last is there too, written when its garden is played. No
   vsync, always on: here nobody plays against time. The volumes come with the sounds.
 - **The numbers:** `assets/tuning.json`, an object for each subject (`farmer.walk_speed`), read at
   the start, and again by a command, the garden left as it is. It holds what is tuned by playing:

@@ -99,7 +99,10 @@ void seedling_view_show(seedling_view *view, const seedling_state *state,
 /* Then: the camera runs after the farmer, wind and water move, the bubble's time passes. */
 void seedling_view_update(seedling_view *view, const seedling_state *state, rb_vec2 window, f32 dt);
 
-/* In its place on the title screen: the camera after `point`; wind and water move there too. */
+/*
+ * In its place on the title screen and in the opening scene: the camera after `point`; wind and
+ * water move there too.
+ */
 void seedling_view_drift(seedling_view *view, const seedling_state *state, rb_vec2 point,
                          rb_vec2 window, f32 dt);
 

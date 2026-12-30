@@ -19,7 +19,7 @@ typedef enum scene_step_type {
     SCENE_STEP_WALK,    /* `who` goes to `to`: as long as the way takes */
     SCENE_STEP_TURN,    /* `who` faces `facing` */
     SCENE_STEP_WORK,    /* the farmer pulls the weeds */
-    SCENE_STEP_RESTORE, /* the stall has its colors back */
+    SCENE_STEP_RESTORE, /* the weeds are gone, and the stall has its colors back */
     SCENE_STEP_LOOK,    /* the camera leaves for `to` */
 } scene_step_type;
 
@@ -29,12 +29,17 @@ typedef struct scene_step {
     f32               seconds;
     seedling_line     line;
     seedling_actor_id who;
-    rb_vec2           to; /* from the actor's mark; the camera's is the farmer's */
+    rb_vec2           to;     /* from the actor's mark; the camera's is the farmer's */
+    bool              leaves; /* a walk out of sight instead, to the right */
     seedling_facing   facing;
 } scene_step;
 
-/* World units: out of sight, beside the widest windows too. */
-#define SCENE_AWAY 235.0f
+/*
+ * World units. Who is out of sight is this far beyond what is seen, as the elder's mark is not in
+ * the middle; never nearer than the least, so that in most windows the scene lasts the same.
+ */
+#define SCENE_BEYOND     32.0f
+#define SCENE_AWAY_LEAST 235.0f
 /* The camera is a little over the farmer: the stall's sign stays under the words. */
 #define SCENE_CAMERA_ABOVE 16.0f
 
@@ -45,7 +50,7 @@ static const scene_step SCENE_STEPS[] = {
     {SCENE_STEP_TURN, .who = SEEDLING_ACTOR_ELDER, .facing = SEEDLING_FACING_UP},
     {SCENE_STEP_SAY, .together = true, .line = SEEDLING_LINE_SLOW, .seconds = 3.5f},
 
-    {SCENE_STEP_WALK, .who = SEEDLING_ACTOR_ELDER, .to = {SCENE_AWAY, 0.0f}},
+    {SCENE_STEP_WALK, .who = SEEDLING_ACTOR_ELDER, .leaves = true},
     {SCENE_STEP_WALK, .together = true, .who = SEEDLING_ACTOR_FARMER, .to = {0.0f, 0.0f}},
     {SCENE_STEP_SAY, .together = true, .line = SEEDLING_LINE_STAY, .seconds = 3.5f},
 
@@ -71,7 +76,8 @@ static const f32 SCENE_SPEEDS[SEEDLING_ACTOR_COUNT] = {
  * ========================================================================== */
 
 static rb_vec2 scene_target(const seedling_scene *scene, const scene_step *step) {
-    return rb_vec2_add(scene->actors[step->who].mark, step->to);
+    const rb_vec2 to = step->leaves ? (rb_vec2){scene->away, 0.0f} : step->to;
+    return rb_vec2_add(scene->actors[step->who].mark, to);
 }
 
 static f32 scene_step_seconds(const seedling_scene *scene, const scene_step *step) {
@@ -148,19 +154,19 @@ static void scene_begin_group(seedling_scene *scene) {
     }
 }
 
-void seedling_scene_start(seedling_scene *scene, const seedling_state *state) {
+void seedling_scene_start(seedling_scene *scene, const seedling_state *state, f32 seen) {
     RB_ASSERT(scene != NULL && state != NULL);
     const seedling_road *road = &state->ground.road;
     const rb_vec2        start = state->farmer.position;
     /* Without a road, as in a garden of the tests, the elder passes where the farmer is. */
     const rb_vec2 stop = road->to_x > road->from_x ? (rb_vec2){road->stall_x, road->y} : start;
-    *scene = (seedling_scene){.stall_age = 1.0f,
-                              .camera = {start.x, start.y - SCENE_CAMERA_ABOVE},
-                              .line = SEEDLING_LINE_COUNT};
+    const f32     away = fmaxf(seen * 0.5f + SCENE_BEYOND, SCENE_AWAY_LEAST);
+    *scene = (seedling_scene){
+        .stall_age = 1.0f, .away = away, .camera = {start.x, start.y - SCENE_CAMERA_ABOVE}};
     scene->actors[SEEDLING_ACTOR_FARMER] = (seedling_actor){
-        .mark = start, .position = {start.x + SCENE_AWAY, start.y}, .facing = SEEDLING_FACING_LEFT};
+        .mark = start, .position = {start.x + away, start.y}, .facing = SEEDLING_FACING_LEFT};
     scene->actors[SEEDLING_ACTOR_ELDER] = (seedling_actor){
-        .mark = stop, .position = {stop.x - SCENE_AWAY, stop.y}, .facing = SEEDLING_FACING_RIGHT};
+        .mark = stop, .position = {stop.x - away, stop.y}, .facing = SEEDLING_FACING_RIGHT};
     scene_begin_group(scene);
 }
 
@@ -213,20 +219,4 @@ seedling_people seedling_scene_people(const seedling_scene *scene) {
 f32 seedling_scene_darkness(const seedling_scene *scene) {
     RB_ASSERT(scene != NULL);
     return rb_clamp(1.0f - scene->time / SCENE_DARK_SECONDS, 0.0f, 1.0f);
-}
-
-rb_string seedling_scene_words(seedling_line line, const seedling_tuning *tuning,
-                               const seedling_texts *texts) {
-    static const rb_string KEYS[SEEDLING_LINE_COUNT] = {
-        [SEEDLING_LINE_CLOSED] = RB_STRING("story.closed"),
-        [SEEDLING_LINE_SLOW] = RB_STRING("story.slow"),
-        [SEEDLING_LINE_STAY] = RB_STRING("story.stay"),
-        [SEEDLING_LINE_START] = RB_STRING("story.start"),
-    };
-    RB_ASSERT(line < SEEDLING_LINE_COUNT && tuning != NULL && texts != NULL);
-    if (line == SEEDLING_LINE_START) {
-        return seedling_text_number(texts, KEYS[line], RB_STRING("count"),
-                                    tuning->plants[SEEDLING_PLANT_CARROT].start_seeds);
-    }
-    return seedling_text(texts, KEYS[line]);
 }

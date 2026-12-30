@@ -4,9 +4,9 @@
  */
 
 /*
- * How the player wants the game on this computer, in a file of its own beside the garden's: a
- * garden copied elsewhere, or begun again, takes nothing of it. To JSON and back without a disk
- * (seedling_settings_write, seedling_settings_read), then the file.
+ * How the player wants the game on this computer, and which garden was played last, in a file of
+ * its own beside the gardens': a garden copied elsewhere, or begun again, takes nothing of it. To
+ * JSON and back without a disk (seedling_settings_write, seedling_settings_read), then the file.
  */
 #ifndef SEEDLING_SETTINGS_H
 #define SEEDLING_SETTINGS_H
@@ -19,14 +19,15 @@ typedef struct seedling_settings {
     /* One of SEEDLING_LANGUAGES, chosen by the player. None: the system's, whichever it is then. */
     rb_string language;
     bool      fullscreen;
+    u32       slot; /* of the garden played last: the title goes on with it if it is there */
 } seedling_settings;
 
 /* As an object, its version first, into a writer that has nothing yet. */
 void seedling_settings_write(const seedling_settings *settings, rb_json_writer *writer);
 
 /*
- * From a document's top value: what is missing, of another type or a language the game does not
- * have is its default, by itself. NULL: all of them.
+ * From a document's top value: what is missing, of another type, or a language or a slot the game
+ * does not have is its default, by itself. NULL: all of them.
  */
 seedling_settings seedling_settings_read(const rb_json_value *root);
 

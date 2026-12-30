@@ -5,7 +5,8 @@
 #   -D GAME=<path>       the game's executable
 #   -D CHECK=<path>      reborn_replay_check
 #   -D REFERENCE=<dir>   session.txt, replies.jsonl, the save, the captures; assets/, if there is
-#                        one, holds files the session plays with in place of the game's
+#                        one, holds files the session plays with in place of the game's, and saves/
+#                        what the player's folder has before it
 #   -D RESULTS=<dir>     emptied, then filled with what the game gives, under the same names
 #   -D WORK=<dir>        emptied, then the player's folder, the log and the copy of the game played
 #   -D LIMIT=<seconds>   for the game to play the session and quit
@@ -28,6 +29,10 @@ if(IS_DIRECTORY "${REFERENCE}/assets")
             "${REFERENCE}/assets" "${WORK}/game/assets/${game_name}"
         COMMAND_ERROR_IS_FATAL ANY
     )
+endif()
+
+if(IS_DIRECTORY "${REFERENCE}/saves")
+    file(COPY "${REFERENCE}/saves/" DESTINATION "${WORK}")
 endif()
 
 # lavapipe alone, whatever GPU the machine has: the captures are its pixels.
@@ -58,7 +63,7 @@ endif()
 
 # The same files on both sides, but for what the session is played with.
 file(GLOB expected RELATIVE "${REFERENCE}" "${REFERENCE}/*")
-list(REMOVE_ITEM expected session.txt assets)
+list(REMOVE_ITEM expected session.txt assets saves)
 file(GLOB actual RELATIVE "${RESULTS}" "${RESULTS}/*")
 set(missing ${expected})
 list(REMOVE_ITEM missing ${actual})

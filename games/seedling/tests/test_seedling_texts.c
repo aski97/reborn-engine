@@ -234,11 +234,17 @@ static void expect_shop_fits(scene *at) {
     }
 }
 
-/* The title, whatever it found, what it asks, the pause, the settings: the words, the buttons. */
+/* The title, whatever it found, its pages, the pause, the settings, the story: words, buttons. */
 static void expect_pages_around_fit(scene *at) {
     static const seedling_input PAGES[] = {
-        {.screen = SEEDLING_SCREEN_TITLE, .saved = SEEDLING_SAVED_COPY},
-        {.screen = SEEDLING_SCREEN_TITLE, .saved = SEEDLING_SAVED_LOST},
+        {.screen = SEEDLING_SCREEN_TITLE, .slots = {{.saved = SEEDLING_SAVED_COPY}}},
+        {.screen = SEEDLING_SCREEN_TITLE, .slots = {{.saved = SEEDLING_SAVED_LOST}}},
+        {.screen = SEEDLING_SCREEN_TITLE,
+         .slot = 1,
+         .slots = {{.saved = SEEDLING_SAVED_LOST}, {.saved = SEEDLING_SAVED_GAME}}},
+        {.screen = SEEDLING_SCREEN_GARDENS,
+         .slots = {{SEEDLING_SAVED_COPY, 999999, 99}, {0}, {.saved = SEEDLING_SAVED_LOST}}},
+        {.screen = SEEDLING_SCREEN_GARDENS, .save_failed = true},
         {.screen = SEEDLING_SCREEN_CONFIRM},
         {.screen = SEEDLING_SCREEN_PAUSE},
         {.screen = SEEDLING_SCREEN_SETTINGS},
@@ -271,7 +277,7 @@ static void expect_story_fits(scene *at) {
     const f32 line = 12.0f;
     rb_arena_reset(&at->frame);
     for (u32 i = 0; i < SEEDLING_LINE_COUNT; ++i) {
-        expect_words_fit(at, seedling_scene_words((seedling_line)i, &at->state.tuning, &at->texts),
+        expect_words_fit(at, seedling_line_words((seedling_line)i, &at->state.tuning, &at->texts),
                          (rb_rect){.width = SEEDLING_INTERFACE_SCENE_WIDTH - 12.0f,
                                    .height = (f32)SEEDLING_INTERFACE_SCENE_LINES * line});
     }

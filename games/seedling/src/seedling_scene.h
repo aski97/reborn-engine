@@ -12,18 +12,9 @@
 #ifndef SEEDLING_SCENE_H
 #define SEEDLING_SCENE_H
 
+#include "seedling_page.h"
 #include "seedling_rules.h"
-#include "seedling_texts.h"
 #include "seedling_view.h"
-
-/* What the scene tells, in its order. */
-typedef enum seedling_line {
-    SEEDLING_LINE_CLOSED,
-    SEEDLING_LINE_SLOW,
-    SEEDLING_LINE_STAY,
-    SEEDLING_LINE_START,
-    SEEDLING_LINE_COUNT, /* none */
-} seedling_line;
 
 typedef enum seedling_actor_id {
     SEEDLING_ACTOR_FARMER,
@@ -44,6 +35,7 @@ typedef struct seedling_scene {
     u32            step;      /* the first of those under way */
     f32            step_time; /* seconds since they began */
     f32            time;      /* since the scene did */
+    f32            away;      /* how far from its mark who is out of sight is, world units */
     seedling_actor actors[SEEDLING_ACTOR_COUNT];
     bool           bent;      /* the farmer, over the weeds */
     f32            stall_age; /* seedling_view's */
@@ -51,20 +43,19 @@ typedef struct seedling_scene {
     seedling_line  line;      /* the one to read now */
 } seedling_scene;
 
-/* From its beginning, before the garden of `state`: a new one, the farmer at its start. */
-void seedling_scene_start(seedling_scene *scene, const seedling_state *state);
+/*
+ * From its beginning, before the garden of `state`: a new one, the farmer at its start. `seen` is
+ * how much of the road the window shows, in world units: who comes and goes does it beyond that.
+ */
+void seedling_scene_start(seedling_scene *scene, const seedling_state *state, f32 seen);
 
 /* Once per step: false when it is over, everything as the garden has it. */
 bool seedling_scene_update(seedling_scene *scene, f32 dt);
 
-/* Who is on the road, for seedling_view_draw. */
+/* Who walks in it, for seedling_view_draw. */
 seedling_people seedling_scene_people(const seedling_scene *scene);
 
 /* How much black covers the garden, from 1 to 0: it opens on it. */
 f32 seedling_scene_darkness(const seedling_scene *scene);
-
-/* A line as the player reads it, there and on the story's page; not COUNT. */
-rb_string seedling_scene_words(seedling_line line, const seedling_tuning *tuning,
-                               const seedling_texts *texts);
 
 #endif /* SEEDLING_SCENE_H */

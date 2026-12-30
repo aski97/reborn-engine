@@ -1,10 +1,10 @@
 {
   "version": 1,
-  "money": 77,
+  "money": 12,
   "farmer": {
-    "x": 599.2008,
-    "y": 227,
-    "facing": "up"
+    "x": 520,
+    "y": 240,
+    "facing": "down"
   },
   "water": 8,
   "tools": {
@@ -15,16 +15,16 @@
   },
   "seeds": {
     "carrot": 6,
-    "tulip": 5,
+    "tulip": 3,
     "pumpkin": 0
   },
   "harvest": {
-    "carrot": 5,
+    "carrot": 0,
     "tulip": 0,
     "pumpkin": 0
   },
   "buildings": {
-    "sprinkler": 1,
+    "sprinkler": 0,
     "well": 0
   },
   "unlocked": {
@@ -42,11 +42,5 @@
     }
   },
   "lots": [],
-  "cells": [
-    {
-      "x": 32,
-      "y": 16,
-      "hoed": true
-    }
-  ]
+  "cells": []
 }
