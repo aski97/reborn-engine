@@ -9,6 +9,8 @@
     "can",
     "water",
     "wild_seeds",
+    "stall",
+    "customers",
     "plants"
   ],
   "additionalProperties": false,
@@ -41,7 +43,10 @@
         "plant_seconds",
         "water_seconds",
         "gather_seconds",
-        "fill_seconds"
+        "fill_seconds",
+        "stock_seconds",
+        "open_seconds",
+        "close_seconds"
       ],
       "additionalProperties": false,
       "properties": {
@@ -71,6 +76,24 @@
         },
         "fill_seconds": {
           "description": "Filling the can at the well.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 60
+        },
+        "stock_seconds": {
+          "description": "Putting the harvest on the stall's shelves.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 60
+        },
+        "open_seconds": {
+          "description": "Opening the stall.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 60
+        },
+        "close_seconds": {
+          "description": "Closing it.",
           "type": "number",
           "minimum": 0,
           "maximum": 60
@@ -197,6 +220,59 @@
         }
       }
     },
+    "stall": {
+      "description": "Where the harvest is sold.",
+      "type": "object",
+      "required": [
+        "shelf_room"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "shelf_room": {
+          "description": "Pieces on its shelves, of all kinds together.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000
+        }
+      }
+    },
+    "customers": {
+      "description": "Who comes along the road, each for one piece of one kind.",
+      "type": "object",
+      "required": [
+        "every_seconds",
+        "closed_every_seconds",
+        "walk_speed",
+        "look_seconds"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "every_seconds": {
+          "description": "Seconds between a customer and the next, while the stall is open.",
+          "type": "number",
+          "minimum": 1,
+          "maximum": 3600
+        },
+        "closed_every_seconds": {
+          "description": "The same while it is closed; the first of a new garden comes in half of it.",
+          "type": "number",
+          "minimum": 1,
+          "maximum": 3600
+        },
+        "walk_speed": {
+          "description": "In world units a second: a cell is 16.",
+          "type": "number",
+          "minimum": 1,
+          "maximum": 1000
+        },
+        "look_seconds": {
+          "description": "How long one stands at the stall before buying or going.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 60
+        }
+      }
+    },
     "plants": {
       "description": "What is grown.",
       "type": "object",
@@ -212,7 +288,9 @@
           "type": "object",
           "required": [
             "grow_seconds",
-            "start_seeds"
+            "start_seeds",
+            "price",
+            "wanted"
           ],
           "additionalProperties": false,
           "properties": {
@@ -224,6 +302,18 @@
             },
             "start_seeds": {
               "description": "Seeds a new garden's farmer carries.",
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000
+            },
+            "price": {
+              "description": "What a customer pays for one.",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100000
+            },
+            "wanted": {
+              "description": "How often customers ask for it, beside the others': with 50 and 25, two ask for the first and one for the second. 0: never.",
               "type": "integer",
               "minimum": 0,
               "maximum": 1000
@@ -235,7 +325,9 @@
           "type": "object",
           "required": [
             "grow_seconds",
-            "start_seeds"
+            "start_seeds",
+            "price",
+            "wanted"
           ],
           "additionalProperties": false,
           "properties": {
@@ -250,6 +342,18 @@
               "type": "integer",
               "minimum": 0,
               "maximum": 1000
+            },
+            "price": {
+              "description": "What a customer pays for one.",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100000
+            },
+            "wanted": {
+              "description": "How often customers ask for it, beside the others': with 50 and 25, two ask for the first and one for the second. 0: never.",
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000
             }
           }
         },
@@ -258,7 +362,9 @@
           "type": "object",
           "required": [
             "grow_seconds",
-            "start_seeds"
+            "start_seeds",
+            "price",
+            "wanted"
           ],
           "additionalProperties": false,
           "properties": {
@@ -270,6 +376,18 @@
             },
             "start_seeds": {
               "description": "Seeds a new garden's farmer carries.",
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000
+            },
+            "price": {
+              "description": "What a customer pays for one.",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100000
+            },
+            "wanted": {
+              "description": "How often customers ask for it, beside the others': with 50 and 25, two ask for the first and one for the second. 0: never.",
               "type": "integer",
               "minimum": 0,
               "maximum": 1000

@@ -400,6 +400,25 @@ O.....OOOuuU..
 ......Wx......
 ......Wx......
 
+; A piece of each on the stall's shelves, where there are six in a row of 42.
+= carrot_piece
+.l.l.
+.lLm.
+.gGf.
+..f..
+
+= tulip_piece
+.pPd.
+.PPd.
+..L..
+..m..
+
+= pumpkin_piece
+..L..
+gGgGf
+GGfGf
+.fff.
+
 = carrot_seeds up 1
 ..CeCeCeCeCe..
 ..GGGGGGGGGf..

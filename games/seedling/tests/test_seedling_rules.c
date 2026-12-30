@@ -3,7 +3,8 @@
  * SPDX-License-Identifier: MIT
  */
 
-/* Seedling's rules, on small gardens drawn as text: how the farmer walks and what it grows. */
+/* Seedling's rules, on small gardens drawn as text: how the farmer walks, what it grows, who buys.
+ */
 #include "rb_test.h"
 
 #include <string.h>
@@ -880,4 +881,252 @@ RB_TEST(seedling_rules, a_job_under_way_takes_the_new_numbers) {
     RB_EXPECT_NEAR(seedling_job_progress(&state), 0.0f, 0.0f);
     RB_EXPECT_EQ_UINT(work(&state, NULL, 0.0f, 0.0f), 1);
     RB_EXPECT(front(&state)->hoed);
+}
+
+/* ============================================================================
+ * The stall and its customers
+ * ========================================================================== */
+
+static const seedling_action STOCK = {.type = SEEDLING_ACTION_STOCK};
+static const seedling_action OPEN = {.type = SEEDLING_ACTION_OPEN};
+static const seedling_action CLOSE = {.type = SEEDLING_ACTION_CLOSE};
+
+/*
+ * The farmer below the stall, open, on a road from 0 to 96 with the stop at 40. A customer
+ * comes every 10 s, or 30 when it is closed, walks a cell a second and looks for 1 s: 2.5 s to the
+ * stall, gone 7 s after it came. Steps of a quarter of a second, exact.
+ */
+#define MARKET_DT 0.25f
+
+static seedling_state market(u64 seed) {
+    static const char *const ROWS[] = {"......", "......"};
+    seedling_ground          ground = garden(ROWS, RB_ARRAY_COUNT(ROWS));
+    ground.cells[2] = (seedling_cell){.place = SEEDLING_PLACE_STALL, .solid = true};
+    ground.road = (seedling_road){.y = 24.0f, .from_x = 0.0f, .stall_x = 40.0f, .to_x = 96.0f};
+    seedling_tuning tuning = TUNING;
+    tuning.shelf_room = 5;
+    tuning.customer_seconds = 10.0f;
+    tuning.customer_closed_seconds = 30.0f;
+    tuning.customer_speed = 16.0f;
+    tuning.customer_look_seconds = 1.0f;
+    tuning.plants[SEEDLING_PLANT_CARROT].price = 12;
+    tuning.plants[SEEDLING_PLANT_CARROT].wanted = 1;
+    tuning.plants[SEEDLING_PLANT_TULIP].price = 55;
+    tuning.plants[SEEDLING_PLANT_PUMPKIN].price = 300;
+    seedling_state state;
+    seedling_start(&state, &tuning, &ground, (rb_vec2){40.0f, 24.0f}, seed);
+    state.farmer.facing = SEEDLING_FACING_UP;
+    state.open = true;
+    state.customer_time = 0.0f;
+    return state;
+}
+
+/* So many seconds with `action`, or NULL, in the first step; the last step with an event's. */
+static seedling_event pass(seedling_state *state, const seedling_action *action, f32 seconds) {
+    const seedling_controls still = {0};
+    static seedling_events  events; /* too large for the stack */
+    seedling_event          last = {.type = SEEDLING_EVENT_APPEARED};
+    for (f32 at = 0.0f; at < seconds; at += MARKET_DT) {
+        seedling_step(state, action, action != NULL ? 1u : 0u, &still, MARKET_DT, &events);
+        last = events.count > 0 ? events.items[events.count - 1] : last;
+        action = NULL;
+    }
+    return last;
+}
+
+RB_TEST(seedling_rules, the_harvest_goes_on_the_shelves_a_piece_of_each_in_turn) {
+    seedling_state state = market(1);
+    RB_EXPECT(seedling_get_lack(&state, STOCK) == SEEDLING_LACK_HARVEST);
+    state.harvest[SEEDLING_PLANT_CARROT] = 9;
+    state.harvest[SEEDLING_PLANT_PUMPKIN] = 2;
+    RB_EXPECT(seedling_can_act(&state, STOCK));
+    RB_EXPECT(pass(&state, &STOCK, MARKET_DT).type == SEEDLING_EVENT_STOCKED);
+    RB_EXPECT_EQ_UINT(state.shelves[SEEDLING_PLANT_CARROT], 3);
+    RB_EXPECT_EQ_UINT(state.shelves[SEEDLING_PLANT_PUMPKIN], 2);
+    RB_EXPECT_EQ_UINT(seedling_count_shelved(&state), 5);
+    RB_EXPECT_EQ_UINT(state.harvest[SEEDLING_PLANT_CARROT], 6);
+    RB_EXPECT_EQ_UINT(state.harvest[SEEDLING_PLANT_PUMPKIN], 0);
+}
+
+RB_TEST(seedling_rules, full_shelves_take_no_more) {
+    seedling_state state = market(1);
+    state.harvest[SEEDLING_PLANT_TULIP] = 1;
+    state.shelves[SEEDLING_PLANT_CARROT] = 5;
+    RB_EXPECT(seedling_get_refusal(&state, STOCK) == SEEDLING_LACK_SHELVES);
+    RB_EXPECT(!seedling_can_act(&state, STOCK));
+    seedling_event refused = pass(&state, &STOCK, MARKET_DT);
+    RB_EXPECT(refused.type == SEEDLING_EVENT_REFUSED && refused.lack == SEEDLING_LACK_SHELVES);
+    RB_EXPECT_EQ_UINT(state.harvest[SEEDLING_PLANT_TULIP], 1);
+    /* Fewer from now on: what is there stays, and is sold. */
+    seedling_tuning smaller = state.tuning;
+    smaller.shelf_room = 2;
+    seedling_retune(&state, &smaller);
+    RB_EXPECT_EQ_UINT(state.shelves[SEEDLING_PLANT_CARROT], 5);
+    RB_EXPECT(!seedling_can_act(&state, STOCK));
+}
+
+RB_TEST(seedling_rules, only_the_stall_has_shelves) {
+    seedling_state state = market(1);
+    state.harvest[SEEDLING_PLANT_CARROT] = 1;
+    state.farmer.facing = SEEDLING_FACING_LEFT;
+    RB_EXPECT(!seedling_is_place_for(&state, STOCK));
+    pass(&state, &STOCK, MARKET_DT);
+    RB_EXPECT_EQ_UINT(state.harvest[SEEDLING_PLANT_CARROT], 1);
+}
+
+RB_TEST(seedling_rules, a_customer_comes_buys_a_piece_and_goes) {
+    seedling_state state = market(1);
+    state.shelves[SEEDLING_PLANT_CARROT] = 2;
+    pass(&state, NULL, 9.75f);
+    RB_EXPECT_EQ_UINT(state.customer_count, 0);
+    pass(&state, NULL, MARKET_DT);
+    RB_REQUIRE(state.customer_count == 1);
+    const seedling_customer *customer = &state.customers[0];
+    RB_EXPECT(customer->wants == SEEDLING_PLANT_CARROT);
+    RB_EXPECT(customer->phase == SEEDLING_CUSTOMER_COMING);
+    RB_EXPECT_EQ_UINT(customer->number, 0);
+    pass(&state, NULL, 2.25f);
+    RB_EXPECT(customer->phase == SEEDLING_CUSTOMER_LOOKING);
+    RB_EXPECT_NEAR(customer->x, 40.0f, 0.0f);
+    RB_EXPECT_EQ_UINT(state.money, 0);
+    seedling_event sold = pass(&state, NULL, 1.0f);
+    RB_EXPECT(sold.type == SEEDLING_EVENT_SOLD && sold.plant == SEEDLING_PLANT_CARROT);
+    RB_EXPECT(sold.spot.x == 2 && sold.spot.y == 1);
+    RB_EXPECT(customer->phase == SEEDLING_CUSTOMER_LEAVING);
+    RB_EXPECT(customer->outcome == SEEDLING_OUTCOME_SERVED && state.open);
+    RB_EXPECT_EQ_UINT(state.money, 12);
+    RB_EXPECT_EQ_UINT(state.shelves[SEEDLING_PLANT_CARROT], 1);
+    /* 56 units to the end of the road. */
+    pass(&state, NULL, 3.25f);
+    RB_EXPECT_EQ_UINT(state.customer_count, 1);
+    RB_EXPECT_EQ_UINT(state.customers[0].number, 0);
+    pass(&state, NULL, MARKET_DT);
+    RB_EXPECT_EQ_UINT(state.customer_count, 0);
+}
+
+/* A pumpkin is no carrot: the customer goes, and nothing is lost by it. */
+RB_TEST(seedling_rules, a_customer_takes_nothing_else_than_what_it_wants) {
+    seedling_state state = market(1);
+    state.shelves[SEEDLING_PLANT_PUMPKIN] = 1;
+    seedling_event missed = pass(&state, NULL, 13.25f);
+    RB_EXPECT(missed.type == SEEDLING_EVENT_MISSED && missed.plant == SEEDLING_PLANT_CARROT);
+    RB_EXPECT(state.customers[0].outcome == SEEDLING_OUTCOME_MISSED && state.open);
+    RB_EXPECT_EQ_UINT(state.money, 0);
+    RB_EXPECT_EQ_UINT(state.shelves[SEEDLING_PLANT_PUMPKIN], 1);
+}
+
+/* Closed as it starts: it opens for something to sell, and keeps it when it closes. */
+RB_TEST(seedling_rules, the_stall_is_opened_and_closed_by_the_farmer) {
+    seedling_state state = market(1);
+    seedling_start(&state, &state.tuning, &state.ground, state.farmer.position, 1);
+    state.farmer.facing = SEEDLING_FACING_UP;
+    RB_EXPECT(!state.open && !seedling_is_place_for(&state, CLOSE));
+    seedling_event refused = pass(&state, &OPEN, MARKET_DT);
+    RB_EXPECT(refused.type == SEEDLING_EVENT_REFUSED && refused.lack == SEEDLING_LACK_HARVEST);
+    state.shelves[SEEDLING_PLANT_CARROT] = 2;
+    RB_EXPECT(pass(&state, &OPEN, MARKET_DT).type == SEEDLING_EVENT_OPENED);
+    RB_EXPECT(state.open && !seedling_is_place_for(&state, OPEN));
+    RB_EXPECT(pass(&state, &CLOSE, MARKET_DT).type == SEEDLING_EVENT_CLOSED);
+    RB_EXPECT(!state.open);
+    RB_EXPECT_EQ_UINT(state.shelves[SEEDLING_PLANT_CARROT], 2);
+}
+
+RB_TEST(seedling_rules, the_stall_closes_with_the_last_piece_sold) {
+    seedling_state state = market(1);
+    state.shelves[SEEDLING_PLANT_CARROT] = 1;
+    RB_EXPECT(pass(&state, NULL, 13.25f).type == SEEDLING_EVENT_CLOSED);
+    RB_EXPECT(!state.open);
+    RB_EXPECT_EQ_UINT(state.money, 12);
+    RB_EXPECT(state.customers[0].outcome == SEEDLING_OUTCOME_SERVED);
+}
+
+/* Fewer come, the first of a new garden in half the time; whoever does goes without buying. */
+RB_TEST(seedling_rules, few_pass_by_a_closed_stall_and_go) {
+    seedling_state state = market(1);
+    seedling_start(&state, &state.tuning, &state.ground, state.farmer.position, 1);
+    state.shelves[SEEDLING_PLANT_CARROT] = 1;
+    pass(&state, NULL, 14.75f);
+    RB_EXPECT_EQ_UINT(state.customers_come, 0);
+    RB_EXPECT(pass(&state, NULL, 3.5f).type == SEEDLING_EVENT_PASSED);
+    RB_EXPECT(state.customers[0].outcome == SEEDLING_OUTCOME_CLOSED);
+    RB_EXPECT_EQ_UINT(state.shelves[SEEDLING_PLANT_CARROT], 1);
+    RB_EXPECT_EQ_UINT(state.money, 0);
+    pass(&state, NULL, 26.5f);
+    RB_EXPECT_EQ_UINT(state.customers_come, 1);
+    pass(&state, NULL, MARKET_DT);
+    RB_EXPECT_EQ_UINT(state.customers_come, 2);
+}
+
+/* It counts once they have looked: opened or closed while they were on their way. */
+RB_TEST(seedling_rules, a_customer_on_the_way_finds_the_stall_as_it_is_by_then) {
+    seedling_state state = market(1);
+    state.shelves[SEEDLING_PLANT_CARROT] = 2;
+    pass(&state, NULL, 11.0f);
+    pass(&state, &CLOSE, MARKET_DT);
+    RB_EXPECT(pass(&state, NULL, 2.0f).type == SEEDLING_EVENT_PASSED);
+    state = market(1);
+    state.shelves[SEEDLING_PLANT_CARROT] = 2;
+    state.open = false;
+    state.customer_time = 20.0f;
+    pass(&state, NULL, 11.0f);
+    RB_EXPECT_EQ_UINT(state.customer_count, 1);
+    pass(&state, &OPEN, MARKET_DT);
+    RB_EXPECT(pass(&state, NULL, 2.0f).type == SEEDLING_EVENT_SOLD);
+}
+
+/* The pumpkin, wanted most, is not: the farmer never had its seeds. Three carrots a tulip. */
+RB_TEST(seedling_rules, customers_ask_for_the_plants_unlocked_by_how_much_each_is_wanted) {
+    seedling_state state = market(7);
+    RB_EXPECT(state.unlocked[SEEDLING_PLANT_CARROT] && state.unlocked[SEEDLING_PLANT_TULIP]);
+    RB_EXPECT(!state.unlocked[SEEDLING_PLANT_PUMPKIN]);
+    state.tuning.plants[SEEDLING_PLANT_CARROT].wanted = 3;
+    state.tuning.plants[SEEDLING_PLANT_TULIP].wanted = 1;
+    state.tuning.plants[SEEDLING_PLANT_PUMPKIN].wanted = 100;
+    u32 asked[SEEDLING_PLANT_COUNT] = {0};
+    for (u32 i = 0; i < 400; ++i) {
+        ++asked[pass(&state, NULL, 10.0f).plant];
+    }
+    /* The first ten seconds have nobody at the stall. */
+    RB_EXPECT_EQ_UINT(asked[SEEDLING_PLANT_CARROT] + asked[SEEDLING_PLANT_TULIP], 399);
+    RB_EXPECT(asked[SEEDLING_PLANT_TULIP] > 70 && asked[SEEDLING_PLANT_TULIP] < 130);
+    RB_EXPECT_EQ_UINT(asked[SEEDLING_PLANT_PUMPKIN], 0);
+}
+
+RB_TEST(seedling_rules, nobody_comes_without_a_road_or_a_wish) {
+    seedling_state state = market(1);
+    state.tuning.plants[SEEDLING_PLANT_CARROT].wanted = 0;
+    pass(&state, NULL, 30.0f);
+    RB_EXPECT_EQ_UINT(state.customer_count, 0);
+    state = market(1);
+    state.ground.road = (seedling_road){0};
+    pass(&state, NULL, 30.0f);
+    RB_EXPECT_EQ_UINT(state.customer_count, 0);
+}
+
+/* A crowd faster than the road empties: the array's end is where it stops. */
+RB_TEST(seedling_rules, no_more_customers_come_than_the_road_holds) {
+    seedling_state state = market(1);
+    state.tuning.customer_seconds = MARKET_DT;
+    state.tuning.customer_look_seconds = 60.0f;
+    pass(&state, NULL, 20.0f);
+    RB_EXPECT_EQ_UINT(state.customer_count, SEEDLING_MAX_CUSTOMERS);
+}
+
+/* The same seed plays the same game, and who comes to buy moves no wild seed. */
+RB_TEST(seedling_rules, customers_do_not_change_where_wild_seeds_appear) {
+    static const char *const ROWS[] = {"mmmmmmmm", "mmmmmmmm"};
+    seedling_ground          ground = garden(ROWS, RB_ARRAY_COUNT(ROWS));
+    seedling_tuning          tuning = market(1).tuning;
+    seedling_state           quiet;
+    seedling_state           busy;
+    seedling_start(&quiet, &tuning, &ground, (rb_vec2){8.0f, 8.0f}, 5);
+    ground.road = (seedling_road){.y = 24.0f, .from_x = 0.0f, .stall_x = 40.0f, .to_x = 96.0f};
+    seedling_start(&busy, &tuning, &ground, (rb_vec2){8.0f, 8.0f}, 5);
+    busy.open = true;
+    pass(&quiet, NULL, 45.0f);
+    pass(&busy, NULL, 45.0f);
+    RB_EXPECT(busy.customer_count > 0);
+    for (u32 i = 0; i < ground.width * ground.height; ++i) {
+        RB_EXPECT(quiet.ground.cells[i].wild == busy.ground.cells[i].wild);
+    }
 }

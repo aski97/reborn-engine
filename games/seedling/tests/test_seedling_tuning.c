@@ -30,15 +30,20 @@ static bool read_with(const char *part, const char *instead, seedling_tuning *ou
     static const char WHOLE[] =
         "{\"farmer\": {\"walk_speed\": 80.5},"
         " \"jobs\": {\"hoe_seconds\": 0.5, \"plant_seconds\": 1.5, \"water_seconds\": 2.5,"
-        " \"gather_seconds\": 3.5, \"fill_seconds\": 0},"
+        " \"gather_seconds\": 3.5, \"fill_seconds\": 0, \"stock_seconds\": 4.5,"
+        " \"open_seconds\": 5.5, \"close_seconds\": 6.5},"
         " \"clearing\": {\"weeds_seconds\": 51, \"tree_seconds\": 52, \"stone_seconds\": 53,"
         " \"trunk_seconds\": 54, \"boulder_seconds\": 55, \"brambles_seconds\": 56}, \"can\": "
         "{\"doses\": 7},"
         " \"water\": {\"watered_seconds\": 11, \"thirsty_seconds\": 12, \"dying_seconds\": 13},"
         " \"wild_seeds\": {\"every_seconds\": 14, \"most\": 15},"
-        " \"plants\": {\"carrot\": {\"grow_seconds\": 21, \"start_seeds\": 22},"
-        " \"tulip\": {\"grow_seconds\": 31, \"start_seeds\": 32},"
-        " \"pumpkin\": {\"grow_seconds\": 41, \"start_seeds\": 0}}}";
+        " \"stall\": {\"shelf_room\": 16},"
+        " \"customers\": {\"every_seconds\": 17, \"walk_speed\": 18, \"look_seconds\": 19,"
+        " \"closed_every_seconds\": 20},"
+        " \"plants\": {\"carrot\": {\"grow_seconds\": 21, \"start_seeds\": 22, \"price\": 23, "
+        "\"wanted\": 24},"
+        " \"tulip\": {\"grow_seconds\": 31, \"start_seeds\": 32, \"price\": 33, \"wanted\": 34},"
+        " \"pumpkin\": {\"grow_seconds\": 41, \"start_seeds\": 0, \"price\": 43, \"wanted\": 0}}}";
     const char *at = strstr(WHOLE, part);
     char        text[2048];
     if (at == NULL) {
@@ -60,18 +65,32 @@ RB_TEST(seedling_tuning, every_number_goes_to_its_place) {
     for (u32 kind = SEEDLING_OBSTACLE_NONE + 1; kind < SEEDLING_OBSTACLE_COUNT; ++kind) {
         RB_EXPECT_NEAR(tuning.clear_seconds[kind], 50.0f + (f32)kind, 0.0f); /* in their order */
     }
+    RB_EXPECT_NEAR(tuning.job_seconds[SEEDLING_ACTION_STOCK], 4.5f, 0.0f);
+    RB_EXPECT_NEAR(tuning.job_seconds[SEEDLING_ACTION_OPEN], 5.5f, 0.0f);
+    RB_EXPECT_NEAR(tuning.job_seconds[SEEDLING_ACTION_CLOSE], 6.5f, 0.0f);
     RB_EXPECT_EQ_UINT(tuning.can_doses, 7);
     RB_EXPECT_NEAR(tuning.watered_seconds, 11.0f, 0.0f);
     RB_EXPECT_NEAR(tuning.thirsty_seconds, 12.0f, 0.0f);
     RB_EXPECT_NEAR(tuning.dying_seconds, 13.0f, 0.0f);
     RB_EXPECT_NEAR(tuning.wild_seconds, 14.0f, 0.0f);
     RB_EXPECT_EQ_UINT(tuning.wild_most, 15);
+    RB_EXPECT_EQ_UINT(tuning.shelf_room, 16);
+    RB_EXPECT_NEAR(tuning.customer_seconds, 17.0f, 0.0f);
+    RB_EXPECT_NEAR(tuning.customer_speed, 18.0f, 0.0f);
+    RB_EXPECT_NEAR(tuning.customer_look_seconds, 19.0f, 0.0f);
+    RB_EXPECT_NEAR(tuning.customer_closed_seconds, 20.0f, 0.0f);
     RB_EXPECT_NEAR(tuning.plants[SEEDLING_PLANT_CARROT].grow_seconds, 21.0f, 0.0f);
     RB_EXPECT_EQ_UINT(tuning.plants[SEEDLING_PLANT_CARROT].start_seeds, 22);
     RB_EXPECT_NEAR(tuning.plants[SEEDLING_PLANT_TULIP].grow_seconds, 31.0f, 0.0f);
     RB_EXPECT_EQ_UINT(tuning.plants[SEEDLING_PLANT_TULIP].start_seeds, 32);
     RB_EXPECT_NEAR(tuning.plants[SEEDLING_PLANT_PUMPKIN].grow_seconds, 41.0f, 0.0f);
     RB_EXPECT_EQ_UINT(tuning.plants[SEEDLING_PLANT_PUMPKIN].start_seeds, 0);
+    RB_EXPECT_EQ_UINT(tuning.plants[SEEDLING_PLANT_CARROT].price, 23);
+    RB_EXPECT_EQ_UINT(tuning.plants[SEEDLING_PLANT_CARROT].wanted, 24);
+    RB_EXPECT_EQ_UINT(tuning.plants[SEEDLING_PLANT_TULIP].price, 33);
+    RB_EXPECT_EQ_UINT(tuning.plants[SEEDLING_PLANT_TULIP].wanted, 34);
+    RB_EXPECT_EQ_UINT(tuning.plants[SEEDLING_PLANT_PUMPKIN].price, 43);
+    RB_EXPECT_EQ_UINT(tuning.plants[SEEDLING_PLANT_PUMPKIN].wanted, 0);
 }
 
 /* No value is chosen in silence: whoever changes a number sees it change, or reads why not. */

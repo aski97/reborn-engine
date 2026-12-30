@@ -21,8 +21,8 @@
 
 typedef struct seedling_game {
     seedling_state rules;
-    /* The farmer before the last step: render draws `alpha` of the way from it to now. */
-    seedling_farmer previous;
+    /* Who walks, before the last step: render draws `alpha` of the way from there to now. */
+    seedling_people previous;
     seedling_view   view;
     seedling_input  input;
     seedling_map    map;
@@ -90,6 +90,25 @@ static void reply_tools(rb_json_writer *json, const seedling_state *rules) {
         rb_json_write_u64(json, seedling_tool_name((seedling_tool)tool), rules->tools[tool]);
     }
     rb_json_write_object_end(json);
+}
+
+/* Who is on the road, the first to come first. */
+static void reply_customers(rb_json_writer *json, const seedling_state *rules) {
+    rb_json_write_array_begin(json, RB_STRING("customers"));
+    for (u32 i = 0; i < rules->customer_count; ++i) {
+        const seedling_customer *customer = &rules->customers[i];
+        rb_json_write_object_begin(json, RB_STRING_NONE);
+        rb_json_write_string(json, RB_STRING("wants"), seedling_plant_name(customer->wants));
+        rb_json_write_string(json, RB_STRING("phase"),
+                             seedling_customer_phase_name(customer->phase));
+        if (customer->phase == SEEDLING_CUSTOMER_LEAVING) {
+            rb_json_write_string(json, RB_STRING("outcome"),
+                                 seedling_outcome_name(customer->outcome));
+        }
+        rb_json_write_f32(json, RB_STRING("x"), customer->x);
+        rb_json_write_object_end(json);
+    }
+    rb_json_write_array_end(json);
 }
 
 static void reply_action(rb_json_writer *json, seedling_action action) {
@@ -173,6 +192,10 @@ static void cmd_state(void *state, rb_app *app, const rb_command_args *args,
     reply_counts(json, RB_STRING("seeds"), game->rules.seeds);
     reply_counts(json, RB_STRING("harvest"), game->rules.harvest);
     reply_tools(json, &game->rules);
+    rb_json_write_u64(json, RB_STRING("money"), game->rules.money);
+    reply_counts(json, RB_STRING("shelves"), game->rules.shelves);
+    rb_json_write_bool(json, RB_STRING("open"), game->rules.open);
+    reply_customers(json, &game->rules);
 
     rb_json_write_object_begin(json, RB_STRING("shown"));
     rb_json_write_f32(json, RB_STRING("x"), shown.x);
@@ -223,7 +246,7 @@ static void cmd_garden(void *state, rb_app *app, const rb_command_args *args,
 static void game_restart(seedling_game *game, rb_app *app, const seedling_tuning *tuning,
                          u64 seed) {
     seedling_start(&game->rules, tuning, &game->ground, game->map.start, seed);
-    game->previous = game->rules.farmer;
+    game->previous = seedling_view_people(&game->rules);
     game->input.menu_open = false;
     game->input.choice = (seedling_action){0};
     game->input.work = (seedling_work){0};
@@ -265,6 +288,7 @@ static void cmd_give(void *state, rb_app *app, const rb_command_args *args,
         return;
     }
     *seeds += count;
+    game->rules.unlocked[plant + 1] = true;
     reply_counts(rb_command_reply_get_json(reply), RB_STRING("seeds"), game->rules.seeds);
 }
 
@@ -308,10 +332,13 @@ static void cmd_retune(void *state, rb_app *app, const rb_command_args *args,
 
 static const rb_command_desc SEEDLING_COMMANDS[] = {
     {RB_STRING("seedling.state"), RB_STRING_NONE,
-     RB_STRING("the farmer: where, in units, cells and window pixels, facing, walking; the cell in "
-               "front, closed when in a lot for sale, what Space does there, or why it cannot, the "
-               "job under way and how much of it is done (1: all), the menu's buttons, water, "
-               "seeds, harvest, the tools' levels (0: not there); the part of the garden shown"),
+     RB_STRING(
+         "the farmer: where, in units, cells and window pixels, facing, walking; the cell in "
+         "front, closed when in a lot for sale, what Space does there, or why it cannot, the "
+         "job under way and how much of it is done (1: all), the menu's buttons, water, "
+         "seeds, harvest, the tools' levels (0: not there), money, what is on the stall's shelves, "
+         "whether it is open, "
+         "the customers on the road and what each wants; the part of the garden shown"),
      0, 0, cmd_state},
     {RB_STRING("seedling.garden"), RB_STRING("[<x> <y> <width> <height>]"),
      RB_STRING("the cells hoed, with wild seeds or an obstacle, in an area or everywhere but the "
@@ -321,7 +348,8 @@ static const rb_command_desc SEEDLING_COMMANDS[] = {
     {RB_STRING("seedling.restart"), RB_STRING("<seed>"),
      RB_STRING("a new garden; the seed decides where wild seeds appear"), 1, 1, cmd_restart},
     {RB_STRING("seedling.give"), RB_STRING("<plant> <count>"),
-     RB_STRING("adds seeds of a plant to those carried"), 2, 2, cmd_give},
+     RB_STRING("adds seeds of a plant to those carried; from then on customers ask for it"), 2, 2,
+     cmd_give},
     {RB_STRING("seedling.tool"), RB_STRING("<axe|pickaxe|scythe> <level>"),
      RB_STRING("gives the farmer a tool, or takes it: 1 the first, 2 a better axe or pickaxe, 0 "
                "none"),
@@ -347,6 +375,7 @@ static bool game_init(void *state, rb_app *app) {
     static const rb_string SHEETS[SEEDLING_SHEET_COUNT] = {
         [SEEDLING_SHEET_TILES] = RB_STRING("images/tiles.png"),
         [SEEDLING_SHEET_FARMER] = RB_STRING("images/farmer.png"),
+        [SEEDLING_SHEET_CUSTOMERS] = RB_STRING("images/customers.png"),
         [SEEDLING_SHEET_PROPS] = RB_STRING("images/props.png"),
     };
     for (u32 i = 0; i < SEEDLING_SHEET_COUNT; ++i) {
@@ -410,7 +439,7 @@ static void game_on_event(void *state, rb_app *app, const rb_event *event) {
 
 static void game_update(void *state, rb_app *app, f64 dt) {
     seedling_game *game = state;
-    game->previous = game->rules.farmer;
+    game->previous = seedling_view_people(&game->rules);
     if (game->input.menu_open) {
         /* Nothing grows or dies while the player chooses. */
         seedling_view_hold(&game->view);

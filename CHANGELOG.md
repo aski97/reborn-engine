@@ -108,6 +108,16 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   window says what is needed, and Space shows it in a bubble beside the cell. Where nothing can be
   done (land that is not the farmer's, a lot for sale, the well with a full can) Space says why, in
   the bubble and in the corner.
+- Seedling: the stall sells the harvest. Closed at the start: the player puts on its shelves what the
+  farmer carries, 12 pieces at most, and opens it; it closes with the last piece sold, or when the
+  player says so. While it is open customers of four looks come along the path out of the wood, each
+  for one kind of plant, shown in a bubble while they look for it. They pay for a piece, a coin in the
+  bubble, or go without when there is none. What is on the shelves is seen while the stall is open;
+  closed, its awning is rolled up and boards cover it, and the few who pass say that they will come
+  another time. They are in `seedling.state` too, with the money, the shelves and whether the stall
+  is open. A new garden has carrot seeds only.
+- Seedling: always on screen, the money and the water at the top left, the seeds and the harvest at the
+  bottom, for the plants the farmer can grow; what has run out is faded.
 - Seedling: art of its own, warm and outlined in each thing's own color. The farmer, the trees and the
   buildings are taller than a cell: who is behind is covered, who is in front covers. What can be
   worked, the farmer's land and the lots, is dry grass, unlike the flowered meadow. The interface has

@@ -173,9 +173,53 @@ built on Seedling's real files.
 4. Wood for a page that is all there is to look at (the shop, the title, the pause), paper for what
    lies over the garden (the menu, the corner, the bubble): two panels to draw.
 
+**AC. What a customer buys**
+1. Any piece on the shelves: the simplest; only the dearest plant is worth growing (three sales in
+   four, in a model of the economy), and the last purchases come too fast.
+2. One kind, decided before coming, the dear ones seldom: every plant is worth growing; a rule more
+   to make plain. Hay Day's visitors do so.
+
+**AD. When it is not on the shelves**
+1. The customer takes something else: nobody leaves without, and what they want matters less.
+2. The customer goes, and shows what was wanted; nothing else is lost: it tells what to plant.
+
+**AE. Who sets the price**
+1. The game, fixed.
+2. The player, by the customers' faces, as in Moonlighter: a game of its own, with its screen.
+3. The game, lower as more of the same is sold, as in Graveyard Keeper: asks for variety as AC2
+   does, but punishes who sells a lot.
+
+**AF. In what order the garden grows**
+1. Tools and land, then sprinklers: by hand a farmer keeps 24-40 cells watered, and 142 are free from
+   the start, so land would be bought that nobody can work.
+2. Water first, then land, when there is a use for it.
+
+**AG. Better cans**
+1. One larger, later one that waters several cells: two kinds of purchase, each felt a little.
+2. Each one both larger and wider, as Stardew Valley's: fewer purchases, each felt at once.
+
+**AH. When the stall sells**
+1. Always: customers come from the first second, to shelves nobody has filled yet.
+2. By itself, when there is something on the shelves: nothing to decide.
+3. When the player opens it, until the player closes it: after the first time there is no reason to.
+4. When the player opens it, until all is sold or the player closes it: grow, prepare, open, sell.
+
+**AI. Who passes by a closed stall**
+1. Nobody: calm, but nothing says that it can be opened.
+2. Now and then someone, who stops, says that it is closed and will come another time: it tells that
+   people are waiting. Nothing is lost by it.
+
+**AJ. How the harvest goes on the shelves**
+1. All that fits, with Space, a piece of each kind in turn: quick, nothing to choose.
+2. A small menu, as the seeds': fill, open. Little work, still nothing to choose.
+3. A page of the stall, its places on one side and the harvest on the other, piece by piece, with a
+   button that fills it and one that opens: with 12 places what is shown matters. The page can hold
+   what is bought too.
+
 ## Decision
 **A3, B2, C2, D1, E1, F1, G1, H1, I1, J1, K1, L3, M2, N4, O1, P2, Q2, R2, S4, T2, U3, V1, W2,
-X3, Y4, Z2, AA2, AB4.** All the numbers are first values, tuned by playing.
+X3, Y4, Z2, AA2, AB4, AC2, AD2, AE1, AF2, AG2, AH4, AI2, AJ3.** All the numbers are first values,
+tuned by playing.
 
 - **The loop:** hoe a tile, plant, water, harvest, sell at the stall; the money buys seeds, tools,
   land. The watering can holds a few doses and is filled at the well. Wild seeds, carrots, appear in
@@ -184,10 +228,11 @@ X3, Y4, Z2, AA2, AB4.** All the numbers are first values, tuned by playing.
 
 | Stage | What limits the player | What is bought |
 |---|---|---|
-| By hand, a tile at a time | The water | A larger can |
-| The clean soil all worked | The trees and the stones | An axe, a pickaxe |
-| Tools that work several tiles | The space | More land |
-| Sprinklers that water by themselves | What a plant is worth | Dearer seeds |
+| Carrots alone | What a plant is worth | The tulip's seeds, later the pumpkin's |
+| By hand, a tile at a time | The water | Two better cans, each larger and wider |
+| More harvest than room for it | The stall | More shelves |
+| All the cells a farmer can water | The farmer's time | Sprinklers that water by themselves |
+| The clean soil all worked | The trees, the stones, the space | An axe, a pickaxe, more land |
 
 - **Plants:**
 
@@ -213,21 +258,26 @@ X3, Y4, Z2, AA2, AB4.** All the numbers are first values, tuned by playing.
   just planted begins where a watering ends); thirsty and dying are worked out from these. Dead is
   kept: other numbers do not bring a plant back, nor water one.
 - **Working a cell:** hoe, water, gather (what is ripe, what is dead, wild seeds), plant one of the
-  three, clear an obstacle; at the well, fill the can. The rules take an action and find the cell
+  three, clear an obstacle; at the well, fill the can; at the stall, fill
+  the shelves. The rules take an action and find the cell
   themselves; what cannot be done does nothing, and the outline of the cell says it before.
-- **Space and the menu:** Space does the last choice if the cell takes it; or else the only thing that
-  can be done; with several (today, the seeds in hoed soil) it opens the menu. A corner of the window
-  says first what it would do. Enter opens the menu again, to change seed; with one thing to do it
-  does it, as Space. The menu lists what the cell is for, beside it; what has run out stays, disabled,
-  so that no entry changes place. No key for each tool or seed: it does not hold with more crops.
+- **Space and the menu:** Space plants the last seed chosen if the cell takes it; or else does the
+  only thing that can be done; with several (the seeds in hoed soil, filling and opening at the
+  stall) it opens the menu. A corner of the window says first what it would do. Enter opens the menu
+  again, to change seed; with one thing to do it does it, as Space. The menu lists what the cell is
+  for, beside it; what has run out stays, disabled, so that no entry changes place. No key for each
+  tool or seed: it does not hold with more crops.
 - **The interface** is half as large as the garden's pixels, rounded up to a whole factor: it covers
   less of the garden. Its letters are ours too, strokes two pixels wide: with one they are lost beside
   figures that have an outline. On paper they are brown as the outlines, lighter for what cannot be
   had now; what is chosen is orange. The frames are cut in nine, so their details are in the corners:
   along a side they would become stripes. The bubble and the bar of a job are in the garden, and have
   its pixels.
+- **Always on screen:** the money and the water at the top left, the seeds and the harvest at the
+  bottom, a pair for each plant unlocked: nearly empty at first, it grows with the garden. The middle
+  of the top is left free for the hints.
 - **Wild seeds** appear one at a time on a free cell of the meadow, up to a few; the farmer also
-  starts with some of each kind.
+  starts with some, of carrots only: the others are the first things to buy.
 - **Walking:** 72 units a second, four tiles and a half, the same on a diagonal. What meets the solid
   cells is the feet, 10x6 units, not the whole figure: the head passes in front of a fence, and a gap
   of one tile is easy to enter. An axis at a time, so the farmer slides along a wall. A solid cell is
@@ -307,14 +357,28 @@ X3, Y4, Z2, AA2, AB4.** All the numbers are first values, tuned by playing.
 
   A lot is 16x12 cells, nearly what a window shows, as the player's own land. The three are made by
   hand; the next will be generated, in place of the wood.
-- **Customers** are in the rules, not only drawn: each comes, picks a piece among those on the
-  shelves, pays and goes, the same in a test, in a replay and on screen. They walk along the path,
-  which is straight, with nothing to go around. The shelves hold little: more room is
-  something to buy. How often they come, what they pick and who sets the price are decided with the
-  shop.
+- **Customers** are in the rules, not only drawn: each comes, stops at the stall, buys a piece or
+  not, pays and goes, the same in a test, in a replay and on screen. They walk along the path, which
+  is straight, with nothing to go around. Each wants one kind among those the farmer can grow, by
+  how much it is asked for (carrot 50, tulip 35, pumpkin 15 in a hundred). One comes every 8 seconds
+  while the stall is open, every 45 while it is closed, the first sooner. Whether it is open counts
+  when they have looked, not when they come: who set out to a closed stall buys if it was opened
+  meanwhile, and who finds it closed says so and goes. When what is wanted is not there, nothing is
+  lost but the sale. The numbers that draw what they want are not those of the wild seeds: tuning
+  the customers moves no seed. They stop at the last cell of the stall, so as not to hide the
+  farmer. Who each one looks like is not in the rules: the drawing takes it from how many came
+  before.
+- **The stall** is closed when a game starts. The player fills its shelves and opens it; it closes with
+  the last piece sold, or when the player says so, and keeps what is on it. Empty, it does not open.
+  In its page time stands still, as in the menu. Until there is the page, Space there puts on the
+  shelves a piece of each kind in turn until they are full, and opens or closes: with both to do, it
+  is the menu that asks. The shelves hold 12 pieces, a minute and a half of customers: long enough to
+  work in the garden meanwhile. More room is something to buy. Open, its pieces are seen on it, twelve
+  at the most; closed, the awning is rolled up and boards hide them.
 - **Water** is taken at any cell marked as a well: the pond in lot 3 is one, larger.
-- **The save:** the money, the seeds and the harvest carried, the tools, the lots owned by column
-  and row, the character, and every tile worked or cleared with its plant, by column and row:
+- **The save:** the money, the seeds and the harvest carried, what is on the shelves, whether the
+  stall is open, the plants unlocked, the tools, the lots owned by column and row, the character,
+  and every tile worked or cleared with its plant, by column and row:
   `{"x": 30, "y": 20, "plant": "carrot", "grown": 0.4, "dry": 12.5}`. It is written while playing: a
   write may take over 100 ms (ADR 0046), so it moves to another thread.
 - **The numbers:** `assets/tuning.json`, an object for each subject (`farmer.walk_speed`), read at

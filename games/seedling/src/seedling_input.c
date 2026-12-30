@@ -66,6 +66,13 @@ rb_string seedling_input_label(const seedling_state *state, seedling_action acti
                                 action.type == SEEDLING_ACTION_FILL ? "fill can" : "water",
                                 state->water, state->tuning.can_doses);
     }
+    if (action.type == SEEDLING_ACTION_STOCK) {
+        return rb_string_format(frame, "shelves %u/%u", seedling_count_shelved(state),
+                                state->tuning.shelf_room);
+    }
+    if (action.type == SEEDLING_ACTION_OPEN || action.type == SEEDLING_ACTION_CLOSE) {
+        return rb_string_format(frame, RB_STRING_FMT " the stall", RB_STRING_ARG(name));
+    }
     seedling_obstacle obstacle = seedling_front_obstacle(state);
     if (obstacle != SEEDLING_OBSTACLE_NONE) {
         return rb_string_format(frame, RB_STRING_FMT " " RB_STRING_FMT, RB_STRING_ARG(name),
@@ -100,6 +107,10 @@ rb_string seedling_input_lack_label(seedling_lack lack, seedling_obstacle obstac
         return RB_STRING("not your land");
     case SEEDLING_LACK_LOT:
         return RB_STRING("for sale");
+    case SEEDLING_LACK_HARVEST:
+        return RB_STRING("nothing to sell");
+    case SEEDLING_LACK_SHELVES:
+        return RB_STRING("the shelves are full");
     }
     return RB_STRING_NONE;
 }
@@ -306,7 +317,10 @@ static bool input_take(seedling_input *input, const rb_event *event, const seedl
     rb_ui_response response = rb_ui_handle_event(&input->ui, &menu.list, event);
     if (response.pressed != NULL) {
         *out = menu.actions[response.pressed->action];
-        input->choice = *out;
+        if (out->type == SEEDLING_ACTION_PLANT) {
+            /* The seed alone: opening the stall is no reason to forget it, or to open it again. */
+            input->choice = *out;
+        }
         input->menu_open = false;
         return true;
     }

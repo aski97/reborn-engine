@@ -133,6 +133,26 @@ static bool map_read_obstacles(const rb_tilemap *tiles, seedling_ground *ground)
     return true;
 }
 
+/* False (logged) when there is no road, or it does not pass by the stall. */
+static bool map_read_road(const rb_tilemap *tiles, seedling_ground *ground) {
+    const rb_tilemap_object *road = map_find_object(tiles, RB_STRING("road"));
+    const rb_tilemap_object *stall = map_find_object(tiles, RB_STRING("stall"));
+    if (road == NULL || stall == NULL || !map_check_rect(road, ground)) {
+        return false;
+    }
+    /* At the stall's last cell: the others are left to the farmer, whom a customer would hide. */
+    ground->road =
+        (seedling_road){.y = rb_rect_center(road->rect).y,
+                        .from_x = road->rect.x,
+                        .stall_x = stall->rect.x + stall->rect.width - SEEDLING_CELL * 0.5f,
+                        .to_x = road->rect.x + road->rect.width};
+    if (ground->road.stall_x <= ground->road.from_x || ground->road.stall_x >= ground->road.to_x) {
+        RB_LOG_ERROR("Map: 'road' does not pass by 'stall'");
+        return false;
+    }
+    return true;
+}
+
 /* False (logged) when the farmer could not move from there. */
 static bool map_check_start(const seedling_ground *ground, rb_vec2 start) {
     /* In the garden before the cell: a number too large for it has none. */
@@ -213,8 +233,9 @@ static bool map_read(seedling_map *map, seedling_ground *ground) {
     bool marked = map_mark(map->tiles, RB_STRING("land"), SEEDLING_PLACE_LAND, false, ground) &&
                   map_mark(map->tiles, RB_STRING("lot"), SEEDLING_PLACE_LAND, true, ground) &&
                   map_mark(map->tiles, RB_STRING("meadow"), SEEDLING_PLACE_MEADOW, false, ground) &&
-                  map_mark(map->tiles, RB_STRING("well"), SEEDLING_PLACE_WELL, false, ground);
-    if (!marked) {
+                  map_mark(map->tiles, RB_STRING("well"), SEEDLING_PLACE_WELL, false, ground) &&
+                  map_mark(map->tiles, RB_STRING("stall"), SEEDLING_PLACE_STALL, false, ground);
+    if (!marked || !map_read_road(map->tiles, ground)) {
         return false;
     }
     map_mark_wood(map, ground); /* last: pines stand in the meadow too */

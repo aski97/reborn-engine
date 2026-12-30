@@ -7,7 +7,10 @@
     "plant_seconds": 0.3,
     "water_seconds": 0.5,
     "gather_seconds": 0.4,
-    "fill_seconds": 1.2
+    "fill_seconds": 1.2,
+    "stock_seconds": 0.6,
+    "open_seconds": 0.6,
+    "close_seconds": 0.6
   },
   "clearing": {
     "weeds_seconds": 0.5,
@@ -29,18 +32,33 @@
     "every_seconds": 20,
     "most": 5
   },
+  "stall": {
+    "shelf_room": 12
+  },
+  "customers": {
+    "every_seconds": 8,
+    "closed_every_seconds": 45,
+    "walk_speed": 40,
+    "look_seconds": 1.5
+  },
   "plants": {
     "carrot": {
       "grow_seconds": 40,
-      "start_seeds": 6
+      "start_seeds": 6,
+      "price": 12,
+      "wanted": 50
     },
     "tulip": {
       "grow_seconds": 90,
-      "start_seeds": 3
+      "start_seeds": 3,
+      "price": 55,
+      "wanted": 35
     },
     "pumpkin": {
       "grow_seconds": 240,
-      "start_seeds": 1
+      "start_seeds": 1,
+      "price": 300,
+      "wanted": 15
     }
   }
 }

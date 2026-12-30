@@ -9,13 +9,14 @@ What to change:
     palette.txt   the colors
     figures.txt   what fits a cell: plants, obstacles, tools, seeds
     farmer.txt    the farmer
+    customers.txt the customers
     font.txt      the letters of the interface
     interface.txt its panels, buttons, bars and coins
     garden.txt    the map: the ground, what stands on it, the places
     shapes.py     what is drawn by code: the ground's tiles, the trees, the buildings
 
 What it writes, never changed by hand:
-    ../assets/images/{tiles,farmer,props,font,interface}.png
+    ../assets/images/{tiles,farmer,customers,props,font,interface}.png
     ../assets/maps/garden.tmj    ../assets/icon.png    ../icon/seedling.ico
     ../src/seedling_sheets.h     the pictures' names, the font's measures and colors, where the
                                  interface's pieces are cut, for the code
@@ -375,8 +376,11 @@ def make_layers(grid, places, palette, tiles, prop_names):
 
 
 POND_FRAME_MS = 300
-TILE_COLUMNS, FARMER_COLUMNS, PROP_COLUMNS = 16, 5, 7
-FARMER_HEIGHT = CELL * 2
+TILE_COLUMNS, PROP_COLUMNS = 16, 7
+PERSON_HEIGHT = CELL * 2
+# After the first cell of each way of the farmer, and of each customer: a row of the sheet.
+FARMER_CELLS = ("", "_step_1", "_step_2", "_raised", "_struck")
+CUSTOMER_CELLS = ("", "_step_1", "_step_2", "_back")
 
 
 def make_map(layers, animations, width, height, places, tile_count, prop_count):
@@ -426,7 +430,7 @@ def make_map(layers, animations, width, height, places, tile_count, prop_count):
 # The header
 # ----------------------------------------------------------------------------
 
-def make_header(tiles, named, farmer, props, pieces, palette):
+def make_header(tiles, named, farmer, customers, props, pieces, palette):
     # With their numbers: those of the soil that follow its first have no name of their own.
     def values(prefix, names, count):
         return "".join(f"    SEEDLING_{prefix}_{name.upper()} = {i},\n"
@@ -471,14 +475,23 @@ typedef enum seedling_tile {{
 }} seedling_tile;
 
 /*
- * images/farmer.png: cells of {CELL}x{FARMER_HEIGHT}. After each way standing: its two steps, the arms
+ * images/farmer.png: cells of {CELL}x{PERSON_HEIGHT}. After each way standing: its two steps, the arms
  * raised, the blow struck.
  */
-#define SEEDLING_FARMER_COLUMNS {FARMER_COLUMNS}
-#define SEEDLING_FARMER_HEIGHT  {FARMER_HEIGHT}.0f
+#define SEEDLING_PERSON_HEIGHT  {PERSON_HEIGHT}.0f
+#define SEEDLING_FARMER_COLUMNS {len(FARMER_CELLS)}
 typedef enum seedling_farmer_cell {{
 {values("FARMER_CELL", farmer, f"    SEEDLING_FARMER_CELL_COUNT = {len(farmer)},")}
 }} seedling_farmer_cell;
+
+/*
+ * images/customers.png: as large. A row for each, who walks to the right: standing, the two steps,
+ * from the back.
+ */
+#define SEEDLING_CUSTOMER_COLUMNS {len(CUSTOMER_CELLS)}
+typedef enum seedling_customer_cell {{
+{values("CUSTOMER_CELL", customers, f"    SEEDLING_CUSTOMER_CELL_COUNT = {len(customers)},")}
+}} seedling_customer_cell;
 
 /* images/props.png: what is larger than a cell, in cells of {PROP_WIDTH}x{PROP_HEIGHT}. */
 #define SEEDLING_PROP_COLUMNS {PROP_COLUMNS}
@@ -535,12 +548,13 @@ def make_tiles(palette):
     return tiles
 
 
-def check_farmer(farmer):
-    """The code adds to a way's first cell: the others must follow it."""
-    cells = ("", "_step_1", "_step_2", "_raised", "_struck")
-    ways = [name for name in farmer if "_" not in name]
-    if list(farmer) != [way + cell for way in ways for cell in cells]:
-        raise SystemExit(f"farmer.txt: each way needs, in order: <way>{', <way>'.join(cells)}")
+def read_people(path, palette, cells):
+    """The code adds to the first cell of each: the others, `cells`, must follow it."""
+    figures = read_figures(path, palette, CELL, PERSON_HEIGHT, {"shadow": 7})
+    names = [name for name in figures if "_" not in name]
+    if list(figures) != [name + cell for name in names for cell in cells]:
+        raise SystemExit(f"{path.name}: each needs, in order: <name>{', <name>'.join(cells)}")
+    return figures
 
 
 def preview(layers, tiles, props, width):
@@ -578,8 +592,8 @@ def main():
     palette = read_palette(ART / "palette.txt")
     tiles = make_tiles(palette)
     named = list(tiles)
-    farmer = read_figures(ART / "farmer.txt", palette, CELL, FARMER_HEIGHT, {"shadow": 7})
-    check_farmer(farmer)
+    farmer = read_people(ART / "farmer.txt", palette, FARMER_CELLS)
+    customers = read_people(ART / "customers.txt", palette, CUSTOMER_CELLS)
     props = shapes.props(palette)
     pieces = read_pieces(ART / "interface.txt", palette)
     grid, places = read_garden(ART / "garden.txt")
@@ -593,15 +607,16 @@ def main():
     images = GAME / "assets" / "images"
     files = {
         images / "tiles.png": sheet(list(tiles.values()), TILE_COLUMNS).png(),
-        images / "farmer.png": sheet(list(farmer.values()), FARMER_COLUMNS).png(),
+        images / "farmer.png": sheet(list(farmer.values()), len(FARMER_CELLS)).png(),
+        images / "customers.png": sheet(list(customers.values()), len(CUSTOMER_CELLS)).png(),
         images / "props.png": sheet(list(props.values()), PROP_COLUMNS).png(),
         images / "font.png": sheet(read_font(ART / "font.txt"), FONT_COLUMNS).png(),
         images / "interface.png": piece_sheet(pieces).png(),
         GAME / "assets" / "icon.png": portrait.resized(256).png(),
         GAME / "icon" / "seedling.ico": ico(portrait, (16, 20, 24, 32, 40, 48, 64, 256)),
         GAME / "assets" / "maps" / "garden.tmj": garden.encode(),
-        GAME / "src" / "seedling_sheets.h": make_header(tiles, named, farmer, props, pieces,
-                                                        palette).encode(),
+        GAME / "src" / "seedling_sheets.h": make_header(tiles, named, farmer, customers, props,
+                                                        pieces, palette).encode(),
     }
     if options.preview:
         files[options.preview] = preview(layers, tiles, props, len(grid[0])).png()
@@ -609,7 +624,8 @@ def main():
         if not path.exists() or path.read_bytes() != data:
             path.write_bytes(data)
             print("written:", path)
-    print(f"{len(tiles)} tiles, {len(farmer)} of the farmer, {len(props)} props, "
+    print(f"{len(tiles)} tiles, {len(farmer)} of the farmer, "
+          f"{len(customers)} of the customers, {len(props)} props, "
           f"{len(pieces)} pieces of the interface")
 
 

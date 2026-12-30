@@ -323,8 +323,9 @@ def bush(palette, puffs, seed, berries=()):
     return stand(figure, 9, 2.5)
 
 
-def stall(palette):
-    """Three cells wide. Its shelves are empty until there is something to sell."""
+def stall(palette, closed=False):
+    """Three cells wide. Its shelves are empty: the game draws what is on them. Closed, the awning
+    is rolled up and boards cover them."""
     width, height = 48, 38
     c, wood = Canvas(PROP_WIDTH, PROP_HEIGHT), palette["wood"]
     left, top = MIDDLE - width // 2, FLOOR - height
@@ -336,12 +337,23 @@ def stall(palette):
     c.rect(left + 4, top + 19, 40, 1, wood[2])
     for x in range(width):
         ramp = palette["cream" if x // 6 % 2 else "red"]
+        if closed:
+            for y in range(1 if x in (0, width - 1) else 0, 5 if x in (0, width - 1) else 6):
+                c.put(left + x, top + 5 + y, ramp[(0, 1, 1, 2, 2, 3)[y]])
+            continue
         for y in range(1 if x in (0, width - 1) else 0, 13):
             c.put(left + x, top + y, ramp[0 if y < 3 else 1 if y < 10 else 2])
         if x % 6 not in (0, 5):
             c.put(left + x, top + 13, ramp[2])
         if x % 6 in (2, 3):
             c.put(left + x, top + 14, ramp[2])
+    # Nailed by hand: no two begin and end at the same place.
+    for y, start, end in ((12, 3, 47), (17, 1, 45)) if closed else ():
+        c.rect(left + start, top + y, end - start, 4, wood[1])
+        c.rect(left + start, top + y, end - start, 1, wood[0])
+        c.rect(left + start, top + y + 3, end - start, 1, wood[2])
+        for x in (4, 43):
+            c.put(left + x, top + y + 1, palette["stone"][3])
     c.rect(left, top + 23, width, 15, wood[1])
     c.rect(left, top + 23, width, 2, wood[0])
     c.rect(left, top + 25, width, 1, wood[3])
@@ -519,4 +531,5 @@ def props(palette):
         "barrel": barrel(palette),
         "rocks": rocks(palette),
         "mushrooms": mushrooms(palette),
+        "stall_closed": stall(palette, closed=True),
     }

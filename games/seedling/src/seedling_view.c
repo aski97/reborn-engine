@@ -21,7 +21,10 @@ static const rb_sprite_sheet VIEW_SHEETS[SEEDLING_SHEET_COUNT] = {
                               .cell_height = SEEDLING_CELL},
     [SEEDLING_SHEET_FARMER] = {.columns = SEEDLING_FARMER_COLUMNS,
                                .cell_width = SEEDLING_CELL,
-                               .cell_height = SEEDLING_FARMER_HEIGHT},
+                               .cell_height = SEEDLING_PERSON_HEIGHT},
+    [SEEDLING_SHEET_CUSTOMERS] = {.columns = SEEDLING_CUSTOMER_COLUMNS,
+                                  .cell_width = SEEDLING_CELL,
+                                  .cell_height = SEEDLING_PERSON_HEIGHT},
     [SEEDLING_SHEET_PROPS] = {.columns = SEEDLING_PROP_COLUMNS,
                               .cell_width = SEEDLING_PROP_WIDTH,
                               .cell_height = SEEDLING_PROP_HEIGHT},
@@ -134,6 +137,9 @@ seedling_swing seedling_view_swing(const seedling_state *state) {
     case SEEDLING_ACTION_FILL:
     case SEEDLING_ACTION_GATHER:
     case SEEDLING_ACTION_PULL:
+    case SEEDLING_ACTION_STOCK:
+    case SEEDLING_ACTION_OPEN:
+    case SEEDLING_ACTION_CLOSE:
     case SEEDLING_ACTION_PLANT:
         return (seedling_swing){.working = true};
     }
@@ -163,6 +169,92 @@ seedling_pose seedling_view_pose(const seedling_farmer *farmer, seedling_swing s
 }
 
 /* ============================================================================
+ * Customers
+ * ========================================================================== */
+
+seedling_people seedling_view_people(const seedling_state *state) {
+    RB_ASSERT(state != NULL);
+    seedling_people people = {.farmer = state->farmer, .customer_count = state->customer_count};
+    for (u32 i = 0; i < state->customer_count; ++i) {
+        people.customers[i] = state->customers[i];
+    }
+    return people;
+}
+
+rb_vec2 seedling_view_customer_feet(const seedling_people *previous, const seedling_state *state,
+                                    const seedling_customer *customer, f32 alpha) {
+    RB_ASSERT(previous != NULL && state != NULL && customer != NULL);
+    f32 from = customer->x;
+    for (u32 i = 0; i < previous->customer_count; ++i) {
+        if (previous->customers[i].number == customer->number) {
+            from = previous->customers[i].x;
+        }
+    }
+    return (rb_vec2){rb_lerp(from, customer->x, alpha), state->ground.road.y};
+}
+
+#define VIEW_CUSTOMER_LOOKS ((u32)SEEDLING_CUSTOMER_CELL_COUNT / SEEDLING_CUSTOMER_COLUMNS)
+/* What to add to the first cell for one seen from the back. */
+#define VIEW_BACK_CELL ((u32)(SEEDLING_CUSTOMER_CELL_ELDER_BACK - SEEDLING_CUSTOMER_CELL_ELDER))
+
+/*
+ * Each number falls 0.618 of a turn after the one before: in no order that shows, all of
+ * them as often, and never the same twice in a row.
+ */
+static u32 view_customer_look(u32 number) {
+    u32 turn = number * 2654435769u; /* 0.618 * 2^32: a whole turn is where it wraps */
+    return (u32)(((u64)turn * VIEW_CUSTOMER_LOOKS) >> 32);
+}
+
+seedling_pose seedling_view_customer_pose(const seedling_customer *customer) {
+    RB_ASSERT(customer != NULL);
+    u32 step = customer->phase == SEEDLING_CUSTOMER_LOOKING
+                   ? VIEW_BACK_CELL
+                   : rb_animation_cell_at(&VIEW_WALK, customer->time);
+    return (seedling_pose){
+        .cell = view_customer_look(customer->number) * SEEDLING_CUSTOMER_COLUMNS + step};
+}
+
+/* How long the bubble lasts once the customer goes: a picture to recognize takes longer. */
+#define VIEW_PAYS_SECONDS  1.0f
+#define VIEW_WANTS_SECONDS 2.0f
+/* Words, begun while it looks at the stall. */
+#define VIEW_CLOSED_SECONDS 2.0f
+
+seedling_say seedling_view_customer_say(const seedling_customer *customer, bool open) {
+    RB_ASSERT(customer != NULL);
+    switch (customer->phase) {
+    case SEEDLING_CUSTOMER_COMING:
+        break;
+    case SEEDLING_CUSTOMER_LOOKING:
+        return open ? SEEDLING_SAY_WANTS : SEEDLING_SAY_CLOSED;
+    case SEEDLING_CUSTOMER_LEAVING:
+        if (customer->outcome == SEEDLING_OUTCOME_SERVED && customer->time < VIEW_PAYS_SECONDS) {
+            return SEEDLING_SAY_PAYS;
+        }
+        if (customer->outcome == SEEDLING_OUTCOME_MISSED && customer->time < VIEW_WANTS_SECONDS) {
+            return SEEDLING_SAY_WANTS;
+        }
+        if (customer->outcome == SEEDLING_OUTCOME_CLOSED && customer->time < VIEW_CLOSED_SECONDS) {
+            return SEEDLING_SAY_CLOSED;
+        }
+        break;
+    }
+    return SEEDLING_SAY_NOTHING;
+}
+
+rb_string seedling_view_customer_words(const seedling_customer *customer) {
+    /* The plainest first: it is what a new player reads. No "tomorrow": there are no days. */
+    static const rb_string WORDS[] = {
+        RB_STRING("Closed?\nAnother time, then."), RB_STRING("Shut...\nwhat a pity."),
+        RB_STRING("I'll come by again!"),          RB_STRING("Nobody here?\nI'll be back."),
+        RB_STRING("Not open.\nNext time, maybe."),
+    };
+    RB_ASSERT(customer != NULL);
+    return WORDS[customer->number % RB_ARRAY_COUNT(WORDS)];
+}
+
+/* ============================================================================
  * Garden
  * ========================================================================== */
 
@@ -180,18 +272,19 @@ typedef struct view_plant_tiles {
     seedling_tile ripe;
     seedling_tile dead;
     seedling_tile seeds;
+    seedling_tile piece; /* small, on the stall's shelves */
 } view_plant_tiles;
 
 static const view_plant_tiles VIEW_PLANTS[SEEDLING_PLANT_COUNT] = {
     [SEEDLING_PLANT_CARROT] = {SEEDLING_TILE_CARROT_SPROUT, SEEDLING_TILE_CARROT_HALF,
                                SEEDLING_TILE_CARROT_RIPE, SEEDLING_TILE_CARROT_DEAD,
-                               SEEDLING_TILE_CARROT_SEEDS},
+                               SEEDLING_TILE_CARROT_SEEDS, SEEDLING_TILE_CARROT_PIECE},
     [SEEDLING_PLANT_TULIP] = {SEEDLING_TILE_TULIP_SPROUT, SEEDLING_TILE_TULIP_HALF,
                               SEEDLING_TILE_TULIP_RIPE, SEEDLING_TILE_TULIP_DEAD,
-                              SEEDLING_TILE_TULIP_SEEDS},
+                              SEEDLING_TILE_TULIP_SEEDS, SEEDLING_TILE_TULIP_PIECE},
     [SEEDLING_PLANT_PUMPKIN] = {SEEDLING_TILE_PUMPKIN_SPROUT, SEEDLING_TILE_PUMPKIN_HALF,
                                 SEEDLING_TILE_PUMPKIN_RIPE, SEEDLING_TILE_PUMPKIN_DEAD,
-                                SEEDLING_TILE_PUMPKIN_SEEDS},
+                                SEEDLING_TILE_PUMPKIN_SEEDS, SEEDLING_TILE_PUMPKIN_PIECE},
 };
 
 /* By level, from the first: a better one looks better. */
@@ -323,8 +416,12 @@ static seedling_picture view_action_picture(const seedling_state *state, seedlin
         return view_tool_picture(SEEDLING_TOOL_PICKAXE, state->tools[SEEDLING_TOOL_PICKAXE]);
     case SEEDLING_ACTION_MOW:
         return view_tool_picture(SEEDLING_TOOL_SCYTHE, state->tools[SEEDLING_TOOL_SCYTHE]);
+    case SEEDLING_ACTION_OPEN:
+    case SEEDLING_ACTION_CLOSE:
+        return view_tile(SEEDLING_TILE_SIGN);
     case SEEDLING_ACTION_GATHER:
     case SEEDLING_ACTION_PULL:
+    case SEEDLING_ACTION_STOCK:
     case SEEDLING_ACTION_PLANT:
         break;
     }
@@ -347,6 +444,10 @@ seedling_picture seedling_view_lack(seedling_lack lack, seedling_obstacle obstac
         return view_tile(SEEDLING_TILE_HOE_CROSSED);
     case SEEDLING_LACK_LOT:
         return view_tile(SEEDLING_TILE_SIGN);
+    case SEEDLING_LACK_HARVEST:
+        return view_tile(SEEDLING_TILE_HAND);
+    case SEEDLING_LACK_SHELVES:
+        return view_tile(SEEDLING_TILE_PUMPKIN_RIPE);
     case SEEDLING_LACK_SEEDS:
     case SEEDLING_LACK_NONE:
         break;
@@ -408,6 +509,16 @@ static void view_draw_piece(const seedling_art *art, seedling_piece piece, rb_re
                                                    .color = view_white(1.0f)});
 }
 
+/* A pixel of the art `scale` units of the space large. */
+static void view_draw_coin(const seedling_art *art, rb_vec2 middle, f32 scale,
+                           rb_renderer *renderer) {
+    const rb_rect source = SEEDLING_PIECES[SEEDLING_PIECE_COIN].source;
+    rb_vec2       size = {source.width * scale, source.height * scale};
+    view_draw_piece(art, SEEDLING_PIECE_COIN,
+                    (rb_rect){middle.x - size.x * 0.5f, middle.y - size.y * 0.5f, size.x, size.y},
+                    1.0f, renderer);
+}
+
 /*
  * A picture that stands on a cell, in its middle: what is larger rises over those
  * behind. `shift` moves it sideways, in units.
@@ -445,6 +556,40 @@ static seedling_picture view_lean(seedling_picture picture, bool leans) {
     return picture;
 }
 
+u32 seedling_view_shelves(const seedling_state *state,
+                          seedling_picture      out[SEEDLING_MAX_SHOWN_PIECES]) {
+    RB_ASSERT(state != NULL && out != NULL);
+    u32 count = 0;
+    for (u32 plant = SEEDLING_PLANT_NONE + 1; state->open && plant < SEEDLING_PLANT_COUNT;
+         ++plant) {
+        for (u32 i = 0; i < state->shelves[plant] && count < SEEDLING_MAX_SHOWN_PIECES; ++i) {
+            out[count++] = view_tile(VIEW_PLANTS[plant].piece);
+        }
+    }
+    return count;
+}
+
+/* Where the pieces are, in units from the top left of the cell the stall stands on. */
+#define VIEW_SHELF_LEFT    (-17.0f)
+#define VIEW_SHELF_STEP    7.0f
+#define VIEW_SHELF_ROW     6u
+#define VIEW_SHELF_COUNTER (-13.0f)
+#define VIEW_SHELF_BEHIND  (-18.0f)
+
+/* The stall and what is on it: the shelf behind first, which the counter's pieces cover. */
+static void view_draw_stall(const seedling_art *art, const seedling_state *state,
+                            seedling_spot spot, rb_renderer *renderer) {
+    seedling_picture pieces[SEEDLING_MAX_SHOWN_PIECES];
+    view_draw_at(art, view_prop(state->open ? SEEDLING_PROP_STALL : SEEDLING_PROP_STALL_CLOSED),
+                 spot, view_white(1.0f), renderer);
+    for (u32 i = seedling_view_shelves(state, pieces); i-- > 0;) {
+        f32 x = VIEW_SHELF_LEFT + VIEW_SHELF_STEP * (f32)(i % VIEW_SHELF_ROW);
+        f32 y = i < VIEW_SHELF_ROW ? VIEW_SHELF_COUNTER : VIEW_SHELF_BEHIND;
+        view_draw_picture(art, pieces[i], (f32)spot.x * SEEDLING_CELL + x,
+                          (f32)spot.y * SEEDLING_CELL + y, 1.0f, view_white(1.0f), renderer);
+    }
+}
+
 /* What stands on a cell. */
 static void view_draw_cell(const seedling_art *art, const seedling_map *map,
                            const seedling_state *state, seedling_spot spot,
@@ -453,7 +598,9 @@ static void view_draw_cell(const seedling_art *art, const seedling_map *map,
     const rb_color   white = view_white(1.0f);
     seedling_prop    prop = seedling_map_get_prop(map, spot);
     seedling_picture fence;
-    if (prop != SEEDLING_PROP_COUNT) {
+    if (prop == SEEDLING_PROP_STALL) {
+        view_draw_stall(art, state, spot, renderer);
+    } else if (prop != SEEDLING_PROP_COUNT) {
         view_draw_at(art, view_prop(prop), spot, white, renderer);
     }
     if (seedling_view_fence(&state->ground, spot, &fence)) {
@@ -474,27 +621,39 @@ static void view_draw_cell(const seedling_art *art, const seedling_map *map,
 }
 
 /* The figure stands on the bottom of the feet's box. */
-static f32 view_farmer_bottom(rb_vec2 feet) {
+static f32 view_person_bottom(rb_vec2 feet) {
     return feet.y + SEEDLING_FEET.y * 0.5f;
 }
 
 i32 seedling_view_row(rb_vec2 feet) {
     /* Against what is solid below, the bottom is on the edge between two rows: still the upper. */
-    return (i32)ceilf(view_farmer_bottom(feet) / SEEDLING_CELL) - 1;
+    return (i32)ceilf(view_person_bottom(feet) / SEEDLING_CELL) - 1;
 }
 
-static void view_draw_farmer(const seedling_art *art, const seedling_state *state, rb_vec2 feet,
-                             rb_renderer *renderer) {
-    seedling_pose pose = seedling_view_pose(&state->farmer, seedling_view_swing(state));
-    rb_renderer_draw_sprite(renderer,
-                            &(rb_sprite){.rect = {feet.x - SEEDLING_CELL * 0.5f,
-                                                  view_farmer_bottom(feet) - SEEDLING_FARMER_HEIGHT,
-                                                  SEEDLING_CELL, SEEDLING_FARMER_HEIGHT},
-                                         .texture = art->sheets[SEEDLING_SHEET_FARMER],
-                                         .source = rb_sprite_sheet_cell_region(
-                                             &VIEW_SHEETS[SEEDLING_SHEET_FARMER], pose.cell),
-                                         .flip_x = pose.flip_x,
-                                         .color = view_white(1.0f)});
+static void view_draw_person(const seedling_art *art, seedling_sheet sheet, seedling_pose pose,
+                             rb_vec2 feet, rb_color color, rb_renderer *renderer) {
+    rb_renderer_draw_sprite(
+        renderer,
+        &(rb_sprite){.rect = {feet.x - SEEDLING_CELL * 0.5f,
+                              view_person_bottom(feet) - SEEDLING_PERSON_HEIGHT, SEEDLING_CELL,
+                              SEEDLING_PERSON_HEIGHT},
+                     .texture = art->sheets[sheet],
+                     .source = rb_sprite_sheet_cell_region(&VIEW_SHEETS[sheet], pose.cell),
+                     .flip_x = pose.flip_x,
+                     .color = color});
+}
+
+static void view_draw_customers(const seedling_art *art, const seedling_people *previous,
+                                const seedling_state *state, f32 alpha, rb_renderer *renderer) {
+    const seedling_road *road = &state->ground.road;
+    for (u32 i = 0; i < state->customer_count; ++i) {
+        const seedling_customer *customer = &state->customers[i];
+        rb_vec2 feet = seedling_view_customer_feet(previous, state, customer, alpha);
+        /* The road ends in the wood, inside the garden: they fade in and out there, in a cell. */
+        f32 inside = fminf(feet.x - road->from_x, road->to_x - feet.x);
+        view_draw_person(art, SEEDLING_SHEET_CUSTOMERS, seedling_view_customer_pose(customer), feet,
+                         view_white(rb_clamp(inside / SEEDLING_CELL, 0.0f, 1.0f)), renderer);
+    }
 }
 
 /*
@@ -568,6 +727,9 @@ static void view_draw_held(const seedling_art *art, const seedling_state *state,
     switch (job->action.type) {
     case SEEDLING_ACTION_GATHER:
     case SEEDLING_ACTION_PULL:
+    case SEEDLING_ACTION_STOCK:
+    case SEEDLING_ACTION_OPEN:
+    case SEEDLING_ACTION_CLOSE:
         return;
     case SEEDLING_ACTION_WATER:
     case SEEDLING_ACTION_FILL:
@@ -592,7 +754,7 @@ static void view_draw_held(const seedling_art *art, const seedling_state *state,
         renderer,
         &(rb_sprite){
             .rect = {feet.x - SEEDLING_CELL * 0.5f + (leftward ? -held.offset.x : held.offset.x),
-                     view_farmer_bottom(feet) - SEEDLING_FARMER_HEIGHT + held.offset.y,
+                     view_person_bottom(feet) - SEEDLING_PERSON_HEIGHT + held.offset.y,
                      SEEDLING_CELL, SEEDLING_CELL},
             .rotation = leftward ? -held.rotation : held.rotation,
             .texture = art->sheets[held.picture.sheet],
@@ -632,15 +794,17 @@ static void view_draw_soil(const seedling_art *art, const seedling_state *state,
 }
 
 /*
- * What stands, from the far row to the near one, the farmer before the row its feet
- * are in: behind what grows where it is, in front of what is farther. What it works with
- * covers the cell it works, or is behind the farmer who faces up.
+ * What stands, from the far row to the near one, the farmer and the customers before the
+ * row their feet are in: behind what grows where they are, in front of what is farther.
+ * What the farmer works with covers the cell it works, or is behind the farmer who faces up.
  */
 static void view_draw_standing(const seedling_art *art, const seedling_map *map,
-                               const seedling_farmer *previous, const seedling_state *state,
+                               const seedling_people *previous, const seedling_state *state,
                                f64 time, f32 alpha, rb_rect area, rb_renderer *renderer) {
-    rb_vec2 feet = rb_vec2_lerp(previous->position, state->farmer.position, alpha);
+    rb_vec2 feet = rb_vec2_lerp(previous->farmer.position, state->farmer.position, alpha);
     i32     farmer_row = seedling_view_row(feet);
+    i32     road_row = seedling_view_row((rb_vec2){0.0f, state->ground.road.y});
+    bool    beyond = state->ground.road.y < feet.y; /* on the same row, the nearer is over */
     bool    upward = state->farmer.facing == SEEDLING_FACING_UP;
     i32     held_row = farmer_row + (state->farmer.facing == SEEDLING_FACING_DOWN ? 1 : 0);
 
@@ -650,11 +814,19 @@ static void view_draw_standing(const seedling_art *art, const seedling_map *map,
         view_cells_in((rb_rect){area.x - aside, area.y - SEEDLING_PROP_BELOW,
                                 area.width + 2.0f * aside, area.height + SEEDLING_PROP_HEIGHT});
     for (i32 y = cells.first.y; y < cells.last.y; ++y) {
+        if (y == road_row && beyond) {
+            view_draw_customers(art, previous, state, alpha, renderer);
+        }
         if (y == farmer_row) {
             if (upward) {
                 view_draw_held(art, state, feet, renderer);
             }
-            view_draw_farmer(art, state, feet, renderer);
+            view_draw_person(art, SEEDLING_SHEET_FARMER,
+                             seedling_view_pose(&state->farmer, seedling_view_swing(state)), feet,
+                             view_white(1.0f), renderer);
+        }
+        if (y == road_row && !beyond) {
+            view_draw_customers(art, previous, state, alpha, renderer);
         }
         for (i32 x = cells.first.x; x < cells.last.x; ++x) {
             seedling_spot        spot = {x, y};
@@ -738,31 +910,73 @@ static void view_draw_job(const seedling_art *art, const seedling_state *state,
 #define VIEW_BUBBLE_BORDER 1.0f
 #define VIEW_BUBBLE_GAP    4.0f
 
-/* Why the last action was refused, in a speech bubble whose tail points at the cell. */
-static void view_draw_bubble(const seedling_art *art, const seedling_bubble *bubble,
-                             rb_renderer *renderer) {
+/*
+ * A speech bubble over `point`, or under it, whose tail points there. Its box, still
+ * empty: as large as `size`, a pixel of the art `unit` units of the space large.
+ */
+static rb_rect view_draw_bubble(const seedling_art *art, rb_vec2 point, bool below, rb_vec2 size,
+                                f32 unit, rb_renderer *renderer) {
+    const f32 gap = VIEW_BUBBLE_GAP * unit;
+    const f32 border = VIEW_BUBBLE_BORDER * unit;
+    rb_rect box = {point.x - size.x * 0.5f, below ? point.y + gap : point.y - gap - size.y, size.x,
+                   size.y};
+    /* The tail's base covers the box's outline there: the two are one shape. */
+    seedling_piece piece = below ? SEEDLING_PIECE_BUBBLE_TAIL_UP : SEEDLING_PIECE_BUBBLE_TAIL_DOWN;
+    const rb_rect  source = SEEDLING_PIECES[piece].source;
+    rb_vec2        tail = {source.width * unit, source.height * unit};
+    view_draw_piece(art, SEEDLING_PIECE_PANEL_PAPER, box, unit, renderer);
+    view_draw_piece(art, piece,
+                    (rb_rect){box.x + (box.width - tail.x) * 0.5f,
+                              below ? box.y + border - tail.y : box.y + box.height - border, tail.x,
+                              tail.y},
+                    unit, renderer);
+    return box;
+}
+
+/* The size of one that holds a picture, in the garden. */
+static const rb_vec2 VIEW_PICTURE_BUBBLE = {VIEW_BUBBLE_SIZE, VIEW_BUBBLE_SIZE};
+
+static void view_draw_bubble_picture(const seedling_art *art, seedling_picture picture, rb_rect box,
+                                     rb_renderer *renderer) {
+    const f32 inside = (VIEW_BUBBLE_SIZE - SEEDLING_CELL) * 0.5f;
+    view_draw_picture(art, picture, box.x + inside, box.y + inside, 1.0f, view_white(1.0f),
+                      renderer);
+}
+
+/* Why the last action was refused, beside its cell. */
+static void view_draw_refusal(const seedling_art *art, const seedling_bubble *bubble,
+                              rb_renderer *renderer) {
     if (bubble->time_left <= 0.0f) {
         return;
     }
-    const f32 top = (f32)bubble->spot.y * SEEDLING_CELL;
-    const f32 left = (f32)bubble->spot.x * SEEDLING_CELL;
-    const f32 inside = (VIEW_BUBBLE_SIZE - SEEDLING_CELL) * 0.5f;
-    rb_rect   box = {left - inside,
-                     bubble->below ? top + SEEDLING_CELL + VIEW_BUBBLE_GAP
-                                   : top - VIEW_BUBBLE_GAP - VIEW_BUBBLE_SIZE,
-                     VIEW_BUBBLE_SIZE, VIEW_BUBBLE_SIZE};
-    /* The tail's base covers the box's outline there: the two are one shape. */
-    seedling_piece piece =
-        bubble->below ? SEEDLING_PIECE_BUBBLE_TAIL_UP : SEEDLING_PIECE_BUBBLE_TAIL_DOWN;
-    const rb_rect source = SEEDLING_PIECES[piece].source;
-    rb_rect       tail = {box.x + (box.width - source.width) * 0.5f,
-                          bubble->below ? box.y + VIEW_BUBBLE_BORDER - source.height
-                                        : box.y + box.height - VIEW_BUBBLE_BORDER,
-                          source.width, source.height};
-    view_draw_piece(art, SEEDLING_PIECE_PANEL_PAPER, box, 1.0f, renderer);
-    view_draw_piece(art, piece, tail, 1.0f, renderer);
-    view_draw_picture(art, bubble->picture, box.x + inside, box.y + inside, 1.0f, view_white(1.0f),
-                      renderer);
+    rb_vec2 point = {((f32)bubble->spot.x + 0.5f) * SEEDLING_CELL,
+                     (f32)(bubble->spot.y + (bubble->below ? 1 : 0)) * SEEDLING_CELL};
+    view_draw_bubble_picture(
+        art, bubble->picture,
+        view_draw_bubble(art, point, bubble->below, VIEW_PICTURE_BUBBLE, 1.0f, renderer), renderer);
+}
+
+/* From the feet to the top of the head, in units: the customers are all about as tall. */
+#define VIEW_CUSTOMER_HEAD 21.0f
+
+static void view_draw_customers_say(const seedling_art *art, const seedling_people *previous,
+                                    const seedling_state *state, f32 alpha, rb_renderer *renderer) {
+    for (u32 i = 0; i < state->customer_count; ++i) {
+        const seedling_customer *customer = &state->customers[i];
+        seedling_say             say = seedling_view_customer_say(customer, state->open);
+        if (say == SEEDLING_SAY_NOTHING || say == SEEDLING_SAY_CLOSED) {
+            continue; /* words are of the interface: view_draw_customers_words */
+        }
+        rb_vec2 feet = seedling_view_customer_feet(previous, state, customer, alpha);
+        rb_rect box = view_draw_bubble(art, (rb_vec2){feet.x, feet.y - VIEW_CUSTOMER_HEAD}, false,
+                                       VIEW_PICTURE_BUBBLE, 1.0f, renderer);
+        if (say == SEEDLING_SAY_WANTS) {
+            view_draw_bubble_picture(art, view_tile(VIEW_PLANTS[customer->wants].ripe), box,
+                                     renderer);
+        } else {
+            view_draw_coin(art, rb_rect_center(box), 1.0f, renderer);
+        }
+    }
 }
 
 /* ============================================================================
@@ -803,6 +1017,140 @@ static void view_draw_row(const seedling_art *art, const rb_ui_layout *layout, r
     rb_text_draw(renderer, row.x, middle, &style, rb_text_fit(&style, text, row.width));
 }
 
+/* The paper around the words, in units. */
+#define VIEW_WORDS_ASIDE 6.0f
+#define VIEW_WORDS_ABOVE 4.0f
+/* The font's space over its letters is less than the paper's shade under them. */
+#define VIEW_WORDS_BELOW 5.0f
+
+/* What the customers say in words, over their heads: as large as the interface, not the garden. */
+static void view_draw_customers_words(const seedling_art *art, const seedling_people *previous,
+                                      const seedling_state *state, f32 alpha,
+                                      const rb_camera2d *camera, rb_vec2 window,
+                                      rb_renderer *renderer) {
+    const f32     unit = seedling_input_layout(camera, window).unit;
+    rb_text_style style = view_text_style(art, unit, false);
+    style.align_y = RB_TEXT_ALIGN_TOP;
+    for (u32 i = 0; i < state->customer_count; ++i) {
+        const seedling_customer *customer = &state->customers[i];
+        if (seedling_view_customer_say(customer, state->open) != SEEDLING_SAY_CLOSED) {
+            continue;
+        }
+        rb_string words = seedling_view_customer_words(customer);
+        rb_vec2   size = rb_text_measure(&style, words);
+        size.x += 2.0f * VIEW_WORDS_ASIDE * unit;
+        size.y += (VIEW_WORDS_ABOVE + VIEW_WORDS_BELOW) * unit;
+        rb_vec2 feet = seedling_view_customer_feet(previous, state, customer, alpha);
+        rb_vec2 head = rb_camera2d_world_to_screen(camera, window,
+                                                   (rb_vec2){feet.x, feet.y - VIEW_CUSTOMER_HEAD});
+        /* The left edge on a whole pixel, for the letters to be sharp. */
+        head.x = roundf(head.x - size.x * 0.5f) + size.x * 0.5f;
+        rb_rect box =
+            view_draw_bubble(art, (rb_vec2){head.x, roundf(head.y)}, false, size, unit, renderer);
+        rb_text_draw(renderer, box.x + VIEW_WORDS_ASIDE * unit, box.y + VIEW_WORDS_ABOVE * unit,
+                     &style, words);
+    }
+}
+
+u32 seedling_view_goods(const seedling_state *state, seedling_count out[SEEDLING_MAX_GOODS]) {
+    RB_ASSERT(state != NULL && out != NULL);
+    u32 count = 0;
+    for (u32 plant = SEEDLING_PLANT_NONE + 1; plant < SEEDLING_PLANT_COUNT; ++plant) {
+        if (state->unlocked[plant]) {
+            out[count++] =
+                (seedling_count){view_tile(VIEW_PLANTS[plant].seeds), state->seeds[plant]};
+            out[count++] =
+                (seedling_count){view_tile(VIEW_PLANTS[plant].ripe), state->harvest[plant]};
+        }
+    }
+    return count;
+}
+
+/* A picture and its number, in units; more space after what is not of the same plant. */
+#define VIEW_COUNT_GAP   2.0f
+#define VIEW_COUNT_AFTER 4.0f
+#define VIEW_GOODS_AFTER 8.0f
+
+/* From the window's edges, in units, as the box of what Space does. */
+#define VIEW_EDGE 4.0f
+/* What that box takes at the most: the goods, on the same line, stay out of it. */
+#define VIEW_USE_WIDTH 160.0f
+
+/* In units: at least two digits, so that the box does not change size at every ten. */
+static f32 view_count_width(const seedling_art *art, rb_string text) {
+    rb_text_style style = view_text_style(art, 1.0f, false);
+    return SEEDLING_CELL + VIEW_COUNT_GAP +
+           fmaxf(rb_text_measure(&style, text).x, rb_text_measure(&style, RB_STRING("00")).x);
+}
+
+/* A picture's place cut from the left of `row`, the number drawn beside it. */
+static rb_rect view_draw_count(const seedling_art *art, const rb_ui_layout *layout, rb_rect *row,
+                               rb_string text, bool faded, rb_renderer *renderer) {
+    rb_text_style style = view_text_style(art, layout->unit, faded);
+    rb_rect whole = rb_ui_layout_cut(layout, row, RB_UI_SIDE_LEFT, view_count_width(art, text), 0);
+    rb_rect slot = rb_ui_layout_cut(layout, &whole, RB_UI_SIDE_LEFT, SEEDLING_CELL, VIEW_COUNT_GAP);
+    rb_text_draw(renderer, whole.x, rb_rect_center(whole).y, &style, text);
+    return slot;
+}
+
+/* `picture` in the middle of a slot of view_draw_count. */
+static void view_draw_in_slot(const seedling_art *art, seedling_picture picture, rb_rect slot,
+                              f32 unit, bool faded, rb_renderer *renderer) {
+    view_draw_picture(art, picture, slot.x, rb_rect_center(slot).y - SEEDLING_CELL * 0.5f * unit,
+                      unit, view_white(faded ? VIEW_FADED : 1.0f), renderer);
+}
+
+/* The money and the water, at the top left. */
+static void view_draw_purse(const seedling_art *art, const seedling_state *state,
+                            const rb_ui_layout *layout, rb_arena *frame, rb_renderer *renderer) {
+    rb_string money = rb_string_format(frame, "%u", state->money);
+    rb_string water = rb_string_format(frame, "%u/%u", state->water, state->tuning.can_doses);
+    f32       width = VIEW_ROW_BEFORE + view_count_width(art, money) + VIEW_GOODS_AFTER +
+                      view_count_width(art, water) + VIEW_ROW_AFTER;
+    rb_rect   box = rb_ui_layout_rect(layout, RB_UI_ANCHOR_TOP_LEFT, VIEW_EDGE, VIEW_EDGE, width,
+                                      VIEW_ROW_HEIGHT + 2.0f * VIEW_BOX_BORDER);
+    view_draw_piece(art, SEEDLING_PIECE_PANEL_PAPER, box, layout->unit, renderer);
+    rb_ui_layout_cut(layout, &box, RB_UI_SIDE_LEFT, VIEW_ROW_BEFORE, 0.0f);
+    rb_rect coin = view_draw_count(art, layout, &box, money, false, renderer);
+    view_draw_coin(art, rb_rect_center(coin), layout->unit, renderer);
+    rb_ui_layout_cut(layout, &box, RB_UI_SIDE_LEFT, VIEW_GOODS_AFTER, 0.0f);
+    bool    empty = state->water == 0;
+    rb_rect can = view_draw_count(art, layout, &box, water, empty, renderer);
+    view_draw_in_slot(art, view_tile(empty ? SEEDLING_TILE_CAN_EMPTY : SEEDLING_TILE_CAN), can,
+                      layout->unit, false, renderer);
+}
+
+/*
+ * The seeds and the harvest, in the middle of the bottom, or as near as the box of what
+ * Space does allows in a narrow window. What has run out is faded.
+ */
+static void view_draw_goods(const seedling_art *art, const seedling_state *state,
+                            const rb_ui_layout *layout, rb_vec2 window, rb_arena *frame,
+                            rb_renderer *renderer) {
+    seedling_count goods[SEEDLING_MAX_GOODS];
+    rb_string      texts[SEEDLING_MAX_GOODS];
+    u32            count = seedling_view_goods(state, goods);
+    f32            width = VIEW_ROW_BEFORE + VIEW_ROW_AFTER;
+    for (u32 i = 0; i < count; ++i) {
+        texts[i] = rb_string_format(frame, "%u", goods[i].count);
+        width += view_count_width(art, texts[i]);
+        width += i + 1 == count ? 0.0f : i % 2 == 0 ? VIEW_COUNT_AFTER : VIEW_GOODS_AFTER;
+    }
+    rb_rect box = rb_ui_layout_rect(layout, RB_UI_ANCHOR_BOTTOM, 0.0f, VIEW_EDGE, width,
+                                    VIEW_ROW_HEIGHT + 2.0f * VIEW_BOX_BORDER);
+    box.x = fmaxf(box.x, (VIEW_USE_WIDTH + 2.0f * VIEW_EDGE) * layout->unit);
+    box.x = fminf(box.x, window.x - box.width - VIEW_EDGE * layout->unit);
+    view_draw_piece(art, SEEDLING_PIECE_PANEL_PAPER, box, layout->unit, renderer);
+    rb_ui_layout_cut(layout, &box, RB_UI_SIDE_LEFT, VIEW_ROW_BEFORE, 0.0f);
+    for (u32 i = 0; i < count; ++i) {
+        bool    none = goods[i].count == 0;
+        rb_rect slot = view_draw_count(art, layout, &box, texts[i], none, renderer);
+        view_draw_in_slot(art, goods[i].picture, slot, layout->unit, none, renderer);
+        rb_ui_layout_cut(layout, &box, RB_UI_SIDE_LEFT,
+                         i % 2 == 0 ? VIEW_COUNT_AFTER : VIEW_GOODS_AFTER, 0.0f);
+    }
+}
+
 /*
  * What Space would do, what is missing for it, or the job under way, at the bottom
  * left; with none of them why the last thing asked was refused, as long as its bubble
@@ -835,7 +1183,7 @@ static void view_draw_use(const seedling_art *art, const seedling_bubble *bubble
     f32 width = VIEW_ROW_BEFORE + SEEDLING_CELL + VIEW_ROW_GAP + rb_text_measure(&style, text).x +
                 VIEW_ROW_AFTER;
     rb_rect box =
-        rb_ui_layout_rect(&layout, RB_UI_ANCHOR_BOTTOM_LEFT, 4.0f, 4.0f,
+        rb_ui_layout_rect(&layout, RB_UI_ANCHOR_BOTTOM_LEFT, VIEW_EDGE, VIEW_EDGE,
                           width + 2.0f * VIEW_BOX_BORDER, VIEW_ROW_HEIGHT + 2.0f * VIEW_BOX_BORDER);
     view_draw_piece(art, SEEDLING_PIECE_PANEL_PAPER, box, layout.unit, renderer);
     rb_rect row = box;
@@ -866,7 +1214,7 @@ static void view_draw_menu(const seedling_art *art, const seedling_state *state,
 }
 
 void seedling_view_draw(const seedling_view *view, const seedling_map *map, const seedling_art *art,
-                        const seedling_farmer *previous, const seedling_state *state,
+                        const seedling_people *previous, const seedling_state *state,
                         const seedling_input *input, f32 alpha, const rb_camera2d *camera,
                         rb_vec2 window, rb_arena *frame, rb_renderer *renderer) {
     RB_ASSERT(view != NULL && map != NULL && art != NULL && previous != NULL && state != NULL);
@@ -888,8 +1236,13 @@ void seedling_view_draw(const seedling_view *view, const seedling_map *map, cons
     view_draw_signs(art, map, state, view_cells_in(shown.area), renderer);
     view_draw_front(state, use, renderer);
     view_draw_job(art, state, renderer);
-    view_draw_bubble(art, &view->bubble, renderer);
+    view_draw_customers_say(art, previous, state, alpha, renderer);
+    view_draw_refusal(art, &view->bubble, renderer);
     rb_renderer_set_camera(renderer, NULL);
+    const rb_ui_layout layout = seedling_input_layout(camera, window);
+    view_draw_customers_words(art, previous, state, alpha, camera, window, renderer);
+    view_draw_purse(art, state, &layout, frame, renderer);
+    view_draw_goods(art, state, &layout, window, frame, renderer);
     if (input->menu_open) {
         seedling_menu menu;
         seedling_input_menu(input, state, camera, window, frame, &menu);
@@ -947,6 +1300,26 @@ static void view_log_event(const seedling_state *state, const seedling_event *ev
     case SEEDLING_EVENT_APPEARED:
         RB_LOG_DEBUG("Appeared: wild " RB_STRING_FMT " seeds at %d, %d", RB_STRING_ARG(plant), x,
                      y);
+        break;
+    case SEEDLING_EVENT_STOCKED:
+        RB_LOG_INFO("Shelves: %u of %u", seedling_count_shelved(state), state->tuning.shelf_room);
+        break;
+    case SEEDLING_EVENT_OPENED:
+        RB_LOG_INFO("The stall opens, with %u pieces", seedling_count_shelved(state));
+        break;
+    case SEEDLING_EVENT_CLOSED:
+        RB_LOG_INFO("The stall closes, with %u pieces left", seedling_count_shelved(state));
+        break;
+    case SEEDLING_EVENT_PASSED:
+        RB_LOG_INFO("A customer found the stall closed");
+        break;
+    case SEEDLING_EVENT_SOLD:
+        RB_LOG_INFO("Sold: " RB_STRING_FMT " for %u", RB_STRING_ARG(plant),
+                    state->tuning.plants[event->plant].price);
+        break;
+    case SEEDLING_EVENT_MISSED:
+        RB_LOG_INFO("Not on the shelves: " RB_STRING_FMT ", a customer wanted it",
+                    RB_STRING_ARG(plant));
         break;
     }
 }

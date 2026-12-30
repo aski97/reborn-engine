@@ -431,4 +431,47 @@ input.key up up
 step 60
 seedling.state
 screen.capture corner.png
+# A carrot grown and gathered, then sold: on the stall's shelves, and the stall opened
+seedling.restart 1
+step 2
+input.tap space
+step 40
+input.tap space
+step 2
+input.tap space
+step 30
+input.tap space
+step 1830
+input.tap space
+step 660
+input.tap space
+step 30
+input.key up down
+step 12
+input.key up up
+step 2
+seedling.state
+screen.capture stall.png
+input.tap space
+step 60
+seedling.state
+screen.capture open_the_stall.png
+input.tap space
+# Who wants a tulip goes without; the next takes the carrot and pays, and with the last piece the
+# stall closes
+step 780
+seedling.state
+screen.capture customer_goes_without.png
+step 420
+screen.capture customer_looks.png
+step 60
+seedling.state
+screen.capture customer_pays.png
+# With nothing left to put there the reason is told; who was on the way finds it closed
+input.tap space
+step 6
+screen.capture nothing_to_sell.png
+step 474
+seedling.state
+screen.capture customer_finds_it_closed.png
 quit

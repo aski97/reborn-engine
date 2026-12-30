@@ -127,7 +127,12 @@ RB_TEST(seedling_map, the_games_map_has_its_land_its_lots_and_its_water) {
         const seedling_cell *pine = seedling_get_cell(&ground, (seedling_spot){11, 7});
         const seedling_cell *stall = seedling_get_cell(&ground, (seedling_spot){32, 13});
         RB_EXPECT(wood->place == SEEDLING_PLACE_WOOD && pine->place == SEEDLING_PLACE_WOOD);
-        RB_EXPECT(stall->place == SEEDLING_PLACE_NONE);
+        RB_EXPECT(stall->place == SEEDLING_PLACE_STALL);
+        /* The customers' road: the middle of the path, from one wood to the other. */
+        RB_EXPECT_NEAR(ground.road.y, 15.0f * SEEDLING_CELL, 0.0f);
+        RB_EXPECT_NEAR(ground.road.from_x, 8.0f * SEEDLING_CELL, 0.0f);
+        RB_EXPECT_NEAR(ground.road.stall_x, 33.5f * SEEDLING_CELL, 0.0f);
+        RB_EXPECT_NEAR(ground.road.to_x, 56.0f * SEEDLING_CELL, 0.0f);
         /* A layer with tiles of the other sheet has none of them. */
         RB_EXPECT(seedling_map_check_props(map.tiles, map.props));
         RB_EXPECT(!seedling_map_check_props(map.tiles, map.ground));

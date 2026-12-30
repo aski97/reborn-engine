@@ -14,10 +14,12 @@
  * obstacle, `weeds`, `trees`, `stones`, `trunks`, `boulders` and `brambles`: their
  * tiles are for who looks at the map, the game draws its own, since they are cleared;
  * the point `start`, where the farmer's feet begin, in a cell that does not stop the
- * farmer; the rectangles, one or more of each, that mark the cells they touch: `land`
- * (the player's), `lot` (land for sale, closed until it is bought; its fence is not in
- * the map), `meadow` (where wild seeds appear) and `well` (where the can is filled, a
- * pond in a lot too).
+ * farmer; the rectangle `road`, along whose middle the customers walk from its left end
+ * to its right one, stopping at the last cell of the first `stall`; the rectangles,
+ * one or more of each, that mark the cells they touch: `land` (the player's), `lot`
+ * (land for sale, closed until it is bought; its fence is not in the map), `meadow`
+ * (where wild seeds appear), `well` (where the can is filled, a pond in a lot too) and
+ * `stall` (where the harvest is sold).
  */
 #ifndef SEEDLING_MAP_H
 #define SEEDLING_MAP_H

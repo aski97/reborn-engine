@@ -209,6 +209,50 @@ static rb_string lack_label(scene *at, seedling_action action) {
                                      seedling_front_obstacle(&at->state));
 }
 
+/* What there is to do with what is in the hands and on the shelves; with two things, the menu. */
+RB_TEST(seedling_input, space_at_the_stall_puts_the_harvest_on_its_shelves) {
+    static scene at;
+    scene_start(&at);
+    *front(&at) = (seedling_cell){.place = SEEDLING_PLACE_STALL, .solid = true};
+    at.state.tuning.shelf_room = 2;
+    seedling_action action;
+    RB_EXPECT(seedling_input_use(&at.input, &at.state, &action) == SEEDLING_USE_LACK);
+    RB_EXPECT_EQ_STR(lack_label(&at, action), "nothing to sell");
+    at.state.harvest[SEEDLING_PLANT_CARROT] = 1;
+    RB_EXPECT(seedling_input_use(&at.input, &at.state, &action) == SEEDLING_USE_ACT);
+    RB_EXPECT(action.type == SEEDLING_ACTION_STOCK);
+    at.state.shelves[SEEDLING_PLANT_TULIP] = 1;
+    RB_EXPECT(seedling_input_use(&at.input, &at.state, &action) == SEEDLING_USE_CHOOSE);
+    at.state.shelves[SEEDLING_PLANT_TULIP] = 2;
+    RB_EXPECT(seedling_input_use(&at.input, &at.state, &action) == SEEDLING_USE_ACT);
+    RB_EXPECT(action.type == SEEDLING_ACTION_OPEN);
+    RB_EXPECT_EQ_STR(seedling_input_label(&at.state, action, &at.frame), "open the stall");
+    seedling_action stock = {.type = SEEDLING_ACTION_STOCK};
+    RB_EXPECT_EQ_STR(lack_label(&at, stock), "the shelves are full");
+    RB_EXPECT_EQ_STR(seedling_input_label(&at.state, stock, &at.frame), "shelves 2/2");
+    at.state.open = true;
+    RB_EXPECT(seedling_input_use(&at.input, &at.state, &action) == SEEDLING_USE_ACT);
+    RB_EXPECT(action.type == SEEDLING_ACTION_CLOSE);
+}
+
+/* The seed chosen for the next soil is still that one after a choice at the stall. */
+RB_TEST(seedling_input, a_choice_at_the_stall_leaves_the_seed_chosen) {
+    static scene at;
+    scene_start(&at);
+    *front(&at) = (seedling_cell){.place = SEEDLING_PLACE_STALL, .solid = true};
+    at.input.choice =
+        (seedling_action){.type = SEEDLING_ACTION_PLANT, .plant = SEEDLING_PLANT_TULIP};
+    at.state.tuning.shelf_room = 2;
+    at.state.harvest[SEEDLING_PLANT_CARROT] = 1;
+    at.state.shelves[SEEDLING_PLANT_CARROT] = 1;
+    seedling_action action;
+    RB_EXPECT(!tap(&at, RB_KEY_SPACE, &action) && at.input.menu_open);
+    RB_EXPECT(tap(&at, RB_KEY_ENTER, &action));
+    RB_EXPECT(action.type == SEEDLING_ACTION_STOCK && !at.input.menu_open);
+    RB_EXPECT(at.input.choice.type == SEEDLING_ACTION_PLANT);
+    RB_EXPECT(at.input.choice.plant == SEEDLING_PLANT_TULIP);
+}
+
 /* Where there is nothing to do: both keys ask, for the rules to say why, but for a building. */
 RB_TEST(seedling_input, where_nothing_can_be_done_the_reason_is_asked_for) {
     const struct {

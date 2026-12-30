@@ -10,7 +10,7 @@
  * feeds them the same.
  *
  * Space and Enter do what the cell asks for. Where it takes several things there
- * is a menu to choose from: Enter always opens it; Space does the last choice, or
+ * is a menu to choose from: Enter always opens it; Space plants the last seed chosen, or
  * the only thing that can be done, and opens it when there is neither. Held,
  * Space goes on with the same work at each new cell that takes it. Where
  * something is missing, as the tool for a tree, or the land is not the farmer's,
@@ -43,7 +43,7 @@ typedef struct seedling_input {
     u32             held;      /* a bit per walking key */
     bool            pressed;   /* one was, since the last step */
     bool            menu_open; /* time stands still: the game takes no step */
-    seedling_action choice;    /* the last one made in the menu */
+    seedling_action choice;    /* the last seed chosen in the menu */
     bool            space_held;
     seedling_work   work;
     rb_ui           ui;

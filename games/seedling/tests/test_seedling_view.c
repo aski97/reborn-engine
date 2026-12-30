@@ -233,10 +233,10 @@ RB_TEST(seedling_view, a_job_is_a_whole_number_of_blows) {
 
 /* Bent over the cell from the beginning to the end. */
 RB_TEST(seedling_view, bare_hands_and_the_can_do_not_swing) {
-    static const seedling_action_type TYPES[] = {SEEDLING_ACTION_WATER, SEEDLING_ACTION_FILL,
-                                                 SEEDLING_ACTION_GATHER, SEEDLING_ACTION_PULL,
-                                                 SEEDLING_ACTION_PLANT};
-    seedling_state                    state = garden((rb_vec2){300.0f, 256.0f});
+    static const seedling_action_type TYPES[] = {
+        SEEDLING_ACTION_WATER, SEEDLING_ACTION_FILL, SEEDLING_ACTION_GATHER, SEEDLING_ACTION_PULL,
+        SEEDLING_ACTION_STOCK, SEEDLING_ACTION_OPEN, SEEDLING_ACTION_CLOSE,  SEEDLING_ACTION_PLANT};
+    seedling_state state = garden((rb_vec2){300.0f, 256.0f});
     for (u32 i = 0; i < RB_ARRAY_COUNT(TYPES); ++i) {
         state.job = (seedling_job){.active = true, .action = {.type = TYPES[i]}};
         seedling_swing swing = seedling_view_swing(&state);
@@ -250,6 +250,75 @@ RB_TEST(seedling_view, the_farmer_is_drawn_with_the_row_its_feet_are_in) {
     RB_EXPECT_EQ_INT(seedling_view_row((rb_vec2){300.0f, edge - 1.2f}), 27);
     RB_EXPECT_EQ_INT(seedling_view_row((rb_vec2){300.0f, edge}), 27);
     RB_EXPECT_EQ_INT(seedling_view_row((rb_vec2){300.0f, edge + 0.5f}), 28);
+}
+
+/* ============================================================================
+ * Customers
+ * ========================================================================== */
+
+/* Between two steps each is matched with itself, though others have come and gone. */
+RB_TEST(seedling_view, a_customer_is_drawn_between_where_it_was_and_is) {
+    seedling_state state = garden((rb_vec2){360.0f, 192.0f});
+    state.ground.road = (seedling_road){.y = 232.0f, .from_x = 0, .stall_x = 300, .to_x = 768};
+    state.customers[0] = (seedling_customer){.number = 4, .x = 760.0f};
+    state.customers[1] = (seedling_customer){.number = 5, .x = 100.0f};
+    state.customer_count = 2;
+    seedling_people previous = seedling_view_people(&state);
+    state.customers[0] = (seedling_customer){.number = 5, .x = 104.0f};
+    state.customers[1] = (seedling_customer){.number = 6, .x = 0.0f};
+    RB_EXPECT_VEC2_NEAR(seedling_view_customer_feet(&previous, &state, &state.customers[0], 0.25f),
+                        101.0f, 232.0f, 1e-4f);
+    RB_EXPECT_VEC2_NEAR(seedling_view_customer_feet(&previous, &state, &state.customers[1], 0.25f),
+                        0.0f, 232.0f, 1e-4f);
+}
+
+/* Each keeps its looks from its coming to its going; all the looks are seen, none twice in a row.
+ */
+RB_TEST(seedling_view, customers_look_different_from_the_one_before) {
+    const u32 looks = SEEDLING_CUSTOMER_CELL_COUNT / SEEDLING_CUSTOMER_COLUMNS;
+    u32       seen[SEEDLING_CUSTOMER_CELL_COUNT] = {0};
+    u32       last = looks;
+    for (u32 number = 0; number < 100; ++number) {
+        seedling_customer customer = {.number = number, .phase = SEEDLING_CUSTOMER_LOOKING};
+        u32               back = seedling_view_customer_pose(&customer).cell;
+        u32               look = back / SEEDLING_CUSTOMER_COLUMNS;
+        RB_REQUIRE(look < looks);
+        RB_EXPECT_EQ_UINT(back % SEEDLING_CUSTOMER_COLUMNS, 3);
+        RB_EXPECT(look != last);
+        customer.phase = SEEDLING_CUSTOMER_LEAVING;
+        for (f32 time = 0.0f; time < 1.0f; time += 0.05f) {
+            customer.time = time;
+            u32 cell = seedling_view_customer_pose(&customer).cell;
+            RB_EXPECT_EQ_UINT(cell / SEEDLING_CUSTOMER_COLUMNS, look);
+            RB_EXPECT(cell % SEEDLING_CUSTOMER_COLUMNS < 3);
+        }
+        seen[look] += 1;
+        last = look;
+    }
+    for (u32 look = 0; look < looks; ++look) {
+        RB_EXPECT(seen[look] >= 20);
+    }
+}
+
+RB_TEST(seedling_view, a_customer_says_what_it_wants_and_pays_for_it) {
+    seedling_customer customer = {.phase = SEEDLING_CUSTOMER_COMING};
+    RB_EXPECT(seedling_view_customer_say(&customer, true) == SEEDLING_SAY_NOTHING);
+    customer.phase = SEEDLING_CUSTOMER_LOOKING;
+    RB_EXPECT(seedling_view_customer_say(&customer, true) == SEEDLING_SAY_WANTS);
+    RB_EXPECT(seedling_view_customer_say(&customer, false) == SEEDLING_SAY_CLOSED);
+    customer.phase = SEEDLING_CUSTOMER_LEAVING;
+    customer.outcome = SEEDLING_OUTCOME_CLOSED;
+    RB_EXPECT(seedling_view_customer_say(&customer, true) == SEEDLING_SAY_CLOSED);
+    /* Whatever the stall is by now: the last piece sold closes it. */
+    customer.outcome = SEEDLING_OUTCOME_MISSED;
+    RB_EXPECT(seedling_view_customer_say(&customer, false) == SEEDLING_SAY_WANTS);
+    customer.outcome = SEEDLING_OUTCOME_SERVED;
+    RB_EXPECT(seedling_view_customer_say(&customer, false) == SEEDLING_SAY_PAYS);
+    RB_EXPECT(seedling_view_customer_say(&customer, true) == SEEDLING_SAY_PAYS);
+    customer.time = 10.0f;
+    RB_EXPECT(seedling_view_customer_say(&customer, true) == SEEDLING_SAY_NOTHING);
+    customer.outcome = SEEDLING_OUTCOME_MISSED;
+    RB_EXPECT(seedling_view_customer_say(&customer, true) == SEEDLING_SAY_NOTHING);
 }
 
 /* ============================================================================
@@ -337,7 +406,9 @@ RB_TEST(seedling_view, each_reason_of_a_refusal_has_its_own_picture) {
     } cases[] = {{SEEDLING_LACK_WATER, SEEDLING_TILE_CAN_EMPTY},
                  {SEEDLING_LACK_ROOM, SEEDLING_TILE_CAN},
                  {SEEDLING_LACK_LAND, SEEDLING_TILE_HOE_CROSSED},
-                 {SEEDLING_LACK_LOT, SEEDLING_TILE_SIGN}};
+                 {SEEDLING_LACK_LOT, SEEDLING_TILE_SIGN},
+                 {SEEDLING_LACK_HARVEST, SEEDLING_TILE_HAND},
+                 {SEEDLING_LACK_SHELVES, SEEDLING_TILE_PUMPKIN_RIPE}};
     for (u32 i = 0; i < RB_ARRAY_COUNT(cases); ++i) {
         seedling_picture picture =
             seedling_view_lack(cases[i].lack, SEEDLING_OBSTACLE_NONE, SEEDLING_PLANT_NONE);
@@ -432,4 +503,48 @@ RB_TEST(seedling_view, a_plant_looks_as_far_as_it_is) {
     RB_EXPECT_EQ_UINT(seedling_view_plant(&cell).cell, SEEDLING_TILE_CARROT_DEAD);
     cell.grown = 0.1f;
     RB_EXPECT_EQ_UINT(seedling_view_plant(&cell).cell, SEEDLING_TILE_SPROUT_DEAD);
+}
+
+RB_TEST(seedling_view, who_finds_the_stall_closed_says_it_in_its_own_words) {
+    seedling_customer one = {.number = 0};
+    seedling_customer next = {.number = 1};
+    RB_EXPECT_EQ_STR(seedling_view_customer_words(&one), "Closed?\nAnother time, then.");
+    RB_EXPECT(
+        !rb_string_equals(seedling_view_customer_words(&one), seedling_view_customer_words(&next)));
+    for (u32 number = 0; number < 20; ++number) {
+        seedling_customer customer = {.number = number};
+        RB_EXPECT(seedling_view_customer_words(&customer).length > 0);
+    }
+}
+
+/* Behind the boards nothing shows; more pieces than places show as many as the places. */
+RB_TEST(seedling_view, the_open_stall_shows_what_is_on_its_shelves) {
+    seedling_state   state = garden((rb_vec2){360.0f, 192.0f});
+    seedling_picture pieces[SEEDLING_MAX_SHOWN_PIECES];
+    state.shelves[SEEDLING_PLANT_CARROT] = 2;
+    state.shelves[SEEDLING_PLANT_PUMPKIN] = 1;
+    RB_EXPECT_EQ_UINT(seedling_view_shelves(&state, pieces), 0);
+    state.open = true;
+    RB_REQUIRE(seedling_view_shelves(&state, pieces) == 3);
+    RB_EXPECT_EQ_UINT(pieces[1].cell, SEEDLING_TILE_CARROT_PIECE);
+    RB_EXPECT_EQ_UINT(pieces[2].cell, SEEDLING_TILE_PUMPKIN_PIECE);
+    state.shelves[SEEDLING_PLANT_TULIP] = 50;
+    RB_EXPECT_EQ_UINT(seedling_view_shelves(&state, pieces), SEEDLING_MAX_SHOWN_PIECES);
+}
+
+/* What has run out stays; a plant not unlocked is not there. */
+RB_TEST(seedling_view, the_goods_are_those_of_the_plants_unlocked) {
+    seedling_state state = garden((rb_vec2){360.0f, 192.0f});
+    state.harvest[SEEDLING_PLANT_CARROT] = 4;
+    seedling_count goods[SEEDLING_MAX_GOODS];
+    RB_REQUIRE(seedling_view_goods(&state, goods) == 2);
+    RB_EXPECT_EQ_UINT(goods[0].picture.cell, SEEDLING_TILE_CARROT_SEEDS);
+    RB_EXPECT_EQ_UINT(goods[0].count, 0);
+    RB_EXPECT_EQ_UINT(goods[1].picture.cell, SEEDLING_TILE_CARROT_RIPE);
+    RB_EXPECT_EQ_UINT(goods[1].count, 4);
+    state.unlocked[SEEDLING_PLANT_PUMPKIN] = true;
+    state.seeds[SEEDLING_PLANT_PUMPKIN] = 2;
+    RB_REQUIRE(seedling_view_goods(&state, goods) == 4);
+    RB_EXPECT_EQ_UINT(goods[2].picture.cell, SEEDLING_TILE_PUMPKIN_SEEDS);
+    RB_EXPECT_EQ_UINT(goods[2].count, 2);
 }

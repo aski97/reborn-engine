@@ -145,7 +145,7 @@ Seedling's shop and a settings page in each game
       them (ADR seedling-0001)
   - [x] What is missing for an action told to the player: the tool, water, seeds
 - [x] Art of our own, in a style of our own, in place of Kenney's: warm colors, an outline in each
-      thing's own shade (ADR seedling-0001). More crops and the customers are drawn when they come
+      thing's own shade (ADR seedling-0001). More crops are drawn when they come
   - [x] Its sources as text and code, the map too; a script writes the images and the pictures' names
   - [x] A farmer, trees and buildings taller than a cell, drawn by rows, the nearer over the farther
 - [x] The player's land told apart from the meadow, and why nothing can be done where the cell is not
@@ -168,17 +168,23 @@ Seedling's shop and a settings page in each game
   - [x] Draws cut to a rectangle (ADR 0089)
 
 **The shop and the growth**
-- [ ] How other simulators pace money and rewards, looked into before the prices and the shop
-- [ ] The garden's state always on screen: money, seeds, harvest, water
+- [x] How other simulators pace money and rewards, looked into before the prices and the shop
+- [x] The garden's state always on screen: money, seeds, harvest, water
 - [ ] The stall, where customers come on foot (ADR seedling-0001)
-  - [ ] Looked into before the code: how often they come and what they pick, how much the shelves
+  - [x] Looked into before the code: how often they come and what they pick, how much the shelves
         hold, what happens when they are empty, who sets the price
-  - [ ] The rules: the harvest on the shelves, sold a piece at a time
-  - [ ] The customers seen: they come along the path, stop, pay and go
-  - [ ] Seeds bought
+  - [x] The rules: the harvest on the shelves, sold a piece at a time to who wants that kind
+  - [x] The customers seen: they come along the path, stop, pay and go, and show what they wanted
+  - [x] Opened and closed by the player, by itself when all is sold; few pass by a closed one
+  - [x] The closed stall drawn, and what is on its shelves; what who finds it closed says, in words:
+        that it will come another time
+  - [ ] Its page: the places on the shelves, filled piece by piece or all at once, and the button that
+        opens. The menu there does it until then
+  - [ ] Seeds bought, the tulip and the pumpkin unlocked first
+  - [ ] More shelves
 - [ ] Tools: the axe, the pickaxe, the scythe
-- [ ] Better tools: larger cans, an axe and a pickaxe for what the first ones cannot clear, faster
-      ones, several tiles worked at once
+- [ ] Better tools: two cans, each larger and watering more cells at once, an axe and a pickaxe for
+      what the first ones cannot clear, faster ones, several tiles worked at once
 - [ ] More wells, built by the player: expensive, as each one shortens the walk for water
 - [ ] The lots sold: the price on a sign, the fence gone
 - [ ] The reasons of a refusal under a name of their own: `seedling_lack` holds some that are not
@@ -187,6 +193,14 @@ Seedling's shop and a settings page in each game
 - [ ] Prices and times tuned, with a whole economy played in a test
 
 **The rest of the game**
+- [ ] The beginning, a short animated scene when a new game starts: a stall shut for years, that
+      people still slow down for, and the farmer who opens it again. Skipped with Space, its text
+      read again from the pause
+  - [ ] Its steps one after the other or together, each with how long it lasts and what it waits for:
+        in the game, a candidate for the engine when a second game wants it (Hollow)
+- [ ] Hints that say what to do and not only what is missing, the farmer talking to itself in a box at
+      the top (the can is empty, it is filled at the well): the first two times for each reason, and
+      for what is new (the first thirsty plant, the first harvest to sell)
 - [ ] Title, pause, settings, save, commands, icon, README, replay session, package
 - [ ] The save read with other numbers than it was written with: a watering that lasts longer must not
       water the plants that were thirsty, as `seedling.retune` takes care of

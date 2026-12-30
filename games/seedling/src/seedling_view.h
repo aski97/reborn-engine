@@ -27,6 +27,7 @@
 typedef enum seedling_sheet {
     SEEDLING_SHEET_TILES, /* what fits a cell: plants, soil, fences, tools; seedling_tile */
     SEEDLING_SHEET_FARMER,
+    SEEDLING_SHEET_CUSTOMERS,
     SEEDLING_SHEET_PROPS, /* what is larger than a cell: trees, buildings; seedling_prop */
     SEEDLING_SHEET_COUNT,
 } seedling_sheet;
@@ -52,6 +53,15 @@ typedef struct seedling_bubble {
     rb_string        says; /* the same in words, for the corner of the window */
 } seedling_bubble;
 
+/* Something the farmer has, always on screen: a picture and how many. */
+typedef struct seedling_count {
+    seedling_picture picture;
+    u32              count;
+} seedling_count;
+
+/* Seeds and harvest of each plant. */
+#define SEEDLING_MAX_GOODS (2u * (SEEDLING_PLANT_COUNT - 1u))
+
 typedef struct seedling_view {
     rb_vec2         center; /* the camera's, world units */
     rb_vec2         center_previous;
@@ -66,11 +76,29 @@ typedef struct seedling_swing {
     bool landed;  /* the blow just fell: what it hits shakes */
 } seedling_swing;
 
-/* The cell of the farmer's sheet that shows it, mirrored or not. */
+/* The cell of the farmer's or the customers' sheet that shows one, mirrored or not. */
 typedef struct seedling_pose {
     u32  cell;
     bool flip_x;
 } seedling_pose;
+
+/* Who walks, at one step: drawn between the last two. */
+typedef struct seedling_people {
+    seedling_farmer   farmer;
+    seedling_customer customers[SEEDLING_MAX_CUSTOMERS];
+    u32               customer_count;
+} seedling_people;
+
+/* What a customer has in the bubble over its head. */
+typedef enum seedling_say {
+    SEEDLING_SAY_NOTHING,
+    SEEDLING_SAY_WANTS,  /* a piece of the plant it came for */
+    SEEDLING_SAY_PAYS,   /* a coin */
+    SEEDLING_SAY_CLOSED, /* that the stall is, in words: seedling_view_customer_words */
+} seedling_say;
+
+/* The pieces seen on the stall's shelves at the most: two rows of six. */
+#define SEEDLING_MAX_SHOWN_PIECES 12u
 
 /* The camera on the farmer at once, not on its way there; no bubble. `window` in pixels. */
 void seedling_view_start(seedling_view *view, const seedling_state *state, rb_vec2 window);
@@ -106,9 +134,41 @@ seedling_swing seedling_view_swing(const seedling_state *state);
 /* How the farmer looks, the way it faces: standing, at a point of its walk, or working. */
 seedling_pose seedling_view_pose(const seedling_farmer *farmer, seedling_swing swing);
 
+seedling_people seedling_view_people(const seedling_state *state);
+
 /*
- * The row of cells the farmer is drawn before, `feet` being its position: what stands
- * in that one and in the nearer covers it.
+ * Where a customer of `state` is, `alpha` of the way from `previous`, whose customers
+ * may be others: one who has just come is where it is now.
+ */
+rb_vec2 seedling_view_customer_feet(const seedling_people *previous, const seedling_state *state,
+                                    const seedling_customer *customer, f32 alpha);
+
+/*
+ * How a customer looks: at a point of its walk, or from the back, at the shelves. Who it
+ * is goes by its number, never the same as the one before.
+ */
+seedling_pose seedling_view_customer_pose(const seedling_customer *customer);
+
+/*
+ * What it wants while it looks for it at the stall, if `open`; then for a moment, on its
+ * way, a coin if it was there and still what it wanted if not: the player learns what to
+ * grow. Before a closed stall, and for a while after it, that it is closed.
+ */
+seedling_say seedling_view_customer_say(const seedling_customer *customer, bool open);
+
+/* What a customer says of a closed stall: that it will come another time, each in its own way. */
+rb_string seedling_view_customer_words(const seedling_customer *customer);
+
+/*
+ * The pieces on the shelves of the open stall, the plants in their order, from the counter's
+ * first place; how many there are in `out`. None while it is closed: boards cover them.
+ */
+u32 seedling_view_shelves(const seedling_state *state,
+                          seedling_picture      out[SEEDLING_MAX_SHOWN_PIECES]);
+
+/*
+ * The row of cells the farmer or a customer is drawn before, `feet` being its position:
+ * what stands in that one and in the nearer covers it.
  */
 i32 seedling_view_row(rb_vec2 feet);
 
@@ -147,19 +207,28 @@ seedling_picture seedling_view_lack(seedling_lack lack, seedling_obstacle obstac
                                     seedling_plant plant);
 
 /*
+ * The seeds and the harvest carried, in this order for each plant the farmer can grow:
+ * those with none too, so that nothing changes place. How many there are in `out`.
+ */
+u32 seedling_view_goods(const seedling_state *state, seedling_count out[SEEDLING_MAX_GOODS]);
+
+/*
  * The garden through `camera`: the ground and the hoed soil; what stands on it, row
  * by row from the far one, so that the nearer covers what is behind: the fences of
  * the lots for sale, the trees and the buildings, the obstacles, the plants, and
- * among them the farmer, between `previous` and where it is now, with what it works
- * with. Over all of it, to be read behind a tree too: the wild seeds there, the drops
- * of the plants to water, the outline of the cell the farmer works, bright when Space
- * would do something there or a job is under way, orange when something is missing for
- * it, the bar of that job if it is a long one, the bubble.
- * Then the menu, or in a corner of the window what Space would do, what is missing for
+ * among them the farmer, with what it works with, and the customers, between `previous`
+ * and where they are now. Over all of it, to be read behind a tree too: the wild seeds
+ * there, the drops of the plants to water, the outline of the cell the farmer works, bright
+ * when Space would do something there or a job is under way, orange when something is
+ * missing for it, the bar of that job if it is a long one, the customers' bubbles and the
+ * farmer's.
+ *
+ * Then, still in the window: the money and the water at the top left, the seeds and the
+ * harvest at the bottom; the menu, or in a corner what Space would do, what is missing for
  * it, the job under way, or the bubble's words. Only inside the game's `render`.
  */
 void seedling_view_draw(const seedling_view *view, const seedling_map *map, const seedling_art *art,
-                        const seedling_farmer *previous, const seedling_state *state,
+                        const seedling_people *previous, const seedling_state *state,
                         const seedling_input *input, f32 alpha, const rb_camera2d *camera,
                         rb_vec2 window, rb_arena *frame, rb_renderer *renderer);
 
