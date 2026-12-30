@@ -31,8 +31,11 @@
  *   rb_file_write(RB_STRING("best.json"), text.data, text.length,
  *                 &(rb_file_write_desc){.root = RB_FILE_ROOT_SAVES, .background = true});
  *
- * Failures are logged and return false; in the background, the disk's are only
- * logged.
+ * Failures are logged and return false; in the background, the disk's come
+ * later, for who asks:
+ *
+ *   if (rb_file_get_write_state(RB_STRING("best.json"), RB_FILE_ROOT_SAVES) ==
+ *       RB_FILE_WRITE_FAILED) { ... tell the player ... }
  */
 #ifndef RB_CORE_FILE_H
 #define RB_CORE_FILE_H
@@ -118,10 +121,11 @@ typedef struct rb_file_write_desc {
     /*
      * Written by a thread of the engine's: the call copies the bytes and
      * returns. True then means accepted, not written: what the disk refuses
-     * later (full, no permission) is only logged. Files are written in the
-     * order asked for; a read, or a write not in the background, waits for them
-     * first. rb_app_run writes them all before it returns; a crash loses those
-     * still waiting, never the file they were to replace.
+     * later (full, no permission) is logged, and rb_file_get_write_state tells
+     * it. Files are written in the order asked for; a read, or a write not in
+     * the background, waits for them first. rb_app_run writes them all before it
+     * returns; a crash loses those still waiting, never the file they were to
+     * replace.
      */
     bool background;
 } rb_file_write_desc;
@@ -142,6 +146,25 @@ typedef struct rb_file_write_desc {
  */
 RB_API bool rb_file_write(rb_string path, const void *bytes, usize size,
                           const rb_file_write_desc *desc);
+
+/** How the last write of a file went. */
+typedef enum rb_file_write_state {
+    RB_FILE_WRITE_DONE,    /* on the disk; or none was asked for in this run */
+    RB_FILE_WRITE_WAITING, /* in the background, not over yet */
+    RB_FILE_WRITE_FAILED,  /* the file is as it was before it; the log says why */
+} rb_file_write_state;
+
+/**
+ * How the last write of the file went, in the background or not. It never waits
+ * for the disk.
+ *
+ * A write asked for again after a failure is WAITING, then what comes of it: who
+ * shows the failure keeps showing it until DONE.
+ *
+ * @param path as given to rb_file_write, from the same `root`. One that is wrong
+ *     was never written: DONE
+ */
+RB_API rb_file_write_state rb_file_get_write_state(rb_string path, rb_file_root root);
 
 /* ============================================================================
  * Roots

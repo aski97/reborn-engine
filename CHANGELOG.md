@@ -26,6 +26,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   writes the file, and the game does not wait for the disk, at times over 100 ms. True then means
   accepted: what the disk refuses later is in the log. The run ends once every file is written
   (ADR 0077).
+- Files: `rb_file_get_write_state`, how the last write of a file went: done, waiting or failed. A game
+  can tell the player of a save the disk refused in the background (ADR 0094).
 - System: `rb_system_get_language` (`<reborn/core/system.h>`), the languages the user of the computer
   reads, from the one preferred: `it-IT`, then the others (ADR 0093).
 - App: `rb_app_get_assets`, the game's assets (`<reborn/asset/assets.h>`): `rb_assets_load_texture`

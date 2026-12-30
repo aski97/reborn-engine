@@ -84,6 +84,7 @@ names and paths included: how things are today is in the [feature pages](../feat
 | 0068 | [Strings: a view of a text, composed in an arena](0068-strings.md) | Accepted |
 | 0076 | [The log, for who reads it afterwards: frame and step, earlier files kept](0076-the-log-read-afterwards.md) | Accepted |
 | 0077 | [Files written in the background](0077-files-written-in-the-background.md) | Accepted |
+| 0094 | [How a file's last write went, asked by its name](0094-the-outcome-of-a-files-last-write.md) | Accepted |
 | 0085 | [The player's settings: a file of the game's, apart from the progress](0085-the-players-settings.md) | Accepted |
 
 ## Platform and application

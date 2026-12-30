@@ -28,6 +28,16 @@
  */
 bool rb_file_writer_queue(rb_string path, const void *bytes, usize size, bool create_folders);
 
+/*
+ * How the last write of the file at `path`, as queued, went. The failures remembered are those of
+ * RB_FILE_WRITER_FAILURES files, the latest: past them the oldest is told as DONE.
+ */
+#define RB_FILE_WRITER_FAILURES 16u
+rb_file_write_state rb_file_writer_get_state(rb_string path);
+
+/* The outcome of a write that did not go through the queue. */
+void rb_file_writer_remember(rb_string path, bool ok);
+
 /* Waits until every file queued is written. At once when there is none. */
 void rb_file_writer_wait(void);
 

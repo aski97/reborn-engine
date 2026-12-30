@@ -454,5 +454,14 @@ bool rb_file_write(rb_string path, const void *bytes, usize size, const rb_file_
     }
     /* After those in the background: an older one must not land on top of this. */
     rb_file_writer_wait();
-    return rb_file_write_now(data, bytes, size, create_folders);
+    bool ok = rb_file_write_now(data, bytes, size, create_folders);
+    rb_file_writer_remember(full, ok);
+    return ok;
+}
+
+rb_file_write_state rb_file_get_write_state(rb_string path, rb_file_root root) {
+    RB_ASSERT(path.data != NULL);
+    char      data[RB_FILE_PATH_MAX];
+    rb_string full = file_full_path(root, path, data);
+    return full.data != NULL ? rb_file_writer_get_state(full) : RB_FILE_WRITE_DONE;
 }

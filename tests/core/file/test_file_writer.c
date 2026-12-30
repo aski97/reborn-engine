@@ -6,6 +6,7 @@
 /* Files written in the background: their order, what is waited for, what fails. */
 #include "rb_test.h"
 
+#include <reborn/core/clock.h>
 #include <reborn/core/file.h>
 #include <reborn/core/log.h>
 #include <reborn/core/thread.h>
@@ -128,6 +129,68 @@ RB_TEST(file_writer, every_failure_of_many_is_logged) {
     rb_file_writer_stop();
     rb_log_remove_sink(capture_errors, &log);
     RB_EXPECT_EQ_UINT(log.count, count);
+}
+
+/* What is asked, once the disk has answered. */
+static rb_file_write_state state_at_last(rb_string path) {
+    rb_file_writer_wait();
+    return rb_file_get_write_state(path, RB_FILE_ROOT_CURRENT);
+}
+
+/* A folder that is not there yet stands for a disk that refuses, then takes the file. */
+RB_TEST(file_writer, a_failure_is_told_until_the_file_is_written) {
+    const rb_string path = RB_STRING("test_file_writer_later/x.txt");
+    const rb_string other = RB_STRING("test_file_writer_other.txt");
+    RB_REQUIRE(rb_test_remove_folders("test_file_writer_later"));
+    RB_EXPECT(rb_file_get_write_state(path, RB_FILE_ROOT_CURRENT) == RB_FILE_WRITE_DONE);
+    RB_EXPECT(rb_file_write(path, "x", 1, &TEST_BACKGROUND));
+    RB_EXPECT(rb_file_write(other, "x", 1, &TEST_BACKGROUND));
+    RB_EXPECT(state_at_last(path) == RB_FILE_WRITE_FAILED);
+    RB_EXPECT(state_at_last(other) == RB_FILE_WRITE_DONE);
+    /* The end of the thread forgets nothing. */
+    rb_file_writer_stop();
+    RB_EXPECT(state_at_last(path) == RB_FILE_WRITE_FAILED);
+    rb_os_dir_create("test_file_writer_later");
+    RB_EXPECT(rb_file_write(path, "x", 1, &TEST_BACKGROUND));
+    RB_EXPECT(state_at_last(path) == RB_FILE_WRITE_DONE);
+    rb_file_writer_stop();
+    rb_os_file_remove(path.data);
+    rb_os_file_remove(other.data);
+    rb_test_remove_folders("test_file_writer_later");
+}
+
+RB_TEST(file_writer, a_plain_write_has_a_state_too) {
+    const rb_string path = RB_STRING("no_such_dir/plain.txt");
+    RB_EXPECT(!rb_file_write(path, "x", 1, NULL));
+    RB_EXPECT(rb_file_get_write_state(path, RB_FILE_ROOT_CURRENT) == RB_FILE_WRITE_FAILED);
+    RB_EXPECT(rb_file_get_write_state(RB_STRING("/absolute"), RB_FILE_ROOT_SAVES) ==
+              RB_FILE_WRITE_DONE);
+}
+
+/* It may be over before the first question: then WAITING is never seen, but it always ends. */
+RB_TEST(file_writer, asking_does_not_wait_and_the_answer_comes) {
+    const rb_string path = RB_STRING("no_such_dir/asked.txt");
+    RB_EXPECT(rb_file_write(path, "x", 1, &TEST_BACKGROUND));
+    u64                 start = rb_time_now();
+    rb_file_write_state state = RB_FILE_WRITE_WAITING;
+    while (state == RB_FILE_WRITE_WAITING && rb_time_now() - start < 10 * RB_NS_PER_S) {
+        state = rb_file_get_write_state(path, RB_FILE_ROOT_CURRENT);
+    }
+    RB_EXPECT(state == RB_FILE_WRITE_FAILED);
+    rb_file_writer_stop();
+}
+
+/* A full disk refuses every file: the latest are remembered. */
+RB_TEST(file_writer, of_many_files_that_failed_the_latest_are_told) {
+    char path[64];
+    for (u32 i = 0; i <= RB_FILE_WRITER_FAILURES; ++i) {
+        int length = snprintf(path, sizeof(path), "no_such_dir/%u.txt", i);
+        rb_file_write((rb_string){path, (usize)length}, "x", 1, &TEST_BACKGROUND);
+    }
+    RB_EXPECT(state_at_last(RB_STRING("no_such_dir/0.txt")) == RB_FILE_WRITE_DONE);
+    RB_EXPECT(state_at_last(RB_STRING("no_such_dir/1.txt")) == RB_FILE_WRITE_FAILED);
+    RB_EXPECT(state_at_last(rb_string_from_cstr(path)) == RB_FILE_WRITE_FAILED);
+    rb_file_writer_stop();
 }
 
 RB_TEST(file_writer, a_wrong_path_fails_at_once_and_starts_no_thread) {
