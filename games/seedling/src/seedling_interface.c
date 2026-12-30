@@ -387,7 +387,26 @@ static void page_draw_words(const seedling_art *art, const rb_ui_layout *layout,
                  rb_text_wrap(texts->frame, &style, words, rect.width, NULL));
 }
 
-/* The title, what it asks, the pause: words, if any, and buttons. */
+/* Between the words of a check box and its box, in units. */
+#define PAGE_CHECK_GAP 6.0f
+
+static void page_draw_check_box(const seedling_art *art, rb_rect rect, f32 unit,
+                                const rb_ui_widget *widget, rb_renderer *renderer) {
+    const seedling_piece piece =
+        widget->checked ? SEEDLING_PIECE_CHECK_BOX_TICKED : SEEDLING_PIECE_CHECK_BOX;
+    const rb_rect source = SEEDLING_PIECES[piece].source;
+    rb_text_style style = seedling_art_text_style(art, unit, false);
+    const f32     words = rb_text_measure(&style, widget->label).x + PAGE_CHECK_GAP * unit;
+    const rb_vec2 middle = rb_rect_center(rect);
+    f32           x = roundf(middle.x - (words + source.width * unit) * 0.5f);
+    rb_text_draw(renderer, x, middle.y, &style, widget->label);
+    seedling_art_draw_piece(art, piece,
+                            (rb_rect){x + words, roundf(middle.y - source.height * unit * 0.5f),
+                                      source.width * unit, source.height * unit},
+                            unit, renderer);
+}
+
+/* The title, what it asks, the pause, the settings: words, if any, and buttons. */
 static void page_draw_around(const seedling_art *art, const rb_ui *ui, const seedling_page *page,
                              f64 title_time, const seedling_texts *texts, rb_renderer *renderer) {
     if (page->logo.width > 0.0f) {
@@ -400,7 +419,11 @@ static void page_draw_around(const seedling_art *art, const rb_ui *ui, const see
     for (u32 i = 0; i < page->list.count; ++i) {
         const rb_ui_widget *button = &page->list.items[i];
         rb_rect             face = page_draw_button(art, ui, page, button, false, renderer);
-        page_draw_label(art, face, page->layout.unit, button->label, false, false, renderer);
+        if (button->kind == RB_UI_WIDGET_CHECK_BOX) {
+            page_draw_check_box(art, face, page->layout.unit, button, renderer);
+        } else {
+            page_draw_label(art, face, page->layout.unit, button->label, false, false, renderer);
+        }
     }
 }
 

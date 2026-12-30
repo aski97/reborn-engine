@@ -17,7 +17,8 @@
  * Space only fills the can. Held, it goes on with the same work at each new cell that
  * takes it. At the stall and at the shop both open its page; in the shop's, Q and E
  * change the tab from wherever the focus is. Esc in the garden opens the pause, as does the
- * window that loses the focus or is minimized.
+ * window that loses the focus or is minimized. The player's settings are changed here, on their
+ * page and, for the whole screen, with F11 anywhere: the game does what they say.
  * Where something is missing, as the tool for a tree, or the land is not the
  * farmer's, they ask for it all the same: the rules refuse, and the player is told
  * why.
@@ -33,6 +34,7 @@
 
 #include "seedling_page.h"
 #include "seedling_rules.h"
+#include "seedling_settings.h"
 #include "seedling_texts.h"
 #include "seedling_trade.h"
 
@@ -54,13 +56,17 @@ typedef enum seedling_screen {
     SEEDLING_SCREEN_STALL,
     SEEDLING_SCREEN_SHOP,
     SEEDLING_SCREEN_PAUSE,
+    SEEDLING_SCREEN_SETTINGS, /* from the pause */
     /* No garden is played, seedling_screen_is_title: */
     SEEDLING_SCREEN_TITLE,
     SEEDLING_SCREEN_CONFIRM, /* a new garden in place of the one there is */
+    SEEDLING_SCREEN_TITLE_SETTINGS,
 } seedling_screen;
 
-/* Zeroed, nothing is held, the garden is on screen and nothing was chosen. */
+/* Zeroed, nothing is held, the garden is on screen, nothing was chosen, the settings are theirs. */
 typedef struct seedling_input {
+    seedling_settings settings;
+
     u32             held;    /* a bit per walking key */
     bool            pressed; /* one was, since the last step */
     seedling_screen screen;
@@ -138,8 +144,11 @@ void seedling_input_close(seedling_input *input);
 /* The title on screen, with what there is to go on with; nothing of the last game is chosen. */
 void seedling_input_open_title(seedling_input *input, seedling_saved saved);
 
-/* Whether it is the title or what it asks: no garden is being played. */
+/* Whether it is the title or what is opened from it: no garden is being played. */
 bool seedling_screen_is_title(seedling_screen screen);
+
+/* Whether the settings' page is on screen, from wherever it was opened. */
+bool seedling_screen_is_settings(seedling_screen screen);
 
 /*
  * Once per step, before it: true with `out` set when Space is held and the last

@@ -5,8 +5,8 @@
 
 /*
  * The pages the player opens at the stall and in the shop, and those around the game: the title,
- * the pause. Their widgets, where each goes in the window, the order each stands for, the words
- * that go with it. Made again from the rules' state at each use, for the events
+ * the pause, the settings. Their widgets, where each goes in the window, the order each stands for,
+ * the words that go with it. Made again from the rules' state at each use, for the events
  * (seedling_input.h) and for the drawing (seedling_interface.h): what is seen and what is pressed
  * always agree.
  *
@@ -19,6 +19,7 @@
 #include <reborn/ui/ui.h>
 
 #include "seedling_save.h"
+#include "seedling_settings.h"
 #include "seedling_texts.h"
 #include "seedling_trade.h"
 
@@ -28,6 +29,9 @@
 #define SEEDLING_PAGE_REPLACE  902u /* the answer: in place of the one there is */
 #define SEEDLING_PAGE_TITLE    903u /* from the pause */
 #define SEEDLING_PAGE_QUIT     904u
+#define SEEDLING_PAGE_SETTINGS 905u
+#define SEEDLING_PAGE_LANGUAGE 906u /* the next one */
+#define SEEDLING_PAGE_FULL     907u /* the whole screen, or a window */
 #define SEEDLING_PAGE_LEAVE    1000u
 #define SEEDLING_PAGE_WARES    1001u /* the panel the shop's rows scroll in */
 #define SEEDLING_PAGE_TAB      1002u /* and those after it: the tabs, in their order */
@@ -92,8 +96,8 @@ void seedling_page_make_shop(const seedling_state *state, const rb_ui_layout *la
                              seedling_page *out);
 
 /*
- * The title's, under the game's name: "continue" when `saved` is a game, "new" and "quit". When
- * the save could not be read, words say what became of it.
+ * The title's, under the game's name: "continue" when `saved` is a game, "new", "settings" and
+ * "quit". When the save could not be read, words say what became of it.
  */
 void seedling_page_make_title(seedling_saved saved, const rb_ui_layout *layout,
                               const seedling_texts *texts, seedling_page *out);
@@ -102,9 +106,17 @@ void seedling_page_make_title(seedling_saved saved, const rb_ui_layout *layout,
 void seedling_page_make_confirm(const rb_ui_layout *layout, const seedling_texts *texts,
                                 seedling_page *out);
 
-/* The pause's: "leave" goes back to the garden, "title" leaves the game. */
+/* The pause's: "leave" goes back to the garden, "settings", "title" leaves the game. */
 void seedling_page_make_pause(const rb_ui_layout *layout, const seedling_texts *texts,
                               seedling_page *out);
+
+/*
+ * The settings': "language" goes to the next one, "full" is a check box, "leave" goes back.
+ * `titled`: opened from the title, whose place it takes under the game's name.
+ */
+void seedling_page_make_settings(const seedling_settings *settings, bool titled,
+                                 const rb_ui_layout *layout, const seedling_texts *texts,
+                                 seedling_page *out);
 
 /* "seeds", "tools"...; its widget is called "tab_seeds". */
 rb_string seedling_tab_name(seedling_tab tab);

@@ -130,7 +130,9 @@ const rb_ui_widget *seedling_page_find_near(const seedling_page *page, rb_vec2 p
 typedef struct around_button {
     rb_string name;
     u32       action;
-    rb_string key; /* of its label */
+    rb_string key;   /* of its label */
+    bool      check; /* a check box */
+    bool      checked;
 } around_button;
 
 static f32 around_height(rb_string says, u32 count) {
@@ -150,8 +152,12 @@ static void around_fill(rb_rect inside, rb_string says, const around_button *but
     for (u32 i = 0; i < count; ++i) {
         rb_rect rect =
             rb_ui_layout_cut(layout, &inside, RB_UI_SIDE_TOP, PAGE_BUTTON_HEIGHT, PAGE_GAP);
-        rb_ui_list_add_button(&out->list, rect, buttons[i].name, buttons[i].action)->label =
-            seedling_text(texts, buttons[i].key);
+        const around_button *button = &buttons[i];
+        rb_ui_widget        *widget =
+            button->check ? rb_ui_list_add_check_box(&out->list, rect, button->name, button->action,
+                                                     button->checked)
+                          : rb_ui_list_add_button(&out->list, rect, button->name, button->action);
+        widget->label = seedling_text(texts, button->key);
     }
 }
 
@@ -181,12 +187,26 @@ static void around_make_under_logo(rb_string says, const around_button *buttons,
     around_fill(inside, says, buttons, count, texts, out);
 }
 
+/* In the middle of the window, with the text of `title` on its board. */
+static void around_make_over_garden(rb_string title, const around_button *buttons, u32 count,
+                                    const rb_ui_layout *layout, const seedling_texts *texts,
+                                    seedling_page *out) {
+    rb_rect inside = page_begin(layout, seedling_text(texts, title), AROUND_WIDTH,
+                                around_height(RB_STRING_NONE, count), out);
+    around_fill(inside, RB_STRING_NONE, buttons, count, texts, out);
+}
+
 void seedling_page_make_title(seedling_saved saved, const rb_ui_layout *layout,
                               const seedling_texts *texts, seedling_page *out) {
     static const around_button BUTTONS[] = {
-        {RB_STRING("continue"), SEEDLING_PAGE_CONTINUE, RB_STRING("title.continue")},
-        {RB_STRING("new"), SEEDLING_PAGE_NEW, RB_STRING("title.new")},
-        {RB_STRING("quit"), SEEDLING_PAGE_QUIT, RB_STRING("title.quit")},
+        {.name = RB_STRING("continue"),
+         .action = SEEDLING_PAGE_CONTINUE,
+         .key = RB_STRING("title.continue")},
+        {.name = RB_STRING("new"), .action = SEEDLING_PAGE_NEW, .key = RB_STRING("title.new")},
+        {.name = RB_STRING("settings"),
+         .action = SEEDLING_PAGE_SETTINGS,
+         .key = RB_STRING("settings.open")},
+        {.name = RB_STRING("quit"), .action = SEEDLING_PAGE_QUIT, .key = RB_STRING("title.quit")},
     };
     RB_ASSERT(layout != NULL && texts != NULL && out != NULL);
     rb_string says =
@@ -201,8 +221,12 @@ void seedling_page_make_title(seedling_saved saved, const rb_ui_layout *layout,
 void seedling_page_make_confirm(const rb_ui_layout *layout, const seedling_texts *texts,
                                 seedling_page *out) {
     static const around_button BUTTONS[] = {
-        {RB_STRING("replace"), SEEDLING_PAGE_REPLACE, RB_STRING("confirm.replace")},
-        {RB_STRING("leave"), SEEDLING_PAGE_LEAVE, RB_STRING("confirm.leave")},
+        {.name = RB_STRING("replace"),
+         .action = SEEDLING_PAGE_REPLACE,
+         .key = RB_STRING("confirm.replace")},
+        {.name = RB_STRING("leave"),
+         .action = SEEDLING_PAGE_LEAVE,
+         .key = RB_STRING("confirm.leave")},
     };
     RB_ASSERT(layout != NULL && texts != NULL && out != NULL);
     around_make_under_logo(seedling_text(texts, RB_STRING("confirm.says")), BUTTONS,
@@ -212,14 +236,44 @@ void seedling_page_make_confirm(const rb_ui_layout *layout, const seedling_texts
 void seedling_page_make_pause(const rb_ui_layout *layout, const seedling_texts *texts,
                               seedling_page *out) {
     static const around_button BUTTONS[] = {
-        {RB_STRING("leave"), SEEDLING_PAGE_LEAVE, RB_STRING("pause.leave")},
-        {RB_STRING("title"), SEEDLING_PAGE_TITLE, RB_STRING("pause.to_title")},
+        {.name = RB_STRING("leave"),
+         .action = SEEDLING_PAGE_LEAVE,
+         .key = RB_STRING("pause.leave")},
+        {.name = RB_STRING("settings"),
+         .action = SEEDLING_PAGE_SETTINGS,
+         .key = RB_STRING("settings.open")},
+        {.name = RB_STRING("title"),
+         .action = SEEDLING_PAGE_TITLE,
+         .key = RB_STRING("pause.to_title")},
     };
     RB_ASSERT(layout != NULL && texts != NULL && out != NULL);
-    const u32 count = RB_ARRAY_COUNT(BUTTONS);
-    rb_rect   inside = page_begin(layout, seedling_text(texts, RB_STRING("pause.title")),
-                                  AROUND_WIDTH, around_height(RB_STRING_NONE, count), out);
-    around_fill(inside, RB_STRING_NONE, BUTTONS, count, texts, out);
+    around_make_over_garden(RB_STRING("pause.title"), BUTTONS, RB_ARRAY_COUNT(BUTTONS), layout,
+                            texts, out);
+}
+
+void seedling_page_make_settings(const seedling_settings *settings, bool titled,
+                                 const rb_ui_layout *layout, const seedling_texts *texts,
+                                 seedling_page *out) {
+    RB_ASSERT(settings != NULL && layout != NULL && texts != NULL && out != NULL);
+    const around_button buttons[] = {
+        {.name = RB_STRING("language"),
+         .action = SEEDLING_PAGE_LANGUAGE,
+         .key = RB_STRING("settings.language")},
+        {.name = RB_STRING("full"),
+         .action = SEEDLING_PAGE_FULL,
+         .key = RB_STRING("settings.full"),
+         .check = true,
+         .checked = settings->fullscreen},
+        {.name = RB_STRING("leave"),
+         .action = SEEDLING_PAGE_LEAVE,
+         .key = RB_STRING("settings.leave")},
+    };
+    const u32 count = RB_ARRAY_COUNT(buttons);
+    if (titled) {
+        around_make_under_logo(RB_STRING_NONE, buttons, count, layout, texts, out);
+    } else {
+        around_make_over_garden(RB_STRING("settings.title"), buttons, count, layout, texts, out);
+    }
 }
 
 /* ============================================================================

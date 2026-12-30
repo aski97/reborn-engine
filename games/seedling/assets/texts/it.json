@@ -101,5 +101,11 @@
     "confirm.leave": "tieni il mio",
     "pause.title": "Pausa",
     "pause.leave": "riprendi",
-    "pause.to_title": "salva ed esci"
+    "pause.to_title": "salva ed esci",
+
+    "settings.open": "impostazioni",
+    "settings.title": "Impostazioni",
+    "settings.language": "lingua: italiano",
+    "settings.full": "schermo intero",
+    "settings.leave": "indietro"
 }

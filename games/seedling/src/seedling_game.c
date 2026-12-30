@@ -6,8 +6,8 @@
 /*
  * The glue between the engine and the game's layers: events become actions and
  * held input, each fixed step runs the rules on them, each frame draws between
- * the last two steps. When the garden is saved, how a game begins and ends. And the game's
- * commands.
+ * the last two steps. When the garden is saved, how a game begins and ends, what the settings
+ * change. And the game's commands.
  */
 #include "seedling_game.h"
 
@@ -20,6 +20,7 @@
 #include "seedling_names.h"
 #include "seedling_rules.h"
 #include "seedling_save.h"
+#include "seedling_settings.h"
 #include "seedling_texts.h"
 #include "seedling_title.h"
 #include "seedling_trade.h"
@@ -40,11 +41,12 @@ typedef struct seedling_game {
     seedling_art     art;
     rb_localization *texts;
     seedling_action
-        actions[SEEDLING_MAX_ACTIONS]; /* for the next step: from on_event, or a held Space */
-    u32 action_count;
-    f64 save_time;  /* seconds played since the last save */
-    f64 title_time; /* seconds since the title opened */
-    f64 title_time_previous;
+         actions[SEEDLING_MAX_ACTIONS]; /* for the next step: from on_event, or a held Space */
+    u32  action_count;
+    bool settings_unsaved;
+    f64  save_time;  /* seconds played since the last save */
+    f64  title_time; /* seconds since the title opened */
+    f64  title_time_previous;
 } seedling_game;
 
 static seedling_texts game_texts(const seedling_game *game, rb_app *app) {
@@ -104,6 +106,46 @@ static void game_open_title(seedling_game *game, seedling_saved saved) {
     game->title_time = 0.0;
     game->title_time_previous = 0.0;
     game->previous = seedling_title_people(&game->rules, 0.0);
+}
+
+/* ============================================================================
+ * The settings
+ * ========================================================================== */
+
+/*
+ * Only when it is to change: on Linux it is asked of the window manager each time, and the
+ * player may have changed it from there.
+ */
+static void game_apply_fullscreen(const seedling_game *game, rb_app *app) {
+    rb_window_set_fullscreen(rb_app_get_platform(app), rb_app_get_window(app),
+                             game->input.settings.fullscreen);
+}
+
+static void game_store_settings(seedling_game *game) {
+    if (game->settings_unsaved) {
+        game->settings_unsaved = false;
+        seedling_settings_store(&game->input.settings);
+    }
+}
+
+/*
+ * What an event did to them since `before`: seen at once, written when their page is left, or at
+ * once away from it (F11).
+ */
+static void game_follow_settings(seedling_game *game, rb_app *app,
+                                 const seedling_settings *before) {
+    const seedling_settings *now = &game->input.settings;
+    if (!rb_string_equals(now->language, before->language)) {
+        game->settings_unsaved = true;
+        seedling_texts_use_language(game->texts, now->language);
+    }
+    if (now->fullscreen != before->fullscreen) {
+        game->settings_unsaved = true;
+        game_apply_fullscreen(game, app);
+    }
+    if (!seedling_screen_is_settings(game->input.screen)) {
+        game_store_settings(game);
+    }
 }
 
 /* ============================================================================
@@ -515,7 +557,9 @@ static const rb_command_desc SEEDLING_COMMANDS[] = {
          "the farmer: where, in units, cells and window pixels, facing, walking; the cell in "
          "front, closed when in a lot for sale, what Space does there, or why it cannot, the "
          "job under way and how much of it is done (1: all), the screen (garden, menu, stall, "
-         "shop and its tab, pause, title and what it found in the saves, confirm) and its buttons, "
+         "shop and its tab, pause, title and what it found in the saves, confirm, settings) and "
+         "its "
+         "buttons, "
          "water, seeds, harvest, the tools' levels (0: not "
          "there), the sprinklers and wells to build, money, "
          "what is on the stall's shelves, whether it is open, its level, what the next lot costs, "
@@ -563,7 +607,8 @@ static const rb_command_desc SEEDLING_COMMANDS[] = {
      0, cmd_retune},
     {RB_STRING("seedling.language"), RB_STRING("[en|it]"),
      RB_STRING("the language the player reads, changed at once when one is given; what "
-               "seedling.state tells of the screen follows it, names, commands and the log do not"),
+               "seedling.state tells of the screen follows it, names, commands and the log do not. "
+               "The settings stay as they are: the next run is not in it"),
      0, 1, cmd_language},
 };
 
@@ -613,13 +658,18 @@ static bool game_init(void *state, rb_app *app) {
         rb_localization_destroy(game->texts);
         return false;
     }
+    game->input.settings = seedling_settings_load();
+    seedling_texts_use_language(game->texts, game->input.settings.language);
+    if (game->input.settings.fullscreen) {
+        game_apply_fullscreen(game, app);
+    }
     game_open_title(game, game_load(game, &tuning));
     seedling_view_start_at(&game->view, &game->rules, seedling_title_center(&game->ground, 0.0),
                            rb_app_get_window_pixels(app));
     RB_LOG_INFO(
         "Arrows or WASD to walk; Space to work the cell in front, held to go on with the next "
         "ones, and to open the stall and the shop; Enter to choose where there are several things "
-        "to do; Esc for the pause");
+        "to do; Esc for the pause; F11 for the whole screen");
     return true;
 }
 
@@ -629,6 +679,7 @@ static void game_shutdown(void *state, rb_app *app) {
     if (game_is_playing(game)) {
         game_save(game); /* never from the title: it was, or there is only a new garden */
     }
+    game_store_settings(game); /* closed on their page */
     seedling_map_unload(&game->map);
     rb_localization_destroy(game->texts);
 }
@@ -680,18 +731,20 @@ static void game_answer(seedling_game *game, rb_app *app, seedling_request_type 
 }
 
 static void game_on_event(void *state, rb_app *app, const rb_event *event) {
-    seedling_game       *game = state;
-    bool                 was_paused = game->input.screen == SEEDLING_SCREEN_PAUSE;
-    rb_vec2              window = rb_app_get_window_pixels(app);
-    const seedling_texts texts = game_texts(game, app);
-    rb_camera2d          camera = seedling_view_camera(&game->view, &game->rules, window, 1.0f);
-    seedling_request     request =
+    seedling_game          *game = state;
+    const seedling_screen   screen = game->input.screen;
+    const seedling_settings settings = game->input.settings;
+    rb_vec2                 window = rb_app_get_window_pixels(app);
+    const seedling_texts    texts = game_texts(game, app);
+    rb_camera2d             camera = seedling_view_camera(&game->view, &game->rules, window, 1.0f);
+    seedling_request        request =
         seedling_input_event(&game->input, event, &game->rules, &camera, window, &texts);
+    game_follow_settings(game, app, &settings);
     switch (request.type) {
     case SEEDLING_REQUEST_NONE:
         if (game->input.screen == SEEDLING_SCREEN_PAUSE) {
-            game->action_count = 0; /* the pause does not wait for a step */
-            if (!was_paused) {
+            game->action_count = 0;                 /* the pause does not wait for a step */
+            if (screen == SEEDLING_SCREEN_GARDEN) { /* not back from the settings */
                 game_save(game);
             }
         } else if (game->action_count > 0) {

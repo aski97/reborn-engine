@@ -11,6 +11,7 @@ reborn_add_game(seedling
         src/seedling_page.c
         src/seedling_rules.c
         src/seedling_save.c
+        src/seedling_settings.c
         src/seedling_texts.c
         src/seedling_title.c
         src/seedling_trade.c
@@ -27,6 +28,7 @@ reborn_add_game(seedling
         tests/test_seedling_page.c
         tests/test_seedling_rules.c
         tests/test_seedling_save.c
+        tests/test_seedling_settings.c
         tests/test_seedling_texts.c
         tests/test_seedling_title.c
         tests/test_seedling_trade.c

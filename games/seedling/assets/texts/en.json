@@ -131,5 +131,15 @@
     "pause.title": "Pause",
     "pause.leave": "resume",
     "@pause.to_title": "The garden is saved, then the title screen",
-    "pause.to_title": "save and leave"
+    "pause.to_title": "save and leave",
+
+    "@settings.open": "The button of the title and of the pause: small letters",
+    "settings.open": "settings",
+    "@settings.title": "On the board over the page, with a capital",
+    "settings.title": "Settings",
+    "@settings.language": "A button that goes to the next language: the name is this file's language, as it is written in it",
+    "settings.language": "language: English",
+    "@settings.full": "A box to tick",
+    "settings.full": "full screen",
+    "settings.leave": "back"
 }

@@ -140,12 +140,20 @@ rb_string seedling_screen_name(seedling_screen screen) {
         return RB_STRING("title");
     case SEEDLING_SCREEN_CONFIRM:
         return RB_STRING("confirm");
+    case SEEDLING_SCREEN_SETTINGS:
+    case SEEDLING_SCREEN_TITLE_SETTINGS:
+        return RB_STRING("settings");
     }
     return RB_STRING("unknown");
 }
 
 bool seedling_screen_is_title(seedling_screen screen) {
-    return screen == SEEDLING_SCREEN_TITLE || screen == SEEDLING_SCREEN_CONFIRM;
+    return screen == SEEDLING_SCREEN_TITLE || screen == SEEDLING_SCREEN_CONFIRM ||
+           screen == SEEDLING_SCREEN_TITLE_SETTINGS;
+}
+
+bool seedling_screen_is_settings(seedling_screen screen) {
+    return screen == SEEDLING_SCREEN_SETTINGS || screen == SEEDLING_SCREEN_TITLE_SETTINGS;
 }
 
 seedling_use seedling_input_use(const seedling_input *input, const seedling_state *state,
@@ -344,6 +352,11 @@ bool seedling_input_page(const seedling_input *input, const seedling_state *stat
     case SEEDLING_SCREEN_CONFIRM:
         seedling_page_make_confirm(&layout, texts, out);
         return true;
+    case SEEDLING_SCREEN_SETTINGS:
+    case SEEDLING_SCREEN_TITLE_SETTINGS:
+        seedling_page_make_settings(
+            &input->settings, input->screen == SEEDLING_SCREEN_TITLE_SETTINGS, &layout, texts, out);
+        return true;
     case SEEDLING_SCREEN_GARDEN:
     case SEEDLING_SCREEN_MENU:
         break;
@@ -420,6 +433,10 @@ static void input_go_back(seedling_input *input) {
     if (input->screen == SEEDLING_SCREEN_CONFIRM) {
         input->screen = SEEDLING_SCREEN_TITLE;
         rb_ui_set_focus(&input->ui, RB_STRING("new"));
+    } else if (seedling_screen_is_settings(input->screen)) {
+        input->screen = input->screen == SEEDLING_SCREEN_SETTINGS ? SEEDLING_SCREEN_PAUSE
+                                                                  : SEEDLING_SCREEN_TITLE;
+        rb_ui_set_focus(&input->ui, RB_STRING("settings"));
     } else if (input->screen != SEEDLING_SCREEN_TITLE) {
         seedling_input_close(input);
     }
@@ -483,15 +500,17 @@ bool seedling_input_repeat(seedling_input *input, const seedling_state *state,
 
 /*
  * What the buttons over the garden did not take: Esc and a click beside their box close it,
- * the rest is lost. Not a click beside the pause or the title: the one that gives the window
- * the focus again must not set the time going.
+ * the rest is lost. Not a click beside the pause, the title or what is opened from them: the one
+ * that gives the window the focus again must not set the time going.
  */
 static void input_leave(seedling_input *input, const rb_event *event, rb_rect box) {
     bool escape = event->type == RB_EVENT_KEY_PRESSED && event->key.key == RB_KEY_ESCAPE;
     bool click = event->type == RB_EVENT_MOUSE_BUTTON_PRESSED &&
                  event->button.button == RB_MOUSE_BUTTON_LEFT &&
                  !rb_rect_contains(box, (rb_vec2){(f32)event->button.x, (f32)event->button.y});
-    bool around = input->screen == SEEDLING_SCREEN_PAUSE || seedling_screen_is_title(input->screen);
+    bool around = input->screen == SEEDLING_SCREEN_PAUSE ||
+                  seedling_screen_is_settings(input->screen) ||
+                  seedling_screen_is_title(input->screen);
     if (escape || (click && !around)) {
         input_go_back(input);
     }
@@ -536,7 +555,8 @@ static bool input_turn_tab(seedling_input *input, const rb_event *event, const s
 }
 
 /* A button that is no order: of the pages around the game, a tab, or the one that leaves. */
-static seedling_request input_press_button(seedling_input *input, u32 action) {
+static seedling_request input_press_button(seedling_input *input, u32 action,
+                                           const seedling_texts *texts) {
     switch (action) {
     case SEEDLING_PAGE_CONTINUE:
         seedling_input_close(input);
@@ -555,6 +575,17 @@ static seedling_request input_press_button(seedling_input *input, u32 action) {
         return (seedling_request){.type = SEEDLING_REQUEST_TITLE};
     case SEEDLING_PAGE_QUIT:
         return (seedling_request){.type = SEEDLING_REQUEST_QUIT};
+    case SEEDLING_PAGE_SETTINGS:
+        input->screen = seedling_screen_is_title(input->screen) ? SEEDLING_SCREEN_TITLE_SETTINGS
+                                                                : SEEDLING_SCREEN_SETTINGS;
+        rb_ui_set_focus(&input->ui, RB_STRING("language"));
+        break;
+    case SEEDLING_PAGE_LANGUAGE:
+        input->settings.language = seedling_texts_next_language(texts->all);
+        break;
+    case SEEDLING_PAGE_FULL:
+        input->settings.fullscreen = !input->settings.fullscreen;
+        break;
     case SEEDLING_PAGE_LEAVE:
         input_go_back(input);
         break;
@@ -566,7 +597,7 @@ static seedling_request input_press_button(seedling_input *input, u32 action) {
 }
 
 static seedling_request input_page_event(seedling_input *input, const rb_event *event,
-                                         const seedling_page *page) {
+                                         const seedling_page *page, const seedling_texts *texts) {
     const seedling_request nothing = {0};
     rb_ui_response         response = rb_ui_handle_event(&input->ui, &page->list, event);
     if (response.changed != NULL) {
@@ -581,7 +612,7 @@ static seedling_request input_page_event(seedling_input *input, const rb_event *
     }
     const seedling_order *order = seedling_page_get_order(page, response.pressed);
     if (order == NULL) {
-        return input_press_button(input, response.pressed->action);
+        return input_press_button(input, response.pressed->action, texts);
     }
     input->pressed_button = rb_hash_string(response.pressed->name);
     input->pressed_at = rb_rect_center(response.pressed->rect);
@@ -656,6 +687,12 @@ seedling_request seedling_input_event(seedling_input *input, const rb_event *eve
                                       const seedling_state *state, const rb_camera2d *camera,
                                       rb_vec2 window, const seedling_texts *texts) {
     RB_ASSERT(input != NULL && event != NULL && state != NULL);
+    if (event->type == RB_EVENT_KEY_PRESSED && event->key.key == RB_KEY_F11) {
+        if (!event->key.repeat) {
+            input->settings.fullscreen = !input->settings.fullscreen;
+        }
+        return (seedling_request){0};
+    }
     input_hold_space(input, event, state);
     if (event->type == RB_EVENT_KEY_RELEASED) {
         input_hold(input, event); /* whatever is over the garden */
@@ -665,7 +702,7 @@ seedling_request seedling_input_event(seedling_input *input, const rb_event *eve
     if (seedling_input_page(input, state, camera, window, texts, &page)) {
         request = input_turn_tab(input, event, &page, state, camera, window, texts)
                       ? (seedling_request){0}
-                      : input_page_event(input, event, &page);
+                      : input_page_event(input, event, &page, texts);
     } else if (input->screen == SEEDLING_SCREEN_MENU) {
         seedling_menu menu;
         seedling_input_menu(input, state, camera, window, texts, &menu);

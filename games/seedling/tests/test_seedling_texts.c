@@ -234,13 +234,15 @@ static void expect_shop_fits(scene *at) {
     }
 }
 
-/* The title, whatever it found, what it asks, the pause: the words above, the buttons. */
+/* The title, whatever it found, what it asks, the pause, the settings: the words, the buttons. */
 static void expect_pages_around_fit(scene *at) {
     static const seedling_input PAGES[] = {
         {.screen = SEEDLING_SCREEN_TITLE, .saved = SEEDLING_SAVED_COPY},
         {.screen = SEEDLING_SCREEN_TITLE, .saved = SEEDLING_SAVED_LOST},
         {.screen = SEEDLING_SCREEN_CONFIRM},
         {.screen = SEEDLING_SCREEN_PAUSE},
+        {.screen = SEEDLING_SCREEN_SETTINGS},
+        {.screen = SEEDLING_SCREEN_TITLE_SETTINGS},
     };
     rb_camera2d camera = rb_camera2d_make((rb_vec2){160.0f, 90.0f}, (rb_vec2){320.0f, 180.0f});
     for (u32 i = 0; i < RB_ARRAY_COUNT(PAGES); ++i) {
@@ -248,13 +250,16 @@ static void expect_pages_around_fit(scene *at) {
         rb_arena_reset(&at->frame);
         RB_EXPECT(seedling_input_page(&PAGES[i], &at->state, &camera, (rb_vec2){320.0f, 180.0f},
                                       &at->texts, &page));
-        if (PAGES[i].screen == SEEDLING_SCREEN_PAUSE) {
+        if (page.title.length > 0) {
             expect_fits(at, page.title, page.box.width);
-        } else {
+        }
+        if (page.words.width > 0.0f) {
             expect_words_fit(at, page.says, page.words);
         }
         for (u32 b = 0; b < page.list.count; ++b) {
-            expect_fits(at, page.list.items[b].label, page.list.items[b].rect.width - 8.0f);
+            const rb_ui_widget *button = &page.list.items[b];
+            const f32           beside = button->kind == RB_UI_WIDGET_CHECK_BOX ? 24.0f : 8.0f;
+            expect_fits(at, button->label, button->rect.width - beside);
         }
     }
 }

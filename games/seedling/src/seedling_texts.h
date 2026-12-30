@@ -28,6 +28,15 @@ typedef struct seedling_texts {
 /* Every language, starting with the reference; NULL (logged) when that cannot be read. */
 rb_localization *seedling_texts_load(void);
 
+/*
+ * `language`, one of the game's, chosen by the player; with none, the first of those the user of
+ * the computer reads that the game has, or the reference.
+ */
+void seedling_texts_use_language(rb_localization *all, rb_string language);
+
+/* The one after the language in use: after the last, the first. */
+rb_string seedling_texts_next_language(const rb_localization *all);
+
 /* The text of a key. */
 rb_string seedling_text(const seedling_texts *texts, rb_string key);
 

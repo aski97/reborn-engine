@@ -153,10 +153,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   the file); a mistake there stops the start, with the reason in the log. They are tuned with a whole
   game played in a test: a person takes about an hour and a half to buy everything.
   `tuning.schema.json` describes them to a text editor.
-- Seedling: in English and in Italian, changed while it runs by the command `seedling.language
-  [en|it]`; it starts in English. Its texts are in `assets/texts/`, a file for each language, and the
-  tests check that none is missing and that each fits its place. The commands, the names in their
-  replies, the log and the signs painted in the garden stay in English.
+- Seedling: in English and in Italian: it starts in the system's language, and another is chosen on
+  the settings page, or for one run by the command `seedling.language [en|it]`. Its texts are in
+  `assets/texts/`, a file for each language, and the tests check that none is missing and that each
+  fits its place. The commands, the names in their replies, the log and the signs painted in the
+  garden stay in English.
 - Seedling: the garden is saved in `save.json`, by itself: each minute of play, when the pause opens and
   on leaving. A plant is as far as it was even when a new version changes the numbers. If the file is
   damaged the game goes on with the one of the run before, `save.backup.json`, and says so.
@@ -164,6 +165,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   letter, the camera goes slowly around, people pass on the road, butterflies fly, clouds cast their
   shadow. It continues the garden or begins another, asked twice when one would be lost.
 - Seedling: a pause, with Esc or when the window loses the focus or is minimized.
+- Seedling: settings, from the title and the pause: the language and the full screen, F11 anywhere too.
 - Seedling: commands `seedling.state`, `seedling.garden` (the cells worked, with wild seeds or an
   obstacle, in an area if asked), `seedling.restart <seed>`, `seedling.give <plant> <count>`,
   `seedling.tool <can|axe|pickaxe|scythe> <level>` (0: none), `seedling.building <sprinkler|well>

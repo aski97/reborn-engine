@@ -168,6 +168,27 @@ HHHyyHHy
 .HHHHHy.
 ..Hyyy..
 
+; The setting that is on or off, at the right of its words. The tick is in the leaves' green.
+= check_box outline 1
+eCCCCCCe
+CccccccC
+CccccccC
+CccccccC
+CccccccC
+CccccccC
+CccccccC
+eCCCCCCe
+
+= check_box_ticked outline 1
+eCCCCCCM
+CcccccMm
+CccccMmM
+CMccMmMC
+CmMMmMcC
+CMmmMccC
+CcMMcccC
+eCCCCCCe
+
 ; How far a job is: what is done stretches along the groove, inside its outline.
 = bar left 1 top 1 right 1 bottom 1
 .k.

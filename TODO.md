@@ -209,15 +209,15 @@ Seedling's shop and a settings page in each game
 - [x] The module, `modules/localization/`: texts by key, a JSON file for each language, values by name,
       plurals; a hall of the sandbox
 - [x] Seedling's texts in both, tests that compare them and measure whether each fits its place
-- [ ] The system's language, asked of the engine; the choice on Seedling's settings page, with that page
+- [x] The system's languages, asked of the engine (ADR 0093); the choice on Seedling's settings page
 
 **The rest of the game**, in this order
 - [x] Save, title and pause
   - [x] The garden saved by itself, a copy for when the file is damaged; read with other numbers, a
         plant is as far as it was
   - [x] A title over the player's own garden, alive; a new garden asked twice; the pause
-- [ ] Settings, from the title and the pause: volumes, full screen, the language, the system's at the
-      first start
+- [x] Settings, from the title and the pause: the language, the system's until one is chosen; the full
+      screen
 - [ ] A save that failed (a full disk) told to the player, not only to the log: the outcome of a file
       written in the background (ADR 0077)
 - [ ] The beginning, a short animated scene when a new game starts: a stall shut for years, that
@@ -229,7 +229,7 @@ Seedling's shop and a settings page in each game
       the top (the can is empty, it is filled at the well): the first two times for each reason, and
       for what is new (the first thirsty plant, the first harvest to sell)
 - [ ] Sounds, and music in the background, once the rest is there: the first game with music (see
-      Audio in the backlog)
+      Audio in the backlog); their two volumes on the settings page
 - [ ] README, icon, package, the replay session whole
 - [ ] Played by a few agents before the release: where one gets stuck, what is not understood
 - [ ] To weigh when Seedling has them, as Blink and Orbit each write their own: which effect gives up

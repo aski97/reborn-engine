@@ -1,0 +1,40 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Vittorio Belardo
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
+ * How the player wants the game on this computer, in a file of its own beside the garden's: a
+ * garden copied elsewhere, or begun again, takes nothing of it. To JSON and back without a disk
+ * (seedling_settings_write, seedling_settings_read), then the file.
+ */
+#ifndef SEEDLING_SETTINGS_H
+#define SEEDLING_SETTINGS_H
+
+#include <reborn/core/json.h>
+#include <reborn/core/string.h>
+
+/* Zeroed, the defaults. */
+typedef struct seedling_settings {
+    /* One of SEEDLING_LANGUAGES, chosen by the player. None: the system's, whichever it is then. */
+    rb_string language;
+    bool      fullscreen;
+} seedling_settings;
+
+/* As an object, its version first, into a writer that has nothing yet. */
+void seedling_settings_write(const seedling_settings *settings, rb_json_writer *writer);
+
+/*
+ * From a document's top value: what is missing, of another type or a language the game does not
+ * have is its default, by itself. NULL: all of them.
+ */
+seedling_settings seedling_settings_read(const rb_json_value *root);
+
+/* From settings.json, under the saves root; the defaults when it is not there or damaged (logged).
+ */
+seedling_settings seedling_settings_load(void);
+
+/* To settings.json, in the background. False (logged) when it could not even be prepared. */
+bool seedling_settings_store(const seedling_settings *settings);
+
+#endif /* SEEDLING_SETTINGS_H */

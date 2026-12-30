@@ -1136,6 +1136,7 @@ RB_TEST(seedling_input, esc_opens_the_pause_and_closes_it) {
     RB_EXPECT(at.input.screen == SEEDLING_SCREEN_GARDEN);
     press_page(&at, RB_KEY_ESCAPE);
     press_page(&at, RB_KEY_DOWN);
+    press_page(&at, RB_KEY_DOWN);
     RB_EXPECT(press_page(&at, RB_KEY_ENTER) == SEEDLING_REQUEST_TITLE);
 }
 
@@ -1175,6 +1176,7 @@ RB_TEST(seedling_input, the_title_opens_on_the_garden_there_is) {
 
     seedling_input_open_title(&at.input, SEEDLING_SAVED_LOST);
     press_page(&at, RB_KEY_DOWN);
+    press_page(&at, RB_KEY_DOWN);
     RB_EXPECT(press_page(&at, RB_KEY_ENTER) == SEEDLING_REQUEST_QUIT);
 }
 
@@ -1194,4 +1196,74 @@ RB_TEST(seedling_input, a_garden_is_not_lost_for_a_press_too_many) {
     press_page(&at, RB_KEY_UP);
     RB_EXPECT(press_page(&at, RB_KEY_ENTER) == SEEDLING_REQUEST_NEW);
     RB_EXPECT(at.input.screen == SEEDLING_SCREEN_GARDEN);
+}
+
+/* Whether what has the focus is called `name`. */
+static bool is_on(scene *at, const char *name) {
+    seedling_page page = page_of(at);
+    return rb_string_equals(focused_of(at, &page.list), rb_string_from_cstr(name));
+}
+
+/* From the title and from the pause: it goes back where it was opened. */
+RB_TEST(seedling_input, the_settings_go_back_to_where_they_were_opened) {
+    static scene          at;
+    const seedling_screen from[] = {SEEDLING_SCREEN_TITLE, SEEDLING_SCREEN_PAUSE};
+    const rb_key          ways[] = {RB_KEY_ESCAPE, RB_KEY_ENTER};
+    for (u32 i = 0; i < RB_ARRAY_COUNT(from); ++i) {
+        for (u32 way = 0; way < RB_ARRAY_COUNT(ways); ++way) {
+            scene_start(&at);
+            at.input.screen = from[i];
+            rb_ui_set_focus(&at.input.ui, RB_STRING("settings"));
+            press_page(&at, RB_KEY_ENTER);
+            RB_EXPECT(seedling_screen_is_settings(at.input.screen));
+            RB_EXPECT(seedling_screen_is_title(at.input.screen) == (i == 0));
+            if (ways[way] == RB_KEY_ENTER) {
+                press_page(&at, RB_KEY_DOWN);
+                press_page(&at, RB_KEY_DOWN);
+                RB_EXPECT(is_on(&at, "leave"));
+            }
+            RB_EXPECT(press_page(&at, ways[way]) == SEEDLING_REQUEST_NONE);
+            RB_EXPECT(at.input.screen == from[i]);
+            RB_EXPECT(is_on(&at, "settings"));
+        }
+    }
+}
+
+RB_TEST(seedling_input, the_settings_change_on_their_page) {
+    static scene at;
+    scene_start(&at);
+    at.input.screen = SEEDLING_SCREEN_SETTINGS;
+    rb_ui_set_focus(&at.input.ui, RB_STRING("language"));
+    RB_EXPECT_EQ_UINT(at.input.settings.language.length, 0);
+    press_page(&at, RB_KEY_ENTER);
+    RB_EXPECT_EQ_STR(at.input.settings.language, "it");
+    rb_localization_set_language(at.texts.all, at.input.settings.language); /* the game does */
+    RB_EXPECT(is_on(&at, "language"));
+    press_page(&at, RB_KEY_ENTER);
+    RB_EXPECT_EQ_STR(at.input.settings.language, "en");
+    press_page(&at, RB_KEY_DOWN);
+    press_page(&at, RB_KEY_SPACE);
+    RB_EXPECT(at.input.settings.fullscreen);
+    seedling_page page = page_of(&at);
+    RB_EXPECT(rb_ui_list_find(&page.list, RB_STRING("full"))->checked);
+    press_page(&at, RB_KEY_SPACE);
+    RB_EXPECT(!at.input.settings.fullscreen);
+}
+
+RB_TEST(seedling_input, f11_is_the_whole_screen_anywhere) {
+    static scene          at;
+    const seedling_screen screens[] = {SEEDLING_SCREEN_GARDEN, SEEDLING_SCREEN_MENU,
+                                       SEEDLING_SCREEN_SHOP, SEEDLING_SCREEN_TITLE,
+                                       SEEDLING_SCREEN_SETTINGS};
+    for (u32 i = 0; i < RB_ARRAY_COUNT(screens); ++i) {
+        scene_start(&at);
+        at.input.screen = screens[i];
+        RB_EXPECT(press_page(&at, RB_KEY_F11) == SEEDLING_REQUEST_NONE);
+        RB_EXPECT(at.input.settings.fullscreen);
+        RB_EXPECT(at.input.screen == screens[i]);
+        seedling_action action;
+        send(&at, (rb_event){RB_EVENT_KEY_PRESSED, .key = {.key = RB_KEY_F11, .repeat = true}},
+             &action);
+        RB_EXPECT(at.input.settings.fullscreen); /* held, it does not flicker */
+    }
 }

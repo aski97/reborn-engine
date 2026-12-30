@@ -2,6 +2,8 @@
 # what comes out with the files beside this one. Window 1280x720.
 input.real off
 pause
+# Whatever language the machine is in
+seedling.language en
 # The title, over a garden nobody has touched: the letters growing, then all of it
 step 40
 screen.capture title_growing.png
@@ -837,6 +839,30 @@ seedling.save
 seedling.load
 seedling.state
 seedling.garden 24 16 16 12
+# The settings, from the pause: the next language, seen at once, and back; the whole screen, which
+# this machine cannot give, on and off
+input.tap escape
+step 2
+input.tap down
+step 2
+input.tap enter
+step 2
+seedling.state
+screen.capture italian_settings.png
+input.tap enter
+step 2
+input.tap down
+step 2
+input.tap enter
+step 2
+seedling.state
+screen.capture settings.png
+input.tap enter
+step 2
+input.tap up
+step 2
+input.tap enter
+step 2
 input.tap escape
 step 2
 input.tap down
@@ -845,6 +871,20 @@ input.tap enter
 step 200
 seedling.state
 screen.capture italian_title.png
+input.tap down
+step 2
+input.tap down
+step 2
+input.tap enter
+step 2
+seedling.state
+screen.capture italian_title_settings.png
+input.tap escape
+step 2
+input.tap up
+step 2
+input.tap up
+step 2
 input.tap down
 step 2
 input.tap enter
