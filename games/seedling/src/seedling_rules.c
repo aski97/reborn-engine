@@ -799,6 +799,7 @@ static void customer_buy(seedling_state *state, seedling_customer *customer,
     u32 *shelf = &state->shelves[customer->wants];
     u32  pieces = customer->count < *shelf ? customer->count : *shelf;
     *shelf -= pieces;
+    customer->bought = pieces;
     count_add(&state->money, pieces * state->tuning.plants[customer->wants].price);
     event_put(events, (seedling_event){.type = SEEDLING_EVENT_SOLD,
                                        .spot = spot,

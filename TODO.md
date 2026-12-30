@@ -233,7 +233,7 @@ Seedling's shop and a settings page in each game
   - [x] The cell to work chosen without walking back and forth: a short press turns on the spot
   - [x] The stall not closed by mistake: after filling the keys go on to leave, and the button says
         what it closes
-  - [ ] A sale that is seen to be one: today a coin over the customer, for a second. What was earned,
+  - [x] A sale that is seen to be one: what was earned, on the customer and beside the money, and
         what the customer carries away
   - [ ] The garden saved, told to the player: today only a save that failed is
   - [ ] The window left but still in sight, another program over a part of it: a check box in the

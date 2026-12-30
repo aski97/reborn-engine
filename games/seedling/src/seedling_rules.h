@@ -337,8 +337,10 @@ typedef struct seedling_customer {
     seedling_plant          wants;
     u32                     count;   /* so many of it, at least 1 */
     seedling_outcome        outcome; /* once LEAVING */
-    f32                     x;       /* along the road */
-    f32                     time;    /* seconds in this phase */
+    u32                     bought;  /* pieces it carries away; fewer than `count` when the shelves
+                                        had no more */
+    f32 x;                           /* along the road */
+    f32 time;                        /* seconds in this phase */
 } seedling_customer;
 
 typedef struct seedling_state {

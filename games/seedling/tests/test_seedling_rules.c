@@ -1382,6 +1382,7 @@ RB_TEST(seedling_rules, a_customer_comes_buys_a_piece_and_goes) {
     RB_EXPECT(sold.spot.x == 2 && sold.spot.y == 1);
     RB_EXPECT(customer->phase == SEEDLING_CUSTOMER_PHASE_LEAVING);
     RB_EXPECT(customer->outcome == SEEDLING_OUTCOME_SERVED && state.stall_open);
+    RB_EXPECT_EQ_UINT(customer->bought, 1);
     RB_EXPECT_EQ_UINT(state.money, 12);
     RB_EXPECT_EQ_UINT(state.shelves[SEEDLING_PLANT_CARROT], 1);
     /* 56 units to the end of the road. */

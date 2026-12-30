@@ -349,6 +349,7 @@ static void reply_customers(rb_json_writer *json, const seedling_state *rules) {
         if (customer->phase == SEEDLING_CUSTOMER_PHASE_LEAVING) {
             rb_json_write_string(json, RB_STRING("outcome"),
                                  seedling_outcome_name(customer->outcome));
+            rb_json_write_u64(json, RB_STRING("bought"), customer->bought);
         }
         rb_json_write_f32(json, RB_STRING("x"), customer->x);
         rb_json_write_object_end(json);
@@ -1041,7 +1042,7 @@ static void game_render(void *state, rb_app *app, f64 alpha) {
     if (title) {
         seedling_title_draw_air(&game->art, &game->ground, &camera, title_time, renderer);
     }
-    seedling_interface_draw(&game->art, &game->view.bubble, game->hints.shown, &game->previous,
+    seedling_interface_draw(&game->art, &game->view, game->hints.shown, &game->previous,
                             &game->rules, &game->input, title_time, (f32)alpha, &camera, window,
                             &texts, renderer);
 }

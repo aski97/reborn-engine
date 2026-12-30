@@ -127,8 +127,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   opens it; it closes with the last piece sold or taken back, or when the player says so, never
   with the key that has just filled it. While it is
   open customers of four looks come along the path out of the wood, each for some pieces of one kind
-  of plant, more at a larger stall, shown in a bubble while they look for them. They pay, a coin in
-  the bubble, or go without when there is none. What is on the shelves is seen while the stall is
+  of plant, more at a larger stall, shown in a bubble while they look for them. They pay, what
+  they pay in the bubble and for a moment under the farmer's money too, and carry it away; or go
+  without when there is none. What is on the shelves is seen while the stall is
   open; closed, its awning is rolled up and boards cover it, and the few who pass say that they will
   come another time. They are in `seedling.state` too, with the money, the shelves and whether the
   stall is open; `seedling.harvest` gives pieces to sell. A new garden has carrot seeds only.

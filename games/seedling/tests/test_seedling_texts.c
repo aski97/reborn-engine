@@ -365,13 +365,13 @@ RB_TEST(seedling_texts, every_text_fits_its_place_in_every_language) {
 /* The interface as it is now, on the null renderer. */
 static void draw_with(scene *at, const seedling_input *input, seedling_hint hint) {
     static const seedling_people previous;
-    const seedling_bubble        bubble = {0};
+    const seedling_view          view = {.gain = {.time_left = 1.0f, .coins = 28}};
     rb_renderer                 *renderer = at->test.window.renderer;
     rb_camera2d camera = rb_camera2d_make((rb_vec2){160.0f, 90.0f}, (rb_vec2){320.0f, 180.0f});
     rb_arena_reset(&at->frame);
     RB_REQUIRE(rb_renderer_begin_frame(renderer));
-    seedling_interface_draw(&at->art, &bubble, hint, &previous, &at->state, input, 3.0, 1.0f,
-                            &camera, (rb_vec2){1280.0f, 720.0f}, &at->texts, renderer);
+    seedling_interface_draw(&at->art, &view, hint, &previous, &at->state, input, 3.0, 1.0f, &camera,
+                            (rb_vec2){1280.0f, 720.0f}, &at->texts, renderer);
     rb_renderer_end_frame(renderer);
 }
 

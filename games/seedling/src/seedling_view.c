@@ -64,6 +64,7 @@ void seedling_view_start_at(seedling_view *view, const seedling_state *state, rb
     view->center_previous = view->center;
     view->ready = 1.0f;
     view->bubble = (seedling_bubble){0};
+    view->gain = (seedling_gain){0};
     view->time = 0.0;
 }
 
@@ -88,6 +89,7 @@ void seedling_view_drift(seedling_view *view, const seedling_state *state, rb_ve
     rb_vec2 center = rb_vec2_damp(view->center, point, rate, dt);
     view->center = view_camera_at(center, state, window).center;
     view->bubble.time_left = fmaxf(view->bubble.time_left - dt, 0.0f);
+    view->gain.time_left = fmaxf(view->gain.time_left - dt, 0.0f);
     view->time += (f64)dt;
 }
 
@@ -227,7 +229,7 @@ seedling_pose seedling_view_customer_pose(const seedling_customer *customer) {
 }
 
 /* How long the bubble lasts once the customer goes: a picture to recognize takes longer. */
-#define VIEW_PAYS_SECONDS  1.0f
+#define VIEW_PAYS_SECONDS  2.0f
 #define VIEW_WANTS_SECONDS 2.0f
 /* Words, begun while it looks at the stall. */
 #define VIEW_CLOSED_SECONDS 2.0f
@@ -381,6 +383,8 @@ bool seedling_view_sprays(const seedling_state *state, seedling_spot spot) {
 /* Enough to be seen, not to be in the way of the next cells. */
 #define VIEW_BUBBLE_SECONDS 1.0f
 
+#define VIEW_GAIN_SECONDS 2.5f
+
 void seedling_view_show(seedling_view *view, const seedling_state *state,
                         const seedling_events *events) {
     RB_ASSERT(view != NULL && state != NULL && events != NULL);
@@ -395,6 +399,11 @@ void seedling_view_show(seedling_view *view, const seedling_state *state,
                                                                   event->obstacle, event->plant),
                                   .refusal = event->refusal,
                                   .obstacle = event->obstacle};
+        } else if (event->type == SEEDLING_EVENT_SOLD) {
+            const u32 before = view->gain.time_left > 0.0f ? view->gain.coins : 0;
+            view->gain = (seedling_gain){
+                .time_left = VIEW_GAIN_SECONDS,
+                .coins = before + event->count * state->tuning.plants[event->plant].price};
         }
     }
 }
@@ -558,6 +567,9 @@ static void view_draw_person(const seedling_art *art, seedling_sheet sheet, seed
                                .color = color});
 }
 
+/* What a customer carries away, from the top left of its picture: it walks to the right. */
+static const rb_vec2 VIEW_BOUGHT = {8.0f, 13.0f};
+
 static void view_draw_customers(const seedling_art *art, const seedling_people *previous,
                                 const seedling_people *people, const seedling_state *state,
                                 f32 alpha, rb_renderer *renderer) {
@@ -566,10 +578,17 @@ static void view_draw_customers(const seedling_art *art, const seedling_people *
         const seedling_customer *customer = &people->customers[i];
         rb_vec2 feet = seedling_view_customer_feet(previous, state, customer, alpha);
         /* The road ends at the wood, inside the garden: they fade in and out there, in a cell. */
-        f32 inside = fminf(feet.x - road->from_x, road->to_x - feet.x);
+        f32            inside = fminf(feet.x - road->from_x, road->to_x - feet.x);
+        const rb_color color = seedling_art_white(rb_clamp(inside / SEEDLING_CELL, 0.0f, 1.0f));
         view_draw_person(art, SEEDLING_SHEET_CUSTOMERS, seedling_view_customer_pose(customer), feet,
-                         seedling_art_white(rb_clamp(inside / SEEDLING_CELL, 0.0f, 1.0f)),
-                         renderer);
+                         color, renderer);
+        if (customer->bought > 0) {
+            seedling_art_draw_picture(
+                art, seedling_art_tile(seedling_art_plant(customer->wants)->ripe),
+                feet.x - SEEDLING_CELL * 0.5f + VIEW_BOUGHT.x,
+                view_person_bottom(feet) - SEEDLING_PERSON_HEIGHT + VIEW_BOUGHT.y, 1.0f, color,
+                renderer);
+        }
     }
 }
 
@@ -935,23 +954,29 @@ static void view_draw_refusal(const seedling_art *art, const seedling_bubble *bu
         renderer);
 }
 
-/* The plant a customer wants, and how many if more than one. */
-static void view_draw_wish(const seedling_art *art, const seedling_customer *customer, rb_vec2 head,
-                           rb_arena *frame, rb_renderer *renderer) {
+/* A customer's bubble with `number`, if any, after the place of a picture, still to be drawn. */
+static rb_rect view_draw_number_bubble(const seedling_art *art, rb_vec2 head, rb_string number,
+                                       rb_renderer *renderer) {
     rb_text_style style = seedling_art_text_style(art, 1.0f, false);
-    rb_string     number =
-        customer->count > 1 ? rb_string_format(frame, "%u", customer->count) : RB_STRING_NONE;
-    rb_vec2 size = VIEW_PICTURE_BUBBLE;
+    rb_vec2       size = VIEW_PICTURE_BUBBLE;
     if (number.length > 0) {
         f32 more = rb_text_measure(&style, number).x + VIEW_BUBBLE_GAP + VIEW_BUBBLE_AFTER -
                    (VIEW_BUBBLE_SIZE - SEEDLING_CELL) * 0.5f;
         size.x += 2.0f * ceilf(more * 0.5f); /* even, as the tail: both on whole pixels */
     }
     rb_rect box = seedling_art_draw_bubble(art, head, false, size, 1.0f, renderer);
-    view_draw_bubble_picture(art, seedling_art_tile(seedling_art_plant(customer->wants)->ripe), box,
-                             renderer);
     rb_text_draw(renderer, box.x + (VIEW_BUBBLE_SIZE + SEEDLING_CELL) * 0.5f + VIEW_BUBBLE_GAP,
                  rb_rect_center(box).y, &style, number);
+    return box;
+}
+
+/* The plant a customer wants, and how many if more than one. */
+static void view_draw_wish(const seedling_art *art, const seedling_customer *customer, rb_vec2 head,
+                           rb_arena *frame, rb_renderer *renderer) {
+    rb_string number =
+        customer->count > 1 ? rb_string_format(frame, "%u", customer->count) : RB_STRING_NONE;
+    view_draw_bubble_picture(art, seedling_art_tile(seedling_art_plant(customer->wants)->ripe),
+                             view_draw_number_bubble(art, head, number, renderer), renderer);
 }
 
 static void view_draw_customer_bubbles(const seedling_art *art, const seedling_people *previous,
@@ -965,9 +990,12 @@ static void view_draw_customer_bubbles(const seedling_art *art, const seedling_p
         if (say == SEEDLING_SAY_WANTS) {
             view_draw_wish(art, customer, head, frame, renderer);
         } else if (say == SEEDLING_SAY_PAYS) {
-            rb_rect box =
-                seedling_art_draw_bubble(art, head, false, VIEW_PICTURE_BUBBLE, 1.0f, renderer);
-            seedling_art_draw_coin(art, rb_rect_center(box), 1.0f, renderer);
+            const u32 coins = customer->bought * state->tuning.plants[customer->wants].price;
+            rb_rect   box =
+                view_draw_number_bubble(art, head, rb_string_format(frame, "+%u", coins), renderer);
+            seedling_art_draw_coin(
+                art, (rb_vec2){box.x + VIEW_BUBBLE_SIZE * 0.5f, rb_rect_center(box).y}, 1.0f,
+                renderer);
         } /* words are of the interface */
     }
 }

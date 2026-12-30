@@ -34,11 +34,18 @@ typedef struct seedling_bubble {
     seedling_obstacle obstacle;
 } seedling_bubble;
 
+/* What the last sales brought, for a moment: where the farmer works the stall is out of sight. */
+typedef struct seedling_gain {
+    f32 time_left; /* seconds; 0: none */
+    u32 coins;     /* of all the sales since it began to be shown */
+} seedling_gain;
+
 typedef struct seedling_view {
     rb_vec2         center; /* the camera's, world units */
     rb_vec2         center_previous;
     f32             ready; /* how much it runs after what it looks at: from 0, let go, to 1 */
     seedling_bubble bubble;
+    seedling_gain   gain;
     f64             time; /* seconds of the steps run: the wind's and the water's */
     /*
      * How much the stall is as it was before anybody opened it again, from 0 to 1: under the
