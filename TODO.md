@@ -125,8 +125,8 @@ Seedling's shop and a settings page in each game
   - [x] Blink's menu higher and tighter, Orbit's buttons less tall and closer: room for
         one more
 - [x] Reborn's own look, from its sprite sheet for interfaces, in the sandbox: its two halls of
-      widgets, its overlay. With the first of the engine's tools it moves into the engine (see the
-      debug UI in Text and UI)
+      widgets, its overlay. With the first of the engine's tools it moves into the engine (see
+      v0.6.0)
 - [x] Fullscreen: a window as large as its monitor, in Blink's and Orbit's settings pages and by F11
       (ADR 0086)
 
@@ -195,31 +195,16 @@ Seedling's shop and a settings page in each game
 - [ ] Sounds, and music in the background, once the rest is there: the first game with music (see
       Audio in the backlog)
 - [ ] Played by a few agents before the release: where one gets stuck, what is not understood
-- [ ] To weigh when it has them, as Blink and Orbit each write their own: the effects' slots, and
-      reading and writing `save.json` and `settings.json` around the game's document
+- [ ] To weigh when Seedling has them, as Blink and Orbit each write their own: which effect gives up
+      its place when all are taken, and how a JSON file is read and written (missing, damaged, in the
+      background). What the files hold stays each game's
 
 **A guide for the agent that makes a game from nothing**
 - [ ] Written while making this one: how a new game is created, in what order it is built, how each
       step is tried. `games/README.md` says what a game is made of, for who already works in this
       repository
 
-## Next games
-
-In order; each gets a version when it starts.
-
-- **Hollow** (2D platformer): levels, simple enemies, menus, saves. Likely needs: AABB physics,
-  raycasts, entity model, level files (serialization), streamed music, gamepads, input mapping,
-  menu UI.
-- **Livelier games**: Seedling, Orbit and Blink, better in how they play (below).
-- **Swarm** (2D): thousands of creatures moving as a flock and avoiding the player. Likely needs:
-  job system, profiler, spatial structure for neighbour queries, performance tests.
-- **Gallery** (3D): walk in first person through a room with a few objects and a light. Likely
-  needs: 3D math, depth buffer, meshes from files, first-person camera with a locked mouse, basic
-  lighting, raycasts (what the player looks at).
-- **Archipelago** (3D): a small island to explore, with terrain, shadows and objects to interact
-  with. Likely needs: terrain, shadows, 3D physics, transform hierarchies, larger scenes.
-
-## After Hollow — Livelier games
+## v0.5.1 — Livelier games
 
 The three games better in how they play, from playing them, Seedling above all; what each one gets
 is chosen when it starts.
@@ -264,6 +249,108 @@ is chosen when it starts.
   - [ ] More surprises, new kinds: the solid family's next members (ADR blink-0004), armored,
         moving, one that splits
   - [ ] Themes, each with its own targets, colors and sounds
+
+## v0.6.0 — Tools and gamepads
+
+No new game: what Blink, Orbit and Seedling can already use from the backlog, and the first pieces of
+the editor.
+
+**Debug UI and statistics**
+- [ ] Debug UI, immediate mode (rebuilt every frame): panels that any game can open over itself, and
+      that the editor will be made of. What it grows into waits in the backlog (see Text and UI)
+  - [ ] Reborn's own look, today the sandbox's (`look.c`), inside the engine, its image built into
+        the program as the font's is: the tools are drawn over any game, and the engine cannot use
+        a module. Not public: a game draws its own. To confirm when the debug UI is designed
+  - [ ] Panels
+  - [ ] The statistics in a panel any game can turn on, built on the engine's (ADR 0025), drawn after
+        the game's `render`
+- [ ] Statistics that tell why a frame is slow, not only how slow
+  - [ ] Profiler: timed scopes per subsystem and per frame, to see where time goes and find
+        bottlenecks (own implementation vs external tool: to decide)
+  - [ ] GPU time per frame (timestamp queries)
+  - [ ] Per-frame times from the engine (the last frame, or a history of the last N): the sandbox's
+        frame-time graph still times its own `render` calls (`hud_record_frame_time`), the same
+        interval the loop already measures
+- [ ] A panel that changes a game's numbers while it runs, a slider each, and writes them back to the
+      project's file, not to the copy beside the executable. On the table that describes Seedling's,
+      the only ones in a file; to decide whether that table moves to the engine
+
+**Trying things while a game runs**
+- [ ] In-game console: a command line with the replies next to it (ADR 0022), its input and history
+      later shared with the editor's. Whether it shows the log's lines too: to decide
+  - [ ] Text input events (Unicode), separate from key events
+  - [ ] Text fields, with a cursor: where a character of a drawn text is, and a state for the mouse
+        on another widget than the one written in (ADR 0082)
+- [ ] Hot reload: a game's asset files watched and loaded again while it runs, images first. From the
+      project's folder, not from the copy beside the executable
+
+**Gamepads and actions**
+- [ ] Gamepads: buttons and sticks, on Windows and on Linux
+- [ ] Input action mapping (bindings to actions): a game asks for an action, whatever key or button
+      gives it
+  - [ ] Whether the player can change the bindings, in the settings page: to decide
+- [ ] Key labels of the current layout, for prompts ("press Z" on AZERTY), or the pad's button; key
+      names exist for the US QWERTY positions (`rb_key_name`, `rb_key_from_name`)
+- [ ] Moving among widgets with a pad
+- [ ] Orbit and Seedling played with a pad; the menus of all three
+
+**Robustness**
+- [ ] Crash handling
+  - [ ] Catch crashes: unhandled exceptions on Windows, signals on Linux
+  - [ ] Write the stack trace to the log and flush it
+  - [ ] Minidumps on Windows
+- [ ] A game recorded and played again, to reproduce a bug exactly: the seed and each fixed step's
+      input written to a file by the game while it is played
+- [ ] Follow the default audio device on Windows (WASAPI's device notifications): today a stream
+      stays on the device it opened until that one is lost (headphones plugged in, or another output
+      picked in Windows' volume menu, are not followed: the game stays silent until restarted)
+- [ ] A maximum size per log file: a file grows without limit during a run (a long session at TRACE,
+      or a message logged every frame, fills the disk)
+  - [ ] Past it the earlier files move by one, as at startup, and a new one opens
+  - [ ] Each file starts with the clock anchor line, so it can be read alone
+
+**Sound**
+- [ ] Pitch, resampling while playing: the same sound a little different each time, for Seedling's
+      tools and Blink's and Orbit's hits
+
+**What the games work around**
+- [ ] An arc given by where it starts, which can be empty: a timer. Today an arc is given by its
+      middle and no sweep is the whole circle, so Orbit's pickups stop just short of zero and the
+      circles hall skips the draw. How to say it, zero being the whole circle: to decide
+- [ ] A pivot for a sprite to turn about (a needle about its end, a door about its hinge), measured
+      from the center so that zero is the center. The hands of Orbit's clock and the vectors hall's
+      needle are placed by their middle, half their length away, worked out by hand; so is a turned
+      object of a tile map, which Tiled turns about its top-left corner (the tile maps hall)
+- [ ] A rectangle from the world to window pixels: `blink.state`, the sandbox and Seedling's menu
+      convert two corners
+- [ ] The interface's unit from the window's width too: it comes from the height alone, so Blink
+      counts its legend's letters to fit 4:3 and a narrower window cuts it. A game could rather
+      rearrange what does not fit: to decide. Seedling takes the smaller of the two by itself: its
+      interface goes by the garden's scale
+
+## v0.7.0 — Hollow
+
+**Hollow** (2D platformer): levels, simple enemies, menus, saves. Likely needs, beyond the engine's
+pieces below: AABB physics, raycasts, streamed music, menu UI.
+
+**Engine**, before the game, as with Seedling (see Scene and Editor in the backlog)
+- [ ] Game object model
+- [ ] Scenes saved and loaded from files
+- [ ] A first editor: objects selected, moved, their fields changed, the scene saved and played.
+      Whether the levels are drawn in it or in Tiled: to decide
+- [ ] Transforms with parent-child relations, if Hollow needs them
+
+## Next games
+
+In order; each gets a version when it starts.
+
+- **Swarm** (2D): thousands of creatures moving as a flock and avoiding the player. Likely needs:
+  job system, spatial structure for neighbour queries, performance tests.
+- **Gallery** (3D): walk in first person through a room with a few objects and a light. Likely
+  needs: 3D math, depth buffer, meshes from files, first-person camera with a locked mouse, basic
+  lighting, raycasts (what the player looks at).
+- **Archipelago** (3D): a small island to explore, with terrain, shadows and objects to interact
+  with. Likely needs: terrain, shadows, 3D physics, transform hierarchies, larger scenes.
 
 ## Backlog
 
@@ -325,14 +412,10 @@ is chosen when it starts.
   - [ ] In-memory history, for the in-game console and the agents (see State inspection)
   - [ ] Writes batched, flushed only from WARN, if logging shows up in profiles (a crash may then
         lose the last lines)
-- [ ] Log file size cap: a file grows without limit during a run (a long session at TRACE, or a
-      message logged every frame, fills the disk)
-  - [ ] A maximum size per file; past it the earlier files move by one, as at startup, and a new one
-        opens
+- [ ] Log files, beyond v0.6.0's maximum size
   - [x] At most N files kept, the oldest deleted (v0.5.0, ADR 0076)
-  - [ ] Each file starts with the clock anchor line, so it can be read alone
   - [ ] A repeated message collapsed into one line ("repeated N times")
-  - [ ] The size from the config
+  - [ ] The maximum size from the config
 - [ ] Chained arena blocks (ADR 0010, B3), inside `rb_arena` without an API change. Only when one
       of these shows up: an arena whose size depends on content with no sensible upper bound
       (editor, mods, long sessions); reservations failing in a real environment (`ulimit -v`,
@@ -360,14 +443,8 @@ is chosen when it starts.
 - [ ] Fatal errors shown to the player beyond Windows' box at startup (ADR 0050, K1)
   - [ ] On Linux: X11 has no box; a window of ours needs the renderer, often what failed
   - [ ] While playing (the GPU lost): the game stops drawing and only the log knows
-- [ ] Crash handling
-  - [ ] Catch crashes: unhandled exceptions on Windows, signals on Linux
-  - [ ] Write the stack trace to the log and flush it
-  - [ ] Minidumps on Windows
 
 ### Profiling and performance
-- [ ] Profiler: timed scopes per subsystem and per frame, to see where time goes and find
-      bottlenecks (own implementation vs external tool: to decide)
 - [ ] Resource usage
   - [x] Memory by tag: current, peak, allocation count per subsystem (ADR 0012, v0.1.0), logged at
         the end of the run
@@ -379,14 +456,7 @@ is chosen when it starts.
   - [ ] GPU, beyond the memory of our allocations (v0.5.0), when a game's performance work
         needs it
     - [ ] The heap's usage and budget (`VK_EXT_memory_budget`, where the driver has it)
-    - [ ] GPU time per frame (timestamp queries)
-- [ ] Viewer
-  - [ ] In-game overlay any game can turn on: with the debug UI, or when a game asks; built on the
-        engine's statistics (ADR 0025), drawn after the game's `render`
-    - [ ] Per-frame times from the engine (the last frame, or a history of the last N): the
-          sandbox's frame-time graph still times its own `render` calls
-          (`hud_record_frame_time`), the same interval the loop already measures
-  - [ ] Export: JSON lines for LLMs, trace format for external viewers
+- [ ] The statistics exported: JSON lines for LLMs, trace format for external viewers
 - [ ] Performance tests for data structures (handle pool, ring, future containers): `bench/`
       executable (ADR 0004), release build, timings not pass/fail (timer and approach to decide)
   - [ ] Our code against the C standard library it replaces (string library, sort), on both
@@ -396,16 +466,11 @@ is chosen when it starts.
 ### Platform
 - [ ] More platforms
 - [ ] Wayland backend, selected at runtime next to Xlib (only if XWayland falls short, ADR 0006)
-- [ ] Text input events (Unicode), separate from key events
 - [ ] Relative mouse motion with a locked, hidden cursor (raw input / XInput2), for first-person
       cameras
-- [ ] Key labels of the current layout, for prompts ("press Z" on AZERTY); key names exist for the
-      US QWERTY positions (`rb_key_name`, `rb_key_from_name`)
 - [ ] Mouse
   - [ ] Enter/leave events
   - [ ] Cursor shape
-- [ ] Gamepads
-- [ ] Input action mapping (bindings to actions)
 - [ ] Window commands (ADR 0006, G3)
   - [ ] Set size
   - [ ] Minimize
@@ -452,20 +517,14 @@ is chosen when it starts.
       to see the steps
 - [ ] Circle fields, when a game needs them (ADR 0029): round arc ends (its collisions then need
       them too), a texture, an outline
-- [ ] An arc given by where it starts, which can be empty: a timer. Today an arc is given by its
-      middle and no sweep is the whole circle, so Orbit's pickups stop just short of zero and the
-      circles hall skips the draw. How to say it, zero being the whole circle: to decide
 - [x] Draws cut to a rectangle (a clip) (v0.5.0, ADR 0089)
   - [ ] Clips one inside the other, their meeting worked out by the engine: with panels inside panels
         (the editor's)
 - [ ] Several draws faded as one: each fades alone, so what overlaps shows through (Blink's targets
       as they go), and Orbit fades its ring by painting the background over it. Needs the offscreen
       images above; whether the flaw is worth their cost: to decide
-- [ ] The camera's side of the same geometry
-  - [ ] A rectangle from the world to window pixels: `blink.state`, the sandbox and Seedling's menu
-        convert two corners
-  - [ ] A camera as large as its viewport, its zoom in pixels a unit: Blink's icons in the title's
-        pages, the gallery and Seedling's garden rebuild one from the window's size at each use
+- [ ] A camera as large as its viewport, its zoom in pixels a unit: Blink's icons in the title's
+      pages, the gallery and Seedling's garden rebuild one from the window's size at each use
 - [ ] Bindless textures (ADR 0072, B2): every texture in one array bound once a frame, its index in
       each shape's record, so that another texture no longer ends a batch. With Gallery, whose
       objects have textures of their own; earlier if texture changes bring a game near 1000
@@ -510,12 +569,6 @@ is chosen when it starts.
   - [ ] Enlarged by a whole factor onto the window
   - [ ] The size drawn at, given to `render` by the engine: the sandbox and the games read the
         window's today (`rb_app_get_window_pixels`), which the offscreen image would make wrong
-- [ ] Sprite fields, when a game needs them (ADR 0027): each a new field of `rb_sprite` whose zero
-      keeps a sprite as it was; only `renderer/sprite.c` changes, not the shader
-  - [ ] A pivot to turn about (a needle about its end, a door about its hinge), measured from the
-        center so that zero is the center. The hands of Orbit's clock and the vectors hall's needle
-        are placed by their middle, half their length away, worked out by hand; so is a turned
-        object of a tile map, which Tiled turns about its top-left corner (the tile maps hall)
 - [ ] An image cut in nine whose sides and middle repeat instead of stretching (ADR 0084): with the
       first frame that has a pattern there (planks, a rope). More quads, or a shader: to decide
 - [ ] An animation player over `rb_animation` (ADR 0071): the animation playing and its time kept,
@@ -569,10 +622,8 @@ with Orbit (v0.3.0, ADR 0032).
 - [ ] Assets given back by groups ("level 1"), when a game has levels (likely Hollow): what two groups
       share stays until the last of them goes (ADR 0074, C3)
 - [ ] Asynchronous loading on the job system (see Threading)
-- [ ] Hot reload: watch asset files and reload them while the game runs
-  - [ ] Shaders first: embedded in the engine today, they become `.spv` files next to the
-        executable (ADR 0015, E2)
-  - [ ] The other assets
+- [ ] Hot reload of shaders: embedded in the engine today, they become `.spv` files next to the
+      executable (ADR 0015, E2)
 - [ ] Asset baking
   - [ ] Source files converted into engine-ready formats at build time
   - [ ] Packed into one archive for release builds (format to decide)
@@ -602,11 +653,6 @@ refused with its reason until then; the others are new calls or fields.
 
 ### Audio
 The device, the mixer, WAV files and sound effects come with Orbit (v0.3.0, ADR 0036).
-- [ ] Follow the default device on Windows (WASAPI's device notifications): today a stream stays
-      on the device it opened until that one is lost (headphones plugged in, or another output
-      picked in Windows' volume menu, are not followed: the game stays silent until restarted).
-      Met on a PC whose default output was the monitor's: when it gets in the way again,
-      or with device selection
 - [ ] Choosing the output device (a list, a name in the config), with a game's settings menu
 - [ ] ALSA backend, for Linux systems without a sound server, if a user needs one
 - [ ] PulseAudio: the name and the buffer of the device the sound was moved to (headphones plugged
@@ -618,8 +664,6 @@ The device, the mixer, WAV files and sound effects come with Orbit (v0.3.0, ADR 
 - [ ] Volume per group (music, effects), with the first game that has music
 - [ ] A playing voice's volume changed (fades, music lowered under speech), with music
 - [ ] Pan: where a mono voice sits between the speakers, when a game places its sounds
-- [ ] Pitch, resampling while playing: when a game varies a sound's pitch (the WAV step converts
-      rates once, at load)
 - [ ] A limiter instead of the hard clamp, if a game's mix is heard distorting (`clipped`)
 - [ ] Voice priorities, and a short fade for a voice whose place is taken (today a cut, a click),
       when a game runs out of its 32 voices
@@ -639,7 +683,6 @@ The device, the mixer, WAV files and sound effects come with Orbit (v0.3.0, ADR 
 - [ ] Text layout beyond lines of glyphs (ADR 0021). When a game shows paragraphs (dialogue,
       menus' descriptions)
   - [x] `\n` lines, each aligned on its own; measuring (v0.2.0)
-  - [ ] Where a character of a drawn text is, with text fields (the cursor)
   - [ ] Colors per character
   - [ ] `rb_text_drawf`, if formatting numbers repeats everywhere
 - [ ] Turned text: a rotation in `rb_text_style`, each glyph's center turned about the anchor and
@@ -647,10 +690,6 @@ The device, the mixer, WAV files and sound effects come with Orbit (v0.3.0, ADR 
 - [ ] UI scaled from a reference resolution, with elements anchored to the window's edges and a
       continuous scale (ADR 0021): with smooth TrueType text, whose pixels stay even at any scale
       (likely Hollow's menus)
-  - [ ] The unit from the window's width too: it comes from the height alone, so Blink counts its
-        legend's letters to fit 4:3 and a narrower window cuts it. A game could rather rearrange
-        what does not fit: to decide. Seedling takes the smaller of the two by itself: its interface
-        goes by the garden's scale
 - [ ] Containers one inside the other, which measure what they hold and place it (ADR 0079, B3): when
       panels as large as their contents make the sums by hand repeat, or with the editor of
       interfaces
@@ -672,27 +711,15 @@ The device, the mixer, WAV files and sound effects come with Orbit (v0.3.0, ADR 
   - [ ] Glyphs beyond ASCII: in the builtin font, from an image (a field that lists its characters,
         ADR 0087) or from TrueType
   - [ ] Right-to-left scripts and shaping, much later
-- [ ] Debug UI, immediate mode (rebuilt every frame): base for the in-game console and the
-      profiler overlay
-  - [ ] Reborn's own look, today the sandbox's (`look.c`), inside the engine, its image built into
-        the program as the font's is: the tools are drawn over any game, and the engine cannot use
-        a module. Not public: a game draws its own. To confirm when the debug UI is designed
-  - [ ] Panels
+- [ ] Debug UI and widgets, beyond v0.6.0's
   - [x] Buttons: the behavior in the engine, the look in each game (v0.3.3, ADR 0052)
-  - [ ] More widgets on that behavior, beyond v0.5.0's, each with its first user: text fields
-        (with a state for the mouse on another widget than the one written in, ADR 0082)
+  - [ ] More widgets on that behavior, each with its first user
   - [ ] More of the panels that scroll (ADR 0090), each with its first user: one that opens on a row
         out of view (a shop on what was chosen last), Page Up and Down and the arrows on a long text,
         contents dragged by a finger, each of two bars lit by itself, a panel inside another
     - [ ] Disabled rows out of view reached by the keys alone: the arrows pass over them, so the
           panel never gets there. To decide with Seedling's shop, if what costs too much is disabled
-  - [ ] Navigation with a pad, with gamepads
   - [ ] Value inspection
-  - [ ] A panel that changes a game's numbers while it runs, a slider each, and writes them back to
-        the project's file, not to the copy beside the executable. After v0.5.0's sliders, on the
-        table that describes Seedling's; to decide whether that moves to the engine
-  - [ ] In-game console: a command line with the replies next to it (ADR 0022), its input and
-        history shared with the editor's
 
 ### Collision
 Detection: do two shapes touch, where, in which direction. What happens then (a bounce, a point, a
@@ -729,8 +756,8 @@ here (ADR 0061); when each comes is said below.
       write per field
 
 ### Editor
-Needs the debug UI, the game object model and scene serialization; likely with Hollow, whose
-levels are painful to write by hand.
+Needs the debug UI (v0.6.0), the game object model and scene serialization; a first one comes with
+Hollow (v0.7.0), whose levels are painful to write by hand.
 - [ ] Editor mode and play mode
   - [ ] Built into the game's executable (debug builds only) vs a separate editor executable
         loading the game as a DLL (see game code hot-reload): to decide
@@ -802,7 +829,6 @@ capture are in v0.2.0 (driving Blink from an agent); these build on them.
         (ADR 0011)
   - [x] The injection queue, which replays through with real input off (ADR 0023)
   - [x] A session's commands played back from a file (the replay tests, ADR 0055)
-  - [ ] Each fixed step's input and the seed written to a file by the game while it is played
   - [ ] A generator's state saved and restored, if a replay starts mid-run
 - [ ] Real input off from the first frame (`--no-real-input`), if the frames before an agent's
       first command ever matter (ADR 0023, F2: a command today)
