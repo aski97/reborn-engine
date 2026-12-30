@@ -255,6 +255,14 @@ is chosen when it starts.
 No new game: what Blink, Orbit and Seedling can already use from the backlog, and the first pieces of
 the editor.
 
+**Interface**, first: the debug UI is made with it
+- [ ] Containers one inside the other, which measure what they hold and place it (ADR 0079, B3): a
+      debug panel changes what it holds all the time, and today a row more in a game's menu means its
+      sums made again by hand
+  - [ ] Blink's and Orbit's menus and pages, and Blink's shop, moved to them: they look the same
+- [ ] More widgets than 32 in a screen (`RB_UI_MAX_WIDGETS`): Seedling's numbers alone are 24
+- [ ] Sections that open and close, to find one's way in a long panel
+
 **Debug UI and statistics**
 - [ ] Debug UI, immediate mode (rebuilt every frame): panels that any game can open over itself, and
       that the editor will be made of. What it grows into waits in the backlog (see Text and UI)
@@ -690,9 +698,6 @@ The device, the mixer, WAV files and sound effects come with Orbit (v0.3.0, ADR 
 - [ ] UI scaled from a reference resolution, with elements anchored to the window's edges and a
       continuous scale (ADR 0021): with smooth TrueType text, whose pixels stay even at any scale
       (likely Hollow's menus)
-- [ ] Containers one inside the other, which measure what they hold and place it (ADR 0079, B3): when
-      panels as large as their contents make the sums by hand repeat, or with the editor of
-      interfaces
 - [ ] A HUD's context (renderer, font, scale, anchors) in one struct, when a game's menus need a
       layer of UI (ADR 0031, likely Hollow)
 - [ ] TrueType fonts, own parser and rasterizer (ADR 0018): a new glyph source feeding the
@@ -718,7 +723,8 @@ The device, the mixer, WAV files and sound effects come with Orbit (v0.3.0, ADR 
         out of view (a shop on what was chosen last), Page Up and Down and the arrows on a long text,
         contents dragged by a finger, each of two bars lit by itself, a panel inside another
     - [ ] Disabled rows out of view reached by the keys alone: the arrows pass over them, so the
-          panel never gets there. To decide with Seedling's shop, if what costs too much is disabled
+          panel never gets there. To decide with Seedling's shop, if what costs too much is disabled;
+          if it stays open, with v0.6.0's interface
   - [ ] Value inspection
 
 ### Collision
@@ -780,8 +786,8 @@ Hollow (v0.7.0), whose levels are painful to write by hand.
   - [ ] Scenes created, saved and loaded
   - [ ] Objects created, duplicated and deleted
 - [ ] Interfaces edited in the editor: widgets and panels moved and resized on the screen. Today their
-      places are in the code: they would be read from a file, its format to decide; likely with the
-      containers (see Text and UI)
+      places are in the code: they would be read from a file, its format to decide; with v0.6.0's
+      containers
 - [ ] Commands from the editor (ADR 0022); shares the in-game console's input and history (debug
       UI)
   - [x] The registry lists every command, engine and game, with usage and summary (`help`)
