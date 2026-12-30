@@ -26,6 +26,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   writes the file, and the game does not wait for the disk, at times over 100 ms. True then means
   accepted: what the disk refuses later is in the log. The run ends once every file is written
   (ADR 0077).
+- System: `rb_system_get_language` (`<reborn/core/system.h>`), the languages the user of the computer
+  reads, from the one preferred: `it-IT`, then the others (ADR 0093).
 - App: `rb_app_get_assets`, the game's assets (`<reborn/asset/assets.h>`): `rb_assets_load_texture`
   and `rb_assets_load_sound` load a file once, whoever asks for it, and keep it until the end of the
   run; `rb_assets_get_infos` tells what is loaded (ADR 0074).
@@ -189,7 +191,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   part at a time, both ways; C takes the clip off, and what the panels hide comes out.
 - Sandbox: a hall for texts in several languages (2.6): the same five in English and in Italian, as
   their files have them and with their values. N changes the number, and with it the plural; one is not
-  translated, on purpose.
+  translated, on purpose. At the bottom, the languages the system says its user reads.
 - Sandbox: Reborn's own look for an interface, panels and widgets from a painted sheet, made for the
   engine's tools to come: in the halls 2.2 and 2.3 and in the overlay.
 - Sandbox: F11 makes the window fullscreen, in any hall; the frame timing hall (5.1) shows which it is

@@ -52,6 +52,7 @@ reborn_add_test_executable(reborn_tests
     core/test_hash.c
     core/test_log.c
     core/test_string.c
+    core/test_system.c
     core/test_thread.c
     core/test_utf8.c
     core/test_version.c
@@ -115,6 +116,7 @@ elseif(LINUX)
     target_sources(reborn_tests PRIVATE
         audio/pulse/test_pulse_audio.c
         core/os/linux/test_linux_file.c
+        core/os/linux/test_linux_language.c
         platform/linux/test_xlib_icon.c
         platform/linux/test_xlib_input.c
         platform/linux/test_xlib_platform.c

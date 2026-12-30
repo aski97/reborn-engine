@@ -8,12 +8,16 @@
  * English and in Italian, each text as its file has it, in gray, and with its values.
  * N changes the number: the plural follows it, in each language by its own rule. The
  * values of a sentence change order, a decimal has a point or a comma, and a text not
- * translated yet is the reference's.
+ * translated yet is the reference's. At the bottom, the languages of who uses the computer, in
+ * their order: what a game would start in.
  */
 #include "sandbox.h"
 
 #include <reborn/core/log.h>
+#include <reborn/core/system.h>
 #include <reborn/localization/localization.h>
+
+#include <stdio.h>
 
 #define LANGUAGES_TOP       48.0f
 #define LANGUAGES_ROWS_TOP  68.0f
@@ -33,8 +37,25 @@ static const rb_string LANGUAGES_KEYS[] = {
     RB_STRING("garden.wait"),  RB_STRING("garden.new"),
 };
 
+/* Once: the system takes some milliseconds to say it. */
+static void languages_ask_system(sandbox_languages *languages) {
+    char      name[RB_SYSTEM_LANGUAGE_MAX];
+    rb_string language;
+    usize     used = 0;
+    for (u32 i = 0; (language = rb_system_get_language(i, name, sizeof(name))).length > 0; ++i) {
+        const usize room = sizeof(languages->system) - used;
+        if (language.length + 2 > room) {
+            break;
+        }
+        snprintf(languages->system + used, room, "%s" RB_STRING_FMT, used > 0 ? " " : "",
+                 RB_STRING_ARG(language));
+        used += language.length + (used > 0 ? 1 : 0);
+    }
+}
+
 static void languages_init(sandbox_state *game, rb_app *app) {
     (void)app;
+    languages_ask_system(&game->languages);
     game->languages.texts =
         rb_localization_load(&(rb_localization_desc){.folder = RB_STRING("texts"),
                                                      .languages = LANGUAGES,
@@ -101,8 +122,9 @@ static void languages_draw(const sandbox_state *game, const sandbox_view *view) 
     }
     sandbox_caption(
         view, SANDBOX_HALL_MARGIN, LANGUAGES_ROWS_TOP + height + 4.0f, RB_TEXT_ALIGN_LEFT,
-        rb_string_format(view->frame, "COUNT %g   DIFFERENCES FOUND BY THE CHECK: %u",
-                         LANGUAGES_COUNTS[game->languages.count], game->languages.differences));
+        rb_string_format(view->frame, "COUNT %g   DIFFERENCES FOUND: %u   THE SYSTEM'S: %s",
+                         LANGUAGES_COUNTS[game->languages.count], game->languages.differences,
+                         game->languages.system[0] != '\0' ? game->languages.system : "none"));
 }
 
 static void languages_key(sandbox_state *game, rb_app *app, rb_key key) {

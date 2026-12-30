@@ -173,11 +173,15 @@ typedef struct sandbox_scroll {
     bool       off;   /* without the clip (C): what the panels hide comes out */
 } sandbox_scroll;
 
-/* Texts in several languages: the same in each, with the number that N chose. */
+/*
+ * Texts in several languages: the same in each, with the number that N chose. And those the user
+ * of the computer reads.
+ */
 typedef struct sandbox_languages {
     struct rb_localization *texts;       /* NULL when they could not be loaded */
     u32                     count;       /* by its place among the hall's */
     u32                     differences; /* between the two languages: one, on purpose */
+    char                    system[64];  /* "it-IT en-US"; empty when the system has none */
 } sandbox_languages;
 
 /*

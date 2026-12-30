@@ -140,6 +140,7 @@ names and paths included: how things are today is in the [feature pages](../feat
 | 0090 | [Panels that scroll: a widget that holds the others](0090-panels-that-scroll.md) | Accepted |
 | 0091 | [Texts in several languages: a module, a JSON file for each](0091-texts-in-several-languages.md) | Proposed |
 | 0092 | [The characters of a font from an image: listed in the order of their cells](0092-the-characters-of-a-font-from-an-image.md) | Accepted |
+| 0093 | [The system's language: all those the user reads, one at a time](0093-the-systems-language.md) | Accepted |
 
 ## Audio
 

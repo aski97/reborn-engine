@@ -62,6 +62,7 @@ set(REBORN_SOURCES
     src/core/memory/tracking.c
     src/core/os/clock.c
     src/core/string.c
+    src/core/system.c
     src/core/text_writer.c
     src/core/thread.c
     src/core/utf8.c
@@ -111,6 +112,7 @@ if(WIN32)
         src/core/os/win32/win32_console.c
         src/core/os/win32/win32_error.c
         src/core/os/win32/win32_file.c
+        src/core/os/win32/win32_language.c
         src/core/os/win32/win32_library.c
         src/core/os/win32/win32_memory.c
         src/core/os/win32/win32_semaphore.c
@@ -128,6 +130,7 @@ elseif(LINUX)
         src/core/os/linux/linux_clock.c
         src/core/os/linux/linux_console.c
         src/core/os/linux/linux_file.c
+        src/core/os/linux/linux_language.c
         src/core/os/linux/linux_library.c
         src/core/os/linux/linux_memory.c
         src/core/os/linux/linux_semaphore.c
@@ -202,7 +205,8 @@ if(WIN32)
     # ws2_32 is Winsock, for the command server; not in the default list.
     # shell32 (CommandLineToArgvW) is opened at run time, only when it is needed.
     # ole32 is COM, through which WASAPI is reached.
-    target_link_libraries(reborn PRIVATE user32 gdi32 ws2_32 ole32)
+    # runtimeobject is the Windows Runtime, which alone has the languages the user chose.
+    target_link_libraries(reborn PRIVATE user32 gdi32 ws2_32 ole32 runtimeobject)
 elseif(LINUX)
     # Xlib (`libx11-dev`), the only library linked besides the C library's own. REQUIRED stops at
     # configure time with a clear message when it is missing, instead of a compile error later.
