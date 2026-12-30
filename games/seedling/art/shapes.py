@@ -367,9 +367,26 @@ def small_tulip(c, palette, x, y):
     c.put(x, y + 4, palette["leaf"][1])
 
 
-def stall(palette, closed=False):
+def weathered(c, palette):
+    """What years outdoors leave of the colors, on the whole canvas: gray wood, washed-out paint."""
+    for row in c.rows:
+        for x, color in enumerate(row):
+            if color is not None:
+                gray = round(sum(color[:3]) / 3)
+                row[x] = mix(mix(color, (gray, gray, gray), 0.6), palette["stone"][3], 0.22)
+
+
+def tall_grass(c, palette, x, floor, heights):
+    """Blades side by side from `x`, each as high as its number: 0 leaves a gap."""
+    for i, height in enumerate(heights):
+        for j in range(height):
+            c.put(x + i, floor - 1 - j, palette["leaf"][3 if j == 0 else 2 if j < height - 2 else 1])
+
+
+def stall(palette, closed=False, abandoned=False):
     """Three cells wide, its sign over the awning. Its shelves are empty: the game draws what is on
-    them. Closed, the awning is rolled up and boards cover them."""
+    them. Closed, the awning is rolled up and boards cover them. Abandoned, which is closed too, it
+    has lost its colors and a board, and the weeds have grown up to the counter."""
     width, height = 48, 38
     c, wood = Canvas(PROP_WIDTH, PROP_HEIGHT), palette["wood"]
     left, top = MIDDLE - width // 2, FLOOR - height
@@ -392,12 +409,13 @@ def stall(palette, closed=False):
         if x % 6 in (2, 3):
             c.put(left + x, top + 14, ramp[2])
     # Nailed by hand: no two begin and end at the same place.
-    for y, start, end in ((12, 3, 47), (17, 1, 45)) if closed else ():
+    for y, start, end in ((12, 3, 47), (17, 1, 26 if abandoned else 45)) if closed else ():
         c.rect(left + start, top + y, end - start, 4, wood[1])
         c.rect(left + start, top + y, end - start, 1, wood[0])
         c.rect(left + start, top + y + 3, end - start, 1, wood[2])
         for x in (4, 43):
-            c.put(left + x, top + y + 1, palette["stone"][3])
+            if x < end:
+                c.put(left + x, top + y + 1, palette["stone"][3])
     c.rect(left, top + 23, width, 15, wood[1])
     c.rect(left, top + 23, width, 2, wood[0])
     c.rect(left, top + 25, width, 1, wood[3])
@@ -416,6 +434,11 @@ def stall(palette, closed=False):
     board = 4 * len(words) + 3
     sign(c, palette, left + 46 - board, top + 27, board, 9)
     letters(c, words, left + 48 - board, top + 29, palette["red" if closed else "leaf"][2])
+    if abandoned:
+        weathered(c, palette)
+        tall_grass(c, palette, left, FLOOR, (4, 7, 10, 6, 9, 5, 3, 0, 0, 3, 6, 4, 0, 2, 5, 8, 5, 3))
+        tall_grass(c, palette, left + 25, FLOOR, (2, 4, 3, 0, 0, 0, 3, 6, 4, 2, 0, 4, 7, 5, 9, 12,
+                                                  8, 10, 6, 11, 7, 5, 3))
     return stand(c, 26, 2.5)
 
 
@@ -693,4 +716,5 @@ def props(palette):
         "signpost": signpost(palette),
         "signpost_left": signpost(palette, leftward=True),
         "easel": easel(palette),
+        "stall_abandoned": stall(palette, closed=True, abandoned=True),
     }

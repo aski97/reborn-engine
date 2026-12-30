@@ -644,3 +644,48 @@ void seedling_interface_draw(const seedling_art *art, const seedling_bubble *bub
     seedling_use    use = seedling_input_shown_use(input, state, &action);
     interface_draw_use(art, bubble, state, use, action, &layout, texts, renderer);
 }
+
+/* ============================================================================
+ * The opening scene
+ * ========================================================================== */
+
+/* Words on paper, at `anchor`, no wider than `width` units with what is around them. */
+static void scene_draw_words(const seedling_art *art, const rb_ui_layout *layout,
+                             rb_ui_anchor anchor, rb_string words, f32 width,
+                             const seedling_texts *texts, rb_renderer *renderer) {
+    rb_text_style measured = seedling_art_text_style(art, 1.0f, false);
+    const f32     room = layout->window.x / layout->unit - 2.0f * INTERFACE_EDGE;
+    const f32     inside = fminf(width, room) - 2.0f * INTERFACE_WORDS_ASIDE;
+    rb_string     lines = rb_text_wrap(texts->frame, &measured, words, inside, NULL);
+    rb_vec2       size = rb_text_measure(&measured, lines);
+    const rb_rect box =
+        rb_ui_layout_rect(layout, anchor, anchor == RB_UI_ANCHOR_TOP ? 0.0f : INTERFACE_EDGE,
+                          INTERFACE_EDGE, ceilf(size.x) + 2.0f * INTERFACE_WORDS_ASIDE,
+                          size.y + INTERFACE_WORDS_ABOVE + INTERFACE_WORDS_BELOW);
+    seedling_art_draw_piece(art, SEEDLING_PIECE_PANEL_PAPER, box, layout->unit, renderer);
+    rb_text_style style = seedling_art_text_style(art, layout->unit, false);
+    style.align_y = RB_TEXT_ALIGN_TOP;
+    rb_text_draw(renderer, box.x + INTERFACE_WORDS_ASIDE * layout->unit,
+                 box.y + INTERFACE_WORDS_ABOVE * layout->unit, &style, lines);
+}
+
+void seedling_interface_draw_scene(const seedling_art *art, const seedling_scene *scene,
+                                   const seedling_tuning *tuning, const rb_camera2d *camera,
+                                   rb_vec2 window, const seedling_texts *texts,
+                                   rb_renderer *renderer) {
+    RB_ASSERT(art != NULL && scene != NULL && tuning != NULL && camera != NULL && texts != NULL);
+    const rb_ui_layout layout = seedling_input_layout(camera, window);
+    const f32          darkness = seedling_scene_darkness(scene);
+    if (darkness > 0.0f) {
+        rb_renderer_draw_quad(renderer, 0.0f, 0.0f, window.x, window.y,
+                              rb_color_srgb(0.0f, 0.0f, 0.0f, darkness));
+    }
+    if (scene->line < SEEDLING_LINE_COUNT) {
+        scene_draw_words(art, &layout, RB_UI_ANCHOR_TOP,
+                         seedling_scene_words(scene->line, tuning, texts),
+                         SEEDLING_INTERFACE_SCENE_WIDTH, texts, renderer);
+    }
+    scene_draw_words(art, &layout, RB_UI_ANCHOR_BOTTOM_RIGHT,
+                     seedling_text(texts, RB_STRING("story.skip")), SEEDLING_INTERFACE_SCENE_WIDTH,
+                     texts, renderer);
+}

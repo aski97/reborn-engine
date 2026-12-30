@@ -133,6 +133,22 @@
     "@pause.to_title": "The garden is saved, then the title screen",
     "pause.to_title": "save and leave",
 
+    "@story.open": "The button of the pause: small letters. It opens the page with the lines below",
+    "story.open": "the story",
+    "@story.title": "On the board over that page, with a capital",
+    "story.title": "The story",
+    "@story.closed": "The four lines of the scene a new game begins with, one after the other: each two lines at the most, a narrator's voice",
+    "story.closed": "This stall has been shut for years.",
+    "story.slow": "Still, now and then,\nsomeone slows down as they pass.",
+    "story.stay": "Today someone stopped, and means to stay.",
+    "@story.start": "What the player has at the start: seeds and a can",
+    "story.start": {
+        "one": "A watering can and {count} carrot seed:\nit starts from here.",
+        "other": "A watering can and {count} carrot seeds:\nit starts from here."
+    },
+    "@story.skip": "In a corner during the scene: the key, then what it does",
+    "story.skip": "Space: skip",
+
     "@unsaved.garden": "On a line over the garden, while it is played: the file cannot be written",
     "unsaved.garden": "The garden is not being saved: is the disk full?",
     "@unsaved.says": "Three short lines at the most: the player is leaving, and the garden could not be saved",

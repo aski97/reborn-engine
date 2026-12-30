@@ -220,10 +220,10 @@ Seedling's shop and a settings page in each game
       screen
 - [x] A save that failed (a full disk) told to the player, not only to the log: the outcome of a file
       written in the background (ADR 0094)
-- [ ] The beginning, a short animated scene when a new game starts: a stall shut for years, that
+- [x] The beginning, a short animated scene when a new game starts: a stall shut for years, that
       people still slow down for, and the farmer who opens it again. Skipped with Space, its text
       read again from the pause
-  - [ ] Its steps one after the other or together, each with how long it lasts and what it waits for:
+  - [x] Its steps one after the other or together, each with how long it lasts and what it waits for:
         in the game, a candidate for the engine when a second game wants it (Hollow)
 - [ ] Hints that say what to do and not only what is missing, the farmer talking to itself in a box at
       the top (the can is empty, it is filled at the well): the first two times for each reason, and

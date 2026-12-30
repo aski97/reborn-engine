@@ -5,10 +5,10 @@
 
 /*
  * The pages the player opens at the stall and in the shop, and those around the game: the title,
- * the pause, the settings. Their widgets, where each goes in the window, the order each stands for,
- * the words that go with it. Made again from the rules' state at each use, for the events
- * (seedling_input.h) and for the drawing (seedling_interface.h): what is seen and what is pressed
- * always agree.
+ * the pause, the settings, the story. Their widgets, where each goes in the window, the order each
+ * stands for, the words that go with it. Made again from the rules' state at each use, for the
+ * events (seedling_input.h) and for the drawing (seedling_interface.h): what is seen and what is
+ * pressed always agree.
  *
  * What cannot be done is disabled; not what is only too dear, whose words say what it is and
  * how much is missing: a disabled button cannot be reached with the keys to be read.
@@ -33,6 +33,7 @@
 #define SEEDLING_PAGE_LANGUAGE      906u /* the next one */
 #define SEEDLING_PAGE_FULLSCREEN    907u /* the whole screen, or a window */
 #define SEEDLING_PAGE_LEAVE_UNSAVED 908u /* to the title without the save the disk refuses */
+#define SEEDLING_PAGE_STORY         909u /* what the opening scene tells */
 #define SEEDLING_PAGE_LEAVE         1000u
 #define SEEDLING_PAGE_WARES         1001u /* the panel the shop's rows scroll in */
 #define SEEDLING_PAGE_TAB           1002u /* and those after it: the tabs, in their order */
@@ -107,7 +108,10 @@ void seedling_page_make_title(seedling_saved saved, const rb_ui_layout *layout,
 void seedling_page_make_confirm(const rb_ui_layout *layout, const seedling_texts *texts,
                                 seedling_page *out);
 
-/* The pause's: "leave" goes back to the garden, "settings", "title" saves it and leaves it. */
+/*
+ * The pause's: "leave" goes back to the garden, "settings", "story", "title" saves it and
+ * leaves it.
+ */
 void seedling_page_make_pause(const rb_ui_layout *layout, const seedling_texts *texts,
                               seedling_page *out);
 
@@ -125,6 +129,10 @@ void seedling_page_make_unsaved(const rb_ui_layout *layout, const seedling_texts
 void seedling_page_make_settings(const seedling_settings *settings, bool titled,
                                  const rb_ui_layout *layout, const seedling_texts *texts,
                                  seedling_page *out);
+
+/* The lines of the opening scene, for who skipped it or wants them again; "leave" goes back. */
+void seedling_page_make_story(const seedling_tuning *tuning, const rb_ui_layout *layout,
+                              const seedling_texts *texts, seedling_page *out);
 
 /* "seeds", "tools"...; its widget is called "tab_seeds". */
 rb_string seedling_tab_name(seedling_tab tab);

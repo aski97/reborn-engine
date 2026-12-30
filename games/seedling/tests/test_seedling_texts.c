@@ -243,6 +243,7 @@ static void expect_pages_around_fit(scene *at) {
         {.screen = SEEDLING_SCREEN_PAUSE},
         {.screen = SEEDLING_SCREEN_SETTINGS},
         {.screen = SEEDLING_SCREEN_UNSAVED},
+        {.screen = SEEDLING_SCREEN_STORY},
         {.screen = SEEDLING_SCREEN_TITLE_SETTINGS},
     };
     rb_camera2d camera = rb_camera2d_make((rb_vec2){160.0f, 90.0f}, (rb_vec2){320.0f, 180.0f});
@@ -263,6 +264,18 @@ static void expect_pages_around_fit(scene *at) {
             expect_fits(at, button->label, button->rect.width - beside);
         }
     }
+}
+
+/* The opening scene's lines, in the smallest window; how to skip it, on a line. */
+static void expect_story_fits(scene *at) {
+    const f32 line = 12.0f;
+    rb_arena_reset(&at->frame);
+    for (u32 i = 0; i < SEEDLING_LINE_COUNT; ++i) {
+        expect_words_fit(at, seedling_scene_words((seedling_line)i, &at->state.tuning, &at->texts),
+                         (rb_rect){.width = SEEDLING_INTERFACE_SCENE_WIDTH - 12.0f,
+                                   .height = (f32)SEEDLING_INTERFACE_SCENE_LINES * line});
+    }
+    expect_fits(at, seedling_text(&at->texts, RB_STRING("story.skip")), 100.0f);
 }
 
 static void expect_stall_fits(scene *at) {
@@ -294,6 +307,7 @@ RB_TEST(seedling_texts, every_text_fits_its_place_in_every_language) {
         expect_actions_fit(&at);
         expect_refusals_fit(&at);
         expect_pages_around_fit(&at);
+        expect_story_fits(&at);
         /* As a new game begins, without a coin; then with more of everything, to the last. */
         at.state = start;
         at.state.money = 0;

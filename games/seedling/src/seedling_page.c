@@ -11,6 +11,7 @@
 #include <reborn/core/assert.h>
 
 #include "seedling_names.h"
+#include "seedling_scene.h"
 
 /* In units. The border is of the wood, the title's board covers part of it. */
 #define PAGE_BORDER        12.0f
@@ -242,6 +243,7 @@ void seedling_page_make_pause(const rb_ui_layout *layout, const seedling_texts *
         {.name = RB_STRING("settings"),
          .action = SEEDLING_PAGE_SETTINGS,
          .key = RB_STRING("settings.open")},
+        {.name = RB_STRING("story"), .action = SEEDLING_PAGE_STORY, .key = RB_STRING("story.open")},
         {.name = RB_STRING("title"),
          .action = SEEDLING_PAGE_TITLE,
          .key = RB_STRING("pause.to_title")},
@@ -291,6 +293,26 @@ void seedling_page_make_settings(const seedling_settings *settings, bool titled,
         around_make_over_garden(RB_STRING("settings.title"), RB_STRING_NONE, buttons, count, layout,
                                 texts, out);
     }
+}
+
+/* In units: six lines, for the four of the scene. */
+#define STORY_WIDTH        250.0f
+#define STORY_WORDS_HEIGHT 72.0f
+
+void seedling_page_make_story(const seedling_tuning *tuning, const rb_ui_layout *layout,
+                              const seedling_texts *texts, seedling_page *out) {
+    RB_ASSERT(tuning != NULL && layout != NULL && texts != NULL && out != NULL);
+    rb_rect inside = page_begin(layout, seedling_text(texts, RB_STRING("story.title")), STORY_WIDTH,
+                                STORY_WORDS_HEIGHT + PAGE_GAP + PAGE_BUTTON_HEIGHT, out);
+    out->words = rb_ui_layout_cut(layout, &inside, RB_UI_SIDE_TOP, STORY_WORDS_HEIGHT, PAGE_GAP);
+    for (u32 line = 0; line < SEEDLING_LINE_COUNT; ++line) {
+        rb_string words = seedling_scene_words((seedling_line)line, tuning, texts);
+        out->says = line == 0 ? words
+                              : rb_string_format(texts->frame, RB_STRING_FMT "\n" RB_STRING_FMT,
+                                                 RB_STRING_ARG(out->says), RB_STRING_ARG(words));
+    }
+    rb_ui_list_add_button(&out->list, inside, RB_STRING("leave"), SEEDLING_PAGE_LEAVE)->label =
+        seedling_text(texts, RB_STRING("settings.leave"));
 }
 
 /* ============================================================================

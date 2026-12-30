@@ -40,6 +40,11 @@ typedef struct seedling_view {
     f32             ready; /* how much it runs after what it looks at: from 0, let go, to 1 */
     seedling_bubble bubble;
     f64             time; /* seconds of the steps run: the wind's and the water's */
+    /*
+     * How much the stall is as it was before anybody opened it again, from 0 to 1: under the
+     * title of who has no garden yet, and in the opening scene. The game's to set.
+     */
+    f32 stall_age;
 } seedling_view;
 
 /* Where the farmer is in the gesture of the job under way. */
@@ -58,6 +63,7 @@ typedef struct seedling_pose {
 /* Who walks, at one step: drawn between the last two. */
 typedef struct seedling_people {
     seedling_farmer   farmer;
+    seedling_swing    swing; /* the farmer's gesture */
     seedling_customer customers[SEEDLING_MAX_CUSTOMERS];
     u32               customer_count;
 } seedling_people;
@@ -208,7 +214,8 @@ seedling_spot seedling_view_sign(const seedling_ground *ground, seedling_spot sp
  * around what the sprinkler there, or the building chosen in the menu, would serve, orange
  * without water; the water that falls from the sprinklers, and a drop on those that have
  * none; the bar of that job if it is a long one, the customers' bubbles and the farmer's.
- * On the title screen none of what is over all: there is nothing to do.
+ * On the title screen and in the opening scene none of what is over all: there is nothing to
+ * do.
  * What is over the window is seedling_interface.h's. Only inside the game's `render`.
  */
 void seedling_view_draw(const seedling_view *view, const seedling_map *map, const seedling_art *art,

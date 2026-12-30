@@ -762,6 +762,49 @@ input.key down up
 step 30
 seedling.state
 screen.capture sprinkler_dry.png
+# The scene a new garden begins with: the stall shut for years, who still looks at it, the farmer who
+# pulls the weeds; then the garden, played at once. Its words again, from the pause
+seedling.scene 1
+step 15
+seedling.state
+screen.capture scene_dark.png
+step 315
+seedling.state
+screen.capture scene_elder.png
+step 270
+screen.capture scene_farmer.png
+step 160
+seedling.state
+screen.capture scene_weeds.png
+step 60
+screen.capture scene_colors.png
+step 100
+seedling.state
+screen.capture scene_start.png
+step 220
+seedling.state
+screen.capture scene_over.png
+input.tap escape
+step 2
+input.tap down
+step 2
+input.tap down
+step 2
+input.tap enter
+step 2
+seedling.state
+screen.capture story.png
+input.tap escape
+step 2
+input.tap escape
+step 2
+# Skipped: the same garden
+seedling.scene 1
+step 100
+input.tap space
+step 100
+seedling.state
+screen.capture scene_skipped.png
 # In Italian, last, in a new garden: the menu, why nothing is done on the
 # road, the stall's page, the shop's
 seedling.restart 1
@@ -864,6 +907,8 @@ step 2
 input.tap enter
 step 2
 input.tap escape
+step 2
+input.tap down
 step 2
 input.tap down
 step 2

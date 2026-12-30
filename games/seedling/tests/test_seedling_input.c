@@ -1154,6 +1154,7 @@ RB_TEST(seedling_input, esc_opens_the_pause_and_closes_it) {
     press_page(&at, RB_KEY_ESCAPE);
     press_page(&at, RB_KEY_DOWN);
     press_page(&at, RB_KEY_DOWN);
+    press_page(&at, RB_KEY_DOWN);
     RB_EXPECT(press_page(&at, RB_KEY_ENTER) == SEEDLING_REQUEST_TITLE);
 }
 
@@ -1286,6 +1287,43 @@ RB_TEST(seedling_input, f11_is_the_whole_screen_anywhere) {
              &action);
         RB_EXPECT(at.input.settings.fullscreen); /* held, it does not flicker */
     }
+}
+
+/* From the pause and back to it, in every way; a click beside it does not close it. */
+RB_TEST(seedling_input, the_story_is_read_from_the_pause) {
+    static scene at;
+    const rb_key ways[] = {RB_KEY_ESCAPE, RB_KEY_ENTER};
+    for (u32 i = 0; i < RB_ARRAY_COUNT(ways); ++i) {
+        scene_start(&at);
+        at.input.screen = SEEDLING_SCREEN_PAUSE;
+        rb_ui_set_focus(&at.input.ui, RB_STRING("story"));
+        press_page(&at, RB_KEY_ENTER);
+        RB_EXPECT(at.input.screen == SEEDLING_SCREEN_STORY);
+        seedling_action action;
+        RB_EXPECT(!click(&at, (rb_vec2){2.0f, 2.0f}, &action));
+        RB_EXPECT(at.input.screen == SEEDLING_SCREEN_STORY);
+        rb_ui_set_focus(&at.input.ui, RB_STRING("leave"));
+        RB_EXPECT(press_page(&at, ways[i]) == SEEDLING_REQUEST_NONE);
+        RB_EXPECT(at.input.screen == SEEDLING_SCREEN_PAUSE);
+        RB_EXPECT(is_on(&at, "story"));
+    }
+}
+
+/* Only by a press of its own: not by the key still held from the title's button. */
+RB_TEST(seedling_input, the_opening_scene_is_skipped_with_space_or_esc) {
+    static scene at;
+    scene_start(&at);
+    seedling_input_open_scene(&at.input);
+    RB_EXPECT(!seedling_screen_is_played(at.input.screen));
+    RB_EXPECT(!seedling_screen_is_title(at.input.screen));
+    RB_EXPECT(press_page(&at, RB_KEY_ENTER) == SEEDLING_REQUEST_NONE);
+    RB_EXPECT(press_page(&at, RB_KEY_RIGHT) == SEEDLING_REQUEST_NONE);
+    rb_event held = {RB_EVENT_KEY_PRESSED, .key = {.key = RB_KEY_SPACE, .repeat = true}};
+    RB_EXPECT(
+        seedling_input_event(&at.input, &held, &at.state, &at.camera, at.window, &at.texts).type ==
+        SEEDLING_REQUEST_NONE);
+    RB_EXPECT(press_page(&at, RB_KEY_SPACE) == SEEDLING_REQUEST_SKIP);
+    RB_EXPECT(press_page(&at, RB_KEY_ESCAPE) == SEEDLING_REQUEST_SKIP);
 }
 
 /* It could not be saved before leaving: tried again, left all the same, or not left. */

@@ -103,6 +103,17 @@
     "pause.leave": "riprendi",
     "pause.to_title": "salva ed esci",
 
+    "story.open": "la storia",
+    "story.title": "La storia",
+    "story.closed": "La bancarella è chiusa da anni.",
+    "story.slow": "Eppure, passando, c'è chi rallenta ancora.",
+    "story.stay": "Oggi qualcuno si è fermato per restare.",
+    "story.start": {
+        "one": "Un annaffiatoio e {count} seme di carota:\nsi comincia da qui.",
+        "other": "Un annaffiatoio e {count} semi di carota:\nsi comincia da qui."
+    },
+    "story.skip": "Spazio: salta",
+
     "unsaved.garden": "Il giardino non viene salvato: il disco è pieno?",
     "unsaved.says": "Il giardino non si può salvare: il disco è pieno?",
     "unsaved.retry": "riprova",

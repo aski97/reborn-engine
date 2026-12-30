@@ -329,11 +329,35 @@ built on Seedling's real files.
 2. It is kept beside the others as `save.unread.json`, the last one: one file more, which who helps
    the player can look at.
 
+**BG. How the opening scene goes on**
+1. By itself, and Space skips it whole: nothing to learn; who reads slowly finds the words again in
+   the pause.
+2. Space goes to the next line, Esc skips: each at its own pace; what moves stops and waits.
+
+**BH. How the scene is written**
+1. By its time alone, as the title: a longer line moves all that comes after it, each to be corrected.
+2. A list of steps, one after the other or together, each as long as it takes: a line changed moves
+   the rest by itself.
+3. The same list in a file: tuned without compiling; a format to define for a scene of 13 steps.
+
+**BI. The stall shut for years**
+1. A drawing of its own, gray and overgrown, that gets its colors back: the change is seen.
+2. The closed stall there is: nothing to draw; only the words say that it was abandoned.
+
+**BJ. Where the words are**
+1. In a box at the top of the window, a narrator's: the hints will have the same place.
+2. In bubbles over who is there: livelier, but it is not they who speak.
+
+**BK. A game closed during the scene**
+1. Nothing is saved until it is over: it is seen again, and the garden there was is lost only when the
+   new one is played.
+2. The new garden is saved at once: simple; the scene is not seen again.
+
 ## Decision
 **A3, B2, C2, D1, E1, F1, G1, H1, I1, J1, K1, L3, M2, N4, O1, P2, Q2, R2, S4, T2, U3, V1, W2,
 X3, Y4, Z2, AA2, AB4, AC2, AD2, AE1, AF2, AG2, AH4, AI2, AJ3, AK2, AL2, AM2, AN2, AO2, AP2, AQ2,
-AR2, AS2, AT3, AU2, AV2, AW2, AX2, AY1, AZ2, BA3, BB2, BC2, BD1, BE1, BF2.** The numbers are tuned
-with a whole game played in a test.
+AR2, AS2, AT3, AU2, AV2, AW2, AX2, AY1, AZ2, BA3, BB2, BC2, BD1, BE1, BF2, BG1, BH2, BI1, BJ1, BK1.**
+The numbers are tuned with a whole game played in a test.
 
 - **The loop:** hoe a tile, plant, water, harvest, sell at the stall; the money buys seeds, tools,
   land. The watering can holds a few doses and is filled at the well. Wild seeds, carrots, appear in
@@ -558,6 +582,13 @@ with a whole game played in a test.
   camera goes around, people pass on the road, butterflies fly and clouds cast their shadow. All of
   it goes by the screen's time alone: the rules know nothing of it. It continues the garden there
   is, or begins another, asked twice when one would be lost; then the camera glides to the farmer.
+- **The opening scene**, about 18 seconds before a new garden: the stall gray and overgrown, an elder
+  who slows down, looks and goes on, the farmer who comes the other way, pulls the weeds and gives it
+  back its colors, then turns to the land. The stall stays closed: opening it is the player's, the
+  first thing to aim for. The rules stand still, and the farmer ends where they have it, so who skips
+  it, with Space or Esc, plays the same garden. Its steps are a table in the code; how many seeds there
+  are comes from the tuning. Under the title of who has no garden yet the stall is the abandoned one.
+  Its four lines are in the pause too, a page of their own.
 - **The pause** opens with Esc, and when the window loses the focus or is minimized: plants would die
   while nobody looks. A click beside it does not close it: it may be the one that comes back.
 - **A save that fails** is told over the garden, and tried again after ten seconds of play instead of

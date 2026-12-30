@@ -145,6 +145,10 @@ rb_string seedling_screen_name(seedling_screen screen) {
         return RB_STRING("settings");
     case SEEDLING_SCREEN_UNSAVED:
         return RB_STRING("unsaved");
+    case SEEDLING_SCREEN_STORY:
+        return RB_STRING("story");
+    case SEEDLING_SCREEN_SCENE:
+        return RB_STRING("scene");
     }
     return RB_STRING("unknown");
 }
@@ -152,6 +156,10 @@ rb_string seedling_screen_name(seedling_screen screen) {
 bool seedling_screen_is_title(seedling_screen screen) {
     return screen == SEEDLING_SCREEN_TITLE || screen == SEEDLING_SCREEN_CONFIRM ||
            screen == SEEDLING_SCREEN_TITLE_SETTINGS;
+}
+
+bool seedling_screen_is_played(seedling_screen screen) {
+    return !seedling_screen_is_title(screen) && screen != SEEDLING_SCREEN_SCENE;
 }
 
 bool seedling_screen_is_settings(seedling_screen screen) {
@@ -362,8 +370,12 @@ bool seedling_input_page(const seedling_input *input, const seedling_state *stat
         seedling_page_make_settings(
             &input->settings, input->screen == SEEDLING_SCREEN_TITLE_SETTINGS, &layout, texts, out);
         return true;
+    case SEEDLING_SCREEN_STORY:
+        seedling_page_make_story(&state->tuning, &layout, texts, out);
+        return true;
     case SEEDLING_SCREEN_GARDEN:
     case SEEDLING_SCREEN_MENU:
+    case SEEDLING_SCREEN_SCENE:
         break;
     }
     *out = (seedling_page){0};
@@ -423,6 +435,11 @@ void seedling_input_open_title(seedling_input *input, seedling_saved saved) {
                     seedling_saved_has_game(saved) ? RB_STRING("continue") : RB_STRING("new"));
 }
 
+void seedling_input_open_scene(seedling_input *input) {
+    RB_ASSERT(input != NULL);
+    input->screen = SEEDLING_SCREEN_SCENE;
+}
+
 /* On the button that loses nothing. */
 static void input_open_small(seedling_input *input, seedling_screen screen) {
     input->screen = screen;
@@ -444,6 +461,9 @@ static void input_go_back(seedling_input *input) {
         input->screen = input->screen == SEEDLING_SCREEN_SETTINGS ? SEEDLING_SCREEN_PAUSE
                                                                   : SEEDLING_SCREEN_TITLE;
         rb_ui_set_focus(&input->ui, RB_STRING("settings"));
+    } else if (input->screen == SEEDLING_SCREEN_STORY) {
+        input->screen = SEEDLING_SCREEN_PAUSE;
+        rb_ui_set_focus(&input->ui, RB_STRING("story"));
     } else if (input->screen == SEEDLING_SCREEN_UNSAVED) {
         input->screen = SEEDLING_SCREEN_PAUSE;
         rb_ui_set_focus(&input->ui, RB_STRING("title"));
@@ -522,7 +542,8 @@ static void input_leave(seedling_input *input, const rb_event *event, rb_rect bo
                  !rb_rect_contains(box, (rb_vec2){(f32)event->button.x, (f32)event->button.y});
     bool around =
         input->screen == SEEDLING_SCREEN_PAUSE || input->screen == SEEDLING_SCREEN_UNSAVED ||
-        seedling_screen_is_settings(input->screen) || seedling_screen_is_title(input->screen);
+        input->screen == SEEDLING_SCREEN_STORY || seedling_screen_is_settings(input->screen) ||
+        seedling_screen_is_title(input->screen);
     if (escape || (click && !around)) {
         input_go_back(input);
     }
@@ -593,6 +614,9 @@ static seedling_request input_press_button(seedling_input *input, u32 action,
         input->screen = seedling_screen_is_title(input->screen) ? SEEDLING_SCREEN_TITLE_SETTINGS
                                                                 : SEEDLING_SCREEN_SETTINGS;
         rb_ui_set_focus(&input->ui, RB_STRING("language"));
+        break;
+    case SEEDLING_PAGE_STORY:
+        input_open_small(input, SEEDLING_SCREEN_STORY);
         break;
     case SEEDLING_PAGE_LANGUAGE:
         input->settings.language = seedling_texts_next_language(texts->all);
@@ -697,6 +721,19 @@ static seedling_request input_garden_event(seedling_input *input, const rb_event
     return use == SEEDLING_USE_ACT || refused ? input_ask(action) : nothing;
 }
 
+/* The walking keys are followed: one still down when the scene ends sets the farmer going. */
+static seedling_request input_scene_event(seedling_input *input, const rb_event *event) {
+    rb_ui_handle_event(&input->ui, &(rb_ui_list){0}, event);
+    if (event->type != RB_EVENT_KEY_PRESSED) {
+        return (seedling_request){0};
+    }
+    input_hold(input, event);
+    /* A press of its own, not the one still held from the title's button. */
+    bool skip =
+        !event->key.repeat && (event->key.key == RB_KEY_SPACE || event->key.key == RB_KEY_ESCAPE);
+    return (seedling_request){.type = skip ? SEEDLING_REQUEST_SKIP : SEEDLING_REQUEST_NONE};
+}
+
 seedling_request seedling_input_event(seedling_input *input, const rb_event *event,
                                       const seedling_state *state, const rb_camera2d *camera,
                                       rb_vec2 window, const seedling_texts *texts) {
@@ -721,6 +758,8 @@ seedling_request seedling_input_event(seedling_input *input, const rb_event *eve
         seedling_menu menu;
         seedling_input_menu(input, state, camera, window, texts, &menu);
         request = input_menu_event(input, event, &menu);
+    } else if (input->screen == SEEDLING_SCREEN_SCENE) {
+        request = input_scene_event(input, event);
     } else {
         request = input_garden_event(input, event, state, camera, window, texts);
     }

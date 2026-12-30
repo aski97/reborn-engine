@@ -83,7 +83,7 @@ typedef enum seedling_tile {
     SEEDLING_TILE_FENCE_BOTTOM_RIGHT = 97,
     SEEDLING_TILE_SOLID = 98,
     SEEDLING_TILE_PROPS = 99,
-    SEEDLING_TILE_COUNT = 230,
+    SEEDLING_TILE_COUNT = 231,
 } seedling_tile;
 
 /*
@@ -156,7 +156,8 @@ typedef enum seedling_prop {
     SEEDLING_PROP_SIGNPOST = 15,
     SEEDLING_PROP_SIGNPOST_LEFT = 16,
     SEEDLING_PROP_EASEL = 17,
-    SEEDLING_PROP_COUNT = 18,
+    SEEDLING_PROP_STALL_ABANDONED = 18,
+    SEEDLING_PROP_COUNT = 19,
 } seedling_prop;
 
 typedef struct seedling_prop_region {
@@ -165,24 +166,25 @@ typedef struct seedling_prop_region {
 } seedling_prop_region;
 
 static const seedling_prop_region SEEDLING_PROPS[SEEDLING_PROP_COUNT] = {
-    [SEEDLING_PROP_TREE_1] = {{71.0f, 128.0f, 22.0f, 32.0f}, {11.0f, 31.0f}},
-    [SEEDLING_PROP_TREE_2] = {{48.0f, 128.0f, 23.0f, 32.0f}, {11.0f, 31.0f}},
-    [SEEDLING_PROP_PINE] = {{0.0f, 128.0f, 24.0f, 36.0f}, {12.0f, 35.0f}},
-    [SEEDLING_PROP_BUSH] = {{0.0f, 190.0f, 24.0f, 16.0f}, {12.0f, 15.0f}},
-    [SEEDLING_PROP_HEDGE] = {{80.0f, 164.0f, 23.0f, 17.0f}, {11.0f, 16.0f}},
-    [SEEDLING_PROP_STALL] = {{0.0f, 75.0f, 52.0f, 53.0f}, {26.0f, 52.0f}},
-    [SEEDLING_PROP_WELL] = {{24.0f, 128.0f, 24.0f, 35.0f}, {12.0f, 34.0f}},
+    [SEEDLING_PROP_TREE_1] = {{23.0f, 128.0f, 22.0f, 32.0f}, {11.0f, 31.0f}},
+    [SEEDLING_PROP_TREE_2] = {{0.0f, 128.0f, 23.0f, 32.0f}, {11.0f, 31.0f}},
+    [SEEDLING_PROP_PINE] = {{104.0f, 75.0f, 24.0f, 36.0f}, {12.0f, 35.0f}},
+    [SEEDLING_PROP_BUSH] = {{0.0f, 160.0f, 24.0f, 16.0f}, {12.0f, 15.0f}},
+    [SEEDLING_PROP_HEDGE] = {{125.0f, 128.0f, 23.0f, 17.0f}, {11.0f, 16.0f}},
+    [SEEDLING_PROP_STALL] = {{104.0f, 0.0f, 52.0f, 53.0f}, {26.0f, 52.0f}},
+    [SEEDLING_PROP_WELL] = {{128.0f, 75.0f, 24.0f, 35.0f}, {12.0f, 34.0f}},
     [SEEDLING_PROP_BARN] = {{0.0f, 0.0f, 54.0f, 75.0f}, {27.0f, 74.0f}},
-    [SEEDLING_PROP_CRATE] = {{24.0f, 190.0f, 16.0f, 16.0f}, {8.0f, 15.0f}},
-    [SEEDLING_PROP_HAY] = {{40.0f, 190.0f, 16.0f, 16.0f}, {8.0f, 15.0f}},
-    [SEEDLING_PROP_BARREL] = {{66.0f, 164.0f, 14.0f, 19.0f}, {7.0f, 18.0f}},
-    [SEEDLING_PROP_ROCKS] = {{72.0f, 190.0f, 18.0f, 12.0f}, {9.0f, 11.0f}},
-    [SEEDLING_PROP_MUSHROOMS] = {{56.0f, 190.0f, 16.0f, 13.0f}, {8.0f, 12.0f}},
-    [SEEDLING_PROP_STALL_CLOSED] = {{52.0f, 75.0f, 52.0f, 53.0f}, {26.0f, 52.0f}},
+    [SEEDLING_PROP_CRATE] = {{24.0f, 160.0f, 16.0f, 16.0f}, {8.0f, 15.0f}},
+    [SEEDLING_PROP_HAY] = {{40.0f, 160.0f, 16.0f, 16.0f}, {8.0f, 15.0f}},
+    [SEEDLING_PROP_BARREL] = {{111.0f, 128.0f, 14.0f, 19.0f}, {7.0f, 18.0f}},
+    [SEEDLING_PROP_ROCKS] = {{72.0f, 160.0f, 18.0f, 12.0f}, {9.0f, 11.0f}},
+    [SEEDLING_PROP_MUSHROOMS] = {{56.0f, 160.0f, 16.0f, 13.0f}, {8.0f, 12.0f}},
+    [SEEDLING_PROP_STALL_CLOSED] = {{0.0f, 75.0f, 52.0f, 53.0f}, {26.0f, 52.0f}},
     [SEEDLING_PROP_SHOP] = {{54.0f, 0.0f, 50.0f, 57.0f}, {25.0f, 56.0f}},
-    [SEEDLING_PROP_SIGNPOST] = {{0.0f, 164.0f, 25.0f, 26.0f}, {11.0f, 26.0f}},
-    [SEEDLING_PROP_SIGNPOST_LEFT] = {{25.0f, 164.0f, 25.0f, 26.0f}, {14.0f, 26.0f}},
-    [SEEDLING_PROP_EASEL] = {{50.0f, 164.0f, 16.0f, 20.0f}, {8.0f, 20.0f}},
+    [SEEDLING_PROP_SIGNPOST] = {{45.0f, 128.0f, 25.0f, 26.0f}, {11.0f, 26.0f}},
+    [SEEDLING_PROP_SIGNPOST_LEFT] = {{70.0f, 128.0f, 25.0f, 26.0f}, {14.0f, 26.0f}},
+    [SEEDLING_PROP_EASEL] = {{95.0f, 128.0f, 16.0f, 20.0f}, {8.0f, 20.0f}},
+    [SEEDLING_PROP_STALL_ABANDONED] = {{52.0f, 75.0f, 52.0f, 53.0f}, {26.0f, 52.0f}},
 };
 
 /* How far the largest go out of the cell they stand on. */

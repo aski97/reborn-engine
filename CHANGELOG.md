@@ -167,6 +167,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 - Seedling: a title screen over the player's own garden: the name grows from the soil letter after
   letter, the camera goes slowly around, people pass on the road, butterflies fly, clouds cast their
   shadow. It continues the garden or begins another, asked twice when one would be lost.
+- Seedling: a new garden begins with a short scene: a stall shut for years, that people still slow down
+  for, and the farmer who opens it again. Space or Esc skips it, and the pause has its words.
+  `seedling.scene <seed>` plays it.
 - Seedling: a pause, with Esc or when the window loses the focus or is minimized.
 - Seedling: a garden the disk refuses to save is told to the player, until a save succeeds: it is tried
   again every ten seconds, and "save and leave" asks before leaving without one.

@@ -17,11 +17,10 @@
  * Space only fills the can. Held, it goes on with the same work at each new cell that
  * takes it. At the stall and at the shop both open its page; in the shop's, Q and E
  * change the tab from wherever the focus is. Esc in the garden opens the pause, as does the
- * window that loses the focus or is minimized. The player's settings are changed here, on their
- * page and, for the whole screen, with F11 anywhere: the game does what they say.
- * Where something is missing, as the tool for a tree, or the land is not the
- * farmer's, they ask for it all the same: the rules refuse, and the player is told
- * why.
+ * window that loses the focus or is minimized; in the opening scene Esc and Space skip it. The
+ * player's settings are changed here, on their page and, for the whole screen, with F11 anywhere:
+ * the game does what they say. Where something is missing, as the tool for a tree, or the land is
+ * not the farmer's, they ask for it all the same: the rules refuse, and the player is told why.
  * During a job neither key begins anything. The menu's widgets are here, the pages' in
  * seedling_page.h, the look of both in seedling_interface.h.
  */
@@ -57,11 +56,13 @@ typedef enum seedling_screen {
     SEEDLING_SCREEN_SHOP,
     SEEDLING_SCREEN_PAUSE,
     SEEDLING_SCREEN_SETTINGS, /* from the pause */
+    SEEDLING_SCREEN_STORY,    /* from the pause too */
     SEEDLING_SCREEN_UNSAVED,  /* the garden was to be left, and could not be saved */
     /* No garden is played, seedling_screen_is_title: */
     SEEDLING_SCREEN_TITLE,
     SEEDLING_SCREEN_CONFIRM, /* a new garden in place of the one there is */
     SEEDLING_SCREEN_TITLE_SETTINGS,
+    SEEDLING_SCREEN_SCENE, /* a new garden's, before it is played: seedling_scene.h */
 } seedling_screen;
 
 /* Zeroed, nothing is held, the garden is on screen, nothing chosen, the settings the defaults. */
@@ -103,6 +104,7 @@ typedef enum seedling_request_type {
     SEEDLING_REQUEST_TITLE,         /* once the garden is saved */
     SEEDLING_REQUEST_LEAVE_UNSAVED, /* the same without */
     SEEDLING_REQUEST_QUIT,
+    SEEDLING_REQUEST_SKIP,     /* the opening scene: the garden is played at once */
     SEEDLING_REQUEST_LANGUAGE, /* the texts in that of the settings, just chosen */
 } seedling_request_type;
 
@@ -148,11 +150,17 @@ void seedling_input_close(seedling_input *input);
 /* The title on screen, with what there is to go on with; nothing of the last game is chosen. */
 void seedling_input_open_title(seedling_input *input, seedling_saved saved);
 
+/* The opening scene on screen. */
+void seedling_input_open_scene(seedling_input *input);
+
 /* In the pause's place: the garden could not be saved, is it left all the same? */
 void seedling_input_open_unsaved(seedling_input *input);
 
 /* Whether it is the title or what is opened from it: no garden is being played. */
 bool seedling_screen_is_title(seedling_screen screen);
+
+/* Whether a garden is being played: neither the title, nor the scene that comes before it. */
+bool seedling_screen_is_played(seedling_screen screen);
 
 /* Whether the settings' page is on screen, from wherever it was opened. */
 bool seedling_screen_is_settings(seedling_screen screen);

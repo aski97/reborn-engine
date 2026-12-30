@@ -17,6 +17,7 @@
 #include "seedling_art.h"
 #include "seedling_input.h"
 #include "seedling_rules.h"
+#include "seedling_scene.h"
 #include "seedling_texts.h"
 #include "seedling_view.h"
 
@@ -33,6 +34,9 @@
 #define SEEDLING_INTERFACE_USE_WIDTH 160.0f
 /* The words that the garden is not being saved, at the most: on a line, in the smallest window. */
 #define SEEDLING_INTERFACE_UNSAVED_WIDTH 296.0f
+/* The words of the opening scene, at the most, and in how many lines. */
+#define SEEDLING_INTERFACE_SCENE_WIDTH 280.0f
+#define SEEDLING_INTERFACE_SCENE_LINES 2u
 /* Between a price and its coin. */
 #define SEEDLING_INTERFACE_COIN_GAP 3.0f
 
@@ -75,5 +79,14 @@ void seedling_interface_draw(const seedling_art *art, const seedling_bubble *bub
                              const seedling_input *input, f64 title_time, f32 alpha,
                              const rb_camera2d *camera, rb_vec2 window, const seedling_texts *texts,
                              rb_renderer *renderer);
+
+/*
+ * In its place during the opening scene: what is told, at the top, and how to skip it; under them
+ * the black it opens from.
+ */
+void seedling_interface_draw_scene(const seedling_art *art, const seedling_scene *scene,
+                                   const seedling_tuning *tuning, const rb_camera2d *camera,
+                                   rb_vec2 window, const seedling_texts *texts,
+                                   rb_renderer *renderer);
 
 #endif /* SEEDLING_INTERFACE_H */

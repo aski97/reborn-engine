@@ -183,7 +183,9 @@ seedling_pose seedling_view_pose(const seedling_farmer *farmer, seedling_swing s
 
 seedling_people seedling_view_people(const seedling_state *state) {
     RB_ASSERT(state != NULL);
-    seedling_people people = {.farmer = state->farmer, .customer_count = state->customer_count};
+    seedling_people people = {.farmer = state->farmer,
+                              .swing = seedling_view_swing(state),
+                              .customer_count = state->customer_count};
     for (u32 i = 0; i < state->customer_count; ++i) {
         people.customers[i] = state->customers[i];
     }
@@ -477,13 +479,17 @@ u32 seedling_view_shelves(const seedling_state *state,
 #define VIEW_SHELF_BEHIND  (-18.0f)
 
 /* The stall and what is on it: the shelf behind first, which the counter's pieces cover. */
-static void view_draw_stall(const seedling_art *art, const seedling_state *state,
+static void view_draw_stall(const seedling_art *art, const seedling_state *state, f32 age,
                             seedling_spot spot, rb_renderer *renderer) {
     seedling_picture pieces[SEEDLING_MAX_SHOWN_PIECES];
     view_draw_at(
         art,
         seedling_art_prop(state->stall_open ? SEEDLING_PROP_STALL : SEEDLING_PROP_STALL_CLOSED),
         spot, seedling_art_white(1.0f), renderer);
+    if (age > 0.0f) {
+        view_draw_at(art, seedling_art_prop(SEEDLING_PROP_STALL_ABANDONED), spot,
+                     seedling_art_white(age), renderer);
+    }
     for (u32 i = seedling_view_shelves(state, pieces); i-- > 0;) {
         f32 x = VIEW_SHELF_LEFT + VIEW_SHELF_STEP * (f32)(i % VIEW_SHELF_ROW);
         f32 y = i < VIEW_SHELF_ROW ? VIEW_SHELF_COUNTER : VIEW_SHELF_BEHIND;
@@ -494,15 +500,15 @@ static void view_draw_stall(const seedling_art *art, const seedling_state *state
 }
 
 /* What stands on a cell. */
-static void view_draw_cell(const seedling_art *art, const seedling_map *map,
-                           const seedling_state *state, seedling_spot spot,
-                           const seedling_cell *cell, f64 time, rb_renderer *renderer) {
-    const bool       leans = seedling_view_leans(&state->tuning, cell, spot, time);
+static void view_draw_cell(const seedling_view *view, const seedling_art *art,
+                           const seedling_map *map, const seedling_state *state, seedling_spot spot,
+                           const seedling_cell *cell, rb_renderer *renderer) {
+    const bool       leans = seedling_view_leans(&state->tuning, cell, spot, view->time);
     const rb_color   white = seedling_art_white(1.0f);
     seedling_prop    prop = seedling_map_get_prop(map, spot);
     seedling_picture fence;
     if (prop == SEEDLING_PROP_STALL) {
-        view_draw_stall(art, state, spot, renderer);
+        view_draw_stall(art, state, view->stall_age, spot, renderer);
     } else if (prop != SEEDLING_PROP_COUNT) {
         view_draw_at(art, seedling_art_prop(prop), spot, white, renderer);
     }
@@ -715,16 +721,16 @@ static void view_draw_soil(const seedling_art *art, const seedling_state *state,
  * row their feet are in: behind what grows where they are, in front of what is farther.
  * What the farmer works with covers the cell it works, or is behind the farmer who faces up.
  */
-static void view_draw_standing(const seedling_art *art, const seedling_map *map,
-                               const seedling_people *previous, const seedling_people *people,
-                               const seedling_state *state, f64 time, f32 alpha, rb_rect area,
-                               rb_renderer *renderer) {
-    rb_vec2 feet = rb_vec2_lerp(previous->farmer.position, state->farmer.position, alpha);
+static void view_draw_standing(const seedling_view *view, const seedling_art *art,
+                               const seedling_map *map, const seedling_people *previous,
+                               const seedling_people *people, const seedling_state *state,
+                               f32 alpha, rb_rect area, rb_renderer *renderer) {
+    rb_vec2 feet = rb_vec2_lerp(previous->farmer.position, people->farmer.position, alpha);
     i32     farmer_row = seedling_view_row(feet);
     i32     road_row = seedling_view_row((rb_vec2){0.0f, state->ground.road.y});
     bool    beyond = state->ground.road.y < feet.y; /* on the same row, the nearer is over */
-    bool    upward = state->farmer.facing == SEEDLING_FACING_UP;
-    i32     held_row = farmer_row + (state->farmer.facing == SEEDLING_FACING_DOWN ? 1 : 0);
+    bool    upward = people->farmer.facing == SEEDLING_FACING_UP;
+    i32     held_row = farmer_row + (people->farmer.facing == SEEDLING_FACING_DOWN ? 1 : 0);
 
     /* Only the cells shown, the garden is several windows large, and those whose props reach in. */
     view_cells cells =
@@ -740,7 +746,7 @@ static void view_draw_standing(const seedling_art *art, const seedling_map *map,
                 view_draw_held(art, state, feet, renderer);
             }
             view_draw_person(art, SEEDLING_SHEET_FARMER,
-                             seedling_view_pose(&state->farmer, seedling_view_swing(state)), feet,
+                             seedling_view_pose(&people->farmer, people->swing), feet,
                              seedling_art_white(1.0f), renderer);
         }
         if (y == road_row && !beyond) {
@@ -750,7 +756,7 @@ static void view_draw_standing(const seedling_art *art, const seedling_map *map,
             seedling_spot        spot = {x, y};
             const seedling_cell *cell = seedling_get_cell(&state->ground, spot);
             if (cell != NULL) {
-                view_draw_cell(art, map, state, spot, cell, time, renderer);
+                view_draw_cell(view, art, map, state, spot, cell, renderer);
             }
         }
         if (y == held_row && !upward) {
@@ -1048,8 +1054,8 @@ void seedling_view_draw(const seedling_view *view, const seedling_map *map, cons
     rb_tilemap_draw_layer(map->tiles, renderer, map->ground, &shown);
     rb_tilemap_draw_layer(map->tiles, renderer, map->details, &shown);
     view_draw_soil(art, state, view_cells_in(shown.area), renderer);
-    view_draw_standing(art, map, previous, people, state, view->time, alpha, shown.area, renderer);
-    if (seedling_screen_is_title(input->screen)) {
+    view_draw_standing(view, art, map, previous, people, state, alpha, shown.area, renderer);
+    if (!seedling_screen_is_played(input->screen)) {
         rb_renderer_set_camera(renderer, NULL);
         /* The rest is for who plays: a price would look like a button, water would hang still. */
         return;
