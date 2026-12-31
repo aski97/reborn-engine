@@ -78,6 +78,19 @@ about an hour and a half.
 **Time stands still** in the menus, in the pages of the stall and of the shop, in the pause and while
 the game is closed.
 
+## In the speakers
+
+- **Sounds:** each blow of a tool, water, seeds, the harvest, a plant that ripens, a sale, a purchase,
+  the stall's bell, the sprinklers, the pages, what cannot be done. Plants that ripen together are
+  heard once, then one now and then.
+- **Music:** two tracks that take turns, with a minute of quiet after each, over the birds of the
+  morning, always there.
+- **Two volumes** in the settings, from 0 to 100: the music's, and that of the effects with the birds.
+  In the pause the music is lower; when the window is left all fades to silence, unless the garden
+  goes on.
+
+The files are CC0, from Freesound, credited in [`assets/CREDITS.md`](assets/CREDITS.md).
+
 ## Gardens and saves
 
 There are three gardens, each in a slot; the title goes on with the one played last. A garden is saved
@@ -89,7 +102,7 @@ by itself: every minute, at the pause and on leaving. In the
 | `save_1.json`, `save_2.json`, `save_3.json` | A garden: what the farmer carries, the stall, the lots, the cells worked or cleared, the hints told |
 | `save_1.backup.json`... | The garden as the last run found it, used when the save cannot be read |
 | `save_1.unread.json`... | A save that could not be read, kept |
-| `settings.json` | The language, the full screen, the pause for the focus, the slot played last |
+| `settings.json` | The language, the two volumes, the full screen, the pause for the focus, the slot played last |
 
 A plant is kept by how far it is, not in seconds: other numbers in `tuning.json` leave a garden as it
 was. A save the disk refuses is told to the player and tried again.
@@ -133,6 +146,7 @@ play the same garden.
 | `src/seedling_view.c`, `seedling_art.c`, `seedling_sheets.h` | View: the garden, the camera, a log line for each event; which picture stands for what, and where it is in the images |
 | `src/seedling_interface.c` | View: what is over the garden, in the window |
 | `src/seedling_title.c`, `seedling_scene.c` | What moves on the title screen; the opening scene, a list of steps |
+| `src/seedling_sound.c`, `seedling_music.c` | Sound: which ones a step starts, how loud each group is; the tracks that take turns, the birds |
 | `src/seedling_texts.c`, `seedling_names.c` | What the player reads, in the language in use; the names of the commands and the log, always in English |
 | `src/seedling_save.c`, `seedling_settings.c` | The gardens and the settings, to JSON and back, then their files |
 | `src/seedling_game.c`, `main.c` | Glue: the engine callbacks, when to save, the commands; the entry point |

@@ -5,7 +5,7 @@
 | **Status** | Stable |
 | **Since** | v0.1.0 (2026-11-15) |
 | **Code** | `engine/include/reborn/core/log.h`, `engine/include/reborn/core/assert.h`, `engine/src/core/log.c`, `engine/src/core/assert.c`, `engine/src/core/os/*/…_console.c` |
-| **ADRs** | [0008](../adr/0008-logging-and-asserts.md), [0009](../adr/0009-monotonic-clock-and-sleep.md), [0033](../adr/0033-threads-and-atomics.md) |
+| **ADRs** | [0008](../adr/0008-logging-and-asserts.md), [0009](../adr/0009-monotonic-clock-and-sleep.md), [0033](../adr/0033-threads-and-atomics.md), [0076](../adr/0076-the-log-read-afterwards.md) |
 
 ## Summary
 One global logger with six levels, a colored console for people and a JSON lines file for LLMs
@@ -17,6 +17,7 @@ rb_log_startup(&(rb_log_config){
     .console_level = RB_LOG_LEVEL_INFO,
     .file_path = RB_STRING("reborn.log.jsonl"),
     .file_level = RB_LOG_LEVEL_TRACE,
+    .previous_files = 5,             /* reborn.log.1.jsonl is the run before; 0: overwritten */
 });
 RB_LOG_INFO("Window %ux%u", width, height);
 RB_ASSERT_MSG(index < count, "index %u of %u", index, count);
@@ -33,8 +34,8 @@ Console and JSON lines (the first line is the clock anchor written by startup):
     0.100 INFO  Window 0x00100000 created: 1280x720 logical, 1600x900 pixels at 120 DPI (125%)
 ```
 ```json
-{"t":0.008981,"ts":1794769638068,"level":"INFO","file":"engine/src/core/log.c","line":383,"func":"log_announce_clock","msg":"Log clock: t = 0 at 2026-11-15T20:07:18.059+01:00"}
-{"t":0.099951,"ts":1794769638159,"level":"INFO","file":"engine/src/platform/win32/win32_platform.c","line":261,"func":"rb_window_create","msg":"Window 0x00100000 created: 1280x720 logical, 1600x900 pixels at 120 DPI (125%)"}
+{"t":0.008981,"ts":1794769638068,"frame":0,"step":0,"level":"INFO","file":"engine/src/core/log.c","line":383,"func":"log_announce_clock","msg":"Log clock: t = 0 at 2026-11-15T20:07:18.059+01:00"}
+{"t":0.099951,"ts":1794769638159,"frame":0,"step":0,"level":"INFO","file":"engine/src/platform/win32/win32_platform.c","line":261,"func":"rb_window_create","msg":"Window 0x00100000 created: 1280x720 logical, 1600x900 pixels at 120 DPI (125%)"}
 ```
 
 ## Spec
@@ -50,7 +51,11 @@ Console and JSON lines (the first line is the clock anchor written by startup):
 - Console: stderr, `time LEVEL message`, plus `(file:line)` from WARN up. ANSI colors only on a
   terminal, never with `NO_COLOR` or `TERM=dumb`. UTF-8 shows correctly on the Windows console.
   A Windows release game, which has no console, writes to the terminal it was started from, if any.
-- File: JSON lines, overwritten at startup, flushed after every line. Always valid JSON.
+- File: JSON lines, flushed after every line. Always valid JSON. At startup the file of the run before
+  becomes `<name>.1.jsonl`, that one `.2`, and so on for as many as `previous_files`: 5 for a game run
+  by the app, 0 (overwritten) by default. One that another program holds is added to, with a warning.
+- `frame` and `step` in each line of the file: those the record was written in, the same numbers as in
+  the commands' replies and in a capture's. 0 before the loop starts.
 - Time: `t` = seconds since the logger's first use (console and JSON), on the monotonic clock
   (`rb_time_now`): it never jumps. Startup logs the local date and time of `t = 0` (ISO 8601 with
   UTC offset); JSON lines also carry `ts`, milliseconds since 1970 UTC on the wall clock, which
@@ -92,3 +97,4 @@ terminal's code page. `file` is relative because the build maps the repository's
 | v0.1.0 | Levels, sinks, console, JSON lines file, `RB_ASSERT` |
 | v0.3.0 | Records from other threads; UTF-8 paths on Windows |
 | v0.3.2 | The log in the player's folder when the app runs it |
+| v0.5.0 | The files of the runs before are kept; each line has its frame and step |

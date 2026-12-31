@@ -5,7 +5,7 @@
 | **Status** | In progress |
 | **Since** | v0.2.0 (2026-11-23) |
 | **Code** | `engine/include/reborn/renderer/camera2d.h`, `engine/src/renderer/camera2d.c`, `engine/src/renderer/camera2d_internal.h` |
-| **ADRs** | [0016](../adr/0016-math-and-2d-camera.md), [0029](../adr/0029-circles-and-arcs.md), [0034](../adr/0034-sandbox-gallery.md), [0035](../adr/0035-camera-motion.md), [0043](../adr/0043-camera-shake.md), [0062](../adr/0062-public-functions-read-again.md), [0063](../adr/0063-rounded-corners-and-borders.md) |
+| **ADRs** | [0016](../adr/0016-math-and-2d-camera.md), [0029](../adr/0029-circles-and-arcs.md), [0034](../adr/0034-sandbox-gallery.md), [0035](../adr/0035-camera-motion.md), [0043](../adr/0043-camera-shake.md), [0062](../adr/0062-public-functions-read-again.md), [0063](../adr/0063-rounded-corners-and-borders.md), [0075](../adr/0075-tile-maps.md), [0078](../adr/0078-a-camera-that-follows.md) |
 
 ## Summary
 Games lay out their world in units of their own choice, independent of the window's resolution.
@@ -38,6 +38,10 @@ rb_camera2d now = rb_camera2d_blend(&from, &to, rb_smoothstep(0.0f, 0.4f, second
 
 /* The wheel: zoom by factors about the cursor. */
 camera = rb_camera2d_zoom_at(&camera, target, cursor, rb_clamp(camera.zoom * 1.1f, 0.1f, 16.0f));
+
+/* Running after someone, never past the map's edges: in update, the window's size as target. */
+camera.center = rb_vec2_damp(camera.center, farmer, 8.0f, dt);
+camera = rb_camera2d_keep_inside(&camera, target, garden);
 
 /* A shake, the game's own: the center of a copy wanders, less and less as the blow fades. */
 rb_camera2d shaken = camera;
@@ -75,7 +79,13 @@ rb_vec2 world = rb_camera2d_screen_to_world(&camera, rb_app_get_window_pixels(ap
   the viewport map outside the area shown; a target with no pixels returns `center`.
   `rb_camera2d_world_to_screen` is the inverse (where a world point is drawn, e.g. for an agent that
   must click it); no pixels give (0, 0).
+- **What it shows:** `rb_camera2d_shown_rect(camera, target)`, the world inside the field, without the
+  bars: drawing only what falls in it is enough ([tilemap.md](tilemap.md)).
 - **Moving:** pure functions, a camera in and a camera out; the game keeps the state and the clock.
+  - **Following:** `rb_vec2_damp` ([math.md](math.md)) moves the center toward a point, fast while
+    far, the same at any frame rate; putting it there at once is an assignment.
+  - `rb_camera2d_keep_inside(camera, target, bounds)`: the center moved as little as needed for the
+    area shown to stay inside `bounds`; on an axis where the bounds are smaller, centered on them.
   - `rb_camera2d_fit(camera, target, &(rb_camera2d_fit_desc){rect, margin, whole_pixels})`: the
     camera centered on `rect`, its zoom the largest that shows it whole in its field (viewport
     included), `margin` window pixels free on each side. `whole_pixels` rounds the pixels a world
@@ -90,7 +100,7 @@ rb_vec2 world = rb_camera2d_screen_to_world(&camera, rb_app_get_window_pixels(ap
 - **Shaking** is the game's: there are many good ways. It moves the center of a copy of the camera,
   by `rb_noise_1d` ([random.md](random.md)) for a smooth motion, draws through the copy and turns
   the clicks into world units through it too.
-- Not yet: camera rotation, a bars color of their own, a camera that follows a target.
+- Not yet: camera rotation, a bars color of their own.
 
 ## Design
 ```mermaid
@@ -139,3 +149,4 @@ flowchart LR
 | v0.3.0 | A viewport, so a camera in part of the window; `rb_camera2d_fit`, `_zoom_at`, `_blend` |
 | v0.3.1 | `rb_camera2d_shake` |
 | v0.4.0 | The shake removed, each game's own; `whole_pixels` exact on both axes |
+| v0.5.0 | A camera that follows and stops at the edges of a map: `rb_camera2d_keep_inside`, `rb_camera2d_shown_rect` |

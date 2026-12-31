@@ -5,7 +5,7 @@
 | **Status** | In progress |
 | **Since** | v0.1.0 (2026-11-17) |
 | **Code** | `engine/src/renderer/vulkan/`, `engine/src/core/os/*/…_library.c` |
-| **ADRs** | [0013](../adr/0013-vulkan-renderer.md), [0015](../adr/0015-shaders-and-graphics-pipeline.md), [0016](../adr/0016-math-and-2d-camera.md), [0017](../adr/0017-gpu-memory-and-textures.md), [0024](../adr/0024-screen-capture-and-png.md), [0029](../adr/0029-circles-and-arcs.md), [0034](../adr/0034-sandbox-gallery.md), [0039](../adr/0039-vsync-at-run-time.md), [0059](../adr/0059-os-services-and-native-handles.md), [0063](../adr/0063-rounded-corners-and-borders.md), [0065](../adr/0065-renderer-backends.md) |
+| **ADRs** | [0013](../adr/0013-vulkan-renderer.md), [0015](../adr/0015-shaders-and-graphics-pipeline.md), [0016](../adr/0016-math-and-2d-camera.md), [0017](../adr/0017-gpu-memory-and-textures.md), [0024](../adr/0024-screen-capture-and-png.md), [0029](../adr/0029-circles-and-arcs.md), [0034](../adr/0034-sandbox-gallery.md), [0039](../adr/0039-vsync-at-run-time.md), [0059](../adr/0059-os-services-and-native-handles.md), [0063](../adr/0063-rounded-corners-and-borders.md), [0065](../adr/0065-renderer-backends.md), [0069](../adr/0069-images-from-png-files.md), [0072](../adr/0072-batched-2d-renderer.md), [0073](../adr/0073-gpu-memory-in-the-renderer-info.md) |
 
 ## Summary
 What draws on the GPU, under the [renderer](renderer.md)'s table of functions: it opens Vulkan at
@@ -32,14 +32,16 @@ renderer.
   `oldSwapchain`); with zero pixels there is none until the window has some again. A failed rebuild
   is logged once and leaves no swapchain until the size or vsync changes. Out of date at acquire
   skips the frame; suboptimal still shows it.
-- **Validation:** `VK_LAYER_KHRONOS_validation` and a `VK_EXT_debug_utils` messenger, which also
-  covers instance creation and destruction. Messages are logged as `Vulkan <type>: <text>`; error →
+- **Validation:** `VK_LAYER_KHRONOS_validation`, its synchronization checks included (a barrier that
+  is missing), and a `VK_EXT_debug_utils` messenger, which also covers instance creation and
+  destruction. Messages are logged as `Vulkan <type>: <text>`; error →
   ERROR, warning → WARN, info → DEBUG (loader info → TRACE), verbose → TRACE. Shutdown logs the
   totals. The first error of each message ID (up to 64) stops in an attached debugger, inside the
   offending call.
-- **GPU memory:** one `vkAllocateMemory` per image and per staging buffer, in the first memory type
-  that fits: device-local for images, host-visible and coherent for staging. The heaps and types are
-  logged at DEBUG at startup.
+- **GPU memory:** one `vkAllocateMemory` per image and per buffer, in the first memory type that fits:
+  device-local for images, host-visible and coherent for staging and for the frames' shapes. The last
+  start at 256 KiB a frame, over 4600 quads, and grow by blocks, each twice the last, which
+  stay. The heaps and types are logged at DEBUG at startup.
 - Vulkan's host allocations use the driver's allocator (`pAllocator` NULL): not tracked by tag.
 - **Tests** need a Vulkan 1.3 driver and the validation layers, those that start a renderer a
   display: lavapipe, `vulkan-validationlayers` and Xvfb in the Linux container
@@ -58,6 +60,7 @@ flowchart LR
     R --> DEV["vulkan_device.c<br/>GPU choice, vkCreateDevice,<br/>device table, queue"]
     R --> SC["vulkan_swapchain.c<br/>format, mode, extent,<br/>images, views, present semaphores"]
     R --> FR["vulkan_frame.c<br/>per frame in flight: command pool,<br/>command buffer, semaphore, fence"]
+    R --> ST["vulkan_stream.c<br/>per frame in flight: the memory<br/>of the batches' records"]
     R --> PL["vulkan_pipeline.c<br/>shader modules, shared layout,<br/>quad, quad edges and circle pipelines"]
     R --> TX["vulkan_texture.c<br/>set layout, pool, samplers,<br/>textures by slot,<br/>staging upload"]
     R --> CAP["vulkan_capture.c<br/>a frame's image read back"]
@@ -150,9 +153,14 @@ flowchart LR
     D --> V["quad.vert x6<br/>place = origin + corner.x × axis_x + corner.y × axis_y<br/>→ place × scale + offset → -1..1<br/>point = the texture's pixel at that corner"]
     V --> RS["rasterizer<br/>pixels 100..299 x 50..149, point interpolated"]
     RS --> FS["quad.frag x20000<br/>out = the texture at point × color"]
-    FS --> B["blend: src·a + dst·(1−a)"]
+    FS --> B["blend: src + dst·(1−a)"]
     B --> IMG["swapchain image"]
 ```
+
+What the shaders write is premultiplied, each color already times its alpha, so the blending adds it
+as it is: textures are multiplied as they are uploaded (`renderer/premultiply.h`), colors in the
+shaders. `quad_texel.glsl`, shared by both quads' shaders, keeps the point read between the centers of
+the region's first and last pixels: its neighbors in the sheet never show.
 
 A sprite with rounded corners or a border goes through `quad_edges.vert` and `quad_edges.frag`, each
 pixel measured from the center. The shader mixes border and fill and blends once: in two draws the
@@ -182,8 +190,8 @@ flowchart LR
     C0["draw_circle: a record in the batch<br/>rb_circle_shape_make: outer 30, inner 24,<br/>whole turn (-1, 0), extent 30 + 1 pixel"] --> CD["the batch ends:<br/>vkCmdDraw(6 vertices, one instance per record)"]
     CD --> CV["circle.vert x6<br/>offset = corner × 31<br/>→ (center + offset) through the view"]
     CV --> CR["rasterizer<br/>the 62x62 square,<br/>offset interpolated"]
-    CR --> CF["circle.frag x3844<br/>d = max(|offset| − 30, 24 − |offset|)<br/>coverage = clamp(0.5 − d / pixel)<br/>out = color, alpha × coverage"]
-    CF --> CB["blend: src·a + dst·(1−a)"]
+    CR --> CF["circle.frag x3844<br/>d = max(|offset| − 30, 24 − |offset|)<br/>coverage = clamp(0.5 − d / pixel)<br/>out = color × coverage"]
+    CF --> CB["blend: src + dst·(1−a)"]
 ```
 
 **Textures**
@@ -205,3 +213,4 @@ flowchart LR
 | v0.2.0 | Textures, frame capture |
 | v0.3.0 | Circles; a camera's viewport; a present mode changed while running |
 | v0.4.0 | A third pipeline, for corners and borders; the surface from the window's native handles |
+| v0.5.0 | A draw call for many shapes; premultiplied alpha; barriers checked by the validation |

@@ -43,7 +43,7 @@ the package's files is missing.
   ```
   blink-0.3.2-windows-x64/
       blink.exe
-      assets/blink/...  the sounds, and icon.png, which the menu shows on Linux
+      assets/blink/...  images, sounds..., and icon.png, which the menu shows on Linux
       README.txt      for the player: start, controls, requirements, saves
       CREDITS.md
       LICENSE
@@ -133,3 +133,4 @@ When the run fails there is no draft: delete the tag (`git push --delete origin 
 |---|---|
 | v0.3.2 | Archives for Windows and Linux, icon and version, the menu script |
 | v0.4.0 | Built by the CI, a release drafted by a tag; `reborn_add_game` declares a game |
+| v0.5.0 | On Linux the icon is among the game's assets, and its window has it too |

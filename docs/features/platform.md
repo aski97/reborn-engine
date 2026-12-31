@@ -5,7 +5,7 @@
 | **Status** | In progress |
 | **Since** | v0.1.0 (2026-11-15) |
 | **Code** | `engine/include/reborn/platform/platform.h`, `engine/src/platform/`; the system's other services: `engine/src/core/os/` |
-| **ADRs** | [0006](../adr/0006-platform-layer.md), [0007](../adr/0007-index-only-containers.md), [0013](../adr/0013-vulkan-renderer.md), [0020](../adr/0020-window-icon.md), [0050](../adr/0050-game-packages.md), [0059](../adr/0059-os-services-and-native-handles.md) |
+| **ADRs** | [0006](../adr/0006-platform-layer.md), [0007](../adr/0007-index-only-containers.md), [0013](../adr/0013-vulkan-renderer.md), [0020](../adr/0020-window-icon.md), [0050](../adr/0050-game-packages.md), [0059](../adr/0059-os-services-and-native-handles.md), [0070](../adr/0070-the-programs-icon.md), [0086](../adr/0086-fullscreen.md), [0096](../adr/0096-the-windows-size-by-command.md) |
 
 ## Summary
 Windows and OS events behind one OS-independent API. Game and engine code never include an OS
@@ -59,19 +59,20 @@ rb_arena_deinit(&engine);
   Windows delivers a drag's moves when the drag ends; X11 during the drag.
 - Queries `rb_window_get_size`, `rb_window_get_position`, `rb_window_is_focused`,
   `rb_window_is_minimized` answer as of the last pump; stale handles give zero / false.
+- **Fullscreen:** `rb_window_set_fullscreen` gives the window the whole monitor it is on, without
+  borders, or gives back its place and size; the monitor keeps its resolution, and Alt+Tab works as
+  always. The new size comes as any resize. Windows does it at once; on Linux it is a request the
+  window manager answers later, or never, so `rb_window_is_fullscreen` tells what the window is, not
+  what was asked.
 - A new window may not have the size asked. Windows limits it to about the screen's before
   `rb_window_create` returns, with no event, and gives it the focus at once (`FOCUS_GAINED` is in
   the queue). On Linux it has the size asked at (0, 0) until the window manager sizes, places and
   focuses it: `RESIZED`, `MOVED`, `FOCUS_GAINED`.
 - Destroying a window sends no event; those already queued still arrive, with its stale handle.
-- **Icon:** `rb_window_desc.icons` / `icon_count`, one icon as `rb_image`s at several sizes (RGBA,
-  straight alpha, rows from the top; `reborn/image/image.h`), set before the window is shown, so the
-  system's default never flashes. Win32 picks, for the small (title bar) and the big icon (Alt+Tab,
-  taskbar) at the window's DPI, the smallest image at least that large, else the largest; X11 passes
-  every image in `_NET_WM_ICON` and the window manager picks. At most 8 images of 1..256 pixels per
-  side: beyond, logged, and the window opens with the system's icon. The pixels are read by
-  `rb_window_create` only. Not yet: changing the icon later, icons from image files. The
-  executable's icon: [packaging.md](packaging.md).
+- **Icon:** the program's, with no code: on Windows the executable's (`icon/<name>.ico`), at the sizes
+  the title bar and the taskbar want at the window's DPI; on Linux `icon.png` in the assets, 256 pixels
+  a side at most. Set before the window is shown; without one, the system's. How a game gives them:
+  [packaging.md](packaging.md).
 - **Class** (X11): every window's `WM_CLASS` is the executable's name, so a desktop shows the
   matching menu entry's name and icon for it.
 - A minimized window keeps its size (Win32's 0×0 is not reported). Windows can report 0 pixels for
@@ -82,8 +83,8 @@ rb_arena_deinit(&engine);
 - Failures are logged with their reason (Win32: `GetLastError` text); startup, window creation
   (with the measured pixel size and DPI) and destruction are logged too.
 - Keyboard and mouse events and state: see [input.md](input.md).
-- Not yet: window commands (set size, minimize, fullscreen), maximized as a state; a native Wayland
-  backend.
+- Not yet: a size set by the game (only by the command `window.size`), minimizing, maximized as a
+  state; a native Wayland backend.
 - Known limits: while a window is dragged or resized, Windows runs its own loop and
   `rb_platform_pump` does not return. On Linux, an X protocol error or a lost connection ends the
   process (Xlib's default error handlers).
@@ -98,7 +99,7 @@ flowchart TB
         W["startup, shutdown, create, destroy"]
         Q["event queue: rb_ring + rb_event[256]"]
         P["window pool: rb_handle_pool"]
-        S["window state: size, focused, minimized"]
+        S["window state: size, focused, minimized, fullscreen"]
     end
     subgraph win32["platform/win32/win32_platform.c"]
         WP["window procedure"]
@@ -147,11 +148,13 @@ OS code mapping in `win32_input.c` / `xlib_input.c`: see [input.md](input.md).
   graphics API.
 - Win32: the window is created hidden, sized with the DPI of the monitor it landed on
   (`GetDpiForWindow`; `GetDpiForSystem` is fixed at logon), then shown. The messages sent while one
-  is created or destroyed produce no events: its slot is cleared before `DestroyWindow`. Each
-  `HICON` is a 32-bit top-down DIB with an alpha mask.
+  is created or destroyed produce no events: its slot is cleared before `DestroyWindow`. Fullscreen
+  takes the borders off and covers the monitor; the window follows it when the monitor changes
+  resolution.
 - Xlib: each window registers `WM_DELETE_WINDOW`, so the close button becomes a `ClientMessage`
-  instead of the window manager killing the connection. An icon's pixels are converted to `unsigned
-  long`, 64 bits on 64-bit Linux, as Xlib wants format 32.
+  instead of the window manager killing the connection. The icon goes in `_NET_WM_ICON`, its pixels
+  converted to `unsigned long`, 64 bits on 64-bit Linux, as Xlib wants format 32; fullscreen is
+  `_NET_WM_STATE_FULLSCREEN`.
 - The system's services without a window are in `core/os/`, internal. Dynamic libraries opened at
   run time (`os_library.h`: `rb_os_library_open` / `_symbol` / `_close`); Windows searches only the
   application folder and System32. Sockets (`os_socket.h`: Winsock, POSIX) for the command server
@@ -164,3 +167,4 @@ OS code mapping in `win32_input.c` / `xlib_input.c`: see [input.md](input.md).
 | v0.2.0 | The window's icon |
 | v0.3.2 | X11: `WM_CLASS`, the executable's name |
 | v0.4.0 | `rb_platform` (was `rb_platform_state`); `RB_PLATFORM_MAX_WINDOWS`: new name |
+| v0.5.0 | Fullscreen; the program's icon with no code (`icons` of `rb_window_desc` removed) |

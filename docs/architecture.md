@@ -22,21 +22,26 @@ it. The details are in the [feature pages](features/README.md), linked under eac
 
 ## The layers
 
-![From the top: app; ui; text and command; renderer and audio; platform; image; core](architecture/layers.svg)
+![From the top: app; ui and asset; text and command; renderer and audio; platform; image; core. The modules are beside the game, outside the engine](architecture/layers.svg)
 
 A layer includes only those below it, and two on the same row do not know each other: a test checks
 it. Where a new file goes: [conventions](conventions.md).
 
+A module is what an ordinary game can do without: a library of its own, linked by the game that wants
+it. It uses the engine, and the engine does not know it.
+
 | Layer | Pages |
 |---|---|
 | `app` | [app](features/app.md), [statistics](features/statistics.md) |
+| modules | [tile maps](features/tilemap.md), [localization](features/localization.md) |
 | `ui` | [ui](features/ui.md) |
+| `asset` | [assets](features/assets.md) |
 | `text` | [font](features/font.md), [text](features/text.md) |
 | `command` | [commands](features/commands.md) |
 | `renderer` | [renderer](features/renderer.md), [vulkan](features/vulkan.md), [camera2d](features/camera2d.md), [screen capture](features/screen-capture.md) |
 | `audio` | [audio](features/audio.md) |
 | `platform` | [platform](features/platform.md), [input](features/input.md) |
-| `image` | [screen capture](features/screen-capture.md) |
+| `image` | [images](features/images.md) |
 | `core` | [memory](features/memory.md), [containers](features/containers.md), [strings](features/strings.md), [math](features/math.md), [random](features/random.md), [files](features/files.md), [json](features/json.md), [logging](features/logging.md), [threads](features/threads.md), [clock](features/clock.md) |
 
 ## A frame
@@ -64,12 +69,14 @@ Frame F, by the numbers in the figure:
   queue. A driver that asks for more images queues more frames.
 - **How many steps in a frame:** as many as the time passed asks for. One here, some frames none
   on a faster monitor, several after a slow frame.
-- **Why the audio has a thread of its own,** the only one the engine starts: the sound device never
-  waits for a frame. The two threads exchange messages through queues, with no locks.
+- **Why the audio has a thread of its own:** the sound device never waits for a frame. The two threads
+  exchange messages through queues, with no locks.
+- **Not in the figure:** two threads that work now and then, so that the game does not wait for the
+  disk. One writes the files asked for in the background, one a screenshot asked for by an agent.
 
 | Part | Pages |
 |---|---|
 | The order of a frame, the fixed step | [app](features/app.md) |
 | The wait, the images, the end of a frame | [vulkan](features/vulkan.md), [renderer](features/renderer.md) |
 | The input, how old it is when drawn | [input](features/input.md), [statistics](features/statistics.md) |
-| The audio thread, the queues | [audio](features/audio.md), [threads](features/threads.md) |
+| The audio thread, the queues, the other threads | [audio](features/audio.md), [threads](features/threads.md), [files](features/files.md) |

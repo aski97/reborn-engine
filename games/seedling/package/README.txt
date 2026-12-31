@@ -45,7 +45,8 @@ on, with an up-to-date driver).
 
 Windows: Windows 10 or 11, 64-bit.
 Linux:   x86-64 with glibc 2.35 or newer (Ubuntu 22.04, Debian 12,
-         Fedora 36 or later); X11, or Wayland with XWayland.
+         Fedora 36 or later); X11, or Wayland with XWayland; PulseAudio
+         or PipeWire for the sounds (without them the game is silent).
 
 If the game does not start, its log says why, seedling.log.jsonl:
 
@@ -70,5 +71,6 @@ save is damaged. Delete that folder to start over.
 CREDITS AND LICENSE
 -------------------
 
-Made with Reborn Engine. The art is made for this game: CREDITS.md.
-The game is under the MIT license: LICENSE.
+Made with Reborn Engine. The art is made for this game. The sounds and
+the music are CC0, from Freesound: their authors are listed in
+CREDITS.md. The game is under the MIT license: LICENSE.

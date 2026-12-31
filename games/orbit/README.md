@@ -16,11 +16,13 @@ To build it, its folder of saves and logs, its package: [Games](../README.md#bui
 | Left/Right arrows, A/D (held) | Turn the arc counterclockwise / clockwise |
 | Mouse | The arc turns toward the mouse's direction from the ring's center, as fast as with the keys |
 | Space or Enter, title screen and game over | New game |
-| Left click on a button | What it says: PLAY, LEGEND, CREDITS, BACK, the pause, RESUME, MENU |
+| Left click on a button | What it says: PLAY, LEGEND, SETTINGS, CREDITS, BACK, the pause, RESUME, MENU |
+| Arrows, then Enter or Space, on the title, its pages and the pause | Choose a button, press it; on a slider, left and right move it |
 | Left click elsewhere, game over | New game, one second after the game over |
 | P or Escape, in a game | Pause or resume |
 | L, C, title screen | The legend, the credits (again: the menu) |
-| Escape, a title's page or game over | The menu |
+| Escape, a page or game over | The menu; from the pause's settings, the pause |
+| F11, anywhere | Full screen, and back |
 | Closing the window | Quit |
 
 - **Keys or mouse:** the last one used leads: a turn key takes over from the mouse, moving the mouse
@@ -77,8 +79,11 @@ To build it, its folder of saves and logs, its package: [Games](../README.md#bui
 
 ## On screen and in the speakers
 
-- **Title screen:** PLAY, LEGEND (what is found in the ring, as it looks, and what it does),
+- **Title screen:** PLAY, LEGEND (what is found in the ring, as it looks, and what it does), SETTINGS,
   CREDITS; the best score once there is one. The arc already turns, to try the controls.
+- **Settings,** from the title and from the pause: the volume (100 as recorded, 50 about half as loud),
+  the camera's shake (0 none), vsync and full screen. Each changes at once, the volume with a sound to
+  hear it by.
 - **HUD:** score, level, its stars, multiplier and power-ups down the left side; the lives as yellow
   pips left of the pause button. In window pixels, the builtin font enlarged by a whole factor (x4
   at 720p, x6 at 1080p), as in Blink.
@@ -103,13 +108,17 @@ The best score is in `save.json`, in the [player's folder](../README.md#build-an
 game over when beaten. A missing file is a first run; one that cannot be read is logged, the game
 starts from nothing and replaces it at the next write.
 
+The settings are in `settings.json` beside it (`volume`, `vsync`, `fullscreen`, `shake`, as in
+[Blink](../blink/README.md#saves)), written when their page closes, or at once for an
+F11 pressed elsewhere.
+
 ## Commands
 
 Orbit adds two commands to the engine's ([commands.md](../../docs/features/commands.md)):
 
 | Command | Reply |
 |---|---|
-| `orbit.state` | `phase` (`title`, `ready`, `playing`, `missed`, `level`, `game_over`), `page` (the title's: `menu`, `legend`, `credits`), `paused`, `resume_wait` (seconds of READY left after a resume), `phase_time`, `score`, `lives`, `best` (of every run, from the save), `new_best` (the game just over beat it), `level`, `stars` (taken on this level), `combo`, `multiplier`, `wide_left`, `slow_left` (seconds), `shield`; `ring` (its center, `radius`, `arc_angle` in radians, the arc's middle clockwise from +x on screen, `arc_sweep`); the lists `balls` (`id`, `vx`, `vy`, `out`: past the arc), `pickups` (`id`, `kind`: `star`, `wide`, `slow`, `shield`, `split`; `remaining` seconds) and `bumpers`; while playing, `contact`: the point of the ring a ball will reach next (`angle`, in how many `seconds`, off the bumpers on its way, the ring's shrinking left out); `widgets`, the buttons on screen by label (`pause` for the pause button) with their `label`, `disabled` and window pixels (`x`, `y`, `width`, `height`, `center_x`, `center_y`). Every point has `x`, `y` in world units and `pixel_x`, `pixel_y` in the window |
+| `orbit.state` | `phase` (`title`, `ready`, `playing`, `missed`, `level`, `game_over`), `page` (the title's: `menu`, `legend`, `settings`, `credits`; the pause's: `menu`, `settings`), `paused`, `resume_wait` (seconds of READY left after a resume), `phase_time`, `score`, `lives`, `best` (of every run, from the save), `new_best` (the game just over beat it), `level`, `stars` (taken on this level), `combo`, `multiplier`, `wide_left`, `slow_left` (seconds), `shield`; `ring` (its center, `radius`, `arc_angle` in radians, the arc's middle clockwise from +x on screen, `arc_sweep`); the lists `balls` (`id`, `vx`, `vy`, `out`: past the arc), `pickups` (`id`, `kind`: `star`, `wide`, `slow`, `shield`, `split`; `remaining` seconds) and `bumpers`; while playing, `contact`: the point of the ring a ball will reach next (`angle`, in how many `seconds`, off the bumpers on its way, the ring's shrinking left out); `settings` as in their file; `focused`, the name of the widget with the focus, and `widgets`, those on screen by name (a button's label, `pause` for the pause button, the setting's for the settings') with their `label`, `disabled`, `checked` or `value`, `min`, `max`, `step`, `thumb_width`, and window pixels (`x`, `y`, `width`, `height`, `center_x`, `center_y`). Every point has `x`, `y` in world units and `pixel_x`, `pixel_y` in the window |
 | `orbit.restart <seed> [level]` | `seed`, `level`. Back to the title, a new session from that seed, whose games begin at `level` (1); the best score stays |
 
 The launch directions, the stars, the power-ups and the bumpers' places come from one random number
@@ -131,22 +140,21 @@ arc to where the ball is going.
 | File | Layer |
 |---|---|
 | `src/orbit_rules.c` | Rules: state, tuning (`ORBIT_DEFAULT_TUNING`), `orbit_start`, `orbit_step(actions, controls, dt)` → the step's events, in order; the exact time to the ring and to a disc (`orbit_time_to_ring`, `orbit_time_to_disc`) and the next contact (`orbit_next_contact`) |
-| `src/orbit_input.c` | Input: the buttons each state shows (`orbit_input_buttons`), as widgets of the engine's; keys and mouse → actions (start, click, page, pause) and, per step, the controls (turn or aim) |
-| `src/orbit_sound.c` | Sound: per step, the events choose the sounds to play (`orbit_sound_cues`, each sound once a step at most); the WAV files loaded at init and played through the engine |
+| `src/orbit_input.c` | Input: the widgets each state shows (`orbit_input_buttons`), as the engine's; keys and mouse → actions (start, click, page, pause), changes to the settings and, per step, the controls (turn or aim) |
+| `src/orbit_sound.c` | Sound: per step, the events choose the sounds to play (`orbit_sound_cues`, each sound once a step at most); the WAV files, from the asset manager, played through the engine |
 | `src/orbit_save.c` | Save: the progress to JSON and back, the events that ask for a write; then `save.json` read at init and written |
-| `src/orbit_view.c` | View: the blend of the last two states; field, ring, arc, bumpers, pickups, trails, effects and balls in world units; title's pages, HUD, banners, game over and the buttons' look in window pixels; the camera's shake; per step, the events start effects (`orbit_view`) and log a line each; the window icon |
-| `src/orbit_game.c` | Glue: the engine callbacks; actions gathered by `on_event`; each `update` copies the state, takes the controls, steps the rules, plays the step's sounds and saves when its events ask; `render` draws between the copy and the state; the icon drawn in `configure`; the builtin font; the `orbit.*` commands |
+| `src/orbit_settings.c` | Settings: volume, vsync, full screen, shake to JSON and back; `settings.json` read and written; the volume in decibels |
+| `src/orbit_view.c` | View: the blend of the last two states; field, ring, arc, bumpers, pickups, trails, effects and balls in world units; title's pages, HUD, banners, game over and the buttons' look in window pixels; the camera's shake; per step, the events start effects (`orbit_view`) and log a line each |
+| `src/orbit_game.c` | Glue: the engine callbacks; actions gathered by `on_event`; each `update` copies the state, takes the controls, steps the rules, plays the step's sounds and saves when its events ask; `render` draws between the copy and the state; the settings applied as they change; the builtin font; the `orbit.*` commands |
 | `src/main.c` | Entry point |
 
-The field is 16x9 world units through a 2D camera, the ring centered in it. The window icon (a ring,
-a blue arc along its top and a yellow ball, on Blink's dark tile) is drawn in code at 16, 32 and 64
-pixels. The same picture is in `icon/`, for the executable and the Linux menu.
+The field is 16x9 world units through a 2D camera, the ring centered in it.
 
 ## Tests
 
 `tests/` checks the rules (an aiming player never misses, at any level), the input, the choice of
-the sounds, the save's document, the view's blends and effects and the icon, without a window or an
-audio device; `tests/replay/` is the recorded session
+the sounds, the save's and the settings' documents, the view's blends and effects, without a window or
+an audio device; `tests/replay/` is the recorded session
 ([replay tests](../../docs/features/replay-tests.md)).
 
 ```sh

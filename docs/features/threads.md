@@ -5,11 +5,20 @@
 | **Status** | In progress |
 | **Since** | v0.3.0 (2026-11-29) |
 | **Code** | `engine/include/reborn/core/thread.h`, `engine/src/core/thread.c`, `engine/src/core/os/os_thread.h`, `engine/src/core/os/*/…_thread.c`, `engine/src/core/containers/spsc_ring.c`, `engine/src/core/log.c` (queues) |
-| **ADRs** | [0033](../adr/0033-threads-and-atomics.md), [0040](../adr/0040-threads-readable-by-agents.md), [0064](../adr/0064-replies-written-in-json.md) |
+| **ADRs** | [0033](../adr/0033-threads-and-atomics.md), [0040](../adr/0040-threads-readable-by-agents.md), [0064](../adr/0064-replies-written-in-json.md), [0077](../adr/0077-files-written-in-the-background.md), [0098](../adr/0098-captures-written-by-a-thread.md) |
 
 ## Summary
-Named OS threads for work that cannot wait for the frame (the audio thread first), C11 atomics for
-the data they share, and a log queue per thread, so every thread logs with the usual macros.
+Named OS threads for work that cannot wait for the frame, or that the frame should not wait for, C11
+atomics for the data they share, and a log queue per thread, so every thread logs with the usual
+macros.
+
+The engine's own:
+
+| Thread | What it does | Alive |
+|---|---|---|
+| `audio` | Mixes and feeds the device ([audio.md](audio.md)) | The whole run |
+| `files` | Writes files in the background ([files.md](files.md)) | From the first such write |
+| `capture` | Encodes a screenshot asked for from a connection ([screen-capture.md](screen-capture.md)) | Until the file is there |
 
 ## API
 ```c
@@ -33,7 +42,7 @@ for (u32 i = 0; i < rb_thread_get_count(); ++i) { /* every thread alive, main th
 }
 ```
 ```json
-{"t":1.279702,"ts":1795950909548,"level":"TRACE","thread":"ticker","file":"src/game.c","line":64,"func":"tick","msg":"tick"}
+{"t":1.279702,"ts":1795950909548,"frame":75,"step":76,"level":"TRACE","thread":"ticker","file":"src/game.c","line":64,"func":"tick","msg":"tick"}
 ```
 
 ## Spec
@@ -44,8 +53,8 @@ for (u32 i = 0; i < rb_thread_get_count(); ++i) { /* every thread alive, main th
 - **Confinement:** the engine belongs to the main thread unless a function's documentation says
   otherwise. From any thread today: the clock, the stateless math (`math.h`, `color.h`,
   `camera2d.h`), `rb_thread_get_stats` and, on threads of `rb_thread_start`, the `RB_LOG_*`
-  macros. Allocators (and their tracking) are main-thread only. `strerror` is safe from any thread:
-  both C runtimes (the UCRT, glibc from 2.32) give each its own buffer.
+  macros. A game allocates on the main thread only. `strerror` is safe from any thread: both C
+  runtimes (the UCRT, glibc from 2.32) give each its own buffer.
 - **Logging:** on a thread of `rb_thread_start`, a log call formats the record (with
   `vsnprintf`) into the thread's queue (64 records by default) with its own time and returns; the
   main thread delivers queued records to the sinks in `rb_log_drain` (every frame in
@@ -67,8 +76,8 @@ for (u32 i = 0; i < rb_thread_get_count(); ++i) { /* every thread alive, main th
   second (cold caches), 1.2 µs in a burst; debug 20 and 4 µs. Under 1% of a 10 ms audio buffer.
 - **Command:** `thread.stats` ([commands.md](commands.md)): `count`, then each thread with its
   `id`, `name`, `running`, `log` and `log_call_us` (`calls`, `last`, `avg`, `max`).
-- **Not yet:** mutexes and condition variables, a pool of threads for jobs, a thread's priority and
-  stack size, allocations on other threads.
+- **Not yet:** mutexes and condition variables, semaphores for the games, a pool of threads for jobs,
+  a thread's priority and stack size, a game's allocations on other threads.
 
 ## Design
 ```mermaid
@@ -92,6 +101,9 @@ flowchart LR
   `pthread_setname_np`.
 - `core/thread.c`: the thread, its log queue (`RB_MEMORY_TAG_THREAD`), and the entry function that
   points the thread's `_Thread_local` queue pointer at it.
+- `core/os/os_semaphore.h` (internal): a count a thread sleeps on while it is zero. What was written
+  before a post is seen by the one whose wait took it, so what is handed over needs no atomics. Never
+  waited on by the audio thread.
 - `core/containers/spsc_ring.h`: index-only like `rb_ring`. The producer reserves, writes, commits;
   the consumer peeks, reads, pops. Positions run modulo twice the capacity, so any capacity works
   and no slot is wasted.

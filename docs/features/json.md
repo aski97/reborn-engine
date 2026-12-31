@@ -8,9 +8,9 @@
 | **ADRs** | [0047](../adr/0047-json.md), [blink-0005](../../games/blink/adr/blink-0005-best-score-saved.md), [0064](../adr/0064-replies-written-in-json.md) |
 
 ## Summary
-Documents read into a tree and written by one writer: the format of the saves, and later of
-levels and settings. A key added in a later version reads as its default from older files. The
-command replies are written with the same writer.
+Documents read into a tree and written by one writer: the format of the saves, the settings, a game's
+numbers, its texts and its maps. A key added in a later version reads as its default from older files.
+The command replies are written with the same writer.
 
 ## API
 ```c
@@ -27,8 +27,8 @@ rb_json_write_u64(w, RB_STRING("version"), 1);
 rb_json_write_u64(w, RB_STRING("best"), best);
 rb_json_write_object_end(w);
 rb_json_write_file(w, RB_STRING("save.json"),
-                   &(rb_file_write_desc){.root = RB_FILE_ROOT_SAVES});
-rb_json_writer_destroy(w);
+                   &(rb_file_write_desc){.root = RB_FILE_ROOT_SAVES, .background = true});
+rb_json_writer_destroy(w);   /* at once: the text was copied */
 ```
 `rb_json_first` / `rb_json_next` / `rb_json_get_key` / `rb_json_get_count` walk containers;
 `rb_json_get_type` tells a value's type; `rb_json_parse` and `rb_json_writer_get_text` work on text
@@ -60,7 +60,8 @@ receives the line, column and message of a refused text, for a game that shows i
 - **Files:** `rb_json_read_file` reads and parses a file in one call: true with no document for
   an optional file not there yet, false (logged) when it cannot be read or is not JSON.
   `rb_json_write_file` writes a whole writer's document with `rb_file_write`: durably, in the
-  saves folder or anywhere a root allows.
+  saves folder or anywhere a root allows, in the background while the game is played
+  ([files.md](files.md)).
 - **Versions** are a convention, not an API: a saved document starts with `"version": 1`.
 - **Not yet:** comments and trailing commas, for files written by hand; a writer that grows past its
   capacity.

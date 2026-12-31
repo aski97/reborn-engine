@@ -5,7 +5,7 @@
 | **Status** | In progress |
 | **Since** | v0.1.0 (2026-11-16) |
 | **Code** | `engine/include/reborn/app/app.h`, `engine/src/app/` |
-| **ADRs** | [0011](../adr/0011-application-layer-and-game-loop.md), [0012](../adr/0012-allocation-tracking.md), [0013](../adr/0013-vulkan-renderer.md), [0022](../adr/0022-command-system.md), [0025](../adr/0025-frame-statistics.md), [0037](../adr/0037-input-latency.md), [0046](../adr/0046-saves-folder-and-durable-writes.md), [0050](../adr/0050-game-packages.md) |
+| **ADRs** | [0011](../adr/0011-application-layer-and-game-loop.md), [0012](../adr/0012-allocation-tracking.md), [0013](../adr/0013-vulkan-renderer.md), [0022](../adr/0022-command-system.md), [0025](../adr/0025-frame-statistics.md), [0037](../adr/0037-input-latency.md), [0046](../adr/0046-saves-folder-and-durable-writes.md), [0050](../adr/0050-game-packages.md), [0074](../adr/0074-asset-manager.md), [0076](../adr/0076-the-log-read-afterwards.md) |
 
 ## Summary
 The engine owns the game loop. A game is a set of callbacks: the engine starts its systems, opens
@@ -42,8 +42,8 @@ Accessors from a callback: `rb_app_get_platform`, `rb_app_get_window`, `rb_app_g
 (its size, for cameras and the UI's layout), `rb_app_get_renderer`, `rb_app_get_persistent_arena`,
 `rb_app_get_frame_arena`, `rb_app_get_allocator`, `rb_app_quit`, `rb_app_is_paused`,
 `rb_app_is_real_input_enabled`, `rb_app_get_step_index`, `rb_app_get_frame_stats`,
-`rb_app_get_audio`, `rb_app_register_commands` (and `rb_app_register_command` for one),
-`rb_app_set_input_sampling` / `rb_app_get_input_sampling`.
+`rb_app_get_audio`, `rb_app_get_assets`, `rb_app_register_commands` (and
+`rb_app_register_command` for one), `rb_app_set_input_sampling` / `rb_app_get_input_sampling`.
 
 ```c
 /* Objects freed one at a time: freed by shutdown, or reported as a leak. */
@@ -59,8 +59,8 @@ RB_FREE_TYPE(rb_app_get_allocator(app), enemy, my_enemy, RB_MEMORY_TAG_GAME);
   `--save-dir`, `--help`; anything else fails the run), then calls `configure`, then starts the
   logger with `config.log` (default: console INFO, no file), and stops it last. `log.file_path` is
   relative to `config.log_root`, the saves root by default: `logs/<game>.log.jsonl`, the folder
-  created, the full path in the `Config:` lines. `main` is one line; do not start the logger
-  yourself.
+  created, the full path in the `Config:` lines, the files of the 5 runs before kept
+  ([logging.md](logging.md)). `main` is one line; do not start the logger yourself.
 - **Commands:** once per frame, before the steps, from the script and the local server; game
   commands registered in `init`. The pause stops `update`, not events or `render`. See
   [commands.md](commands.md).
@@ -74,6 +74,8 @@ RB_FREE_TYPE(rb_app_get_allocator(app), enemy, my_enemy, RB_MEMORY_TAG_GAME);
   `config.audio` (backend, latency). Its thread opens the device; a machine without one runs on
   the null backend. Once a frame, after the log drain, the app hands it what that thread
   reported. See [audio.md](audio.md).
+- **Assets:** the manager starts after the renderer and the audio, whose textures and sounds it hands
+  out (`rb_app_get_assets`). See [assets.md](assets.md).
 - **Failure:** a version mismatch, an unknown option, `configure` or `init` returning `false`, an
   invalid config, or a failed startup (Vulkan missing, script missing, port in use included) make
   `rb_app_run` return 1 (logged). `shutdown` is not called when `init`
@@ -100,6 +102,7 @@ RB_FREE_TYPE(rb_app_get_allocator(app), enemy, my_enemy, RB_MEMORY_TAG_GAME);
   back the old order, only to compare the two.
 - **Quit:** a close request on the main window (after `on_event` saw it), `rb_app_quit` or the
   `quit` command. The loop ends after the current step's events, or after the current frame.
+  `rb_app_run` returns once the files still to be written in the background are on the disk.
 - **Frame cap:** `max_fps` (default `RB_APP_FPS_UNCAPPED`: with vsync the present paces the frames;
   a number sets a cap on top), paced on absolute deadlines: sleep overshoot does not lower the
   average rate. A frame late by a period or more restarts the schedule.
@@ -121,7 +124,7 @@ branches of the loop:
 
 ```mermaid
 flowchart TD
-    V[version check] --> C[configure] --> LG[logger] --> S[arenas, platform, main window, renderer, audio, state, commands] --> I[init]
+    V[version check] --> C[configure] --> LG[logger] --> S[arenas, platform, main window, renderer, audio, assets, state, commands] --> I[init]
     I --> F["frame: reset frame arena, other threads' logs, audio's reports, run commands"]
     F --> B["begin frame: wait for the GPU and an image (late sampling)"] --> PA{paused?}
     PA -- yes --> PE[hold clock, pump, on_event] --> R
@@ -152,3 +155,4 @@ real clock, the platform and the arenas.
 | v0.3.0 | Starts audio; the input read after the frame's waits; `argv` in UTF-8 on Windows |
 | v0.3.2 | `--save-dir`; the log beside the saves; an error box when a start fails without a console |
 | v0.4.0 | `rb_app_get_window_pixels`; the error box for a wrong option or a failed `configure` too |
+| v0.5.0 | The asset manager; the logs of the 5 runs before; files written in the background are finished before the end |

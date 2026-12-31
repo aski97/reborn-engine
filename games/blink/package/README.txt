@@ -28,6 +28,11 @@ Left click         a target, a button
 Space              play; a new game after the game over
 Esc                pause and resume; back to the menu
 S, L, C            the title's shop, legend and credits
+Arrows, Enter      choose and press a button, on the title and paused
+F11                full screen, and back
+
+The settings, on the title and in the pause, have the volume, the shake,
+vsync and full screen.
 
 The game pauses by itself when its window loses the focus.
 
@@ -52,7 +57,8 @@ Linux:   ~/.local/share/reborn/blink/logs/
 SAVES
 -----
 
-The best score, the coins and the items bought are kept in save.json:
+The best score, the coins and the items bought are kept in save.json,
+the settings in settings.json:
 
 Windows: %APPDATA%\reborn\blink\
 Linux:   ~/.local/share/reborn/blink/

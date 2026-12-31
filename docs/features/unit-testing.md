@@ -4,8 +4,8 @@
 |---|---|
 | **Status** | Stable |
 | **Since** | v0.1.0 (2026-11-15) |
-| **Code** | `tests/`, `cmake/RebornTesting.cmake`, `cmake/RebornDiscoverTests.cmake`, `CMakePresets.json` (`testPresets`) |
-| **ADRs** | [0004](../adr/0004-unit-testing.md), [0054](../adr/0054-continuous-integration.md), [0056](../adr/0056-comments.md), [0058](../adr/0058-source-layout.md) |
+| **Code** | `tests/`, `cmake/RebornTesting.cmake`, `cmake/RebornDiscoverTests.cmake`, `CMakePresets.json` (`testPresets`), `docker/fuzz.sh` |
+| **ADRs** | [0004](../adr/0004-unit-testing.md), [0054](../adr/0054-continuous-integration.md), [0056](../adr/0056-comments.md), [0058](../adr/0058-source-layout.md), [0069](../adr/0069-images-from-png-files.md) (fuzzing) |
 
 ## Summary
 A single-header test framework with no dependencies. Tests register themselves before `main`;
@@ -65,11 +65,21 @@ CMake option: `REBORN_BUILD_TESTS` (default `ON`).
 - Clang and GCC only.
 - The tests that start the platform, the renderer or the whole app open a window: they need a
   display, and fail without it. On a Linux machine without one: `xvfb-run -a ctest ...`.
-- Only the suites about Vulkan itself (`vulkan_renderer`, `vulkan_instance`, `vulkan_loader`) need a
-  Vulkan 1.3 driver (lavapipe is enough) and fail without it. The app's and the fonts' tests run on
+- Only the suites about Vulkan itself (`vulkan_renderer`, `vulkan_instance`, `vulkan_loader`,
+  `vulkan_stream`) need a Vulkan 1.3 driver (lavapipe is enough) and fail without it. The others run on
   the null renderer.
 - Whole games played again and compared with a reference: [replay-tests.md](replay-tests.md).
-- Not yet: automatic setup and teardown, testing that `RB_ASSERT` fires, fuzzing, coverage.
+- Not yet: automatic setup and teardown, testing that `RB_ASSERT` fires, coverage.
+
+### Fuzzing
+```powershell
+./scripts/linux-build.ps1 -Fuzz 60      # each fuzzer for 60 seconds
+```
+A fuzzer gives a reader millions of files made up from good ones, to find one that breaks it: for the
+readers written here, whose files may be damaged or made to do harm. Today PNG and QOA
+(`tests/fuzz/`), with libFuzzer and the sanitizers, in the Linux container only. It stops at the first
+file that breaks a reader and leaves it in `build/linux-fuzz/`; what was worth trying is kept, so each
+run goes on from the last. Not part of the tests, nor of the CI: run when a reader changes.
 
 ## Design
 
@@ -87,8 +97,8 @@ flowchart LR
   drop their objects (nothing references them) and the tests would disappear silently.
 - `reborn_add_test_executable(<target> <sources>...)` (`cmake/RebornTesting.cmake`) makes a test
   executable: the runner, the sources, the compiler options, the discovery after each build.
-  `reborn_tests` and each game's tests (`games/<name>/tests/`, e.g. `blink_tests`, declared by
-  `reborn_add_game`) use it; one `ctest` runs them all.
+  `reborn_tests`, each module's tests (`modules/<name>/tests/`) and each game's (`games/<name>/tests/`,
+  e.g. `blink_tests`, declared by `reborn_add_game`) use it; one `ctest` runs them all.
 - Registry nodes are `static`: no allocation before `main`. The list is kept sorted because
   constructor order across files is unspecified.
 - `stdout` is unbuffered so the output of a crashing test is not lost.
@@ -113,3 +123,4 @@ flowchart LR
 | v0.2.0 | `reborn_add_test_executable`, shared with the games; tests in parallel |
 | v0.3.2 | Checks of the games' icons |
 | v0.4.0 | Window tests on Linux; `_NEAR` for floats, vectors and rectangles; the sources' rules checked |
+| v0.5.0 | Fuzzers for PNG and QOA files; the names in the documents checked |

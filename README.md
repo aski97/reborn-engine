@@ -19,10 +19,10 @@ To build a game an agent needs more than functions to call:
 It is at an early stage, and it grows step by step with its own games. It is also a learning
 project: no external libraries, except where writing them makes no sense (e.g. the Vulkan loader).
 
-| Blink | Orbit |
-|---|---|
-| [![Blink: a square to click, a trap, a gold bonus](games/blink/tests/replay/bonuses.png)](games/blink/README.md) | [![Orbit: three balls inside the ring, the arc, a star](games/orbit/tests/replay/balls.png)](games/orbit/README.md) |
-| Click the square before it vanishes | Turn the arc to keep the ball in |
+| Blink | Orbit | Seedling |
+|---|---|---|
+| [![Blink: a square to click, a trap, a gold bonus](games/blink/tests/replay/bonuses.png)](games/blink/README.md) | [![Orbit: three balls inside the ring, the arc, a star](games/orbit/tests/replay/balls.png)](games/orbit/README.md) | [![Seedling: a customer carries away a tulip, just paid for at the stall](games/seedling/tests/replay/customer_pays.png)](games/seedling/README.md) |
+| Click the square before it vanishes | Turn the arc to keep the ball in | Grow a garden, sell at the stall |
 
 To play them, nothing to build: the archives for Windows and Linux are in the
 [latest release](https://github.com/aski97/reborn-engine/releases/latest). Extract and run; the graphics
@@ -34,19 +34,26 @@ It is enough for the small games in [`games/`](games/README.md), and grows with 
 added when one of them needs it. Public functions still change from one version to the next, so it is
 too early to build a game of your own on it.
 
-- **Graphics:** a Vulkan renderer for quads, sprites, circles and arcs, rounded corners and borders;
-  a 2D camera; bitmap text.
-- **Interface:** buttons, how they are laid out and pressed; each game draws its own.
-- **Sound:** WAV files mixed on a thread of its own (WASAPI, PulseAudio).
-- **Base:** windows and input, a fixed-step loop, memory counted by what uses it, files, saves
-  that survive a power cut, JSON, threads, logs.
+- **Graphics:** a Vulkan renderer for sprites and animations from PNG sheets, circles and arcs, rounded
+  corners and borders, many shapes in one draw call; a 2D camera that zooms and follows; text in
+  fonts drawn by the game.
+- **Interface:** buttons, check boxes, sliders, panels that scroll, by mouse and keyboard; each game
+  draws its own.
+- **Sound:** effects and music (WAV, QOA) mixed on a thread of its own, with groups of volumes and
+  fades (WASAPI, PulseAudio).
+- **Base:** windows, fullscreen and input, a fixed-step loop, the game's files loaded once, memory
+  counted by what uses it, saves that survive a power cut and do not stop the game, JSON, threads,
+  logs.
+- **Modules,** for the games that want them: maps made with [Tiled](https://www.mapeditor.org/), texts
+  in several languages.
 - **For agents and tests:** commands to a running game, injected input, screen captures, recorded
   sessions played again and compared.
 - **For players:** one archive per game, to extract and run.
 
 Each feature has [its page](docs/features/README.md), and a hall of the
-[sandbox](docs/features/sandbox.md) shows most of them at work. What comes next is in the
-[roadmap](TODO.md), what changed in the [changelog](CHANGELOG.md).
+[sandbox](docs/features/sandbox.md) shows most of them at work. Every public function is in the
+[API reference](https://aski97.github.io/reborn-engine/), made from the headers. What comes next is in
+the [roadmap](TODO.md), what changed in the [changelog](CHANGELOG.md).
 
 ## Requirements
 
@@ -96,6 +103,7 @@ cmake --build --preset debug
 ./build/debug/bin/sandbox             # the engine's features, hall by hall
 ./build/debug/bin/blink               # the games: see games/README.md
 ./build/debug/bin/orbit
+./build/debug/bin/seedling
 ```
 
 Presets: `debug`, `release`, `debug-asan`. Details in [docs/features/build-system.md](docs/features/build-system.md).
@@ -152,8 +160,8 @@ Each `ctest` run also writes a JUnit report to `build/<preset>/junit.xml`.
 
 To add a test, create it under `tests/` at the same path as the code in `engine/src/` (e.g.
 `tests/core/memory/test_arena.c`), list it in `reborn_add_test_executable(reborn_tests ...)` in
-`tests/CMakeLists.txt`, and rebuild. Each game has its own tests (`blink_tests`, `orbit_tests`), run
-by the same `ctest`. Macros and design:
+`tests/CMakeLists.txt`, and rebuild. Each game and each module has its own tests (`blink_tests`,
+`reborn_tilemap_tests`), run by the same `ctest`. Macros and design:
 [docs/features/unit-testing.md](docs/features/unit-testing.md).
 
 ## Layout
@@ -161,9 +169,10 @@ by the same `ctest`. Macros and design:
 ```
 engine/include/reborn/   public API   → #include <reborn/...>
 engine/src/              implementation
+modules/                 what a game asks for when it needs it: tile maps, localization
 sandbox/                 the engine's showcase, hall by hall
 games/                   our games, one folder each
-tools/                   programs that work with the games (reborn-cmd)
+tools/                   programs beside the games: reborn-cmd (commands), reborn-qoa (music files)
 tests/                   unit tests (mirrors engine/src/) and the rb_test framework
 cmake/                   CMake modules
 docker/, scripts/        development tooling, not needed to build

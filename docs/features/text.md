@@ -5,12 +5,13 @@
 | **Status** | In progress |
 | **Since** | v0.2.0 (2026-11-24) |
 | **Code** | `engine/include/reborn/text/text.h`, `engine/src/text/text.c`, `engine/src/core/utf8.c` |
-| **ADRs** | [0021](../adr/0021-text-rendering.md), [0031](../adr/0031-hud-scale-and-clamp.md) |
+| **ADRs** | [0021](../adr/0021-text-rendering.md), [0031](../adr/0031-hud-scale-and-clamp.md), [0079](../adr/0079-interface-layout.md), [0088](../adr/0088-text-wrapped-to-a-width.md) |
 
 ## Summary
 [Strings](strings.md) drawn with a font (see [Fonts](font.md)): measured before drawing, aligned to
-a point, on several lines, at a size in the current space (window pixels or world units). UTF-8
-input. A HUD in window pixels gets the whole-number scale that keeps bitmap text sharp.
+a point, on several lines, wrapped or cut to a width, at a size in the current space (window pixels or
+world units). UTF-8 input. A HUD in window pixels gets the whole-number scale that keeps bitmap text
+sharp.
 
 ## API
 ```c
@@ -23,6 +24,10 @@ rb_text_style hud = {.font = font, .size = 32, .color = white};
 rb_text_draw(renderer, 24, 24, &hud, score);                        /* top left at (24, 24) */
 
 rb_vec2 size = rb_text_measure(&title, RB_STRING("GAME OVER"));     /* 288 x 32: a panel behind it */
+
+/* A paragraph in a box, and a name cut to the room it has. */
+rb_text_draw(renderer, box.x, box.y, &hud, rb_text_wrap(frame, &hud, description, box.width, NULL));
+rb_text_draw(renderer, box.x, box.y, &hud, rb_text_fit(&hud, name, box.width));
 
 f32 unit = rb_text_pixel_scale(target.y, 180.0f);                   /* 5 in a window 900 pixels high */
 rb_text_style line = {.font = font, .size = 8.0f * unit, .color = white};
@@ -41,11 +46,16 @@ rb_text_style line = {.font = font, .size = 8.0f * unit, .color = white};
   An empty string is one empty line.
 - **Measuring:** `rb_text_measure` → `{widest line, block height}`; height is
   `n * (ascent + descent) + (n - 1) * line_gap`, scaled, for `n` lines. Callable anywhere.
+- **Wrapping:** `rb_text_wrap` gives the text with a `\n` wherever a line would get wider than the
+  room, in the arena it is given; it is then drawn and measured as any other. Words part at spaces;
+  one wider than the room is broken, left to stick out or cut with "..."
+  (`rb_text_wrap_desc.long_word`). The game keeps the original: another width breaks it elsewhere.
+- **Cutting:** `rb_text_fit` gives the beginning of a text that fits in a width, with no copy.
 - **UTF-8:** decoded; a character the font lacks, or a broken sequence (lone continuation byte,
   truncated sequence, overlong form, surrogate, beyond U+10FFFF), shows the missing glyph once.
   Only `\n` is special: tabs and other control characters are glyphs.
-- **Drawing:** one `rb_renderer_draw_sprite` per visible glyph, only inside `render`.
-  Nothing is allocated or kept.
+- **Drawing:** one `rb_renderer_draw_sprite` per visible glyph, only inside `render`; a whole text is
+  one draw call. Nothing is kept.
 - **Sharpness:** bitmap text is sharp in pixels at a whole multiple of the font's height from a
   whole-pixel anchor; at other sizes (or through a camera at fractional pixel ratios) its pixels
   turn uneven. The caller chooses the size.
@@ -53,7 +63,7 @@ rb_text_style line = {.font = font, .size = 8.0f * unit, .color = white};
   HUD in window pixels: `floor(pixel_height / design_height)`, at least 1 (also for 0, negative or
   NaN heights). With 180 (Blink, Orbit): x4 at 720, x5 at 900, x6 at 1080, x12 at 2160; 1079 is
   still x5. `design_height` must be above 0 (`RB_ASSERT`).
-- Not supported: word wrapping, kerning, per-character colors, right-to-left scripts, shaping.
+- Not supported: kerning, per-character colors, right-to-left scripts, shaping.
 
 ## Design
 ```mermaid
@@ -83,3 +93,4 @@ flowchart LR
 | v0.2.0 | Drawing, measuring, alignment, lines, UTF-8 |
 | v0.3.0 | `rb_text_pixel_scale` |
 | v0.4.0 | Texts are `rb_string`, composed in the frame arena; `RB_TEXT_ALIGN_`: new names |
+| v0.5.0 | Text wrapped to a width, or cut to it |

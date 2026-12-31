@@ -205,3 +205,4 @@ gets the same address again.
 | v0.3.0 | Tags for files, threads, audio and commands |
 | v0.3.2 | A tag for JSON |
 | v0.4.0 | `rb_arena_init`, `rb_arena_deinit`: new names |
+| v0.5.0 | Tags for the asset manager and the modules |

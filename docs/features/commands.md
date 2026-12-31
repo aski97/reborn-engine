@@ -4,8 +4,8 @@
 |---|---|
 | **Status** | In progress |
 | **Since** | v0.2.0 (2026-11-24) |
-| **Code** | `engine/include/reborn/command/command.h`, `engine/src/command/`, `engine/src/app/app_commands.c`, `engine/src/app/app_input.c`, `engine/src/app/app_screen.c`, `engine/src/app/app_stats.c`, `engine/src/core/os/*/…_socket.c`, `tools/reborn-cmd/` |
-| **ADRs** | [0022](../adr/0022-command-system.md), [0023](../adr/0023-input-injection.md), [0024](../adr/0024-screen-capture-and-png.md), [0025](../adr/0025-frame-statistics.md), [0038](../adr/0038-hash-map-and-name-hashes.md), [0064](../adr/0064-replies-written-in-json.md) |
+| **Code** | `engine/include/reborn/command/command.h`, `engine/src/command/`, `engine/src/app/app_commands.c` and each group's file beside it (`app_input.c`, `app_audio.c`...), `engine/src/core/os/*/…_socket.c`, `tools/reborn-cmd/` |
+| **ADRs** | [0022](../adr/0022-command-system.md), [0023](../adr/0023-input-injection.md), [0024](../adr/0024-screen-capture-and-png.md), [0025](../adr/0025-frame-statistics.md), [0038](../adr/0038-hash-map-and-name-hashes.md), [0064](../adr/0064-replies-written-in-json.md), [0096](../adr/0096-the-windows-size-by-command.md), [0097](../adr/0097-waiting-from-a-connection.md), [0098](../adr/0098-captures-written-by-a-thread.md) |
 
 ## Summary
 Named actions with arguments (`step 10`, `blink.state`), each answering with one JSON line. They
@@ -58,6 +58,8 @@ was written. Pause state: `rb_app_is_paused`, `rb_app_get_step_index`.
 - **When:** once per frame, before its steps, on the main thread. A script runs its lines until a
   `wait`, its end or a quit; the server runs every complete line received. At the script's end the
   game keeps running.
+- **Replies that come later:** from a connection, `wait` and `screen.capture` answer when they are
+  over, and the lines after them wait their turn; the game goes on meanwhile.
 - **Line:** words split by spaces and tabs, `"..."` groups words (`\"` and `\\` inside), a word
   starting with `#` starts a comment. Empty lines and comments get no reply. At most 1023 bytes,
   its ending not counted, and 16 words; a line ends at `\n` (a `\r` before it is dropped).
@@ -73,7 +75,7 @@ was written. Pause state: `rb_app_is_paused`, `rb_app_get_step_index`.
 - **Engine commands:** [below](#engine-commands), in every game.
 - **Names:** the commands that drive the run, and `stats`, which reports on it, have none
   (`help`, `step`...); every other engine command lives in its subsystem's group (`input.*`,
-  `screen.*`, `memory.*`, `renderer.*`); game commands carry the game's prefix.
+  `window.*`, `renderer.*`...); game commands carry the game's prefix.
 - **Game commands:** registered in `init`, a table at once with `rb_app_register_commands` (all or
   none) or one with `rb_app_register_command`; names lowercase with the game's prefix
   (`blink.state`). At most 64 commands in all. Each game's README lists its own. The sandbox's are
@@ -92,7 +94,8 @@ was written. Pause state: `rb_app_is_paused`, `rb_app_get_step_index`.
 | `resume` | starts the updates again | `step` |
 | `step [count]` | pauses, then runs `count` steps (1 by default, at most 100000) at once | `ran`, `step` |
 | `quit` | ends the run | — |
-| `wait <steps>` | scripts only: runs the next line after this many steps; refused while paused | `until_step` |
+| `wait <steps>` | runs the next line after this many steps, while the game plays; from a connection it replies then, and 1800 steps are the most; refused while paused | `until_step`; from a connection, `step` |
+| `assets.list` | the game's files loaded ([assets.md](assets.md)) | `count`, `assets` (each: `path`, `kind`, `filter` of a texture, `bytes`, `requests`) |
 | `input.key <key> <down\|up>` | presses or releases a key in the next step | `step` |
 | `input.tap <key>` | presses a key in the next step, releases it in the one after | `step`, `release_step` |
 | `input.button <button> <down\|up> [<x> <y>]` | presses or releases a mouse button in the next step, at a point if given | `step` |
@@ -103,17 +106,20 @@ was written. Pause state: `rb_app_is_paused`, `rb_app_get_step_index`.
 | `input.sampling [late\|early]` | reads the input after the frame's waits (late, the default) or before them, to compare; no argument: as now | `sampling` |
 | `input.state` | what the engine sees | `keys` and `buttons` down (`real` or `injected`), `mouse` (`x`, `y`, `in_window`), `real`, `waiting`, `next_step` |
 | `screen.capture [path]` | renders a frame now and saves it as PNG (`screenshot-<frame>.png` by default) | `path`, `width`, `height`, `bytes`, `frame`, `step` |
-| `stats` | frame statistics of the last second | `seconds`, `frames`, `steps`, `fps`, `steps_per_second`, `frame_ms` (`avg`, `p99`, `max`), `work_ms`, `update_ms`, `render_ms`, `input_age_ms` (`avg`, `max`) |
+| `stats` | frame statistics of the last second | `seconds`, `frames`, `steps`, `fps`, `steps_per_second`, `frame_ms` (`avg`, `p99`, `max`), `work_ms`, `update_ms`, `render_ms`, `input_age_ms` (`avg`, `max`), `draws`, `batches` (of the last frame) |
 | `memory.stats` | memory by tag, the arenas, the process | `tags` (name → `live`, `peak`, `blocks`), `arenas` (`persistent`, `frame` → `used`, `peak`, `committed`, `reserved`), `process` (`resident`, `peak_resident`) |
 | `thread.stats` | the threads alive (not the main thread) | `count`, `threads` (each: `id`, `name`, `running`, `log` (`queued`, `capacity`, `dropped`), `log_call_us` (`calls`, `last`, `avg`, `max`)) |
-| `audio.state` | what plays and how well | `backend`, `device`, `sample_rate`, `channels`, `buffer_frames`, `buffer_ms`, `frames`, `writes`, `underruns`, `longest_gap_ms`, `devices_lost`, `retrying`, `peak`, `tone_hz`, `sounds`, `voices`, `voices_taken`, `voices_dropped`, `commands_dropped`, `clipped`, `volume_db` |
-| `audio.sounds` | the sounds alive | `count`, `sounds` (each: `id`, `name`, `frames`, `seconds`, `channels`; loaded from a file: `source_rate`, `source_bits`, `source_float`) |
+| `audio.state` | what plays and how well | `backend`, `device`, `sample_rate`, `channels`, `buffer_frames`, `buffer_ms`, `frames`, `writes`, `underruns`, `longest_gap_ms`, `devices_lost`, `retrying`, `peak`, `tone_hz`, `sounds`, `voices`, `voices_taken`, `voices_dropped`, `commands_dropped`, `clipped`, `volume_db`, `group_volumes_db` |
+| `audio.voices` | the sounds playing | `count`, `voices` (each: `sound`, `name`, `at_seconds`, `seconds`, `loop`, `group`, `volume_db`, where a fade has brought it) |
+| `audio.sounds` | the sounds alive | `count`, `sounds` (each: `id`, `name`, `frames`, `seconds`, `channels`, `bytes`; loaded from a file: `source_rate`, `source_bits`, `source_float`, `source_qoa`) |
 | `audio.capture [path] [seconds]` | saves the last seconds played (5, at most 10) as a 32-bit float WAV, by default `capture-<frame>.wav` | `path`, `frames`, `seconds`, `peak`, `bytes`, `frame`, `step` |
 | `audio.volume <db>` | sets the master volume: 0 as recorded, -80 silent, at most +12 | `volume_db` |
 | `audio.tone <hz\|off>` | plays the test tone, a sine (20..20000 Hz), or stops it | `tone_hz` |
 | `audio.stall <ms>` | the audio thread sleeps once (at most 1000 ms): an underrun when longer than the buffer | `stall_ms` |
-| `renderer.info` | what the renderer runs on | `backend` (`vulkan`, `null`), `gpu` (`name`, `type`), `present_mode`, `vsync` (`on`, `off`), `swapchain` (`width`, `height`, `images`), `validation` (`enabled`, `errors`, `warnings`) |
+| `renderer.info` | what the renderer runs on | `backend` (`vulkan`, `null`), `gpu` (`name`, `type`), `present_mode`, `vsync` (`on`, `off`), `swapchain` (`width`, `height`, `images`), `textures` and `buffers` (`count`, `bytes`), `validation` (`enabled`, `errors`, `warnings`) |
 | `renderer.vsync [on\|off]` | asks for vsync on or off; the swapchain follows at the next frame; no argument: as now | `vsync`, `present_mode` (still the old one right after a change) |
+| `window.fullscreen [on\|off]` | gives the window the whole monitor, or its place back; no argument: as now. On Linux it follows some steps later | `fullscreen`, `width`, `height` |
+| `window.size [<width> <height>]` | the window's size in pixels, without its borders: to see a game in a small window. The system may give another; on Linux it follows some steps later | `fullscreen`, `width`, `height` |
 
 - **Keys** are named as `rb_key_name` spells them, any case, `_` for a space (`space`, `a`, `f1`,
   `left_ctrl`, `keypad_1`); **buttons** `left`, `right`, `middle`, `x1`, `x2`; **positions** in
@@ -125,7 +131,8 @@ was written. Pause state: `rb_app_is_paused`, `rb_app_get_step_index`.
   the window is minimized.
 
 More on each group: [input](input.md), [screen](screen-capture.md), [stats and
-memory](statistics.md), [threads](threads.md), [audio](audio.md), [renderer](renderer.md).
+memory](statistics.md), [threads](threads.md), [audio](audio.md), [renderer](renderer.md),
+[window](platform.md).
 
 ## Design
 ```mermaid
@@ -155,3 +162,4 @@ flowchart LR
 | v0.3.0 | `audio.*`, `thread.stats`, `renderer.vsync`, `input.sampling`; `rb_app_register_commands`, `rb_command_arg_choice` |
 | v0.3.2 | Replies written by the engine's JSON writer |
 | v0.4.0 | `rb_command_reply_get_json`; lists are arrays; `renderer.info` says the backend |
+| v0.5.0 | `wait` from a connection; `window.fullscreen`, `window.size`, `assets.list`, `audio.voices`; a capture from a connection does not stop the game |

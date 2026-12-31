@@ -28,6 +28,11 @@ Space, Enter             play; a new game after the game over
 P, Esc, the pause button pause and resume
 L, C                     the legend and the credits, on the title
 Esc                      back to the menu, from them and at game over
+Arrows, Enter            choose and press a button, in the menus
+F11                      full screen, and back
+
+The settings, on the title and in the pause, have the volume, the shake,
+vsync and full screen.
 
 The game pauses by itself when its window loses the focus.
 
@@ -43,7 +48,8 @@ Linux:   x86-64 with glibc 2.35 or newer (Ubuntu 22.04, Debian 12,
          Fedora 36 or later); X11, or Wayland with XWayland; PulseAudio
          or PipeWire for the sounds (without them the game is silent).
 
-Your best score (save.json) and the game's log are kept here:
+Your best score (save.json), the settings (settings.json) and the game's
+log are kept here:
 
 Windows: %APPDATA%\reborn\orbit\
 Linux:   ~/.local/share/reborn/orbit/

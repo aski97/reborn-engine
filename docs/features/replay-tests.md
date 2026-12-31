@@ -38,27 +38,30 @@ Recording a game's session again, when changed rules leave the old one covering 
 3. Save the lines as `session.txt`, run `linux-build`, look at the images and copy the results.
 
 A new game gets `tests/replay/session.txt`; `reborn_add_game` adds the test. The first run fails and
-leaves the files to copy.
+leaves the files to copy. Two folders beside it, when they are needed:
+- `assets/`: files that take the place of the game's own for the session, as Seedling's numbers: a
+  game being tuned then keeps its reference.
+- `saves/`: what the player's folder holds from the start, as a save of an earlier version.
 
 ## Spec
 - One test per game and one for the sandbox, `<name>_replay.session`, in the Linux container only
   (`scripts/linux-build`, the CI), in the three presets.
-- State and save, for the games that write one: every field, numbers exactly. Captures: each color
-  channel within 2 of 255.
+- State, saves and settings, for the games that write them: every field, numbers exactly. Captures:
+  each color channel within 2 of 255.
 - A difference is reported as `replies.jsonl:29 "blink.state": result.square.side: expected
   1.3444703, got 1.3532122`, or `star.png: 2400 pixels differ, from (776, 36) to (1179, 148)...`:
   at most 20, then how many more.
 - The sandbox's session goes through every hall, with its keys and clicks: the engine's parts no
   game uses. No image of the audio device's hall, which shows measured times: there only the replies
   are compared, and `debug-asan` watches the memory.
-- Not covered: sounds, the pace of real time (the gallery's flights, the overlay), a save from an
-  earlier run, other systems.
+- Not covered: sounds, the pace of real time (the gallery's flights, the overlay), other systems.
 
 ## Design
 
 ```mermaid
 flowchart LR
-    S["session.txt<br/>(commands)"] --> G["the game<br/>--script, lavapipe"]
+    S["session.txt<br/>(commands)"] --> G["a copy of the game<br/>--script, lavapipe"]
+    A["assets/, saves/<br/>if there are"] --> G
     G --> R["results<br/>replies.jsonl, the save, *.png"]
     R --> C["reborn_replay_check"]
     REF["reference<br/>the game's tests/replay/"] --> C
@@ -74,3 +77,4 @@ steps, not the clock, and any random numbers come from a seed in the session.
 | Version | What it brought |
 |---|---|
 | v0.4.0 | Blink, Orbit and the sandbox |
+| v0.5.0 | Seedling; files and saves of a session's own |

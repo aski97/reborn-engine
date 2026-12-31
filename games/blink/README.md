@@ -14,11 +14,14 @@ To build it, its folder of saves and logs, its package: [Games](../README.md#bui
 | Input | Action |
 |---|---|
 | PLAY or Space, title screen | First game, after READY |
-| SHOP or S, LEGEND or L, CREDITS or C, title screen | That page; BACK, Esc or the same key again, to the menu |
+| SHOP or S, LEGEND or L, SETTINGS, CREDITS or C, title screen | That page; BACK, Esc or the same key again, to the menu |
+| Arrows, then Enter or Space, on the title, its pages and the pause | Choose a button, press it; on a slider, left and right move it |
 | An item's button, shop | BUY: the item, for its price; ON or OFF, once owned: switches it |
 | Left click on a target | Its points, times the multiplier; on the solid square, the next one appears at once |
 | The pause button (top right) or Esc, in a game | Pause: time stops, the field hides |
 | RESUME or Esc, paused | READY for 0.6 s, then the game goes on |
+| SETTINGS, paused | The same page as the title's; BACK or Esc, to the pause |
+| F11, anywhere | Full screen, and back |
 | The window losing its focus or minimized, in a game | Pause |
 | Space, game over | New game |
 | Left click, game over | New game, one second after the game over |
@@ -103,10 +106,13 @@ What each target does, as the game's own legend shows it; the numbers are below:
 
 ## On screen and in the speakers
 
-- **Title screen:** "BLINK" made of squares over four buttons: PLAY, SHOP (below), LEGEND (every
-  kind drawn and animated as in play, at their sizes against each other, with what each does) and
-  CREDITS (the sounds' authors, the font, the engine); a button brightens under the mouse. A click
-  beside them does nothing. Shown at launch, and again from the game over's MENU.
+- **Title screen:** "BLINK" made of squares over five buttons: PLAY, SHOP (above), LEGEND (every
+  kind drawn and animated as in play, at their sizes against each other, with what each does),
+  SETTINGS and CREDITS (the sounds' authors, the font, the engine); the button with the focus, of the
+  mouse or of the keys, brightens. A click beside them does nothing. Shown at launch, and again from
+  the game over's MENU.
+- **Settings:** the volume (100 as recorded, 50 about half as loud), the camera's shake (0 none), vsync
+  and full screen. Each changes at once, the volume with a sound to hear it by.
 - **Feedback:** a hit flashes the target, whose outline grows and fades, and its points rise from it
   ("+2", in its color); the hit that raises the multiplier shows the new one above it, larger, in
   yellow. A bomb's ring grows out to its radius, a clear's over the whole field; a click on nothing
@@ -131,7 +137,8 @@ What each target does, as the game's own legend shows it; the numbers are below:
   life left`, `Slow time: 4.0 s at 50%`, `Level 3: score 52`, `Game over: score 4, best 4 (new
   best)`, `Coins: +5, 45 in all`); the shop's (`Bought hourglass: 40 coins, 60 left`, `Switched
   hourglass off`); the save read at launch (`Save: best 87, 12 coins, from "save.json"`, or `Save:
-  no "save.json" yet, a first run`) and each write (`Save: best 92, 21 coins, in "save.json"`). At
+  no "save.json" yet, a first run`) and each write (`Save: best 92, 21 coins, in "save.json"`); the
+  settings (`Settings: volume 80, vsync on, fullscreen off, shake 100, in "settings.json"`). At
   debug level, only in `blink.log.jsonl`: each square's time to reach it, against its distance
   (`Reached in 0.62 s, 5.30 away (2.13 bits)`), what checks the curve; each click on nothing with
   its distance from the nearest target; each hit the grace allowed; each bonus that vanished.
@@ -159,13 +166,29 @@ nothing), and in the shop at each purchase or switch. A missing file is a first 
 missing (a save from before the shop has no coins and owns nothing); a file that cannot be read is
 logged, the game starts from nothing and replaces it at the next write.
 
+The settings are in `settings.json` beside it, written when their page closes, or at once for an F11
+pressed elsewhere:
+
+```json
+{
+  "version": 1,
+  "volume": 100,
+  "vsync": true,
+  "fullscreen": false,
+  "shake": 100
+}
+```
+
+These are the defaults, also for a key missing or a file that cannot be read (logged). Both files are
+written in the background: the game does not wait for the disk.
+
 ## Commands
 
 Blink adds two commands to the engine's ([commands.md](../../docs/features/commands.md)):
 
 | Command | Reply |
 |---|---|
-| `blink.state` | `phase` (`title`, `ready`, `playing`, `level`, `game_over`), `page` (the title's: `menu`, `shop`, `legend`, `credits`), `paused`, `resume_wait` (seconds of READY left after a resume, 0 while waiting for one), `widgets`, the buttons on screen by label (`pause` for the pause button, the item's name for the shop's) with their `label`, `disabled` (a press does nothing now) and window pixels (`x`, `y`, `width`, `height`, `center_x`, `center_y`), `score`, `lives`, `max_lives`, `best` (of every run, from the save), `new_best` (the game just over beat it), `coins`, `earned` (by the game just over), `items` by name (`status`: `locked`, `too_dear`, `for_sale`, `on`, `off`; `price`), `level`, `combo`, `multiplier`, `phase_time`, `slow_left` (seconds of slow time left); `square` while playing (the next that costs a life: the chain's, or the wave's running out first) and `targets`, a list of them all, the topmost last: `id` (its spawn number), `kind` (`chain`, `wave`, `swarm`, `gold`, `trap`, `bomb`, `heart`, `clear`, `hourglass`), center `x`, `y` and `side` in world units, `remaining` seconds, and `pixels` (`x`, `y`, `width`, `height`, `center_x`, `center_y`) in window pixels |
+| `blink.state` | `phase` (`title`, `ready`, `playing`, `level`, `game_over`), `page` (the title's: `menu`, `shop`, `legend`, `settings`, `credits`; the pause's: `menu`, `settings`), `paused`, `resume_wait` (seconds of READY left after a resume, 0 while waiting for one), `focused`, the name of the widget with the focus, `widgets`, those on screen by name (a button's label, `pause` for the pause button, the item's name for the shop's, the setting's for the settings') with their `label`, `disabled` (a press does nothing now), `checked` or `value`, `min`, `max`, `step`, `thumb_width`, and window pixels (`x`, `y`, `width`, `height`, `center_x`, `center_y`), `settings` as in their file, `score`, `lives`, `max_lives`, `best` (of every run, from the save), `new_best` (the game just over beat it), `coins`, `earned` (by the game just over), `items` by name (`status`: `locked`, `too_dear`, `for_sale`, `on`, `off`; `price`), `level`, `combo`, `multiplier`, `phase_time`, `slow_left` (seconds of slow time left); `square` while playing (the next that costs a life: the chain's, or the wave's running out first) and `targets`, a list of them all, the topmost last: `id` (its spawn number), `kind` (`chain`, `wave`, `swarm`, `gold`, `trap`, `bomb`, `heart`, `clear`, `hourglass`), center `x`, `y` and `side` in world units, `remaining` seconds, and `pixels` (`x`, `y`, `width`, `height`, `center_x`, `center_y`) in window pixels |
 | `blink.restart <seed> [level]` | `seed`, `level`. Back to the title, a new session from that seed; its games begin at that level (default 1). The best score, the coins and the items stay |
 
 Positions, colors and bonuses come from one random number generator, seeded with the number the
@@ -188,22 +211,21 @@ An agent plays it with injected input: paused, the targets wait, and a click at 
 | File | Layer |
 |---|---|
 | `src/blink_rules.c` | Rules: state (the targets, in spawn order), tuning (`BLINK_DEFAULT_TUNING`, a block per kind and per item), `blink_start`, `blink_step(actions, dt)` → the step's events, in order, with where they happened; `blink_chain`, `blink_target_rect`, `blink_multiplier`, `blink_max_lives`, `blink_get_item_status` |
-| `src/blink_input.c` | Input: the buttons each state shows, laid out in window pixels (`blink_input_buttons`, the view draws the same list: the shop's labels and disabled ones from the rules), as widgets of the engine's; left press → that button's action, or a click in world units; Space → start, Esc → pause or resume (back to the menu from a page or the game over), S, L and C → the title's pages, focus lost or minimized → pause |
-| `src/blink_sound.c` | Sound: per step, the events choose the sounds to play (`blink_sound_cues`, each sound once a step at most); the WAV files loaded at init and played through the engine |
+| `src/blink_input.c` | Input: the widgets each state shows, laid out in window pixels (`blink_input_buttons`, the view draws the same list: the shop's labels and disabled ones from the rules), as the engine's; left press → that button's action, or a click in world units; Space → start, Esc → pause or resume (back from a page or the game over), S, L and C → the title's pages, focus lost or minimized → pause; a setting's widget and F11 → the settings |
+| `src/blink_sound.c` | Sound: per step, the events choose the sounds to play (`blink_sound_cues`, each sound once a step at most); the WAV files, from the asset manager, played through the engine |
 | `src/blink_save.c` | Save: the progress (`blink_progress`, what outlives a session: the best score, the coins, the items owned) to a JSON document and back (`blink_save_write`, `blink_save_read`), the events that ask for a write (`blink_save_wanted`); `save.json` read at launch and written when asked (`blink_save_load`, `blink_save_store`) |
-| `src/blink_view.c` | View: field, effects and targets (each kind by its shape) in world units; title, READY, LEVEL, HUD and game over in window pixels; per step, the events start effects (`blink_view`) and log a line each; the window icon |
-| `src/blink_game.c` | Glue: the engine callbacks; the save loaded in `init`, before the rules start; actions gathered by `on_event`, used by the next `update`, whose events go to the view, the sound and the save layers; the icon drawn in `configure`; the builtin font created in `init`, destroyed in `shutdown`; the `blink.*` commands |
+| `src/blink_settings.c` | Settings: volume, vsync, full screen, shake (`blink_settings`) to a JSON document and back; `settings.json` read and written; the volume in decibels |
+| `src/blink_view.c` | View: field, effects and targets (each kind by its shape) in world units; title, READY, LEVEL, HUD and game over in window pixels; per step, the events start effects (`blink_view`) and log a line each |
+| `src/blink_game.c` | Glue: the engine callbacks; the save and the settings loaded in `init`, before the rules start; actions gathered by `on_event`, used by the next `update`, whose events go to the view, the sound and the save layers; the settings applied as they change; the builtin font created in `init`, destroyed in `shutdown`; the `blink.*` commands |
 | `src/main.c` | Entry point |
 
 The field is 16x9 world units through a 2D camera: the whole field is always visible, with bars when
-the window's aspect differs. The window icon (a dark rounded tile with an orange square) is drawn in
-code at 16, 32 and 64 pixels and given to the window at creation. The same picture is in `icon/`,
-for the executable and the Linux menu.
+the window's aspect differs.
 
 ## Tests
 
-`tests/` checks the rules, the input, the choice of the sounds, the save's document, the effects and
-the icon, without a window, an audio device or a file; `tests/replay/` is the recorded session
+`tests/` checks the rules, the input, the choice of the sounds, the save's and the settings' documents
+and the effects, without a window, an audio device or a file; `tests/replay/` is the recorded session
 ([replay tests](../../docs/features/replay-tests.md)).
 
 ```sh

@@ -1,8 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 560" role="img" aria-labelledby="title desc">
   <title id="title">The engine's layers</title>
-  <desc id="desc">From the top: app; ui; text and command; renderer and audio; platform; image; core.
-    Each uses only those below it, and two on the same row do not use each other. The game may call
-    any of them.</desc>
+  <desc id="desc">From the top: app; ui and asset; text and command; renderer and audio; platform; image;
+    core. Each uses only those below it, and two on the same row do not use each other. The game may
+    call any of them, and so may the modules it asks for, tile maps and localization, which are
+    outside the engine.</desc>
   <style>
     :root {
       --bg: #ffffff; --ink: #1f2328; --muted: #59636e; --line: #d1d9e0;
@@ -37,8 +38,10 @@
   <rect x="0.5" y="0.5" width="999" height="559" rx="10" fill="var(--bg)" stroke="var(--line)"/>
 
   <!-- How to read it -->
-  <rect class="game" x="130" y="20" width="850" height="34" rx="6"/>
-  <text class="mid" x="555" y="42">The game calls any layer, and is called by <tspan font-family="ui-monospace, Consolas, monospace">app</tspan></text>
+  <rect class="game" x="130" y="20" width="421" height="34" rx="6"/>
+  <text class="mid" x="340" y="42">The game calls any layer, and is called by <tspan font-family="ui-monospace, Consolas, monospace">app</tspan></text>
+  <rect class="engine" x="559" y="20" width="421" height="34" rx="6" stroke-dasharray="5 4"/>
+  <text class="mid" x="769" y="42">Its modules, if it wants them: tile maps, localization</text>
   <path class="arrow" d="M106 76 V492"/>
   <text class="note" x="20" y="270">each uses</text>
   <text class="note" x="20" y="288">only those</text>
@@ -49,9 +52,12 @@
   <text class="name" x="146" y="100">app</text>
   <text x="250" y="100">The game loop: starts the systems, calls the game, stops them</text>
 
-  <rect class="engine" x="130" y="130" width="850" height="54" rx="6"/>
-  <text class="name" x="146" y="162">ui</text>
-  <text x="250" y="162">Buttons: how they are laid out and pressed; each game draws its own</text>
+  <rect class="engine" x="130" y="130" width="421" height="54" rx="6"/>
+  <text class="name" x="146" y="153">ui</text>
+  <text x="146" y="173">Widgets: where they are, what a press does</text>
+  <rect class="engine" x="559" y="130" width="421" height="54" rx="6"/>
+  <text class="name" x="575" y="153">asset</text>
+  <text x="575" y="173">The game's images, sounds, fonts, loaded once</text>
 
   <rect class="engine" x="130" y="192" width="421" height="62" rx="6"/>
   <text class="name" x="146" y="218">text</text>
@@ -79,7 +85,7 @@
 
   <rect class="engine" x="130" y="394" width="850" height="54" rx="6"/>
   <text class="name" x="146" y="426">image</text>
-  <text x="250" y="426">Pixels in memory, written as PNG</text>
+  <text x="250" y="426">Pixels in memory, read and written as PNG</text>
 
   <rect class="engine" x="130" y="456" width="850" height="54" rx="6"/>
   <text class="name" x="146" y="488">core</text>

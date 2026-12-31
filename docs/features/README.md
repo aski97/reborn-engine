@@ -20,7 +20,8 @@ Who reads them for the first time starts from the [architecture](../architecture
 | Renderer | [renderer.md](renderer.md) | In progress | v0.1.0 |
 | Vulkan backend | [vulkan.md](vulkan.md) | In progress | v0.1.0 |
 | 2D camera | [camera2d.md](camera2d.md) | In progress | v0.2.0 |
-| Screen capture & PNG | [screen-capture.md](screen-capture.md) | In progress | v0.2.0 |
+| Screen capture | [screen-capture.md](screen-capture.md) | In progress | v0.2.0 |
+| Images | [images.md](images.md) | In progress | v0.5.0 |
 
 ## Text and interface
 
@@ -40,8 +41,18 @@ Who reads them for the first time starts from the [architecture](../architecture
 
 | Feature | Page | Status | Since |
 |---|---|---|---|
-| Files & assets | [files.md](files.md) | In progress | v0.3.0 |
+| Assets | [assets.md](assets.md) | In progress | v0.5.0 |
+| Files | [files.md](files.md) | In progress | v0.3.0 |
 | JSON | [json.md](json.md) | In progress | v0.3.2 |
+
+## Modules
+
+What a game asks for when it needs it ([how](build-system.md#api)).
+
+| Feature | Page | Status | Since |
+|---|---|---|---|
+| Tile maps | [tilemap.md](tilemap.md) | In progress | v0.5.0 |
+| Localization | [localization.md](localization.md) | In progress | v0.5.0 |
 
 ## Base
 
