@@ -236,12 +236,12 @@ static void interface_draw_use(const seedling_art *art, const seedling_bubble *b
     rb_string        text;
     seedling_picture picture;
     if (answers) {
-        text = seedling_input_refusal_label(bubble->refusal, bubble->obstacle, texts);
+        text = seedling_input_refusal_label(state, bubble->refusal, bubble->obstacle, texts);
         picture = bubble->picture;
     } else if (use == SEEDLING_USE_LACK) {
         seedling_refusal  refusal = seedling_get_refusal(state, action);
         seedling_obstacle obstacle = seedling_front_obstacle(state);
-        text = seedling_input_refusal_label(refusal, obstacle, texts);
+        text = seedling_input_refusal_label(state, refusal, obstacle, texts);
         picture = seedling_art_refusal(state, refusal, obstacle, action.plant);
     } else if (use == SEEDLING_USE_OPEN) {
         bool shop = seedling_front_place(state) == SEEDLING_PLACE_SHOP;

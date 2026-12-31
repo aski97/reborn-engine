@@ -114,7 +114,7 @@ static void expect_words_fit(const scene *at, rb_string words, rb_rect rect) {
 
 /* The cell in front of the farmer, to be made what a test needs. */
 static seedling_cell *front(scene *at) {
-    seedling_spot spot = seedling_front_spot(&at->state.farmer);
+    seedling_spot spot = seedling_front_spot(&at->state);
     return &at->state.ground.cells[(u32)spot.y * at->state.ground.width + (u32)spot.x];
 }
 
@@ -162,6 +162,12 @@ static void expect_actions_fit(scene *at) {
             expect_fits(at, button->label, button->rect.width - BESIDE_ROW_TEXT);
         }
     }
+    *front(at) = (seedling_cell){.place = SEEDLING_PLACE_MEADOW, .wild = true};
+    expect_fits(at,
+                seedling_input_label(&at->state, (seedling_action){.type = SEEDLING_ACTION_GATHER},
+                                     &at->texts),
+                USE_TEXT_WIDTH);
+    *front(at) = (seedling_cell){0};
     const seedling_action others[] = {{.type = SEEDLING_ACTION_WATER},
                                       {.type = SEEDLING_ACTION_GATHER}};
     for (u32 i = 0; i < RB_ARRAY_COUNT(others); ++i) {
@@ -174,10 +180,14 @@ static void expect_refusals_fit(scene *at) {
     for (u32 i = SEEDLING_REFUSAL_NONE + 1; i < SEEDLING_REFUSAL_COUNT; ++i) {
         for (u32 obstacle = SEEDLING_OBSTACLE_TREE; obstacle < SEEDLING_OBSTACLE_COUNT;
              ++obstacle) {
-            expect_fits(at,
-                        seedling_input_refusal_label((seedling_refusal)i,
-                                                     (seedling_obstacle)obstacle, &at->texts),
-                        USE_TEXT_WIDTH);
+            for (u32 level = 0; level < 2; ++level) { /* no tool, then the first */
+                at->state.tools[SEEDLING_TOOL_AXE] = level;
+                at->state.tools[SEEDLING_TOOL_PICKAXE] = level;
+                expect_fits(at,
+                            seedling_input_refusal_label(&at->state, (seedling_refusal)i,
+                                                         (seedling_obstacle)obstacle, &at->texts),
+                            USE_TEXT_WIDTH);
+            }
         }
     }
     for (u32 id = 0; id < 10; ++id) {

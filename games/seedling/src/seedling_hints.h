@@ -7,8 +7,9 @@
  * What the farmer says to itself, at the top of the window: what to do, where the corner and the
  * bubble only say what is missing. Some hints come when something is new, once: the first plant to
  * water, the first harvest to sell. Others when an action is refused, the first two times for each
- * reason: they come before the first kind, which wait and are told after. One leaves when what it
- * says is done, or when there was time to read it.
+ * reason: they come before the first kind, which wait and are told as soon as there was time to
+ * read them; not before a plant dying of thirst, which comes before all but the empty can. One
+ * leaves when what it says is done, or after a while.
  *
  *   seedling_hints_update(&hints, &state, &events, dt);   // once per step, after seedling_step
  *
@@ -32,6 +33,7 @@ typedef enum seedling_hint {
     SEEDLING_HINT_HARVEST, /* carried, and none on the shelves */
     SEEDLING_HINT_STALL,   /* something on the shelves, and it is closed */
     SEEDLING_HINT_SALE,
+    SEEDLING_HINT_CHOICE, /* seeds of two kinds or more: how to change the one planted */
     /* An action refused: */
     SEEDLING_HINT_TOOL,
     SEEDLING_HINT_WATER,
@@ -50,7 +52,7 @@ typedef struct seedling_hints {
 
 /*
  * One step of `dt` seconds, whose `events` are those of the rules. A hint counts as told when it
- * leaves by itself: one that gives its place to an action refused is told again later.
+ * leaves by itself: one that gives its place before is told again later.
  */
 void seedling_hints_update(seedling_hints *hints, const seedling_state *state,
                            const seedling_events *events, f32 dt);

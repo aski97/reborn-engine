@@ -51,11 +51,14 @@ static bool read_with(const char *part, const char *instead, seedling_tuning *ou
         " \"pickaxe\": 65, \"better_pickaxe\": 66, \"scythe\": 67, \"lot\": 68,"
         " \"lot_times\": 1.5, \"sprinkler\": 69, \"well\": 70},"
         " \"plants\": {\"carrot\": {\"grow_seconds\": 21, \"yield\": 2, \"start_seeds\": 22,"
-        " \"unlock_price\": 0, \"seed_price\": 25, \"price\": 23, \"wanted\": 24},"
+        " \"unlock_price\": 0, \"seed_price\": 25, \"price\": 23, \"wanted\": 24,"
+        " \"wanted_first\": 73, \"wanted_full_after\": 74},"
         " \"tulip\": {\"grow_seconds\": 31, \"yield\": 3, \"start_seeds\": 32,"
-        " \"unlock_price\": 71, \"seed_price\": 35, \"price\": 33, \"wanted\": 34},"
+        " \"unlock_price\": 71, \"seed_price\": 35, \"price\": 33, \"wanted\": 34,"
+        " \"wanted_first\": 75, \"wanted_full_after\": 76},"
         " \"pumpkin\": {\"grow_seconds\": 41, \"yield\": 4, \"start_seeds\": 0,"
-        " \"unlock_price\": 72, \"seed_price\": 45, \"price\": 43, \"wanted\": 0}}}";
+        " \"unlock_price\": 72, \"seed_price\": 45, \"price\": 43, \"wanted\": 0,"
+        " \"wanted_first\": 77, \"wanted_full_after\": 78}}}";
     const char *at = strstr(WHOLE, part);
     char        text[4096];
     if (at == NULL) {
@@ -135,6 +138,12 @@ RB_TEST(seedling_tuning, every_number_goes_to_its_place) {
     RB_EXPECT_EQ_UINT(tuning.plants[SEEDLING_PLANT_TULIP].wanted, 34);
     RB_EXPECT_EQ_UINT(tuning.plants[SEEDLING_PLANT_PUMPKIN].price, 43);
     RB_EXPECT_EQ_UINT(tuning.plants[SEEDLING_PLANT_PUMPKIN].wanted, 0);
+    RB_EXPECT_EQ_UINT(tuning.plants[SEEDLING_PLANT_CARROT].wanted_first, 73);
+    RB_EXPECT_EQ_UINT(tuning.plants[SEEDLING_PLANT_CARROT].wanted_full_after, 74);
+    RB_EXPECT_EQ_UINT(tuning.plants[SEEDLING_PLANT_TULIP].wanted_first, 75);
+    RB_EXPECT_EQ_UINT(tuning.plants[SEEDLING_PLANT_TULIP].wanted_full_after, 76);
+    RB_EXPECT_EQ_UINT(tuning.plants[SEEDLING_PLANT_PUMPKIN].wanted_first, 77);
+    RB_EXPECT_EQ_UINT(tuning.plants[SEEDLING_PLANT_PUMPKIN].wanted_full_after, 78);
 }
 
 /* No value is chosen in silence: whoever changes a number sees it change, or reads why not. */

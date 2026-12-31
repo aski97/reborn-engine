@@ -10,12 +10,15 @@
 
 /* Time to read the longest, of about 70 letters, while the garden goes on. */
 #define HINT_SECONDS 8.0f
+/* After this one of a refusal leaves its place to something new: the harvest to sell would wait for
+   as long as there is something to ask for. */
+#define HINT_REFUSED_SECONDS 4.0f
 
 #define HINT_NEW_TIMES     1u
 #define HINT_REFUSED_TIMES 2u
 
 static bool hint_is_new_thing(seedling_hint hint) {
-    return hint >= SEEDLING_HINT_KEYS && hint <= SEEDLING_HINT_SALE;
+    return hint >= SEEDLING_HINT_KEYS && hint <= SEEDLING_HINT_CHOICE;
 }
 
 static bool hint_is_to_tell(const seedling_hints *hints, seedling_hint hint) {
@@ -39,6 +42,14 @@ static bool hint_any_plant(const seedling_state *state, seedling_condition condi
         }
     }
     return false;
+}
+
+static bool hint_any_choice(const seedling_state *state) {
+    u32 kinds = 0;
+    for (u32 plant = SEEDLING_PLANT_NONE + 1; plant < SEEDLING_PLANT_COUNT; ++plant) {
+        kinds += state->seeds[plant] > 0 ? 1u : 0u;
+    }
+    return kinds > 1;
 }
 
 static bool hint_any_harvest(const seedling_state *state) {
@@ -68,6 +79,8 @@ static bool hint_holds(seedling_hint hint, const seedling_state *state) {
         return !state->stall_open && seedling_count_shelved(state) > 0;
     case SEEDLING_HINT_SALE:
         return state->money > 0;
+    case SEEDLING_HINT_CHOICE:
+        return hint_any_choice(state);
     case SEEDLING_HINT_NONE:
     case SEEDLING_HINT_TOOL:
     case SEEDLING_HINT_WATER:
@@ -95,6 +108,7 @@ static seedling_hint hint_of_refusal(seedling_refusal refusal) {
         return SEEDLING_HINT_FAR_FROM_WATER;
     case SEEDLING_REFUSAL_NONE:
     case SEEDLING_REFUSAL_FULL_CAN:
+    case SEEDLING_REFUSAL_WATERED:
     case SEEDLING_REFUSAL_LAND:
     case SEEDLING_REFUSAL_COUNT:
         break;
@@ -131,36 +145,67 @@ static bool hint_is_over(const seedling_hints *hints, const seedling_state *stat
     return hint != SEEDLING_HINT_KEYS && hints->time >= HINT_SECONDS;
 }
 
-void seedling_hints_update(seedling_hints *hints, const seedling_state *state,
-                           const seedling_events *events, f32 dt) {
-    RB_ASSERT(hints != NULL && state != NULL && events != NULL);
+/* The first of those about something new that is to be told; NONE when none is. */
+static seedling_hint hint_find_new(const seedling_hints *hints, const seedling_state *state) {
+    if (hint_is_to_tell(hints, SEEDLING_HINT_DYING) && hint_holds(SEEDLING_HINT_DYING, state)) {
+        return SEEDLING_HINT_DYING; /* the only one that cannot wait */
+    }
+    for (u32 i = SEEDLING_HINT_KEYS; i <= SEEDLING_HINT_CHOICE; ++i) {
+        const seedling_hint hint = (seedling_hint)i;
+        if (hint_is_to_tell(hints, hint) && hint_holds(hint, state)) {
+            return hint;
+        }
+    }
+    return SEEDLING_HINT_NONE;
+}
+
+/* The one of what was refused in this step, if it is to be told; NONE otherwise. */
+static seedling_hint hint_find_refused(const seedling_hints *hints, const seedling_events *events) {
     for (u32 i = 0; i < events->count; ++i) {
         if (events->items[i].type != SEEDLING_EVENT_REFUSED) {
             continue;
         }
         const seedling_hint hint = hint_of_refusal(events->items[i].refusal);
         if (hint != SEEDLING_HINT_NONE && hint_is_to_tell(hints, hint)) {
-            hints->shown = hint;
-            hints->time = 0.0f;
-            return;
+            return hint;
         }
+    }
+    return SEEDLING_HINT_NONE;
+}
+
+static void hint_show(seedling_hints *hints, seedling_hint hint) {
+    hints->shown = hint;
+    hints->time = 0.0f;
+}
+
+void seedling_hints_update(seedling_hints *hints, const seedling_state *state,
+                           const seedling_events *events, f32 dt) {
+    RB_ASSERT(hints != NULL && state != NULL && events != NULL);
+    const seedling_hint fresh = hint_find_new(hints, state);
+    const seedling_hint refused = hint_find_refused(hints, events);
+    /* Without water nothing can be done for a plant that dies: that comes first even then. */
+    const bool urgent = fresh == SEEDLING_HINT_DYING && refused != SEEDLING_HINT_WATER &&
+                        hints->shown != SEEDLING_HINT_WATER;
+    if (urgent && hints->shown != SEEDLING_HINT_DYING) {
+        hint_show(hints, fresh);
+        return;
+    }
+    /* Asked for again while it is there, it goes on. */
+    if (!urgent && refused != SEEDLING_HINT_NONE && refused != hints->shown) {
+        hint_show(hints, refused);
+        return;
     }
     if (hints->shown != SEEDLING_HINT_NONE) {
         hints->time += dt;
-        if (!hint_is_over(hints, state, events)) {
+        const bool read = !hint_is_new_thing(hints->shown) && fresh != SEEDLING_HINT_NONE &&
+                          hints->time >= HINT_REFUSED_SECONDS;
+        if (!read && !hint_is_over(hints, state, events)) {
             return;
         }
         hints->told[hints->shown] += 1;
         hints->shown = SEEDLING_HINT_NONE;
     }
-    for (u32 i = SEEDLING_HINT_KEYS; i <= SEEDLING_HINT_SALE; ++i) {
-        const seedling_hint hint = (seedling_hint)i;
-        if (hint_is_to_tell(hints, hint) && hint_holds(hint, state)) {
-            hints->shown = hint;
-            hints->time = 0.0f;
-            return;
-        }
-    }
+    hint_show(hints, hint_find_new(hints, state)); /* again: one may have been told just now */
 }
 
 rb_string seedling_hint_name(seedling_hint hint) {
@@ -179,6 +224,8 @@ rb_string seedling_hint_name(seedling_hint hint) {
         return RB_STRING("stall");
     case SEEDLING_HINT_SALE:
         return RB_STRING("sale");
+    case SEEDLING_HINT_CHOICE:
+        return RB_STRING("choice");
     case SEEDLING_HINT_TOOL:
         return RB_STRING("tool");
     case SEEDLING_HINT_WATER:

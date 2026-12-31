@@ -31,8 +31,11 @@ static const seedling_tuning TUNING = {
     .lot_price = 100,
     .lot_times = 1.5f,
     .plants = {[SEEDLING_PLANT_CARROT] = {.grow_seconds = 60.0f, .start_seeds = 5},
-               [SEEDLING_PLANT_TULIP] = {.grow_seconds = 90.0f, .unlock_price = 50},
-               [SEEDLING_PLANT_PUMPKIN] = {.grow_seconds = 120.0f, .unlock_price = 90}}};
+               [SEEDLING_PLANT_TULIP] = {.grow_seconds = 90.0f,
+                                         .unlock_price = 50,
+                                         .wanted_full_after = 100},
+               [SEEDLING_PLANT_PUMPKIN] = {
+                   .grow_seconds = 120.0f, .unlock_price = 90, .wanted_full_after = 100}}};
 
 static const rb_vec2 START = {72.0f, 72.0f};
 
@@ -74,6 +77,7 @@ static void played(seedling_state *state, const seedling_ground *map) {
     state->water = 17;
     state->seeds[SEEDLING_PLANT_TULIP] = 3;
     state->harvest[SEEDLING_PLANT_CARROT] = 7;
+    state->gathered[SEEDLING_PLANT_CARROT] = 40;
     state->buildings[SEEDLING_BUILDING_SPRINKLER] = 2;
     state->unlocked[SEEDLING_PLANT_TULIP] = true;
     state->stall_level = 1;
@@ -229,6 +233,20 @@ RB_TEST(seedling_save, what_is_not_there_is_as_in_a_new_garden) {
     RB_EXPECT_EQ_UINT(read.tools[SEEDLING_TOOL_CAN], 1);
     RB_EXPECT(read.unlocked[SEEDLING_PLANT_CARROT] && !read.unlocked[SEEDLING_PLANT_TULIP]);
     RB_EXPECT_VEC2_NEAR(read.farmer.position, START.x, START.y, 0.0f);
+}
+
+/* Of a garden saved before they were counted: its customers go on asking for what they did. */
+RB_TEST(seedling_save, without_what_was_gathered_the_unlocked_plants_are_asked_for) {
+    static seedling_state read;
+    RB_EXPECT(
+        read_with(RB_STRING("{\"version\": 1, \"unlocked\": {\"tulip\": true}}"), &TUNING, &read));
+    RB_EXPECT_EQ_UINT(read.gathered[SEEDLING_PLANT_TULIP], 100);
+    RB_EXPECT_EQ_UINT(read.gathered[SEEDLING_PLANT_PUMPKIN], 0);
+    RB_EXPECT(read_with(RB_STRING("{\"version\": 1, \"unlocked\": {\"tulip\": true},"
+                                  " \"gathered\": {\"carrot\": 9}}"),
+                        &TUNING, &read));
+    RB_EXPECT_EQ_UINT(read.gathered[SEEDLING_PLANT_CARROT], 9);
+    RB_EXPECT_EQ_UINT(read.gathered[SEEDLING_PLANT_TULIP], 0);
 }
 
 RB_TEST(seedling_save, what_is_no_save_of_this_game_is_refused) {

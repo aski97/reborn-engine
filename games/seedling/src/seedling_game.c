@@ -394,9 +394,10 @@ static void reply_use(rb_command_reply *reply, const seedling_game *game, const 
     seedling_refusal refusal = seedling_get_refusal(&game->rules, action);
     if (refusal != SEEDLING_REFUSAL_NONE && !game->rules.job.active) {
         rb_json_write_string(json, RB_STRING("refused"), seedling_refusal_name(refusal));
-        rb_json_write_string(
-            json, RB_STRING("says"),
-            seedling_input_refusal_label(refusal, seedling_front_obstacle(&game->rules), texts));
+        rb_json_write_string(json, RB_STRING("says"),
+                             seedling_input_refusal_label(&game->rules, refusal,
+                                                          seedling_front_obstacle(&game->rules),
+                                                          texts));
     }
     rb_json_write_object_end(json);
 
@@ -482,13 +483,19 @@ static void cmd_state(void *state, rb_app *app, const rb_command_args *args,
     rb_json_write_object_end(json);
 
     rb_json_write_object_begin(json, RB_STRING("front"));
-    reply_cell(json, &game->rules, seedling_front_spot(farmer));
+    reply_cell(json, &game->rules, seedling_front_spot(&game->rules));
     rb_json_write_object_end(json);
     const seedling_texts texts = game_texts(game, app);
     reply_use(reply, game, &camera, window, &texts);
     rb_json_write_u64(json, RB_STRING("water"), game->rules.water);
     reply_counts(json, RB_STRING("seeds"), game->rules.seeds);
     reply_counts(json, RB_STRING("harvest"), game->rules.harvest);
+    reply_counts(json, RB_STRING("gathered"), game->rules.gathered);
+    u32 wanted[SEEDLING_PLANT_COUNT] = {0};
+    for (u32 plant = SEEDLING_PLANT_NONE + 1; plant < SEEDLING_PLANT_COUNT; ++plant) {
+        wanted[plant] = seedling_get_wanted(&game->rules, (seedling_plant)plant);
+    }
+    reply_counts(json, RB_STRING("wanted"), wanted);
     reply_tools(json, &game->rules);
     reply_buildings(json, &game->rules);
     rb_json_write_u64(json, RB_STRING("money"), game->rules.money);
@@ -742,7 +749,8 @@ static const rb_command_desc SEEDLING_COMMANDS[] = {
          "screen (garden, menu, stall, shop and its tab, pause, settings, story, scene, unsaved: "
          "leave without a save?; title, gardens, confirm, settings, with what every slot has), the "
          "slot of the garden, the "
-         "buttons, save_failed when the last save did, water, seeds, harvest, the tools' levels "
+         "buttons, save_failed when the last save did, water, seeds, harvest, what was gathered "
+         "since the beginning and how much each plant is asked for, the tools' levels "
          "(0: not there), the sprinklers and wells to "
          "build, money, what is on the stall's shelves, whether it is open, its level, what the "
          "next lot costs, the customers on the road, each with its id, what it wants and how many; "

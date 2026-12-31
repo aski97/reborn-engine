@@ -23,6 +23,11 @@
     "tulip": 0,
     "pumpkin": 0
   },
+  "gathered": {
+    "carrot": 5,
+    "tulip": 0,
+    "pumpkin": 0
+  },
   "buildings": {
     "sprinkler": 1,
     "well": 0
@@ -48,6 +53,7 @@
     "harvest": 0,
     "stall": 0,
     "sale": 0,
+    "choice": 0,
     "tool": 0,
     "water": 0,
     "seeds": 0,

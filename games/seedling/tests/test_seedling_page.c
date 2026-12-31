@@ -323,7 +323,7 @@ RB_TEST(seedling_page, a_ware_says_what_it_does_and_what_is_missing) {
     const seedling_order seeds = {
         .type = SEEDLING_ORDER_SEEDS, .plant = SEEDLING_PLANT_CARROT, .count = 1};
     RB_EXPECT_EQ_STR(seedling_page_describe(&at.state, seeds, &at.texts),
-                     "Ripe after 40 seconds watered: 3 to sell at 4.");
+                     "Watered each time it is thirsty, ripe in 40 seconds: 3 to sell at 4.");
     const seedling_order enlarge = {.type = SEEDLING_ORDER_ENLARGE};
     at.state.money = 500;
     RB_EXPECT_EQ_STR(seedling_page_describe(&at.state, enlarge, &at.texts),

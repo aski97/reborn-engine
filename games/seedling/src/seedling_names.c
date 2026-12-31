@@ -154,6 +154,8 @@ rb_string seedling_refusal_name(seedling_refusal refusal) {
         return RB_STRING("far_from_water");
     case SEEDLING_REFUSAL_FULL_CAN:
         return RB_STRING("full_can");
+    case SEEDLING_REFUSAL_WATERED:
+        return RB_STRING("watered");
     case SEEDLING_REFUSAL_LAND:
         return RB_STRING("land");
     case SEEDLING_REFUSAL_COUNT:

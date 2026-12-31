@@ -191,6 +191,8 @@ void seedling_save_write(const seedling_state *state, const seedling_hints *hint
     save_write_counts(writer, RB_STRING("seeds"), save_plant, SEEDLING_PLANT_COUNT, state->seeds);
     save_write_counts(writer, RB_STRING("harvest"), save_plant, SEEDLING_PLANT_COUNT,
                       state->harvest);
+    save_write_counts(writer, RB_STRING("gathered"), save_plant, SEEDLING_PLANT_COUNT,
+                      state->gathered);
     save_write_counts(writer, RB_STRING("buildings"), save_building, SEEDLING_BUILDING_COUNT,
                       state->buildings);
 
@@ -266,6 +268,15 @@ static void save_read_goods(const rb_json_value *root, seedling_state *out) {
     for (u32 plant = SEEDLING_PLANT_NONE + 1; plant < SEEDLING_PLANT_COUNT; ++plant) {
         out->unlocked[plant] = out->unlocked[plant] ||
                                rb_json_get_bool(rb_json_find(unlocked, save_plant(plant)), false);
+    }
+    const rb_json_value *gathered = rb_json_find(root, RB_STRING("gathered"));
+    save_read_counts(gathered, save_plant, SEEDLING_PLANT_COUNT, out->gathered);
+    if (gathered == NULL) {
+        /* Of when customers asked for all that was unlocked: they go on. */
+        for (u32 plant = SEEDLING_PLANT_NONE + 1; plant < SEEDLING_PLANT_COUNT; ++plant) {
+            out->gathered[plant] =
+                out->unlocked[plant] ? out->tuning.plants[plant].wanted_full_after : 0;
+        }
     }
 
     const rb_json_value *stall = rb_json_find(root, RB_STRING("stall"));

@@ -141,11 +141,14 @@ screen.capture full_can.png
 # Left and up into the meadow, to wild seeds; where they were there is nothing to do: it is not the
 # farmer's land
 input.key left down
-step 133
+step 80
 input.key left up
 input.key up down
 step 10
 input.key up up
+input.key left down
+step
+input.key left up
 seedling.state
 screen.capture meadow.png
 input.tap space
@@ -332,9 +335,16 @@ seedling.state
 seedling.tool scythe 1
 seedling.tool scythe 2
 seedling.garden 24 16 16 12
-# The can emptied on one plant: the next watering is refused, in a bubble below the farmer
+# Eight carrots, a dose each. One just watered takes no more: the reason is told, and no water is spent
 seedling.restart 1
+seedling.give carrot 5
 step 2
+input.key left down
+step 40
+input.key left up
+input.key down down
+step
+input.key down up
 input.tap space
 step 40
 input.tap enter
@@ -344,13 +354,88 @@ step 40
 input.tap space
 step 40
 input.tap space
-step 40
+step 6
+seedling.state
+screen.capture already_watered.png
+step 70
+input.key right down
+step 14
+input.key right up
+input.key down down
+step
+input.key down up
 input.tap space
 step 40
 input.tap space
 step 40
 input.tap space
 step 40
+input.key right down
+step 14
+input.key right up
+input.key down down
+step
+input.key down up
+input.tap space
+step 40
+input.tap space
+step 40
+input.tap space
+step 40
+input.key right down
+step 14
+input.key right up
+input.key down down
+step
+input.key down up
+input.tap space
+step 40
+input.tap space
+step 40
+input.tap space
+step 40
+input.key right down
+step 14
+input.key right up
+input.key down down
+step
+input.key down up
+input.tap space
+step 40
+input.tap space
+step 40
+input.tap space
+step 40
+input.key right down
+step 14
+input.key right up
+input.key down down
+step
+input.key down up
+input.tap space
+step 40
+input.tap space
+step 40
+input.tap space
+step 40
+input.key right down
+step 14
+input.key right up
+input.key down down
+step
+input.key down up
+input.tap space
+step 40
+input.tap space
+step 40
+input.tap space
+step 40
+input.key right down
+step 14
+input.key right up
+input.key down down
+step
+input.key down up
 input.tap space
 step 40
 input.tap space
@@ -358,6 +443,8 @@ step 40
 input.tap space
 step 40
 seedling.state
+# The can is empty: once that plant is thirsty, watering it is refused, in a bubble below the farmer
+step 1800
 input.tap space
 step 6
 seedling.state
@@ -507,7 +594,7 @@ step 2
 input.tap space
 step 30
 input.tap space
-step 1830
+step 1845
 input.tap space
 step 660
 input.tap space

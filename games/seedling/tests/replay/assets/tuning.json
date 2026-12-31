@@ -84,7 +84,9 @@
       "unlock_price": 0,
       "seed_price": 5,
       "price": 4,
-      "wanted": 50
+      "wanted": 50,
+      "wanted_first": 50,
+      "wanted_full_after": 0
     },
     "tulip": {
       "grow_seconds": 90,
@@ -93,7 +95,9 @@
       "unlock_price": 150,
       "seed_price": 20,
       "price": 28,
-      "wanted": 35
+      "wanted": 35,
+      "wanted_first": 35,
+      "wanted_full_after": 0
     },
     "pumpkin": {
       "grow_seconds": 240,
@@ -102,7 +106,9 @@
       "unlock_price": 1200,
       "seed_price": 100,
       "price": 150,
-      "wanted": 15
+      "wanted": 15,
+      "wanted_first": 15,
+      "wanted_full_after": 0
     }
   }
 }

@@ -204,8 +204,7 @@ static void event_add(seedling_events *events, seedling_event_type type, seedlin
     event_put(events, (seedling_event){.type = type, .spot = spot, .plant = plant});
 }
 
-seedling_spot seedling_front_spot(const seedling_farmer *farmer) {
-    RB_ASSERT(farmer != NULL);
+static seedling_spot front_ahead(const seedling_farmer *farmer) {
     seedling_spot spot = {(i32)floorf(farmer->position.x / SEEDLING_CELL),
                           (i32)floorf(farmer->position.y / SEEDLING_CELL)};
     switch (farmer->facing) {
@@ -225,8 +224,69 @@ seedling_spot seedling_front_spot(const seedling_farmer *farmer) {
     return spot;
 }
 
+/* What is gone to, to use it: the stall, the shop, a well. */
+static bool front_is_used(const seedling_cell *cell) {
+    return cell != NULL && !cell->closed &&
+           (cell->place == SEEDLING_PLACE_STALL || cell->place == SEEDLING_PLACE_SHOP ||
+            building_is_water(cell));
+}
+
+/* Whether there is, or could be, something to do there. */
+static bool front_is_worked(const seedling_cell *cell) {
+    return cell != NULL && (cell->closed || cell->wild || cell->place == SEEDLING_PLACE_LAND ||
+                            cell->obstacle != SEEDLING_OBSTACLE_NONE ||
+                            cell->building != SEEDLING_BUILDING_NONE || front_is_used(cell));
+}
+
+/* Nearer than this to a cell's edge, in units, the feet touch it. */
+#define FRONT_TOUCH 1.0f
+
+/* From the feet to the edge of the cell ahead. */
+static f32 front_gap(const seedling_farmer *farmer, seedling_spot ahead) {
+    const rb_vec2 at = farmer->position;
+    const rb_vec2 half = rb_vec2_scale(SEEDLING_FEET, 0.5f);
+    switch (farmer->facing) {
+    case SEEDLING_FACING_DOWN:
+        return (f32)ahead.y * SEEDLING_CELL - (at.y + half.y);
+    case SEEDLING_FACING_UP:
+        return at.y - half.y - (f32)(ahead.y + 1) * SEEDLING_CELL;
+    case SEEDLING_FACING_LEFT:
+        return at.x - half.x - (f32)(ahead.x + 1) * SEEDLING_CELL;
+    case SEEDLING_FACING_RIGHT:
+        break;
+    }
+    return (f32)ahead.x * SEEDLING_CELL - (at.x + half.x);
+}
+
+/* The cell beside the one ahead that a side of the feet is before too; `ahead` when none is. */
+static seedling_spot front_beside(const seedling_farmer *farmer, seedling_spot ahead) {
+    const bool upright =
+        farmer->facing == SEEDLING_FACING_LEFT || farmer->facing == SEEDLING_FACING_RIGHT;
+    const f32 center = upright ? farmer->position.y : farmer->position.x;
+    const f32 half = (upright ? SEEDLING_FEET.y : SEEDLING_FEET.x) * 0.5f;
+    const i32 cell = (i32)floorf(center / SEEDLING_CELL);
+    i32       side = 0; /* one at the most: the feet are narrower than a cell */
+    if ((i32)floorf((center - half) / SEEDLING_CELL) < cell) {
+        side = -1;
+    } else if ((i32)ceilf((center + half) / SEEDLING_CELL) - 1 > cell) {
+        side = 1;
+    }
+    return (seedling_spot){ahead.x + (upright ? 0 : side), ahead.y + (upright ? side : 0)};
+}
+
+seedling_spot seedling_front_spot(const seedling_state *state) {
+    RB_ASSERT(state != NULL);
+    const seedling_spot ahead = front_ahead(&state->farmer);
+    if (front_is_worked(seedling_get_cell(&state->ground, ahead)) ||
+        front_gap(&state->farmer, ahead) > FRONT_TOUCH) {
+        return ahead;
+    }
+    const seedling_spot beside = front_beside(&state->farmer, ahead);
+    return front_is_used(seedling_get_cell(&state->ground, beside)) ? beside : ahead;
+}
+
 static const seedling_cell *action_front_cell(const seedling_state *state) {
-    return seedling_get_cell(&state->ground, seedling_front_spot(&state->farmer));
+    return seedling_get_cell(&state->ground, seedling_front_spot(state));
 }
 
 /* What more there is, never over the most: what is over is lost. */
@@ -248,11 +308,16 @@ static bool action_is_free(const seedling_cell *cell) {
            cell->building == SEEDLING_BUILDING_NONE;
 }
 
+/* It stands still until it is watered: a drop is over it. */
+static bool action_is_thirsty(const seedling_tuning *tuning, const seedling_cell *cell) {
+    seedling_condition condition = seedling_get_condition(tuning, cell);
+    return condition == SEEDLING_CONDITION_THIRSTY || condition == SEEDLING_CONDITION_DYING;
+}
+
 /* A living plant that is not ripe: watered now or not, a watering starts its time again. */
 static bool action_drinks(const seedling_tuning *tuning, const seedling_cell *cell) {
-    seedling_condition condition = seedling_get_condition(tuning, cell);
-    return condition == SEEDLING_CONDITION_GROWING || condition == SEEDLING_CONDITION_THIRSTY ||
-           condition == SEEDLING_CONDITION_DYING;
+    return action_is_thirsty(tuning, cell) ||
+           seedling_get_condition(tuning, cell) == SEEDLING_CONDITION_GROWING;
 }
 
 bool seedling_is_place_for(const seedling_state *state, seedling_action action) {
@@ -307,6 +372,13 @@ seedling_obstacle seedling_front_obstacle(const seedling_state *state) {
     return cell != NULL ? cell->obstacle : SEEDLING_OBSTACLE_NONE;
 }
 
+u32 seedling_next_tool_level(const seedling_state *state, seedling_obstacle obstacle) {
+    RB_ASSERT(state != NULL && obstacle < SEEDLING_OBSTACLE_COUNT);
+    const seedling_clearing *clearing = &CLEARINGS[obstacle];
+    const u32                next = state->tools[clearing->tool] + 1;
+    return next < clearing->level ? next : clearing->level;
+}
+
 static u32 plants_sum(const u32 counts[SEEDLING_PLANT_COUNT]) {
     u32 sum = 0;
     for (u32 plant = SEEDLING_PLANT_NONE + 1; plant < SEEDLING_PLANT_COUNT; ++plant) {
@@ -335,26 +407,33 @@ u32 seedling_can_width(u32 level) {
     return 2 * level - 1; /* one more on each side */
 }
 
-u32 seedling_get_watered(const seedling_state *state, seedling_spot out[SEEDLING_MAX_WATERED]) {
-    RB_ASSERT(state != NULL && out != NULL && state->tools[SEEDLING_TOOL_CAN] > 0);
-    const seedling_spot front = seedling_front_spot(&state->farmer);
-    const bool          upright = state->farmer.facing == SEEDLING_FACING_LEFT ||
-                                  state->farmer.facing == SEEDLING_FACING_RIGHT;
-    const i32           width = (i32)seedling_can_width(state->tools[SEEDLING_TOOL_CAN]);
-    u32                 count = 0;
-    for (i32 i = 0; i < width && count < state->water; ++i) {
+/* The thirsty ones a watering reaches, `most` of them at the most, whatever is in the can. */
+static u32 action_find_thirsty(const seedling_state *state, u32 most,
+                               seedling_spot out[SEEDLING_MAX_WATERED]) {
+    const seedling_spot  front = seedling_front_spot(state);
+    const seedling_cell *ahead = seedling_get_cell(&state->ground, front);
+    if (ahead == NULL || ahead->closed || !action_drinks(&state->tuning, ahead)) {
+        return 0;
+    }
+    const bool upright = state->farmer.facing == SEEDLING_FACING_LEFT ||
+                         state->farmer.facing == SEEDLING_FACING_RIGHT;
+    const i32  width = (i32)seedling_can_width(state->tools[SEEDLING_TOOL_CAN]);
+    u32        count = 0;
+    for (i32 i = 0; i < width && count < most; ++i) {
         /* 0, then 1 on each side, then 2: when the water ends, the farthest go without. */
         i32                  off = i % 2 == 0 ? -(i / 2) : (i + 1) / 2;
         seedling_spot        spot = {front.x + (upright ? 0 : off), front.y + (upright ? off : 0)};
         const seedling_cell *cell = seedling_get_cell(&state->ground, spot);
-        bool drinks = cell != NULL && !cell->closed && action_drinks(&state->tuning, cell);
-        if (drinks) {
+        if (cell != NULL && !cell->closed && action_is_thirsty(&state->tuning, cell)) {
             out[count++] = spot;
-        } else if (i == 0) {
-            break;
         }
     }
     return count;
+}
+
+u32 seedling_get_watered(const seedling_state *state, seedling_spot out[SEEDLING_MAX_WATERED]) {
+    RB_ASSERT(state != NULL && out != NULL && state->tools[SEEDLING_TOOL_CAN] > 0);
+    return action_find_thirsty(state, state->water, out);
 }
 
 u32 seedling_lot_price(const seedling_state *state) {
@@ -395,8 +474,13 @@ seedling_refusal seedling_get_refusal(const seedling_state *state, seedling_acti
         return state->tools[clearing->tool] < clearing->level ? SEEDLING_REFUSAL_TOOL
                                                               : SEEDLING_REFUSAL_NONE;
     }
-    case SEEDLING_ACTION_WATER:
+    case SEEDLING_ACTION_WATER: {
+        seedling_spot thirsty[SEEDLING_MAX_WATERED];
+        if (action_find_thirsty(state, 1, thirsty) == 0) {
+            return SEEDLING_REFUSAL_WATERED;
+        }
         return state->water == 0 ? SEEDLING_REFUSAL_WATER : SEEDLING_REFUSAL_NONE;
+    }
     case SEEDLING_ACTION_PLANT:
         return state->seeds[action.plant] == 0 ? SEEDLING_REFUSAL_SEEDS : SEEDLING_REFUSAL_NONE;
     case SEEDLING_ACTION_BUY:
@@ -408,7 +492,7 @@ seedling_refusal seedling_get_refusal(const seedling_state *state, seedling_acti
     case SEEDLING_ACTION_BUILD:
         /* Where it would do nothing it is not built: whoever bought it would not know why. */
         return action.building == SEEDLING_BUILDING_SPRINKLER &&
-                       !seedling_has_water_near(state, seedling_front_spot(&state->farmer))
+                       !seedling_has_water_near(state, seedling_front_spot(state))
                    ? SEEDLING_REFUSAL_FAR_FROM_WATER
                    : SEEDLING_REFUSAL_NONE;
     case SEEDLING_ACTION_HOE:
@@ -442,6 +526,7 @@ static void action_gather(seedling_state *state, seedling_cell *cell, seedling_s
     } else {
         u32 pieces = state->tuning.plants[cell->plant].yield;
         count_add(&state->harvest[cell->plant], pieces);
+        count_add(&state->gathered[cell->plant], pieces);
         event_put(events, (seedling_event){.type = SEEDLING_EVENT_HARVESTED,
                                            .spot = spot,
                                            .plant = cell->plant,
@@ -491,7 +576,7 @@ static void action_buy(seedling_state *state, seedling_spot spot, seedling_event
  * and would go through what has become solid under them.
  */
 static void farmer_step_back(seedling_farmer *farmer) {
-    const seedling_spot front = seedling_front_spot(farmer);
+    const seedling_spot front = front_ahead(farmer);
     const rb_vec2       half = rb_vec2_scale(SEEDLING_FEET, 0.5f);
     rb_vec2            *at = &farmer->position;
     switch (farmer->facing) {
@@ -534,7 +619,7 @@ static void action_take(seedling_state *state, seedling_cell *cell, seedling_spo
 /* What the action does, to a cell that takes it. */
 static void action_run(seedling_state *state, seedling_action action, seedling_events *events) {
     seedling_ground *ground = &state->ground;
-    seedling_spot    spot = seedling_front_spot(&state->farmer);
+    seedling_spot    spot = seedling_front_spot(state);
     seedling_cell   *cell = &ground->cells[garden_index(ground, spot)];
     switch (action.type) {
     case SEEDLING_ACTION_HOE:
@@ -624,7 +709,7 @@ static void job_begin(seedling_state *state, seedling_action action, seedling_ev
     seedling_refusal refusal = seedling_get_refusal(state, action);
     if (refusal != SEEDLING_REFUSAL_NONE) {
         event_put(events, (seedling_event){.type = SEEDLING_EVENT_REFUSED,
-                                           .spot = seedling_front_spot(&state->farmer),
+                                           .spot = seedling_front_spot(state),
                                            .plant = action.plant,
                                            .obstacle = seedling_front_obstacle(state),
                                            .refusal = refusal});
@@ -748,7 +833,24 @@ static void time_wild(seedling_state *state, f32 dt, seedling_events *events) {
  * Customers
  * ========================================================================== */
 
-/* One more, now and then, who wants some pieces of a plant among those unlocked. */
+u32 seedling_get_wanted(const seedling_state *state, seedling_plant plant) {
+    RB_ASSERT(state != NULL && seedling_is_plant(plant));
+    const seedling_plant_tuning *is = &state->tuning.plants[plant];
+    const u32                    gathered = state->gathered[plant];
+    if (!state->unlocked[plant]) {
+        return 0;
+    }
+    if (gathered >= is->wanted_full_after) {
+        return is->wanted;
+    }
+    if (gathered == 0) {
+        return 0;
+    }
+    const f32 part = (f32)gathered / (f32)is->wanted_full_after;
+    return (u32)(rb_lerp((f32)is->wanted_first, (f32)is->wanted, part) + 0.5f);
+}
+
+/* One more, now and then, who wants some pieces of a plant among those asked for. */
 static void customer_come(seedling_state *state, f32 dt) {
     const seedling_road *road = &state->ground.road;
     if (road->to_x <= road->from_x) {
@@ -763,7 +865,7 @@ static void customer_come(seedling_state *state, f32 dt) {
     state->customer_time = 0.0f;
     u32 wanted[SEEDLING_PLANT_COUNT] = {0};
     for (u32 plant = SEEDLING_PLANT_NONE + 1; plant < SEEDLING_PLANT_COUNT; ++plant) {
-        wanted[plant] = state->unlocked[plant] ? state->tuning.plants[plant].wanted : 0;
+        wanted[plant] = seedling_get_wanted(state, (seedling_plant)plant);
     }
     if (state->customer_count == SEEDLING_MAX_CUSTOMERS || plants_sum(wanted) == 0) {
         return;
@@ -905,6 +1007,36 @@ static f32 walk_axis(const seedling_ground *ground, bool horizontal, walk_span a
     return along.center + distance;
 }
 
+/* So much of a side of the feet, or less, goes round the corner of what the farmer may use. */
+#define WALK_BARELY 0.5f
+
+/*
+ * How far to go across to pass the solid cell that stops one side of the feet only: 0 when their
+ * middle is stopped too. More than barely before the stall, the shop or a well, the farmer has come
+ * to use it, and stays.
+ */
+static f32 walk_aside(const seedling_ground *ground, bool horizontal, walk_span along,
+                      walk_span across, bool forward) {
+    const i32 line = forward ? (i32)lroundf((along.center + along.half) / SEEDLING_CELL)
+                             : (i32)lroundf((along.center - along.half) / SEEDLING_CELL) - 1;
+    const i32 middle = (i32)floorf(across.center / SEEDLING_CELL);
+    const f32 before = (f32)middle * SEEDLING_CELL - (across.center - across.half);
+    const f32 after = across.center + across.half - (f32)(middle + 1) * SEEDLING_CELL;
+    const i32 other = before > 0.0f ? middle - 1 : middle + 1;
+    const f32 over = fmaxf(before, after);
+    const seedling_spot ahead =
+        horizontal ? (seedling_spot){line, middle} : (seedling_spot){middle, line};
+    const seedling_spot corner =
+        horizontal ? (seedling_spot){line, other} : (seedling_spot){other, line};
+    if (over <= 0.0f || seedling_is_solid(ground, ahead)) {
+        return 0.0f;
+    }
+    if (over > across.half * WALK_BARELY && front_is_used(seedling_get_cell(ground, corner))) {
+        return 0.0f;
+    }
+    return before > 0.0f ? over : -over;
+}
+
 /*
  * Turning to a diagonal keeps the way the farmer already faces, when it is one
  * of the two: walking right, adding up does not turn it.
@@ -944,6 +1076,37 @@ static f32 walk_turn(seedling_farmer *farmer, rb_vec2 walk, f32 turn_seconds, f3
     return dt - waited;
 }
 
+/* An axis at a time: what stops one leaves the other, and the farmer slides along a wall. */
+static rb_vec2 walk_both(const seedling_ground *ground, rb_vec2 at, rb_vec2 way) {
+    const rb_vec2 half = rb_vec2_scale(SEEDLING_FEET, 0.5f);
+    at.x = walk_axis(ground, true, (walk_span){at.x, half.x}, (walk_span){at.y, half.y}, way.x);
+    at.y = walk_axis(ground, false, (walk_span){at.y, half.y}, (walk_span){at.x, half.x}, way.y);
+    return at;
+}
+
+/* Along one axis; what a corner stops of the way is walked across, to pass it, then ahead. */
+static rb_vec2 walk_straight(const seedling_ground *ground, rb_vec2 at, rb_vec2 way) {
+    const rb_vec2 half = rb_vec2_scale(SEEDLING_FEET, 0.5f);
+    const bool    horizontal = way.x != 0.0f;
+    const f32     distance = horizontal ? way.x : way.y;
+    walk_span     along = horizontal ? (walk_span){at.x, half.x} : (walk_span){at.y, half.y};
+    walk_span     across = horizontal ? (walk_span){at.y, half.y} : (walk_span){at.x, half.x};
+    const f32     reached = walk_axis(ground, horizontal, along, across, distance);
+    if (reached != along.center + distance) { /* the same sum when nothing stopped it */
+        f32 left = fabsf(distance) - fabsf(reached - along.center);
+        along.center = reached;
+        const f32 aside = walk_aside(ground, horizontal, along, across, distance > 0.0f);
+        const f32 walked = fminf(fabsf(aside), left);
+        across.center = walk_axis(ground, !horizontal, across, along, copysignf(walked, aside));
+        left = aside != 0.0f ? left - walked : 0.0f;
+        along.center = walk_axis(ground, horizontal, along, across, copysignf(left, distance));
+    } else {
+        along.center = reached;
+    }
+    return horizontal ? (rb_vec2){along.center, across.center}
+                      : (rb_vec2){across.center, along.center};
+}
+
 static void walk_step(seedling_state *state, const seedling_controls *controls, f32 dt) {
     seedling_farmer *farmer = &state->farmer;
     rb_vec2          walk = controls->walk;
@@ -952,14 +1115,13 @@ static void walk_step(seedling_state *state, const seedling_controls *controls, 
     }
     const f32 left = walk_turn(farmer, walk, state->tuning.turn_seconds, dt);
 
-    /* An axis at a time: what stops one leaves the other, and the farmer slides along a wall. */
     rb_vec2 way = rb_vec2_scale(walk, state->tuning.walk_speed * left);
     rb_vec2 before = farmer->position;
-    rb_vec2 half = rb_vec2_scale(SEEDLING_FEET, 0.5f);
-    farmer->position.x = walk_axis(&state->ground, true, (walk_span){before.x, half.x},
-                                   (walk_span){before.y, half.y}, way.x);
-    farmer->position.y = walk_axis(&state->ground, false, (walk_span){before.y, half.y},
-                                   (walk_span){farmer->position.x, half.x}, way.y);
+    if (way.x != 0.0f && way.y != 0.0f) {
+        farmer->position = walk_both(&state->ground, before, way);
+    } else {
+        farmer->position = walk_straight(&state->ground, before, way);
+    }
     bool moved = farmer->position.x != before.x || farmer->position.y != before.y;
     farmer->walk_time = moved ? farmer->walk_time + left : 0.0f;
 }
@@ -1043,6 +1205,7 @@ bool seedling_give(seedling_state *state, seedling_plant plant, u32 seeds, u32 h
     }
     state->seeds[plant] += seeds;
     state->harvest[plant] += harvest;
+    count_add(&state->gathered[plant], harvest);
     state->unlocked[plant] = true;
     return true;
 }

@@ -110,6 +110,10 @@ static const seedling_tuning_number TUNING_NUMBERS[] = {
      100000.0f},
     {RB_STRING("plants.carrot.wanted"), TUNING_AT(plants[SEEDLING_PLANT_CARROT].wanted), true, 0.0f,
      1000.0f},
+    {RB_STRING("plants.carrot.wanted_first"), TUNING_AT(plants[SEEDLING_PLANT_CARROT].wanted_first),
+     true, 0.0f, 1000.0f},
+    {RB_STRING("plants.carrot.wanted_full_after"),
+     TUNING_AT(plants[SEEDLING_PLANT_CARROT].wanted_full_after), true, 0.0f, 100000.0f},
     {RB_STRING("plants.tulip.grow_seconds"), TUNING_AT(plants[SEEDLING_PLANT_TULIP].grow_seconds),
      false, 1.0f, 3600.0f},
     {RB_STRING("plants.tulip.yield"), TUNING_AT(plants[SEEDLING_PLANT_TULIP].yield), true, 1.0f,
@@ -124,6 +128,10 @@ static const seedling_tuning_number TUNING_NUMBERS[] = {
      100000.0f},
     {RB_STRING("plants.tulip.wanted"), TUNING_AT(plants[SEEDLING_PLANT_TULIP].wanted), true, 0.0f,
      1000.0f},
+    {RB_STRING("plants.tulip.wanted_first"), TUNING_AT(plants[SEEDLING_PLANT_TULIP].wanted_first),
+     true, 0.0f, 1000.0f},
+    {RB_STRING("plants.tulip.wanted_full_after"),
+     TUNING_AT(plants[SEEDLING_PLANT_TULIP].wanted_full_after), true, 0.0f, 100000.0f},
     {RB_STRING("plants.pumpkin.grow_seconds"),
      TUNING_AT(plants[SEEDLING_PLANT_PUMPKIN].grow_seconds), false, 1.0f, 3600.0f},
     {RB_STRING("plants.pumpkin.yield"), TUNING_AT(plants[SEEDLING_PLANT_PUMPKIN].yield), true, 1.0f,
@@ -138,6 +146,10 @@ static const seedling_tuning_number TUNING_NUMBERS[] = {
      100000.0f},
     {RB_STRING("plants.pumpkin.wanted"), TUNING_AT(plants[SEEDLING_PLANT_PUMPKIN].wanted), true,
      0.0f, 1000.0f},
+    {RB_STRING("plants.pumpkin.wanted_first"),
+     TUNING_AT(plants[SEEDLING_PLANT_PUMPKIN].wanted_first), true, 0.0f, 1000.0f},
+    {RB_STRING("plants.pumpkin.wanted_full_after"),
+     TUNING_AT(plants[SEEDLING_PLANT_PUMPKIN].wanted_full_after), true, 0.0f, 100000.0f},
 };
 
 const seedling_tuning_number *seedling_tuning_numbers(u32 *count) {

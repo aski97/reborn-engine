@@ -166,12 +166,59 @@ RB_TEST(seedling_hints, a_refusal_that_says_it_all_has_none) {
     scene *at = scene_start();
     step_refused(at, SEEDLING_REFUSAL_FULL_CAN);
     RB_EXPECT(at->hints.shown == SEEDLING_HINT_NONE);
+    step_refused(at, SEEDLING_REFUSAL_WATERED);
+    RB_EXPECT(at->hints.shown == SEEDLING_HINT_NONE);
     step_refused(at, SEEDLING_REFUSAL_LAND);
     RB_EXPECT(at->hints.shown == SEEDLING_HINT_NONE);
 }
 
 /* It answers what was just asked; what was there before is told again after it. */
 RB_TEST(seedling_hints, a_refusal_comes_first) {
+    scene *at = scene_start();
+    at->state.harvest[SEEDLING_PLANT_CARROT] = 3;
+    step(at);
+    RB_EXPECT(at->hints.shown == SEEDLING_HINT_HARVEST);
+    step_refused(at, SEEDLING_REFUSAL_SEEDS);
+    RB_EXPECT(at->hints.shown == SEEDLING_HINT_SEEDS);
+    RB_EXPECT_EQ_UINT(at->hints.told[SEEDLING_HINT_HARVEST], 0);
+    /* Asked for again and again, it still leaves its place once it was read. */
+    for (u32 i = 0; i < 8; ++i) {
+        step_refused(at, SEEDLING_REFUSAL_SEEDS);
+    }
+    RB_EXPECT(at->hints.shown == SEEDLING_HINT_HARVEST);
+    RB_EXPECT_EQ_UINT(at->hints.told[SEEDLING_HINT_SEEDS], 1);
+}
+
+/* Over what is there, whether new or refused, and nothing refused covers it. */
+RB_TEST(seedling_hints, a_plant_that_dies_does_not_wait) {
+    scene *at = scene_start();
+    at->state.harvest[SEEDLING_PLANT_CARROT] = 3;
+    step(at);
+    RB_EXPECT(at->hints.shown == SEEDLING_HINT_HARVEST);
+    plant(at, 1, SEEDLING_CONDITION_DYING);
+    step(at);
+    RB_EXPECT(at->hints.shown == SEEDLING_HINT_DYING);
+    step_refused(at, SEEDLING_REFUSAL_TOOL);
+    RB_EXPECT(at->hints.shown == SEEDLING_HINT_DYING);
+    RB_EXPECT_EQ_UINT(at->hints.told[SEEDLING_HINT_TOOL], 0);
+    seedling_set_condition(&at->state.tuning, &at->state.ground.cells[1],
+                           SEEDLING_CONDITION_GROWING, 0.0f);
+    step_with(at, (seedling_event){.type = SEEDLING_EVENT_WATERED});
+    RB_EXPECT(at->hints.shown == SEEDLING_HINT_HARVEST);
+}
+
+RB_TEST(seedling_hints, how_to_choose_comes_with_a_second_kind_of_seeds) {
+    scene *at = scene_start();
+    at->state.seeds[SEEDLING_PLANT_CARROT] = 5;
+    step(at);
+    RB_EXPECT(at->hints.shown == SEEDLING_HINT_NONE);
+    at->state.seeds[SEEDLING_PLANT_TULIP] = 1;
+    step(at);
+    RB_EXPECT(at->hints.shown == SEEDLING_HINT_CHOICE);
+}
+
+/* Without water nothing can be done for the plant. */
+RB_TEST(seedling_hints, the_empty_can_comes_before_a_plant_that_dies) {
     scene *at = scene_start();
     plant(at, 1, SEEDLING_CONDITION_DYING);
     step(at);

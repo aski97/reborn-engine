@@ -103,33 +103,34 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   shakes, vsync, fullscreen (F11 anywhere). They change at once, by the mouse or the arrows, with a
   sound to hear the volume by, and stay in `settings.json` beside the save (ADR 0085). `blink.state`
   and `orbit.state` have them under `settings`.
-- Seedling: the third game (ADR seedling-0001), at its first steps: a farmer walks a garden, a map in
-  Tiled's format, with the arrows or WASD, stopped by what is solid and followed by the camera, and
-  works the cell in front, outlined. A short press only turns, to choose another cell from there. Space does what the cell asks for (hoe, water, gather, fill the
-  can at the well); a corner of the window says it first. Hoed soil takes any seed: a menu beside the
-  cell asks which one, and Space plants it from then on; Enter does as Space, but asks again when
-  there are several.
+- Seedling: the third game (ADR seedling-0001), at its first steps: a farmer walks a garden, a map
+  in Tiled's format, with the arrows or WASD, stopped by what is solid and followed by the camera,
+  and works the cell in front, outlined, or the well, the stall or the shop that a side of it
+  touches. A short press only turns, to choose another cell from there; a corner in the way is
+  walked round. Space does what the cell asks for (hoe, water, gather, fill the can at the well); a
+  corner of the window says it first. Hoed soil takes any seed: a menu beside the cell asks which
+  one, and Space plants it from then on; Enter does as Space, but asks again when there are several.
   Every job takes its time, done at the end and left at no cost by pressing a direction: the farmer
   swings the tool, pours the can or bends over the cell, what is hit shakes, and the long jobs have
-  a bar on the cell. Space held does the same work at the next cells.
-  Plants grow while watered, then thirst and die: those that are well sway in the wind, the others
-  stand still. Wild seeds appear in the meadow. Beside the farmer's land three lots, one with a pond,
-  its water moving, closed by a fence, their price on a sign: bought from a menu there, the fence
-  goes, and the next costs more.
+  a bar on the cell. Space held does the same work at the next cells. Plants grow while watered,
+  then thirst, when a drop asks for water, and die: those that are well sway in the wind, the others
+  stand still. Wild seeds appear in the meadow. Beside the farmer's land three lots, one with a
+  pond, its water moving, closed by a fence, their price on a sign: bought from a menu there, the
+  fence goes, and the next costs more.
 - Seedling: obstacles on the land and in the lots, cleared one at a time: weeds by hand, trees and
   stones with an axe and a pickaxe, large trunks and boulders with better ones, brambles with a
   scythe. When a tool, water, seeds or money are missing the cell's outline is orange, the corner of
-  the window says what is needed, and Space shows it in a bubble beside the cell. Where nothing can be
-  done (land that is not the farmer's, the well with a full can) Space says why, in the bubble and in
-  the corner.
+  the window says what is needed, and Space shows it in a bubble beside the cell. Where nothing can
+  be done (land that is not the farmer's, the well with a full can, a plant still wet) Space says
+  why, in the bubble and in the corner.
 - Seedling: the stall sells the harvest, two or three pieces from each plant. Its page, where time
   stands still, puts on the shelves what the farmer carries, a piece at a time or all that fits, and
-  opens it; it closes with the last piece sold or taken back, or when the player says so, never
-  with the key that has just filled it. While it is
-  open customers of four looks come along the path out of the wood, each for some pieces of one kind
-  of plant, more at a larger stall, shown in a bubble while they look for them. They pay, what
-  they pay in the bubble and for a moment under the farmer's money too, and carry it away; or go
-  without when there is none. What is on the shelves is seen while the stall is
+  opens it; it closes with the last piece sold or taken back, or when the player says so, never with
+  the key that has just filled it. While it is open customers of four looks come along the path out
+  of the wood, each for some pieces of one kind of plant, asked for from its first harvest and more
+  often as more is gathered, more pieces at a larger stall, shown in a bubble while they look for
+  them. They pay, what they pay in the bubble and for a moment under the farmer's money too, and
+  carry it away; or go without when there is none. What is on the shelves is seen while the stall is
   open; closed, its awning is rolled up and boards cover it, and the few who pass say that they will
   come another time. They are in `seedling.state` too, with the money, the shelves and whether the
   stall is open; `seedling.harvest` gives pieces to sell. A new garden has carrot seeds only.
@@ -163,10 +164,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   `assets/texts/`, a file for each language, and the tests check that none is missing and that each
   fits its place. The commands, the names in their replies, the log and the signs painted in the
   garden stay in English.
-- Seedling: the garden is saved in `save_1.json`, by itself: each minute of play, when the pause opens
-  and on leaving; a sign in a corner says when it was, and the pause in words. A plant is as far as it was even when a new version changes the numbers. If the file
-  cannot be read the game goes on with the one of the run before, `save_1.backup.json`, and says so;
-  the one not read is kept as `save_1.unread.json`.
+- Seedling: the garden is saved in `save_1.json`, by itself: each minute of play, when the pause
+  opens and on leaving; a sign in a corner says when it was, and the pause in words. A plant is as
+  far as it was even when a new version changes the numbers. If the file cannot be read the game
+  goes on with the one of the run before, `save_1.backup.json`, and says so; the one not read is
+  kept as `save_1.unread.json`.
 - Seedling: three gardens, each in a slot with its own files: a page from the title shows their coins
   and lots, plays one, begins another where there is none, or in the place of one, asked twice. The title
   goes on with the one played last.
@@ -178,9 +180,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   skips it, and the pause has its words.
   `seedling.scene <seed>` plays it.
 - Seedling: hints, the farmer talking to itself at the top of the window: the keys at the beginning,
-  what to do with the first plant, the first harvest, the first coins, and where to find what is
-  missing, the first two times for each thing. Each leaves when it is done or after some seconds; the
-  save remembers those told. `seedling.state` has the one on screen.
+  what to do with the first plant, the first harvest, the first coins, a second kind of seeds, and
+  where to find what is missing, the first two times for each thing. Each leaves when it is done or
+  after some seconds; the save remembers those told. `seedling.state` has the one on screen.
 - Seedling: a pause, with Esc or when the window is minimized or loses the focus; for the focus it can
   be turned off in the settings.
 - Seedling: a garden the disk refuses to save is told to the player, until a save succeeds: it is tried

@@ -320,6 +320,18 @@ static const u32 HAND_CELLS[SEEDLING_TOOL_LEVEL_MAX] = {12, 30, 55};
 #define GROW_TIMES    1.3f
 #define CARRY_SECONDS 90.0f
 
+/* How much it is asked for, soon: who grows it knows that more will ask for it. */
+#define SOON_TIMES 1.25f
+
+static f32 wanted_soon(const seedling_state *state, u32 plant) {
+    const seedling_plant_tuning *is = &state->tuning.plants[plant];
+    if (!state->unlocked[plant]) {
+        return 0.0f;
+    }
+    f32 now = fmaxf((f32)seedling_get_wanted(state, (seedling_plant)plant), (f32)is->wanted_first);
+    return fminf(now * SOON_TIMES, (f32)is->wanted);
+}
+
 static plan make_plan(const player *me) {
     const seedling_state        *state = &me->state;
     const seedling_stall_tuning *stall = &state->tuning.stall[state->stall_level];
@@ -356,7 +368,7 @@ static plan make_plan(const player *me) {
     made.free += u32_least(dry, made.hands);
     f32 wanted = 0.0f;
     for (u32 plant = 1; plant < SEEDLING_PLANT_COUNT; ++plant) {
-        wanted += state->unlocked[plant] ? (f32)state->tuning.plants[plant].wanted : 0.0f;
+        wanted += wanted_soon(state, plant);
     }
     for (u32 plant = 1; plant < SEEDLING_PLANT_COUNT; ++plant) {
         const seedling_plant_tuning *is = &state->tuning.plants[plant];
@@ -365,7 +377,7 @@ static plan make_plan(const player *me) {
             continue;
         }
         /* What is asked for while one grows, some of it thirsty, and is brought to the stall. */
-        f32 asked = (f32)is->wanted / wanted * (1.0f + (f32)stall->customer_most) * 0.5f /
+        f32 asked = wanted_soon(state, plant) / wanted * (1.0f + (f32)stall->customer_most) * 0.5f /
                     stall->customer_seconds * (is->grow_seconds * GROW_TIMES + CARRY_SECONDS);
         f32 there = (f32)(pieces[plant] + state->harvest[plant] + state->shelves[plant]);
         made.share[plant] = there / asked;

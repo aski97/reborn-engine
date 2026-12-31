@@ -205,13 +205,59 @@ RB_TEST(seedling_rules, a_gap_of_one_cell_lets_the_farmer_through) {
 }
 
 /* Coming down on the wall's top, from x 48 to 64, with only one side of the feet over it. */
-RB_TEST(seedling_rules, a_side_of_the_feet_is_enough_to_be_stopped) {
-    seedling_state state = walled((rb_vec2){46.0f, 5.0f});
-    walk(&state, 0.0f, 1.0f, 60);
-    EXPECT_AT(state, 46.0f, 13.0f);
+RB_TEST(seedling_rules, a_corner_is_walked_round) {
+    seedling_state state = walled((rb_vec2){46.0f, 12.0f});
+    walk(&state, 0.0f, 1.0f, 2);
+    /* 1 to the wall, 1.4 aside. */
+    EXPECT_AT(state, 44.6f, 13.0f);
+    walk(&state, 0.0f, 1.0f, 20);
+    RB_EXPECT_NEAR(state.farmer.position.x, 43.0f, 1e-3f);
+    RB_EXPECT(state.farmer.position.y > 30.0f);
     state = walled((rb_vec2){66.0f, 5.0f});
+    walk(&state, 0.0f, 1.0f, 30);
+    RB_EXPECT_NEAR(state.farmer.position.x, 69.0f, 1e-3f);
+    /* Along the other axis, in one long step: 4 to the wall, 1 aside, 31 beside it. */
+    state = walled((rb_vec2){39.0f, 14.0f});
+    seedling_events events;
+    seedling_step(&state, NULL, 0, &(seedling_controls){.walk = {1.0f, 0.0f}}, 0.5f, &events);
+    EXPECT_AT(state, 74.0f, 13.0f);
+}
+
+/* With another wall in the way aside, it is held. */
+RB_TEST(seedling_rules, a_corner_with_no_way_round_it_holds) {
+    static const char *const ROWS[] = {"#.#", "#..", "#.#"};
+    seedling_ground          ground = garden(ROWS, RB_ARRAY_COUNT(ROWS));
+    seedling_state           state;
+    /* The middle of the feet is over the wall on the right, which stops it. */
+    seedling_start(&state, &TUNING, &ground, (rb_vec2){33.0f, 24.0f}, 1);
     walk(&state, 0.0f, 1.0f, 60);
-    EXPECT_AT(state, 66.0f, 13.0f);
+    EXPECT_AT(state, 33.0f, 29.0f);
+}
+
+/* The well covers x from 16 to 32, y up to 16. */
+RB_TEST(seedling_rules, what_is_used_is_worked_from_its_corner) {
+    static const char *const ROWS[] = {".w.", "...", "..."};
+    seedling_ground          ground = garden(ROWS, RB_ARRAY_COUNT(ROWS));
+    seedling_state           state;
+    seedling_start(&state, &TUNING, &ground, (rb_vec2){14.0f, 30.0f}, 1);
+    state.water = 0;
+    /* Not touched yet: the cell ahead. */
+    state.farmer.facing = SEEDLING_FACING_UP;
+    RB_EXPECT_EQ_INT(seedling_front_spot(&state).x, 0);
+    /* Three of the five units are before it: the farmer stays, and fills the can. */
+    walk(&state, 0.0f, -1.0f, 30);
+    EXPECT_AT(state, 14.0f, 19.0f);
+    RB_EXPECT_EQ_INT(seedling_front_spot(&state).x, 1);
+    RB_EXPECT_EQ_INT(seedling_front_spot(&state).y, 0);
+    RB_EXPECT(seedling_can_act(&state, (seedling_action){.type = SEEDLING_ACTION_FILL}));
+    /* Something to do ahead comes first. */
+    state.ground.cells[0].wild = true;
+    RB_EXPECT_EQ_INT(seedling_front_spot(&state).x, 0);
+    state.ground.cells[0].wild = false;
+    /* Barely before it, it is walked round. */
+    state.farmer.position = (rb_vec2){12.5f, 30.0f};
+    walk(&state, 0.0f, -1.0f, 30);
+    EXPECT_AT(state, 11.0f, 3.0f);
 }
 
 /* The wall's corner is at (48, 16): the step to the right brings the feet over it. */
@@ -287,7 +333,7 @@ static seedling_state farm(void) {
 }
 
 static seedling_cell *front(seedling_state *state) {
-    seedling_spot spot = seedling_front_spot(&state->farmer);
+    seedling_spot spot = seedling_front_spot(state);
     return &state->ground.cells[(u32)spot.y * state->ground.width + (u32)spot.x];
 }
 
@@ -513,7 +559,12 @@ RB_TEST(seedling_rules, a_cell_is_for_an_action_even_when_something_is_missing) 
     RB_EXPECT(refused(&state, CARROT));
     RB_EXPECT(!seedling_is_place_for(&state, HOE));
     front(&state)->plant = SEEDLING_PLANT_CARROT;
+    /* Wet, it lacks nothing, whatever is in the can. */
     state.water = 0;
+    RB_EXPECT(seedling_is_place_for(&state, WATER) && !seedling_can_act(&state, WATER));
+    RB_EXPECT(seedling_get_refusal(&state, WATER) == SEEDLING_REFUSAL_WATERED);
+    RB_EXPECT(!seedling_refusal_is_lack(SEEDLING_REFUSAL_WATERED));
+    front(&state)->dry = TUNING.watered_seconds;
     RB_EXPECT(seedling_is_place_for(&state, WATER) && !seedling_can_act(&state, WATER));
     RB_EXPECT(seedling_get_refusal(&state, WATER) == SEEDLING_REFUSAL_WATER);
     RB_EXPECT(refused(&state, WATER));
@@ -537,15 +588,16 @@ RB_TEST(seedling_rules, the_farmer_works_the_cell_it_faces) {
                  {SEEDLING_FACING_LEFT, {0, 1}},
                  {SEEDLING_FACING_RIGHT, {2, 1}}};
     for (u32 i = 0; i < RB_ARRAY_COUNT(cases); ++i) {
-        seedling_spot spot = seedling_front_spot(
-            &(seedling_farmer){.position = {24.0f, 24.0f}, .facing = cases[i].facing});
+        seedling_state at = farm();
+        at.farmer.facing = cases[i].facing;
+        seedling_spot spot = seedling_front_spot(&at);
         RB_EXPECT_EQ_INT(spot.x, cases[i].spot.x);
         RB_EXPECT_EQ_INT(spot.y, cases[i].spot.y);
     }
     /* At the garden's edge there is no cell, and nothing to do. */
     seedling_state state = farm();
     state.farmer = (seedling_farmer){.position = {5.0f, 40.0f}, .facing = SEEDLING_FACING_LEFT};
-    RB_EXPECT_EQ_INT(seedling_front_spot(&state.farmer).x, -1);
+    RB_EXPECT_EQ_INT(seedling_front_spot(&state).x, -1);
     RB_EXPECT(refused(&state, HOE));
     RB_EXPECT(refused(&state, WATER));
 }
@@ -583,8 +635,10 @@ RB_TEST(seedling_rules, the_can_empties_and_is_filled_at_the_well) {
     state = planted();
     for (u32 i = 0; i < 3; ++i) {
         RB_EXPECT(act(&state, WATER, SEEDLING_EVENT_WATERED));
+        RB_EXPECT(refused(&state, WATER)); /* wet: no water is spent on it */
+        RB_EXPECT_EQ_UINT(state.water, 2 - i);
+        front(&state)->dry = TUNING.watered_seconds;
     }
-    RB_EXPECT_EQ_UINT(state.water, 0);
     RB_EXPECT(refused(&state, WATER));
     state.farmer.facing = SEEDLING_FACING_UP;
     RB_EXPECT(act(&state, FILL, SEEDLING_EVENT_FILLED));
@@ -600,6 +654,8 @@ RB_TEST(seedling_rules, a_watered_plant_ripens_and_is_harvested) {
     RB_EXPECT(condition(&state) == SEEDLING_CONDITION_GROWING);
     RB_EXPECT_NEAR(front(&state)->grown, 0.5f, 1e-3f);
     RB_EXPECT(refused(&state, GATHER));
+    RB_EXPECT(refused(&state, WATER));
+    wait(&state, 11, SEEDLING_EVENT_RIPENED);
     RB_EXPECT(act(&state, WATER, SEEDLING_EVENT_WATERED));
     RB_EXPECT_EQ_UINT(wait(&state, 21, SEEDLING_EVENT_RIPENED), 1);
     RB_EXPECT_EQ_UINT(wait(&state, 300, SEEDLING_EVENT_DIED), 0);
@@ -607,6 +663,7 @@ RB_TEST(seedling_rules, a_watered_plant_ripens_and_is_harvested) {
     RB_EXPECT(refused(&state, WATER));
     RB_EXPECT(act(&state, GATHER, SEEDLING_EVENT_HARVESTED));
     RB_EXPECT_EQ_UINT(state.harvest[SEEDLING_PLANT_CARROT], 1);
+    RB_EXPECT_EQ_UINT(state.gathered[SEEDLING_PLANT_CARROT], 1);
     RB_EXPECT(condition(&state) == SEEDLING_CONDITION_NONE);
     RB_EXPECT(act(&state, CARROT, SEEDLING_EVENT_PLANTED)); /* the soil is still hoed */
     RB_EXPECT_NEAR(front(&state)->grown, 0.0f, 0.0f);
@@ -633,6 +690,7 @@ RB_TEST(seedling_rules, a_plant_without_water_stops_then_dies) {
     RB_EXPECT(refused(&state, CARROT));
     RB_EXPECT(act(&state, GATHER, SEEDLING_EVENT_REMOVED));
     RB_EXPECT_EQ_UINT(state.harvest[SEEDLING_PLANT_CARROT], 0);
+    RB_EXPECT_EQ_UINT(state.gathered[SEEDLING_PLANT_CARROT], 0);
     RB_EXPECT(front(&state)->hoed && !front(&state)->dead);
 }
 
@@ -799,7 +857,11 @@ RB_TEST(seedling_rules, the_doses_go_to_the_nearest_plants_that_drink) {
     RB_EXPECT_EQ_UINT(seedling_get_watered(&state, spots), 2);
     RB_EXPECT_EQ_INT(spots[0].x, 3);
     RB_EXPECT(spots[1].x == 1 || spots[1].x == 5);
-    /* Nothing in front to water: no reason to spend on what is beside. */
+    /* The one in front is wet: those beside it drink all the same. */
+    state.ground.cells[7 + 3].dry = 0.0f;
+    RB_EXPECT_EQ_UINT(seedling_get_watered(&state, spots), 2);
+    RB_EXPECT(spots[0].x != 3 && spots[1].x != 3);
+    /* Nothing in front that grows: no reason to spend on what is beside. */
     state.ground.cells[7 + 3].grown = 1.0f;
     RB_EXPECT_EQ_UINT(seedling_get_watered(&state, spots), 0);
     RB_EXPECT(refused(&state, WATER));
@@ -1526,6 +1588,29 @@ RB_TEST(seedling_rules, customers_ask_for_the_plants_unlocked_by_how_much_each_i
     RB_EXPECT_EQ_UINT(asked[SEEDLING_PLANT_PUMPKIN], 0);
 }
 
+/* From nobody to all who would, with what was gathered. */
+RB_TEST(seedling_rules, a_plant_is_asked_for_more_as_more_is_gathered) {
+    seedling_state         state = market(1);
+    seedling_plant_tuning *is = &state.tuning.plants[SEEDLING_PLANT_TULIP];
+    is->wanted = 35;
+    is->wanted_first = 10;
+    is->wanted_full_after = 100;
+    static const struct {
+        u32 gathered;
+        u32 wanted;
+    } cases[] = {{0, 0}, {1, 10}, {50, 23}, {99, 35}, {100, 35}, {500, 35}};
+    for (u32 i = 0; i < RB_ARRAY_COUNT(cases); ++i) {
+        state.gathered[SEEDLING_PLANT_TULIP] = cases[i].gathered;
+        RB_EXPECT_EQ_UINT(seedling_get_wanted(&state, SEEDLING_PLANT_TULIP), cases[i].wanted);
+    }
+    state.unlocked[SEEDLING_PLANT_TULIP] = false;
+    RB_EXPECT_EQ_UINT(seedling_get_wanted(&state, SEEDLING_PLANT_TULIP), 0);
+    is->wanted_full_after = 0;
+    state.unlocked[SEEDLING_PLANT_TULIP] = true;
+    state.gathered[SEEDLING_PLANT_TULIP] = 0;
+    RB_EXPECT_EQ_UINT(seedling_get_wanted(&state, SEEDLING_PLANT_TULIP), 35);
+}
+
 /* None at all, not even one who goes in the step it came. */
 RB_TEST(seedling_rules, nobody_comes_without_a_road_or_a_wish) {
     seedling_state state = market(1);
@@ -1543,6 +1628,7 @@ RB_TEST(seedling_rules, a_plant_given_is_unlocked) {
     RB_EXPECT(seedling_give(&state, SEEDLING_PLANT_PUMPKIN, 2, 3));
     RB_EXPECT_EQ_UINT(state.seeds[SEEDLING_PLANT_PUMPKIN], 2);
     RB_EXPECT_EQ_UINT(state.harvest[SEEDLING_PLANT_PUMPKIN], 3);
+    RB_EXPECT_EQ_UINT(state.gathered[SEEDLING_PLANT_PUMPKIN], 3);
     RB_EXPECT(state.unlocked[SEEDLING_PLANT_PUMPKIN]);
 }
 

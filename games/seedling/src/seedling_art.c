@@ -111,11 +111,12 @@ seedling_picture seedling_art_refusal(const seedling_state *state, seedling_refu
     switch (refusal) {
     case SEEDLING_REFUSAL_TOOL: {
         seedling_clearing clearing = seedling_obstacle_clearing(obstacle);
-        return seedling_art_tool(clearing.tool, clearing.level);
+        return seedling_art_tool(clearing.tool, seedling_next_tool_level(state, obstacle));
     }
     case SEEDLING_REFUSAL_WATER:
         return seedling_art_tile(SEEDLING_TILE_CAN_EMPTY);
     case SEEDLING_REFUSAL_FULL_CAN:
+    case SEEDLING_REFUSAL_WATERED:
         return seedling_art_tool(SEEDLING_TOOL_CAN, state->tools[SEEDLING_TOOL_CAN]);
     case SEEDLING_REFUSAL_LAND:
         return seedling_art_tile(SEEDLING_TILE_HOE_CROSSED);

@@ -60,7 +60,7 @@ static void scene_start(scene *at) {
 
 /* The cell the farmer works, to be made what a test needs. */
 static seedling_cell *front(scene *at) {
-    seedling_spot spot = seedling_front_spot(&at->state.farmer);
+    seedling_spot spot = seedling_front_spot(&at->state);
     return &at->state.ground.cells[(u32)spot.y * at->state.ground.width + (u32)spot.x];
 }
 
@@ -241,7 +241,7 @@ RB_TEST(seedling_input, space_does_what_the_cell_asks_for) {
 }
 
 static rb_string refusal_label(const scene *at, seedling_action action) {
-    return seedling_input_refusal_label(seedling_get_refusal(&at->state, action),
+    return seedling_input_refusal_label(&at->state, seedling_get_refusal(&at->state, action),
                                         seedling_front_obstacle(&at->state), &at->texts);
 }
 
@@ -254,6 +254,8 @@ RB_TEST(seedling_input, where_nothing_can_be_done_the_reason_is_asked_for) {
         {{.place = SEEDLING_PLACE_MEADOW}, "not your land"},
         {{.place = SEEDLING_PLACE_WOOD, .solid = true}, "not your land"},
         {{.place = SEEDLING_PLACE_WELL, .solid = true}, "no room for more water"},
+        {{.place = SEEDLING_PLACE_LAND, .hoed = true, .plant = SEEDLING_PLANT_CARROT},
+         "already watered"},
         {{.solid = true}, NULL},
     };
     static scene at;
@@ -284,13 +286,13 @@ RB_TEST(seedling_input, what_is_missing_is_told) {
          "not enough money"},
         {{.obstacle = SEEDLING_OBSTACLE_TREE}, "needs an axe", NULL},
         {{.obstacle = SEEDLING_OBSTACLE_STONE}, "needs a pickaxe", NULL},
-        {{.obstacle = SEEDLING_OBSTACLE_TRUNK}, "needs a better axe", "needs a better axe"},
-        {{.obstacle = SEEDLING_OBSTACLE_BOULDER},
-         "needs a better pickaxe",
-         "needs a better pickaxe"},
+        {{.obstacle = SEEDLING_OBSTACLE_TRUNK}, "needs an axe", "needs a better axe"},
+        {{.obstacle = SEEDLING_OBSTACLE_BOULDER}, "needs a pickaxe", "needs a better pickaxe"},
         {{.obstacle = SEEDLING_OBSTACLE_BRAMBLES}, "needs a scythe", "needs a scythe"},
         {{.hoed = true}, "no seeds", "no seeds"},
-        {{.hoed = true, .plant = SEEDLING_PLANT_TULIP}, "out of water", "out of water"},
+        {{.hoed = true, .plant = SEEDLING_PLANT_TULIP, .dry = 40.0f},
+         "out of water",
+         "out of water"},
     };
     static scene at;
     for (u32 i = 0; i < RB_ARRAY_COUNT(cases); ++i) {
@@ -443,10 +445,10 @@ RB_TEST(seedling_input, a_space_pressed_during_a_job_and_held_goes_on_after_it) 
 RB_TEST(seedling_input, a_held_space_waters_a_plant_once) {
     static scene at;
     scene_start(&at);
-    *front(&at) = (seedling_cell){.hoed = true, .plant = SEEDLING_PLANT_TULIP};
+    *front(&at) = (seedling_cell){.hoed = true, .plant = SEEDLING_PLANT_TULIP, .dry = 40.0f};
     seedling_action action;
     RB_EXPECT(press(&at, RB_KEY_SPACE, &action) && action.type == SEEDLING_ACTION_WATER);
-    at.state.job.done = true;
+    at.state.job.done = true; /* and thirsty again, with Space still held */
     RB_EXPECT(seedling_can_act(&at.state, action) && !repeats(&at, &action));
 }
 
@@ -651,7 +653,7 @@ RB_TEST(seedling_input, a_sprinkler_far_from_water_is_asked_for_to_know_why) {
     RB_EXPECT(click(&at, rb_rect_center(menu.list.items[3].rect), &action));
     RB_EXPECT(action.type == SEEDLING_ACTION_BUILD);
     RB_EXPECT(seedling_get_refusal(&at.state, action) == SEEDLING_REFUSAL_FAR_FROM_WATER);
-    RB_EXPECT_EQ_STR(seedling_input_refusal_label(SEEDLING_REFUSAL_FAR_FROM_WATER,
+    RB_EXPECT_EQ_STR(seedling_input_refusal_label(&at.state, SEEDLING_REFUSAL_FAR_FROM_WATER,
                                                   SEEDLING_OBSTACLE_NONE, &at.texts),
                      "too far from water");
     /* Without a seed too, by Space as by Enter: seeds are not what is missing. */
@@ -1086,7 +1088,7 @@ RB_TEST(seedling_input, the_menu_covers_neither_the_cell_nor_a_farmer_in_line_wi
         front(&at)->hoed = true;
         at.input.screen = SEEDLING_SCREEN_MENU;
         seedling_menu menu = menu_of(&at);
-        seedling_spot spot = seedling_front_spot(&at.state.farmer);
+        seedling_spot spot = seedling_front_spot(&at.state);
         rb_rect       cell = {(f32)spot.x * 64.0f, (f32)spot.y * 64.0f, 64.0f, 64.0f};
         rb_rect       farmer = {640.0f, 320.0f, 64.0f, 64.0f};
         RB_EXPECT(!overlap(menu.box, cell) && !overlap(menu.box, farmer));
@@ -1104,8 +1106,7 @@ RB_TEST(seedling_input, the_menu_stays_inside_the_window) {
             at.state.farmer.position = places[i];
             at.state.farmer.facing = (seedling_facing)facing;
             at.input.screen = SEEDLING_SCREEN_MENU;
-            if (seedling_get_cell(&at.state.ground, seedling_front_spot(&at.state.farmer)) ==
-                NULL) {
+            if (seedling_get_cell(&at.state.ground, seedling_front_spot(&at.state)) == NULL) {
                 continue;
             }
             front(&at)->hoed = true;

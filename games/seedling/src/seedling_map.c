@@ -262,6 +262,17 @@ static void map_mark_wood(const seedling_map *map, seedling_ground *ground) {
     }
 }
 
+/* Seeds would grow unseen in the row above a prop, which its picture covers. */
+static void map_clear_hidden(const seedling_map *map, seedling_ground *ground) {
+    for (u32 i = 0; i < ground->width * ground->height; ++i) {
+        const seedling_spot below = {(i32)(i % ground->width), (i32)(i / ground->width) + 1};
+        if (ground->cells[i].place == SEEDLING_PLACE_MEADOW &&
+            seedling_map_get_prop(map, below) != SEEDLING_PROP_COUNT) {
+            ground->cells[i].place = SEEDLING_PLACE_NONE;
+        }
+    }
+}
+
 static bool map_read(seedling_map *map, seedling_ground *ground) {
     rb_tilemap_info info = rb_tilemap_get_info(map->tiles);
     if (info.cell_size.x != SEEDLING_CELL || info.cell_size.y != SEEDLING_CELL ||
@@ -298,6 +309,7 @@ static bool map_read(seedling_map *map, seedling_ground *ground) {
         return false;
     }
     map_mark_wood(map, ground); /* last: pines stand in the meadow too */
+    map_clear_hidden(map, ground);
     return map_read_obstacles(map->tiles, ground) && map_check_start(ground, map->start);
 }
 

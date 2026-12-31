@@ -224,11 +224,11 @@ rb_string seedling_input_label(const seedling_state *state, seedling_action acti
                                const seedling_texts *texts);
 
 /*
- * Why an action is refused, as the player reads it: "needs an axe", for a tool the one that
- * clears `obstacle`; empty for NONE.
+ * Why an action is refused, as the player reads it: "needs an axe", for a tool the next one to
+ * get for `obstacle`; empty for NONE.
  */
-rb_string seedling_input_refusal_label(seedling_refusal refusal, seedling_obstacle obstacle,
-                                       const seedling_texts *texts);
+rb_string seedling_input_refusal_label(const seedling_state *state, seedling_refusal refusal,
+                                       seedling_obstacle obstacle, const seedling_texts *texts);
 
 /* "garden", "menu"... */
 rb_string seedling_screen_name(seedling_screen screen);

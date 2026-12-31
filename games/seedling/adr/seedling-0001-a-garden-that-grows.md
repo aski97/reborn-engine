@@ -394,11 +394,23 @@ built on Seedling's real files.
 1. It pauses, always: nothing dies unseen; who keeps the garden beside other work cannot.
 2. It pauses unless the player turns it off in the settings.
 
+**BU. When customers ask for a plant**
+1. As soon as it is unlocked: at once; half of them leave without the tulips that are still growing,
+   and unlocking makes the player poorer.
+2. While it is on the shelves: nearly nobody leaves without; what is grown no longer matters.
+3. From the first one gathered, more often with each piece until as much as it can be: the saves
+   count the pieces.
+4. Some time after it is unlocked: the first problem again, later, for who has none yet.
+
+**BV. Watering a plant that is still wet**
+1. It starts its time again: nothing to learn; a dose is spent, and nobody sees for what.
+2. It is refused, with the reason: the drop says when to water, and no water is lost.
+
 ## Decision
 **A3, B2, C2, D1, E1, F1, G1, H1, I1, J1, K1, L3, M2, N4, O1, P2, Q2, R2, S4, T2, U3, V1, W2,
 X3, Y4, Z2, AA2, AB4, AC2, AD2, AE1, AF2, AG2, AH4, AI2, AJ3, AK2, AL2, AM2, AN2, AO2, AP2, AQ2,
 AR2, AS2, AT3, AU2, AV2, AW2, AX2, AY2, AZ2, BA3, BB2, BC2, BD1, BE1, BF2, BG1, BH2,
-BI1, BJ1, BK1, BL1, BM1, BN1, BO1, BP1, BQ2, BR2, BS1, BT2.**
+BI1, BJ1, BK1, BL1, BM1, BN1, BO1, BP1, BQ2, BR2, BS1, BT2, BU3, BV2.**
 The numbers are tuned with a whole game played in a test.
 
 - **The loop:** hoe a tile, plant, water, harvest, sell at the stall; the money buys seeds, tools,
@@ -438,7 +450,7 @@ The numbers are tuned with a whole game played in a test.
 | A lot | 2000 | Half as much again after each one bought |
 
 - **The whole game, played in a test** by a player that is never distracted, on the game's map and with
-  its numbers: all is bought in 65 to 72 minutes, so about an hour and a half for a person, and the
+  its numbers: all is bought in 66 to 73 minutes, so about an hour and a half for a person, and the
   longest wait between two purchases is of 5 to 8. What it showed, and what was changed for it:
   - Land did not run out: 40 cells grew all that was sold. Now more pumpkins are asked for, which
     take land and little work, and the first land has 69 clean cells and 57 that ask for better tools.
@@ -459,9 +471,9 @@ The numbers are tuned with a whole game played in a test.
 | Dying | It stands still, darker | 45 s |
 | Dead | The seed is lost; it takes up its tile | Until removed |
 
-  Watered while thirsty or dying, it goes on from where it stopped. Removing a dead plant leaves the
-  tile hoed. A ripe plant needs no water and waits to be harvested. A seed just planted is thirsty:
-  the soil is dry.
+  Watered while thirsty or dying, it goes on from where it stopped; still wet, it takes no water.
+  Removing a dead plant leaves the tile hoed. A ripe plant needs no water and waits to be harvested.
+  A seed just planted is thirsty: the soil is dry.
 - **What a cell keeps:** the plant, how far it is (0 to 1), the seconds since it was watered (a seed
   just planted begins where a watering ends); thirsty and dying are worked out from these. Dead is
   kept: other numbers do not bring a plant back, nor water one.
@@ -470,9 +482,9 @@ The numbers are tuned with a whole game played in a test.
   it. The rules take an action and find the cell themselves; what cannot be done does nothing, and
   the outline of the cell says it before. What is done in a page, at the stall and in the shop, is
   an order: it takes no time and needs no cell.
-- **A wide can** waters the cell in front if it has something to water, then the nearest beside it, as
-  long as there is water: a dose a plant, none where nothing drinks. The cells it would water are
-  outlined.
+- **A wide can** waters what is thirsty of the cell in front, if a plant grows there, and of the
+  nearest beside it, as long as there is water: a dose a plant, none where nothing is thirsty. The
+  cells it would water are outlined.
 - **A sprinkler** waters the eight cells around it every 6 seconds, all of them together, if there is
   water within 6 cells on both axes: the well, one built, the pond once its lot is bought. The farmer
   walks over it. Built where there is none it would do nothing, so it is refused there; one left dry,
@@ -499,12 +511,15 @@ The numbers are tuned with a whole game played in a test.
 - **Turning:** who stands and is told another direction turns at once, and walks after 0.12 s; who walks
   already turns without a wait. In a tenth of a second the farmer walks nearly half a cell, enough to
   change the one in front.
-- **Wild seeds** appear one at a time on a free cell of the meadow, up to a few; the farmer also
-  starts with some, of carrots only: the others are the first things to buy.
-- **Walking:** 72 units a second, four tiles and a half, the same on a diagonal. What meets the solid
-  cells is the feet, 10x6 units, not the whole figure: the head passes in front of a fence, and a gap
-  of one tile is easy to enter. An axis at a time, so the farmer slides along a wall. A solid cell is
-  solid whole: beside an upright fence some units stay empty.
+- **Wild seeds** appear one at a time on a free cell of the meadow, never behind a tree, up to a
+  few; the farmer also starts with some, of carrots only: the others are the first things to buy.
+- **Walking:** 72 units a second, four tiles and a half, the same on a diagonal. What meets the
+  solid cells is the feet, 10x6 units, not the whole figure: the head passes in front of a fence,
+  and a gap of one tile is easy to enter. An axis at a time, so the farmer slides along a wall;
+  where only a side of the feet meets a corner, it goes round it. Not where it has come to use the
+  stall, the shop or a well, more than barely before it: there it stops, and works that one if the
+  cell ahead has nothing to do. A solid cell is solid whole: beside an upright fence some units stay
+  empty.
 - **A job takes its time**, from less than half a second (planting) to a few seconds (a tree), and
   does its effect at the end: interrupted, it costs nothing and starts again from the beginning. A
   direction pressed after it began interrupts it; one already held does not, and the walk goes on
@@ -540,22 +555,25 @@ The numbers are tuned with a whole game played in a test.
   its own. The trunks and the boulders on the player's land show from the start what better tools are
   for.
 - **What is missing:** the rules say it for an action whose cell is right (the tool or a better one,
-  water, seeds, money). The outline of the cell is then orange, the corner of the window reads "needs
-  an axe", and Space shows the thing in a bubble beside the cell for a second. So does Enter. Each
-  level of a tool has its picture: the bubble shows what to look for in the shop.
-- **The hints** say what to do, the farmer talking to itself at the top of the window while the garden
-  goes on. Once each, for what is new: the keys (until a cell is hoed: nothing else names them), the
-  first plant to water, the first one dying, the first harvest, the shelves filled with the stall
-  closed, the first coins. Twice each, for what is refused: a tool, water, seeds, money, a sprinkler
-  far from water. One at a time: a refusal comes first, as it answers what was just asked, and the one
-  it covers is told again after it. Each leaves when it is done or after 8 seconds. They are told by
-  how the garden is, not by what happened: what the player did already is not explained. How often each
-  was told is in the save, by name: `"hints": {"keys": 1, "water": 2}`. The rules know nothing of them.
+  water, seeds, money). The outline of the cell is then orange, the corner of the window reads
+  "needs an axe", and Space shows the thing in a bubble beside the cell for a second. So does Enter.
+  Each level of a tool has its picture: the bubble shows what to look for in the shop, so for a
+  large trunk the first axe, to who has none: the better one is sold after it.
+- **The hints** say what to do, the farmer talking to itself at the top of the window while the
+  garden goes on. Once each, for what is new: the keys (until a cell is hoed: nothing else names
+  them), the first plant to water, the first one dying, the first harvest, the shelves filled with
+  the stall closed, the first coins, the second kind of seeds. Twice each, for what is refused: a
+  tool, water, seeds, money, a sprinkler far from water. One at a time: a refusal comes first, as it
+  answers what was just asked, and the one it covers is told again after 4 seconds. A plant that
+  dies comes before all but the empty can. Each leaves when it is done or after 8 seconds. They are
+  told by how the garden is, not by what happened: what the player did already is not explained. How
+  often each was told is in the save, by name: `"hints": {"keys": 1, "water": 2}`. The rules know
+  nothing of them.
 - **Where nothing can be done** Space says why, in the bubble and, as long as it lasts, in the
-  corner: "not your land" (the meadow, the path, the wood), "the can is full". Only when asked, or the
-  words would follow every walk in the meadow; the outline stays pale, as orange means that something
-  can be got. Nothing is said of the other buildings. What can be worked is seen first: the land and
-  the lots are dry grass, the meadow green and full of flowers.
+  corner: "not your land" (the meadow, the path, the wood), "the can is full", "already watered".
+  Only when asked, or the words would follow every walk in the meadow; the outline stays pale, as
+  orange means that something can be got. Nothing is said of the other buildings. What can be worked
+  is seen first: the land and the lots are dry grass, the meadow green and full of flowers.
 - **Time stands still** while the game is paused, the menu, the stall's page or the shop's is open, or
   the game is closed.
 - **The art:** `art/` has the palette, the figures, the letters, the interface and the map as text, a
@@ -591,16 +609,18 @@ The numbers are tuned with a whole game played in a test.
   A lot is 16x12 cells, nearly what a window shows, as the player's own land. The three are made by
   hand; the next will be generated, in place of the wood.
 - **Customers** are in the rules, not only drawn: each comes, stops at the stall, buys what it came
-  for or not, pays and goes, the same in a test, in a replay and on screen. They walk along the path,
-  which is straight, with nothing to go around. Each wants one kind among those the farmer can grow,
-  by how much it is asked for (carrot 35, tulip 35, pumpkin 30 in a hundred). One comes every 7 seconds
-  while the stall is open, every 45 while it is closed, the first sooner. Whether it is open counts
-  when they have looked, not when they come: who set out to a closed stall buys if it was opened
-  meanwhile, and who finds it closed says so and goes. When what is wanted is not there, nothing is
-  lost but the sale. The numbers that draw what they want are not those of the wild seeds: tuning
-  the customers moves no seed. They stop at the last cell of the stall, so as not to hide the
-  farmer. Who each one looks like is not in the rules: the drawing takes it from how many came
-  before.
+  for or not, pays and goes, the same in a test, in a replay and on screen. They walk along the
+  path, which is straight, with nothing to go around. Each wants one kind among those the farmer has
+  gathered, by how much it is asked for: carrot 35, always; tulip from 10 to 35 and pumpkin from 10
+  to 30, as the pieces gathered go from the first to a hundred. Fewer leave without in the ten
+  minutes after the tulips, 5 in a hundred and not 21, or 13 and not 31 for a slower player; asking
+  for more than a hundred pieces only sells less. One comes every 7 seconds while the stall is open,
+  every 45 while it is closed, the first sooner. Whether it is open counts when they have looked,
+  not when they come: who set out to a closed stall buys if it was opened meanwhile, and who finds
+  it closed says so and goes. When what is wanted is not there, nothing is lost but the sale. The
+  numbers that draw what they want are not those of the wild seeds: tuning the customers moves no
+  seed. They stop at the last cell of the stall, so as not to hide the farmer. Who each one looks
+  like is not in the rules: the drawing takes it from how many came before.
 - **The stall** is closed when a game starts. The player fills its shelves and opens it; it closes with
   the last piece sold or taken back, or when the player says so, and keeps what is on it. Empty, it
   does not open.

@@ -518,7 +518,9 @@
             "unlock_price",
             "seed_price",
             "price",
-            "wanted"
+            "wanted",
+            "wanted_first",
+            "wanted_full_after"
           ],
           "additionalProperties": false,
           "properties": {
@@ -559,10 +561,22 @@
               "maximum": 100000
             },
             "wanted": {
-              "description": "How often customers ask for it, once it is unlocked, beside the others': with 50 and 25, two ask for the first and one for the second. 0: never.",
+              "description": "How often customers ask for it, beside the others': with 50 and 25, two ask for the first and one for the second. 0: never.",
               "type": "integer",
               "minimum": 0,
               "maximum": 1000
+            },
+            "wanted_first": {
+              "description": "The same when the first one has just been gathered: they do not ask for it before.",
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000
+            },
+            "wanted_full_after": {
+              "description": "Pieces gathered since the garden began for them to ask as often as `wanted`, little by little. 0: so from the start.",
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100000
             }
           }
         },
@@ -576,7 +590,9 @@
             "unlock_price",
             "seed_price",
             "price",
-            "wanted"
+            "wanted",
+            "wanted_first",
+            "wanted_full_after"
           ],
           "additionalProperties": false,
           "properties": {
@@ -617,10 +633,22 @@
               "maximum": 100000
             },
             "wanted": {
-              "description": "How often customers ask for it, once it is unlocked, beside the others': with 50 and 25, two ask for the first and one for the second. 0: never.",
+              "description": "How often customers ask for it, beside the others': with 50 and 25, two ask for the first and one for the second. 0: never.",
               "type": "integer",
               "minimum": 0,
               "maximum": 1000
+            },
+            "wanted_first": {
+              "description": "The same when the first one has just been gathered: they do not ask for it before.",
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000
+            },
+            "wanted_full_after": {
+              "description": "Pieces gathered since the garden began for them to ask as often as `wanted`, little by little. 0: so from the start.",
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100000
             }
           }
         },
@@ -634,7 +662,9 @@
             "unlock_price",
             "seed_price",
             "price",
-            "wanted"
+            "wanted",
+            "wanted_first",
+            "wanted_full_after"
           ],
           "additionalProperties": false,
           "properties": {
@@ -675,10 +705,22 @@
               "maximum": 100000
             },
             "wanted": {
-              "description": "How often customers ask for it, once it is unlocked, beside the others': with 50 and 25, two ask for the first and one for the second. 0: never.",
+              "description": "How often customers ask for it, beside the others': with 50 and 25, two ask for the first and one for the second. 0: never.",
               "type": "integer",
               "minimum": 0,
               "maximum": 1000
+            },
+            "wanted_first": {
+              "description": "The same when the first one has just been gathered: they do not ask for it before.",
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000
+            },
+            "wanted_full_after": {
+              "description": "Pieces gathered since the garden began for them to ask as often as `wanted`, little by little. 0: so from the start.",
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100000
             }
           }
         }

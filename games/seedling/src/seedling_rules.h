@@ -233,7 +233,8 @@ typedef enum seedling_refusal {
     SEEDLING_REFUSAL_FAR_FROM_WATER, /* no water near enough for a sprinkler: a well */
     /* Nothing is missing: */
     SEEDLING_REFUSAL_FULL_CAN,
-    SEEDLING_REFUSAL_LAND, /* the cell is not the farmer's to hoe */
+    SEEDLING_REFUSAL_WATERED, /* no plant that a watering reaches is thirsty */
+    SEEDLING_REFUSAL_LAND,    /* the cell is not the farmer's to hoe */
     SEEDLING_REFUSAL_COUNT,
 } seedling_refusal;
 
@@ -245,7 +246,14 @@ typedef struct seedling_plant_tuning {
     u32 unlock_price; /* paid once, before its seeds are for sale; 0: they are from the start */
     u32 seed_price;   /* for one, a packet for a cell */
     u32 price;        /* what a customer pays for a piece */
-    u32 wanted;       /* how often customers ask for it, beside the others': 0 never */
+    /*
+     * How often customers ask for it, beside the others': 0 never. They begin with the first
+     * piece gathered, by `wanted_first`, and ask more with each one until `wanted_full_after`;
+     * with that at 0, by `wanted` from the start.
+     */
+    u32 wanted;
+    u32 wanted_first;
+    u32 wanted_full_after; /* pieces */
 } seedling_plant_tuning;
 
 /* As the stall is when a game starts, and each time it is enlarged. */
@@ -351,6 +359,7 @@ typedef struct seedling_state {
     u32             water;                              /* doses in the can */
     u32             seeds[SEEDLING_PLANT_COUNT];        /* carried, by plant */
     u32             harvest[SEEDLING_PLANT_COUNT];      /* carried, by plant */
+    u32             gathered[SEEDLING_PLANT_COUNT];     /* pieces since the garden began */
     u32             tools[SEEDLING_TOOL_COUNT];         /* the level of each; HANDS' is not read */
     u32             buildings[SEEDLING_BUILDING_COUNT]; /* carried, to be built */
     f32             sprinkler_time; /* seconds since the sprinklers watered, or could have */
@@ -359,9 +368,9 @@ typedef struct seedling_state {
     u32             stall_level;                   /* below SEEDLING_STALL_LEVELS: the first is 0 */
     bool            stall_open; /* customers buy, and there is something on the shelves */
     u32             money;
-    bool   unlocked[SEEDLING_PLANT_COUNT]; /* its seeds are for sale, and customers ask for it */
-    rb_rng rng;                            /* where wild seeds appear */
-    f32    wild_time;                      /* seconds since the last did, or could have */
+    bool            unlocked[SEEDLING_PLANT_COUNT]; /* its seeds are for sale */
+    rb_rng          rng;                            /* where wild seeds appear */
+    f32             wild_time;                      /* seconds since the last did, or could have */
     /* The first to come first. Their own generator: other customers move no wild seed. */
     seedling_customer customers[SEEDLING_MAX_CUSTOMERS];
     u32               customer_count;
@@ -437,7 +446,8 @@ void seedling_start(seedling_state *state, const seedling_tuning *tuning,
  * direction is pressed after the step it began in, or when it can no longer be done.
  * Then the sprinklers water, the plants grow and thirst, wild seeds may appear, the customers
  * come, buy and go, and the farmer, with no job, walks as far as what is solid allows, sliding
- * along it. Standing inside a solid cell, it can walk out.
+ * along it and round a corner that only a side of the feet meets. Standing inside a solid cell, it
+ * can walk out.
  */
 void seedling_step(seedling_state *state, const seedling_action *actions, u32 count,
                    const seedling_controls *controls, f32 dt, seedling_events *events);
@@ -457,8 +467,8 @@ void seedling_retune(seedling_state *state, const seedling_tuning *tuning);
 void seedling_settle(seedling_state *state);
 
 /*
- * So many seeds and so many pieces of the harvest more, of a plant that is unlocked from
- * then on. False, with nothing changed, when they would be more than SEEDLING_MOST.
+ * So many seeds and so many pieces of the harvest more, as if gathered, of a plant that is
+ * unlocked from then on. False, with nothing changed, when they would be more than SEEDLING_MOST.
  */
 bool seedling_give(seedling_state *state, seedling_plant plant, u32 seeds, u32 harvest);
 
@@ -501,14 +511,26 @@ f32 seedling_job_seconds(const seedling_state *state);
 /* How much of the job is done, from 0 to 1; 0 without one. */
 f32 seedling_job_progress(const seedling_state *state);
 
-/* The cell the farmer works: the next one, the way it faces, from the one its feet are in. */
-seedling_spot seedling_front_spot(const seedling_farmer *farmer);
+/*
+ * The cell the farmer works: the next one, the way it faces, from the one its feet are in. Where
+ * that has nothing to work and the feet touch a well, the stall or the shop beside it, that one.
+ */
+seedling_spot seedling_front_spot(const seedling_state *state);
 
 /* What the map makes of that cell; NONE outside the garden too. */
 seedling_place seedling_front_place(const seedling_state *state);
 
 /* What covers it; NONE outside the garden too. */
 seedling_obstacle seedling_front_obstacle(const seedling_state *state);
+
+/*
+ * The level of the tool to get next to clear `obstacle`: the first, for who has none, though a
+ * better one will be needed after it.
+ */
+u32 seedling_next_tool_level(const seedling_state *state, seedling_obstacle obstacle);
+
+/* How often customers ask for the plant now, beside the others: 0 for one not unlocked. */
+u32 seedling_get_wanted(const seedling_state *state, seedling_plant plant);
 
 /* The cell there; NULL outside the garden. */
 const seedling_cell *seedling_get_cell(const seedling_ground *ground, seedling_spot spot);
@@ -546,10 +568,10 @@ u32 seedling_can_width(u32 level);
 #define SEEDLING_MAX_WATERED 5u
 
 /*
- * The plants a watering reaches now, as many as there are doses: the one in front first,
+ * The thirsty plants a watering reaches now, as many as there are doses: the one in front first,
  * then those beside it, along the line across the way the farmer faces. So who walks along a
  * bed with a wide can waters the rows beside it too, none twice. How many are in `out`; 0 when
- * the cell in front has none to water, whatever is beside it.
+ * no plant grows in the cell in front, whatever is beside it.
  */
 u32 seedling_get_watered(const seedling_state *state, seedling_spot out[SEEDLING_MAX_WATERED]);
 

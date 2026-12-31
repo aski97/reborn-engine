@@ -403,19 +403,24 @@ static bool same(seedling_picture a, seedling_picture b) {
     return a.sheet == b.sheet && a.cell == b.cell;
 }
 
-/* The better axe looks like no other: what the player will look for in the shop. */
+/* What the player will look for in the shop: the better axe, only for who has the first. */
 RB_TEST(seedling_view, what_is_missing_has_a_picture_for_each_level) {
     static seedling_state state;
     state = garden((rb_vec2){300.0f, 256.0f});
     seedling_picture axe = seedling_art_refusal(&state, SEEDLING_REFUSAL_TOOL,
                                                 SEEDLING_OBSTACLE_TREE, SEEDLING_PLANT_NONE);
-    seedling_picture better = seedling_art_refusal(&state, SEEDLING_REFUSAL_TOOL,
-                                                   SEEDLING_OBSTACLE_TRUNK, SEEDLING_PLANT_NONE);
-    RB_EXPECT(!same(axe, better));
-    RB_EXPECT(!same(seedling_art_refusal(&state, SEEDLING_REFUSAL_TOOL, SEEDLING_OBSTACLE_STONE,
-                                         SEEDLING_PLANT_NONE),
-                    seedling_art_refusal(&state, SEEDLING_REFUSAL_TOOL, SEEDLING_OBSTACLE_BOULDER,
-                                         SEEDLING_PLANT_NONE)));
+    seedling_picture pickaxe = seedling_art_refusal(&state, SEEDLING_REFUSAL_TOOL,
+                                                    SEEDLING_OBSTACLE_STONE, SEEDLING_PLANT_NONE);
+    for (u32 level = 0; level < 2; ++level) {
+        state.tools[SEEDLING_TOOL_AXE] = level;
+        state.tools[SEEDLING_TOOL_PICKAXE] = level;
+        RB_EXPECT(same(axe, seedling_art_refusal(&state, SEEDLING_REFUSAL_TOOL,
+                                                 SEEDLING_OBSTACLE_TRUNK, SEEDLING_PLANT_NONE)) ==
+                  (level == 0));
+        RB_EXPECT(same(pickaxe, seedling_art_refusal(&state, SEEDLING_REFUSAL_TOOL,
+                                                     SEEDLING_OBSTACLE_BOULDER,
+                                                     SEEDLING_PLANT_NONE)) == (level == 0));
+    }
     RB_EXPECT(!same(seedling_art_refusal(&state, SEEDLING_REFUSAL_SEEDS, SEEDLING_OBSTACLE_NONE,
                                          SEEDLING_PLANT_CARROT),
                     seedling_art_refusal(&state, SEEDLING_REFUSAL_SEEDS, SEEDLING_OBSTACLE_NONE,

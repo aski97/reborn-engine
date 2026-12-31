@@ -238,10 +238,12 @@ Seedling's shop and a settings page in each game
   - [x] The garden saved, told to the player: a sign in a corner, and in words in the pause
   - [x] The window left but still in sight, another program over a part of it: a check box in the
         settings, whether the game pauses, on at the start. Minimized it always does
-- [ ] Sounds, and music in the background, once the rest is there: the first game with music (see
-      Audio in the backlog); their two volumes on the settings page
 - [ ] README, icon, package, the replay session whole
-- [ ] Played by a few agents before the release: where one gets stuck, what is not understood
+- [x] Played by a few agents before the release: where one gets stuck, what is not understood
+  - [x] A plant asked for from its first harvest, more often as more is gathered
+  - [x] Watering only what is thirsty; the thirst told before the rest
+  - [x] The first axe asked for before the better one; how to change the seeds to plant
+  - [x] Corners walked round; the well, the stall and the shop worked from their corners
 - [ ] To weigh when Seedling has them, as Blink and Orbit each write their own: which effect gives up
       its place when all are taken, and how a JSON file is read and written (missing, damaged, in the
       background). What the files hold stays each game's
@@ -250,6 +252,10 @@ Seedling's shop and a settings page in each game
 - [ ] Written while making this one: how a new game is created, in what order it is built, how each
       step is tried. `games/README.md` says what a game is made of, for who already works in this
       repository
+
+**The sounds, last of all**
+- [ ] Sounds, and music in the background, once all the rest of this version is there: the first game
+      with music (see Audio in the backlog); their two volumes on the settings page
 
 ## v0.5.1 — Livelier games
 

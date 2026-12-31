@@ -100,6 +100,11 @@ rb_string seedling_input_label(const seedling_state *state, seedling_action acti
         return seedling_text_number(texts, RB_STRING("action.buy"), RB_STRING("price"),
                                     seedling_lot_price(state));
     }
+    const seedling_cell *cell = seedling_get_cell(&state->ground, seedling_front_spot(state));
+    if (action.type == SEEDLING_ACTION_GATHER && cell != NULL && (cell->wild || cell->dead)) {
+        return seedling_text(texts, cell->wild ? RB_STRING("action.gather_wild")
+                                               : RB_STRING("action.gather_dead"));
+    }
     seedling_obstacle obstacle = seedling_front_obstacle(state);
     if (obstacle != SEEDLING_OBSTACLE_NONE && action.type != SEEDLING_ACTION_TAKE) {
         /* Whole: the verb and its thing do not go together the same way in every language. */
@@ -108,9 +113,9 @@ rb_string seedling_input_label(const seedling_state *state, seedling_action acti
     return seedling_text_in(texts, RB_STRING("action"), name);
 }
 
-rb_string seedling_input_refusal_label(seedling_refusal refusal, seedling_obstacle obstacle,
-                                       const seedling_texts *texts) {
-    RB_ASSERT(texts != NULL);
+rb_string seedling_input_refusal_label(const seedling_state *state, seedling_refusal refusal,
+                                       seedling_obstacle obstacle, const seedling_texts *texts) {
+    RB_ASSERT(state != NULL && texts != NULL);
     rb_string name = seedling_refusal_name(refusal);
     if (refusal == SEEDLING_REFUSAL_NONE) {
         return RB_STRING_NONE;
@@ -119,7 +124,8 @@ rb_string seedling_input_refusal_label(seedling_refusal refusal, seedling_obstac
         /* Only an obstacle asks for a tool, so there is one, and its level is 1 at least. */
         seedling_clearing clearing = seedling_obstacle_clearing(obstacle);
         name = rb_string_format(texts->frame, RB_STRING_FMT "_%u",
-                                RB_STRING_ARG(seedling_tool_name(clearing.tool)), clearing.level);
+                                RB_STRING_ARG(seedling_tool_name(clearing.tool)),
+                                seedling_next_tool_level(state, obstacle));
     }
     return seedling_text_in(texts, RB_STRING("refusal"), name);
 }
@@ -294,7 +300,7 @@ void seedling_input_menu(const seedling_input *input, const seedling_state *stat
         return;
     }
     u32          count = input_list(state, out->actions);
-    rb_rect      cell = menu_cell(camera, window, seedling_front_spot(&state->farmer));
+    rb_rect      cell = menu_cell(camera, window, seedling_front_spot(state));
     rb_ui_layout layout = seedling_input_layout(camera, window);
 
     rb_vec2 size = {MENU_ROW_WIDTH + 2.0f * MENU_BORDER,
@@ -532,14 +538,14 @@ static void input_hold_space(seedling_input *input, const rb_event *event,
 static void input_remember(seedling_input *input, const seedling_state *state,
                            seedling_action action) {
     input->work =
-        (seedling_work){.any = true, .action = action, .spot = seedling_front_spot(&state->farmer)};
+        (seedling_work){.any = true, .action = action, .spot = seedling_front_spot(state)};
 }
 
 bool seedling_input_repeat(seedling_input *input, const seedling_state *state,
                            seedling_action *out) {
     RB_ASSERT(input != NULL && state != NULL && out != NULL);
     const seedling_work *work = &input->work;
-    seedling_spot        spot = seedling_front_spot(&state->farmer);
+    seedling_spot        spot = seedling_front_spot(state);
     /* A job left half way is to be done yet: the row goes on from its cell. */
     bool finished = state->job.done && spot.x == work->spot.x && spot.y == work->spot.y;
     if (!input->space_held || !work->any || finished || state->job.active ||

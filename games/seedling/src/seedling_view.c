@@ -436,15 +436,11 @@ static void view_draw_at(const seedling_art *art, seedling_picture picture, seed
 
 /* A blow just fell on that cell. */
 static bool view_is_hit(const seedling_state *state, seedling_spot spot) {
-    seedling_spot front = seedling_front_spot(&state->farmer);
+    seedling_spot front = seedling_front_spot(state);
     return spot.x == front.x && spot.y == front.y && seedling_view_swing(state).landed;
 }
 
 /* Something of the map stands in front of the cell: a pine there hides it whole. */
-static bool view_is_behind_prop(const seedling_map *map, seedling_spot spot) {
-    return seedling_map_get_prop(map, (seedling_spot){spot.x, spot.y + 1}) != SEEDLING_PROP_COUNT;
-}
-
 /* The picture after a living plant's or the weeds' is the same, leaning. */
 static seedling_picture view_lean(seedling_picture picture, bool leans) {
     picture.cell += leans ? 1u : 0u;
@@ -529,7 +525,7 @@ static void view_draw_cell(const seedling_view *view, const seedling_art *art,
         view_draw_shaken(art, view_lean(seedling_view_obstacle(cell->obstacle, spot), leans), spot,
                          view_is_hit(state, spot) ? 1.0f : 0.0f, white, renderer);
     }
-    if (cell->wild && !view_is_behind_prop(map, spot)) {
+    if (cell->wild) {
         view_draw_at(art, seedling_art_tile(SEEDLING_TILE_WILD_SEEDS), spot, white, renderer);
     }
     if (cell->building != SEEDLING_BUILDING_NONE) {
@@ -810,11 +806,10 @@ static void view_draw_sprays(const seedling_art *art, const seedling_state *stat
 
 /*
  * What a tree would hide, over all: a drop on each plant that asks for water and on each
- * sprinkler that has none, and the wild seeds behind a prop. The others stay in their row, or they
- * would cover the farmer.
+ * sprinkler that has none.
  */
-static void view_draw_signs(const seedling_art *art, const seedling_map *map,
-                            const seedling_state *state, view_cells shown, rb_renderer *renderer) {
+static void view_draw_signs(const seedling_art *art, const seedling_state *state, view_cells shown,
+                            rb_renderer *renderer) {
     for (i32 y = shown.first.y; y < shown.last.y; ++y) {
         for (i32 x = shown.first.x; x < shown.last.x; ++x) {
             seedling_spot        spot = {x, y};
@@ -822,10 +817,6 @@ static void view_draw_signs(const seedling_art *art, const seedling_map *map,
             seedling_condition   condition = cell == NULL
                                                  ? SEEDLING_CONDITION_NONE
                                                  : seedling_get_condition(&state->tuning, cell);
-            if (cell != NULL && cell->wild && view_is_behind_prop(map, spot)) {
-                view_draw_at(art, seedling_art_tile(SEEDLING_TILE_WILD_SEEDS), spot,
-                             seedling_art_white(1.0f), renderer);
-            }
             bool dry = cell != NULL && cell->building == SEEDLING_BUILDING_SPRINKLER &&
                        !seedling_has_water_near(state, spot);
             if (dry || condition == SEEDLING_CONDITION_THIRSTY ||
@@ -860,7 +851,7 @@ static rb_color view_lack_color(void) {
  */
 static void view_draw_reach(const seedling_state *state, const seedling_input *input,
                             const seedling_menu *menu, rb_renderer *renderer) {
-    seedling_spot        front = seedling_front_spot(&state->farmer);
+    seedling_spot        front = seedling_front_spot(state);
     const seedling_cell *cell = seedling_get_cell(&state->ground, front);
     seedling_action      action;
     seedling_building    building = SEEDLING_BUILDING_NONE;
@@ -884,14 +875,17 @@ static void view_draw_reach(const seedling_state *state, const seedling_input *i
 /* The cell in front; the others a watering reaches, fainter: they go with it. */
 static void view_draw_front(const seedling_state *state, seedling_use use, seedling_action action,
                             rb_renderer *renderer) {
+    const seedling_spot front = seedling_front_spot(state);
     if (use == SEEDLING_USE_ACT && action.type == SEEDLING_ACTION_WATER) {
         seedling_spot spots[SEEDLING_MAX_WATERED];
         u32           count = seedling_get_watered(state, spots);
-        for (u32 i = 1; i < count; ++i) {
-            view_draw_outline(spots[i], 0, seedling_art_white(0.5f), (rb_color){0}, renderer);
+        for (u32 i = 0; i < count; ++i) {
+            if (spots[i].x != front.x || spots[i].y != front.y) {
+                view_draw_outline(spots[i], 0, seedling_art_white(0.5f), (rb_color){0}, renderer);
+            }
         }
     }
-    view_draw_outline(seedling_front_spot(&state->farmer), 0,
+    view_draw_outline(front, 0,
                       use == SEEDLING_USE_NOTHING ? seedling_art_white(0.25f)
                       : use == SEEDLING_USE_LACK  ? view_lack_color()
                                                   : seedling_art_white(1.0f),
@@ -912,7 +906,7 @@ static void view_draw_job(const seedling_art *art, const seedling_state *state,
     if (seedling_job_seconds(state) < VIEW_BAR_FROM_SECONDS) {
         return;
     }
-    seedling_spot spot = seedling_front_spot(&state->farmer);
+    seedling_spot spot = seedling_front_spot(state);
     rb_rect       bar = {(f32)spot.x * SEEDLING_CELL + VIEW_BAR_MARGIN,
                          (f32)(spot.y + 1) * SEEDLING_CELL - VIEW_BAR_MARGIN - VIEW_BAR_HEIGHT,
                          SEEDLING_CELL - 2.0f * VIEW_BAR_MARGIN, VIEW_BAR_HEIGHT};
@@ -1090,7 +1084,7 @@ void seedling_view_draw(const seedling_view *view, const seedling_map *map, cons
         return;
     }
     view_draw_sprays(art, state, view_cells_in(shown.area), renderer);
-    view_draw_signs(art, map, state, view_cells_in(shown.area), renderer);
+    view_draw_signs(art, state, view_cells_in(shown.area), renderer);
     view_draw_prices(art, state, view_cells_in(shown.area), texts->frame, renderer);
     seedling_menu menu;
     seedling_input_menu(input, state, camera, window, texts, &menu);
