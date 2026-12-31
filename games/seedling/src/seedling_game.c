@@ -1071,8 +1071,8 @@ static void game_render(void *state, rb_app *app, f64 alpha) {
         seedling_title_draw_air(&game->art, &game->ground, &camera, title_time, renderer);
     }
     seedling_interface_draw(&game->art, &game->view, game->hints.shown, &game->previous,
-                            &game->rules, &game->input, title_time, (f32)alpha, &camera, window,
-                            &texts, renderer);
+                            &game->rules, &game->input, title_time, (f32)alpha, covered, &camera,
+                            window, &texts, renderer);
 }
 
 const rb_app_callbacks SEEDLING_GAME_CALLBACKS = {

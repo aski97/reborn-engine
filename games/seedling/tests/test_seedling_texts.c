@@ -382,8 +382,11 @@ static void draw_with(scene *at, const seedling_input *input, seedling_hint hint
     rb_camera2d camera = rb_camera2d_make((rb_vec2){160.0f, 90.0f}, (rb_vec2){320.0f, 180.0f});
     rb_arena_reset(&at->frame);
     RB_REQUIRE(rb_renderer_begin_frame(renderer));
-    seedling_interface_draw(&at->art, &view, hint, &previous, &at->state, input, 3.0, 1.0f, &camera,
-                            (rb_vec2){1280.0f, 720.0f}, &at->texts, renderer);
+    const rb_vec2 window = {1280.0f, 720.0f};
+    const f32     covered =
+        seedling_interface_covered(&at->art, hint, &at->state, input, &camera, window, &at->texts);
+    seedling_interface_draw(&at->art, &view, hint, &previous, &at->state, input, 3.0, 1.0f, covered,
+                            &camera, window, &at->texts, renderer);
     rb_renderer_end_frame(renderer);
 }
 
@@ -403,6 +406,31 @@ RB_TEST(seedling_texts, a_garden_not_saved_is_told_over_it) {
     draw(&at, &input);
     /* At least a shape for each letter. */
     RB_EXPECT(rb_renderer_get_frame_counts(at.test.window.renderer).draws > saved + 30);
+    scene_end(&at);
+}
+
+/* What the customers say goes under all the boxes at the top: each that comes reaches lower. */
+RB_TEST(seedling_texts, the_window_is_covered_down_to_the_lowest_box) {
+    static scene at;
+    static u8    memory[65536];
+    RB_REQUIRE(scene_start(&at, memory, sizeof(memory)));
+    const rb_vec2     window = {1280.0f, 720.0f};
+    const rb_camera2d camera =
+        rb_camera2d_make((rb_vec2){160.0f, 90.0f}, (rb_vec2){320.0f, 180.0f});
+    seedling_input input = {0};
+    const f32 money = seedling_interface_covered(&at.art, SEEDLING_HINT_NONE, &at.state, &input,
+                                                 &camera, window, &at.texts);
+    const f32 hint = seedling_interface_covered(&at.art, SEEDLING_HINT_KEYS, &at.state, &input,
+                                                &camera, window, &at.texts);
+    input.save_failed = true;
+    const f32 unsaved = seedling_interface_covered(&at.art, SEEDLING_HINT_NONE, &at.state, &input,
+                                                   &camera, window, &at.texts);
+    const f32 both = seedling_interface_covered(&at.art, SEEDLING_HINT_KEYS, &at.state, &input,
+                                                &camera, window, &at.texts);
+    RB_EXPECT(money > 0.0f);
+    RB_EXPECT(hint > money);
+    RB_EXPECT(unsaved > money);
+    RB_EXPECT(both > unsaved && both > hint);
     scene_end(&at);
 }
 

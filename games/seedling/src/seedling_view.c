@@ -262,10 +262,15 @@ seedling_say_spot seedling_view_say_spot(rb_vec2 feet, f32 height, f32 covered,
                                          const rb_camera2d *camera, rb_vec2 window) {
     RB_ASSERT(camera != NULL);
     const rb_vec2 head = {feet.x, feet.y - SEEDLING_CUSTOMER_HEAD};
-    const bool    seen = rb_camera2d_world_to_screen(camera, window, feet).y > 0.0f;
+    rb_vec2       under = rb_camera2d_world_to_screen(camera, window, feet);
     const bool    below =
-        seen && rb_camera2d_world_to_screen(camera, window, head).y - height < covered;
-    return (seedling_say_spot){.point = below ? feet : head, .below = below};
+        under.y > 0.0f && rb_camera2d_world_to_screen(camera, window, head).y - height < covered;
+    if (!below) {
+        return (seedling_say_spot){.point = head};
+    }
+    under.y = fmaxf(under.y, covered);
+    return (seedling_say_spot){.point = rb_camera2d_screen_to_world(camera, window, under),
+                               .below = true};
 }
 
 /* "customer.closed_1" and on: the plainest first, as it is what a new player reads. */
@@ -987,8 +992,7 @@ static void view_draw_customer_bubbles(const seedling_art *art, const seedling_p
                                        const seedling_state *state, f32 alpha, f32 covered,
                                        const rb_camera2d *camera, rb_vec2 window, rb_arena *frame,
                                        rb_renderer *renderer) {
-    const rb_rect shown = rb_camera2d_shown_rect(camera, window);
-    const f32     height = (VIEW_BUBBLE_SIZE + SEEDLING_BUBBLE_GAP) * window.y / shown.height;
+    const f32 height = (VIEW_BUBBLE_SIZE + SEEDLING_BUBBLE_GAP) * view_scale(window);
     for (u32 i = 0; i < state->customer_count; ++i) {
         const seedling_customer *customer = &state->customers[i];
         seedling_say             say = seedling_view_customer_say(customer, state->stall_open);

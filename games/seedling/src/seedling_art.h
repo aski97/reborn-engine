@@ -111,11 +111,13 @@ void seedling_art_draw_piece_at(const seedling_art *art, seedling_piece piece, r
 void seedling_art_draw_coin(const seedling_art *art, rb_vec2 middle, f32 scale,
                             rb_renderer *renderer);
 
+/* Between the point a bubble is of and its box, in units. */
+#define SEEDLING_BUBBLE_GAP 4.0f
+
 /*
  * A speech bubble over `point`, or under it, whose tail points there. Its box, still
  * empty: as large as `size`, a pixel of the art `unit` units of the space large.
  */
-#define SEEDLING_BUBBLE_GAP 4.0f /* in units, between the point and the box */
 rb_rect seedling_art_draw_bubble(const seedling_art *art, rb_vec2 point, bool below, rb_vec2 size,
                                  f32 unit, rb_renderer *renderer);
 

@@ -319,6 +319,12 @@ RB_TEST(seedling_view, a_bubble_goes_under_a_customer_near_the_top) {
     RB_EXPECT(spot.below);
     RB_EXPECT_VEC2_NEAR(spot.point, 300.0f, 232.0f, 1e-4f);
 
+    /* The feet too are behind the boxes, 50 pixels from the top: it begins where those end. */
+    camera.center.y = 232.0f + 80.0f;
+    spot = seedling_view_say_spot(feet, 130.0f, 110.0f, &camera, window);
+    RB_EXPECT(spot.below);
+    RB_EXPECT_VEC2_NEAR(spot.point, 300.0f, 244.0f, 1e-4f);
+
     /* Who is out of the window says nothing in it. */
     camera.center.y = 232.0f + 91.0f;
     RB_EXPECT(!seedling_view_say_spot(feet, 130.0f, 110.0f, &camera, window).below);

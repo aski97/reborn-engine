@@ -76,7 +76,7 @@ typedef struct seedling_people {
     u32               customer_count;
 } seedling_people;
 
-/* What a customer has in the bubble over its head. */
+/* What a customer has in its bubble. */
 typedef enum seedling_say {
     SEEDLING_SAY_NOTHING,
     SEEDLING_SAY_WANTS,  /* the plant it came for, and how many pieces if more than one */
@@ -173,8 +173,8 @@ typedef struct seedling_say_spot {
 /*
  * Over the head of the customer whose feet are given, or under them when a bubble `height` high,
  * the space of its tail included, would reach into the first `covered` of the window from its top:
- * the interface's boxes are there. Both in pixels. Over the head of who is above the window too:
- * a bubble under it would seem nobody's.
+ * the interface's boxes are there. Both in pixels. Under the boxes if the feet are behind them.
+ * Over the head of who is above the window too: a bubble under it would seem nobody's.
  */
 seedling_say_spot seedling_view_say_spot(rb_vec2 feet, f32 height, f32 covered,
                                          const rb_camera2d *camera, rb_vec2 window);

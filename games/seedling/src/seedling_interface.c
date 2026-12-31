@@ -48,7 +48,7 @@ static void interface_draw_row(const seedling_art *art, const rb_ui_layout *layo
 /* The font's space over its letters is less than the paper's shade under them. */
 #define INTERFACE_WORDS_BELOW 5.0f
 
-/* What the customers say in words, over their heads: as large as the interface, not the garden. */
+/* What the customers say in words, in their bubbles: as large as the interface, not the garden. */
 static void interface_draw_customer_words(const seedling_art *art, const seedling_people *previous,
                                           const seedling_state *state, f32 alpha, f32 covered,
                                           const rb_camera2d *camera, const rb_ui_layout *layout,
@@ -283,14 +283,20 @@ static void interface_draw_use(const seedling_art *art, const seedling_bubble *b
 
 /* In the middle, under the money and the water: what the player loses hours to is not in a corner.
  */
-static rb_rect interface_draw_unsaved(const seedling_art *art, const rb_ui_layout *layout,
-                                      const seedling_texts *texts, rb_renderer *renderer) {
+static rb_rect interface_place_unsaved(const seedling_art *art, const rb_ui_layout *layout,
+                                       const seedling_texts *texts) {
     const rb_string     words = seedling_text(texts, RB_STRING("unsaved.garden"));
     const rb_text_style measured = seedling_art_text_style(art, 1.0f, false);
-    const rb_rect       box = rb_ui_layout_rect(
+    return rb_ui_layout_rect(
         layout, RB_UI_ANCHOR_TOP, 0.0f, 2.0f * INTERFACE_EDGE + INTERFACE_BOX_HEIGHT,
         ceilf(rb_text_measure(&measured, words).x) + 2.0f * SEEDLING_INTERFACE_ROW_AFTER,
         INTERFACE_BOX_HEIGHT);
+}
+
+static rb_rect interface_draw_unsaved(const seedling_art *art, const rb_ui_layout *layout,
+                                      const seedling_texts *texts, rb_renderer *renderer) {
+    const rb_string words = seedling_text(texts, RB_STRING("unsaved.garden"));
+    const rb_rect   box = interface_place_unsaved(art, layout, texts);
     seedling_art_draw_piece(art, SEEDLING_PIECE_PANEL_PAPER, box, layout->unit, renderer);
     const rb_text_style style = seedling_art_text_style(art, layout->unit, false);
     rb_text_draw(renderer, box.x + SEEDLING_INTERFACE_ROW_AFTER * layout->unit,
@@ -298,10 +304,7 @@ static rb_rect interface_draw_unsaved(const seedling_art *art, const rb_ui_layou
     return box;
 }
 
-/*
- * What the farmer says to itself, at the top, in the middle; under the money where the window has
- * no room beside it, and under what is said there of a garden not saved.
- */
+/* What the farmer says to itself, and where. */
 typedef struct interface_hint {
     rb_rect   box;
     rb_string words;  /* in lines */
@@ -312,6 +315,10 @@ typedef struct interface_hint {
 #define INTERFACE_HINT_BEFORE                                                                      \
     (SEEDLING_INTERFACE_ROW_AFTER + SEEDLING_CELL + SEEDLING_INTERFACE_ROW_GAP)
 
+/*
+ * At the top, in the middle; under the money where the window has no room beside it, and under what
+ * is said there of a garden not saved.
+ */
 static interface_hint interface_place_hint(const seedling_art *art, seedling_hint hint,
                                            bool unsaved, rb_rect purse, const rb_ui_layout *layout,
                                            const seedling_texts *texts) {
@@ -351,10 +358,14 @@ f32 seedling_interface_covered(const seedling_art *art, seedling_hint hint,
                                const seedling_texts *texts) {
     RB_ASSERT(art != NULL && state != NULL && input != NULL && camera != NULL && texts != NULL);
     const rb_ui_layout layout = seedling_input_layout(camera, window);
-    rb_rect            lowest = interface_place_purse(art, state, &layout, texts).box;
+    const rb_rect      purse = interface_place_purse(art, state, &layout, texts).box;
+    rb_rect            lowest = purse;
+    /* Each ends lower than the ones before, or level with them: a hint of one line, the money. */
+    if (input->save_failed) {
+        lowest = interface_place_unsaved(art, &layout, texts);
+    }
     if (hint != SEEDLING_HINT_NONE) {
-        /* Never above the money's bottom: one line is as tall as its box. */
-        lowest = interface_place_hint(art, hint, input->save_failed, lowest, &layout, texts).box;
+        lowest = interface_place_hint(art, hint, input->save_failed, purse, &layout, texts).box;
     }
     return lowest.y + lowest.height;
 }
@@ -721,13 +732,12 @@ static void page_draw_shop(const seedling_art *art, const seedling_state *state,
 
 void seedling_interface_draw(const seedling_art *art, const seedling_view *view, seedling_hint hint,
                              const seedling_people *previous, const seedling_state *state,
-                             const seedling_input *input, f64 title_time, f32 alpha,
+                             const seedling_input *input, f64 title_time, f32 alpha, f32 covered,
                              const rb_camera2d *camera, rb_vec2 window, const seedling_texts *texts,
                              rb_renderer *renderer) {
     RB_ASSERT(art != NULL && view != NULL && previous != NULL && state != NULL);
     RB_ASSERT(input != NULL && camera != NULL && texts != NULL);
     const rb_ui_layout layout = seedling_input_layout(camera, window);
-    const f32 covered = seedling_interface_covered(art, hint, state, input, camera, window, texts);
     interface_draw_customer_words(art, previous, state, alpha, covered, camera, &layout, texts,
                                   renderer);
     seedling_page page;

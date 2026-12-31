@@ -993,6 +993,15 @@ input.tap space
 step 200
 seedling.state
 screen.capture largest_stall.png
+# Down in the land: a customer behind the hint, at the window's top. What it says is under the hint
+seedling.restart 1
+step 2
+input.key down down
+step 72
+input.key down up
+step 1900
+seedling.state
+screen.capture customer_behind_a_hint.png
 # The scene a new garden begins with: the stall shut for years, who still looks at it, the farmer who
 # pulls the weeds; then the garden, played at once. Its words again, from the pause
 seedling.scene 1
