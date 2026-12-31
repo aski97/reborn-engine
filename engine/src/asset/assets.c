@@ -282,7 +282,7 @@ static u64 assets_bytes(const rb_assets *assets, const assets_entry *entry) {
     }
     rb_sound_info info;
     (void)rb_sound_get_info(assets->audio, entry->sound, &info); /* zeroed when it fails */
-    return (u64)info.frames * info.channels * sizeof(f32);
+    return info.bytes;
 }
 
 u32 rb_assets_get_infos(const rb_assets *assets, rb_asset_info *out, u32 capacity) {

@@ -4,8 +4,8 @@
  */
 
 /*
- * The engine's audio commands: what plays and how well, and what was heard as a
- * file, for agents that cannot hear; the master volume; the test tone and a
+ * The engine's audio commands: what plays and how well, each voice, and what was
+ * heard as a file, for agents that cannot hear; the master volume; the test tone and a
  * stall to provoke an underrun.
  */
 #include <reborn/core/assert.h>
@@ -49,6 +49,41 @@ static void cmd_audio_state(void *state, rb_app *app, const rb_command_args *arg
     rb_json_write_u64(json, RB_STRING("commands_dropped"), stats.commands_dropped);
     rb_json_write_u64(json, RB_STRING("clipped"), stats.clipped);
     rb_json_write_f32(json, RB_STRING("volume_db"), stats.volume_db);
+    /* By the group's number. */
+    rb_json_write_array_begin(json, RB_STRING("group_volumes_db"));
+    for (u32 i = 0; i < RB_AUDIO_MAX_GROUPS; ++i) {
+        rb_json_write_f32(json, RB_STRING_NONE, stats.group_volume_db[i]);
+    }
+    rb_json_write_array_end(json);
+}
+
+static void cmd_audio_voices(void *state, rb_app *app, const rb_command_args *args,
+                             rb_command_reply *reply) {
+    (void)state;
+    (void)args;
+    rb_voice_info   voices[RB_AUDIO_MAX_VOICES];
+    u32             count = rb_audio_get_voices(app->audio, voices, RB_AUDIO_MAX_VOICES);
+    rb_json_writer *json = rb_command_reply_get_json(reply);
+    rb_json_write_u64(json, RB_STRING("count"), count);
+    rb_json_write_array_begin(json, RB_STRING("voices"));
+    for (u32 i = 0; i < count; ++i) {
+        const rb_voice_info *voice = &voices[i];
+        rb_json_write_object_begin(json, RB_STRING_NONE);
+        rb_json_write_u64(json, RB_STRING("sound"), voice->sound.id);
+        rb_sound_info info;
+        /* A sound destroyed while its voice still fades has no name any more. */
+        if (rb_sound_get_info(app->audio, voice->sound, &info)) {
+            rb_json_write_string(json, RB_STRING("name"), info.name);
+        }
+        rb_json_write_f64(json, RB_STRING("at_seconds"),
+                          (f64)voice->position / RB_AUDIO_SAMPLE_RATE);
+        rb_json_write_f64(json, RB_STRING("seconds"), (f64)voice->frames / RB_AUDIO_SAMPLE_RATE);
+        rb_json_write_bool(json, RB_STRING("loop"), voice->loop);
+        rb_json_write_u64(json, RB_STRING("group"), voice->group);
+        rb_json_write_f32(json, RB_STRING("volume_db"), voice->volume_db);
+        rb_json_write_object_end(json);
+    }
+    rb_json_write_array_end(json);
 }
 
 /* Each with its id: names need not be unique. */
@@ -72,10 +107,12 @@ static void cmd_audio_sounds(void *state, rb_app *app, const rb_command_args *ar
         rb_json_write_u64(json, RB_STRING("frames"), info.frames);
         rb_json_write_f64(json, RB_STRING("seconds"), (f64)info.frames / RB_AUDIO_SAMPLE_RATE);
         rb_json_write_u64(json, RB_STRING("channels"), info.channels);
+        rb_json_write_u64(json, RB_STRING("bytes"), info.bytes);
         if (info.source_rate != 0) {
             rb_json_write_u64(json, RB_STRING("source_rate"), info.source_rate);
             rb_json_write_u64(json, RB_STRING("source_bits"), info.source_bits);
             rb_json_write_bool(json, RB_STRING("source_float"), info.source_float);
+            rb_json_write_bool(json, RB_STRING("source_qoa"), info.source_qoa);
         }
         rb_json_write_object_end(json);
     }
@@ -164,10 +201,13 @@ static void cmd_audio_capture(void *state, rb_app *app, const rb_command_args *a
 
 static const rb_command_desc APP_AUDIO_COMMANDS[] = {
     {RB_STRING("audio.state"), RB_STRING_NONE,
-     RB_STRING("backend, device, buffer, underruns, peak, sounds, voices, clipping"), 0, 0,
+     RB_STRING("backend, device, buffer, underruns, peak, sounds, voices, clipping, volumes"), 0, 0,
      cmd_audio_state},
+    {RB_STRING("audio.voices"), RB_STRING_NONE,
+     RB_STRING("the sounds playing: which, how far, their group, their volume now"), 0, 0,
+     cmd_audio_voices},
     {RB_STRING("audio.sounds"), RB_STRING_NONE,
-     RB_STRING("the sounds alive: name, length, channels, the file's format"), 0, 0,
+     RB_STRING("the sounds alive: name, length, channels, bytes, the file's format"), 0, 0,
      cmd_audio_sounds},
     {RB_STRING("audio.volume"), RB_STRING("<db>"),
      RB_STRING("the master volume, -80 (silent) to +12 dB, 0 as recorded"), 1, 1, cmd_audio_volume},

@@ -66,7 +66,7 @@ RB_API rb_texture rb_assets_load_texture(rb_assets *assets, rb_string path,
 typedef struct rb_asset_sound_desc rb_asset_sound_desc;
 
 /**
- * The sound of a WAV file (rb_sound_load says which), loaded if it is not yet.
+ * The sound of a WAV or QOA file (rb_sound_load says which), loaded if it is not yet.
  *
  * @param path from the game's asset folder; copied, and the sound's name
  * @param desc NULL
@@ -149,7 +149,10 @@ typedef struct rb_asset_info {
     rb_texture_filter filter;  /* of a texture */
     rb_sound          sound;   /* zero for what is not one */
     const rb_font    *font;    /* NULL for what is not one */
-    /* Its pixels (a font's: its atlas's) or its samples; what the driver adds is not counted. */
+    /*
+     * Its pixels (a font's: its atlas's), its samples, or its QOA file; what the
+     * driver adds is not counted.
+     */
     u64 bytes;
     u32 requests; /* times it was asked for, the first included */
 } rb_asset_info;

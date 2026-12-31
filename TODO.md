@@ -270,6 +270,8 @@ Seedling's shop and a settings page in each game
 **The sounds, last of all**
 - [ ] Sounds, and music in the background, once all the rest of this version is there: the first game
       with music (see Audio in the backlog); their two volumes on the settings page
+  - [x] Volumes by group, and fades made by the mixer (ADR 0099)
+  - [x] Music compressed, QOA, decoded while it plays; `reborn-qoa` makes the files (ADR 0100)
 
 ## v0.5.1 — Livelier games
 
@@ -757,14 +759,12 @@ The device, the mixer, WAV files and sound effects come with Orbit (v0.3.0, ADR 
 - [ ] A test of a sound server that stops while playing, by hand until then: a PulseAudio server of
       its own with a null sink, its process stopped (`SIGSTOP`) or its sink suspended, then resumed;
       when the build container has a sound server
-- [ ] Volume per group (music, effects), with the first game that has music
-- [ ] A playing voice's volume changed (fades, music lowered under speech), with music
+- [ ] Groups inside others, or paused as a whole, when a game has sounds enough to need it
 - [ ] Pan: where a mono voice sits between the speakers, when a game places its sounds
 - [ ] A limiter instead of the hard clamp, if a game's mix is heard distorting (`clipped`)
 - [ ] Voice priorities, and a short fade for a voice whose place is taken (today a cut, a click),
       when a game runs out of its 32 voices
-- [ ] Music, streamed from disk (Seedling, if a track is too large to keep in memory; likely Hollow)
-- [ ] Compressed formats, later
+- [ ] Music, streamed from disk, when a game's does not fit in memory (likely Hollow)
 - [ ] A faster resampler, if loading shows up at a game's startup: four partial sums in the inner
       loop (each addition waits for the one before), or SIMD; about 5 ms a second of mono sound from
       44.1 kHz in release today

@@ -5,8 +5,8 @@
 
 /*
  * Sounds and the requests the game makes, on the main thread: the sounds'
- * samples, the voices' numbers, the master volume. Nothing here waits for the
- * audio thread: requests are queued, and a full queue drops plays and stops.
+ * samples, the voices' numbers, the volumes. Nothing here waits for the audio
+ * thread: requests are queued, and a full queue drops what concerns a voice.
  * audio_state.h describes the protocol between the two threads.
  */
 #include <reborn/core/assert.h>
@@ -44,8 +44,25 @@ void rb_audio_samples_free(f32 *samples, u32 frames, u32 channels) {
             AUDIO_SAMPLES_ALIGN, RB_MEMORY_TAG_AUDIO);
 }
 
+u8 *rb_audio_qoa_copy(const u8 *bytes, usize size) {
+    u8 *copy = rb_alloc_uninit(rb_heap_allocator(), size, 1, RB_MEMORY_TAG_AUDIO);
+    if (copy != NULL) {
+        memcpy(copy, bytes, size);
+    }
+    return copy;
+}
+
+static void audio_free_data(const rb_audio_sound_data *data) {
+    if (data->samples != NULL) {
+        rb_audio_samples_free(data->samples, data->frames, data->channels);
+    }
+    if (data->qoa != NULL) {
+        rb_free(rb_heap_allocator(), data->qoa, data->qoa_size, 1, RB_MEMORY_TAG_AUDIO);
+    }
+}
+
 static void audio_free_sound(rb_audio_sound *sound) {
-    rb_audio_samples_free(sound->samples, sound->frames, sound->channels);
+    audio_free_data(&sound->data);
     *sound = (rb_audio_sound){0};
 }
 
@@ -63,12 +80,15 @@ bool rb_audio_queue_push(rb_audio *audio, const rb_audio_command *command) {
     return true;
 }
 
-/* Plays and stops: lost to a full queue, counted, logged once until the queue takes one again. */
+/*
+ * What concerns a voice: lost to a full queue, counted, logged once until the
+ * queue takes one again.
+ */
 static bool audio_request(rb_audio *audio, const rb_audio_command *command) {
     if (!rb_audio_queue_push(audio, command)) {
         ++audio->commands_dropped;
         if (!audio->queue_full) {
-            RB_LOG_WARN("Audio: the command queue is full (%u), plays and stops are lost",
+            RB_LOG_WARN("Audio: the command queue is full (%u), plays, stops and volumes are lost",
                         RB_AUDIO_COMMAND_CAPACITY);
             audio->queue_full = true;
         }
@@ -82,6 +102,16 @@ static bool audio_request(rb_audio *audio, const rb_audio_command *command) {
 static void audio_queue_release(rb_audio *audio, rb_audio_sound *sound) {
     sound->release_queued = rb_audio_queue_push(
         audio, &(rb_audio_command){.kind = RB_AUDIO_COMMAND_RELEASE, .sound = sound->id});
+}
+
+/* Never lost either: the slider that set it does not move again, and nothing would repair it. */
+static void audio_queue_group(rb_audio *audio, u32 index) {
+    rb_audio_group *group = &audio->groups[index];
+    group->waiting = !rb_audio_queue_push(
+        audio, &(rb_audio_command){.kind = RB_AUDIO_COMMAND_GROUP_GAIN,
+                                   .gain = {.target = index,
+                                            .gain = rb_audio_db_to_gain(group->volume_db),
+                                            .frames = group->frames}});
 }
 
 void rb_audio_sounds_update(rb_audio *audio) {
@@ -100,12 +130,17 @@ void rb_audio_sounds_update(rb_audio *audio) {
             audio_queue_release(audio, sound);
         }
     }
+    for (u32 i = 0; i < RB_AUDIO_MAX_GROUPS; ++i) {
+        if (audio->groups[i].waiting) {
+            audio_queue_group(audio, i);
+        }
+    }
 }
 
 void rb_audio_sounds_free_all(rb_audio *audio) {
     u32 alive = 0;
     for (u32 i = 0; i < RB_AUDIO_MAX_SOUNDS; ++i) {
-        if (audio->sounds[i].samples != NULL) {
+        if (audio->sounds[i].id != 0) {
             alive += audio->sounds[i].destroyed ? 0u : 1u;
             audio_free_sound(&audio->sounds[i]);
         }
@@ -132,6 +167,25 @@ f32 rb_audio_db_to_gain(f32 db) {
 f32 rb_audio_gain_to_db(f32 gain) {
     return gain > 0.0f ? fmaxf(20.0f * log10f(gain), RB_AUDIO_VOLUME_DB_MIN)
                        : RB_AUDIO_VOLUME_DB_MIN;
+}
+
+/* 0, less and NaN give 0, which the mixer takes as its shortest fade. */
+static u32 audio_fade_frames(f32 seconds) {
+    if (!(seconds > 0.0f)) {
+        return 0;
+    }
+    return (u32)(fminf(seconds, RB_AUDIO_FADE_SECONDS_MAX) * (f32)RB_AUDIO_SAMPLE_RATE);
+}
+
+void rb_audio_set_group_volume(rb_audio *audio, u32 group, f32 volume_db, f32 seconds) {
+    RB_ASSERT(audio != NULL);
+    if (group >= RB_AUDIO_MAX_GROUPS) {
+        RB_LOG_ERROR("Audio: no group %u, they are %u", group, RB_AUDIO_MAX_GROUPS);
+        return;
+    }
+    audio->groups[group].volume_db = audio_clamp_db(volume_db);
+    audio->groups[group].frames = audio_fade_frames(seconds);
+    audio_queue_group(audio, group);
 }
 
 void rb_audio_set_volume(rb_audio *audio, f32 volume_db) {
@@ -178,29 +232,28 @@ static bool audio_sound_desc_is_valid(const rb_sound_desc *desc, rb_string name)
     return true;
 }
 
-rb_sound rb_audio_sound_adopt(rb_audio *audio, f32 *samples, u32 frames, u32 channels,
-                              rb_string name, rb_audio_sound_source source) {
-    RB_ASSERT(audio != NULL && samples != NULL && name.data != NULL);
+rb_sound rb_audio_sound_adopt(rb_audio *audio, const rb_audio_sound_data *data, rb_string name,
+                              rb_audio_sound_source source) {
+    RB_ASSERT(audio != NULL && data != NULL && name.data != NULL);
+    RB_ASSERT((data->samples != NULL) != (data->qoa != NULL));
     u32 id = rb_handle_pool_alloc(&audio->sound_pool);
     if (id == RB_HANDLE_INVALID) {
         RB_LOG_ERROR("Audio: sound \"" RB_STRING_FMT "\" refused, %u sounds alive already",
                      RB_STRING_ARG(name), RB_AUDIO_MAX_SOUNDS);
-        rb_audio_samples_free(samples, frames, channels);
+        audio_free_data(data);
         return (rb_sound){0};
     }
     rb_audio_sound *sound = &audio->sounds[rb_handle_index(id)];
     *sound = (rb_audio_sound){.id = id,
-                              .samples = samples,
-                              .frames = frames,
-                              .channels = channels,
+                              .data = *data,
                               .source_rate = source.rate,
                               .source_bits = source.bits,
                               .source_float = source.is_float};
     sound->name = rb_utf8_copy(sound->name_data, sizeof(sound->name_data), name);
     ++audio->sounds_alive;
-    RB_LOG_DEBUG("Audio: sound \"" RB_STRING_FMT "\", %u frames (%.2f s), %u channels",
-                 RB_STRING_ARG(sound->name), sound->frames,
-                 (f64)sound->frames / RB_AUDIO_SAMPLE_RATE, sound->channels);
+    RB_LOG_DEBUG("Audio: sound \"" RB_STRING_FMT "\", %u frames (%.2f s), %u channels%s",
+                 RB_STRING_ARG(sound->name), data->frames, (f64)data->frames / RB_AUDIO_SAMPLE_RATE,
+                 data->channels, data->qoa != NULL ? ", QOA" : "");
     return (rb_sound){id};
 }
 
@@ -217,8 +270,11 @@ rb_sound rb_sound_create(rb_audio *audio, const rb_sound_desc *desc) {
         return (rb_sound){0};
     }
     memcpy(samples, desc->samples, audio_samples_bytes(desc->frames, desc->channels));
-    return rb_audio_sound_adopt(audio, samples, desc->frames, desc->channels, name,
-                                (rb_audio_sound_source){0});
+    return rb_audio_sound_adopt(audio,
+                                &(rb_audio_sound_data){.samples = samples,
+                                                       .frames = desc->frames,
+                                                       .channels = desc->channels},
+                                name, (rb_audio_sound_source){0});
 }
 
 u32 rb_audio_get_sounds(const rb_audio *audio, rb_sound *out, u32 capacity) {
@@ -226,7 +282,7 @@ u32 rb_audio_get_sounds(const rb_audio *audio, rb_sound *out, u32 capacity) {
     u32 count = 0;
     for (u32 i = 0; i < RB_AUDIO_MAX_SOUNDS && count < capacity; ++i) {
         const rb_audio_sound *sound = &audio->sounds[i];
-        if (sound->samples != NULL && !sound->destroyed) {
+        if (sound->id != 0 && !sound->destroyed) {
             out[count++] = (rb_sound){sound->id};
         }
     }
@@ -241,8 +297,12 @@ bool rb_sound_get_info(const rb_audio *audio, rb_sound handle, rb_sound_info *ou
     }
     const rb_audio_sound *sound = &audio->sounds[rb_handle_index(handle.id)];
     out->name = sound->name;
-    out->frames = sound->frames;
-    out->channels = sound->channels;
+    out->frames = sound->data.frames;
+    out->channels = sound->data.channels;
+    out->bytes = sound->data.qoa != NULL
+                     ? sound->data.qoa_size
+                     : audio_samples_bytes(sound->data.frames, sound->data.channels);
+    out->source_qoa = sound->data.qoa != NULL;
     out->source_rate = sound->source_rate;
     out->source_bits = sound->source_bits;
     out->source_float = sound->source_float;
@@ -264,6 +324,14 @@ void rb_sound_destroy(rb_audio *audio, rb_sound handle) {
  * Voices
  * ========================================================================== */
 
+static rb_audio_clip audio_clip_of(const rb_audio_sound *sound) {
+    const rb_audio_sound_data *data = &sound->data;
+    return (rb_audio_clip){.samples = data->samples,
+                           .qoa_blocks = data->qoa != NULL ? data->qoa + RB_QOA_HEADER_SIZE : NULL,
+                           .frames = data->frames,
+                           .channels = data->channels};
+}
+
 rb_voice rb_sound_play(rb_audio *audio, rb_sound handle, const rb_sound_play_desc *desc) {
     RB_ASSERT(audio != NULL);
     rb_sound_play_desc defaults = {0};
@@ -274,6 +342,11 @@ rb_voice rb_sound_play(rb_audio *audio, rb_sound handle, const rb_sound_play_des
     if (sound == NULL) {
         return (rb_voice){0};
     }
+    if (desc->group >= RB_AUDIO_MAX_GROUPS) {
+        RB_LOG_ERROR("Audio: sound \"" RB_STRING_FMT "\" not played, no group %u, they are %u",
+                     RB_STRING_ARG(sound->name), desc->group, RB_AUDIO_MAX_GROUPS);
+        return (rb_voice){0};
+    }
     /* Numbered here, so the handle is returned at once; 0 is never a voice. */
     u32 voice = audio->next_voice++;
     if (audio->next_voice == 0) {
@@ -282,18 +355,29 @@ rb_voice rb_sound_play(rb_audio *audio, rb_sound handle, const rb_sound_play_des
     rb_audio_command command = {.kind = RB_AUDIO_COMMAND_PLAY,
                                 .play = {.voice = voice,
                                          .sound = handle.id,
-                                         .samples = sound->samples,
-                                         .frames = sound->frames,
-                                         .channels = sound->channels,
+                                         .clip = audio_clip_of(sound),
+                                         .group = desc->group,
                                          .gain = rb_audio_db_to_gain(desc->volume_db),
                                          .loop = desc->loop}};
     return audio_request(audio, &command) ? (rb_voice){voice} : (rb_voice){0};
 }
 
-void rb_voice_stop(rb_audio *audio, rb_voice voice) {
+void rb_voice_set_volume(rb_audio *audio, rb_voice voice, f32 volume_db, f32 seconds) {
     RB_ASSERT(audio != NULL);
     if (voice.id != 0) {
-        audio_request(audio, &(rb_audio_command){.kind = RB_AUDIO_COMMAND_STOP, .voice = voice.id});
+        audio_request(audio, &(rb_audio_command){.kind = RB_AUDIO_COMMAND_VOICE_GAIN,
+                                                 .gain = {.target = voice.id,
+                                                          .gain = rb_audio_db_to_gain(volume_db),
+                                                          .frames = audio_fade_frames(seconds)}});
+    }
+}
+
+void rb_voice_stop(rb_audio *audio, rb_voice voice, f32 seconds) {
+    RB_ASSERT(audio != NULL);
+    if (voice.id != 0) {
+        audio_request(audio, &(rb_audio_command){.kind = RB_AUDIO_COMMAND_STOP,
+                                                 .gain = {.target = voice.id,
+                                                          .frames = audio_fade_frames(seconds)}});
     }
 }
 
@@ -309,8 +393,11 @@ u32 rb_audio_get_voices(const rb_audio *audio, rb_voice_info *out, u32 capacity)
         out[count++] = (rb_voice_info){
             .sound = {sound},
             .position = atomic_load_explicit(&audio->voice_position[i], memory_order_relaxed),
-            .frames = audio->sounds[rb_handle_index(sound)].frames,
+            .frames = audio->sounds[rb_handle_index(sound)].data.frames,
             .loop = atomic_load_explicit(&audio->voice_loop[i], memory_order_relaxed),
+            .group = atomic_load_explicit(&audio->voice_group[i], memory_order_relaxed),
+            .volume_db = rb_audio_gain_to_db(
+                atomic_load_explicit(&audio->voice_gain[i], memory_order_relaxed)),
         };
     }
     return count;

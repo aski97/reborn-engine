@@ -18,6 +18,7 @@ reborn_add_test_executable(reborn_tests
     audio/test_audio_load.c
     audio/test_audio_mixer.c
     audio/test_audio_tone.c
+    audio/test_qoa.c
     audio/test_resample.c
     audio/test_wav.c
     command/test_command.c

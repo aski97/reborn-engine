@@ -33,6 +33,8 @@ set(REBORN_SOURCES
     src/audio/audio_sounds.c
     src/audio/audio_tone.c
     src/audio/null/null_audio.c
+    src/audio/qoa_read.c
+    src/audio/qoa_write.c
     src/audio/resample.c
     src/audio/wav.c
     src/command/command.c

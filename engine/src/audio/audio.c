@@ -153,7 +153,15 @@ static void audio_take_commands(rb_audio *audio) {
             rb_audio_mixer_play(&audio->mixer, &command->play);
             break;
         case RB_AUDIO_COMMAND_STOP:
-            rb_audio_mixer_stop(&audio->mixer, command->voice);
+            rb_audio_mixer_stop(&audio->mixer, command->gain.target, command->gain.frames);
+            break;
+        case RB_AUDIO_COMMAND_VOICE_GAIN:
+            rb_audio_mixer_set_voice_gain(&audio->mixer, command->gain.target, command->gain.gain,
+                                          command->gain.frames);
+            break;
+        case RB_AUDIO_COMMAND_GROUP_GAIN:
+            rb_audio_mixer_set_group_gain(&audio->mixer, command->gain.target, command->gain.gain,
+                                          command->gain.frames);
             break;
         case RB_AUDIO_COMMAND_RELEASE:
             rb_audio_mixer_release(&audio->mixer, command->sound);
@@ -195,6 +203,9 @@ static void audio_publish_mixer(rb_audio *audio) {
                               memory_order_relaxed);
         atomic_store_explicit(&audio->voice_position[i], voice->position, memory_order_relaxed);
         atomic_store_explicit(&audio->voice_loop[i], voice->loop, memory_order_relaxed);
+        atomic_store_explicit(&audio->voice_group[i], voice->group, memory_order_relaxed);
+        atomic_store_explicit(&audio->voice_gain[i], rb_audio_ramp_at(&voice->gain, 0),
+                              memory_order_relaxed);
     }
     atomic_store_explicit(&audio->voices, rb_audio_mixer_get_voice_count(mixer),
                           memory_order_relaxed);
@@ -430,6 +441,8 @@ rb_audio *rb_audio_startup(rb_allocator allocator, const rb_audio_config *config
         atomic_init(&audio->voice_sound[i], 0u);
         atomic_init(&audio->voice_position[i], 0u);
         atomic_init(&audio->voice_loop[i], false);
+        atomic_init(&audio->voice_group[i], 0u);
+        atomic_init(&audio->voice_gain[i], 0.0f);
     }
     rb_spsc_ring_init(&audio->events, RB_AUDIO_EVENT_CAPACITY);
     rb_spsc_ring_init(&audio->commands, RB_AUDIO_COMMAND_CAPACITY);
@@ -508,6 +521,9 @@ rb_audio_stats rb_audio_get_stats(const rb_audio *audio) {
         .clipped = atomic_load_explicit(&audio->clipped, memory_order_relaxed),
         .volume_db = audio->volume_db,
     };
+    for (u32 i = 0; i < RB_AUDIO_MAX_GROUPS; ++i) {
+        stats.group_volume_db[i] = audio->groups[i].volume_db;
+    }
     return stats;
 }
 

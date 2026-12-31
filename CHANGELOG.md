@@ -5,8 +5,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 ## [Unreleased]
 
 ### Added
-- Build: the `fuzz` preset and `scripts/linux-build -Fuzz <seconds>` (`--fuzz`): the PNG decoder run in
-  the Linux container on files changed at random, with libFuzzer (ADR 0069).
+- Build: the `fuzz` preset and `scripts/linux-build -Fuzz <seconds>` (`--fuzz`): the PNG and QOA
+  decoders run in the Linux container on files changed at random, with libFuzzer (ADR 0069).
 - Build: modules, optional libraries on the engine in `modules/<name>/`, which a game asks for in
   CMake; the engine includes none, as the sources' rules check. The first is `Reborn::Tilemap`
   (ADR 0075).
@@ -87,6 +87,18 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   `rb_ui_list_scroll_begin` and `rb_ui_list_scroll_end` are inside; the game keeps how far each panel
   is (`scroll` of `rb_ui_response`), draws the bars where `rb_ui_scroll_bar` says and cuts the rest to
   the panel's `view` (ADR 0090).
+- Audio: `group` of `rb_sound_play_desc` and `rb_audio_set_group_volume`, the volume of what a game
+  says goes together, its music or its effects, over what plays already too: eight groups, by number
+  (ADR 0099).
+- Audio: `rb_voice_set_volume`, a voice brought to another volume in the time asked: a fade that the
+  frame rate does not touch. `rb_voice_info` has a voice's `group` and its `volume_db` now (ADR 0099).
+- Audio: `rb_sound_load` reads QOA files too, for music: a fifth of 16-bit samples, on disk and in
+  memory, decoded while they play. `rb_sound_info` has `source_qoa` and `bytes`, the memory a sound
+  takes; so does `audio.sounds` (ADR 0100).
+- Tools: `reborn-qoa <in.wav> <out.qoa>` makes a game's music files, at the engine's rate from a WAV of
+  any other (ADR 0100).
+- Commands: `audio.voices`, the sounds playing: which, how far, their group, their volume now.
+  `audio.state` has the groups' volumes, `group_volumes_db`.
 - Commands: `window.fullscreen [on|off]`, whether the main window is fullscreen, and its size.
 - Commands: `window.size [<width> <height>]`, the main window's size in pixels, to see a game in a
   small window or in a narrow one (ADR 0096).
@@ -262,6 +274,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   parameters, its `label` and `disabled` are set on the widget returned (ADR 0081).
 - UI: `RB_UI_STATE_HOVERED` is `RB_UI_STATE_FOCUSED`, from the mouse or from the keys.
   `rb_ui_list_reply` takes the `rb_ui` too and says which widget is `focused` (ADR 0082).
+- Audio: `rb_voice_stop` takes the seconds the voice fades out in; 0 is as before, 5 ms. With every
+  voice taken, a new one has the place of the stopped one nearest to its end (ADR 0099).
 - Blink, Orbit: the title, its pages and the pause are used with the arrows, Enter and Space too, the
   first button ready until the mouse moves.
 - Blink: on the title Space presses the button with the focus, the one under the mouse too; with none
@@ -277,6 +291,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   grid; all of it finds its place again when SIZE changes the small window. LOOK goes through three
   looks, Reborn's own first. Enter gives the arrows to the widgets, from the one pressed last, Esc
   back to the gallery.
+- Sandbox: in the sounds hall (4.1) the hum fades in and out, seen on its voice, as high as its
+  volume; the hum and the other sounds are two groups, each with its volume and its keys.
 
 ### Removed
 - Platform: `icons` and `icon_count` of `rb_window_desc`, `RB_WINDOW_ICON_SIDE_MAX` and

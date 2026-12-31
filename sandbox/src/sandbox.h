@@ -211,14 +211,23 @@ typedef enum sandbox_sound {
     SANDBOX_SOUND_FILE_BLIP,
     SANDBOX_SOUND_FILE_POP,
     SANDBOX_SOUND_FILE_COINS,
+    SANDBOX_SOUND_FILE_COINS_QOA,
     SANDBOX_SOUND_COUNT,
 } sandbox_sound;
 
-/* Sounds and mixer: the sounds played by clicks, the master volume, a level meter. */
+/* The mixer's groups, as the sounds hall uses them. */
+typedef enum sandbox_group {
+    SANDBOX_GROUP_EFFECTS,
+    SANDBOX_GROUP_LOOPS,
+    SANDBOX_GROUP_COUNT,
+} sandbox_group;
+
+/* Sounds and mixer: the sounds played by clicks, the volumes, a level meter. */
 typedef struct sandbox_sounds {
     rb_sound sounds[SANDBOX_SOUND_COUNT];
     rb_voice hum;    /* the loop playing; zero: off */
-    u32      volume; /* index in hall_sounds.c's volumes */
+    u32      master; /* index in hall_sounds.c's volumes, as the groups' */
+    u32      groups[SANDBOX_GROUP_COUNT];
     f32      meter;
     rb_ui    ui;    /* the row held */
     u32      plays; /* rows played by a click */

@@ -14,28 +14,58 @@
 #include <reborn/audio/audio.h>
 #include <reborn/core/defines.h>
 
+#include "audio/qoa.h"
+
 /*
- * Frames a gain takes from 1 to 0: 5 ms, as a jump in the wave is heard as a
- * click. The pace of a stopped voice, of the master and of the test tone.
+ * The shortest fade: 5 ms, as a jump in the wave is heard as a click. The pace
+ * of the master and of the test tone, from 1 to 0, too.
  */
 #define RB_AUDIO_FADE_FRAMES (RB_AUDIO_SAMPLE_RATE / 200u)
 
+/*
+ * A gain on its way to another, in a straight line. Kept as the distance left,
+ * not as a value a step is added to: over minutes the roundings would add up,
+ * and here the last frame is the target exactly.
+ */
+typedef struct rb_audio_ramp {
+    f32 target;
+    f32 per_frame; /* how far from the target, for each frame left */
+    u32 left;      /* frames; 0: there */
+} rb_audio_ramp;
+
+/* The gain `frame` frames from now. */
+static inline f32 rb_audio_ramp_at(const rb_audio_ramp *ramp, u32 frame) {
+    return frame < ramp->left ? ramp->target + ramp->per_frame * (f32)(ramp->left - frame)
+                              : ramp->target;
+}
+
+/* What a voice plays: samples ready to be mixed, or a QOA file decoded on the way. */
+typedef struct rb_audio_clip {
+    const f32 *samples;    /* frames * channels; NULL: `qoa_blocks` */
+    const u8  *qoa_blocks; /* of a file checked by rb_qoa_parse */
+    u32        frames;     /* above 0 */
+    u32        channels;   /* 1 or 2 */
+} rb_audio_clip;
+
 typedef struct rb_audio_voice {
-    u32        id;    /* the main thread's number; 0: the slot is free */
-    u32        sound; /* the sound's handle id: a release finds its voices by it */
-    const f32 *samples;
-    u32        frames;
-    u32        channels;
-    u32        position; /* the next frame */
-    f32        gain;     /* linear, from the play's volume */
-    f32        fade;     /* 1 while playing; toward 0 once stopped, then free */
-    bool       stopping;
-    bool       loop;
-    u64        age; /* when it started, in plays: the smallest is the oldest */
+    u32           id;    /* the main thread's number; 0: the slot is free */
+    u32           sound; /* the sound's handle id: a release finds its voices by it */
+    rb_audio_clip clip;
+    u32           position; /* the next frame */
+    /* Of a QOA clip: the last slice decoded, and how much of it was mixed. */
+    rb_qoa_decoder decoder;
+    u32            slice_frames;
+    u32            slice_at;
+    u32            group;
+    rb_audio_ramp  gain;     /* linear */
+    bool           stopping; /* the gain goes to 0, then the slot is free */
+    bool           loop;
+    u64            age; /* when it started, in plays: the smallest is the oldest */
 } rb_audio_voice;
 
 typedef struct rb_audio_mixer {
     rb_audio_voice voices[RB_AUDIO_MAX_VOICES];
+    rb_audio_ramp  groups[RB_AUDIO_MAX_GROUPS]; /* linear */
     u64            plays;
     f32            master; /* linear, where the glide has reached */
     /* Since the start; the audio thread publishes them after each block. */
@@ -44,30 +74,38 @@ typedef struct rb_audio_mixer {
     u64 clipped;
 } rb_audio_mixer;
 
-/* What a play asks for. The samples stay the sound's: freed once its release is answered. */
+/* What a play asks for. The clip's memory stays the sound's: freed once its release is answered. */
 typedef struct rb_audio_mixer_play_desc {
-    u32        voice; /* never 0 */
-    u32        sound;
-    const f32 *samples;
-    u32        frames;   /* above 0 */
-    u32        channels; /* 1 or 2 */
-    f32        gain;
-    bool       loop;
+    u32           voice; /* never 0 */
+    u32           sound;
+    rb_audio_clip clip;
+    u32           group; /* below RB_AUDIO_MAX_GROUPS */
+    f32           gain;
+    bool          loop;
 } rb_audio_mixer_play_desc;
 
-/* Silent, the master at 1 (0 dB). */
+/* Silent, the groups and the master at 1 (0 dB). */
 void rb_audio_mixer_init(rb_audio_mixer *mixer);
 
-/* Takes a free slot, else one fading out, else the oldest that does not loop, else drops it. */
+/*
+ * Takes a free slot, else that of the stopped voice nearest to its end, else of
+ * the oldest that does not loop, else drops it.
+ */
 void rb_audio_mixer_play(rb_audio_mixer *mixer, const rb_audio_mixer_play_desc *desc);
 
-/* Fades the voice out. An id no voice has (ended) does nothing. */
-void rb_audio_mixer_stop(rb_audio_mixer *mixer, u32 voice);
+/*
+ * Changes over `frames` frames, RB_AUDIO_FADE_FRAMES at least, from where the
+ * gain is. An id no voice has (ended) does nothing.
+ */
+void rb_audio_mixer_stop(rb_audio_mixer *mixer, u32 voice, u32 frames);
+void rb_audio_mixer_set_voice_gain(rb_audio_mixer *mixer, u32 voice, f32 gain, u32 frames);
+void rb_audio_mixer_set_group_gain(rb_audio_mixer *mixer, u32 group, f32 gain, u32 frames);
 
-/* Fades out the voices of a sound; they read its samples while rb_audio_mixer_is_sound_used. */
+/* Fades out the voices of a sound, at once; they read its samples while
+ * rb_audio_mixer_is_sound_used. */
 void rb_audio_mixer_release(rb_audio_mixer *mixer, u32 sound);
 
-/* Whether a voice still reads the sound's samples, fading ones included. */
+/* Whether a voice still reads the sound's memory, fading ones included. */
 bool rb_audio_mixer_is_sound_used(const rb_audio_mixer *mixer, u32 sound);
 
 u32 rb_audio_mixer_get_voice_count(const rb_audio_mixer *mixer);

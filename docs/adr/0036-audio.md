@@ -2,7 +2,9 @@
 
 - **Status:** Accepted
 - **Changed by:** [0067](0067-pulseaudio-without-blocking.md) (B1: PulseAudio through its
-  asynchronous API, which tells the buffer granted)
+  asynchronous API, which tells the buffer granted),
+  [0099](0099-groups-of-voices-and-fades.md) (K1: of the voices fading out, the one nearest to its
+  end gives its place; a stop takes the time asked)
 - **Date:** 2026-11-29
 
 ## Context

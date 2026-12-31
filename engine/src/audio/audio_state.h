@@ -9,10 +9,10 @@
  * thread makes. Each field says which thread writes it; what both threads touch
  * is an atomic or a ring.
  *
- * The requests' protocol: the main thread queues plays, stops, releases and
- * captures on `commands`; the audio thread takes them before each block. A
+ * The requests' protocol: the main thread queues plays, stops, volumes, releases
+ * and captures on `commands`; the audio thread takes them before each block. A
  * release is answered on `release_answers` once no voice reads the sound's
- * samples any more, and only then does the main thread free them. A capture is
+ * memory any more, and only then does the main thread free it. A capture is
  * answered by its number in `capture_answered` (audio_capture.c).
  */
 #ifndef RB_AUDIO_AUDIO_STATE_H
@@ -51,6 +51,8 @@ typedef struct rb_audio_event {
 typedef enum rb_audio_command_kind {
     RB_AUDIO_COMMAND_PLAY,
     RB_AUDIO_COMMAND_STOP,
+    RB_AUDIO_COMMAND_VOICE_GAIN,
+    RB_AUDIO_COMMAND_GROUP_GAIN,
     RB_AUDIO_COMMAND_RELEASE, /* answered once no voice reads the sound */
     RB_AUDIO_COMMAND_CAPTURE, /* answered once the frames are copied */
 } rb_audio_command_kind;
@@ -61,24 +63,38 @@ typedef struct rb_audio_capture_request {
     u32 number;
 } rb_audio_capture_request;
 
+/* A gain to reach in `frames` frames. */
+typedef struct rb_audio_gain_request {
+    u32 target; /* a voice's number, or a group */
+    f32 gain;   /* unused by a stop: silence */
+    u32 frames;
+} rb_audio_gain_request;
+
 /* What the main thread asks the mixer for: the field of its kind. */
 typedef struct rb_audio_command {
     rb_audio_command_kind kind;
     union {
         rb_audio_mixer_play_desc play;
-        u32                      voice;   /* STOP */
+        rb_audio_gain_request    gain;    /* STOP, VOICE_GAIN, GROUP_GAIN */
         u32                      sound;   /* RELEASE */
         rb_audio_capture_request capture; /* CAPTURE */
     };
 } rb_audio_command;
 
+/* A sound's memory, from the heap: `samples`, or a QOA file as it is. */
+typedef struct rb_audio_sound_data {
+    f32  *samples; /* frames * channels, from rb_audio_samples_alloc */
+    u8   *qoa;     /* from rb_audio_qoa_copy */
+    usize qoa_size;
+    u32   frames;
+    u32   channels;
+} rb_audio_sound_data;
+
 /* A sound, on the main thread. */
 typedef struct rb_audio_sound {
-    u32  id;      /* its handle */
-    f32 *samples; /* from the heap; NULL: the slot is free */
-    u32  frames;
-    u32  channels;
-    bool destroyed;      /* its handle is invalid; the audio thread may still read the samples */
+    u32                 id; /* its handle; 0: the slot is free */
+    rb_audio_sound_data data;
+    bool destroyed;      /* its handle is invalid; the audio thread may still read the data */
     bool release_queued; /* false after a destroy that met a full queue: rb_audio_update retries */
     rb_string name;      /* in name_data */
     char      name_data[RB_SOUND_NAME_MAX];
@@ -87,6 +103,13 @@ typedef struct rb_audio_sound {
     u32  source_bits;
     bool source_float;
 } rb_audio_sound;
+
+/* A group's volume as the game last asked for it, on the main thread. */
+typedef struct rb_audio_group {
+    f32  volume_db;
+    u32  frames;  /* to get there */
+    bool waiting; /* it met a full queue: rb_audio_update sends it again */
+} rb_audio_group;
 
 struct rb_audio {
     rb_allocator            allocator;
@@ -118,10 +141,12 @@ struct rb_audio {
     _Atomic(u32) voices_taken;
     _Atomic(u32) voices_dropped;
     _Atomic(u64) clipped;
-    /* Each voice's sound (0: free), position and loop, for rb_audio_get_voices. */
+    /* Each voice's sound (0: free) and how it plays, for rb_audio_get_voices. */
     _Atomic(u32)   voice_sound[RB_AUDIO_MAX_VOICES];
     _Atomic(u32)   voice_position[RB_AUDIO_MAX_VOICES];
     atomic_bool    voice_loop[RB_AUDIO_MAX_VOICES];
+    _Atomic(u32)   voice_group[RB_AUDIO_MAX_VOICES];
+    _Atomic(f32)   voice_gain[RB_AUDIO_MAX_VOICES]; /* its own, without the group's */
     rb_spsc_ring   events;
     rb_audio_event event_slots[RB_AUDIO_EVENT_CAPACITY];
     /* Sounds whose samples may be freed. Never full: a sound is released once. */
@@ -148,6 +173,7 @@ struct rb_audio {
     u32            commands_dropped;
     bool           queue_full; /* logged once until the queue takes a command again */
     f32            volume_db;
+    rb_audio_group groups[RB_AUDIO_MAX_GROUPS];
     u32            capture_requests; /* the last capture's number */
 
     /* The audio thread's own. */
@@ -183,12 +209,15 @@ typedef struct rb_audio_sound_source {
     bool is_float;
 } rb_audio_sound_source;
 
+/* A QOA file's bytes in a block a sound can own; NULL when out of memory. */
+u8 *rb_audio_qoa_copy(const u8 *bytes, usize size);
+
 /*
- * A new sound that takes `samples` (from rb_audio_samples_alloc, finite, at
- * RB_AUDIO_SAMPLE_RATE) as its own, without a copy. On failure (logged) they
- * are freed and the handle is zero.
+ * A new sound that takes `data` (finite samples, or a file rb_qoa_parse accepted,
+ * at RB_AUDIO_SAMPLE_RATE) as its own, without a copy. On failure (logged) it is
+ * freed and the handle is zero.
  */
-rb_sound rb_audio_sound_adopt(rb_audio *audio, f32 *samples, u32 frames, u32 channels,
-                              rb_string name, rb_audio_sound_source source);
+rb_sound rb_audio_sound_adopt(rb_audio *audio, const rb_audio_sound_data *data, rb_string name,
+                              rb_audio_sound_source source);
 
 #endif /* RB_AUDIO_AUDIO_STATE_H */

@@ -408,8 +408,10 @@ RB_TEST(audio, a_sound_plays_to_its_end_and_the_voice_is_freed) {
     u32 none = 0;
     RB_EXPECT(audio_test_wait(audio, audio_test_voices_are, &none));
     /* Stopping a voice that has ended does nothing. */
-    rb_voice_stop(audio, voice);
-    rb_voice_stop(audio, (rb_voice){0});
+    rb_voice_stop(audio, voice, 0.0f);
+    rb_voice_stop(audio, (rb_voice){0}, 0.0f);
+    rb_voice_set_volume(audio, voice, 0.0f, 0.0f);
+    rb_voice_set_volume(audio, (rb_voice){0}, 0.0f, 0.0f);
     rb_audio_shutdown(audio);
 }
 
@@ -427,7 +429,7 @@ RB_TEST(audio, a_loop_plays_until_stopped_and_is_listed) {
     RB_EXPECT(info[0].loop);
     RB_EXPECT(info[0].position < 480);
     RB_EXPECT_EQ_UINT(rb_audio_get_voices(audio, info, 0), 0);
-    rb_voice_stop(audio, voice);
+    rb_voice_stop(audio, voice, 0.0f);
     u32 none = 0;
     RB_EXPECT(audio_test_wait(audio, audio_test_voices_are, &none));
     rb_audio_shutdown(audio);
@@ -451,6 +453,90 @@ RB_TEST(audio, the_master_volume_scales_everything_and_is_clamped) {
     f32 full = 1.0f;
     RB_EXPECT(audio_test_wait(audio, audio_test_peak_near, &full));
     RB_EXPECT(rb_audio_get_stats(audio).clipped > 0);
+    rb_audio_shutdown(audio);
+}
+
+RB_TEST(audio, a_group_volume_scales_its_voices_alone) {
+    rb_audio *audio = audio_test_start_null(0);
+    RB_REQUIRE(audio != NULL);
+    rb_sound sound = sound_test_create(audio, 480);
+    rb_sound_play(audio, sound, &(rb_sound_play_desc){.loop = true, .group = 1});
+    /* The other group's: silent, the first is heard as before. */
+    rb_audio_set_group_volume(audio, 0, RB_AUDIO_VOLUME_DB_MIN, 0.0f);
+    f32 half = 0.5f;
+    RB_EXPECT(audio_test_wait(audio, audio_test_peak_near, &half));
+    rb_audio_set_group_volume(audio, 1, -6.0f, 0.0f);
+    f32 quarter = 0.5f * rb_audio_db_to_gain(-6.0f);
+    RB_EXPECT(audio_test_wait(audio, audio_test_peak_near, &quarter));
+
+    rb_audio_stats stats = rb_audio_get_stats(audio);
+    RB_EXPECT_NEAR(stats.group_volume_db[0], RB_AUDIO_VOLUME_DB_MIN, 1e-6);
+    RB_EXPECT_NEAR(stats.group_volume_db[1], -6.0, 1e-6);
+    RB_EXPECT_NEAR(stats.group_volume_db[2], 0.0, 1e-6);
+    rb_voice_info info[RB_AUDIO_MAX_VOICES];
+    RB_REQUIRE_EQ_UINT(rb_audio_get_voices(audio, info, RB_AUDIO_MAX_VOICES), 1);
+    RB_EXPECT_EQ_UINT(info[0].group, 1);
+    RB_EXPECT_NEAR(info[0].volume_db, 0.0, 1e-4); /* its own */
+
+    rb_audio_set_group_volume(audio, 1, NAN, 0.0f);
+    RB_EXPECT_NEAR(rb_audio_get_stats(audio).group_volume_db[1], RB_AUDIO_VOLUME_DB_MIN, 1e-6);
+    rb_audio_set_group_volume(audio, 1, 100.0f, 0.0f);
+    RB_EXPECT_NEAR(rb_audio_get_stats(audio).group_volume_db[1], RB_AUDIO_VOLUME_DB_MAX, 1e-6);
+    rb_audio_shutdown(audio);
+}
+
+RB_TEST(audio, a_group_that_is_not_there_is_refused) {
+    rb_audio *audio = audio_test_start_null(0);
+    RB_REQUIRE(audio != NULL);
+    rb_sound sound = sound_test_create(audio, 480);
+    RB_EXPECT(rb_sound_play(audio, sound, &(rb_sound_play_desc){.group = RB_AUDIO_MAX_GROUPS}).id ==
+              0);
+    rb_audio_set_group_volume(audio, RB_AUDIO_MAX_GROUPS, -6.0f, 0.0f);
+    rb_audio_stats stats = rb_audio_get_stats(audio);
+    for (u32 i = 0; i < RB_AUDIO_MAX_GROUPS; ++i) {
+        RB_EXPECT_NEAR(stats.group_volume_db[i], 0.0, 1e-6);
+    }
+    rb_audio_shutdown(audio);
+}
+
+RB_TEST(audio, a_voice_fades_in_and_out_in_the_time_asked) {
+    rb_audio *audio = audio_test_start_null(0);
+    RB_REQUIRE(audio != NULL);
+    rb_sound sound = sound_test_create(audio, 480);
+    rb_voice voice = rb_sound_play(
+        audio, sound, &(rb_sound_play_desc){.volume_db = RB_AUDIO_VOLUME_DB_MIN, .loop = true});
+    u64 start = rb_time_now();
+    rb_voice_set_volume(audio, voice, 0.0f, 0.2f);
+    f32 half = 0.5f;
+    RB_EXPECT(audio_test_wait(audio, audio_test_peak_near, &half));
+    /* The device's pace, less its buffer: never sooner, later on a busy machine. */
+    RB_EXPECT(rb_time_to_seconds(rb_time_now() - start) > 0.1);
+
+    start = rb_time_now();
+    rb_voice_stop(audio, voice, 0.2f);
+    u32 none = 0;
+    RB_EXPECT(audio_test_wait(audio, audio_test_voices_are, &none));
+    RB_EXPECT(rb_time_to_seconds(rb_time_now() - start) > 0.1);
+    rb_audio_shutdown(audio);
+}
+
+RB_TEST(audio, a_group_volume_that_meets_a_full_queue_arrives_later) {
+    rb_audio *audio = audio_test_start_null(0);
+    RB_REQUIRE(audio != NULL);
+    rb_sound sound = sound_test_create(audio, 480);
+    rb_sound_play(audio, sound, &(rb_sound_play_desc){.loop = true});
+    f32 half = 0.5f;
+    RB_REQUIRE(audio_test_wait(audio, audio_test_peak_near, &half));
+    rb_audio_stall(audio, RB_AUDIO_STALL_MS_MAX);
+    for (u64 start = rb_time_now(); rb_audio_get_stats(audio).commands_dropped == 0 &&
+                                    rb_time_now() - start < AUDIO_TEST_TIMEOUT_NS;) {
+        rb_voice_set_volume(audio, (rb_voice){UINT32_MAX}, 0.0f, 0.0f); /* of no voice */
+    }
+    RB_REQUIRE_EQ_UINT(rb_audio_get_stats(audio).commands_dropped, 1);
+    rb_audio_set_group_volume(audio, 0, -6.0f, 0.0f);
+    RB_EXPECT_EQ_UINT(rb_audio_get_stats(audio).commands_dropped, 1);
+    f32 quarter = 0.5f * rb_audio_db_to_gain(-6.0f);
+    RB_EXPECT(audio_test_wait(audio, audio_test_peak_near, &quarter));
     rb_audio_shutdown(audio);
 }
 

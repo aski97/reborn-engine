@@ -103,15 +103,20 @@ step 2
 input.tap b
 step 2
 screen.capture random.png
-# 4 Sound: every row, a press taken back, the master; what plays follows the wall clock, so the
-# capture comes first
+# 4 Sound: every row, a press taken back, the volumes; what plays follows the wall clock, so the
+# captures come first
 sandbox.goto sounds
 input.mouse 800 146
 step 2
 screen.capture sounds.png
 input.tap minus
+input.tap left_bracket
+input.tap semicolon
 step 2
+screen.capture sounds_volumes.png
 input.click 200 146
+input.tap apostrophe
+input.tap right_bracket
 step 2
 input.click 200 174
 step 2
@@ -122,7 +127,7 @@ step 5
 input.click 200 258
 step 5
 input.click 200 230
-step 5
+step 3
 input.click 800 146
 step 2
 input.click 800 174
@@ -130,6 +135,8 @@ step 2
 input.click 800 202
 step 2
 input.click 800 230
+step 2
+input.click 800 258
 step 2
 input.button left down 800 146
 step

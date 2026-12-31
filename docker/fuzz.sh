@@ -11,14 +11,21 @@ cmake --build --preset fuzz
 
 # What was found worth trying stays in the build volume, so each run goes on from the last one. The
 # folders after the first are only read: the files to start from.
-corpus=build/fuzz/corpus/png
-mkdir -p "$corpus"
+fuzz() {
+    name=$1
+    shift
+    mkdir -p "build/fuzz/corpus/$name"
+    # 512 MB in one block: more than any image a file of 8 KiB can hold. Asking for more is a mistake.
+    ./build/fuzz/bin/fuzz_"$name" -max_total_time="$seconds" -max_len=8192 -rss_limit_mb=2048 \
+        -malloc_limit_mb=512 -timeout=10 -print_final_stats=1 -artifact_prefix=/out/ \
+        "build/fuzz/corpus/$name" "$@"
+}
 
-# 512 MB in one block: more than any image a file of 8 KiB can hold. Asking for more is a mistake.
 status=0
-./build/fuzz/bin/fuzz_png -max_total_time="$seconds" -max_len=8192 -rss_limit_mb=2048 \
-    -malloc_limit_mb=512 -timeout=10 -print_final_stats=1 -artifact_prefix=/out/ \
-    "$corpus" tests/assets/images games/seedling/assets/images || status=$?
+fuzz png tests/assets/images games/seedling/assets/images || status=$?
+if [ "$status" = 0 ]; then
+    fuzz qoa || status=$?
+fi
 
 # This is root: on a Linux host the files would be root's too.
 chown -R "$(stat -c %u:%g /out)" /out

@@ -41,6 +41,9 @@ typedef struct rb_audio rb_audio;
 #define RB_AUDIO_LATENCY_MS_MIN     10u
 #define RB_AUDIO_LATENCY_MS_MAX     500u
 
+/* The groups a sound can be played in, from 0 (rb_sound_play_desc). */
+#define RB_AUDIO_MAX_GROUPS 8u
+
 /* A device's name is shorter than this, in bytes: longer ones are cut, at a UTF-8 character. */
 #define RB_AUDIO_DEVICE_NAME_MAX 64u
 
@@ -91,9 +94,11 @@ typedef struct rb_audio_stats {
     u32 voices;           /* playing or fading out, as of the last block */
     u32 voices_taken;     /* voices cut to make room for a new one */
     u32 voices_dropped;   /* new voices with no room: every voice looped */
-    u32 commands_dropped; /* plays and stops lost to a full queue (rb_sound_play) */
+    u32 commands_dropped; /* of plays, stops, voices' volumes: the queue was full */
     u64 clipped;          /* samples of the mix beyond -1..1, clamped: heard as distortion */
     f32 volume_db;        /* the master volume, clamped */
+    /* The groups' volumes, clamped: as last set, which a fade may not have reached yet. */
+    f32 group_volume_db[RB_AUDIO_MAX_GROUPS];
 } rb_audio_stats;
 
 /**
@@ -133,7 +138,8 @@ RB_API void rb_audio_stall(rb_audio *audio, u32 ms);
  * Sounds and voices
  *
  * A sound is samples in memory; a voice is a sound playing. The voices are
- * summed, each at its volume, and the sum brought to the master volume:
+ * summed, each at its volume and at that of its group, and the sum brought to
+ * the master volume:
  *
  *   rb_sound bounce = rb_sound_create(
  *       audio, &(rb_sound_desc){.samples = samples, .frames = 4800, .channels = 1,
@@ -141,8 +147,19 @@ RB_API void rb_audio_stall(rb_audio *audio, u32 ms);
  *   rb_sound_play(audio, bounce, NULL);                              // as recorded, once
  *   rb_voice hum = rb_sound_play(audio, engine_hum,
  *                                &(rb_sound_play_desc){.volume_db = -12.0f, .loop = true});
- *   rb_voice_stop(audio, hum);                                       // fades out over 5 ms
+ *   rb_voice_stop(audio, hum, 0.0f);                                 // at once, without a click
  *   rb_sound_destroy(audio, bounce);
+ *
+ * What a group holds is the game's to say, by a number: its music, its effects.
+ * The volume the player chooses is the group's, a fade the voice's: neither
+ * undoes the other.
+ *
+ *   enum { MY_GROUP_EFFECTS, MY_GROUP_MUSIC };
+ *   rb_audio_set_group_volume(audio, MY_GROUP_MUSIC, -12.0f, 0.0f);      // a slider
+ *   rb_voice song = rb_sound_play(audio, track, &(rb_sound_play_desc){
+ *       .volume_db = RB_AUDIO_VOLUME_DB_MIN, .group = MY_GROUP_MUSIC});
+ *   rb_voice_set_volume(audio, song, 0.0f, 2.0f);                        // fades in
+ *   rb_voice_stop(audio, song, 2.0f);                                    // fades out and ends
  *
  * No call waits for the audio thread: it takes the requests about every 10 ms,
  * and what it mixes is heard once the device's buffer before it has played.
@@ -163,14 +180,21 @@ RB_API void rb_audio_stall(rb_audio *audio, u32 ms);
 #define RB_AUDIO_VOLUME_DB_MIN (-80.0f)
 #define RB_AUDIO_VOLUME_DB_MAX 12.0f
 
+/*
+ * The longest a volume can take to change. From one to the other the amplitude
+ * goes in a straight line, whatever the frame rate, and while the game waits too.
+ */
+#define RB_AUDIO_FADE_SECONDS_MAX 3600.0f
+
 /** A sound, by its handle. A zero-initialized one is never valid. */
 typedef struct rb_sound {
     u32 id;
 } rb_sound;
 
 /**
- * A sound playing, by its handle: what rb_voice_stop takes. Once the voice has
- * ended the handle does nothing. A zero-initialized one is never valid.
+ * A sound playing, by its handle: what rb_voice_stop and rb_voice_set_volume
+ * take. Once the voice has ended the handle does nothing. A zero-initialized one
+ * is never valid.
  */
 typedef struct rb_voice {
     u32 id;
@@ -215,10 +239,17 @@ typedef struct rb_sound_load_desc {
 } rb_sound_load_desc;
 
 /**
- * Makes a sound from a WAV file: integers of 8, 16, 24 or 32 bits or 32-bit
- * floats, mono or stereo, at 8 to 384 kHz, not compressed.
+ * Makes a sound from a file, mono or stereo:
  *
- * Slow at any rate other than RB_AUDIO_SAMPLE_RATE, as the samples are
+ * - WAV, for effects: integers of 8, 16, 24 or 32 bits or 32-bit floats, at 8 to
+ *   384 kHz, not compressed. In memory it is 32-bit floats, 23 MB a minute of
+ *   stereo;
+ * - QOA (qoaformat.org), for music: at RB_AUDIO_SAMPLE_RATE, as the reborn-qoa
+ *   tool makes them from WAV files. In memory it is as in the file, 2.3 MB a
+ *   minute, and each voice decodes it while it plays. A little is lost, rarely
+ *   heard.
+ *
+ * Slow for a WAV at any rate other than RB_AUDIO_SAMPLE_RATE, as the samples are
  * converted to it: about 5 ms for each second of mono sound at 44.1 kHz, more
  * at higher rates, three times as much in a debug build. Load at startup or
  * between levels, not in the middle of play.
@@ -226,7 +257,7 @@ typedef struct rb_sound_load_desc {
  * @param path from the root in `desc`: the current directory by default
  * @param desc NULL: every default
  * @return as rb_sound_create; a zero handle (logged) also when the file cannot
- *     be read or is not one of these WAV files
+ *     be read or is not one of these
  */
 RB_API rb_sound rb_sound_load(rb_audio *audio, rb_string path, const rb_sound_load_desc *desc);
 
@@ -235,10 +266,12 @@ typedef struct rb_sound_info {
     rb_string name;   /* as long as the sound */
     u32       frames; /* at RB_AUDIO_SAMPLE_RATE */
     u32       channels;
+    u64       bytes; /* in memory */
     /* The file's format, before the conversion; all zero for a sound made from samples. */
     u32  source_rate;
     u32  source_bits;
     bool source_float;
+    bool source_qoa; /* then the bits are 16 */
 } rb_sound_info;
 
 /**
@@ -262,31 +295,59 @@ RB_API u32 rb_audio_get_sounds(const rb_audio *audio, rb_sound *out, u32 capacit
 typedef struct rb_sound_play_desc {
     f32  volume_db; /* 0: as recorded; clamped to RB_AUDIO_VOLUME_DB_MIN..MAX, NaN silent */
     bool loop;      /* starts over at the end, until stopped */
+    u32  group;     /* whose volume it follows too, below RB_AUDIO_MAX_GROUPS */
 } rb_sound_play_desc;
 
 /**
  * Plays a sound, from its start. The same one may play several times at once.
  *
  * With RB_AUDIO_MAX_VOICES playing already, the new voice takes the place of
- * one that is fading out, else of the oldest that does not loop, cut short.
+ * the stopped one nearest to its end, else of the oldest that does not loop, cut
+ * short.
  * When they all loop it is the new one that does not play
  * (rb_audio_stats.voices_dropped).
  *
  * @param desc NULL: once, as recorded
  * @return for rb_voice_stop; a voice that found no place has a handle too. Zero
- *     for a stale or zero sound, and when the queue to the audio thread is full
- *     (logged, rb_audio_stats.commands_dropped): hundreds of plays within a few
+ *     for a stale or zero sound, for a group that is not there (logged), and when
+ *     the queue to the audio thread is full (logged,
+ *     rb_audio_stats.commands_dropped): hundreds of plays within a few
  *     milliseconds, or a thread that is stuck
  */
 RB_API rb_voice rb_sound_play(rb_audio *audio, rb_sound sound, const rb_sound_play_desc *desc);
 
 /**
- * Fades a voice out over 5 ms. Ended or zero voices are ignored.
+ * Fades a voice out, then ends it. Ended or zero voices are ignored; one stopped
+ * already ends at the earlier of the two times.
  *
  * When the queue is full (rb_sound_play) the request is lost and the voice goes
  * on (rb_audio_stats.commands_dropped); a rb_sound_destroy is never lost.
+ *
+ * @param seconds at most RB_AUDIO_FADE_SECONDS_MAX; 0, or NaN: 5 ms, the
+ *     shortest that does not click
  */
-RB_API void rb_voice_stop(rb_audio *audio, rb_voice voice);
+RB_API void rb_voice_stop(rb_audio *audio, rb_voice voice, f32 seconds);
+
+/**
+ * Brings a voice to another volume, from the one it has now, wherever it was
+ * going. A silent one still plays: rb_voice_stop ends it. Ended, stopped or zero
+ * voices are ignored. Lost, as a stop, when the queue is full.
+ *
+ * @param volume_db in place of the play's, clamped to
+ *     RB_AUDIO_VOLUME_DB_MIN..MAX; NaN is silence
+ * @param seconds as rb_voice_stop's
+ */
+RB_API void rb_voice_set_volume(rb_audio *audio, rb_voice voice, f32 volume_db, f32 seconds);
+
+/**
+ * Sets the volume of a group, over its voices, those playing and those to come;
+ * 0 dB at startup. Never lost to a full queue.
+ *
+ * @param group below RB_AUDIO_MAX_GROUPS; another does nothing (logged)
+ * @param volume_db clamped to RB_AUDIO_VOLUME_DB_MIN..MAX; NaN is silence
+ * @param seconds as rb_voice_stop's; 0 with none of its voices playing is at once
+ */
+RB_API void rb_audio_set_group_volume(rb_audio *audio, u32 group, f32 volume_db, f32 seconds);
 
 /**
  * Sets the master volume, over every voice and the test tone; 0 dB at startup.
@@ -319,6 +380,8 @@ typedef struct rb_voice_info {
     u32      position; /* the next frame to mix: heard after the device's buffer */
     u32      frames;   /* the sound's length */
     bool     loop;
+    u32      group;
+    f32      volume_db; /* its own, where a fade has brought it; the group's is not in it */
 } rb_voice_info;
 
 /**

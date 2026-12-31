@@ -151,6 +151,8 @@ names and paths included: how things are today is in the [feature pages](../feat
 |---|---|---|
 | 0036 | [Audio](0036-audio.md) | Accepted |
 | 0067 | [PulseAudio through its asynchronous API](0067-pulseaudio-without-blocking.md) | Accepted |
+| 0099 | [Groups of voices, and volumes that take a time](0099-groups-of-voices-and-fades.md) | Accepted |
+| 0100 | [Music in QOA, decoded while it plays](0100-music-in-qoa.md) | Accepted |
 
 ## Assets
 
