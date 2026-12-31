@@ -1,8 +1,13 @@
 SEEDLING
 ========
 
-A small garden to walk in: past the well, the stall and the fences, up
-to the woods around it. Growing plants comes next.
+A small garden by a road, and a stall that has been shut for years. Hoe,
+plant, water, harvest, and sell to who passes by. The money buys other
+seeds, better tools, more land, sprinklers that water by themselves.
+Nobody loses and nothing ends: play at your own pace.
+
+In English and in Italian: it starts in your system's language, and the
+settings have the other.
 
 
 START
@@ -19,7 +24,17 @@ Nothing to install: the game runs from this folder, wherever it is.
 CONTROLS
 --------
 
-Arrows, W A S D   walk; two together, a diagonal
+Arrows, W A S D   walk; a short press only turns
+Space             work the cell in front; hold it to go on with the next
+                  ones. At the stall and at the shop, open their page
+Enter             the same, but choose again: other seeds, what to build
+Q, E              the shop's tabs
+Esc               pause; close a page
+F11               full screen, and back
+
+Menus and pages take the mouse too. The corner at the bottom left says
+what Space does. The game pauses by itself when you leave its window:
+the settings can turn that off.
 
 
 REQUIREMENTS
@@ -32,12 +47,24 @@ Windows: Windows 10 or 11, 64-bit.
 Linux:   x86-64 with glibc 2.35 or newer (Ubuntu 22.04, Debian 12,
          Fedora 36 or later); X11, or Wayland with XWayland.
 
-The game's log is kept here:
+If the game does not start, its log says why, seedling.log.jsonl:
+
+Windows: %APPDATA%\reborn\seedling\logs\
+Linux:   ~/.local/share/reborn/seedling/logs/
+
+
+SAVES
+-----
+
+The garden is saved by itself: every minute, at the pause and when you
+leave. There is room for three, in save_1.json, save_2.json and
+save_3.json; the settings are in settings.json:
 
 Windows: %APPDATA%\reborn\seedling\
 Linux:   ~/.local/share/reborn/seedling/
 
-If the game does not start, the log says why: logs/seedling.log.jsonl.
+The files whose name has "backup" are copies the game goes back to if a
+save is damaged. Delete that folder to start over.
 
 
 CREDITS AND LICENSE

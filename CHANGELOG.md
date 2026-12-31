@@ -104,8 +104,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   shakes, vsync, fullscreen (F11 anywhere). They change at once, by the mouse or the arrows, with a
   sound to hear the volume by, and stay in `settings.json` beside the save (ADR 0085). `blink.state`
   and `orbit.state` have them under `settings`.
-- Seedling: the third game (ADR seedling-0001), at its first steps: a farmer walks a garden, a map
-  in Tiled's format, with the arrows or WASD, stopped by what is solid and followed by the camera,
+- Seedling: the third game (ADR seedling-0001): a farmer walks a garden, a map in Tiled's
+  format, with the arrows or WASD, stopped by what is solid and followed by the camera,
   and works the cell in front, outlined, or the well, the stall or the shop that a side of it
   touches. A short press only turns, to choose another cell from there; a corner in the way is
   walked round. Space does what the cell asks for (hoe, water, gather, fill the can at the well); a
