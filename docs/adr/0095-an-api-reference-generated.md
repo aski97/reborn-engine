@@ -40,7 +40,8 @@ comments of fields and enum values.
 ## Decision
 **A1, B2, C3, D1.**
 
-- `docs/api/Doxyfile` and its filter. `scripts/api-docs.sh` makes the pages in `build/api-docs/`.
+- `docs/api/` has Doxygen's settings, the filter and the first page; `scripts/api-docs.sh` makes the
+  pages in `build/api-docs/`. A test on Linux watches the filter, without Doxygen.
 - Only the reference: feature pages and ADRs are read on GitHub, linked from the first page.
 - A warning of Doxygen's fails the job. On a pull request the pages are made and not published.
 - Doxygen makes the pages and nothing else: neither the engine nor a game needs it to build. The CI

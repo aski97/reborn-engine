@@ -222,6 +222,47 @@ jobs:
           retention-days: 7
 
   # ---------------------------------------------------------------------------
+  # API reference: made from the public headers, on GitHub Pages at each push to main
+  # ---------------------------------------------------------------------------
+  api-docs:
+    name: API reference
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Doxygen
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends doxygen
+      - name: Make the pages
+        run: scripts/api-docs.sh
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        if: github.ref == 'refs/heads/main'
+        with:
+          path: build/api-docs/html
+
+  # Needs Pages on in the repository's settings, with GitHub Actions as the source.
+  api-docs-publish:
+    name: Publish the API reference
+    if: github.ref == 'refs/heads/main'
+    needs: api-docs
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    # Two pushes close together: one after the other, never both at once.
+    concurrency:
+      group: api-docs-publish
+      cancel-in-progress: false
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+
+  # ---------------------------------------------------------------------------
   # Release: a draft, which a person reads and publishes (docs/features/packaging.md)
   # ---------------------------------------------------------------------------
   release:

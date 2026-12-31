@@ -89,6 +89,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 - Commands: `window.fullscreen [on|off]`, whether the main window is fullscreen, and its size.
 - Commands: `assets.list`, the game's files loaded, fonts too: path, kind, filter of an image, bytes,
   times asked for.
+- Docs: an API reference made from the public headers with Doxygen (`scripts/api-docs.sh`), published
+  by the CI at each push to `main` (ADR 0095).
 - Docs: making a game from nothing (`games/making-a-game.md`): in what order, how each step is tried,
   which public header has what.
 - Localization: a game's texts in several languages (`<reborn/localization/localization.h>`, a module,

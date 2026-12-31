@@ -1,0 +1,38 @@
+# The API reference: what Doxygen reads and how. Run by scripts/api-docs.sh, from the project's
+# folder, which adds the version and the modules.
+
+PROJECT_NAME            = "Reborn Engine"
+PROJECT_BRIEF           = "A 2D game engine in C17 and Vulkan"
+OUTPUT_DIRECTORY        = build/api-docs
+GENERATE_LATEX          = NO
+QUIET                   = YES
+# After all of them are listed.
+WARN_AS_ERROR           = FAIL_ON_WARNINGS
+
+# The public headers alone, and the page the site opens with.
+INPUT                   = docs/api/main.md engine/include
+FILE_PATTERNS           = *.h *.h.in
+EXTENSION_MAPPING       = in=C
+RECURSIVE               = YES
+USE_MDFILE_AS_MAINPAGE  = docs/api/main.md
+# <reborn/ui/ui.h>, as a game includes it. A module's file keeps its folder: it says it is one.
+STRIP_FROM_PATH         = engine/include .
+STRIP_FROM_INC_PATH     = engine/include
+
+OPTIMIZE_OUTPUT_FOR_C   = YES
+EXTRACT_ALL             = YES
+# A comment's first sentence is its summary.
+JAVADOC_AUTOBRIEF       = YES
+FILTER_PATTERNS         = "*.h=awk -f docs/api/comments.awk" "*.h.in=awk -f docs/api/comments.awk"
+# Marks for the compiler, which say nothing to a reader: left out of the declarations.
+MACRO_EXPANSION         = YES
+EXPAND_ONLY_PREDEF      = YES
+PREDEFINED              = RB_API= RB_INLINE=inline RB_NO_INLINE= "RB_PRINTF_FORMAT(a,b)="
+
+# A parameter whose name says everything has no @param, by our rules.
+WARN_IF_UNDOCUMENTED    = NO
+WARN_IF_INCOMPLETE_DOC  = NO
+WARN_NO_PARAMDOC        = NO
+
+GENERATE_TREEVIEW       = YES
+HAVE_DOT                = NO

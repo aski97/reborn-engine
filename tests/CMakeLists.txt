@@ -164,6 +164,10 @@ if(LINUX)
     add_test(NAME doc_names.check_finds_what_is_gone
         COMMAND sh ${CMAKE_CURRENT_SOURCE_DIR}/source/test_check_doc_names.sh
             ${CMAKE_CURRENT_SOURCE_DIR}/source/check_doc_names.sh)
+    # The pages themselves are made by the CI, which has Doxygen.
+    add_test(NAME api_docs.comments_are_turned_into_doxygens
+        COMMAND sh ${CMAKE_CURRENT_SOURCE_DIR}/source/test_api_comments.sh
+            ${PROJECT_SOURCE_DIR}/docs/api/comments.awk)
 endif()
 
 # -----------------------------------------------------------------------------
