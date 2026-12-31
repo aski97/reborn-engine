@@ -7,6 +7,7 @@ Each document has one reader and one job. What belongs to another is linked, not
 | [`README.md`](../README.md) | Who arrives | What the engine is and does today, how to build and try it |
 | [`architecture.md`](architecture.md) | Who wants the whole before the parts | How the engine is made, in three figures: around it, its layers, a frame |
 | [`games/README.md`](../games/README.md) | Who makes a game | What a game is made of, its files and its layers |
+| [`games/making-a-game.md`](../games/making-a-game.md) | Who starts a new game | In what order it is built, how each step is tried, what was done twice |
 | `games/<name>/README.md` | Who plays, changes or drives that game | Its rules in full, its saves, commands and code |
 | `games/<name>/package/README.txt` | The player | How to start and play it; plain text |
 | [`features/`](features/README.md) | Who uses or changes a feature | **How it is**: an example, what it guarantees, its limits, its design, what each version brought |

@@ -5,8 +5,8 @@ roadmap is a ladder of our own games: engine tasks come from what the current ga
 
 Where things are: the whole in `docs/architecture.md`, features and how to use them in
 `docs/features/`, decisions by subject in `docs/adr/README.md`, names, layout and comments in
-`docs/conventions.md`, how a game is made in `games/README.md`. What each document is for:
-`docs/README.md`.
+`docs/conventions.md`, how a game is made in `games/README.md`, and in what order, when one starts, in
+`games/making-a-game.md`. What each document is for: `docs/README.md`.
 
 ## Decisions
 What is hard to change later (public interfaces, data in files, dependencies, how subsystems are

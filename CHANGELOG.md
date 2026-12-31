@@ -87,6 +87,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 - Commands: `window.fullscreen [on|off]`, whether the main window is fullscreen, and its size.
 - Commands: `assets.list`, the game's files loaded, fonts too: path, kind, filter of an image, bytes,
   times asked for.
+- Docs: making a game from nothing (`games/making-a-game.md`): in what order, how each step is tried,
+  which public header has what.
 - Localization: a game's texts in several languages (`<reborn/localization/localization.h>`, a module,
   `Reborn::Localization`), a JSON file for each, English and Italian so far. `rb_localization_get`
   gives a text by its key, `rb_localization_format` puts its values in by name, chooses the plural by

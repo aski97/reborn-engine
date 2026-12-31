@@ -7,7 +7,8 @@ Our own small games, simplest first: each one decides which engine pieces come n
 | [Blink](blink/README.md) | v0.2.0 | Click the square before it vanishes; bonuses, traps, combos and levels; coins for a shop |
 | [Orbit](orbit/README.md) | v0.3.0 | Turn an arc along a shrinking ring to keep a bouncing ball in; stars, power-ups, combos and levels |
 
-The next ones are in the [roadmap](../TODO.md).
+The next ones are in the [roadmap](../TODO.md). To start one, in what order and how each step is
+tried: [Making a game from nothing](making-a-game.md).
 
 ## Build and play
 

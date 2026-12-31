@@ -249,9 +249,10 @@ Seedling's shop and a settings page in each game
       background). What the files hold stays each game's
 
 **A guide for the agent that makes a game from nothing**
-- [ ] Written while making this one: how a new game is created, in what order it is built, how each
-      step is tried. `games/README.md` says what a game is made of, for who already works in this
-      repository
+- [x] Written while making this one: how a new game is created, in what order it is built, how each
+      step is tried, which header has what. `games/README.md` says what a game is made of, for who
+      already works in this repository
+  - [x] Tried by an agent that made a small game with it, then corrected where it had stopped
 
 **The sounds, last of all**
 - [ ] Sounds, and music in the background, once all the rest of this version is there: the first game
