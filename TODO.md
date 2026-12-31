@@ -5,278 +5,7 @@ current game needs, and wait in the backlog until one does. "Likely needs" are g
 Details are in the [ADRs](docs/adr/README.md), the [feature pages](docs/features/README.md) and the
 [changelog](CHANGELOG.md). The versions released are at the end.
 
-## v0.5.0 — Seedling (current)
-
-- [x] The first release drafted by the CI, v0.4.0: read, published, linked from the README
-
-**Seedling** (2D, top-down; ADR seedling-0001): a relaxed simulator. Walk a character around a tiled
-garden, plant, water, harvest and sell; the money buys better tools, more land, sprinklers. One
-garden: no scenes to go between.
-In order: the engine's pieces first, then the game, from its first step with its own art and map;
-the interface before the shop and the game's screens. So nothing is made to be replaced. What is
-decided before the code gives the engine Seedling's real files to work on; each piece is tried in
-the sandbox.
-
-**Before the code**
-- [x] The rules, on paper (ADR seedling-0001): played only once the engine's pieces are there, they
-      are thought through first
-- [x] The style: pixel art, tiles of 16x16, the camera at a whole zoom (ADR seedling-0001)
-- [x] The art, drawn and not shapes in code: two of Kenney's sheets (CC0) and one of our own in their
-      style, in `games/seedling/assets/`. A dying plant is a tint until it proves hard to tell
-- [x] A first map of the garden, `maps/garden.tmj`, for Tiled, an external editor: the ground, what is
-      solid, what covers the character, the named places
-
-**Engine**
-- [x] Vulkan's synchronization validation, on wherever validation is: a missing barrier is an error in
-      the tests and in debug builds, on any GPU
-- [x] Images read from PNG files, for textures and icons (ADR 0024, 0069, 0070)
-  - [x] CRC-32 and Adler-32 (`core/checksum`), zlib framing (`compression/`), with the PNG writer
-  - [x] An inflate for stored and fixed-Huffman blocks, in `tests/support/`
-  - [x] The inflate moves into the engine, with dynamic Huffman codes (what other encoders write)
-  - [x] PNG chunks read, palettes included (Kenney's sheets), and the writer's filters run backwards
-  - [x] Byte readers and writers shared by the file formats (little-endian for WAV, big-endian for
-        PNG)
-  - [x] Fuzzing of the decoder with libFuzzer (`-fsanitize=fuzzer`)
-  - [x] Premultiplied alpha for textures: with straight alpha, linear filtering blends the color of
-        transparent pixels into a sprite's edge (dark fringes)
-  - [x] A window's icon from the program's files, no longer drawn in code (ADR 0070)
-- [x] Sprites from sheets (ADR 0071)
-  - [x] A texture's size asked of the renderer
-  - [x] Placed by its center, as circles are
-  - [x] Flipping, horizontal and vertical (a character facing left)
-  - [x] Where a cell of a sheet is, and which one an animation shows at a time
-- [x] Batched 2D renderer: the shapes alike in a row in one draw call (ADR 0072). What it grows
-      into waits in the backlog: bindless textures, layers, polygons (see Rendering)
-  - [x] Sprites, sprites with edges and circles as instances, a record each
-  - [x] Another texture, kind of shape or space ends a batch; the order stays that of the calls
-  - [x] Draws and batches in the statistics
-  - [x] The sandbox's overview shows every hall's contents
-- [x] The renderer's resources in `renderer.info`: textures and buffers, how many and their GPU
-      memory (ADR 0073)
-- [x] Asset manager, as small as the games need it (ADR 0074). Assets given back by groups wait in
-      the backlog (see Assets)
-  - [x] Images and sounds by the handles that exist, `rb_texture` and `rb_sound`
-  - [x] Loaded once and shared, kept until the end of the run
-  - [x] What is loaded, in a command and in a hall of the sandbox
-  - [x] Orbit's and Blink's lists of sounds move to it (each game loaded its WAV files by hand)
-- [x] Maps made with Tiled, read from its JSON (ADR 0075): the first module, `modules/tilemap/`.
-      What it does not read yet waits in the backlog (see Tile maps)
-  - [x] Modules in CMake: a library a game asks for, which the engine never includes
-  - [x] The area of the world a camera shows; the gallery's own sum replaced by it
-  - [x] The map's images from the asset manager, their paths turned from the map's folder to the
-        assets' (`../images/a.png`)
-  - [x] Layers of tiles, their cells flipped too; only what the camera shows is drawn
-  - [x] The map's objects (a point or a rectangle, a name): where the character starts, the well,
-        the stall, the plots for sale. What each one means is the game's
-  - [x] What is not read yet refused, with the reason
-  - [x] The sandbox's hall: a copy of Seedling's garden, the area shown, the cells drawn
-- [x] `RB_ASSET_KIND_*` and `RB_TILEMAP_LAYER_KIND_*` without the `KIND_`, as the rule on names wants
-      (ADR 0057): before the release, after which it would break who uses them
-- [x] The log, for who reads it after (ADR 0076)
-  - [x] The frame and the step on every line, to match it with commands and screenshots
-  - [x] The last 5 runs kept instead of overwritten: a player who starts the game again after a
-        crash no longer loses its log; two copies at once have a file each
-- [x] Files written on another thread: a write may take over 100 ms (ADR 0046), and Seedling saves
-      while it is played (ADR 0077)
-  - [x] Asked for by a field of the write, the JSON files' too; all written before the run ends
-  - [x] A thread that sleeps until there is a file: semaphores, inside the engine
-  - [x] Blink and Orbit save this way
-
-**The garden**
-- [x] Walking in the garden: the character animated, stopped by what is solid, followed by the camera
-  - [x] The game's first layers, its icon, its package, its replay session: they grow with it
-  - [x] Collisions in the rules, against their own grid of solid cells (ADR seedling-0001)
-  - [x] A camera that follows: damping that does not depend on the frame rate and the world's bounds,
-        in the engine; how they combine is the game's (ADR 0078)
-- [x] The game's numbers read from a JSON file at the start, `tuning.json`: tuned without compiling
-      again (ADR seedling-0001)
-- [x] Growing: tiles hoed, planted, watered, harvested; plants that grow, thirst and die; the well,
-      the wild seeds
-  - [x] How the garden's cells are kept, so that it can later grow by blocks of land: decided before
-        the save writes them (ADR seedling-0001)
-  - [x] Their numbers in `tuning.json`, from a table that describes each one (name, place in the
-        struct, limits): one description to read, check and later edit them
-  - [x] A JSON Schema of the file: the text editor suggests the keys, explains them and marks the
-        mistakes
-  - [x] The file read again by a command, the garden left as it is
-
-**Interface**, for screens more complex than a column of buttons; what asks for it is
-Seedling's shop and a settings page in each game
-- [x] Layout (ADR 0079)
-  - [x] Anchors at every corner and side of the window
-  - [x] Rows, columns and grids, cut from a rectangle; Blink's and Orbit's menus and Blink's shop
-        moved to it
-  - [x] How much of a text fits a width, cut at a character
-- [x] Sliders and check boxes: the behavior in the engine, the look in each game (ADR 0080)
-  - [x] A function to add each kind of widget, which asks for what it cannot do without
-        (ADR 0081)
-- [x] Moving among widgets with the keyboard, and changing a slider's value (ADR 0082)
-  - [x] One widget with the focus, of the mouse or of the keys, whichever was used last
-  - [x] Blink's and Orbit's menus and pause; the sandbox's two halls, entered with Enter
-- [x] Seedling's action menu: what can be done to the cell in front, with the seeds carried. Space does
-      what the cell asks for, and opens the menu only to choose among several (ADR seedling-0001)
-  - [x] A screen that opens on a widget of the game's choice: the last one chosen (ADR 0083)
-- [x] Panels and buttons from images: nine-slice, a painted frame cut in nine, its corners at their
-      size, sides and middle stretched (ADR 0084)
-- [x] Settings that stay: where their file is and what it holds, apart from the progress (ADR 0085)
-  - [x] Blink and Orbit keep them in `settings.json`, beside the save
-- [x] The settings page in Blink and Orbit: volume, vsync, the camera's shake, from the title and from
-      the pause
-  - [x] Blink's menu higher and tighter, Orbit's buttons less tall and closer: room for
-        one more
-- [x] Reborn's own look, from its sprite sheet for interfaces, in the sandbox: its two halls of
-      widgets, its overlay. With the first of the engine's tools it moves into the engine (see
-      v0.6.0)
-- [x] Fullscreen: a window as large as its monitor, in Blink's and Orbit's settings pages and by F11
-      (ADR 0086)
-
-**The garden again**, once the interface is there: how it is worked is fine, how it is told is not
-- [x] The map, looked at again before the save writes its cells (ADR seedling-0001)
-  - [x] Larger, 64x48: the meadow, the well and the stall along the north, the player's land below,
-        free to grow on the other sides
-  - [x] Three lots for sale beside the land, as large as it, one with a pond: seen over their fence,
-        closed until they are bought
-  - [x] `seedling.garden` by an area: the land all planted, 192 cells, is too long for one reply
-- [x] Work that takes time, every job its own: done at the end, a new direction interrupts it; a bar
-      shows how far it is until the animations do
-  - [x] Space held does the same work at the next cells: a row without a press at each
-- [x] Obstacles, on the player's land and in the lots: weeds by hand, trees, stones, large trunks,
-      boulders, brambles, each with its tool. The tools come from a command until the shop sells
-      them (ADR seedling-0001)
-  - [x] What is missing for an action told to the player: the tool, water, seeds
-- [x] Art of our own, in a style of our own, in place of Kenney's: warm colors, an outline in each
-      thing's own shade (ADR seedling-0001). More crops are drawn when they come
-  - [x] Its sources as text and code, the map too; a script writes the images and the pictures' names
-  - [x] A farmer, trees and buildings taller than a cell, drawn by rows, the nearer over the farther
-  - [x] The props and the interface's pieces in atlases, each as large as it is drawn
-- [x] The player's land told apart from the meadow, and why nothing can be done where the cell is not
-      one for it: grass that is not the player's, a lot for sale, a can already full
-- [x] Animations, moved by the game's steps: they stop when its time does
-  - [x] The farmer working: the tool raised and struck, the can poured, what is hit shaken
-  - [x] The plants that are well sway, those that need water stand still
-  - [x] The pond's water, from Tiled's animated tiles
-
-**An interface of its own**, before the shop, the first to use it
-- [x] A font from an image of the game's, in the engine (ADR 0087); Seedling's letters, drawn first as
-      the sizes of all the rest come from theirs
-- [x] Seedling's sheet for its interface, drawn with its art and in the same style: panels, buttons
-      in their states, slots for seeds and harvest, coins, a price sign, the bar of a job (ADR
-      seedling-0001). What the menu, the corner, the bubble and the bar use is seen already, the rest
-      with the shop
-- [x] Text wrapped to a width, in the engine: the descriptions of what is for sale (ADR 0088)
-- [x] A panel that scrolls, in the engine, by the wheel, the keys and a bar, the way its contents are
-      larger: seeds and tools, when they do not fit a page (ADR 0090)
-  - [x] Draws cut to a rectangle (ADR 0089)
-
-**The shop and the growth**
-- [x] How other simulators pace money and rewards, looked into before the prices and the shop
-- [x] The garden's state always on screen: money, seeds, harvest, water
-- [x] The stall, where customers come on foot (ADR seedling-0001)
-  - [x] Looked into before the code: how often they come and what they pick, how much the shelves
-        hold, what happens when they are empty, who sets the price
-  - [x] The rules: the harvest on the shelves, sold a piece at a time to who wants that kind
-  - [x] The customers seen: they come along the path, stop, pay and go, and show what they wanted
-  - [x] Opened and closed by the player, by itself when all is sold; few pass by a closed one
-  - [x] The closed stall drawn, and what is on its shelves; what who finds it closed says, in words:
-        that it will come another time
-  - [x] Its page: the places on the shelves, filled piece by piece or all at once, and the button that
-        opens
-  - [x] A plant gives more than a piece, a customer buys some, more at a larger stall
-- [x] The shop, a building of its own beside the stall
-  - [x] Its wares by category, a tab each: they can grow in number and the page stays short
-  - [x] Seeds bought, the tulip and the pumpkin unlocked first
-  - [x] A larger stall, twice: more shelves, more customers
-  - [x] Tools: the axe, the pickaxe, the scythe
-  - [x] Better tools: two cans, each larger and watering more cells at once, an axe and a pickaxe for
-        what the first ones cannot clear, faster on the rest
-- [x] The menu of the seeds and the bar at the bottom: only what the farmer has
-- [x] Signs on the stall, on the shop and along the path
-- [x] A hoe that works several cells at once: not missed, as the economy played in a test shows
-- [x] More wells, built by the player: they fill the can, and feed the sprinklers around them
-- [x] The lots sold: the price on a sign, the fence gone, each dearer than the last bought
-- [x] The reasons of a refusal under a name of their own: some are not lacks (land not the player's, a
-      full can)
-- [x] The interface out of the view's file, the longest of the three games'
-- [x] Sprinklers: the cells around each, with water near
-  - [x] Built in hoed soil from the menu, as a seed is planted, and taken back for nothing
-- [x] Prices and times tuned, with a whole economy played in a test
-  - [x] A reason to buy the lots: larger stalls sell more, and the first land runs out
-
-**Two languages**, English and Italian, before the scene and the hints bring more texts (ADR 0091)
-- [x] Letters with accents, in a font from an image: a field that lists its characters (ADR 0092);
-      Seedling's drawn
-- [x] What Seedling shows apart from the names its commands and widgets use
-- [x] The module, `modules/localization/`: texts by key, a JSON file for each language, values by name,
-      plurals; a hall of the sandbox
-- [x] Seedling's texts in both, tests that compare them and measure whether each fits its place
-- [x] The system's languages, asked of the engine (ADR 0093); the choice on Seedling's settings page
-
-**The rest of the game**, in this order
-- [x] Save, title and pause
-  - [x] The garden saved by itself, a copy for when the file is damaged; read with other numbers, a
-        plant is as far as it was
-  - [x] A title over the player's own garden, alive; a new garden asked twice; the pause
-  - [x] Three gardens, each in its slot: one can be begun without losing another
-- [x] Settings, from the title and the pause: the language, the system's until one is chosen; the full
-      screen
-- [x] A save that failed (a full disk) told to the player, not only to the log: the outcome of a file
-      written in the background (ADR 0094)
-- [x] The beginning, a short animated scene when a new game starts: a stall shut for years, that
-      people still slow down for, and the farmer who opens it again. Skipped with Space, its text
-      read again from the pause
-  - [x] Its steps one after the other or together, each with how long it lasts and what it waits for:
-        in the game, a candidate for the engine when a second game wants it (Hollow)
-- [x] Hints that say what to do and not only what is missing, the farmer talking to itself in a box at
-      the top (the can is empty, it is filled at the well): the first two times for each reason, and
-      for what is new (the keys, the first thirsty plant, the first harvest to sell)
-- [x] What playing it showed to be awkward, before the sounds, which follow what is seen
-  - [x] The cell to work chosen without walking back and forth: a short press turns on the spot
-  - [x] The stall not closed by mistake: after filling the keys go on to leave, and the button says
-        what it closes
-  - [x] A sale that is seen to be one: what was earned, on the customer and beside the money, and
-        what the customer carries away
-  - [x] The garden saved, told to the player: a sign in a corner, and in words in the pause
-  - [x] The window left but still in sight, another program over a part of it: a check box in the
-        settings, whether the game pauses, on at the start. Minimized it always does
-  - [x] A row begun a cell too early: Space held takes the first work it comes to
-  - [x] What a customer says, no longer covered by a hint: under its feet where there is no room above
-- [x] README, icon, package, the replay session whole
-- [x] Played by a few agents before the release: where one gets stuck, what is not understood
-  - [x] A plant asked for from its first harvest, more often as more is gathered
-  - [x] Watering only what is thirsty; the thirst told before the rest
-  - [x] The first axe asked for before the better one; how to change the seeds to plant
-  - [x] Corners walked round; the well, the stall and the shop worked from their corners
-- [x] Weighed, and left to each game: which effect gives up its place when all are taken (Seedling has
-      no such list), and the steps around a JSON file read or written. What is hard in them, a file
-      missing or damaged, a write in the background, is the engine's already; to weigh again if
-      another game repeats them
-
-**A guide for the agent that makes a game from nothing**
-- [x] Written while making this one: how a new game is created, in what order it is built, how each
-      step is tried, which header has what. `games/README.md` says what a game is made of, for who
-      already works in this repository
-  - [x] Tried by an agent that made a small game with it, then corrected where it had stopped
-- [x] A test that what the documents and the comments name is still in the code
-- [x] An API reference generated from the headers, published by the CI (ADR 0095)
-  - [x] The pages, made by `scripts/api-docs.sh` and by the CI
-  - [x] Published on GitHub Pages at each push to `main`
-  - [x] A link in the README
-- [x] A game played at its own pace by who drives it, while somebody watches
-  - [x] `wait` from a connection too, not only from a script (ADR 0097)
-  - [x] Captures that do not stop the game, written by a thread (ADR 0098)
-  - [x] The guide says when to play so and when a step at a time
-- [x] A command for the window's size, `window.size` (ADR 0096): a narrow or small window was tried by
-      hand
-
-**The sounds, last of all**
-- [x] Sounds, and music in the background, once all the rest of this version is there: the first game
-      with music (see Audio in the backlog); their two volumes on the settings page
-  - [x] Volumes by group, and fades made by the mixer (ADR 0099)
-  - [x] Music compressed, QOA, decoded while it plays; `reborn-qoa` makes the files (ADR 0100)
-  - [x] Seedling's effects, its two tracks and the birds, by others and CC0
-  - [x] The two volumes, the music lower in the pause, silence when the window is left
-
-## v0.5.1 — Livelier games
+## v0.5.1 — Livelier games (current)
 
 The three games better in how they play, from playing them, Seedling above all; what each one gets
 is chosen when it starts.
@@ -1014,6 +743,277 @@ capture are in v0.2.0 (driving Blink from an agent); these build on them.
 
 ### Documentation
 - [ ] Feature pages and ADRs beside the API reference (v0.5.0), when GitHub's own pages are not enough
+
+## v0.5.0 — Seedling (released 2026-12-31)
+
+- [x] The first release drafted by the CI, v0.4.0: read, published, linked from the README
+
+**Seedling** (2D, top-down; ADR seedling-0001): a relaxed simulator. Walk a character around a tiled
+garden, plant, water, harvest and sell; the money buys better tools, more land, sprinklers. One
+garden: no scenes to go between.
+In order: the engine's pieces first, then the game, from its first step with its own art and map;
+the interface before the shop and the game's screens. So nothing is made to be replaced. What is
+decided before the code gives the engine Seedling's real files to work on; each piece is tried in
+the sandbox.
+
+**Before the code**
+- [x] The rules, on paper (ADR seedling-0001): played only once the engine's pieces are there, they
+      are thought through first
+- [x] The style: pixel art, tiles of 16x16, the camera at a whole zoom (ADR seedling-0001)
+- [x] The art, drawn and not shapes in code: two of Kenney's sheets (CC0) and one of our own in their
+      style, in `games/seedling/assets/`. A dying plant is a tint until it proves hard to tell
+- [x] A first map of the garden, `maps/garden.tmj`, for Tiled, an external editor: the ground, what is
+      solid, what covers the character, the named places
+
+**Engine**
+- [x] Vulkan's synchronization validation, on wherever validation is: a missing barrier is an error in
+      the tests and in debug builds, on any GPU
+- [x] Images read from PNG files, for textures and icons (ADR 0024, 0069, 0070)
+  - [x] CRC-32 and Adler-32 (`core/checksum`), zlib framing (`compression/`), with the PNG writer
+  - [x] An inflate for stored and fixed-Huffman blocks, in `tests/support/`
+  - [x] The inflate moves into the engine, with dynamic Huffman codes (what other encoders write)
+  - [x] PNG chunks read, palettes included (Kenney's sheets), and the writer's filters run backwards
+  - [x] Byte readers and writers shared by the file formats (little-endian for WAV, big-endian for
+        PNG)
+  - [x] Fuzzing of the decoder with libFuzzer (`-fsanitize=fuzzer`)
+  - [x] Premultiplied alpha for textures: with straight alpha, linear filtering blends the color of
+        transparent pixels into a sprite's edge (dark fringes)
+  - [x] A window's icon from the program's files, no longer drawn in code (ADR 0070)
+- [x] Sprites from sheets (ADR 0071)
+  - [x] A texture's size asked of the renderer
+  - [x] Placed by its center, as circles are
+  - [x] Flipping, horizontal and vertical (a character facing left)
+  - [x] Where a cell of a sheet is, and which one an animation shows at a time
+- [x] Batched 2D renderer: the shapes alike in a row in one draw call (ADR 0072). What it grows
+      into waits in the backlog: bindless textures, layers, polygons (see Rendering)
+  - [x] Sprites, sprites with edges and circles as instances, a record each
+  - [x] Another texture, kind of shape or space ends a batch; the order stays that of the calls
+  - [x] Draws and batches in the statistics
+  - [x] The sandbox's overview shows every hall's contents
+- [x] The renderer's resources in `renderer.info`: textures and buffers, how many and their GPU
+      memory (ADR 0073)
+- [x] Asset manager, as small as the games need it (ADR 0074). Assets given back by groups wait in
+      the backlog (see Assets)
+  - [x] Images and sounds by the handles that exist, `rb_texture` and `rb_sound`
+  - [x] Loaded once and shared, kept until the end of the run
+  - [x] What is loaded, in a command and in a hall of the sandbox
+  - [x] Orbit's and Blink's lists of sounds move to it (each game loaded its WAV files by hand)
+- [x] Maps made with Tiled, read from its JSON (ADR 0075): the first module, `modules/tilemap/`.
+      What it does not read yet waits in the backlog (see Tile maps)
+  - [x] Modules in CMake: a library a game asks for, which the engine never includes
+  - [x] The area of the world a camera shows; the gallery's own sum replaced by it
+  - [x] The map's images from the asset manager, their paths turned from the map's folder to the
+        assets' (`../images/a.png`)
+  - [x] Layers of tiles, their cells flipped too; only what the camera shows is drawn
+  - [x] The map's objects (a point or a rectangle, a name): where the character starts, the well,
+        the stall, the plots for sale. What each one means is the game's
+  - [x] What is not read yet refused, with the reason
+  - [x] The sandbox's hall: a copy of Seedling's garden, the area shown, the cells drawn
+- [x] `RB_ASSET_KIND_*` and `RB_TILEMAP_LAYER_KIND_*` without the `KIND_`, as the rule on names wants
+      (ADR 0057): before the release, after which it would break who uses them
+- [x] The log, for who reads it after (ADR 0076)
+  - [x] The frame and the step on every line, to match it with commands and screenshots
+  - [x] The last 5 runs kept instead of overwritten: a player who starts the game again after a
+        crash no longer loses its log; two copies at once have a file each
+- [x] Files written on another thread: a write may take over 100 ms (ADR 0046), and Seedling saves
+      while it is played (ADR 0077)
+  - [x] Asked for by a field of the write, the JSON files' too; all written before the run ends
+  - [x] A thread that sleeps until there is a file: semaphores, inside the engine
+  - [x] Blink and Orbit save this way
+
+**The garden**
+- [x] Walking in the garden: the character animated, stopped by what is solid, followed by the camera
+  - [x] The game's first layers, its icon, its package, its replay session: they grow with it
+  - [x] Collisions in the rules, against their own grid of solid cells (ADR seedling-0001)
+  - [x] A camera that follows: damping that does not depend on the frame rate and the world's bounds,
+        in the engine; how they combine is the game's (ADR 0078)
+- [x] The game's numbers read from a JSON file at the start, `tuning.json`: tuned without compiling
+      again (ADR seedling-0001)
+- [x] Growing: tiles hoed, planted, watered, harvested; plants that grow, thirst and die; the well,
+      the wild seeds
+  - [x] How the garden's cells are kept, so that it can later grow by blocks of land: decided before
+        the save writes them (ADR seedling-0001)
+  - [x] Their numbers in `tuning.json`, from a table that describes each one (name, place in the
+        struct, limits): one description to read, check and later edit them
+  - [x] A JSON Schema of the file: the text editor suggests the keys, explains them and marks the
+        mistakes
+  - [x] The file read again by a command, the garden left as it is
+
+**Interface**, for screens more complex than a column of buttons; what asks for it is
+Seedling's shop and a settings page in each game
+- [x] Layout (ADR 0079)
+  - [x] Anchors at every corner and side of the window
+  - [x] Rows, columns and grids, cut from a rectangle; Blink's and Orbit's menus and Blink's shop
+        moved to it
+  - [x] How much of a text fits a width, cut at a character
+- [x] Sliders and check boxes: the behavior in the engine, the look in each game (ADR 0080)
+  - [x] A function to add each kind of widget, which asks for what it cannot do without
+        (ADR 0081)
+- [x] Moving among widgets with the keyboard, and changing a slider's value (ADR 0082)
+  - [x] One widget with the focus, of the mouse or of the keys, whichever was used last
+  - [x] Blink's and Orbit's menus and pause; the sandbox's two halls, entered with Enter
+- [x] Seedling's action menu: what can be done to the cell in front, with the seeds carried. Space does
+      what the cell asks for, and opens the menu only to choose among several (ADR seedling-0001)
+  - [x] A screen that opens on a widget of the game's choice: the last one chosen (ADR 0083)
+- [x] Panels and buttons from images: nine-slice, a painted frame cut in nine, its corners at their
+      size, sides and middle stretched (ADR 0084)
+- [x] Settings that stay: where their file is and what it holds, apart from the progress (ADR 0085)
+  - [x] Blink and Orbit keep them in `settings.json`, beside the save
+- [x] The settings page in Blink and Orbit: volume, vsync, the camera's shake, from the title and from
+      the pause
+  - [x] Blink's menu higher and tighter, Orbit's buttons less tall and closer: room for
+        one more
+- [x] Reborn's own look, from its sprite sheet for interfaces, in the sandbox: its two halls of
+      widgets, its overlay. With the first of the engine's tools it moves into the engine (see
+      v0.6.0)
+- [x] Fullscreen: a window as large as its monitor, in Blink's and Orbit's settings pages and by F11
+      (ADR 0086)
+
+**The garden again**, once the interface is there: how it is worked is fine, how it is told is not
+- [x] The map, looked at again before the save writes its cells (ADR seedling-0001)
+  - [x] Larger, 64x48: the meadow, the well and the stall along the north, the player's land below,
+        free to grow on the other sides
+  - [x] Three lots for sale beside the land, as large as it, one with a pond: seen over their fence,
+        closed until they are bought
+  - [x] `seedling.garden` by an area: the land all planted, 192 cells, is too long for one reply
+- [x] Work that takes time, every job its own: done at the end, a new direction interrupts it; a bar
+      shows how far it is until the animations do
+  - [x] Space held does the same work at the next cells: a row without a press at each
+- [x] Obstacles, on the player's land and in the lots: weeds by hand, trees, stones, large trunks,
+      boulders, brambles, each with its tool. The tools come from a command until the shop sells
+      them (ADR seedling-0001)
+  - [x] What is missing for an action told to the player: the tool, water, seeds
+- [x] Art of our own, in a style of our own, in place of Kenney's: warm colors, an outline in each
+      thing's own shade (ADR seedling-0001). More crops are drawn when they come
+  - [x] Its sources as text and code, the map too; a script writes the images and the pictures' names
+  - [x] A farmer, trees and buildings taller than a cell, drawn by rows, the nearer over the farther
+  - [x] The props and the interface's pieces in atlases, each as large as it is drawn
+- [x] The player's land told apart from the meadow, and why nothing can be done where the cell is not
+      one for it: grass that is not the player's, a lot for sale, a can already full
+- [x] Animations, moved by the game's steps: they stop when its time does
+  - [x] The farmer working: the tool raised and struck, the can poured, what is hit shaken
+  - [x] The plants that are well sway, those that need water stand still
+  - [x] The pond's water, from Tiled's animated tiles
+
+**An interface of its own**, before the shop, the first to use it
+- [x] A font from an image of the game's, in the engine (ADR 0087); Seedling's letters, drawn first as
+      the sizes of all the rest come from theirs
+- [x] Seedling's sheet for its interface, drawn with its art and in the same style: panels, buttons
+      in their states, slots for seeds and harvest, coins, a price sign, the bar of a job (ADR
+      seedling-0001). What the menu, the corner, the bubble and the bar use is seen already, the rest
+      with the shop
+- [x] Text wrapped to a width, in the engine: the descriptions of what is for sale (ADR 0088)
+- [x] A panel that scrolls, in the engine, by the wheel, the keys and a bar, the way its contents are
+      larger: seeds and tools, when they do not fit a page (ADR 0090)
+  - [x] Draws cut to a rectangle (ADR 0089)
+
+**The shop and the growth**
+- [x] How other simulators pace money and rewards, looked into before the prices and the shop
+- [x] The garden's state always on screen: money, seeds, harvest, water
+- [x] The stall, where customers come on foot (ADR seedling-0001)
+  - [x] Looked into before the code: how often they come and what they pick, how much the shelves
+        hold, what happens when they are empty, who sets the price
+  - [x] The rules: the harvest on the shelves, sold a piece at a time to who wants that kind
+  - [x] The customers seen: they come along the path, stop, pay and go, and show what they wanted
+  - [x] Opened and closed by the player, by itself when all is sold; few pass by a closed one
+  - [x] The closed stall drawn, and what is on its shelves; what who finds it closed says, in words:
+        that it will come another time
+  - [x] Its page: the places on the shelves, filled piece by piece or all at once, and the button that
+        opens
+  - [x] A plant gives more than a piece, a customer buys some, more at a larger stall
+- [x] The shop, a building of its own beside the stall
+  - [x] Its wares by category, a tab each: they can grow in number and the page stays short
+  - [x] Seeds bought, the tulip and the pumpkin unlocked first
+  - [x] A larger stall, twice: more shelves, more customers
+  - [x] Tools: the axe, the pickaxe, the scythe
+  - [x] Better tools: two cans, each larger and watering more cells at once, an axe and a pickaxe for
+        what the first ones cannot clear, faster on the rest
+- [x] The menu of the seeds and the bar at the bottom: only what the farmer has
+- [x] Signs on the stall, on the shop and along the path
+- [x] A hoe that works several cells at once: not missed, as the economy played in a test shows
+- [x] More wells, built by the player: they fill the can, and feed the sprinklers around them
+- [x] The lots sold: the price on a sign, the fence gone, each dearer than the last bought
+- [x] The reasons of a refusal under a name of their own: some are not lacks (land not the player's, a
+      full can)
+- [x] The interface out of the view's file, the longest of the three games'
+- [x] Sprinklers: the cells around each, with water near
+  - [x] Built in hoed soil from the menu, as a seed is planted, and taken back for nothing
+- [x] Prices and times tuned, with a whole economy played in a test
+  - [x] A reason to buy the lots: larger stalls sell more, and the first land runs out
+
+**Two languages**, English and Italian, before the scene and the hints bring more texts (ADR 0091)
+- [x] Letters with accents, in a font from an image: a field that lists its characters (ADR 0092);
+      Seedling's drawn
+- [x] What Seedling shows apart from the names its commands and widgets use
+- [x] The module, `modules/localization/`: texts by key, a JSON file for each language, values by name,
+      plurals; a hall of the sandbox
+- [x] Seedling's texts in both, tests that compare them and measure whether each fits its place
+- [x] The system's languages, asked of the engine (ADR 0093); the choice on Seedling's settings page
+
+**The rest of the game**, in this order
+- [x] Save, title and pause
+  - [x] The garden saved by itself, a copy for when the file is damaged; read with other numbers, a
+        plant is as far as it was
+  - [x] A title over the player's own garden, alive; a new garden asked twice; the pause
+  - [x] Three gardens, each in its slot: one can be begun without losing another
+- [x] Settings, from the title and the pause: the language, the system's until one is chosen; the full
+      screen
+- [x] A save that failed (a full disk) told to the player, not only to the log: the outcome of a file
+      written in the background (ADR 0094)
+- [x] The beginning, a short animated scene when a new game starts: a stall shut for years, that
+      people still slow down for, and the farmer who opens it again. Skipped with Space, its text
+      read again from the pause
+  - [x] Its steps one after the other or together, each with how long it lasts and what it waits for:
+        in the game, a candidate for the engine when a second game wants it (Hollow)
+- [x] Hints that say what to do and not only what is missing, the farmer talking to itself in a box at
+      the top (the can is empty, it is filled at the well): the first two times for each reason, and
+      for what is new (the keys, the first thirsty plant, the first harvest to sell)
+- [x] What playing it showed to be awkward, before the sounds, which follow what is seen
+  - [x] The cell to work chosen without walking back and forth: a short press turns on the spot
+  - [x] The stall not closed by mistake: after filling the keys go on to leave, and the button says
+        what it closes
+  - [x] A sale that is seen to be one: what was earned, on the customer and beside the money, and
+        what the customer carries away
+  - [x] The garden saved, told to the player: a sign in a corner, and in words in the pause
+  - [x] The window left but still in sight, another program over a part of it: a check box in the
+        settings, whether the game pauses, on at the start. Minimized it always does
+  - [x] A row begun a cell too early: Space held takes the first work it comes to
+  - [x] What a customer says, no longer covered by a hint: under its feet where there is no room above
+- [x] README, icon, package, the replay session whole
+- [x] Played by a few agents before the release: where one gets stuck, what is not understood
+  - [x] A plant asked for from its first harvest, more often as more is gathered
+  - [x] Watering only what is thirsty; the thirst told before the rest
+  - [x] The first axe asked for before the better one; how to change the seeds to plant
+  - [x] Corners walked round; the well, the stall and the shop worked from their corners
+- [x] Weighed, and left to each game: which effect gives up its place when all are taken (Seedling has
+      no such list), and the steps around a JSON file read or written. What is hard in them, a file
+      missing or damaged, a write in the background, is the engine's already; to weigh again if
+      another game repeats them
+
+**A guide for the agent that makes a game from nothing**
+- [x] Written while making this one: how a new game is created, in what order it is built, how each
+      step is tried, which header has what. `games/README.md` says what a game is made of, for who
+      already works in this repository
+  - [x] Tried by an agent that made a small game with it, then corrected where it had stopped
+- [x] A test that what the documents and the comments name is still in the code
+- [x] An API reference generated from the headers, published by the CI (ADR 0095)
+  - [x] The pages, made by `scripts/api-docs.sh` and by the CI
+  - [x] Published on GitHub Pages at each push to `main`
+  - [x] A link in the README
+- [x] A game played at its own pace by who drives it, while somebody watches
+  - [x] `wait` from a connection too, not only from a script (ADR 0097)
+  - [x] Captures that do not stop the game, written by a thread (ADR 0098)
+  - [x] The guide says when to play so and when a step at a time
+- [x] A command for the window's size, `window.size` (ADR 0096): a narrow or small window was tried by
+      hand
+
+**The sounds, last of all**
+- [x] Sounds, and music in the background, once all the rest of this version is there: the first game
+      with music (see Audio in the backlog); their two volumes on the settings page
+  - [x] Volumes by group, and fades made by the mixer (ADR 0099)
+  - [x] Music compressed, QOA, decoded while it plays; `reborn-qoa` makes the files (ADR 0100)
+  - [x] Seedling's effects, its two tracks and the birds, by others and CC0
+  - [x] The two volumes, the music lower in the pause, silence when the window is left
 
 ## v0.4.0 — Solid foundations (released 2026-12-20)
 

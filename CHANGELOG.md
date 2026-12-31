@@ -4,6 +4,14 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-31
+
+Seedling, the third game: a garden to grow and a stall to sell at, with art, music and two languages of
+its own. For it the engine reads PNG images, draws sprites from sheets, fonts and frames painted by the
+game, has an interface used by mouse and keyboard, plays music and writes files without stopping the
+game. The first modules, tile maps and localization, are for the games that ask for them. Code written
+for v0.4.0 must be adapted: see *Changed* and *Removed*.
+
 ### Added
 - Build: the `fuzz` preset and `scripts/linux-build -Fuzz <seconds>` (`--fuzz`): the PNG and QOA
   decoders run in the Linux container on files changed at random, with libFuzzer (ADR 0069, 0100).
@@ -1169,7 +1177,8 @@ played again to catch what breaks. Code written for v0.3.3 must be adapted: see 
   interval between the last 120 frames as bars, green within a 60 Hz frame, yellow up to two, red
   beyond, with lines at 60 and 30 fps.
 
-[Unreleased]: https://github.com/aski97/reborn-engine/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/aski97/reborn-engine/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/aski97/reborn-engine/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/aski97/reborn-engine/compare/v0.3.3...v0.4.0
 [0.3.3]: https://github.com/aski97/reborn-engine/compare/v0.3.2...v0.3.3
 [0.3.2]: https://github.com/aski97/reborn-engine/compare/v0.3.1...v0.3.2
