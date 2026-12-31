@@ -246,9 +246,10 @@ Seedling's shop and a settings page in each game
   - [x] Watering only what is thirsty; the thirst told before the rest
   - [x] The first axe asked for before the better one; how to change the seeds to plant
   - [x] Corners walked round; the well, the stall and the shop worked from their corners
-- [ ] To weigh when Seedling has them, as Blink and Orbit each write their own: which effect gives up
-      its place when all are taken, and how a JSON file is read and written (missing, damaged, in the
-      background). What the files hold stays each game's
+- [x] Weighed, and left to each game: which effect gives up its place when all are taken (Seedling has
+      no such list), and the steps around a JSON file read or written. What is hard in them, a file
+      missing or damaged, a write in the background, is the engine's already; to weigh again if
+      another game repeats them
 
 **A guide for the agent that makes a game from nothing**
 - [x] Written while making this one: how a new game is created, in what order it is built, how each
