@@ -238,6 +238,8 @@ Seedling's shop and a settings page in each game
   - [x] The garden saved, told to the player: a sign in a corner, and in words in the pause
   - [x] The window left but still in sight, another program over a part of it: a check box in the
         settings, whether the game pauses, on at the start. Minimized it always does
+  - [x] A row begun a cell too early: Space held takes the first work it comes to
+  - [x] What a customer says, no longer covered by a hint: under its feet where there is no room above
 - [x] README, icon, package, the replay session whole
 - [x] Played by a few agents before the release: where one gets stuck, what is not understood
   - [x] A plant asked for from its first harvest, more often as more is gathered

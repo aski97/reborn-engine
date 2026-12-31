@@ -71,6 +71,15 @@ u32 seedling_interface_get_goods(const seedling_state *state, const seedling_inp
                                  seedling_good out[SEEDLING_MAX_GOODS]);
 
 /*
+ * How far down from the window's top the money, the water and `hint` reach, in pixels, for what the
+ * customers say to stay out of them.
+ */
+f32 seedling_interface_covered(const seedling_art *art, seedling_hint hint,
+                               const seedling_state *state, const seedling_input *input,
+                               const rb_camera2d *camera, rb_vec2 window,
+                               const seedling_texts *texts);
+
+/*
  * Over the garden drawn through `camera`: the customers' words; the money and the water at the
  * top left, what the farmer carries at the bottom; a page, the menu, or in a corner what
  * Space would do, what is missing for it, the job under way, or why the last thing asked was

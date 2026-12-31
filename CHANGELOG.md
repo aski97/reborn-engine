@@ -123,11 +123,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   one, and Space plants it from then on; Enter does as Space, but asks again when there are several.
   Every job takes its time, done at the end and left at no cost by pressing a direction: the farmer
   swings the tool, pours the can or bends over the cell, what is hit shakes, and the long jobs have
-  a bar on the cell. Space held does the same work at the next cells. Plants grow while watered,
-  then thirst, when a drop asks for water, and die: those that are well sway in the wind, the others
-  stand still. Wild seeds appear in the meadow. Beside the farmer's land three lots, one with a
-  pond, its water moving, closed by a fence, their price on a sign: bought from a menu there, the
-  fence goes, and the next costs more.
+  a bar on the cell. Space held does the same work at the next cells; pressed where there is
+  nothing to do, the first work it comes to. Plants grow while watered, then thirst, when a drop asks
+  for water, and die: those that are well sway in the wind, the others stand still. Wild seeds appear
+  in the meadow. Beside the farmer's land three lots, one with a pond, its water moving, closed by a
+  fence, their price on a sign: bought from a menu there, the fence goes, and the next costs more.
 - Seedling: obstacles on the land and in the lots, cleared one at a time: weeds by hand, trees and
   stones with an axe and a pickaxe, large trunks and boulders with better ones, brambles with a
   scythe. When a tool, water, seeds or money are missing the cell's outline is orange, the corner of
@@ -143,7 +143,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   them. They pay, what they pay in the bubble and for a moment under the farmer's money too, and
   carry it away; or go without when there is none. What is on the shelves is seen while the stall is
   open; closed, its awning is rolled up and boards cover it, and the few who pass say that they will
-  come another time. They are in `seedling.state` too, with the money, the shelves and whether the
+  come another time. A bubble is under the customer where the window's top has no room for it. They are in `seedling.state` too, with the money, the shelves and whether the
   stall is open; `seedling.harvest` gives pieces to sell. A new garden has carrot seeds only.
 - Seedling: a shop beside the stall, its wares in three tabs (seeds, tools, garden), changed with the
   mouse, the arrows or Q and E. It sells seeds, by one and by five, the tulip's and the pumpkin's once

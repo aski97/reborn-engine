@@ -483,15 +483,62 @@ RB_TEST(seedling_input, a_space_let_go_in_the_menu_is_not_held) {
     RB_EXPECT(!repeats(&at, &action));
 }
 
-/* Pressed where it is refused, it does not go back to an older work. */
-RB_TEST(seedling_input, a_held_space_that_did_nothing_has_nothing_to_go_on_with) {
+/*
+ * Pressed where it is refused, it does not go back to an older work: it takes the first it comes
+ * to, then goes on with that alone.
+ */
+RB_TEST(seedling_input, a_held_space_that_did_nothing_takes_the_first_work_it_finds) {
     static scene at;
     scene_start(&at);
     seedling_action action;
-    RB_EXPECT(tap(&at, RB_KEY_SPACE, &action));
+    RB_EXPECT(tap(&at, RB_KEY_SPACE, &action) && action.type == SEEDLING_ACTION_HOE);
     move_on(&at);
     front(&at)->place = SEEDLING_PLACE_MEADOW;
     RB_EXPECT(press(&at, RB_KEY_SPACE, &action) && !seedling_can_act(&at.state, action));
+    RB_EXPECT(!repeats(&at, &action));
+    move_on(&at);
+    front(&at)->place = SEEDLING_PLACE_MEADOW; /* nothing here either */
+    RB_EXPECT(!repeats(&at, &action));
+    move_on(&at);
+    front(&at)->obstacle = SEEDLING_OBSTACLE_WEEDS;
+    RB_EXPECT(repeats(&at, &action) && action.type == SEEDLING_ACTION_PULL);
+    move_on(&at);
+    RB_EXPECT(!repeats(&at, &action)); /* to hoe: another work */
+    move_on(&at);
+    front(&at)->obstacle = SEEDLING_OBSTACLE_WEEDS;
+    RB_EXPECT(repeats(&at, &action) && action.type == SEEDLING_ACTION_PULL);
+}
+
+/* A plant just watered asks for nothing: when it thirsts again it is not watered by itself. */
+RB_TEST(seedling_input, a_held_space_that_did_nothing_waits_for_another_cell) {
+    static scene at;
+    scene_start(&at);
+    *front(&at) = (seedling_cell){.hoed = true, .plant = SEEDLING_PLANT_TULIP}; /* wet */
+    seedling_action action;
+    press(&at, RB_KEY_SPACE, &action);
+    front(&at)->dry = 40.0f;
+    RB_EXPECT(!repeats(&at, &action));
+    move_on(&at);
+    *front(&at) = (seedling_cell){.hoed = true, .plant = SEEDLING_PLANT_TULIP, .dry = 40.0f};
+    RB_EXPECT(repeats(&at, &action) && action.type == SEEDLING_ACTION_WATER);
+}
+
+/* A menu that opened by itself while walking would stop the time with nobody asking. */
+RB_TEST(seedling_input, a_held_space_opens_no_menu) {
+    static scene at;
+    scene_start(&at);
+    front(&at)->place = SEEDLING_PLACE_MEADOW;
+    seedling_action action;
+    press(&at, RB_KEY_SPACE, &action);
+    move_on(&at);
+    front(&at)->hoed = true;
+    RB_EXPECT(seedling_input_use(&at.input, &at.state, &action) == SEEDLING_USE_CHOOSE);
+    RB_EXPECT(!repeats(&at, &action) && at.input.screen == SEEDLING_SCREEN_GARDEN);
+    /* Closed again with Esc, a menu leaves nothing to look for. */
+    release(&at, RB_KEY_SPACE);
+    press(&at, RB_KEY_SPACE, &action);
+    RB_EXPECT(at.input.screen == SEEDLING_SCREEN_MENU);
+    tap(&at, RB_KEY_ESCAPE, &action);
     move_on(&at);
     RB_EXPECT(!repeats(&at, &action));
 }

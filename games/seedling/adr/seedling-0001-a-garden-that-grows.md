@@ -526,7 +526,9 @@ The numbers are tuned with a whole game played in a test.
   when it ends. Space held does the same work again, never another, at each new cell that takes it,
   so a row is worked without stopping. Where it was just finished it does not, or a plant would be
   watered again as soon as it thirsts, with nobody asking; where it was interrupted it does, or a
-  row begun with Space a moment before the direction would miss its first cell. The garden goes on
+  row begun with Space a moment before the direction would miss its first cell. Pressed where there
+  is nothing to do, and held, it takes the first work it comes to, never a menu or a page: found by
+  playing, a row begun a cell too early was left as it was. The garden goes on
   meanwhile: a job that its cell no longer takes (the plant died under the water) ends without
   effect.
 - **A job is seen in the farmer:** the body has two poses for each way, arms raised and blow struck,

@@ -15,15 +15,15 @@
  * neither. A lot is bought, and what is built is put there or taken back, only from
  * the menu: a press too many must not spend, nor undo. At a well the farmer built
  * Space only fills the can. Held, it goes on with the same work at each new cell that
- * takes it. At the stall and at the shop both open its page; in the shop's, Q and E
- * change the tab from wherever the focus is. Esc in the garden opens the pause, as does the
- * window that is minimized or, unless the settings say otherwise, loses the focus; in the opening
- * scene, which always waits for that window, Esc and Space skip it. The player's settings are
- * changed here, on their page and, for the whole screen, with F11 anywhere: the game does what they
- * say. Where something is missing, as the tool for a tree, or the land is not the farmer's, they
- * ask for it all the same: the rules refuse, and the player is told why. During a job neither key
- * begins anything. The menu's widgets are here, the pages' in seedling_page.h, the look of both in
- * seedling_interface.h.
+ * takes it; pressed where there was nothing to do, with the first work it comes to. At the stall
+ * and at the shop both open its page; in the shop's, Q and E change the tab from wherever the focus
+ * is. Esc in the garden opens the pause, as does the window that is minimized or, unless the
+ * settings say otherwise, loses the focus; in the opening scene, which always waits for that
+ * window, Esc and Space skip it. The player's settings are changed here, on their page and, for the
+ * whole screen, with F11 anywhere: the game does what they say. Where something is missing, as the
+ * tool for a tree, or the land is not the farmer's, they ask for it all the same: the rules refuse,
+ * and the player is told why. During a job neither key begins anything. The menu's widgets are
+ * here, the pages' in seedling_page.h, the look of both in seedling_interface.h.
  */
 #ifndef SEEDLING_INPUT_H
 #define SEEDLING_INPUT_H
@@ -44,7 +44,8 @@
 
 /* What the player had the farmer do last, and where. */
 typedef struct seedling_work {
-    bool            any; /* false: nothing for a held Space to go on with */
+    bool any;    /* false: nothing for a held Space to go on with */
+    bool sought; /* Space did nothing at `spot`: held, it takes the first work it finds */
     seedling_action action;
     seedling_spot   spot;
 } seedling_work;
@@ -179,7 +180,9 @@ bool seedling_screen_is_settings(seedling_screen screen);
  * Once per step, before it: true with `out` set when Space is held and the last
  * work, whichever key asked for it, can be done at the cell now in front. Never
  * again where it was just finished: a plant would be watered again as soon as it
- * thirsts, with nobody asking.
+ * thirsts, with nobody asking. A Space that did nothing where it was pressed has
+ * no work yet: it is what it would do at the first other cell, but for a menu or a
+ * page, which are opened only by a press.
  */
 bool seedling_input_repeat(seedling_input *input, const seedling_state *state,
                            seedling_action *out);

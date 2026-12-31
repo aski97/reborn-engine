@@ -530,8 +530,8 @@ static void input_hold_space(seedling_input *input, const rb_event *event,
     }
     input->space_held = pressed;
     if (pressed && !state->job.active) {
-        /* Another press, another work: if it does nothing, there is nothing to go on with. */
-        input->work.any = false;
+        /* Another press, another work: if it does nothing, the older is not gone on with. */
+        input->work = (seedling_work){0};
     }
 }
 
@@ -546,8 +546,16 @@ bool seedling_input_repeat(seedling_input *input, const seedling_state *state,
     RB_ASSERT(input != NULL && state != NULL && out != NULL);
     const seedling_work *work = &input->work;
     seedling_spot        spot = seedling_front_spot(state);
+    const bool           same = spot.x == work->spot.x && spot.y == work->spot.y;
+    if (input->space_held && work->sought && !same) {
+        if (seedling_input_use(input, state, out) != SEEDLING_USE_ACT) {
+            return false;
+        }
+        input_remember(input, state, *out);
+        return true;
+    }
     /* A job left half way is to be done yet: the row goes on from its cell. */
-    bool finished = state->job.done && spot.x == work->spot.x && spot.y == work->spot.y;
+    bool finished = state->job.done && same;
     if (!input->space_held || !work->any || finished || state->job.active ||
         !seedling_can_act(state, work->action)) {
         return false;
@@ -770,6 +778,9 @@ static seedling_request input_garden_event(seedling_input *input, const rb_event
     if (use == SEEDLING_USE_CHOOSE) {
         menu_open(input);
         return nothing;
+    }
+    if (use != SEEDLING_USE_ACT && event->key.key == RB_KEY_SPACE) {
+        input->work = (seedling_work){.sought = true, .spot = seedling_front_spot(state)};
     }
     bool refused = seedling_get_refusal(state, action) != SEEDLING_REFUSAL_NONE;
     return use == SEEDLING_USE_ACT || refused ? input_ask(action) : nothing;

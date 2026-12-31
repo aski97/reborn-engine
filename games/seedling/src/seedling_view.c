@@ -258,6 +258,16 @@ seedling_say seedling_view_customer_say(const seedling_customer *customer, bool 
     return SEEDLING_SAY_NOTHING;
 }
 
+seedling_say_spot seedling_view_say_spot(rb_vec2 feet, f32 height, f32 covered,
+                                         const rb_camera2d *camera, rb_vec2 window) {
+    RB_ASSERT(camera != NULL);
+    const rb_vec2 head = {feet.x, feet.y - SEEDLING_CUSTOMER_HEAD};
+    const bool    seen = rb_camera2d_world_to_screen(camera, window, feet).y > 0.0f;
+    const bool    below =
+        seen && rb_camera2d_world_to_screen(camera, window, head).y - height < covered;
+    return (seedling_say_spot){.point = below ? feet : head, .below = below};
+}
+
 /* "customer.closed_1" and on: the plainest first, as it is what a new player reads. */
 #define VIEW_CLOSED_WORDS 5u
 
@@ -949,8 +959,8 @@ static void view_draw_refusal(const seedling_art *art, const seedling_bubble *bu
 }
 
 /* A customer's bubble with `number`, if any, after the place of a picture, still to be drawn. */
-static rb_rect view_draw_number_bubble(const seedling_art *art, rb_vec2 head, rb_string number,
-                                       rb_renderer *renderer) {
+static rb_rect view_draw_number_bubble(const seedling_art *art, seedling_say_spot at,
+                                       rb_string number, rb_renderer *renderer) {
     rb_text_style style = seedling_art_text_style(art, 1.0f, false);
     rb_vec2       size = VIEW_PICTURE_BUBBLE;
     if (number.length > 0) {
@@ -958,34 +968,37 @@ static rb_rect view_draw_number_bubble(const seedling_art *art, rb_vec2 head, rb
                    (VIEW_BUBBLE_SIZE - SEEDLING_CELL) * 0.5f;
         size.x += 2.0f * ceilf(more * 0.5f); /* even, as the tail: both on whole pixels */
     }
-    rb_rect box = seedling_art_draw_bubble(art, head, false, size, 1.0f, renderer);
+    rb_rect box = seedling_art_draw_bubble(art, at.point, at.below, size, 1.0f, renderer);
     rb_text_draw(renderer, box.x + (VIEW_BUBBLE_SIZE + SEEDLING_CELL) * 0.5f + VIEW_BUBBLE_GAP,
                  rb_rect_center(box).y, &style, number);
     return box;
 }
 
 /* The plant a customer wants, and how many if more than one. */
-static void view_draw_wish(const seedling_art *art, const seedling_customer *customer, rb_vec2 head,
-                           rb_arena *frame, rb_renderer *renderer) {
+static void view_draw_wish(const seedling_art *art, const seedling_customer *customer,
+                           seedling_say_spot at, rb_arena *frame, rb_renderer *renderer) {
     rb_string number =
         customer->count > 1 ? rb_string_format(frame, "%u", customer->count) : RB_STRING_NONE;
     view_draw_bubble_picture(art, seedling_art_tile(seedling_art_plant(customer->wants)->ripe),
-                             view_draw_number_bubble(art, head, number, renderer), renderer);
+                             view_draw_number_bubble(art, at, number, renderer), renderer);
 }
 
 static void view_draw_customer_bubbles(const seedling_art *art, const seedling_people *previous,
-                                       const seedling_state *state, f32 alpha, rb_arena *frame,
+                                       const seedling_state *state, f32 alpha, f32 covered,
+                                       const rb_camera2d *camera, rb_vec2 window, rb_arena *frame,
                                        rb_renderer *renderer) {
+    const rb_rect shown = rb_camera2d_shown_rect(camera, window);
+    const f32     height = (VIEW_BUBBLE_SIZE + SEEDLING_BUBBLE_GAP) * window.y / shown.height;
     for (u32 i = 0; i < state->customer_count; ++i) {
         const seedling_customer *customer = &state->customers[i];
         seedling_say             say = seedling_view_customer_say(customer, state->stall_open);
-        rb_vec2 feet = seedling_view_customer_feet(previous, state, customer, alpha);
-        rb_vec2 head = {feet.x, feet.y - SEEDLING_CUSTOMER_HEAD};
+        const rb_vec2 feet = seedling_view_customer_feet(previous, state, customer, alpha);
+        const seedling_say_spot at = seedling_view_say_spot(feet, height, covered, camera, window);
         if (say == SEEDLING_SAY_WANTS) {
-            view_draw_wish(art, customer, head, frame, renderer);
+            view_draw_wish(art, customer, at, frame, renderer);
         } else if (say == SEEDLING_SAY_PAYS) {
             rb_rect box = view_draw_number_bubble(
-                art, head, rb_string_format(frame, "+%u", customer->paid), renderer);
+                art, at, rb_string_format(frame, "+%u", customer->paid), renderer);
             seedling_art_draw_coin(
                 art, (rb_vec2){box.x + VIEW_BUBBLE_SIZE * 0.5f, rb_rect_center(box).y}, 1.0f,
                 renderer);
@@ -1063,8 +1076,8 @@ static void view_draw_prices(const seedling_art *art, const seedling_state *stat
 void seedling_view_draw(const seedling_view *view, const seedling_map *map, const seedling_art *art,
                         const seedling_people *previous, const seedling_people *people,
                         const seedling_state *state, const seedling_input *input, f32 alpha,
-                        const rb_camera2d *camera, rb_vec2 window, const seedling_texts *texts,
-                        rb_renderer *renderer) {
+                        f32 covered, const rb_camera2d *camera, rb_vec2 window,
+                        const seedling_texts *texts, rb_renderer *renderer) {
     RB_ASSERT(view != NULL && map != NULL && art != NULL && previous != NULL && state != NULL);
     RB_ASSERT(people != NULL && input != NULL && camera != NULL && texts != NULL);
     seedling_action            action;
@@ -1089,7 +1102,8 @@ void seedling_view_draw(const seedling_view *view, const seedling_map *map, cons
     view_draw_reach(state, input, &menu, renderer);
     view_draw_front(state, use, action, renderer);
     view_draw_job(art, state, renderer);
-    view_draw_customer_bubbles(art, previous, state, alpha, texts->frame, renderer);
+    view_draw_customer_bubbles(art, previous, state, alpha, covered, camera, window, texts->frame,
+                               renderer);
     view_draw_refusal(art, &view->bubble, renderer);
     rb_renderer_set_camera(renderer, NULL);
 }

@@ -199,11 +199,10 @@ void seedling_art_draw_coin(const seedling_art *art, rb_vec2 middle, f32 scale,
 
 /* In units. */
 #define ART_BUBBLE_BORDER 1.0f
-#define ART_BUBBLE_GAP    4.0f
 
 rb_rect seedling_art_draw_bubble(const seedling_art *art, rb_vec2 point, bool below, rb_vec2 size,
                                  f32 unit, rb_renderer *renderer) {
-    const f32 gap = ART_BUBBLE_GAP * unit;
+    const f32 gap = SEEDLING_BUBBLE_GAP * unit;
     const f32 border = ART_BUBBLE_BORDER * unit;
     rb_rect box = {point.x - size.x * 0.5f, below ? point.y + gap : point.y - gap - size.y, size.x,
                    size.y};

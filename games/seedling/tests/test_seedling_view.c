@@ -303,6 +303,27 @@ RB_TEST(seedling_view, customers_look_different_from_the_one_before) {
     }
 }
 
+/* The window's top is the interface's: near it a bubble would be covered, or cut by the edge. */
+RB_TEST(seedling_view, a_bubble_goes_under_a_customer_near_the_top) {
+    const rb_vec2 window = {1600.0f, 900.0f};
+    const rb_vec2 feet = {300.0f, 232.0f};
+    rb_camera2d   camera = rb_camera2d_make(feet, (rb_vec2){320.0f, 180.0f}); /* 5 pixels a unit */
+    seedling_say_spot spot = seedling_view_say_spot(feet, 130.0f, 100.0f, &camera, window);
+    RB_EXPECT(!spot.below);
+    RB_EXPECT_VEC2_NEAR(spot.point, 300.0f, 232.0f - SEEDLING_CUSTOMER_HEAD, 1e-4f);
+
+    /* The head at 235 pixels from the top: room for a bubble of 130, not under 110 of boxes. */
+    camera.center.y = 232.0f - SEEDLING_CUSTOMER_HEAD + 43.0f;
+    RB_EXPECT(!seedling_view_say_spot(feet, 130.0f, 100.0f, &camera, window).below);
+    spot = seedling_view_say_spot(feet, 130.0f, 110.0f, &camera, window);
+    RB_EXPECT(spot.below);
+    RB_EXPECT_VEC2_NEAR(spot.point, 300.0f, 232.0f, 1e-4f);
+
+    /* Who is out of the window says nothing in it. */
+    camera.center.y = 232.0f + 91.0f;
+    RB_EXPECT(!seedling_view_say_spot(feet, 130.0f, 110.0f, &camera, window).below);
+}
+
 RB_TEST(seedling_view, a_customer_says_what_it_wants_and_pays_for_it) {
     seedling_customer customer = {.phase = SEEDLING_CUSTOMER_PHASE_COMING};
     RB_EXPECT(seedling_view_customer_say(&customer, true) == SEEDLING_SAY_NOTHING);

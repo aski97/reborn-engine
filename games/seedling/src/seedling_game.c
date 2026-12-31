@@ -1058,8 +1058,10 @@ static void game_render(void *state, rb_app *app, f64 alpha) {
                                            : seedling_view_people(&game->rules);
     f64                   title_time =
         game->title_time_previous + (game->title_time - game->title_time_previous) * alpha;
+    const f32 covered = seedling_interface_covered(&game->art, game->hints.shown, &game->rules,
+                                                   &game->input, &camera, window, &texts);
     seedling_view_draw(&game->view, &game->map, &game->art, &game->previous, &people, &game->rules,
-                       &game->input, (f32)alpha, &camera, window, &texts, renderer);
+                       &game->input, (f32)alpha, covered, &camera, window, &texts, renderer);
     if (scene) {
         seedling_interface_draw_scene(&game->art, &game->scene, &game->rules.tuning, &camera,
                                       window, &texts, renderer);

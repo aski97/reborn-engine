@@ -164,6 +164,21 @@ seedling_pose seedling_view_customer_pose(const seedling_customer *customer);
  */
 seedling_say seedling_view_customer_say(const seedling_customer *customer, bool open);
 
+/* Where a customer's bubble points, as seedling_art_draw_bubble takes it, in the garden. */
+typedef struct seedling_say_spot {
+    rb_vec2 point;
+    bool    below;
+} seedling_say_spot;
+
+/*
+ * Over the head of the customer whose feet are given, or under them when a bubble `height` high,
+ * the space of its tail included, would reach into the first `covered` of the window from its top:
+ * the interface's boxes are there. Both in pixels. Over the head of who is above the window too:
+ * a bubble under it would seem nobody's.
+ */
+seedling_say_spot seedling_view_say_spot(rb_vec2 feet, f32 height, f32 covered,
+                                         const rb_camera2d *camera, rb_vec2 window);
+
 /* What a customer says of a closed stall: that it will come another time, each in its own way. */
 rb_string seedling_view_customer_words(const seedling_customer *customer,
                                        const seedling_texts    *texts);
@@ -230,14 +245,15 @@ seedling_spot seedling_view_sign(const seedling_ground *ground, seedling_spot sp
  * serve, orange without water; the water that falls from the sprinklers, and a drop on
  * those that have none; the bar of that job if it is a long one, the customers' bubbles
  * and the farmer's. On the title screen and in the opening scene none of what is over
- * all: there is nothing to do.
+ * all: there is nothing to do. The first `covered` pixels from the window's top are the
+ * interface's (seedling_interface_covered): the customers' bubbles stay out of them.
  * What is over the window is seedling_interface.h's. Only inside the game's `render`.
  */
 void seedling_view_draw(const seedling_view *view, const seedling_map *map, const seedling_art *art,
                         const seedling_people *previous, const seedling_people *people,
                         const seedling_state *state, const seedling_input *input, f32 alpha,
-                        const rb_camera2d *camera, rb_vec2 window, const seedling_texts *texts,
-                        rb_renderer *renderer);
+                        f32 covered, const rb_camera2d *camera, rb_vec2 window,
+                        const seedling_texts *texts, rb_renderer *renderer);
 
 /* From the feet to the top of the head, in units: the customers are all about as tall. */
 #define SEEDLING_CUSTOMER_HEAD 21.0f
