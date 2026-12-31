@@ -851,6 +851,148 @@ input.key down up
 step 30
 seedling.state
 screen.capture sprinkler_dry.png
+# With the best tools what the first ones cannot clear: a boulder on the land; then a lot bought, and
+# the brambles in it
+seedling.restart 1
+step 2
+seedling.tool pickaxe 2
+seedling.tool scythe 1
+seedling.money 2000
+input.key right down
+step 40
+input.key right up
+input.key down down
+step 40
+input.key down up
+seedling.state
+input.tap space
+step 130
+seedling.state
+screen.capture breaking.png
+step 130
+seedling.state
+input.key left down
+step 40
+input.key left up
+input.key down down
+step 150
+input.key down up
+seedling.state
+input.tap space
+step 2
+input.tap space
+step 2
+input.key down down
+step 24
+input.key down up
+input.key right down
+step 2
+input.key right up
+seedling.state
+input.tap space
+step 30
+seedling.state
+screen.capture mowing.png
+step 40
+seedling.state
+# The nine seeds a garden begins with planted, Space held, and one more cell hoed: the reason why
+# nothing goes in it, and where there are other seeds
+seedling.restart 1
+step 2
+input.key left down
+step 40
+input.key left up
+input.key down down
+step 14
+input.key down up
+input.key right down
+step
+input.key space down
+step 460
+input.key space up
+input.key right up
+step 40
+input.key left down
+step
+input.tap space
+step 2
+input.key space down
+step 200
+input.key space up
+input.key left up
+seedling.state
+input.key down down
+step
+input.key space down
+step 230
+input.key space up
+input.key down up
+step 40
+seedling.state
+input.key up down
+step
+input.key space down
+step 110
+input.key space up
+input.key up up
+step 30
+seedling.state
+input.key left down
+step 12
+input.key left up
+input.key down down
+step
+input.key down up
+input.tap space
+step 40
+input.tap space
+step 6
+seedling.state
+screen.capture no_seeds.png
+# The stall at its largest, all three plants on its shelves
+seedling.restart 1
+step 2
+seedling.money 9000
+seedling.harvest carrot 30
+seedling.harvest tulip 20
+seedling.harvest pumpkin 10
+input.key up down
+step 12
+input.key up up
+input.key right down
+step 65
+input.key right up
+input.key up down
+step
+input.key up up
+input.tap space
+step 2
+input.tap e
+step 2
+input.tap e
+step 2
+input.tap space
+step 2
+input.tap space
+step 2
+seedling.state
+input.tap escape
+step 2
+input.key left down
+step 65
+input.key left up
+input.key up down
+step
+input.key up up
+input.tap space
+step 2
+input.tap space
+step 2
+screen.capture largest_stall_page.png
+input.tap space
+step 200
+seedling.state
+screen.capture largest_stall.png
 # The scene a new garden begins with: the stall shut for years, who still looks at it, the farmer who
 # pulls the weeds; then the garden, played at once. Its words again, from the pause
 seedling.scene 1
