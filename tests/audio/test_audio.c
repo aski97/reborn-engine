@@ -470,7 +470,9 @@ RB_TEST(audio, a_destroyed_sound_is_freed_once_the_audio_thread_lets_go) {
     RB_EXPECT_EQ_UINT(rb_audio_get_stats(audio).sounds, 0);
     rb_sound_destroy(audio, sound); /* twice: ignored */
     RB_EXPECT(audio_test_wait(audio, audio_test_memory_is, &before));
-    RB_EXPECT_EQ_UINT(rb_audio_get_stats(audio).voices, 0);
+    /* Counted at the end of the same mix that lets the sound go: a moment later. */
+    u32 none = 0;
+    RB_EXPECT(audio_test_wait(audio, audio_test_voices_are, &none));
 
     /* The slot is free again, under a new generation. */
     rb_sound again = sound_test_create(audio, 480);
