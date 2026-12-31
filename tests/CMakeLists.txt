@@ -157,6 +157,13 @@ if(LINUX)
     add_test(NAME source_rules.check_finds_what_breaks_them
         COMMAND sh ${CMAKE_CURRENT_SOURCE_DIR}/source/test_check_source_rules.sh
             ${CMAKE_CURRENT_SOURCE_DIR}/source/check_source_rules.sh)
+    # What the documents and the comments name is still in the code, then the check itself.
+    add_test(NAME doc_names.found
+        COMMAND sh ${CMAKE_CURRENT_SOURCE_DIR}/source/check_doc_names.sh
+            ${PROJECT_SOURCE_DIR})
+    add_test(NAME doc_names.check_finds_what_is_gone
+        COMMAND sh ${CMAKE_CURRENT_SOURCE_DIR}/source/test_check_doc_names.sh
+            ${CMAKE_CURRENT_SOURCE_DIR}/source/check_doc_names.sh)
 endif()
 
 # -----------------------------------------------------------------------------

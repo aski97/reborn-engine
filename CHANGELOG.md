@@ -10,6 +10,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 - Build: modules, optional libraries on the engine in `modules/<name>/`, which a game asks for in
   CMake; the engine includes none, as the sources' rules check. The first is `Reborn::Tilemap`
   (ADR 0075).
+- Tests: what the documents and the comments name (functions, files, links, commands) is checked
+  against the code: `tests/source/check_doc_names.sh`, on Linux and at the end of an agent's turn.
 - Tests: a replay session can have files of its own in `tests/replay/assets/`, played in place of
   the game's: Seedling's has its numbers, so tuning the game asks for no new reference. Those in
   `tests/replay/saves/` are in the player's folder from the start.

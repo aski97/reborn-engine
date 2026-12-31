@@ -134,6 +134,7 @@ limits, who owns the memory, what a failure leaves.
   In CMake: `# ---...---` lines around the name.
 - No ADR cited: the comment gives the reason in words, the feature's page leads to the decision. No
   TODO: they live in `TODO.md`. No `@author`, `@date`.
+- In an example, here and in the documents, what is not the engine's begins with `my_`: `my_enemy`.
 
 ## Changelog
 
@@ -153,3 +154,4 @@ The hooks are Claude Code's, in `.claude/settings.json`.
 | Formatting | `.clang-format` (not for `*.in` templates: it breaks their `@VAR@`); for agents, a hook after each file written |
 | A tag that does not match the signature | `-Wdocumentation`, an error in the CI |
 | SPDX lines, layers, a comment on every `RB_API`, no ADR and no TODO in the code | `sh tests/source/check_source_rules.sh .`, a test on Linux; for agents, a hook at the end of a turn |
+| The functions, files, links and commands named in documents and comments are there | `sh tests/source/check_doc_names.sh .`, the same |

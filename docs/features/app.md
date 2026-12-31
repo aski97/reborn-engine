@@ -47,8 +47,8 @@ Accessors from a callback: `rb_app_get_platform`, `rb_app_get_window`, `rb_app_g
 
 ```c
 /* Objects freed one at a time: freed by shutdown, or reported as a leak. */
-rb_enemy *enemy = RB_ALLOC_TYPE(rb_app_get_allocator(app), rb_enemy, RB_MEMORY_TAG_GAME);
-RB_FREE_TYPE(rb_app_get_allocator(app), enemy, rb_enemy, RB_MEMORY_TAG_GAME);
+my_enemy *enemy = RB_ALLOC_TYPE(rb_app_get_allocator(app), my_enemy, RB_MEMORY_TAG_GAME);
+RB_FREE_TYPE(rb_app_get_allocator(app), enemy, my_enemy, RB_MEMORY_TAG_GAME);
 ```
 
 ## Spec

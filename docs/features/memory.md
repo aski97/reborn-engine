@@ -31,16 +31,16 @@ for (;;) {                                   /* every frame */
 rb_arena_deinit(&frame);
 
 /* Code that does not choose its memory takes an rb_allocator. */
-bool names_init(rb_allocator allocator, rb_names *names, u32 capacity) {
-    names->items = RB_ALLOC_ARRAY(allocator, rb_name, capacity, RB_MEMORY_TAG_GAME); /* zeroed */
+bool names_init(rb_allocator allocator, my_names *names, u32 capacity) {
+    names->items = RB_ALLOC_ARRAY(allocator, my_name, capacity, RB_MEMORY_TAG_GAME); /* zeroed */
     if (names->items == NULL) {
         return false;                                              /* logged */
     }
     names->capacity = capacity;
     return true;
 }
-void names_deinit(rb_allocator allocator, rb_names *names) {
-    RB_FREE_ARRAY(allocator, names->items, rb_name, names->capacity, RB_MEMORY_TAG_GAME);
+void names_deinit(rb_allocator allocator, my_names *names) {
+    RB_FREE_ARRAY(allocator, names->items, my_name, names->capacity, RB_MEMORY_TAG_GAME);
 }
 
 names_init(rb_heap_allocator(), &names, 64);          /* freed one by one */

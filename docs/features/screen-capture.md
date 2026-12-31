@@ -69,8 +69,7 @@ flowchart LR
   format adds its own writer next to it.
 - `renderer/vulkan/vulkan_capture.c`: the copy's barriers and buffer, the read back, the
   conversion.
-- `tests/support/inflate.c`, `png_read.c`: a decoder for stored and fixed-Huffman blocks, and a
-  reader for the PNGs we write; tests check every layer by a round trip.
+- The tests read back what is written with the engine's own reader, `image/png_read.c`: a round trip.
 - **DEFLATE:** one block with the fixed Huffman codes; LZ77 over a 32 KiB window, 3-byte hash
   chains of at most 32 candidates. Any decoder reads it; zlib's dynamic codes would be smaller.
 

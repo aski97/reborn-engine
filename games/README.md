@@ -70,7 +70,7 @@ sources. The other files have a fixed place:
 | File | What it is |
 |---|---|
 | `README.md` | How it plays, its commands, its code |
-| `icon/<name>.ico`, `icon/<name>.png` | The icon, for Windows and for Linux |
+| `icon/<name>.ico`, `assets/icon.png` | The icon, for Windows and for Linux |
 | `assets/`, with `CREDITS.md` | What the game reads, and who made it |
 | `package/README.txt` | For the player |
 | `tests/replay/` | The recorded session |
@@ -92,5 +92,4 @@ Each game becomes one archive a player downloads, extracts anywhere and runs
 Linux ones with `scripts/linux-package.ps1` or `.sh`. `package/README.txt` tells the player how to
 start and play, the requirements, where the saves are; plain text, 72 columns.
 
-The icon is the picture the view draws for the window: a test (`rb_test_icon_files_check`) keeps the
-files equal to it.
+The window takes the program's icon with no code.

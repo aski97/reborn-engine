@@ -8,7 +8,7 @@
  *
  *   rb_arena arena;
  *   if (!rb_arena_init(&arena, RB_GIB(1))) { ... }   // addresses only, no RAM yet
- *   rb_player *player = RB_ARENA_PUSH_TYPE(&arena, rb_player);
+ *   my_player *player = RB_ARENA_PUSH_TYPE(&arena, my_player);
  *   u32 *ids = RB_ARENA_PUSH_ARRAY(&arena, u32, count);
  *   ...
  *   rb_arena_reset(&arena);                            // everything gone at once

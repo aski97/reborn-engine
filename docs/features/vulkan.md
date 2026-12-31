@@ -131,25 +131,24 @@ sequenceDiagram
 - Shaders are GLSL in `shaders/`, compiled to SPIR-V by `glslc` at build time and embedded in the
   engine ([build-system.md](build-system.md)): nothing to load at run time, a shader error fails the
   build.
-- No vertex buffers: the vertex shader picks one of six corners of the unit square with
-  `gl_VertexIndex` and places it along the quad's two edges, received as push constants, one draw
-  call a shape.
-- `rb_vk_quad_push` (108 of the 128 bytes guaranteed: the view's scale and offset, color, origin,
-  the two edges, UV offset and size, then what only corners and border need) mirrors the block in
-  `shaders/quad.glsl`; `_Static_assert`s check the offsets. Push constants persist across draws: the
-  view (16 bytes) is pushed when the space changes, a plain quad pushes 56 bytes, one with edges 92.
-- `rb_vk_circle_push` (68 bytes) keeps `view` at 0 and `color` at 16, as the quad's, so switching
-  pipeline keeps the pushed view and the bound set; then center, outer and inner radius, the
-  middle's and the half sweep's cosine and sine, the extent. Each circle pushes 52 bytes.
+- One draw call for shapes that follow one another with the same kind, texture and space
+  (`rb_renderer_batch`, at most 1024). Each has a record: `rb_renderer_quad` (56 bytes: origin, the two
+  edges, the region of the texture, color), `rb_renderer_edged_quad` (92), `rb_renderer_circle` (52).
+- The records are the only vertex buffer, read once per shape (an instance): `rb_vk_stream`, memory of
+  the frame's that the CPU fills and the GPU reads. The vertex shader picks one of six corners of the
+  unit square with `gl_VertexIndex` and places it along the record's two edges.
+- The only push constants are the space's scale and offset (`RB_VK_VIEW_PUSH_SIZE`, 16 bytes), pushed
+  when the space changes; the pipelines share their layout, so switching keeps them.
 
 A quad through the pipeline (window 800x600, pixels, `draw_quad(100, 50, 200, 100, red)`):
 
 ```mermaid
 flowchart LR
     B0["begin: push view<br/>ortho(0, 800, 0, 600)"] --> C
-    C["draw_quad: bind the white texture's set if another is bound,<br/>rb_sprite_quad_make: rotation 0, so origin {100,50},<br/>edges {200,0} {0,100}; push constants from offset 16<br/>red, origin, edges, uv {0,0} {1,1}<br/>+ vkCmdDraw(6)"] --> V["quad.vert x6<br/>point = origin + corner.x × axis_x + corner.y × axis_y<br/>→ point × scale + offset → -1..1<br/>uv = uv_offset + corner × uv_size"]
-    V --> RS["rasterizer<br/>pixels 100..299 x 50..149, uv interpolated"]
-    RS --> FS["quad.frag x20000<br/>out = texture(tex, uv) × color"]
+    C["draw_quad: a record in the batch<br/>rotation 0, so origin {100,50},<br/>edges {200,0} {0,100}; the white texture; red"] --> D["the batch ends (another texture, kind or space):<br/>records into the frame's stream,<br/>vkCmdDraw(6 vertices, one instance per record)"]
+    D --> V["quad.vert x6<br/>place = origin + corner.x × axis_x + corner.y × axis_y<br/>→ place × scale + offset → -1..1<br/>point = the texture's pixel at that corner"]
+    V --> RS["rasterizer<br/>pixels 100..299 x 50..149, point interpolated"]
+    RS --> FS["quad.frag x20000<br/>out = the texture at point × color"]
     FS --> B["blend: src·a + dst·(1−a)"]
     B --> IMG["swapchain image"]
 ```

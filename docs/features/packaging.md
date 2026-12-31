@@ -29,7 +29,7 @@ reborn_add_game(blink
     COMMENT "Click the square before it vanishes" # Linux's menu
     LAYERS src/blink_input.c ...                  # shared with the tests
     SOURCES src/blink_game.c src/main.c
-    TESTS tests/test_blink_input.c ...            # rb_test_icon_files_check in one of them
+    TESTS tests/test_blink_input.c ...
 )
 ```
 
@@ -43,12 +43,11 @@ the package's files is missing.
   ```
   blink-0.3.2-windows-x64/
       blink.exe
-      assets/blink/sounds/...
+      assets/blink/...  the sounds, and icon.png, which the menu shows on Linux
       README.txt      for the player: start, controls, requirements, saves
       CREDITS.md
       LICENSE
       add-to-menu.sh  Linux only: puts the game in the applications menu
-      blink.png       Linux only: the icon shown there
   ```
 - The version is the repository's (`project(VERSION)`); the executable is stripped of symbols.
 - Windows 10 or later, nothing to install: release builds carry the C runtime inside the
@@ -104,9 +103,8 @@ flowchart LR
   still start from `main` (`/ENTRY:mainCRTStartup`). `rb_os_console_attach` joins the
   terminal's console; when there is none and the start fails, `app_failure.c` picks the reason from
   the log and `rb_os_show_error` shows it.
-- The icon exists twice until the engine decodes images: in `icon/` and in the view's drawing
-  function for the window. `rb_test_icon_files_check` (`tests/support/icon_files.h`,
-  `reborn_add_icon_test` in CMake) fails when one changes alone.
+- The icon is two files: `icon/<name>.ico`, which Windows takes from the executable, and
+  `assets/icon.png`, which the window and the menu use on Linux.
 - The Linux packaging image differs from the test image (`linux.Dockerfile`, Ubuntu 26.04) only
   where 22.04 falls short: CMake from Kitware's APT repository, `glslc` taken from LunarG's
   Vulkan SDK (`VULKAN_SDK_VERSION`), Vulkan headers 1.3.204. It builds only the games, without

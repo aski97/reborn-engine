@@ -18,10 +18,9 @@ static void my_widgets(const my_state *state, rb_vec2 window, rb_ui_list *out) {
     rb_ui_layout layout = rb_ui_layout_make(window, 180.0f);
     out->count = 0;
     rb_rect rect = rb_ui_layout_rect(&layout, RB_UI_ANCHOR_CENTER, 0, 0, 80, 14);
-    rb_ui_list_add(out, &(rb_ui_widget){.rect = rect,
-                                        .label = RB_STRING("BUY 20"),
-                                        .name = RB_STRING("lamp"),
-                                        .disabled = state->coins < 20, .action = MY_BUY_LAMP});
+    rb_ui_widget *lamp = rb_ui_list_add_button(out, rect, RB_STRING("lamp"), MY_BUY_LAMP);
+    lamp->label = RB_STRING("BUY 20");
+    lamp->disabled = state->coins < 20;
 }
 
 /* on_event: the interface first. */
@@ -55,7 +54,7 @@ Examples: Blink (square, framed), Orbit (pills that fill under the mouse), the
   one, found by `name`: `pressed`. Let go elsewhere, or when the window loses the focus, it does
   nothing. The interface takes both events, on a disabled widget too, which is never pressed: the
   game beneath does not see them.
-- **State:** `RB_UI_STATE_IDLE`, `RB_UI_STATE_HOVERED` (only the topmost under the mouse),
+- **State:** `RB_UI_STATE_IDLE`, `RB_UI_STATE_FOCUSED` (the mouse or the keys are on it, one at most),
   `RB_UI_STATE_HELD` (while the mouse is over it; meanwhile the others stay idle),
   `RB_UI_STATE_DISABLED`.
 - **Agents:** `rb_ui_list_reply` adds a `widgets` object to a command's reply: each by name, with
@@ -68,7 +67,7 @@ Examples: Blink (square, framed), Orbit (pills that fill under the mouse), the
 ## Design
 ```mermaid
 flowchart LR
-    S["game state"] --> L["the game's function<br/>rb_ui_list_add..."]
+    S["game state"] --> L["the game's function<br/>rb_ui_list_add_button..."]
     L --> Q["rb_ui_list"]
     E["rb_event"] --> B["rb_ui_handle_event"]
     Q --> B

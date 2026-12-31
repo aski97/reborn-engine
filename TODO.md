@@ -253,6 +253,11 @@ Seedling's shop and a settings page in each game
       step is tried, which header has what. `games/README.md` says what a game is made of, for who
       already works in this repository
   - [x] Tried by an agent that made a small game with it, then corrected where it had stopped
+- [x] A test that what the documents and the comments name is still in the code
+- [ ] An API reference generated from the headers, published by the CI (ADR 0095)
+- [ ] A game played at its own pace by who drives it: `wait` from a connection too, not only from a
+      script; the guide says when to play so and when a step at a time
+- [ ] A command for the window's size: today a narrow or small window is tried by hand
 
 **The sounds, last of all**
 - [ ] Sounds, and music in the background, once all the rest of this version is there: the first game
@@ -996,9 +1001,7 @@ capture are in v0.2.0 (driving Blink from an agent); these build on them.
         executable, which exports its functions
 
 ### Documentation
-- [ ] Documentation website: feature pages, ADRs and an API reference generated from the doc
-      comments (written in the refactoring, v0.4.0); generator and hosting, e.g. GitHub Pages
-      published by CI: to decide
+- [ ] Feature pages and ADRs beside the API reference (v0.5.0), when GitHub's own pages are not enough
 
 ## v0.4.0 — Solid foundations (released 2026-12-20)
 

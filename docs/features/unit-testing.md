@@ -59,6 +59,9 @@ CMake option: `REBORN_BUILD_TESTS` (default `ON`).
   subsystem is given its layer there); a `/** */` comment right above every `RB_API` declaration,
   shared by those with no blank line between them; no ADR cited and no TODO in the code, the build
   files and the scripts.
+- What the documents name is checked against the code as it is (`doc_names.found`, Linux only):
+  `sh tests/source/check_doc_names.sh .` lists each function, file, link or command that is no longer
+  there. It keeps no list of its own. It cannot tell an explanation that is no longer true.
 - Clang and GCC only.
 - The tests that start the platform, the renderer or the whole app open a window: they need a
   display, and fail without it. On a Linux machine without one: `xvfb-run -a ctest ...`.
@@ -75,7 +78,7 @@ flowchart LR
     T["tests/**/test_*.c<br/>RB_TEST(...)"] -- "constructor<br/>before main" --> R["registry<br/>(sorted list)"]
     R --> M["rb_test.c main()"]
     B["build"] -- "POST_BUILD:<br/>reborn_tests --list" --> D["RebornDiscoverTests.cmake"]
-    D --> L["reborn_tests_list.cmake<br/>add_test() per test"]
+    D --> L["&lt;target&gt;_list.cmake<br/>add_test() per test"]
     L --> C["ctest"]
     C -- "reborn_tests --run suite.name<br/>(one process each)" --> M
 ```
