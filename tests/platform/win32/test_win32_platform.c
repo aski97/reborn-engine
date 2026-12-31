@@ -8,6 +8,7 @@
 
 #include <reborn/platform/platform.h>
 
+#include "platform/platform_internal.h"
 #include "platform/window_native.h"
 
 /* Shutdown unregisters the window class: a second startup must be able to register it again. */
@@ -226,6 +227,25 @@ RB_TEST(win32_platform, fullscreen_gives_back_a_maximized_window) {
     ShowWindow(hwnd, SW_RESTORE);
     after = outer_rect(hwnd);
     RB_EXPECT(EqualRect(&after, &small));
+    rb_platform_shutdown(platform);
+}
+
+/* A normal window at that size, not one that says it is maximized; minimized, it is left alone. */
+RB_TEST(win32_platform, a_size_takes_a_window_out_of_maximized) {
+    rb_platform *platform = rb_platform_startup(rb_heap_allocator());
+    RB_REQUIRE(platform != NULL);
+    HWND      hwnd;
+    rb_window window = open_for_fullscreen(platform, &hwnd);
+    ShowWindow(hwnd, SW_MAXIMIZE);
+    RB_EXPECT(rb_window_set_size(platform, window, 400, 300));
+    RB_EXPECT(!IsZoomed(hwnd));
+    RB_EXPECT_EQ_UINT(rb_window_get_size(platform, window).pixel_width, 400);
+    RB_EXPECT_EQ_UINT(rb_window_get_size(platform, window).pixel_height, 300);
+
+    ShowWindow(hwnd, SW_MINIMIZE);
+    RB_EXPECT(!rb_window_set_size(platform, window, 500, 300));
+    ShowWindow(hwnd, SW_RESTORE);
+    RB_EXPECT_EQ_UINT(rb_window_get_size(platform, window).pixel_width, 400);
     rb_platform_shutdown(platform);
 }
 

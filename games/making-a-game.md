@@ -114,7 +114,8 @@ A game without letters of its own, or without languages, skips the row: the orde
   off`, `pause`, `<name>.restart 1`, then `input.*` and `step`, reading `<name>.state` after each.
 - **The pictures, opened and looked at.** The state can be right and the screen wrong: a text out of
   its box, a thing hidden behind another, two colors that look the same. Look at a small window and
-  at a narrow one too (sizes in the interface follow the height alone), and at the longest language.
+  at a narrow one too (`window.size 640 720`; sizes in the interface follow the height alone), and at
+  the longest language.
 - **The feel**, which steps and pictures do not show: how long a hand waits, whether the same key
   pressed twice does harm. Count the presses that the commonest action takes.
 - **The balance, by a game played whole in a test:** a simple player on the rules alone, with the real

@@ -49,6 +49,13 @@ void rb_platform_backend_close_window(rb_platform *state, u32 id);
  */
 void rb_platform_backend_set_fullscreen(rb_platform *state, u32 id, bool fullscreen);
 
+/*
+ * Asks for a client area of `width` x `height` pixels, each from 1 to
+ * RB_WINDOW_SIDE_MAX, for a window neither fullscreen nor minimized. What it
+ * becomes is told as any other change of size.
+ */
+void rb_platform_backend_set_size(rb_platform *state, u32 id, u32 width, u32 height);
+
 rb_window_native rb_platform_backend_get_window_native(const rb_platform *state, u32 id);
 
 #endif /* RB_PLATFORM_PLATFORM_BACKEND_H */

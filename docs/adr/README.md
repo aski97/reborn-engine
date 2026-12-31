@@ -100,6 +100,7 @@ names and paths included: how things are today is in the [feature pages](../feat
 | 0059 | [What the platform is: windows and input, over the system's services in `core`](0059-os-services-and-native-handles.md) | Accepted |
 | 0070 | [A window has its program's icon](0070-the-programs-icon.md) | Accepted |
 | 0086 | [Fullscreen: a window without borders, as large as its monitor](0086-fullscreen.md) | Accepted |
+| 0096 | [The window's size, by command](0096-the-windows-size-by-command.md) | Accepted |
 
 ## Renderer and camera
 

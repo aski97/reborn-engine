@@ -87,6 +87,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   is (`scroll` of `rb_ui_response`), draws the bars where `rb_ui_scroll_bar` says and cuts the rest to
   the panel's `view` (ADR 0090).
 - Commands: `window.fullscreen [on|off]`, whether the main window is fullscreen, and its size.
+- Commands: `window.size [<width> <height>]`, the main window's size in pixels, to see a game in a
+  small window or in a narrow one (ADR 0096).
 - Commands: `assets.list`, the game's files loaded, fonts too: path, kind, filter of an image, bytes,
   times asked for.
 - Docs: an API reference made from the public headers with Doxygen (`scripts/api-docs.sh`), published

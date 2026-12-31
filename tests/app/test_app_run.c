@@ -901,3 +901,51 @@ RB_TEST(app_run, window_fullscreen_switches_it_while_running) {
     RB_EXPECT(g_fullscreen_renders > 0 || !obeyed);
     RB_EXPECT(!g_last_fullscreen);
 }
+
+static rb_window_size g_last_size;
+
+static void render_size(void *state, rb_app *app, f64 alpha) {
+    test_render(state, app, alpha);
+    g_last_size = rb_window_get_size(rb_app_get_platform(app), rb_app_get_window(app));
+}
+
+/* What is refused changes nothing: the last size asked for stays. */
+RB_TEST(app_run, window_size_changes_it_while_running) {
+    reset_recorder(true, 1000000);
+    g_last_size = (rb_window_size){0};
+    rb_app_callbacks callbacks = TEST_CALLBACKS;
+    callbacks.render = render_size;
+    RB_EXPECT_EQ_INT(run_script(&callbacks, "size",
+                                "window.size 640 300\nwait 20\nwindow.size 500\nwindow.size 0 300\n"
+                                "window.size 32768 300\nwindow.size wide 300\nwait 20\nquit\n"),
+                     0);
+    RB_EXPECT_EQ_UINT(g_last_size.pixel_width, 640);
+    RB_EXPECT_EQ_UINT(g_last_size.pixel_height, 300);
+}
+
+static void expect_reply(rb_app *app, void *state, rb_string line, const char *part) {
+    rb_string reply = rb_commands_run(app->commands, line, RB_STRING("test"), state, app);
+    RB_EXPECT(reply.data != NULL && rb_test_contains(reply, part));
+}
+
+static bool init_asking_for_sizes(void *state, rb_app *app) {
+    expect_reply(app, state, RB_STRING("window.size"), "\"fullscreen\":false,\"width\":");
+    expect_reply(app, state, RB_STRING("window.size 500"), "a width and a height, or neither");
+    expect_reply(app, state, RB_STRING("window.size 500 0"), "each side from 1 to 32767 pixels");
+#if defined(RB_PLATFORM_WINDOWS)
+    /* At once here; a Linux window manager answers later, and the container has none. */
+    expect_reply(app, state, RB_STRING("window.size 500 400"), "\"width\":500,\"height\":400");
+    rb_window_set_fullscreen(rb_app_get_platform(app), rb_app_get_window(app), true);
+    expect_reply(app, state, RB_STRING("window.size 640 300"), "fullscreen or minimized");
+    rb_window_set_fullscreen(rb_app_get_platform(app), rb_app_get_window(app), false);
+    expect_reply(app, state, RB_STRING("window.size"), "\"width\":500,\"height\":400");
+#endif
+    return test_init(state, app);
+}
+
+RB_TEST(app_run, window_size_replies_the_size_or_why_not) {
+    reset_recorder(true, 0);
+    rb_app_callbacks callbacks = TEST_CALLBACKS;
+    callbacks.init = init_asking_for_sizes;
+    RB_EXPECT_EQ_INT(rb_app_run(&callbacks, 0, NULL), 0);
+}

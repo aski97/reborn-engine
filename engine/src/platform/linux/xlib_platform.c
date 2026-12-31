@@ -68,7 +68,7 @@ const usize RB_PLATFORM_BACKEND_STATE_SIZE = sizeof(struct rb_platform);
  * past 32767 a window has points no event can name, past 65535 the size wraps
  * (65537 opens a window one pixel wide).
  */
-#define XLIB_SIZE_MAX 32767u
+#define XLIB_SIZE_MAX RB_WINDOW_SIDE_MAX
 
 /*
  * Events each window subscribes to; XSelectInput replaces the whole mask, so it
@@ -565,6 +565,16 @@ void rb_platform_backend_set_fullscreen(rb_platform *state, u32 id, bool fullscr
     XSendEvent(state->display, state->root, False,
                SubstructureRedirectMask | SubstructureNotifyMask, &message);
     XFlush(state->display);
+}
+
+/*
+ * The window manager gets the request in the server's place, and may give
+ * another size. Without one the server does it, and XSync brings back what it
+ * did: the next pump finds the new size, not one of the pumps after it.
+ */
+void rb_platform_backend_set_size(rb_platform *state, u32 id, u32 width, u32 height) {
+    XResizeWindow(state->display, state->windows[rb_handle_index(id)].xid, width, height);
+    XSync(state->display, False);
 }
 
 /* ============================================================================

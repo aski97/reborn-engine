@@ -235,6 +235,18 @@ bool rb_window_is_fullscreen(const rb_platform *state, rb_window window) {
     return ws != NULL && ws->fullscreen;
 }
 
+bool rb_window_set_size(rb_platform *state, rb_window window, u32 width, u32 height) {
+    RB_ASSERT(state != NULL);
+    RB_ASSERT(width >= 1 && width <= RB_WINDOW_SIDE_MAX);
+    RB_ASSERT(height >= 1 && height <= RB_WINDOW_SIDE_MAX);
+    if (!rb_window_is_valid(state, window) || rb_window_is_fullscreen(state, window) ||
+        rb_window_is_minimized(state, window)) {
+        return false;
+    }
+    rb_platform_backend_set_size(state, window.id, width, height);
+    return true;
+}
+
 /* ============================================================================
  * Window state
  * ========================================================================== */

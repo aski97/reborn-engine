@@ -383,4 +383,9 @@ step 2
 input.tap n
 step 2
 screen.capture languages_part.png
+# The window made narrow: the hall and the interface follow it
+window.size 640 720
+step 2
+screen.capture narrow.png
+window.size
 quit

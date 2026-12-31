@@ -13,6 +13,7 @@
 #include <reborn/platform/platform.h>
 
 #include "failing_allocator.h"
+#include "platform/platform_internal.h"
 
 static const rb_window_desc SMALL = {
     .title = RB_STRING("Reborn slots test"), .width = 160, .height = 120};
@@ -77,6 +78,17 @@ RB_TEST(window, fullscreen_ignores_a_window_that_is_gone) {
     rb_window next = rb_window_create(platform, &SMALL);
     rb_window_set_fullscreen(platform, gone, true);
     RB_EXPECT(!rb_window_is_fullscreen(platform, next));
+    rb_platform_shutdown(platform);
+}
+
+RB_TEST(window, a_size_is_refused_by_a_window_that_is_gone) {
+    rb_platform *platform = rb_platform_startup(rb_heap_allocator());
+    RB_REQUIRE(platform != NULL);
+    rb_window gone = rb_window_create(platform, &SMALL);
+    RB_EXPECT(rb_window_set_size(platform, gone, 400, 300));
+    rb_window_destroy(platform, gone);
+    RB_EXPECT(!rb_window_set_size(platform, gone, 400, 300));
+    RB_EXPECT(!rb_window_set_size(platform, (rb_window){0}, 400, 300));
     rb_platform_shutdown(platform);
 }
 

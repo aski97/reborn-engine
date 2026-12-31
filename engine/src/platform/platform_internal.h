@@ -133,6 +133,22 @@ void rb_platform_common_window_minimized(rb_platform_common *common, u32 id, boo
 /* No event of its own: the resize that comes with it is what the application acts on. */
 void rb_platform_common_window_fullscreen(rb_platform_common *common, u32 id, bool fullscreen);
 
+/* The largest side a window can be asked for: X11's protocol has no more. */
+#define RB_WINDOW_SIDE_MAX 32767u
+
+/*
+ * Asks for another size of the window's client area, in pixels, for who drives
+ * a game from outside. Each side from 1 to RB_WINDOW_SIDE_MAX (RB_ASSERT).
+ *
+ * The system may give another: Windows limits it to about the screen's, at
+ * once; on Linux the window manager decides, and the size changes in one of the
+ * next pumps. A maximized window becomes a normal one on Windows. The new size
+ * comes with RB_EVENT_WINDOW_RESIZED.
+ *
+ * False, and nothing done, for a window fullscreen, minimized or gone.
+ */
+bool rb_window_set_size(rb_platform *state, rb_window window, u32 width, u32 height);
+
 /* NULL for stale or zero handles. */
 const rb_window_state *rb_platform_common_get_window_state(const rb_platform_common *common,
                                                            u32                       id);

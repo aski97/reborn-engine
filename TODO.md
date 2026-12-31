@@ -259,7 +259,8 @@ Seedling's shop and a settings page in each game
   - [ ] Published: Pages turned on in the repository, the first push, a link in the README
 - [ ] A game played at its own pace by who drives it: `wait` from a connection too, not only from a
       script; the guide says when to play so and when a step at a time
-- [ ] A command for the window's size: today a narrow or small window is tried by hand
+- [x] A command for the window's size, `window.size` (ADR 0096): a narrow or small window was tried by
+      hand
 
 **The sounds, last of all**
 - [ ] Sounds, and music in the background, once all the rest of this version is there: the first game

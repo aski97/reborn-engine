@@ -647,6 +647,22 @@ void rb_platform_backend_set_fullscreen(rb_platform *state, u32 id, bool fullscr
                  rect->bottom - rect->top, flags);
 }
 
+/* The top left corner stays. The change comes through the window procedure, during the call. */
+void rb_platform_backend_set_size(rb_platform *state, u32 id, u32 width, u32 height) {
+    HWND hwnd = state->windows[rb_handle_index(id)].hwnd;
+    if (IsZoomed(hwnd)) {
+        /* Or it would keep the look of a maximized one, at a size that is not. */
+        ShowWindow(hwnd, SW_RESTORE);
+    }
+    RECT rect = {0, 0, (LONG)width, (LONG)height};
+    AdjustWindowRectExForDpi(&rect, (DWORD)GetWindowLongPtrW(hwnd, GWL_STYLE), FALSE,
+                             (DWORD)GetWindowLongPtrW(hwnd, GWL_EXSTYLE), GetDpiForWindow(hwnd));
+    if (!SetWindowPos(hwnd, NULL, 0, 0, rect.right - rect.left, rect.bottom - rect.top,
+                      SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE)) {
+        RB_WIN32_LOG_LAST_ERROR("SetWindowPos");
+    }
+}
+
 /* ============================================================================
  * Events
  * ========================================================================== */

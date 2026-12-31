@@ -340,4 +340,8 @@
 {"id":340,"ok":true,"from":"script:383","line":"input.tap n","result":{"step":3528,"release_step":3529}}
 {"id":341,"ok":true,"from":"script:384","line":"step 2","result":{"ran":2,"step":3529}}
 {"id":342,"ok":true,"from":"script:385","line":"screen.capture languages_part.png","result":{"path":"languages_part.png","width":1280,"height":720,"bytes":26398,"frame":0,"step":3529}}
-{"id":343,"ok":true,"from":"script:386","line":"quit","result":{}}
+{"id":343,"ok":true,"from":"script:387","line":"window.size 640 720","result":{"fullscreen":false,"width":1280,"height":720}}
+{"id":344,"ok":true,"from":"script:388","line":"step 2","result":{"ran":2,"step":3531}}
+{"id":345,"ok":true,"from":"script:389","line":"screen.capture narrow.png","result":{"path":"narrow.png","width":640,"height":720,"bytes":24861,"frame":0,"step":3531}}
+{"id":346,"ok":true,"from":"script:390","line":"window.size","result":{"fullscreen":false,"width":640,"height":720}}
+{"id":347,"ok":true,"from":"script:391","line":"quit","result":{}}
