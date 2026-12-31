@@ -694,7 +694,18 @@ static seedling_request input_page_event(seedling_input *input, const rb_event *
     const seedling_request nothing = {0};
     rb_ui_response         response = rb_ui_handle_event(&input->ui, &page->list, event);
     if (response.changed != NULL) {
-        input->shop_scroll = response.scroll.y;
+        /* Whole already: the sliders go by whole steps. */
+        switch (response.changed->action) {
+        case SEEDLING_PAGE_MUSIC:
+            input->settings.music = (u32)response.value;
+            break;
+        case SEEDLING_PAGE_EFFECTS:
+            input->settings.effects = (u32)response.value;
+            break;
+        default:
+            input->shop_scroll = response.scroll.y;
+            break;
+        }
         return nothing;
     }
     if (response.pressed == NULL) {

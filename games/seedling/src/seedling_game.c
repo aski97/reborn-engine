@@ -6,8 +6,8 @@
 /*
  * The glue between the engine and the game's layers: events become actions and
  * held input, each fixed step runs the rules on them, each frame draws between
- * the last two steps. When the garden is saved, how a game begins and ends, what the settings
- * change. And the game's commands.
+ * the last two steps, and what happened is heard. When the garden is saved, how a game begins and
+ * ends, what the settings change. And the game's commands.
  */
 #include "seedling_game.h"
 
@@ -18,11 +18,13 @@
 #include "seedling_input.h"
 #include "seedling_interface.h"
 #include "seedling_map.h"
+#include "seedling_music.h"
 #include "seedling_names.h"
 #include "seedling_rules.h"
 #include "seedling_save.h"
 #include "seedling_scene.h"
 #include "seedling_settings.h"
+#include "seedling_sound.h"
 #include "seedling_texts.h"
 #include "seedling_title.h"
 #include "seedling_trade.h"
@@ -32,15 +34,20 @@
 typedef struct seedling_game {
     seedling_state rules; /* on the title too, where they stand still: what Continue goes on with */
     /* Who walks, before the last step: render draws `alpha` of the way from there to now. */
-    seedling_people  previous;
-    seedling_hints   hints; /* of the garden in the rules */
-    seedling_view    view;
-    seedling_input   input;
-    seedling_map     map;
-    seedling_ground  ground; /* as the map made it: a restart begins from it */
-    seedling_art     art;
-    seedling_scene   scene; /* while it is on screen */
-    rb_localization *texts;
+    seedling_people       previous;
+    seedling_hints        hints; /* of the garden in the rules */
+    seedling_view         view;
+    seedling_input        input;
+    seedling_map          map;
+    seedling_ground       ground; /* as the map made it: a restart begins from it */
+    seedling_art          art;
+    seedling_scene        scene; /* while it is on screen */
+    rb_localization      *texts;
+    seedling_sounds       sounds;
+    seedling_music        music;
+    seedling_sound_memory heard;        /* of the garden in the rules */
+    f32  volumes[SEEDLING_GROUP_COUNT]; /* the groups', as they were last set: dB */
+    bool effects_moved;                 /* their slider: to be heard once let go */
     seedling_action
          actions[SEEDLING_MAX_ACTIONS]; /* for the next step: from on_event, or a held Space */
     u32  action_count;
@@ -267,8 +274,9 @@ static void game_change_language(seedling_game *game) {
 
 /*
  * What an event did to the boxes of the settings, `before` it as they were: the whole screen is
- * seen at once. They are written when their page is left, or at once away from it (F11); the slot,
- * in game_begin.
+ * seen at once, a volume heard: the music's while it plays, the others with a sound once their
+ * slider is let go. They are written when their page is left, or at once away from it (F11); the
+ * slot, in game_begin.
  */
 static void game_follow_settings(seedling_game *game, rb_app *app, seedling_settings before) {
     const seedling_settings *now = &game->input.settings;
@@ -276,12 +284,77 @@ static void game_follow_settings(seedling_game *game, rb_app *app, seedling_sett
         game->settings_unsaved = true;
         game_apply_fullscreen(game, app);
     }
-    if (now->plays_unfocused != before.plays_unfocused) {
+    if (now->plays_unfocused != before.plays_unfocused || now->music != before.music ||
+        now->effects != before.effects) {
         game->settings_unsaved = true;
+    }
+    if (now->music != before.music) {
+        seedling_music_end_quiet(&game->music);
+    }
+    game->effects_moved = game->effects_moved || now->effects != before.effects;
+    if (game->effects_moved && !game->input.ui.mouse_taken) {
+        game->effects_moved = false;
+        seedling_sounds_play_one(&game->sounds, rb_app_get_audio(app), SEEDLING_SOUND_HARVEST);
     }
     if (!seedling_screen_is_settings(game->input.screen)) {
         game_store_settings(game);
     }
+}
+
+/* ============================================================================
+ * The sounds
+ * ========================================================================== */
+
+/* As far as a volume goes with where the player is; a slider's is heard as it moves. */
+#define GAME_FADE_SECONDS   0.5f
+#define GAME_SLIDER_SECONDS 0.05f
+
+static seedling_hearing game_hearing(const seedling_game *game, rb_app *app) {
+    const rb_platform    *platform = rb_app_get_platform(app);
+    const rb_window       window = rb_app_get_window(app);
+    const seedling_screen screen = game->input.screen;
+    /* The scene stops whatever the settings say. */
+    const bool goes_on = game->input.settings.plays_unfocused && screen != SEEDLING_SCREEN_SCENE;
+    if (rb_window_is_minimized(platform, window) ||
+        (!rb_window_is_focused(platform, window) && !goes_on)) {
+        return SEEDLING_HEARING_NOTHING;
+    }
+    /* Not the settings: who moves the volume hears the one there will be in the garden. */
+    return screen == SEEDLING_SCREEN_PAUSE || screen == SEEDLING_SCREEN_STORY ||
+                   screen == SEEDLING_SCREEN_UNSAVED
+               ? SEEDLING_HEARING_PAUSED
+               : SEEDLING_HEARING_ALL;
+}
+
+/* The groups' volumes, when they are to change. */
+static void game_apply_volumes(seedling_game *game, rb_app *app, f32 seconds) {
+    const seedling_hearing hearing = game_hearing(game, app);
+    for (u32 group = 0; group < SEEDLING_GROUP_COUNT; ++group) {
+        const f32 volume =
+            seedling_music_group_db((seedling_group)group, &game->input.settings, hearing);
+        if (volume != game->volumes[group]) {
+            game->volumes[group] = volume;
+            rb_audio_set_group_volume(rb_app_get_audio(app), group, volume, seconds);
+        }
+    }
+}
+
+/* What was over the garden before an event of the player's. */
+typedef struct game_shown {
+    seedling_screen   screen;
+    seedling_tab      tab;
+    seedling_settings settings;
+} game_shown;
+
+/* A button that did something, a page or a menu opened, closed or turned. */
+static bool game_was_pressed(const seedling_game *game, const game_shown *before,
+                             seedling_request_type request) {
+    const seedling_settings *now = &game->input.settings;
+    const bool asked = request != SEEDLING_REQUEST_NONE && request != SEEDLING_REQUEST_ACTION &&
+                       request != SEEDLING_REQUEST_ORDER;
+    return asked || game->input.screen != before->screen || game->input.shop_tab != before->tab ||
+           now->fullscreen != before->settings.fullscreen ||
+           now->plays_unfocused != before->settings.plays_unfocused;
 }
 
 /* ============================================================================
@@ -864,6 +937,12 @@ static bool game_init(void *state, rb_app *app) {
     if (game->input.settings.fullscreen) {
         game_apply_fullscreen(game, app);
     }
+    /* Without its sounds the game still plays: each failure is logged by the engine. */
+    rb_audio *audio = rb_app_get_audio(app);
+    const u32 loaded = seedling_sounds_load(&game->sounds, assets);
+    RB_LOG_INFO("Sounds: %u of %u", loaded, (u32)SEEDLING_SOUND_COUNT);
+    game_apply_volumes(game, app, 0.0f);
+    seedling_music_load(&game->music, assets, audio);
     game->rules.tuning = tuning; /* what the gardens are read with */
     game_find_gardens(game);
     game_open_title(game);
@@ -894,9 +973,12 @@ static void game_shutdown(void *state, rb_app *app) {
 }
 
 /* At once, time standing still: no step runs it. */
-static void game_run_order(seedling_game *game, seedling_order order, const rb_camera2d *camera,
-                           rb_vec2 window, const seedling_texts *texts) {
-    if (!seedling_run_order(&game->rules, order)) {
+static void game_run_order(seedling_game *game, rb_app *app, seedling_order order,
+                           const rb_camera2d *camera, rb_vec2 window, const seedling_texts *texts) {
+    const bool done = seedling_run_order(&game->rules, order);
+    seedling_sounds_play_one(&game->sounds, rb_app_get_audio(app),
+                             seedling_sound_of_order(order.type, done));
+    if (!done) {
         return; /* too dear: the page says how much is missing */
     }
     rb_string what = seedling_order_subject(order);
@@ -911,20 +993,21 @@ static void game_run_order(seedling_game *game, seedling_order order, const rb_c
 }
 
 static void game_on_event(void *state, rb_app *app, const rb_event *event) {
-    seedling_game          *game = state;
-    const seedling_screen   screen = game->input.screen;
-    const seedling_settings settings = game->input.settings;
-    rb_vec2                 window = rb_app_get_window_pixels(app);
-    const seedling_texts    texts = game_texts(game, app);
-    rb_camera2d             camera = seedling_view_camera(&game->view, &game->rules, window, 1.0f);
-    seedling_request        request =
+    seedling_game       *game = state;
+    const game_shown     before = {.screen = game->input.screen,
+                                   .tab = game->input.shop_tab,
+                                   .settings = game->input.settings};
+    rb_vec2              window = rb_app_get_window_pixels(app);
+    const seedling_texts texts = game_texts(game, app);
+    rb_camera2d          camera = seedling_view_camera(&game->view, &game->rules, window, 1.0f);
+    seedling_request     request =
         seedling_input_event(&game->input, event, &game->rules, &camera, window, &texts);
-    game_follow_settings(game, app, settings);
+    game_follow_settings(game, app, before.settings);
     switch (request.type) {
     case SEEDLING_REQUEST_NONE:
         if (game->input.screen == SEEDLING_SCREEN_PAUSE) {
-            game->action_count = 0;                 /* the pause does not wait for a step */
-            if (screen == SEEDLING_SCREEN_GARDEN) { /* not back from the settings */
+            game->action_count = 0;                        /* the pause does not wait for a step */
+            if (before.screen == SEEDLING_SCREEN_GARDEN) { /* not back from the settings */
                 game_save(game, false);
             }
         } else if (game->action_count > 0) {
@@ -933,7 +1016,7 @@ static void game_on_event(void *state, rb_app *app, const rb_event *event) {
         }
         break;
     case SEEDLING_REQUEST_ORDER:
-        game_run_order(game, request.order, &camera, window, &texts);
+        game_run_order(game, app, request.order, &camera, window, &texts);
         break;
     case SEEDLING_REQUEST_ACTION:
         if (game->action_count == SEEDLING_MAX_ACTIONS) {
@@ -972,6 +1055,17 @@ static void game_on_event(void *state, rb_app *app, const rb_event *event) {
         rb_app_quit(app);
         break;
     }
+    /* An order has its own sound; a window left pauses the garden with none. */
+    const bool by_hand =
+        event->type == RB_EVENT_KEY_PRESSED || event->type == RB_EVENT_MOUSE_BUTTON_PRESSED ||
+        event->type == RB_EVENT_KEY_RELEASED || event->type == RB_EVENT_MOUSE_BUTTON_RELEASED;
+    if (by_hand && request.type != SEEDLING_REQUEST_ORDER &&
+        game_was_pressed(game, &before, request.type)) {
+        seedling_sounds_play_one(&game->sounds, rb_app_get_audio(app), SEEDLING_SOUND_MENU);
+    }
+    const bool slid = game->input.settings.music != before.settings.music ||
+                      game->input.settings.effects != before.settings.effects;
+    game_apply_volumes(game, app, slid ? GAME_SLIDER_SECONDS : GAME_FADE_SECONDS);
 }
 
 static void game_update_scene(seedling_game *game, rb_app *app, f32 dt) {
@@ -1006,6 +1100,8 @@ static void game_update_hints(seedling_game *game, const seedling_events *events
 static void game_update(void *state, rb_app *app, f64 dt) {
     seedling_game *game = state;
     game_follow_save(game);
+    seedling_music_update(&game->music, rb_app_get_audio(app), (f32)dt);
+    game_apply_volumes(game, app, GAME_FADE_SECONDS);
     if (game->input.screen == SEEDLING_SCREEN_SCENE) {
         game_update_scene(game, app, (f32)dt);
         return;
@@ -1034,6 +1130,9 @@ static void game_update(void *state, rb_app *app, f64 dt) {
     seedling_step(&game->rules, game->actions, game->action_count, &controls, (f32)dt, &events);
     game->action_count = 0;
     seedling_view_log(&game->rules, &events);
+    seedling_cues cues;
+    seedling_sound_step(&game->heard, &game->rules, &events, (f32)dt, &cues);
+    seedling_sounds_play(&game->sounds, rb_app_get_audio(app), &cues);
     seedling_view_show(&game->view, &game->rules, &events);
     game_update_hints(game, &events, (f32)dt);
     seedling_view_update(&game->view, &game->rules, rb_app_get_window_pixels(app), (f32)dt);

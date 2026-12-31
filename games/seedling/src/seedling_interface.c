@@ -453,7 +453,7 @@ static void page_draw_frame(const seedling_art *art, const seedling_page *page,
 
 /*
  * The button alone; where its face is, to write on. `dear`: it can be pressed, but there is not
- * the money for it, so it looks disabled until the focus is on it.
+ * the money for it, so it looks disabled until the focus is on it. Of a slider, its thumb.
  */
 static rb_rect page_draw_button(const seedling_art *art, const rb_ui *ui, const seedling_page *page,
                                 const rb_ui_widget *button, bool dear, rb_renderer *renderer) {
@@ -467,8 +467,8 @@ static rb_rect page_draw_button(const seedling_art *art, const rb_ui *ui, const 
     if (dear && look == RB_UI_STATE_IDLE) {
         look = RB_UI_STATE_DISABLED;
     }
-    seedling_art_draw_piece(art, LOOKS[look], button->rect, page->layout.unit, renderer);
-    rb_rect face = button->rect;
+    rb_rect face = button->kind == RB_UI_WIDGET_SLIDER ? rb_ui_slider_thumb(button) : button->rect;
+    seedling_art_draw_piece(art, LOOKS[look], face, page->layout.unit, renderer);
     rb_ui_layout_cut(&page->layout, &face, RB_UI_SIDE_BOTTOM, 2.0f * PAGE_BUTTON_FOOT, 0.0f);
     return face;
 }
@@ -543,6 +543,28 @@ static void page_draw_check_box(const seedling_art *art, rb_rect rect, f32 unit,
                             unit, renderer);
 }
 
+/* In units: between a slider and its words, how high its groove is. */
+#define PAGE_SLIDER_GAP    6.0f
+#define PAGE_SLIDER_GROOVE 5.0f
+
+/* The groove, filled up to the thumb, which is a small button and looks as one. */
+static void page_draw_slider(const seedling_art *art, const rb_ui *ui, const seedling_page *page,
+                             const rb_ui_widget *slider, rb_renderer *renderer) {
+    const f32 unit = page->layout.unit;
+    const f32 middle = rb_rect_center(slider->rect).y - PAGE_BUTTON_FOOT * unit;
+    rb_rect   groove = {slider->rect.x, roundf(middle - PAGE_SLIDER_GROOVE * 0.5f * unit),
+                        slider->rect.width, PAGE_SLIDER_GROOVE * unit};
+    seedling_art_draw_piece(art, SEEDLING_PIECE_BAR, groove, unit, renderer);
+    const rb_rect done = {groove.x + unit, groove.y + unit,
+                          rb_rect_center(rb_ui_slider_thumb(slider)).x - groove.x - unit,
+                          groove.height - 2.0f * unit};
+    seedling_art_draw_piece(art, SEEDLING_PIECE_BAR_DONE, done, unit, renderer);
+    page_draw_button(art, ui, page, slider, false, renderer);
+    rb_text_style style = seedling_art_text_style(art, unit, false);
+    style.align_x = RB_TEXT_ALIGN_RIGHT;
+    rb_text_draw(renderer, slider->rect.x - PAGE_SLIDER_GAP * unit, middle, &style, slider->label);
+}
+
 /* The title and its pages, the pause, the settings, the story: words, if any, and buttons. */
 static void page_draw_around(const seedling_art *art, const rb_ui *ui, const seedling_page *page,
                              f64 title_time, const seedling_texts *texts, rb_renderer *renderer) {
@@ -555,7 +577,11 @@ static void page_draw_around(const seedling_art *art, const rb_ui *ui, const see
     }
     for (u32 i = 0; i < page->list.count; ++i) {
         const rb_ui_widget *button = &page->list.items[i];
-        rb_rect             face = page_draw_button(art, ui, page, button, false, renderer);
+        if (button->kind == RB_UI_WIDGET_SLIDER) {
+            page_draw_slider(art, ui, page, button, renderer);
+            continue;
+        }
+        rb_rect face = page_draw_button(art, ui, page, button, false, renderer);
         if (button->kind == RB_UI_WIDGET_CHECK_BOX) {
             page_draw_check_box(art, face, page->layout.unit, button, renderer);
         } else {

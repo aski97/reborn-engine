@@ -386,7 +386,7 @@ typedef struct seedling_controls {
     bool    pressed; /* a direction was pressed since the last step: it interrupts a job */
 } seedling_controls;
 
-/* What happened in a step: the view logs it, sounds will follow it. */
+/* What happened in a step: the view logs it, the sounds follow it. */
 typedef enum seedling_event_type {
     SEEDLING_EVENT_HOED,
     SEEDLING_EVENT_PLANTED,

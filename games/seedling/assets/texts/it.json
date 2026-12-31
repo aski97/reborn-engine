@@ -150,6 +150,8 @@
     "settings.open": "impostazioni",
     "settings.title": "Impostazioni",
     "settings.language": "lingua: italiano",
+    "settings.music": "musica",
+    "settings.effects": "suoni",
     "settings.fullscreen": "schermo intero",
     "settings.unfocused": "pausa se lascio la finestra",
     "settings.leave": "indietro"

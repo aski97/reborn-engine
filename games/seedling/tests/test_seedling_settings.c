@@ -18,15 +18,21 @@ static seedling_settings read_text(rb_string text) {
 }
 
 RB_TEST(seedling_settings, the_file_holds_its_version_then_the_settings) {
-    const seedling_settings settings = {
-        .language = RB_STRING("it"), .fullscreen = true, .plays_unfocused = true, .slot = 2};
-    rb_json_writer *writer = rb_json_writer_create(&(rb_json_writer_desc){.pretty = true});
+    const seedling_settings settings = {.language = RB_STRING("it"),
+                                        .music = 35,
+                                        .effects = 0,
+                                        .fullscreen = true,
+                                        .plays_unfocused = true,
+                                        .slot = 2};
+    rb_json_writer         *writer = rb_json_writer_create(&(rb_json_writer_desc){.pretty = true});
     seedling_settings_write(&settings, writer);
     rb_string text = rb_json_writer_get_text(writer);
     RB_REQUIRE(text.data != NULL);
     RB_EXPECT_EQ_STR(text, "{\n"
                            "  \"version\": 1,\n"
                            "  \"language\": \"it\",\n"
+                           "  \"music\": 35,\n"
+                           "  \"effects\": 0,\n"
                            "  \"fullscreen\": true,\n"
                            "  \"pause_unfocused\": false,\n"
                            "  \"slot\": 3\n"
@@ -36,6 +42,8 @@ RB_TEST(seedling_settings, the_file_holds_its_version_then_the_settings) {
     RB_EXPECT_EQ_STR(again.language, "it"); /* not a piece of the document, gone by now */
     RB_EXPECT(again.fullscreen && again.plays_unfocused);
     RB_EXPECT_EQ_UINT(again.slot, 2);
+    RB_EXPECT_EQ_UINT(again.music, 35);
+    RB_EXPECT_EQ_UINT(again.effects, 0);
 }
 
 /* The language is written once chosen: until then the game goes on following the system. */
@@ -43,7 +51,8 @@ RB_TEST(seedling_settings, a_language_not_chosen_is_not_written) {
     rb_json_writer *writer = rb_json_writer_create(NULL);
     seedling_settings_write(&(seedling_settings){0}, writer);
     RB_EXPECT_EQ_STR(rb_json_writer_get_text(writer),
-                     "{\"version\":1,\"fullscreen\":false,\"pause_unfocused\":true,\"slot\":1}");
+                     "{\"version\":1,\"music\":0,\"effects\":0,\"fullscreen\":false,"
+                     "\"pause_unfocused\":true,\"slot\":1}");
     rb_json_writer_destroy(writer);
 }
 
@@ -67,6 +76,25 @@ RB_TEST(seedling_settings, what_cannot_be_is_the_default) {
                                         "{\"slot\": \"2\"}"};
     for (u32 i = 0; i < RB_ARRAY_COUNT(WRONG); ++i) {
         RB_EXPECT_EQ_UINT(read_text(rb_string_from_cstr(WRONG[i])).slot, 0);
+    }
+}
+
+/* A file from before there were sounds has neither. */
+RB_TEST(seedling_settings, a_volume_that_cannot_be_is_whole) {
+    static const struct {
+        const char *text;
+        u32         music;
+        u32         effects;
+    } CASES[] = {{"{}", 100, 100},
+                 {"{\"music\": 0, \"effects\": 100}", 0, 100},
+                 {"{\"music\": 101, \"effects\": 20}", 100, 20},
+                 {"{\"music\": 40, \"effects\": -1}", 40, 100},
+                 {"{\"music\": \"40\", \"effects\": 5}", 100, 5}};
+    RB_EXPECT_EQ_UINT(seedling_settings_read(NULL).music, 100);
+    for (u32 i = 0; i < RB_ARRAY_COUNT(CASES); ++i) {
+        const seedling_settings settings = read_text(rb_string_from_cstr(CASES[i].text));
+        RB_EXPECT_EQ_UINT(settings.music, CASES[i].music);
+        RB_EXPECT_EQ_UINT(settings.effects, CASES[i].effects);
     }
 }
 

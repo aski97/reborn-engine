@@ -212,6 +212,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   be turned off in the settings.
 - Seedling: a garden the disk refuses to save is told to the player, until a save succeeds: it is tried
   again every ten seconds, and "save and leave" asks before leaving without one.
+- Seedling: sounds for what is done in the garden, at the stall, in the shop and in the menus; two tracks
+  of music that take turns, with a minute of quiet between them, over birds in the background. The
+  music is lower in the pause, and all fades to silence when the window is left, unless the garden
+  goes on. The volume of the music and that of the other sounds are on the settings page, `music` and
+  `effects` in `settings.json`.
 - Seedling: settings, from the title and the pause: the language, the full screen, F11
   anywhere too, and whether the window left pauses the game.
 - Seedling: commands `seedling.state`, `seedling.garden` (the cells worked, with wild seeds or an

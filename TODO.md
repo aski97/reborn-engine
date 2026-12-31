@@ -268,10 +268,12 @@ Seedling's shop and a settings page in each game
       hand
 
 **The sounds, last of all**
-- [ ] Sounds, and music in the background, once all the rest of this version is there: the first game
+- [x] Sounds, and music in the background, once all the rest of this version is there: the first game
       with music (see Audio in the backlog); their two volumes on the settings page
   - [x] Volumes by group, and fades made by the mixer (ADR 0099)
   - [x] Music compressed, QOA, decoded while it plays; `reborn-qoa` makes the files (ADR 0100)
+  - [x] Seedling's effects, its two tracks and the birds, by others and CC0
+  - [x] The two volumes, the music lower in the pause, silence when the window is left
 
 ## v0.5.1 — Livelier games
 

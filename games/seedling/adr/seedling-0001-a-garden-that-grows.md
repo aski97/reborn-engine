@@ -690,7 +690,14 @@ The numbers are tuned with a whole game played in a test.
   `settings.json`
   ([ADR 0085](../../../docs/adr/0085-the-players-settings.md)), written when the page is left; the slot
   played last is there too, written when its garden is played. No
-  vsync, always on: here nobody plays against time. The volumes come with the sounds.
+  vsync, always on: here nobody plays against time. The two volumes, `"music"` and `"effects"`,
+  from 0 to 100.
+- **The sounds** follow the rules' events and the job under way: a tool at each blow the view draws,
+  water as it begins to pour. What withers, or a customer who goes without, makes none: it would be a
+  reproach, or a hurry. Plants of a row that ripen one after the other are heard now and then. Two
+  tracks take turns, a minute of quiet between them, over birds that never stop, very low and with
+  the effects' volume. The pause lowers the music; the window left, when that pauses the garden, fades
+  everything to silence.
 - **The numbers:** `assets/tuning.json`, an object for each subject (`farmer.walk_speed`), read at
   the start, and again by a command, the garden left as it is. It holds what is tuned by playing:
   prices, times, speeds. What the art or the collisions depend on (the feet's box) stays in the

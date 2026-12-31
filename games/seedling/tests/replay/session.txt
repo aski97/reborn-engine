@@ -1126,8 +1126,8 @@ seedling.save
 seedling.load
 seedling.state
 seedling.garden 24 16 16 12
-# The settings, from the pause: the next language, seen at once, and back; the whole screen, which
-# this machine cannot give, on and off
+# The settings, from the pause: the next language, seen at once, and back; the music and the other
+# sounds lower; the whole screen, which this machine cannot give, on and off
 input.tap escape
 step 2
 input.tap down
@@ -1140,11 +1140,25 @@ input.tap enter
 step 2
 input.tap down
 step 2
+input.tap left
+step 2
+input.tap left
+step 2
+input.tap down
+step 2
+input.tap left
+step 2
+input.tap down
+step 2
 input.tap enter
 step 2
 seedling.state
 screen.capture settings.png
 input.tap enter
+step 2
+input.tap up
+step 2
+input.tap up
 step 2
 input.tap up
 step 2

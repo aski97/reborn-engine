@@ -32,14 +32,23 @@ void seedling_settings_write(const seedling_settings *settings, rb_json_writer *
     if (settings->language.length > 0) {
         rb_json_write_string(writer, RB_STRING("language"), settings->language);
     }
+    rb_json_write_u64(writer, RB_STRING("music"), settings->music);
+    rb_json_write_u64(writer, RB_STRING("effects"), settings->effects);
     rb_json_write_bool(writer, RB_STRING("fullscreen"), settings->fullscreen);
     rb_json_write_bool(writer, RB_STRING("pause_unfocused"), !settings->plays_unfocused);
     rb_json_write_u64(writer, RB_STRING("slot"), settings->slot + 1u);
     rb_json_write_object_end(writer);
 }
 
+static u32 settings_read_percent(const rb_json_value *root, rb_string key) {
+    const u32 percent = rb_json_get_u32(rb_json_find(root, key), 100);
+    return percent <= 100 ? percent : 100;
+}
+
 seedling_settings seedling_settings_read(const rb_json_value *root) {
     seedling_settings settings = {
+        .music = settings_read_percent(root, RB_STRING("music")),
+        .effects = settings_read_percent(root, RB_STRING("effects")),
         .fullscreen = rb_json_get_bool(rb_json_find(root, RB_STRING("fullscreen")), false),
         .plays_unfocused =
             !rb_json_get_bool(rb_json_find(root, RB_STRING("pause_unfocused")), true)};
@@ -60,11 +69,13 @@ seedling_settings seedling_settings_read(const rb_json_value *root) {
 static void settings_log(const seedling_settings *settings, const char *where) {
     const rb_string language =
         settings->language.length > 0 ? settings->language : RB_STRING("the system's");
-    RB_LOG_INFO("Settings: language " RB_STRING_FMT
-                ", fullscreen %s, pause unfocused %s, slot %u, %s \"" RB_STRING_FMT "\"",
-                RB_STRING_ARG(language), settings->fullscreen ? "on" : "off",
-                settings->plays_unfocused ? "off" : "on", settings->slot + 1u, where,
-                RB_STRING_ARG(SETTINGS_FILE));
+    RB_LOG_INFO(
+        "Settings: language " RB_STRING_FMT
+        ", music %u, effects %u, fullscreen %s, pause unfocused %s, slot %u, %s \"" RB_STRING_FMT
+        "\"",
+        RB_STRING_ARG(language), settings->music, settings->effects,
+        settings->fullscreen ? "on" : "off", settings->plays_unfocused ? "off" : "on",
+        settings->slot + 1u, where, RB_STRING_ARG(SETTINGS_FILE));
 }
 
 seedling_settings seedling_settings_load(void) {

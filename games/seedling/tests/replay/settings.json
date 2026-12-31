@@ -1,6 +1,8 @@
 {
   "version": 1,
   "language": "it",
+  "music": 90,
+  "effects": 95,
   "fullscreen": false,
   "pause_unfocused": true,
   "slot": 2

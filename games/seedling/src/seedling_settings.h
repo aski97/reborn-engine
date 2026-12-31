@@ -14,10 +14,12 @@
 #include <reborn/core/json.h>
 #include <reborn/core/string.h>
 
-/* Zeroed, the defaults. */
+/* Zeroed, the defaults, but for the volumes: silent. */
 typedef struct seedling_settings {
     /* One of SEEDLING_LANGUAGES, chosen by the player. None: the system's, whichever it is then. */
     rb_string language;
+    u32       music;   /* 0 (silent) to 100 (as recorded), the default */
+    u32       effects; /* the same, and the birds with them */
     bool      fullscreen;
     bool      plays_unfocused; /* the garden goes on while another window has the focus */
     u32       slot; /* of the garden played last: the title goes on with it if it is there */
@@ -27,8 +29,8 @@ typedef struct seedling_settings {
 void seedling_settings_write(const seedling_settings *settings, rb_json_writer *writer);
 
 /*
- * From a document's top value: what is missing, of another type, or a language or a slot the game
- * does not have is its default, by itself. NULL: all of them.
+ * From a document's top value: what is missing, of another type, or a volume, a language or a slot
+ * that cannot be is its default, by itself. NULL: all of them.
  */
 seedling_settings seedling_settings_read(const rb_json_value *root);
 

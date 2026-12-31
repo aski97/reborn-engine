@@ -136,6 +136,8 @@ typedef struct around_button {
     rb_string key;   /* of its label */
     bool      check; /* a check box */
     bool      checked;
+    bool      slides; /* a slider at the right of the row, its label at the left */
+    u32       percent;
 } around_button;
 
 static f32 around_height(rb_string says, u32 count) {
@@ -152,6 +154,22 @@ static void around_add_words(rb_rect *inside, rb_string says, seedling_page *out
     }
 }
 
+/* In units. */
+#define AROUND_SLIDER_WIDTH 104.0f
+#define AROUND_THUMB_WIDTH  10.0f
+#define AROUND_SLIDER_STEP  5.0f /* of the 100 it goes to */
+
+static rb_ui_widget *around_add_slider(const rb_ui_layout *layout, rb_rect row,
+                                       const around_button *button, rb_ui_list *list) {
+    const rb_rect track =
+        rb_ui_layout_cut(layout, &row, RB_UI_SIDE_RIGHT, AROUND_SLIDER_WIDTH, 0.0f);
+    rb_ui_widget *slider = rb_ui_list_add_slider(list, track, button->name, button->action,
+                                                 (f32)button->percent, 0.0f, 100.0f);
+    slider->step = AROUND_SLIDER_STEP;
+    slider->thumb_width = AROUND_THUMB_WIDTH * layout->unit;
+    return slider;
+}
+
 /* What it says, if anything, then its buttons one under the other. */
 static void around_fill(rb_rect inside, rb_string says, const around_button *buttons, u32 count,
                         const seedling_texts *texts, seedling_page *out) {
@@ -162,9 +180,10 @@ static void around_fill(rb_rect inside, rb_string says, const around_button *but
             rb_ui_layout_cut(layout, &inside, RB_UI_SIDE_TOP, PAGE_BUTTON_HEIGHT, PAGE_GAP);
         const around_button *button = &buttons[i];
         rb_ui_widget        *widget =
-            button->check ? rb_ui_list_add_check_box(&out->list, rect, button->name, button->action,
-                                                     button->checked)
-                          : rb_ui_list_add_button(&out->list, rect, button->name, button->action);
+            button->slides  ? around_add_slider(layout, rect, button, &out->list)
+            : button->check ? rb_ui_list_add_check_box(&out->list, rect, button->name,
+                                                       button->action, button->checked)
+                            : rb_ui_list_add_button(&out->list, rect, button->name, button->action);
         widget->label = seedling_text(texts, button->key);
     }
 }
@@ -404,6 +423,16 @@ void seedling_page_make_settings(const seedling_settings *settings, bool titled,
         {.name = RB_STRING("language"),
          .action = SEEDLING_PAGE_LANGUAGE,
          .key = RB_STRING("settings.language")},
+        {.name = RB_STRING("music"),
+         .action = SEEDLING_PAGE_MUSIC,
+         .key = RB_STRING("settings.music"),
+         .slides = true,
+         .percent = settings->music},
+        {.name = RB_STRING("effects"),
+         .action = SEEDLING_PAGE_EFFECTS,
+         .key = RB_STRING("settings.effects"),
+         .slides = true,
+         .percent = settings->effects},
         {.name = RB_STRING("fullscreen"),
          .action = SEEDLING_PAGE_FULLSCREEN,
          .key = RB_STRING("settings.fullscreen"),

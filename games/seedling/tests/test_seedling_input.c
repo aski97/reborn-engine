@@ -1373,9 +1373,9 @@ RB_TEST(seedling_input, the_settings_go_back_to_where_they_were_opened) {
             RB_EXPECT(seedling_screen_is_settings(at.input.screen));
             RB_EXPECT(seedling_screen_is_title(at.input.screen) == (i == 0));
             if (ways[way] == RB_KEY_ENTER) {
-                press_page(&at, RB_KEY_DOWN);
-                press_page(&at, RB_KEY_DOWN);
-                press_page(&at, RB_KEY_DOWN);
+                for (u32 row = 0; row < 5; ++row) {
+                    press_page(&at, RB_KEY_DOWN);
+                }
                 RB_EXPECT(is_on(&at, "leave"));
             }
             RB_EXPECT(press_page(&at, ways[way]) == SEEDLING_REQUEST_NONE);
@@ -1401,6 +1401,8 @@ RB_TEST(seedling_input, the_settings_change_on_their_page) {
     press_page(&at, RB_KEY_ENTER);
     RB_EXPECT_EQ_STR(at.input.settings.language, "en");
     press_page(&at, RB_KEY_DOWN);
+    press_page(&at, RB_KEY_DOWN);
+    press_page(&at, RB_KEY_DOWN);
     press_page(&at, RB_KEY_SPACE);
     RB_EXPECT(at.input.settings.fullscreen);
     seedling_page page = page_of(&at);
@@ -1412,6 +1414,34 @@ RB_TEST(seedling_input, the_settings_change_on_their_page) {
     RB_EXPECT(rb_ui_list_find(&page.list, RB_STRING("unfocused"))->checked);
     press_page(&at, RB_KEY_SPACE);
     RB_EXPECT(at.input.settings.plays_unfocused);
+}
+
+/* Each by itself, five of a hundred at a press, never past its ends. */
+RB_TEST(seedling_input, the_volumes_slide_on_the_page_of_the_settings) {
+    static scene at;
+    scene_start(&at);
+    at.input.settings.music = 100;
+    at.input.settings.effects = 5;
+    at.input.screen = SEEDLING_SCREEN_SETTINGS;
+    rb_ui_set_focus(&at.input.ui, RB_STRING("language"));
+    press_page(&at, RB_KEY_DOWN);
+    RB_EXPECT(is_on(&at, "music"));
+    press_page(&at, RB_KEY_RIGHT);
+    RB_EXPECT_EQ_UINT(at.input.settings.music, 100);
+    press_page(&at, RB_KEY_LEFT);
+    RB_EXPECT_EQ_UINT(at.input.settings.music, 95);
+    press_page(&at, RB_KEY_DOWN);
+    RB_EXPECT(is_on(&at, "effects"));
+    press_page(&at, RB_KEY_LEFT);
+    press_page(&at, RB_KEY_LEFT);
+    RB_EXPECT_EQ_UINT(at.input.settings.effects, 0);
+    RB_EXPECT_EQ_UINT(at.input.settings.music, 95);
+    RB_EXPECT(at.input.screen == SEEDLING_SCREEN_SETTINGS);
+
+    seedling_page       page = page_of(&at);
+    const rb_ui_widget *music = rb_ui_list_find(&page.list, RB_STRING("music"));
+    RB_EXPECT_NEAR(music->value, 95.0f, 1e-3f);
+    RB_EXPECT_EQ_STR(music->label, "music");
 }
 
 /* Beside another window the garden goes on; out of sight it never does. */
