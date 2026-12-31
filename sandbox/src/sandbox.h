@@ -199,7 +199,7 @@ typedef struct sandbox_audio {
     u64  frames_per_second;
 } sandbox_audio;
 
-/* The sounds hall's: made in code, then loaded from WAV files. */
+/* The sounds hall's: made in code, then loaded from files. */
 typedef enum sandbox_sound {
     SANDBOX_SOUND_BLIP,
     SANDBOX_SOUND_NOISE,

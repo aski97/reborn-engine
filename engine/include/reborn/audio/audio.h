@@ -137,9 +137,9 @@ RB_API void rb_audio_stall(rb_audio *audio, u32 ms);
 /* ============================================================================
  * Sounds and voices
  *
- * A sound is samples in memory; a voice is a sound playing. The voices are
- * summed, each at its volume and at that of its group, and the sum brought to
- * the master volume:
+ * A sound is kept in memory, as samples or as a QOA file; a voice is a sound
+ * playing. The voices are summed, each at its volume and at that of its group,
+ * and the sum brought to the master volume:
  *
  *   rb_sound bounce = rb_sound_create(
  *       audio, &(rb_sound_desc){.samples = samples, .frames = 4800, .channels = 1,
@@ -303,14 +303,13 @@ typedef struct rb_sound_play_desc {
  *
  * With RB_AUDIO_MAX_VOICES playing already, the new voice takes the place of
  * the stopped one nearest to its end, else of the oldest that does not loop, cut
- * short.
- * When they all loop it is the new one that does not play
+ * short. When they all loop it is the new one that does not play
  * (rb_audio_stats.voices_dropped).
  *
  * @param desc NULL: once, as recorded
- * @return for rb_voice_stop; a voice that found no place has a handle too. Zero
- *     for a stale or zero sound, for a group that is not there (logged), and when
- *     the queue to the audio thread is full (logged,
+ * @return for rb_voice_stop and rb_voice_set_volume; a voice that found no place
+ *     has a handle too. Zero for a stale or zero sound, for a group that is not
+ *     there (logged), and when the queue to the audio thread is full (logged,
  *     rb_audio_stats.commands_dropped): hundreds of plays within a few
  *     milliseconds, or a thread that is stuck
  */
@@ -323,8 +322,8 @@ RB_API rb_voice rb_sound_play(rb_audio *audio, rb_sound sound, const rb_sound_pl
  * When the queue is full (rb_sound_play) the request is lost and the voice goes
  * on (rb_audio_stats.commands_dropped); a rb_sound_destroy is never lost.
  *
- * @param seconds at most RB_AUDIO_FADE_SECONDS_MAX; 0, or NaN: 5 ms, the
- *     shortest that does not click
+ * @param seconds longer than RB_AUDIO_FADE_SECONDS_MAX is cut to it; less than
+ *     5 ms, 0 and below, or NaN: 5 ms, the shortest that does not click
  */
 RB_API void rb_voice_stop(rb_audio *audio, rb_voice voice, f32 seconds);
 

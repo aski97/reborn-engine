@@ -337,6 +337,22 @@ static bool audio_test_memory_is(const rb_audio_stats *stats, const void *arg) {
     return rb_memory_get_stats(RB_MEMORY_TAG_AUDIO).live_blocks == *(const u64 *)arg;
 }
 
+/* What was asked for before it has been mixed for some blocks. */
+static bool audio_test_wait_blocks(rb_audio *audio) {
+    u64 writes = rb_audio_get_stats(audio).writes + 10;
+    return audio_test_wait(audio, audio_test_has_written, &writes);
+}
+
+/* Stalls the audio thread long enough to fill its queue, however loaded the machine. */
+static bool audio_test_fill_queue(rb_audio *audio) {
+    rb_audio_stall(audio, RB_AUDIO_STALL_MS_MAX);
+    for (u64 start = rb_time_now(); rb_audio_get_stats(audio).commands_dropped == 0 &&
+                                    rb_time_now() - start < AUDIO_TEST_TIMEOUT_NS;) {
+        rb_voice_set_volume(audio, (rb_voice){UINT32_MAX}, 0.0f, 0.0f); /* of no voice */
+    }
+    return rb_audio_get_stats(audio).commands_dropped == 1;
+}
+
 RB_TEST(audio, decibels_convert_to_gains_and_back) {
     RB_EXPECT_NEAR(rb_audio_db_to_gain(0.0f), 1.0, 1e-6);
     RB_EXPECT_NEAR(rb_audio_db_to_gain(-6.0f), 0.501, 1e-3);
@@ -520,6 +536,41 @@ RB_TEST(audio, a_voice_fades_in_and_out_in_the_time_asked) {
     rb_audio_shutdown(audio);
 }
 
+RB_TEST(audio, a_voice_tells_the_volume_a_fade_has_reached) {
+    rb_audio *audio = audio_test_start_null(0);
+    RB_REQUIRE(audio != NULL);
+    rb_sound sound = sound_test_create(audio, 480);
+    rb_voice voice = rb_sound_play(audio, sound, &(rb_sound_play_desc){.loop = true});
+    /* So long that it has hardly begun, however loaded the machine. */
+    rb_voice_set_volume(audio, voice, RB_AUDIO_VOLUME_DB_MIN, RB_AUDIO_FADE_SECONDS_MAX);
+    RB_REQUIRE(audio_test_wait_blocks(audio));
+    rb_voice_info info;
+    RB_REQUIRE_EQ_UINT(rb_audio_get_voices(audio, &info, 1), 1);
+    RB_EXPECT(info.volume_db > -6.0f && info.volume_db < 0.0f);
+    rb_audio_shutdown(audio);
+}
+
+RB_TEST(audio, times_that_cannot_be_are_the_nearest_that_can) {
+    const f32 shortest[] = {NAN, -1.0f, -INFINITY};
+    rb_audio *audio = audio_test_start_null(0);
+    RB_REQUIRE(audio != NULL);
+    rb_sound                 sound = sound_test_create(audio, 480);
+    const rb_sound_play_desc loop = {.loop = true};
+    const u32                one = 1;
+    const u32                none = 0;
+    for (u32 i = 0; i < RB_ARRAY_COUNT(shortest); ++i) {
+        rb_voice voice = rb_sound_play(audio, sound, &loop);
+        RB_REQUIRE(audio_test_wait(audio, audio_test_voices_are, &one));
+        rb_voice_stop(audio, voice, shortest[i]);
+        RB_EXPECT(audio_test_wait(audio, audio_test_voices_are, &none));
+    }
+    rb_voice voice = rb_sound_play(audio, sound, &loop);
+    rb_voice_stop(audio, voice, INFINITY);
+    RB_REQUIRE(audio_test_wait_blocks(audio));
+    RB_EXPECT_EQ_UINT(rb_audio_get_stats(audio).voices, 1);
+    rb_audio_shutdown(audio);
+}
+
 RB_TEST(audio, a_group_volume_that_meets_a_full_queue_arrives_later) {
     rb_audio *audio = audio_test_start_null(0);
     RB_REQUIRE(audio != NULL);
@@ -527,16 +578,27 @@ RB_TEST(audio, a_group_volume_that_meets_a_full_queue_arrives_later) {
     rb_sound_play(audio, sound, &(rb_sound_play_desc){.loop = true});
     f32 half = 0.5f;
     RB_REQUIRE(audio_test_wait(audio, audio_test_peak_near, &half));
-    rb_audio_stall(audio, RB_AUDIO_STALL_MS_MAX);
-    for (u64 start = rb_time_now(); rb_audio_get_stats(audio).commands_dropped == 0 &&
-                                    rb_time_now() - start < AUDIO_TEST_TIMEOUT_NS;) {
-        rb_voice_set_volume(audio, (rb_voice){UINT32_MAX}, 0.0f, 0.0f); /* of no voice */
-    }
-    RB_REQUIRE_EQ_UINT(rb_audio_get_stats(audio).commands_dropped, 1);
+    RB_REQUIRE(audio_test_fill_queue(audio));
     rb_audio_set_group_volume(audio, 0, -6.0f, 0.0f);
     RB_EXPECT_EQ_UINT(rb_audio_get_stats(audio).commands_dropped, 1);
     f32 quarter = 0.5f * rb_audio_db_to_gain(-6.0f);
     RB_EXPECT(audio_test_wait(audio, audio_test_peak_near, &quarter));
+    rb_audio_shutdown(audio);
+}
+
+RB_TEST(audio, a_group_volume_that_arrives_later_keeps_its_time) {
+    rb_audio *audio = audio_test_start_null(0);
+    RB_REQUIRE(audio != NULL);
+    rb_sound sound = sound_test_create(audio, 480);
+    rb_sound_play(audio, sound, &(rb_sound_play_desc){.loop = true});
+    f32 half = 0.5f;
+    RB_REQUIRE(audio_test_wait(audio, audio_test_peak_near, &half));
+    RB_REQUIRE(audio_test_fill_queue(audio));
+    rb_audio_set_group_volume(audio, 0, RB_AUDIO_VOLUME_DB_MIN, RB_AUDIO_FADE_SECONDS_MAX);
+    /* Once the stall is over it is sent again, then mixed. */
+    RB_REQUIRE(audio_test_wait_blocks(audio));
+    RB_EXPECT(!audio->groups[0].waiting);
+    RB_EXPECT_NEAR(rb_audio_get_stats(audio).peak, 0.5, 0.01);
     rb_audio_shutdown(audio);
 }
 

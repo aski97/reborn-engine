@@ -9,8 +9,9 @@
  *
  *   reborn-qoa song.wav games/my_game/assets/music/song.qoa
  *
- * It says how far the result is from the original. Exit code: 0 when the file
- * is written, 1 when it is not, 2 when the arguments are wrong.
+ * It says how far the result is from the original. The second path must end in
+ * .qoa: the same one given twice would replace the original. Exit code: 0 when
+ * the file is written, 1 when it is not, 2 when the arguments are wrong.
  */
 #include <reborn/audio/audio.h>
 #include <reborn/core/file.h>
@@ -83,7 +84,7 @@ static bool qoa_read_wav(rb_arena *arena, const rb_file_data *file, rb_string pa
     return true;
 }
 
-/* How much stronger the sound is than what was lost, in dB. */
+/* How much stronger the sound is than what was lost, in dB; -INFINITY for silence. */
 static f64 qoa_measure(const qoa_sound *sound, const rb_qoa_info *info) {
     rb_qoa_decoder decoder;
     rb_qoa_decoder_init(&decoder, info);
@@ -113,9 +114,15 @@ static bool qoa_write_file(rb_arena *arena, const qoa_sound *sound, rb_string pa
     if (!rb_qoa_parse(bytes, size, path, &info) || !rb_file_write(path, bytes, size, NULL)) {
         return false;
     }
-    printf(RB_STRING_FMT ": %.1f s, %s, %zu bytes, %.1f dB over what is lost\n",
-           RB_STRING_ARG(path), (f64)sound->frames / RB_AUDIO_SAMPLE_RATE,
-           sound->channels == 2 ? "stereo" : "mono", size, qoa_measure(sound, &info));
+    printf(RB_STRING_FMT ": %.1f s, %s, %zu bytes, ", RB_STRING_ARG(path),
+           (f64)sound->frames / RB_AUDIO_SAMPLE_RATE, sound->channels == 2 ? "stereo" : "mono",
+           size);
+    f64 over = qoa_measure(sound, &info);
+    if (over == -(f64)INFINITY) {
+        puts("silent");
+    } else {
+        printf("%.1f dB over what is lost\n", over);
+    }
     return true;
 }
 
@@ -136,12 +143,19 @@ static bool qoa_convert(rb_string from, rb_string to) {
     return ok;
 }
 
+static bool qoa_is_named_so(rb_string path) {
+    const rb_string ending = RB_STRING(".qoa");
+    return path.length > ending.length &&
+           rb_string_equals_ignore_case(
+               rb_string_slice(path, path.length - ending.length, ending.length), ending);
+}
+
 int main(int argc, char **argv) {
     /* Paths are UTF-8, main's arguments on Windows are not. */
     int    utf8_argc = 0;
     char **utf8_argv = rb_os_args_utf8(argc, argv, &utf8_argc);
     int    code = QOA_EXIT_USAGE;
-    if (utf8_argc == 3) {
+    if (utf8_argc == 3 && qoa_is_named_so(rb_string_from_cstr(utf8_argv[2]))) {
         code = qoa_convert(rb_string_from_cstr(utf8_argv[1]), rb_string_from_cstr(utf8_argv[2]))
                    ? QOA_EXIT_OK
                    : QOA_EXIT_FAILED;

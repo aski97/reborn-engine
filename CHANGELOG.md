@@ -6,7 +6,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 
 ### Added
 - Build: the `fuzz` preset and `scripts/linux-build -Fuzz <seconds>` (`--fuzz`): the PNG and QOA
-  decoders run in the Linux container on files changed at random, with libFuzzer (ADR 0069).
+  decoders run in the Linux container on files changed at random, with libFuzzer (ADR 0069, 0100).
 - Build: modules, optional libraries on the engine in `modules/<name>/`, which a game asks for in
   CMake; the engine includes none, as the sources' rules check. The first is `Reborn::Tilemap`
   (ADR 0075).
@@ -95,8 +95,6 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 - Audio: `rb_sound_load` reads QOA files too, for music: a fifth of 16-bit samples, on disk and in
   memory, decoded while they play. `rb_sound_info` has `source_qoa` and `bytes`, the memory a sound
   takes; so does `audio.sounds` (ADR 0100).
-- Tools: `reborn-qoa <in.wav> <out.qoa>` makes a game's music files, at the engine's rate from a WAV of
-  any other (ADR 0100).
 - Commands: `audio.voices`, the sounds playing: which, how far, their group, their volume now.
   `audio.state` has the groups' volumes, `group_volumes_db`.
 - Commands: `window.fullscreen [on|off]`, whether the main window is fullscreen, and its size.
@@ -106,6 +104,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   be held for a time while the game goes on (ADR 0097).
 - Commands: `assets.list`, the game's files loaded, fonts too: path, kind, filter of an image, bytes,
   times asked for.
+- Tools: `reborn-qoa <in.wav> <out.qoa>` makes a game's music files, at the engine's rate from a WAV of
+  any other (ADR 0100).
 - Docs: an API reference made from the public headers with Doxygen (`scripts/api-docs.sh`), published
   by the CI at each push to `main` (ADR 0095).
 - Docs: making a game from nothing (`games/making-a-game.md`): in what order, how each step is tried,
@@ -297,7 +297,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   looks, Reborn's own first. Enter gives the arrows to the widgets, from the one pressed last, Esc
   back to the gallery.
 - Sandbox: in the sounds hall (4.1) the hum fades in and out, seen on its voice, as high as its
-  volume; the hum and the other sounds are two groups, each with its volume and its keys.
+  volume; the hum and the other sounds are two groups, each with its volume and its keys. A WAV file
+  is there as QOA too, and each file has its size in memory beside it.
 
 ### Removed
 - Platform: `icons` and `icon_count` of `rb_window_desc`, `RB_WINDOW_ICON_SIDE_MAX` and

@@ -279,7 +279,11 @@ static void expect_pages_around_fit(scene *at) {
         for (u32 b = 0; b < page.list.count; ++b) {
             const rb_ui_widget *button = &page.list.items[b];
             const f32           beside = button->kind == RB_UI_WIDGET_CHECK_BOX ? 24.0f : 8.0f;
-            expect_fits(at, button->label, button->rect.width - beside);
+            /* A slider's is at its left, from where the page's first button begins. */
+            const f32 room = button->kind == RB_UI_WIDGET_SLIDER
+                                 ? button->rect.x - page.list.items[0].rect.x
+                                 : button->rect.width;
+            expect_fits(at, button->label, room - beside);
         }
     }
 }

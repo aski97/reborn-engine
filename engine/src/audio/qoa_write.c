@@ -36,8 +36,8 @@ static u32 qoa_choose_code(i32 error, u32 scale) {
 }
 
 /*
- * Large weights are punished: they fit 16 bits in the next block's header, and a
- * guess that runs away is heard as a click.
+ * Large weights are punished: they must fit 16 bits in the next block's header,
+ * and a guess that runs away is heard as a click.
  */
 static u64 qoa_weights_penalty(const rb_qoa_predictor *predictor) {
     i64 sum = 0;
@@ -95,8 +95,7 @@ static u64 qoa_encode_slice(const i16 *samples, u32 frames, u32 stride, rb_qoa_p
 }
 
 static u8 *qoa_put_u16(u8 *at, u32 value) {
-    at[0] = (u8)(value >> 8);
-    at[1] = (u8)value;
+    rb_bytes_write_u16_be(at, (u16)value);
     return at + 2;
 }
 

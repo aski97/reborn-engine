@@ -95,7 +95,8 @@ void rb_audio_mixer_play(rb_audio_mixer *mixer, const rb_audio_mixer_play_desc *
 
 /*
  * Changes over `frames` frames, RB_AUDIO_FADE_FRAMES at least, from where the
- * gain is. An id no voice has (ended) does nothing.
+ * gain is. An id no voice has (ended) does nothing. A group with no voice playing
+ * changes at once when no more frames than those are asked for.
  */
 void rb_audio_mixer_stop(rb_audio_mixer *mixer, u32 voice, u32 frames);
 void rb_audio_mixer_set_voice_gain(rb_audio_mixer *mixer, u32 voice, f32 gain, u32 frames);

@@ -29,6 +29,8 @@ RB_TEST(bytes, what_is_written_is_read_back) {
     rb_bytes_write_u32_le(out + 1, 0xCDAB3412u);
     RB_EXPECT(memcmp(out, BYTES, 5) == 0);
     memset(out, 0, sizeof(out));
+    rb_bytes_write_u16_be(out + 1, 0x1234u);
+    RB_EXPECT(memcmp(out, BYTES, 3) == 0);
     rb_bytes_write_u32_be(out + 1, 0x1234ABCDu);
     RB_EXPECT(memcmp(out, BYTES, 5) == 0);
 }

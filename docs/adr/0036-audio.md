@@ -4,7 +4,8 @@
 - **Changed by:** [0067](0067-pulseaudio-without-blocking.md) (B1: PulseAudio through its
   asynchronous API, which tells the buffer granted),
   [0099](0099-groups-of-voices-and-fades.md) (K1: of the voices fading out, the one nearest to its
-  end gives its place; a stop takes the time asked)
+  end gives its place; a stop takes the time asked), [0100](0100-music-in-qoa.md) (I1: a sound
+  loaded from a QOA file stays compressed, and its voices decode it)
 - **Date:** 2026-11-29
 
 ## Context

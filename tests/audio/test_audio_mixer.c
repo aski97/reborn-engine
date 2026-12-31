@@ -165,6 +165,23 @@ RB_TEST(audio_mixer, a_volume_changed_on_its_way_starts_from_where_it_is) {
     RB_EXPECT_NEAR(out[250 * 2], 0.375, 1e-5);
 }
 
+RB_TEST(audio_mixer, a_volume_changed_at_once_takes_the_shortest_fade) {
+    f32 out[(RB_AUDIO_FADE_FRAMES + 1) * 2];
+    for (u32 of_group = 0; of_group <= 1; ++of_group) {
+        rb_audio_mixer mixer;
+        mixer_start_loop(&mixer, 1, 1.0f);
+        if (of_group) {
+            rb_audio_mixer_set_group_gain(&mixer, 1, 0.0f, 0);
+        } else {
+            rb_audio_mixer_set_voice_gain(&mixer, 1, 0.0f, 0);
+        }
+        mixer_run(&mixer, 1.0f, out, RB_AUDIO_FADE_FRAMES + 1);
+        RB_EXPECT_NEAR(out[0], 0.5, 1e-5); /* no jump: it would click */
+        RB_EXPECT_NEAR(out[RB_AUDIO_FADE_FRAMES / 2 * 2], 0.25, 1e-5);
+        RB_EXPECT(out[RB_AUDIO_FADE_FRAMES * 2] == 0.0f);
+    }
+}
+
 RB_TEST(audio_mixer, a_silent_voice_plays_on) {
     rb_audio_mixer mixer;
     mixer_start_loop(&mixer, 0, 1.0f);
@@ -230,6 +247,20 @@ RB_TEST(audio_mixer, a_group_nobody_plays_in_changes_at_once) {
             RB_EXPECT(out[0] > 0.49f);
         }
     }
+}
+
+RB_TEST(audio_mixer, a_group_fades_with_no_voice_playing) {
+    rb_audio_mixer mixer;
+    rb_audio_mixer_init(&mixer);
+    mixer_fill(g_mixer_half, MIXER_LONG, 0.5f);
+    rb_audio_mixer_set_group_gain(&mixer, 1, 0.0f, 1000);
+    f32 out[500 * 2];
+    mixer_run(&mixer, 1.0f, out, 500);
+    rb_audio_mixer_play_desc play = mixer_play(1, 10, g_mixer_half, MIXER_LONG, 1);
+    play.group = 1;
+    rb_audio_mixer_play(&mixer, &play);
+    mixer_run(&mixer, 1.0f, out, 1);
+    RB_EXPECT_NEAR(out[0], 0.25, 1e-5);
 }
 
 /* A ramp of `frames` mono frames as a QOA file in `bytes`, and what it decodes to in `out`. */

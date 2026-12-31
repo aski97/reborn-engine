@@ -39,7 +39,8 @@ static void repair(u8 *data, usize size) {
         }
         u32 block_size = rb_qoa_block_size(block, channels);
         rb_bytes_write_u32_be(data + at, channels << 24 | 48000u);
-        rb_bytes_write_u32_be(data + at + 4, block << 16 | block_size);
+        rb_bytes_write_u16_be(data + at + 4, (u16)block);
+        rb_bytes_write_u16_be(data + at + 6, (u16)block_size);
         at += block_size;
         frames += block;
         if (block < RB_QOA_BLOCK_FRAMES) {

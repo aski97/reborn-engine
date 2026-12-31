@@ -50,8 +50,7 @@ rb_voice voice = rb_sound_play(audio, song, &(rb_sound_play_desc){.loop = true})
 - **Checked whole at load:** each block's header, on the main thread. The rest of the file has no wrong
   values, so the audio thread decodes without a check, memory or a lock.
 - **Each voice has its decoder:** the same track can play twice. A loop starts it again, with no gap.
-- **The cost:** 0.14 s for a minute of stereo, 0.2% of a core for each voice (release, on the PC it was
-  written on).
+- **The cost:** 0.14 s for a minute of stereo, 0.2% of a core for each voice (release).
 - **Effects stay WAV:** short, they weigh little, and a sharp sound is where QOA loses most: the
   sandbox's coins are 24 dB above what is lost, its bottle 34. The tool prints it for each file.
 - **Refused, in the log:** more than 2 channels, a rate other than 48 kHz, a file cut short, a stream

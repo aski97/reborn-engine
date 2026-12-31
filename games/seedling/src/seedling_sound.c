@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-/* The sounds of Seedling: their files and volumes, what plays which. */
+/* The sounds of Seedling: their files and volumes, what plays which, how loud each group is. */
 #include "seedling_sound.h"
 
 #include <reborn/core/assert.h>
@@ -178,6 +178,35 @@ seedling_sound_id seedling_sound_of_order(seedling_order_type order, bool done) 
         break;
     }
     return SEEDLING_SOUND_MENU;
+}
+
+/* ============================================================================
+ * The groups' volumes
+ * ========================================================================== */
+
+/* The music's in the pause, under the volume of the settings. */
+#define SOUND_MUSIC_PAUSED_DB (-10.0f)
+
+static f32 sound_percent_to_db(u32 percent) {
+    /*
+     * Squared, as the ear hears ratios: 50 is then -12 dB, about half as loud. Straight, it would
+     * be -6, and most of the change would sit near 0.
+     */
+    const f32 part = (f32)percent / 100.0f;
+    return rb_audio_gain_to_db(part * part);
+}
+
+f32 seedling_sound_group_db(seedling_group group, const seedling_settings *settings,
+                            seedling_hearing hearing) {
+    RB_ASSERT(settings != NULL);
+    if (hearing == SEEDLING_HEARING_NOTHING) {
+        return RB_AUDIO_VOLUME_DB_MIN;
+    }
+    if (group != SEEDLING_GROUP_MUSIC) {
+        return sound_percent_to_db(settings->effects);
+    }
+    return sound_percent_to_db(settings->music) +
+           (hearing == SEEDLING_HEARING_PAUSED ? SOUND_MUSIC_PAUSED_DB : 0.0f);
 }
 
 /* ============================================================================

@@ -10,7 +10,7 @@
  *   u32 width = rb_bytes_read_u32_be(header);
  *
  * `le`: little-endian, the lowest byte first (WAV). `be`: big-endian, the
- * highest first (PNG, zlib). From any thread.
+ * highest first (PNG, zlib, QOA). From any thread.
  */
 #ifndef RB_CORE_BYTES_H
 #define RB_CORE_BYTES_H
@@ -43,6 +43,11 @@ static inline void rb_bytes_write_u32_le(u8 *at, u32 value) {
     at[1] = (u8)(value >> 8);
     at[2] = (u8)(value >> 16);
     at[3] = (u8)(value >> 24);
+}
+
+static inline void rb_bytes_write_u16_be(u8 *at, u16 value) {
+    at[0] = (u8)(value >> 8);
+    at[1] = (u8)value;
 }
 
 static inline void rb_bytes_write_u32_be(u8 *at, u32 value) {

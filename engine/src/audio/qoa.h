@@ -44,8 +44,9 @@ bool rb_qoa_is_file(const u8 *bytes, usize size);
 /*
  * Checks a whole file, every block's header, so that decoding it later cannot
  * fail; `name` is for the log. False (logged), *out zeroed, when it is not one,
- * is cut short, or has more than 2 channels. `out->blocks` points into `bytes`,
- * which must outlive it.
+ * is cut short, does not say its length, has headers that do not agree, or
+ * channels other than 1 or 2. `out->blocks` points into `bytes`, which must
+ * outlive it.
  */
 bool rb_qoa_parse(const u8 *bytes, usize size, rb_string name, rb_qoa_info *out);
 
@@ -103,8 +104,8 @@ static inline u32 rb_qoa_block_size(u32 frames, u32 channels) {
 extern const i16 RB_QOA_ERRORS[16][8];
 
 /*
- * The guess for the next sample. In 64 bits: the weights of a file made to break
- * us can grow past what 32 hold.
+ * The guess for the next sample. The sum is in 64 bits: with the weights of a
+ * file made to break us it goes past what 32 hold.
  */
 static inline i32 rb_qoa_predict(const rb_qoa_predictor *predictor) {
     i64 sum = 0;

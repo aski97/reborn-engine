@@ -901,7 +901,7 @@ capture are in v0.2.0 (driving Blink from an agent); these build on them.
 - [ ] Command server (ADR 0022)
   - [ ] Several clients at once, if agents need them (one at a time today)
   - [ ] Replies on stdout without the `\r` the Windows C runtime adds in text mode
-  - [ ] Lists longer than a reply (16 KiB): `audio.sounds` fails from about 100 sounds loaded from
+  - [ ] Lists longer than a reply (16 KiB): `audio.sounds` fails from about 90 sounds loaded from
         files, of the 256 allowed, when a game has that many
 - [ ] Console variables: named, typed values (speeds, toggles, log levels)
   - [ ] Read and set by command
@@ -958,7 +958,8 @@ capture are in v0.2.0 (driving Blink from an agent); these build on them.
         Windows with Vulkan shows, or someone works without a Windows PC (ADR 0054, B1)
   - [ ] Offscreen render (see Rendering)
   - [x] Golden images (see LLM and automation tooling)
-- [ ] Fuzzing with libFuzzer, beyond the PNG decoder (v0.5.0): the other parsers, the containers
+- [ ] Fuzzing with libFuzzer, beyond the PNG and QOA decoders (v0.5.0): the other parsers, the
+      containers
 - [ ] Code coverage with Clang source-based coverage (`-fprofile-instr-generate`, `llvm-cov`)
 - [ ] Tests that open a window show it on screen (`ShowWindow` is unconditional): a hidden-window
       option in the window config (alternatives and decision in an ADR; also lets a game show its

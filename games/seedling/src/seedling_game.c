@@ -305,7 +305,7 @@ static void game_follow_settings(seedling_game *game, rb_app *app, seedling_sett
  * The sounds
  * ========================================================================== */
 
-/* As far as a volume goes with where the player is; a slider's is heard as it moves. */
+/* How long a volume takes: to follow where the player is, and to follow its slider. */
 #define GAME_FADE_SECONDS   0.5f
 #define GAME_SLIDER_SECONDS 0.05f
 
@@ -331,7 +331,7 @@ static void game_apply_volumes(seedling_game *game, rb_app *app, f32 seconds) {
     const seedling_hearing hearing = game_hearing(game, app);
     for (u32 group = 0; group < SEEDLING_GROUP_COUNT; ++group) {
         const f32 volume =
-            seedling_music_group_db((seedling_group)group, &game->input.settings, hearing);
+            seedling_sound_group_db((seedling_group)group, &game->input.settings, hearing);
         if (volume != game->volumes[group]) {
             game->volumes[group] = volume;
             rb_audio_set_group_volume(rb_app_get_audio(app), group, volume, seconds);

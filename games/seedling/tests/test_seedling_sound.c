@@ -3,9 +3,13 @@
  * SPDX-License-Identifier: MIT
  */
 
-/* Seedling's sounds without a device: which ones a step asks for, and that their files are there.
+/*
+ * Seedling's sounds without a device: which ones a step asks for, how loud each group is, that
+ * their files are there and what plays in which group.
  */
 #include "rb_test.h"
+
+#include <reborn/core/clock.h>
 
 #include "assets_fixture.h"
 #include "seedling_music.h"
@@ -131,7 +135,30 @@ RB_TEST(seedling_sound, an_order_is_heard_for_what_it_did) {
     RB_EXPECT_EQ_UINT(seedling_sound_of_order(SEEDLING_ORDER_TOOL, false), SEEDLING_SOUND_REFUSED);
 }
 
-/* The game's own files, the music's too: all of them load, and the birds begin. */
+RB_TEST(seedling_sound, each_volume_moves_its_group) {
+    const seedling_settings settings = {.music = 50, .effects = 100};
+    const seedling_settings silent = {0};
+    const f32               music =
+        seedling_sound_group_db(SEEDLING_GROUP_MUSIC, &settings, SEEDLING_HEARING_ALL);
+    RB_EXPECT_NEAR(music, -12.04f, 0.01f);
+    RB_EXPECT_NEAR(seedling_sound_group_db(SEEDLING_GROUP_EFFECTS, &settings, SEEDLING_HEARING_ALL),
+                   0.0f, 1e-4f);
+    /* The pause takes from the music alone. */
+    RB_EXPECT(seedling_sound_group_db(SEEDLING_GROUP_MUSIC, &settings, SEEDLING_HEARING_PAUSED) <
+              music - 3.0f);
+    RB_EXPECT_NEAR(
+        seedling_sound_group_db(SEEDLING_GROUP_EFFECTS, &settings, SEEDLING_HEARING_PAUSED), 0.0f,
+        1e-4f);
+    for (u32 i = 0; i < SEEDLING_GROUP_COUNT; ++i) {
+        const seedling_group group = (seedling_group)i;
+        RB_EXPECT(seedling_sound_group_db(group, &settings, SEEDLING_HEARING_NOTHING) <=
+                  RB_AUDIO_VOLUME_DB_MIN);
+        RB_EXPECT(seedling_sound_group_db(group, &silent, SEEDLING_HEARING_ALL) <=
+                  RB_AUDIO_VOLUME_DB_MIN);
+    }
+}
+
+/* The game's own files, the music's too: all of them load. */
 RB_TEST(seedling_sound, every_file_loads) {
     rb_test_assets test;
     RB_REQUIRE(rb_test_assets_open(&test, rb_heap_allocator()));
@@ -145,5 +172,51 @@ RB_TEST(seedling_sound, every_file_loads) {
     /* Every file is another: the asset manager gives the same handle for the same one. */
     RB_EXPECT_EQ_UINT(rb_audio_get_stats(test.audio).sounds,
                       SEEDLING_SOUND_COUNT + SEEDLING_MUSIC_TRACKS + 1u);
+    rb_test_assets_close(&test);
+}
+
+/* The voice of a sound among the `count` playing, or NULL. */
+static const rb_voice_info *voice_of(const rb_voice_info *voices, u32 count, rb_sound sound) {
+    for (u32 i = 0; i < count; ++i) {
+        if (voices[i].sound.id == sound.id) {
+            return &voices[i];
+        }
+    }
+    return NULL;
+}
+
+/* In the wrong group, a slider would move what is not its own. */
+RB_TEST(seedling_sound, what_plays_is_in_its_group) {
+    rb_test_assets test;
+    RB_REQUIRE(rb_test_assets_open(&test, rb_heap_allocator()));
+    seedling_sounds sounds;
+    seedling_music  music = {0};
+    seedling_sounds_load(&sounds, test.assets);
+    seedling_music_load(&music, test.assets, test.audio);
+    seedling_music_update(&music, test.audio, DT);
+    /* A sound of two seconds, still there when the voices are looked at. */
+    seedling_sounds_play_one(&sounds, test.audio, SEEDLING_SOUND_SPRINKLER);
+    rb_voice_info voices[RB_AUDIO_MAX_VOICES];
+    u32           count = 0;
+    for (u64 start = rb_time_now(); count < 3 && rb_time_now() - start < 5u * RB_NS_PER_S;) {
+        rb_time_sleep(RB_NS_PER_MS);
+        count = rb_audio_get_voices(test.audio, voices, RB_AUDIO_MAX_VOICES);
+    }
+    /* The asset manager gives the handle of a file loaded already. */
+    const rb_sound birds = rb_assets_load_sound(test.assets, RB_STRING("music/birds.qoa"), NULL);
+    const rb_voice_info *bird = voice_of(voices, count, birds);
+    const rb_voice_info *track = voice_of(voices, count, music.tracks[0]);
+    const rb_voice_info *effect = voice_of(voices, count, sounds.sounds[SEEDLING_SOUND_SPRINKLER]);
+    RB_EXPECT(bird != NULL && track != NULL && effect != NULL);
+    if (bird != NULL && track != NULL && effect != NULL) {
+        RB_EXPECT_EQ_UINT(bird->group, SEEDLING_GROUP_EFFECTS);
+        RB_EXPECT(bird->loop);
+        RB_EXPECT_EQ_UINT(track->group, SEEDLING_GROUP_MUSIC);
+        RB_EXPECT(!track->loop);
+        RB_EXPECT_EQ_UINT(effect->group, SEEDLING_GROUP_EFFECTS);
+        RB_EXPECT(!effect->loop);
+        /* Each at the volume of its table, not as recorded. */
+        RB_EXPECT(bird->volume_db < 0.0f && track->volume_db < 0.0f && effect->volume_db < 0.0f);
+    }
     rb_test_assets_close(&test);
 }

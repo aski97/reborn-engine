@@ -16,7 +16,7 @@
 /* The block is interleaved stereo: left, right, left... */
 _Static_assert(RB_AUDIO_CHANNELS == 2, "the mixer writes stereo frames");
 
-/* What a gain changes by in a frame: the master, up to about 4 (+12 dB), glides in 20 ms. */
+/* What the master changes by in a frame: up to about 4 (+12 dB), it glides in 20 ms. */
 #define AUDIO_MIXER_FADE_STEP (1.0f / (f32)RB_AUDIO_FADE_FRAMES)
 
 void rb_audio_mixer_init(rb_audio_mixer *mixer) {

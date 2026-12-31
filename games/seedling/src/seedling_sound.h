@@ -13,7 +13,8 @@
  *   seedling_sound_step(&memory, &state, &events, dt, &cues);   // after each seedling_step
  *   seedling_sounds_play(&sounds, audio, &cues);
  *
- * The music and what is heard in the background: seedling_music.h.
+ * And how loud each group of voices is, from the settings and from where the player is. The music
+ * and the birds: seedling_music.h.
  */
 #ifndef SEEDLING_SOUND_H
 #define SEEDLING_SOUND_H
@@ -22,15 +23,22 @@
 #include <reborn/audio/audio.h>
 
 #include "seedling_rules.h"
+#include "seedling_settings.h"
 #include "seedling_trade.h"
 
-/* The engine's groups of voices, each with a volume of its own. */
+/* The engine's groups of voices, each with its volume in the settings. */
 typedef enum seedling_group {
+    SEEDLING_GROUP_EFFECTS, /* and the birds */
     SEEDLING_GROUP_MUSIC,
-    SEEDLING_GROUP_BACKGROUND, /* the birds */
-    SEEDLING_GROUP_EFFECTS,
     SEEDLING_GROUP_COUNT,
 } seedling_group;
+
+/* Where the player is, for how loud things are. */
+typedef enum seedling_hearing {
+    SEEDLING_HEARING_ALL,
+    SEEDLING_HEARING_PAUSED, /* the music lower */
+    SEEDLING_HEARING_NOTHING /* the window left, the garden paused */
+} seedling_hearing;
 
 /* One per file in assets/sounds/. */
 typedef enum seedling_sound_id {
@@ -38,7 +46,7 @@ typedef enum seedling_sound_id {
     SEEDLING_SOUND_WOOD,
     SEEDLING_SOUND_STONE,
     SEEDLING_SOUND_BRAMBLES,
-    SEEDLING_SOUND_WATER, /* these four as the job begins: they last as long */
+    SEEDLING_SOUND_WATER, /* these four once, as the job begins */
     SEEDLING_SOUND_FILL,
     SEEDLING_SOUND_WEEDS, /* and what is dead */
     SEEDLING_SOUND_BUILD,
@@ -79,6 +87,10 @@ void seedling_sound_step(seedling_sound_memory *memory, const seedling_state *st
 
 /* That of an order, when it was `done`, or refused. */
 seedling_sound_id seedling_sound_of_order(seedling_order_type order, bool done);
+
+/* The volume of a group, in decibels: 100 in the settings is 0 dB, 50 sounds about half as loud. */
+f32 seedling_sound_group_db(seedling_group group, const seedling_settings *settings,
+                            seedling_hearing hearing);
 
 /* Zeroed, it holds no sounds: playing them is silent. */
 typedef struct seedling_sounds {
