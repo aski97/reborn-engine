@@ -114,7 +114,7 @@ bool rb_app_capture_is_over(const rb_app *app);
 /* The answer to its line; the capture is then freed. Waits for the file if it is not over. */
 void rb_app_capture_finish(rb_app *app, rb_command_reply *reply);
 
-/* At the end of the run: waits for the file, with nobody to answer. NULL is fine. */
+/* At the end of the run: waits for the file, if one is being written, with nobody to answer. */
 void rb_app_capture_drop(rb_app *app);
 
 /* stats, memory.stats, thread.stats (app_stats.c), into the registry. */
@@ -132,7 +132,7 @@ void rb_app_asset_commands_add(rb_app *app);
 /* The input.* commands (app_input.c), into the registry. */
 void rb_app_input_commands_add(rb_app *app);
 
-/* window.fullscreen (app_window.c), into the registry. */
+/* The window.* commands (app_window.c), into the registry. */
 void rb_app_window_commands_add(rb_app *app);
 
 /* Right after a step's pump: the injections due by this step. */

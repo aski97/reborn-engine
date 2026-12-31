@@ -9,8 +9,8 @@
  * polled once per frame.
  *
  *   rb_command_server_start(&server, port);
- *   char line[RB_COMMAND_LINE_MAX + 1];
- *   while (rb_command_server_next_line(&server, line) == RB_COMMAND_SERVER_NEXT_LINE) {
+ *   rb_string line;
+ *   while (rb_command_server_next_line(&server, &line) == RB_COMMAND_SERVER_NEXT_LINE) {
  *       rb_command_server_reply(&server, run(line));
  *   }
  */
@@ -57,7 +57,9 @@ rb_command_server_next rb_command_server_next_line(rb_command_server *server, rb
 /*
  * While a line waits for its answer, instead of the next one: takes in what
  * arrived, for later, and tells whether the client is still there. One that
- * left is disconnected, and its lines not yet run are lost with it.
+ * left is disconnected, and its lines not yet run are lost with it; so is one
+ * that only closed its sending side, which looks the same. With more lines
+ * waiting than the buffer holds nothing is read, and nobody is seen to leave.
  */
 bool rb_command_server_poll(rb_command_server *server);
 

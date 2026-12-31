@@ -1,6 +1,6 @@
 # 0095 — An API reference generated from the headers
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-31
 
 ## Context

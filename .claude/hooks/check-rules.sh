@@ -1,7 +1,7 @@
 #!/bin/sh
 # When an agent ends its turn: checks the rules of the sources no compiler sees, and that what the
-# documents name is there, if a file they are about has changed since the last commit. Exit code 2
-# sends what is wrong back to the agent.
+# documents name is there, if any file has changed since the last commit: a picture that is gone may
+# be in a document. Exit code 2 sends what is wrong back to the agent.
 set -eu
 
 # Already sent back once in this turn: stopping is allowed, or a rule it cannot satisfy would hold
@@ -12,10 +12,7 @@ fi
 
 cd "$(dirname "$0")/../.."
 
-changed=$(git status --porcelain --untracked-files=all -- \
-    '*.c' '*.h' '*.in' '*.vert' '*.frag' '*.glsl' '*CMakeLists.txt' '*.cmake' '*.sh' '*.ps1' \
-    '*Dockerfile' '*.yml' '*.md' '*/tests/replay/session.txt')
-if [ -z "$changed" ]; then
+if [ -z "$(git status --porcelain)" ]; then
     exit 0
 fi
 

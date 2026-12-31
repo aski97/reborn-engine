@@ -10,8 +10,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 - Build: modules, optional libraries on the engine in `modules/<name>/`, which a game asks for in
   CMake; the engine includes none, as the sources' rules check. The first is `Reborn::Tilemap`
   (ADR 0075).
-- Tests: what the documents and the comments name (functions, files, links, commands) is checked
-  against the code: `tests/source/check_doc_names.sh`, on Linux and at the end of an agent's turn.
+- Tests: the engine's names in documents and comments, and the files, links and commands in
+  documents, are checked against the code: `tests/source/check_doc_names.sh`, on Linux and at the
+  end of an agent's turn.
 - Tests: a replay session can have files of its own in `tests/replay/assets/`, played in place of
   the game's: Seedling's has its numbers, so tuning the game asks for no new reference. Those in
   `tests/replay/saves/` are in the player's folder from the start.
@@ -143,8 +144,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   them. They pay, what they pay in the bubble and for a moment under the farmer's money too, and
   carry it away; or go without when there is none. What is on the shelves is seen while the stall is
   open; closed, its awning is rolled up and boards cover it, and the few who pass say that they will
-  come another time. A bubble is under the customer where the window's top has no room for it. They are in `seedling.state` too, with the money, the shelves and whether the
-  stall is open; `seedling.harvest` gives pieces to sell. A new garden has carrot seeds only.
+  come another time. A bubble is under the customer where the window's top has no room for it. They
+  are in `seedling.state` too, with the money, the shelves and whether the stall is open;
+  `seedling.harvest` gives pieces to sell. A new garden has carrot seeds only.
 - Seedling: a shop beside the stall, its wares in three tabs (seeds, tools, garden), changed with the
   mouse, the arrows or Q and E. It sells seeds, by one and by five, the tulip's and the pumpkin's once
   they are unlocked; two larger stalls, with more shelves and more customers; sprinklers and wells;

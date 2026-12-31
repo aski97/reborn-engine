@@ -38,9 +38,10 @@ Before the code it answers:
 
 ## 3. What the engine has, and what it lacks
 
-List what the rules ask for, then look for it in the public headers: they are the documentation of the
-calls. Each opens with an example, and says of every function what it guarantees, its limits, who owns
-what. The [feature pages](../docs/features/README.md) say how the pieces work together.
+List what the rules ask for, then look for it in the public headers: they are the documentation of
+the calls. Nearly all open with an example, and they say of every function what it guarantees, its
+limits, who owns what. The [feature pages](../docs/features/README.md) say how the pieces work
+together.
 
 | For | Header, in `engine/include/reborn/` | Why that one |
 |---|---|---|

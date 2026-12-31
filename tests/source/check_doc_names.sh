@@ -12,6 +12,8 @@
 # - Between backquotes, a path from the project's folder, and a source file by the end of its path
 #   (`core/math.h`), are there; so is a command (`screen.capture`).
 #
+# A block of code has no links: `f[i](x)` in C looks like one.
+#
 # Only the links are read in the ADRs, the changelog, the roadmap and what follows "## History" in a
 # page: they speak of what was and what will be. An example's own names begin with my_, not with rb_.
 set -eu
@@ -156,7 +158,7 @@ function commands(text,    name, row) {
     }
 }
 
-function read_source(    line, text, code) {
+function read_source(    text, code) {
     in_comment = 0
     while ((getline text < path) > 0) {
         if (is_c(path)) {
@@ -252,12 +254,17 @@ function quoted(text, line,    word, top) {
     }
 }
 
-function read_document(    line, text, past) {
+function read_document(    line, text, past, code) {
     line = 0
     past = is_history(path)
     while ((getline text < path) > 0) {
         line++
-        links(text, line)
+        if (text ~ /^ *```/) {
+            code = !code
+        }
+        if (!code) {
+            links(text, line)
+        }
         if (text ~ /^## History/) {
             past = 1
         }

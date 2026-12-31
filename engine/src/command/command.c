@@ -467,7 +467,7 @@ void rb_command_reply_defer(rb_command_reply *reply) {
 
 rb_command_reply *rb_commands_deferred_begin(rb_commands *commands) {
     RB_ASSERT(commands != NULL && commands->deferred.waiting);
-    /* The words are gone with their line, and only the arguments' messages need the name. */
+    /* The words are gone with their line: a message that names the command has none. */
     reply_reset(&commands->reply, commands->deferred.id, RB_STRING(""));
     return &commands->reply;
 }

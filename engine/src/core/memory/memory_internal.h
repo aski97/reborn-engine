@@ -9,7 +9,7 @@
 
 #include <reborn/core/memory.h>
 
-/* Successful calls only: a failed one changes nothing. */
+/* Successful calls only: a failed one changes nothing. From any thread. */
 void rb_memory_track_alloc(rb_memory_tag tag, usize size);
 void rb_memory_track_resize(rb_memory_tag tag, usize old_size, usize new_size);
 void rb_memory_track_free(rb_memory_tag tag, usize size);

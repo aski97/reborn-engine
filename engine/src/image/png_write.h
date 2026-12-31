@@ -25,6 +25,7 @@ typedef struct rb_png_data {
  * allocated from `allocator` (tag RB_MEMORY_TAG_IMAGE); the scratch it needs
  * on the way comes from there too and goes back before the return. False
  * (logged) when the image is too large or memory runs out: *out is zeroed.
+ * From any thread, with the heap as `allocator`.
  */
 bool rb_png_encode(const rb_image *image, rb_allocator allocator, rb_png_data *out);
 

@@ -54,7 +54,7 @@ names and paths included: how things are today is in the [feature pages](../feat
 | 0051 | [Setup scripts for who builds from source](0051-setup-scripts.md) | Accepted |
 | 0060 | [A game declared once in CMake](0060-a-game-declared-once.md) | Accepted |
 | 0066 | [The engine is static only: no option to build it as a DLL](0066-no-shared-engine-option.md) | Accepted |
-| 0095 | [An API reference generated from the headers](0095-an-api-reference-generated.md) | Proposed |
+| 0095 | [An API reference generated from the headers](0095-an-api-reference-generated.md) | Accepted |
 
 ## Tests and CI
 

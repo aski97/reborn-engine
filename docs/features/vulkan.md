@@ -44,8 +44,8 @@ renderer.
 - **Tests** need a Vulkan 1.3 driver and the validation layers, those that start a renderer a
   display: lavapipe, `vulkan-validationlayers` and Xvfb in the Linux container
   ([unit-testing.md](unit-testing.md)).
-- **Not yet:** draws in batches from a vertex buffer, GPU memory in blocks, uploads without a stall,
-  recovering from a lost device, choosing the GPU by name.
+- **Not yet:** GPU memory in blocks, uploads without a stall, recovering from a lost device,
+  choosing the GPU by name.
 
 ## Design
 ```mermaid
@@ -136,7 +136,8 @@ sequenceDiagram
   edges, the region of the texture, color), `rb_renderer_edged_quad` (92), `rb_renderer_circle` (52).
 - The records are the only vertex buffer, read once per shape (an instance): `rb_vk_stream`, memory of
   the frame's that the CPU fills and the GPU reads. The vertex shader picks one of six corners of the
-  unit square with `gl_VertexIndex` and places it along the record's two edges.
+  unit square with `gl_VertexIndex` and places it along the record's two edges; a circle's is a
+  square around its center.
 - The only push constants are the space's scale and offset (`RB_VK_VIEW_PUSH_SIZE`, 16 bytes), pushed
   when the space changes; the pipelines share their layout, so switching keeps them.
 
@@ -178,7 +179,8 @@ A circle through the circle pipeline (window pixels, `draw_circle(&(rb_circle){.
 
 ```mermaid
 flowchart LR
-    C0["draw_circle: rb_circle_shape_make<br/>outer 30, inner 24, whole turn (-1, 0),<br/>extent 30 + 1 pixel; bind the circle pipeline<br/>if a quad came last; push from offset 16<br/>+ vkCmdDraw(6)"] --> CV["circle.vert x6<br/>offset = corner × 31<br/>→ (center + offset) through the view"]
+    C0["draw_circle: a record in the batch<br/>rb_circle_shape_make: outer 30, inner 24,<br/>whole turn (-1, 0), extent 30 + 1 pixel"] --> CD["the batch ends:<br/>vkCmdDraw(6 vertices, one instance per record)"]
+    CD --> CV["circle.vert x6<br/>offset = corner × 31<br/>→ (center + offset) through the view"]
     CV --> CR["rasterizer<br/>the 62x62 square,<br/>offset interpolated"]
     CR --> CF["circle.frag x3844<br/>d = max(|offset| − 30, 24 − |offset|)<br/>coverage = clamp(0.5 − d / pixel)<br/>out = color, alpha × coverage"]
     CF --> CB["blend: src·a + dst·(1−a)"]

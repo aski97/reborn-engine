@@ -133,7 +133,15 @@ void rb_platform_common_window_minimized(rb_platform_common *common, u32 id, boo
 /* No event of its own: the resize that comes with it is what the application acts on. */
 void rb_platform_common_window_fullscreen(rb_platform_common *common, u32 id, bool fullscreen);
 
-/* The largest side a window can be asked for: X11's protocol has no more. */
+/* NULL for stale or zero handles. */
+const rb_window_state *rb_platform_common_get_window_state(const rb_platform_common *common,
+                                                           u32                       id);
+
+/* ============================================================================
+ * Requests from inside the engine
+ * ========================================================================== */
+
+/* The largest side a window can be asked for: past it X11's events cannot name every point. */
 #define RB_WINDOW_SIDE_MAX 32767u
 
 /*
@@ -148,10 +156,6 @@ void rb_platform_common_window_fullscreen(rb_platform_common *common, u32 id, bo
  * False, and nothing done, for a window fullscreen, minimized or gone.
  */
 bool rb_window_set_size(rb_platform *state, rb_window window, u32 width, u32 height);
-
-/* NULL for stale or zero handles. */
-const rb_window_state *rb_platform_common_get_window_state(const rb_platform_common *common,
-                                                           u32                       id);
 
 /* ============================================================================
  * Input (platform/input.c)

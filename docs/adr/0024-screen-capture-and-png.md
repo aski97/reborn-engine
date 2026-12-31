@@ -2,8 +2,8 @@
 
 - **Status:** Accepted
 - **Changed by:** [0069](0069-images-from-png-files.md) (D2: the tests decode with the engine's PNG
-  reader, not one of their own)
-- **Changed by:** [0098](0098-captures-written-by-a-thread.md) (A1: from a connection the reply comes
+  reader, not one of their own);
+  [0098](0098-captures-written-by-a-thread.md) (A1: from a connection the reply comes
   once a thread has written the file)
 - **Date:** 2026-11-26
 

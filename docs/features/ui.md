@@ -45,8 +45,8 @@ Examples: Blink (square, framed), Orbit (pills that fill under the mouse), the
 - **Immediate:** the list is made again from the game's state whenever it is needed. The one drawn
   and the one a press is tested against come from the same function, so they agree.
 - **Layout:** `rb_ui_layout` measures the window in units of a whole number of pixels
-  (`rb_text_pixel_scale`); `rb_ui_layout_rect` places a rectangle in units from the window's middle
-  or its top right corner.
+  (`rb_text_pixel_scale`); `rb_ui_layout_rect` places a rectangle in units from the window's middle,
+  a corner or the middle of a side.
 - **Widgets:** `rect`, `label` (of any length, composed in the frame arena when it changes), `name`
   (unique in the list: the identity, whatever the label says), `disabled`, `action` (the game's own
   number). At most 32 a list. Where two overlap, the last added is on top and gets the press.
@@ -61,8 +61,7 @@ Examples: Blink (square, framed), Orbit (pills that fill under the mouse), the
   label, `disabled`, and the rectangle and center in window pixels, where `input.click` goes: it
   presses in the next step and releases, when the widget acts, in the one after (`step 2`).
 - Nothing allocated, no global state, any thread (an `rb_ui` by one at a time).
-- **Not yet:** sliders, check boxes, text fields, panels; keyboard and pad navigation; a ready-made
-  look for tools.
+- **Not yet:** text fields, navigation with a pad, a ready-made look for tools.
 
 ## Design
 ```mermaid

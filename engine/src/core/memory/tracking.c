@@ -99,8 +99,6 @@ static void memory_remove_bytes(rb_memory_tag tag, memory_counters *counters, us
     usize live = atomic_fetch_sub_explicit(&counters->live_bytes, size, memory_order_relaxed);
     RB_ASSERT_MSG(size <= live, RB_STRING_FMT " frees %zu bytes, only %zu allocated",
                   RB_STRING_ARG(rb_memory_tag_name(tag)), size, live);
-    (void)tag;
-    (void)live;
 }
 
 void rb_memory_track_alloc(rb_memory_tag tag, usize size) {
@@ -124,7 +122,6 @@ void rb_memory_track_free(rb_memory_tag tag, usize size) {
     usize blocks = atomic_fetch_sub_explicit(&counters->live_blocks, 1, memory_order_relaxed);
     RB_ASSERT_MSG(blocks > 0, RB_STRING_FMT " frees a block, none allocated",
                   RB_STRING_ARG(rb_memory_tag_name(tag)));
-    (void)blocks;
     memory_remove_bytes(tag, counters, size);
     atomic_fetch_add_explicit(&counters->free_count, 1, memory_order_relaxed);
 }
@@ -174,26 +171,25 @@ static const char *memory_plural(u64 count, const char *one, const char *many) {
 bool rb_memory_log_report(void) {
     bool clean = true;
     for (usize i = 0; i < RB_MEMORY_TAG_COUNT; ++i) {
-        const rb_memory_stats  copy = rb_memory_get_stats((rb_memory_tag)i);
-        const rb_memory_stats *stats = &copy;
-        rb_string              name = MEMORY_TAG_NAMES[i];
+        const rb_memory_stats stats = rb_memory_get_stats((rb_memory_tag)i);
+        rb_string             name = MEMORY_TAG_NAMES[i];
         /* A tag nothing used would be a line of zeros. */
-        if (stats->alloc_count == 0) {
+        if (stats.alloc_count == 0) {
             continue;
         }
         char peak[32];
         RB_LOG_INFO("Memory " RB_STRING_FMT ": peak %s, %llu %s, %llu %s", RB_STRING_ARG(name),
-                    rb_memory_format_size(peak, sizeof(peak), stats->peak_bytes),
-                    (unsigned long long)stats->alloc_count,
-                    memory_plural(stats->alloc_count, "allocation", "allocations"),
-                    (unsigned long long)stats->free_count,
-                    memory_plural(stats->free_count, "free", "frees"));
-        if (stats->live_blocks > 0) {
+                    rb_memory_format_size(peak, sizeof(peak), stats.peak_bytes),
+                    (unsigned long long)stats.alloc_count,
+                    memory_plural(stats.alloc_count, "allocation", "allocations"),
+                    (unsigned long long)stats.free_count,
+                    memory_plural(stats.free_count, "free", "frees"));
+        if (stats.live_blocks > 0) {
             char live[32];
             RB_LOG_ERROR("Memory leak (" RB_STRING_FMT "): %zu %s, %s never freed",
-                         RB_STRING_ARG(name), stats->live_blocks,
-                         memory_plural(stats->live_blocks, "block", "blocks"),
-                         rb_memory_format_size(live, sizeof(live), stats->live_bytes));
+                         RB_STRING_ARG(name), stats.live_blocks,
+                         memory_plural(stats.live_blocks, "block", "blocks"),
+                         rb_memory_format_size(live, sizeof(live), stats.live_bytes));
             clean = false;
         }
     }

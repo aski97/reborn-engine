@@ -76,6 +76,21 @@ static rb_command_server_next server_take_line(rb_command_server *server, rb_str
     }
 }
 
+/* What arrived, after what is in `input`, which has room. A client that left is disconnected. */
+static rb_os_socket_result server_receive(rb_command_server *server) {
+    usize               received = 0;
+    rb_os_socket_result result =
+        rb_os_socket_receive(server->client, server->input + server->input_length,
+                             sizeof(server->input) - server->input_length, &received);
+    if (result == RB_OS_SOCKET_OK) {
+        server->input_length += received;
+    } else if (result != RB_OS_SOCKET_NO_DATA) {
+        RB_LOG_DEBUG("Commands: client disconnected");
+        server_disconnect(server);
+    }
+    return result;
+}
+
 rb_command_server_next rb_command_server_next_line(rb_command_server *server, rb_string *line) {
     RB_ASSERT(server != NULL && line != NULL);
     if (server->listener == RB_OS_SOCKET_INVALID) {
@@ -102,19 +117,9 @@ rb_command_server_next rb_command_server_next_line(rb_command_server *server, rb
                 return RB_COMMAND_SERVER_NEXT_TOO_LONG;
             }
         }
-        usize               received = 0;
-        rb_os_socket_result result =
-            rb_os_socket_receive(server->client, server->input + server->input_length,
-                                 sizeof(server->input) - server->input_length, &received);
-        if (result == RB_OS_SOCKET_OK) {
-            server->input_length += received;
-            continue;
+        if (server_receive(server) != RB_OS_SOCKET_OK) {
+            return RB_COMMAND_SERVER_NEXT_NONE;
         }
-        if (result != RB_OS_SOCKET_NO_DATA) {
-            RB_LOG_DEBUG("Commands: client disconnected");
-            server_disconnect(server);
-        }
-        return RB_COMMAND_SERVER_NEXT_NONE;
     }
 }
 
@@ -123,21 +128,11 @@ bool rb_command_server_poll(rb_command_server *server) {
     if (server->client == RB_OS_SOCKET_INVALID) {
         return false;
     }
-    /* Once full nothing more is read until the answer: a client that leaves is then not noticed. */
     while (server->input_length < sizeof(server->input)) {
-        usize               received = 0;
-        rb_os_socket_result result =
-            rb_os_socket_receive(server->client, server->input + server->input_length,
-                                 sizeof(server->input) - server->input_length, &received);
-        if (result == RB_OS_SOCKET_NO_DATA) {
-            return true;
-        }
+        rb_os_socket_result result = server_receive(server);
         if (result != RB_OS_SOCKET_OK) {
-            RB_LOG_DEBUG("Commands: client disconnected before its answer");
-            server_disconnect(server);
-            return false;
+            return result == RB_OS_SOCKET_NO_DATA;
         }
-        server->input_length += received;
     }
     return true;
 }

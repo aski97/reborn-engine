@@ -32,6 +32,9 @@ cat > "$work/docs/good.md" <<'END'
 [A file](../engine/src/core/a.c), [a folder](adr/), [a part](good.md#part), [the web](https://a.b/c).
 `engine/src/core/a.c`, `core/a.c`, `a.c`, `scripts/build`, `tests/session.txt`, `docs/`.
 `one.play`, `one.play 3`, `one.json`, `another.command`, `docs/<name>.md`.
+```c
+handlers[i](event); /* not a link */
+```
 
 ## History
 `rb_gone`, `docs/gone.md`
@@ -53,6 +56,10 @@ cat > "$work/docs/bad.md" <<'END'
 [A page](gone.md), [another](../../good.md)
 `engine/src/gone.c`, `core/gone.h`
 `one.stop`, `one.stop 3`
+```c
+rb_gone(); /* read here too */
+```
+[After it](gone.md)
 
 ## History
 [A page](old.md)
@@ -65,6 +72,8 @@ printf '/* As\n * rb_commented does. */\nint a;\n' > "$work/engine/src/core/b.h"
 cat > "$work/build/expected" <<'END'
 .claude/rules/rule.md:1: rb_gone is not in the code
 docs/adr/0002.md:1: the link leads nowhere: gone.md
+docs/bad.md:10: the link leads nowhere: gone.md
+docs/bad.md:13: the link leads nowhere: old.md
 docs/bad.md:1: RB_ONE_MIN is not in the code
 docs/bad.md:1: rb_gone is not in the code
 docs/bad.md:3: nothing in the code begins with rb_two_
@@ -75,7 +84,7 @@ docs/bad.md:5: no engine/src/gone.c
 docs/bad.md:5: no file ends with core/gone.h
 docs/bad.md:6: no command one.stop
 docs/bad.md:6: no command one.stop
-docs/bad.md:9: the link leads nowhere: old.md
+docs/bad.md:8: rb_gone is not in the code
 engine/src/core/b.h:2: rb_commented is not in the code
 END
 

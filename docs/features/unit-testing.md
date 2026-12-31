@@ -98,11 +98,11 @@ flowchart LR
   something happens. A test counts the events it checks (renders, steps) and uses real time only
   as a generous deadline (`tests/app/test_app_run.c`, `tests/core/os/test_clock.c`).
 - Test helpers live in `tests/support/` (on the include path): the failing allocator, with tests of
-  its own, walks error paths by failing the N-th allocation (see [memory.md](memory.md)); the PNG
-  reader decodes what the engine writes; the icon check compares a game's icon files with the icon
-  it draws ([packaging.md](packaging.md)); `window_fixture.h` opens a real window, with a renderer
-  when asked, and fails the test if the validation layers complained; `common_fixture.h` puts
-  windows and events in the platform's common state, without a display.
+  its own, walks error paths by failing the N-th allocation (see [memory.md](memory.md));
+  `png_bytes.h` and `wav_bytes.h` build files in memory, wrong ones too; `folders.h` removes the
+  folders a test left; `assets_fixture.h` starts an asset manager; `window_fixture.h` opens a real
+  window, with a renderer when asked, and fails the test if the validation layers complained;
+  `common_fixture.h` puts windows and events in the platform's common state, without a display.
 - The macros are typed (`_INT`, `_UINT`...) instead of one `_Generic`: `u64` and `usize` are the
   same type on Linux, which `_Generic` refuses in one list.
 

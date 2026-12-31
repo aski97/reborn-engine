@@ -11,7 +11,7 @@ five frames, up to a second in debug. Who drives a game at its own pace
 stutter, for the game and for who watches.
 
 Memory is the main thread's (ADR 0033): the counters of each tag are plain numbers, and two threads
-counting together would lose some. The encoder allocates 12 MB for such an image.
+counting together would lose some. The encoder allocates 9.5 MB for such an image.
 
 ## Options
 **A. When the command replies**

@@ -87,8 +87,12 @@ static void capture_free(rb_app_capture *capture) {
     RB_FREE_TYPE(heap, capture, rb_app_capture, RB_MEMORY_TAG_IMAGE);
 }
 
-/* False: no memory, no thread or a wrong path; whoever asked writes the file itself. */
-static bool capture_start(rb_app *app, const rb_image *image, const capture_info *info) {
+/*
+ * `full_path` is rb_file_write_path's. False: no memory or no thread; whoever
+ * asked writes the file itself.
+ */
+static bool capture_start(rb_app *app, const rb_image *image, const capture_info *info,
+                          rb_string full_path) {
     RB_ASSERT(app->capture == NULL && info->path.length <= RB_COMMAND_LINE_MAX);
     rb_allocator    heap = rb_heap_allocator();
     rb_app_capture *capture = RB_ALLOC_TYPE(heap, rb_app_capture, RB_MEMORY_TAG_IMAGE);
@@ -100,11 +104,9 @@ static bool capture_start(rb_app *app, const rb_image *image, const capture_info
     capture->info.path = (rb_string){capture->path, info->path.length};
     capture->pixels_size = (usize)image->width * image->height * 4;
     capture->pixels = rb_alloc_uninit(heap, capture->pixels_size, 1, RB_MEMORY_TAG_IMAGE);
-    bool ready =
-        capture->pixels != NULL &&
-        rb_file_write_path(RB_FILE_ROOT_CURRENT, info->path, capture->full_path).data != NULL;
-    if (ready) {
+    if (capture->pixels != NULL) {
         memcpy(capture->pixels, image->pixels, capture->pixels_size);
+        memcpy(capture->full_path, full_path.data, full_path.length + 1);
         capture->thread = rb_thread_start(
             &(rb_thread_desc){.name = RB_STRING("capture"), .fn = capture_run, .user = capture});
     }
@@ -166,6 +168,14 @@ static void cmd_screen_capture(void *state, rb_app *app, const rb_command_args *
     rb_string path = args->count == 1 ? args->values[0]
                                       : rb_string_format(&app->frame, "screenshot-%" PRIu64 ".png",
                                                          app->frame_count);
+    capture_info info = {.path = path, .frame = app->frame_count, .step = app->step_count};
+    /* Before the work of a frame and of an image that nothing could be written of. */
+    char      full_path_data[RB_FILE_PATH_MAX];
+    rb_string full_path = rb_file_write_path(RB_FILE_ROOT_CURRENT, path, full_path_data);
+    if (full_path.data == NULL) {
+        capture_reply(&info, false, 0, reply);
+        return;
+    }
     if (!rb_renderer_begin_frame(app->renderer)) {
         rb_command_reply_error(reply, "nothing to capture: the window is minimized or shows "
                                       "nothing (see the log)");
@@ -186,12 +196,9 @@ static void cmd_screen_capture(void *state, rb_app *app, const rb_command_args *
         rb_command_reply_error(reply, "the capture failed (see the log)");
         return;
     }
-    capture_info info = {.path = path,
-                         .width = image->width,
-                         .height = image->height,
-                         .frame = app->frame_count,
-                         .step = app->step_count};
-    if (!app->running_script && capture_start(app, image, &info)) {
+    info.width = image->width;
+    info.height = image->height;
+    if (!app->running_script && capture_start(app, image, &info, full_path)) {
         rb_command_reply_defer(reply);
         return;
     }

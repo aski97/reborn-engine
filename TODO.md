@@ -258,7 +258,8 @@ Seedling's shop and a settings page in each game
 - [x] A test that what the documents and the comments name is still in the code
 - [ ] An API reference generated from the headers, published by the CI (ADR 0095)
   - [x] The pages, made by `scripts/api-docs.sh` and by the CI
-  - [ ] Published: Pages turned on in the repository, the first push, a link in the README
+  - [x] Published on GitHub Pages at each push to `main`
+  - [ ] A link in the README
 - [x] A game played at its own pace by who drives it, while somebody watches
   - [x] `wait` from a connection too, not only from a script (ADR 0097)
   - [x] Captures that do not stop the game, written by a thread (ADR 0098)

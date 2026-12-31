@@ -92,7 +92,8 @@ for (u32 n = 1;; ++n) {
   allocated (`Memory game: peak 1.50 KiB, 3 allocations, 3 frees`), one ERROR line per tag with
   live blocks (`Memory leak (game): 1 block, 512 bytes never freed`). Sizes print exactly when
   round (`64 MiB`), with two decimals otherwise.
-- The stats table is global and main-thread only: so is every allocation.
+- The stats table is global, its counters atomic: the engine's own threads allocate from the heap. A
+  game's allocations are the main thread's only.
 
 **Arena** (public, `reborn/core/memory.h`)
 - Hands out memory by moving a position forward; frees only everything (`reset`) or back to a saved

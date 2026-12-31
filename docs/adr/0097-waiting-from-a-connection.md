@@ -40,6 +40,11 @@ reborn-cmd 7777 "input.key right down" "wait 40" "input.key right up" "input.tap
   with `until_step`, and has no limit.
 - While a connection waits, a script goes on; no other line of the connection runs.
 - A client that leaves ends its wait. A key it held stays down, as today, until somebody lets it go.
+  Two limits, for programs of one's own (`reborn-cmd` sends a line at a time and reads its reply):
+  - one that only closes its sending side, as `nc -N`, looks the same from here: no reply to the
+    `wait`, and its next lines are lost;
+  - one that sent over 1 KB of lines ahead is not seen to leave: the next client waits for the end
+    of the `wait`. Seeing it takes other calls on each system, for a case our tools never meet.
 - Refused while paused, as in a script.
 
 ## Consequences

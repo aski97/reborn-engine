@@ -35,11 +35,13 @@
 
 typedef struct client_state {
     const char *lines;          /* sent as the run starts */
+    usize       lines_size;     /* 0: as long as a C string */
     u32         wanted;         /* the replies that end the run */
     u32         leave_at_frame; /* 0: never. It leaves without its replies, and another comes */
     const char *next_lines;     /* what the other sends */
     bool        quit_during_capture;
 
+    u32          captures; /* frames copied for one */
     rb_os_socket socket;
     u64          start;
     u32          frames;
@@ -55,6 +57,7 @@ static u8 g_picture[64 * 48 * 4];
 
 static void picture_capture_frame(void *state) {
     (void)state;
+    ++g_client.captures;
 }
 
 static const rb_image *picture_get_captured_image(const void *state) {
@@ -73,15 +76,15 @@ static bool client_configure(rb_app_config *config) {
     return true;
 }
 
-static void client_connect(const rb_app *app, const char *lines) {
+static void client_connect(const rb_app *app, const char *lines, usize size) {
     g_client.socket = rb_os_socket_connect(app->server.port);
     RB_EXPECT(g_client.socket != RB_OS_SOCKET_INVALID);
-    RB_EXPECT(rb_os_socket_send_all(g_client.socket, lines, strlen(lines), 1000));
+    RB_EXPECT(rb_os_socket_send_all(g_client.socket, lines, size, 1000));
 }
 
 static bool client_init(void *state, rb_app *app) {
     (void)state;
-    /* The null renderer with a picture to capture; it goes back to its own at the shutdown. */
+    /* The null renderer with a picture to capture: this run's alone, as the renderer is. */
     static rb_renderer_backend backend;
     backend = *app->renderer->backend;
     backend.capture_frame = picture_capture_frame;
@@ -91,7 +94,8 @@ static bool client_init(void *state, rb_app *app) {
         g_picture[i] = i % 4 == 3 ? 255 : (u8)(i * 7);
     }
     g_client.start = rb_time_now();
-    client_connect(app, g_client.lines);
+    client_connect(app, g_client.lines,
+                   g_client.lines_size > 0 ? g_client.lines_size : strlen(g_client.lines));
     return true;
 }
 
@@ -110,7 +114,7 @@ static void client_render(void *state, rb_app *app, f64 alpha) {
     }
     if (g_client.leave_at_frame != 0 && g_client.frames == g_client.leave_at_frame) {
         rb_os_socket_close(g_client.socket);
-        client_connect(app, g_client.next_lines);
+        client_connect(app, g_client.next_lines, strlen(g_client.next_lines));
     }
     usize received = 0;
     usize room = sizeof(g_client.replies) - 1 - g_client.length;
@@ -243,6 +247,16 @@ RB_TEST(app_connection, a_capture_is_answered_once_its_file_is_there) {
     RB_EXPECT(rb_test_contains(client_reply(2), "cannot write \\\"no/such/folder/a.png\\\""));
     RB_EXPECT(rb_test_contains(client_reply(3), "\"line\":\"status\""));
     RB_EXPECT(picture_is_in("test_connection_capture.png"));
+}
+
+/* A missing folder is found while writing; a path no file can have, before drawing anything. */
+RB_TEST(app_connection, a_capture_with_an_impossible_path_is_refused_at_once) {
+    static const char lines[] = "screen.capture a\0b.png\nstatus\n";
+    g_client = (client_state){.lines = lines, .lines_size = sizeof(lines) - 1, .wanted = 2};
+    client_run("path", NULL);
+    RB_EXPECT(rb_test_contains(client_reply(0), "\"error\":\"cannot write "));
+    RB_EXPECT(rb_test_contains(client_reply(1), "\"line\":\"status\""));
+    RB_EXPECT_EQ_UINT(g_client.captures, 0);
 }
 
 /* Nobody is told, but the file was asked for. */

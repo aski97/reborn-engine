@@ -154,4 +154,4 @@ The hooks are Claude Code's, in `.claude/settings.json`.
 | Formatting | `.clang-format` (not for `*.in` templates: it breaks their `@VAR@`); for agents, a hook after each file written |
 | A tag that does not match the signature | `-Wdocumentation`, an error in the CI |
 | SPDX lines, layers, a comment on every `RB_API`, no ADR and no TODO in the code | `sh tests/source/check_source_rules.sh .`, a test on Linux; for agents, a hook at the end of a turn |
-| The functions, files, links and commands named in documents and comments are there | `sh tests/source/check_doc_names.sh .`, the same |
+| The engine's names in documents and in the comments of C files and shaders are there; so are the files, links and commands in documents | `sh tests/source/check_doc_names.sh .`, the same |

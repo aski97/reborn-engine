@@ -34,9 +34,9 @@ if (shot != NULL && rb_image_write_png(shot, RB_STRING("shot.png"), rb_app_get_a
   swapchain image is copied to a host-visible buffer, presented as usual, and read back after the
   frame's fence. `rb_renderer_get_captured_image` returns RGBA, sRGB, opaque pixels at the window's
   pixel size, owned by the renderer until the next capture.
-- **Cost:** the frame's end waits for the GPU; encoding runs on the main thread. A 1600x900 frame
-  takes about 0.1 s in release and up to 1 s in debug, from capture to file: for debugging and
-  occasional screenshots, not for video.
+- **Cost:** the frame's end waits for the GPU. A 1600x900 frame takes about 0.1 s in release and up
+  to 1 s in debug, from capture to file: for debugging and occasional screenshots, not for video. A
+  thread encodes it for a command from a connection, and the game goes on; a script waits.
 - **Command:** `screen.capture [path]` renders a frame of its own (the game's render with alpha 0)
   and writes the PNG; default `screenshot-<frame>.png` in the working directory. Replies `path`,
   `width`, `height`, `bytes`, `frame`, `step`. Errors: minimized window, no capture on this GPU,
@@ -45,7 +45,7 @@ if (shot != NULL && rb_image_write_png(shot, RB_STRING("shot.png"), rb_app_get_a
   (None, Sub, Up, Average, Paeth) with the smallest sum of absolute values. Blink's 1600x900
   frames take about 30 KB (4.3 MB raw).
 - **Limits:** swapchain formats B8G8R8A8 and R8G8B8A8 (sRGB or UNORM); a GPU whose window images
-  cannot be copied (`TRANSFER_SRC`) has no captures (warned at startup). No PNG reading yet.
+  cannot be copied (`TRANSFER_SRC`) has no captures (warned at startup).
 - **File:** written whole through `rb_file_write` ([files.md](files.md)): a UTF-8 path relative
   to the current directory; the file is the old one or the new one, never half an image.
 - **Memory:** tag `RB_MEMORY_TAG_IMAGE`: the last capture's pixels (heap, reused while the size
