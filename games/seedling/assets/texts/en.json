@@ -50,7 +50,7 @@
     "refusal.watered": "already watered",
     "refusal.land": "not your land",
 
-    "@hint.keys": "The hints: the farmer talking to itself, but for this one, which names the keys. At the top of the window, on a line, or two cut where the voice would pause",
+    "@hint.keys": "The hints: the farmer talking to itself, but for this one and hint.choice, which name the keys. At the top of the window, on a line, or two cut where the voice would pause",
     "hint.keys": "Arrows or WASD to walk,\nSpace to work the soil in front.",
     "@hint.thirsty": "The first seed just planted",
     "hint.thirsty": "Without water it won't grow:\nI'll water it right away.",

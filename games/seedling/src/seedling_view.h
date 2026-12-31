@@ -80,14 +80,15 @@ typedef struct seedling_people {
 typedef enum seedling_say {
     SEEDLING_SAY_NOTHING,
     SEEDLING_SAY_WANTS,  /* the plant it came for, and how many pieces if more than one */
-    SEEDLING_SAY_PAYS,   /* a coin */
+    SEEDLING_SAY_PAYS,   /* a coin and what it paid */
     SEEDLING_SAY_CLOSED, /* that the stall is, in words: seedling_view_customer_words */
 } seedling_say;
 
 /* The pieces seen on the stall's shelves at the most: two rows of six. */
 #define SEEDLING_MAX_SHOWN_PIECES 12u
 
-/* The camera on the farmer at once, not on its way there; no bubble. `window` in pixels. */
+/* The camera on the farmer at once, not on its way there; no bubble, nothing earned. `window` in
+   pixels. */
 void seedling_view_start(seedling_view *view, const seedling_state *state, rb_vec2 window);
 
 /* The same on `point`. */
@@ -96,11 +97,14 @@ void seedling_view_start_at(seedling_view *view, const seedling_state *state, rb
 
 /*
  * The camera sets out slowly for what it looks at from now on, which may be far: a glide of
- * about a second, not a jump. No bubble.
+ * about a second, not a jump. No bubble, nothing earned.
  */
 void seedling_view_let_go(seedling_view *view);
 
-/* Once per step, after seedling_step: a bubble for what it refused, over the one there was. */
+/*
+ * Once per step, after seedling_step: a bubble for what it refused, over the one there was, and
+ * what the sales brought.
+ */
 void seedling_view_show(seedling_view *view, const seedling_state *state,
                         const seedling_events *events);
 
@@ -155,8 +159,8 @@ seedling_pose seedling_view_customer_pose(const seedling_customer *customer);
 
 /*
  * What it wants while it looks for it at the stall, if `open`; then for a moment, on its
- * way, a coin if it was there and still what it wanted if not: the player learns what to
- * grow. Before a closed stall, and for a while after it, that it is closed.
+ * way, what it paid if it was there and still what it wanted if not: the player learns what
+ * to grow. Before a closed stall, and for a while after it, that it is closed.
  */
 seedling_say seedling_view_customer_say(const seedling_customer *customer, bool open);
 
@@ -214,19 +218,19 @@ seedling_picture seedling_view_obstacle(seedling_obstacle obstacle, seedling_spo
 seedling_spot seedling_view_sign(const seedling_ground *ground, seedling_spot spot);
 
 /*
- * The garden through `camera`: the ground and the hoed soil; what stands on it, row
- * by row from the far one, so that the nearer covers what is behind: the fences of
- * the lots for sale, the trees and the buildings, the obstacles, the plants, and
- * among them the farmer, with what it works with, and the customers, between `previous`
- * and `people`, where they are now. Over all of it, to be read behind a tree too: the lots' prices,
- * the wild seeds there, the drops of the plants to water, the outline of the cell the farmer
- * works, bright when Space would do something there or a job is under way, orange when
- * something is missing for it, fainter around the plants a wide can waters with it; a frame
- * around what the sprinkler there, or the building chosen in the menu, would serve, orange
- * without water; the water that falls from the sprinklers, and a drop on those that have
- * none; the bar of that job if it is a long one, the customers' bubbles and the farmer's.
- * On the title screen and in the opening scene none of what is over all: there is nothing to
- * do.
+ * The garden through `camera`: the ground and the hoed soil; what stands on it, row by
+ * row from the far one, so that the nearer covers what is behind: the fences of the
+ * lots for sale, the trees and the buildings, the obstacles, the plants, and among them
+ * the farmer, with what it works with, and the customers, between `previous` and
+ * `people`, where they are now. Over all of it, to be read behind a tree too: the lots'
+ * prices, the drops of the plants to water, the outline of the cell the farmer works,
+ * bright when Space would do something there or a job is under way, orange when
+ * something is missing for it, fainter around the plants a wide can waters with it; a
+ * frame around what the sprinkler there, or the building chosen in the menu, would
+ * serve, orange without water; the water that falls from the sprinklers, and a drop on
+ * those that have none; the bar of that job if it is a long one, the customers' bubbles
+ * and the farmer's. On the title screen and in the opening scene none of what is over
+ * all: there is nothing to do.
  * What is over the window is seedling_interface.h's. Only inside the game's `render`.
  */
 void seedling_view_draw(const seedling_view *view, const seedling_map *map, const seedling_art *art,

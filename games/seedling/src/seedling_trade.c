@@ -16,15 +16,6 @@ static u32 trade_shelf_left(const seedling_state *state) {
     return there < room ? room - there : 0; /* other numbers may have made them smaller */
 }
 
-static bool trade_has_harvest(const seedling_state *state) {
-    for (u32 plant = SEEDLING_PLANT_NONE + 1; plant < SEEDLING_PLANT_COUNT; ++plant) {
-        if (state->harvest[plant] > 0) {
-            return true;
-        }
-    }
-    return false;
-}
-
 bool seedling_is_for_sale(const seedling_state *state, seedling_order order) {
     RB_ASSERT(state != NULL);
     switch (order.type) {
@@ -88,7 +79,7 @@ bool seedling_can_order(const seedling_state *state, seedling_order order) {
                state->shelves[order.plant] >= order.count &&
                state->harvest[order.plant] <= SEEDLING_MOST - order.count;
     case SEEDLING_ORDER_FILL:
-        return trade_has_harvest(state) && trade_shelf_left(state) > 0;
+        return seedling_count_plants(state->harvest) > 0 && trade_shelf_left(state) > 0;
     case SEEDLING_ORDER_OPEN:
         return !state->stall_open && seedling_count_shelved(state) > 0;
     case SEEDLING_ORDER_CLOSE:
@@ -116,7 +107,7 @@ bool seedling_can_order(const seedling_state *state, seedling_order order) {
 /* A piece of each kind in turn, so that there is some of everything when not all fits. */
 static void trade_fill(seedling_state *state) {
     u32 left = trade_shelf_left(state);
-    while (left > 0 && trade_has_harvest(state)) {
+    while (left > 0 && seedling_count_plants(state->harvest) > 0) {
         for (u32 plant = SEEDLING_PLANT_NONE + 1; plant < SEEDLING_PLANT_COUNT; ++plant) {
             if (state->harvest[plant] > 0 && left > 0) {
                 state->harvest[plant] -= 1;

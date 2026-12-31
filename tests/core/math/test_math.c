@@ -371,6 +371,24 @@ RB_TEST(math, a_rectangle_contains_its_inside_and_its_edges) {
     RB_EXPECT(!rb_rect_contains((rb_rect){2.0f, 3.0f, 4.0f, 0.0f}, (rb_vec2){3.0f, 3.0f}));
 }
 
+RB_TEST(math, rectangles_overlap_when_they_share_a_part) {
+    const rb_rect r = {2.0f, 3.0f, 4.0f, 2.0f};
+    const struct {
+        rb_rect other;
+        bool    overlaps;
+    } cases[] = {
+        {{5.0f, 4.0f, 4.0f, 4.0f}, true},  {{3.0f, 3.5f, 1.0f, 1.0f}, true},  /* inside */
+        {{0.0f, 0.0f, 9.0f, 9.0f}, true},                                     /* around */
+        {{6.0f, 3.0f, 4.0f, 2.0f}, false}, {{2.0f, 5.0f, 4.0f, 2.0f}, false}, /* side by side */
+        {{7.0f, 3.0f, 4.0f, 2.0f}, false}, {{2.0f, 6.0f, 4.0f, 2.0f}, false},
+        {{3.0f, 4.0f, 0.0f, 1.0f}, false}, {{3.0f, 4.0f, 1.0f, 0.0f}, false}, /* no area */
+    };
+    for (u32 i = 0; i < RB_ARRAY_COUNT(cases); ++i) {
+        RB_EXPECT(rb_rect_overlaps(r, cases[i].other) == cases[i].overlaps);
+        RB_EXPECT(rb_rect_overlaps(cases[i].other, r) == cases[i].overlaps);
+    }
+}
+
 RB_TEST(math, a_rects_center_is_half_its_size_from_its_corner) {
     rb_vec2 center = rb_rect_center((rb_rect){-2.0f, 3.0f, 5.0f, 1.0f});
     RB_EXPECT_NEAR(center.x, 0.5, 0.0);

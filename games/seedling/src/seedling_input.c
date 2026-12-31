@@ -729,10 +729,8 @@ static bool input_is_enter(const rb_event *event) {
     return event->key.key == RB_KEY_ENTER || event->key.key == RB_KEY_KP_ENTER;
 }
 
-/* Nobody is there to look: out of sight, or without the focus unless the player goes on so. */
-static bool input_window_left(const seedling_input *input, const rb_event *event) {
-    return event->type == RB_EVENT_WINDOW_MINIMIZED ||
-           (event->type == RB_EVENT_WINDOW_FOCUS_LOST && !input->settings.plays_unfocused);
+static bool input_window_left(const rb_event *event) {
+    return event->type == RB_EVENT_WINDOW_MINIMIZED || event->type == RB_EVENT_WINDOW_FOCUS_LOST;
 }
 
 static seedling_request input_garden_event(seedling_input *input, const rb_event *event,
@@ -741,7 +739,10 @@ static seedling_request input_garden_event(seedling_input *input, const rb_event
     const seedling_request nothing = {0};
     /* With no widgets: it learns where the mouse is, which key is down. */
     rb_ui_handle_event(&input->ui, &(rb_ui_list){0}, event);
-    if (input_window_left(input, event) ||
+    /* Without the focus it may still be in sight: the player may choose to go on. */
+    const bool goes_on =
+        event->type == RB_EVENT_WINDOW_FOCUS_LOST && input->settings.plays_unfocused;
+    if ((input_window_left(event) && !goes_on) ||
         (event->type == RB_EVENT_KEY_PRESSED && event->key.key == RB_KEY_ESCAPE &&
          !event->key.repeat)) {
         input_open_small(input, SEEDLING_SCREEN_PAUSE);
@@ -777,8 +778,11 @@ static seedling_request input_garden_event(seedling_input *input, const rb_event
 /* The walking keys are followed: one still down when the scene ends sets the farmer going. */
 static seedling_request input_scene_event(seedling_input *input, const rb_event *event) {
     rb_ui_handle_event(&input->ui, &(rb_ui_list){0}, event);
-    /* Nobody misses a part of it, nor finds the garden after it played with nobody there. */
-    if (input_window_left(input, event)) {
+    /*
+     * Whatever the settings say: nobody misses a part of it, nor finds the garden after it played
+     * with nobody there.
+     */
+    if (input_window_left(event)) {
         input->scene_held = true;
     } else if (event->type == RB_EVENT_WINDOW_FOCUS_GAINED ||
                event->type == RB_EVENT_WINDOW_RESTORED) {

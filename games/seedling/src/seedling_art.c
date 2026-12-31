@@ -183,14 +183,18 @@ void seedling_art_draw_piece(const seedling_art *art, seedling_piece piece, rb_r
                                                    .color = seedling_art_white(1.0f)});
 }
 
+void seedling_art_draw_piece_at(const seedling_art *art, seedling_piece piece, rb_vec2 middle,
+                                f32 scale, rb_renderer *renderer) {
+    const rb_rect source = SEEDLING_PIECES[piece].source;
+    const rb_vec2 size = {source.width * scale, source.height * scale};
+    seedling_art_draw_piece(
+        art, piece, (rb_rect){middle.x - size.x * 0.5f, middle.y - size.y * 0.5f, size.x, size.y},
+        1.0f, renderer);
+}
+
 void seedling_art_draw_coin(const seedling_art *art, rb_vec2 middle, f32 scale,
                             rb_renderer *renderer) {
-    const rb_rect source = SEEDLING_PIECES[SEEDLING_PIECE_COIN].source;
-    rb_vec2       size = {source.width * scale, source.height * scale};
-    seedling_art_draw_piece(
-        art, SEEDLING_PIECE_COIN,
-        (rb_rect){middle.x - size.x * 0.5f, middle.y - size.y * 0.5f, size.x, size.y}, 1.0f,
-        renderer);
+    seedling_art_draw_piece_at(art, SEEDLING_PIECE_COIN, middle, scale, renderer);
 }
 
 /* In units. */

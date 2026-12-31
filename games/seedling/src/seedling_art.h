@@ -69,10 +69,10 @@ seedling_picture seedling_art_building(seedling_building building);
 seedling_picture seedling_art_action(const seedling_state *state, seedling_action action);
 
 /*
- * Why something was refused, which is not NONE: the tool that clears `obstacle`, of the
- * level it takes, the seeds of `plant`, the can empty, or the farmer's full, a hoe crossed out
- * where the land is not the farmer's, the sign of a lot too dear, a well where a sprinkler has
- * no water.
+ * Why something was refused, which is not NONE: the next tool to get for `obstacle`, the seeds
+ * of `plant`, the can empty, or the farmer's when it is full or the plant is still wet, a hoe
+ * crossed out where the land is not the farmer's, the sign of a lot too dear, a well where a
+ * sprinkler has no water.
  */
 seedling_picture seedling_art_refusal(const seedling_state *state, seedling_refusal refusal,
                                       seedling_obstacle obstacle, seedling_plant plant);
@@ -102,7 +102,12 @@ void seedling_art_draw_portrait(const seedling_art *art, f32 x, f32 y, f32 scale
 void seedling_art_draw_piece(const seedling_art *art, seedling_piece piece, rb_rect rect, f32 scale,
                              rb_renderer *renderer);
 
-/* A pixel of the art `scale` units of the space large. */
+/* The piece as it is, its center on `middle`: a pixel of the art `scale` units of the space large.
+ */
+void seedling_art_draw_piece_at(const seedling_art *art, seedling_piece piece, rb_vec2 middle,
+                                f32 scale, rb_renderer *renderer);
+
+/* The same, of a coin. */
 void seedling_art_draw_coin(const seedling_art *art, rb_vec2 middle, f32 scale,
                             rb_renderer *renderer);
 

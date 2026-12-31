@@ -584,6 +584,10 @@ RB_TEST(seedling_input, an_action_says_what_is_left_for_it) {
     RB_EXPECT_EQ_STR(seedling_input_label(
                          &at.state, (seedling_action){.type = SEEDLING_ACTION_BREAK}, &at.texts),
                      "break boulder");
+    *front(&at) = (seedling_cell){.hoed = true, .plant = SEEDLING_PLANT_CARROT, .dead = true};
+    RB_EXPECT_EQ_STR(seedling_input_label(
+                         &at.state, (seedling_action){.type = SEEDLING_ACTION_GATHER}, &at.texts),
+                     "clear away");
 }
 
 /* A Space too many must not spend it: it is chosen, seen, and never done again by a held key. */
@@ -1074,11 +1078,6 @@ RB_TEST(seedling_input, a_page_keeps_its_arrows_from_the_walk) {
  * The menu's place
  * ========================================================================== */
 
-static bool overlap(rb_rect a, rb_rect b) {
-    return a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height &&
-           b.y < a.y + a.height;
-}
-
 /* 4 pixels a unit: the farmer's cell is 64 of them wide. */
 RB_TEST(seedling_input, the_menu_covers_neither_the_cell_nor_a_farmer_in_line_with_it) {
     static scene at;
@@ -1091,7 +1090,7 @@ RB_TEST(seedling_input, the_menu_covers_neither_the_cell_nor_a_farmer_in_line_wi
         seedling_spot spot = seedling_front_spot(&at.state);
         rb_rect       cell = {(f32)spot.x * 64.0f, (f32)spot.y * 64.0f, 64.0f, 64.0f};
         rb_rect       farmer = {640.0f, 320.0f, 64.0f, 64.0f};
-        RB_EXPECT(!overlap(menu.box, cell) && !overlap(menu.box, farmer));
+        RB_EXPECT(!rb_rect_overlaps(menu.box, cell) && !rb_rect_overlaps(menu.box, farmer));
         RB_EXPECT_NEAR(menu.layout.unit, 2.0f, 0.0f);
     }
 }
@@ -1174,6 +1173,27 @@ RB_TEST(seedling_input, esc_opens_the_pause_and_closes_it) {
     press_page(&at, RB_KEY_DOWN);
     press_page(&at, RB_KEY_DOWN);
     RB_EXPECT(press_page(&at, RB_KEY_ENTER) == SEEDLING_REQUEST_TITLE);
+}
+
+/* Only what the disk has answered: neither that it is saved nor that it is not, before. */
+RB_TEST(seedling_input, the_pause_says_how_the_save_went) {
+    static scene at;
+    const struct {
+        bool        saved, failed;
+        const char *says;
+    } cases[] = {{false, false, "Saving the garden..."},
+                 {true, false, "The garden is saved."},
+                 {false, true, "The garden is not saved!"}};
+    for (u32 i = 0; i < RB_ARRAY_COUNT(cases); ++i) {
+        scene_start(&at);
+        at.input.screen = SEEDLING_SCREEN_PAUSE;
+        at.input.saved = cases[i].saved;
+        at.input.save_failed = cases[i].failed;
+        seedling_page page;
+        RB_EXPECT(
+            seedling_input_page(&at.input, &at.state, &at.camera, at.window, &at.texts, &page));
+        RB_EXPECT_EQ_STR(page.says, cases[i].says);
+    }
 }
 
 /* The click that comes back to the window finds the pause still there. */
@@ -1414,19 +1434,21 @@ RB_TEST(seedling_input, the_opening_scene_is_skipped_with_space_or_esc) {
     RB_EXPECT(press_page(&at, RB_KEY_ESCAPE) == SEEDLING_REQUEST_SKIP);
 }
 
-/* The garden after it would be played with nobody there. */
+/* The garden after it would be played with nobody there: also by who plays on without the focus. */
 RB_TEST(seedling_input, the_opening_scene_waits_for_a_window_left) {
     static scene        at;
     seedling_action     action;
     const rb_event_type ways[][2] = {{RB_EVENT_WINDOW_FOCUS_LOST, RB_EVENT_WINDOW_FOCUS_GAINED},
                                      {RB_EVENT_WINDOW_MINIMIZED, RB_EVENT_WINDOW_RESTORED}};
     scene_start(&at);
-    for (u32 i = 0; i < RB_ARRAY_COUNT(ways); ++i) {
+    for (u32 i = 0; i < 2 * RB_ARRAY_COUNT(ways); ++i) {
+        const rb_event_type *way = ways[i / 2];
+        at.input.settings.plays_unfocused = i % 2 == 1;
         seedling_input_open_scene(&at.input);
         RB_EXPECT(!at.input.scene_held);
-        send(&at, (rb_event){.type = ways[i][0]}, &action);
+        send(&at, (rb_event){.type = way[0]}, &action);
         RB_EXPECT(at.input.scene_held && at.input.screen == SEEDLING_SCREEN_SCENE);
-        send(&at, (rb_event){.type = ways[i][1]}, &action);
+        send(&at, (rb_event){.type = way[1]}, &action);
         RB_EXPECT(!at.input.scene_held && at.input.screen == SEEDLING_SCREEN_SCENE);
     }
     send(&at, (rb_event){.type = RB_EVENT_WINDOW_FOCUS_LOST}, &action);

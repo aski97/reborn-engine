@@ -73,6 +73,7 @@ void seedling_view_let_go(seedling_view *view) {
     RB_ASSERT(view != NULL);
     view->ready = 0.0f;
     view->bubble.time_left = 0.0f;
+    view->gain.time_left = 0.0f;
 }
 
 void seedling_view_update(seedling_view *view, const seedling_state *state, rb_vec2 window,
@@ -229,7 +230,7 @@ seedling_pose seedling_view_customer_pose(const seedling_customer *customer) {
                                view_customer_look(customer->id) * SEEDLING_CUSTOMER_COLUMNS + step};
 }
 
-/* How long the bubble lasts once the customer goes: a picture to recognize takes longer. */
+/* How long the bubble lasts once the customer goes. */
 #define VIEW_PAYS_SECONDS  2.0f
 #define VIEW_WANTS_SECONDS 2.0f
 /* Words, begun while it looks at the stall. */
@@ -402,9 +403,8 @@ void seedling_view_show(seedling_view *view, const seedling_state *state,
                                   .obstacle = event->obstacle};
         } else if (event->type == SEEDLING_EVENT_SOLD) {
             const u32 before = view->gain.time_left > 0.0f ? view->gain.coins : 0;
-            view->gain = (seedling_gain){
-                .time_left = VIEW_GAIN_SECONDS,
-                .coins = before + event->count * state->tuning.plants[event->plant].price};
+            view->gain =
+                (seedling_gain){.time_left = VIEW_GAIN_SECONDS, .coins = before + event->coins};
         }
     }
 }
@@ -440,7 +440,6 @@ static bool view_is_hit(const seedling_state *state, seedling_spot spot) {
     return spot.x == front.x && spot.y == front.y && seedling_view_swing(state).landed;
 }
 
-/* Something of the map stands in front of the cell: a pine there hides it whole. */
 /* The picture after a living plant's or the weeds' is the same, leaning. */
 static seedling_picture view_lean(seedling_picture picture, bool leans) {
     picture.cell += leans ? 1u : 0u;
@@ -985,9 +984,8 @@ static void view_draw_customer_bubbles(const seedling_art *art, const seedling_p
         if (say == SEEDLING_SAY_WANTS) {
             view_draw_wish(art, customer, head, frame, renderer);
         } else if (say == SEEDLING_SAY_PAYS) {
-            const u32 coins = customer->bought * state->tuning.plants[customer->wants].price;
-            rb_rect   box =
-                view_draw_number_bubble(art, head, rb_string_format(frame, "+%u", coins), renderer);
+            rb_rect box = view_draw_number_bubble(
+                art, head, rb_string_format(frame, "+%u", customer->paid), renderer);
             seedling_art_draw_coin(
                 art, (rb_vec2){box.x + VIEW_BUBBLE_SIZE * 0.5f, rb_rect_center(box).y}, 1.0f,
                 renderer);
@@ -1169,7 +1167,7 @@ static void view_log_event(const seedling_state *state, const seedling_event *ev
         break;
     case SEEDLING_EVENT_SOLD:
         RB_LOG_INFO("Sold: %u " RB_STRING_FMT " for %u", event->count, RB_STRING_ARG(plant),
-                    event->count * state->tuning.plants[event->plant].price);
+                    event->coins);
         break;
     case SEEDLING_EVENT_MISSED:
         RB_LOG_INFO("Not on the shelves: " RB_STRING_FMT ", a customer wanted it",

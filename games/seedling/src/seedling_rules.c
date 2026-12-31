@@ -314,7 +314,10 @@ static bool action_is_thirsty(const seedling_tuning *tuning, const seedling_cell
     return condition == SEEDLING_CONDITION_THIRSTY || condition == SEEDLING_CONDITION_DYING;
 }
 
-/* A living plant that is not ripe: watered now or not, a watering starts its time again. */
+/*
+ * A living plant that is not ripe. A sprinkler starts its time again even while it is wet, the can
+ * only when it is thirsty.
+ */
 static bool action_drinks(const seedling_tuning *tuning, const seedling_cell *cell) {
     return action_is_thirsty(tuning, cell) ||
            seedling_get_condition(tuning, cell) == SEEDLING_CONDITION_GROWING;
@@ -373,13 +376,15 @@ seedling_obstacle seedling_front_obstacle(const seedling_state *state) {
 }
 
 u32 seedling_next_tool_level(const seedling_state *state, seedling_obstacle obstacle) {
-    RB_ASSERT(state != NULL && obstacle < SEEDLING_OBSTACLE_COUNT);
+    RB_ASSERT(state != NULL && obstacle > SEEDLING_OBSTACLE_NONE &&
+              obstacle < SEEDLING_OBSTACLE_COUNT);
     const seedling_clearing *clearing = &CLEARINGS[obstacle];
     const u32                next = state->tools[clearing->tool] + 1;
     return next < clearing->level ? next : clearing->level;
 }
 
-static u32 plants_sum(const u32 counts[SEEDLING_PLANT_COUNT]) {
+u32 seedling_count_plants(const u32 counts[SEEDLING_PLANT_COUNT]) {
+    RB_ASSERT(counts != NULL);
     u32 sum = 0;
     for (u32 plant = SEEDLING_PLANT_NONE + 1; plant < SEEDLING_PLANT_COUNT; ++plant) {
         sum += counts[plant];
@@ -389,7 +394,7 @@ static u32 plants_sum(const u32 counts[SEEDLING_PLANT_COUNT]) {
 
 u32 seedling_count_shelved(const seedling_state *state) {
     RB_ASSERT(state != NULL);
-    return plants_sum(state->shelves);
+    return seedling_count_plants(state->shelves);
 }
 
 u32 seedling_shelf_room(const seedling_state *state) {
@@ -867,7 +872,7 @@ static void customer_come(seedling_state *state, f32 dt) {
     for (u32 plant = SEEDLING_PLANT_NONE + 1; plant < SEEDLING_PLANT_COUNT; ++plant) {
         wanted[plant] = seedling_get_wanted(state, (seedling_plant)plant);
     }
-    if (state->customer_count == SEEDLING_MAX_CUSTOMERS || plants_sum(wanted) == 0) {
+    if (state->customer_count == SEEDLING_MAX_CUSTOMERS || seedling_count_plants(wanted) == 0) {
         return;
     }
     /* Not in the initializer, where C leaves open which would be drawn first. */
@@ -902,11 +907,13 @@ static void customer_buy(seedling_state *state, seedling_customer *customer,
     u32  pieces = customer->count < *shelf ? customer->count : *shelf;
     *shelf -= pieces;
     customer->bought = pieces;
-    count_add(&state->money, pieces * state->tuning.plants[customer->wants].price);
+    customer->paid = pieces * state->tuning.plants[customer->wants].price;
+    count_add(&state->money, customer->paid);
     event_put(events, (seedling_event){.type = SEEDLING_EVENT_SOLD,
                                        .spot = spot,
                                        .plant = customer->wants,
-                                       .count = pieces});
+                                       .count = pieces,
+                                       .coins = customer->paid});
     if (seedling_count_shelved(state) == 0) {
         state->stall_open = false;
         event_add(events, SEEDLING_EVENT_CLOSED, spot, SEEDLING_PLANT_NONE);
@@ -1062,17 +1069,17 @@ static seedling_facing walk_facing(seedling_facing facing, rb_vec2 walk) {
 static f32 walk_turn(seedling_farmer *farmer, rb_vec2 walk, f32 turn_seconds, f32 dt) {
     const seedling_facing facing = walk_facing(farmer->facing, walk);
     if (walk.x == 0.0f && walk.y == 0.0f) {
-        farmer->turn_left = 0.0f;
+        farmer->turn_wait = 0.0f;
         farmer->going = false;
         return 0.0f;
     }
     if (facing != farmer->facing && !farmer->going) {
-        farmer->turn_left = turn_seconds;
+        farmer->turn_wait = turn_seconds;
     }
     farmer->facing = facing;
-    const f32 waited = fminf(farmer->turn_left, dt);
-    farmer->turn_left -= waited;
-    farmer->going = farmer->turn_left <= 0.0f;
+    const f32 waited = fminf(farmer->turn_wait, dt);
+    farmer->turn_wait -= waited;
+    farmer->going = farmer->turn_wait <= 0.0f;
     return dt - waited;
 }
 
@@ -1128,7 +1135,7 @@ static void walk_step(seedling_state *state, const seedling_controls *controls, 
 
 static void farmer_stand(seedling_farmer *farmer) {
     farmer->walk_time = 0.0f;
-    farmer->turn_left = 0.0f;
+    farmer->turn_wait = 0.0f;
     farmer->going = false;
 }
 

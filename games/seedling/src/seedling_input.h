@@ -17,12 +17,13 @@
  * Space only fills the can. Held, it goes on with the same work at each new cell that
  * takes it. At the stall and at the shop both open its page; in the shop's, Q and E
  * change the tab from wherever the focus is. Esc in the garden opens the pause, as does the
- * window that loses the focus or is minimized; in the opening scene, which waits for that window,
- * Esc and Space skip it. The player's settings are changed here, on their page and, for the whole
- * screen, with F11 anywhere: the game does what they say. Where something is missing, as the tool
- * for a tree, or the land is not the farmer's, they ask for it all the same: the rules refuse, and
- * the player is told why. During a job neither key begins anything. The menu's widgets are here,
- * the pages' in seedling_page.h, the look of both in seedling_interface.h.
+ * window that is minimized or, unless the settings say otherwise, loses the focus; in the opening
+ * scene, which always waits for that window, Esc and Space skip it. The player's settings are
+ * changed here, on their page and, for the whole screen, with F11 anywhere: the game does what they
+ * say. Where something is missing, as the tool for a tree, or the land is not the farmer's, they
+ * ask for it all the same: the rules refuse, and the player is told why. During a job neither key
+ * begins anything. The menu's widgets are here, the pages' in seedling_page.h, the look of both in
+ * seedling_interface.h.
  */
 #ifndef SEEDLING_INPUT_H
 #define SEEDLING_INPUT_H
@@ -145,7 +146,7 @@ seedling_request seedling_input_event(seedling_input *input, const rb_event *eve
 /*
  * After an order asked for was run, for who uses the keys: the focus stays on the button
  * pressed. When that can do no more, it goes at the stall to the nearest one, the next thing to
- * do; in the shop to the tab, where a press too many buys nothing.
+ * do, never to the one that closes it; in the shop to the tab, where a press too many buys nothing.
  */
 void seedling_input_settle(seedling_input *input, const seedling_state *state,
                            const rb_camera2d *camera, rb_vec2 window, const seedling_texts *texts);
@@ -177,8 +178,8 @@ bool seedling_screen_is_settings(seedling_screen screen);
 /*
  * Once per step, before it: true with `out` set when Space is held and the last
  * work, whichever key asked for it, can be done at the cell now in front. Never
- * again where it was just finished: a plant would be watered until the can is
- * empty.
+ * again where it was just finished: a plant would be watered again as soon as it
+ * thirsts, with nobody asking.
  */
 bool seedling_input_repeat(seedling_input *input, const seedling_state *state,
                            seedling_action *out);

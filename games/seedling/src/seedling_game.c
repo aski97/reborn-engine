@@ -124,6 +124,7 @@ static void game_begin(seedling_game *game) {
     game->input.work = (seedling_work){0};
     game->action_count = 0;
     game->save_time = 0.0;
+    game->input.saved = false; /* the sign is of a save of this game, not of what it goes on with */
     game->previous = seedling_view_people(&game->rules);
     game->view.stall_age = 0.0f;
     seedling_view_let_go(&game->view);
@@ -139,6 +140,8 @@ static void game_make_new(seedling_game *game, u64 seed) {
     const seedling_tuning tuning = game->rules.tuning;
     seedling_start(&game->rules, &tuning, &game->ground, game->map.start, seed);
     game->hints = (seedling_hints){0};
+    /* What the disk has still to say is of the garden that was there. */
+    game->save_waiting = false;
     game->input.saved = false;
     RB_LOG_INFO("Seed: %llu", (unsigned long long)seed);
 }
@@ -753,7 +756,8 @@ static const rb_command_desc SEEDLING_COMMANDS[] = {
          "since the beginning and how much each plant is asked for, the tools' levels "
          "(0: not there), the sprinklers and wells to "
          "build, money, what is on the stall's shelves, whether it is open, its level, what the "
-         "next lot costs, the customers on the road, each with its id, what it wants and how many; "
+         "next lot costs, the customers on the road, each with its id, what it wants and how many, "
+         "and what it bought once it leaves; "
          "the part of the garden shown"),
      0, 0, cmd_state},
     {RB_STRING("seedling.garden"), RB_STRING("[<x> <y> <width> <height>]"),

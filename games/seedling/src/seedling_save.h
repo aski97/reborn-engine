@@ -71,6 +71,8 @@ void seedling_save_write(const seedling_state *state, const seedling_hints *hint
 /*
  * The garden in a document's top value, into `out` and `hints`: what is not in it is as in a new
  * one of seedling_start, and so is what cannot be: a count over the most, a carrot in the wood.
+ * Only the pieces gathered differ: in a save from before they were counted, customers ask for an
+ * unlocked plant as much as they can.
  * False (logged), with a new garden in both, when it is not a save or is of a later version.
  */
 bool seedling_save_read(const rb_json_value *root, const seedling_tuning *tuning,

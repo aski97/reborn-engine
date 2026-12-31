@@ -450,15 +450,13 @@ RB_TEST(seedling_view, each_reason_of_a_refusal_has_its_own_picture) {
                    (seedling_picture){SEEDLING_SHEET_TILES, SEEDLING_TILE_CAN_BEST}));
 }
 
-/* For a second, on the side of the cell where the farmer is not. */
 /* Sold one after the other, they are one sum; once it is gone, the next begins from nothing. */
 RB_TEST(seedling_view, what_sales_bring_is_shown_for_a_moment) {
     const seedling_events sold = {
-        .items = {{.type = SEEDLING_EVENT_SOLD, .plant = SEEDLING_PLANT_CARROT, .count = 2}},
+        .items = {{.type = SEEDLING_EVENT_SOLD, .plant = SEEDLING_PLANT_CARROT, .coins = 8}},
         .count = 1};
     seedling_state state = garden((rb_vec2){300.0f, 256.0f});
-    state.tuning.plants[SEEDLING_PLANT_CARROT].price = 4;
-    seedling_view view = {.gain = {.time_left = 1.0f, .coins = 5}};
+    seedling_view  view = {.gain = {.time_left = 1.0f, .coins = 5}};
     seedling_view_start(&view, &state, WINDOW); /* of another garden */
     RB_EXPECT_NEAR(view.gain.time_left, 0.0f, 0.0f);
     seedling_view_show(&view, &state, &sold);
@@ -471,8 +469,11 @@ RB_TEST(seedling_view, what_sales_bring_is_shown_for_a_moment) {
     RB_EXPECT_NEAR(view.gain.time_left, 0.0f, 0.0f);
     seedling_view_show(&view, &state, &sold);
     RB_EXPECT_EQ_UINT(view.gain.coins, 8);
+    seedling_view_let_go(&view); /* another garden is gone on with, or the title opened */
+    RB_EXPECT_NEAR(view.gain.time_left, 0.0f, 0.0f);
 }
 
+/* For a second, on the side of the cell where the farmer is not. */
 RB_TEST(seedling_view, a_bubble_shows_what_was_missing_then_goes) {
     const seedling_events refused = {.items = {{.type = SEEDLING_EVENT_REFUSED,
                                                 .spot = {4, 5},

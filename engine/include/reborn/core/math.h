@@ -198,6 +198,16 @@ static inline bool rb_rect_contains(rb_rect rect, rb_vec2 point) {
            point.x <= rect.x + rect.width && point.y >= rect.y && point.y <= rect.y + rect.height;
 }
 
+/**
+ * Whether the two have a part in common. Side by side, touching along an edge, they
+ * do not; one without a width or a height overlaps nothing.
+ */
+static inline bool rb_rect_overlaps(rb_rect a, rb_rect b) {
+    return a.width > 0.0f && a.height > 0.0f && b.width > 0.0f && b.height > 0.0f &&
+           a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height &&
+           b.y < a.y + a.height;
+}
+
 /* ============================================================================
  * Blending
  * ========================================================================== */

@@ -85,7 +85,7 @@ rb_string seedling_page_get_first(const seedling_page *page) {
         }
     }
     if (rb_ui_list_find(&page->list, RB_STRING("close")) != NULL) {
-        return RB_STRING("leave"); /* open and full: selling goes on by itself */
+        return RB_STRING("leave"); /* open, with nothing to fill it with: it sells by itself */
     }
     for (u32 i = 0; i < page->list.count; ++i) {
         const rb_ui_widget *widget = &page->list.items[i];
@@ -354,7 +354,7 @@ void seedling_page_make_confirm(u32 slot, const rb_ui_layout *layout, const seed
 
 #define PAUSE_WORDS_HEIGHT 12.0f /* a line */
 
-void seedling_page_make_pause(rb_string says, const rb_ui_layout *layout,
+void seedling_page_make_pause(rb_string says_key, const rb_ui_layout *layout,
                               const seedling_texts *texts, seedling_page *out) {
     static const around_button BUTTONS[] = {
         {.name = RB_STRING("leave"),
@@ -373,7 +373,7 @@ void seedling_page_make_pause(rb_string says, const rb_ui_layout *layout,
     rb_rect   inside =
         page_begin(layout, seedling_text(texts, RB_STRING("pause.title")), AROUND_WIDTH,
                    PAUSE_WORDS_HEIGHT + PAGE_GAP + around_height(RB_STRING_NONE, count), out);
-    out->says = seedling_text(texts, says);
+    out->says = seedling_text(texts, says_key);
     out->words = rb_ui_layout_cut(layout, &inside, RB_UI_SIDE_TOP, PAUSE_WORDS_HEIGHT, PAGE_GAP);
     around_fill(inside, RB_STRING_NONE, BUTTONS, count, texts, out);
 }

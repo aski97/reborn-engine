@@ -143,6 +143,7 @@ RB_TEST(seedling_save, a_garden_comes_back_as_it_was) {
     for (u32 plant = SEEDLING_PLANT_NONE + 1; plant < SEEDLING_PLANT_COUNT; ++plant) {
         RB_EXPECT_EQ_UINT(read.seeds[plant], state.seeds[plant]);
         RB_EXPECT_EQ_UINT(read.harvest[plant], state.harvest[plant]);
+        RB_EXPECT_EQ_UINT(read.gathered[plant], state.gathered[plant]);
         RB_EXPECT_EQ_UINT(read.shelves[plant], state.shelves[plant]);
         RB_EXPECT(read.unlocked[plant] == state.unlocked[plant]);
     }

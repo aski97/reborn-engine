@@ -130,6 +130,15 @@ RB_TEST(seedling_rules, a_short_press_turns_on_the_spot) {
     walk(&state, 0.0f, 0.0f, 1);
     walk(&state, -1.0f, 0.0f, 4);
     EXPECT_AT(state, 20.6f, 41.2f);
+    /* A job is a stop, though the direction was held all along. */
+    state.tuning.job_seconds[SEEDLING_ACTION_HOE] = 1.0f;
+    state.ground.cells[2 * 6].place = SEEDLING_PLACE_LAND; /* in front */
+    state.job = (seedling_job){.active = true, .action = {.type = SEEDLING_ACTION_HOE}};
+    walk(&state, -1.0f, 0.0f, 1);
+    state.job = (seedling_job){0};
+    walk(&state, 0.0f, 1.0f, 3);
+    RB_EXPECT(state.farmer.facing == SEEDLING_FACING_DOWN);
+    EXPECT_AT(state, 20.6f, 41.2f);
 }
 
 RB_TEST(seedling_rules, the_farmer_faces_where_it_walks) {
@@ -223,7 +232,7 @@ RB_TEST(seedling_rules, a_corner_is_walked_round) {
     EXPECT_AT(state, 74.0f, 13.0f);
 }
 
-/* With another wall in the way aside, it is held. */
+/* Where the middle of the feet is stopped too, there is no way round. */
 RB_TEST(seedling_rules, a_corner_with_no_way_round_it_holds) {
     static const char *const ROWS[] = {"#.#", "#..", "#.#"};
     seedling_ground          ground = garden(ROWS, RB_ARRAY_COUNT(ROWS));
@@ -258,6 +267,10 @@ RB_TEST(seedling_rules, what_is_used_is_worked_from_its_corner) {
     state.farmer.position = (rb_vec2){12.5f, 30.0f};
     walk(&state, 0.0f, -1.0f, 30);
     EXPECT_AT(state, 11.0f, 3.0f);
+    /* The pond of a lot for sale is not the farmer's to use. */
+    state.farmer.position = (rb_vec2){14.0f, 19.0f};
+    state.ground.cells[1].closed = true;
+    RB_EXPECT_EQ_INT(seedling_front_spot(&state).x, 0);
 }
 
 /* The wall's corner is at (48, 16): the step to the right brings the feet over it. */
@@ -1445,6 +1458,8 @@ RB_TEST(seedling_rules, a_customer_comes_buys_a_piece_and_goes) {
     RB_EXPECT(customer->phase == SEEDLING_CUSTOMER_PHASE_LEAVING);
     RB_EXPECT(customer->outcome == SEEDLING_OUTCOME_SERVED && state.stall_open);
     RB_EXPECT_EQ_UINT(customer->bought, 1);
+    RB_EXPECT_EQ_UINT(customer->paid, 12);
+    RB_EXPECT_EQ_UINT(sold.coins, 12);
     RB_EXPECT_EQ_UINT(state.money, 12);
     RB_EXPECT_EQ_UINT(state.shelves[SEEDLING_PLANT_CARROT], 1);
     /* 56 units to the end of the road. */
@@ -1568,6 +1583,24 @@ RB_TEST(seedling_rules, a_customer_on_the_way_finds_the_stall_as_it_is_by_then) 
     state.stall_open = true;
     pass(&state, MARKET_DT);
     RB_EXPECT(pass(&state, 2.0f).type == SEEDLING_EVENT_SOLD);
+}
+
+/* As they come, not only as they are counted: unlocked and never gathered, nobody wants it. */
+RB_TEST(seedling_rules, customers_ask_only_for_what_was_gathered) {
+    for (u32 gathered = 0; gathered <= 1; ++gathered) {
+        seedling_state         state = market(7);
+        seedling_plant_tuning *tulip = &state.tuning.plants[SEEDLING_PLANT_TULIP];
+        RB_EXPECT(state.unlocked[SEEDLING_PLANT_TULIP]);
+        tulip->wanted = 100;
+        tulip->wanted_first = 100;
+        tulip->wanted_full_after = 50;
+        state.gathered[SEEDLING_PLANT_TULIP] = gathered;
+        u32 asked = 0;
+        for (u32 i = 0; i < 30; ++i) {
+            asked += pass(&state, 10.0f).plant == SEEDLING_PLANT_TULIP ? 1u : 0u;
+        }
+        RB_EXPECT(gathered == 0 ? asked == 0 : asked > 20);
+    }
 }
 
 /* The pumpkin, wanted most, is not: it is not unlocked. Three carrots a tulip. */

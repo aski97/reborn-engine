@@ -561,13 +561,13 @@
               "maximum": 100000
             },
             "wanted": {
-              "description": "How often customers ask for it, beside the others': with 50 and 25, two ask for the first and one for the second. 0: never.",
+              "description": "How often customers ask for it, beside the others': with 50 and 25, two ask for the first and one for the second. 0, with `wanted_first` at 0 too: never.",
               "type": "integer",
               "minimum": 0,
               "maximum": 1000
             },
             "wanted_first": {
-              "description": "The same when the first one has just been gathered: they do not ask for it before.",
+              "description": "The same when the first one has just been gathered: they do not ask for it before. Not read when `wanted_full_after` is 0.",
               "type": "integer",
               "minimum": 0,
               "maximum": 1000
@@ -633,13 +633,13 @@
               "maximum": 100000
             },
             "wanted": {
-              "description": "How often customers ask for it, beside the others': with 50 and 25, two ask for the first and one for the second. 0: never.",
+              "description": "How often customers ask for it, beside the others': with 50 and 25, two ask for the first and one for the second. 0, with `wanted_first` at 0 too: never.",
               "type": "integer",
               "minimum": 0,
               "maximum": 1000
             },
             "wanted_first": {
-              "description": "The same when the first one has just been gathered: they do not ask for it before.",
+              "description": "The same when the first one has just been gathered: they do not ask for it before. Not read when `wanted_full_after` is 0.",
               "type": "integer",
               "minimum": 0,
               "maximum": 1000
@@ -705,13 +705,13 @@
               "maximum": 100000
             },
             "wanted": {
-              "description": "How often customers ask for it, beside the others': with 50 and 25, two ask for the first and one for the second. 0: never.",
+              "description": "How often customers ask for it, beside the others': with 50 and 25, two ask for the first and one for the second. 0, with `wanted_first` at 0 too: never.",
               "type": "integer",
               "minimum": 0,
               "maximum": 1000
             },
             "wanted_first": {
-              "description": "The same when the first one has just been gathered: they do not ask for it before.",
+              "description": "The same when the first one has just been gathered: they do not ask for it before. Not read when `wanted_full_after` is 0.",
               "type": "integer",
               "minimum": 0,
               "maximum": 1000

@@ -271,12 +271,6 @@ bool rb_tilemap_cell_sprite(const rb_tilemap *map, const rb_tilemap_layer *layer
     return true;
 }
 
-/* Edges apart: a tile that only touches the area's side is not in it. */
-static bool tilemap_overlaps(rb_rect a, rb_rect b) {
-    return a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height &&
-           b.y < a.y + a.height;
-}
-
 u32 rb_tilemap_draw_layer(const rb_tilemap *map, rb_renderer *renderer, u32 layer,
                           const rb_tilemap_draw_desc *desc) {
     RB_ASSERT(map != NULL);
@@ -298,7 +292,7 @@ u32 rb_tilemap_draw_layer(const rb_tilemap *map, rb_renderer *renderer, u32 laye
             rb_sprite sprite;
             /* The range is the largest tile's: a smaller one at its edge may stay outside. */
             if (rb_tilemap_cell_sprite(map, drawn, x, y, time, &sprite) &&
-                (all || tilemap_overlaps(sprite.rect, area))) {
+                (all || rb_rect_overlaps(sprite.rect, area))) {
                 rb_renderer_draw_sprite(renderer, &sprite);
                 ++count;
             }

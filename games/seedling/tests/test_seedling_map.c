@@ -181,6 +181,18 @@ RB_TEST(seedling_map, the_games_map_has_its_land_its_lots_and_its_water) {
         const seedling_cell *stall = seedling_get_cell(&ground, (seedling_spot){32, 13});
         RB_EXPECT(wood->place == SEEDLING_PLACE_WOOD && pine->place == SEEDLING_PLACE_WOOD);
         RB_EXPECT(stall->place == SEEDLING_PLACE_STALL);
+        /* Wild seeds appear in the meadow, but where that pine's picture would hide them. */
+        u32 meadow = 0;
+        for (i32 i = 0; i < (i32)(ground.width * ground.height); ++i) {
+            const seedling_spot spot = {i % (i32)ground.width, i / (i32)ground.width};
+            const seedling_spot below = {spot.x, spot.y + 1};
+            if (seedling_get_cell(&ground, spot)->place == SEEDLING_PLACE_MEADOW) {
+                RB_EXPECT(seedling_map_get_prop(&map, below) == SEEDLING_PROP_COUNT);
+                ++meadow;
+            }
+        }
+        RB_EXPECT(meadow > 0);
+        RB_EXPECT(seedling_get_cell(&ground, (seedling_spot){11, 6})->place == SEEDLING_PLACE_NONE);
         /* As wide as its counter and its door, all of it from the path. */
         for (i32 x = 37; x <= 39; ++x) {
             const seedling_cell *shop = seedling_get_cell(&ground, (seedling_spot){x, 13});

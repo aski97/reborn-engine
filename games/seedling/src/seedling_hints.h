@@ -9,7 +9,7 @@
  * water, the first harvest to sell. Others when an action is refused, the first two times for each
  * reason: they come before the first kind, which wait and are told as soon as there was time to
  * read them; not before a plant dying of thirst, which comes before all but the empty can. One
- * leaves when what it says is done, or after a while.
+ * leaves when what it says is done, or what was missing is there, or after a while.
  *
  *   seedling_hints_update(&hints, &state, &events, dt);   // once per step, after seedling_step
  *
@@ -48,6 +48,7 @@ typedef struct seedling_hints {
     u32           told[SEEDLING_HINT_COUNT]; /* how many times, NONE's is not read */
     seedling_hint shown;
     f32           time; /* seconds it has been there */
+    u32           had;  /* of what is missing, when it came: with more, it is done */
 } seedling_hints;
 
 /*

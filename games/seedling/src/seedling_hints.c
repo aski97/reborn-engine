@@ -52,15 +52,6 @@ static bool hint_any_choice(const seedling_state *state) {
     return kinds > 1;
 }
 
-static bool hint_any_harvest(const seedling_state *state) {
-    for (u32 plant = SEEDLING_PLANT_NONE + 1; plant < SEEDLING_PLANT_COUNT; ++plant) {
-        if (state->harvest[plant] > 0) {
-            return true;
-        }
-    }
-    return false;
-}
-
 /*
  * Whether the garden is as a hint about something new says. From the state and not from an event:
  * one that waited for its turn, or for the game to be opened again, is told only if it still holds.
@@ -74,7 +65,7 @@ static bool hint_holds(seedling_hint hint, const seedling_state *state) {
     case SEEDLING_HINT_DYING:
         return hint_any_plant(state, SEEDLING_CONDITION_DYING);
     case SEEDLING_HINT_HARVEST:
-        return hint_any_harvest(state) && seedling_count_shelved(state) == 0;
+        return seedling_count_plants(state->harvest) > 0 && seedling_count_shelved(state) == 0;
     case SEEDLING_HINT_STALL:
         return !state->stall_open && seedling_count_shelved(state) > 0;
     case SEEDLING_HINT_SALE:
@@ -116,15 +107,36 @@ static seedling_hint hint_of_refusal(seedling_refusal refusal) {
     return SEEDLING_HINT_NONE;
 }
 
+/*
+ * How much there is of what the hint of a refusal says is missing: counted, and not told by an
+ * event, as what is bought in the shop has none. 0 for the others.
+ */
+static u32 hint_count_missing(seedling_hint hint, const seedling_state *state) {
+    u32 count = 0;
+    switch (hint) {
+    case SEEDLING_HINT_TOOL:
+        for (u32 tool = SEEDLING_TOOL_HANDS + 1; tool < SEEDLING_TOOL_COUNT; ++tool) {
+            count += state->tools[tool];
+        }
+        return count;
+    case SEEDLING_HINT_WATER:
+        return state->water;
+    case SEEDLING_HINT_SEEDS:
+        return seedling_count_plants(state->seeds);
+    case SEEDLING_HINT_MONEY: /* enough of it: with a few coins more the lot is still too dear */
+        return state->money >= seedling_lot_price(state) ? 1 : 0;
+    default:
+        return 0;
+    }
+}
+
 /* Whether what happened is what the hint said to do. */
-static bool hint_is_done_by(seedling_hint hint, seedling_event_type event) {
-    switch (event) {
+static bool hint_is_done_by(seedling_hint hint, const seedling_event *event) {
+    switch (event->type) {
     case SEEDLING_EVENT_WATERED: /* one plant is enough, though others are thirsty */
         return hint == SEEDLING_HINT_THIRSTY || hint == SEEDLING_HINT_DYING;
-    case SEEDLING_EVENT_FILLED:
-        return hint == SEEDLING_HINT_WATER;
-    case SEEDLING_EVENT_FOUND:
-        return hint == SEEDLING_HINT_SEEDS;
+    case SEEDLING_EVENT_BUILT:
+        return hint == SEEDLING_HINT_FAR_FROM_WATER && event->building == SEEDLING_BUILDING_WELL;
     default:
         return false;
     }
@@ -136,8 +148,11 @@ static bool hint_is_over(const seedling_hints *hints, const seedling_state *stat
     if (hint_is_new_thing(hint) && !hint_holds(hint, state)) {
         return true;
     }
+    if (hint_count_missing(hint, state) > hints->had) {
+        return true;
+    }
     for (u32 i = 0; i < events->count; ++i) {
-        if (hint_is_done_by(hint, events->items[i].type)) {
+        if (hint_is_done_by(hint, &events->items[i])) {
             return true;
         }
     }
@@ -173,9 +188,10 @@ static seedling_hint hint_find_refused(const seedling_hints *hints, const seedli
     return SEEDLING_HINT_NONE;
 }
 
-static void hint_show(seedling_hints *hints, seedling_hint hint) {
+static void hint_show(seedling_hints *hints, seedling_hint hint, const seedling_state *state) {
     hints->shown = hint;
     hints->time = 0.0f;
+    hints->had = hint_count_missing(hint, state);
 }
 
 void seedling_hints_update(seedling_hints *hints, const seedling_state *state,
@@ -187,12 +203,12 @@ void seedling_hints_update(seedling_hints *hints, const seedling_state *state,
     const bool urgent = fresh == SEEDLING_HINT_DYING && refused != SEEDLING_HINT_WATER &&
                         hints->shown != SEEDLING_HINT_WATER;
     if (urgent && hints->shown != SEEDLING_HINT_DYING) {
-        hint_show(hints, fresh);
+        hint_show(hints, fresh, state);
         return;
     }
     /* Asked for again while it is there, it goes on. */
     if (!urgent && refused != SEEDLING_HINT_NONE && refused != hints->shown) {
-        hint_show(hints, refused);
+        hint_show(hints, refused, state);
         return;
     }
     if (hints->shown != SEEDLING_HINT_NONE) {
@@ -205,7 +221,8 @@ void seedling_hints_update(seedling_hints *hints, const seedling_state *state,
         hints->told[hints->shown] += 1;
         hints->shown = SEEDLING_HINT_NONE;
     }
-    hint_show(hints, hint_find_new(hints, state)); /* again: one may have been told just now */
+    /* Again: one may have been told just now. */
+    hint_show(hints, hint_find_new(hints, state), state);
 }
 
 rb_string seedling_hint_name(seedling_hint hint) {

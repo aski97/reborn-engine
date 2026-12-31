@@ -247,9 +247,9 @@ typedef struct seedling_plant_tuning {
     u32 seed_price;   /* for one, a packet for a cell */
     u32 price;        /* what a customer pays for a piece */
     /*
-     * How often customers ask for it, beside the others': 0 never. They begin with the first
-     * piece gathered, by `wanted_first`, and ask more with each one until `wanted_full_after`;
-     * with that at 0, by `wanted` from the start.
+     * How often customers ask for it, beside the others': 0 not at all. They begin with the
+     * first piece gathered, by `wanted_first`, and ask more with each one until
+     * `wanted_full_after`; with that at 0, by `wanted` from the start.
      */
     u32 wanted;
     u32 wanted_first;
@@ -306,7 +306,7 @@ typedef struct seedling_farmer {
     rb_vec2         position; /* the middle of the feet */
     seedling_facing facing;
     f32             walk_time; /* seconds since the walk began; 0: not moving, or held by a wall */
-    f32             turn_left; /* seconds to wait, turned, before walking */
+    f32             turn_wait; /* seconds left to stand, turned, before walking */
     bool            going;     /* a direction is held and nothing is waited for: turning is free */
 } seedling_farmer;
 
@@ -347,6 +347,7 @@ typedef struct seedling_customer {
     seedling_outcome        outcome; /* once LEAVING */
     u32                     bought;  /* pieces it carries away; fewer than `count` when the shelves
                                         had no more */
+    u32 paid;                        /* coins, for those */
     f32 x;                           /* along the road */
     f32 time;                        /* seconds in this phase */
 } seedling_customer;
@@ -414,6 +415,7 @@ typedef struct seedling_event {
     seedling_spot       spot;
     seedling_plant      plant;    /* NONE where there is none */
     u32                 count;    /* HARVESTED, SOLD: pieces; SPRINKLED: plants */
+    u32                 coins;    /* SOLD: what was paid */
     seedling_obstacle   obstacle; /* CLEARED, and REFUSED if there is one */
     seedling_building   building; /* BUILT, TAKEN */
     seedling_refusal    refusal;  /* REFUSED */
@@ -480,15 +482,16 @@ bool seedling_set_tool(seedling_state *state, seedling_tool tool, u32 level);
 
 /*
  * Whether the cell in front of the farmer is one for the action, even if what it
- * takes is missing: the tool, the seeds, the water, the money, room in the can. Not
- * for a building the farmer does not carry: nobody misses what was never bought.
+ * takes is missing: the tool, the seeds, the water, the money, room in the can, a
+ * plant that is thirsty. Not for a building the farmer does not carry: nobody misses
+ * what was never bought.
  */
 bool seedling_is_place_for(const seedling_state *state, seedling_action action);
 
 /*
- * Why the action would be refused: what is missing for it, the can is full, or the
- * cell to work is not the farmer's. NONE when it can be done, and where there is
- * nothing to tell: soil hoed already, a building with nothing to do.
+ * Why the action would be refused: what is missing for it, the can is full, the plants
+ * there are still wet, or the cell to work is not the farmer's. NONE when it can be done, and where
+ * there is nothing to tell: soil hoed already, a building with nothing to do.
  */
 seedling_refusal seedling_get_refusal(const seedling_state *state, seedling_action action);
 
@@ -529,7 +532,10 @@ seedling_obstacle seedling_front_obstacle(const seedling_state *state);
  */
 u32 seedling_next_tool_level(const seedling_state *state, seedling_obstacle obstacle);
 
-/* How often customers ask for the plant now, beside the others: 0 for one not unlocked. */
+/*
+ * How often customers ask for the plant now, beside the others: 0 for one not unlocked, or of which
+ * nothing was gathered yet when its `wanted_full_after` is not 0.
+ */
 u32 seedling_get_wanted(const seedling_state *state, seedling_plant plant);
 
 /* The cell there; NULL outside the garden. */
@@ -553,6 +559,9 @@ f32 seedling_get_condition_part(const seedling_tuning *tuning, const seedling_ce
 void seedling_set_condition(const seedling_tuning *tuning, seedling_cell *cell,
                             seedling_condition condition, f32 part);
 
+/* All of them, whatever the plant: of the seeds, of the harvest. */
+u32 seedling_count_plants(const u32 counts[SEEDLING_PLANT_COUNT]);
+
 /* The pieces on the stall's shelves, of all kinds. */
 u32 seedling_count_shelved(const seedling_state *state);
 
@@ -571,7 +580,7 @@ u32 seedling_can_width(u32 level);
  * The thirsty plants a watering reaches now, as many as there are doses: the one in front first,
  * then those beside it, along the line across the way the farmer faces. So who walks along a
  * bed with a wide can waters the rows beside it too, none twice. How many are in `out`; 0 when
- * no plant grows in the cell in front, whatever is beside it.
+ * the cell in front has no living plant still to ripen, whatever is beside it.
  */
 u32 seedling_get_watered(const seedling_state *state, seedling_spot out[SEEDLING_MAX_WATERED]);
 

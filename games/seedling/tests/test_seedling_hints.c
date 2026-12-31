@@ -162,6 +162,41 @@ RB_TEST(seedling_hints, a_refusal_is_explained_twice) {
     }
 }
 
+/* Bought or found: with it the hint is of no use. */
+RB_TEST(seedling_hints, what_was_missing_and_is_there_ends_its_hint) {
+    scene *at = scene_start();
+    at->state.tuning.lot_price = 100;
+    at->state.water = 0;
+    at->state.stall_open = true;
+    at->hints.told[SEEDLING_HINT_SALE] = 1;
+    at->hints.told[SEEDLING_HINT_CHOICE] = 1;
+    static const seedling_refusal REASONS[] = {SEEDLING_REFUSAL_TOOL, SEEDLING_REFUSAL_WATER,
+                                               SEEDLING_REFUSAL_SEEDS, SEEDLING_REFUSAL_MONEY};
+    u32 *const missing[] = {&at->state.tools[SEEDLING_TOOL_AXE], &at->state.water,
+                            &at->state.seeds[SEEDLING_PLANT_TULIP], &at->state.money};
+    for (u32 i = 0; i < RB_ARRAY_COUNT(REASONS); ++i) {
+        step_refused(at, REASONS[i]);
+        step(at);
+        RB_EXPECT(at->hints.shown != SEEDLING_HINT_NONE);
+        if (REASONS[i] == SEEDLING_REFUSAL_MONEY) {
+            at->state.money = 99; /* still too dear */
+            step(at);
+            RB_EXPECT(at->hints.shown == SEEDLING_HINT_MONEY);
+        }
+        *missing[i] += 1;
+        step(at);
+        RB_EXPECT(at->hints.shown == SEEDLING_HINT_NONE);
+    }
+    /* A sprinkler built elsewhere brings no water; a well does. */
+    step_refused(at, SEEDLING_REFUSAL_FAR_FROM_WATER);
+    step_with(at, (seedling_event){.type = SEEDLING_EVENT_BUILT,
+                                   .building = SEEDLING_BUILDING_SPRINKLER});
+    RB_EXPECT(at->hints.shown == SEEDLING_HINT_FAR_FROM_WATER);
+    step_with(at,
+              (seedling_event){.type = SEEDLING_EVENT_BUILT, .building = SEEDLING_BUILDING_WELL});
+    RB_EXPECT(at->hints.shown == SEEDLING_HINT_NONE);
+}
+
 RB_TEST(seedling_hints, a_refusal_that_says_it_all_has_none) {
     scene *at = scene_start();
     step_refused(at, SEEDLING_REFUSAL_FULL_CAN);
@@ -220,6 +255,7 @@ RB_TEST(seedling_hints, how_to_choose_comes_with_a_second_kind_of_seeds) {
 /* Without water nothing can be done for the plant. */
 RB_TEST(seedling_hints, the_empty_can_comes_before_a_plant_that_dies) {
     scene *at = scene_start();
+    at->state.water = 0;
     plant(at, 1, SEEDLING_CONDITION_DYING);
     step(at);
     RB_EXPECT(at->hints.shown == SEEDLING_HINT_DYING);
@@ -227,7 +263,8 @@ RB_TEST(seedling_hints, the_empty_can_comes_before_a_plant_that_dies) {
     RB_EXPECT(at->hints.shown == SEEDLING_HINT_WATER);
     RB_EXPECT_EQ_UINT(at->hints.told[SEEDLING_HINT_DYING], 0);
     /* The can filled, the plant is still there to water. */
-    step_with(at, (seedling_event){.type = SEEDLING_EVENT_FILLED});
+    at->state.water = 8;
+    step(at);
     RB_EXPECT_EQ_UINT(at->hints.told[SEEDLING_HINT_WATER], 1);
     RB_EXPECT(at->hints.shown == SEEDLING_HINT_DYING);
 }

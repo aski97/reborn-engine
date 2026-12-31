@@ -524,10 +524,11 @@ The numbers are tuned with a whole game played in a test.
   does its effect at the end: interrupted, it costs nothing and starts again from the beginning. A
   direction pressed after it began interrupts it; one already held does not, and the walk goes on
   when it ends. Space held does the same work again, never another, at each new cell that takes it,
-  so a row is worked without stopping. Where it was just finished it does not, or a plant would drink
-  the whole can; where it was interrupted it does, or a row begun with Space a moment before the
-  direction would miss its first cell. The garden goes on meanwhile: a job that its cell no longer
-  takes (the plant died under the water) ends without effect.
+  so a row is worked without stopping. Where it was just finished it does not, or a plant would be
+  watered again as soon as it thirsts, with nobody asking; where it was interrupted it does, or a
+  row begun with Space a moment before the direction would miss its first cell. The garden goes on
+  meanwhile: a job that its cell no longer takes (the plant died under the water) ends without
+  effect.
 - **A job is seen in the farmer:** the body has two poses for each way, arms raised and blow struck,
   and the tool is a picture of its own in its hands, so a new tool, or a better one, asks for no new
   figure of the farmer. It turns by a quarter, never by less: pixels stay whole. A job is a whole
@@ -570,10 +571,10 @@ The numbers are tuned with a whole game played in a test.
   often each was told is in the save, by name: `"hints": {"keys": 1, "water": 2}`. The rules know
   nothing of them.
 - **Where nothing can be done** Space says why, in the bubble and, as long as it lasts, in the
-  corner: "not your land" (the meadow, the path, the wood), "the can is full", "already watered".
-  Only when asked, or the words would follow every walk in the meadow; the outline stays pale, as
-  orange means that something can be got. Nothing is said of the other buildings. What can be worked
-  is seen first: the land and the lots are dry grass, the meadow green and full of flowers.
+  corner: "not your land" (the meadow, the path, the wood), "no room for more water", "already
+  watered". Only when asked, or the words would follow every walk in the meadow; the outline stays
+  pale, as orange means that something can be got. Nothing is said of the other buildings. What can
+  be worked is seen first: the land and the lots are dry grass, the meadow green and full of flowers.
 - **Time stands still** while the game is paused, the menu, the stall's page or the shop's is open, or
   the game is closed.
 - **The art:** `art/` has the palette, the figures, the letters, the interface and the map as text, a
@@ -587,10 +588,10 @@ The numbers are tuned with a whole game played in a test.
   copy of each prop, in a cell, says which one stands.
 - **What covers what:** the ground and the hoed soil first, then what stands, row by row from the
   far one, the farmer and the customers among them: behind a tree they are covered, in front they
-  cover. Over everything what must always be read: the wild seeds behind a tree, the drops of the
-  thirsty plants, the outline of the cell in front, the bar, the bubbles, the lots' prices. The trees
-  that stay alone in the meadow are pines, never those to chop. The wood is made of single trees, low
-  where it closes the land from below, so that nothing is hidden there.
+  cover. Over everything what must always be read: the drops of the thirsty plants, the outline of
+  the cell in front, the bar, the bubbles, the lots' prices. The trees that stay alone in the meadow
+  are pines, never those to chop. The wood is made of single trees, low where it closes the land
+  from below, so that nothing is hidden there.
 - **The land:** one map in Tiled's format, 64x48, holds the ground, what is solid, the well, the
   stall, the shop, the obstacles and the lots for sale. What stands on each tile of the player's land
   is the game's state, not the map's. The meadow, the well, the stall and the shop are along the
@@ -642,16 +643,18 @@ The numbers are tuned with a whole game played in a test.
   whether the stall is open, a board with what is sold, two posts along the path. Their letters are
   drawn in the art, three pixels wide, not the interface's.
 - **Water** is taken at any cell marked as a well: the pond in lot 3 is one, larger.
-- **The save:** the money, the seeds and the harvest carried, what is on the shelves, whether the
-  stall is open and how large it is, the plants unlocked, the tools, the sprinklers and wells
-  carried, the lots owned by column and row, the character, and every tile worked or cleared with
-  its plant or what is built there, by column and row: `{"x": 30, "y": 20, "hoed": true, "plant":
-  "carrot", "grown": 0.4, "condition": "thirsty", "part": 0.13}`. Not the customers on the road, nor
-  a job half way. What is missing is as in a new garden, and so is what cannot be: a count over the
-  most, a carrot in the wood. A file of a later version of the game is not read, but kept (BF); one
-  that another program holds open is tried again for about a second. The save is written while
-  playing, by the engine's thread, as the disk may take over 100 ms (ADR 0046); preparing it takes
-  about 3 ms with 600 plants.
+- **The save:** the money, the seeds and the harvest carried, the pieces gathered of each plant,
+  what is on the shelves, whether the stall is open and how large it is, the plants unlocked, the
+  tools, the sprinklers and wells carried, the lots owned by column and row, the character, and
+  every tile worked or cleared with its plant or what is built there, by column and row: `{"x": 30,
+  "y": 20, "hoed": true, "plant": "carrot", "grown": 0.4, "condition": "thirsty", "part": 0.13}`.
+  Not the customers on the road, nor a job half way. What is missing is as in a new garden, and so
+  is what cannot be: a count over the most, a carrot in the wood. Only the pieces gathered are not:
+  in a garden from before they were counted, a plant unlocked is asked for as much as it can be, as
+  it was. A file of a later version of the game is not read, but kept (BF); one that another program
+  holds open is tried again for about a second. The save is written while playing, by the engine's
+  thread, as the disk may take over 100 ms (ADR 0046); preparing it takes about 3 ms with 600
+  plants.
 - **The title:** the game's name grows from the soil letter after letter over the garden, where the
   camera goes around, people pass on the road, butterflies fly and clouds cast their shadow. All of
   it goes by the screen's time alone: the rules know nothing of it. It continues the garden
@@ -661,17 +664,19 @@ The numbers are tuned with a whole game played in a test.
   one in the place of a save that cannot be read. A garden the disk refused is in memory alone:
   another is not opened until it is saved, and the page says so; begun again in its own slot, it is
   lost as the scene starts, as nothing else holds it.
-- **The opening scene**, about 18 seconds before a new garden: the stall gray and overgrown, an elder
-  who slows down, looks and goes on, the farmer who comes the other way, pulls the weeds and gives it
-  back its colors, then turns to the land. The stall stays closed: opening it is the player's, the
-  first thing to aim for. The rules stand still, and the farmer ends where they have it, so who skips
-  it, with Space or Esc, plays the same garden. It waits while the window is left, or the garden after
-  it would be played, and saved over the old one, with nobody there. Its steps are a table in the code; how many seeds there
-  are comes from the tuning. Under the title of who has no garden yet the stall is the abandoned one.
-  Its four lines are in the pause too, a page of their own.
+- **The opening scene**, about 18 seconds before a new garden: the stall gray and overgrown, an
+  elder who slows down, looks and goes on, the farmer who comes the other way, pulls the weeds and
+  gives it back its colors, then turns to the land. The stall stays closed: opening it is the
+  player's, the first thing to aim for. The rules stand still, and the farmer ends where they have
+  it, so who skips it, with Space or Esc, plays the same garden. It waits while the window is left,
+  whatever the settings say, or the garden after it would be played, and saved over the old one,
+  with nobody there. Its steps are a table in the code; how many seeds there are comes from the
+  tuning. Under the title of who has no garden yet the stall is the abandoned one. Its four lines
+  are in the pause too, a page of their own.
 - **The pause** opens with Esc, and when the window loses the focus or is minimized: plants would die
-  while nobody looks. The first of the two can be turned off in the settings
-  (`"pause_unfocused": false`): then they may die in sight. A click beside it does not close it: it may be the one that comes back.
+  while nobody looks. The pause for the focus can be turned off in the settings
+  (`"pause_unfocused": false`): then they may die in sight. A click beside it does not close it: it
+  may be the one that comes back.
 - **A garden saved** is told by a disk in a corner, for a moment, once the system has it written; words
   every minute would tire. The pause says it in words: it is where who wants to stop looks.
 - **A save that fails** is told over the garden, and tried again after ten seconds of play instead of

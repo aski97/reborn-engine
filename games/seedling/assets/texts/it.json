@@ -89,7 +89,7 @@
     "shop.price": "{pieces} per {price}",
     "shop.unlock": "sblocca per {price}",
     "shop.about_seeds": "Annaffiata ogni volta che ha sete, matura in {seconds} secondi: ne dà {pieces}, da vendere a {price}.",
-    "shop.about_unlock": "Si paga una volta, poi un seme costa {seed_price}. Annaffiata quando ha sete, in {seconds} secondi ne dà {pieces}, a {price} l'una.",
+    "shop.about_unlock": "Si paga una volta, poi {seed_price} a seme. Annaffiata quando ha sete, in {seconds} secondi ne dà {pieces}, a {price} al pezzo.",
     "shop.about_can": "Ha acqua per {plants} piante, e ne annaffia {cells} affiancate.",
     "shop.about_axe_1": "Abbatte gli alberi. Per i grandi tronchi serve quella forte, in vendita dopo questa.",
     "shop.about_axe_2": "Taglia i grandi tronchi, e gli alberi più in fretta.",
@@ -151,6 +151,6 @@
     "settings.title": "Impostazioni",
     "settings.language": "lingua: italiano",
     "settings.fullscreen": "schermo intero",
-    "settings.unfocused": "pausa se lasci la finestra",
+    "settings.unfocused": "pausa se lascio la finestra",
     "settings.leave": "indietro"
 }

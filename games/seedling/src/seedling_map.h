@@ -18,7 +18,8 @@
  * to its right one, stopping at the last cell of the first `stall`; the rectangles,
  * one or more of each, that mark the cells they touch: `land` (the player's, one only),
  * `lot` (land for sale, closed until it is bought; its fence is not in the map), as large
- * as the land and on the grid that starts from it, `meadow` (where wild seeds appear),
+ * as the land and on the grid that starts from it, `meadow` (where wild seeds appear, but
+ * for the cells a prop hides),
  * `well` (where the can is filled, a pond in a lot too), `stall` (where the harvest is
  * sold) and `shop`.
  */

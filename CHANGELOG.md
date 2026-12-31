@@ -36,6 +36,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   run; `rb_assets_get_infos` tells what is loaded (ADR 0074).
 - App: `rb_app_frame_stats` has `draws` and `batches`, the shapes of the last frame and the draw calls
   they took; in the `stats` command and the sandbox's overlay too (ADR 0072).
+- Math: `rb_rect_overlaps`, whether two rectangles share a part.
 - Math: `rb_damp` and `rb_vec2_damp`, a value that runs after another, the same at any frame rate
   (ADR 0078).
 - Renderer: validation also checks the barriers, the order between what the GPU writes and what it
