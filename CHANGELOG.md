@@ -89,6 +89,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 - Commands: `window.fullscreen [on|off]`, whether the main window is fullscreen, and its size.
 - Commands: `window.size [<width> <height>]`, the main window's size in pixels, to see a game in a
   small window or in a narrow one (ADR 0096).
+- Commands: `wait <steps>` from a connection too, 1800 at most: it replies when it is over, so a key can
+  be held for a time while the game goes on (ADR 0097).
 - Commands: `assets.list`, the game's files loaded, fonts too: path, kind, filter of an image, bytes,
   times asked for.
 - Docs: an API reference made from the public headers with Doxygen (`scripts/api-docs.sh`), published
@@ -241,6 +243,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 - Build: `scripts/setup.ps1` stops before installing anything when Windows 11's Smart App Control is
   on, which would block the linker and the programs built; when the final check fails, it points to
   Clang's error instead of always blaming the Windows SDK.
+- Commands: `screen.capture` from a connection no longer stops the game while the file is written: it
+  replies once it is there. At 1600x900 one frame is lost, no longer five (ADR 0098).
 - JSON: numbers with decimals are written faster, the text the same but for the tiniest, below
   1.2e-38: a file full of them takes about 60% of the time.
 - App: a game's log is no longer overwritten at each start: those of the 5 runs before are kept, a

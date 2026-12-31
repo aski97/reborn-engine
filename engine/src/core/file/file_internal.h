@@ -54,6 +54,12 @@ bool rb_file_set_saves_dir(rb_string folder);
 rb_string rb_file_prepare_path(rb_file_root root, rb_string path, char *out);
 
 /*
+ * `path` under `root` into `out` (RB_FILE_PATH_MAX bytes), as rb_file_write_now
+ * takes it. None (logged) when it cannot be built or leaves no room for ".tmp".
+ */
+rb_string rb_file_write_path(rb_file_root root, rb_string path, char *out);
+
+/*
  * rb_file_write once the path is known: `path` as the system takes it, with
  * room for ".tmp" below RB_FILE_PATH_MAX. `create_folders`: those missing on it
  * are created. False (logged) as rb_file_write. From any thread, one at a time

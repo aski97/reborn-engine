@@ -257,8 +257,10 @@ Seedling's shop and a settings page in each game
 - [ ] An API reference generated from the headers, published by the CI (ADR 0095)
   - [x] The pages, made by `scripts/api-docs.sh` and by the CI
   - [ ] Published: Pages turned on in the repository, the first push, a link in the README
-- [ ] A game played at its own pace by who drives it: `wait` from a connection too, not only from a
-      script; the guide says when to play so and when a step at a time
+- [x] A game played at its own pace by who drives it, while somebody watches
+  - [x] `wait` from a connection too, not only from a script (ADR 0097)
+  - [x] Captures that do not stop the game, written by a thread (ADR 0098)
+  - [x] The guide says when to play so and when a step at a time
 - [x] A command for the window's size, `window.size` (ADR 0096): a narrow or small window was tried by
       hand
 
@@ -930,8 +932,8 @@ capture are in v0.2.0 (driving Blink from an agent); these build on them.
   - [x] Comparison with a tolerance, since drivers may round differently
   - [x] A session of the sandbox too, for the engine's parts no game uses (ADR 0055)
 - [ ] Faster captures, if agents take many: the PNG filter choice and DEFLATE are about 0.1 s for a
-      1600x900 frame in release, up to 1 s in debug, on the main thread (`screen-capture.md`)
-  - [ ] Encoding on a thread
+      1600x900 frame in release, up to 1 s in debug (`screen-capture.md`)
+  - [x] Encoding on a thread, from a connection (v0.5.0)
   - [ ] Dynamic Huffman codes, if file sizes matter
 
 ### Testing

@@ -1,6 +1,8 @@
 # 0033 — Threads, atomics and logging from other threads
 
 - **Status:** Accepted
+- **Changed by:** [0098](0098-captures-written-by-a-thread.md) (thread safety: the engine's own threads
+  allocate from the heap, its counters atomic)
 - **Date:** 2026-11-29
 
 ## Context

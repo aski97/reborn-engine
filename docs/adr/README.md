@@ -167,6 +167,8 @@ names and paths included: how things are today is in the [feature pages](../feat
 | 0023 | [Input injection](0023-input-injection.md) | Accepted |
 | 0024 | [Screen capture and PNG writing](0024-screen-capture-and-png.md) | Accepted |
 | 0064 | [A command's reply is written with the JSON writer, and its lists are arrays](0064-replies-written-in-json.md) | Accepted |
+| 0097 | [Waiting from a connection: a game driven at its own pace](0097-waiting-from-a-connection.md) | Accepted |
+| 0098 | [Captures written by a thread while the game goes on](0098-captures-written-by-a-thread.md) | Accepted |
 
 ## Games and sandbox, in common
 

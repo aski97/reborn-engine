@@ -386,6 +386,17 @@ rb_string rb_file_prepare_path(rb_file_root root, rb_string path, char *out) {
     return full;
 }
 
+rb_string rb_file_write_path(rb_file_root root, rb_string path, char *out) {
+    RB_ASSERT(path.data != NULL && out != NULL);
+    rb_string full = file_full_path(root, path, out);
+    if (full.data != NULL && full.length + strlen(FILE_TEMP_SUFFIX) >= RB_FILE_PATH_MAX) {
+        RB_LOG_ERROR("File \"%s" FILE_TEMP_SUFFIX "\": the path is longer than %u bytes", out,
+                     RB_FILE_PATH_MAX - 1);
+        return RB_STRING_NONE;
+    }
+    return full;
+}
+
 bool rb_file_write_now(const char *path, const void *bytes, usize size, bool create_folders) {
     RB_ASSERT(path != NULL && (bytes != NULL || size == 0));
     char temp[RB_FILE_PATH_MAX];
@@ -438,13 +449,8 @@ bool rb_file_write(rb_string path, const void *bytes, usize size, const rb_file_
     rb_file_write_desc filled = desc != NULL ? *desc : (rb_file_write_desc){0};
     char               data[RB_FILE_PATH_MAX];
     /* Here, not on the writer's thread: a path that is wrong is the caller's to know. */
-    rb_string full = file_full_path(filled.root, path, data);
+    rb_string full = rb_file_write_path(filled.root, path, data);
     if (full.data == NULL) {
-        return false;
-    }
-    if (full.length + strlen(FILE_TEMP_SUFFIX) >= RB_FILE_PATH_MAX) {
-        RB_LOG_ERROR("File \"%s" FILE_TEMP_SUFFIX "\": the path is longer than %u bytes", data,
-                     RB_FILE_PATH_MAX - 1);
         return false;
     }
     /* The saves' folders are the engine's to make; the user's must exist. */

@@ -191,3 +191,25 @@ RB_TEST(command_server, a_port_in_use_fails) {
     RB_EXPECT(!rb_command_server_start(&second, f.server.port));
     fixture_stop(&f);
 }
+
+/* While a line waits for its answer: those after it are kept, and a client that leaves is seen. */
+RB_TEST(command_server, a_poll_keeps_the_lines_and_tells_who_left) {
+    server_fixture f;
+    RB_REQUIRE(fixture_start(&f));
+    rb_string line = RB_STRING_NONE;
+    RB_EXPECT(!rb_command_server_poll(&f.server)); /* nobody accepted yet */
+    RB_REQUIRE(client_send(&f, "wait 5\n"));
+    RB_REQUIRE_EQ_INT(server_wait_line(&f, &line), RB_COMMAND_SERVER_NEXT_LINE);
+    RB_REQUIRE(client_send(&f, "status\n"));
+    RB_REQUIRE(rb_os_socket_wait_readable(f.server.client, TEST_WAIT_MS));
+    RB_EXPECT(rb_command_server_poll(&f.server));
+    RB_REQUIRE_EQ_INT(rb_command_server_next_line(&f.server, &line), RB_COMMAND_SERVER_NEXT_LINE);
+    RB_EXPECT_EQ_STR(line, "status");
+
+    rb_os_socket_close(f.client);
+    RB_REQUIRE(rb_os_socket_wait_readable(f.server.client, TEST_WAIT_MS));
+    RB_EXPECT(!rb_command_server_poll(&f.server));
+    RB_EXPECT(f.server.client == RB_OS_SOCKET_INVALID);
+    f.client = RB_OS_SOCKET_INVALID;
+    fixture_stop(&f);
+}

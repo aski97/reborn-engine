@@ -47,12 +47,23 @@ rb_command_split_result rb_command_split(rb_string line, char *buffer, rb_string
  * ========================================================================== */
 
 struct rb_command_reply {
+    u64            id;
     rb_string      command; /* name, for the argument helpers' messages */
     rb_json_writer result;  /* the "result" object, opened and closed by the engine */
     char           result_data[RB_COMMAND_REPLY_MAX];
     bool           failed;
+    bool           deferred; /* the handler answers later */
     char           error[RB_COMMAND_ERROR_MAX];
 };
+
+/* What the answer to a line needs once other lines have run: a copy, not views. */
+typedef struct rb_command_deferred {
+    bool      waiting;
+    u64       id;
+    rb_string from;
+    char      line[RB_COMMAND_LINE_MAX];
+    usize     line_length;
+} rb_command_deferred;
 
 /* Large (two reply buffers): from an arena, not on the stack. */
 typedef struct rb_commands {
@@ -64,6 +75,7 @@ typedef struct rb_commands {
     char             words_data[RB_COMMAND_LINE_MAX]; /* the words of the line that runs */
     char             out[RB_COMMAND_REPLY_MAX];
     usize            out_length;
+    rb_command_deferred deferred;
 } rb_commands;
 
 /*
@@ -98,8 +110,9 @@ const rb_command_desc *rb_commands_find(const rb_commands *commands, rb_string n
 /*
  * Runs one line: split, find, check the argument count, call. Returns the
  * reply, one JSON line ending in '\n', in commands->out; none for an empty
- * line or a comment, which gets no reply and no id. `from` is "socket" or
- * "script:<n>". Logged: the line at DEBUG, a failure at WARN.
+ * line or a comment, which gets no reply and no id, and for a line answered
+ * later (rb_command_reply_defer). `from` is "socket" or "script:<n>". Logged:
+ * the line at DEBUG, a failure at WARN.
  */
 rb_string rb_commands_run(rb_commands *commands, rb_string line, rb_string from, void *state,
                           rb_app *app);
@@ -110,6 +123,35 @@ rb_string rb_commands_run(rb_commands *commands, rb_string line, rb_string from,
  * any other.
  */
 rb_string rb_commands_reject_long_line(rb_commands *commands, rb_string from);
+
+/* ============================================================================
+ * Replies that come later
+ *
+ * For a command that ends some frames after its line. One at a time: whoever
+ * reads the lines runs no other of the same source until it is answered; those
+ * of another source run meanwhile.
+ *
+ *   rb_command_reply_defer(reply);                          // in the handler
+ *
+ *   rb_command_reply *reply = rb_commands_deferred_begin(commands);   // frames later
+ *   rb_json_write_u64(rb_command_reply_get_json(reply), RB_STRING("step"), step);
+ *   send(rb_commands_deferred_end(commands));
+ * ========================================================================== */
+
+/*
+ * In a handler, instead of filling in the reply. The `from` its line was run
+ * with must last until the answer.
+ */
+void rb_command_reply_defer(rb_command_reply *reply);
+
+/* The reply to the line that waits, to fill in before any other line runs: they share it. */
+rb_command_reply *rb_commands_deferred_begin(rb_commands *commands);
+
+/* It, as rb_commands_run would have returned it. */
+rb_string rb_commands_deferred_end(rb_commands *commands);
+
+/* Nobody is there to be answered any more. */
+void rb_commands_deferred_drop(rb_commands *commands);
 
 /* ============================================================================
  * Script (--script)

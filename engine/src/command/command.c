@@ -191,11 +191,13 @@ const rb_command_desc *rb_commands_find(const rb_commands *commands, rb_string n
  * Reply
  * ========================================================================== */
 
-static void reply_reset(rb_command_reply *reply, rb_string command) {
+static void reply_reset(rb_command_reply *reply, u64 id, rb_string command) {
+    reply->id = id;
     reply->command = command;
     rb_json_writer_init(&reply->result, reply->result_data, sizeof(reply->result_data), false);
     rb_json_write_object_begin(&reply->result, RB_STRING_NONE);
     reply->failed = false;
+    reply->deferred = false;
     reply->error[0] = '\0';
 }
 
@@ -367,7 +369,7 @@ static bool run_format(rb_commands *commands, rb_string line, rb_string from) {
     rb_text_writer    w;
     rb_text_writer_init(&w, commands->out, sizeof(commands->out));
     /* id and ok first, always in this order: clients check the outcome without parsing JSON. */
-    rb_text_writer_fmt(&w, "{\"id\":%" PRIu64 ",\"ok\":%s,\"from\":", commands->last_id,
+    rb_text_writer_fmt(&w, "{\"id\":%" PRIu64 ",\"ok\":%s,\"from\":", reply->id,
                        reply->failed ? "false" : "true");
     rb_text_writer_json_string(&w, from, false);
     rb_text_writer_str(&w, RB_STRING(",\"line\":"));
@@ -395,12 +397,12 @@ static rb_string run_finish(rb_commands *commands, rb_string line, rb_string fro
                    RB_STRING_ARG(reply->command));
     }
     if (!run_format(commands, line, from)) {
-        reply_reset(reply, reply->command);
+        reply_reset(reply, reply->id, reply->command);
         reply_fail(reply, "reply longer than %u bytes", RB_COMMAND_REPLY_MAX);
         run_format(commands, line, from);
     }
     if (reply->failed) {
-        RB_LOG_WARN("Command %" PRIu64 " failed: %s", commands->last_id, reply->error);
+        RB_LOG_WARN("Command %" PRIu64 " failed: %s", reply->id, reply->error);
     }
     return (rb_string){commands->out, commands->out_length};
 }
@@ -424,7 +426,7 @@ rb_string rb_commands_run(rb_commands *commands, rb_string line, rb_string from,
     ++commands->last_id;
     RB_LOG_DEBUG("Command %" PRIu64 " from " RB_STRING_FMT ": " RB_STRING_FMT, commands->last_id,
                  RB_STRING_ARG(from), RB_STRING_ARG(line));
-    reply_reset(reply, count > 0 ? words[0] : RB_STRING(""));
+    reply_reset(reply, commands->last_id, count > 0 ? words[0] : RB_STRING(""));
     if (split == RB_COMMAND_SPLIT_UNTERMINATED_QUOTE) {
         reply_fail(reply, "a quote is not closed");
     } else if (split == RB_COMMAND_SPLIT_TOO_MANY_WORDS) {
@@ -432,13 +434,53 @@ rb_string rb_commands_run(rb_commands *commands, rb_string line, rb_string from,
     } else {
         run_check_and_call(commands, words, count, state, app);
     }
+    /* A handler that failed after deferring has its answer now. */
+    if (reply->deferred && !reply->failed) {
+        rb_command_deferred *deferred = &commands->deferred;
+        RB_ASSERT_MSG(!deferred->waiting, "two lines wait for their answer");
+        deferred->waiting = true;
+        deferred->id = reply->id;
+        deferred->from = from;
+        memcpy(deferred->line, line.data, line.length);
+        deferred->line_length = line.length;
+        return RB_STRING_NONE;
+    }
     return run_finish(commands, line, from);
 }
 
 rb_string rb_commands_reject_long_line(rb_commands *commands, rb_string from) {
     RB_ASSERT(commands != NULL && from.data != NULL);
     ++commands->last_id;
-    reply_reset(&commands->reply, RB_STRING(""));
+    reply_reset(&commands->reply, commands->last_id, RB_STRING(""));
     reply_fail(&commands->reply, "line longer than %u bytes", RB_COMMAND_LINE_MAX);
     return run_finish(commands, RB_STRING("(line too long)"), from);
+}
+
+/* ============================================================================
+ * Replies that come later
+ * ========================================================================== */
+
+void rb_command_reply_defer(rb_command_reply *reply) {
+    RB_ASSERT(reply != NULL);
+    reply->deferred = true;
+}
+
+rb_command_reply *rb_commands_deferred_begin(rb_commands *commands) {
+    RB_ASSERT(commands != NULL && commands->deferred.waiting);
+    /* The words are gone with their line, and only the arguments' messages need the name. */
+    reply_reset(&commands->reply, commands->deferred.id, RB_STRING(""));
+    return &commands->reply;
+}
+
+rb_string rb_commands_deferred_end(rb_commands *commands) {
+    RB_ASSERT(commands != NULL && commands->deferred.waiting);
+    const rb_command_deferred *deferred = &commands->deferred;
+    RB_ASSERT(commands->reply.id == deferred->id);
+    commands->deferred.waiting = false;
+    return run_finish(commands, (rb_string){deferred->line, deferred->line_length}, deferred->from);
+}
+
+void rb_commands_deferred_drop(rb_commands *commands) {
+    RB_ASSERT(commands != NULL);
+    commands->deferred.waiting = false;
 }

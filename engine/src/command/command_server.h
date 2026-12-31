@@ -54,6 +54,13 @@ typedef enum rb_command_server_next {
  */
 rb_command_server_next rb_command_server_next_line(rb_command_server *server, rb_string *line);
 
+/*
+ * While a line waits for its answer, instead of the next one: takes in what
+ * arrived, for later, and tells whether the client is still there. One that
+ * left is disconnected, and its lines not yet run are lost with it.
+ */
+bool rb_command_server_poll(rb_command_server *server);
+
 /* Sends a reply to the current client; one that does not read is disconnected. */
 void rb_command_server_reply(rb_command_server *server, rb_string reply);
 

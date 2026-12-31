@@ -12,6 +12,7 @@
 
 #include <reborn/core/log.h>
 #include <reborn/core/memory.h>
+#include <reborn/core/thread.h>
 
 #include <stdio.h>
 
@@ -62,6 +63,32 @@ RB_TEST(memory_tracking, alloc_and_free_are_counted_under_their_tag) {
     RB_EXPECT_EQ_UINT(game.free_count, 1);
     rb_free(heap, b, 28, 4, RB_MEMORY_TAG_GAME);
     RB_EXPECT_EQ_UINT(rb_memory_get_stats(RB_MEMORY_TAG_GAME).live_blocks, 0);
+}
+
+#define COUNTED_ROUNDS 20000u
+
+static void allocate_many_times(void *user) {
+    (void)user;
+    for (u32 i = 0; i < COUNTED_ROUNDS; ++i) {
+        void *block = rb_alloc_uninit(rb_heap_allocator(), 16, 8, RB_MEMORY_TAG_GAME);
+        rb_free(rb_heap_allocator(), block, 16, 8, RB_MEMORY_TAG_GAME);
+    }
+}
+
+/* The engine's threads allocate from the heap too: no count is lost between two of them. */
+RB_TEST(memory_tracking, two_threads_are_both_counted) {
+    rb_memory_stats_reset();
+    rb_thread *thread = rb_thread_start(
+        &(rb_thread_desc){.name = RB_STRING("allocates"), .fn = allocate_many_times});
+    RB_REQUIRE(thread != NULL);
+    allocate_many_times(NULL);
+    rb_thread_join(thread);
+    rb_memory_stats game = rb_memory_get_stats(RB_MEMORY_TAG_GAME);
+    RB_EXPECT_EQ_UINT(game.alloc_count, 2 * COUNTED_ROUNDS);
+    RB_EXPECT_EQ_UINT(game.free_count, 2 * COUNTED_ROUNDS);
+    RB_EXPECT_EQ_UINT(game.live_bytes, 0);
+    RB_EXPECT_EQ_UINT(game.live_blocks, 0);
+    RB_EXPECT(game.peak_bytes == 16 || game.peak_bytes == 32);
 }
 
 RB_TEST(memory_tracking, array_counts_its_total_size) {

@@ -20,6 +20,12 @@
 /* step's upper bound: about half an hour of game at 60 steps per second, in one frame. */
 #define APP_MAX_STEPS_PER_COMMAND 100000u
 
+/*
+ * wait's from a connection: 30 seconds at 60 steps per second, half of what
+ * reborn-cmd waits for a reply, for a game that runs slower.
+ */
+#define APP_MAX_WAIT_STEPS 1800u
+
 /* ============================================================================
  * Command line
  * ========================================================================== */
@@ -194,16 +200,24 @@ static void cmd_quit(void *state, rb_app *app, const rb_command_args *args,
 static void cmd_wait(void *state, rb_app *app, const rb_command_args *args,
                      rb_command_reply *reply) {
     (void)state;
-    if (!app->running_script) {
-        rb_command_reply_error(reply, "wait works only in scripts");
-        return;
-    }
     u32 steps;
     if (!rb_command_arg_u32(args, 0, &steps, reply)) {
         return;
     }
     if (app->paused && steps > 0) {
         rb_command_reply_error(reply, "paused: the wait would never end (resume first, or step)");
+        return;
+    }
+    if (!app->running_script) {
+        if (steps > APP_MAX_WAIT_STEPS) {
+            rb_command_reply_error(reply, "at most %u steps from a connection: wait again for more",
+                                   APP_MAX_WAIT_STEPS);
+            return;
+        }
+        /* Answered when it is over (app_answer_connection), at once for 0. */
+        app->connection_wait_until = app->step_count + steps;
+        app->connection_waiting = true;
+        rb_command_reply_defer(reply);
         return;
     }
     app->script_wait_until = app->step_count + steps;
@@ -224,7 +238,9 @@ static const rb_command_desc APP_COMMANDS[] = {
      0, 1, cmd_step},
     {RB_STRING("quit"), RB_STRING_NONE, RB_STRING("end the run"), 0, 0, cmd_quit},
     {RB_STRING("wait"), RB_STRING("<steps>"),
-     RB_STRING("scripts only: run the next line after this many steps"), 1, 1, cmd_wait},
+     RB_STRING("the next line after this many steps; from a connection it replies then, 1800 at "
+               "most"),
+     1, 1, cmd_wait},
 };
 
 /* ============================================================================
@@ -272,6 +288,7 @@ bool rb_app_commands_start(rb_app *app, const rb_app_options *options) {
 
 void rb_app_commands_stop(rb_app *app) {
     RB_ASSERT(app != NULL);
+    rb_app_capture_drop(app);
     if (app->listening) {
         rb_command_server_stop(&app->server);
         app->listening = false;
@@ -327,8 +344,41 @@ static void app_run_script(rb_app *app) {
     }
 }
 
+/* The connection's last line, if it was to be answered later. False: not yet. */
+static bool app_answer_connection(rb_app *app) {
+    if (app->capture != NULL) {
+        if (!rb_app_capture_is_over(app)) {
+            return false;
+        }
+        rb_app_capture_finish(app, rb_commands_deferred_begin(app->commands));
+    } else if (app->connection_waiting) {
+        /* A wait may last long: the next client must not wait for one that has left. */
+        if (!rb_command_server_poll(&app->server)) {
+            app->connection_waiting = false;
+            rb_commands_deferred_drop(app->commands);
+            return true;
+        }
+        bool over = app->step_count >= app->connection_wait_until;
+        if (!over && !app->paused) {
+            return false;
+        }
+        app->connection_waiting = false;
+        rb_command_reply *reply = rb_commands_deferred_begin(app->commands);
+        if (over) {
+            rb_json_write_u64(rb_command_reply_get_json(reply), RB_STRING("step"), app->step_count);
+        } else {
+            rb_command_reply_error(reply, "paused at step %" PRIu64 ", %" PRIu64 " before the end",
+                                   app->step_count, app->connection_wait_until - app->step_count);
+        }
+    } else {
+        return true;
+    }
+    rb_command_server_reply(&app->server, rb_commands_deferred_end(app->commands));
+    return true;
+}
+
 static void app_run_server(rb_app *app) {
-    for (;;) {
+    while (app_answer_connection(app)) {
         rb_string              line = RB_STRING_NONE;
         rb_command_server_next next = rb_command_server_next_line(&app->server, &line);
         if (next == RB_COMMAND_SERVER_NEXT_NONE) {

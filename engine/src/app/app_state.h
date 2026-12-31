@@ -26,6 +26,9 @@ typedef enum rb_app_quit_reason {
     RB_APP_QUIT_REASON_COMMAND,        /* the quit command */
 } rb_app_quit_reason;
 
+/* A screen.capture whose file a thread is writing (app_screen.c). */
+typedef struct rb_app_capture rb_app_capture;
+
 struct rb_app {
     const rb_app_callbacks *callbacks;
     void                   *state;
@@ -55,6 +58,13 @@ struct rb_app {
     bool              script_waiting;
     u64               script_wait_until; /* the step count that ends the wait */
     bool              running_script;    /* the command running came from the script */
+    /*
+     * What the connection's last line is answered after, one or the other: its
+     * next lines wait for it (rb_command_reply_defer).
+     */
+    bool            connection_waiting;
+    u64             connection_wait_until; /* the step count that ends the wait */
+    rb_app_capture *capture;               /* NULL: none */
 
     rb_input_queue input_queue;
 
@@ -97,6 +107,15 @@ void rb_app_commands_add(rb_app *app, const rb_command_desc *descs, u32 count);
 
 /* The screen.* commands (app_screen.c), into the registry. */
 void rb_app_screen_commands_add(rb_app *app);
+
+/* Whether the file of `app->capture` is written, or has failed. */
+bool rb_app_capture_is_over(const rb_app *app);
+
+/* The answer to its line; the capture is then freed. Waits for the file if it is not over. */
+void rb_app_capture_finish(rb_app *app, rb_command_reply *reply);
+
+/* At the end of the run: waits for the file, with nobody to answer. NULL is fine. */
+void rb_app_capture_drop(rb_app *app);
 
 /* stats, memory.stats, thread.stats (app_stats.c), into the registry. */
 void rb_app_stats_commands_add(rb_app *app);

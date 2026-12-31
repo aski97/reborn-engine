@@ -118,6 +118,30 @@ rb_command_server_next rb_command_server_next_line(rb_command_server *server, rb
     }
 }
 
+bool rb_command_server_poll(rb_command_server *server) {
+    RB_ASSERT(server != NULL);
+    if (server->client == RB_OS_SOCKET_INVALID) {
+        return false;
+    }
+    /* Once full nothing more is read until the answer: a client that leaves is then not noticed. */
+    while (server->input_length < sizeof(server->input)) {
+        usize               received = 0;
+        rb_os_socket_result result =
+            rb_os_socket_receive(server->client, server->input + server->input_length,
+                                 sizeof(server->input) - server->input_length, &received);
+        if (result == RB_OS_SOCKET_NO_DATA) {
+            return true;
+        }
+        if (result != RB_OS_SOCKET_OK) {
+            RB_LOG_DEBUG("Commands: client disconnected before its answer");
+            server_disconnect(server);
+            return false;
+        }
+        server->input_length += received;
+    }
+    return true;
+}
+
 void rb_command_server_reply(rb_command_server *server, rb_string reply) {
     RB_ASSERT(server != NULL && reply.data != NULL);
     if (server->client == RB_OS_SOCKET_INVALID) {

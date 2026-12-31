@@ -117,7 +117,10 @@ A game without letters of its own, or without languages, skips the row: the orde
   at a narrow one too (`window.size 640 720`; sizes in the interface follow the height alone), and at
   the longest language.
 - **The feel**, which steps and pictures do not show: how long a hand waits, whether the same key
-  pressed twice does harm. Count the presses that the commonest action takes.
+  pressed twice does harm. Count the presses that the commonest action takes. Play it as it runs,
+  **never paused**: hold, wait, let go, look (`input.key right down`, `wait 40`, `input.key right up`,
+  `screen.capture now.png`). The game goes on while you think, as for a player. Not for a test: no two
+  such games are the same, `pause` and `step` are.
 - **The balance, by a game played whole in a test:** a simple player on the rules alone, with the real
   numbers, that logs when it gains what. It says how long the game is, where the player waits, what is
   never worth buying. The limits it checks are wide: it fails when the game breaks, not when it is

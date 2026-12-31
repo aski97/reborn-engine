@@ -230,6 +230,17 @@ static void cmd_fail_inside(void *state, rb_app *app, const rb_command_args *arg
     rb_command_reply_error(reply, "halfway");
 }
 
+/* Answers later, unless it has "fail" for an argument: it then fails at once. */
+static void cmd_later(void *state, rb_app *app, const rb_command_args *args,
+                      rb_command_reply *reply) {
+    (void)state;
+    (void)app;
+    rb_command_reply_defer(reply);
+    if (args->count == 1) {
+        rb_command_reply_error(reply, "at once");
+    }
+}
+
 /* Large: static, like the arena the app takes it from. */
 static rb_commands g_commands;
 
@@ -276,6 +287,12 @@ static void setup(void) {
                                                  .min_args = 1,
                                                  .max_args = 1,
                                                  .fn = cmd_pick},
+                              false));
+    RB_EXPECT(rb_commands_add(&g_commands,
+                              &(rb_command_desc){.name = RB_STRING("later"),
+                                                 .usage = RB_STRING("[fail]"),
+                                                 .max_args = 1,
+                                                 .fn = cmd_later},
                               false));
 }
 
@@ -526,4 +543,43 @@ RB_TEST(command_run, a_line_too_long_is_not_run) {
     /* Exactly the limit is fine. */
     line[RB_COMMAND_LINE_MAX] = '\0';
     RB_EXPECT(rb_test_contains(run(line), "\"ok\":true"));
+}
+
+/* ============================================================================
+ * Replies that come later
+ * ========================================================================== */
+
+/* The answer has the id and the line it is for, whatever ran in the meantime. */
+RB_TEST(command_deferred, the_answer_is_to_its_own_line) {
+    setup();
+    g_commands.last_id = 0;
+    RB_EXPECT(run("later # and why").data == NULL);
+    RB_EXPECT(rb_test_contains(run("record a b"), "{\"id\":2,\"ok\":true"));
+
+    rb_command_reply *reply = rb_commands_deferred_begin(&g_commands);
+    rb_json_write_u64(rb_command_reply_get_json(reply), RB_STRING("n"), 7);
+    RB_EXPECT_EQ_STR(rb_commands_deferred_end(&g_commands),
+                     "{\"id\":1,\"ok\":true,\"from\":\"test\",\"line\":\"later # and why\","
+                     "\"result\":{\"n\":7}}\n");
+
+    /* Answered: another can wait, and may fail. */
+    RB_EXPECT(run("later").data == NULL);
+    rb_command_reply_error(rb_commands_deferred_begin(&g_commands), "too late");
+    RB_EXPECT(rb_test_contains(rb_commands_deferred_end(&g_commands),
+                               "{\"id\":3,\"ok\":false,\"from\":\"test\",\"line\":\"later\","
+                               "\"error\":\"too late\"}"));
+}
+
+RB_TEST(command_deferred, an_error_at_once_is_the_answer) {
+    setup();
+    RB_EXPECT(rb_test_contains(run("later fail"), "\"error\":\"at once\""));
+    RB_EXPECT(!g_commands.deferred.waiting);
+}
+
+RB_TEST(command_deferred, one_dropped_leaves_room_for_another) {
+    setup();
+    RB_EXPECT(run("later").data == NULL);
+    rb_commands_deferred_drop(&g_commands);
+    RB_EXPECT(run("later").data == NULL);
+    rb_commands_deferred_drop(&g_commands);
 }

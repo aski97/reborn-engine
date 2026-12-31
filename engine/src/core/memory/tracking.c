@@ -12,14 +12,25 @@
 #include <reborn/core/assert.h>
 #include <reborn/core/log.h>
 
+#include <stdatomic.h>
 #include <stdio.h>
+
+/* rb_memory_stats, a field at a time. */
+typedef struct memory_counters {
+    atomic_size_t live_bytes;
+    atomic_size_t peak_bytes;
+    atomic_size_t live_blocks;
+    _Atomic(u64)  alloc_count;
+    _Atomic(u64)  free_count;
+} memory_counters;
 
 /*
  * Global, like the logger: every allocator value, whatever its source, counts
- * into the same table. Main thread only, as the allocators: the counters are
- * not atomic, and two threads counting at once would lose some.
+ * into the same table. Atomic because the engine's own threads take memory from
+ * the heap too (a capture being encoded). Relaxed: each is a count of its own,
+ * and nothing else is read on the strength of it.
  */
-static rb_memory_stats g_memory_stats[RB_MEMORY_TAG_COUNT];
+static memory_counters g_memory_counters[RB_MEMORY_TAG_COUNT];
 
 static const rb_string MEMORY_TAG_NAMES[RB_MEMORY_TAG_COUNT] = {
     [RB_MEMORY_TAG_GENERAL] = RB_STRING("general"),
@@ -55,17 +66,28 @@ rb_string rb_memory_tag_name(rb_memory_tag tag) {
 
 rb_memory_stats rb_memory_get_stats(rb_memory_tag tag) {
     RB_ASSERT(memory_tag_is_valid(tag));
-    return g_memory_stats[tag];
+    memory_counters *counters = &g_memory_counters[tag];
+    return (rb_memory_stats){
+        .live_bytes = atomic_load_explicit(&counters->live_bytes, memory_order_relaxed),
+        .peak_bytes = atomic_load_explicit(&counters->peak_bytes, memory_order_relaxed),
+        .live_blocks = atomic_load_explicit(&counters->live_blocks, memory_order_relaxed),
+        .alloc_count = atomic_load_explicit(&counters->alloc_count, memory_order_relaxed),
+        .free_count = atomic_load_explicit(&counters->free_count, memory_order_relaxed),
+    };
 }
 
 /* ============================================================================
  * Counting
  * ========================================================================== */
 
-static void memory_add_bytes(rb_memory_stats *stats, usize size) {
-    stats->live_bytes += size;
-    if (stats->live_bytes > stats->peak_bytes) {
-        stats->peak_bytes = stats->live_bytes;
+static void memory_add_bytes(memory_counters *counters, usize size) {
+    usize live =
+        atomic_fetch_add_explicit(&counters->live_bytes, size, memory_order_relaxed) + size;
+    usize peak = atomic_load_explicit(&counters->peak_bytes, memory_order_relaxed);
+    /* A failed exchange reloads `peak`: another thread's may be higher already. */
+    while (live > peak &&
+           !atomic_compare_exchange_weak_explicit(&counters->peak_bytes, &peak, live,
+                                                  memory_order_relaxed, memory_order_relaxed)) {
     }
 }
 
@@ -73,40 +95,48 @@ static void memory_add_bytes(rb_memory_stats *stats, usize size) {
  * A tag giving back more than it holds can only come from a wrong size or tag
  * passed back: the unsigned counters would wrap to huge values instead.
  */
-static void memory_remove_bytes(rb_memory_tag tag, rb_memory_stats *stats, usize size) {
-    RB_ASSERT_MSG(size <= stats->live_bytes, RB_STRING_FMT " frees %zu bytes, only %zu allocated",
-                  RB_STRING_ARG(rb_memory_tag_name(tag)), size, stats->live_bytes);
-    stats->live_bytes -= size;
+static void memory_remove_bytes(rb_memory_tag tag, memory_counters *counters, usize size) {
+    usize live = atomic_fetch_sub_explicit(&counters->live_bytes, size, memory_order_relaxed);
+    RB_ASSERT_MSG(size <= live, RB_STRING_FMT " frees %zu bytes, only %zu allocated",
+                  RB_STRING_ARG(rb_memory_tag_name(tag)), size, live);
+    (void)tag;
+    (void)live;
 }
 
 void rb_memory_track_alloc(rb_memory_tag tag, usize size) {
-    rb_memory_stats *stats = &g_memory_stats[tag];
-    memory_add_bytes(stats, size);
-    ++stats->live_blocks;
-    ++stats->alloc_count;
+    memory_counters *counters = &g_memory_counters[tag];
+    memory_add_bytes(counters, size);
+    atomic_fetch_add_explicit(&counters->live_blocks, 1, memory_order_relaxed);
+    atomic_fetch_add_explicit(&counters->alloc_count, 1, memory_order_relaxed);
 }
 
 void rb_memory_track_resize(rb_memory_tag tag, usize old_size, usize new_size) {
-    rb_memory_stats *stats = &g_memory_stats[tag];
+    memory_counters *counters = &g_memory_counters[tag];
     if (new_size >= old_size) {
-        memory_add_bytes(stats, new_size - old_size);
+        memory_add_bytes(counters, new_size - old_size);
     } else {
-        memory_remove_bytes(tag, stats, old_size - new_size);
+        memory_remove_bytes(tag, counters, old_size - new_size);
     }
 }
 
 void rb_memory_track_free(rb_memory_tag tag, usize size) {
-    rb_memory_stats *stats = &g_memory_stats[tag];
-    RB_ASSERT_MSG(stats->live_blocks > 0, RB_STRING_FMT " frees a block, none allocated",
+    memory_counters *counters = &g_memory_counters[tag];
+    usize blocks = atomic_fetch_sub_explicit(&counters->live_blocks, 1, memory_order_relaxed);
+    RB_ASSERT_MSG(blocks > 0, RB_STRING_FMT " frees a block, none allocated",
                   RB_STRING_ARG(rb_memory_tag_name(tag)));
-    memory_remove_bytes(tag, stats, size);
-    --stats->live_blocks;
-    ++stats->free_count;
+    (void)blocks;
+    memory_remove_bytes(tag, counters, size);
+    atomic_fetch_add_explicit(&counters->free_count, 1, memory_order_relaxed);
 }
 
 void rb_memory_stats_reset(void) {
     for (usize i = 0; i < RB_MEMORY_TAG_COUNT; ++i) {
-        g_memory_stats[i] = (rb_memory_stats){0};
+        memory_counters *counters = &g_memory_counters[i];
+        atomic_store_explicit(&counters->live_bytes, 0, memory_order_relaxed);
+        atomic_store_explicit(&counters->peak_bytes, 0, memory_order_relaxed);
+        atomic_store_explicit(&counters->live_blocks, 0, memory_order_relaxed);
+        atomic_store_explicit(&counters->alloc_count, 0, memory_order_relaxed);
+        atomic_store_explicit(&counters->free_count, 0, memory_order_relaxed);
     }
 }
 
@@ -144,7 +174,8 @@ static const char *memory_plural(u64 count, const char *one, const char *many) {
 bool rb_memory_log_report(void) {
     bool clean = true;
     for (usize i = 0; i < RB_MEMORY_TAG_COUNT; ++i) {
-        const rb_memory_stats *stats = &g_memory_stats[i];
+        const rb_memory_stats  copy = rb_memory_get_stats((rb_memory_tag)i);
+        const rb_memory_stats *stats = &copy;
         rb_string              name = MEMORY_TAG_NAMES[i];
         /* A tag nothing used would be a line of zeros. */
         if (stats->alloc_count == 0) {

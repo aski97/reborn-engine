@@ -6,6 +6,7 @@
 # cmake/RebornTesting.cmake, shared with the games' tests.
 reborn_add_test_executable(reborn_tests
     app/test_app.c
+    app/test_app_connection.c
     app/test_app_failure.c
     app/test_app_run.c
     app/test_app_stats.c
